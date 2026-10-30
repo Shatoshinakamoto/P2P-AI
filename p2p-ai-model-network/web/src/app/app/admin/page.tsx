@@ -30,7 +30,7 @@ export default function AdminOverview() {
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
         <Card><div className="text-xs text-slate-400">Peers</div><div className="text-xl font-semibold">{peers.data?.peers.length ?? 0}</div></Card>
-        <Card><div className="text-xs text-slate-400">Online</div><div className="text-xl font-semibold">{peers.data?.peers.filter((p) => p.status === "online" || p.status === "busy").length ?? 0}</div></Card>
+        <Card><div className="text-xs text-slate-400">Online</div><div className="text-xl font-semibold">{peers.data?.peers.filter((p) => p.status === "online" || p.status === "degraded").length ?? 0}</div></Card>
         <Card><div className="text-xs text-slate-400">Requests (30d)</div><div className="text-xl font-semibold">{fmt(usage.data?.totals.requests ?? 0)}</div></Card>
         <Card><div className="text-xs text-slate-400">Tokens (30d)</div><div className="text-xl font-semibold">{fmt(usage.data?.totals.weighted ?? 0)}</div></Card>
       </div>
