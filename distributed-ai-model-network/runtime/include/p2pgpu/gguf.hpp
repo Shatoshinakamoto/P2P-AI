@@ -88,7 +88,7 @@ class GGUFFile {
   static Result<GGUFFile> open(const std::filesystem::path& path);
 
   // Parse all metadata and tensor descriptors. Call after open().
-  Result<void> parse();
+  Status parse();
 
   const GGUFMetadata& metadata() const { return meta_; }
   const std::vector<GGUFTensorInfo>& tensors() const { return tensors_; }
@@ -111,9 +111,9 @@ class GGUFFile {
   Result<bool> read_bool();
   Result<std::string> read_string();
   Result<GGUFValueType> read_value_type();
-  Result<void> read_array_header(uint32_t& count, GGUFValueType& etype);
-  Result<void> read_kv();
-  Result<void> read_tensor_infos();
+  Status read_array_header(uint32_t& count, GGUFValueType& etype);
+  Status read_kv();
+  Status read_tensor_infos();
 
   FILE* file_ = nullptr;
   std::filesystem::path path_;

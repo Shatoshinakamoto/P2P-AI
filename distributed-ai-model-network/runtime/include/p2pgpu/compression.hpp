@@ -69,9 +69,9 @@ struct DecompressedPayload {
 // CompressionAlgorithm is the swap-in interface for real codec implementations.
 // The shipped default is NoCompression (passthrough). Real zstd/lz4/toon
 // implementations replace this without changing callers.
-class CompressionAlgorithm {
+class Codec {
  public:
-  virtual ~CompressionAlgorithm() = default;
+  virtual ~Codec() = default;
 
   // Compress `input` into `output`. Returns error if compression is not
   // beneficial (output larger than input) or algorithm unavailable.
@@ -96,7 +96,7 @@ class CompressionAlgorithm {
 
 // NoCompression -- passthrough implementation. Always available.
 // SECURITY: this is the safe default; no compression bomb risk.
-class NoCompression final : public CompressionAlgorithm {
+class NoCompression final : public Codec {
  public:
   Result<CompressedPayload> compress(
       const uint8_t* input, size_t input_size,
@@ -112,7 +112,7 @@ class NoCompression final : public CompressionAlgorithm {
 // ZstdCompression -- Zstandard compression (best ratio, good speed).
 // Requires libzstd >= 1.4.0. Link with -lzstd.
 // SECURITY: decompression output bounded by max_decompressed_bytes (CWE-409).
-class ZstdCompression final : public CompressionAlgorithm {
+class ZstdCompression final : public Codec {
  public:
   Result<CompressedPayload> compress(
       const uint8_t* input, size_t input_size,
@@ -120,18 +120,22 @@ class ZstdCompression final : public CompressionAlgorithm {
   Result<DecompressedPayload> decompress(
       const uint8_t* input, size_t input_size,
       const CompressionConfig& config) override;
-  bool is_available() const override { return zstd_available_; }
+  bool is_available() const override {
+#ifdef HAVE_ZSTD
+    return true;
+#else
+    return false;
+#endif
+  }
   std::string name() const override { return "zstd"; }
   double max_expansion_ratio() const override { return 10.0; }
 
- private:
-  static bool zstd_available_;
 };
 
 // Lz4Compression -- LZ4 compression (ultra-low latency, lower ratio).
 // Requires liblz4 >= 1.9. Link with -llz4.
 // SECURITY: decompression output bounded by max_decompressed_bytes (CWE-409).
-class Lz4Compression final : public CompressionAlgorithm {
+class Lz4Compression final : public Codec {
  public:
   Result<CompressedPayload> compress(
       const uint8_t* input, size_t input_size,
@@ -139,12 +143,16 @@ class Lz4Compression final : public CompressionAlgorithm {
   Result<DecompressedPayload> decompress(
       const uint8_t* input, size_t input_size,
       const CompressionConfig& config) override;
-  bool is_available() const override { return lz4_available_; }
+  bool is_available() const override {
+#ifdef HAVE_LZ4
+    return true;
+#else
+    return false;
+#endif
+  }
   std::string name() const override { return "lz4"; }
   double max_expansion_ratio() const override { return 8.0; }
 
- private:
-  static bool lz4_available_;
 };
 
 // CompressionEngine selects and applies a compression algorithm.
@@ -166,13 +174,30 @@ class CompressionEngine {
       const std::vector<uint8_t>& compressed,
       const CompressionConfig& config);
 
+  // Link characteristics used to pick a codec adaptively.
+  struct LinkHint {
+    uint64_t bandwidth_kbps = 100000;
+    uint32_t rtt_ms = 20;
+  };
+
+  // Shannon entropy (bits/byte) over a <=4 KiB sample; used to skip incompressible data.
+  static double estimate_entropy_bits(const uint8_t* data, size_t n);
+
+  // Pick NONE/LZ4/ZSTD from payload entropy and link speed.
+  CompressionAlgorithm choose_algorithm(const uint8_t* data, size_t n, const LinkHint& link);
+
+  // choose_algorithm + compress; output is tagged like compress().
+  Result<CompressedPayload> compress_adaptive(const uint8_t* input, size_t input_size,
+                                              const LinkHint& link,
+                                              const CompressionConfig& config);
+
   CompressionConfig config() const { return config_; }
   void set_config(const CompressionConfig& c) { config_ = c; }
 
  private:
   CompressionConfig config_;
-  std::vector<std::unique_ptr<CompressionAlgorithm>> algorithms_;
-  CompressionAlgorithm* find(CompressionAlgorithm a);
+  std::vector<std::unique_ptr<Codec>> algorithms_;
+  Codec* find(CompressionAlgorithm a);
 };
 
 // Compressed frame wrapper: prepends a 1-byte algorithm tag to compressed

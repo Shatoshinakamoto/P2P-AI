@@ -157,7 +157,7 @@ Result<GGUFValueType> GGUFFile::read_value_type() {
   }
 }
 
-Result<void> GGUFFile::read_array_header(uint32_t& count, GGUFValueType& etype) {
+Status GGUFFile::read_array_header(uint32_t& count, GGUFValueType& etype) {
   auto c = read_u32();
   if (!c.ok()) return c.error();
   if (c.value() > kMaxTensorCount) {
@@ -170,7 +170,7 @@ Result<void> GGUFFile::read_array_header(uint32_t& count, GGUFValueType& etype) 
   return Ok();
 }
 
-Result<void> GGUFFile::read_kv() {
+Status GGUFFile::read_kv() {
   auto key = read_string();
   if (!key.ok()) return key.error();
 
@@ -277,7 +277,7 @@ Result<void> GGUFFile::read_kv() {
   return Ok();
 }
 
-Result<void> GGUFFile::read_tensor_infos() {
+Status GGUFFile::read_tensor_infos() {
   auto count_res = read_u32();
   if (!count_res.ok()) return count_res.error();
   uint32_t count = count_res.value();
@@ -345,7 +345,7 @@ Result<void> GGUFFile::read_tensor_infos() {
   return Ok();
 }
 
-Result<void> GGUFFile::parse() {
+Status GGUFFile::parse() {
   // Read KV count.
   auto kv_count_res = read_u32();
   if (!kv_count_res.ok()) return kv_count_res.error();
