@@ -31,6 +31,7 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <utility>
 #include <string>
 #include <vector>
 #include "result.hpp"
@@ -44,18 +45,18 @@ enum class GGUFValueType : uint32_t {
   FLOAT64 = 12,
 };
 
-// GGUF tensor data types (from llama.cpp ggml.h).
+// GGUF tensor data types (ids match ggml_type in llama.cpp; gaps are
+// unsupported types that parse() rejects).
 enum class GGUFType : uint32_t {
-  F32 = 0, F16 = 1, Q4_0 = 2, Q4_1 = 3, Q5_0 = 4, Q5_1 = 5, Q8_0 = 6,
-  Q8_1 = 7, Q2_K = 8, Q3_K_S = 9, Q3_K_M = 10, Q3_K_L = 11, Q4_K_S = 12,
-  Q4_K_M = 13, Q6_K = 14, Q8_K = 15, I8 = 16, I16 = 17, I32 = 18,
+  F32 = 0, F16 = 1, Q4_0 = 2, Q4_1 = 3, Q5_0 = 6, Q5_1 = 7, Q8_0 = 8,
+  Q8_1 = 9, Q2_K = 10, Q3_K = 11, Q4_K = 12, Q5_K = 13, Q6_K = 14, Q8_K = 15,
+  I8 = 24, I16 = 25, I32 = 26, I64 = 27, F64 = 28, BF16 = 30,
 };
-
 struct GGUFTensorInfo {
   std::string name;
   GGUFType type = GGUFType::F32;
   uint32_t dim_count = 0;
-  std::vector<uint32_t> dims;        // up to 4 dims (GGUF tensors max rank 4)
+  std::vector<uint64_t> dims;        // up to 4 dims (GGUF tensors max rank 4)
   uint64_t offset = 0;               // byte offset into file for tensor data
   uint64_t byte_size = 0;            // total byte size of tensor data
 };
@@ -81,14 +82,14 @@ class GGUFFile {
 
   GGUFFile(const GGUFFile&) = delete;
   GGUFFile& operator=(const GGUFFile&) = delete;
-  GGUFFile(GGUFFile&&) = default;
-  GGUFFile& operator=(GGUFFile&&) = default;
+  GGUFFile(GGUFFile&&) noexcept;
+  GGUFFile& operator=(GGUFFile&&) noexcept;
 
   // Open and validate the GGUF header. Returns error if not a valid GGUF v3 file.
   static Result<GGUFFile> open(const std::filesystem::path& path);
 
   // Parse all metadata and tensor descriptors. Call after open().
-  Result<void> parse();
+  Status parse();
 
   const GGUFMetadata& metadata() const { return meta_; }
   const std::vector<GGUFTensorInfo>& tensors() const { return tensors_; }
@@ -104,17 +105,6 @@ class GGUFFile {
  private:
   GGUFFile(FILE* f, std::filesystem::path p) : file_(f), path_(std::move(p)) {}
 
-  Result<uint32_t> read_u32();
-  Result<uint64_t> read_u64();
-  Result<float> read_f32();
-  Result<double> read_f64();
-  Result<bool> read_bool();
-  Result<std::string> read_string();
-  Result<GGUFValueType> read_value_type();
-  Result<void> read_array_header(uint32_t& count, GGUFValueType& etype);
-  Result<void> read_kv();
-  Result<void> read_tensor_infos();
-
   FILE* file_ = nullptr;
   std::filesystem::path path_;
   uint64_t file_size_ = 0;
@@ -124,9 +114,12 @@ class GGUFFile {
 };
 
 // Compute total byte size of a tensor from its type and dims (overflow-checked).
-Result<uint64_t> gguf_tensor_byte_size(GGUFType type, const std::vector<uint32_t>& dims);
+Result<uint64_t> gguf_tensor_byte_size(GGUFType type, const std::vector<uint64_t>& dims);
 
 // Element size in bytes for a GGUF type.
 Result<uint32_t> gguf_type_element_size(GGUFType type);
+
+// Block geometry: elements per block and bytes per block.
+Result<std::pair<uint32_t, uint32_t>> gguf_type_block(GGUFType type);
 
 }  // namespace p2pgpu

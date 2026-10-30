@@ -21,8 +21,7 @@
 //   See BUILD.md for build instructions.
 //
 // Build example:
-//   g++ -std=c++20 -O2 -Wall -Wextra -Werror -I runtime/include \
-//       runtime/src/ed25519_verifier.cpp -lsodium -o ed25519_tool
+// Built via CMake (see BUILD.md).
 #pragma once
 
 #include <cstdint>
@@ -30,6 +29,7 @@
 #include <string>
 #include <vector>
 
+#include "result.hpp"
 #include "signature.hpp"
 
 namespace p2pgpu {

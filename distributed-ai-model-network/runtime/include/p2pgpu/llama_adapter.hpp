@@ -39,7 +39,7 @@ struct TensorRef {
   std::string name;            // GGUF tensor name (e.g. "blk.0.attn_q.weight")
   uint32_t layer_index = 0;    // which transformer layer this tensor belongs to
   GGUFType type = GGUFType::F32;
-  std::vector<uint32_t> dims;
+  std::vector<uint64_t> dims;
   std::vector<uint8_t> data;   // owned copy of tensor bytes
   uint64_t byte_size = 0;
 };

@@ -11,8 +11,7 @@
 //   - All OpenSSL errors mapped to explicit Result<> taxonomy.
 //
 // Build: link with -lssl -lcrypto
-//   g++ -std=c++20 -O2 -Wall -Wextra -Werror -I runtime/include \
-//       runtime/src/mtls_transport.cpp -lssl -lcrypto -o mtls_tool
+// Built via CMake (see BUILD.md).
 #include "p2pgpu/mtls_transport.hpp"
 
 #include <openssl/err.h>
@@ -103,6 +102,15 @@ Status MtlsTransport::initialize(const Config& config) {
   return Ok();
 }
 
+// OpenSSL 3 renamed the ref-counted getter; both callers free with X509_free.
+static X509* p2p_peer_cert(SSL* s) {
+#if OPENSSL_VERSION_NUMBER >= 0x30000000L
+  return SSL_get1_peer_certificate(s);
+#else
+  return SSL_get_peer_certificate(s);
+#endif
+}
+
 Status MtlsTransport::setup_client_ctx() {
   ctx_ = SslCtxPtr(SSL_CTX_new(TLS_client_method()));
   if (!ctx_) {
@@ -168,7 +176,7 @@ Status MtlsTransport::setup_server_ctx() {
       return Err(ErrorCode::InvalidArgument,
                  "failed to load CA cert: " + openssl_error_string());
     }
-    SSL_CTX_set_verify(ctx_.get(), SSL_VERIFY_PEER, nullptr);
+    SSL_CTX_set_verify(ctx_.get(), SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT, nullptr);
   }
 
   if (SSL_CTX_use_certificate_file(ctx_.get(), config_.client_cert_path.c_str(),
@@ -179,7 +187,7 @@ Status MtlsTransport::setup_server_ctx() {
   if (SSL_CTX_use_PrivateKey_file(ctx_.get(), config_.client_key_path.c_str(),
                                   SSL_FILETYPE_PEM) != 1) {
     return Err(ErrorCode::InvalidArgument,
-               "failed to load server key: " + openssl_error_string()));
+               "failed to load server key: " + openssl_error_string());
   }
   if (SSL_CTX_check_private_key(ctx_.get()) != 1) {
     return Err(ErrorCode::InvalidArgument, "private key does not match cert");
@@ -272,10 +280,17 @@ Result<Unit> MtlsTransport::connect(const std::string& host, uint16_t port,
   // bio_ now owned by SSL; release our reference.
   bio_.release();
 
+  // SECURITY: bind the certificate to the dialed host (SAN match) and send SNI (CWE-297).
+  if (config_.verify_peer) {
+    if (SSL_set1_host(ssl_.get(), host.c_str()) != 1)
+      { close(); return Err(ErrorCode::InvalidArgument, "SSL_set1_host failed"); }
+    SSL_set_hostflags(ssl_.get(), X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS);
+  }
+  (void)SSL_set_tlsext_host_name(ssl_.get(), host.c_str());
   SSL_set_connect_state(ssl_.get());
   rc = SSL_do_handshake(ssl_.get());
   if (rc <= 0) {
-    int ssl_err = SSL_get_error(ssl_.get(), rc);
+    (void)SSL_get_error(ssl_.get(), rc);
     close();
     return Err(ErrorCode::InvalidArgument,
                "TLS handshake failed: " + openssl_error_string());
@@ -306,7 +321,7 @@ Status MtlsTransport::send(const uint8_t* data, size_t n) {
   while (sent < n) {
     int rc = SSL_write(ssl_.get(), data + sent, static_cast<int>(n - sent));
     if (rc <= 0) {
-      int ssl_err = SSL_get_error(ssl_.get(), rc);
+      (void)SSL_get_error(ssl_.get(), rc);
       if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
         continue;
@@ -328,7 +343,7 @@ Result<size_t> MtlsTransport::recv(uint8_t* buf, size_t capacity,
 
   int rc = SSL_read(ssl_.get(), buf, static_cast<int>(capacity));
   if (rc <= 0) {
-    int ssl_err = SSL_get_error(ssl_.get(), rc);
+    (void)SSL_get_error(ssl_.get(), rc);
     if (ssl_err == SSL_ERROR_ZERO_RETURN) {
       return Err(ErrorCode::InvalidArgument, "connection closed by peer");
     }
@@ -360,7 +375,7 @@ void MtlsTransport::close() {
 std::string MtlsTransport::remote_address() const { return remote_addr_; }
 
 Status MtlsTransport::verify_peer_certificate(SSL* ssl) {
-  X509* cert = SSL_get_peer_certificate(ssl);
+  X509* cert = p2p_peer_cert(ssl);
   if (!cert) {
     return Err(ErrorCode::InvalidArgument, "no peer certificate");
   }
@@ -389,7 +404,7 @@ Status MtlsTransport::verify_peer_certificate(SSL* ssl) {
 }
 
 std::string MtlsTransport::extract_peer_identity(SSL* ssl) {
-  X509* cert = SSL_get_peer_certificate(ssl);
+  X509* cert = p2p_peer_cert(ssl);
   if (!cert) return std::string{};
 
   // Try to extract a custom identity from a certificate extension (OID-based),
