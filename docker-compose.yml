@@ -1,198 +1,160 @@
-# P2P Network GPU - Full Stack Docker Compose
-# Production-ready deployment for the complete distributed AI inference network
-
-version: "3.8"
+name: p2p-ai
 
 services:
-  # =============================================================================
-  # OLLAMA - Local LLM inference backend (required for real model inference)
-  # =============================================================================
-  ollama:
-    image: ollama/ollama:latest
-    container_name: p2p-ollama
-    ports:
-      - "11434:11434"
-    volumes:
-      - ollama_data:/root/.ollama
-    environment:
-      - OLLAMA_HOST=0.0.0.0:11434
-      - OLLAMA_ORIGINS=*
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-    networks:
-      - p2p-network
-
-  # =============================================================================
-  # POSTGRESQL - Database for user accounts, projects, usage tracking
-  # =============================================================================
   postgres:
-    image: postgres:15-alpine
-    container_name: p2p-postgres
-    ports:
-      - "5432:5432"
+    image: postgres:17-alpine
     environment:
-      - POSTGRES_DB=p2p_network_gpu
-      - POSTGRES_USER=p2p
-      - POSTGRES_PASSWORD=p2p_password
+      POSTGRES_DB: p2p_network_gpu
+      POSTGRES_USER: p2p
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD or use scripts/dev-stack}
+    ports:
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U p2p -d p2p_network_gpu"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
       start_period: 10s
-    networks:
-      - p2p-network
+    restart: unless-stopped
+    networks: [p2p]
 
-  # =============================================================================
-  # PROJECT A - C++20 Data Plane / Runtime
-  # =============================================================================
-  p2p-runtime:
-    build:
-      context: ..
-      dockerfile: distributed-ai-model-network/Dockerfile
-    container_name: p2p-runtime
-    ports:
-      - "8081:8080"
+  ollama:
+    image: ollama/ollama:latest
     environment:
-      - P2P_RUNTIME_HOST=0.0.0.0
-      - P2P_RUNTIME_PORT=8080
-      - P2P_GATEWAY_URL=http://p2p-gateway:8080
-    depends_on:
-      - p2p-gateway
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_ORIGINS: http://localhost:3000,http://localhost:8080
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
     healthcheck:
-      test: ["CMD", "./test_runtime"]
-      interval: 60s
-      timeout: 30s
-      retries: 3
-    networks:
-      - p2p-network
-    deploy:
-      resources:
-        limits:
-          cpus: "2.0"
-          memory: 4G
-        reservations:
-          cpus: "0.5"
-          memory: 1G
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    restart: unless-stopped
+    networks: [p2p]
 
-  # =============================================================================
-  # PROJECT B - Go Gateway / Control Plane
-  # =============================================================================
-  p2p-gateway:
-    build:
-      context: ..
-      dockerfile: p2p-ai-model-network/gateway/Dockerfile
-    container_name: p2p-gateway
-    ports:
-      - "8080:8080"
+  ollama-model-init:
+    image: ollama/ollama:latest
     environment:
-      - GATEWAY_LISTEN=0.0.0.0:8080
-      - GATEWAY_OLLAMA_URL=http://ollama:11434
-      - GATEWAY_MAX_REQUEST_BYTES=16777216
-      - GATEWAY_STREAM_TIMEOUT=300
-      - GATEWAY_TARGET_CLUSTER_SPLITS=3
-      - GATEWAY_APEX_CLUSTER_MIN_VRAM_GB=64
-      - GATEWAY_SHARD_WIRE_COMPRESSION=zstd-json-binary
-      - GATEWAY_STRICT_MAX_MODELS_PER_PEER=2
-      - GATEWAY_ENABLE_CPU_OFFLOAD_CLUSTER=true
-      - DATABASE_URL=postgres://p2p:p2p_password@postgres:5432/p2p_network_gpu
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["ollama pull \"$${OLLAMA_MODEL}\""]
     depends_on:
-      postgres:
+      ollama:
         condition: service_healthy
+    volumes:
+      - ollama_data:/root/.ollama
+    networks: [p2p]
+    profiles: [init]
+
+  gateway:
+    image: ${P2P_GATEWAY_IMAGE:-p2p-ai/gateway:dev}
+    build:
+      context: ./p2p-ai-model-network/gateway
+      dockerfile_inline: |
+        FROM golang:1.24-alpine AS builder
+        WORKDIR /src
+        COPY go.mod ./
+        COPY . ./
+        RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+        FROM alpine:3.21
+        RUN apk add --no-cache ca-certificates wget && adduser -D -H -u 10001 p2p
+        COPY --from=builder /out/gateway /usr/local/bin/gateway
+        USER 10001:10001
+        EXPOSE 8080
+        ENTRYPOINT ["gateway"]
+    command: ["--listen", "0.0.0.0:8080", "--ollama-url", "http://ollama:11434"]
+    environment:
+      GATEWAY_MAX_REQUEST_BYTES: "16777216"
+      GATEWAY_STREAM_TIMEOUT: "300s"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
       ollama:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/tags"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
       start_period: 10s
-    networks:
-      - p2p-network
-    deploy:
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 2G
-        reservations:
-          cpus: "0.25"
-          memory: 512M
+    restart: unless-stopped
+    networks: [p2p]
 
-  # =============================================================================
-  # WEB FRONTEND - Next.js 16
-  # =============================================================================
-  p2p-web:
+  web:
+    image: ${P2P_WEB_IMAGE:-p2p-ai/web:dev}
     build:
-      context: ..
-      dockerfile: p2p-ai-model-network/web/Dockerfile
-    container_name: p2p-web
-    ports:
-      - "3000:3000"
+      context: ./p2p-ai-model-network/web
+      dockerfile_inline: |
+        FROM node:22-alpine AS build
+        WORKDIR /app
+        COPY package.json ./
+        RUN npm install --no-audit --no-fund
+        COPY . ./
+        ENV NEXT_TELEMETRY_DISABLED=1
+        RUN npm run build
+        FROM node:22-alpine
+        ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+        WORKDIR /app
+        COPY --from=build --chown=node:node /app ./
+        USER node
+        EXPOSE 3000
+        CMD ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]
     environment:
-      - NEXT_PUBLIC_APP_URL=http://localhost:3000
-      - DATABASE_URL=postgres://p2p:p2p_password@postgres:5432/p2p_network_gpu
-      - OLLAMA_URL=http://ollama:11434
-      - GATEWAY_URL=http://p2p-gateway:8080
+      DATABASE_URL: postgres://p2p:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD or use scripts/dev-stack}@postgres:5432/p2p_network_gpu
+      GATEWAY_URL: http://gateway:8080
+      OLLAMA_URL: http://ollama:11434
+      NODE_ENV: production
+    ports:
+      - "127.0.0.1:3000:3000"
     depends_on:
-      - p2p-gateway
-      - postgres
+      postgres:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-    networks:
-      - p2p-network
-    deploy:
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 1G
-        reservations:
-          cpus: "0.25"
-          memory: 256M
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok||r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    networks: [p2p]
 
-  # =============================================================================
-  # REDIS - Optional caching layer (for production rate limiting)
-  # =============================================================================
+  p2p-runtime-tests:
+    profiles: [test]
+    image: ${P2P_RUNTIME_TEST_IMAGE:-p2p-ai/runtime-tests:dev}
+    build:
+      context: .
+      dockerfile: distributed-ai-model-network/Dockerfile
+    command: ["./test_runtime"]
+    restart: "no"
+    networks: [p2p]
+
   redis:
     image: redis:7-alpine
-    container_name: p2p-redis
-    ports:
-      - "6379:6379"
-    command: redis-server --appendonly yes
+    profiles: [cache]
+    command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-    networks:
-      - p2p-network
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks: [p2p]
 
-# =============================================================================
-# NETWORKS
-# =============================================================================
 networks:
-  p2p-network:
+  p2p:
     driver: bridge
-    ipam:
-      driver: default
-      config:
-        - subnet: 172.28.0.0/16
 
-# =============================================================================
-# VOLUMES
-# =============================================================================
 volumes:
   postgres_data:
   ollama_data:

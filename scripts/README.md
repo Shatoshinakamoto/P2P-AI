@@ -1,0 +1,121 @@
+# Project toolchains and orchestration
+
+The scripts at the repository root discover source projects by build manifests.
+They cover the implemented C++ runtime, Go modules, Python sources, and the
+Next.js frontend. Planned directories without build manifests are intentionally
+not reported as built. Rust support activates when a `Cargo.toml` is added.
+
+## Install toolchains
+
+From PowerShell on Windows:
+
+```powershell
+.\scripts\setup-toolchains.ps1
+```
+
+The setup uses winget for Go, rustup, CMake, Ninja, MinGW-w64, Node.js LTS,
+and Python 3.12 when missing. It
+bootstraps official Microsoft vcpkg and installs OpenSSL,
+zstd, lz4, and libsodium with vcpkg's `x64-windows` triplet (MSVC libraries).
+It selects stable Rust with the GNU target and verifies installed tool
+versions; Windows uses `mingw32-make` from WinLibs. The MinGW C++ test build
+does not link these MSVC libraries; use MSVC for applications that consume
+the vcpkg dependencies, or configure a compatible MinGW triplet separately.
+Open a fresh terminal after installation. Check an existing
+installation without making changes with
+`.\scripts\setup-toolchains.ps1 -VerifyOnly`.
+
+Linux supports apt or dnf; macOS uses Homebrew. These setups install Node.js
+and Python 3 along with the native toolchains:
+
+```bash
+bash scripts/setup-toolchains.sh
+```
+
+These installers require the normal package-manager privileges (sudo on
+Linux). Docker Desktop/Engine is optional for language builds and tests.
+
+## Build, test, and lint
+
+```powershell
+.\scripts\build-all.ps1
+.\scripts\test-all.ps1
+.\scripts\lint-all.ps1
+```
+
+```bash
+bash scripts/build-all.sh
+bash scripts/test-all.sh
+bash scripts/lint-all.sh
+```
+
+Build compiles each discovered Go module, Rust manifest, and the C++ runtime,
+syntax-checks the Python worker/gateway code, and builds the web frontend. Test
+runs Go/Rust/C++ tests, Python tests if present, and web typechecking. Lint runs
+gofmt/go vet, cargo fmt/clippy, the C++ warning-as-error build, Python syntax
+checks, and frontend ESLint/typechecking. Python test files require pytest and
+fail clearly if it is missing. Project requirements should be installed in
+isolated Python virtual environments before running project tests.
+
+The frontend has no lockfile currently; npm commands do not persist a generated
+lockfile. Add and commit a reviewed lockfile before expecting repeatable
+production dependency resolution.
+
+## Development stack
+
+```powershell
+.\scripts\dev-stack.ps1
+.\scripts\dev-stack.ps1 down
+```
+
+```bash
+bash scripts/dev-stack.sh
+bash scripts/dev-stack.sh down
+```
+
+The `up` action builds services, starts them, waits for Compose health
+checks, and downloads the small default Ollama model (`llama3.2:1b`). It
+requires Docker Compose v2.17 or newer. When
+`POSTGRES_PASSWORD` is unset, the wrapper generates and reuses a development
+password in the user's local application/config directory; it is not written
+to the repository. Configure a managed secret externally for production. The web
+front-end, gateway, and Ollama service are bound to loopback on ports 3000,
+8080, and 11434; PostgreSQL is loopback-only on 5432. Initial stack startup can
+take time while Ollama downloads its model. This development Compose setup is
+not a production deployment: production requires managed secrets, authenticated
+service access, pinned image digests, and a reviewed web dependency lockfile.
+
+The C++ runtime is an executable test/smoke harness, not a network daemon. It
+is a one-shot service under the `test` Compose profile:
+
+```bash
+docker compose --profile test run --rm p2p-runtime-tests
+```
+
+The integration test harness uses only Python's standard library. Run the
+API suite after services are ready with
+`python test_integration.py` on Windows or `python3 test_integration.py` on
+POSIX, or use `bash scripts/test-all.sh --integration`.
+Set `P2P_WEB_URL` or `P2P_GATEWAY_URL` to target a non-default host or port;
+both default to the corresponding localhost Compose port.
+
+## Current source coverage
+
+| Project | Build and test coverage |
+|---|---|
+| `distributed-ai-model-network` C++20 | Makefile build, runtime tests, smoke test |
+| `p2p-ai-model-network` Go gateway and worker modules | Each discovered `go.mod` |
+| `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` | Syntax check and pytest when test files exist |
+| `p2p-ai-model-network/web` TypeScript/Next.js | ESLint, typecheck, production build |
+| Planned Rust/other language directories | Automatically included once manifests are added |
+
+CI is defined by `.github/workflows/ci-cd.yml`. Integration tests require
+Docker Compose, healthy database/gateway/web services, and Ollama model
+availability. Diagnose failed service healthchecks/endpoints by owning
+component; fixed sleeps are not a readiness check.
+
+On pushes to `main`, CI publishes commit-SHA-tagged gateway, web, and C++ runtime-test
+images to GHCR only after the language, script, Compose, and integration checks
+pass. The previous staging step only printed a deployment message and did not
+deploy; this workflow intentionally publishes validated images without
+claiming a deployment.

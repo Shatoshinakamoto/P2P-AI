@@ -16,20 +16,22 @@ Tests the complete distributed inference pipeline:
 Run with: python3 test_integration.py
 
 Prerequisites:
-- All services running (docker-compose up -d)
-- Python 3.7+ with requests library
+- All services running (docker compose up)
+- Python 3.7+
 """
 
 import json
+import os
 import sys
 import time
-import uuid
-from typing import Dict, Any, Optional, List
-import requests
+from typing import Dict, Any, Optional
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 # Configuration
-BASE_URL = "http://localhost:3000"
+BASE_URL = os.getenv("P2P_WEB_URL", "http://localhost:3000").rstrip("/")
 API_BASE = f"{BASE_URL}/api"
+GATEWAY_BASE_URL = os.getenv("P2P_GATEWAY_URL", "http://localhost:8080").rstrip("/")
 TEST_USER_EMAIL = f"test_user_{int(time.time())}@example.com"
 TEST_USER_NAME = "Test User"
 TEST_USER_PASSWORD = "test_password123"
@@ -42,9 +44,9 @@ failed = 0
 errors = []
 
 
-def log_test(name: str, passed: bool, message: str = ""):
+def log_test(name: str, success: bool, message: str = ""):
     global passed, failed
-    if passed:
+    if success:
         print(f"  ✓ {name}")
         passed += 1
     else:
@@ -53,36 +55,44 @@ def log_test(name: str, passed: bool, message: str = ""):
         errors.append(f"{name}: {message}")
 
 
-def make_request(method: str, endpoint: str, data: Any = None, headers: Dict = None) -> tuple:
-    """Make an HTTP request and return (status_code, response_data)."""
-    url = f"{API_BASE}{endpoint}"
+def request_json(url: str, method: str = "GET", data: Any = None,
+                 headers: Optional[Dict[str, str]] = None) -> tuple:
+    """Make a bounded-timeout JSON request and decode its status and body."""
+    request_headers = dict(headers or {})
+    body = None
+    if data is not None:
+        body = json.dumps(data).encode("utf-8")
+        request_headers.setdefault("Content-Type", "application/json")
+    request = Request(url, data=body, headers=request_headers, method=method)
     try:
-        if method == "GET":
-            resp = requests.get(url, headers=headers, timeout=10)
-        elif method == "POST":
-            resp = requests.post(url, json=data, headers=headers, timeout=10)
-        elif method == "PUT":
-            resp = requests.put(url, json=data, headers=headers, timeout=10)
-        elif method == "DELETE":
-            resp = requests.delete(url, headers=headers, timeout=10)
-        else:
-            raise ValueError(f"Unknown method: {method}")
-        
-        try:
-            return resp.status_code, resp.json()
-        except:
-            return resp.status_code, {"text": resp.text}
-    except Exception as e:
-        return 0, {"error": str(e)}
+        with urlopen(request, timeout=10) as response:
+            status, response_body = response.status, response.read()
+    except HTTPError as error:
+        status, response_body = error.code, error.read()
+    except (URLError, TimeoutError, OSError) as error:
+        return 0, {"error": str(error)}
+    try:
+        return status, json.loads(response_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return status, {"text": response_body.decode("utf-8", errors="replace")}
+
+
+def make_request(method: str, endpoint: str, data: Any = None,
+                 headers: Optional[Dict[str, str]] = None) -> tuple:
+    """Make an API request and return (status_code, response_data)."""
+    return request_json(f"{API_BASE}{endpoint}", method, data, headers)
 
 
 def test_health_checks():
     """Test that all services are healthy."""
     print("\n=== Health Checks ===")
     
-    # Test gateway health
-    status, data = make_request("GET", "/gateway/heartbeat")
-    log_test("Gateway heartbeat", status == 200, f"Got status {status}")
+    try:
+        gateway_status, data = request_json(f"{GATEWAY_BASE_URL}/api/tags")
+    except (URLError, TimeoutError, OSError) as exc:
+        gateway_status, data = 0, {"error": str(exc)}
+    log_test("Gateway Ollama-compatible tags", gateway_status == 200,
+             f"Got status {gateway_status}" if gateway_status else data["error"])
     
     # Test models endpoint
     status, data = make_request("GET", "/models")
