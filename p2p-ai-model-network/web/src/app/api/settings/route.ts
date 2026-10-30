@@ -1,30 +1,19 @@
-// API route for settings
-import { NextResponse } from "next/server";
-import { db } from "@/db";
-import { settings } from "@/db/schema";
+import { z } from "zod";
+import { audit, DEFAULT_SETTINGS, getSettings, setSetting } from "@/lib/db";
+import { authed, json, readBody } from "@/lib/http";
 
-export async function GET() {
-  try {
-    const [row] = await db.select().from(settings).limit(1);
-    if (!row) {
-      const [newRow] = await db.insert(settings).values({ maxClustersPerRequest: 3, heavyClusterMinVramGb: 64, heartbeatTimeoutSec: 90 }).returning();
-      return NextResponse.json({ settings: newRow });
-    }
-    return NextResponse.json({ settings: row });
-  } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Unknown error" }, { status: 500 });
-  }
-}
+export const GET = authed(async () => json({ settings: getSettings() }), { role: "admin" });
 
-export async function PATCH(req: Request) {
-  try {
-    const body = await req.json();
-    const [row] = await db.update(settings).set({
-      maxClustersPerRequest: body.maxClustersPerRequest,
-      heavyClusterMinVramGb: body.heavyClusterMinVramGb,
-    }).where(eq(settings.id, 1)).returning();
-    return NextResponse.json({ settings: row });
-  } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Unknown error" }, { status: 500 });
+// Only known keys, numeric-string values: prevents arbitrary key injection into the settings table.
+const schema = z.record(z.string().max(64), z.union([z.string().max(64), z.number()]));
+export const PATCH = authed(async (req, ctx) => {
+  const b = await readBody(req, schema);
+  for (const [k, v] of Object.entries(b)) {
+    if (!(k in DEFAULT_SETTINGS)) continue;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0 || n > 1e12) continue;
+    setSetting(k, String(Math.floor(n)));
   }
-}
+  audit(ctx.id, "settings_update", JSON.stringify(b));
+  return json({ settings: getSettings() });
+}, { role: "admin" });
