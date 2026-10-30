@@ -3,9 +3,17 @@
 # Optional libraries: -lsodium (Ed25519), -lssl -lcrypto (mTLS), -lzstd (compression).
 #   Define HAVE_ZSTD/HAVE_LZ4/HAVE_SODIUM/HAVE_OPENSSL via CXXFLAGS when libraries are available.
 CXX      ?= g++
+ifeq ($(OS),Windows_NT)
+# PE/COFF linkers do not implement ELF PIE/RELRO flags or glibc fortify.
+# Retain compiler diagnostics and stack protection; request Windows ASLR/DEP.
+CXXFLAGS := -std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror -fstack-protector-strong \
+            -Iruntime/include
+LDFLAGS  := -Wl,--dynamicbase,--nxcompat
+else
 CXXFLAGS := -std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror -fstack-protector-strong \
             -D_FORTIFY_SOURCE=3 -fPIE -Iruntime/include
 LDFLAGS  := -pie -Wl,-z,relro,-z,now
+endif
 BUILD    := build
 
 # Optional production crypto/compression libraries (uncomment when installed):
