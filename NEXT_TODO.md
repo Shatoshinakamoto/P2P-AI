@@ -1,159 +1,42 @@
-# P2P Network GPU — Next TODO List
+# P2P-AI — Next TODO List
 
-This document outlines the next set of tasks to polish the project and prepare it for production use. Items are ordered by priority.
+Prioritized plan after the documentation pass. Status per requirement: [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md). Renames: Project A = **P2P-AI-Nodes**, Project B = **P2P-AI-Gateways**.
 
-## 🔴 Phase 1: Critical (Must Have Before Release)
+## P0 — Security blockers (before any public exposure)
+- [ ] Web auth: verify passwords (Argon2id/bcrypt), signed/encrypted HttpOnly SameSite session cookies, remove role-by-email-substring (`web/src/app/api/auth/route.ts`) — CWE-287/565/639.
+- [ ] Make rate-limit and usage-cap checks fail **closed** (`web/src/lib/auth.ts`).
+- [ ] Gateway: TLS listener, API-key authentication, per-key/IP rate limiting, in Go.
+- [ ] Enrolment protocol: HELLO/CHALLENGE/REGISTER, version negotiation, TLS pin verification in all node languages.
+- [ ] Add LICENSE; add SBOM + `govulncheck`/`pip-audit`/`npm audit`/`trivy`/`gitleaks` to CI.
 
-### 1. Complete Go Gateway Compilation
-- [ ] Get Go toolchain available on development machine
-- [ ] Compile gateway: `go build ./cmd/gateway/`
-- [ ] Run Go tests: `go test ./...`
-- [ ] Fix any compilation errors
+## P1 — Make it build and run
+- [ ] Install toolchains (g++ 12+, Go 1.22+, Node 20+, Docker); run every command in [docs/build-matrix.md](docs/build-matrix.md); fix compile errors.
+- [ ] Run `python3 test_integration.py` and `docker-compose up`; record results in STATUS.md.
+- [ ] Finish migration of legacy folders into `P2P-AI-Nodes/<Lang>` and `P2P-AI-Gateways/<Lang>`; keep one canonical copy.
+- [ ] Python gateway: define real FastAPI routes (currently none).
 
-### 2. Complete C++ Runtime Compilation
-- [ ] Get g++ toolchain available
-- [ ] Compile with production flags: `make test smoke`
-- [ ] Link with production libraries: libsodium, OpenSSL, libzstd, liblz4
-- [ ] Fix any compilation errors
+## P2 — Core functionality
+- [ ] Real peer registry + scheduler wired to live nodes (remove placeholder `AvailablePeers`).
+- [ ] Real inference: llama.cpp adapter `forward`, CudaBackend, CPU backend; test on 2 machines; benchmark 1 vs 2 GPU.
+- [ ] OpenAI-compatible `/v1/*` and missing Ollama endpoints (`show`, `ps`, `version`, `embed`).
+- [ ] Agentic tool-call surface (client-executed), schema validation, size caps.
+- [ ] Usage metering from real token counts; configurable per-user caps.
+- [ ] Compression wired on the wire with per-peer negotiation and adaptive policy.
+- [ ] Enforce max 2 models/peer in web API; per-project instructions in chat.
 
-### 3. Frontend Build & Test
-- [ ] Install Node.js dependencies: `cd web && npm install`
-- [ ] Build frontend: `npm run build`
-- [ ] TypeScript typecheck: `npm run typecheck`
-- [ ] Run ESLint: `npm run lint`
+## P3 — Languages and GUI
+- [ ] Conformance test suite (golden frames, signed plans, API fixtures).
+- [ ] Gateways: Python (working), TypeScript, Rust. Nodes: Python (real inference), Rust, then Go/TypeScript. See [docs/language-roadmap.md](docs/language-roadmap.md).
+- [ ] GUIs per [docs/gui-roadmap.md](docs/gui-roadmap.md): node wizard, gateway config editor, fleet view.
 
-### 4. Integration Testing
-- [ ] Run integration test suite: `python3 test_integration.py`
-- [ ] Fix any failing tests
-- [ ] Document any known issues
+## P4 — Operations and scale
+- [ ] Prometheus metrics, OpenTelemetry tracing, structured logs; latency work per [docs/latency-roadmap.md](docs/latency-roadmap.md).
+- [ ] Checkpoint/recovery, WAN-aware scheduling, tensor/hybrid parallelism.
+- [ ] Trust domains, reputation, abuse reporting, quotas.
+- [ ] Decide on Ollama fork (ADR-014) after gap analysis.
 
-### 5. Docker Deployment
-- [ ] Build all Docker images: `docker-compose build`
-- [ ] Start all services: `docker-compose up -d`
-- [ ] Verify all services are healthy
-- [ ] Test end-to-end inference through the full stack
+## Definition of done (first public release)
+All items in [docs/production-readiness.md](docs/production-readiness.md) are ✅.
 
----
-
-## 🟡 Phase 2: Important (Should Have Before Public Release)
-
-### 6. Complete C++ Native Backend
-- [ ] Implement CudaBackend (CUDA implementation of ComputeBackend)
-- [ ] Complete llama.cpp/GGML adapter (complete forward() implementation)
-- [ ] Test with real GGUF model files
-- [ ] Benchmark 1 GPU vs 2 GPU pipeline
-
-### 7. Complete Go Worker
-- [ ] Implement worker networking (mTLS to gateway)
-- [ ] Implement worker policy enforcement
-- [ ] Implement model manager (load/unload models)
-- [ ] Implement job executor
-
-### 8. Complete Frontend Features
-- [ ] Complete AdminFleetView with full cluster management
-- [ ] Complete PeersManager with model slot assignment
-- [ ] Complete ModelsManager with model catalog
-- [ ] Complete SettingsManager with API keys
-
-### 9. Complete Protocol
-- [ ] Implement version negotiation (HELLO/CHALLENGE)
-- [ ] Implement peer identity (HELLO/CHALLENGE/REGISTER)
-- [ ] Implement resource-policy schema
-- [ ] Add protocol examples
-
----
-
-## 🟢 Phase 3: Nice to Have (Before Public Beta)
-
-### 10. Additional Language Implementations
-- [ ] **Project A (C++ → Rust)**: Port core runtime to Rust
-- [ ] **Project B (Go → Rust)**: Port gateway scheduler to Rust
-- [ ] **Project B (Go → TypeScript)**: Port gateway API to TypeScript
-- [ ] Document language-specific build instructions
-
-### 11. Advanced Features
-- [ ] Implement checkpoint/recovery for failed sessions
-- [ ] Implement WAN scheduling (latency-aware)
-- [ ] Implement tensor parallelism (all-reduce, all-gather, etc.)
-- [ ] Implement hybrid parallelism (pipeline + tensor)
-
-### 12. Monitoring & Observability
-- [ ] Add Prometheus metrics endpoint
-- [ ] Add distributed tracing (OpenTelemetry)
-- [ ] Add structured logging
-- [ ] Add health check endpoints
-
----
-
-## 🔵 Phase 4: Future (Post-Release)
-
-### 13. Public Network Features
-- [ ] Trust domains (private/trusted/public)
-- [ ] Reputation/health mechanisms
-- [ ] Quotas/resource accounting
-- [ ] Abuse reporting and revocation
-
-### 14. Advanced Compression
-- [ ] Adaptive compression based on network conditions
-- [ ] Per-peer compression capability negotiation
-- [ ] Compression metrics and monitoring
-
-### 15. Advanced Scheduling
-- [ ] Predictive scheduling based on history
-- [ ] Geo-aware cluster selection
-- [ ] Edge clustering
-
----
-
-## 📋 Current Status by Component
-
-| Component | Status | Next Step |
-|-----------|--------|-----------|
-| C++ Runtime (Project A) | Written, not compiled | Get g++, compile, test |
-| Go Gateway (Project B) | Written, not compiled | Get Go, compile, test |
-| Web Frontend | Written, not installed | Install Node.js, npm install, build |
-| Docker Compose | Written | Test with docker-compose up |
-| CI/CD Pipeline | Written | Test on GitHub Actions |
-| Integration Tests | Written | Run against running services |
-| Documentation | Complete | Review for clarity |
-
----
-
-## 🎯 Definition of Done (First Public Release)
-
-- [ ] All services compile and run
-- [ ] Integration tests pass
-- [ ] Docker Compose deploys successfully
-- [ ] Web frontend accessible at http://localhost:3000
-- [ ] Gateway API accessible at http://localhost:8080
-- [ ] C++ runtime tests pass
-- [ ] Security standards met (see CLAUDE.md)
-- [ ] Documentation complete for new contributors
-
----
-
-## 🤝 How to Contribute to Next TODO Items
-
-1. Pick an item from the list above
-2. Create a branch: `git checkout -b feature/your-feature-name`
-3. Make your changes
-4. Write tests for your changes
-5. Run existing tests to ensure nothing breaks
-6. Submit a pull request with a clear description
-
-### Good First Issues
-- Add missing unit tests
-- Improve documentation comments
-- Fix typos and formatting
-- Add example configurations
-
-### Good Second Issues
-- Implement missing adapter methods
-- Add new CLI commands
-- Improve error messages
-- Add performance benchmarks
-
-### Good Third Issues
-- Port components to Rust
-- Implement WAN scheduling
-- Add monitoring dashboards
+## Contributing
+Pick an item, branch, add tests, update docs and the traceability matrix, open a PR ([CONTRIBUTING.md](CONTRIBUTING.md)). Good first issues: P0 license/CI scans, docs fixes, unit tests. Next: P2 API endpoints. Advanced: real inference, Rust ports.
