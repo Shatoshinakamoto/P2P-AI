@@ -95,7 +95,7 @@ endif()
 set(P2PGPU_SOURCES
   runtime/src/gguf.cpp runtime/src/llama_adapter.cpp runtime/src/tcp_channel.cpp
   runtime/src/cluster_planner.cpp runtime/src/prompt_verifier.cpp runtime/src/compression.cpp
-  runtime/src/ed25519_verifier.cpp)
+  runtime/src/ed25519_verifier.cpp runtime/src/control_plane.cpp runtime/src/gguf_cpu_backend.cpp)
 if(P2PGPU_MTLS)
   list(APPEND P2PGPU_SOURCES runtime/src/mtls_transport.cpp)
 endif()
@@ -149,10 +149,14 @@ add_executable(test_runtime runtime/tests/test_runtime.cpp)
 target_link_libraries(test_runtime PRIVATE p2pgpu_runtime)
 p2pgpu_harden(test_runtime)
 
+add_executable(test_integration runtime/tests/test_integration.cpp)
+target_link_libraries(test_integration PRIVATE p2pgpu_runtime)
+p2pgpu_harden(test_integration)
 add_executable(smoke runtime/src/smoke_main.cpp)
 target_link_libraries(smoke PRIVATE p2pgpu_runtime)
 p2pgpu_harden(smoke)
 
 enable_testing()
 add_test(NAME runtime_unit COMMAND test_runtime)
+add_test(NAME integration COMMAND test_integration)
 add_test(NAME smoke_two_stage COMMAND smoke)

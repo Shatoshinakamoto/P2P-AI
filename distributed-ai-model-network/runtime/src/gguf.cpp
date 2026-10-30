@@ -246,7 +246,7 @@ Result<GGUFFile> GGUFFile::open(const std::filesystem::path& path) {
 
 Status GGUFFile::parse() {
   if (!file_) return Err(ErrorCode::InvalidTransition, "GGUF not open");
-  if (P2P_FSEEK(file_, 8, SEEK_SET) != 0) return Err(ErrorCode::Truncated, "seek");
+  if (P2P_FSEEK(file_, 0, SEEK_SET) != 0) return Err(ErrorCode::Truncated, "seek");
   Reader r(file_, file_size_);
   if (auto s = r.skip(8); !s.ok()) return s;
   uint64_t tensor_count = 0, kv_count = 0;

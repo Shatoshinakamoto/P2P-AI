@@ -125,6 +125,12 @@ class SequenceGuard {
     return Ok();
   }
   void end_session(uint64_t session_id) { next_.erase(session_id); }
+  // Recovery: reinstate the next expected sequence for a session (checkpoint restore).
+  Status restore(uint64_t session_id, uint64_t next_seq) {
+    if (!next_.count(session_id) && next_.size() >= max_sessions_) return Err(ErrorCode::ResourceExhausted, "sessions");
+    next_[session_id] = next_seq;
+    return Ok();
+  }
  private:
   size_t max_sessions_;
   std::map<uint64_t, uint64_t> next_;
