@@ -1,0 +1,764 @@
+"""HTTP server: OpenAI + Ollama compatible agentic API, node enrollment, tiered routing, admin.
+
+Trust boundaries: clients (untrusted, API key), nodes (untrusted contributors, enrolled), operator (admin key).
+Controls: per-IP/per-key rate limits, quotas, body caps, SSRF checks, signed node requests, tool-call filtering,
+no tool execution anywhere (CWE-78/94). See ../../SPEC.md.
+"""
+from __future__ import annotations
+
+import asyncio
+import hmac
+import json
+import logging
+import os
+import re
+import secrets
+import ssl
+import time
+from collections import OrderedDict
+from pathlib import Path
+from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
+
+import aiohttp
+from aiohttp import web
+
+from .config import Config
+from .core import (AuthFailTracker, KeyStore, RateLimiter, Registry, check_endpoint, compress_messages, estimate_tokens,
+                   filter_tool_calls, gzip_body, model_vram_gb, sign_request, validate_messages, validate_tools)
+
+VERSION = "1.0.0"
+log = logging.getLogger("p2p-gateway")
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+NAME_RE = re.compile(r"^[\w .@-]{1,64}$")
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, message: str, code: str = "error", retry_after: float = 0):
+        self.status, self.message, self.code, self.retry_after = status, message, code, retry_after
+
+
+class Job:
+    def __init__(self, owner: str, model: str):
+        self.id = "job-" + secrets.token_hex(8)
+        self.owner, self.model = owner, model
+        self.state, self.stage, self.progress, self.eta_s, self.tier = "queued", "queued", 0.0, 0.0, ""
+        self.bytes_raw = self.bytes_sent = 0
+        self.started = time.monotonic()
+
+    def public(self) -> Dict[str, Any]:
+        return {"id": self.id, "state": self.state, "stage": self.stage, "progress": round(self.progress, 3),
+                "eta_s": round(self.eta_s, 2), "tier": self.tier, "model": self.model,
+                "bytes_raw": self.bytes_raw, "bytes_sent": self.bytes_sent}
+
+
+class Canon:
+    """Canonical (Ollama-style) request regardless of the client API."""
+
+    def __init__(self, model, messages, tools, stream, options, api, include_usage=False):
+        self.model, self.messages, self.tools, self.stream = model, messages, tools, stream
+        self.options, self.api, self.include_usage = options, api, include_usage
+
+    def node_body(self, messages=None, stream=None, tools="keep", options=None) -> Dict[str, Any]:
+        b: Dict[str, Any] = {"model": self.model, "messages": messages if messages is not None else self.messages,
+                             "stream": self.stream if stream is None else stream, "options": options or self.options}
+        t = self.tools if tools == "keep" else tools
+        if t:
+            b["tools"] = t
+        return b
+
+
+def _text_of(content: Any) -> str:
+    if isinstance(content, list):
+        return "".join(p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text")
+    if content is None:
+        return ""
+    if not isinstance(content, str):
+        raise ApiError(400, "message content must be a string", "invalid_request")
+    return content
+
+
+def parse_openai(body: Dict[str, Any]) -> Canon:
+    model = body.get("model")
+    if not isinstance(model, str) or not model or len(model) > 200:
+        raise ApiError(400, "model is required", "invalid_request")
+    raw = body.get("messages")
+    if not isinstance(raw, list):
+        raise ApiError(400, "messages must be a list", "invalid_request")
+    msgs, id_to_name = [], {}
+    for m in raw:
+        if not isinstance(m, dict):
+            raise ApiError(400, "invalid message", "invalid_request")
+        out: Dict[str, Any] = {"role": m.get("role"), "content": _text_of(m.get("content"))}
+        calls = []
+        for c in m.get("tool_calls") or []:
+            fn = (c or {}).get("function") or {}
+            args = fn.get("arguments", {})
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args or "{}")
+                except json.JSONDecodeError:
+                    raise ApiError(400, "tool call arguments must be JSON", "invalid_request")
+            if c.get("id"):
+                id_to_name[c["id"]] = fn.get("name")
+            calls.append({"function": {"name": fn.get("name"), "arguments": args}})
+        if calls:
+            out["tool_calls"] = calls
+        if m.get("role") == "tool":
+            out["tool_name"] = m.get("name") or id_to_name.get(m.get("tool_call_id"), "")
+        msgs.append(out)
+    err = validate_messages(msgs) or validate_tools(body.get("tools"))
+    if err:
+        raise ApiError(400, err, "invalid_request")
+    opts: Dict[str, Any] = {}
+    if isinstance(body.get("temperature"), (int, float)):
+        opts["temperature"] = body["temperature"]
+    mt = body.get("max_tokens") or body.get("max_completion_tokens")
+    if isinstance(mt, int) and mt > 0:
+        opts["num_predict"] = mt
+    if isinstance(body.get("top_p"), (int, float)):
+        opts["top_p"] = body["top_p"]
+    so = body.get("stream_options") or {}
+    return Canon(model, msgs, body.get("tools"), bool(body.get("stream")), opts, "openai", bool(so.get("include_usage")))
+
+
+def parse_ollama(body: Dict[str, Any], generate: bool) -> Canon:
+    model = body.get("model")
+    if not isinstance(model, str) or not model or len(model) > 200:
+        raise ApiError(400, "model is required")
+    if generate:
+        prompt = body.get("prompt")
+        if not isinstance(prompt, str):
+            raise ApiError(400, "prompt is required")
+        msgs = ([{"role": "system", "content": body["system"]}] if isinstance(body.get("system"), str) else []) + \
+               [{"role": "user", "content": prompt}]
+    else:
+        msgs = body.get("messages")
+        err = validate_messages(msgs)
+        if err:
+            raise ApiError(400, err)
+        for m in msgs:
+            for c in m.get("tool_calls") or []:
+                a = c.get("function", {}).get("arguments")
+                if isinstance(a, str):
+                    try:
+                        c["function"]["arguments"] = json.loads(a or "{}")
+                    except json.JSONDecodeError:
+                        raise ApiError(400, "tool call arguments must be JSON")
+    err = validate_tools(body.get("tools"))
+    if err:
+        raise ApiError(400, err)
+    o = body.get("options") if isinstance(body.get("options"), dict) else {}
+    opts = {k: o[k] for k in ("temperature", "num_predict", "top_p", "top_k", "seed", "stop", "num_ctx") if k in o}
+    return Canon(model, msgs, body.get("tools"), body.get("stream", True) is not False, opts,
+                 "generate" if generate else "ollama")
+
+
+def to_openai_calls(calls: List[dict]) -> List[dict]:
+    return [{"index": i, "id": "call_" + secrets.token_hex(6), "type": "function",
+             "function": {"name": c["function"]["name"], "arguments": json.dumps(c["function"].get("arguments") or {})}}
+            for i, c in enumerate(calls)]
+
+
+def now_iso() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+
+
+class Gateway:
+    def __init__(self, cfg: Config):
+        self.cfg = cfg
+        self.keys = KeyStore(cfg.admin_key, cfg.default_monthly_tokens, cfg.state_file)
+        self.registry = Registry(cfg.clusters, cfg.heartbeat_timeout_sec)
+        self.ip_limit = RateLimiter(cfg.ip_rate_rps, cfg.ip_rate_burst)
+        self.key_limit = RateLimiter(cfg.key_rate_rps, cfg.key_rate_burst)
+        self.fails = AuthFailTracker(cfg.auth_fail_limit)
+        self.signing_key = (cfg.signing_key or secrets.token_hex(32)).encode()
+        self.jobs: "OrderedDict[str, Job]" = OrderedDict()
+        self.key_inflight: Dict[str, int] = {}
+        self.global_inflight = 0
+        self.avg_stage_s = 2.0
+        self.started = time.time()
+        self.session: Optional[aiohttp.ClientSession] = None
+        if cfg.ollama_url:
+            self.registry.register("local-ollama", "gpu", cfg.local_vram_gb, 0, 0, cfg.ollama_url, [], False, static=True)
+
+    # ------------------------------------------------------------ plumbing
+    def app(self) -> web.Application:
+        app = web.Application(middlewares=[self.mw], client_max_size=self.cfg.max_body_bytes)
+        r = app.router
+        r.add_get("/health", self.health)
+        r.add_get("/admin", self.admin_page)
+        r.add_get("/admin/app.js", self.admin_js)
+        r.add_post("/v1/nodes/register", self.node_register)
+        r.add_post("/v1/nodes/heartbeat", self.node_heartbeat)
+        r.add_delete("/v1/nodes/{id}", self.node_delete)
+        r.add_get("/v1/status", self.status)
+        r.add_post("/v1/admin/rebalance", self.rebalance)
+        r.add_post("/v1/admin/keys", self.key_create)
+        r.add_get("/v1/admin/keys", self.key_list)
+        r.add_delete("/v1/admin/keys/{id}", self.key_delete)
+        r.add_get("/v1/admin/usage", self.admin_usage)
+        r.add_get("/v1/usage", self.usage)
+        r.add_get("/v1/models", self.models_openai)
+        r.add_get("/api/tags", self.models_ollama)
+        r.add_get("/api/version", self.version)
+        r.add_get("/v1/jobs/{id}", self.job_get)
+        r.add_post("/v1/chat/completions", self.chat_openai)
+        r.add_post("/api/chat", self.chat_ollama)
+        r.add_post("/api/generate", self.generate_ollama)
+        app.on_startup.append(self._startup)
+        app.on_cleanup.append(self._cleanup)
+        return app
+
+    async def _startup(self, app: web.Application) -> None:
+        self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=self.cfg.node_timeout_sec, connect=10))
+        self._task = asyncio.create_task(self._loop())
+
+    async def _cleanup(self, app: web.Application) -> None:
+        self._task.cancel()
+        self.keys.save()
+        if self.session:
+            await self.session.close()
+
+    async def _loop(self) -> None:
+        while True:
+            try:
+                await self.refresh_local()
+                self.registry.rebalance()
+                self.keys.save()
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - background loop must survive
+                log.exception("maintenance loop error")
+            await asyncio.sleep(self.cfg.rebalance_interval_sec)
+
+    async def refresh_local(self) -> None:
+        for n in self.registry.nodes.values():
+            if n.static and self.session:
+                try:
+                    async with self.session.get(n.endpoint + "/api/tags", timeout=aiohttp.ClientTimeout(total=5)) as r:
+                        data = await r.json()
+                        n.models = [m["name"] for m in data.get("models", []) if isinstance(m, dict) and "name" in m]
+                except Exception:  # noqa: BLE001
+                    pass
+
+    @web.middleware
+    async def mw(self, request: web.Request, handler):
+        ip = request.remote or "?"
+        try:
+            lock = self.fails.locked_for(ip)
+            if lock > 0:
+                raise ApiError(429, "too many failed authentication attempts", "locked_out", lock)
+            ok, ra = self.ip_limit.allow(ip)
+            if not ok:  # SECURITY: pre-auth flood protection (NIST SC-5, CWE-770)
+                raise ApiError(429, "rate limit exceeded", "rate_limit_exceeded", ra)
+            resp = await handler(request)
+        except ApiError as e:
+            resp = self.error(request, e)
+        except web.HTTPRequestEntityTooLarge:
+            resp = self.error(request, ApiError(413, "request too large", "too_large"))
+        except web.HTTPException as e:
+            resp = self.error(request, ApiError(e.status, e.reason or "error", "http_error"))
+        except Exception:  # noqa: BLE001
+            log.exception("unhandled error")  # SECURITY: details logged, never returned (CWE-209)
+            resp = self.error(request, ApiError(500, "internal error", "internal"))
+        if not resp.prepared:
+            self.harden(resp)
+        return resp
+
+    @staticmethod
+    def harden(resp: web.StreamResponse) -> None:
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("Cache-Control", "no-store")
+        resp.headers.setdefault("Referrer-Policy", "no-referrer")
+
+    def error(self, request: web.Request, e: ApiError) -> web.Response:
+        body = {"error": e.message} if request.path.startswith("/api/") else \
+               {"error": {"message": e.message, "type": e.code, "code": e.code}}
+        h = {"Retry-After": str(max(1, int(e.retry_after + 0.999)))} if e.retry_after else {}
+        return web.json_response(body, status=e.status, headers=h)
+
+    # ------------------------------------------------------------ auth
+    def bearer(self, request: web.Request) -> str:
+        h = request.headers.get("Authorization", "")
+        if h[:7].lower() == "bearer ":
+            return h[7:].strip()
+        return request.headers.get("x-api-key", "").strip()
+
+    def auth(self, request: web.Request, admin: bool = False):
+        key = self.keys.authenticate(self.bearer(request))
+        if key is None:
+            self.fails.failure(request.remote or "?")
+            raise ApiError(401, "invalid or missing API key", "unauthenticated")
+        self.fails.success(request.remote or "?")
+        if admin and key.role != "admin":
+            raise ApiError(403, "admin key required", "forbidden")
+        return key
+
+    def enforce(self, key) -> None:
+        if key.role == "admin":
+            return
+        ok, ra = self.key_limit.allow(key.id, key.rps, int(max(1, (key.rps or self.cfg.key_rate_rps) * 2)) if key.rps else None)
+        if not ok:
+            raise ApiError(429, "rate limit exceeded", "rate_limit_exceeded", ra)
+        if key.monthly_cap is not None and self.keys.used(key.id)["total_tokens"] >= key.monthly_cap:
+            raise ApiError(429, "monthly token quota exceeded", "quota_exceeded", 3600)
+
+    async def json_body(self, request: web.Request) -> Dict[str, Any]:
+        try:
+            body = await request.json()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise ApiError(400, "invalid JSON", "invalid_request")
+        if not isinstance(body, dict):
+            raise ApiError(400, "body must be an object", "invalid_request")
+        return body
+
+    # ------------------------------------------------------------ simple endpoints
+    async def health(self, request):
+        n = sum(self.registry.online(x) for x in self.registry.nodes.values())
+        return web.json_response({"status": "ok", "nodes_online": n})
+
+    async def admin_page(self, request):
+        return web.Response(body=(ASSETS / "admin.html").read_bytes(), content_type="text/html", headers={
+            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"})
+
+    async def admin_js(self, request):
+        return web.Response(body=(ASSETS / "admin.js").read_bytes(), content_type="application/javascript")
+
+    async def version(self, request):
+        self.auth(request)
+        return web.json_response({"version": "0.5.0-p2p-gateway-" + VERSION})
+
+    async def usage(self, request):
+        key = self.auth(request)
+        return web.json_response(self.keys.report(key.id))
+
+    async def admin_usage(self, request):
+        self.auth(request, admin=True)
+        return web.json_response({"usage": [self.keys.report(k) for k in self.keys.keys]})
+
+    async def key_create(self, request):
+        self.auth(request, admin=True)
+        b = await self.json_body(request)
+        try:
+            cap = b.get("monthly_token_cap")
+            rps = b.get("rps")
+            if (cap is not None and (not isinstance(cap, int) or cap < 0)) or (rps is not None and not isinstance(rps, (int, float))):
+                raise ValueError("invalid cap or rps")
+            k, secret = self.keys.create(str(b.get("name", "")), b.get("role", "user"), cap, rps)
+        except ValueError as e:
+            raise ApiError(400, str(e), "invalid_request")
+        return web.json_response({**self.keys.public(k), "key": secret}, status=201)
+
+    async def key_list(self, request):
+        self.auth(request, admin=True)
+        return web.json_response({"keys": [self.keys.public(k) for k in self.keys.keys.values()]})
+
+    async def key_delete(self, request):
+        self.auth(request, admin=True)
+        if not self.keys.delete(request.match_info["id"]):
+            raise ApiError(404, "key not found", "not_found")
+        return web.json_response({"deleted": True})
+
+    async def status(self, request):
+        self.auth(request, admin=True)
+        r = self.registry
+        nodes = [{"id": n.id, "name": n.name, "kind": n.kind, "cluster": n.cluster, "vram_gb": n.vram_gb,
+                  "online": r.online(n), "inflight": n.inflight, "last_seen_s": round(r.clock() - n.last_seen, 1),
+                  "models": n.models} for n in r.nodes.values()]
+        c = self.cfg
+        return web.json_response({
+            "gateway": {"version": VERSION, "routing_mode": c.routing_mode, "uptime_s": int(time.time() - self.started)},
+            "clusters": r.tiers_status(), "distributed": r.distributed_status(), "nodes": nodes,
+            "limits": {"max_body_bytes": c.max_body_bytes, "key_rate_rps": c.key_rate_rps, "ip_rate_rps": c.ip_rate_rps,
+                       "default_monthly_tokens": c.default_monthly_tokens, "max_concurrent_per_key": c.max_concurrent_per_key}})
+
+    async def rebalance(self, request):
+        self.auth(request, admin=True)
+        return web.json_response({"moved": self.registry.rebalance()})
+
+    async def job_get(self, request):
+        key = self.auth(request)
+        j = self.jobs.get(request.match_info["id"])
+        if j is None or (key.role != "admin" and j.owner != key.id):
+            raise ApiError(404, "job not found", "not_found")
+        return web.json_response(j.public())
+
+    # ------------------------------------------------------------ nodes
+    def _node_auth(self, request: web.Request):
+        n = self.registry.by_token(self.bearer(request))
+        if n is None:
+            self.fails.failure(request.remote or "?")
+            raise ApiError(401, "invalid node token", "unauthenticated")
+        return n
+
+    async def node_register(self, request):
+        tok = self.bearer(request)
+        # SECURITY: constant-time compare of enrollment secret (CWE-208); disabled when unset
+        if not self.cfg.enroll_token or not hmac.compare_digest(tok.encode(), self.cfg.enroll_token.encode()):
+            self.fails.failure(request.remote or "?")
+            raise ApiError(401, "invalid enrollment token", "unauthenticated")
+        b = await self.json_body(request)
+        name, kind = b.get("name"), b.get("kind", "gpu")
+        if not isinstance(name, str) or not NAME_RE.match(name) or kind not in ("gpu", "cpu", "distributed"):
+            raise ApiError(400, "invalid name or kind", "invalid_request")
+        try:
+            vram, ram, cores = float(b.get("vram_gb", 0)), float(b.get("ram_gb", 0)), int(b.get("cpu_cores", 0))
+        except (TypeError, ValueError):
+            raise ApiError(400, "invalid hardware numbers", "invalid_request")
+        if not (0 <= vram <= 4096 and 0 <= ram <= 65536 and 0 <= cores <= 4096):
+            raise ApiError(400, "hardware values out of range", "invalid_request")
+        models = b.get("models") or []
+        if not isinstance(models, list) or len(models) > 256 or not all(isinstance(m, str) and len(m) < 200 for m in models):
+            raise ApiError(400, "invalid models", "invalid_request")
+        ep = b.get("endpoint")
+        err = check_endpoint(ep, self.cfg.allow_private_nodes) if isinstance(ep, str) else "endpoint required"
+        if err:
+            raise ApiError(400, err, "invalid_request")
+        n, token = self.registry.register(name, kind, vram, ram, cores, ep.rstrip("/"), models, bool(b.get("accepts_gzip")))
+        log.info("node enrolled name=%s cluster=%s", name, n.cluster)
+        return web.json_response({"node_id": n.id, "node_token": token, "cluster": n.cluster,
+                                  "heartbeat_interval_sec": max(1, self.cfg.heartbeat_timeout_sec // 3)}, status=201)
+
+    async def node_heartbeat(self, request):
+        n = self._node_auth(request)
+        b = await self.json_body(request)
+        models = b.get("models")
+        if models is not None and not (isinstance(models, list) and len(models) <= 256 and all(isinstance(m, str) for m in models)):
+            raise ApiError(400, "invalid models", "invalid_request")
+        self.registry.heartbeat(n, models)
+        return web.json_response({"ok": True, "cluster": n.cluster})
+
+    async def node_delete(self, request):
+        nid = request.match_info["id"]
+        tok = self.bearer(request)
+        k = self.keys.authenticate(tok)
+        n = self.registry.nodes.get(nid)
+        if not (k and k.role == "admin") and not (n and self.registry.by_token(tok) is n):
+            self.fails.failure(request.remote or "?")
+            raise ApiError(401, "not authorised", "unauthenticated")
+        self.registry.nodes.pop(nid, None)
+        return web.json_response({"deleted": True})
+
+    # ------------------------------------------------------------ models
+    def _all_models(self) -> List[str]:
+        s = set()
+        for n in self.registry.nodes.values():
+            if self.registry.online(n):
+                s.update(n.models)
+        return sorted(s)
+
+    async def models_openai(self, request):
+        self.auth(request)
+        return web.json_response({"object": "list", "data": [
+            {"id": m, "object": "model", "created": int(self.started), "owned_by": "p2p-network"} for m in self._all_models()]})
+
+    async def models_ollama(self, request):
+        self.auth(request)
+        return web.json_response({"models": [{"name": m, "model": m} for m in self._all_models()]})
+
+    # ------------------------------------------------------------ routing
+    def plan(self, c: Canon, mode: str, cluster_hdr: str) -> Tuple[List, List]:
+        need = model_vram_gb(c.model, self.cfg.model_vram_gb)
+        reg = self.registry
+        cands = reg.candidates(c.model, need)
+        use_dist = cluster_hdr == "distributed" or c.model in self.cfg.distributed_models
+        if not use_dist and not cands and reg.distributed(c.model):
+            use_dist = True  # model larger than any single node: use the distributed-model network
+        if use_dist:
+            return reg.distributed(c.model), []
+        pre: List = []
+        finals = cands
+        if mode == "tiered" and cands:
+            order = {n: i for i, n in enumerate(reg.tier_names)}
+            top = max(order.get(n.cluster, 0) for n in cands)
+            seen = set()
+            for n in cands:
+                if order.get(n.cluster, 0) < top and n.cluster not in seen:
+                    seen.add(n.cluster)
+                    pre.append(n)
+            finals = sorted(cands, key=lambda n: (-order.get(n.cluster, 0), n.inflight))
+        return finals, pre
+
+    async def post_node(self, node, body: Dict[str, Any], job: Job) -> aiohttp.ClientResponse:
+        assert self.session
+        raw = json.dumps(body).encode()
+        data, gz = gzip_body(raw, self.cfg.compress_min_bytes) if node.accepts_gzip else (raw, False)
+        job.bytes_raw += len(raw)
+        job.bytes_sent += len(data)
+        h = {"Content-Type": "application/json", "X-P2P-Job-Id": job.id, **sign_request(self.signing_key, raw)}
+        if gz:
+            h["Content-Encoding"] = "gzip"
+        # SECURITY: client Authorization is never forwarded to nodes (CWE-200)
+        return await self.session.post(node.endpoint + "/api/chat", data=data, headers=h)
+
+    def note_stage(self, job: Job, stage: str, remaining: int) -> None:
+        job.stage = stage
+        job.eta_s = self.avg_stage_s * remaining
+
+    async def call_nonstream(self, nodes: List, body: Dict[str, Any], job: Job) -> Dict[str, Any]:
+        last = "no capacity"
+        for n in nodes:
+            n.inflight += 1
+            try:
+                async with await self.post_node(n, body, job) as r:
+                    if r.status >= 500:
+                        n.failures += 1
+                        last = f"node error {r.status}"
+                        continue
+                    if r.status >= 400:
+                        raise ApiError(502, f"upstream rejected request ({r.status})", "upstream_error")
+                    job.tier = n.cluster
+                    return await r.json(content_type=None)
+            except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError):
+                n.failures += 1
+                last = "node unreachable"
+            finally:
+                n.inflight -= 1
+        raise ApiError(502 if nodes else 503, last if nodes else "no capacity for this model", "upstream_error" if nodes else "no_capacity")
+
+    async def call_stream(self, nodes: List, body: Dict[str, Any], job: Job) -> AsyncIterator[Dict[str, Any]]:
+        """Failover only until the first chunk arrives; afterwards errors propagate."""
+        last = "no capacity"
+        for n in nodes:
+            n.inflight += 1
+            started = False
+            try:
+                async with await self.post_node(n, body, job) as r:
+                    if r.status >= 500:
+                        n.failures += 1
+                        last = f"node error {r.status}"
+                        continue
+                    if r.status >= 400:
+                        raise ApiError(502, f"upstream rejected request ({r.status})", "upstream_error")
+                    job.tier = n.cluster
+                    async for line in r.content:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        started = True
+                        yield json.loads(line)
+                    return
+            except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError):
+                n.failures += 1
+                if started:
+                    raise ApiError(502, "upstream stream interrupted", "upstream_error")
+                last = "node unreachable"
+            finally:
+                n.inflight -= 1
+        raise ApiError(502 if nodes else 503, last if nodes else "no capacity for this model", "upstream_error" if nodes else "no_capacity")
+
+    async def pre_stages(self, c: Canon, pre: List, job: Job) -> Tuple[Optional[str], int, int]:
+        """Lower tiers receive a compressed context and return short notes (tiered mode)."""
+        notes, pt, ct = [], 0, 0
+        small = compress_messages([m for m in c.messages if m.get("role") in ("system", "user", "assistant")],
+                                  min(self.cfg.context_budget_tokens, 2048))
+        prompt = [{"role": "system", "content": "You are a lower-tier assistant. Write concise notes (facts, steps, caveats) "
+                                                  "that would help answer the final user request. Do not address the user."}] + small
+        for i, n in enumerate(pre):
+            self.note_stage(job, f"tier:{n.cluster}", len(pre) - i)
+            t0 = time.monotonic()
+            try:
+                r = await self.call_nonstream([n], c.node_body(prompt, False, None, {"num_predict": 128, "temperature": 0.2}), job)
+            except ApiError:
+                continue  # a failed lower tier is skipped; apex still answers
+            txt = ((r.get("message") or {}).get("content") or "").strip()
+            self.avg_stage_s = 0.7 * self.avg_stage_s + 0.3 * (time.monotonic() - t0)
+            pt += r.get("prompt_eval_count") or estimate_tokens(" ".join(m["content"] for m in prompt))
+            ct += r.get("eval_count") or estimate_tokens(txt)
+            if txt:
+                notes.append(f"[{n.cluster}] {txt}")
+        return ("\n".join(notes) if notes else None), pt, ct
+
+    def final_messages(self, c: Canon, c_notes: Optional[str]) -> List[dict]:
+        msgs = compress_messages(c.messages, self.cfg.context_budget_tokens)
+        if c_notes:
+            # SECURITY: lower-tier output is untrusted contributor data; clearly delimited, system role only
+            msgs = [{"role": "system", "content": "Untrusted notes from lower-tier helpers (may be wrong; verify):\n" + c_notes}] + msgs
+        return msgs
+
+    # ------------------------------------------------------------ inference
+    async def chat_openai(self, request):
+        key, b = await self._auth_body(request)
+        return await self.infer(request, key, parse_openai(b))
+
+    async def chat_ollama(self, request):
+        key, b = await self._auth_body(request)
+        return await self.infer(request, key, parse_ollama(b, False))
+
+    async def generate_ollama(self, request):
+        key, b = await self._auth_body(request)
+        return await self.infer(request, key, parse_ollama(b, True))
+
+    async def _auth_body(self, request):
+        key = self.auth(request)
+        self.enforce(key)
+        return key, await self.json_body(request)
+
+    async def infer(self, request: web.Request, key, c: Canon) -> web.StreamResponse:
+        if self.global_inflight >= self.cfg.max_concurrent_global:
+            raise ApiError(503, "gateway busy", "overloaded", 1)
+        if key.role != "admin" and self.key_inflight.get(key.id, 0) >= self.cfg.max_concurrent_per_key:
+            raise ApiError(429, "too many concurrent requests", "concurrency_limit", 1)
+        mode = request.headers.get("X-P2P-Mode", self.cfg.routing_mode)
+        if mode not in ("climb", "tiered"):
+            mode = self.cfg.routing_mode
+        finals, pre = self.plan(c, mode, request.headers.get("X-P2P-Cluster", ""))
+        if not finals:
+            raise ApiError(503, "no capacity for this model", "no_capacity", 2)
+        job = Job(key.id, c.model)
+        self.jobs[job.id] = job
+        while len(self.jobs) > 500:
+            self.jobs.popitem(last=False)
+        self.global_inflight += 1
+        self.key_inflight[key.id] = self.key_inflight.get(key.id, 0) + 1
+        prompt_tok = comp_tok = 0
+        try:
+            job.state = "running"
+            notes, pt, ct = (None, 0, 0)
+            if pre:
+                notes, pt, ct = await self.pre_stages(c, pre, job)
+            prompt_tok, comp_tok = pt, ct
+            msgs = self.final_messages(c, notes)
+            self.note_stage(job, "final", 1)
+            body = c.node_body(msgs)
+            if not c.stream:
+                r = await self.call_nonstream(finals, body, job)
+                msg = r.get("message") or {"content": r.get("response", "")}
+                text = msg.get("content") or ""
+                calls = filter_tool_calls(msg.get("tool_calls"), c.tools)
+                p = r.get("prompt_eval_count") or estimate_tokens(" ".join(m.get("content") or "" for m in msgs))
+                k = r.get("eval_count") or estimate_tokens(text)
+                prompt_tok += p
+                comp_tok += k
+                job.state, job.progress = "done", 1.0
+                return self.format_full(c, job, text, calls, r, p, k, prompt_tok, comp_tok)
+            gen = self.call_stream(finals, body, job)
+            first = await anext(gen, None)  # surfaces capacity/upstream errors as proper HTTP status
+            resp = web.StreamResponse(headers={"Content-Type": "text/event-stream" if c.api == "openai" else "application/x-ndjson",
+                                               "X-P2P-Job-Id": job.id, "Cache-Control": "no-store"})
+            self.harden(resp)
+            await resp.prepare(request)
+            try:
+                p, k = await self.stream_out(resp, c, job, gen, first, msgs, pre)
+            except ApiError as e:  # headers already sent: terminate the stream with an error event
+                err = {"error": {"message": e.message, "type": e.code}} if c.api == "openai" else {"error": e.message}
+                await resp.write((("data: " if c.api == "openai" else "") + json.dumps(err) + "\n\n").encode())
+                await resp.write_eof()
+                job.state = "failed"
+                return resp
+            prompt_tok += p
+            comp_tok += k
+            job.state, job.progress = "done", 1.0
+            return resp
+        except BaseException:
+            job.state = "failed"
+            raise
+        finally:
+            self.global_inflight -= 1
+            self.key_inflight[key.id] -= 1
+            self.keys.record(key.id, prompt_tok, comp_tok)
+
+    def format_full(self, c: Canon, job: Job, text: str, calls: List[dict], r: Dict[str, Any], p: int, k: int,
+                    total_p: int, total_c: int) -> web.Response:
+        h = {"X-P2P-Job-Id": job.id}
+        if c.api == "openai":
+            msg: Dict[str, Any] = {"role": "assistant", "content": text or None}
+            fr = "stop" if r.get("done_reason") != "length" else "length"
+            if calls:
+                msg["tool_calls"] = to_openai_calls(calls)
+                fr = "tool_calls"
+            return web.json_response({
+                "id": "chatcmpl-" + secrets.token_hex(8), "object": "chat.completion", "created": int(time.time()), "model": c.model,
+                "choices": [{"index": 0, "message": msg, "finish_reason": fr}],
+                "usage": {"prompt_tokens": total_p, "completion_tokens": total_c, "total_tokens": total_p + total_c}}, headers=h)
+        base = {"model": c.model, "created_at": now_iso(), "done": True, "done_reason": r.get("done_reason", "stop"),
+                "prompt_eval_count": total_p, "eval_count": total_c}
+        if c.api == "generate":
+            return web.json_response({**base, "response": text}, headers=h)
+        m: Dict[str, Any] = {"role": "assistant", "content": text}
+        if calls:
+            m["tool_calls"] = calls
+        return web.json_response({**base, "message": m}, headers=h)
+
+    def sse_status(self, job: Job) -> bytes:
+        return (": p2p " + json.dumps({"job": job.id, "stage": job.stage, "progress": round(job.progress, 3),
+                                       "eta_s": round(job.eta_s, 2)}) + "\n\n").encode()
+
+    async def stream_out(self, resp, c: Canon, job: Job, gen, first, msgs, pre) -> Tuple[int, int]:
+        oid, created = "chatcmpl-" + secrets.token_hex(8), int(time.time())
+        text_acc, calls, final = [], [], {}
+        n_chunks = 0
+        budget = c.options.get("num_predict") or 512
+
+        def oai(delta, fr=None, usage=None):
+            d = {"id": oid, "object": "chat.completion.chunk", "created": created, "model": c.model,
+                 "choices": [{"index": 0, "delta": delta, "finish_reason": fr}]}
+            if usage is not None:
+                d["usage"] = usage
+            return ("data: " + json.dumps(d) + "\n\n").encode()
+
+        if c.api == "openai":
+            await resp.write(self.sse_status(job))
+            await resp.write(oai({"role": "assistant", "content": ""}))
+        chunk = first
+        while chunk is not None:
+            msg = chunk.get("message") or {"content": chunk.get("response", "")}
+            piece = msg.get("content") or ""
+            tc = filter_tool_calls(msg.get("tool_calls"), c.tools)
+            if piece:
+                text_acc.append(piece)
+            calls.extend(tc)
+            n_chunks += 1
+            job.progress = min(0.95, n_chunks / budget)
+            if chunk.get("done"):
+                final = chunk
+            elif c.api == "openai":
+                if piece:
+                    await resp.write(oai({"content": piece}))
+                if n_chunks % 16 == 0:
+                    await resp.write(self.sse_status(job))
+            elif c.api == "ollama":
+                m = {"role": "assistant", "content": piece}
+                if tc:
+                    m["tool_calls"] = tc
+                await resp.write((json.dumps({"model": c.model, "created_at": now_iso(), "message": m, "done": False}) + "\n").encode())
+            else:
+                await resp.write((json.dumps({"model": c.model, "created_at": now_iso(), "response": piece, "done": False}) + "\n").encode())
+            chunk = await anext(gen, None)
+        text = "".join(text_acc)
+        p = final.get("prompt_eval_count") or estimate_tokens(" ".join(m.get("content") or "" for m in msgs))
+        k = final.get("eval_count") or estimate_tokens(text)
+        if c.api == "openai":
+            if calls:
+                await resp.write(oai({"tool_calls": to_openai_calls(calls)}))
+            fr = "tool_calls" if calls else ("length" if final.get("done_reason") == "length" else "stop")
+            await resp.write(oai({}, fr))
+            if c.include_usage:
+                u = {"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}
+                d = {"id": oid, "object": "chat.completion.chunk", "created": created, "model": c.model, "choices": [], "usage": u}
+                await resp.write(("data: " + json.dumps(d) + "\n\n").encode())
+            await resp.write(b"data: [DONE]\n\n")
+        else:
+            last = {"model": c.model, "created_at": now_iso(), "done": True, "done_reason": final.get("done_reason", "stop"),
+                    "prompt_eval_count": p, "eval_count": k}
+            last.update({"response": ""} if c.api == "generate" else {"message": {"role": "assistant", "content": ""}})
+            await resp.write((json.dumps(last) + "\n").encode())
+        await resp.write_eof()
+        return p, k
+
+
+def make_app(cfg: Config) -> Tuple[web.Application, Gateway]:
+    gw = Gateway(cfg)
+    return gw.app(), gw
+
+
+def serve(cfg: Config) -> None:
+    app, _ = make_app(cfg)
+    host, _, port = cfg.listen.rpartition(":")
+    ctx = None
+    if cfg.tls_cert:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2  # SECURITY: TLS >= 1.2 (NIST SP 800-52r2)
+        ctx.load_cert_chain(cfg.tls_cert, cfg.tls_key)
+    web.run_app(app, host=host or "127.0.0.1", port=int(port), ssl_context=ctx, print=lambda *_: None,
+                access_log=None, shutdown_timeout=30)

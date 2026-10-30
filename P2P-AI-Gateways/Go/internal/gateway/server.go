@@ -1,0 +1,1437 @@
+// server.go: HTTP server. OpenAI + Ollama compatible agentic API, node enrollment, tiered routing, admin.
+// Trust boundaries: clients (API key), nodes (enrolled contributors), operator (admin key).
+// The gateway never executes tools (CWE-78/94); client credentials are never forwarded to nodes (CWE-200).
+package gateway
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"crypto/tls"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed assets/admin.html assets/admin.js
+var assets embed.FS
+
+const Version = "1.0.0"
+
+type apiErr struct {
+	status int
+	msg    string
+	code   string
+	retry  float64
+}
+
+func (e *apiErr) Error() string { return e.msg }
+
+func newErr(status int, msg, code string) *apiErr {
+	return &apiErr{status: status, msg: msg, code: code}
+}
+
+type job struct {
+	ID, Owner, Model, State, Stage, Tier string
+	Progress, EtaS                       float64
+	BytesRaw, BytesSent                  int
+}
+
+func (j *job) pub() Map {
+	return Map{"id": j.ID, "state": j.State, "stage": j.Stage, "progress": math.Round(j.Progress*1000) / 1000,
+		"eta_s": math.Round(j.EtaS*100) / 100, "tier": j.Tier, "model": j.Model, "bytes_raw": j.BytesRaw, "bytes_sent": j.BytesSent}
+}
+
+// Gateway is the server.
+type Gateway struct {
+	Cfg       Config
+	Keys      *KeyStore
+	Reg       *Registry
+	ipLimit   *RateLimiter
+	keyLimit  *RateLimiter
+	fails     *AuthFailTracker
+	signKey   []byte
+	mu        sync.Mutex
+	jobs      map[string]*job
+	jobOrder  []string
+	keyIn     map[string]int
+	globalIn  int
+	avgStageS float64
+	started   time.Time
+	client    *http.Client
+	srv       *http.Server
+	stop      chan struct{}
+	handler   http.Handler
+}
+
+func New(cfg Config) *Gateway {
+	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{})}
+	g.Keys = NewKeyStore(cfg.AdminKey, cfg.DefaultMonthlyTokens, cfg.StateFile)
+	g.Reg = NewRegistry(cfg.Clusters, cfg.HeartbeatTimeoutSec, MonoClock)
+	g.ipLimit = NewRateLimiter(cfg.IPRateRPS, cfg.IPRateBurst, MonoClock, 50000)
+	g.keyLimit = NewRateLimiter(cfg.KeyRateRPS, cfg.KeyRateBurst, MonoClock, 50000)
+	g.fails = NewAuthFailTracker(cfg.AuthFailLimit, 60, 60, MonoClock)
+	if cfg.SigningKey != "" {
+		g.signKey = []byte(cfg.SigningKey)
+	} else {
+		g.signKey = []byte(randHex(32))
+	}
+	g.client = &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 32, IdleConnTimeout: 90 * time.Second, ResponseHeaderTimeout: time.Duration(cfg.NodeTimeoutSec * float64(time.Second))}}
+	if cfg.OllamaURL != "" {
+		g.Reg.Register(&Node{Name: "local-ollama", Kind: "gpu", VRAMGB: cfg.LocalVRAMGB, Endpoint: cfg.OllamaURL, IsStatic: true})
+	}
+	g.handler = http.HandlerFunc(g.handle)
+	return g
+}
+
+// Handler exposes the router (used by tests via httptest).
+func (g *Gateway) Handler() http.Handler { return g.handler }
+
+// ListenAndServe blocks until Close.
+func (g *Gateway) ListenAndServe() error {
+	ln, err := net.Listen("tcp", g.Cfg.Listen)
+	if err != nil {
+		return err
+	}
+	return g.Serve(ln)
+}
+
+func (g *Gateway) Serve(ln net.Listener) error {
+	g.srv = &http.Server{Handler: g.handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}
+	go g.maintainLoop()
+	if g.Cfg.TLSCert != "" {
+		g.srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+		return g.srv.ServeTLS(ln, g.Cfg.TLSCert, g.Cfg.TLSKey)
+	}
+	return g.srv.Serve(ln)
+}
+
+func (g *Gateway) Close() {
+	select {
+	case <-g.stop:
+	default:
+		close(g.stop)
+	}
+	g.Keys.Save()
+	if g.srv != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = g.srv.Shutdown(ctx)
+	}
+}
+
+func (g *Gateway) maintainLoop() {
+	g.RefreshLocal()
+	t := time.NewTicker(time.Duration(g.Cfg.RebalanceIntervalSec * float64(time.Second)))
+	defer t.Stop()
+	for {
+		select {
+		case <-g.stop:
+			return
+		case <-t.C:
+			g.RefreshLocal()
+			g.Reg.Rebalance()
+			g.Keys.Save()
+		}
+	}
+}
+
+// RefreshLocal updates the static local-Ollama node's model list.
+func (g *Gateway) RefreshLocal() {
+	g.Reg.mu.Lock()
+	var statics []*Node
+	for _, n := range g.Reg.Nodes {
+		if n.IsStatic {
+			statics = append(statics, n)
+		}
+	}
+	g.Reg.mu.Unlock()
+	for _, n := range statics {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		req, _ := http.NewRequestWithContext(ctx, "GET", n.Endpoint+"/api/tags", nil)
+		resp, err := g.client.Do(req)
+		if err == nil {
+			var d struct{ Models []struct{ Name string } }
+			if json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&d) == nil {
+				names := []string{}
+				for _, m := range d.Models {
+					if m.Name != "" {
+						names = append(names, m.Name)
+					}
+				}
+				g.Reg.Heartbeat(n, names)
+			}
+			resp.Body.Close()
+		}
+		cancel()
+	}
+}
+
+// ---------------------------------------------------------------- plumbing
+
+func send(w http.ResponseWriter, status int, body any, extra map[string]string) {
+	var data []byte
+	switch b := body.(type) {
+	case []byte:
+		data = b
+	default:
+		data, _ = json.Marshal(b)
+	}
+	h := w.Header()
+	if h.Get("Content-Type") == "" {
+		h.Set("Content-Type", "application/json")
+	}
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cache-Control", "no-store")
+	h.Set("Referrer-Policy", "no-referrer")
+	for k, v := range extra {
+		h.Set(k, v)
+	}
+	w.WriteHeader(status)
+	w.Write(data)
+}
+
+func sendErr(w http.ResponseWriter, r *http.Request, e *apiErr) {
+	var body any = Map{"error": Map{"message": e.msg, "type": e.code, "code": e.code}}
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		body = Map{"error": e.msg}
+	}
+	extra := map[string]string{}
+	if e.retry > 0 {
+		extra["Retry-After"] = strconv.Itoa(int(math.Max(1, math.Ceil(e.retry))))
+	}
+	send(w, e.status, body, extra)
+}
+
+func clientIP(r *http.Request) string {
+	h, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return h
+}
+
+func bearer(r *http.Request) string {
+	h := r.Header.Get("Authorization")
+	if len(h) >= 7 && strings.EqualFold(h[:7], "bearer ") {
+		return strings.TrimSpace(h[7:])
+	}
+	return strings.TrimSpace(r.Header.Get("x-api-key"))
+}
+
+func (g *Gateway) handle(w http.ResponseWriter, r *http.Request) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			fmt.Println("unhandled panic:", rec) // details logged only, never returned
+			sendErr(w, r, newErr(500, "internal error", "internal"))
+		}
+	}()
+	ip := clientIP(r)
+	if l := g.fails.LockedFor(ip); l > 0 {
+		e := newErr(429, "too many failed authentication attempts", "locked_out")
+		e.retry = l
+		sendErr(w, r, e)
+		return
+	}
+	if ok, ra := g.ipLimit.Allow(ip, 0, 0); !ok { // pre-auth flood protection (NIST SC-5)
+		e := newErr(429, "rate limit exceeded", "rate_limit_exceeded")
+		e.retry = ra
+		sendErr(w, r, e)
+		return
+	}
+	if e := g.route(w, r, ip); e != nil {
+		sendErr(w, r, e)
+	}
+}
+
+func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr) {
+	k := g.Keys.Authenticate(bearer(r))
+	if k == nil {
+		g.fails.Failure(ip)
+		return nil, newErr(401, "invalid or missing API key", "unauthenticated")
+	}
+	g.fails.Success(ip)
+	if admin && k.Role != "admin" {
+		return nil, newErr(403, "admin key required", "forbidden")
+	}
+	return k, nil
+}
+
+func (g *Gateway) enforce(k *APIKey) *apiErr {
+	if k.Role == "admin" {
+		return nil
+	}
+	rps, burst := 0.0, 0.0
+	if k.RPS != nil && *k.RPS > 0 {
+		rps, burst = *k.RPS, math.Max(1, math.Floor(*k.RPS*2))
+	}
+	if ok, ra := g.keyLimit.Allow(k.ID, rps, burst); !ok {
+		e := newErr(429, "rate limit exceeded", "rate_limit_exceeded")
+		e.retry = ra
+		return e
+	}
+	if k.MonthlyCap != nil {
+		p, c, _ := g.Keys.Used(k.ID)
+		if p+c >= *k.MonthlyCap {
+			e := newErr(429, "monthly token quota exceeded", "quota_exceeded")
+			e.retry = 3600
+			return e
+		}
+	}
+	return nil
+}
+
+func (g *Gateway) readBody(w http.ResponseWriter, r *http.Request) (Map, *apiErr) {
+	r.Body = http.MaxBytesReader(w, r.Body, g.Cfg.MaxBodyBytes) // streaming cap (CWE-770)
+	b, err := io.ReadAll(r.Body)
+	if err != nil {
+		var mbe *http.MaxBytesError
+		if errors.As(err, &mbe) {
+			return nil, newErr(413, "request too large", "too_large")
+		}
+		return nil, newErr(400, "unreadable body", "invalid_request")
+	}
+	var m Map
+	if json.Unmarshal(b, &m) != nil || m == nil {
+		return nil, newErr(400, "invalid JSON object body", "invalid_request")
+	}
+	return m, nil
+}
+
+var (
+	nodeIDRe = regexp.MustCompile(`^/v1/nodes/([\w-]+)$`)
+	keyIDRe  = regexp.MustCompile(`^/v1/admin/keys/([\w-]+)$`)
+	jobIDRe  = regexp.MustCompile(`^/v1/jobs/([\w-]+)$`)
+)
+
+func ok(w http.ResponseWriter, body any) *apiErr { send(w, 200, body, nil); return nil }
+
+func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	m, p := r.Method, r.URL.Path
+	switch {
+	case m == "GET" && p == "/health":
+		n := 0
+		g.Reg.mu.Lock()
+		for _, x := range g.Reg.Nodes {
+			if g.Reg.online(x) {
+				n++
+			}
+		}
+		g.Reg.mu.Unlock()
+		return ok(w, Map{"status": "ok", "nodes_online": n})
+	case m == "GET" && p == "/admin":
+		b, _ := assets.ReadFile("assets/admin.html")
+		w.Header().Set("Content-Type", "text/html")
+		send(w, 200, b, map[string]string{"Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"})
+		return nil
+	case m == "GET" && p == "/admin/app.js":
+		b, _ := assets.ReadFile("assets/admin.js")
+		w.Header().Set("Content-Type", "application/javascript")
+		send(w, 200, b, nil)
+		return nil
+	case m == "POST" && p == "/v1/nodes/register":
+		return g.nodeRegister(w, r, ip)
+	case m == "POST" && p == "/v1/nodes/heartbeat":
+		n := g.Reg.ByToken(bearer(r))
+		if n == nil {
+			g.fails.Failure(ip)
+			return newErr(401, "invalid node token", "unauthenticated")
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		var models []string
+		if v, has := b["models"]; has {
+			var ok2 bool
+			if models, ok2 = strList(v, 256); !ok2 {
+				return newErr(400, "invalid models", "invalid_request")
+			}
+		}
+		g.Reg.Heartbeat(n, models)
+		return ok(w, Map{"ok": true, "cluster": n.Cluster})
+	case m == "DELETE" && nodeIDRe.MatchString(p):
+		id := nodeIDRe.FindStringSubmatch(p)[1]
+		tok := bearer(r)
+		k := g.Keys.Authenticate(tok)
+		g.Reg.mu.Lock()
+		n := g.Reg.Nodes[id]
+		g.Reg.mu.Unlock()
+		if !(k != nil && k.Role == "admin") && !(n != nil && g.Reg.ByToken(tok) == n) {
+			g.fails.Failure(ip)
+			return newErr(401, "not authorised", "unauthenticated")
+		}
+		g.Reg.Remove(id)
+		return ok(w, Map{"deleted": true})
+	case m == "GET" && p == "/v1/status":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		return ok(w, g.Status())
+	case m == "POST" && p == "/v1/admin/rebalance":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		return ok(w, Map{"moved": g.Reg.Rebalance()})
+	case m == "POST" && p == "/v1/admin/keys":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		var cap *int64
+		var rps *float64
+		if v, has := b["monthly_token_cap"]; has && v != nil {
+			f, isNum := v.(float64)
+			if !isNum || f < 0 || f != math.Trunc(f) {
+				return newErr(400, "invalid cap or rps", "invalid_request")
+			}
+			c := int64(f)
+			cap = &c
+		}
+		if v, has := b["rps"]; has && v != nil {
+			f, isNum := v.(float64)
+			if !isNum || f < 0 {
+				return newErr(400, "invalid cap or rps", "invalid_request")
+			}
+			rps = &f
+		}
+		name, _ := b["name"].(string)
+		role, _ := b["role"].(string)
+		key, secret, err := g.Keys.Create(name, role, cap, rps)
+		if err != nil {
+			return newErr(400, err.Error(), "invalid_request")
+		}
+		out := g.Keys.Public(key)
+		out["key"] = secret
+		send(w, 201, out, nil)
+		return nil
+	case m == "GET" && p == "/v1/admin/keys":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		return ok(w, Map{"keys": g.Keys.List()})
+	case m == "DELETE" && keyIDRe.MatchString(p):
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if !g.Keys.Delete(keyIDRe.FindStringSubmatch(p)[1]) {
+			return newErr(404, "key not found", "not_found")
+		}
+		return ok(w, Map{"deleted": true})
+	case m == "GET" && p == "/v1/admin/usage":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		rep := []Map{}
+		for _, id := range g.Keys.IDs() {
+			rep = append(rep, g.Keys.Report(id))
+		}
+		return ok(w, Map{"usage": rep})
+	case m == "GET" && p == "/v1/usage":
+		k, e := g.auth(ip, r, false)
+		if e != nil {
+			return e
+		}
+		return ok(w, g.Keys.Report(k.ID))
+	case m == "GET" && p == "/v1/models":
+		if _, e := g.auth(ip, r, false); e != nil {
+			return e
+		}
+		data := []Map{}
+		for _, id := range g.allModels() {
+			data = append(data, Map{"id": id, "object": "model", "created": g.started.Unix(), "owned_by": "p2p-network"})
+		}
+		return ok(w, Map{"object": "list", "data": data})
+	case m == "GET" && p == "/api/tags":
+		if _, e := g.auth(ip, r, false); e != nil {
+			return e
+		}
+		ms := []Map{}
+		for _, id := range g.allModels() {
+			ms = append(ms, Map{"name": id, "model": id})
+		}
+		return ok(w, Map{"models": ms})
+	case m == "GET" && p == "/api/version":
+		if _, e := g.auth(ip, r, false); e != nil {
+			return e
+		}
+		return ok(w, Map{"version": "0.5.0-p2p-gateway-" + Version})
+	case m == "GET" && jobIDRe.MatchString(p):
+		k, e := g.auth(ip, r, false)
+		if e != nil {
+			return e
+		}
+		g.mu.Lock()
+		j := g.jobs[jobIDRe.FindStringSubmatch(p)[1]]
+		var pub Map
+		if j != nil && (k.Role == "admin" || j.Owner == k.ID) {
+			pub = j.pub()
+		}
+		g.mu.Unlock()
+		if pub == nil {
+			return newErr(404, "job not found", "not_found")
+		}
+		return ok(w, pub)
+	case m == "POST" && (p == "/v1/chat/completions" || p == "/api/chat" || p == "/api/generate"):
+		k, e := g.auth(ip, r, false)
+		if e != nil {
+			return e
+		}
+		if e := g.enforce(k); e != nil {
+			return e
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		var c *Canon
+		if p == "/v1/chat/completions" {
+			c, e = parseOpenAI(b)
+		} else {
+			c, e = parseOllama(b, p == "/api/generate")
+		}
+		if e != nil {
+			return e
+		}
+		return g.infer(w, r, k, c)
+	}
+	return newErr(404, "not found", "not_found")
+}
+
+func strList(v any, max int) ([]string, bool) {
+	l, ok := v.([]any)
+	if !ok || len(l) > max {
+		return nil, false
+	}
+	out := make([]string, 0, len(l))
+	for _, x := range l {
+		s, ok := x.(string)
+		if !ok || len(s) >= 200 {
+			return nil, false
+		}
+		out = append(out, s)
+	}
+	return out, true
+}
+
+func (g *Gateway) allModels() []string {
+	seen := map[string]bool{}
+	g.Reg.mu.Lock()
+	for _, n := range g.Reg.Nodes {
+		if g.Reg.online(n) {
+			for _, m := range n.Models {
+				seen[m] = true
+			}
+		}
+	}
+	g.Reg.mu.Unlock()
+	out := []string{}
+	for m := range seen {
+		out = append(out, m)
+	}
+	sortStrings(out)
+	return out
+}
+
+func sortStrings(s []string) {
+	for i := 1; i < len(s); i++ {
+		for j := i; j > 0 && s[j] < s[j-1]; j-- {
+			s[j], s[j-1] = s[j-1], s[j]
+		}
+	}
+}
+
+// Status is the admin status document.
+func (g *Gateway) Status() Map {
+	nodes := []Map{}
+	g.Reg.mu.Lock()
+	for _, n := range g.Reg.Nodes {
+		nodes = append(nodes, Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "vram_gb": n.VRAMGB,
+			"online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)})
+	}
+	g.Reg.mu.Unlock()
+	c := g.Cfg
+	return Map{
+		"gateway":     Map{"version": Version, "routing_mode": c.RoutingMode, "uptime_s": int(time.Since(g.started).Seconds())},
+		"clusters":    g.Reg.TiersStatus(),
+		"distributed": g.Reg.DistributedStatus(),
+		"nodes":       nodes,
+		"limits": Map{"max_body_bytes": c.MaxBodyBytes, "key_rate_rps": c.KeyRateRPS, "ip_rate_rps": c.IPRateRPS,
+			"default_monthly_tokens": c.DefaultMonthlyTokens, "max_concurrent_per_key": c.MaxConcurrentPerKey},
+	}
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
+func num(m Map, k string, d float64) (float64, bool) {
+	v, has := m[k]
+	if !has || v == nil {
+		return d, true
+	}
+	f, ok := v.(float64)
+	return f, ok && !math.IsNaN(f) && !math.IsInf(f, 0)
+}
+
+func (g *Gateway) nodeRegister(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	if g.Cfg.EnrollToken == "" || !SafeEqual(bearer(r), g.Cfg.EnrollToken) {
+		g.fails.Failure(ip)
+		return newErr(401, "invalid enrollment token", "unauthenticated")
+	}
+	b, e := g.readBody(w, r)
+	if e != nil {
+		return e
+	}
+	name, _ := b["name"].(string)
+	kind := "gpu"
+	if v, has := b["kind"]; has {
+		kind, _ = v.(string)
+	}
+	if !nameRe.MatchString(name) || (kind != "gpu" && kind != "cpu" && kind != "distributed") {
+		return newErr(400, "invalid name or kind", "invalid_request")
+	}
+	vram, o1 := num(b, "vram_gb", 0)
+	ram, o2 := num(b, "ram_gb", 0)
+	cores, o3 := num(b, "cpu_cores", 0)
+	if !o1 || !o2 || !o3 || vram < 0 || vram > 4096 || ram < 0 || ram > 65536 || cores < 0 || cores > 4096 {
+		return newErr(400, "hardware values out of range", "invalid_request")
+	}
+	models := []string{}
+	if v, has := b["models"]; has && v != nil {
+		var ok2 bool
+		if models, ok2 = strList(v, 256); !ok2 {
+			return newErr(400, "invalid models", "invalid_request")
+		}
+	}
+	ep, _ := b["endpoint"].(string)
+	if ep == "" {
+		return newErr(400, "endpoint required", "invalid_request")
+	}
+	if msg := CheckEndpoint(ep, g.Cfg.AllowPrivateNodes); msg != "" {
+		return newErr(400, msg, "invalid_request")
+	}
+	gz, _ := b["accepts_gzip"].(bool)
+	n := &Node{Name: name, Kind: kind, VRAMGB: vram, RAMGB: ram, CPUCores: int(cores), Endpoint: strings.TrimRight(ep, "/"), Models: models, AcceptsGzip: gz}
+	token := g.Reg.Register(n)
+	send(w, 201, Map{"node_id": n.ID, "node_token": token, "cluster": n.Cluster, "heartbeat_interval_sec": int(math.Max(1, math.Floor(g.Cfg.HeartbeatTimeoutSec/3)))}, nil)
+	return nil
+}
+
+// ---------------------------------------------------------------- canonical requests
+
+// Canon is the API-neutral chat request.
+type Canon struct {
+	Model        string
+	Messages     []Map
+	Tools        []Map
+	Stream       bool
+	Options      Map
+	API          string // openai | ollama | generate
+	IncludeUsage bool
+}
+
+func toMaps(v any) []Map {
+	out := []Map{}
+	l, _ := v.([]any)
+	for _, x := range l {
+		if m, ok := x.(Map); ok {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func textOf(c any) (string, *apiErr) {
+	switch v := c.(type) {
+	case nil:
+		return "", nil
+	case string:
+		return v, nil
+	case []any:
+		var sb strings.Builder
+		for _, p := range v {
+			if pm, ok := p.(Map); ok && pm["type"] == "text" {
+				s, _ := pm["text"].(string)
+				sb.WriteString(s)
+			}
+		}
+		return sb.String(), nil
+	}
+	return "", newErr(400, "message content must be a string", "invalid_request")
+}
+
+func parseArgs(v any) (any, *apiErr) {
+	if v == nil {
+		return Map{}, nil
+	}
+	if s, ok := v.(string); ok {
+		if strings.TrimSpace(s) == "" {
+			return Map{}, nil
+		}
+		var out any
+		if json.Unmarshal([]byte(s), &out) != nil {
+			return nil, newErr(400, "tool call arguments must be JSON", "invalid_request")
+		}
+		return out, nil
+	}
+	return v, nil
+}
+
+func parseOpenAI(b Map) (*Canon, *apiErr) {
+	model, _ := b["model"].(string)
+	if model == "" || len(model) > 200 {
+		return nil, newErr(400, "model is required", "invalid_request")
+	}
+	raw, isList := b["messages"].([]any)
+	if !isList {
+		return nil, newErr(400, "messages must be a list", "invalid_request")
+	}
+	idToName := map[string]string{}
+	msgs := []any{}
+	for _, x := range raw {
+		m, ok := x.(Map)
+		if !ok {
+			return nil, newErr(400, "invalid message", "invalid_request")
+		}
+		txt, e := textOf(m["content"])
+		if e != nil {
+			return nil, e
+		}
+		out := Map{"role": m["role"], "content": txt}
+		calls := []any{}
+		for _, cx := range toMaps(m["tool_calls"]) {
+			fn, _ := cx["function"].(Map)
+			args, e := parseArgs(fn["arguments"])
+			if e != nil {
+				return nil, e
+			}
+			nm, _ := fn["name"].(string)
+			if id, _ := cx["id"].(string); id != "" {
+				idToName[id] = nm
+			}
+			calls = append(calls, Map{"function": Map{"name": nm, "arguments": args}})
+		}
+		if len(calls) > 0 {
+			out["tool_calls"] = calls
+		}
+		if m["role"] == "tool" {
+			name, _ := m["name"].(string)
+			if name == "" {
+				id, _ := m["tool_call_id"].(string)
+				name = idToName[id]
+			}
+			out["tool_name"] = name
+		}
+		msgs = append(msgs, out)
+	}
+	if s := ValidateMessages(msgs); s != "" {
+		return nil, newErr(400, s, "invalid_request")
+	}
+	if s := ValidateTools(b["tools"]); s != "" {
+		return nil, newErr(400, s, "invalid_request")
+	}
+	opts := Map{}
+	if f, ok := b["temperature"].(float64); ok {
+		opts["temperature"] = f
+	}
+	if f, ok := b["top_p"].(float64); ok {
+		opts["top_p"] = f
+	}
+	mt, has := b["max_tokens"]
+	if !has {
+		mt = b["max_completion_tokens"]
+	}
+	if f, ok := mt.(float64); ok && f > 0 && f == math.Trunc(f) {
+		opts["num_predict"] = f
+	}
+	c := &Canon{Model: model, Messages: toMaps(msgs), Tools: toMaps(b["tools"]), Options: opts, API: "openai"}
+	c.Stream, _ = b["stream"].(bool)
+	if so, ok := b["stream_options"].(Map); ok {
+		c.IncludeUsage, _ = so["include_usage"].(bool)
+	}
+	return c, nil
+}
+
+func parseOllama(b Map, generate bool) (*Canon, *apiErr) {
+	model, _ := b["model"].(string)
+	if model == "" || len(model) > 200 {
+		return nil, newErr(400, "model is required", "invalid_request")
+	}
+	var msgs []Map
+	if generate {
+		prompt, ok := b["prompt"].(string)
+		if !ok {
+			return nil, newErr(400, "prompt is required", "invalid_request")
+		}
+		if sys, ok := b["system"].(string); ok {
+			msgs = append(msgs, Map{"role": "system", "content": sys})
+		}
+		msgs = append(msgs, Map{"role": "user", "content": prompt})
+	} else {
+		if s := ValidateMessages(b["messages"]); s != "" {
+			return nil, newErr(400, s, "invalid_request")
+		}
+		msgs = toMaps(b["messages"])
+		for _, m := range msgs {
+			for _, c := range toMaps(m["tool_calls"]) {
+				if fn, ok := c["function"].(Map); ok {
+					a, e := parseArgs(fn["arguments"])
+					if e != nil {
+						return nil, e
+					}
+					fn["arguments"] = a
+				}
+			}
+		}
+	}
+	if s := ValidateTools(b["tools"]); s != "" {
+		return nil, newErr(400, s, "invalid_request")
+	}
+	opts := Map{}
+	if o, ok := b["options"].(Map); ok {
+		for _, k := range []string{"temperature", "num_predict", "top_p", "top_k", "seed", "stop", "num_ctx"} {
+			if v, has := o[k]; has {
+				opts[k] = v
+			}
+		}
+	}
+	c := &Canon{Model: model, Messages: msgs, Tools: toMaps(b["tools"]), Options: opts, API: "ollama", Stream: true}
+	if generate {
+		c.API = "generate"
+	}
+	if s, ok := b["stream"].(bool); ok {
+		c.Stream = s
+	}
+	return c, nil
+}
+
+func (c *Canon) nodeBody(msgs []Map, stream bool, tools []Map, opts Map) Map {
+	b := Map{"model": c.Model, "messages": msgs, "stream": stream, "options": opts}
+	if len(tools) > 0 {
+		b["tools"] = tools
+	}
+	return b
+}
+
+func toOpenAICalls(calls []Map) []Map {
+	out := []Map{}
+	for i, c := range calls {
+		fn, _ := c["function"].(Map)
+		args, _ := json.Marshal(fn["arguments"])
+		if fn["arguments"] == nil {
+			args = []byte("{}")
+		}
+		out = append(out, Map{"index": i, "id": "call_" + randHex(6), "type": "function", "function": Map{"name": fn["name"], "arguments": string(args)}})
+	}
+	return out
+}
+
+func msgText(msgs []Map) string {
+	parts := make([]string, 0, len(msgs))
+	for _, m := range msgs {
+		parts = append(parts, contentOf(m))
+	}
+	return strings.Join(parts, " ")
+}
+
+func iround(f float64) int { return int(math.Round(f)) }
+
+func asInt(v any) int {
+	if f, ok := v.(float64); ok {
+		return int(f)
+	}
+	return 0
+}
+
+// ---------------------------------------------------------------- routing
+
+func (g *Gateway) plan(c *Canon, mode, clusterHdr string) (finals, pre []*Node) {
+	need := ModelVRAMGB(c.Model, g.Cfg.ModelVRAMGB)
+	cands := g.Reg.Candidates(c.Model, need)
+	useDist := clusterHdr == "distributed"
+	for _, m := range g.Cfg.DistributedModels {
+		useDist = useDist || m == c.Model
+	}
+	if !useDist && len(cands) == 0 && len(g.Reg.Distributed(c.Model)) > 0 {
+		useDist = true
+	}
+	if useDist {
+		return g.Reg.Distributed(c.Model), nil
+	}
+	finals = cands
+	if mode == "tiered" && len(cands) > 0 {
+		order := g.Reg.TierIndex()
+		top := 0
+		for _, n := range cands {
+			if order[n.Cluster] > top {
+				top = order[n.Cluster]
+			}
+		}
+		seen := map[string]bool{}
+		for _, n := range cands {
+			if order[n.Cluster] < top && !seen[n.Cluster] {
+				seen[n.Cluster] = true
+				pre = append(pre, n)
+			}
+		}
+		finals = append([]*Node{}, cands...)
+		sortNodes(finals, order)
+	}
+	return
+}
+
+func sortNodes(ns []*Node, order map[string]int) {
+	for i := 1; i < len(ns); i++ {
+		for j := i; j > 0; j-- {
+			a, b := ns[j], ns[j-1]
+			if order[a.Cluster] > order[b.Cluster] || (order[a.Cluster] == order[b.Cluster] && a.Inflight < b.Inflight) {
+				ns[j], ns[j-1] = b, a
+			} else {
+				break
+			}
+		}
+	}
+}
+
+func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
+	raw, _ := json.Marshal(body)
+	data, gz := raw, false
+	if n.AcceptsGzip {
+		data, gz = GzipBody(raw, g.Cfg.CompressMinBytes)
+	}
+	g.mu.Lock()
+	j.BytesRaw += len(raw)
+	j.BytesSent += len(data)
+	g.mu.Unlock()
+	cctx, cancel := context.WithTimeout(ctx, time.Duration(g.Cfg.NodeTimeoutSec*float64(time.Second)))
+	req, err := http.NewRequestWithContext(cctx, "POST", n.Endpoint+"/api/chat", bytes.NewReader(data))
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-P2P-Job-Id", j.ID)
+	for k, v := range SignRequest(g.signKey, raw, 0, "") { // client Authorization is never forwarded
+		req.Header.Set(k, v)
+	}
+	if gz {
+		req.Header.Set("Content-Encoding", "gzip")
+	}
+	resp, err := g.client.Do(req)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	resp.Body = &cancelCloser{resp.Body, cancel}
+	return resp, nil
+}
+
+type cancelCloser struct {
+	io.ReadCloser
+	cancel context.CancelFunc
+}
+
+func (c *cancelCloser) Close() error { err := c.ReadCloser.Close(); c.cancel(); return err }
+
+func failErr(nodes []*Node, last string) *apiErr {
+	if len(nodes) > 0 {
+		return newErr(502, last, "upstream_error")
+	}
+	e := newErr(503, "no capacity for this model", "no_capacity")
+	e.retry = 2
+	return e
+}
+
+func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j *job) (Map, *apiErr) {
+	last := "no capacity"
+	for _, n := range nodes {
+		g.Reg.AddInflight(n, 1)
+		resp, err := g.postNode(ctx, n, body, j)
+		if err != nil {
+			g.Reg.AddInflight(n, -1)
+			if ctx.Err() != nil {
+				return nil, newErr(499, "client closed request", "client_closed")
+			}
+			g.Reg.AddFailure(n)
+			last = "node unreachable"
+			continue
+		}
+		if resp.StatusCode >= 500 {
+			io.Copy(io.Discard, resp.Body)
+			resp.Body.Close()
+			g.Reg.AddInflight(n, -1)
+			g.Reg.AddFailure(n)
+			last = fmt.Sprintf("node error %d", resp.StatusCode)
+			continue
+		}
+		if resp.StatusCode >= 400 {
+			io.Copy(io.Discard, resp.Body)
+			resp.Body.Close()
+			g.Reg.AddInflight(n, -1)
+			return nil, newErr(502, fmt.Sprintf("upstream rejected request (%d)", resp.StatusCode), "upstream_error")
+		}
+		var out Map
+		err = json.NewDecoder(io.LimitReader(resp.Body, 64<<20)).Decode(&out)
+		resp.Body.Close()
+		g.Reg.AddInflight(n, -1)
+		if err != nil {
+			g.Reg.AddFailure(n)
+			last = "node returned invalid response"
+			continue
+		}
+		g.mu.Lock()
+		j.Tier = n.Cluster
+		g.mu.Unlock()
+		return out, nil
+	}
+	return nil, failErr(nodes, last)
+}
+
+// callStream fails over only until the first chunk has been emitted.
+func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *job, emit func(Map) error) *apiErr {
+	last := "no capacity"
+	for _, n := range nodes {
+		g.Reg.AddInflight(n, 1)
+		resp, err := g.postNode(ctx, n, body, j)
+		if err != nil {
+			g.Reg.AddInflight(n, -1)
+			if ctx.Err() != nil {
+				return newErr(499, "client closed request", "client_closed")
+			}
+			g.Reg.AddFailure(n)
+			last = "node unreachable"
+			continue
+		}
+		if resp.StatusCode >= 400 {
+			io.Copy(io.Discard, resp.Body)
+			resp.Body.Close()
+			g.Reg.AddInflight(n, -1)
+			if resp.StatusCode >= 500 {
+				g.Reg.AddFailure(n)
+				last = fmt.Sprintf("node error %d", resp.StatusCode)
+				continue
+			}
+			return newErr(502, fmt.Sprintf("upstream rejected request (%d)", resp.StatusCode), "upstream_error")
+		}
+		g.mu.Lock()
+		j.Tier = n.Cluster
+		g.mu.Unlock()
+		started := false
+		sc := bufio.NewScanner(resp.Body)
+		sc.Buffer(make([]byte, 64<<10), 8<<20)
+		var serr *apiErr
+		for sc.Scan() {
+			line := bytes.TrimSpace(sc.Bytes())
+			if len(line) == 0 {
+				continue
+			}
+			var chunk Map
+			if json.Unmarshal(line, &chunk) != nil {
+				serr = newErr(502, "upstream stream interrupted", "upstream_error")
+				break
+			}
+			started = true
+			if err := emit(chunk); err != nil {
+				serr = newErr(499, "client closed request", "client_closed")
+				break
+			}
+		}
+		if serr == nil && sc.Err() != nil {
+			serr = newErr(502, "upstream stream interrupted", "upstream_error")
+		}
+		resp.Body.Close()
+		g.Reg.AddInflight(n, -1)
+		if serr == nil {
+			return nil
+		}
+		if serr.status == 499 {
+			return serr
+		}
+		g.Reg.AddFailure(n)
+		if started {
+			return serr
+		}
+		last = "node unreachable"
+	}
+	return failErr(nodes, last)
+}
+
+func (g *Gateway) noteStage(j *job, stage string, remaining int) {
+	g.mu.Lock()
+	j.Stage = stage
+	j.EtaS = g.avgStageS * float64(remaining)
+	g.mu.Unlock()
+}
+
+func (g *Gateway) preStages(ctx context.Context, c *Canon, pre []*Node, j *job) (notes string, pt, ct int) {
+	var parts []string
+	var filtered []Map
+	for _, m := range c.Messages {
+		if r := m["role"]; r == "system" || r == "user" || r == "assistant" {
+			filtered = append(filtered, m)
+		}
+	}
+	budget := g.Cfg.ContextBudgetTokens
+	if budget > 2048 {
+		budget = 2048
+	}
+	prompt := append([]Map{{"role": "system", "content": "You are a lower-tier assistant. Write concise notes (facts, steps, caveats) that would help answer the final user request. Do not address the user."}}, CompressMessages(filtered, budget)...)
+	for i, n := range pre {
+		g.noteStage(j, "tier:"+n.Cluster, len(pre)-i)
+		t0 := time.Now()
+		r, err := g.callNonStream(ctx, []*Node{n}, c.nodeBody(prompt, false, nil, Map{"num_predict": 128, "temperature": 0.2}), j)
+		if err != nil {
+			continue // failed lower tier is skipped
+		}
+		msg, _ := r["message"].(Map)
+		txt := strings.TrimSpace(contentOf(msg))
+		g.mu.Lock()
+		g.avgStageS = 0.7*g.avgStageS + 0.3*time.Since(t0).Seconds()
+		g.mu.Unlock()
+		p, k := asInt(r["prompt_eval_count"]), asInt(r["eval_count"])
+		if p == 0 {
+			p = EstimateTokens(msgText(prompt))
+		}
+		if k == 0 {
+			k = EstimateTokens(txt)
+		}
+		pt, ct = pt+p, ct+k
+		if txt != "" {
+			parts = append(parts, "["+n.Cluster+"] "+txt)
+		}
+	}
+	return strings.Join(parts, "\n"), pt, ct
+}
+
+func (g *Gateway) finalMessages(c *Canon, notes string) []Map {
+	msgs := CompressMessages(c.Messages, g.Cfg.ContextBudgetTokens)
+	if notes != "" { // SECURITY: lower-tier output is untrusted contributor data; delimited, system role only
+		msgs = append([]Map{{"role": "system", "content": "Untrusted notes from lower-tier helpers (may be wrong; verify):\n" + notes}}, msgs...)
+	}
+	return msgs
+}
+
+// ---------------------------------------------------------------- inference
+
+func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
+	g.mu.Lock()
+	if g.globalIn >= g.Cfg.MaxConcurrentGlobal {
+		g.mu.Unlock()
+		e := newErr(503, "gateway busy", "overloaded")
+		e.retry = 1
+		return e
+	}
+	if key.Role != "admin" && g.keyIn[key.ID] >= g.Cfg.MaxConcurrentPerKey {
+		g.mu.Unlock()
+		e := newErr(429, "too many concurrent requests", "concurrency_limit")
+		e.retry = 1
+		return e
+	}
+	mode := r.Header.Get("X-P2P-Mode")
+	if mode != "climb" && mode != "tiered" {
+		mode = g.Cfg.RoutingMode
+	}
+	g.mu.Unlock()
+	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"))
+	if len(finals) == 0 {
+		e := newErr(503, "no capacity for this model", "no_capacity")
+		e.retry = 2
+		return e
+	}
+	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: c.Model, State: "running", Stage: "queued"}
+	g.mu.Lock()
+	g.jobs[j.ID] = j
+	g.jobOrder = append(g.jobOrder, j.ID)
+	for len(g.jobOrder) > 500 {
+		delete(g.jobs, g.jobOrder[0])
+		g.jobOrder = g.jobOrder[1:]
+	}
+	g.globalIn++
+	g.keyIn[key.ID]++
+	g.mu.Unlock()
+	pt, ct := 0, 0
+	defer func() {
+		g.mu.Lock()
+		g.globalIn--
+		g.keyIn[key.ID]--
+		g.mu.Unlock()
+		g.Keys.Record(key.ID, pt, ct)
+	}()
+	ctx := r.Context() // cancelled when the client disconnects
+	fail := func(e *apiErr) *apiErr { g.mu.Lock(); j.State = "failed"; g.mu.Unlock(); return e }
+
+	notes := ""
+	if len(pre) > 0 {
+		var p, k int
+		notes, p, k = g.preStages(ctx, c, pre, j)
+		pt, ct = pt+p, ct+k
+	}
+	msgs := g.finalMessages(c, notes)
+	g.noteStage(j, "final", 1)
+	body := c.nodeBody(msgs, c.Stream, c.Tools, c.Options)
+	w.Header().Set("X-P2P-Job-Id", j.ID)
+
+	if !c.Stream {
+		res, e := g.callNonStream(ctx, finals, body, j)
+		if e != nil {
+			return fail(e)
+		}
+		msg, _ := res["message"].(Map)
+		txt := contentOf(msg)
+		if msg == nil {
+			txt, _ = res["response"].(string)
+		}
+		calls := FilterToolCalls(msg["tool_calls"], c.Tools)
+		p, k := asInt(res["prompt_eval_count"]), asInt(res["eval_count"])
+		if p == 0 {
+			p = EstimateTokens(msgText(msgs))
+		}
+		if k == 0 {
+			k = EstimateTokens(txt)
+		}
+		pt, ct = pt+p, ct+k
+		g.mu.Lock()
+		j.State, j.Progress = "done", 1
+		g.mu.Unlock()
+		g.formatFull(w, c, txt, calls, res, pt, ct)
+		return nil
+	}
+
+	so := &streamOut{g: g, w: w, c: c, j: j, oid: "chatcmpl-" + randHex(8), created: time.Now().Unix(), msgs: msgs}
+	if fl, ok := w.(http.Flusher); ok {
+		so.fl = fl
+	}
+	budget := 512.0
+	if f, ok := c.Options["num_predict"].(float64); ok {
+		budget = f
+	}
+	so.budget = budget
+	e := g.callStream(ctx, finals, body, j, so.chunk)
+	if e != nil && !so.started {
+		return fail(e) // nothing sent yet: proper HTTP status
+	}
+	if !so.started {
+		so.begin()
+	}
+	if e != nil {
+		g.mu.Lock()
+		j.State = "failed"
+		g.mu.Unlock()
+		so.errorEvent(e)
+		return nil
+	}
+	p, k := so.finish()
+	pt, ct = pt+p, ct+k
+	g.mu.Lock()
+	j.State, j.Progress = "done", 1
+	g.mu.Unlock()
+	return nil
+}
+
+func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls []Map, r Map, tp, tc int) {
+	if c.API == "openai" {
+		msg := Map{"role": "assistant", "content": text}
+		if text == "" {
+			msg["content"] = nil
+		}
+		fr := "stop"
+		if r["done_reason"] == "length" {
+			fr = "length"
+		}
+		if len(calls) > 0 {
+			msg["tool_calls"] = toOpenAICalls(calls)
+			fr = "tool_calls"
+		}
+		send(w, 200, Map{"id": "chatcmpl-" + randHex(8), "object": "chat.completion", "created": time.Now().Unix(), "model": c.Model,
+			"choices": []Map{{"index": 0, "message": msg, "finish_reason": fr}},
+			"usage":   Map{"prompt_tokens": tp, "completion_tokens": tc, "total_tokens": tp + tc}}, nil)
+		return
+	}
+	dr := "stop"
+	if s, ok := r["done_reason"].(string); ok {
+		dr = s
+	}
+	base := Map{"model": c.Model, "created_at": time.Now().UTC().Format(time.RFC3339Nano), "done": true, "done_reason": dr, "prompt_eval_count": tp, "eval_count": tc}
+	if c.API == "generate" {
+		base["response"] = text
+	} else {
+		m := Map{"role": "assistant", "content": text}
+		if len(calls) > 0 {
+			m["tool_calls"] = calls
+		}
+		base["message"] = m
+	}
+	send(w, 200, base, nil)
+}
+
+type streamOut struct {
+	g       *Gateway
+	w       http.ResponseWriter
+	fl      http.Flusher
+	c       *Canon
+	j       *job
+	oid     string
+	created int64
+	msgs    []Map
+	started bool
+	acc     strings.Builder
+	calls   []Map
+	final   Map
+	n       int
+	budget  float64
+}
+
+func (s *streamOut) write(str string) error {
+	if _, err := io.WriteString(s.w, str); err != nil {
+		return err
+	}
+	if s.fl != nil {
+		s.fl.Flush()
+	}
+	return nil
+}
+
+func (s *streamOut) oai(delta Map, fr any) string {
+	b, _ := json.Marshal(Map{"id": s.oid, "object": "chat.completion.chunk", "created": s.created, "model": s.c.Model, "choices": []Map{{"index": 0, "delta": delta, "finish_reason": fr}}})
+	return "data: " + string(b) + "\n\n"
+}
+
+func (s *streamOut) status() string {
+	s.g.mu.Lock()
+	b, _ := json.Marshal(Map{"job": s.j.ID, "stage": s.j.Stage, "progress": math.Round(s.j.Progress*1000) / 1000, "eta_s": math.Round(s.j.EtaS*100) / 100})
+	s.g.mu.Unlock()
+	return ": p2p " + string(b) + "\n\n"
+}
+
+func (s *streamOut) begin() {
+	s.started = true
+	h := s.w.Header()
+	if s.c.API == "openai" {
+		h.Set("Content-Type", "text/event-stream")
+	} else {
+		h.Set("Content-Type", "application/x-ndjson")
+	}
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Content-Type-Options", "nosniff")
+	s.w.WriteHeader(200)
+	if s.c.API == "openai" {
+		s.write(s.status())
+		s.write(s.oai(Map{"role": "assistant", "content": ""}, nil))
+	}
+}
+
+func (s *streamOut) chunk(ch Map) error {
+	if !s.started {
+		s.begin()
+	}
+	msg, _ := ch["message"].(Map)
+	piece := contentOf(msg)
+	if msg == nil {
+		piece, _ = ch["response"].(string)
+	}
+	tc := FilterToolCalls(msg["tool_calls"], s.c.Tools)
+	if piece != "" {
+		s.acc.WriteString(piece)
+	}
+	s.calls = append(s.calls, tc...)
+	s.n++
+	s.g.mu.Lock()
+	s.j.Progress = math.Min(0.95, float64(s.n)/s.budget)
+	s.g.mu.Unlock()
+	if done, _ := ch["done"].(bool); done {
+		s.final = ch
+		return nil
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	switch s.c.API {
+	case "openai":
+		if piece != "" {
+			if err := s.write(s.oai(Map{"content": piece}, nil)); err != nil {
+				return err
+			}
+		}
+		if s.n%16 == 0 {
+			return s.write(s.status())
+		}
+	case "ollama":
+		m := Map{"role": "assistant", "content": piece}
+		if len(tc) > 0 {
+			m["tool_calls"] = tc
+		}
+		b, _ := json.Marshal(Map{"model": s.c.Model, "created_at": now, "message": m, "done": false})
+		return s.write(string(b) + "\n")
+	default:
+		b, _ := json.Marshal(Map{"model": s.c.Model, "created_at": now, "response": piece, "done": false})
+		return s.write(string(b) + "\n")
+	}
+	return nil
+}
+
+func (s *streamOut) errorEvent(e *apiErr) {
+	if s.c.API == "openai" {
+		b, _ := json.Marshal(Map{"error": Map{"message": e.msg, "type": e.code}})
+		s.write("data: " + string(b) + "\n\n")
+		return
+	}
+	b, _ := json.Marshal(Map{"error": e.msg})
+	s.write(string(b) + "\n")
+}
+
+func (s *streamOut) finish() (int, int) {
+	txt := s.acc.String()
+	p, k := asInt(s.final["prompt_eval_count"]), asInt(s.final["eval_count"])
+	if p == 0 {
+		p = EstimateTokens(msgText(s.msgs))
+	}
+	if k == 0 {
+		k = EstimateTokens(txt)
+	}
+	if s.c.API == "openai" {
+		fr := "stop"
+		if s.final["done_reason"] == "length" {
+			fr = "length"
+		}
+		if len(s.calls) > 0 {
+			s.write(s.oai(Map{"tool_calls": toOpenAICalls(s.calls)}, nil))
+			fr = "tool_calls"
+		}
+		s.write(s.oai(Map{}, fr))
+		if s.c.IncludeUsage {
+			b, _ := json.Marshal(Map{"id": s.oid, "object": "chat.completion.chunk", "created": s.created, "model": s.c.Model, "choices": []Map{},
+				"usage": Map{"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}})
+			s.write("data: " + string(b) + "\n\n")
+		}
+		s.write("data: [DONE]\n\n")
+		return p, k
+	}
+	dr := "stop"
+	if d, ok := s.final["done_reason"].(string); ok {
+		dr = d
+	}
+	last := Map{"model": s.c.Model, "created_at": time.Now().UTC().Format(time.RFC3339Nano), "done": true, "done_reason": dr, "prompt_eval_count": p, "eval_count": k}
+	if s.c.API == "generate" {
+		last["response"] = ""
+	} else {
+		last["message"] = Map{"role": "assistant", "content": ""}
+	}
+	b, _ := json.Marshal(last)
+	s.write(string(b) + "\n")
+	return p, k
+}

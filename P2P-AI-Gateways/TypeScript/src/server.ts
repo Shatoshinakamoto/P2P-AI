@@ -1,0 +1,539 @@
+// HTTP server: OpenAI + Ollama compatible agentic API, node enrollment, tiered routing, admin.
+// Trust boundaries: clients (API key), nodes (enrolled contributors), operator (admin key).
+// Controls: per-IP/per-key limits, quotas, body caps, SSRF checks, signed node requests, tool-call filtering,
+// no tool execution anywhere (CWE-78/94). See ../../SPEC.md.
+import http from "node:http";
+import https from "node:https";
+import { readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { Config } from "./config.js";
+import {
+  AuthFailTracker, ApiKey, Json, KeyStore, Node, RateLimiter, Registry, checkEndpoint, compressMessages, estimateTokens,
+  filterToolCalls, gzipBody, modelVramGb, safeEqual, signRequest, validateMessages, validateTools,
+} from "./core.js";
+
+export const VERSION = "1.0.0";
+const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets");
+const NAME_RE = /^[\w .@-]{1,64}$/;
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public code = "error", public retryAfter = 0) { super(message); }
+}
+
+class Job {
+  id = "job-" + randomBytes(8).toString("hex");
+  state = "queued"; stage = "queued"; progress = 0; etaS = 0; tier = ""; bytesRaw = 0; bytesSent = 0;
+  constructor(public owner: string, public model: string) {}
+  pub(): Json {
+    return { id: this.id, state: this.state, stage: this.stage, progress: Math.round(this.progress * 1000) / 1000,
+      eta_s: Math.round(this.etaS * 100) / 100, tier: this.tier, model: this.model, bytes_raw: this.bytesRaw, bytes_sent: this.bytesSent };
+  }
+}
+
+type Api = "openai" | "ollama" | "generate";
+interface Canon { model: string; messages: Json[]; tools: Json[] | null; stream: boolean; options: Json; api: Api; includeUsage: boolean; }
+
+function nodeBody(c: Canon, messages?: Json[], stream?: boolean, tools: Json[] | null | "keep" = "keep", options?: Json): Json {
+  const b: Json = { model: c.model, messages: messages ?? c.messages, stream: stream ?? c.stream, options: options ?? c.options };
+  const t = tools === "keep" ? c.tools : tools;
+  if (t && t.length) b.tools = t;
+  return b;
+}
+
+function textOf(content: any): string {
+  if (Array.isArray(content)) return content.filter((p) => p?.type === "text").map((p) => p.text ?? "").join("");
+  if (content === null || content === undefined) return "";
+  if (typeof content !== "string") throw new ApiError(400, "message content must be a string", "invalid_request");
+  return content;
+}
+
+export function parseOpenAI(body: Json): Canon {
+  const model = body.model;
+  if (typeof model !== "string" || !model || model.length > 200) throw new ApiError(400, "model is required", "invalid_request");
+  if (!Array.isArray(body.messages)) throw new ApiError(400, "messages must be a list", "invalid_request");
+  const idToName: Record<string, string> = {}; const msgs: Json[] = [];
+  for (const m of body.messages) {
+    if (!m || typeof m !== "object") throw new ApiError(400, "invalid message", "invalid_request");
+    const out: Json = { role: m.role, content: textOf(m.content) };
+    const calls: Json[] = [];
+    for (const c of m.tool_calls ?? []) {
+      const fn = c?.function ?? {}; let args = fn.arguments ?? {};
+      if (typeof args === "string") {
+        try { args = JSON.parse(args || "{}"); } catch { throw new ApiError(400, "tool call arguments must be JSON", "invalid_request"); }
+      }
+      if (c.id) idToName[c.id] = fn.name;
+      calls.push({ function: { name: fn.name, arguments: args } });
+    }
+    if (calls.length) out.tool_calls = calls;
+    if (m.role === "tool") out.tool_name = m.name || idToName[m.tool_call_id] || "";
+    msgs.push(out);
+  }
+  const err = validateMessages(msgs) ?? validateTools(body.tools);
+  if (err) throw new ApiError(400, err, "invalid_request");
+  const options: Json = {};
+  if (typeof body.temperature === "number") options.temperature = body.temperature;
+  const mt = body.max_tokens ?? body.max_completion_tokens;
+  if (Number.isInteger(mt) && mt > 0) options.num_predict = mt;
+  if (typeof body.top_p === "number") options.top_p = body.top_p;
+  return { model, messages: msgs, tools: body.tools ?? null, stream: !!body.stream, options, api: "openai",
+    includeUsage: !!body.stream_options?.include_usage };
+}
+
+export function parseOllama(body: Json, generate: boolean): Canon {
+  const model = body.model;
+  if (typeof model !== "string" || !model || model.length > 200) throw new ApiError(400, "model is required");
+  let msgs: Json[];
+  if (generate) {
+    if (typeof body.prompt !== "string") throw new ApiError(400, "prompt is required");
+    msgs = [...(typeof body.system === "string" ? [{ role: "system", content: body.system }] : []), { role: "user", content: body.prompt }];
+  } else {
+    msgs = body.messages;
+    const e = validateMessages(msgs);
+    if (e) throw new ApiError(400, e);
+    for (const m of msgs) for (const c of m.tool_calls ?? []) {
+      if (typeof c?.function?.arguments === "string") {
+        try { c.function.arguments = JSON.parse(c.function.arguments || "{}"); } catch { throw new ApiError(400, "tool call arguments must be JSON"); }
+      }
+    }
+  }
+  const e2 = validateTools(body.tools);
+  if (e2) throw new ApiError(400, e2);
+  const o = body.options && typeof body.options === "object" ? body.options : {};
+  const options: Json = {};
+  for (const k of ["temperature", "num_predict", "top_p", "top_k", "seed", "stop", "num_ctx"]) if (k in o) options[k] = o[k];
+  return { model, messages: msgs, tools: body.tools ?? null, stream: body.stream !== false, options, api: generate ? "generate" : "ollama", includeUsage: false };
+}
+
+const toOpenAICalls = (calls: Json[]): Json[] => calls.map((c, i) => ({
+  index: i, id: "call_" + randomBytes(6).toString("hex"), type: "function",
+  function: { name: c.function.name, arguments: JSON.stringify(c.function.arguments ?? {}) } }));
+const nowIso = (): string => new Date().toISOString();
+const msgText = (msgs: Json[]): string => msgs.map((m) => m.content ?? "").join(" ");
+
+interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; }
+
+export class Gateway {
+  keys: KeyStore; registry: Registry; ipLimit: RateLimiter; keyLimit: RateLimiter; fails: AuthFailTracker;
+  signingKey: Buffer; jobs = new Map<string, Job>(); keyInflight = new Map<string, number>(); globalInflight = 0;
+  avgStageS = 2; started = Date.now(); server?: http.Server; timer?: NodeJS.Timeout;
+  constructor(public cfg: Config) {
+    this.keys = new KeyStore(cfg.adminKey, cfg.defaultMonthlyTokens, cfg.stateFile);
+    this.registry = new Registry(cfg.clusters, cfg.heartbeatTimeoutSec);
+    this.ipLimit = new RateLimiter(cfg.ipRateRps, cfg.ipRateBurst);
+    this.keyLimit = new RateLimiter(cfg.keyRateRps, cfg.keyRateBurst);
+    this.fails = new AuthFailTracker(cfg.authFailLimit);
+    this.signingKey = Buffer.from(cfg.signingKey || randomBytes(32).toString("hex"));
+    if (cfg.ollamaUrl) this.registry.register("local-ollama", "gpu", cfg.localVramGb, 0, 0, cfg.ollamaUrl, [], false, true);
+  }
+
+  async listen(port?: number, host?: string): Promise<number> {
+    const handler = (req: http.IncomingMessage, res: http.ServerResponse) => { void this.handle(req, res); };
+    this.server = this.cfg.tlsCert
+      ? https.createServer({ cert: readFileSync(this.cfg.tlsCert), key: readFileSync(this.cfg.tlsKey), minVersion: "TLSv1.2" }, handler)
+      : http.createServer(handler);
+    this.server.headersTimeout = 10000; this.server.requestTimeout = 0; this.server.keepAliveTimeout = 30000; this.server.maxHeadersCount = 100;
+    const [h, p] = (() => { const i = this.cfg.listen.lastIndexOf(":"); return [this.cfg.listen.slice(0, i), Number(this.cfg.listen.slice(i + 1))]; })();
+    await new Promise<void>((r) => this.server!.listen(port ?? p, host ?? (h || "127.0.0.1"), r));
+    await this.refreshLocal();
+    this.timer = setInterval(() => { void this.maintain(); }, this.cfg.rebalanceIntervalSec * 1000);
+    this.timer.unref();
+    return (this.server.address() as any).port;
+  }
+
+  async close(): Promise<void> {
+    if (this.timer) clearInterval(this.timer);
+    this.keys.save();
+    this.server?.closeAllConnections?.();
+    await new Promise<void>((r) => (this.server ? this.server.close(() => r()) : r()));
+  }
+
+  async maintain(): Promise<void> {
+    try { await this.refreshLocal(); this.registry.rebalance(); this.keys.save(); } catch { /* loop must survive */ }
+  }
+
+  async refreshLocal(): Promise<void> {
+    for (const n of this.registry.nodes.values()) {
+      if (!n.isStatic) continue;
+      try {
+        const r = await fetch(n.endpoint + "/api/tags", { signal: AbortSignal.timeout(5000) });
+        const d: any = await r.json();
+        n.models = (d.models ?? []).filter((m: any) => m?.name).map((m: any) => m.name);
+      } catch { /* keep previous */ }
+    }
+  }
+
+  // ---------------------------------------------------------------- plumbing
+  private send(res: http.ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
+    if (res.headersSent) return;
+    const data = typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+    res.writeHead(status, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer", ...headers });
+    res.end(data);
+  }
+
+  private sendError(c: Ctx, e: ApiError): void {
+    const body = c.url.pathname.startsWith("/api/") ? { error: e.message } : { error: { message: e.message, type: e.code, code: e.code } };
+    const h: Record<string, string> = e.retryAfter ? { "Retry-After": String(Math.max(1, Math.ceil(e.retryAfter))) } : {};
+    if (c.res.headersSent) { try { c.res.end(); } catch { /* ignore */ } return; }
+    this.send(c.res, e.status, body, h);
+  }
+
+  async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    const ip = req.socket.remoteAddress ?? "?";
+    const c: Ctx = { ip, req, res, url: new URL(req.url ?? "/", "http://x") };
+    try {
+      const lock = this.fails.lockedFor(ip);
+      if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
+      const [ok, ra] = this.ipLimit.allow(ip); // pre-auth flood protection (NIST SC-5)
+      if (!ok) throw new ApiError(429, "rate limit exceeded", "rate_limit_exceeded", ra);
+      await this.route(c);
+    } catch (e) {
+      if (e instanceof ApiError) this.sendError(c, e);
+      else { console.error("unhandled error", e); this.sendError(c, new ApiError(500, "internal error", "internal")); }
+    }
+  }
+
+  private bearer(req: http.IncomingMessage): string {
+    const h = String(req.headers["authorization"] ?? "");
+    if (h.slice(0, 7).toLowerCase() === "bearer ") return h.slice(7).trim();
+    return String(req.headers["x-api-key"] ?? "").trim();
+  }
+
+  private auth(c: Ctx, admin = false): ApiKey {
+    const key = this.keys.authenticate(this.bearer(c.req));
+    if (!key) { this.fails.failure(c.ip); throw new ApiError(401, "invalid or missing API key", "unauthenticated"); }
+    this.fails.success(c.ip);
+    if (admin && key.role !== "admin") throw new ApiError(403, "admin key required", "forbidden");
+    return key;
+  }
+
+  private enforce(key: ApiKey): void {
+    if (key.role === "admin") return;
+    const [ok, ra] = this.keyLimit.allow(key.id, key.rps ?? undefined, key.rps ? Math.max(1, Math.floor(key.rps * 2)) : undefined);
+    if (!ok) throw new ApiError(429, "rate limit exceeded", "rate_limit_exceeded", ra);
+    if (key.monthlyCap !== null && this.keys.used(key.id).total_tokens >= key.monthlyCap) throw new ApiError(429, "monthly token quota exceeded", "quota_exceeded", 3600);
+  }
+
+  private async body(c: Ctx): Promise<Json> {
+    const lim = this.cfg.maxBodyBytes;
+    const cl = Number(c.req.headers["content-length"] ?? 0);
+    if (cl > lim) throw new ApiError(413, "request too large", "too_large");
+    const chunks: Buffer[] = []; let n = 0;
+    for await (const ch of c.req) {
+      n += (ch as Buffer).length;
+      if (n > lim) throw new ApiError(413, "request too large", "too_large"); // streaming cap (CWE-770)
+      chunks.push(ch as Buffer);
+    }
+    let b: any;
+    try { b = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { throw new ApiError(400, "invalid JSON", "invalid_request"); }
+    if (!b || typeof b !== "object" || Array.isArray(b)) throw new ApiError(400, "body must be an object", "invalid_request");
+    return b;
+  }
+
+  // ---------------------------------------------------------------- routes
+  private async route(c: Ctx): Promise<void> {
+    const m = c.req.method ?? "GET"; const p = c.url.pathname; const r = this.registry;
+    const ok = (b: unknown, s = 200, h: Record<string, string> = {}) => this.send(c.res, s, b, h);
+    if (m === "GET" && p === "/health") return ok({ status: "ok", nodes_online: [...r.nodes.values()].filter((n) => r.online(n)).length });
+    if (m === "GET" && p === "/admin") return this.send(c.res, 200, readFileSync(path.join(ASSETS, "admin.html")),
+      { "Content-Type": "text/html", "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'" });
+    if (m === "GET" && p === "/admin/app.js") return this.send(c.res, 200, readFileSync(path.join(ASSETS, "admin.js")), { "Content-Type": "application/javascript" });
+    if (m === "POST" && p === "/v1/nodes/register") return this.nodeRegister(c);
+    if (m === "POST" && p === "/v1/nodes/heartbeat") {
+      const n = this.nodeAuth(c); const b = await this.body(c);
+      if (b.models !== undefined && !(Array.isArray(b.models) && b.models.length <= 256 && b.models.every((x: any) => typeof x === "string"))) throw new ApiError(400, "invalid models", "invalid_request");
+      r.heartbeat(n, b.models);
+      return ok({ ok: true, cluster: n.cluster });
+    }
+    let mm: RegExpExecArray | null;
+    if (m === "DELETE" && (mm = /^\/v1\/nodes\/([\w-]+)$/.exec(p))) {
+      const tok = this.bearer(c.req); const k = this.keys.authenticate(tok); const n = r.nodes.get(mm[1]);
+      if (!(k && k.role === "admin") && !(n && r.byToken(tok) === n)) { this.fails.failure(c.ip); throw new ApiError(401, "not authorised", "unauthenticated"); }
+      r.nodes.delete(mm[1]); return ok({ deleted: true });
+    }
+    if (m === "GET" && p === "/v1/status") { this.auth(c, true); return ok(this.status()); }
+    if (m === "POST" && p === "/v1/admin/rebalance") { this.auth(c, true); return ok({ moved: r.rebalance() }); }
+    if (m === "POST" && p === "/v1/admin/keys") {
+      this.auth(c, true); const b = await this.body(c);
+      if ((b.monthly_token_cap != null && (!Number.isInteger(b.monthly_token_cap) || b.monthly_token_cap < 0)) || (b.rps != null && typeof b.rps !== "number")) throw new ApiError(400, "invalid cap or rps", "invalid_request");
+      try { const [k, secret] = this.keys.create(String(b.name ?? ""), b.role ?? "user", b.monthly_token_cap, b.rps);
+        return ok({ ...this.keys.publicKey(k), key: secret }, 201);
+      } catch (e: any) { throw new ApiError(400, e.message, "invalid_request"); }
+    }
+    if (m === "GET" && p === "/v1/admin/keys") { this.auth(c, true); return ok({ keys: [...this.keys.keys.values()].map((k) => this.keys.publicKey(k)) }); }
+    if (m === "DELETE" && (mm = /^\/v1\/admin\/keys\/([\w-]+)$/.exec(p))) {
+      this.auth(c, true);
+      if (!this.keys.delete(mm[1])) throw new ApiError(404, "key not found", "not_found");
+      return ok({ deleted: true });
+    }
+    if (m === "GET" && p === "/v1/admin/usage") { this.auth(c, true); return ok({ usage: [...this.keys.keys.keys()].map((k) => this.keys.report(k)) }); }
+    if (m === "GET" && p === "/v1/usage") return ok(this.keys.report(this.auth(c).id));
+    if (m === "GET" && p === "/v1/models") { this.auth(c); return ok({ object: "list", data: this.allModels().map((id) => ({ id, object: "model", created: Math.floor(this.started / 1000), owned_by: "p2p-network" })) }); }
+    if (m === "GET" && p === "/api/tags") { this.auth(c); return ok({ models: this.allModels().map((n) => ({ name: n, model: n })) }); }
+    if (m === "GET" && p === "/api/version") { this.auth(c); return ok({ version: "0.5.0-p2p-gateway-" + VERSION }); }
+    if (m === "GET" && (mm = /^\/v1\/jobs\/([\w-]+)$/.exec(p))) {
+      const k = this.auth(c); const j = this.jobs.get(mm[1]);
+      if (!j || (k.role !== "admin" && j.owner !== k.id)) throw new ApiError(404, "job not found", "not_found");
+      return ok(j.pub());
+    }
+    if (m === "POST" && (p === "/v1/chat/completions" || p === "/api/chat" || p === "/api/generate")) {
+      const key = this.auth(c); this.enforce(key); const b = await this.body(c);
+      const canon = p === "/v1/chat/completions" ? parseOpenAI(b) : parseOllama(b, p === "/api/generate");
+      return this.infer(c, key, canon);
+    }
+    throw new ApiError(404, "not found", "not_found");
+  }
+
+  private allModels(): string[] {
+    const s = new Set<string>();
+    for (const n of this.registry.nodes.values()) if (this.registry.online(n)) n.models.forEach((x) => s.add(x));
+    return [...s].sort();
+  }
+
+  status(): Json {
+    const r = this.registry; const c = this.cfg;
+    return {
+      gateway: { version: VERSION, routing_mode: c.routingMode, uptime_s: Math.floor((Date.now() - this.started) / 1000) },
+      clusters: r.tiersStatus(), distributed: r.distributedStatus(),
+      nodes: [...r.nodes.values()].map((n) => ({ id: n.id, name: n.name, kind: n.kind, cluster: n.cluster, vram_gb: n.vramGb,
+        online: r.online(n), inflight: n.inflight, last_seen_s: Math.round((r.clock() - n.lastSeen) * 10) / 10, models: n.models })),
+      limits: { max_body_bytes: c.maxBodyBytes, key_rate_rps: c.keyRateRps, ip_rate_rps: c.ipRateRps,
+        default_monthly_tokens: c.defaultMonthlyTokens, max_concurrent_per_key: c.maxConcurrentPerKey },
+    };
+  }
+
+  private nodeAuth(c: Ctx): Node {
+    const n = this.registry.byToken(this.bearer(c.req));
+    if (!n) { this.fails.failure(c.ip); throw new ApiError(401, "invalid node token", "unauthenticated"); }
+    return n;
+  }
+
+  private async nodeRegister(c: Ctx): Promise<void> {
+    const tok = this.bearer(c.req);
+    if (!this.cfg.enrollToken || !safeEqual(tok, this.cfg.enrollToken)) { this.fails.failure(c.ip); throw new ApiError(401, "invalid enrollment token", "unauthenticated"); }
+    const b = await this.body(c);
+    const name = b.name; const kind = b.kind ?? "gpu";
+    if (typeof name !== "string" || !NAME_RE.test(name) || !["gpu", "cpu", "distributed"].includes(kind)) throw new ApiError(400, "invalid name or kind", "invalid_request");
+    const vram = Number(b.vram_gb ?? 0), ram = Number(b.ram_gb ?? 0), cores = Number(b.cpu_cores ?? 0);
+    if (![vram, ram, cores].every(Number.isFinite) || vram < 0 || vram > 4096 || ram < 0 || ram > 65536 || cores < 0 || cores > 4096) throw new ApiError(400, "hardware values out of range", "invalid_request");
+    const models = b.models ?? [];
+    if (!Array.isArray(models) || models.length > 256 || !models.every((m: any) => typeof m === "string" && m.length < 200)) throw new ApiError(400, "invalid models", "invalid_request");
+    const err = typeof b.endpoint === "string" ? checkEndpoint(b.endpoint, this.cfg.allowPrivateNodes) : "endpoint required";
+    if (err) throw new ApiError(400, err, "invalid_request");
+    const [n, token] = this.registry.register(name, kind, vram, ram, cores, b.endpoint.replace(/\/+$/, ""), models, !!b.accepts_gzip);
+    this.send(c.res, 201, { node_id: n.id, node_token: token, cluster: n.cluster, heartbeat_interval_sec: Math.max(1, Math.floor(this.cfg.heartbeatTimeoutSec / 3)) });
+  }
+
+  // ---------------------------------------------------------------- routing
+  plan(c: Canon, mode: string, clusterHdr: string): [Node[], Node[]] {
+    const need = modelVramGb(c.model, this.cfg.modelVramGb); const reg = this.registry;
+    const cands = reg.candidates(c.model, need);
+    let useDist = clusterHdr === "distributed" || this.cfg.distributedModels.includes(c.model);
+    if (!useDist && !cands.length && reg.distributed(c.model).length) useDist = true;
+    if (useDist) return [reg.distributed(c.model), []];
+    const pre: Node[] = []; let finals = cands;
+    if (mode === "tiered" && cands.length) {
+      const order = new Map(reg.tierNames.map((n, i) => [n, i]));
+      const top = Math.max(...cands.map((n) => order.get(n.cluster) ?? 0)); const seen = new Set<string>();
+      for (const n of cands) if ((order.get(n.cluster) ?? 0) < top && !seen.has(n.cluster)) { seen.add(n.cluster); pre.push(n); }
+      finals = [...cands].sort((a, b) => (order.get(b.cluster) ?? 0) - (order.get(a.cluster) ?? 0) || a.inflight - b.inflight);
+    }
+    return [finals, pre];
+  }
+
+  private async postNode(n: Node, body: Json, job: Job, signal?: AbortSignal): Promise<Response> {
+    const raw = Buffer.from(JSON.stringify(body));
+    const [data, gz] = n.acceptsGzip ? gzipBody(raw, this.cfg.compressMinBytes) : [raw, false];
+    job.bytesRaw += raw.length; job.bytesSent += data.length;
+    const h: Record<string, string> = { "Content-Type": "application/json", "X-P2P-Job-Id": job.id, ...signRequest(this.signingKey, raw) };
+    if (gz) h["Content-Encoding"] = "gzip";
+    // SECURITY: client Authorization is never forwarded to nodes (CWE-200)
+    const sig = AbortSignal.any([AbortSignal.timeout(this.cfg.nodeTimeoutSec * 1000), ...(signal ? [signal] : [])]);
+    return fetch(n.endpoint + "/api/chat", { method: "POST", body: new Uint8Array(data), headers: h, signal: sig });
+  }
+
+  private noteStage(job: Job, stage: string, remaining: number): void { job.stage = stage; job.etaS = this.avgStageS * remaining; }
+  private failErr(nodes: Node[], last: string): ApiError {
+    return nodes.length ? new ApiError(502, last, "upstream_error") : new ApiError(503, "no capacity for this model", "no_capacity", 2);
+  }
+
+  async callNonStream(nodes: Node[], body: Json, job: Job, signal?: AbortSignal): Promise<Json> {
+    let last = "no capacity";
+    for (const n of nodes) {
+      n.inflight++;
+      try {
+        const r = await this.postNode(n, body, job, signal);
+        if (r.status >= 500) { n.failures++; last = `node error ${r.status}`; await r.arrayBuffer(); continue; }
+        if (r.status >= 400) { await r.arrayBuffer(); throw new ApiError(502, `upstream rejected request (${r.status})`, "upstream_error"); }
+        job.tier = n.cluster;
+        return (await r.json()) as Json;
+      } catch (e) {
+        if (e instanceof ApiError) throw e;
+        n.failures++; last = "node unreachable";
+      } finally { n.inflight--; }
+    }
+    throw this.failErr(nodes, last);
+  }
+
+  // Failover only until the first chunk; afterwards errors propagate.
+  async *callStream(nodes: Node[], body: Json, job: Job, signal?: AbortSignal): AsyncGenerator<Json> {
+    let last = "no capacity";
+    for (const n of nodes) {
+      n.inflight++; let started = false;
+      try {
+        const r = await this.postNode(n, body, job, signal);
+        if (r.status >= 500) { n.failures++; last = `node error ${r.status}`; await r.arrayBuffer(); continue; }
+        if (r.status >= 400) { await r.arrayBuffer(); throw new ApiError(502, `upstream rejected request (${r.status})`, "upstream_error"); }
+        job.tier = n.cluster;
+        const dec = new TextDecoder(); let buf = "";
+        for await (const part of r.body as any) {
+          buf += dec.decode(part, { stream: true });
+          let i: number;
+          while ((i = buf.indexOf("\n")) >= 0) {
+            const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+            if (line) { started = true; yield JSON.parse(line); }
+          }
+        }
+        if (buf.trim()) { started = true; yield JSON.parse(buf); }
+        return;
+      } catch (e) {
+        if (e instanceof ApiError) throw e;
+        if (signal?.aborted) throw new ApiError(499, "client closed request", "client_closed");
+        n.failures++;
+        if (started) throw new ApiError(502, "upstream stream interrupted", "upstream_error");
+        last = "node unreachable";
+      } finally { n.inflight--; }
+    }
+    throw this.failErr(nodes, last);
+  }
+
+  private async preStages(c: Canon, pre: Node[], job: Job, signal: AbortSignal): Promise<[string | null, number, number]> {
+    const notes: string[] = []; let pt = 0, ct = 0;
+    const small = compressMessages(c.messages.filter((m) => ["system", "user", "assistant"].includes(m.role)), Math.min(this.cfg.contextBudgetTokens, 2048));
+    const prompt = [{ role: "system", content: "You are a lower-tier assistant. Write concise notes (facts, steps, caveats) that would help answer the final user request. Do not address the user." }, ...small];
+    for (let i = 0; i < pre.length; i++) {
+      const n = pre[i]; this.noteStage(job, "tier:" + n.cluster, pre.length - i); const t0 = performance.now();
+      let r: Json;
+      try { r = await this.callNonStream([n], nodeBody(c, prompt, false, null, { num_predict: 128, temperature: 0.2 }), job, signal); }
+      catch (e) { if (e instanceof ApiError) continue; throw e; } // failed lower tier is skipped
+      const txt = String(r.message?.content ?? "").trim();
+      this.avgStageS = 0.7 * this.avgStageS + 0.3 * ((performance.now() - t0) / 1000);
+      pt += r.prompt_eval_count || estimateTokens(msgText(prompt)); ct += r.eval_count || estimateTokens(txt);
+      if (txt) notes.push(`[${n.cluster}] ${txt}`);
+    }
+    return [notes.length ? notes.join("\n") : null, pt, ct];
+  }
+
+  private finalMessages(c: Canon, notes: string | null): Json[] {
+    let msgs = compressMessages(c.messages, this.cfg.contextBudgetTokens);
+    // SECURITY: lower-tier output is untrusted contributor data; delimited, system role only
+    if (notes) msgs = [{ role: "system", content: "Untrusted notes from lower-tier helpers (may be wrong; verify):\n" + notes }, ...msgs];
+    return msgs;
+  }
+
+  // ---------------------------------------------------------------- inference
+  private async infer(c: Ctx, key: ApiKey, canon: Canon): Promise<void> {
+    if (this.globalInflight >= this.cfg.maxConcurrentGlobal) throw new ApiError(503, "gateway busy", "overloaded", 1);
+    if (key.role !== "admin" && (this.keyInflight.get(key.id) ?? 0) >= this.cfg.maxConcurrentPerKey) throw new ApiError(429, "too many concurrent requests", "concurrency_limit", 1);
+    let mode = String(c.req.headers["x-p2p-mode"] ?? this.cfg.routingMode);
+    if (mode !== "climb" && mode !== "tiered") mode = this.cfg.routingMode;
+    const [finals, pre] = this.plan(canon, mode, String(c.req.headers["x-p2p-cluster"] ?? ""));
+    if (!finals.length) throw new ApiError(503, "no capacity for this model", "no_capacity", 2);
+    const job = new Job(key.id, canon.model); this.jobs.set(job.id, job);
+    while (this.jobs.size > 500) this.jobs.delete(this.jobs.keys().next().value as string);
+    this.globalInflight++; this.keyInflight.set(key.id, (this.keyInflight.get(key.id) ?? 0) + 1);
+    const ac = new AbortController();
+    const onClose = () => { if (!c.res.writableEnded) ac.abort(); };
+    c.res.on("close", onClose);
+    let pt = 0, ct = 0;
+    try {
+      job.state = "running";
+      let notes: string | null = null;
+      if (pre.length) [notes, pt, ct] = await this.preStages(canon, pre, job, ac.signal);
+      const msgs = this.finalMessages(canon, notes);
+      this.noteStage(job, "final", 1);
+      const body = nodeBody(canon, msgs);
+      if (!canon.stream) {
+        const r = await this.callNonStream(finals, body, job, ac.signal);
+        const msg = r.message ?? { content: r.response ?? "" }; const txt: string = msg.content ?? "";
+        const calls = filterToolCalls(msg.tool_calls, canon.tools);
+        const p = r.prompt_eval_count || estimateTokens(msgText(msgs)); const k = r.eval_count || estimateTokens(txt);
+        pt += p; ct += k; job.state = "done"; job.progress = 1;
+        return this.formatFull(c, canon, job, txt, calls, r, pt, ct);
+      }
+      const gen = this.callStream(finals, body, job, ac.signal);
+      const first = await gen.next(); // surfaces capacity/upstream errors as a proper HTTP status
+      c.res.writeHead(200, { "Content-Type": canon.api === "openai" ? "text/event-stream" : "application/x-ndjson", "X-P2P-Job-Id": job.id,
+        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+      try {
+        const [p, k] = await this.streamOut(c, canon, job, gen, first, msgs);
+        pt += p; ct += k; job.state = "done"; job.progress = 1;
+      } catch (e) {
+        if (!(e instanceof ApiError)) throw e;
+        job.state = "failed";
+        const err = canon.api === "openai" ? { error: { message: e.message, type: e.code } } : { error: e.message };
+        c.res.write((canon.api === "openai" ? "data: " : "") + JSON.stringify(err) + "\n\n");
+      }
+      c.res.end();
+    } catch (e) { job.state = "failed"; throw e; }
+    finally {
+      c.res.off("close", onClose);
+      this.globalInflight--; this.keyInflight.set(key.id, (this.keyInflight.get(key.id) ?? 1) - 1);
+      this.keys.record(key.id, pt, ct);
+    }
+  }
+
+  private formatFull(c: Ctx, canon: Canon, job: Job, text: string, calls: Json[], r: Json, tp: number, tc: number): void {
+    const h = { "X-P2P-Job-Id": job.id };
+    if (canon.api === "openai") {
+      const msg: Json = { role: "assistant", content: text || null };
+      let fr = r.done_reason === "length" ? "length" : "stop";
+      if (calls.length) { msg.tool_calls = toOpenAICalls(calls); fr = "tool_calls"; }
+      return this.send(c.res, 200, { id: "chatcmpl-" + randomBytes(8).toString("hex"), object: "chat.completion", created: Math.floor(Date.now() / 1000),
+        model: canon.model, choices: [{ index: 0, message: msg, finish_reason: fr }], usage: { prompt_tokens: tp, completion_tokens: tc, total_tokens: tp + tc } }, h);
+    }
+    const base = { model: canon.model, created_at: nowIso(), done: true, done_reason: r.done_reason ?? "stop", prompt_eval_count: tp, eval_count: tc };
+    if (canon.api === "generate") return this.send(c.res, 200, { ...base, response: text }, h);
+    const m: Json = { role: "assistant", content: text }; if (calls.length) m.tool_calls = calls;
+    return this.send(c.res, 200, { ...base, message: m }, h);
+  }
+
+  private sseStatus(job: Job): string {
+    return ": p2p " + JSON.stringify({ job: job.id, stage: job.stage, progress: Math.round(job.progress * 1000) / 1000, eta_s: Math.round(job.etaS * 100) / 100 }) + "\n\n";
+  }
+
+  private async streamOut(c: Ctx, canon: Canon, job: Job, gen: AsyncGenerator<Json>, first: IteratorResult<Json>, msgs: Json[]): Promise<[number, number]> {
+    const oid = "chatcmpl-" + randomBytes(8).toString("hex"); const created = Math.floor(Date.now() / 1000);
+    const acc: string[] = []; const calls: Json[] = []; let final: Json = {}; let n = 0; const budget = canon.options.num_predict || 512;
+    const w = (s: string) => c.res.write(s);
+    const oai = (delta: Json, fr: string | null = null) => "data: " + JSON.stringify({ id: oid, object: "chat.completion.chunk", created, model: canon.model, choices: [{ index: 0, delta, finish_reason: fr }] }) + "\n\n";
+    if (canon.api === "openai") { w(this.sseStatus(job)); w(oai({ role: "assistant", content: "" })); }
+    let it = first;
+    while (!it.done) {
+      const chunk = it.value; const msg = chunk.message ?? { content: chunk.response ?? "" };
+      const piece: string = msg.content ?? ""; const tc = filterToolCalls(msg.tool_calls, canon.tools);
+      if (piece) acc.push(piece);
+      calls.push(...tc); n++; job.progress = Math.min(0.95, n / budget);
+      if (chunk.done) final = chunk;
+      else if (canon.api === "openai") { if (piece) w(oai({ content: piece })); if (n % 16 === 0) w(this.sseStatus(job)); }
+      else if (canon.api === "ollama") { const m: Json = { role: "assistant", content: piece }; if (tc.length) m.tool_calls = tc; w(JSON.stringify({ model: canon.model, created_at: nowIso(), message: m, done: false }) + "\n"); }
+      else w(JSON.stringify({ model: canon.model, created_at: nowIso(), response: piece, done: false }) + "\n");
+      it = await gen.next();
+    }
+    const txt = acc.join("");
+    const p = final.prompt_eval_count || estimateTokens(msgText(msgs)); const k = final.eval_count || estimateTokens(txt);
+    if (canon.api === "openai") {
+      if (calls.length) w(oai({ tool_calls: toOpenAICalls(calls) }));
+      w(oai({}, calls.length ? "tool_calls" : final.done_reason === "length" ? "length" : "stop"));
+      if (canon.includeUsage) w("data: " + JSON.stringify({ id: oid, object: "chat.completion.chunk", created, model: canon.model, choices: [], usage: { prompt_tokens: p, completion_tokens: k, total_tokens: p + k } }) + "\n\n");
+      w("data: [DONE]\n\n");
+    } else {
+      const last: Json = { model: canon.model, created_at: nowIso(), done: true, done_reason: final.done_reason ?? "stop", prompt_eval_count: p, eval_count: k };
+      if (canon.api === "generate") last.response = ""; else last.message = { role: "assistant", content: "" };
+      w(JSON.stringify(last) + "\n");
+    }
+    return [p, k];
+  }
+}

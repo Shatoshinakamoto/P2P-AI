@@ -1,0 +1,1352 @@
+//! server.rs: HTTP server. OpenAI + Ollama compatible agentic API, node enrollment, tiered routing, admin.
+//! Trust boundaries: clients (API key), nodes (enrolled contributors), operator (admin key).
+//! SECURITY: the gateway never executes tools (CWE-78/94); client credentials are never forwarded to
+//! nodes (CWE-200); lower-tier output is treated as untrusted data (prompt-injection containment).
+
+use std::collections::{HashMap, VecDeque};
+use std::net::SocketAddr;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use axum::body::{Body, Bytes};
+use axum::extract::{ConnectInfo, Request, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::response::Response;
+use axum::Router;
+use serde_json::{json, Map, Value};
+use tokio::sync::{mpsc, watch};
+
+use crate::config::Config;
+use crate::core::*;
+
+pub const VERSION: &str = "1.0.0";
+const ADMIN_HTML: &str = include_str!("../assets/admin.html");
+const ADMIN_JS: &str = include_str!("../assets/admin.js");
+
+#[derive(Debug, Clone)]
+pub struct ApiErr {
+    pub status: u16,
+    pub msg: String,
+    pub code: String,
+    pub retry: f64,
+}
+
+fn err(status: u16, msg: &str, code: &str) -> ApiErr {
+    ApiErr { status, msg: msg.to_string(), code: code.to_string(), retry: 0.0 }
+}
+
+fn err_retry(status: u16, msg: &str, code: &str, retry: f64) -> ApiErr {
+    ApiErr { retry, ..err(status, msg, code) }
+}
+
+#[derive(Default)]
+struct Job {
+    id: String,
+    owner: String,
+    model: String,
+    state: String,
+    stage: String,
+    tier: String,
+    progress: f64,
+    eta_s: f64,
+    bytes_raw: usize,
+    bytes_sent: usize,
+}
+
+type JobRef = Arc<Mutex<Job>>;
+
+fn r3(f: f64) -> f64 {
+    (f * 1000.0).round() / 1000.0
+}
+fn r2(f: f64) -> f64 {
+    (f * 100.0).round() / 100.0
+}
+
+impl Job {
+    fn public(&self) -> Value {
+        json!({"id": self.id, "state": self.state, "stage": self.stage, "progress": r3(self.progress),
+            "eta_s": r2(self.eta_s), "tier": self.tier, "model": self.model,
+            "bytes_raw": self.bytes_raw, "bytes_sent": self.bytes_sent})
+    }
+}
+
+#[derive(Default)]
+struct State_ {
+    jobs: HashMap<String, JobRef>,
+    order: VecDeque<String>,
+    key_in: HashMap<String, usize>,
+    global_in: usize,
+}
+
+/// The gateway server.
+pub struct Gateway {
+    pub cfg: Config,
+    pub keys: KeyStore,
+    pub reg: Registry,
+    ip_limit: RateLimiter,
+    key_limit: RateLimiter,
+    fails: AuthFailTracker,
+    sign_key: Vec<u8>,
+    state: Mutex<State_>,
+    avg_stage_s: Mutex<f64>,
+    client: reqwest::Client,
+    started: Instant,
+    started_unix: i64,
+    stop: watch::Sender<bool>,
+}
+
+impl Gateway {
+    pub fn new(cfg: Config) -> Arc<Gateway> {
+        let clock = mono_clock();
+        let client = reqwest::Client::builder()
+            .pool_max_idle_per_host(32)
+            .pool_idle_timeout(Duration::from_secs(90))
+            .connect_timeout(Duration::from_secs(10))
+            .build()
+            .expect("http client");
+        let reg = Registry::new(cfg.clusters.clone(), cfg.heartbeat_timeout_sec, clock.clone());
+        if !cfg.ollama_url.is_empty() {
+            reg.register(Node {
+                name: "local-ollama".into(),
+                kind: "gpu".into(),
+                vram_gb: cfg.local_vram_gb,
+                endpoint: cfg.ollama_url.clone(),
+                is_static: true,
+                ..Default::default()
+            });
+        }
+        let sign_key = if cfg.signing_key.is_empty() { rand_hex(32).into_bytes() } else { cfg.signing_key.clone().into_bytes() };
+        Arc::new(Gateway {
+            keys: KeyStore::new(&cfg.admin_key, cfg.default_monthly_tokens, &cfg.state_file),
+            reg,
+            ip_limit: RateLimiter::new(cfg.ip_rate_rps, cfg.ip_rate_burst, clock.clone(), 50_000),
+            key_limit: RateLimiter::new(cfg.key_rate_rps, cfg.key_rate_burst, clock.clone(), 50_000),
+            fails: AuthFailTracker::new(cfg.auth_fail_limit, 60.0, 60.0, clock),
+            sign_key,
+            state: Mutex::new(State_::default()),
+            avg_stage_s: Mutex::new(2.0),
+            client,
+            started: Instant::now(),
+            started_unix: unix_now(),
+            stop: watch::channel(false).0,
+            cfg,
+        })
+    }
+
+    pub fn router(self: &Arc<Self>) -> Router {
+        Router::new().fallback(handle).with_state(self.clone())
+    }
+
+    /// Serves until `close()` is called.
+    pub async fn serve(self: &Arc<Self>, listener: tokio::net::TcpListener) -> std::io::Result<()> {
+        let g = self.clone();
+        tokio::spawn(async move { g.maintain_loop().await });
+        let mut rx = self.stop.subscribe();
+        axum::serve(listener, self.router().into_make_service_with_connect_info::<SocketAddr>())
+            .with_graceful_shutdown(async move {
+                let _ = rx.wait_for(|v| *v).await;
+            })
+            .await
+    }
+
+    pub fn close(&self) {
+        let _ = self.stop.send(true);
+        self.keys.save();
+    }
+
+    async fn maintain_loop(self: Arc<Self>) {
+        let mut rx = self.stop.subscribe();
+        self.refresh_local().await;
+        let mut t = tokio::time::interval(Duration::from_secs_f64(self.cfg.rebalance_interval_sec));
+        t.tick().await;
+        loop {
+            tokio::select! {
+                _ = async { let _ = rx.changed().await; } => return,
+                _ = t.tick() => {
+                    self.refresh_local().await;
+                    self.reg.rebalance();
+                    self.keys.save();
+                }
+            }
+        }
+    }
+
+    /// Updates the static local-Ollama node's model list.
+    pub async fn refresh_local(&self) {
+        let statics: Vec<Node> = lock(&self.reg.nodes).values().filter(|n| n.is_static).cloned().collect();
+        for n in statics {
+            let Ok(resp) = self.client.get(format!("{}/api/tags", n.endpoint)).timeout(Duration::from_secs(5)).send().await else { continue };
+            let Ok(d) = resp.json::<Value>().await else { continue };
+            let names: Vec<String> = d["models"]
+                .as_array()
+                .map(|l| l.iter().filter_map(|m| m["name"].as_str()).filter(|s| !s.is_empty()).map(String::from).collect())
+                .unwrap_or_default();
+            self.reg.heartbeat(&n.id, Some(names));
+        }
+    }
+
+    fn all_models(&self) -> Vec<String> {
+        let g = lock(&self.reg.nodes);
+        let mut v: Vec<String> = g.values().filter(|n| self.reg.online(n)).flat_map(|n| n.models.clone()).collect();
+        v.sort();
+        v.dedup();
+        v
+    }
+
+    /// Admin status document.
+    pub fn status(&self) -> Value {
+        let nodes: Vec<Value> = {
+            let g = lock(&self.reg.nodes);
+            let now = (self.reg.clock)();
+            g.values()
+                .map(|n| json!({"id": n.id, "name": n.name, "kind": n.kind, "cluster": n.cluster, "vram_gb": n.vram_gb,
+                    "online": self.reg.online(n), "inflight": n.inflight,
+                    "last_seen_s": ((now - n.last_seen) * 10.0).round() / 10.0, "models": n.models}))
+                .collect()
+        };
+        let c = &self.cfg;
+        json!({
+            "gateway": {"version": VERSION, "routing_mode": c.routing_mode, "uptime_s": self.started.elapsed().as_secs()},
+            "clusters": self.reg.tiers_status(),
+            "distributed": self.reg.distributed_status(),
+            "nodes": nodes,
+            "limits": {"max_body_bytes": c.max_body_bytes, "key_rate_rps": c.key_rate_rps, "ip_rate_rps": c.ip_rate_rps,
+                "default_monthly_tokens": c.default_monthly_tokens, "max_concurrent_per_key": c.max_concurrent_per_key},
+        })
+    }
+
+    fn auth(&self, ip: &str, headers: &HeaderMap, admin: bool) -> Result<ApiKey, ApiErr> {
+        match self.keys.authenticate(&bearer(headers)) {
+            None => {
+                self.fails.failure(ip);
+                Err(err(401, "invalid or missing API key", "unauthenticated"))
+            }
+            Some(k) => {
+                self.fails.success(ip);
+                if admin && k.role != "admin" {
+                    return Err(err(403, "admin key required", "forbidden"));
+                }
+                Ok(k)
+            }
+        }
+    }
+
+    fn enforce(&self, k: &ApiKey) -> Result<(), ApiErr> {
+        if k.role == "admin" {
+            return Ok(());
+        }
+        let (mut rps, mut burst) = (0.0, 0.0);
+        if let Some(r) = k.rps {
+            if r > 0.0 {
+                rps = r;
+                burst = (r * 2.0).floor().max(1.0);
+            }
+        }
+        let (ok, ra) = self.key_limit.allow(&k.id, rps, burst);
+        if !ok {
+            return Err(err_retry(429, "rate limit exceeded", "rate_limit_exceeded", ra));
+        }
+        if let Some(cap) = k.monthly_cap {
+            let (p, c, _) = self.keys.used(&k.id);
+            if p + c >= cap {
+                return Err(err_retry(429, "monthly token quota exceeded", "quota_exceeded", 3600.0));
+            }
+        }
+        Ok(())
+    }
+}
+
+// ---------------------------------------------------------------- plumbing
+
+fn send(status: u16, body: Vec<u8>, ctype: &str, extra: &[(&str, String)]) -> Response {
+    let mut b = Response::builder()
+        .status(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR))
+        .header("Content-Type", ctype)
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Cache-Control", "no-store")
+        .header("Referrer-Policy", "no-referrer");
+    for (k, v) in extra {
+        if let Ok(hv) = HeaderValue::from_str(v) {
+            b = b.header(*k, hv);
+        }
+    }
+    b.body(Body::from(body)).unwrap_or_default()
+}
+
+fn send_json(status: u16, v: &Value, extra: &[(&str, String)]) -> Response {
+    send(status, serde_json::to_vec(v).unwrap_or_default(), "application/json", extra)
+}
+
+fn send_err(path: &str, e: &ApiErr) -> Response {
+    let body = if path.starts_with("/api/") {
+        json!({"error": e.msg})
+    } else {
+        json!({"error": {"message": e.msg, "type": e.code, "code": e.code}})
+    };
+    let mut extra = vec![];
+    if e.retry > 0.0 {
+        extra.push(("Retry-After", (e.retry.ceil().max(1.0) as i64).to_string()));
+    }
+    send_json(e.status, &body, &extra)
+}
+
+fn bearer(h: &HeaderMap) -> String {
+    let a = h.get("authorization").and_then(|v| v.to_str().ok()).unwrap_or("");
+    if a.len() >= 7 && a.is_char_boundary(7) && a[..7].eq_ignore_ascii_case("bearer ") {
+        return a[7..].trim().to_string();
+    }
+    h.get("x-api-key").and_then(|v| v.to_str().ok()).unwrap_or("").trim().to_string()
+}
+
+fn valid_id(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+async fn read_body(g: &Gateway, body: Body) -> Result<Value, ApiErr> {
+    let b = axum::body::to_bytes(body, g.cfg.max_body_bytes) // streaming cap (CWE-770)
+        .await
+        .map_err(|e| {
+            let mut s = e.to_string();
+            let mut src = std::error::Error::source(&e);
+            while let Some(x) = src {
+                s.push_str(&x.to_string());
+                src = x.source();
+            }
+            if s.contains("length limit") {
+                err(413, "request too large", "too_large")
+            } else {
+                err(400, "unreadable body", "invalid_request")
+            }
+        })?;
+    match serde_json::from_slice::<Value>(&b) {
+        Ok(v) if v.is_object() => Ok(v),
+        _ => Err(err(400, "invalid JSON object body", "invalid_request")),
+    }
+}
+
+async fn handle(State(g): State<Arc<Gateway>>, req: Request) -> Response {
+    let ip = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip().to_string()).unwrap_or_else(|| "unknown".into());
+    let path = req.uri().path().to_string();
+    let l = g.fails.locked_for(&ip);
+    if l > 0.0 {
+        return send_err(&path, &err_retry(429, "too many failed authentication attempts", "locked_out", l));
+    }
+    let (ok, ra) = g.ip_limit.allow(&ip, 0.0, 0.0); // pre-auth flood protection (NIST SC-5)
+    if !ok {
+        return send_err(&path, &err_retry(429, "rate limit exceeded", "rate_limit_exceeded", ra));
+    }
+    match route(&g, req, &ip).await {
+        Ok(r) => r,
+        Err(e) => send_err(&path, &e),
+    }
+}
+
+fn str_list(v: &Value, max: usize) -> Option<Vec<String>> {
+    let l = v.as_array()?;
+    if l.len() > max {
+        return None;
+    }
+    l.iter().map(|x| x.as_str().filter(|s| s.len() < 200).map(String::from)).collect()
+}
+
+fn num(b: &Value, k: &str, d: f64) -> (f64, bool) {
+    match b.get(k) {
+        None | Some(Value::Null) => (d, true),
+        Some(v) => match v.as_f64() {
+            Some(f) if f.is_finite() => (f, true),
+            _ => (d, false),
+        },
+    }
+}
+
+async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, ApiErr> {
+    let method = req.method().as_str().to_string();
+    let path = req.uri().path().to_string();
+    let headers = req.headers().clone();
+    let body = req.into_body();
+    let (m, p) = (method.as_str(), path.as_str());
+    let ok = |v: Value| Ok(send_json(200, &v, &[]));
+
+    match (m, p) {
+        ("GET", "/health") => {
+            let n = lock(&g.reg.nodes).values().filter(|x| g.reg.online(x)).count();
+            return ok(json!({"status": "ok", "nodes_online": n}));
+        }
+        ("GET", "/admin") => {
+            return Ok(send(200, ADMIN_HTML.as_bytes().to_vec(), "text/html",
+                &[("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'".to_string())]));
+        }
+        ("GET", "/admin/app.js") => return Ok(send(200, ADMIN_JS.as_bytes().to_vec(), "application/javascript", &[])),
+        ("POST", "/v1/nodes/register") => return node_register(g, &headers, body, ip).await,
+        ("POST", "/v1/nodes/heartbeat") => {
+            let Some(n) = g.reg.by_token(&bearer(&headers)) else {
+                g.fails.failure(ip);
+                return Err(err(401, "invalid node token", "unauthenticated"));
+            };
+            let b = read_body(g, body).await?;
+            let mut models = None;
+            if let Some(v) = b.get("models") {
+                models = Some(str_list(v, 256).ok_or_else(|| err(400, "invalid models", "invalid_request"))?);
+            }
+            g.reg.heartbeat(&n.id, models);
+            return ok(json!({"ok": true, "cluster": g.reg.get(&n.id).map(|x| x.cluster).unwrap_or_default()}));
+        }
+        ("GET", "/v1/status") => {
+            g.auth(ip, &headers, true)?;
+            return ok(g.status());
+        }
+        ("POST", "/v1/admin/rebalance") => {
+            g.auth(ip, &headers, true)?;
+            return ok(json!({"moved": g.reg.rebalance()}));
+        }
+        ("POST", "/v1/admin/keys") => {
+            g.auth(ip, &headers, true)?;
+            let b = read_body(g, body).await?;
+            let bad = || err(400, "invalid cap or rps", "invalid_request");
+            let mut cap = None;
+            let mut rps = None;
+            if let Some(v) = b.get("monthly_token_cap").filter(|v| !v.is_null()) {
+                let f = v.as_f64().ok_or_else(bad)?;
+                if f < 0.0 || f != f.trunc() {
+                    return Err(bad());
+                }
+                cap = Some(f as i64);
+            }
+            if let Some(v) = b.get("rps").filter(|v| !v.is_null()) {
+                let f = v.as_f64().ok_or_else(bad)?;
+                if f < 0.0 {
+                    return Err(bad());
+                }
+                rps = Some(f);
+            }
+            let name = b.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            let role = b.get("role").and_then(|v| v.as_str()).unwrap_or("");
+            let (key, secret) = g.keys.create(name, role, cap, rps).map_err(|e| err(400, &e, "invalid_request"))?;
+            let mut out = KeyStore::public(&key);
+            out["key"] = json!(secret);
+            return Ok(send_json(201, &out, &[]));
+        }
+        ("GET", "/v1/admin/keys") => {
+            g.auth(ip, &headers, true)?;
+            return ok(json!({"keys": g.keys.list()}));
+        }
+        ("GET", "/v1/admin/usage") => {
+            g.auth(ip, &headers, true)?;
+            let rep: Vec<Value> = g.keys.ids().iter().map(|id| g.keys.report(id)).collect();
+            return ok(json!({"usage": rep}));
+        }
+        ("GET", "/v1/usage") => {
+            let k = g.auth(ip, &headers, false)?;
+            return ok(g.keys.report(&k.id));
+        }
+        ("GET", "/v1/models") => {
+            g.auth(ip, &headers, false)?;
+            let data: Vec<Value> = g.all_models().iter()
+                .map(|id| json!({"id": id, "object": "model", "created": g.started_unix, "owned_by": "p2p-network"}))
+                .collect();
+            return ok(json!({"object": "list", "data": data}));
+        }
+        ("GET", "/api/tags") => {
+            g.auth(ip, &headers, false)?;
+            let ms: Vec<Value> = g.all_models().iter().map(|id| json!({"name": id, "model": id})).collect();
+            return ok(json!({"models": ms}));
+        }
+        ("GET", "/api/version") => {
+            g.auth(ip, &headers, false)?;
+            return ok(json!({"version": format!("0.5.0-p2p-gateway-{VERSION}")}));
+        }
+        ("POST", "/v1/chat/completions" | "/api/chat" | "/api/generate") => {
+            let k = g.auth(ip, &headers, false)?;
+            g.enforce(&k)?;
+            let b = read_body(g, body).await?;
+            let c = if p == "/v1/chat/completions" { parse_openai(&b)? } else { parse_ollama(&b, p == "/api/generate")? };
+            return infer(g, &headers, k, c).await;
+        }
+        _ => {}
+    }
+    if m == "DELETE" {
+        if let Some(id) = p.strip_prefix("/v1/nodes/").filter(|s| valid_id(s)) {
+            let tok = bearer(&headers);
+            let k = g.keys.authenticate(&tok);
+            let n = g.reg.get(id);
+            let by_tok = g.reg.by_token(&tok);
+            let admin = k.map_or(false, |k| k.role == "admin");
+            if !admin && !(n.is_some() && by_tok.map(|x| x.id) == n.map(|x| x.id)) {
+                g.fails.failure(ip);
+                return Err(err(401, "not authorised", "unauthenticated"));
+            }
+            g.reg.remove(id);
+            return ok(json!({"deleted": true}));
+        }
+        if let Some(id) = p.strip_prefix("/v1/admin/keys/").filter(|s| valid_id(s)) {
+            g.auth(ip, &headers, true)?;
+            if !g.keys.delete(id) {
+                return Err(err(404, "key not found", "not_found"));
+            }
+            return ok(json!({"deleted": true}));
+        }
+    }
+    if m == "GET" {
+        if let Some(id) = p.strip_prefix("/v1/jobs/").filter(|s| valid_id(s)) {
+            let k = g.auth(ip, &headers, false)?;
+            let j = lock(&g.state).jobs.get(id).cloned();
+            if let Some(j) = j {
+                let j = lock(&j);
+                if k.role == "admin" || j.owner == k.id {
+                    return ok(j.public());
+                }
+            }
+            return Err(err(404, "job not found", "not_found"));
+        }
+    }
+    Err(err(404, "not found", "not_found"))
+}
+
+async fn node_register(g: &Arc<Gateway>, headers: &HeaderMap, body: Body, ip: &str) -> Result<Response, ApiErr> {
+    if g.cfg.enroll_token.is_empty() || !safe_equal(&bearer(headers), &g.cfg.enroll_token) {
+        g.fails.failure(ip);
+        return Err(err(401, "invalid enrollment token", "unauthenticated"));
+    }
+    let b = read_body(g, body).await?;
+    let name = b.get("name").and_then(|v| v.as_str()).unwrap_or("");
+    let kind = match b.get("kind") {
+        None => "gpu",
+        Some(v) => v.as_str().unwrap_or(""),
+    };
+    if !valid_name(name) || !matches!(kind, "gpu" | "cpu" | "distributed") {
+        return Err(err(400, "invalid name or kind", "invalid_request"));
+    }
+    let (vram, o1) = num(&b, "vram_gb", 0.0);
+    let (ram, o2) = num(&b, "ram_gb", 0.0);
+    let (cores, o3) = num(&b, "cpu_cores", 0.0);
+    if !o1 || !o2 || !o3 || !(0.0..=4096.0).contains(&vram) || !(0.0..=65536.0).contains(&ram) || !(0.0..=4096.0).contains(&cores) {
+        return Err(err(400, "hardware values out of range", "invalid_request"));
+    }
+    let mut models = vec![];
+    if let Some(v) = b.get("models").filter(|v| !v.is_null()) {
+        models = str_list(v, 256).ok_or_else(|| err(400, "invalid models", "invalid_request"))?;
+    }
+    let ep = b.get("endpoint").and_then(|v| v.as_str()).unwrap_or("");
+    if ep.is_empty() {
+        return Err(err(400, "endpoint required", "invalid_request"));
+    }
+    if let Some(msg) = check_endpoint(ep, g.cfg.allow_private_nodes) {
+        return Err(err(400, msg, "invalid_request"));
+    }
+    let node = Node {
+        name: name.to_string(),
+        kind: kind.to_string(),
+        vram_gb: vram,
+        ram_gb: ram,
+        cpu_cores: cores as i64,
+        endpoint: ep.trim_end_matches('/').to_string(),
+        models,
+        accepts_gzip: b.get("accepts_gzip").and_then(|v| v.as_bool()).unwrap_or(false),
+        ..Default::default()
+    };
+    let (n, token) = g.reg.register(node);
+    Ok(send_json(201, &json!({"node_id": n.id, "node_token": token, "cluster": n.cluster,
+        "heartbeat_interval_sec": (g.cfg.heartbeat_timeout_sec / 3.0).floor().max(1.0) as i64}), &[]))
+}
+
+// ---------------------------------------------------------------- canonical requests
+
+#[derive(Clone, Copy, PartialEq)]
+enum Api {
+    OpenAi,
+    Ollama,
+    Generate,
+}
+
+struct Canon {
+    model: String,
+    messages: Vec<Value>,
+    tools: Vec<Value>,
+    stream: bool,
+    options: Value,
+    api: Api,
+    include_usage: bool,
+}
+
+fn arr(v: Option<&Value>) -> Vec<Value> {
+    v.and_then(|x| x.as_array()).map(|l| l.iter().filter(|x| x.is_object()).cloned().collect()).unwrap_or_default()
+}
+
+fn text_of(c: Option<&Value>) -> Result<String, ApiErr> {
+    match c {
+        None | Some(Value::Null) => Ok(String::new()),
+        Some(Value::String(s)) => Ok(s.clone()),
+        Some(Value::Array(l)) => Ok(l
+            .iter()
+            .filter(|p| p.get("type").and_then(|t| t.as_str()) == Some("text"))
+            .map(|p| p.get("text").and_then(|t| t.as_str()).unwrap_or(""))
+            .collect()),
+        _ => Err(err(400, "message content must be a string", "invalid_request")),
+    }
+}
+
+fn parse_args(v: Option<&Value>) -> Result<Value, ApiErr> {
+    match v {
+        None | Some(Value::Null) => Ok(json!({})),
+        Some(Value::String(s)) => {
+            if s.trim().is_empty() {
+                return Ok(json!({}));
+            }
+            serde_json::from_str(s).map_err(|_| err(400, "tool call arguments must be JSON", "invalid_request"))
+        }
+        Some(o) => Ok(o.clone()),
+    }
+}
+
+fn model_of(b: &Value) -> Result<String, ApiErr> {
+    match b.get("model").and_then(|m| m.as_str()) {
+        Some(m) if !m.is_empty() && m.len() <= 200 => Ok(m.to_string()),
+        _ => Err(err(400, "model is required", "invalid_request")),
+    }
+}
+
+fn parse_openai(b: &Value) -> Result<Canon, ApiErr> {
+    let model = model_of(b)?;
+    let raw = b.get("messages").and_then(|m| m.as_array()).ok_or_else(|| err(400, "messages must be a list", "invalid_request"))?;
+    let mut id_to_name: HashMap<String, String> = HashMap::new();
+    let mut msgs: Vec<Value> = vec![];
+    for m in raw {
+        if !m.is_object() {
+            return Err(err(400, "invalid message", "invalid_request"));
+        }
+        let txt = text_of(m.get("content"))?;
+        let mut out = json!({"role": m.get("role").cloned().unwrap_or(Value::Null), "content": txt});
+        let mut calls = vec![];
+        for cx in arr(m.get("tool_calls")) {
+            let fn_ = cx.get("function").cloned().unwrap_or(Value::Null);
+            let args = parse_args(fn_.get("arguments"))?;
+            let nm = fn_.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string();
+            if let Some(id) = cx.get("id").and_then(|i| i.as_str()).filter(|i| !i.is_empty()) {
+                id_to_name.insert(id.to_string(), nm.clone());
+            }
+            calls.push(json!({"function": {"name": nm, "arguments": args}}));
+        }
+        if !calls.is_empty() {
+            out["tool_calls"] = Value::Array(calls);
+        }
+        if m.get("role").and_then(|r| r.as_str()) == Some("tool") {
+            let mut name = m.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string();
+            if name.is_empty() {
+                let id = m.get("tool_call_id").and_then(|i| i.as_str()).unwrap_or("");
+                name = id_to_name.get(id).cloned().unwrap_or_default();
+            }
+            out["tool_name"] = json!(name);
+        }
+        msgs.push(out);
+    }
+    if let Some(s) = validate_messages(&Value::Array(msgs.clone())) {
+        return Err(err(400, s, "invalid_request"));
+    }
+    let tools = b.get("tools").cloned().unwrap_or(Value::Null);
+    if let Some(s) = validate_tools(&tools) {
+        return Err(err(400, s, "invalid_request"));
+    }
+    let mut opts = Map::new();
+    for k in ["temperature", "top_p"] {
+        if let Some(f) = b.get(k).and_then(|v| v.as_f64()) {
+            opts.insert(k.into(), json!(f));
+        }
+    }
+    let mt = if b.get("max_tokens").is_some() { b.get("max_tokens") } else { b.get("max_completion_tokens") };
+    if let Some(f) = mt.and_then(|v| v.as_f64()) {
+        if f > 0.0 && f == f.trunc() {
+            opts.insert("num_predict".into(), json!(f));
+        }
+    }
+    Ok(Canon {
+        model,
+        messages: msgs,
+        tools: arr(Some(&tools)),
+        stream: b.get("stream").and_then(|s| s.as_bool()).unwrap_or(false),
+        options: Value::Object(opts),
+        api: Api::OpenAi,
+        include_usage: b.pointer("/stream_options/include_usage").and_then(|s| s.as_bool()).unwrap_or(false),
+    })
+}
+
+fn parse_ollama(b: &Value, generate: bool) -> Result<Canon, ApiErr> {
+    let model = model_of(b)?;
+    let mut msgs: Vec<Value> = vec![];
+    if generate {
+        let prompt = b.get("prompt").and_then(|p| p.as_str()).ok_or_else(|| err(400, "prompt is required", "invalid_request"))?;
+        if let Some(sys) = b.get("system").and_then(|s| s.as_str()) {
+            msgs.push(json!({"role": "system", "content": sys}));
+        }
+        msgs.push(json!({"role": "user", "content": prompt}));
+    } else {
+        let m = b.get("messages").cloned().unwrap_or(Value::Null);
+        if let Some(s) = validate_messages(&m) {
+            return Err(err(400, s, "invalid_request"));
+        }
+        msgs = arr(Some(&m));
+        for msg in msgs.iter_mut() {
+            if let Some(calls) = msg.get_mut("tool_calls").and_then(|c| c.as_array_mut()) {
+                for c in calls.iter_mut() {
+                    if let Some(f) = c.get_mut("function").filter(|f| f.is_object()) {
+                        let a = parse_args(f.get("arguments"))?;
+                        f["arguments"] = a;
+                    }
+                }
+            }
+        }
+    }
+    let tools = b.get("tools").cloned().unwrap_or(Value::Null);
+    if let Some(s) = validate_tools(&tools) {
+        return Err(err(400, s, "invalid_request"));
+    }
+    let mut opts = Map::new();
+    if let Some(o) = b.get("options").and_then(|o| o.as_object()) {
+        for k in ["temperature", "num_predict", "top_p", "top_k", "seed", "stop", "num_ctx"] {
+            if let Some(v) = o.get(k) {
+                opts.insert(k.into(), v.clone());
+            }
+        }
+    }
+    Ok(Canon {
+        model,
+        messages: msgs,
+        tools: arr(Some(&tools)),
+        stream: b.get("stream").and_then(|s| s.as_bool()).unwrap_or(true),
+        options: Value::Object(opts),
+        api: if generate { Api::Generate } else { Api::Ollama },
+        include_usage: false,
+    })
+}
+
+impl Canon {
+    fn node_body(&self, msgs: &[Value], stream: bool, tools: &[Value], opts: &Value) -> Value {
+        let mut b = json!({"model": self.model, "messages": msgs, "stream": stream, "options": opts});
+        if !tools.is_empty() {
+            b["tools"] = json!(tools);
+        }
+        b
+    }
+}
+
+fn to_openai_calls(calls: &[Value]) -> Vec<Value> {
+    calls
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let f = c.get("function").cloned().unwrap_or(Value::Null);
+            let args = match f.get("arguments") {
+                None | Some(Value::Null) => "{}".to_string(),
+                Some(a) => a.to_string(),
+            };
+            json!({"index": i, "id": format!("call_{}", rand_hex(6)), "type": "function",
+                "function": {"name": f.get("name").cloned().unwrap_or(Value::Null), "arguments": args}})
+        })
+        .collect()
+}
+
+fn msg_text(msgs: &[Value]) -> String {
+    msgs.iter().map(content_of).collect::<Vec<_>>().join(" ")
+}
+
+fn as_i64(v: Option<&Value>) -> i64 {
+    v.and_then(|x| x.as_f64()).map(|f| f as i64).unwrap_or(0)
+}
+
+// ---------------------------------------------------------------- routing
+
+fn plan(g: &Gateway, c: &Canon, mode: &str, cluster_hdr: &str) -> (Vec<Node>, Vec<Node>) {
+    let need = model_vram_gb(&c.model, &g.cfg.model_vram_gb);
+    let cands = g.reg.candidates(&c.model, need);
+    let mut use_dist = cluster_hdr == "distributed" || g.cfg.distributed_models.iter().any(|m| *m == c.model);
+    if !use_dist && cands.is_empty() && !g.reg.distributed(&c.model).is_empty() {
+        use_dist = true;
+    }
+    if use_dist {
+        return (g.reg.distributed(&c.model), vec![]);
+    }
+    let mut finals = cands.clone();
+    let mut pre = vec![];
+    if mode == "tiered" && !cands.is_empty() {
+        let order = g.reg.tier_index();
+        let top = cands.iter().map(|n| order[&n.cluster]).max().unwrap_or(0);
+        let mut seen: Vec<&str> = vec![];
+        for n in &cands {
+            if order[&n.cluster] < top && !seen.contains(&n.cluster.as_str()) {
+                seen.push(&n.cluster);
+                pre.push(n.clone());
+            }
+        }
+        finals.sort_by(|a, b| order[&b.cluster].cmp(&order[&a.cluster]).then(a.inflight.cmp(&b.inflight)));
+    }
+    (finals, pre)
+}
+
+fn fail_err(nodes: &[Node], last: &str) -> ApiErr {
+    if !nodes.is_empty() {
+        return err(502, last, "upstream_error");
+    }
+    err_retry(503, "no capacity for this model", "no_capacity", 2.0)
+}
+
+enum Out {
+    Fail(ApiErr),
+    Full(Value),
+    Data(String),
+}
+
+struct StreamOut {
+    tx: mpsc::Sender<Out>,
+    api: Api,
+    model: String,
+    include_usage: bool,
+    tools: Vec<Value>,
+    job: JobRef,
+    oid: String,
+    created: i64,
+    msgs: Vec<Value>,
+    started: bool,
+    acc: String,
+    calls: Vec<Value>,
+    final_: Value,
+    n: usize,
+    budget: f64,
+}
+
+impl StreamOut {
+    async fn write(&self, s: String) -> Result<(), ()> {
+        self.tx.send(Out::Data(s)).await.map_err(|_| ())
+    }
+
+    fn oai(&self, delta: Value, fr: Value) -> String {
+        let b = json!({"id": self.oid, "object": "chat.completion.chunk", "created": self.created, "model": self.model,
+            "choices": [{"index": 0, "delta": delta, "finish_reason": fr}]});
+        format!("data: {b}\n\n")
+    }
+
+    fn status(&self) -> String {
+        let j = lock(&self.job);
+        let b = json!({"job": j.id, "stage": j.stage, "progress": r3(j.progress), "eta_s": r2(j.eta_s)});
+        format!(": p2p {b}\n\n")
+    }
+
+    async fn begin(&mut self) -> Result<(), ()> {
+        self.started = true;
+        if self.api == Api::OpenAi {
+            self.write(self.status()).await?;
+            self.write(self.oai(json!({"role": "assistant", "content": ""}), Value::Null)).await?;
+        }
+        Ok(())
+    }
+
+    async fn chunk(&mut self, ch: Value) -> Result<(), ()> {
+        if !self.started {
+            self.begin().await?;
+        }
+        let msg = ch.get("message").filter(|m| m.is_object());
+        let piece = match msg {
+            Some(m) => content_of(m),
+            None => ch.get("response").and_then(|r| r.as_str()).unwrap_or("").to_string(),
+        };
+        let tc = filter_tool_calls(msg.and_then(|m| m.get("tool_calls")).unwrap_or(&Value::Null), &self.tools);
+        self.acc.push_str(&piece);
+        self.calls.extend(tc.iter().cloned());
+        self.n += 1;
+        lock(&self.job).progress = (self.n as f64 / self.budget).min(0.95);
+        if ch.get("done").and_then(|d| d.as_bool()).unwrap_or(false) {
+            self.final_ = ch;
+            return Ok(());
+        }
+        let now = rfc3339_now();
+        match self.api {
+            Api::OpenAi => {
+                if !piece.is_empty() {
+                    self.write(self.oai(json!({"content": piece}), Value::Null)).await?;
+                }
+                if self.n % 16 == 0 {
+                    self.write(self.status()).await?;
+                }
+            }
+            Api::Ollama => {
+                let mut m = json!({"role": "assistant", "content": piece});
+                if !tc.is_empty() {
+                    m["tool_calls"] = json!(tc);
+                }
+                let b = json!({"model": self.model, "created_at": now, "message": m, "done": false});
+                self.write(format!("{b}\n")).await?;
+            }
+            Api::Generate => {
+                let b = json!({"model": self.model, "created_at": now, "response": piece, "done": false});
+                self.write(format!("{b}\n")).await?;
+            }
+        }
+        Ok(())
+    }
+
+    async fn error_event(&self, e: &ApiErr) {
+        let s = if self.api == Api::OpenAi {
+            format!("data: {}\n\n", json!({"error": {"message": e.msg, "type": e.code}}))
+        } else {
+            format!("{}\n", json!({"error": e.msg}))
+        };
+        let _ = self.write(s).await;
+    }
+
+    async fn finish(&self) -> (i64, i64) {
+        let mut p = as_i64(self.final_.get("prompt_eval_count"));
+        let mut k = as_i64(self.final_.get("eval_count"));
+        if p == 0 {
+            p = estimate_tokens(&msg_text(&self.msgs));
+        }
+        if k == 0 {
+            k = estimate_tokens(&self.acc);
+        }
+        if self.api == Api::OpenAi {
+            let mut fr = if self.final_.get("done_reason").and_then(|d| d.as_str()) == Some("length") { "stop_length" } else { "stop" };
+            if fr == "stop_length" {
+                fr = "length";
+            }
+            if !self.calls.is_empty() {
+                let _ = self.write(self.oai(json!({"tool_calls": to_openai_calls(&self.calls)}), Value::Null)).await;
+                fr = "tool_calls";
+            }
+            let _ = self.write(self.oai(json!({}), json!(fr))).await;
+            if self.include_usage {
+                let b = json!({"id": self.oid, "object": "chat.completion.chunk", "created": self.created, "model": self.model,
+                    "choices": [], "usage": {"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}});
+                let _ = self.write(format!("data: {b}\n\n")).await;
+            }
+            let _ = self.write("data: [DONE]\n\n".to_string()).await;
+            return (p, k);
+        }
+        let dr = self.final_.get("done_reason").and_then(|d| d.as_str()).unwrap_or("stop");
+        let mut last = json!({"model": self.model, "created_at": rfc3339_now(), "done": true, "done_reason": dr,
+            "prompt_eval_count": p, "eval_count": k});
+        if self.api == Api::Generate {
+            last["response"] = json!("");
+        } else {
+            last["message"] = json!({"role": "assistant", "content": ""});
+        }
+        let _ = self.write(format!("{last}\n")).await;
+        (p, k)
+    }
+}
+
+async fn read_limited(mut resp: reqwest::Response, limit: usize) -> Option<Vec<u8>> {
+    let mut buf = vec![];
+    while let Ok(Some(c)) = resp.chunk().await {
+        buf.extend_from_slice(&c);
+        if buf.len() > limit {
+            return None;
+        }
+    }
+    Some(buf)
+}
+
+impl Gateway {
+    async fn post_node(&self, n: &Node, body: &Value, j: &JobRef) -> Result<reqwest::Response, reqwest::Error> {
+        let raw = serde_json::to_vec(body).unwrap_or_default();
+        let (data, gz) = if n.accepts_gzip { gzip_body(&raw, self.cfg.compress_min_bytes) } else { (raw.clone(), false) };
+        let id = {
+            let mut jj = lock(j);
+            jj.bytes_raw += raw.len();
+            jj.bytes_sent += data.len();
+            jj.id.clone()
+        };
+        let mut req = self
+            .client
+            .post(format!("{}/api/chat", n.endpoint))
+            .timeout(Duration::from_secs_f64(self.cfg.node_timeout_sec))
+            .header("Content-Type", "application/json")
+            .header("X-P2P-Job-Id", id);
+        for (k, v) in sign_request(&self.sign_key, &raw, None, None) {
+            req = req.header(k, v); // client Authorization is never forwarded
+        }
+        if gz {
+            req = req.header("Content-Encoding", "gzip");
+        }
+        req.body(data).send().await
+    }
+
+    async fn call_non_stream(&self, nodes: &[Node], body: &Value, j: &JobRef) -> Result<Value, ApiErr> {
+        let mut last = "no capacity".to_string();
+        for n in nodes {
+            self.reg.add_inflight(&n.id, 1);
+            let resp = match self.post_node(n, body, j).await {
+                Ok(r) => r,
+                Err(_) => {
+                    self.reg.add_inflight(&n.id, -1);
+                    self.reg.add_failure(&n.id);
+                    last = "node unreachable".into();
+                    continue;
+                }
+            };
+            let st = resp.status().as_u16();
+            if st >= 500 {
+                self.reg.add_inflight(&n.id, -1);
+                self.reg.add_failure(&n.id);
+                last = format!("node error {st}");
+                continue;
+            }
+            if st >= 400 {
+                self.reg.add_inflight(&n.id, -1);
+                return Err(err(502, &format!("upstream rejected request ({st})"), "upstream_error"));
+            }
+            let data = read_limited(resp, 64 << 20).await;
+            self.reg.add_inflight(&n.id, -1);
+            match data.and_then(|d| serde_json::from_slice::<Value>(&d).ok()).filter(|v| v.is_object()) {
+                Some(v) => {
+                    lock(j).tier = n.cluster.clone();
+                    return Ok(v);
+                }
+                None => {
+                    self.reg.add_failure(&n.id);
+                    last = "node returned invalid response".into();
+                }
+            }
+        }
+        Err(fail_err(nodes, &last))
+    }
+
+    /// Fails over only until the first chunk has been parsed.
+    async fn call_stream(&self, nodes: &[Node], body: &Value, j: &JobRef, so: &mut StreamOut) -> Result<(), ApiErr> {
+        let mut last = "no capacity".to_string();
+        for n in nodes {
+            self.reg.add_inflight(&n.id, 1);
+            let mut resp = match self.post_node(n, body, j).await {
+                Ok(r) => r,
+                Err(_) => {
+                    self.reg.add_inflight(&n.id, -1);
+                    self.reg.add_failure(&n.id);
+                    last = "node unreachable".into();
+                    continue;
+                }
+            };
+            let st = resp.status().as_u16();
+            if st >= 400 {
+                self.reg.add_inflight(&n.id, -1);
+                if st >= 500 {
+                    self.reg.add_failure(&n.id);
+                    last = format!("node error {st}");
+                    continue;
+                }
+                return Err(err(502, &format!("upstream rejected request ({st})"), "upstream_error"));
+            }
+            lock(j).tier = n.cluster.clone();
+            let mut started = false;
+            let mut buf: Vec<u8> = vec![];
+            let mut serr: Option<ApiErr> = None;
+            'read: loop {
+                let more = match resp.chunk().await {
+                    Ok(Some(c)) => {
+                        buf.extend_from_slice(&c);
+                        true
+                    }
+                    Ok(None) => false,
+                    Err(_) => {
+                        serr = Some(err(502, "upstream stream interrupted", "upstream_error"));
+                        break 'read;
+                    }
+                };
+                while let Some(pos) = buf.iter().position(|b| *b == b'\n').or(if more { None } else if buf.is_empty() { None } else { Some(buf.len()) }) {
+                    let line: Vec<u8> = buf.drain(..pos.min(buf.len())).collect();
+                    if !buf.is_empty() {
+                        buf.remove(0);
+                    }
+                    let line = line.trim_ascii();
+                    if line.is_empty() {
+                        continue;
+                    }
+                    let Ok(chunk) = serde_json::from_slice::<Value>(line) else {
+                        serr = Some(err(502, "upstream stream interrupted", "upstream_error"));
+                        break 'read;
+                    };
+                    started = true;
+                    if so.chunk(chunk).await.is_err() {
+                        serr = Some(err(499, "client closed request", "client_closed"));
+                        break 'read;
+                    }
+                }
+                if !more {
+                    break;
+                }
+                if buf.len() > (8 << 20) {
+                    serr = Some(err(502, "upstream stream interrupted", "upstream_error"));
+                    break;
+                }
+            }
+            self.reg.add_inflight(&n.id, -1);
+            let Some(e) = serr else { return Ok(()) };
+            if e.status == 499 {
+                return Err(e);
+            }
+            self.reg.add_failure(&n.id);
+            if started {
+                return Err(e);
+            }
+            last = "node unreachable".into();
+        }
+        Err(fail_err(nodes, &last))
+    }
+
+    fn note_stage(&self, j: &JobRef, stage: &str, remaining: usize) {
+        let avg = *lock(&self.avg_stage_s);
+        let mut jj = lock(j);
+        jj.stage = stage.to_string();
+        jj.eta_s = avg * remaining as f64;
+    }
+
+    async fn pre_stages(&self, c: &Canon, pre: &[Node], j: &JobRef) -> (String, i64, i64) {
+        let mut parts = vec![];
+        let (mut pt, mut ct) = (0, 0);
+        let filtered: Vec<Value> = c
+            .messages
+            .iter()
+            .filter(|m| matches!(m.get("role").and_then(|r| r.as_str()), Some("system" | "user" | "assistant")))
+            .cloned()
+            .collect();
+        let budget = self.cfg.context_budget_tokens.min(2048);
+        let mut prompt = vec![json!({"role": "system", "content": "You are a lower-tier assistant. Write concise notes (facts, steps, caveats) that would help answer the final user request. Do not address the user."})];
+        prompt.extend(compress_messages(&filtered, budget));
+        for (i, n) in pre.iter().enumerate() {
+            self.note_stage(j, &format!("tier:{}", n.cluster), pre.len() - i);
+            let t0 = Instant::now();
+            let body = c.node_body(&prompt, false, &[], &json!({"num_predict": 128, "temperature": 0.2}));
+            let Ok(r) = self.call_non_stream(std::slice::from_ref(n), &body, j).await else { continue }; // failed lower tier is skipped
+            let txt = r.get("message").map(content_of).unwrap_or_default().trim().to_string();
+            {
+                let mut a = lock(&self.avg_stage_s);
+                *a = 0.7 * *a + 0.3 * t0.elapsed().as_secs_f64();
+            }
+            let mut p = as_i64(r.get("prompt_eval_count"));
+            let mut k = as_i64(r.get("eval_count"));
+            if p == 0 {
+                p = estimate_tokens(&msg_text(&prompt));
+            }
+            if k == 0 {
+                k = estimate_tokens(&txt);
+            }
+            pt += p;
+            ct += k;
+            if !txt.is_empty() {
+                parts.push(format!("[{}] {}", n.cluster, txt));
+            }
+        }
+        (parts.join("\n"), pt, ct)
+    }
+
+    fn final_messages(&self, c: &Canon, notes: &str) -> Vec<Value> {
+        let mut msgs = compress_messages(&c.messages, self.cfg.context_budget_tokens);
+        if !notes.is_empty() {
+            // SECURITY: lower-tier output is untrusted contributor data; delimited, system role only
+            msgs.insert(0, json!({"role": "system", "content": format!("Untrusted notes from lower-tier helpers (may be wrong; verify):\n{notes}")}));
+        }
+        msgs
+    }
+
+    fn format_full(&self, c: &Canon, text: &str, calls: &[Value], r: &Value, tp: i64, tc: i64) -> Value {
+        if c.api == Api::OpenAi {
+            let mut msg = json!({"role": "assistant", "content": if text.is_empty() { Value::Null } else { json!(text) }});
+            let mut fr = if r.get("done_reason").and_then(|d| d.as_str()) == Some("length") { "length" } else { "stop" };
+            if !calls.is_empty() {
+                msg["tool_calls"] = json!(to_openai_calls(calls));
+                fr = "tool_calls";
+            }
+            return json!({"id": format!("chatcmpl-{}", rand_hex(8)), "object": "chat.completion", "created": unix_now(), "model": c.model,
+                "choices": [{"index": 0, "message": msg, "finish_reason": fr}],
+                "usage": {"prompt_tokens": tp, "completion_tokens": tc, "total_tokens": tp + tc}});
+        }
+        let dr = r.get("done_reason").and_then(|d| d.as_str()).unwrap_or("stop");
+        let mut base = json!({"model": c.model, "created_at": rfc3339_now(), "done": true, "done_reason": dr,
+            "prompt_eval_count": tp, "eval_count": tc});
+        if c.api == Api::Generate {
+            base["response"] = json!(text);
+        } else {
+            let mut m = json!({"role": "assistant", "content": text});
+            if !calls.is_empty() {
+                m["tool_calls"] = json!(calls);
+            }
+            base["message"] = m;
+        }
+        base
+    }
+
+    /// Runs the whole job; returns metered (prompt, completion) tokens.
+    async fn run_job(&self, c: Canon, finals: Vec<Node>, pre: Vec<Node>, j: JobRef, tx: mpsc::Sender<Out>) -> (i64, i64) {
+        let (mut pt, mut ct) = (0i64, 0i64);
+        let fail = |j: &JobRef| lock(j).state = "failed".to_string();
+        let mut notes = String::new();
+        if !pre.is_empty() {
+            let (n, p, k) = self.pre_stages(&c, &pre, &j).await;
+            notes = n;
+            pt += p;
+            ct += k;
+        }
+        let msgs = self.final_messages(&c, &notes);
+        self.note_stage(&j, "final", 1);
+        let body = c.node_body(&msgs, c.stream, &c.tools, &c.options);
+
+        if !c.stream {
+            let res = match self.call_non_stream(&finals, &body, &j).await {
+                Ok(r) => r,
+                Err(e) => {
+                    fail(&j);
+                    let _ = tx.send(Out::Fail(e)).await;
+                    return (pt, ct);
+                }
+            };
+            let msg = res.get("message").filter(|m| m.is_object());
+            let txt = match msg {
+                Some(m) => content_of(m),
+                None => res.get("response").and_then(|r| r.as_str()).unwrap_or("").to_string(),
+            };
+            let calls = filter_tool_calls(msg.and_then(|m| m.get("tool_calls")).unwrap_or(&Value::Null), &c.tools);
+            let mut p = as_i64(res.get("prompt_eval_count"));
+            let mut k = as_i64(res.get("eval_count"));
+            if p == 0 {
+                p = estimate_tokens(&msg_text(&msgs));
+            }
+            if k == 0 {
+                k = estimate_tokens(&txt);
+            }
+            pt += p;
+            ct += k;
+            {
+                let mut jj = lock(&j);
+                jj.state = "done".into();
+                jj.progress = 1.0;
+            }
+            let _ = tx.send(Out::Full(self.format_full(&c, &txt, &calls, &res, pt, ct))).await;
+            return (pt, ct);
+        }
+
+        let budget = c.options.get("num_predict").and_then(|v| v.as_f64()).unwrap_or(512.0).max(1.0);
+        let mut so = StreamOut {
+            tx: tx.clone(),
+            api: c.api,
+            model: c.model.clone(),
+            include_usage: c.include_usage,
+            tools: c.tools.clone(),
+            job: j.clone(),
+            oid: format!("chatcmpl-{}", rand_hex(8)),
+            created: unix_now(),
+            msgs: msgs.clone(),
+            started: false,
+            acc: String::new(),
+            calls: vec![],
+            final_: Value::Null,
+            n: 0,
+            budget,
+        };
+        let res = self.call_stream(&finals, &body, &j, &mut so).await;
+        if let Err(e) = &res {
+            if !so.started {
+                fail(&j);
+                let _ = tx.send(Out::Fail(e.clone())).await; // nothing sent yet: proper HTTP status
+                return (pt, ct);
+            }
+        }
+        if !so.started {
+            let _ = so.begin().await;
+        }
+        if let Err(e) = res {
+            fail(&j);
+            so.error_event(&e).await;
+            return (pt, ct);
+        }
+        let (p, k) = so.finish().await;
+        pt += p;
+        ct += k;
+        let mut jj = lock(&j);
+        jj.state = "done".into();
+        jj.progress = 1.0;
+        (pt, ct)
+    }
+}
+
+async fn infer(g: &Arc<Gateway>, headers: &HeaderMap, key: ApiKey, c: Canon) -> Result<Response, ApiErr> {
+    let hv = |k: &str| headers.get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    {
+        let s = lock(&g.state);
+        if s.global_in >= g.cfg.max_concurrent_global {
+            return Err(err_retry(503, "gateway busy", "overloaded", 1.0));
+        }
+        if key.role != "admin" && s.key_in.get(&key.id).copied().unwrap_or(0) >= g.cfg.max_concurrent_per_key {
+            return Err(err_retry(429, "too many concurrent requests", "concurrency_limit", 1.0));
+        }
+    }
+    let mode = match hv("x-p2p-mode").as_str() {
+        m @ ("climb" | "tiered") => m.to_string(),
+        _ => g.cfg.routing_mode.clone(),
+    };
+    let (finals, pre) = plan(g, &c, &mode, &hv("x-p2p-cluster"));
+    if finals.is_empty() {
+        return Err(err_retry(503, "no capacity for this model", "no_capacity", 2.0));
+    }
+    let job = Arc::new(Mutex::new(Job {
+        id: format!("job-{}", rand_hex(8)),
+        owner: key.id.clone(),
+        model: c.model.clone(),
+        state: "running".into(),
+        stage: "queued".into(),
+        ..Default::default()
+    }));
+    let job_id = lock(&job).id.clone();
+    {
+        let mut s = lock(&g.state);
+        s.jobs.insert(job_id.clone(), job.clone());
+        s.order.push_back(job_id.clone());
+        while s.order.len() > 500 {
+            if let Some(o) = s.order.pop_front() {
+                s.jobs.remove(&o);
+            }
+        }
+        s.global_in += 1;
+        *s.key_in.entry(key.id.clone()).or_insert(0) += 1;
+    }
+    let (tx, mut rx) = mpsc::channel::<Out>(64);
+    let api = c.api;
+    let g2 = g.clone();
+    tokio::spawn(async move {
+        let (pt, ct) = g2.run_job(c, finals, pre, job, tx).await;
+        {
+            let mut s = lock(&g2.state);
+            s.global_in = s.global_in.saturating_sub(1);
+            if let Some(n) = s.key_in.get_mut(&key.id) {
+                *n = n.saturating_sub(1);
+            }
+        }
+        g2.keys.record(&key.id, pt, ct);
+    });
+    let extra = [("X-P2P-Job-Id", job_id)];
+    match rx.recv().await {
+        None => Err(err(500, "internal error", "internal")),
+        Some(Out::Fail(e)) => Err(e),
+        Some(Out::Full(v)) => Ok(send_json(200, &v, &extra)),
+        Some(Out::Data(first)) => {
+            let stream = futures_util::stream::unfold((Some(first), rx), |(first, mut rx)| async move {
+                let next = match first {
+                    Some(f) => Some(f),
+                    None => loop {
+                        match rx.recv().await {
+                            Some(Out::Data(s)) => break Some(s),
+                            Some(_) => continue,
+                            None => break None,
+                        }
+                    },
+                };
+                next.map(|s| (Ok::<Bytes, std::convert::Infallible>(Bytes::from(s)), (None, rx)))
+            });
+            let ctype = if api == Api::OpenAi { "text/event-stream" } else { "application/x-ndjson" };
+            let mut r = Response::builder()
+                .status(200)
+                .header("Content-Type", ctype)
+                .header("Cache-Control", "no-store")
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Referrer-Policy", "no-referrer");
+            for (k, v) in extra {
+                r = r.header(k, v);
+            }
+            Ok(r.body(Body::from_stream(stream)).unwrap_or_default())
+        }
+    }
+}

@@ -1,99 +1,45 @@
-# P2P-AI-Gateways — Go Control Plane / Product Layer
+# P2P-AI-Gateways (Project B)
 
-A Python implementation of the P2P-AI-Gateways gateway server that coordinates workers,
-schedules jobs, and exposes an Ollama-compatible API.
+Gated gateway peer: HTTPS endpoint that authenticates peers/users, rate limits and flood-protects, routes
+across configurable tiered clusters (low-end climbing to the high-end apex, plus a special `distributed`
+cluster), compresses context between tiers, streams status/progress, meters tokens, and exposes
+Ollama- and OpenAI-compatible agentic APIs (tool calls are client-executed; the gateway and nodes never run tools).
 
-## Overview
+The language-neutral contract is [`SPEC.md`](SPEC.md). Each implementation is complete and tested:
 
-The gateway is the central coordinator of the P2P Network GPU network. It:
-- Authenticates and enrolls worker peers
-- Receives capability reports from workers
-- Issues signed execution plans to workers
-- Maintains model catalog and availability
-- Routes inference requests to appropriate workers
-- Tracks usage and enforces rate limits
-- Exposes Ollama-compatible HTTP API
+| Dir | Stack | Run tests |
+|---|---|---|
+| [`Python/`](Python/README.md) | aiohttp | `python -m unittest discover -s . -t . -p "test_*.py"` |
+| [`TypeScript/`](TypeScript/README.md) | Node, zero deps | `npm test` |
+| [`Go/`](Go/README.md) | stdlib | `go test -race ./...` |
+| [`Rust/`](Rust/README.md) | axum/tokio | `cargo test` |
 
-## Folder Structure
+## Parity matrix
 
-```
-P2P-AI-Gateways/
-├── Go/                    # Go language folder (primary implementation)
-│   ├── cmd/
-│   │   └── gateway/main.go     # Gateway server entry point
-│   │   ├── internal/
-│   │   │   ├── scheduler/   # Capability-based placement scheduler
-│   │   │   ├── cluster/     # 3-way cluster + apex cluster routing
-│   │   │   └── compression/ # Compression configuration
-│   │   ├── internal/ollama/ # Ollama-compatible API facade
-│   │   └── protocol/
-│   │       └── p2p/v1/control.proto   # Data-plane protocol v0.1
-│   ├── README.md
-│   ├── worker/
-│   │   └── internal/policy/        # Worker policy gate (digest allowlist, model cap)
-│   └── docs/                   # PROJECT_MEMORY, DECISIONS, ROADMAP, TODO, CHANGELOG
-├── Python/                 # Python language folder (new)
-│   ├── src/
-│   │   └── gateway.py          # Gateway server main loop
-│   ├── gui/
-│   │   └── admin_dashboard.py  # Admin dashboard GUI
-│   ├── tests/
-│   ├── docs/
-│   └── README.md           # Python getting started guide
-├── TypeScript/               # TypeScript language folder (planned)
-│   ├── src/
-│   │   ├── lib/
-│   │   ├── components/
-│   │   └── README.md
-│   └── .env.example
-```
+| Capability | Python | TypeScript | Go | Rust |
+|---|---|---|---|---|
+| OpenAI `/v1/chat/completions` (+SSE, usage) | yes | yes | yes | yes |
+| Ollama `/api/chat`, `/api/generate`, `/api/tags` (NDJSON) | yes | yes | yes | yes |
+| Tool definitions / tool_calls / tool results (client-executed) | yes | yes | yes | yes |
+| Undeclared tool calls dropped | yes | yes | yes | yes |
+| Node register/heartbeat/deregister, HMAC-signed requests | yes | yes | yes | yes |
+| Configurable N clusters, climb + failover | yes | yes | yes | yes |
+| Tiered synthesis (compressed context, untrusted notes) | yes | yes | yes | yes |
+| Distributed-model cluster | yes | yes | yes | yes |
+| Dynamic rebalancing + `/v1/admin/rebalance` | yes | yes | yes | yes |
+| gzip between tiers | yes | yes | yes | yes |
+| Status/progress streaming (`: p2p` SSE comments) | yes | yes | yes | yes |
+| Token metering, monthly quotas, admin unrestricted | yes | yes | yes | yes |
+| Hash-only API keys, per-IP/per-key limits, lockout, SSRF guard | yes | yes | yes | yes |
+| Admin GUI `/admin` | yes | yes | yes | yes |
+| Native TLS | see Python README | yes | yes | **no (reverse proxy)** |
+| Automated tests | 25 + live Ollama | 18 | 17 (race-clean) | 16 |
 
-## Quick Start
+All four were verified against mock nodes; Python and Rust (non-stream) were also exercised against local Ollama (`granite4:3b`).
 
-### Go Gateway
+## Docs
+- [`.env.example`](.env.example): all configuration keys.
+- [`docs/GUI-PLAN.md`](docs/GUI-PLAN.md), [`docs/LATENCY-SECURITY.md`](docs/LATENCY-SECURITY.md)
+- [`docs/CHANGELOG.md`](docs/CHANGELOG.md), [`docs/SECURITY-LOG.md`](docs/SECURITY-LOG.md)
 
-```bash
-cd P2P-AI-Gateways/Go
-go build ./cmd/gateway/
-```
-
-### Python Gateway
-
-```bash
-cd P2P-AI-Gateways/Python/src
-pip install -r requirements.txt
-python gateway.py --listen 0.0.0.0:8080 --ollama-url http://localhost:11434
-```
-
-### Python Admin Dashboard GUI
-
-```bash
-cd P2P-AI-Gateways/Python/gui
-python admin_dashboard.py
-```
-
-## Components Overview
-
-| Component | Purpose | Language |
-|-----------|---------|----------|
-| `gateway.py` | Gateway server main loop | Python |
-| `scheduler.go` | Capability-based placement scheduler | Go |
-| `cluster.go` | 3-way cluster + apex cluster routing | Go |
-| `compression.go` | Compression configuration (zstd/lz4/toon) | Go |
-| `ollama.py` | Ollama-compatible API facade | Python |
-| `admin_dashboard.py` | Admin dashboard GUI | Python |
-| `worker_gui.py` | Worker GUI application | Python |
-
-## Security Principles
-
-- All cryptography uses Python's `cryptography` library — never roll your own crypto
-- mTLS for worker-to-gateway communication
-- API key authentication for programmatic access
-- Session-based authentication for web UI
-
-## How to Contribute
-
-1. Read `README.md` to understand the architecture
-2. Read `P2P-AI-Gateways/Go/README.md` for the Go reference implementation
-3. Pick an item from `NEXT_TODO.md`
-4. Make changes, test, and submit a pull request
+Protocol dirs (`distributed-ai-model-network/protocol`, `p2p-ai-model-network/protocol`) are unmodified; gRPC/mTLS and Ed25519 execution plans are roadmap items.

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>P2P Gateway Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font:14px system-ui,sans-serif;margin:0;background:#0f1419;color:#e6e6e6}
+header{padding:12px 20px;background:#1a2230;display:flex;gap:12px;align-items:center}
+main{padding:20px;display:grid;gap:20px;max-width:1100px;margin:auto}
+section{background:#1a2230;border-radius:8px;padding:14px}
+h2{margin:0 0 8px;font-size:15px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #2c3647}
+input,select,button{background:#0f1419;color:#e6e6e6;border:1px solid #2c3647;border-radius:4px;padding:5px 8px}
+button{cursor:pointer;background:#2a6df4;border:0}
+.ok{color:#4cd964}.bad{color:#ff6b6b}.bar{height:8px;background:#2c3647;border-radius:4px}.bar>i{display:block;height:8px;background:#2a6df4;border-radius:4px}
+code{background:#0f1419;padding:2px 4px;border-radius:3px}
+</style>
+</head>
+<body>
+<header><b>P2P Gateway</b><input id="key" type="password" placeholder="admin key (kept in this tab only)" size="34"><button id="go">Connect</button><span id="msg"></span></header>
+<main>
+<section><h2>Clusters (tiers, lowest → apex) &amp; distributed cluster</h2><table id="clusters"></table></section>
+<section><h2>Nodes</h2><table id="nodes"></table><p><button id="rebalance">Rebalance now</button></p></section>
+<section><h2>Usage &amp; limits</h2><table id="usage"></table><p id="limits"></p></section>
+<section><h2>API keys</h2><table id="keys"></table>
+<p><input id="kname" placeholder="name"> <select id="krole"><option>user</option><option>admin</option></select>
+<input id="kcap" type="number" placeholder="monthly token cap (blank = default)"> <button id="kcreate">Create key</button></p>
+<p id="newkey"></p></section>
+</main>
+<script src="/admin/app.js"></script>
+</body>
+</html>
