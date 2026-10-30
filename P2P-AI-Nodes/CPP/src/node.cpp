@@ -1,0 +1,304 @@
+// Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, loopback status server.
+#include <algorithm>
+#include <chrono>
+#include <httplib.h>
+#include "p2p.hpp"
+
+namespace p2p {
+namespace {
+constexpr double GB = (double)(1ull << 30);
+int64_t now_unix() { return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+std::string op_name(const std::string& t) {
+  if (t == "load_model") return "LOAD_MODEL";
+  if (t == "unload_model") return "UNLOAD_MODEL";
+  if (t == "run_inference") return "RUN_INFERENCE";
+  if (t == "cancel_job") return "CANCEL_JOB";
+  if (t == "health_check") return "HEALTH_CHECK";
+  return "";
+}
+std::vector<uint8_t> must_hex(const std::string& s) {
+  std::vector<uint8_t> v;
+  if (!hex_decode(s, v)) throw std::runtime_error("bad hex");
+  return v;
+}
+bool contains(const std::vector<std::string>& v, const std::string& s) { return std::find(v.begin(), v.end(), s) != v.end(); }
+}  // namespace
+
+struct Node::StatusSrv {
+  httplib::Server srv;
+  std::thread th;
+};
+
+Node::Node(const Config& c)
+    : cfg(c), ident(new Identity(Identity::load_or_create(c.identity_key_file))), ollama(std::make_shared<Ollama>(c.ollama_url)),
+      gw_(new HttpClient(c.gateway_url, 30)), verifier_(c.gateway_id, must_hex(c.gateway_public_key_hex)) {
+  hw = detect_hardware(cfg);
+  exec = std::make_shared<Executor>(cfg, ollama, [this](const std::string& job, const json& ev) { post_event(job, ev); });
+}
+Node::~Node() {
+  stop_ = true;
+  if (status_) { status_->srv.stop(); if (status_->th.joinable()) status_->th.join(); }
+  wait_jobs();
+}
+
+json Node::authed(const std::string& path, const json& body) {
+  std::string t;
+  { std::lock_guard<std::mutex> g(token_mu_); t = token_; }
+  try {
+    return gw_->call("POST", path, &body, t);
+  } catch (const HttpErr& e) {
+    if (e.status == 401) registered_ = false;
+    throw;
+  }
+}
+void Node::post_event(const std::string& job, const json& ev) {
+  try { authed("/v1/node/events", {{"job_id", job}, {"event", ev}}); } catch (...) {}  // best effort
+}
+std::vector<Running> Node::loaded() {
+  try { return ollama->ps(); } catch (...) { return {}; }
+}
+json Node::loaded_wire(const std::vector<Running>& l) {
+  json a = json::array();
+  for (auto& m : l) a.push_back({{"digest", m.digest}, {"name", m.name}, {"vram_bytes", m.vram_bytes}});
+  return a;
+}
+std::vector<std::string> Node::recommended() { return select_models(hw, DEFAULT_CATALOG, cfg.max_loaded_models); }
+
+void Node::register_node() {
+  auto cn = random_bytes(32);
+  json hb = {{"protocol_version", 1}, {"client_nonce_hex", hex_encode(cn)},
+             {"identity", {{"peer_id", ident->peer_id}, {"public_key_hex", hex_encode(ident->pub)}, {"key_algorithm", "ed25519"}}}};
+  json hello = gw_->call("POST", "/v1/node/hello", &hb);
+  if (st(hello, "gateway_id") != cfg.gateway_id) throw std::runtime_error("gateway identity mismatch");  // SECURITY: CWE-345
+  std::vector<uint8_t> sn;
+  if (!hex_decode(st(hello, "server_nonce_hex"), sn)) throw std::runtime_error("bad server nonce");
+  auto sig = ident->sign(auth_bytes(cn, sn, cfg.gateway_id));
+  json ab = {{"peer_id", ident->peer_id}, {"signature_hex", hex_encode(sig)}};
+  json auth = gw_->call("POST", "/v1/node/auth", &ab);
+  { std::lock_guard<std::mutex> g(token_mu_); token_ = st(auth, "session_token"); }
+  authed("/v1/node/capabilities", capabilities());
+  registered_ = true;
+}
+
+json Node::capabilities() {
+  json devices = json::array();
+  for (size_t i = 0; i < hw.gpus.size(); i++) {
+    auto& g = hw.gpus[i];
+    double fr = g.free_gb > 0 ? g.free_gb : g.vram_gb;
+    devices.push_back({{"index", i}, {"vendor", g.vendor}, {"model", g.model}, {"vram_total_bytes", (int64_t)(g.vram_gb * GB)},
+                       {"vram_free_bytes", (int64_t)(fr * GB)}, {"backend", "cuda"}});
+  }
+  if (devices.empty()) devices.push_back({{"index", 0}, {"vendor", ""}, {"model", "cpu"}, {"vram_total_bytes", 0}, {"vram_free_bytes", 0}, {"backend", "cpu"}});
+  return {{"peer_id", ident->peer_id}, {"node_name", cfg.node_name}, {"cpu_cores", hw.cpu_cores}, {"system_ram_bytes", (int64_t)(hw.ram_gb * GB)},
+          {"devices", devices}, {"max_loaded_models", std::min(cfg.max_loaded_models, HARD_MAX_MODELS)}, {"loaded", loaded_wire(loaded())},
+          {"mode", cfg.mode}, {"recommended_models", recommended()}, {"compression", json::array({"gzip"})}, {"version", VERSION}};
+}
+
+void Node::live_gpu(double& util, double& temp, double& free_gb) {
+  util = temp = free_gb = 0;
+  if (hw.gpus.empty()) return;
+  for (auto& g : query_gpus()) { util = std::max(util, g.util_pct); temp = std::max(temp, g.temp_c); free_gb += g.free_gb; }
+}
+
+std::vector<std::string> Node::allowed_names() {
+  if (!cfg.allowed_models.empty()) return cfg.allowed_models;
+  std::vector<std::string> o;
+  for (auto& m : DEFAULT_CATALOG) o.push_back(m.name);
+  return o;
+}
+
+void Node::result(const std::string& id, bool ok, const std::string& code, const std::string& msg, const char* extra_key, const json& extra) {
+  json b = {{"command_id", id}, {"ok", ok}};
+  if (extra_key) b[extra_key] = extra;
+  if (!ok) b["error"] = {{"code", code}, {"message", msg}};
+  try { authed("/v1/node/command_result", b); } catch (...) {}
+}
+
+void Node::handle_envelope(const json& env) {
+  std::string id = st(env, "command_id");
+  json cmd;
+  std::string code = verifier_.verify(env, now_unix(), cmd);
+  if (code.empty()) return handle_command(cmd);
+  std::string wire = code == "untrusted_gateway" ? "permission_denied" : code == "expired" ? "expired" : code == "replay" ? "replay" : "unauthenticated";
+  result(id, false, wire, code);
+}
+
+void Node::handle_command(const json& cmd) {
+  std::string cid = st(cmd, "command_id"), typ = st(cmd, "type");
+  json body = cmd.contains(typ) && cmd[typ].is_object() ? cmd[typ] : json::object();
+  std::string op = op_name(typ);
+  std::string digest = typ == "load_model" ? st(body.contains("model") ? body["model"] : json::object(), "digest")
+                       : typ == "unload_model" ? st(body, "digest") : st(body, "model_digest");
+  json model = body.contains("model") && body["model"].is_object() ? body["model"] : json::object();
+
+  std::vector<std::string> names = allowed_names();
+  std::vector<Tag> tags;
+  try { tags = ollama->tags(); } catch (...) {}
+  Policy pol;
+  pol.enabled = true;
+  pol.mode = cfg.mode;
+  pol.trusted_gateways = {cfg.gateway_id};
+  if (typ == "load_model" && cfg.allow_pull && !digest.empty() && contains(names, st(model, "name"))) pol.allowed_digests.push_back(digest);
+  for (auto& t : tags)
+    if (contains(names, t.name)) pol.allowed_digests.push_back(t.digest);
+  pol.max_loaded_models = cfg.max_loaded_models;
+  pol.max_context_tokens = cfg.max_context_tokens;
+  pol.max_gpu_util_pct = cfg.max_gpu_util_pct;
+  pol.max_cpu_util_pct = cfg.max_cpu_util_pct;
+  pol.max_temp_c = cfg.max_temp_c;
+
+  auto ld = loaded();
+  double u, t, fg;
+  live_gpu(u, t, fg);
+  PRequest rq;
+  rq.gateway_id = cfg.gateway_id; rq.op = op; rq.model_digest = digest; rq.origin = st(body, "origin");
+  if (body.contains("options") && body["options"].is_object()) rq.context_tokens = num(body["options"], "context_tokens");
+  PState ps;
+  for (auto& m : ld) ps.loaded.push_back(m.digest);
+  ps.gpu_util_pct = u; ps.cpu_util_pct = cpu_util_pct(); ps.temp_c = t;
+  std::string verdict = authorize(pol, rq, ps);
+  if (verdict != "ok") {
+    std::string code = (verdict == "too_many_models" || verdict == "overloaded") ? "resource_exhausted"
+                       : (verdict == "bad_digest" || verdict == "unknown_op" || verdict == "context_too_large") ? "invalid_argument" : "permission_denied";
+    if (typ == "run_inference") {
+      exec->count("jobs_rejected");
+      post_event(st(body, "job_id"), {{"type", "error"}, {"error", {{"code", code}, {"message", verdict}}}});
+    }
+    return result(cid, false, code, verdict);
+  }
+  if (typ == "health_check") return result(cid, true, "", "", "capabilities", capabilities());
+  if (typ == "cancel_job") { exec->cancel(st(body, "job_id")); return result(cid, true, "", ""); }
+  if (typ == "load_model") return load_model(cid, model, tags);
+  if (typ == "unload_model") {
+    for (auto& m : ld)
+      if (m.digest == digest) {
+        std::lock_guard<std::mutex> g(model_mu_);
+        try { ollama->unload(m.name); } catch (...) { return result(cid, false, "internal", "command failed"); }
+        break;
+      }
+    return result(cid, true, "", "");
+  }
+  if (typ == "run_inference") {
+    std::string job = st(body, "job_id");
+    auto it = std::find_if(ld.begin(), ld.end(), [&](const Running& m) { return m.digest == digest; });
+    if (it == ld.end()) return;
+    if (job.empty()) return result(cid, false, "invalid_argument", "bad job");
+    std::string code = exec->admit(job);
+    if (!code.empty()) {
+      post_event(job, {{"type", "error"}, {"error", {{"code", code}, {"message", "busy"}}}});
+      return result(cid, false, code, "busy");
+    }
+    post_event(job, {{"type", "queued"}});
+    auto ex = exec;
+    std::string name = it->name;
+    std::lock_guard<std::mutex> g(jobs_mu_);
+    jobs_.emplace_back([ex, job, name, body] { ex->run(job, name, body); });
+    result(cid, true, "", "");
+  }
+}
+
+void Node::load_model(const std::string& cid, const json& model, const std::vector<Tag>& tags) {
+  std::string digest = st(model, "digest"), name = st(model, "name");
+  std::lock_guard<std::mutex> g(model_mu_);
+  std::string local;
+  for (auto& t : tags) if (t.digest == digest) { local = t.name; break; }
+  if (local.empty()) {
+    if (!cfg.allow_pull || name.empty()) return result(cid, false, "invalid_argument", "model not installed");
+    try { ollama->pull(name); } catch (...) { return result(cid, false, "internal", "pull failed"); }
+    try { for (auto& t : ollama->tags()) if (t.name == name && t.digest == digest) local = t.name; } catch (...) {}
+    if (local.empty()) return result(cid, false, "invalid_argument", "digest mismatch");  // SECURITY: CWE-494
+  }
+  try { ollama->load(local); } catch (...) { return result(cid, false, "internal", "command failed"); }
+  result(cid, true, "", "", "capabilities", capabilities());
+}
+
+void Node::reconcile() {
+  size_t cap = std::min(cfg.max_loaded_models, HARD_MAX_MODELS);
+  auto l = loaded();
+  if (l.size() <= cap) return;
+  std::sort(l.begin(), l.end(), [](const Running& a, const Running& b) { return a.size > b.size; });
+  std::lock_guard<std::mutex> g(model_mu_);
+  for (size_t i = 0; i < l.size() - cap; i++) try { ollama->unload(l[i].name); } catch (...) {}
+}
+
+// One registration-if-needed + reconcile + heartbeat + command round.
+void Node::cycle() {
+  if (!registered_) register_node();
+  reconcile();
+  double u, t, fg;
+  live_gpu(u, t, fg);
+  json status = {{"cpu_util_pct", cpu_util_pct()}, {"gpu_util_pct", u}, {"temperature_c", t}, {"vram_free_bytes", (int64_t)(fg * GB)},
+                 {"loaded", loaded_wire(loaded())}, {"active_jobs", exec->active_jobs()}};
+  json resp = authed("/v1/node/heartbeat", {{"status", status}});
+  if (resp.contains("commands") && resp["commands"].is_array()) {
+    size_t n = 0;
+    for (auto& env : resp["commands"]) {
+      if (n++ >= 32) break;
+      handle_envelope(env);
+    }
+  }
+}
+
+bool Node::sleep_s(double s) {
+  auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(s);
+  while (std::chrono::steady_clock::now() < end) {
+    if (stop_) return false;
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  return !stop_;
+}
+
+void Node::wait_jobs() {
+  std::vector<std::thread> hs;
+  { std::lock_guard<std::mutex> g(jobs_mu_); hs.swap(jobs_); }
+  for (auto& h : hs) if (h.joinable()) h.join();
+}
+
+// Loops until shutdown. With once: 0 after a successful cycle, 1 otherwise.
+int Node::run(bool once) {
+  if (!cfg.status_listen.empty()) {
+    try { start_status(); } catch (...) { return 1; }
+  }
+  double backoff = 1;
+  while (!stop_) {
+    try {
+      cycle();
+    } catch (...) {
+      if (once) return 1;
+      if (!sleep_s(backoff)) return 0;
+      backoff = std::min(backoff * 2, 60.0);
+      continue;
+    }
+    backoff = 1;
+    if (once) { wait_jobs(); return 0; }
+    if (!sleep_s(cfg.heartbeat_interval_s)) break;
+  }
+  return 0;
+}
+
+json Node::status() {
+  json l = json::array();
+  for (auto& m : loaded()) l.push_back(m.name);
+  return {{"peer_id", ident->peer_id}, {"mode", cfg.mode}, {"registered", registered_.load()}, {"version", VERSION},
+          {"hardware", {{"cpu_cores", hw.cpu_cores}, {"ram_gb", hw.ram_gb}, {"gpus", hw.gpus.size()}}}, {"loaded", l},
+          {"counters", exec->counters()}, {"active_jobs", exec->active_jobs()}};
+}
+
+// Loopback-only status endpoint (GET /healthz, GET /status). SECURITY: CWE-668.
+void Node::start_status() {
+  size_t i = cfg.status_listen.rfind(':');
+  if (i == std::string::npos) throw std::runtime_error("bad status_listen");
+  std::string host = cfg.status_listen.substr(0, i);
+  int port = std::stoi(cfg.status_listen.substr(i + 1));
+  if (host != "127.0.0.1" && host != "localhost" && host != "::1" && host != "[::1]") throw std::runtime_error("status_listen must be loopback");
+  status_.reset(new StatusSrv);
+  status_->srv.Get("/healthz", [](const httplib::Request&, httplib::Response& r) { r.set_content("{\"ok\":true}", "application/json"); });
+  status_->srv.Get("/status", [this](const httplib::Request&, httplib::Response& r) {
+    json s = status();
+    s.erase("hardware");
+    r.set_content(dumps(s), "application/json");
+  });
+  if (!status_->srv.bind_to_port(host, port)) throw std::runtime_error("cannot bind status port");
+  status_->th = std::thread([this] { status_->srv.listen_after_bind(); });
+}
+}  // namespace p2p

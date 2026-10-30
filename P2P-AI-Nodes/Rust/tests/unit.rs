@@ -1,0 +1,143 @@
+//! Unit tests driven by the shared cross-language vectors (../spec/vectors.json).
+use p2pnode::compression::{compress_b64, decompress_b64};
+use p2pnode::config;
+use p2pnode::crypto::*;
+use p2pnode::executor::{prepare_prompt, RateLimiter};
+use p2pnode::models::*;
+use p2pnode::policy::*;
+use serde_json::{json, Value};
+
+fn vectors() -> Value {
+    let p = format!("{}/../spec/vectors.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap()
+}
+
+#[test]
+fn peer_id_and_auth_vectors() {
+    let v = vectors();
+    let id = Identity::new(&hex::decode(v["peer_id"]["seed_hex"].as_str().unwrap()).unwrap()).unwrap();
+    assert_eq!(hex::encode(id.public), v["peer_id"]["public_key_hex"].as_str().unwrap());
+    assert_eq!(id.peer_id, v["peer_id"]["peer_id"].as_str().unwrap());
+    let a = &v["auth"];
+    let cn = hex::decode(a["client_nonce_hex"].as_str().unwrap()).unwrap();
+    let sn = hex::decode(a["server_nonce_hex"].as_str().unwrap()).unwrap();
+    let sb = auth_bytes(&cn, &sn, a["gateway_id"].as_str().unwrap());
+    assert_eq!(hex::encode(&sb), a["signed_bytes_hex"].as_str().unwrap());
+    assert_eq!(hex::encode(id.sign(&sb)), a["signature_hex"].as_str().unwrap());
+}
+
+#[test]
+fn envelope_vector_and_failures() {
+    let v = &vectors()["envelope"];
+    let pubk = hex::decode(v["gateway_public_key_hex"].as_str().unwrap()).unwrap();
+    let mk = || json!({"payload_b64": v["payload_b64"], "signature_hex": v["signature_hex"], "gateway_id": v["gateway_id"],
+        "issued_at_unix": 1000, "expires_at_unix": 1100, "nonce_hex": v["nonce_hex"]});
+    let nonce = hex::decode(v["nonce_hex"].as_str().unwrap()).unwrap();
+    let payload = base64_decode(v["payload_b64"].as_str().unwrap()).unwrap();
+    assert_eq!(hex::encode(envelope_bytes("gw-1", 1000, 1100, &nonce, &payload)), v["signed_bytes_hex"].as_str().unwrap());
+    let ver = EnvelopeVerifier::new("gw-1", &pubk);
+    let cmd = ver.verify(&mk(), 1010).unwrap();
+    assert_eq!(cmd["type"], "health_check");
+    assert_eq!(ver.verify(&mk(), 1010).unwrap_err(), "replay");
+    let code = |m: fn(&mut Value), now: i64, gid: &str| {
+        let mut e = mk();
+        m(&mut e);
+        EnvelopeVerifier::new(gid, &pubk).verify(&e, now).err().unwrap_or("none")
+    };
+    assert_eq!(code(|_| {}, 1010, "other"), "untrusted_gateway");
+    assert_eq!(code(|_| {}, 1100, "gw-1"), "expired");
+    assert_eq!(code(|_| {}, 900, "gw-1"), "from_future");
+    assert_eq!(code(|e| e["expires_at_unix"] = json!(1500), 1010, "gw-1"), "ttl_too_long");
+    assert_eq!(code(|e| e["signature_hex"] = json!("00".repeat(64)), 1010, "gw-1"), "bad_signature");
+    assert_eq!(code(|e| e["payload_b64"] = json!("e30="), 1010, "gw-1"), "bad_signature");
+    assert_eq!(code(|e| e["nonce_hex"] = json!("zz"), 1010, "gw-1"), "invalid_argument");
+}
+
+#[test]
+fn policy_vectors() {
+    for c in vectors()["policy"].as_array().unwrap() {
+        let got = authorize(&Policy::from_value(&c["policy"]), &PRequest::from_value(&c["request"]), &PState::from_value(&c["state"]));
+        assert_eq!(got, c["expect"].as_str().unwrap(), "{}", c["name"]);
+    }
+}
+
+#[test]
+fn catalog_and_select_vectors() {
+    let v = vectors();
+    let cat = v["default_catalog"].as_array().unwrap();
+    assert_eq!(cat.len(), DEFAULT_CATALOG.len());
+    for (a, b) in cat.iter().zip(DEFAULT_CATALOG.iter()) {
+        assert_eq!((a["name"].as_str().unwrap(), a["params_b"].as_f64().unwrap(), a["size_gb"].as_f64().unwrap()), (b.name, b.params_b, b.size_gb));
+    }
+    for c in v["select"].as_array().unwrap() {
+        let h = &c["hardware"];
+        let hw = Hardware {
+            cpu_cores: h["cpu_cores"].as_u64().unwrap() as usize,
+            ram_gb: h["ram_gb"].as_f64().unwrap(),
+            gpus: h["gpus"].as_array().into_iter().flatten().map(|g| Gpu { vendor: String::new(), model: String::new(), vram_gb: g["vram_gb"].as_f64().unwrap(), free_gb: 0.0, util_pct: 0.0, temp_c: 0.0 }).collect(),
+        };
+        let want: Vec<String> = c["expect"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+        assert_eq!(select_models(&hw, &DEFAULT_CATALOG, c["max_models"].as_u64().unwrap() as usize), want, "{}", c["name"]);
+    }
+}
+
+#[test]
+fn compression_vectors() {
+    let c = &vectors()["compression"];
+    let out = decompress_b64(c["gzip_b64"].as_str().unwrap(), 1 << 20).unwrap();
+    assert_eq!(String::from_utf8(out.clone()).unwrap(), c["plain_utf8"].as_str().unwrap());
+    assert_eq!(sha256_hex(&out), c["plain_sha256"].as_str().unwrap());
+    assert_eq!(decompress_b64(&compress_b64(b"abc"), 10).unwrap(), b"abc");
+    assert!(decompress_b64(c["bomb_gzip_b64"].as_str().unwrap(), c["bomb_limit"].as_u64().unwrap() as usize).is_err());
+    assert!(decompress_b64("!!!", 10).is_err());
+    assert!(decompress_b64("bm90Z3ppcA==", 10).is_err());
+}
+
+#[test]
+fn prepare_prompt_rules() {
+    let mut f = json!({"name": "a.txt", "gzip_b64": compress_b64(b"filedata"), "sha256": sha256_hex(b"filedata")});
+    let out = prepare_prompt(&json!({"prompt": "hi", "files": [f.clone()]}), 1000, 500).unwrap();
+    assert!(out.starts_with("hi") && out.contains("filedata"));
+    f["sha256"] = json!("0".repeat(64));
+    assert!(prepare_prompt(&json!({"prompt": "hi", "files": [f]}), 1000, 500).is_err());
+    assert!(prepare_prompt(&json!({"prompt": "x".repeat(600)}), 1000, 500).is_err());
+    assert!(prepare_prompt(&json!({"prompt": "  "}), 1000, 500).is_err());
+}
+
+#[test]
+fn rate_limiter_refills() {
+    use std::sync::{Arc, Mutex};
+    let now = Arc::new(Mutex::new(0.0f64));
+    let n2 = now.clone();
+    let r = RateLimiter::new(2, Some(Box::new(move || *n2.lock().unwrap())));
+    assert!(r.allow() && r.allow() && !r.allow());
+    *now.lock().unwrap() = 30.0;
+    assert!(r.allow());
+}
+
+#[test]
+fn config_validation() {
+    let good = format!(r#"{{"node_name":"n","gateway_url":"http://x","gateway_id":"g","gateway_public_key_hex":"{}"}}"#, "a".repeat(64));
+    let c = config::parse(&good).unwrap();
+    assert_eq!(c.max_loaded_models, 2);
+    let bads = [
+        "{}".to_string(),
+        "not json".to_string(),
+        good.replace("http://x", "ftp://x"),
+        good.replace(&"a".repeat(64), "zz"),
+        good.replace('}', r#","mode":"X"}"#),
+        good.replace('}', r#","rate_limit_per_min":0}"#),
+        good.replace('}', r#","tls":{"pin_sha256":"abc"}}"#),
+    ];
+    for b in bads {
+        assert!(config::parse(&b).is_err(), "accepted {b}");
+    }
+}
+
+#[test]
+fn parse_nvidia_smi_rows() {
+    let g = parse_nvidia_smi("NVIDIA RTX 4090, 24564, 20000, 12, 45\ngarbage\n");
+    assert_eq!(g.len(), 1);
+    assert_eq!(g[0].vram_gb.round() as i64, 24);
+    assert_eq!(g[0].temp_c, 45.0);
+}

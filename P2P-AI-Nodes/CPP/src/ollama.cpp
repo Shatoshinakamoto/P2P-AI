@@ -1,0 +1,62 @@
+// Minimal Ollama HTTP client (tags/ps/load/unload/pull/stream).
+#include "p2p.hpp"
+
+namespace p2p {
+static std::string name_of(const json& m) {
+  auto n = st(m, "name");
+  return n.empty() ? st(m, "model") : n;
+}
+static std::string digest_of(const json& m) {
+  auto d = st(m, "digest");
+  for (auto& c : d) c = (char)tolower((unsigned char)c);
+  return d;
+}
+
+std::vector<Tag> Ollama::tags() {
+  json r = c_.call("GET", "/api/tags", nullptr);
+  std::vector<Tag> o;
+  if (r.contains("models") && r["models"].is_array())
+    for (auto& m : r["models"]) o.push_back({name_of(m), digest_of(m)});
+  return o;
+}
+std::vector<Running> Ollama::ps() {
+  json r = c_.call("GET", "/api/ps", nullptr);
+  std::vector<Running> o;
+  if (r.contains("models") && r["models"].is_array())
+    for (auto& m : r["models"]) o.push_back({name_of(m), digest_of(m), (int64_t)num(m, "size_vram"), (int64_t)num(m, "size")});
+  return o;
+}
+void Ollama::keep(const std::string& name, int ka) {
+  json b = {{"model", name}, {"prompt", ""}, {"keep_alive", ka}, {"stream", false}};
+  c_.call("POST", "/api/generate", &b);
+}
+void Ollama::pull(const std::string& name) {
+  json b = {{"model", name}, {"stream", false}};
+  c_.call("POST", "/api/pull", &b);
+}
+bool Ollama::alive() {
+  try { c_.call("GET", "/api/version", nullptr); return true; } catch (...) { return false; }
+}
+
+// Maps a run_inference body to /api/chat (messages/tools) or /api/generate.
+void Ollama::stream(const std::string& name, const json& cmd, const std::function<bool(const json&)>& f) {
+  json options = json::object();
+  const json empty = json::object();
+  const json& o = cmd.contains("options") && cmd["options"].is_object() ? cmd["options"] : empty;
+  if (num(o, "max_tokens") != 0) options["num_predict"] = (int64_t)num(o, "max_tokens");
+  if (o.contains("temperature") && o["temperature"].is_number()) options["temperature"] = o["temperature"];
+  if (num(o, "context_tokens") != 0) options["num_ctx"] = (int64_t)num(o, "context_tokens");
+  bool msgs = cmd.contains("messages") && cmd["messages"].is_array() && !cmd["messages"].empty();
+  bool tools = cmd.contains("tools") && cmd["tools"].is_array() && !cmd["tools"].empty();
+  std::string prompt = st(cmd, "prompt");
+  if (msgs || tools) {
+    json m = msgs ? cmd["messages"] : json::array({json{{"role", "user"}, {"content", prompt}}});
+    json body = {{"model", name}, {"messages", m}, {"stream", true}, {"keep_alive", -1}, {"options", options}};
+    if (tools) body["tools"] = cmd["tools"];
+    c_.stream("/api/chat", body, f);
+    return;
+  }
+  json body = {{"model", name}, {"prompt", prompt}, {"stream", true}, {"keep_alive", -1}, {"options", options}};
+  c_.stream("/api/generate", body, f);
+}
+}  // namespace p2p

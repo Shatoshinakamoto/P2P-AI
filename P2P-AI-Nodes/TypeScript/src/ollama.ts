@@ -1,0 +1,40 @@
+// Minimal Ollama HTTP client (tags/ps/load/unload/pull/stream).
+import { Http } from "./http.js";
+
+export interface Tag { name: string; digest: string; size: number }
+export interface Running { name: string; digest: string; vram_bytes: number; size: number }
+
+export interface OllamaLike {
+  tags(): Promise<Tag[]>; ps(): Promise<Running[]>; load(n: string): Promise<void>; unload(n: string): Promise<void>;
+  pull(n: string): Promise<void>; stream(name: string, body: any): AsyncGenerator<any>; alive(): Promise<boolean>;
+}
+
+export class OllamaClient implements OllamaLike {
+  private h: Http;
+  constructor(base: string) { this.h = new Http(base, undefined, 600000); }
+  async tags(): Promise<Tag[]> {
+    const r = await this.h.json("GET", "/api/tags");
+    return (r.models ?? []).map((m: any) => ({ name: m.name ?? m.model, digest: String(m.digest ?? "").toLowerCase(), size: m.size ?? 0 }));
+  }
+  async ps(): Promise<Running[]> {
+    const r = await this.h.json("GET", "/api/ps");
+    return (r.models ?? []).map((m: any) => ({ name: m.name ?? m.model, digest: String(m.digest ?? "").toLowerCase(), vram_bytes: m.size_vram ?? 0, size: m.size ?? 0 }));
+  }
+  async load(name: string) { await this.h.json("POST", "/api/generate", { model: name, prompt: "", keep_alive: -1, stream: false }); }
+  async unload(name: string) { await this.h.json("POST", "/api/generate", { model: name, prompt: "", keep_alive: 0, stream: false }); }
+  async pull(name: string) { await this.h.json("POST", "/api/pull", { model: name, stream: false }); }
+  stream(name: string, cmd: any): AsyncGenerator<any> {
+    const o = cmd.options ?? {};
+    const options: any = {};
+    if (o.max_tokens) options.num_predict = Math.trunc(o.max_tokens);
+    if (o.temperature !== undefined && o.temperature !== null) options.temperature = Number(o.temperature);
+    if (o.context_tokens) options.num_ctx = Math.trunc(o.context_tokens);
+    if (cmd.messages?.length || cmd.tools?.length) {
+      const body: any = { model: name, messages: cmd.messages?.length ? cmd.messages : [{ role: "user", content: cmd.prompt }], stream: true, keep_alive: -1, options };
+      if (cmd.tools?.length) body.tools = cmd.tools;
+      return this.h.streamLines("POST", "/api/chat", body);
+    }
+    return this.h.streamLines("POST", "/api/generate", { model: name, prompt: cmd.prompt, stream: true, keep_alive: -1, options });
+  }
+  async alive() { try { await this.h.json("GET", "/api/version"); return true; } catch { return false; } }
+}

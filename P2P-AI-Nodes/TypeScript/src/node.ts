@@ -1,0 +1,200 @@
+// Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
+import { randomBytes } from "node:crypto";
+import http from "node:http";
+import { HARD_MAX_MODELS, VERSION, type Config } from "./config.js";
+import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
+import { Executor } from "./executor.js";
+import { Http, HttpError } from "./http.js";
+import { DEFAULT_CATALOG, cpuUtilPct, detect, queryGpus, selectModels, type Hardware } from "./models.js";
+import { OllamaClient, type OllamaLike } from "./ollama.js";
+import { authorize, type Policy } from "./policy.js";
+
+const GB = 2 ** 30;
+const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "UNLOAD_MODEL", run_inference: "RUN_INFERENCE", cancel_job: "CANCEL_JOB", health_check: "HEALTH_CHECK" };
+
+export class Node {
+  ident: Identity; ollama: OllamaLike; gw: Http; verifier: EnvelopeVerifier; hw: Hardware; executor: Executor;
+  token = ""; registered = false; stopped = false; backoff = 1; private modelLock: Promise<void> = Promise.resolve();
+  private httpd?: http.Server; private sleepTimer?: NodeJS.Timeout; private wake?: () => void;
+  constructor(public cfg: Config, ollama?: OllamaLike) {
+    this.ident = Identity.loadOrCreate(cfg.identity_key_file);
+    this.ollama = ollama ?? new OllamaClient(cfg.ollama_url);
+    this.gw = new Http(cfg.gateway_url, cfg.tls);
+    this.verifier = new EnvelopeVerifier(cfg.gateway_id, Buffer.from(cfg.gateway_public_key_hex, "hex"));
+    this.hw = detect(cfg.hardware);
+    this.executor = new Executor(cfg, this.ollama, (j, e) => this.postEvent(j, e));
+  }
+
+  private auth() { return { Authorization: "Bearer " + this.token }; }
+
+  async register() {
+    const cn = randomBytes(32);
+    const hello = await this.gw.json("POST", "/v1/node/hello", { protocol_version: 1, client_nonce_hex: cn.toString("hex"),
+      identity: { peer_id: this.ident.peerId, public_key_hex: this.ident.publicKey.toString("hex"), key_algorithm: "ed25519" } });
+    if (hello.gateway_id !== this.cfg.gateway_id) throw new Error("gateway identity mismatch"); // SECURITY: CWE-345
+    const sn = Buffer.from(hello.server_nonce_hex, "hex");
+    const sig = this.ident.sign(authBytes(cn, sn, this.cfg.gateway_id));
+    const auth = await this.gw.json("POST", "/v1/node/auth", { peer_id: this.ident.peerId, signature_hex: sig.toString("hex") });
+    this.token = auth.session_token;
+    await this.gw.json("POST", "/v1/node/capabilities", await this.capabilities(), this.auth());
+    this.registered = true;
+  }
+
+  async authed(path: string, body: any) {
+    try { return await this.gw.json("POST", path, body, this.auth()); }
+    catch (e) { if (e instanceof HttpError && e.status === 401) this.registered = false; throw e; }
+  }
+
+  async postEvent(jobId: string, event: any) { try { await this.authed("/v1/node/events", { job_id: jobId, event }); } catch { /* best effort */ } }
+
+  private async loaded() { try { return await this.ollama.ps(); } catch { return []; } }
+  private loadedWire(l: { digest: string; name: string; vram_bytes: number }[]) { return l.map((m) => ({ digest: m.digest, name: m.name, vram_bytes: m.vram_bytes })); }
+  recommended() { return selectModels(this.hw, DEFAULT_CATALOG, this.cfg.max_loaded_models); }
+
+  async capabilities() {
+    const devices = this.hw.gpus.map((g, i) => ({ index: g.index ?? i, vendor: g.vendor ?? "", model: g.model ?? "",
+      vram_total_bytes: Math.trunc(g.vram_gb * GB), vram_free_bytes: Math.trunc((g.vram_free_gb ?? g.vram_gb) * GB), backend: g.backend ?? "cuda" }));
+    if (!devices.length) devices.push({ index: 0, vendor: "", model: "cpu", vram_total_bytes: 0, vram_free_bytes: 0, backend: "cpu" });
+    return { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
+      devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), loaded: this.loadedWire(await this.loaded()),
+      mode: this.cfg.mode, recommended_models: this.recommended(), compression: ["gzip"], version: VERSION };
+  }
+
+  private liveGpu() { const g = this.hw.gpus.length ? queryGpus() : []; return { util: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), temp: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), free: g.reduce((a, x) => a + (x.vram_free_gb ?? 0), 0) }; }
+
+  async workerStatus() {
+    const g = this.liveGpu();
+    return { cpu_util_pct: cpuUtilPct(), gpu_util_pct: g.util, temperature_c: g.temp, vram_free_bytes: Math.trunc(g.free * GB),
+      loaded: this.loadedWire(await this.loaded()), active_jobs: this.executor.activeJobs() };
+  }
+
+  private async policy(extra: string[] = []): Promise<[Policy, { name: string; digest: string }[]]> {
+    const names = new Set(this.cfg.allowed_models.length ? this.cfg.allowed_models : DEFAULT_CATALOG.map((m) => m.name));
+    let tags: { name: string; digest: string; size: number }[] = [];
+    try { tags = await this.ollama.tags(); } catch { /* none */ }
+    const digests = new Set(tags.filter((t) => names.has(t.name)).map((t) => t.digest)); extra.forEach((d) => digests.add(d));
+    const c = this.cfg;
+    return [{ enabled: true, mode: c.mode, trusted_gateways: [c.gateway_id], allowed_digests: [...digests], max_loaded_models: c.max_loaded_models,
+      max_context_tokens: c.max_context_tokens, max_gpu_util_pct: c.max_gpu_util_pct, max_cpu_util_pct: c.max_cpu_util_pct, max_temp_c: c.max_temp_c }, tags];
+  }
+
+  async result(commandId: string, ok: boolean, code?: string, msg = "", extra: any = {}) {
+    const body: any = { command_id: commandId, ok, ...extra };
+    if (!ok) body.error = { code, message: msg };
+    try { await this.authed("/v1/node/command_result", body); } catch { /* best effort */ }
+  }
+
+  async handleEnvelope(env: any) {
+    let cmd: any;
+    try { cmd = this.verifier.verify(env); }
+    catch (e) {
+      const code = e instanceof EnvelopeError ? e.code : "invalid_argument";
+      const wire = ({ untrusted_gateway: "permission_denied", expired: "expired", replay: "replay" } as any)[code] ?? "unauthenticated";
+      return this.result(String(env?.command_id ?? ""), false, wire, code);
+    }
+    await this.handleCommand(cmd);
+  }
+
+  async handleCommand(cmd: any) {
+    const cid = String(cmd.command_id ?? ""); const type = String(cmd.type ?? "");
+    const body = cmd[type] && typeof cmd[type] === "object" ? cmd[type] : {};
+    const op = OPS[type] ?? "";
+    const digest: any = type === "load_model" ? body.model?.digest : type === "unload_model" ? body.digest : body.model_digest;
+    const extra: string[] = [];
+    if (type === "load_model" && this.cfg.allow_pull && typeof digest === "string") {
+      const n = body.model?.name;
+      const allowed = this.cfg.allowed_models.length ? this.cfg.allowed_models : DEFAULT_CATALOG.map((m) => m.name);
+      if (allowed.includes(n)) extra.push(digest);
+    }
+    const [pol, tags] = await this.policy(extra);
+    const loaded = await this.loaded();
+    const g = this.liveGpu();
+    const ctx = Number(body.options?.context_tokens ?? 0);
+    const verdict = authorize(pol, { gateway_id: this.cfg.gateway_id, op, model_digest: typeof digest === "string" ? digest : "",
+      context_tokens: Number.isFinite(ctx) ? ctx : 0, origin: body.origin ?? "public" },
+      { loaded: loaded.map((m) => m.digest), gpu_util_pct: g.util, cpu_util_pct: cpuUtilPct(), temp_c: g.temp });
+    if (verdict !== "ok") {
+      const code = ["too_many_models", "overloaded"].includes(verdict) ? "resource_exhausted" : ["bad_digest", "unknown_op", "context_too_large"].includes(verdict) ? "invalid_argument" : "permission_denied";
+      if (type === "run_inference") { this.executor.counters.jobs_rejected++; await this.postEvent(String(body.job_id ?? ""), { type: "error", error: { code, message: verdict } }); }
+      return this.result(cid, false, code, verdict);
+    }
+    try {
+      if (type === "health_check") await this.result(cid, true, undefined, "", { capabilities: await this.capabilities() });
+      else if (type === "cancel_job") { this.executor.cancel(String(body.job_id ?? "")); await this.result(cid, true); }
+      else if (type === "load_model") await this.load(cid, body.model, tags);
+      else if (type === "unload_model") { const m = loaded.find((x) => x.digest === digest)!; await this.withLock(() => this.ollama.unload(m.name)); await this.result(cid, true); }
+      else if (type === "run_inference") {
+        const jobId = String(body.job_id ?? ""); const m = loaded.find((x) => x.digest === digest);
+        if (!jobId || !m) return this.result(cid, false, "invalid_argument", "bad job");
+        const err = this.executor.admit(jobId);
+        if (err) { await this.postEvent(jobId, { type: "error", error: { code: err, message: "busy" } }); return this.result(cid, false, err, "busy"); }
+        await this.postEvent(jobId, { type: "queued" });
+        void this.executor.run(jobId, m.name, body);
+        await this.result(cid, true);
+      }
+    } catch { await this.result(cid, false, "internal", "command failed"); }
+  }
+
+  private withLock<T>(fn: () => Promise<T>): Promise<T> {
+    const p = this.modelLock.then(fn); this.modelLock = p.then(() => {}, () => {}); return p;
+  }
+
+  private async load(cid: string, model: any, tags: { name: string; digest: string }[]) {
+    const digest = model.digest as string; const name = String(model.name ?? "");
+    await this.withLock(async () => {
+      let local = tags.find((t) => t.digest === digest);
+      if (!local) {
+        if (!(this.cfg.allow_pull && name)) return this.result(cid, false, "invalid_argument", "model not installed");
+        await this.ollama.pull(name);
+        local = (await this.ollama.tags()).find((t) => t.name === name);
+        if (!local || local.digest !== digest) return this.result(cid, false, "invalid_argument", "digest mismatch"); // SECURITY: CWE-494
+      }
+      await this.ollama.load(local.name);
+      await this.result(cid, true, undefined, "", { capabilities: await this.capabilities() });
+    });
+  }
+
+  async reconcile() {
+    const cap = Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS); const l = await this.loaded();
+    if (l.length > cap) await this.withLock(async () => { for (const m of [...l].sort((a, b) => b.size - a.size).slice(0, l.length - cap)) await this.ollama.unload(m.name); });
+  }
+
+  async cycle() {
+    if (!this.registered) await this.register();
+    await this.reconcile();
+    const resp = await this.authed("/v1/node/heartbeat", { status: await this.workerStatus() });
+    for (const env of (resp.commands ?? []).slice(0, 32)) await this.handleEnvelope(env);
+  }
+
+  private sleep(s: number) { return new Promise<void>((r) => { this.wake = r; this.sleepTimer = setTimeout(r, s * 1000); }); }
+
+  async run(once = false): Promise<number> {
+    if (this.cfg.status_listen) this.startStatus();
+    while (!this.stopped) {
+      try { await this.cycle(); this.backoff = 1; if (once) return 0; }
+      catch { if (once) return 1; await this.sleep(this.backoff); this.backoff = Math.min(60, this.backoff * 2); continue; }
+      await this.sleep(this.cfg.heartbeat_interval_s);
+    }
+    return 0;
+  }
+
+  shutdown() { this.stopped = true; clearTimeout(this.sleepTimer); this.wake?.(); this.httpd?.close(); }
+
+  async status() {
+    return { peer_id: this.ident.peerId, mode: this.cfg.mode, registered: this.registered, version: VERSION, hardware: this.hw,
+      loaded: (await this.loaded()).map((m) => m.name), counters: this.executor.counters, active_jobs: this.executor.activeJobs() };
+  }
+
+  startStatus() {
+    const i = this.cfg.status_listen.lastIndexOf(":");
+    const host = this.cfg.status_listen.slice(0, i), port = Number(this.cfg.status_listen.slice(i + 1));
+    if (!["127.0.0.1", "localhost", "::1"].includes(host)) throw new Error("status_listen must be loopback"); // SECURITY: CWE-668
+    this.httpd = http.createServer(async (req, res) => {
+      const send = (code: number, b: any) => { const s = JSON.stringify(b); res.writeHead(code, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(s) }); res.end(s); };
+      if (req.method === "GET" && req.url === "/healthz") send(200, { ok: true });
+      else if (req.method === "GET" && req.url === "/status") send(200, await this.status());
+      else send(404, {});
+    }).listen(port, host);
+    this.httpd.unref();
+  }
+}

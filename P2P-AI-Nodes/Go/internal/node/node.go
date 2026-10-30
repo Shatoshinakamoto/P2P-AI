@@ -1,0 +1,482 @@
+package node
+
+// Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"sort"
+	"sync"
+	"time"
+)
+
+const gb = float64(1 << 30)
+
+var opNames = map[string]string{"load_model": "LOAD_MODEL", "unload_model": "UNLOAD_MODEL", "run_inference": "RUN_INFERENCE",
+	"cancel_job": "CANCEL_JOB", "health_check": "HEALTH_CHECK"}
+
+type Node struct {
+	Cfg        Config
+	Ident      *Identity
+	Ol         *Ollama
+	gw         *Client
+	verifier   *EnvelopeVerifier
+	HW         Hardware
+	Exec       *Executor
+	token      string
+	mu         sync.Mutex // guards token/registered
+	registered bool
+	modelMu    sync.Mutex
+	stop       chan struct{}
+	once       sync.Once
+	srv        *http.Server
+	wg         sync.WaitGroup
+}
+
+func NewNode(cfg Config) (*Node, error) {
+	id, err := LoadOrCreateIdentity(cfg.IdentityKeyFile)
+	if err != nil {
+		return nil, err
+	}
+	pub, err := hex.DecodeString(cfg.GatewayPublicKeyHex)
+	if err != nil {
+		return nil, err
+	}
+	ol, err := NewOllama(cfg.OllamaURL)
+	if err != nil {
+		return nil, err
+	}
+	gw, err := NewClient(cfg.GatewayURL, cfg.TLS, 30*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	n := &Node{Cfg: cfg, Ident: id, Ol: ol, gw: gw, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
+	n.Exec = NewExecutor(cfg, ol, n.postEvent)
+	return n, nil
+}
+
+func (n *Node) authHdr() map[string]string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return map[string]string{"Authorization": "Bearer " + n.token}
+}
+
+func (n *Node) Registered() bool { n.mu.Lock(); defer n.mu.Unlock(); return n.registered }
+
+func (n *Node) Register() error {
+	cn := make([]byte, 32)
+	if _, err := rand.Read(cn); err != nil {
+		return err
+	}
+	hello, err := n.gw.JSON("POST", "/v1/node/hello", map[string]any{"protocol_version": 1, "client_nonce_hex": hex.EncodeToString(cn),
+		"identity": map[string]any{"peer_id": n.Ident.PeerID, "public_key_hex": hex.EncodeToString(n.Ident.Pub), "key_algorithm": "ed25519"}}, nil)
+	if err != nil {
+		return err
+	}
+	if str(hello, "gateway_id") != n.Cfg.GatewayID {
+		return errors.New("gateway identity mismatch") // SECURITY: CWE-345
+	}
+	sn, err := hex.DecodeString(str(hello, "server_nonce_hex"))
+	if err != nil {
+		return err
+	}
+	sig := n.Ident.Sign(AuthBytes(cn, sn, n.Cfg.GatewayID))
+	auth, err := n.gw.JSON("POST", "/v1/node/auth", map[string]any{"peer_id": n.Ident.PeerID, "signature_hex": hex.EncodeToString(sig)}, nil)
+	if err != nil {
+		return err
+	}
+	n.mu.Lock()
+	n.token = str(auth, "session_token")
+	n.mu.Unlock()
+	if _, err := n.authed("/v1/node/capabilities", n.Capabilities()); err != nil {
+		return err
+	}
+	n.mu.Lock()
+	n.registered = true
+	n.mu.Unlock()
+	return nil
+}
+
+func (n *Node) authed(path string, body any) (map[string]any, error) {
+	r, err := n.gw.JSON("POST", path, body, n.authHdr())
+	var he *HTTPError
+	if errors.As(err, &he) && he.Status == 401 {
+		n.mu.Lock()
+		n.registered = false
+		n.mu.Unlock()
+	}
+	return r, err
+}
+
+func (n *Node) postEvent(jobID string, ev map[string]any) {
+	_, _ = n.authed("/v1/node/events", map[string]any{"job_id": jobID, "event": ev}) // best effort
+}
+
+func (n *Node) loaded() []Running {
+	l, err := n.Ol.Ps()
+	if err != nil {
+		return nil
+	}
+	return l
+}
+
+func loadedWire(l []Running) []map[string]any {
+	out := []map[string]any{}
+	for _, m := range l {
+		out = append(out, map[string]any{"digest": m.Digest, "name": m.Name, "vram_bytes": m.VRAMBytes})
+	}
+	return out
+}
+
+func (n *Node) Recommended() []string {
+	return SelectModels(n.HW, DefaultCatalog, n.Cfg.MaxLoadedModels)
+}
+
+func (n *Node) Capabilities() map[string]any {
+	devices := []map[string]any{}
+	for i, g := range n.HW.GPUs {
+		free := g.FreeGB
+		if free == 0 {
+			free = g.VRAMGB
+		}
+		devices = append(devices, map[string]any{"index": i, "vendor": g.Vendor, "model": g.Model, "vram_total_bytes": int64(g.VRAMGB * gb),
+			"vram_free_bytes": int64(free * gb), "backend": "cuda"})
+	}
+	if len(devices) == 0 {
+		devices = append(devices, map[string]any{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu"})
+	}
+	return map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
+		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
+		"recommended_models": n.Recommended(), "compression": []string{"gzip"}, "version": Version}
+}
+
+func (n *Node) liveGPU() (util, temp, free float64) {
+	if len(n.HW.GPUs) == 0 {
+		return
+	}
+	for _, g := range QueryGPUs() {
+		util, temp, free = max(util, g.UtilPct), max(temp, g.TempC), free+g.FreeGB
+	}
+	return
+}
+
+func (n *Node) workerStatus() map[string]any {
+	u, t, f := n.liveGPU()
+	return map[string]any{"cpu_util_pct": cpuUtilPct(), "gpu_util_pct": u, "temperature_c": t, "vram_free_bytes": int64(f * gb),
+		"loaded": loadedWire(n.loaded()), "active_jobs": n.Exec.ActiveJobs()}
+}
+
+func (n *Node) policy(extra []string) (Policy, []Tag) {
+	names := n.Cfg.AllowedModels
+	if len(names) == 0 {
+		for _, m := range DefaultCatalog {
+			names = append(names, m.Name)
+		}
+	}
+	tags, _ := n.Ol.Tags()
+	digests := append([]string{}, extra...)
+	for _, t := range tags {
+		if contains(names, t.Name) {
+			digests = append(digests, t.Digest)
+		}
+	}
+	c := n.Cfg
+	return Policy{Enabled: true, Mode: c.Mode, TrustedGateways: []string{c.GatewayID}, AllowedDigests: digests, MaxLoadedModels: c.MaxLoadedModels,
+		MaxContextTokens: float64(c.MaxContextTokens), MaxGPUUtilPct: c.MaxGPUUtilPct, MaxCPUUtilPct: c.MaxCPUUtilPct, MaxTempC: c.MaxTempC}, tags
+}
+
+func (n *Node) result(id string, ok bool, code, msg string, extra map[string]any) {
+	body := map[string]any{"command_id": id, "ok": ok}
+	for k, v := range extra {
+		body[k] = v
+	}
+	if !ok {
+		body["error"] = map[string]any{"code": code, "message": msg}
+	}
+	_, _ = n.authed("/v1/node/command_result", body) // best effort
+}
+
+func (n *Node) HandleEnvelope(e *Envelope) {
+	cmd, err := n.verifier.Verify(e, time.Now().Unix())
+	if err != nil {
+		code := "invalid_argument"
+		var ee *EnvelopeError
+		if errors.As(err, &ee) {
+			code = ee.Code
+		}
+		wire := map[string]string{"untrusted_gateway": "permission_denied", "expired": "expired", "replay": "replay"}[code]
+		if wire == "" {
+			wire = "unauthenticated"
+		}
+		n.result(e.CommandID, false, wire, code, nil)
+		return
+	}
+	n.HandleCommand(cmd)
+}
+
+func (n *Node) HandleCommand(cmd map[string]any) {
+	cid, typ := str(cmd, "command_id"), str(cmd, "type")
+	body := sub(cmd, typ)
+	op := opNames[typ]
+	digest := ""
+	switch typ {
+	case "load_model":
+		digest = str(sub(body, "model"), "digest")
+	case "unload_model":
+		digest = str(body, "digest")
+	default:
+		digest = str(body, "model_digest")
+	}
+	var extra []string
+	if typ == "load_model" && n.Cfg.AllowPull && digest != "" {
+		allowed := n.Cfg.AllowedModels
+		if len(allowed) == 0 {
+			for _, m := range DefaultCatalog {
+				allowed = append(allowed, m.Name)
+			}
+		}
+		if contains(allowed, str(sub(body, "model"), "name")) {
+			extra = append(extra, digest)
+		}
+	}
+	pol, tags := n.policy(extra)
+	loaded := n.loaded()
+	var ld []string
+	for _, m := range loaded {
+		ld = append(ld, m.Digest)
+	}
+	u, t, _ := n.liveGPU()
+	origin := str(body, "origin")
+	verdict := Authorize(pol, PRequest{GatewayID: n.Cfg.GatewayID, Op: op, ModelDigest: digest, ContextTokens: num(sub(body, "options"), "context_tokens"), Origin: origin},
+		PState{Loaded: ld, GPUUtilPct: u, CPUUtilPct: cpuUtilPct(), TempC: t})
+	if verdict != "ok" {
+		code := "permission_denied"
+		switch verdict {
+		case "too_many_models", "overloaded":
+			code = "resource_exhausted"
+		case "bad_digest", "unknown_op", "context_too_large":
+			code = "invalid_argument"
+		}
+		if typ == "run_inference" {
+			n.Exec.count("jobs_rejected")
+			n.postEvent(str(body, "job_id"), map[string]any{"type": "error", "error": map[string]any{"code": code, "message": verdict}})
+		}
+		n.result(cid, false, code, verdict, nil)
+		return
+	}
+	switch typ {
+	case "health_check":
+		n.result(cid, true, "", "", map[string]any{"capabilities": n.Capabilities()})
+	case "cancel_job":
+		n.Exec.Cancel(str(body, "job_id"))
+		n.result(cid, true, "", "", nil)
+	case "load_model":
+		n.load(cid, sub(body, "model"), tags)
+	case "unload_model":
+		for _, m := range loaded {
+			if m.Digest == digest {
+				n.modelMu.Lock()
+				err := n.Ol.Unload(m.Name)
+				n.modelMu.Unlock()
+				if err != nil {
+					n.result(cid, false, "internal", "command failed", nil)
+					return
+				}
+			}
+		}
+		n.result(cid, true, "", "", nil)
+	case "run_inference":
+		jobID := str(body, "job_id")
+		name := ""
+		for _, m := range loaded {
+			if m.Digest == digest {
+				name = m.Name
+			}
+		}
+		if jobID == "" || name == "" {
+			n.result(cid, false, "invalid_argument", "bad job", nil)
+			return
+		}
+		if code := n.Exec.Admit(jobID); code != "" {
+			n.postEvent(jobID, map[string]any{"type": "error", "error": map[string]any{"code": code, "message": "busy"}})
+			n.result(cid, false, code, "busy", nil)
+			return
+		}
+		n.postEvent(jobID, map[string]any{"type": "queued"})
+		n.wg.Add(1)
+		go func() { defer n.wg.Done(); n.Exec.Run(jobID, name, body) }()
+		n.result(cid, true, "", "", nil)
+	}
+}
+
+func (n *Node) load(cid string, model map[string]any, tags []Tag) {
+	digest, name := str(model, "digest"), str(model, "name")
+	n.modelMu.Lock()
+	defer n.modelMu.Unlock()
+	local := ""
+	for _, t := range tags {
+		if t.Digest == digest {
+			local = t.Name
+		}
+	}
+	if local == "" {
+		if !n.Cfg.AllowPull || name == "" {
+			n.result(cid, false, "invalid_argument", "model not installed", nil)
+			return
+		}
+		if n.Ol.Pull(name) != nil {
+			n.result(cid, false, "internal", "pull failed", nil)
+			return
+		}
+		nt, _ := n.Ol.Tags()
+		for _, t := range nt {
+			if t.Name == name && t.Digest == digest {
+				local = name
+			}
+		}
+		if local == "" {
+			n.result(cid, false, "invalid_argument", "digest mismatch", nil) // SECURITY: CWE-494
+			return
+		}
+	}
+	if err := n.Ol.Load(local); err != nil {
+		n.result(cid, false, "internal", "command failed", nil)
+		return
+	}
+	n.result(cid, true, "", "", map[string]any{"capabilities": n.Capabilities()})
+}
+
+func (n *Node) Reconcile() {
+	capN := min(n.Cfg.MaxLoadedModels, HardMaxModel)
+	l := n.loaded()
+	if len(l) <= capN {
+		return
+	}
+	sort.Slice(l, func(i, j int) bool { return l[i].Size > l[j].Size })
+	n.modelMu.Lock()
+	defer n.modelMu.Unlock()
+	for _, m := range l[:len(l)-capN] {
+		_ = n.Ol.Unload(m.Name)
+	}
+}
+
+// Cycle performs one registration-if-needed + reconcile + heartbeat + command-processing round.
+func (n *Node) Cycle() error {
+	if !n.Registered() {
+		if err := n.Register(); err != nil {
+			return err
+		}
+	}
+	n.Reconcile()
+	resp, err := n.authed("/v1/node/heartbeat", map[string]any{"status": n.workerStatus()})
+	if err != nil {
+		return err
+	}
+	cmds, _ := resp["commands"].([]any)
+	if len(cmds) > 32 {
+		cmds = cmds[:32]
+	}
+	for _, c := range cmds {
+		raw, _ := json.Marshal(c)
+		var e Envelope
+		if json.Unmarshal(raw, &e) != nil {
+			n.result("", false, "unauthenticated", "invalid_argument", nil)
+			continue
+		}
+		n.HandleEnvelope(&e)
+	}
+	return nil
+}
+
+func (n *Node) sleep(s float64) bool {
+	select {
+	case <-n.stop:
+		return false
+	case <-time.After(time.Duration(s * float64(time.Second))):
+		return true
+	}
+}
+
+// Run loops until Shutdown. With once it returns 0 on a successful cycle, 1 otherwise.
+func (n *Node) Run(once bool) int {
+	if n.Cfg.StatusListen != "" {
+		if err := n.startStatus(); err != nil {
+			return 1
+		}
+	}
+	backoff := 1.0
+	for {
+		select {
+		case <-n.stop:
+			return 0
+		default:
+		}
+		if err := n.Cycle(); err != nil {
+			if once {
+				return 1
+			}
+			if !n.sleep(backoff) {
+				return 0
+			}
+			backoff = min(60, backoff*2)
+			continue
+		}
+		backoff = 1
+		if once {
+			n.wg.Wait()
+			return 0
+		}
+		if !n.sleep(n.Cfg.HeartbeatIntervalS) {
+			return 0
+		}
+	}
+}
+
+func (n *Node) Shutdown() {
+	n.once.Do(func() {
+		close(n.stop)
+		if n.srv != nil {
+			_ = n.srv.Close()
+		}
+	})
+}
+
+func (n *Node) Status() map[string]any {
+	names := []string{}
+	for _, m := range n.loaded() {
+		names = append(names, m.Name)
+	}
+	n.Exec.mu.Lock()
+	cs := map[string]int{}
+	for k, v := range n.Exec.Counters {
+		cs[k] = v
+	}
+	n.Exec.mu.Unlock()
+	return map[string]any{"peer_id": n.Ident.PeerID, "mode": n.Cfg.Mode, "registered": n.Registered(), "version": Version, "hardware": n.HW,
+		"loaded": names, "counters": cs, "active_jobs": n.Exec.ActiveJobs()}
+}
+
+func (n *Node) startStatus() error {
+	host, _, err := net.SplitHostPort(n.Cfg.StatusListen)
+	if err != nil || (host != "127.0.0.1" && host != "localhost" && host != "::1") {
+		return errors.New("status_listen must be loopback") // SECURITY: CWE-668
+	}
+	ln, err := net.Listen("tcp", n.Cfg.StatusListen)
+	if err != nil {
+		return err
+	}
+	mux := http.NewServeMux()
+	wj := func(w http.ResponseWriter, v any) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(v)
+	}
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) { wj(w, map[string]any{"ok": true}) })
+	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) { wj(w, n.Status()) })
+	n.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	go func() { _ = n.srv.Serve(ln) }()
+	return nil
+}

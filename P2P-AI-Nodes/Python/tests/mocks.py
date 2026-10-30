@@ -1,0 +1,166 @@
+"""In-process mock Ollama and mock gateway used by integration tests."""
+import base64
+import json
+import os
+import secrets
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives import serialization
+from p2pnode import crypto
+
+
+class _Srv:
+    def __init__(self, handler_cls):
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
+        self.httpd.owner = self
+        self.url = "http://127.0.0.1:%d" % self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+class _H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(n) or b"{}")
+
+    def reply(self, obj, status=200):
+        b = json.dumps(obj).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def ndjson(self, objs):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.end_headers()
+        for o in objs:
+            self.wfile.write(json.dumps(o).encode() + b"\n")
+            self.wfile.flush()
+
+
+class OllamaHandler(_H):
+    def do_GET(self):
+        s = self.server.owner
+        if self.path == "/api/tags":
+            self.reply({"models": [{"name": n, "digest": d, "size": 1000} for n, d in s.installed.items()]})
+        elif self.path == "/api/ps":
+            self.reply({"models": [{"name": n, "digest": s.installed[n], "size": 1000, "size_vram": 500} for n in s.loaded]})
+        elif self.path == "/api/version":
+            self.reply({"version": "mock"})
+        else:
+            self.reply({}, 404)
+
+    def do_POST(self):
+        s, b = self.server.owner, self.body()
+        s.requests.append((self.path, b))
+        if self.path == "/api/generate":
+            if b.get("prompt") == "":
+                if b.get("keep_alive") == 0:
+                    s.loaded.discard(b["model"]) if hasattr(s.loaded, "discard") else None
+                else:
+                    s.loaded.add(b["model"])
+                return self.reply({"done": True})
+            words = ("echo:" + b["prompt"]).split(" ")
+            return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words)}])
+        if self.path == "/api/chat":
+            if b.get("tools"):
+                return self.ndjson([{"message": {"role": "assistant", "content": "", "tool_calls": [
+                    {"function": {"name": b["tools"][0]["function"]["name"], "arguments": {"x": 1}}}]}, "done": False},
+                    {"done": True, "eval_count": 1}])
+            return self.ndjson([{"message": {"content": "hi "}, "done": False}, {"message": {"content": "there"}, "done": False},
+                                {"done": True, "eval_count": 2}])
+        if self.path == "/api/pull":
+            s.installed[b["model"]] = s.pull_digest
+            return self.reply({"status": "success"})
+        self.reply({}, 404)
+
+
+class MockOllama(_Srv):
+    def __init__(self, installed=None):
+        self.installed = dict(installed or {})
+        self.loaded = set()
+        self.requests = []
+        self.pull_digest = "e" * 64
+        super().__init__(OllamaHandler)
+
+
+class GatewayHandler(_H):
+    def do_POST(self):
+        g, b = self.server.owner, self.body()
+        p = self.path
+        if p == "/v1/node/hello":
+            g.sn = secrets.token_bytes(32)
+            g.cn = bytes.fromhex(b["client_nonce_hex"])
+            g.node_pub = bytes.fromhex(b["identity"]["public_key_hex"])
+            return self.reply({"gateway_id": g.gateway_id_reply, "server_nonce_hex": g.sn.hex()})
+        if p == "/v1/node/auth":
+            ok = crypto.verify_signature(g.node_pub, crypto.auth_bytes(g.cn, g.sn, g.gateway_id), bytes.fromhex(b["signature_hex"]))
+            g.auth_ok = ok
+            if not ok:
+                return self.reply({}, 401)
+            g.token = secrets.token_hex(16)
+            return self.reply({"session_token": g.token})
+        if self.headers.get("Authorization") != "Bearer " + str(g.token):
+            return self.reply({}, 401)
+        if p == "/v1/node/capabilities":
+            g.capabilities = b
+            return self.reply({})
+        if p == "/v1/node/heartbeat":
+            g.heartbeats.append(b)
+            cmds, g.queue = g.queue, []
+            return self.reply({"commands": cmds})
+        if p == "/v1/node/events":
+            g.events.setdefault(b["job_id"], []).append(b["event"])
+            return self.reply({})
+        if p == "/v1/node/command_result":
+            g.results[b["command_id"]] = b
+            return self.reply({})
+        self.reply({}, 404)
+
+
+class MockGateway(_Srv):
+    def __init__(self, gateway_id="gw-1", seed=None):
+        self.gateway_id = gateway_id
+        self.gateway_id_reply = gateway_id
+        self.key = Ed25519PrivateKey.from_private_bytes(seed or bytes(range(100, 132)))
+        self.pub = self.key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        self.token = None
+        self.queue, self.heartbeats, self.events, self.results = [], [], {}, {}
+        self.capabilities = None
+        self.auth_ok = None
+        super().__init__(GatewayHandler)
+
+    def envelope(self, cmd, issued=None, expires=None, key=None, nonce=None, gateway_id=None):
+        now = int(time.time())
+        issued = now if issued is None else issued
+        expires = issued + 60 if expires is None else expires
+        nonce = nonce or os.urandom(16)
+        payload = json.dumps(cmd).encode()
+        gid = gateway_id or self.gateway_id
+        sig = (key or self.key).sign(crypto.envelope_bytes(gid, issued, expires, nonce, payload))
+        return {"payload_b64": base64.b64encode(payload).decode(), "signature_hex": sig.hex(), "gateway_id": gid,
+                "issued_at_unix": issued, "expires_at_unix": expires, "nonce_hex": nonce.hex(),
+                "command_id": cmd.get("command_id", "")}
+
+    def send(self, cmd, **kw):
+        self.queue.append(self.envelope(cmd, **kw))
+
+
+def wait_for(cond, timeout=10.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        if cond():
+            return True
+        time.sleep(0.02)
+    return False

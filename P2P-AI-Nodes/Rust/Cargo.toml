@@ -1,0 +1,29 @@
+[package]
+name = "p2pnode"
+version = "0.1.0"
+edition = "2021"
+description = "P2P-AI node (Rust implementation of spec/NODE-SPEC.md)"
+
+[lib]
+name = "p2pnode"
+path = "src/lib.rs"
+
+[[bin]]
+name = "p2pnode"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+ed25519-dalek = "2"
+sha2 = "0.10"
+flate2 = "1"
+base64 = "0.22"
+hex = "0.4"
+rand = "0.8"
+ureq = { version = "2", features = ["json"] }
+
+[dev-dependencies]
+tiny_http = "0.12"
+
+[profile.release]
+lto = true

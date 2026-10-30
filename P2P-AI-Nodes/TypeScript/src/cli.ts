@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+// CLI: p2pnode --config node.json [--once] [--print-capabilities] [--version]
+import { VERSION, ConfigError, load } from "./config.js";
+import { Node } from "./node.js";
+
+async function main(): Promise<number> {
+  const a = process.argv.slice(2);
+  if (a.includes("--version")) { console.log("p2pnode-typescript " + VERSION); return 0; }
+  const known = ["--config", "--once", "--print-capabilities", "--version"];
+  const ci = a.indexOf("--config");
+  if (a.some((x, i) => x.startsWith("--") && !known.includes(x)) || (ci >= 0 && !a[ci + 1])) { console.error("usage: p2pnode --config <file> [--once] [--print-capabilities]"); return 2; }
+  let cfg;
+  try { cfg = load(ci >= 0 ? a[ci + 1] : undefined); }
+  catch (e) { console.error("config error:", e instanceof ConfigError ? e.message : e); return 2; }
+  const node = new Node(cfg);
+  if (a.includes("--print-capabilities")) { console.log(JSON.stringify(await node.capabilities(), null, 1)); return 0; }
+  process.on("SIGINT", () => node.shutdown());
+  process.on("SIGTERM", () => node.shutdown());
+  return node.run(a.includes("--once"));
+}
+main().then((c) => process.exit(c));

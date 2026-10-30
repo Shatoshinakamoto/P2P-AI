@@ -1,0 +1,52 @@
+"""Minimal Ollama HTTP client (tags/ps/load/unload/pull/chat/generate). Talks only to the configured ollama_url."""
+from .httpx import Http
+
+
+class OllamaClient:
+    def __init__(self, base_url, timeout=600):
+        self.h = Http(base_url, timeout=timeout)
+
+    def tags(self):
+        r = self.h.json("GET", "/api/tags")
+        return [{"name": m.get("name") or m.get("model"), "digest": (m.get("digest") or "").lower(),
+                 "size": m.get("size", 0)} for m in r.get("models", [])]
+
+    def ps(self):
+        r = self.h.json("GET", "/api/ps")
+        return [{"name": m.get("name") or m.get("model"), "digest": (m.get("digest") or "").lower(),
+                 "vram_bytes": m.get("size_vram", 0), "size": m.get("size", 0)} for m in r.get("models", [])]
+
+    def load(self, name):
+        self.h.json("POST", "/api/generate", {"model": name, "prompt": "", "keep_alive": -1, "stream": False})
+
+    def unload(self, name):
+        self.h.json("POST", "/api/generate", {"model": name, "prompt": "", "keep_alive": 0, "stream": False})
+
+    def pull(self, name):
+        self.h.json("POST", "/api/pull", {"model": name, "stream": False})
+
+    def stream(self, name, cmd):
+        """Yield Ollama chunks for a run_inference command body. Uses /api/chat when messages/tools are given."""
+        opts = cmd.get("options") or {}
+        options = {}
+        if opts.get("max_tokens"):
+            options["num_predict"] = int(opts["max_tokens"])
+        if opts.get("temperature") is not None:
+            options["temperature"] = float(opts["temperature"])
+        if opts.get("context_tokens"):
+            options["num_ctx"] = int(opts["context_tokens"])
+        if cmd.get("messages") or cmd.get("tools"):
+            body = {"model": name, "messages": cmd.get("messages") or [{"role": "user", "content": cmd["prompt"]}],
+                    "stream": True, "keep_alive": -1, "options": options}
+            if cmd.get("tools"):
+                body["tools"] = cmd["tools"]
+            return self.h.stream_lines("POST", "/api/chat", body)
+        body = {"model": name, "prompt": cmd["prompt"], "stream": True, "keep_alive": -1, "options": options}
+        return self.h.stream_lines("POST", "/api/generate", body)
+
+    def alive(self):
+        try:
+            self.h.json("GET", "/api/version")
+            return True
+        except Exception:
+            return False

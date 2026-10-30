@@ -1,0 +1,243 @@
+package node
+
+// Unit tests driven by the shared cross-language vectors (../../../spec/vectors.json).
+
+import (
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+type vectors struct {
+	PeerID struct {
+		SeedHex, PublicKeyHex, PeerID string
+	} `json:"peer_id"`
+	Auth struct {
+		ClientNonceHex string `json:"client_nonce_hex"`
+		ServerNonceHex string `json:"server_nonce_hex"`
+		GatewayID      string `json:"gateway_id"`
+		SignedBytesHex string `json:"signed_bytes_hex"`
+		SignatureHex   string `json:"signature_hex"`
+	} `json:"auth"`
+	Envelope struct {
+		GatewayPublicKeyHex string `json:"gateway_public_key_hex"`
+		PayloadB64          string `json:"payload_b64"`
+		SignatureHex        string `json:"signature_hex"`
+		GatewayID           string `json:"gateway_id"`
+		NonceHex            string `json:"nonce_hex"`
+		SignedBytesHex      string `json:"signed_bytes_hex"`
+	} `json:"envelope"`
+	Policy []struct {
+		Name    string   `json:"name"`
+		Policy  Policy   `json:"policy"`
+		Request PRequest `json:"request"`
+		State   PState   `json:"state"`
+		Expect  string   `json:"expect"`
+	} `json:"policy"`
+	DefaultCatalog []CatalogModel `json:"default_catalog"`
+	Select         []struct {
+		Name     string `json:"name"`
+		Hardware struct {
+			CPUCores int     `json:"cpu_cores"`
+			RAMGB    float64 `json:"ram_gb"`
+			GPUs     []struct {
+				VRAMGB float64 `json:"vram_gb"`
+			} `json:"gpus"`
+		} `json:"hardware"`
+		MaxModels int      `json:"max_models"`
+		Expect    []string `json:"expect"`
+	} `json:"select"`
+	Compression struct {
+		GzipB64     string `json:"gzip_b64"`
+		PlainUTF8   string `json:"plain_utf8"`
+		PlainSHA256 string `json:"plain_sha256"`
+		BombB64     string `json:"bomb_gzip_b64"`
+		BombLimit   int    `json:"bomb_limit"`
+	} `json:"compression"`
+}
+
+func loadVectors(t *testing.T) vectors {
+	t.Helper()
+	b, err := os.ReadFile("../../../spec/vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v vectors
+	if err := json.Unmarshal(b, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func TestPeerIDAndAuthVectors(t *testing.T) {
+	v := loadVectors(t)
+	// vectors use snake_case keys not matched by the struct above for peer_id; decode explicitly.
+	var raw map[string]map[string]any
+	b, _ := os.ReadFile("../../../spec/vectors.json")
+	_ = json.Unmarshal(b, &raw)
+	seed, _ := hex.DecodeString(raw["peer_id"]["seed_hex"].(string))
+	id, err := NewIdentity(seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hex.EncodeToString(id.Pub) != raw["peer_id"]["public_key_hex"] || id.PeerID != raw["peer_id"]["peer_id"] {
+		t.Fatal("peer id mismatch")
+	}
+	cn, _ := hex.DecodeString(v.Auth.ClientNonceHex)
+	sn, _ := hex.DecodeString(v.Auth.ServerNonceHex)
+	sb := AuthBytes(cn, sn, v.Auth.GatewayID)
+	if hex.EncodeToString(sb) != v.Auth.SignedBytesHex || hex.EncodeToString(id.Sign(sb)) != v.Auth.SignatureHex {
+		t.Fatal("auth vector mismatch")
+	}
+}
+
+func TestEnvelopeVector(t *testing.T) {
+	v := loadVectors(t).Envelope
+	pub, _ := hex.DecodeString(v.GatewayPublicKeyHex)
+	mk := func() Envelope {
+		return Envelope{PayloadB64: v.PayloadB64, SignatureHex: v.SignatureHex, GatewayID: v.GatewayID, IssuedAtUnix: 1000, ExpiresAtUnix: 1100, NonceHex: v.NonceHex}
+	}
+	nonce, _ := hex.DecodeString(v.NonceHex)
+	payload, _ := base64.StdEncoding.DecodeString(v.PayloadB64)
+	if hex.EncodeToString(EnvelopeBytes(v.GatewayID, 1000, 1100, nonce, payload)) != v.SignedBytesHex {
+		t.Fatal("signed bytes mismatch")
+	}
+	ver := NewEnvelopeVerifier("gw-1", pub)
+	e := mk()
+	cmd, err := ver.Verify(&e, 1010)
+	if err != nil || cmd["type"] != "health_check" {
+		t.Fatalf("verify: %v %v", cmd, err)
+	}
+	if _, err := ver.Verify(&e, 1010); err == nil || err.Error() != "replay" {
+		t.Fatalf("want replay got %v", err)
+	}
+	code := func(mod func(*Envelope), now int64, gid string) string {
+		e := mk()
+		mod(&e)
+		_, err := NewEnvelopeVerifier(gid, pub).Verify(&e, now)
+		if err == nil {
+			return "none"
+		}
+		return err.Error()
+	}
+	cases := []struct {
+		mod  func(*Envelope)
+		now  int64
+		gid  string
+		want string
+	}{
+		{func(*Envelope) {}, 1010, "other", "untrusted_gateway"},
+		{func(*Envelope) {}, 1100, "gw-1", "expired"},
+		{func(*Envelope) {}, 900, "gw-1", "from_future"},
+		{func(e *Envelope) { e.ExpiresAtUnix = 1500 }, 1010, "gw-1", "ttl_too_long"},
+		{func(e *Envelope) { e.SignatureHex = strings.Repeat("00", 64) }, 1010, "gw-1", "bad_signature"},
+		{func(e *Envelope) { e.PayloadB64 = "e30=" }, 1010, "gw-1", "bad_signature"},
+		{func(e *Envelope) { e.NonceHex = "zz" }, 1010, "gw-1", "invalid_argument"},
+	}
+	for i, c := range cases {
+		if got := code(c.mod, c.now, c.gid); got != c.want {
+			t.Errorf("case %d: got %s want %s", i, got, c.want)
+		}
+	}
+}
+
+func TestPolicyVectors(t *testing.T) {
+	for _, c := range loadVectors(t).Policy {
+		if got := Authorize(c.Policy, c.Request, c.State); got != c.Expect {
+			t.Errorf("%s: got %s want %s", c.Name, got, c.Expect)
+		}
+	}
+}
+
+func TestCatalogAndSelectVectors(t *testing.T) {
+	v := loadVectors(t)
+	if !reflect.DeepEqual(v.DefaultCatalog, DefaultCatalog) {
+		t.Fatal("default catalog differs from vectors")
+	}
+	for _, c := range v.Select {
+		hw := Hardware{CPUCores: c.Hardware.CPUCores, RAMGB: c.Hardware.RAMGB}
+		for _, g := range c.Hardware.GPUs {
+			hw.GPUs = append(hw.GPUs, GPU{VRAMGB: g.VRAMGB})
+		}
+		if got := SelectModels(hw, DefaultCatalog, c.MaxModels); !reflect.DeepEqual(got, c.Expect) {
+			t.Errorf("%s: got %v want %v", c.Name, got, c.Expect)
+		}
+	}
+}
+
+func TestCompressionVectors(t *testing.T) {
+	c := loadVectors(t).Compression
+	out, err := DecompressB64(c.GzipB64, 1<<20)
+	if err != nil || string(out) != c.PlainUTF8 || SHA256Hex(out) != c.PlainSHA256 {
+		t.Fatal("gzip vector mismatch")
+	}
+	if rt, _ := DecompressB64(CompressB64([]byte("abc")), 10); string(rt) != "abc" {
+		t.Fatal("roundtrip")
+	}
+	for _, s := range []string{c.BombB64} {
+		if _, err := DecompressB64(s, c.BombLimit); err == nil {
+			t.Fatal("bomb accepted")
+		}
+	}
+	if _, err := DecompressB64("!!!", 10); err == nil {
+		t.Fatal("bad b64 accepted")
+	}
+	if _, err := DecompressB64("bm90Z3ppcA==", 10); err == nil {
+		t.Fatal("non-gzip accepted")
+	}
+}
+
+func TestPreparePrompt(t *testing.T) {
+	f := map[string]any{"name": "a.txt", "gzip_b64": CompressB64([]byte("filedata")), "sha256": SHA256Hex([]byte("filedata"))}
+	out, err := PreparePrompt(map[string]any{"prompt": "hi", "files": []any{f}}, 1000, 500)
+	if err != nil || !strings.Contains(out, "filedata") || !strings.HasPrefix(out, "hi") {
+		t.Fatalf("%q %v", out, err)
+	}
+	f["sha256"] = strings.Repeat("0", 64)
+	if _, err := PreparePrompt(map[string]any{"prompt": "hi", "files": []any{f}}, 1000, 500); err == nil {
+		t.Fatal("hash mismatch accepted")
+	}
+	if _, err := PreparePrompt(map[string]any{"prompt": strings.Repeat("x", 600)}, 1000, 500); err == nil {
+		t.Fatal("oversize accepted")
+	}
+	if _, err := PreparePrompt(map[string]any{"prompt": "  "}, 1000, 500); err == nil {
+		t.Fatal("empty accepted")
+	}
+}
+
+func TestRateLimiter(t *testing.T) {
+	now := 0.0
+	r := NewRateLimiter(2, func() float64 { return now })
+	if !r.Allow() || !r.Allow() || r.Allow() {
+		t.Fatal("burst")
+	}
+	now = 30
+	if !r.Allow() {
+		t.Fatal("refill")
+	}
+}
+
+func TestConfigValidation(t *testing.T) {
+	good := `{"node_name":"n","gateway_url":"http://x","gateway_id":"g","gateway_public_key_hex":"` + strings.Repeat("a", 64) + `"}`
+	c, err := ParseConfig([]byte(good))
+	if err != nil || c.MaxLoadedModels != 2 || c.TLS.PinSHA256 != "" {
+		t.Fatalf("good config: %v", err)
+	}
+	for _, bad := range []string{`{}`, `not json`, strings.Replace(good, "http://x", "ftp://x", 1), strings.Replace(good, strings.Repeat("a", 64), "zz", 1),
+		strings.Replace(good, "}", `,"mode":"X"}`, 1), strings.Replace(good, "}", `,"rate_limit_per_min":0}`, 1)} {
+		if _, err := ParseConfig([]byte(bad)); err == nil {
+			t.Errorf("accepted bad config %s", bad)
+		}
+	}
+}
+
+func TestParseNvidiaSmi(t *testing.T) {
+	g := ParseNvidiaSmi("NVIDIA RTX 4090, 24564, 20000, 12, 45\ngarbage\n")
+	if len(g) != 1 || int(g[0].VRAMGB+0.5) != 24 || g[0].TempC != 45 {
+		t.Fatalf("%+v", g)
+	}
+}

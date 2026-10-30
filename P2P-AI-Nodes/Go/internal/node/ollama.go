@@ -1,0 +1,120 @@
+package node
+
+// Minimal Ollama HTTP client (tags/ps/load/unload/pull/stream).
+
+import (
+	"strings"
+	"time"
+)
+
+type Tag struct {
+	Name, Digest string
+	Size         int64
+}
+
+type Running struct {
+	Name, Digest string
+	VRAMBytes    int64
+	Size         int64
+}
+
+type Ollama struct{ c *Client }
+
+func NewOllama(base string) (*Ollama, error) {
+	c, err := NewClient(base, TLSConfig{}, 10*time.Minute)
+	return &Ollama{c}, err
+}
+
+func asList(v any) []map[string]any {
+	out := []map[string]any{}
+	if l, ok := v.([]any); ok {
+		for _, x := range l {
+			if m, ok := x.(map[string]any); ok {
+				out = append(out, m)
+			}
+		}
+	}
+	return out
+}
+
+func str(m map[string]any, k string) string  { s, _ := m[k].(string); return s }
+func num(m map[string]any, k string) float64 { f, _ := m[k].(float64); return f }
+func sub(m map[string]any, k string) map[string]any {
+	s, _ := m[k].(map[string]any)
+	if s == nil {
+		return map[string]any{}
+	}
+	return s
+}
+func firstStr(m map[string]any, ks ...string) string {
+	for _, k := range ks {
+		if s := str(m, k); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+func (o *Ollama) Tags() ([]Tag, error) {
+	r, err := o.c.JSON("GET", "/api/tags", nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	var out []Tag
+	for _, m := range asList(r["models"]) {
+		out = append(out, Tag{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), int64(num(m, "size"))})
+	}
+	return out, nil
+}
+
+func (o *Ollama) Ps() ([]Running, error) {
+	r, err := o.c.JSON("GET", "/api/ps", nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	var out []Running
+	for _, m := range asList(r["models"]) {
+		out = append(out, Running{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), int64(num(m, "size_vram")), int64(num(m, "size"))})
+	}
+	return out, nil
+}
+
+func (o *Ollama) keep(name string, ka int) error {
+	_, err := o.c.JSON("POST", "/api/generate", map[string]any{"model": name, "prompt": "", "keep_alive": ka, "stream": false}, nil)
+	return err
+}
+func (o *Ollama) Load(name string) error   { return o.keep(name, -1) }
+func (o *Ollama) Unload(name string) error { return o.keep(name, 0) }
+func (o *Ollama) Pull(name string) error {
+	_, err := o.c.JSON("POST", "/api/pull", map[string]any{"model": name, "stream": false}, nil)
+	return err
+}
+func (o *Ollama) Alive() bool { _, err := o.c.JSON("GET", "/api/version", nil, nil); return err == nil }
+
+// Stream maps a run_inference body to /api/chat (messages/tools) or /api/generate and calls fn per chunk.
+func (o *Ollama) Stream(name string, cmd map[string]any, fn func(map[string]any) bool) error {
+	opt := sub(cmd, "options")
+	options := map[string]any{}
+	if v := num(opt, "max_tokens"); v != 0 {
+		options["num_predict"] = int(v)
+	}
+	if v, ok := opt["temperature"].(float64); ok {
+		options["temperature"] = v
+	}
+	if v := num(opt, "context_tokens"); v != 0 {
+		options["num_ctx"] = int(v)
+	}
+	msgs, _ := cmd["messages"].([]any)
+	tools, _ := cmd["tools"].([]any)
+	if len(msgs) > 0 || len(tools) > 0 {
+		if len(msgs) == 0 {
+			msgs = []any{map[string]any{"role": "user", "content": cmd["prompt"]}}
+		}
+		body := map[string]any{"model": name, "messages": msgs, "stream": true, "keep_alive": -1, "options": options}
+		if len(tools) > 0 {
+			body["tools"] = tools
+		}
+		return o.c.Stream("POST", "/api/chat", body, fn)
+	}
+	return o.c.Stream("POST", "/api/generate", map[string]any{"model": name, "prompt": cmd["prompt"], "stream": true, "keep_alive": -1, "options": options}, fn)
+}

@@ -1,0 +1,206 @@
+package node
+
+// Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC 3.2, 3.3, 6, 7).
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+)
+
+type RateLimiter struct {
+	mu     sync.Mutex
+	perMin float64
+	tokens float64
+	last   float64
+	clock  func() float64
+}
+
+func NewRateLimiter(perMin int, clock func() float64) *RateLimiter {
+	if clock == nil {
+		start := time.Now()
+		clock = func() float64 { return time.Since(start).Seconds() }
+	}
+	return &RateLimiter{perMin: float64(perMin), tokens: float64(perMin), last: clock(), clock: clock}
+}
+
+func (r *RateLimiter) Allow() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := r.clock()
+	r.tokens = min(r.perMin, r.tokens+(now-r.last)*(r.perMin/60))
+	r.last = now
+	if r.tokens >= 1 {
+		r.tokens--
+		return true
+	}
+	return false
+}
+
+// PreparePrompt decompresses prompt and files (hash-verified, size-capped) into one prompt string.
+func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string, error) {
+	prompt := str(body, "prompt")
+	if z := str(body, "prompt_gzip_b64"); z != "" {
+		b, err := DecompressB64(z, maxDecompressed)
+		if err != nil || !utf8.Valid(b) {
+			return "", errors.New("bad compressed prompt")
+		}
+		prompt = string(b)
+	}
+	var sb strings.Builder
+	sb.WriteString(prompt)
+	files, _ := body["files"].([]any)
+	for _, f := range files {
+		fm, _ := f.(map[string]any)
+		data, err := DecompressB64(str(fm, "gzip_b64"), maxDecompressed)
+		if err != nil {
+			return "", errors.New("bad compressed file")
+		}
+		if h := str(fm, "sha256"); h != "" && SHA256Hex(data) != h {
+			return "", errors.New("file hash mismatch")
+		}
+		name := str(fm, "name")
+		if len(name) > 128 {
+			name = name[:128]
+		}
+		fmt.Fprintf(&sb, "\n\n[file: %s]\n%s", name, strings.ToValidUTF8(string(data), "\ufffd"))
+	}
+	out := sb.String()
+	if len(out) > maxPrompt {
+		return "", errors.New("prompt too large")
+	}
+	if msgs, _ := body["messages"].([]any); len(msgs) == 0 && strings.TrimSpace(out) == "" {
+		return "", errors.New("empty prompt")
+	}
+	return out, nil
+}
+
+type Emit func(jobID string, ev map[string]any)
+
+type job struct{ cancelled bool }
+
+type Executor struct {
+	cfg      Config
+	ol       *Ollama
+	emit     Emit
+	Limiter  *RateLimiter
+	mu       sync.Mutex
+	active   map[string]*job
+	Counters map[string]int
+}
+
+func NewExecutor(cfg Config, ol *Ollama, emit Emit) *Executor {
+	return &Executor{cfg: cfg, ol: ol, emit: emit, Limiter: NewRateLimiter(cfg.RateLimitPerMin, nil), active: map[string]*job{},
+		Counters: map[string]int{"jobs_ok": 0, "jobs_failed": 0, "jobs_rejected": 0}}
+}
+
+func (e *Executor) count(k string) { e.mu.Lock(); e.Counters[k]++; e.mu.Unlock() }
+
+// Admit returns "" or an error code ("resource_exhausted").
+func (e *Executor) Admit(id string) string {
+	e.mu.Lock()
+	_, dup := e.active[id]
+	if len(e.active) >= e.cfg.MaxConcurrentJobs || dup || !e.Limiter.Allow() {
+		e.Counters["jobs_rejected"]++
+		e.mu.Unlock()
+		return "resource_exhausted"
+	}
+	e.active[id] = &job{}
+	e.mu.Unlock()
+	return ""
+}
+
+func (e *Executor) Cancel(id string) {
+	e.mu.Lock()
+	if j := e.active[id]; j != nil {
+		j.cancelled = true
+	}
+	e.mu.Unlock()
+}
+
+func (e *Executor) ActiveJobs() int { e.mu.Lock(); defer e.mu.Unlock(); return len(e.active) }
+
+func (e *Executor) isCancelled(id string) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	j := e.active[id]
+	return j != nil && j.cancelled
+}
+
+func (e *Executor) fail(id, code, msg string) {
+	e.count("jobs_failed")
+	e.emit(id, map[string]any{"type": "error", "error": map[string]any{"code": code, "message": msg}})
+}
+
+// Run executes an admitted job; it always releases the slot.
+func (e *Executor) Run(id, model string, body map[string]any) {
+	defer func() { e.mu.Lock(); delete(e.active, id); e.mu.Unlock() }()
+	e.emit(id, map[string]any{"type": "scheduled"})
+	prompt, err := PreparePrompt(body, e.cfg.MaxDecompressedBytes, e.cfg.MaxPromptBytes)
+	if err != nil {
+		e.fail(id, "invalid_argument", err.Error())
+		return
+	}
+	body["prompt"] = prompt
+	var text strings.Builder
+	var pending []string
+	tokens := 0
+	last := time.Now()
+	flush := func() {
+		if len(pending) > 0 {
+			e.emit(id, map[string]any{"type": "token", "token": strings.Join(pending, "")})
+			pending = nil
+			last = time.Now()
+		}
+	}
+	cancelled := false
+	err = e.ol.Stream(model, body, func(ch map[string]any) bool {
+		if e.isCancelled(id) {
+			cancelled = true
+			return false
+		}
+		msg := sub(ch, "message")
+		tok := str(ch, "response")
+		if tok == "" {
+			tok = str(msg, "content")
+		}
+		if tc, ok := msg["tool_calls"].([]any); ok && len(tc) > 0 {
+			e.emit(id, map[string]any{"type": "token", "token": "", "tool_calls": tc})
+		}
+		if tok != "" {
+			text.WriteString(tok)
+			pending = append(pending, tok)
+			tokens++
+		}
+		done, _ := ch["done"].(bool)
+		if len(pending) >= 8 || (len(pending) > 0 && (time.Since(last) > 200*time.Millisecond || done)) {
+			flush()
+		}
+		if done {
+			if n := num(ch, "eval_count"); n > 0 {
+				tokens = int(n)
+			}
+			return false
+		}
+		return true
+	})
+	if cancelled {
+		e.fail(id, "cancelled", "job cancelled")
+		return
+	}
+	if err != nil {
+		e.fail(id, "internal", "inference backend error") // SECURITY: no internals leaked
+		return
+	}
+	flush()
+	raw := []byte(text.String())
+	ev := map[string]any{"type": "completed", "tokens": tokens, "result_sha256": SHA256Hex(raw)}
+	if e.cfg.CompressResults && len(raw) >= e.cfg.CompressMinBytes {
+		ev["result_gzip_b64"] = CompressB64(raw)
+	}
+	e.emit(id, ev)
+	e.count("jobs_ok")
+}

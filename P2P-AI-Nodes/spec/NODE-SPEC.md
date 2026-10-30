@@ -1,0 +1,104 @@
+# P2P-AI-Nodes — Node Specification v0.1
+
+Normative spec implemented identically by `Python/`, `TypeScript/`, `Go/`, `Rust/`, `CPP/`.
+Control-plane messages are the JSON mapping of `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`
+(read-only here). Conformance vectors: `spec/vectors.json` (every language's test suite consumes them).
+
+## 1. Roles
+A node supplies CPU/GPU capacity: it drives a **local Ollama** (`ollama_url`, default `http://127.0.0.1:11434`),
+registers with a **gateway**, keeps **at most 2 models loaded** (hard cap, not configurable above 2), chooses models from
+its hardware, enforces a **local resource policy**, and executes only **signed, typed commands**.
+Node-initiated, outbound-only HTTP(S) — no inbound port is needed except the optional loopback status server.
+
+## 2. Identity (CWE-321)
+Ed25519 key; 32-byte seed stored hex in `identity_key_file` (created if absent). `peer_id` = first 40 hex chars of
+`sha256(public_key)`.
+
+## 3. Wire protocol (JSON over HTTP/1.1; bytes are hex unless suffixed `_b64`)
+| Step | Request | Response |
+|---|---|---|
+| 1 | `POST /v1/node/hello` `{protocol_version:1, identity:{peer_id, public_key_hex, key_algorithm:"ed25519"}, client_nonce_hex(32B)}` | `{gateway_id, server_nonce_hex(32B)}` |
+| 2 | `POST /v1/node/auth` `{peer_id, signature_hex}` | `{session_token}` |
+| 3 | `POST /v1/node/capabilities` `Capabilities` | `{}` |
+| 4 | `POST /v1/node/heartbeat` `{status: WorkerStatus}` | `{commands:[SignedEnvelope…]}` |
+| 5 | `POST /v1/node/events` `{job_id, event}` | `{}` |
+| 6 | `POST /v1/node/command_result` `{command_id, ok, error?:{code,message}, capabilities?}` | `{}` |
+
+Steps 3-6 send `Authorization: Bearer <session_token>`. HTTP 401 ⇒ node re-runs steps 1-3. Failures ⇒ exponential backoff
+(1 s → 60 s), never crash. Heartbeat interval default 5 s; the heartbeat response is the command channel.
+
+**Auth signature** over `"P2PNODE-AUTH-V1" ‖ client_nonce ‖ server_nonce ‖ utf8(gateway_id)`.
+The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
+
+**Capabilities** (`mode` ∈ PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED): `{peer_id, node_name, cpu_cores, system_ram_bytes,
+devices:[{index,vendor,model,vram_total_bytes,vram_free_bytes,backend}], max_loaded_models, loaded:[{digest,name,vram_bytes}],
+mode, recommended_models:[name], compression:["gzip"]}`.
+**WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
+
+### 3.1 SignedEnvelope
+`{payload_b64, signature_hex, gateway_id, issued_at_unix, expires_at_unix, nonce_hex}`; payload = UTF-8 JSON `GatewayCommand`.
+Signed bytes = `"P2PNODE-CMD-V1"(14 ASCII) ‖ u16be len(gateway_id) ‖ gateway_id ‖ i64be issued ‖ i64be expires ‖
+u16be len(nonce) ‖ nonce ‖ payload`.
+Verification order (fail closed, each failure is a distinct error): trusted `gateway_id` → TTL (`expires-issued` ≤ 300 s)
+→ not from future (skew 30 s) → not expired → Ed25519 signature → nonce not replayed (bounded cache, 4096) → policy.
+
+### 3.2 GatewayCommand
+`{command_id, type, <body>}` where type is one of (closed set — no shell/exec/file operation exists):
+`load_model{model:{name,digest}}`, `unload_model{digest}`,
+`run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
+messages?, tools?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`.
+`messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
+and `tool_calls` come back in events. `origin` ∈ public|owner|trusted|admin (default `public`).
+
+### 3.3 JobEvent (`event` object)
+`{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
+tokens?, error?{code,message}}`. Error codes = proto `ErrorCode` names (lower-case). Messages never leak internals.
+
+## 4. Policy (ADR-004/006; vectors `policy`)
+Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
+max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c`. Config `allowed_models` may list names; names are
+resolved to digests from Ollama `/api/tags` — authorization is always by digest. Decision order:
+`enabled && mode≠DISABLED` → `disabled`; gateway ∈ trusted → `untrusted_gateway`; op:
+- `HEALTH_CHECK`,`CANCEL_JOB`: ok.
+- `LOAD_MODEL`: `bad_digest` → `model_not_allowed` → `too_many_models` (unloaded ∧ loaded ≥ min(max,2)).
+- `UNLOAD_MODEL`: `not_loaded`.
+- `RUN_INFERENCE`: `origin_denied` (PUBLIC any; PRIVATE owner; TRUSTED owner|trusted; ADMIN_ONLY admin) → `not_loaded`
+  → `context_too_large` → `overloaded` (gpu/cpu util or temp above limit).
+- anything else: `unknown_op`.
+
+## 5. Model selection (vectors `select`)
+Budget: GPU present → `0.9 × max single-GPU VRAM GB`; else `0.5 × RAM GB` and only models ≤14 B params.
+Candidates: `size_gb ≤ budget`, sorted params desc then name asc. Primary = first. If cap ≥ 2: secondary = first remaining
+candidate with `size_gb ≤ budget − primary.size_gb` and `params_b ≤ 4` ("fast tier"). Cap = min(max_models, 2).
+Built-in catalog = `vectors.default_catalog`. Loading uses Ollama `keep_alive:-1` (`/api/generate`, empty prompt);
+unload `keep_alive:0`. Reconcile on every heartbeat: if `/api/ps` shows > cap models, unload the surplus.
+
+## 6. Compression (vectors `compression`)
+Codec `gzip` (mandatory baseline, available in every language's stdlib/crate), base64 in JSON. Prompts/files ≥
+`compress_min_bytes` (default 1024) may arrive as `*_gzip_b64`; node decompresses with a **hard output cap**
+(`max_decompressed_bytes`, default 16 MiB) — exceeding ⇒ `invalid_argument` (decompression-bomb defence, CWE-409).
+Completed events carry `result_gzip_b64`+`result_sha256` when `compress_results` and size ≥ threshold. File `sha256`
+is verified after inflate.
+
+## 7. Resource and rate limits
+Token bucket for `run_inference` (`rate_limit_per_min`, default 60) and `max_concurrent_jobs` (default 2); excess ⇒
+`resource_exhausted`. `max_prompt_bytes` (default 1 MiB after inflate). Local limits apply regardless of gateway signature.
+
+## 8. Hardware detection
+Order: config `hardware` override → detect: logical cores, RAM (OS API), GPUs via `nvidia-smi --query-gpu=name,memory.total,
+memory.free,utilization.gpu,temperature.gpu --format=csv,noheader,nounits` (fixed argv, no shell, 5 s timeout). Absent ⇒ CPU node.
+
+## 9. Local status server (optional, loopback only)
+`status_listen` (default `127.0.0.1:8081`; empty disables; non-loopback refused): `GET /healthz`, `GET /status`
+(JSON: peer_id, mode, registered, loaded models, hardware, counters). No mutation endpoints.
+
+## 10. Config (`node.json`; every language reads the same file)
+See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url,
+mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
+heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
+max_decompressed_bytes, max_prompt_bytes, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
+
+CLI (all languages): `--config <file>` (or env `P2P_NODE_CONFIG`), `--once` (register + one heartbeat cycle, then exit),
+`--print-capabilities`, `--version`. Exit codes: 0 ok, 1 runtime failure, 2 invalid config/usage.
+`allowed_models` empty ⇒ every model in the built-in catalog is allowed (still digest-checked); non-empty ⇒ only those.
