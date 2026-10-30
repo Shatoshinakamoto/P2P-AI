@@ -1,0 +1,25 @@
+# Language Support Roadmap
+
+Rule from the design: port each finished project into other languages, only the best-fit ones, each under `<Project>/<Language>/`. The frontend stays TypeScript only.
+
+| Language | Nodes (data plane) | Gateways (control plane) | Why |
+|---|---|---|---|
+| C++20 | **Primary** | no | Closest to CUDA/ggml/llama.cpp; lowest overhead for tensors. |
+| Go | planned | **Primary** | Strong HTTP/gRPC/concurrency; single static binary; easy to deploy. |
+| Rust | planned (score high) | planned (score high) | Memory safety for code that parses untrusted network input; native speed. |
+| Python | prototype | prototype | Biggest AI/ML community; fast contributor on-ramp; GUI prototypes. Not for hot path. |
+| TypeScript | planned (thin client/agent) | planned | Shared types with web; easy for web developers and tool-calling SDKs. |
+| Java/C#/others | not planned | not planned | Low fit; revisit on demand. |
+
+Scoring (1–5): hot-path performance, GPU ecosystem, network/async, memory safety, contributor pool, packaging.
+C++ 5/5/3/2/3/2, Go 3/2/5/4/4/5, Rust 5/3/4/5/3/4, Python 1/5/3/3/5/3, TypeScript 2/1/4/3/5/4 (author judgement, to be revisited).
+
+## Port order
+
+1. Finish Nodes/C++ and Gateways/Go to production (reference implementations; define conformance tests).
+2. Shared **conformance suite**: golden frames, signed plans, API request/response fixtures all languages must pass.
+3. Gateways Python (make it actually serve HTTP) and TypeScript; Nodes Python (real inference via llama.cpp bindings).
+4. Rust for both.
+5. Nodes Go (control-plane-only helper) and Nodes TypeScript last.
+
+Per-language build info: [build-matrix.md](build-matrix.md). Status: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) section 6.

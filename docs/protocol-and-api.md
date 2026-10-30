@@ -1,0 +1,54 @@
+# Protocol and API Reference (universal)
+
+Normative spec shared by all languages. Legend: **[impl]** exists in code, **[partial]**, **[spec]** specified only (not implemented). Quick curl examples: [network-api.md](network-api.md); CLI: [commands.md](commands.md).
+
+## 1. Ollama-compatible surface (Gateways)
+
+| Endpoint | Status | Notes |
+|---|---|---|
+| `POST /api/chat` | [impl] Go | `model`, `messages[]`, `stream` (NDJSON/SSE). Max body `GATEWAY_MAX_REQUEST_BYTES` (16 MiB). |
+| `POST /api/generate` | [impl] Go | `model`, `prompt`, `stream`. |
+| `GET /api/tags` | [impl] Go | Model catalog (tag, digest, VRAM, tier). |
+| `GET /health` | [impl] Go | `{"status","ollama_reachable","timestamp"}`; worker also `GET /status`, `GET /models`. |
+| `/api/show`, `/api/ps`, `/api/version`, `/api/embed`, `/api/pull` | [spec] | Needed for stock Ollama clients. `pull` admin-only. |
+
+## 2. OpenAI-compatible surface [spec]
+
+- `POST /v1/chat/completions` (stream via SSE `data: {...}` ending `data: [DONE]`), `GET /v1/models`, `POST /v1/embeddings`.
+- Request: `model`, `messages[{role,content}]`, `stream`, `temperature`, `max_tokens`, `tools`, `tool_choice`.
+- Response includes `usage{prompt_tokens,completion_tokens,total_tokens}`.
+- Errors: `{"error":{"message","type","code"}}`.
+
+## 3. Agentic / tool-call surface [spec]
+
+1. Client sends `tools:[{type:"function",function:{name,description,parameters(JSON Schema)}}]`.
+2. Model replies with `tool_calls:[{id,type:"function",function:{name,arguments(JSON string)}}]`, `finish_reason:"tool_calls"`.
+3. **The client executes the tool** and sends `{role:"tool",tool_call_id,content}`.
+4. Gateway validates `arguments` against the schema and caps count/size. **Contributor nodes never execute tools** (ADR-004, only typed inference operations). A gateway-side tool executor is a later, separately sandboxed component.
+5. Ollama form: `message.tool_calls[].function{name,arguments(object)}` and `role:"tool"` messages.
+
+## 4. Authentication, rate limits, metering
+
+| Topic | Design | Status |
+|---|---|---|
+| Auth | `Authorization: Bearer <api-key>` (keys hashed at rest, shown once, scoped, revocable); web users use signed, HttpOnly, SameSite session cookies. | [spec]; web issues unsigned cookies today (see traceability R-032). |
+| Roles | `admin` unrestricted; `user` restricted; `disabled`. | [partial] web |
+| Rate limits | Per key and per IP: requests/min and tokens/min, token-bucket; reply `429` with `Retry-After`. Fail **closed**. | [partial] web `api/rate-limit`; none in Go |
+| Caps | Monthly tokens/requests per user/project. | [partial] web `api/usage` |
+| Metering | Tokens as reported by the model tokenizer (`prompt_eval_count`, `eval_count` in Ollama; `usage` in OpenAI). Pre-check with estimate, reconcile after completion. | [partial] |
+
+## 5. Status codes
+
+`400` invalid JSON/parameters, `401` missing/invalid credentials, `403` forbidden, `404` unknown model, `413` body too large, `429` rate/cap exceeded, `502/503` no capable cluster or backend down, `504` stream timeout (`GATEWAY_STREAM_TIMEOUT`).
+
+## 6. Control plane (Gateways <-> Nodes) [spec; schema in `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`]
+
+`HELLO` (versions, capabilities) -> `CHALLENGE` (nonce) -> `REGISTER` (signed identity, VRAM/CPU/RAM/bandwidth, `--max-models`) -> periodic `HEARTBEAT` -> `EXECUTION_PLAN` (Ed25519-signed, model digest, layer range, expiry, nonce) -> `STATUS`/`ABORT`. Failure recovery = abort + reschedule (ADR-007). Workers re-validate every plan against local policy (ADR-006).
+
+## 7. Data plane (Nodes <-> Nodes)
+
+Framed binary TCP over mTLS, credit-based flow control, sequence numbers + nonce replay cache, optional zstd/lz4 payload compression. See `distributed-ai-model-network/protocol/protocol-v0.1.md`.
+
+## 8. Streaming progress events
+
+Frontend SSE events: stage name, percent, ETA, comment text (`web/src/lib/engine.ts`). Final event carries usage and compression savings.

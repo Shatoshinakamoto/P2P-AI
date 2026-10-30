@@ -3,10 +3,14 @@
 This document explains how to build, test, and run both projects in the P2P Network GPU workspace.
 
 ```
-Default Project/
-├── distributed-ai-model-network/   # Project A — C++20 data plane / runtime
-└── p2p-ai-model-network/           # Project B — Go control plane / product layer
+P2P-AI/
+├── P2P-AI-Nodes/                   # Project A — data plane (C++20, Python, ...)
+├── P2P-AI-Gateways/                # Project B — control plane (Go, Python, ...)
+├── distributed-ai-model-network/   # legacy Project A code (migrating)
+└── p2p-ai-model-network/           # legacy Project B code + web/ (migrating)
 ```
+
+Per-language commands for every component: [docs/build-matrix.md](docs/build-matrix.md).
 
 ---
 

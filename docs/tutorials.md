@@ -279,7 +279,7 @@ network use.
 
 ```bash
 git clone <your-fork-url>
-cd Default Project
+cd P2P-AI
 ```
 
 ### Step 2: Create a Branch
