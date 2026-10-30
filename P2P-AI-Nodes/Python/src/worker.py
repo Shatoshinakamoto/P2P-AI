@@ -8,11 +8,11 @@ GPU/CPU resources to the distributed inference network.
 ## Features
 
 - Peer enrollment and authentication
-- Capability reporting to gateway
-- Model loading and management
+- Capability reporting to the gateway
+- Model loading and management on workers
 - Pipeline stage execution
-- Worker-to-worker activation transfer (mTLS)
-- Heartbeat reporting to gateway
+- Worker-to-worker activation transfer
+- Status reporting and heartbeats to the gateway
 
 ## Usage
 
@@ -79,7 +79,7 @@ logger = logging.getLogger("p2p-worker")
 
 
 class WorkerNode:
-    """A worker node that contributes GPU/CPU resources to the P2P network."""
+    """A worker node that contributes GPU/CPU resources to the P2P Network GPU network."""
     
     def __init__(
         self,
@@ -136,20 +136,20 @@ class WorkerNode:
                 "bandwidth_mbps": self.bandwidth_mbps,
             }
             
-            response = requests.post(
+            resp = requests.post(
                 f"{self.gateway_url}/api/peers",
                 json=payload,
                 timeout=30,
             )
             
-            if response.status_code == 200:
-                data = response.json()
+            if resp.status_code == 200:
+                data = resp.json()
                 self.node_id = data.get("peer_id")
                 self.registered = True
                 logger.info(f"Peer registered successfully: {self.node_id}")
                 return True
             else:
-                logger.error(f"Registration failed: {response.status_code} {response.text}")
+                logger.error(f"Registration failed: {resp.status_code} {resp.text}")
                 return False
         except Exception as e:
             logger.error(f"Registration error: {e}")
@@ -166,13 +166,13 @@ class WorkerNode:
                 "active_jobs": len(self.assigned_stages),
             }
             
-            response = requests.patch(
+            resp = requests.patch(
                 f"{self.gateway_url}/api/peers/{self.node_id}",
                 json=payload,
                 timeout=10,
             )
             
-            return response.status_code == 200
+            return resp.status_code == 200
         except Exception as e:
             logger.error(f"Heartbeat error: {e}")
             return False

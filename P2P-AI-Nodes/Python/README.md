@@ -1,24 +1,36 @@
-# P2P-AI-Nodes — Python Worker Daemon
+#!/usr/bin/env python3
+"""
+P2P-AI-Nodes — Python Worker Daemon
 
-A Python implementation of the P2P-AI-Nodes worker daemon that contributes GPU/CPU resources to the distributed inference network.
+A Python implementation of the P2P-AI-Nodes worker daemon that contributes
+GPU/CPU resources to the distributed inference network.
 
 ## Overview
 
-The P2P-AI-Nodes Python worker is the compute layer that runs on physical machines to execute AI model inference. Workers report their capabilities to the gateway, receive assigned pipeline stages, execute them, and transfer activations to the next worker in the pipeline.
+The P2P-AI-Nodes Python worker is the compute layer that runs on physical machines to execute AI model inference. Workers report their capabilities to the gateway, receive assigned pipeline stages, execute them on local GPU/CPU hardware, and transfer activations directly to the next worker.
+
+## Features
+
+- Peer enrollment and authentication with the gateway
+- Capability reporting to the gateway
+- Model loading and management on workers
+- Pipeline stage execution
+- Worker-to-worker activation transfer (mTLS)
+- Status reporting and heartbeats to the gateway
 
 ## Folder Structure
 
 ```
 P2P-AI-Nodes/Python/
-├── src/
-│   ├── worker.py              # Worker daemon main loop
-│   ├── pipeline_stage.py      # Pipeline stage execution logic
-│   ├── model_loader.py        # Model loading and management
-│   ├── transport.py           # Worker-to-worker data channel (mTLS)
-│   ├── planner.py             # Pipeline stage partitioning
-│   └── utils.py               # Shared utilities
+├── src/              # Python source files
+│   ├── worker.py           # Worker daemon main loop
+│   ├── pipeline_stage.py   # Pipeline stage execution logic
+│   ├── model_loader.py     # Model loading and management
+│   ├── transport.py        # Worker-to-worker data channel (mTLS)
+│   ├── planner.py          # Pipeline stage partitioning
+│   └── utils.py            # Shared utilities
 ├── gui/                    # GUI implementation
-│   └── worker_gui.py         # Worker GUI application
+│   └── worker_gui.py       # Worker GUI application
 ├── tests/                  # Unit and integration tests
 │   ├── test_worker.py
 │   ├── test_pipeline.py
