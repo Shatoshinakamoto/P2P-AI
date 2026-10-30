@@ -1,0 +1,50 @@
+// Guarded completion service shared by the web chat, OpenAI-compatible and Ollama-compatible endpoints:
+// rate limit -> quota pre-flight -> concurrency slot -> pipeline -> usage metering (even on client abort).
+import type { AuthContext } from "./auth";
+import { getSettings, numSetting } from "./db";
+import { acquire, rateLimit } from "./ratelimit";
+import { planRoute, runPipeline, type RunInput } from "./engine";
+import { assertWithinQuota, getLimits, recordUsage } from "./usage";
+import { estimatePromptTokens, estimateTokens, makeUsage } from "./tokens";
+import type { StreamEvent } from "./types";
+
+export type RunMeta = { projectId?: string | null; source: "web" | "openai" | "ollama" };
+
+/** Performs every admission check eagerly (throws ApiError) and returns the event stream. */
+export function startRun(ctx: AuthContext, input: RunInput, meta: RunMeta): AsyncGenerator<StreamEvent> {
+  const s = getSettings();
+  if (ctx.role === "admin") {
+    rateLimit(`chat:${ctx.id}`, 600, 60_000); // admins are unrestricted, but still flood-guarded
+  } else {
+    rateLimit(`chat:${ctx.id}`, numSetting(s, "rate_limit_max_requests"), numSetting(s, "rate_limit_window_sec") * 1000);
+  }
+  const promptTokens = estimatePromptTokens(input.messages);
+  const reserve = promptTokens + (input.maxTokens ?? 512);
+  assertWithinQuota(ctx.id, reserve);
+  planRoute(input.model, promptTokens); // 404/503 before any bytes are streamed
+  const limits = getLimits(ctx.id);
+  const release = acquire(`user:${ctx.id}`, limits.maxConcurrent);
+
+  async function* gen(): AsyncGenerator<StreamEvent> {
+    let recorded = false;
+    let out = "";
+    const t0 = Date.now();
+    try {
+      for await (const ev of runPipeline(input)) {
+        if (ev.type === "token") out += ev.text;
+        if (ev.type === "done") {
+          recordUsage({ userId: ctx.id, projectId: meta.projectId, apiKeyId: ctx.apiKeyId, model: input.model, usage: ev.stats.usage, durationMs: ev.stats.durationMs, source: meta.source });
+          recorded = true;
+          ev.limits = getLimits(ctx.id);
+        }
+        yield ev;
+      }
+    } finally {
+      if (!recorded) {
+        recordUsage({ userId: ctx.id, projectId: meta.projectId, apiKeyId: ctx.apiKeyId, model: input.model, usage: makeUsage(promptTokens, estimateTokens(out)), durationMs: Date.now() - t0, source: meta.source });
+      }
+      release();
+    }
+  }
+  return gen();
+}

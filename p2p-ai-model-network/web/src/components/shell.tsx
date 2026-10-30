@@ -1,0 +1,69 @@
+"use client";
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { MessageSquare, FolderKanban, Cpu, BarChart3, KeyRound, LayoutDashboard, Server, Users, LogOut } from "lucide-react";
+import { api, setCsrf, type Me } from "@/lib/client";
+import { MeContext } from "./session";
+import { Bar } from "./ui";
+
+const userNav = [
+  { href: "/app", label: "Chat", icon: MessageSquare },
+  { href: "/app/projects", label: "Projects", icon: FolderKanban },
+  { href: "/app/join", label: "Join the network", icon: Cpu },
+  { href: "/app/usage", label: "Usage", icon: BarChart3 },
+  { href: "/app/keys", label: "API keys", icon: KeyRound },
+];
+const adminNav = [
+  { href: "/app/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/app/admin/peers", label: "Peers & models", icon: Server },
+  { href: "/app/admin/users", label: "Users & caps", icon: Users },
+];
+
+export default function Shell({ children }: { children: React.ReactNode }) {
+  const [me, setMe] = useState<Me | null>(null);
+  const router = useRouter();
+  const path = usePathname();
+
+  const refresh = useCallback(async () => {
+    try {
+      const m = await api<Me>("/api/auth/me");
+      setCsrf(m.csrf);
+      setMe(m);
+    } catch {
+      router.replace("/login");
+    }
+  }, [router]);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  if (!me) return <div className="grid h-screen place-items-center text-slate-400">Loading…</div>;
+  const nav = me.user.role === "admin" ? [...userNav, ...adminNav] : userNav;
+  const l = me.limits;
+
+  return (
+    <MeContext.Provider value={{ me, refresh }}>
+      <div className="flex h-screen">
+        <aside className="flex w-60 shrink-0 flex-col border-r border-white/10 bg-black/20 p-3">
+          <Link href="/" className="mb-4 px-2 text-lg font-semibold">P2P AI Network</Link>
+          <nav className="flex-1 space-y-1" aria-label="Main">
+            {nav.map((n) => (
+              <Link key={n.href} href={n.href} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${path === n.href ? "bg-indigo-500/20 text-white" : "text-slate-300 hover:bg-white/5"}`}>
+                <n.icon size={16} /> {n.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="mt-3 space-y-2 border-t border-white/10 pt-3 text-xs text-slate-400">
+            <Bar value={l.monthlyTokensUsed} max={l.monthlyTokenCap} label="Monthly tokens" />
+            <div className="flex items-center justify-between">
+              <span className="truncate" title={me.user.email}>{me.user.name} · {me.user.role}</span>
+              <button aria-label="Sign out" className="rounded p-1 hover:bg-white/10" onClick={async () => { await api("/api/auth/logout", { method: "POST", body: {} }); router.replace("/login"); }}>
+                <LogOut size={14} />
+              </button>
+            </div>
+          </div>
+        </aside>
+        <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
+      </div>
+    </MeContext.Provider>
+  );
+}

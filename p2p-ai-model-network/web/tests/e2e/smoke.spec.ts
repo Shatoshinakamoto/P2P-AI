@@ -1,0 +1,189 @@
+import { test, expect, request as pwRequest, type APIRequestContext } from "@playwright/test";
+
+const BASE = "http://127.0.0.1:3111";
+const ADMIN = { email: "admin@e2e.test", password: "e2e-admin-password-123" };
+const uniq = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+async function session(path: "login" | "register", body: Record<string, string>) {
+  const ctx = await pwRequest.newContext({ baseURL: BASE });
+  const r = await ctx.post(`/api/auth/${path}`, { data: body });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  const { csrf } = await r.json();
+  return { ctx, csrf: csrf as string, h: { "x-csrf-token": csrf as string } };
+}
+const makeUser = () => { const e = `u${uniq()}@e2e.test`; return session("register", { email: e, name: "E2E", password: "user-password-12345" }).then((s) => ({ ...s, email: e })); };
+
+test.describe("security & access control", () => {
+  test("security headers are present", async ({ request }) => {
+    const r = await request.get("/login");
+    const h = r.headers();
+    expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+    expect(h["x-frame-options"]).toBe("DENY");
+    expect(h["x-powered-by"]).toBeUndefined();
+  });
+
+  test("anonymous API access is rejected; health is public", async ({ request }) => {
+    expect((await request.get("/api/health")).status()).toBe(200);
+    expect((await request.get("/api/projects")).status()).toBe(401);
+    expect((await request.post("/api/v1/chat/completions", { data: {} })).status()).toBe(401);
+  });
+
+  test("regular users cannot reach admin APIs; admin can", async () => {
+    const u = await makeUser();
+    expect((await u.ctx.get("/api/peers")).status()).toBe(403);
+    expect((await u.ctx.get("/api/users")).status()).toBe(403);
+    expect((await u.ctx.patch("/api/settings", { data: {}, headers: u.h })).status()).toBe(403);
+    const a = await session("login", ADMIN);
+    expect((await a.ctx.get("/api/peers")).status()).toBe(200);
+    const clusters = await (await a.ctx.get("/api/clusters")).json();
+    expect(clusters.clusters).toHaveLength(4);
+  });
+
+  test("CSRF: mutating cookie requests need the token and same origin", async () => {
+    const u = await makeUser();
+    expect((await u.ctx.post("/api/projects", { data: { name: "x" } })).status()).toBe(403);
+    expect((await u.ctx.post("/api/projects", { data: { name: "x" }, headers: { ...u.h, origin: "https://evil.example" } })).status()).toBe(403);
+    expect((await u.ctx.post("/api/projects", { data: { name: "ok" }, headers: u.h })).status()).toBe(201);
+  });
+
+  test("bad credentials give a generic error", async ({ request }) => {
+    const r = await request.post("/api/auth/login", { data: { email: "nobody@e2e.test", password: "wrong-password" } });
+    expect(r.status()).toBe(401);
+    expect(JSON.stringify(await r.json())).not.toMatch(/stack|sqlite|at /i);
+  });
+
+  test("users cannot read each other's conversations (IDOR)", async () => {
+    const a = await makeUser(); const b = await makeUser();
+    const c = await (await a.ctx.post("/api/conversations", { data: { title: "secret" }, headers: a.h })).json();
+    expect((await b.ctx.get(`/api/conversations/${c.id}`)).status()).toBe(404);
+    expect((await a.ctx.get(`/api/conversations/${c.id}`)).status()).toBe(200);
+  });
+});
+
+test.describe("network policies", () => {
+  test("peer model slots are capped at 2", async () => {
+    const a = await session("login", ADMIN);
+    const { peers } = await (await a.ctx.get("/api/peers")).json();
+    const { models } = await (await a.ctx.get("/api/models")).json();
+    const gpuPeer = peers.find((p: { vram_gb: number }) => p.vram_gb >= 24);
+    const r = await a.ctx.patch(`/api/peers/${gpuPeer.id}`, { data: { models: models.slice(0, 3).map((m: { id: string }) => m.id) }, headers: a.h });
+    expect(r.status()).toBeGreaterThanOrEqual(400);
+  });
+
+  test("enrolling a machine returns a one-time token and a pending peer", async () => {
+    const u = await makeUser();
+    const r = await u.ctx.post("/api/join", { data: { label: "Rig" }, headers: u.h });
+    expect(r.status()).toBe(201);
+    const { token, command } = await r.json();
+    expect(command).toContain("peer-agent");
+    const hb = await (await pwRequest.newContext({ baseURL: BASE })).post("/api/gateway/heartbeat", { data: { vramGb: 12, ramGb: 32, cpuCores: 8 }, headers: { Authorization: `Bearer ${token}` } });
+    expect(hb.status()).toBe(200);
+    const body = await hb.json();
+    expect(body.adminStatus).toBe("pending");
+    expect(body.assignedModels).toEqual([]);
+    expect((await (await pwRequest.newContext({ baseURL: BASE })).post("/api/gateway/heartbeat", { data: {}, headers: { Authorization: "Bearer p2p_peer_invalidinvalidinvalid" } })).status()).toBe(401);
+  });
+});
+
+test.describe("compatible APIs, tools and caps", () => {
+  async function apiKey(s: { ctx: APIRequestContext; h: Record<string, string> }) {
+    const r = await s.ctx.post("/api/api-keys", { data: { name: "e2e" }, headers: s.h });
+    return (await r.json()).key as string;
+  }
+  async function firstModel(ctx: APIRequestContext) {
+    const j = await (await ctx.get("/api/models")).json();
+    return j.models.find((m: { available: boolean }) => m.available).tag as string;
+  }
+
+  test("OpenAI-compatible completion returns usage; tools are returned, not executed", async () => {
+    const u = await makeUser();
+    const key = await apiKey(u);
+    const model = await firstModel(u.ctx);
+    const anon = await pwRequest.newContext({ baseURL: BASE, extraHTTPHeaders: { Authorization: `Bearer ${key}` } });
+    const r = await anon.post("/api/v1/chat/completions", { data: { model, messages: [{ role: "user", content: "Say hi" }], stream: false } });
+    expect(r.status(), await r.text()).toBe(200);
+    const j = await r.json();
+    expect(j.choices[0].message.content.length).toBeGreaterThan(0);
+    expect(j.usage.total_tokens).toBe(j.usage.prompt_tokens + j.usage.completion_tokens);
+
+    const t = await anon.post("/api/v1/chat/completions", {
+      data: { model, messages: [{ role: "user", content: "weather in Paris?" }], stream: false, tool_choice: "required",
+        tools: [{ type: "function", function: { name: "get_weather", description: "Weather", parameters: { type: "object", properties: { city: { type: "string" } } } } }] },
+    });
+    const tj = await t.json();
+    expect(tj.choices[0].finish_reason).toBe("tool_calls");
+    expect(tj.choices[0].message.tool_calls[0].function.name).toBe("get_weather");
+  });
+
+  test("Ollama-compatible endpoints work", async () => {
+    const u = await makeUser();
+    const key = await apiKey(u);
+    const model = await firstModel(u.ctx);
+    const c = await pwRequest.newContext({ baseURL: BASE, extraHTTPHeaders: { Authorization: `Bearer ${key}` } });
+    expect((await (await c.get("/api/tags")).json()).models.length).toBeGreaterThan(0);
+    const r = await (await c.post("/api/chat", { data: { model, stream: false, messages: [{ role: "user", content: "hi" }] } })).json();
+    expect(r.done).toBe(true);
+    expect(r.message.content.length).toBeGreaterThan(0);
+    expect(r.eval_count).toBeGreaterThan(0);
+  });
+
+  test("monthly token cap returns 429 for users but never for admins", async () => {
+    const a = await session("login", ADMIN);
+    const u = await makeUser();
+    const { users } = await (await a.ctx.get("/api/users")).json();
+    const id = users.find((x: { email: string }) => x.email === u.email).id;
+    expect((await a.ctx.patch(`/api/users/${id}`, { data: { monthlyTokenCap: 1 }, headers: a.h })).status()).toBe(200);
+    const model = await firstModel(u.ctx);
+    const r = await u.ctx.post("/api/ui/chat", { data: { model, prompt: "hello there", conversationId: null, projectId: null }, headers: u.h });
+    expect(r.status()).toBe(429);
+    const ok = await a.ctx.post("/api/ui/chat", { data: { model, prompt: "hello admin", conversationId: null, projectId: null }, headers: a.h });
+    expect(ok.status()).toBe(200);
+  });
+});
+
+test.describe("browser UI", () => {
+  test("landing, sign-in gate, user chat with stage progress and admin nav", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "P2P AI Network" })).toBeVisible();
+    await page.goto("/app");
+    await expect(page).toHaveURL(/\/login/);
+
+    await page.getByRole("button", { name: /Create an account/ }).click();
+    await page.getByLabel("Name").fill("Browser User");
+    await page.getByLabel("Email").fill(`b${uniq()}@e2e.test`);
+    await page.getByLabel("Password").fill("browser-password-123");
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("link", { name: "Join the network" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Peers & models" })).toHaveCount(0);
+
+    await page.getByLabel("Message").fill("Hello network");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByTestId("msg-assistant").last()).not.toHaveText(/^…?$/, { timeout: 30_000 });
+    await expect(page.getByText(/tokens ·/)).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole("link", { name: "Join the network" }).click();
+    await page.getByLabel("Machine name").fill("My PC");
+    await page.getByRole("button", { name: "Get command" }).click();
+    await expect(page.getByTestId("enroll-result")).toContainText("peer-agent");
+
+    await page.goto("/app/admin");
+    await expect(page).toHaveURL(/\/app$/);
+  });
+
+  test("admin sees clusters, peers and users", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(ADMIN.email);
+    await page.getByLabel("Password").fill(ADMIN.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+    await page.getByRole("link", { name: "Overview" }).click();
+    await expect(page.getByRole("heading", { name: "Network overview" })).toBeVisible();
+    await expect(page.getByText("Apex", { exact: false }).first()).toBeVisible();
+    await page.getByRole("link", { name: "Peers & models" }).click();
+    await expect(page.getByText("Model slots (").first()).toBeVisible();
+    await page.getByRole("link", { name: "Users & caps" }).click();
+    await expect(page.getByRole("heading", { name: "Users & caps" })).toBeVisible();
+  });
+});

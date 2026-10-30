@@ -1,0 +1,32 @@
+import { all, get, run, now } from "@/lib/db";
+import { authed, json, readBody } from "@/lib/http";
+import { ApiError } from "@/lib/errors";
+import { projectSchema, type ProjectRow } from "@/lib/projects";
+
+// SECURITY: every query is scoped by owner_id (prevents IDOR / BOLA - OWASP API1:2023, CWE-639).
+const own = (id: string, userId: string) => {
+  const p = get<ProjectRow>("SELECT * FROM projects WHERE id=? AND owner_id=?", id, userId);
+  if (!p) throw new ApiError(404, "Project not found", "not_found");
+  return p;
+};
+
+export const GET = authed<{ id: string }>(async (_req, ctx, { id }) => {
+  const project = own(id, ctx.id);
+  const chats = all("SELECT id,title,model,updated_at FROM conversations WHERE project_id=? AND user_id=? ORDER BY updated_at DESC", id, ctx.id);
+  return json({ project, chats });
+});
+
+export const PATCH = authed<{ id: string }>(async (req, ctx, { id }) => {
+  const cur = own(id, ctx.id);
+  const b = await readBody(req, projectSchema.partial());
+  run("UPDATE projects SET name=?,description=?,instructions=?,default_model=?,temperature=?,max_output_tokens=?,updated_at=? WHERE id=?",
+    b.name ?? cur.name, b.description ?? cur.description, b.instructions ?? cur.instructions,
+    b.defaultModel === undefined ? cur.default_model : b.defaultModel, b.temperature ?? cur.temperature, b.maxOutputTokens ?? cur.max_output_tokens, now(), id);
+  return json({ ok: true });
+});
+
+export const DELETE = authed<{ id: string }>(async (_req, ctx, { id }) => {
+  own(id, ctx.id);
+  run("DELETE FROM projects WHERE id=?", id);
+  return json({ ok: true });
+});

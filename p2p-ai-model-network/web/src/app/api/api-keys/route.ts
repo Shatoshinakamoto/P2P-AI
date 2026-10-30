@@ -1,22 +1,11 @@
-// API keys routes
-import { NextResponse } from "next/server";
+import { z } from "zod";
+import { authed, json, readBody } from "@/lib/http";
+import { createApiKey, listApiKeys } from "@/lib/auth";
 
-export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    return NextResponse.json({ token: `p2p_sk_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 9)}` });
-  } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Unknown error" }, { status: 500 });
-  }
-}
+export const GET = authed(async (_req, ctx) => json({ keys: listApiKeys(ctx.id) }));
 
-export async function DELETE(req: Request) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get("id");
-    if (!id) return NextResponse.json({ error: "ID required" }, { status: 400 });
-    return NextResponse.json({ success: true });
-  } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Unknown error" }, { status: 500 });
-  }
-}
+const schema = z.object({ name: z.string().trim().min(1).max(60) });
+export const POST = authed(async (req, ctx) => {
+  const b = await readBody(req, schema);
+  return json(createApiKey(ctx.id, b.name), 201);
+});
