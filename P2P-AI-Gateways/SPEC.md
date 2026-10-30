@@ -1,0 +1,99 @@
+﻿# Gateway Specification v1 (language-neutral)
+
+Every implementation (Go, Rust, Python, TypeScript) implements exactly this contract.
+Wire protocols it must respect (read-only, owned by other projects):
+`distributed-ai-model-network/protocol/protocol-v0.1.md` and `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`.
+Gatewayâ†”node traffic in this version is HTTP (Ollama-native `/api/chat`), authenticated by enrollment
+token + per-node bearer token and signed with an HMAC (see Â§7). The gRPC/mTLS stream of `control.proto` and
+Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
+
+## 1. Configuration (environment variables, all prefixed `GATEWAY_`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LISTEN` | `127.0.0.1:8080` | bind address |
+| `ADMIN_KEY` | *required, â‰¥16 chars* | root admin key (unrestricted, never rate limited/metered-capped) |
+| `ENROLL_TOKEN` | empty (registration disabled) | shared secret nodes present to enroll (â‰¥16 chars) |
+| `OLLAMA_URL` | empty | optional built-in local node (real Ollama) |
+| `LOCAL_VRAM_GB` | `24` | VRAM advertised for the built-in local node |
+| `CLUSTERS` | `edge:0,mid:16,apex:64` | ordered `name:min_vram_gb` tiers, ascending; **last = apex**. Any count â‰¥1 |
+| `APEX_MIN_VRAM_GB` | unset | overrides the apex tier minimum (e.g. 64â€“96) |
+| `DISTRIBUTED_MODELS` | empty | comma list of model tags served by the 4th (distributed-model) cluster |
+| `ROUTING_MODE` | `climb` | `climb` (lowest fitting tier, escalate on failure) or `tiered` (lower tiers draft, apex synthesizes) |
+| `SIGNING_KEY` | random per start | HMAC key for gatewayâ†’node request signatures |
+| `MAX_BODY_BYTES` | `4194304` | request body cap |
+| `IP_RATE_RPS` / `IP_RATE_BURST` | `20` / `40` | pre-auth per-IP token bucket |
+| `KEY_RATE_RPS` / `KEY_RATE_BURST` | `5` / `10` | default per-user-key bucket |
+| `MAX_CONCURRENT_PER_KEY` / `MAX_CONCURRENT_GLOBAL` | `4` / `256` | in-flight caps |
+| `AUTH_FAIL_LIMIT` | `10` | failed auths per IP per 60 s before 60 s lockout |
+| `DEFAULT_MONTHLY_TOKENS` | `1000000` | default monthly token cap for user keys |
+| `HEARTBEAT_TIMEOUT_SEC` | `30` | node offline after this silence |
+| `REBALANCE_INTERVAL_SEC` | `15` | background rebalance period |
+| `NODE_TIMEOUT_SEC` | `300` | upstream request timeout |
+| `COMPRESS_MIN_BYTES` | `1024` | gzip bodies to gzip-capable nodes above this size |
+| `CONTEXT_BUDGET_TOKENS` | `32768` | prompt-compression budget |
+| `ALLOW_PRIVATE_NODES` | `true` | allow loopback/RFC1918 node endpoints (link-local/metadata always blocked) |
+| `MODEL_VRAM_GB` | empty | JSON map overriding model VRAM estimates |
+| `STATE_FILE` | empty | JSON file persisting API keys + usage |
+| `TLS_CERT` / `TLS_KEY` | empty | serve HTTPS directly (else terminate TLS at a proxy) |
+
+## 2. Auth
+`Authorization: Bearer <key>` (or `x-api-key`). Keys are stored only as SHA-256 hashes. Roles: `admin`
+(unrestricted: no rate limit, no quota) and `user` (capped). Node endpoints accept the enroll token
+(register) or a node token (heartbeat/deregister). All secret comparisons are constant-time or hash-lookups.
+
+## 3. Endpoints
+
+| Method & path | Auth | Notes |
+|---|---|---|
+| `GET /health` | none | `{"status":"ok","nodes_online":N}` |
+| `GET /admin`, `/admin/app.js` | none (page asks for key) | minimal config GUI |
+| `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip}` â†’ 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
+| `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` â†’ `{ok,cluster}` |
+| `DELETE /v1/nodes/{id}` | node token or admin | deregister |
+| `GET /v1/status` | admin | clusters, distributed, nodes, limits |
+| `POST /v1/admin/rebalance` | admin | `{moved:[{node,from,to}]}` |
+| `POST /v1/admin/keys` Â· `GET /v1/admin/keys` Â· `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once |
+| `GET /v1/admin/usage` | admin | per-key usage |
+| `GET /v1/usage` | any key | own usage + cap/remaining |
+| `GET /v1/models` Â· `GET /api/tags` Â· `GET /api/version` | key | OpenAI / Ollama model lists |
+| `POST /v1/chat/completions` | key | OpenAI-compatible, `stream` SSE, `tools`, `tool_calls`, `role:"tool"` |
+| `POST /api/chat` Â· `POST /api/generate` | key | Ollama-compatible, NDJSON streaming, `tools` |
+| `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}` |
+
+Errors: `/v1/*` â†’ `{"error":{"message","type","code"}}`; `/api/*` â†’ `{"error":"msg"}`.
+Statuses: 400 bad request, 401 unauthenticated, 403 forbidden, 404, 413 too large, 429 rate/quota/lockout
+(with `Retry-After`), 502 upstream failure, 503 no capacity.
+
+## 4. Tiered routing
+Nodes are assigned to the highest cluster whose `min_vram_gb` â‰¤ node VRAM (CPU nodes â†’ lowest tier).
+`kind=distributed` nodes form the special 4th cluster. A node may serve a model only if its advertised
+models include it (or list is empty) and its VRAM (RAMÃ—0.8 for CPU) â‰¥ the model estimate
+(`params_b*0.6+1` GB parsed from the tag, else 4 GB, `-cloud` tags 0).
+* `climb`: candidates ordered by tier then in-flight load; first success wins; connection/5xx before first byte escalates.
+* `tiered`: each lower tier with an online node receives a *compressed* context and returns short notes
+  (`num_predict` 128, no tools); the apex (or highest available) tier gets the original messages plus the notes
+  (marked untrusted) and produces the final answer.
+* Distributed models (`DISTRIBUTED_MODELS`, or header `X-P2P-Cluster: distributed`), or models larger than any
+  node VRAM when a distributed node exists, go to the distributed cluster.
+* Rebalancing: periodic + on-demand; offline nodes (heartbeat timeout) are skipped; tiers with no online node are skipped.
+
+## 5. Compression
+Prompt compression (collapse whitespace, drop consecutive duplicate messages, trim oldest non-system turns to the
+token budget) and gzip of node request bodies. Raw/sent byte counts are reported on the job.
+
+## 6. Metering and limits
+Tokens come from node usage (`prompt_eval_count`/`eval_count`), else `ceil(chars/4)`. User keys have monthly
+token caps (UTC month), per-key token bucket and concurrency cap. Admin is unrestricted. Pre-auth per-IP bucket
+and failed-auth lockout protect against floods.
+
+## 7. Agentic safety
+Tool *definitions* are validated (â‰¤128 tools, name `^[A-Za-z0-9_.-]{1,64}$`, size-bounded) and forwarded to the model.
+Tool calls returned by the model are filtered to declared names and returned to the **client**, which executes
+them and sends `role:"tool"` results back. Gateways and contributor nodes never execute tools.
+Gatewayâ†’node requests carry `X-P2P-Gateway`, `X-P2P-Timestamp`, `X-P2P-Nonce`, `X-P2P-Job-Id`,
+`X-P2P-Signature = hex(HMAC-SHA256(SIGNING_KEY, ts + "." + nonce + "." + sha256hex(uncompressed JSON body)))`; client credentials are never forwarded.
+
+## 8. Streaming status
+OpenAI SSE streams carry comment lines `: p2p {"job":"..","stage":"tier:edge","progress":0.2,"eta_s":3}` (ignored by
+standard clients). `X-P2P-Job-Id` is returned on every inference response; poll `/v1/jobs/{id}`.

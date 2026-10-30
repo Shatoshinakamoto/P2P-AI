@@ -1,0 +1,178 @@
+// Package gateway implements the gated gateway peer (SPEC.md).
+// config.go: environment configuration. SECURITY: fail closed on weak/missing secrets (CWE-798).
+package gateway
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// Cluster is one routing tier.
+type Cluster struct {
+	Name  string
+	MinGB float64
+}
+
+// Config holds all gateway settings (GATEWAY_* env vars).
+type Config struct {
+	Listen, AdminKey, EnrollToken, OllamaURL, SigningKey, StateFile, TLSCert, TLSKey string
+	LocalVRAMGB                                                                      float64
+	Clusters                                                                         []Cluster
+	DistributedModels                                                                []string
+	RoutingMode                                                                      string
+	MaxBodyBytes                                                                     int64
+	IPRateRPS, IPRateBurst, KeyRateRPS, KeyRateBurst                                 float64
+	MaxConcurrentPerKey, MaxConcurrentGlobal, AuthFailLimit                          int
+	DefaultMonthlyTokens                                                             int64
+	HeartbeatTimeoutSec, RebalanceIntervalSec, NodeTimeoutSec                        float64
+	CompressMinBytes, ContextBudgetTokens                                            int
+	AllowPrivateNodes                                                                bool
+	ModelVRAMGB                                                                      map[string]float64
+}
+
+// DefaultConfig returns spec defaults (secrets empty: must be supplied).
+func DefaultConfig() Config {
+	return Config{
+		Listen: "127.0.0.1:8080", LocalVRAMGB: 24,
+		Clusters:    []Cluster{{"edge", 0}, {"mid", 16}, {"apex", 64}},
+		RoutingMode: "climb", MaxBodyBytes: 4194304, IPRateRPS: 20, IPRateBurst: 40, KeyRateRPS: 5, KeyRateBurst: 10,
+		MaxConcurrentPerKey: 4, MaxConcurrentGlobal: 256, AuthFailLimit: 10, DefaultMonthlyTokens: 1000000,
+		HeartbeatTimeoutSec: 30, RebalanceIntervalSec: 15, NodeTimeoutSec: 300, CompressMinBytes: 1024,
+		ContextBudgetTokens: 32768, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
+	}
+}
+
+var clusterName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+// ParseClusters parses "name:minvram,..." ; apex>=0 overrides the last cluster's minimum.
+func ParseClusters(spec string, apex float64) ([]Cluster, error) {
+	var out []Cluster
+	for _, raw := range strings.Split(spec, ",") {
+		part := strings.TrimSpace(raw)
+		if part == "" {
+			continue
+		}
+		name, v, _ := strings.Cut(part, ":")
+		name = strings.TrimSpace(name)
+		if !clusterName.MatchString(name) {
+			return nil, fmt.Errorf("invalid cluster name %q", name)
+		}
+		n := 0.0
+		if v != "" {
+			f, err := strconv.ParseFloat(v, 64)
+			if err != nil || f < 0 {
+				return nil, fmt.Errorf("invalid cluster vram in %q", part)
+			}
+			n = f
+		}
+		out = append(out, Cluster{name, n})
+	}
+	if len(out) == 0 {
+		return nil, errors.New("at least one cluster is required")
+	}
+	if apex >= 0 {
+		out[len(out)-1].MinGB = apex
+	}
+	seen := map[string]bool{}
+	for i, c := range out {
+		if i > 0 && c.MinGB <= out[i-1].MinGB {
+			return nil, errors.New("cluster min_vram_gb must be strictly ascending")
+		}
+		if seen[c.Name] || c.Name == "distributed" {
+			return nil, errors.New("cluster names must be unique and not 'distributed'")
+		}
+		seen[c.Name] = true
+	}
+	return out, nil
+}
+
+// ConfigFromEnv reads and validates configuration from a lookup function.
+func ConfigFromEnv(get func(string) string) (Config, error) {
+	c := DefaultConfig()
+	g := func(k, d string) string {
+		if v := get("GATEWAY_" + k); v != "" {
+			return v
+		}
+		return d
+	}
+	var firstErr error
+	num := func(k string, d float64) float64 {
+		f, err := strconv.ParseFloat(g(k, strconv.FormatFloat(d, 'f', -1, 64)), 64)
+		if err != nil && firstErr == nil {
+			firstErr = fmt.Errorf("GATEWAY_%s must be a number", k)
+		}
+		return f
+	}
+	c.Listen = g("LISTEN", c.Listen)
+	c.AdminKey, c.EnrollToken, c.SigningKey = g("ADMIN_KEY", ""), g("ENROLL_TOKEN", ""), g("SIGNING_KEY", "")
+	c.OllamaURL = strings.TrimRight(g("OLLAMA_URL", ""), "/")
+	c.LocalVRAMGB = num("LOCAL_VRAM_GB", c.LocalVRAMGB)
+	apex := -1.0
+	if g("APEX_MIN_VRAM_GB", "") != "" {
+		apex = num("APEX_MIN_VRAM_GB", 0)
+	}
+	cl, err := ParseClusters(g("CLUSTERS", "edge:0,mid:16,apex:64"), apex)
+	if err != nil {
+		return c, err
+	}
+	c.Clusters = cl
+	for _, m := range strings.Split(g("DISTRIBUTED_MODELS", ""), ",") {
+		if m = strings.TrimSpace(m); m != "" {
+			c.DistributedModels = append(c.DistributedModels, m)
+		}
+	}
+	c.RoutingMode = g("ROUTING_MODE", "climb")
+	c.MaxBodyBytes = int64(num("MAX_BODY_BYTES", float64(c.MaxBodyBytes)))
+	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
+	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
+	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
+	c.MaxConcurrentGlobal = int(num("MAX_CONCURRENT_GLOBAL", float64(c.MaxConcurrentGlobal)))
+	c.AuthFailLimit = int(num("AUTH_FAIL_LIMIT", float64(c.AuthFailLimit)))
+	c.DefaultMonthlyTokens = int64(num("DEFAULT_MONTHLY_TOKENS", float64(c.DefaultMonthlyTokens)))
+	c.HeartbeatTimeoutSec = num("HEARTBEAT_TIMEOUT_SEC", c.HeartbeatTimeoutSec)
+	c.RebalanceIntervalSec = num("REBALANCE_INTERVAL_SEC", c.RebalanceIntervalSec)
+	c.NodeTimeoutSec = num("NODE_TIMEOUT_SEC", c.NodeTimeoutSec)
+	c.CompressMinBytes = int(num("COMPRESS_MIN_BYTES", float64(c.CompressMinBytes)))
+	c.ContextBudgetTokens = int(num("CONTEXT_BUDGET_TOKENS", float64(c.ContextBudgetTokens)))
+	switch strings.ToLower(g("ALLOW_PRIVATE_NODES", "true")) {
+	case "0", "false", "no", "off":
+		c.AllowPrivateNodes = false
+	}
+	if mv := g("MODEL_VRAM_GB", ""); mv != "" {
+		if err := json.Unmarshal([]byte(mv), &c.ModelVRAMGB); err != nil {
+			return c, errors.New("GATEWAY_MODEL_VRAM_GB must be JSON")
+		}
+	}
+	c.StateFile, c.TLSCert, c.TLSKey = g("STATE_FILE", ""), g("TLS_CERT", ""), g("TLS_KEY", "")
+	if firstErr != nil {
+		return c, firstErr
+	}
+	return c, c.Validate()
+}
+
+// ConfigFromOS reads os.Getenv.
+func ConfigFromOS() (Config, error) { return ConfigFromEnv(os.Getenv) }
+
+// Validate enforces secure minimums.
+func (c *Config) Validate() error {
+	switch {
+	case len(c.AdminKey) < 16:
+		return errors.New("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")
+	case c.EnrollToken != "" && len(c.EnrollToken) < 16:
+		return errors.New("GATEWAY_ENROLL_TOKEN must be at least 16 characters")
+	case c.RoutingMode != "climb" && c.RoutingMode != "tiered":
+		return errors.New("GATEWAY_ROUTING_MODE must be climb or tiered")
+	case len(c.Clusters) < 1 || len(c.Clusters) > 16:
+		return errors.New("cluster count must be 1..16")
+	case c.MaxBodyBytes < 1024:
+		return errors.New("GATEWAY_MAX_BODY_BYTES too small")
+	case (c.TLSCert == "") != (c.TLSKey == ""):
+		return errors.New("TLS_CERT and TLS_KEY must be set together")
+	}
+	return nil
+}

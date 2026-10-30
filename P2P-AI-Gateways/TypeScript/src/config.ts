@@ -1,0 +1,80 @@
+// Configuration (SPEC.md section 1). SECURITY: fail closed on weak/missing secrets (CWE-798).
+export class ConfigError extends Error {}
+
+export interface Config {
+  listen: string; adminKey: string; enrollToken: string; ollamaUrl: string; localVramGb: number;
+  clusters: [string, number][]; distributedModels: string[]; routingMode: "climb" | "tiered"; signingKey: string;
+  maxBodyBytes: number; ipRateRps: number; ipRateBurst: number; keyRateRps: number; keyRateBurst: number;
+  maxConcurrentPerKey: number; maxConcurrentGlobal: number; authFailLimit: number; defaultMonthlyTokens: number;
+  heartbeatTimeoutSec: number; rebalanceIntervalSec: number; nodeTimeoutSec: number; compressMinBytes: number;
+  contextBudgetTokens: number; allowPrivateNodes: boolean; modelVramGb: Record<string, number>; stateFile: string;
+  tlsCert: string; tlsKey: string;
+}
+
+export function parseClusters(spec: string, apex?: number): [string, number][] {
+  const out: [string, number][] = [];
+  for (const raw of spec.split(",")) {
+    const part = raw.trim();
+    if (!part) continue;
+    const [name, v = "0"] = part.split(":");
+    if (!/^[A-Za-z0-9_-]+$/.test(name.trim())) throw new ConfigError(`invalid cluster name ${name}`);
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 0) throw new ConfigError(`invalid cluster vram in ${part}`);
+    out.push([name.trim(), n]);
+  }
+  if (!out.length) throw new ConfigError("at least one cluster is required");
+  if (apex !== undefined) out[out.length - 1][1] = apex;
+  for (let i = 1; i < out.length; i++) if (out[i][1] <= out[i - 1][1]) throw new ConfigError("cluster min_vram_gb must be strictly ascending");
+  if (new Set(out.map((c) => c[0])).size !== out.length || out.some((c) => c[0] === "distributed")) throw new ConfigError("cluster names must be unique and not 'distributed'");
+  return out;
+}
+
+export function defaultConfig(): Config {
+  return {
+    listen: "127.0.0.1:8080", adminKey: "", enrollToken: "", ollamaUrl: "", localVramGb: 24,
+    clusters: [["edge", 0], ["mid", 16], ["apex", 64]], distributedModels: [], routingMode: "climb", signingKey: "",
+    maxBodyBytes: 4194304, ipRateRps: 20, ipRateBurst: 40, keyRateRps: 5, keyRateBurst: 10, maxConcurrentPerKey: 4,
+    maxConcurrentGlobal: 256, authFailLimit: 10, defaultMonthlyTokens: 1000000, heartbeatTimeoutSec: 30,
+    rebalanceIntervalSec: 15, nodeTimeoutSec: 300, compressMinBytes: 1024, contextBudgetTokens: 32768,
+    allowPrivateNodes: true, modelVramGb: {}, stateFile: "", tlsCert: "", tlsKey: "",
+  };
+}
+
+export function configFromEnv(env: Record<string, string | undefined> = process.env): Config {
+  const g = (k: string, d = ""): string => env["GATEWAY_" + k] ?? d;
+  const num = (k: string, d: number): number => {
+    const v = Number(g(k, String(d)));
+    if (!Number.isFinite(v)) throw new ConfigError(`GATEWAY_${k} must be a number`);
+    return v;
+  };
+  const apex = g("APEX_MIN_VRAM_GB");
+  let mv: Record<string, number> = {};
+  try { mv = JSON.parse(g("MODEL_VRAM_GB") || "{}"); } catch { throw new ConfigError("GATEWAY_MODEL_VRAM_GB must be JSON"); }
+  const c: Config = {
+    listen: g("LISTEN", "127.0.0.1:8080"), adminKey: g("ADMIN_KEY"), enrollToken: g("ENROLL_TOKEN"),
+    ollamaUrl: g("OLLAMA_URL").replace(/\/+$/, ""), localVramGb: num("LOCAL_VRAM_GB", 24),
+    clusters: parseClusters(g("CLUSTERS", "edge:0,mid:16,apex:64"), apex ? Number(apex) : undefined),
+    distributedModels: g("DISTRIBUTED_MODELS").split(",").map((s) => s.trim()).filter(Boolean),
+    routingMode: g("ROUTING_MODE", "climb") as Config["routingMode"], signingKey: g("SIGNING_KEY"),
+    maxBodyBytes: num("MAX_BODY_BYTES", 4194304), ipRateRps: num("IP_RATE_RPS", 20), ipRateBurst: num("IP_RATE_BURST", 40),
+    keyRateRps: num("KEY_RATE_RPS", 5), keyRateBurst: num("KEY_RATE_BURST", 10),
+    maxConcurrentPerKey: num("MAX_CONCURRENT_PER_KEY", 4), maxConcurrentGlobal: num("MAX_CONCURRENT_GLOBAL", 256),
+    authFailLimit: num("AUTH_FAIL_LIMIT", 10), defaultMonthlyTokens: num("DEFAULT_MONTHLY_TOKENS", 1000000),
+    heartbeatTimeoutSec: num("HEARTBEAT_TIMEOUT_SEC", 30), rebalanceIntervalSec: num("REBALANCE_INTERVAL_SEC", 15),
+    nodeTimeoutSec: num("NODE_TIMEOUT_SEC", 300), compressMinBytes: num("COMPRESS_MIN_BYTES", 1024),
+    contextBudgetTokens: num("CONTEXT_BUDGET_TOKENS", 32768),
+    allowPrivateNodes: !["0", "false", "no", "off"].includes(g("ALLOW_PRIVATE_NODES", "true").toLowerCase()),
+    modelVramGb: mv, stateFile: g("STATE_FILE"), tlsCert: g("TLS_CERT"), tlsKey: g("TLS_KEY"),
+  };
+  validateConfig(c);
+  return c;
+}
+
+export function validateConfig(c: Config): void {
+  if (c.adminKey.length < 16) throw new ConfigError("GATEWAY_ADMIN_KEY is required and must be at least 16 characters");
+  if (c.enrollToken && c.enrollToken.length < 16) throw new ConfigError("GATEWAY_ENROLL_TOKEN must be at least 16 characters");
+  if (c.routingMode !== "climb" && c.routingMode !== "tiered") throw new ConfigError("GATEWAY_ROUTING_MODE must be climb or tiered");
+  if (c.clusters.length < 1 || c.clusters.length > 16) throw new ConfigError("cluster count must be 1..16");
+  if (c.maxBodyBytes < 1024) throw new ConfigError("GATEWAY_MAX_BODY_BYTES too small");
+  if (!!c.tlsCert !== !!c.tlsKey) throw new ConfigError("TLS_CERT and TLS_KEY must be set together");
+}

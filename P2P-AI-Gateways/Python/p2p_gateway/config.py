@@ -1,0 +1,135 @@
+"""Gateway configuration (see ../../SPEC.md section 1).
+
+Inputs: environment variables prefixed GATEWAY_. Trust boundary: operator-controlled, but still validated
+(SECURITY: fail closed on weak/missing secrets, CWE-798/CWE-1188).
+"""
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field
+from typing import Dict, List, Mapping, Optional, Tuple
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def _b(v: str, d: bool) -> bool:
+    if v == "":
+        return d
+    return v.strip().lower() in ("1", "true", "yes", "on")
+
+
+def parse_clusters(spec: str, apex_override: Optional[int] = None) -> List[Tuple[str, int]]:
+    out: List[Tuple[str, int]] = []
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        name, _, vram = part.partition(":")
+        name = name.strip()
+        if not name or not name.replace("-", "").replace("_", "").isalnum():
+            raise ConfigError(f"invalid cluster name {name!r}")
+        try:
+            out.append((name, int(vram or 0)))
+        except ValueError as e:
+            raise ConfigError(f"invalid cluster vram in {part!r}") from e
+    if not out:
+        raise ConfigError("at least one cluster is required")
+    if apex_override is not None:
+        out[-1] = (out[-1][0], apex_override)
+    for i in range(1, len(out)):
+        if out[i][1] <= out[i - 1][1]:
+            raise ConfigError("cluster min_vram_gb must be strictly ascending")
+    if len({n for n, _ in out}) != len(out) or any(n == "distributed" for n, _ in out):
+        raise ConfigError("cluster names must be unique and not 'distributed'")
+    return out
+
+
+@dataclass
+class Config:
+    listen: str = "127.0.0.1:8080"
+    admin_key: str = ""
+    enroll_token: str = ""
+    ollama_url: str = ""
+    local_vram_gb: int = 24
+    clusters: List[Tuple[str, int]] = field(default_factory=lambda: [("edge", 0), ("mid", 16), ("apex", 64)])
+    distributed_models: List[str] = field(default_factory=list)
+    routing_mode: str = "climb"
+    signing_key: str = ""
+    max_body_bytes: int = 4194304
+    ip_rate_rps: float = 20
+    ip_rate_burst: int = 40
+    key_rate_rps: float = 5
+    key_rate_burst: int = 10
+    max_concurrent_per_key: int = 4
+    max_concurrent_global: int = 256
+    auth_fail_limit: int = 10
+    default_monthly_tokens: int = 1000000
+    heartbeat_timeout_sec: int = 30
+    rebalance_interval_sec: int = 15
+    node_timeout_sec: int = 300
+    compress_min_bytes: int = 1024
+    context_budget_tokens: int = 32768
+    allow_private_nodes: bool = True
+    model_vram_gb: Dict[str, float] = field(default_factory=dict)
+    state_file: str = ""
+    tls_cert: str = ""
+    tls_key: str = ""
+
+    @staticmethod
+    def from_env(env: Optional[Mapping[str, str]] = None) -> "Config":
+        e = os.environ if env is None else env
+        g = lambda k, d="": e.get("GATEWAY_" + k, d)
+        apex = g("APEX_MIN_VRAM_GB")
+        try:
+            c = Config(
+                listen=g("LISTEN", "127.0.0.1:8080"),
+                admin_key=g("ADMIN_KEY"),
+                enroll_token=g("ENROLL_TOKEN"),
+                ollama_url=g("OLLAMA_URL").rstrip("/"),
+                local_vram_gb=int(g("LOCAL_VRAM_GB", "24")),
+                clusters=parse_clusters(g("CLUSTERS", "edge:0,mid:16,apex:64"), int(apex) if apex else None),
+                distributed_models=[m.strip() for m in g("DISTRIBUTED_MODELS").split(",") if m.strip()],
+                routing_mode=g("ROUTING_MODE", "climb"),
+                signing_key=g("SIGNING_KEY"),
+                max_body_bytes=int(g("MAX_BODY_BYTES", "4194304")),
+                ip_rate_rps=float(g("IP_RATE_RPS", "20")),
+                ip_rate_burst=int(g("IP_RATE_BURST", "40")),
+                key_rate_rps=float(g("KEY_RATE_RPS", "5")),
+                key_rate_burst=int(g("KEY_RATE_BURST", "10")),
+                max_concurrent_per_key=int(g("MAX_CONCURRENT_PER_KEY", "4")),
+                max_concurrent_global=int(g("MAX_CONCURRENT_GLOBAL", "256")),
+                auth_fail_limit=int(g("AUTH_FAIL_LIMIT", "10")),
+                default_monthly_tokens=int(g("DEFAULT_MONTHLY_TOKENS", "1000000")),
+                heartbeat_timeout_sec=int(g("HEARTBEAT_TIMEOUT_SEC", "30")),
+                rebalance_interval_sec=int(g("REBALANCE_INTERVAL_SEC", "15")),
+                node_timeout_sec=int(g("NODE_TIMEOUT_SEC", "300")),
+                compress_min_bytes=int(g("COMPRESS_MIN_BYTES", "1024")),
+                context_budget_tokens=int(g("CONTEXT_BUDGET_TOKENS", "32768")),
+                allow_private_nodes=_b(g("ALLOW_PRIVATE_NODES"), True),
+                model_vram_gb={k: float(v) for k, v in json.loads(g("MODEL_VRAM_GB") or "{}").items()},
+                state_file=g("STATE_FILE"),
+                tls_cert=g("TLS_CERT"),
+                tls_key=g("TLS_KEY"),
+            )
+        except (ValueError, json.JSONDecodeError) as ex:
+            raise ConfigError(str(ex)) from ex
+        c.validate()
+        return c
+
+    def validate(self) -> None:
+        # SECURITY: refuse to start with a missing/weak admin secret (CWE-798, ASVS V2.10)
+        if len(self.admin_key) < 16:
+            raise ConfigError("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")
+        if self.enroll_token and len(self.enroll_token) < 16:
+            raise ConfigError("GATEWAY_ENROLL_TOKEN must be at least 16 characters")
+        if self.routing_mode not in ("climb", "tiered"):
+            raise ConfigError("GATEWAY_ROUTING_MODE must be climb or tiered")
+        if not (1 <= len(self.clusters) <= 16):
+            raise ConfigError("cluster count must be 1..16")
+        if self.max_body_bytes < 1024:
+            raise ConfigError("GATEWAY_MAX_BODY_BYTES too small")
+        if bool(self.tls_cert) != bool(self.tls_key):
+            raise ConfigError("TLS_CERT and TLS_KEY must be set together")

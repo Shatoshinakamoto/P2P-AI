@@ -1,51 +1,41 @@
-# P2P-AI-Gateways — Rust Getting Started Guide
+# P2P-AI Gateway — Rust
 
-Welcome to the Rust implementation of P2P-AI-Gateways (Project B)! Rust is used for memory-safe gateway components where safety is critical.
+Implementation of [`../SPEC.md`](../SPEC.md) (axum 0.7 + tokio + reqwest). See the [universal README](../README.md) for the parity matrix.
 
-## What Is Project B in Rust?
+## Build / test / run
 
-Rust is used for gateway components where memory safety and performance are critical, such as the scheduler and policy enforcement.
-
-## Folder Structure
-
-```
-P2P-AI-Gateways/Rust/
-├── src/              # Rust source files
-└── lib/              # Library crates
+```powershell
+cargo build --release
+cargo test                      # 16 tests: mock-node e2e + unit
+$env:GATEWAY_ADMIN_KEY='change-me-at-least-16-chars'
+$env:GATEWAY_OLLAMA_URL='http://localhost:11434'   # optional local node
+cargo run --release
 ```
 
-## Prerequisites
+## Configuration
 
-- Rust 1.70 or later
+All settings are `GATEWAY_*` environment variables, identical to the spec (see [`../.env.example`](../.env.example)).
+`GATEWAY_ADMIN_KEY` (>=16 chars) is required.
 
-## Build Instructions
+**TLS:** the Rust gateway has no native TLS; `GATEWAY_TLS_CERT/KEY` are rejected at startup.
+Terminate TLS at a reverse proxy (nginx, Caddy, HAProxy) and bind the gateway to loopback.
+The proxy should also enforce header-read timeouts (slowloris protection).
+Outbound HTTPS to nodes uses the platform TLS stack.
+
+## curl examples
 
 ```bash
-cd P2P-AI-Gateways/Rust
-
-# Build
-cargo build
-
-# Run tests
-cargo test
+H="Authorization: Bearer $GATEWAY_ADMIN_KEY"
+curl -s localhost:8080/health
+curl -s -H "$H" localhost:8080/v1/chat/completions -d '{"model":"granite4:3b","messages":[{"role":"user","content":"hi"}]}'
+curl -N -H "$H" localhost:8080/api/chat -d '{"model":"granite4:3b","messages":[{"role":"user","content":"hi"}]}'
+curl -s -H "$H" localhost:8080/v1/status
+curl -s -H "$H" -X POST localhost:8080/v1/admin/keys -d '{"name":"alice","monthly_tokens":100000}'
 ```
 
-### Install Rust
+Admin GUI: `http://localhost:8080/admin`.
 
-```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
-## What to Implement
-
-The Rust gateway components need:
-1. **Scheduler**: Capability-based job placement
-2. **Policy engine**: Worker-side authorization
-3. **Session manager**: Track active inference sessions
-
-## Why Rust?
-
-Rust is used for gateway components where:
-- Memory safety is critical (no buffer overflows in scheduler)
-- Performance matters (low-latency scheduling decisions)
-- Concurrency safety is needed (multiple workers connecting simultaneously)
+## Security notes
+Keys stored as SHA-256 hashes; constant-time enroll-token compare; per-IP and per-key limits; auth-failure lockout;
+SSRF guard on node endpoints; HMAC-signed node requests; client credentials never forwarded; tools never executed by the gateway.
+Verify dependencies with `cargo audit`.

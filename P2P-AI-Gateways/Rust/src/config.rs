@@ -1,0 +1,221 @@
+//! config.rs: environment configuration (SPEC.md section 3).
+//! SECURITY: fail closed on weak or missing secrets (CWE-798, NIST IA-5); bounded numeric limits.
+
+use std::collections::HashMap;
+
+/// One routing tier.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cluster {
+    pub name: String,
+    pub min_gb: f64,
+}
+
+/// All gateway settings (`GATEWAY_*` environment variables).
+#[derive(Clone, Debug)]
+pub struct Config {
+    pub listen: String,
+    pub admin_key: String,
+    pub enroll_token: String,
+    pub ollama_url: String,
+    pub signing_key: String,
+    pub state_file: String,
+    pub tls_cert: String,
+    pub tls_key: String,
+    pub local_vram_gb: f64,
+    pub clusters: Vec<Cluster>,
+    pub distributed_models: Vec<String>,
+    pub routing_mode: String,
+    pub max_body_bytes: usize,
+    pub ip_rate_rps: f64,
+    pub ip_rate_burst: f64,
+    pub key_rate_rps: f64,
+    pub key_rate_burst: f64,
+    pub max_concurrent_per_key: usize,
+    pub max_concurrent_global: usize,
+    pub auth_fail_limit: usize,
+    pub default_monthly_tokens: i64,
+    pub heartbeat_timeout_sec: f64,
+    pub rebalance_interval_sec: f64,
+    pub node_timeout_sec: f64,
+    pub compress_min_bytes: usize,
+    pub context_budget_tokens: usize,
+    pub allow_private_nodes: bool,
+    pub model_vram_gb: HashMap<String, f64>,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            listen: "127.0.0.1:8080".into(),
+            admin_key: String::new(),
+            enroll_token: String::new(),
+            ollama_url: String::new(),
+            signing_key: String::new(),
+            state_file: String::new(),
+            tls_cert: String::new(),
+            tls_key: String::new(),
+            local_vram_gb: 24.0,
+            clusters: vec![
+                Cluster { name: "edge".into(), min_gb: 0.0 },
+                Cluster { name: "mid".into(), min_gb: 16.0 },
+                Cluster { name: "apex".into(), min_gb: 64.0 },
+            ],
+            distributed_models: vec![],
+            routing_mode: "climb".into(),
+            max_body_bytes: 4_194_304,
+            ip_rate_rps: 20.0,
+            ip_rate_burst: 40.0,
+            key_rate_rps: 5.0,
+            key_rate_burst: 10.0,
+            max_concurrent_per_key: 4,
+            max_concurrent_global: 256,
+            auth_fail_limit: 10,
+            default_monthly_tokens: 1_000_000,
+            heartbeat_timeout_sec: 30.0,
+            rebalance_interval_sec: 15.0,
+            node_timeout_sec: 300.0,
+            compress_min_bytes: 1024,
+            context_budget_tokens: 32768,
+            allow_private_nodes: true,
+            model_vram_gb: HashMap::new(),
+        }
+    }
+}
+
+fn valid_cluster_name(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+/// Parses `name:minvram,...`; `apex >= 0` overrides the last cluster's minimum.
+pub fn parse_clusters(spec: &str, apex: f64) -> Result<Vec<Cluster>, String> {
+    let mut out: Vec<Cluster> = vec![];
+    for raw in spec.split(',') {
+        let part = raw.trim();
+        if part.is_empty() {
+            continue;
+        }
+        let (name, v) = part.split_once(':').unwrap_or((part, ""));
+        let name = name.trim();
+        if !valid_cluster_name(name) {
+            return Err(format!("invalid cluster name {:?}", name));
+        }
+        let mut n = 0.0;
+        if !v.is_empty() {
+            n = v.trim().parse::<f64>().map_err(|_| format!("invalid cluster vram in {:?}", part))?;
+            if !n.is_finite() || n < 0.0 {
+                return Err(format!("invalid cluster vram in {:?}", part));
+            }
+        }
+        out.push(Cluster { name: name.to_string(), min_gb: n });
+    }
+    if out.is_empty() {
+        return Err("at least one cluster is required".into());
+    }
+    if apex >= 0.0 {
+        let last = out.len() - 1;
+        out[last].min_gb = apex;
+    }
+    for i in 0..out.len() {
+        if i > 0 && out[i].min_gb <= out[i - 1].min_gb {
+            return Err("cluster min_vram_gb must be strictly ascending".into());
+        }
+        if out[i].name == "distributed" || out[..i].iter().any(|c| c.name == out[i].name) {
+            return Err("cluster names must be unique and not 'distributed'".into());
+        }
+    }
+    Ok(out)
+}
+
+impl Config {
+    /// Builds and validates a configuration from an env-style lookup.
+    pub fn from_lookup(get: &dyn Fn(&str) -> Option<String>) -> Result<Config, String> {
+        let mut c = Config::default();
+        let g = |k: &str, d: &str| -> String {
+            match get(&format!("GATEWAY_{k}")) {
+                Some(v) if !v.is_empty() => v,
+                _ => d.to_string(),
+            }
+        };
+        let num = |k: &str, d: f64| -> Result<f64, String> {
+            let f: f64 = g(k, &d.to_string())
+                .trim()
+                .parse()
+                .map_err(|_| format!("GATEWAY_{k} must be a number"))?;
+            if !f.is_finite() {
+                return Err(format!("GATEWAY_{k} must be a number"));
+            }
+            Ok(f)
+        };
+        c.listen = g("LISTEN", &c.listen);
+        c.admin_key = g("ADMIN_KEY", "");
+        c.enroll_token = g("ENROLL_TOKEN", "");
+        c.signing_key = g("SIGNING_KEY", "");
+        c.ollama_url = g("OLLAMA_URL", "").trim_end_matches('/').to_string();
+        c.local_vram_gb = num("LOCAL_VRAM_GB", c.local_vram_gb)?;
+        let apex = if g("APEX_MIN_VRAM_GB", "").is_empty() { -1.0 } else { num("APEX_MIN_VRAM_GB", 0.0)? };
+        c.clusters = parse_clusters(&g("CLUSTERS", "edge:0,mid:16,apex:64"), apex)?;
+        c.distributed_models = g("DISTRIBUTED_MODELS", "")
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        c.routing_mode = g("ROUTING_MODE", "climb");
+        c.max_body_bytes = num("MAX_BODY_BYTES", c.max_body_bytes as f64)?.max(0.0) as usize;
+        c.ip_rate_rps = num("IP_RATE_RPS", c.ip_rate_rps)?;
+        c.ip_rate_burst = num("IP_RATE_BURST", c.ip_rate_burst)?;
+        c.key_rate_rps = num("KEY_RATE_RPS", c.key_rate_rps)?;
+        c.key_rate_burst = num("KEY_RATE_BURST", c.key_rate_burst)?;
+        c.max_concurrent_per_key = num("MAX_CONCURRENT_PER_KEY", c.max_concurrent_per_key as f64)?.max(0.0) as usize;
+        c.max_concurrent_global = num("MAX_CONCURRENT_GLOBAL", c.max_concurrent_global as f64)?.max(0.0) as usize;
+        c.auth_fail_limit = num("AUTH_FAIL_LIMIT", c.auth_fail_limit as f64)?.max(1.0) as usize;
+        c.default_monthly_tokens = num("DEFAULT_MONTHLY_TOKENS", c.default_monthly_tokens as f64)? as i64;
+        c.heartbeat_timeout_sec = num("HEARTBEAT_TIMEOUT_SEC", c.heartbeat_timeout_sec)?;
+        c.rebalance_interval_sec = num("REBALANCE_INTERVAL_SEC", c.rebalance_interval_sec)?.max(0.1);
+        c.node_timeout_sec = num("NODE_TIMEOUT_SEC", c.node_timeout_sec)?.max(1.0);
+        c.compress_min_bytes = num("COMPRESS_MIN_BYTES", c.compress_min_bytes as f64)?.max(0.0) as usize;
+        c.context_budget_tokens = num("CONTEXT_BUDGET_TOKENS", c.context_budget_tokens as f64)?.max(1.0) as usize;
+        if matches!(g("ALLOW_PRIVATE_NODES", "true").to_lowercase().as_str(), "0" | "false" | "no" | "off") {
+            c.allow_private_nodes = false;
+        }
+        let mv = g("MODEL_VRAM_GB", "");
+        if !mv.is_empty() {
+            c.model_vram_gb = serde_json::from_str(&mv).map_err(|_| "GATEWAY_MODEL_VRAM_GB must be JSON".to_string())?;
+        }
+        c.state_file = g("STATE_FILE", "");
+        c.tls_cert = g("TLS_CERT", "");
+        c.tls_key = g("TLS_KEY", "");
+        c.validate()?;
+        Ok(c)
+    }
+
+    /// Reads the process environment.
+    pub fn from_env() -> Result<Config, String> {
+        Config::from_lookup(&|k| std::env::var(k).ok())
+    }
+
+    /// Enforces secure minimums.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.admin_key.len() < 16 {
+            return Err("GATEWAY_ADMIN_KEY is required and must be at least 16 characters".into());
+        }
+        if !self.enroll_token.is_empty() && self.enroll_token.len() < 16 {
+            return Err("GATEWAY_ENROLL_TOKEN must be at least 16 characters".into());
+        }
+        if self.routing_mode != "climb" && self.routing_mode != "tiered" {
+            return Err("GATEWAY_ROUTING_MODE must be climb or tiered".into());
+        }
+        if self.clusters.is_empty() || self.clusters.len() > 16 {
+            return Err("cluster count must be 1..16".into());
+        }
+        if self.max_body_bytes < 1024 {
+            return Err("GATEWAY_MAX_BODY_BYTES too small".into());
+        }
+        if self.tls_cert.is_empty() != self.tls_key.is_empty() {
+            return Err("TLS_CERT and TLS_KEY must be set together".into());
+        }
+        if !self.tls_cert.is_empty() {
+            return Err("native TLS is not supported by the Rust gateway; terminate TLS at a reverse proxy (see README)".into());
+        }
+        Ok(())
+    }
+}

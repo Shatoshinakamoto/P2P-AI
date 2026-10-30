@@ -1,0 +1,286 @@
+// Core building blocks: rate limiting, keys, metering, compression, registry, validation.
+// Controls: CWE-770 (buckets/caps), CWE-307 (lockout), CWE-918 (SSRF), CWE-208 (constant-time), NIST SC-5, IA-5.
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { isIP } from "node:net";
+
+export type Clock = () => number; // seconds
+export const monoClock: Clock = () => performance.now() / 1000;
+export type Json = Record<string, any>;
+
+export class TokenBucket {
+  tokens: number; last: number;
+  constructor(public rate: number, public burst: number, private clock: Clock = monoClock) { this.tokens = burst; this.last = clock(); }
+  allow(cost = 1): [boolean, number] {
+    const now = this.clock();
+    this.tokens = Math.min(this.burst, this.tokens + (now - this.last) * this.rate);
+    this.last = now;
+    if (this.tokens >= cost) { this.tokens -= cost; return [true, 0]; }
+    return [false, this.rate > 0 ? (cost - this.tokens) / this.rate : 3600];
+  }
+}
+
+// Keyed buckets with bounded memory (CWE-400).
+export class RateLimiter {
+  buckets = new Map<string, TokenBucket>();
+  constructor(public rate: number, public burst: number, private clock: Clock = monoClock, private maxKeys = 50000) {}
+  allow(key: string, rate?: number, burst?: number): [boolean, number] {
+    let b = this.buckets.get(key);
+    if (!b) {
+      if (this.buckets.size >= this.maxKeys) this.evict();
+      b = new TokenBucket(rate ?? this.rate, burst ?? this.burst, this.clock);
+      this.buckets.set(key, b);
+    }
+    return b.allow();
+  }
+  private evict(): void {
+    const now = this.clock();
+    for (const [k, b] of this.buckets) if (b.tokens + (now - b.last) * b.rate >= b.burst) this.buckets.delete(k);
+    if (this.buckets.size >= this.maxKeys) this.buckets.clear();
+  }
+}
+
+export class AuthFailTracker {
+  fails = new Map<string, number[]>(); locked = new Map<string, number>();
+  constructor(private limit: number, private window = 60, private lockout = 60, private clock: Clock = monoClock) {}
+  lockedFor(ip: string): number {
+    const until = this.locked.get(ip) ?? 0; const now = this.clock();
+    if (until > now) return until - now;
+    this.locked.delete(ip); return 0;
+  }
+  failure(ip: string): void {
+    const now = this.clock();
+    if (this.fails.size > 50000) this.fails.clear();
+    const lst = (this.fails.get(ip) ?? []).filter((t) => now - t < this.window); lst.push(now);
+    this.fails.set(ip, lst);
+    if (lst.length >= this.limit) { this.locked.set(ip, now + this.lockout); this.fails.delete(ip); }
+  }
+  success(ip: string): void { this.fails.delete(ip); }
+}
+
+export const estimateTokens = (s: string): number => (s ? Math.ceil(s.length / 4) : 0);
+export const monthKey = (ms = Date.now()): string => new Date(ms).toISOString().slice(0, 7);
+export const sha256Hex = (b: string | Buffer): string => createHash("sha256").update(b).digest("hex");
+export const safeEqual = (a: string, b: string): boolean => {
+  const ha = createHash("sha256").update(a).digest(), hb = createHash("sha256").update(b).digest();
+  return timingSafeEqual(ha, hb);
+};
+
+export interface ApiKey { id: string; name: string; role: "admin" | "user"; hash: string; monthlyCap: number | null; rps: number | null; }
+interface Usage { prompt_tokens: number; completion_tokens: number; requests: number; }
+
+export class KeyStore {
+  keys = new Map<string, ApiKey>(); byHash = new Map<string, string>();
+  usage: Record<string, Record<string, Usage>> = {}; dirty = false;
+  constructor(adminKey: string, private defaultCap: number, private stateFile = "") {
+    this.add({ id: "admin-root", name: "root", role: "admin", hash: sha256Hex(adminKey), monthlyCap: null, rps: null });
+    this.load();
+  }
+  private add(k: ApiKey): void { this.keys.set(k.id, k); this.byHash.set(k.hash, k.id); }
+  create(name: string, role = "user", cap?: number | null, rps?: number | null): [ApiKey, string] {
+    if (role !== "user" && role !== "admin") throw new Error("role must be user or admin");
+    if (!/^[\w .@-]{1,64}$/.test(name ?? "")) throw new Error("invalid name");
+    const secret = "p2p-" + randomBytes(32).toString("base64url"); // CSPRNG, 256-bit
+    const key: ApiKey = { id: "k" + sha256Hex(secret).slice(0, 10), name, role, hash: sha256Hex(secret),
+      monthlyCap: role === "admin" ? null : (cap ?? this.defaultCap), rps: rps ?? null };
+    this.add(key); this.dirty = true;
+    return [key, secret];
+  }
+  delete(id: string): boolean {
+    const k = this.keys.get(id);
+    if (!k || id === "admin-root") return false;
+    this.keys.delete(id); this.byHash.delete(k.hash); this.dirty = true; return true;
+  }
+  authenticate(token: string): ApiKey | undefined {
+    // lookup by digest: no timing oracle on the secret
+    const id = token ? this.byHash.get(sha256Hex(token)) : undefined;
+    return id ? this.keys.get(id) : undefined;
+  }
+  record(id: string, p: number, c: number): void {
+    const m = ((this.usage[id] ??= {})[monthKey()] ??= { prompt_tokens: 0, completion_tokens: 0, requests: 0 });
+    m.prompt_tokens += p; m.completion_tokens += c; m.requests += 1; this.dirty = true;
+  }
+  used(id: string) {
+    const m = this.usage[id]?.[monthKey()];
+    const p = m?.prompt_tokens ?? 0, c = m?.completion_tokens ?? 0;
+    return { prompt_tokens: p, completion_tokens: c, total_tokens: p + c, requests: m?.requests ?? 0 };
+  }
+  report(id: string): Json {
+    const k = this.keys.get(id)!; const u = this.used(id); const cap = k.role === "admin" ? null : k.monthlyCap;
+    return { key_id: id, name: k.name, role: k.role, period: monthKey(), ...u, monthly_cap: cap,
+      remaining: cap === null ? null : Math.max(0, cap - u.total_tokens) };
+  }
+  publicKey(k: ApiKey): Json { return { id: k.id, name: k.name, role: k.role, monthly_cap: k.monthlyCap, rps: k.rps }; }
+  save(): void {
+    if (!this.stateFile || !this.dirty) return;
+    this.dirty = false;
+    const data = { keys: [...this.keys.values()].filter((k) => k.id !== "admin-root"), usage: this.usage };
+    const tmp = this.stateFile + ".tmp";
+    writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 }); // hashes only, owner-only
+    try { chmodSync(tmp, 0o600); } catch { /* best effort on Windows */ }
+    renameSync(tmp, this.stateFile);
+  }
+  private load(): void {
+    if (!this.stateFile || !existsSync(this.stateFile)) return;
+    const d = JSON.parse(readFileSync(this.stateFile, "utf8"));
+    for (const k of d.keys ?? []) this.add(k);
+    this.usage = d.usage ?? {};
+  }
+}
+
+// ---- compression
+export const compressText = (s: string): string => s.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+const text = (m: Json): string => m.content || "";
+
+export function compressMessages(msgs: Json[], budget: number): Json[] {
+  const out: (Json | null)[] = [];
+  for (const orig of msgs) {
+    const m = { ...orig };
+    if (typeof m.content === "string") m.content = compressText(m.content);
+    const prev = out[out.length - 1];
+    if (prev && prev.role === m.role && prev.content === m.content && !m.tool_calls) continue;
+    out.push(m);
+  }
+  let total = out.reduce((a, m) => a + estimateTokens(text(m!)), 0);
+  for (let i = 0; total > budget && i < out.length - 1; i++) {
+    if (out[i]!.role !== "system") { total -= estimateTokens(text(out[i]!)); out[i] = null; }
+  }
+  return out.filter((m): m is Json => m !== null);
+}
+
+export function gzipBody(data: Buffer, minBytes: number): [Buffer, boolean] {
+  if (data.length < minBytes) return [data, false];
+  const z = gzipSync(data, { level: 5 });
+  return z.length < data.length ? [z, true] : [data, false];
+}
+
+// ---- validation
+const TOOL_NAME = /^[A-Za-z0-9_.-]{1,64}$/;
+export function validateTools(tools: any): string | null {
+  if (tools === undefined || tools === null) return null;
+  if (!Array.isArray(tools) || tools.length > 128) return "tools must be a list of at most 128 entries";
+  for (const t of tools) {
+    const fn = t && typeof t === "object" && (t.type ?? "function") === "function" ? t.function : null;
+    if (!fn || typeof fn !== "object" || !TOOL_NAME.test(String(fn.name ?? ""))) return "invalid tool definition";
+    if (JSON.stringify(t).length > 32768) return "tool definition too large";
+  }
+  return null;
+}
+export function validateMessages(msgs: any): string | null {
+  if (!Array.isArray(msgs) || !msgs.length || msgs.length > 4096) return "messages must be a non-empty list";
+  for (const m of msgs) {
+    if (!m || typeof m !== "object" || !["system", "user", "assistant", "tool"].includes(m.role)) return "invalid message role";
+    if (m.content !== undefined && m.content !== null && typeof m.content !== "string") return "message content must be a string";
+  }
+  return null;
+}
+// SECURITY: drop model-emitted calls to functions the client did not declare.
+export function filterToolCalls(calls: any, tools?: Json[] | null): Json[] {
+  const allowed = new Set((tools ?? []).map((t) => t.function.name));
+  return (Array.isArray(calls) ? calls : []).filter((c) => c && allowed.has(c.function?.name));
+}
+export function modelVramGb(model: string, overrides: Record<string, number>): number {
+  if (model in overrides) return overrides[model];
+  if (model.endsWith("-cloud") || model.includes(":cloud")) return 0;
+  const m = /(\d+(?:\.\d+)?)b/.exec(model.toLowerCase());
+  return m ? Math.round((parseFloat(m[1]) * 0.6 + 1) * 10) / 10 : 4;
+}
+
+export function checkEndpoint(url: string, allowPrivate: boolean): string | null {
+  let u: URL;
+  try { u = new URL(url); } catch { return "invalid endpoint"; }
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  if ((u.protocol !== "http:" && u.protocol !== "https:") || !host || u.username || u.password) return "endpoint must be http(s) without credentials";
+  const fam = isIP(host);
+  if (!fam) return host === "metadata.google.internal" ? "endpoint not allowed" : null;
+  if (fam === 4) {
+    const [a, b] = host.split(".").map(Number);
+    if ((a === 169 && b === 254) || a === 0 || a >= 224) return "endpoint address not allowed";
+    if (!allowPrivate && (a === 10 || a === 127 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168))) return "private endpoints disabled";
+  } else {
+    const h = host.toLowerCase();
+    if (h === "::" || h.startsWith("fe80") || h.startsWith("ff")) return "endpoint address not allowed";
+    if (!allowPrivate && (h === "::1" || h.startsWith("fc") || h.startsWith("fd"))) return "private endpoints disabled";
+  }
+  return null;
+}
+
+export function signRequest(key: Buffer, body: Buffer | string, ts?: number, nonce?: string): Record<string, string> {
+  const t = String(ts ?? Math.floor(Date.now() / 1000)); const n = nonce ?? randomBytes(16).toString("hex");
+  const mac = createHmac("sha256", key).update(`${t}.${n}.${sha256Hex(Buffer.from(body))}`).digest("hex");
+  return { "X-P2P-Gateway": "p2p-gateway", "X-P2P-Timestamp": t, "X-P2P-Nonce": n, "X-P2P-Signature": mac };
+}
+
+// ---- registry
+export interface Node {
+  id: string; name: string; kind: string; vramGb: number; ramGb: number; cpuCores: number; endpoint: string;
+  models: string[]; acceptsGzip: boolean; tokenHash: string; cluster: string; lastSeen: number; inflight: number;
+  failures: number; isStatic: boolean;
+}
+export function canServe(n: Node, model: string, needGb: number): boolean {
+  if (n.models.length && !n.models.includes(model) && !n.models.includes(model + ":latest")) return false;
+  return (n.kind === "cpu" ? n.ramGb * 0.8 : n.vramGb) >= needGb;
+}
+
+export class Registry {
+  nodes = new Map<string, Node>();
+  constructor(public clusters: [string, number][], private timeout: number, public clock: Clock = monoClock) {}
+  get tierNames(): string[] { return this.clusters.map((c) => c[0]); }
+  assign(n: { kind: string; vramGb: number }): string {
+    if (n.kind === "distributed") return "distributed";
+    if (n.kind === "cpu") return this.clusters[0][0];
+    let best = this.clusters[0][0];
+    for (const [name, mn] of this.clusters) if (n.vramGb >= mn) best = name;
+    return best;
+  }
+  register(name: string, kind: string, vram: number, ram: number, cores: number, endpoint: string, models: string[],
+    gz: boolean, isStatic = false): [Node, string] {
+    const token = randomBytes(32).toString("hex");
+    const n: Node = { id: randomBytes(8).toString("hex"), name, kind, vramGb: vram, ramGb: ram, cpuCores: cores, endpoint, models,
+      acceptsGzip: gz, tokenHash: sha256Hex(token), cluster: "", lastSeen: this.clock(), inflight: 0, failures: 0, isStatic };
+    n.cluster = this.assign(n);
+    for (const [id, o] of this.nodes) if (o.name === name) this.nodes.delete(id);
+    this.nodes.set(n.id, n);
+    return [n, token];
+  }
+  byToken(token: string): Node | undefined {
+    const h = sha256Hex(token);
+    for (const n of this.nodes.values()) if (safeEqual(n.tokenHash, h)) return n;
+    return undefined;
+  }
+  heartbeat(n: Node, models?: string[]): void { n.lastSeen = this.clock(); n.failures = 0; if (models) n.models = models; }
+  online(n: Node): boolean { return n.isStatic || this.clock() - n.lastSeen <= this.timeout; }
+  rebalance(): Json[] {
+    const moved: Json[] = [];
+    for (const n of [...this.nodes.values()]) {
+      const c = this.assign(n);
+      if (c !== n.cluster) { moved.push({ node: n.name, from: n.cluster, to: c }); n.cluster = c; }
+      if (!n.isStatic && this.clock() - n.lastSeen > this.timeout * 10) this.nodes.delete(n.id);
+    }
+    return moved;
+  }
+  candidates(model: string, needGb: number, cluster?: string): Node[] {
+    const order = new Map(this.tierNames.map((n, i) => [n, i]));
+    return [...this.nodes.values()]
+      .filter((n) => this.online(n) && n.failures < 3 && n.cluster !== "distributed" && (!cluster || n.cluster === cluster) && canServe(n, model, needGb))
+      .sort((a, b) => (order.get(a.cluster) ?? 99) - (order.get(b.cluster) ?? 99) || a.inflight - b.inflight);
+  }
+  distributed(model: string): Node[] {
+    return [...this.nodes.values()]
+      .filter((n) => this.online(n) && n.cluster === "distributed" && n.failures < 3 && (!n.models.length || n.models.includes(model)))
+      .sort((a, b) => a.inflight - b.inflight);
+  }
+  tiersStatus(): Json[] {
+    return this.clusters.map(([name, mn], i) => {
+      const ns = [...this.nodes.values()].filter((n) => n.cluster === name);
+      return { name, tier: i, min_vram_gb: mn, apex: i === this.clusters.length - 1, nodes_total: ns.length,
+        nodes_online: ns.filter((n) => this.online(n)).length, total_vram_gb: ns.reduce((a, n) => a + n.vramGb, 0) };
+    });
+  }
+  distributedStatus(): Json {
+    const ns = [...this.nodes.values()].filter((n) => n.cluster === "distributed");
+    return { name: "distributed", nodes_total: ns.length, nodes_online: ns.filter((n) => this.online(n)).length,
+      total_vram_gb: ns.reduce((a, n) => a + n.vramGb, 0) };
+  }
+}

@@ -1,80 +1,35 @@
-# P2P-AI-Gateways — Go Getting Started Guide
+# P2P-AI Gateway — Go
 
-Welcome to the Go implementation of P2P-AI-Gateways (Project B)! Go is used for the gateway control plane — the coordinator that decides which workers run which jobs.
+Implementation of [`../SPEC.md`](../SPEC.md), standard library only. See the [universal README](../README.md).
 
-## What Is Project B?
+## Build / test / run
 
-Project B is the **control plane** — it makes decisions about scheduling, authentication, and job distribution. Workers connect to the gateway to receive work, and clients connect to the gateway to send inference requests.
-
-Think of it like the brain of the network — it decides what work goes where.
-
-## Folder Structure
-
-```
-P2P-AI-Gateways/Go/
-├── cmd/gateway/      # Gateway server entry point
-├── internal/         # Internal packages
-│   ├── scheduler/    # Capability-based placement scheduler
-│   ├── cluster/      # 3-way cluster + apex scheduler
-│   ├── compression/  # Compression configuration
-│   └── ollama/       # Ollama-compatible API facade
-├── protocol/         # Protobuf control protocol
-└── docs/             # Documentation
-```
-
-## Prerequisites
-
-- Go 1.22 or later
-
-## Build Instructions
-
-```bash
-cd P2P-AI-Gateways/Go
-
-# Build gateway
-go build -o gateway ./cmd/gateway/
-
-# Run tests
-go test ./...
-
-# Vet
+```powershell
+go build -o gateway.exe ./cmd/gateway
 go vet ./...
+go test -race ./...             # 17 tests (-race needs a C toolchain; otherwise `go test ./...`)
+$env:GATEWAY_ADMIN_KEY='change-me-at-least-16-chars'
+$env:GATEWAY_OLLAMA_URL='http://localhost:11434'
+./gateway.exe
 ```
 
-### Install Go
+## Configuration
+`GATEWAY_*` environment variables per the spec (see [`../.env.example`](../.env.example)).
+Native TLS is supported: set `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (TLS >= 1.2).
 
-Download from https://go.dev/dl/ or use your package manager:
+## curl examples
+
 ```bash
-# Ubuntu/Debian
-sudo apt-get install golang-go
-
-# macOS
-brew install go
+H="Authorization: Bearer $GATEWAY_ADMIN_KEY"
+curl -s localhost:8080/health
+curl -s -H "$H" localhost:8080/v1/chat/completions -d '{"model":"granite4:3b","messages":[{"role":"user","content":"hi"}]}'
+curl -N -H "$H" localhost:8080/api/chat -d '{"model":"granite4:3b","messages":[{"role":"user","content":"hi"}]}'
+curl -s -H "$H" localhost:8080/v1/status
+curl -s -H "$H" -X POST localhost:8080/v1/admin/keys -d '{"name":"alice","monthly_tokens":100000}'
 ```
 
-## What Each Package Does
+Admin GUI: `http://localhost:8080/admin` (embedded assets).
 
-| Package | Purpose | Skill Level |
-|---------|---------|-------------|
-| `cmd/gateway` | Gateway server entry point | Beginner |
-| `internal/scheduler` | Capability-based job placement scheduler | Intermediate |
-| `internal/cluster` | 3-way cluster + apex cluster routing | Intermediate |
-| `internal/compression` | Compression configuration (zstd/lz4/toon) | Intermediate |
-| `internal/ollama` | Ollama-compatible API facade | Intermediate |
-| `protocol/` | Protobuf control protocol definitions | Advanced |
-
-## What to Implement
-
-The Go gateway needs:
-1. **Worker enrollment**: Authenticate and enroll worker peers
-2. **Capability reporting**: Accept worker capability reports
-3. **Signed plans**: Issue signed execution plans to workers
-4. **Session management**: Track active inference sessions
-5. **Ollama API**: Expose Ollama-compatible HTTP endpoints
-6. **Cluster management**: Group workers into clusters by hardware
-
-## Security Notes
-
-- All crypto uses Go's standard library (crypto/ed25519, crypto/tls)
-- Never hard-code keys or secrets
-- All input is validated before processing
+## Security notes
+Hash-only key storage, constant-time compares, per-IP/per-key rate limits, lockout, SSRF guard, HMAC-signed node requests,
+body caps, no tool execution. Verify with `govulncheck ./...`.
