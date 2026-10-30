@@ -88,8 +88,15 @@ class PlainTcpTransport final : public Transport {
 
   PlainTcpTransport(const PlainTcpTransport&) = delete;
   PlainTcpTransport& operator=(const PlainTcpTransport&) = delete;
-  PlainTcpTransport(PlainTcpTransport&&) = default;
-  PlainTcpTransport& operator=(PlainTcpTransport&&) = default;
+  // SECURITY: moved-from object must not retain the fd (double close, CWE-675).
+  PlainTcpTransport(PlainTcpTransport&& o) noexcept
+      : sockfd_(o.sockfd_), remote_addr_(std::move(o.remote_addr_)) { o.sockfd_ = -1; }
+  PlainTcpTransport& operator=(PlainTcpTransport&& o) noexcept {
+    if (this != &o) { close(); sockfd_ = o.sockfd_; remote_addr_ = std::move(o.remote_addr_); o.sockfd_ = -1; }
+    return *this;
+  }
+  // Wrap an already-connected socket (used by PlainTcpListener::accept).
+  static std::unique_ptr<PlainTcpTransport> adopt(int fd, std::string remote);
 
   Result<Unit> connect(const std::string& host, uint16_t port,
                        int connect_timeout_ms = 5000) override;
@@ -110,6 +117,22 @@ class PlainTcpTransport final : public Transport {
  private:
   int sockfd_ = -1;
   std::string remote_addr_;
+};
+
+// PlainTcpListener -- accepts inbound plain TCP connections (DEV/TEST ONLY, see above).
+class PlainTcpListener {
+ public:
+  PlainTcpListener() = default;
+  ~PlainTcpListener() { close(); }
+  PlainTcpListener(const PlainTcpListener&) = delete;
+  PlainTcpListener& operator=(const PlainTcpListener&) = delete;
+  // Bind+listen on host:port (port 0 = ephemeral). Returns the bound port.
+  Result<uint16_t> listen(const std::string& host, uint16_t port, int backlog = 16);
+  // Accept one connection, waiting at most timeout_ms.
+  Result<std::unique_ptr<PlainTcpTransport>> accept(int timeout_ms = 5000);
+  void close();
+ private:
+  int fd_ = -1;
 };
 
 // Credit-based flow control window. The receiver grants credits (bytes/frames);

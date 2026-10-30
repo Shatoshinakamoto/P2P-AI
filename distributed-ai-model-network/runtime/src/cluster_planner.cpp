@@ -73,7 +73,7 @@ Result<ClusterPlan> plan_clusters(const ClusterPlannerInput& in) {
   auto [t1_vram, t1_peers] = tier_capacity(tier1);
   auto [t2_vram, t2_peers] = tier_capacity(tier2);
   auto [t3_vram, t3_peers] = tier_capacity(tier3);
-  auto [t4_vram, t4_peers] = tier_capacity(tier4);
+  auto t4_cap = tier_capacity(tier4);  // apex sized by threshold, not budget
 
   uint64_t per_layer = 0;
   if (__builtin_add_overflow(in.weight_bytes_per_layer,
@@ -126,7 +126,7 @@ Result<ClusterPlan> plan_clusters(const ClusterPlannerInput& in) {
                                             in.runtime_overhead_bytes);
       if (vram.ok()) {
         auto s = add_stage(ClusterTier::TIER_1_STANDARD,
-                           tier1.empty() ? std::string{} : tier1[0]->min_vram_gb > 0 ? "" : "",
+                           std::string{},  // tier-level placement; gateway binds concrete peers
                            0, next_layer, next_layer + t1_layers,
                            vram.value(), false);
         if (!s.ok()) return s.error();
@@ -191,12 +191,11 @@ Result<ClusterPlan> plan_clusters(const ClusterPlannerInput& in) {
       }
     }
     if (apex_ok) {
-      uint32_t remaining = in.layer_count - next_layer;
       auto vram = estimate_stage_vram_bytes(next_layer, in.layer_count,
                                             in.weight_bytes_per_layer,
                                             in.kv_bytes_per_layer,
                                             in.runtime_overhead_bytes);
-      if (vram.ok()) {
+      if (vram.ok() && vram.value() <= t4_cap.first) {
         auto s = add_stage(ClusterTier::TIER_4_APEX, "", 0,
                            next_layer, in.layer_count,
                            vram.value(), true);
@@ -214,12 +213,12 @@ Result<ClusterPlan> plan_clusters(const ClusterPlannerInput& in) {
     // Escalate remaining to the highest tier with capacity.
     for (auto* tc : {&tier4, &tier3, &tier2, &tier1}) {
       if (!tc->empty() && next_layer < in.layer_count) {
-        uint32_t remaining = in.layer_count - next_layer;
-        auto vram = estimate_stage_vram_bytes(next_layer, in.layer_count,
+          auto vram = estimate_stage_vram_bytes(next_layer, in.layer_count,
                                               in.weight_bytes_per_layer,
                                               in.kv_bytes_per_layer,
                                               in.runtime_overhead_bytes);
-        if (vram.ok()) {
+        // SECURITY: never place a stage that exceeds the tier's total VRAM (CWE-770).
+        if (vram.ok() && vram.value() <= tier_capacity(*tc).first) {
           ClusterTier t = (*tc)[0]->tier;
           bool apex = (t == ClusterTier::TIER_4_APEX);
           auto s = add_stage(t, "", 0, next_layer, in.layer_count,

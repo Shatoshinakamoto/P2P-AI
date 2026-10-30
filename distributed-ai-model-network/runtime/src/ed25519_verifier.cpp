@@ -11,8 +11,7 @@
 //     before calling sodium (CWE-20).
 //
 // Build: link with -lsodium
-//   g++ -std=c++20 -O2 -Wall -Wextra -Werror -I runtime/include \
-//       runtime/src/ed25519_verifier.cpp -lsodium -o ed25519_tool
+// Built via CMake (see BUILD.md).
 #include "p2pgpu/ed25519_verifier.hpp"
 
 #include <sodium.h>

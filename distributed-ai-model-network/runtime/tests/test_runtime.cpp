@@ -189,7 +189,7 @@ class MockTransport : public Transport {
   ~MockTransport() override = default;
 
   Result<Unit> connect(const std::string&, uint16_t,
-                       int connect_timeout_ms = 5000) override {
+                       int /*connect_timeout_ms*/ = 5000) override {
     connected_ = true;
     return Ok();
   }
@@ -201,7 +201,7 @@ class MockTransport : public Transport {
     return Ok();
   }
   Result<size_t> recv(uint8_t* buf, size_t capacity,
-                      int recv_timeout_ms = 5000) override {
+                      int /*recv_timeout_ms*/ = 5000) override {
     if (recv_queue_.empty()) return Err(ErrorCode::InvalidArgument, "no data");
     size_t n = std::min(capacity, recv_queue_.front().size());
     std::memcpy(buf, recv_queue_.front().data(), n);
@@ -313,7 +313,7 @@ void test_compression_none() {
   CHECK(result.ok());
   CHECK(result.value().algorithm == CompressionAlgorithm::NONE);
   CHECK(result.value().original_size == input.size());
-  CHECK(result.value().compressed_size == input.size());
+  CHECK(result.value().compressed_size == input.size() + 1);  // + 1-byte algorithm tag
 
   auto decompressed = engine.decompress(result.value().data, config);
   CHECK(decompressed.ok());

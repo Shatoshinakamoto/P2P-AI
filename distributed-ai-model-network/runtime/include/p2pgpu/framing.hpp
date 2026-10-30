@@ -17,11 +17,17 @@
 namespace p2pgpu {
 
 constexpr uint32_t kMagic = 0x50325047;  // "P2PG"
-constexpr uint16_t kProtocolVersion = 1;
+constexpr uint16_t kProtocolVersion = 1;     // highest frame version this build speaks
+constexpr uint16_t kMinProtocolVersion = 1;  // lowest frame version still accepted
 constexpr size_t kHeaderSize = 32;
 constexpr size_t kDefaultMaxPayload = 256ull * 1024 * 1024;  // 256 MiB default cap
 
-enum class MsgType : uint16_t { Activation = 1, Cancel = 2, Ack = 3, Error = 4 };
+// Data plane 1-4; control plane 5-12 (see protocol/protocol-v0.2.md).
+enum class MsgType : uint16_t {
+  Activation = 1, Cancel = 2, Ack = 3, Error = 4,
+  Hello = 5, Challenge = 6, Register = 7, RegisterAck = 8,
+  Heartbeat = 9, Checkpoint = 10, TokenEvent = 11, Metrics = 12
+};
 
 struct FrameHeader {
   uint16_t version = kProtocolVersion;
@@ -53,7 +59,7 @@ inline uint32_t crc32(const uint8_t* d, size_t n) {
   return c ^ 0xFFFFFFFFu;
 }
 
-inline bool known_type(uint16_t t) { return t >= 1 && t <= 4; }
+inline bool known_type(uint16_t t) { return t >= 1 && t <= 12; }
 
 inline Result<std::vector<uint8_t>> encode_frame(MsgType type, uint64_t session_id, uint64_t seq,
                                                  const std::vector<uint8_t>& payload,
@@ -79,7 +85,8 @@ inline Result<Frame> decode_frame(const uint8_t* data, size_t len,
   if (get_u32(data) != kMagic) return Err(ErrorCode::BadMagic);
   Frame f;
   f.header.version = get_u16(data + 4);
-  if (f.header.version != kProtocolVersion) return Err(ErrorCode::UnsupportedVersion);
+  if (f.header.version < kMinProtocolVersion || f.header.version > kProtocolVersion)
+    return Err(ErrorCode::UnsupportedVersion);
   const uint16_t t = get_u16(data + 6);
   if (!known_type(t)) return Err(ErrorCode::UnknownMessageType);  // SECURITY: deny unknown types
   f.header.type = static_cast<MsgType>(t);

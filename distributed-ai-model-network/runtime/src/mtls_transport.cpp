@@ -11,8 +11,7 @@
 //   - All OpenSSL errors mapped to explicit Result<> taxonomy.
 //
 // Build: link with -lssl -lcrypto
-//   g++ -std=c++20 -O2 -Wall -Wextra -Werror -I runtime/include \
-//       runtime/src/mtls_transport.cpp -lssl -lcrypto -o mtls_tool
+// Built via CMake (see BUILD.md).
 #include "p2pgpu/mtls_transport.hpp"
 
 #include <openssl/err.h>
@@ -179,7 +178,7 @@ Status MtlsTransport::setup_server_ctx() {
   if (SSL_CTX_use_PrivateKey_file(ctx_.get(), config_.client_key_path.c_str(),
                                   SSL_FILETYPE_PEM) != 1) {
     return Err(ErrorCode::InvalidArgument,
-               "failed to load server key: " + openssl_error_string()));
+               "failed to load server key: " + openssl_error_string());
   }
   if (SSL_CTX_check_private_key(ctx_.get()) != 1) {
     return Err(ErrorCode::InvalidArgument, "private key does not match cert");

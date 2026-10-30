@@ -2,8 +2,7 @@
 // See gguf.hpp for design, security, and trust-boundary notes.
 //
 // Build: add to the Makefile test/smoke targets, or compile separately and link.
-//   g++ -std=c++20 -O2 -Wall -Wextra -Werror -I runtime/include \
-//       runtime/src/gguf.cpp -o gguf_tool
+// Built via CMake (see BUILD.md).
 //
 // Security: CWE-190/CWE-770/CWE-125/CWE-20. All sizes and offsets validated.
 #include "p2pgpu/gguf.hpp"

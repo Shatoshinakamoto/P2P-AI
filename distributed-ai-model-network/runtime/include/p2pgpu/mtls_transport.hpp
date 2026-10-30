@@ -26,8 +26,7 @@
 //   See BUILD.md for build instructions.
 //
 // Build example:
-//   g++ -std=c++20 -O2 -Wall -Wextra -Werror -I runtime/include \
-//       runtime/src/mtls_transport.cpp -lssl -lcrypto -o mtls_tool
+// Built via CMake (see BUILD.md).
 #pragma once
 
 #include <memory>
