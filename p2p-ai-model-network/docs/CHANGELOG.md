@@ -1,6 +1,7 @@
 # Changelog
 ## [Unreleased]
 ### Added
+- Web platform rewrite (chat, projects, admin console, usage caps, OpenAI/Ollama APIs, Playwright+vitest tests); see WEB_PLATFORM.md (2026-10-30).
 - Ollama-compatible API facade (`gateway/internal/ollama`): request/response types,
   `Adapter`/`MultiAdapter` interface, `LocalOllama` HTTP adapter, `/api/chat` and
   `/api/generate` handlers with SSE streaming, `/api/tags` listing, request size
@@ -16,5 +17,6 @@
 
 ## [0.1.0] - 2026-10-28
 ### Added
+- Web platform rewrite (chat, projects, admin console, usage caps, OpenAI/Ollama APIs, Playwright+vitest tests); see WEB_PLATFORM.md (2026-10-30).
 - control.proto draft; Go scheduler with model affinity, loaded-model cap and eviction; Go worker policy gate;
   subsystem placeholders (adapters, web, cli, sdk); docs. Go/proto sources are UNVERIFIED (no toolchain in sandbox).
