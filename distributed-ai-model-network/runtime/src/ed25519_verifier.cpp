@@ -35,15 +35,16 @@ Status Ed25519Verifier::set_trusted_key(const std::string& signer_id,
                    std::to_string(2 * kPublicKeyBytes) + " hex chars");
   }
 
+  // SECURITY: strict lowercase-hex parse; sscanf accepted whitespace/signs/partial input (CWE-20).
   std::vector<uint8_t> key(kPublicKeyBytes);
+  auto nib = [](char c) -> int {
+    return (c >= '0' && c <= '9') ? c - '0' : (c >= 'a' && c <= 'f') ? c - 'a' + 10 : -1;
+  };
   for (size_t i = 0; i < kPublicKeyBytes; ++i) {
-    unsigned int v = 0;
-    if (sscanf(public_key_hex.c_str() + 2 * i, "%02x", &v) != 1) {
-      return Err(ErrorCode::InvalidArgument, "invalid hex in public key");
-    }
-    key[static_cast<size_t>(i)] = static_cast<uint8_t>(v);
+    int hi = nib(public_key_hex[2 * i]), lo = nib(public_key_hex[2 * i + 1]);
+    if (hi < 0 || lo < 0) return Err(ErrorCode::InvalidArgument, "invalid hex in public key");
+    key[i] = static_cast<uint8_t>(hi * 16 + lo);
   }
-
   // libsodium is initialized lazily; sodium_init() is idempotent and thread-safe.
   if (sodium_init() < 0) {
     return Err(ErrorCode::InvalidArgument, "libsodium initialization failed");

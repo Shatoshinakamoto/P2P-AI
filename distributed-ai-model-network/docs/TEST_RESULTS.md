@@ -1,5 +1,29 @@
-# Test Results -- v0.1.0 (2026-10-28, g++ 13.3, Ubuntu 24.04)
-- `make test`: PASS, 66 checks (framing, tensors, plan authorization incl. tamper/replay/expiry/allowlist, planner, session, pipeline).
-- `make smoke`: PASS -- 80-layer plan splits 0..39 / 40..79 across two 24 GiB devices; two-stage output == single-backend output.
-- ASan + UBSan build: clean.
-- Scope: in-process only. No sockets, no GPU, no real model. Performance claims: none.
+# Test Results — v0.2.0-dev (2026-05, Windows, g++ 16.2.0 WinLibs UCRT, CMake 4.4.4, Ninja 1.13.2, Release)
+
+Real output of `ctest --test-dir build`:
+
+```
+1/4 Test #1: runtime_unit .....................   Passed    0.13 sec
+2/4 Test #2: integration ......................   Passed    0.65 sec
+3/4 Test #3: smoke_two_stage ..................   Passed    0.11 sec
+4/4 Test #4: interop_python ...................   Passed    0.42 sec
+100% tests passed, 0 tests failed out of 4
+```
+
+| Suite | Result | Covers |
+|---|---|---|
+| `test_runtime` | PASS, 137 checks | framing, tensors, plan authorization (tamper/replay/expiry), planner, cluster planner (incl. capacity-overflow regression), sessions, credit window, compression, ed25519 verifier, prompt verifier |
+| `test_integration` | PASS, 248 checks | GGUF v3 parse + malicious/truncated/prefix fuzz; GGUF-weights 2-stage CPU pipeline **bit-exact** vs single stage; checkpoint → fresh runner → resume, replay rejection, tampered/mismatched checkpoint; HELLO/CHALLENGE/REGISTER incl. tamper, replay, wrong node, truncation; version negotiation; adaptive zstd/lz4/none selection, decompression-bomb cap; TCP loopback 100 kB framed round-trip; garbage-bytes rejection (fail-closed); metrics |
+| `smoke` | PASS | 80-layer plan split 0..39 / 40..79, 2-stage output == single backend |
+| `interop_python` | PASS | 12 message types encoded by C++ decode/re-encode identically in Python and vice versa; 5 malformed frames rejected |
+
+## Bugs found and fixed through testing
+- Cluster planner placed stages exceeding tier VRAM (capacity check missing) → regression test.
+- GGUF parser was incorrect for v3 (32-bit counts/dims, wrong scalar sizes, no alignment, layer_count never set) → rewritten; found a header-offset bug during first integration run.
+- `Result<void>` compile error, codec name clash, missing include, mtls syntax error, Windows portability of TCP (Winsock) → fixed.
+
+## Not verified / honest limitations
+- **mTLS (`mtls_transport.cpp`) has never been compiled or run** (no OpenSSL on the build machine). It was reviewed and patched (FAIL_IF_NO_PEER_CERT, hostname check, OpenSSL 3 API) but is UNVERIFIED.
+- **llama.cpp is not integrated.** The CPU backend (`GgufCpuBackend`) runs real GGUF weights as pre-norm residual MLP blocks, not the full llama attention/KV graph; no CUDA backend; no performance claims.
+- Sanitizer (ASan/UBSan) runs not performed on this platform (MinGW lacks them).
+- No live CVE database lookup performed; dependencies are version- and hash-pinned.

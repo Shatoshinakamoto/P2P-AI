@@ -48,3 +48,12 @@
 - **Verification:** Unit tests added (unknown signer, bad signature length,
   invalid key hex). Not yet compiled — run `make test` with -DHAVE_SODIUM
   -DHAVE_OPENSSL and -lsodium -lssl -lcrypto when libraries are available.
+
+## 2026-05 -- v0.2 hardening
+- **Type:** hardening
+- **CVE / CWE / advisory:** none claimed; CWE-20, CWE-190, CWE-125, CWE-409, CWE-770, CWE-345/294, CWE-297
+- **Severity:** n/a (pre-release); no live CVE lookup performed -- deps pinned by SHA-256 (zstd 1.5.7, lz4 1.10.0, libsodium 1.0.20); run osv-scanner/trivy before release
+- **Affected:** gguf.cpp, compression.cpp, tcp_channel.cpp, cluster_planner.cpp, control_plane.cpp, ed25519_verifier.cpp, mtls_transport.cpp
+- **What changed:** bounds/overflow-checked GGUF v3; decompression-bomb caps before allocation; fatal framing errors (no resync); planner never exceeds tier VRAM; domain-separated, nonce-bound registration signatures; strict hex parsing; mTLS requires client cert + hostname match.
+- **Why it is secure now:** fail-closed decoders with trailing-byte rejection; pinned trust keys; fuzz-style prefix tests.
+- **Verification:** ctest 4/4 (137 + 248 checks + interop). **Accepted risk:** mtls_transport.cpp not compiled/tested (no OpenSSL); PlainTcp is DEV ONLY.

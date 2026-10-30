@@ -39,3 +39,11 @@
   and replay guard, ExecutionPlan + canonical bytes + worker authorization, replay cache, pipeline planner,
   ComputeBackend + CPU reference backend, ExecutionSession state machine, StageRunner.
 - Protocol v0.1 draft, smoke demo, 66-check test suite, Makefile with hardened flags.
+
+## [0.2.0-dev] - 2026-05
+### Added
+- CMake build with hash-pinned zstd/lz4/libsodium; Windows (Winsock) + POSIX TCP; PlainTcpListener.
+- Control plane: HELLO/CHALLENGE/REGISTER/REGISTER_ACK, version + compression negotiation, resource policy schema, Ed25519 registration signatures (control_plane.hpp).
+- Checkpoint/recovery (StageRunner::checkpoint/resume), metrics (Prometheus text), adaptive compression, GgufCpuBackend (real GGUF weights on CPU), Python frame reference + interop ctest, protocol v0.2 spec and example frames.
+### Fixed
+- GGUF v3 parser rewritten; planner capacity check; Result<void>/Codec compile errors; mtls syntax error and hardening (FAIL_IF_NO_PEER_CERT, hostname check); strict hex parsing for keys.
