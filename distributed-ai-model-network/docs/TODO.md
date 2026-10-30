@@ -1,0 +1,55 @@
+# Project A -- TODO   ([ ] not started, [~] partial, [x] done)
+
+## Protocol v0.1
+- [x] Frame envelope and framing (`framing.hpp`)
+- [ ] Version negotiation (only strict version check exists)
+- [ ] PeerIdentity, HELLO/CHALLENGE
+- [x] TensorDescriptor, activation transfer header/encoding
+- [x] ExecutionPlan + deterministic canonical bytes
+- [~] Signed-plan verification (interface + policy done; Ed25519 verifier written via `ed25519_verifier.hpp/cpp`, needs libsodium linking)
+- [x] ExecutionSession state machine
+- [x] Sequence/replay rules (CRC is accidental-corruption only)
+- [~] Cancellation (in-process Cancel frame handled; no network path yet)
+- [~] Error taxonomy (enum defined; wire encoding of Error frames pending)
+- [ ] Token streaming event schema, resource-policy schema, more protocol examples
+
+## Runtime
+- [x] PipelinePlanner (capacity + latency aware)
+- [x] ComputeBackend interface + CPU reference backend
+- [x] StageRunner (in-process 2-stage pipeline equals single backend)
+- [~] TCP data channel with mTLS/AEAD, flow control, persistent connections
+      (`tcp_channel.hpp`/`tcp_channel.cpp` written: Transport abstraction,
+      PlainTcpTransport DEV ONLY, `mtls_transport.hpp/cpp` written: OpenSSL TLS 1.3 mTLS)
+- [~] Cluster-aware runtime (cluster_planner.hpp/cpp): 3-way tiers + apex
+      cluster planning, stage placement across clusters
+- [~] Compression layer (compression.hpp/cpp): zstd/lz4/no-compression,
+      decompression bomb protection, savings calculation
+- [~] Prompt verifier (prompt_verifier.hpp/cpp): original prompt vs cluster
+      response drift check as messages climb the ladder
+- [ ] Control channel to gateway (Protobuf/gRPC)
+- [ ] Local KV-cache ownership per stage
+- [ ] Token streaming, cancellation over network
+
+## Native backend
+- [x] Define backend interface (compute_backend.hpp + CpuBackend reference)
+- [~] llama.cpp/GGML adapter (llama_adapter.hpp/cpp): model load, metadata parse,
+      layer mapping, stage-specific tensor loading
+- [~] GGUF parser (gguf.hpp/cpp): tensor enumeration, bounds-checked reads
+- [~] Ed25519 signatures (ed25519_verifier.hpp/cpp): libsodium-backed plan verification
+- [~] mTLS transport (mtls_transport.hpp/cpp): OpenSSL TLS 1.3 mutual authentication
+- [ ] Load model metadata (done structurally; verify with real GGUF files)
+- [ ] Enumerate model tensors/layers (done structurally; verify with real GGUF files)
+- [ ] Map layers to runtime stages (llama_adapter::collect_stage_tensors)
+- [ ] Load stage-specific model tensors (llama_adapter::load_stage)
+- [ ] CudaBackend; first real distributed model; benchmark 1 GPU vs 2 GPU
+
+## Security
+- [x] Threat model doc, key lifecycle, certificate/trust model (ed25519_verifier + mtls_transport written, THREAT-MODEL.md)
+- [~] Real signatures (Ed25519 via libsodium, written; needs -lsodium linking)
+- [~] Real transport (mTLS via OpenSSL, written; needs -lssl -lcrypto linking)
+- [x] Replay protection for plans (bounded cache), negative test suite
+- [~] Model digest verification of on-disk weights, resource limits/cgroups, fuzzing of decoders (structural validation complete, runtime verification pending)
+
+## Definition of done (first real prototype) -- all still open
+- [ ] 2 machines, 1 GPU each; model too big for either GPU; stages load; activations transfer; KV local;
+      correct output; gateway never relays; unauthorized requests rejected; failure => safe cleanup

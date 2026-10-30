@@ -1,0 +1,3 @@
+// Public gateway config CSV data
+id,gateway_peer_id,https_endpoint,tls_fingerprint,target_cluster_splits,apex_min_vram_gb,compression_format,auto_rebalance,enable_cpu_fallback,virtual_gpu_bridge_enabled,updated_at
+1,12D3KooWNexusGatewayRoot99xTLS,https://gateway.ollamamesh.p2p:8443/v1,SHA256:9F:86:D0:81:88:4C:7D:65:9A:2F:EA:A0:C5:5A:D0:15:A3:BF:4F:1B:2B:0B:82:2C,3,64,zstd-json-binary,true,true,true,2026-10-28T06:40:09.342003

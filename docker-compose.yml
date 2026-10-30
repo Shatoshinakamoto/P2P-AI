@@ -1,0 +1,199 @@
+# P2P Network GPU - Full Stack Docker Compose
+# Production-ready deployment for the complete distributed AI inference network
+
+version: "3.8"
+
+services:
+  # =============================================================================
+  # OLLAMA - Local LLM inference backend (required for real model inference)
+  # =============================================================================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: p2p-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_ORIGINS=*
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - p2p-network
+
+  # =============================================================================
+  # POSTGRESQL - Database for user accounts, projects, usage tracking
+  # =============================================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: p2p-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=p2p_network_gpu
+      - POSTGRES_USER=p2p
+      - POSTGRES_PASSWORD=p2p_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p2p -d p2p_network_gpu"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - p2p-network
+
+  # =============================================================================
+  # PROJECT A - C++20 Data Plane / Runtime
+  # =============================================================================
+  p2p-runtime:
+    build:
+      context: ..
+      dockerfile: distributed-ai-model-network/Dockerfile
+    container_name: p2p-runtime
+    ports:
+      - "8081:8080"
+    environment:
+      - P2P_RUNTIME_HOST=0.0.0.0
+      - P2P_RUNTIME_PORT=8080
+      - P2P_GATEWAY_URL=http://p2p-gateway:8080
+    depends_on:
+      - p2p-gateway
+    healthcheck:
+      test: ["CMD", "./test_runtime"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+    networks:
+      - p2p-network
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4G
+        reservations:
+          cpus: "0.5"
+          memory: 1G
+
+  # =============================================================================
+  # PROJECT B - Go Gateway / Control Plane
+  # =============================================================================
+  p2p-gateway:
+    build:
+      context: ..
+      dockerfile: p2p-ai-model-network/gateway/Dockerfile
+    container_name: p2p-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - GATEWAY_LISTEN=0.0.0.0:8080
+      - GATEWAY_OLLAMA_URL=http://ollama:11434
+      - GATEWAY_MAX_REQUEST_BYTES=16777216
+      - GATEWAY_STREAM_TIMEOUT=300
+      - GATEWAY_TARGET_CLUSTER_SPLITS=3
+      - GATEWAY_APEX_CLUSTER_MIN_VRAM_GB=64
+      - GATEWAY_SHARD_WIRE_COMPRESSION=zstd-json-binary
+      - GATEWAY_STRICT_MAX_MODELS_PER_PEER=2
+      - GATEWAY_ENABLE_CPU_OFFLOAD_CLUSTER=true
+      - DATABASE_URL=postgres://p2p:p2p_password@postgres:5432/p2p_network_gpu
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - p2p-network
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2G
+        reservations:
+          cpus: "0.25"
+          memory: 512M
+
+  # =============================================================================
+  # WEB FRONTEND - Next.js 16
+  # =============================================================================
+  p2p-web:
+    build:
+      context: ..
+      dockerfile: p2p-ai-model-network/web/Dockerfile
+    container_name: p2p-web
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+      - DATABASE_URL=postgres://p2p:p2p_password@postgres:5432/p2p_network_gpu
+      - OLLAMA_URL=http://ollama:11434
+      - GATEWAY_URL=http://p2p-gateway:8080
+    depends_on:
+      - p2p-gateway
+      - postgres
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - p2p-network
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+  # =============================================================================
+  # REDIS - Optional caching layer (for production rate limiting)
+  # =============================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: p2p-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - p2p-network
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+networks:
+  p2p-network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.28.0.0/16
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+  postgres_data:
+  ollama_data:
+  redis_data:

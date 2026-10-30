@@ -1,0 +1,6 @@
+// Public clusters CSV data
+id,name,tier_type,min_vram_gb,max_peers,routing_strategy,status,description,created_at
+1,Apex Aggregator Cluster-00,apex_aggregator,64,8,least_loaded_vram,healthy,"High-VRAM (64GB–96GB+) master synthesis cluster. Receives Zstd-compressed shard digests from standard GPU and CPU clusters and runs 70B+ reasoning models for final output.",2026-10-28T06:40:09.343743
+2,Primary GPU Shard Cluster-01,standard_gpu,24,12,least_loaded_vram,healthy,"Distributed map-phase GPU compute pool (24GB–48GB VRAM) handling parallel prompt reasoning & code synthesis shards.",2026-10-28T06:40:09.343743
+3,Secondary GPU Shard Cluster-02,standard_gpu,16,12,lowest_latency,healthy,"Low-latency P2P GPU shard pool (16GB–48GB VRAM) for parallel document chunking and multi-perspective verification.",2026-10-28T06:40:09.343743
+4,CPU Edge & Context Offload Cluster-03,cpu_offload,0,16,round_robin,healthy,"High-core-count CPU Ollama mesh for AST file parsing, context pre-tokenization, and CPU-native small language model shards.",2026-10-28T06:40:09.343743

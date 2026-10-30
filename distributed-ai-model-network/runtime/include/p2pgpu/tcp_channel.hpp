@@ -1,0 +1,198 @@
+// tcp_channel.hpp -- TCP data channel for worker<->worker activation transfer.
+//
+// Purpose: provides a persistent, credit-flow-controlled byte channel between two
+// workers for direct activation frame delivery. The gateway never relays tensor
+// payloads (ADR-001/ADR-008). Framing (magic, version, sequence, CRC) is handled
+// by framing.hpp; this layer handles transport, connection lifecycle, backpressure,
+// and bounded buffering.
+//
+// Trust boundary: all bytes from the socket are untrusted until frame-decoded and
+// sequence/CRC validated by framing.hpp. Connection endpoints must be authenticated
+// via the transport implementation (see Transport interface).
+//
+// Security:
+//   - CWE-400: bounded read/write buffers, credit-based backpressure, max message size.
+//   - CWE-119: bounds-checked socket reads/writes; no fixed-stack buffers from peer input.
+//   - CWE-294: sequence replay handled by framing SequenceGuard; channel enforces
+//     one channel per session.
+//   - CWE-319: plaintext TCP transport is INSECURE until an authenticated encrypted
+//     transport (mTLS/AEAD) is wired via the Transport interface. PlainTcpTransport
+//     is labeled DEV ONLY.
+//   - CWE-362: race conditions avoided by single-threaded event loop per channel.
+//
+// Dependencies: C++20 standard library only. POSIX sockets for the Linux target
+// (ADR-009: Linux + NVIDIA CUDA). No OpenSSL yet -- real TLS is a swap-in of the
+// Transport implementation, not a channel change.
+//
+// Build: add runtime/src/tcp_channel.cpp to the Makefile test/smoke targets.
+#pragma once
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <system_error>
+#include <vector>
+
+#include "framing.hpp"
+#include "result.hpp"
+
+namespace p2pgpu {
+
+// Transport is the authenticated encrypted byte-stream abstraction. Implementations
+// may be plaintext TCP (dev only), mTLS, or AEAD-over-QUIC. The channel does not
+// know or care which transport it rides; it only sends/receives opaque byte spans.
+//
+// ADR-013: fail-closed verification until real crypto is wired. The only shipped
+// transport is PlainTcpTransport (unencrypted); it is labeled INSECURE -- DEV ONLY.
+class Transport {
+ public:
+  virtual ~Transport() = default;
+
+  // Connect to a remote peer. Returns error if the connection cannot be established.
+  virtual Result<Unit> connect(const std::string& host, uint16_t port,
+                               int connect_timeout_ms = 5000) = 0;
+
+  // Accept an inbound connection on a listening socket. Derived classes manage
+  // their own listen socket; this is called after a peer has been accepted.
+  virtual Result<std::unique_ptr<Transport>> accept() = 0;
+
+  // Send exactly `n` bytes (or return error). Partial sends are retried internally.
+  // Bounded by max_send_bytes; callers must respect credit.
+  virtual Status send(const uint8_t* data, size_t n) = 0;
+
+  // Receive up to `capacity` bytes into `buf`. Returns bytes actually read.
+  // Blocks until at least 1 byte or timeout/error.
+  virtual Result<size_t> recv(uint8_t* buf, size_t capacity,
+                              int recv_timeout_ms = 5000) = 0;
+
+  // Close the transport. Idempotent.
+  virtual void close() = 0;
+
+  // Remote peer address (for logging/audit only; never used for authorization).
+  virtual std::string remote_address() const = 0;
+
+  // Returns true if the transport is encrypted/authenticated. PlainTcpTransport
+  // returns false; real mTLS implementations return true.
+  virtual bool is_encrypted() const = 0;
+};
+
+// PlainTcpTransport -- unencrypted TCP socket transport.
+//
+// SECURITY-WARNING: INSECURE -- DEV ONLY. No encryption, no authentication.
+// Acceptable only for local testing on a trusted LAN. Replace with an mTLS/AEAD
+// implementation before any untrusted network use. See TODO(security) in framing.hpp.
+class PlainTcpTransport final : public Transport {
+ public:
+  PlainTcpTransport() = default;
+  ~PlainTcpTransport() override { close(); }
+
+  PlainTcpTransport(const PlainTcpTransport&) = delete;
+  PlainTcpTransport& operator=(const PlainTcpTransport&) = delete;
+  PlainTcpTransport(PlainTcpTransport&&) = default;
+  PlainTcpTransport& operator=(PlainTcpTransport&&) = default;
+
+  Result<Unit> connect(const std::string& host, uint16_t port,
+                       int connect_timeout_ms = 5000) override;
+
+  Result<std::unique_ptr<Transport>> accept() override {
+    // PlainTcpTransport is connection-oriented; accept() is handled by the
+    // listener. Not implemented on a connected socket.
+    return Err(ErrorCode::InvalidArgument, "accept not supported on connected socket");
+  }
+
+  Status send(const uint8_t* data, size_t n) override;
+  Result<size_t> recv(uint8_t* buf, size_t capacity,
+                      int recv_timeout_ms = 5000) override;
+  void close() override;
+  std::string remote_address() const override;
+  bool is_encrypted() const override { return false; }
+
+ private:
+  int sockfd_ = -1;
+  std::string remote_addr_;
+};
+
+// Credit-based flow control window. The receiver grants credits (bytes/frames);
+// the sender must stop when credits are exhausted. Prevents resource exhaustion
+// (CWE-400) by bounding in-flight data per channel.
+class CreditWindow {
+ public:
+  explicit CreditWindow(uint64_t initial_credits)
+      : credits_(initial_credits), max_credits_(initial_credits) {}
+
+  // Try to consume `bytes` credits. Returns false if insufficient credits.
+  bool consume(uint64_t bytes) {
+    if (bytes > credits_) return false;
+    credits_ -= bytes;
+    return true;
+  }
+
+  // Grant additional credits (receiver-side). Capped at max_credits_.
+  void grant(uint64_t bytes) {
+    if (bytes > max_credits_ - credits_) credits_ = max_credits_;
+    else credits_ += bytes;
+  }
+
+  uint64_t credits() const { return credits_; }
+  bool exhausted() const { return credits_ == 0; }
+
+ private:
+  uint64_t credits_;
+  uint64_t max_credits_;
+};
+
+// Channel wraps a Transport with credit-based flow control and framed message
+// send/receive. One Channel per session; session_id is bound at construction.
+//
+// Send: encode frame -> check credits -> transport.send.
+// Recv: transport.recv into buffer -> framing.decode_frame -> consume credits.
+class Channel {
+ public:
+  Channel(std::unique_ptr<Transport> transport, uint64_t session_id,
+          size_t max_payload = kDefaultMaxPayload,
+          uint64_t initial_credits = 16ull * 1024 * 1024)  // 16 MiB initial window
+      : transport_(std::move(transport)),
+        session_id_(session_id),
+        max_payload_(max_payload),
+        credits_(initial_credits) {}
+
+  Channel(const Channel&) = delete;
+  Channel& operator=(const Channel&) = delete;
+  Channel(Channel&&) = default;
+  Channel& operator=(Channel&&) = default;
+
+  ~Channel() { close(); }
+
+  // Send a framed message. Consumes credits equal to the encoded frame size.
+  // Returns error if insufficient credits or transport fails.
+  Status send_frame(MsgType type, uint64_t sequence,
+                    const std::vector<uint8_t>& payload);
+
+  // Receive a framed message. Blocks until a complete frame is available or
+  // an error/timeout occurs. Grants credits back to the window after decode.
+  Result<Frame> recv_frame(int recv_timeout_ms = 5000);
+
+  // Grant flow-control credits (called by the application layer when it has
+  // processed received data and can accept more).
+  void grant_credits(uint64_t bytes) { credits_.grant(bytes); }
+
+  uint64_t credits() const { return credits_.credits(); }
+  bool credits_exhausted() const { return credits_.exhausted(); }
+  uint64_t session_id() const { return session_id_; }
+  bool transport_encrypted() const { return transport_->is_encrypted(); }
+
+  void close();
+
+ private:
+  // Fill the internal read buffer from the transport. Returns bytes appended.
+  Status fill_buffer(int recv_timeout_ms);
+
+  std::unique_ptr<Transport> transport_;
+  uint64_t session_id_;
+  size_t max_payload_;
+  CreditWindow credits_;
+  std::vector<uint8_t> read_buffer_;  // accumulated but not yet frame-decoded bytes
+  size_t read_offset_ = 0;            // bytes consumed from read_buffer_
+};
+
+}  // namespace p2pgpu

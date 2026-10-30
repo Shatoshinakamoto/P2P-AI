@@ -1,0 +1,13 @@
+// Public workload jobs CSV data
+id,prompt,file_attachments,status,progress_pct,eta_ms,execution_mode,shard_responses,compressed_payload_meta,final_response,apex_peer_name,apex_model_used,total_tokens_per_sec,developer_logs,created_at
+1,"Design the dual-mode P2P Ollama architecture: evaluate our Virtual P2PNetworkGPU GGML RPC tensor bridge vs. Gateway-clustered Map-Reduce Ollama synthesis with a 64-96GB Apex GPU cluster and CPU peer offload.",[],completed,100,0,map_reduce_mesh,"[{""cluster"":""Primary GPU Shard Cluster-01"",""peer"":""valkyrie-4090-node1"",""notes"":["","",""]},{""cluster"":""Secondary GPU Shard Cluster-02"",""peer"":""forge-3090ti-dual"",""notes"":["","",""]},{""cluster"":""CPU Edge & Context Offload Cluster-03"",""peer"":""epyc-zen4-blade01"",""notes"":["","",""]}]",{""rawKb"":4.82,""compressedKb"":1.24,""savingsPct"":74,""format"":""zstd-json-binary""},"### Distributed P2P Ollama Execution Synthesis (Apex Node: `hyperion-a100-96g` • `deepseek-r1:70b`)
+
+Based on parallel execution across **3 P2P Compute Clusters** (2 GPU Shard Clusters + 1 CPU Offload Cluster) and synthesis on our **96GB VRAM Apex Aggregator**, here is the unified engineering architecture for the 4-project ecosystem:
+
+#### 1. Dual-Mode Execution: `P2PNetworkGPU` Virtual Adapter vs. Clustered Map-Reduce Mesh
+* **Mode A — `ollama-p2p` Virtual GPU Adapter (GGML RPC Tensor Bridge):** By hooking `ggml_backend_rpc` inside our Ollama fork, remote P2P worker VRAM buffers register as virtual local `P2PNetworkGPU` devices. Model layers are striped across peers so a 70B model can load across multiple 24GB nodes. Best suited for low-latency LAN/Tailscale peers (<10ms RTT).
+* **Mode B — Gateway-Clustered Map-Reduce Ollama Mesh (WAN-Resilient Default):** Every peer runs native Ollama models (strictly capped at **max 2 loaded models per peer** to prevent VRAM thrashing). The **Verified HTTPS Gateway Peer** splits prompts and file attachments across Standard GPU Clusters and CPU Offload Clusters in parallel.
+
+#### 2. Zstd-Compressed Shard Forwarding to the 64–96GB+ Apex Cluster
+* Worker clusters return structured reasoning shards which the Gateway compresses via `zstd-json-binary` (**3.89x compression** on this job: `4,820B → 1,240B`).
+* The compressed digest is routed exclusively to **Apex Aggregator Cluster-00** (dynamically requiring **≥64GB VRAM**, currently hosted by `hyperion-a100-96g` [96GB] and `kronos-h100-80g` [80GB]) running `deepseek-r1:70b` / `llama3.3:70b` to synthesize the authoritative final output.",hyperion-a100-96g,deepseek-r1:70b,185,"","2026-10-28T06:40:09.342003"

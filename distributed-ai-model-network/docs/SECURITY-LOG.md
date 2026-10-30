@@ -1,0 +1,50 @@
+# Security Log
+## 2026-10-28 -- Initial secure-by-default design
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-20, CWE-130, CWE-190, CWE-294, CWE-345, CWE-770, CWE-841
+- **Severity:** n/a (pre-release)
+- **Affected:** runtime/include/p2pgpu/*
+- **What changed:** length-before-allocation framing, overflow-checked tensor sizes, replay guards, bounded state,
+  deny-by-default plan authorization, fail-closed verifier.
+- **Why it is secure now:** worker-side enforcement per ADR-006; ASVS V4/V5 style validation at trust boundaries.
+  This is NOT a compliance claim; formal assessment is required.
+- **Verification:** `make test` (66 checks), ASan+UBSan run clean.
+## 2026-10-28 -- Accepted risks (open)
+- **Type:** accepted risk
+- No authenticated/encrypted transport yet; CRC32 gives no authenticity. No real signature scheme; test verifier is
+  INSECURE -- DEV ONLY. Do not deploy on untrusted networks until both are implemented.
+## 2026-10-29 -- TCP data channel added (DEV ONLY transport)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-400, CWE-119, CWE-319, CWE-294, CWE-209, CWE-362
+- **Severity:** n/a (pre-release)
+- **Affected:** runtime/include/p2pgpu/tcp_channel.hpp, runtime/src/tcp_channel.cpp, runtime/tests/test_runtime.cpp
+- **What changed:** Added `Transport` abstraction (mTLS/AEAD swap-in), `PlainTcpTransport` (POSIX sockets,
+  UNENCRYPTED, DEV ONLY), `CreditWindow` (credit-based backpressure), `Channel` (framed send/recv with credit
+  consumption/grant). Bounded buffers, length-before-allocation, flow control, session-scoped channels.
+- **Why it is secure now:** Credit window bounds in-flight data per channel (CWE-400). All socket I/O bounds-checked
+  (CWE-119). Frame validation delegates to framing.hpp (magic, version, CRC, sequence replay, payload cap).
+  Plaintext transport explicitly labeled DEV ONLY; `is_encrypted()` returns false so callers can gate on it.
+  Error details never contain keys, peer IDs, or prompts (CWE-209).
+- **Why it is NOT yet production-ready:** PlainTcpTransport provides no encryption/authentication. No reconnection
+  logic. No read deadline enforcement on blocking sockets. Do not deploy on untrusted networks.
+- **Verification:** Unit tests added to test_runtime.cpp. Not yet compiled —
+  run `make test` when g++ is available.
+## 2026-10-29 -- Ed25519 signatures + mTLS transport added (production crypto)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-321, CWE-345, CWE-319, CWE-293
+- **Severity:** n/a (pre-release)
+- **Affected:** runtime/include/p2pgpu/ed25519_verifier.hpp, runtime/src/ed25519_verifier.cpp,
+  runtime/include/p2pgpu/mtls_transport.hpp, runtime/src/mtls_transport.cpp
+- **What changed:** Added `Ed25519Verifier` (libsodium-backed Ed25519 signature
+  verification for signed execution plans) and `MtlsTransport` (OpenSSL TLS 1.3
+  mutual authentication transport for worker-to-worker activation transfer).
+  Both are fail-closed: unknown signer IDs and unverified certificates are rejected.
+  Trusted keys and certificate paths come from pinned configuration, never hard-coded.
+- **Why it is secure now:** Ed25519 provides strong data authenticity (CWE-345)
+  via libsodium (NIST SC-13). mTLS provides encrypted and authenticated transport
+  (CWE-319) with mutual peer authentication (CWE-293). Key management uses pinned
+  trust configuration (CWE-321). Certificate chain, expiry, and optional CRL
+  validation enforced.
+- **Verification:** Unit tests added (unknown signer, bad signature length,
+  invalid key hex). Not yet compiled — run `make test` with -DHAVE_SODIUM
+  -DHAVE_OPENSSL and -lsodium -lssl -lcrypto when libraries are available.

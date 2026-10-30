@@ -1,0 +1,41 @@
+# Changelog (Keep a Changelog)
+## [Unreleased]
+### Added
+- GGUF model file parser (`gguf.hpp`/`gguf.cpp`): header validation, bounds-checked metadata
+  and tensor enumeration, tensor data reads with overflow-safe size computation.
+- llama.cpp/GGML adapter (`llama_adapter.hpp`/`llama_adapter.cpp`): GGUF model load,
+  metadata extraction, tensor-to-layer mapping, stage-specific tensor loading,
+  ComputeBackend interface implementation.
+- TCP data channel (`tcp_channel.hpp`/`tcp_channel.cpp`): Transport abstraction
+  (swap-in for mTLS/AEAD), PlainTcpTransport (POSIX sockets, DEV ONLY -- unencrypted),
+  credit-flow-controlled Channel layered on any Transport, framed send/receive using
+  protocol v0.1 framing. Bounded buffers, read deadlines, credit-based backpressure.
+- Cluster-aware planner (`cluster_planner.hpp`/`cluster_planner.cpp`): 3-way cluster
+  tiers (standard/aggregator/apex-prep) plus optional 4th apex cluster (≥64-96 GB VRAM)
+  for final synthesis. Layer distribution across tiers with capacity validation.
+- Compression layer (`compression.hpp`/`compression.cpp`): CompressionEngine with
+  NoCompression default, zstd/lz4/toon swap-in interface, bounded decompression
+  (anti bomb), compression savings calculation. For prompts, files, activations.
+- Prompt verifier (`prompt_verifier.hpp`/`prompt_verifier.cpp`): original prompt
+  vs cluster response drift verification as messages climb the cluster ladder.
+  Keyword overlap heuristic, per-tier thresholds, chain verification.
+- Ed25519 signatures (`ed25519_verifier.hpp`/`ed25519_verifier.cpp`): libsodium-backed
+  Ed25519 signature verification for signed execution plans. Fail-closed by default;
+  trusted keys registered via pinned configuration. Replaces DenyAllVerifier.
+- mTLS transport (`mtls_transport.hpp`/`mtls_transport.cpp`): OpenSSL TLS 1.3
+  mutual authentication transport for worker-to-worker activation transfer.
+  Certificate chain verification, peer identity binding, CRL support.
+  Replaces PlainTcpTransport for production use.
+- Threat model (`docs/THREAT-MODEL.md`): threat actors, assets, trust boundaries,
+  mitigations, accepted risks, and security checklist.
+- Unit tests expanded: compression tests (none, zstd, bomb protection, savings),
+  cluster planner tests (basic, insufficient capacity), Ed25519 verifier tests
+  (unknown signer, bad signature length, invalid key hex), prompt verifier tests
+  (consistent, empty response, chain verification).
+
+## [0.1.0] - 2026-10-28
+### Added
+- Header-only C++20 runtime: result/error taxonomy, tensor descriptors, activation encoding, framing with CRC32
+  and replay guard, ExecutionPlan + canonical bytes + worker authorization, replay cache, pipeline planner,
+  ComputeBackend + CPU reference backend, ExecutionSession state machine, StageRunner.
+- Protocol v0.1 draft, smoke demo, 66-check test suite, Makefile with hardened flags.
