@@ -33,7 +33,7 @@ Scope: `p2p-ai-model-network/web` only. Referenced controls (ASVS, CWE, NIST) gu
 - Password parameters are scrypt N=2^15; raise N in `crypto.ts` (stored N is honoured) for stronger hashing.
 - No password-change/reset endpoint or MFA exists yet.
 - No migration/reset tooling exists: the schema is `CREATE TABLE IF NOT EXISTS` on start; no migration tests were run.
-- `npm audit --omit=dev` (2026-11-01, live) reports 1 high: `zod <4.6.6` memory exhaustion on oversized constrained collections (GHSA-mrhx-c7xc-m3w5). Fix needs a zod major upgrade (breaking), left out of scope; request bodies are capped by `MAX_BODY_BYTES` (1 MB). TODO(security): upgrade zod.
+- Dependencies: zod upgraded 3.25 -> 4.6.7 to fix GHSA-mrhx-c7xc-m3w5 (memory exhaustion validating oversized constrained collections, affected <4.6.6). `npm audit --omit=dev` (2026-11-01, live): 0 vulnerabilities. Full `npm audit` still lists dev-only tooling findings (minimatch, postcss <=8.5.22 via build/lint chain); not runtime dependencies, left out of scope.
 
 ## Verify
 

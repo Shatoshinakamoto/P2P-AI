@@ -16,5 +16,8 @@
 - Settings API accepts `registration_open` (`true`/`false`) and `unlimited` for default caps.
 - `tests/unit/security.test.ts` (adversarial tests), `docs/SECURITY.md`, `docs/TEST_RESULTS.md`.
 
+### Security
+- Upgraded zod to 4.6.7 (GHSA-mrhx-c7xc-m3w5); production audit is clean.
+
 ### Fixed
 - Stale README "default credentials" section.
