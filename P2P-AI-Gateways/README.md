@@ -32,14 +32,14 @@ The language-neutral contract is [`SPEC.md`](SPEC.md). Each implementation is co
 | Token metering, monthly quotas, admin unrestricted | yes | yes | yes | yes |
 | Hash-only API keys, per-IP/per-key limits, lockout, SSRF guard | yes | yes | yes | yes |
 | Admin GUI `/admin` | yes | yes | yes | yes |
-| Native TLS | see Python README | yes | yes | **no (reverse proxy)** |
-| Automated tests | 25 + live Ollama | 18 | 17 (race-clean) | 16 |
+| Native TLS (TLS 1.2+) | yes | yes | yes | yes |
+| Automated tests | unit + e2e | unit + e2e | unit + e2e | unit + e2e |
 
 All four were verified against mock nodes; Python and Rust (non-stream) were also exercised against local Ollama (`granite4:3b`).
 
 ## Docs
 - [`.env.example`](.env.example): all configuration keys.
 - [`docs/GUI-PLAN.md`](docs/GUI-PLAN.md), [`docs/LATENCY-SECURITY.md`](docs/LATENCY-SECURITY.md)
-- [`docs/CHANGELOG.md`](docs/CHANGELOG.md), [`docs/SECURITY-LOG.md`](docs/SECURITY-LOG.md)
+- [`docs/TLS.md`](docs/TLS.md), [`docs/CHANGELOG.md`](docs/CHANGELOG.md), [`docs/SECURITY-LOG.md`](docs/SECURITY-LOG.md)
 
 Protocol dirs (`distributed-ai-model-network/protocol`, `p2p-ai-model-network/protocol`) are unmodified; gRPC/mTLS and Ed25519 execution plans are roadmap items.

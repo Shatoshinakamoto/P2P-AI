@@ -21,6 +21,7 @@ pub struct Config {
     pub state_file: String,
     pub tls_cert: String,
     pub tls_key: String,
+    pub allow_insecure_http: bool,
     pub local_vram_gb: f64,
     pub clusters: Vec<Cluster>,
     pub distributed_models: Vec<String>,
@@ -54,6 +55,7 @@ impl Default for Config {
             state_file: String::new(),
             tls_cert: String::new(),
             tls_key: String::new(),
+            allow_insecure_http: false,
             local_vram_gb: 24.0,
             clusters: vec![
                 Cluster { name: "edge".into(), min_gb: 0.0 },
@@ -184,6 +186,7 @@ impl Config {
         c.state_file = g("STATE_FILE", "");
         c.tls_cert = g("TLS_CERT", "");
         c.tls_key = g("TLS_KEY", "");
+        c.allow_insecure_http = matches!(g("ALLOW_INSECURE_HTTP", "false").to_lowercase().as_str(), "1" | "true" | "yes" | "on");
         c.validate()?;
         Ok(c)
     }
@@ -213,9 +216,18 @@ impl Config {
         if self.tls_cert.is_empty() != self.tls_key.is_empty() {
             return Err("TLS_CERT and TLS_KEY must be set together".into());
         }
-        if !self.tls_cert.is_empty() {
-            return Err("native TLS is not supported by the Rust gateway; terminate TLS at a reverse proxy (see README)".into());
+        if self.tls_cert.is_empty() && !self.allow_insecure_http && !is_loopback_listen(&self.listen) {
+            return Err("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development".into());
         }
         Ok(())
     }
+}
+
+fn is_loopback_listen(listen: &str) -> bool {
+    let Some((raw_host, _)) = listen.rsplit_once(':') else { return false };
+    let host = raw_host.strip_prefix('[').and_then(|s| s.strip_suffix(']')).unwrap_or(raw_host);
+    if host.eq_ignore_ascii_case("localhost") {
+        return true;
+    }
+    host.parse::<std::net::IpAddr>().map(|ip| ip.is_loopback()).unwrap_or(false)
 }

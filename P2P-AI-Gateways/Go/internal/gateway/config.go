@@ -3,9 +3,11 @@
 package gateway
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"regexp"
 	"strconv"
@@ -32,6 +34,7 @@ type Config struct {
 	HeartbeatTimeoutSec, RebalanceIntervalSec, NodeTimeoutSec                        float64
 	CompressMinBytes, ContextBudgetTokens                                            int
 	AllowPrivateNodes                                                                bool
+	AllowInsecureHTTP                                                                bool
 	ModelVRAMGB                                                                      map[string]float64
 }
 
@@ -143,6 +146,10 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	case "0", "false", "no", "off":
 		c.AllowPrivateNodes = false
 	}
+	switch strings.ToLower(g("ALLOW_INSECURE_HTTP", "false")) {
+	case "1", "true", "yes", "on":
+		c.AllowInsecureHTTP = true
+	}
 	if mv := g("MODEL_VRAM_GB", ""); mv != "" {
 		if err := json.Unmarshal([]byte(mv), &c.ModelVRAMGB); err != nil {
 			return c, errors.New("GATEWAY_MODEL_VRAM_GB must be JSON")
@@ -173,6 +180,24 @@ func (c *Config) Validate() error {
 		return errors.New("GATEWAY_MAX_BODY_BYTES too small")
 	case (c.TLSCert == "") != (c.TLSKey == ""):
 		return errors.New("TLS_CERT and TLS_KEY must be set together")
+	case c.TLSCert != "":
+		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
+			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
+		}
+	case !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
+		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
 	}
 	return nil
+}
+
+func isLoopbackListen(listen string) bool {
+	host, _, err := net.SplitHostPort(listen)
+	if err != nil || host == "" {
+		return false
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
 }

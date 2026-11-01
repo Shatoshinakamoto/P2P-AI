@@ -139,14 +139,41 @@ impl Gateway {
 
     /// Serves until `close()` is called.
     pub async fn serve(self: &Arc<Self>, listener: tokio::net::TcpListener) -> std::io::Result<()> {
+        self.cfg.validate().map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidInput, error))?;
+        if self.cfg.tls_cert.is_empty() && !self.cfg.allow_insecure_http && !listener.local_addr()?.ip().is_loopback() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "refusing public non-loopback HTTP listener without GATEWAY_ALLOW_INSECURE_HTTP",
+            ));
+        }
+        let tls_config = if self.cfg.tls_cert.is_empty() {
+            None
+        } else {
+            Some(axum_server::tls_rustls::RustlsConfig::from_pem_file(&self.cfg.tls_cert, &self.cfg.tls_key).await?)
+        };
         let g = self.clone();
         tokio::spawn(async move { g.maintain_loop().await });
         let mut rx = self.stop.subscribe();
-        axum::serve(listener, self.router().into_make_service_with_connect_info::<SocketAddr>())
-            .with_graceful_shutdown(async move {
-                let _ = rx.wait_for(|v| *v).await;
-            })
-            .await
+        let service = self.router().into_make_service_with_connect_info::<SocketAddr>();
+        if let Some(config) = tls_config {
+            let listener = listener.into_std()?;
+            let handle = axum_server::Handle::new();
+            let shutdown_handle = handle.clone();
+            let server = axum_server::from_tcp_rustls(listener, config)?.handle(handle).serve(service);
+            tokio::select! {
+                result = server => result,
+                _ = async { let _ = rx.wait_for(|v| *v).await; } => {
+                    shutdown_handle.graceful_shutdown(Some(Duration::from_secs(30)));
+                    Ok(())
+                }
+            }
+        } else {
+            axum::serve(listener, service)
+                .with_graceful_shutdown(async move {
+                    let _ = rx.wait_for(|v| *v).await;
+                })
+                .await
+        }
     }
 
     pub fn close(&self) {

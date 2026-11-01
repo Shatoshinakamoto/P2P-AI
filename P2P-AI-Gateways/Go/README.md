@@ -7,7 +7,7 @@ Implementation of [`../SPEC.md`](../SPEC.md), standard library only. See the [un
 ```powershell
 go build -o gateway.exe ./cmd/gateway
 go vet ./...
-go test -race ./...             # 17 tests (-race needs a C toolchain; otherwise `go test ./...`)
+go test -race ./...             # unit + e2e tests (-race needs a C toolchain; otherwise `go test ./...`)
 $env:GATEWAY_ADMIN_KEY='change-me-at-least-16-chars'
 $env:GATEWAY_OLLAMA_URL='http://localhost:11434'
 ./gateway.exe
@@ -15,7 +15,10 @@ $env:GATEWAY_OLLAMA_URL='http://localhost:11434'
 
 ## Configuration
 `GATEWAY_*` environment variables per the spec (see [`../.env.example`](../.env.example)).
-Native TLS is supported: set `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (TLS >= 1.2).
+Native TLS is supported: set both `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (TLS >= 1.2). Public non-loopback
+HTTP is rejected unless `GATEWAY_ALLOW_INSECURE_HTTP=true` is explicitly set for development. Loopback
+HTTP remains available. Reverse-proxy termination is also supported; see [`../docs/TLS.md`](../docs/TLS.md).
+The certificate and key in `../Rust/tests/fixtures/` are test-only and must never be deployed.
 
 ## curl examples
 

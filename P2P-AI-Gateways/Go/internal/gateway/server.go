@@ -99,6 +99,9 @@ func (g *Gateway) Handler() http.Handler { return g.handler }
 
 // ListenAndServe blocks until Close.
 func (g *Gateway) ListenAndServe() error {
+	if err := g.Cfg.Validate(); err != nil {
+		return err
+	}
 	ln, err := net.Listen("tcp", g.Cfg.Listen)
 	if err != nil {
 		return err
@@ -107,7 +110,14 @@ func (g *Gateway) ListenAndServe() error {
 }
 
 func (g *Gateway) Serve(ln net.Listener) error {
-	g.srv = &http.Server{Handler: g.handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}
+	if err := g.Cfg.Validate(); err != nil {
+		return err
+	}
+	if g.Cfg.TLSCert == "" && !g.Cfg.AllowInsecureHTTP && !isLoopbackListen(ln.Addr().String()) {
+		return errors.New("refusing public non-loopback HTTP listener without GATEWAY_ALLOW_INSECURE_HTTP")
+	}
+	g.srv = &http.Server{Handler: g.handler, ReadTimeout: 30 * time.Second, ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}
 	go g.maintainLoop()
 	if g.Cfg.TLSCert != "" {
 		g.srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}

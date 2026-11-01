@@ -414,8 +414,39 @@ fn config_validation() {
     assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_ROUTING_MODE", "x")]).is_err());
     assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_MAX_BODY_BYTES", "10")]).is_err());
     assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_LISTEN", "")]).is_ok());
+    assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_LISTEN", "0.0.0.0:8080")]).is_err());
+    assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_TLS_CERT", "cert.pem")]).is_err());
+    assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_LISTEN", "0.0.0.0:8080"), ("GATEWAY_ALLOW_INSECURE_HTTP", "true")]).is_ok());
     let c = mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_APEX_MIN_VRAM_GB", "96")]).unwrap();
     assert_eq!(c.clusters.last().unwrap().min_gb, 96.0);
+}
+
+#[tokio::test]
+async fn native_tls_negotiation() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let mut cfg = base_cfg();
+    cfg.tls_cert = root.join("tls-test-cert.pem").to_string_lossy().to_string();
+    cfg.tls_key = root.join("tls-test-key.pem").to_string_lossy().to_string();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let gw = Gateway::new(cfg);
+    let running = gw.clone();
+    let task = tokio::spawn(async move { running.serve(listener).await });
+    let client = reqwest::Client::builder().danger_accept_invalid_certs(true).build().unwrap();
+    let response = client.get(format!("https://{addr}/health")).send().await.unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    gw.close();
+    task.await.unwrap().unwrap();
+}
+
+#[tokio::test]
+async fn invalid_tls_files_fail_startup() {
+    let mut cfg = base_cfg();
+    cfg.tls_cert = "missing-test-cert.pem".into();
+    cfg.tls_key = "missing-test-key.pem".into();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let gw = Gateway::new(cfg);
+    assert!(gw.serve(listener).await.is_err());
 }
 
 #[test]

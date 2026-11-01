@@ -1,12 +1,13 @@
 # P2P-AI Gateway — Rust
 
-Implementation of [`../SPEC.md`](../SPEC.md) (axum 0.7 + tokio + reqwest). See the [universal README](../README.md) for the parity matrix.
+Implementation of [`../SPEC.md`](../SPEC.md) (axum 0.7 + tokio + reqwest). Native TLS uses pinned `axum-server`
+with rustls. See the [universal README](../README.md) for the parity matrix.
 
 ## Build / test / run
 
 ```powershell
 cargo build --release
-cargo test                      # 16 tests: mock-node e2e + unit
+cargo test                      # mock-node e2e, unit, and native TLS tests
 $env:GATEWAY_ADMIN_KEY='change-me-at-least-16-chars'
 $env:GATEWAY_OLLAMA_URL='http://localhost:11434'   # optional local node
 cargo run --release
@@ -17,10 +18,10 @@ cargo run --release
 All settings are `GATEWAY_*` environment variables, identical to the spec (see [`../.env.example`](../.env.example)).
 `GATEWAY_ADMIN_KEY` (>=16 chars) is required.
 
-**TLS:** the Rust gateway has no native TLS; `GATEWAY_TLS_CERT/KEY` are rejected at startup.
-Terminate TLS at a reverse proxy (nginx, Caddy, HAProxy) and bind the gateway to loopback.
-The proxy should also enforce header-read timeouts (slowloris protection).
-Outbound HTTPS to nodes uses the platform TLS stack.
+**TLS:** set both `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` for native TLS (TLS 1.2+). Public non-loopback
+HTTP is rejected unless `GATEWAY_ALLOW_INSECURE_HTTP=true` is explicitly set for development; loopback HTTP
+remains available. Reverse-proxy termination is also supported; see [`../docs/TLS.md`](../docs/TLS.md).
+The shared test certificate is for tests only. Outbound HTTPS to nodes uses the platform TLS stack.
 
 ## curl examples
 

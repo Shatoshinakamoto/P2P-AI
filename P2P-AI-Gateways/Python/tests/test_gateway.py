@@ -1,14 +1,18 @@
 import asyncio
 import gzip
 import json
+import ssl
 import unittest
+from pathlib import Path
 
+import aiohttp
 from aiohttp.test_utils import TestClient, TestServer
+from aiohttp import web
 
 from p2p_gateway.config import Config, ConfigError, parse_clusters
 from p2p_gateway.core import (AuthFailTracker, KeyStore, RateLimiter, Registry, TokenBucket, check_endpoint, compress_messages,
                               filter_tool_calls, gzip_body, model_vram_gb, validate_tools)
-from p2p_gateway.server import make_app
+from p2p_gateway.server import _serve, make_app
 from tests.mocknode import make_mock
 
 ADMIN = "admin-key-0123456789"
@@ -48,6 +52,10 @@ class Unit(unittest.TestCase):
             parse_clusters("a:10,b:5")
         with self.assertRaises(ConfigError):
             Config.from_env({"GATEWAY_ADMIN_KEY": ADMIN, "GATEWAY_ROUTING_MODE": "x"})
+        with self.assertRaises(ConfigError):
+            Config.from_env({"GATEWAY_ADMIN_KEY": ADMIN, "GATEWAY_LISTEN": "0.0.0.0:8080"})
+        with self.assertRaises(ConfigError):
+            Config.from_env({"GATEWAY_ADMIN_KEY": ADMIN, "GATEWAY_TLS_CERT": "cert.pem"})
         c = Config.from_env({"GATEWAY_ADMIN_KEY": ADMIN, "GATEWAY_CLUSTERS": "a:0,b:8,c:24,d:96", "GATEWAY_APEX_MIN_VRAM_GB": "80"})
         self.assertEqual(c.clusters[-1], ("d", 80))
 
@@ -141,6 +149,30 @@ class E2E(unittest.IsolatedAsyncioTestCase):
 
     def H(self, k=ADMIN):
         return {"Authorization": "Bearer " + k}
+
+    async def test_native_tls_negotiation(self):
+        root = Path(__file__).resolve().parents[2] / "Rust" / "tests" / "fixtures"
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
+        tls.load_cert_chain(root / "tls-test-cert.pem", root / "tls-test-key.pem")
+        app, _ = make_app(self.cfg)
+        runner = web.AppRunner(app, access_log=None, keepalive_timeout=30, shutdown_timeout=30)
+        await runner.setup()
+        site = web.TCPSite(runner, host="127.0.0.1", port=0, ssl_context=tls)
+        await site.start()
+        try:
+            port = site._server.sockets[0].getsockname()[1]
+            connector = aiohttp.TCPConnector(ssl=False)
+            async with aiohttp.ClientSession(connector=connector) as client:
+                async with client.get(f"https://127.0.0.1:{port}/health") as response:
+                    self.assertEqual(response.status, 200)
+        finally:
+            await runner.cleanup()
+
+    async def test_invalid_tls_files_fail_startup(self):
+        cfg = Config(admin_key=ADMIN, tls_cert="missing-test-cert.pem", tls_key="missing-test-key.pem")
+        with self.assertRaises(FileNotFoundError):
+            await _serve(cfg)
 
     async def user_key(self, cap=None, rps=None):
         r = await self.client.post("/v1/admin/keys", headers=self.H(), json={"name": "u", "monthly_token_cap": cap, **({"rps": rps} if rps else {})})
