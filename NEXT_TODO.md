@@ -1,53 +1,47 @@
 # P2P-AI — Next TODO List
 
-Prioritized plan after the documentation pass. Status per requirement: [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md). Renames: Project A = **P2P-AI-Nodes**, Project B = **P2P-AI-Gateways**.
+Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status: [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md). Names: **P2P-AI-Nodes**, **P2P-AI-Gateways**.
 
-## P0a — Remaining after integration validation (2026-11-01)
-- [ ] Native node↔gateway protocol convergence: make gateways speak NODE-SPEC directly (or nodes speak `/v1/nodes/register`) and retire [NodeBridge](P2P-AI-Gateways/NodeBridge/README.md).
-- [ ] Live e2e for 3 tiers (nodes with `hardware.gpus` 0/16/64 GB), `tiered` mode and the 4th distributed cluster; verify gzip/prompt compression byte counters under load.
-- [ ] NodeBridge unit tests + add to `scripts/test-all` and CI; TLS/reverse proxy guidance.
-- [ ] Fix or delete legacy `p2p-ai-model-network/gateway` (compile errors in `internal/ollama`).
-- [ ] mTLS: verify with MinGW/Linux OpenSSL; make runtime `Makefile` Windows-friendly.
-- [ ] Rust gateway native TLS; C++ node TLS; real CPU-utilisation on Windows in Go/Rust/C++ nodes.
-- [ ] Wire the web app to P2P-AI-Gateways (today it has its own engine).
-- [ ] llama.cpp GPU backends (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal); Docker/compose verification; first GitHub CI run.
-- [ ] Restore/decide `P2P-AI-Nodes/CPP/.env.example` (deleted by nodes branch).
+## Done and verified (see STATUS.md for evidence)
+- Web auth hardening: scrypt, opaque server-side sessions, CSRF, DB roles; usage caps and rate limits (vitest, Playwright).
+- OpenAI `/v1/*`, Ollama endpoints and client-executed tool calls in all 4 gateways; 20/20 e2e matrix.
+- Nodes in Python, TypeScript, Go, Rust, C++ with shared conformance vectors.
+- Python and TypeScript ports of both projects; live 3-tier + 4th-cluster routing; web wired to gateways.
+- NodeBridge unit tests (15) and `scripts/test-all` / CI jobs written.
 
-## P0 — Security blockers (before any public exposure)
-- [ ] Web auth: verify passwords (Argon2id/bcrypt), signed/encrypted HttpOnly SameSite session cookies, remove role-by-email-substring (`web/src/app/api/auth/route.ts`) — CWE-287/565/639.
-- [ ] Make rate-limit and usage-cap checks fail **closed** (`web/src/lib/auth.ts`).
-- [ ] Gateway: TLS listener, API-key authentication, per-key/IP rate limiting, in Go.
-- [ ] Enrolment protocol: HELLO/CHALLENGE/REGISTER, version negotiation, TLS pin verification in all node languages.
-- [ ] Add LICENSE; add SBOM + `govulncheck`/`pip-audit`/`npm audit`/`trivy`/`gitleaks` to CI.
+## P0 — Blockers before public exposure
+- [ ] Add a LICENSE (owner decision) and SBOM + `govulncheck`/`pip-audit`/`npm audit`/`cargo audit`/`trivy`/`gitleaks` to CI.
+- [ ] Native TLS for the Rust gateway; TLS for the C++ node; exercise every TLS/pin/CA path in a recorded run (R-002, R-010).
+- [ ] Verify mTLS (OpenSSL on Linux/MinGW) and make the runtime `Makefile` Windows-friendly (R-051).
+- [ ] First GitHub Actions run; fix whatever fails (R-055).
+- [ ] Docker/compose verification on a host with Docker (R-055).
+- [ ] Persistent/shared state for rate limits, usage and NodeBridge (today single-process, in-memory).
 
-## P1 — Make it build and run
-- [ ] Install toolchains (g++ 12+, Go 1.22+, Node 20+, Docker); run every command in [docs/build-matrix.md](docs/build-matrix.md); fix compile errors.
-- [ ] Run `python3 test_integration.py` and `docker-compose up`; record results in STATUS.md.
-- [ ] Finish migration of legacy folders into `P2P-AI-Nodes/<Lang>` and `P2P-AI-Gateways/<Lang>`; keep one canonical copy.
-- [ ] Python gateway: define real FastAPI routes (currently none).
+## P1 — Core functionality gaps
+- [ ] Bridge sharded 4th-cluster inference (C++ runtime two-stage) into the live path; test on 2 machines (R-007).
+- [ ] llama.cpp backend and GPU backends (CUDA, ROCm/HIP, Vulkan, Metal) in the runtime; real AMD/Intel/Apple hardware verification (`amd-smi`, DXGI) (R-067).
+- [ ] Converge node↔gateway protocol (gateways speak NODE-SPEC, or nodes speak `/v1/nodes/register`) and retire NodeBridge (R-053).
+- [ ] Per-peer compression negotiation; zstd/lz4 on the wire (R-042).
+- [ ] Python gateway: stream lower-tier pre-stage progress; web gateway mode: per-user keys instead of one `web-service` key.
+- [ ] Model provisioning (nodes require models pre-loaded in Ollama).
+- [ ] Missing endpoints: `/v1/embeddings`, `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps`.
+- [ ] Fix or delete legacy `p2p-ai-model-network/gateway`; finish migrating legacy folders (R-063).
+- [ ] Windows CPU utilisation in Go/Rust/C++ nodes; restrict C++ identity key file permissions.
 
-## P2 — Core functionality
-- [ ] Real peer registry + scheduler wired to live nodes (remove placeholder `AvailablePeers`).
-- [ ] Real inference: llama.cpp adapter `forward`, GPU ComputeBackends (CudaBackend, RocmBackend/HIP, VulkanBackend, MetalBackend; `BackendKind` enum exists), CPU backend; test on 2 machines; benchmark 1 vs 2 GPU.
-- [ ] OpenAI-compatible `/v1/*` and missing Ollama endpoints (`show`, `ps`, `version`, `embed`).
-- [ ] Agentic tool-call surface (client-executed), schema validation, size caps.
-- [ ] Usage metering from real token counts; configurable per-user caps.
-- [ ] Compression wired on the wire with per-peer negotiation and adaptive policy.
-- [ ] Enforce max 2 models/peer in web API; per-project instructions in chat.
+## P2 — Product and GUI
+- [ ] Launch and test the Python node GUI; build GUIs per [docs/gui-roadmap.md](docs/gui-roadmap.md) (node wizard, gateway config editor, fleet view).
+- [ ] Web: per-project instructions, onboarding page, MFA, Argon2id evaluation.
+- [ ] Conformance suite extension (golden frames, API fixtures) across languages ([docs/language-roadmap.md](docs/language-roadmap.md)).
+- [ ] Compare against the reference demo `distributed-p2p-gpu-network` (R-036; not readable so far).
 
-## P3 — Languages and GUI
-- [ ] Conformance test suite (golden frames, signed plans, API fixtures).
-- [ ] Gateways: Python (working), TypeScript, Rust. Nodes: Python (real inference), Rust, then Go/TypeScript. See [docs/language-roadmap.md](docs/language-roadmap.md).
-- [ ] GUIs per [docs/gui-roadmap.md](docs/gui-roadmap.md): node wizard, gateway config editor, fleet view.
-
-## P4 — Operations and scale
-- [ ] Prometheus metrics, OpenTelemetry tracing, structured logs; latency work per [docs/latency-roadmap.md](docs/latency-roadmap.md).
-- [ ] Checkpoint/recovery, WAN-aware scheduling, tensor/hybrid parallelism.
-- [ ] Trust domains, reputation, abuse reporting, quotas.
-- [ ] Decide on Ollama fork (ADR-014) after gap analysis.
+## P3 — Operations and scale
+- [ ] Prometheus metrics, OpenTelemetry tracing, structured logs; latency benchmarks per [docs/latency-roadmap.md](docs/latency-roadmap.md).
+- [ ] Load/soak tests; checkpoint/recovery; WAN-aware scheduling.
+- [ ] Trust domains, reputation, abuse reporting; gateway tool executor (R-023).
+- [ ] Decide on Ollama fork (ADR-014).
 
 ## Definition of done (first public release)
 All items in [docs/production-readiness.md](docs/production-readiness.md) are ✅.
 
 ## Contributing
-Pick an item, branch, add tests, update docs and the traceability matrix, open a PR ([CONTRIBUTING.md](CONTRIBUTING.md)). Good first issues: P0 license/CI scans, docs fixes, unit tests. Next: P2 API endpoints. Advanced: real inference, Rust ports.
+Pick an item, branch, add tests, update docs and the traceability matrix, open a PR ([CONTRIBUTING.md](CONTRIBUTING.md)). Good first issues: LICENSE/CI scans, missing Ollama endpoints, docs fixes.

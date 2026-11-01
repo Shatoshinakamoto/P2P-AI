@@ -4,11 +4,11 @@ Rule from the design: port each finished project into other languages, only the 
 
 | Language | Nodes (data plane) | Gateways (control plane) | Why |
 |---|---|---|---|
-| C++20 | **Primary** | no | Closest to ggml/llama.cpp and GPU SDKs (CUDA, ROCm/HIP, Vulkan, Metal); lowest overhead for tensors. |
-| Go | planned | **Primary** | Strong HTTP/gRPC/concurrency; single static binary; easy to deploy. |
-| Rust | planned (score high) | planned (score high) | Memory safety for code that parses untrusted network input; native speed. |
-| Python | prototype | prototype | Biggest AI/ML community; fast contributor on-ramp; GUI prototypes. Not for hot path. |
-| TypeScript | planned (thin client/agent) | planned | Shared types with web; easy for web developers and tool-calling SDKs. |
+| C++20 | **Primary** (node + distributed runtime) | no | Closest to ggml/llama.cpp and GPU SDKs (CUDA, ROCm/HIP, Vulkan, Metal); lowest overhead for tensors. |
+| Go | implemented | **Primary** (implemented) | Strong HTTP/gRPC/concurrency; single static binary; easy to deploy. |
+| Rust | implemented | implemented (no native TLS) | Memory safety for code that parses untrusted network input; native speed. |
+| Python | implemented | implemented | Biggest AI/ML community; fast contributor on-ramp; GUI prototypes. Not for hot path. |
+| TypeScript | implemented | implemented | Shared types with web; easy for web developers and tool-calling SDKs. |
 | Java/C#/others | not planned | not planned | Low fit; revisit on demand. |
 
 Scoring (1–5): hot-path performance, GPU ecosystem, network/async, memory safety, contributor pool, packaging.
