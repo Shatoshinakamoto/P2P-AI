@@ -1,0 +1,90 @@
+// Unit tests driven by the shared cross-language vectors (spec/vectors.json).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { Identity, EnvelopeVerifier, authBytes, envelopeBytes } from "../src/crypto.js";
+import { authorize } from "../src/policy.js";
+import { DEFAULT_CATALOG, selectModels, parseNvidiaSmi } from "../src/models.js";
+import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
+import { preparePrompt, RateLimiter } from "../src/executor.js";
+import { parse, ConfigError } from "../src/config.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const V = JSON.parse(readFileSync(path.resolve(here, "../../../spec/vectors.json"), "utf8"));
+
+test("peer id vector", () => {
+  const i = new Identity(Buffer.from(V.peer_id.seed_hex, "hex"));
+  assert.equal(i.publicKey.toString("hex"), V.peer_id.public_key_hex);
+  assert.equal(i.peerId, V.peer_id.peer_id);
+});
+
+test("auth signature vector", () => {
+  const a = V.auth; const i = new Identity(Buffer.from(V.peer_id.seed_hex, "hex"));
+  const sb = authBytes(Buffer.from(a.client_nonce_hex, "hex"), Buffer.from(a.server_nonce_hex, "hex"), a.gateway_id);
+  assert.equal(sb.toString("hex"), a.signed_bytes_hex);
+  assert.equal(i.sign(sb).toString("hex"), a.signature_hex);
+});
+
+test("envelope vector and failures", () => {
+  const e = V.envelope; const pub = Buffer.from(e.gateway_public_key_hex, "hex");
+  const env = { payload_b64: e.payload_b64, signature_hex: e.signature_hex, gateway_id: e.gateway_id, issued_at_unix: 1000, expires_at_unix: 1100, nonce_hex: e.nonce_hex };
+  assert.equal(envelopeBytes(e.gateway_id, 1000, 1100, Buffer.from(e.nonce_hex, "hex"), Buffer.from(e.payload_b64, "base64")).toString("hex"), e.signed_bytes_hex);
+  const v = new EnvelopeVerifier("gw-1", pub);
+  assert.equal(v.verify(env, 1010).type, "health_check");
+  assert.throws(() => v.verify(env, 1010), { code: "replay" });
+  const code = (mod: any, now = 1010, gid = "gw-1") => { try { new EnvelopeVerifier(gid, pub).verify({ ...env, ...mod }, now); return "none"; } catch (x: any) { return x.code; } };
+  assert.equal(code({}, 1010, "other"), "untrusted_gateway");
+  assert.equal(code({}, 1100), "expired");
+  assert.equal(code({}, 900), "from_future");
+  assert.equal(code({ expires_at_unix: 1500 }), "ttl_too_long");
+  assert.equal(code({ signature_hex: "00".repeat(64) }), "bad_signature");
+  assert.equal(code({ payload_b64: Buffer.from("{}").toString("base64") }), "bad_signature");
+  assert.equal(code({ nonce_hex: "zz" }), "invalid_argument");
+});
+
+for (const c of V.policy) test("policy: " + c.name, () => assert.equal(authorize(c.policy, c.request, c.state), c.expect));
+
+test("default catalog matches vectors", () => assert.deepEqual(DEFAULT_CATALOG, V.default_catalog));
+for (const c of V.select) test("select: " + c.name, () => assert.deepEqual(selectModels(c.hardware, DEFAULT_CATALOG, c.max_models), c.expect));
+
+test("compression vectors", () => {
+  const c = V.compression;
+  const out = decompressB64(c.gzip_b64, 1 << 20);
+  assert.equal(out.toString(), c.plain_utf8); assert.equal(sha256Hex(out), c.plain_sha256);
+  assert.equal(decompressB64(compressB64(Buffer.from("abc")), 10).toString(), "abc");
+  assert.throws(() => decompressB64(c.bomb_gzip_b64, c.bomb_limit), CompressionError);
+  assert.throws(() => decompressB64("!!!", 10), CompressionError);
+  assert.throws(() => decompressB64(Buffer.from("notgzip").toString("base64"), 10), CompressionError);
+});
+
+test("preparePrompt files and limits", () => {
+  const cfg = { max_decompressed_bytes: 1000, max_prompt_bytes: 500 };
+  const f = { name: "a.txt", gzip_b64: compressB64(Buffer.from("filedata")), sha256: sha256Hex("filedata") };
+  const out = preparePrompt({ prompt: "hi", files: [f] }, cfg);
+  assert.ok(out.includes("filedata") && out.startsWith("hi"));
+  assert.throws(() => preparePrompt({ prompt: "hi", files: [{ ...f, sha256: "0".repeat(64) }] }, cfg), CompressionError);
+  assert.throws(() => preparePrompt({ prompt: "x".repeat(600) }, cfg), CompressionError);
+  assert.throws(() => preparePrompt({ prompt: "  " }, cfg), CompressionError);
+});
+
+test("rate limiter", () => {
+  let t = 0; const r = new RateLimiter(2, () => t);
+  assert.ok(r.allow() && r.allow() && !r.allow());
+  t = 30; assert.ok(r.allow());
+});
+
+test("config validation", () => {
+  const good = { node_name: "n", gateway_url: "http://x", gateway_id: "g", gateway_public_key_hex: "a".repeat(64) };
+  const c = parse(JSON.stringify(good));
+  assert.equal(c.max_loaded_models, 2); assert.equal(c.tls.pin_sha256, "");
+  for (const bad of [{}, { ...good, mode: "X" }, { ...good, gateway_url: "ftp://x" }, { ...good, gateway_public_key_hex: "zz" }, { ...good, rate_limit_per_min: 0 }])
+    assert.throws(() => parse(JSON.stringify(bad)), ConfigError);
+  assert.throws(() => parse("not json"), ConfigError);
+});
+
+test("nvidia-smi parse", () => {
+  const g = parseNvidiaSmi("NVIDIA RTX 4090, 24564, 20000, 12, 45\ngarbage\n");
+  assert.equal(g.length, 1); assert.equal(Math.round(g[0].vram_gb), 24); assert.equal(g[0].temp_c, 45);
+});

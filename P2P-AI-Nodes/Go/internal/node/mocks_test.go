@@ -1,0 +1,233 @@
+package node
+
+// Mock Ollama and mock gateway for tests (stdlib httptest only).
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}
+func writeND(w http.ResponseWriter, objs ...any) {
+	for _, o := range objs {
+		b, _ := json.Marshal(o)
+		fmt.Fprintf(w, "%s\n", b)
+	}
+}
+func readBody(r *http.Request) map[string]any {
+	m := map[string]any{}
+	_ = json.NewDecoder(r.Body).Decode(&m)
+	return m
+}
+
+type MockOllama struct {
+	*httptest.Server
+	mu        sync.Mutex
+	Installed map[string]string
+	Loaded    map[string]bool
+	Requests  []map[string]any
+}
+
+func NewMockOllama(installed map[string]string) *MockOllama {
+	m := &MockOllama{Installed: installed, Loaded: map[string]bool{}}
+	m.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		switch {
+		case r.URL.Path == "/api/tags":
+			l := []any{}
+			for n, d := range m.Installed {
+				l = append(l, map[string]any{"name": n, "digest": d, "size": 1000})
+			}
+			writeJSON(w, map[string]any{"models": l})
+		case r.URL.Path == "/api/ps":
+			l := []any{}
+			for n := range m.Loaded {
+				l = append(l, map[string]any{"name": n, "digest": m.Installed[n], "size": 1000, "size_vram": 500})
+			}
+			writeJSON(w, map[string]any{"models": l})
+		case r.URL.Path == "/api/version":
+			writeJSON(w, map[string]any{"version": "mock"})
+		case r.URL.Path == "/api/generate":
+			b := readBody(r)
+			m.Requests = append(m.Requests, map[string]any{"path": r.URL.Path, "body": b})
+			model, _ := b["model"].(string)
+			if b["prompt"] == "" {
+				if b["keep_alive"] == float64(0) {
+					delete(m.Loaded, model)
+				} else {
+					m.Loaded[model] = true
+				}
+				writeJSON(w, map[string]any{"done": true})
+				return
+			}
+			words := strings.Split("echo:"+b["prompt"].(string), " ")
+			for _, wd := range words {
+				writeND(w, map[string]any{"response": wd + " ", "done": false})
+			}
+			writeND(w, map[string]any{"response": "", "done": true, "eval_count": len(words)})
+		case r.URL.Path == "/api/chat":
+			b := readBody(r)
+			if tools, ok := b["tools"].([]any); ok {
+				fn := tools[0].(map[string]any)["function"].(map[string]any)["name"]
+				writeND(w, map[string]any{"message": map[string]any{"role": "assistant", "content": "", "tool_calls": []any{map[string]any{"function": map[string]any{"name": fn, "arguments": map[string]any{"x": 1}}}}}, "done": false},
+					map[string]any{"done": true, "eval_count": 1})
+				return
+			}
+			writeND(w, map[string]any{"message": map[string]any{"content": "hi "}, "done": false}, map[string]any{"message": map[string]any{"content": "there"}, "done": false}, map[string]any{"done": true, "eval_count": 2})
+		case r.URL.Path == "/api/pull":
+			b := readBody(r)
+			m.Installed[b["model"].(string)] = strings.Repeat("e", 64)
+			writeJSON(w, map[string]any{"status": "success"})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	return m
+}
+
+type MockGateway struct {
+	*httptest.Server
+	mu           sync.Mutex
+	GatewayIDRep string
+	token        string
+	Queue        []Envelope
+	Heartbeats   []map[string]any
+	Events       map[string][]map[string]any
+	Results      map[string]map[string]any
+	Caps         map[string]any
+	AuthOK       bool
+	sn, cn, npub []byte
+	Priv         ed25519.PrivateKey
+	Pub          ed25519.PublicKey
+}
+
+func NewMockGateway() *MockGateway {
+	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
+	g := &MockGateway{GatewayIDRep: "gw-1", Events: map[string][]map[string]any{}, Results: map[string]map[string]any{}, Priv: priv, Pub: pub}
+	g.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		g.mu.Lock()
+		defer g.mu.Unlock()
+		b := readBody(r)
+		switch r.URL.Path {
+		case "/v1/node/hello":
+			g.sn = make([]byte, 32)
+			_, _ = rand.Read(g.sn)
+			g.cn, _ = hex.DecodeString(b["client_nonce_hex"].(string))
+			g.npub, _ = hex.DecodeString(sub(b, "identity")["public_key_hex"].(string))
+			writeJSON(w, map[string]any{"gateway_id": g.GatewayIDRep, "server_nonce_hex": hex.EncodeToString(g.sn)})
+			return
+		case "/v1/node/auth":
+			sig, _ := hex.DecodeString(b["signature_hex"].(string))
+			g.AuthOK = VerifySignature(g.npub, AuthBytes(g.cn, g.sn, "gw-1"), sig)
+			if !g.AuthOK {
+				w.WriteHeader(401)
+				return
+			}
+			t := make([]byte, 16)
+			_, _ = rand.Read(t)
+			g.token = hex.EncodeToString(t)
+			writeJSON(w, map[string]any{"session_token": g.token})
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer "+g.token {
+			w.WriteHeader(401)
+			return
+		}
+		switch r.URL.Path {
+		case "/v1/node/capabilities":
+			g.Caps = b
+			writeJSON(w, map[string]any{})
+		case "/v1/node/heartbeat":
+			g.Heartbeats = append(g.Heartbeats, b)
+			q := g.Queue
+			g.Queue = nil
+			if q == nil {
+				q = []Envelope{}
+			}
+			writeJSON(w, map[string]any{"commands": q})
+		case "/v1/node/events":
+			id := b["job_id"].(string)
+			g.Events[id] = append(g.Events[id], b["event"].(map[string]any))
+			writeJSON(w, map[string]any{})
+		case "/v1/node/command_result":
+			g.Results[b["command_id"].(string)] = b
+			writeJSON(w, map[string]any{})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	return g
+}
+
+type EnvOpts struct {
+	Issued, Expires int64
+	Key             ed25519.PrivateKey
+	GatewayID       string
+}
+
+func (g *MockGateway) Envelope(cmd map[string]any, o EnvOpts) Envelope {
+	now := time.Now().Unix()
+	if o.Issued == 0 {
+		o.Issued = now
+	}
+	if o.Expires == 0 {
+		o.Expires = o.Issued + 60
+	}
+	if o.Key == nil {
+		o.Key = g.Priv
+	}
+	if o.GatewayID == "" {
+		o.GatewayID = "gw-1"
+	}
+	nonce := make([]byte, 16)
+	_, _ = rand.Read(nonce)
+	payload, _ := json.Marshal(cmd)
+	sig := ed25519.Sign(o.Key, EnvelopeBytes(o.GatewayID, o.Issued, o.Expires, nonce, payload))
+	id, _ := cmd["command_id"].(string)
+	return Envelope{PayloadB64: base64.StdEncoding.EncodeToString(payload), SignatureHex: hex.EncodeToString(sig), GatewayID: o.GatewayID,
+		IssuedAtUnix: o.Issued, ExpiresAtUnix: o.Expires, NonceHex: hex.EncodeToString(nonce), CommandID: id}
+}
+
+func (g *MockGateway) Send(cmd map[string]any, o EnvOpts) {
+	e := g.Envelope(cmd, o)
+	g.mu.Lock()
+	g.Queue = append(g.Queue, e)
+	g.mu.Unlock()
+}
+
+func (g *MockGateway) Result(id string) map[string]any {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.Results[id]
+}
+func (g *MockGateway) EventsFor(id string) []map[string]any {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return append([]map[string]any{}, g.Events[id]...)
+}
+
+func waitFor(t *testing.T, cond func() bool) {
+	t.Helper()
+	end := time.Now().Add(10 * time.Second)
+	for time.Now().Before(end) {
+		if cond() {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("timeout waiting for condition")
+}

@@ -1,0 +1,1349 @@
+{
+ "peer_id": {
+  "seed_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "public_key_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+  "peer_id": "56475aa75463474c0285df5dbf2bcab73da65135"
+ },
+ "auth": {
+  "client_nonce_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+  "server_nonce_hex": "0202020202020202020202020202020202020202020202020202020202020202",
+  "gateway_id": "gw-1",
+  "signed_bytes_hex": "5032504e4f44452d415554482d56310101010101010101010101010101010101010101010101010101010101010101020202020202020202020202020202020202020202020202020202020202020267772d31",
+  "signature_hex": "1d1f601471d64d39d74d6d7c6bae50dad4bcb019892188db539812f2161d5ed91d4d962947388a9fc25503cac309bddaf349b7a1d863e08c3f2b2380c2146f08"
+ },
+ "envelope": {
+  "gateway_seed_hex": "6465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283",
+  "gateway_public_key_hex": "0bbc346a57667c380120bd9c7fd7e51d2c5fdfea37cd2f5bf405b2c6bf6f2d78",
+  "gateway_id": "gw-1",
+  "issued_at_unix": 1000,
+  "expires_at_unix": 1100,
+  "nonce_hex": "07070707070707070707070707070707",
+  "payload_b64": "eyJjb21tYW5kX2lkIjoiYzEiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX0=",
+  "signed_bytes_hex": "5032504e4f44452d434d442d5631000467772d3100000000000003e8000000000000044c0010070707070707070707070707070707077b22636f6d6d616e645f6964223a226331222c2274797065223a226865616c74685f636865636b222c226865616c74685f636865636b223a7b7d7d",
+  "signature_hex": "cf5f0c716673a5f310d3c8e182c138cadb19095939ce65c8e39bc4e2d2dffe797882b4d40113d37faaa557307b169cab7245aadacd88c23dbf7b10cf04a97303"
+ },
+ "policy": [
+  {
+   "name": "health ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "HEALTH_CHECK",
+    "model_digest": "",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "disabled flag",
+   "policy": {
+    "enabled": false,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "HEALTH_CHECK",
+    "model_digest": "",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "disabled"
+  },
+  {
+   "name": "mode disabled",
+   "policy": {
+    "enabled": true,
+    "mode": "DISABLED",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "HEALTH_CHECK",
+    "model_digest": "",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "disabled"
+  },
+  {
+   "name": "untrusted gateway",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "evil",
+    "op": "HEALTH_CHECK",
+    "model_digest": "",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "untrusted_gateway"
+  },
+  {
+   "name": "unknown op",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "EXEC_SHELL",
+    "model_digest": "",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "unknown_op"
+  },
+  {
+   "name": "empty op",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "",
+    "model_digest": "",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "unknown_op"
+  },
+  {
+   "name": "cancel ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "CANCEL_JOB",
+    "model_digest": "",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load bad digest short",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "abc",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "bad_digest"
+  },
+  {
+   "name": "load bad digest upper",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "bad_digest"
+  },
+  {
+   "name": "load not allowed",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "model_not_allowed"
+  },
+  {
+   "name": "load cap reached",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "too_many_models"
+  },
+  {
+   "name": "load already loaded at cap ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "hard cap 2 despite policy 5",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 5,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "too_many_models"
+  },
+  {
+   "name": "policy max 1",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 1,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "too_many_models"
+  },
+  {
+   "name": "policy max 0",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 0,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "too_many_models"
+  },
+  {
+   "name": "unload loaded ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "UNLOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "unload not loaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "UNLOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "not_loaded"
+  },
+  {
+   "name": "infer ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 4096,
+    "origin": "public"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "infer not loaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "not_loaded"
+  },
+  {
+   "name": "infer ctx too large",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 9000,
+    "origin": "public"
+   },
+   "expect": "context_too_large"
+  },
+  {
+   "name": "infer ctx negative",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": -1,
+    "origin": "public"
+   },
+   "expect": "context_too_large"
+  },
+  {
+   "name": "infer gpu overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 95,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "infer cpu overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "infer hot",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 81
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "private denies public",
+   "policy": {
+    "enabled": true,
+    "mode": "PRIVATE",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public"
+   },
+   "expect": "origin_denied"
+  },
+  {
+   "name": "private allows owner",
+   "policy": {
+    "enabled": true,
+    "mode": "PRIVATE",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "owner"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "trusted allows trusted",
+   "policy": {
+    "enabled": true,
+    "mode": "TRUSTED",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "trusted"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "trusted denies admin",
+   "policy": {
+    "enabled": true,
+    "mode": "TRUSTED",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "admin"
+   },
+   "expect": "origin_denied"
+  },
+  {
+   "name": "admin_only allows admin",
+   "policy": {
+    "enabled": true,
+    "mode": "ADMIN_ONLY",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "admin"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "admin_only denies owner",
+   "policy": {
+    "enabled": true,
+    "mode": "ADMIN_ONLY",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "owner"
+   },
+   "expect": "origin_denied"
+  }
+ ],
+ "default_catalog": [
+  {
+   "name": "llama3.2:1b",
+   "params_b": 1.2,
+   "size_gb": 1.3
+  },
+  {
+   "name": "llama3.2:3b",
+   "params_b": 3.2,
+   "size_gb": 2.0
+  },
+  {
+   "name": "qwen2.5:7b",
+   "params_b": 7.6,
+   "size_gb": 4.7
+  },
+  {
+   "name": "llama3.1:8b",
+   "params_b": 8.0,
+   "size_gb": 4.9
+  },
+  {
+   "name": "qwen2.5:14b",
+   "params_b": 14.8,
+   "size_gb": 9.0
+  },
+  {
+   "name": "qwen2.5:32b",
+   "params_b": 32.8,
+   "size_gb": 20.0
+  },
+  {
+   "name": "llama3.1:70b",
+   "params_b": 70.6,
+   "size_gb": 40.0
+  }
+ ],
+ "select": [
+  {
+   "name": "24GB gpu",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 32,
+    "gpus": [
+     {
+      "vendor": "x",
+      "model": "y",
+      "vram_gb": 24
+     }
+    ]
+   },
+   "max_models": 2,
+   "expect": [
+    "qwen2.5:32b",
+    "llama3.2:1b"
+   ]
+  },
+  {
+   "name": "8GB gpu",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 32,
+    "gpus": [
+     {
+      "vendor": "x",
+      "model": "y",
+      "vram_gb": 8
+     }
+    ]
+   },
+   "max_models": 2,
+   "expect": [
+    "llama3.1:8b",
+    "llama3.2:3b"
+   ]
+  },
+  {
+   "name": "80GB gpu",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 32,
+    "gpus": [
+     {
+      "vendor": "x",
+      "model": "y",
+      "vram_gb": 80
+     }
+    ]
+   },
+   "max_models": 2,
+   "expect": [
+    "llama3.1:70b",
+    "llama3.2:3b"
+   ]
+  },
+  {
+   "name": "16GB cpu",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 16,
+    "gpus": []
+   },
+   "max_models": 2,
+   "expect": [
+    "llama3.1:8b",
+    "llama3.2:3b"
+   ]
+  },
+  {
+   "name": "4GB cpu",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 4,
+    "gpus": []
+   },
+   "max_models": 2,
+   "expect": [
+    "llama3.2:3b"
+   ]
+  },
+  {
+   "name": "2GB cpu",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 2,
+    "gpus": []
+   },
+   "max_models": 2,
+   "expect": []
+  },
+  {
+   "name": "1GB gpu",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 32,
+    "gpus": [
+     {
+      "vendor": "x",
+      "model": "y",
+      "vram_gb": 1
+     }
+    ]
+   },
+   "max_models": 2,
+   "expect": []
+  },
+  {
+   "name": "cap 1",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 32,
+    "gpus": [
+     {
+      "vendor": "x",
+      "model": "y",
+      "vram_gb": 24
+     }
+    ]
+   },
+   "max_models": 1,
+   "expect": [
+    "qwen2.5:32b"
+   ]
+  },
+  {
+   "name": "cap above 2 clamps",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 32,
+    "gpus": [
+     {
+      "vendor": "x",
+      "model": "y",
+      "vram_gb": 24
+     }
+    ]
+   },
+   "max_models": 5,
+   "expect": [
+    "qwen2.5:32b",
+    "llama3.2:1b"
+   ]
+  },
+  {
+   "name": "cap 0",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 32,
+    "gpus": [
+     {
+      "vendor": "x",
+      "model": "y",
+      "vram_gb": 24
+     }
+    ]
+   },
+   "max_models": 0,
+   "expect": []
+  },
+  {
+   "name": "multi gpu uses single max",
+   "hardware": {
+    "cpu_cores": 8,
+    "ram_gb": 64,
+    "gpus": [
+     {
+      "vendor": "x",
+      "model": "y",
+      "vram_gb": 8
+     },
+     {
+      "vendor": "x",
+      "model": "y",
+      "vram_gb": 8
+     }
+    ]
+   },
+   "max_models": 2,
+   "expect": [
+    "llama3.1:8b",
+    "llama3.2:3b"
+   ]
+  }
+ ],
+ "compression": {
+  "plain_utf8": "hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world hello distributed world ",
+  "gzip_b64": "H4sIAAAAAAACCu3IwQnAIBAAsFVutnKCwoFgFdfvGn0kz/RWNSPHu9d4zm4Zd67K6N5777333nvvvffe/+A/yHljfsASAAA=",
+  "plain_sha256": "7e12935fa2aa6ed0dd67749ef9b5d4b54fb4207fbada2b821302fbdfe671dbb2",
+  "bomb_gzip_b64": "H4sIAAAAAAACCuzBAQEAAACAkP6v7ggKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA24MDEgAAAABB/1/3I1QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALgKZUfPL0BLTAA=",
+  "bomb_limit": 1000000
+ }
+}

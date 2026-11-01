@@ -1,0 +1,261 @@
+// P2P-AI node (C++17): implements spec/NODE-SPEC.md.
+// Trust boundaries: gateway (signed envelopes, Ed25519), local Ollama (loopback HTTP), operator config file.
+// SECURITY controls: CWE-345 (signed commands), CWE-409 (decompression cap), CWE-770 (size/rate caps), CWE-668 (loopback status).
+// NOTE: this build is plain-HTTP only (no OpenSSL); use a TLS-terminating sidecar for the gateway link (see README).
+#pragma once
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <unordered_set>
+#include <deque>
+#include <vector>
+#include <nlohmann/json.hpp>
+
+namespace p2p {
+using json = nlohmann::json;
+
+constexpr const char* VERSION = "0.1.0";
+constexpr size_t HARD_MAX_MODELS = 2;
+constexpr int64_t MAX_TTL = 300;
+constexpr int64_t MAX_SKEW = 30;
+
+// ---- json helpers (never throw on missing/mistyped keys) ----
+std::string st(const json& v, const char* k);
+double num(const json& v, const char* k, double d = 0.0);
+std::string dumps(const json& j);  // invalid UTF-8 is replaced, never thrown on
+
+// ---- config ----
+struct Config {
+  std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
+  size_t max_loaded_models = 2;
+  std::vector<std::string> allowed_models;
+  bool allow_pull = false, compress_results = true;
+  double max_context_tokens = 8192, max_gpu_util_pct = 95, max_cpu_util_pct = 95, max_temp_c = 85, heartbeat_interval_s = 5;
+  uint32_t rate_limit_per_min = 60;
+  size_t max_concurrent_jobs = 2, compress_min_bytes = 1024, max_decompressed_bytes = 16u << 20, max_prompt_bytes = 1u << 20;
+  size_t hw_cpu_cores = 0;
+  double hw_ram_gb = 0;
+  std::vector<double> hw_gpu_vram_gb;
+};
+Config parse_config(const std::string& text);  // throws std::runtime_error
+Config load_config(const std::string& file);
+
+// ---- crypto ----
+std::string hex_encode(const uint8_t* d, size_t n);
+std::string hex_encode(const std::vector<uint8_t>& v);
+bool hex_decode(const std::string& s, std::vector<uint8_t>& out);
+std::string base64_encode(const std::vector<uint8_t>& b);
+bool base64_decode(const std::string& s, std::vector<uint8_t>& out);
+std::string sha256_hex(const std::vector<uint8_t>& b);
+std::vector<uint8_t> random_bytes(size_t n);
+std::vector<uint8_t> auth_bytes(const std::vector<uint8_t>& cn, const std::vector<uint8_t>& sn, const std::string& gid);
+std::vector<uint8_t> envelope_bytes(const std::string& gid, int64_t issued, int64_t expires, const std::vector<uint8_t>& nonce,
+                                    const std::vector<uint8_t>& payload);
+bool verify_signature(const std::vector<uint8_t>& pub, const std::vector<uint8_t>& msg, const std::vector<uint8_t>& sig);
+
+class Identity {
+ public:
+  explicit Identity(const std::vector<uint8_t>& seed);  // throws on bad length
+  static Identity load_or_create(const std::string& path);
+  std::vector<uint8_t> sign(const std::vector<uint8_t>& msg) const;
+  std::vector<uint8_t> pub;
+  std::string peer_id;
+
+ private:
+  uint8_t sk_[64];
+};
+
+class EnvelopeVerifier {
+ public:
+  EnvelopeVerifier(std::string gateway_id, std::vector<uint8_t> pub) : gid_(std::move(gateway_id)), pub_(std::move(pub)) {}
+  // Returns "" on success (cmd filled) else an error code.
+  std::string verify(const json& env, int64_t now, json& cmd);
+
+ private:
+  std::string gid_;
+  std::vector<uint8_t> pub_;
+  std::mutex mu_;
+  std::unordered_set<std::string> seen_;
+  std::deque<std::string> order_;
+};
+
+// ---- compression ----
+std::string compress_b64(const std::vector<uint8_t>& b);
+std::vector<uint8_t> decompress_b64(const std::string& s, size_t limit);  // throws std::runtime_error
+inline std::vector<uint8_t> bytes(const std::string& s) { return std::vector<uint8_t>(s.begin(), s.end()); }
+
+// ---- policy ----
+struct Policy {
+  bool enabled = false;
+  std::string mode;
+  std::vector<std::string> trusted_gateways, allowed_digests;
+  size_t max_loaded_models = 0;
+  double max_context_tokens = 0, max_gpu_util_pct = 0, max_cpu_util_pct = 0, max_temp_c = 0;
+  static Policy from_json(const json& v);
+};
+struct PState {
+  std::vector<std::string> loaded;
+  double gpu_util_pct = 0, cpu_util_pct = 0, temp_c = 0;
+  static PState from_json(const json& v);
+};
+struct PRequest {
+  std::string gateway_id, op, model_digest, origin;
+  double context_tokens = 0;
+  static PRequest from_json(const json& v);
+};
+bool is_hex_digest(const std::string& s);
+std::string authorize(const Policy& p, const PRequest& r, const PState& s);
+
+// ---- models / hardware ----
+struct CatalogModel {
+  std::string name;
+  double params_b, size_gb;
+};
+struct Gpu {
+  std::string vendor, model;
+  double vram_gb = 0, free_gb = 0, util_pct = 0, temp_c = 0;
+};
+struct Hardware {
+  size_t cpu_cores = 0;
+  double ram_gb = 0;
+  std::vector<Gpu> gpus;
+};
+extern const std::vector<CatalogModel> DEFAULT_CATALOG;
+std::vector<std::string> select_models(const Hardware& hw, const std::vector<CatalogModel>& cat, size_t max_models);
+std::vector<Gpu> parse_nvidia_smi(const std::string& text);
+std::vector<Gpu> query_gpus();
+Hardware detect_hardware(const Config& c);
+double total_ram_gb();
+double cpu_util_pct();
+
+// ---- http ----
+struct HttpErr : std::runtime_error {
+  int status;  // 0 = transport error
+  HttpErr(int s, const std::string& m) : std::runtime_error(m), status(s) {}
+};
+class HttpClient {
+ public:
+  HttpClient(const std::string& base, int timeout_s);
+  ~HttpClient();
+  json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "");
+  // f returns false to stop early.
+  void stream(const std::string& path, const json& body, const std::function<bool(const json&)>& f);
+
+ private:
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+};
+
+// ---- ollama ----
+struct Tag {
+  std::string name, digest;
+};
+struct Running {
+  std::string name, digest;
+  int64_t vram_bytes = 0, size = 0;
+};
+class Ollama {
+ public:
+  explicit Ollama(const std::string& base) : c_(base, 600) {}
+  std::vector<Tag> tags();
+  std::vector<Running> ps();
+  void load(const std::string& name) { keep(name, -1); }
+  void unload(const std::string& name) { keep(name, 0); }
+  void pull(const std::string& name);
+  bool alive();
+  void stream(const std::string& name, const json& cmd, const std::function<bool(const json&)>& f);
+
+ private:
+  void keep(const std::string& name, int ka);
+  HttpClient c_;
+};
+
+// ---- executor ----
+class RateLimiter {
+ public:
+  explicit RateLimiter(uint32_t per_min, std::function<double()> clock = nullptr);
+  bool allow();
+
+ private:
+  double per_min_, tokens_, last_;
+  std::function<double()> clock_;
+  std::mutex mu_;
+};
+std::string prepare_prompt(const json& body, size_t max_dec, size_t max_prompt);  // throws std::runtime_error
+
+class Executor {
+ public:
+  using Emit = std::function<void(const std::string&, const json&)>;
+  Executor(const Config& cfg, std::shared_ptr<Ollama> ol, Emit emit);
+  std::string admit(const std::string& id);  // "" = admitted else error code
+  void cancel(const std::string& id);
+  bool is_cancelled(const std::string& id);
+  size_t active_jobs();
+  void count(const std::string& k);
+  json counters();
+  void run(const std::string& id, const std::string& model, json body);
+
+ private:
+  void fail(const std::string& id, const std::string& code, const std::string& msg);
+  void run_inner(const std::string& id, const std::string& model, json& body);
+  Config cfg_;
+  std::shared_ptr<Ollama> ol_;
+  Emit emit_;
+  RateLimiter limiter_;
+  std::mutex mu_;
+  std::map<std::string, bool> active_;
+  std::map<std::string, uint64_t> counters_;
+};
+
+// ---- node ----
+class Node {
+ public:
+  explicit Node(const Config& cfg);
+  ~Node();
+  bool registered() const { return registered_; }
+  void register_node();  // throws
+  void cycle();          // throws on failure
+  int run(bool once);
+  void stop() { stop_ = true; }
+  void wait_jobs();
+  json capabilities();
+  json status();
+  std::vector<std::string> recommended();
+  Config cfg;
+  std::unique_ptr<Identity> ident;
+  std::shared_ptr<Ollama> ollama;
+  std::shared_ptr<Executor> exec;
+  Hardware hw;
+
+ private:
+  json authed(const std::string& path, const json& body);
+  void result(const std::string& id, bool ok, const std::string& code, const std::string& msg, const char* extra_key = nullptr,
+              const json& extra = json());
+  void post_event(const std::string& job, const json& ev);
+  void handle_envelope(const json& env);
+  void handle_command(const json& cmd);
+  void load_model(const std::string& cid, const json& model, const std::vector<Tag>& tags);
+  void reconcile();
+  json loaded_wire(const std::vector<Running>& l);
+  std::vector<Running> loaded();
+  std::vector<std::string> allowed_names();
+  void live_gpu(double& util, double& temp, double& free_gb);
+  bool sleep_s(double s);
+  void start_status();
+  std::unique_ptr<HttpClient> gw_;
+  EnvelopeVerifier verifier_;
+  std::mutex token_mu_, model_mu_, jobs_mu_;
+  std::string token_;
+  std::atomic<bool> registered_{false}, stop_{false};
+  std::vector<std::thread> jobs_;
+  struct StatusSrv;
+  std::unique_ptr<StatusSrv> status_;
+};
+}  // namespace p2p

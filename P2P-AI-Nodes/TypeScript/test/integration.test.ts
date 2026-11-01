@@ -1,0 +1,155 @@
+// Integration tests: real Node against mock gateway + mock Ollama (real Ollama when P2P_REAL_OLLAMA=1).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { parse } from "../src/config.js";
+import { Node } from "../src/node.js";
+import { compressB64, decompressB64, sha256Hex } from "../src/compression.js";
+import { OllamaClient } from "../src/ollama.js";
+import { MockGateway, MockOllama, waitFor, generateKeyPairSync } from "./mocks.js";
+
+const D1 = "1".repeat(64), D2 = "2".repeat(64), D3 = "3".repeat(64);
+const cmd = (id: string, type: string, body: any) => ({ command_id: id, type, [type]: body });
+
+async function env(fn: (gw: MockGateway, ol: MockOllama, n: Node) => Promise<void>) {
+  const gw = await new MockGateway().start();
+  const ol = await new MockOllama({ "llama3.2:1b": D1, "llama3.2:3b": D2, "qwen2.5:7b": D3, "random-model:1": "f".repeat(64) }).start();
+  const dir = mkdtempSync(path.join(os.tmpdir(), "p2pnode-"));
+  const cfg = parse(JSON.stringify({ node_name: "t", gateway_url: gw.url, gateway_id: "gw-1", gateway_public_key_hex: gw.pub.toString("hex"),
+    identity_key_file: path.join(dir, "k"), ollama_url: ol.url, status_listen: "", hardware: { cpu_cores: 4, ram_gb: 16, gpus: [] }, compress_min_bytes: 16 }));
+  const n = new Node(cfg);
+  try { await fn(gw, ol, n); } finally { n.shutdown(); await gw.close(); await ol.close(); }
+}
+
+test("register and capabilities", () => env(async (gw, ol, n) => {
+  await n.cycle();
+  assert.ok(gw.authOk); assert.equal(gw.capabilities.peer_id, n.ident.peerId);
+  assert.equal(gw.capabilities.max_loaded_models, 2);
+  assert.deepEqual(gw.capabilities.recommended_models, ["llama3.1:8b", "llama3.2:3b"]);
+  assert.equal(gw.heartbeats.length, 1);
+}));
+
+test("gateway identity mismatch refused", () => env(async (gw, ol, n) => {
+  gw.gatewayIdReply = "evil";
+  await assert.rejects(n.register());
+}));
+
+test("load cap and unload", () => env(async (gw, ol, n) => {
+  await n.cycle();
+  gw.send(cmd("l1", "load_model", { model: { name: "llama3.2:1b", digest: D1 } }));
+  gw.send(cmd("l2", "load_model", { model: { name: "llama3.2:3b", digest: D2 } }));
+  gw.send(cmd("l3", "load_model", { model: { name: "qwen2.5:7b", digest: D3 } }));
+  await n.cycle();
+  assert.ok(gw.results.l1.ok && gw.results.l2.ok);
+  assert.ok(!gw.results.l3.ok); assert.equal(gw.results.l3.error.message, "too_many_models");
+  assert.deepEqual([...ol.loaded].sort(), ["llama3.2:1b", "llama3.2:3b"]);
+  gw.send(cmd("u1", "unload_model", { digest: D1 }));
+  await n.cycle();
+  assert.ok(gw.results.u1.ok); assert.deepEqual([...ol.loaded], ["llama3.2:3b"]);
+}));
+
+test("model not in allowlist denied", () => env(async (gw, ol, n) => {
+  await n.cycle();
+  gw.send(cmd("x", "load_model", { model: { name: "random-model:1", digest: "f".repeat(64) } }));
+  await n.cycle();
+  assert.equal(gw.results.x.error.code, "permission_denied"); assert.equal(ol.loaded.size, 0);
+}));
+
+test("bad envelopes rejected, replay detected", () => env(async (gw, ol, n) => {
+  await n.cycle();
+  gw.send(cmd("e1", "health_check", {}), { expires: 1 });
+  gw.send(cmd("e2", "health_check", {}), { gatewayId: "other" });
+  gw.send(cmd("e3", "health_check", {}), { key: generateKeyPairSync("ed25519").privateKey });
+  await n.cycle();
+  for (const k of ["e1", "e2", "e3"]) assert.ok(!gw.results[k].ok, k);
+  gw.send(cmd("ok", "health_check", {}));
+  await n.cycle();
+  assert.ok(gw.results.ok.ok);
+  const e = gw.envelope(cmd("r", "health_check", {}));
+  gw.queue.push(e, e);
+  await n.cycle();
+  assert.equal(gw.results.r.error.code, "replay");
+}));
+
+test("unknown command type rejected", () => env(async (gw, ol, n) => {
+  await n.cycle();
+  gw.send({ command_id: "sh", type: "exec_shell", exec_shell: { cmd: "calc" } });
+  await n.cycle();
+  assert.equal(gw.results.sh.error.code, "invalid_argument");
+}));
+
+test("inference streaming with compressed prompt and files", () => env(async (gw, ol, n) => {
+  await n.cycle(); ol.loaded.add("llama3.2:1b");
+  const prompt = "hello world ".repeat(10);
+  gw.send(cmd("r1", "run_inference", { job_id: "j1", model_digest: D1, prompt_gzip_b64: compressB64(Buffer.from(prompt)),
+    options: { max_tokens: 5, temperature: 0.1, context_tokens: 512 },
+    files: [{ name: "f.txt", gzip_b64: compressB64(Buffer.from("FILEBODY")), sha256: sha256Hex("FILEBODY") }] }));
+  await n.cycle();
+  assert.ok(await waitFor(() => (gw.events.j1 ?? []).some((e) => e.type === "completed")));
+  const ev = gw.events.j1; assert.equal(ev[0].type, "queued");
+  const text = ev.map((e) => e.token ?? "").join(""); const done = ev[ev.length - 1];
+  assert.ok(text.includes("FILEBODY") && text.includes("hello"));
+  assert.equal(decompressB64(done.result_gzip_b64, 1 << 20).toString(), text);
+  assert.equal(done.result_sha256, sha256Hex(text));
+  const sent = ol.requests.find((r) => r[0] === "/api/generate" && r[1].prompt)![1];
+  assert.deepEqual(sent.options, { num_predict: 5, temperature: 0.1, num_ctx: 512 });
+}));
+
+test("tool calls and chat messages", () => env(async (gw, ol, n) => {
+  await n.cycle(); ol.loaded.add("llama3.2:1b");
+  gw.send(cmd("t1", "run_inference", { job_id: "jt", model_digest: D1, prompt: "", messages: [{ role: "user", content: "w?" }], tools: [{ type: "function", function: { name: "get_weather", parameters: {} } }] }));
+  gw.send(cmd("t2", "run_inference", { job_id: "jc", model_digest: D1, prompt: "", messages: [{ role: "user", content: "hi" }] }));
+  await n.cycle();
+  assert.ok(await waitFor(() => ["jt", "jc"].every((j) => (gw.events[j] ?? []).some((e) => e.type === "completed"))));
+  assert.equal(gw.events.jt.find((e) => e.tool_calls).tool_calls[0].function.name, "get_weather");
+  assert.equal(gw.events.jc.map((e) => e.token ?? "").join(""), "hi there");
+}));
+
+test("inference policy and decompression bomb", () => env(async (gw, ol, n) => {
+  await n.cycle();
+  gw.send(cmd("n1", "run_inference", { job_id: "jn", model_digest: D1, prompt: "x" }));
+  await n.cycle(); ol.loaded.add("llama3.2:1b");
+  gw.send(cmd("n2", "run_inference", { job_id: "jctx", model_digest: D1, prompt: "x", options: { context_tokens: 1e6 } }));
+  gw.send(cmd("n3", "run_inference", { job_id: "jbomb", model_digest: D1, prompt_gzip_b64: compressB64(Buffer.alloc(20_000_000)) }));
+  await n.cycle();
+  assert.equal(gw.results.n1.error.message, "not_loaded");
+  assert.equal(gw.results.n2.error.message, "context_too_large");
+  assert.ok(await waitFor(() => (gw.events.jbomb ?? []).some((e) => e.type === "error")));
+  assert.equal(gw.events.jbomb.at(-1).error.code, "invalid_argument");
+}));
+
+test("concurrency limit and cancel", () => env(async (gw, ol, n) => {
+  n.cfg.max_concurrent_jobs = 1;
+  assert.equal(n.executor.admit("a"), null);
+  assert.equal(n.executor.admit("b"), "resource_exhausted");
+  n.executor.cancel("a"); n.executor.active.delete("a");
+  assert.equal(n.executor.admit("c"), null);
+}));
+
+test("reconcile enforces hard cap", () => env(async (gw, ol, n) => {
+  ["llama3.2:1b", "llama3.2:3b", "qwen2.5:7b"].forEach((m) => ol.loaded.add(m));
+  await n.cycle();
+  assert.ok(ol.loaded.size <= 2); assert.ok("active_jobs" in gw.heartbeats[0].status);
+}));
+
+test("re-register after 401", () => env(async (gw, ol, n) => {
+  await n.cycle(); gw.token = "changed";
+  await assert.rejects(n.cycle()); assert.equal(n.registered, false);
+  await n.cycle(); assert.equal(n.registered, true);
+}));
+
+test("run once exit codes", () => env(async (gw, ol, n) => {
+  assert.equal(await n.run(true), 0);
+  await gw.close();
+  const n2 = new Node(n.cfg); assert.equal(await n2.run(true), 1); n2.shutdown();
+  // gw.close() called again in finally; make it harmless
+  gw.server.close = ((cb?: any) => { cb?.(); return gw.server; }) as any;
+}));
+
+test("real ollama (opt-in)", { skip: !process.env.P2P_REAL_OLLAMA }, async () => {
+  const c = new OllamaClient("http://127.0.0.1:11434");
+  assert.ok(await c.alive());
+  for (const t of await c.tags()) assert.equal(t.digest.length, 64);
+});

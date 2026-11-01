@@ -1,0 +1,60 @@
+cmake_minimum_required(VERSION 3.20)
+project(p2pnode_cpp VERSION 0.1.0 LANGUAGES C CXX)
+
+# SECURITY: pinned dependency tags (SLSA/SSDF PS.3); see docs/SECURITY-LOG.md for CVE check status.
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+include(FetchContent)
+set(FETCHCONTENT_QUIET ON)
+
+FetchContent_Declare(json URL https://github.com/nlohmann/json/archive/refs/tags/v3.11.3.tar.gz
+  URL_HASH SHA256=0d8ef5af7f9794e3263480193c491549b2ba6cc74bb018906202ada498a79406 DOWNLOAD_EXTRACT_TIMESTAMP ON)
+FetchContent_Declare(httplib URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.18.3.tar.gz
+  URL_HASH SHA256=a0567bcd6c3fe5cef1b329b96245119047f876b49e06cc129a36a7a8dffe173e DOWNLOAD_EXTRACT_TIMESTAMP ON)
+FetchContent_Declare(zlib URL https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz
+  URL_HASH SHA256=17e88863f3600672ab49182f217281b6fc4d3c762bde361935e436a95214d05c DOWNLOAD_EXTRACT_TIMESTAMP ON)
+FetchContent_Declare(monocypher URL https://monocypher.org/download/monocypher-4.0.2.tar.gz
+  URL_HASH SHA256=38d07179738c0c90677dba3ceb7a7b8496bcfea758ba1a53e803fed30ae0879c DOWNLOAD_EXTRACT_TIMESTAMP ON)
+
+set(JSON_BuildTests OFF CACHE INTERNAL "")
+set(ZLIB_BUILD_EXAMPLES OFF CACHE INTERNAL "")
+set(SKIP_INSTALL_ALL ON CACHE INTERNAL "")
+FetchContent_MakeAvailable(json httplib zlib monocypher)
+
+# Monocypher is fetched as plain sources (no CMake project of its own).
+add_library(monocypher STATIC ${monocypher_SOURCE_DIR}/src/monocypher.c ${monocypher_SOURCE_DIR}/src/optional/monocypher-ed25519.c)
+target_include_directories(monocypher PUBLIC ${monocypher_SOURCE_DIR}/src ${monocypher_SOURCE_DIR}/src/optional)
+
+add_library(p2pnode_lib STATIC
+  src/config.cpp src/crypto.cpp src/compression.cpp src/policy.cpp src/models.cpp
+  src/http.cpp src/ollama.cpp src/executor.cpp src/node.cpp)
+target_include_directories(p2pnode_lib PUBLIC src ${zlib_SOURCE_DIR} ${zlib_BINARY_DIR} ${httplib_SOURCE_DIR})
+target_link_libraries(p2pnode_lib PUBLIC nlohmann_json::nlohmann_json monocypher zlibstatic)
+if(WIN32)
+  target_compile_definitions(p2pnode_lib PUBLIC _WIN32_WINNT=0x0A00)
+  if(MINGW)
+    # Static runtime so the binary runs without MinGW DLLs on PATH.
+    target_link_options(p2pnode_lib PUBLIC -static)
+  endif()
+  target_link_libraries(p2pnode_lib PUBLIC ws2_32 bcrypt)
+endif()
+find_package(Threads REQUIRED)
+target_link_libraries(p2pnode_lib PUBLIC Threads::Threads)
+# SECURITY: hardening and warnings (CWE-121/CWE-190 mitigations, STIG APSC-DV-002590)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(p2pnode_lib PRIVATE -Wall -Wextra -Wformat-security -fstack-protector-strong)
+endif()
+
+add_executable(p2pnode src/main.cpp)
+target_link_libraries(p2pnode PRIVATE p2pnode_lib)
+
+enable_testing()
+add_executable(p2pnode_tests tests/unit.cpp tests/integration.cpp tests/test_main.cpp)
+target_link_libraries(p2pnode_tests PRIVATE p2pnode_lib)
+target_compile_definitions(p2pnode_tests PRIVATE VECTORS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../spec/vectors.json")
+add_test(NAME p2pnode_tests COMMAND p2pnode_tests)

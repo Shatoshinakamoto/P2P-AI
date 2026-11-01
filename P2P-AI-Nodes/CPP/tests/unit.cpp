@@ -1,0 +1,151 @@
+// Unit tests driven by the shared cross-language vectors (../spec/vectors.json).
+#include <fstream>
+#include <sstream>
+#include "../src/p2p.hpp"
+#include "test.hpp"
+
+using namespace p2p;
+
+static json vectors() {
+  std::ifstream f(VECTORS_PATH, std::ios::binary);
+  CHECK(f.good());
+  std::stringstream ss;
+  ss << f.rdbuf();
+  return json::parse(ss.str());
+}
+static std::vector<uint8_t> hx(const std::string& s) {
+  std::vector<uint8_t> v;
+  CHECK(hex_decode(s, v));
+  return v;
+}
+
+TEST(peer_id_and_auth_vectors) {
+  json v = vectors();
+  Identity id(hx(st(v["peer_id"], "seed_hex")));
+  CHECK_EQ(hex_encode(id.pub), st(v["peer_id"], "public_key_hex"));
+  CHECK_EQ(id.peer_id, st(v["peer_id"], "peer_id"));
+  json a = v["auth"];
+  auto sb = auth_bytes(hx(st(a, "client_nonce_hex")), hx(st(a, "server_nonce_hex")), st(a, "gateway_id"));
+  CHECK_EQ(hex_encode(sb), st(a, "signed_bytes_hex"));
+  CHECK_EQ(hex_encode(id.sign(sb)), st(a, "signature_hex"));
+}
+
+TEST(envelope_vector_and_failures) {
+  json v = vectors()["envelope"];
+  auto pub = hx(st(v, "gateway_public_key_hex"));
+  auto mk = [&] {
+    return json{{"payload_b64", v["payload_b64"]}, {"signature_hex", v["signature_hex"]}, {"gateway_id", v["gateway_id"]},
+                {"issued_at_unix", 1000}, {"expires_at_unix", 1100}, {"nonce_hex", v["nonce_hex"]}};
+  };
+  std::vector<uint8_t> payload;
+  CHECK(base64_decode(st(v, "payload_b64"), payload));
+  CHECK_EQ(hex_encode(envelope_bytes("gw-1", 1000, 1100, hx(st(v, "nonce_hex")), payload)), st(v, "signed_bytes_hex"));
+  EnvelopeVerifier ver("gw-1", pub);
+  json cmd;
+  CHECK_EQ(ver.verify(mk(), 1010, cmd), "");
+  CHECK_EQ(st(cmd, "type"), "health_check");
+  CHECK_EQ(ver.verify(mk(), 1010, cmd), "replay");
+  auto code = [&](const std::function<void(json&)>& m, int64_t now, const std::string& gid) {
+    json e = mk();
+    m(e);
+    json c;
+    std::string r = EnvelopeVerifier(gid, pub).verify(e, now, c);
+    return r.empty() ? std::string("none") : r;
+  };
+  CHECK_EQ(code([](json&) {}, 1010, "other"), "untrusted_gateway");
+  CHECK_EQ(code([](json&) {}, 1100, "gw-1"), "expired");
+  CHECK_EQ(code([](json&) {}, 900, "gw-1"), "from_future");
+  CHECK_EQ(code([](json& e) { e["expires_at_unix"] = 1500; }, 1010, "gw-1"), "ttl_too_long");
+  CHECK_EQ(code([](json& e) { e["signature_hex"] = std::string(128, '0'); }, 1010, "gw-1"), "bad_signature");
+  CHECK_EQ(code([](json& e) { e["payload_b64"] = "e30="; }, 1010, "gw-1"), "bad_signature");
+  CHECK_EQ(code([](json& e) { e["nonce_hex"] = "zz"; }, 1010, "gw-1"), "invalid_argument");
+}
+
+TEST(policy_vectors) {
+  json v = vectors();
+  for (auto& c : v["policy"]) {
+    std::string got = authorize(Policy::from_json(c["policy"]), PRequest::from_json(c["request"]), PState::from_json(c["state"]));
+    if (got != st(c, "expect")) throw std::runtime_error(st(c, "name") + ": got " + got + " want " + st(c, "expect"));
+  }
+}
+
+TEST(catalog_and_select_vectors) {
+  json v = vectors();
+  auto& cat = v["default_catalog"];
+  CHECK_EQ(cat.size(), DEFAULT_CATALOG.size());
+  for (size_t i = 0; i < cat.size(); i++) {
+    CHECK_EQ(st(cat[i], "name"), DEFAULT_CATALOG[i].name);
+    CHECK(num(cat[i], "params_b") == DEFAULT_CATALOG[i].params_b && num(cat[i], "size_gb") == DEFAULT_CATALOG[i].size_gb);
+  }
+  for (auto& c : v["select"]) {
+    Hardware hw;
+    hw.cpu_cores = (size_t)num(c["hardware"], "cpu_cores");
+    hw.ram_gb = num(c["hardware"], "ram_gb");
+    for (auto& g : c["hardware"]["gpus"]) { Gpu x; x.vram_gb = num(g, "vram_gb"); hw.gpus.push_back(x); }
+    auto got = select_models(hw, DEFAULT_CATALOG, (size_t)num(c, "max_models"));
+    if (json(got) != c["expect"]) throw std::runtime_error(st(c, "name") + ": got " + json(got).dump());
+  }
+}
+
+TEST(compression_vectors) {
+  json c = vectors()["compression"];
+  auto out = decompress_b64(st(c, "gzip_b64"), 1 << 20);
+  CHECK_EQ(std::string(out.begin(), out.end()), st(c, "plain_utf8"));
+  CHECK_EQ(sha256_hex(out), st(c, "plain_sha256"));
+  CHECK(decompress_b64(compress_b64(bytes("abc")), 10) == bytes("abc"));
+  bool threw = false;
+  try { decompress_b64(st(c, "bomb_gzip_b64"), (size_t)num(c, "bomb_limit")); } catch (const std::exception&) { threw = true; }
+  CHECK(threw);
+  for (const char* bad : {"!!!", "bm90Z3ppcA=="}) {
+    threw = false;
+    try { decompress_b64(bad, 10); } catch (const std::exception&) { threw = true; }
+    CHECK(threw);
+  }
+}
+
+TEST(prepare_prompt_rules) {
+  json f = {{"name", "a.txt"}, {"gzip_b64", compress_b64(bytes("filedata"))}, {"sha256", sha256_hex(bytes("filedata"))}};
+  std::string out = prepare_prompt({{"prompt", "hi"}, {"files", json::array({f})}}, 1000, 500);
+  CHECK(out.rfind("hi", 0) == 0 && out.find("filedata") != std::string::npos);
+  auto throws = [](const json& b) { try { prepare_prompt(b, 1000, 500); } catch (const std::exception&) { return true; } return false; };
+  f["sha256"] = std::string(64, '0');
+  CHECK(throws({{"prompt", "hi"}, {"files", json::array({f})}}));
+  CHECK(throws({{"prompt", std::string(600, 'x')}}));
+  CHECK(throws({{"prompt", "  "}}));
+}
+
+TEST(rate_limiter_refills) {
+  double now = 0;
+  RateLimiter r(2, [&] { return now; });
+  CHECK(r.allow() && r.allow() && !r.allow());
+  now = 30;
+  CHECK(r.allow());
+}
+
+TEST(config_validation) {
+  std::string good = R"({"node_name":"n","gateway_url":"http://x","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, 'a') + "\"}";
+  CHECK_EQ(parse_config(good).max_loaded_models, 2u);
+  auto rep = [](std::string s, const std::string& a, const std::string& b) { size_t i = s.find(a); return s.replace(i, a.size(), b); };
+  std::vector<std::string> bads = {"{}", "not json", rep(good, "http://x", "ftp://x"), rep(good, "http://x", "https://x"), rep(good, std::string(64, 'a'), "zz"),
+                                   rep(good, "}", R"(,"mode":"X"})"), rep(good, "}", R"(,"rate_limit_per_min":0})"), rep(good, "}", R"(,"tls":{"pin_sha256":"abc"}})")};
+  for (auto& b : bads) {
+    bool threw = false;
+    try { parse_config(b); } catch (const std::exception&) { threw = true; }
+    if (!threw) throw std::runtime_error("accepted bad config: " + b);
+  }
+}
+
+TEST(parse_nvidia_smi_rows) {
+  auto g = parse_nvidia_smi("NVIDIA RTX 4090, 24564, 20000, 12, 45\ngarbage\n");
+  CHECK_EQ(g.size(), 1u);
+  CHECK_EQ((int)(g[0].vram_gb + 0.5), 24);
+  CHECK(g[0].temp_c == 45);
+}
+
+TEST(base64_and_sha256_basics) {
+  CHECK_EQ(sha256_hex(bytes("abc")), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  CHECK_EQ(base64_encode(bytes("foob")), "Zm9vYg==");
+  std::vector<uint8_t> o;
+  CHECK(!base64_decode("Zm9v\n", o));
+  CHECK(!base64_decode("Zm=v", o));
+}

@@ -1,0 +1,402 @@
+// Integration tests: node under test talks over loopback HTTP to a mock gateway and a mock Ollama.
+#include <httplib.h>
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <sstream>
+#include <thread>
+#include "../src/p2p.hpp"
+#include "test.hpp"
+
+using namespace p2p;
+
+namespace {
+const std::string D1(64, 'a'), D2(64, 'b'), D3(64, 'c');
+
+int64_t unix_now() { return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+
+// Runs an httplib server on an ephemeral loopback port.
+struct Srv {
+  httplib::Server s;
+  std::thread th;
+  int port = 0;
+  void start() {
+    port = s.bind_to_any_port("127.0.0.1");
+    th = std::thread([this] { s.listen_after_bind(); });
+    s.wait_until_ready();
+  }
+  ~Srv() { s.stop(); if (th.joinable()) th.join(); }
+  std::string url() const { return "http://127.0.0.1:" + std::to_string(port); }
+};
+
+struct MockOllama : Srv {
+  std::mutex mu;
+  std::vector<Running> loaded;
+  std::vector<Tag> tags{{"llama3.2:1b", D1}, {"llama3.2:3b", D2}, {"qwen2.5:7b", D3}};
+  std::vector<json> chats;
+  MockOllama() {
+    s.Get("/api/tags", [this](const httplib::Request&, httplib::Response& r) {
+      json a = json::array();
+      for (auto& t : tags) a.push_back({{"name", t.name}, {"digest", t.digest}});
+      r.set_content(json{{"models", a}}.dump(), "application/json");
+    });
+    s.Get("/api/ps", [this](const httplib::Request&, httplib::Response& r) {
+      std::lock_guard<std::mutex> g(mu);
+      json a = json::array();
+      for (auto& m : loaded) a.push_back({{"name", m.name}, {"digest", m.digest}, {"size_vram", m.vram_bytes}, {"size", m.size}});
+      r.set_content(json{{"models", a}}.dump(), "application/json");
+    });
+    s.Post("/api/generate", [this](const httplib::Request& q, httplib::Response& r) {
+      json b = json::parse(q.body);
+      std::string name = b["model"], prompt = b.value("prompt", "");
+      if (prompt.empty()) {
+        std::lock_guard<std::mutex> g(mu);
+        loaded.erase(std::remove_if(loaded.begin(), loaded.end(), [&](const Running& m) { return m.name == name; }), loaded.end());
+        if (b["keep_alive"] != 0) {
+          std::string d;
+          for (auto& t : tags) if (t.name == name) d = t.digest;
+          loaded.push_back({name, d, 1000, 2000});
+        }
+        r.set_content("{\"done\":true}", "application/json");
+        return;
+      }
+      std::string out, w;
+      std::vector<std::string> words;
+      std::stringstream ss("echo:" + prompt);
+      while (ss >> w) words.push_back(w + " ");
+      for (auto& x : words) out += json{{"response", x}, {"done", false}}.dump() + "\n";
+      out += json{{"response", ""}, {"done", true}, {"eval_count", words.size()}}.dump() + "\n";
+      r.set_content(out, "application/x-ndjson");
+    });
+    s.Post("/api/chat", [this](const httplib::Request& q, httplib::Response& r) {
+      json b = json::parse(q.body);
+      { std::lock_guard<std::mutex> g(mu); chats.push_back(b); }
+      std::string out;
+      if (b.contains("tools")) {
+        json tc = json::array({json{{"function", {{"name", "get_weather"}, {"arguments", {{"city", "Paris"}}}}}}});
+        out += json{{"message", {{"role", "assistant"}, {"content", ""}, {"tool_calls", tc}}}, {"done", false}}.dump() + "\n";
+      } else {
+        out += json{{"message", {{"role", "assistant"}, {"content", "hi "}}}, {"done", false}}.dump() + "\n";
+        out += json{{"message", {{"role", "assistant"}, {"content", "there"}}}, {"done", false}}.dump() + "\n";
+      }
+      out += json{{"message", {{"role", "assistant"}, {"content", ""}}}, {"done", true}}.dump() + "\n";
+      r.set_content(out, "application/x-ndjson");
+    });
+    start();
+  }
+  void set_loaded(const std::vector<Running>& l) { std::lock_guard<std::mutex> g(mu); loaded = l; }
+  size_t loaded_count() { std::lock_guard<std::mutex> g(mu); return loaded.size(); }
+  size_t chat_count() { std::lock_guard<std::mutex> g(mu); return chats.size(); }
+};
+
+struct MockGateway : Srv {
+  Identity gw{std::vector<uint8_t>(32, 7)};
+  std::string gid = "gw-1";
+  std::mutex mu;
+  std::vector<json> queue, events, results, caps;
+  std::string token = "tok-1";
+  std::vector<uint8_t> node_pub;
+  std::atomic<int> hellos{0}, heartbeats{0};
+  std::atomic<bool> bad_gid{false}, reject_next{false};
+  int counter = 0;
+
+  MockGateway() {
+    s.Post("/v1/node/hello", [this](const httplib::Request& q, httplib::Response& r) {
+      json b = json::parse(q.body);
+      hex_decode(b["identity"]["public_key_hex"], node_pub);
+      hex_decode(b["client_nonce_hex"], cn_);
+      hellos++;
+      sn_ = std::vector<uint8_t>(32, 9);
+      r.set_content(json{{"gateway_id", bad_gid ? "evil" : gid}, {"server_nonce_hex", hex_encode(sn_)}}.dump(), "application/json");
+    });
+    s.Post("/v1/node/auth", [this](const httplib::Request& q, httplib::Response& r) {
+      json b = json::parse(q.body);
+      std::vector<uint8_t> sig;
+      hex_decode(b["signature_hex"], sig);
+      if (!verify_signature(node_pub, auth_bytes(cn_, sn_, gid), sig)) { r.status = 401; return; }
+      r.set_content(json{{"session_token", token}}.dump(), "application/json");
+    });
+    auto guarded = [this](const char* path, std::function<json(const json&)> fn) {
+      s.Post(path, [this, fn](const httplib::Request& q, httplib::Response& r) {
+        if (reject_next.exchange(false) || q.get_header_value("Authorization") != "Bearer " + token) { r.status = 401; return; }
+        std::lock_guard<std::mutex> g(mu);
+        r.set_content(fn(json::parse(q.body)).dump(), "application/json");
+      });
+    };
+    guarded("/v1/node/capabilities", [this](const json& b) { caps.push_back(b); return json::object(); });
+    guarded("/v1/node/heartbeat", [this](const json&) {
+      heartbeats++;
+      json c = json::array();
+      for (auto& e : queue) c.push_back(e);
+      queue.clear();
+      return json{{"commands", c}};
+    });
+    guarded("/v1/node/events", [this](const json& b) { events.push_back(b); return json::object(); });
+    guarded("/v1/node/command_result", [this](const json& b) { results.push_back(b); return json::object(); });
+    start();
+  }
+  std::string pubhex() { return hex_encode(gw.pub); }
+  json envelope(const json& cmd, int64_t issued = 0, int64_t ttl = 60, const std::string& nonce = "0102030405060708") {
+    if (!issued) issued = unix_now();
+    std::string p = cmd.dump();
+    std::vector<uint8_t> payload(p.begin(), p.end()), n;
+    hex_decode(nonce, n);
+    auto sig = gw.sign(envelope_bytes(gid, issued, issued + ttl, n, payload));
+    return {{"payload_b64", base64_encode(payload)}, {"signature_hex", hex_encode(sig)}, {"gateway_id", gid},
+            {"issued_at_unix", issued}, {"expires_at_unix", issued + ttl}, {"nonce_hex", nonce}, {"command_id", cmd.value("command_id", "")}};
+  }
+  void push_env(const json& env) { std::lock_guard<std::mutex> g(mu); queue.push_back(env); }
+  void push(const json& cmd) {
+    char nonce[17];
+    snprintf(nonce, sizeof nonce, "%016x", ++counter);
+    push_env(envelope(cmd, 0, 60, nonce));
+  }
+  json result(const std::string& id) {
+    std::lock_guard<std::mutex> g(mu);
+    for (auto& r : results) if (r["command_id"] == id) return r;
+    return json::object();
+  }
+  std::vector<json> job_events(const std::string& job) {
+    std::lock_guard<std::mutex> g(mu);
+    std::vector<json> o;
+    for (auto& e : events) if (e["job_id"] == job) o.push_back(e["event"]);
+    return o;
+  }
+
+ private:
+  std::vector<uint8_t> cn_, sn_;
+};
+
+int key_counter = 0;
+Config make_cfg(MockGateway& g, MockOllama& o) {
+  Config c = parse_config(R"({"node_name":"t","gateway_url":"http://127.0.0.1:1","gateway_id":"gw-1","gateway_public_key_hex":")" + g.pubhex() + "\"}");
+  c.gateway_url = g.url();
+  c.ollama_url = o.url();
+  auto f = "p2pnode-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "-" + std::to_string(key_counter++) + ".key";
+  c.identity_key_file = (std::filesystem::temp_directory_path() / f).string();
+  c.hw_cpu_cores = 4;
+  c.hw_ram_gb = 16;
+  c.status_listen = "";
+  c.compress_min_bytes = 8;
+  return c;
+}
+json load_cmd(const std::string& id, const std::string& name, const std::string& d) {
+  return {{"command_id", id}, {"type", "load_model"}, {"load_model", {{"model", {{"name", name}, {"digest", d}}}}}};
+}
+json run_cmd(const std::string& id, const std::string& job, const std::string& d, json extra) {
+  extra["job_id"] = job;
+  extra["model_digest"] = d;
+  return {{"command_id", id}, {"type", "run_inference"}, {"run_inference", extra}};
+}
+std::string error_code(const json& r) { return r.contains("error") ? st(r["error"], "code") : ""; }
+bool is_ok(const json& r) { return r.contains("ok") && r["ok"] == true; }
+bool has_type(const std::vector<json>& ev, const std::string& t) { for (auto& e : ev) if (st(e, "type") == t) return true; return false; }
+}  // namespace
+
+TEST(register_and_capabilities) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  n.cycle();
+  CHECK(n.registered());
+  CHECK_EQ(g.caps.size(), 1u);
+  CHECK_EQ(st(g.caps[0], "peer_id"), n.ident->peer_id);
+  CHECK(g.caps[0]["max_loaded_models"] == 2);
+  CHECK(g.caps[0]["recommended_models"] == json::array({"llama3.1:8b", "llama3.2:3b"}));
+  CHECK_EQ(g.heartbeats.load(), 1);
+}
+
+TEST(gateway_identity_mismatch) {
+  MockGateway g; MockOllama o;
+  g.bad_gid = true;
+  Node n(make_cfg(g, o));
+  bool threw = false;
+  try { n.cycle(); } catch (const std::exception&) { threw = true; }
+  CHECK(threw);
+  CHECK(!n.registered());
+  CHECK(g.caps.empty());
+}
+
+TEST(load_cap_and_unload) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push(load_cmd("c1", "llama3.2:1b", D1));
+  g.push(load_cmd("c2", "llama3.2:3b", D2));
+  g.push(load_cmd("c3", "qwen2.5:7b", D3));
+  n.cycle();
+  CHECK(is_ok(g.result("c1")));
+  CHECK(is_ok(g.result("c2")));
+  CHECK_EQ(error_code(g.result("c3")), "resource_exhausted");
+  CHECK_EQ(o.loaded_count(), 2u);
+  g.push({{"command_id", "u1"}, {"type", "unload_model"}, {"unload_model", {{"digest", D1}}}});
+  n.cycle();
+  CHECK(is_ok(g.result("u1")));
+  CHECK_EQ(o.loaded_count(), 1u);
+}
+
+TEST(allowlist_denied) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.allowed_models = {"llama3.2:1b"};
+  Node n(c);
+  g.push(load_cmd("c1", "llama3.2:3b", D2));
+  n.cycle();
+  CHECK_EQ(error_code(g.result("c1")), "permission_denied");
+  CHECK_EQ(o.loaded_count(), 0u);
+}
+
+TEST(bad_envelopes_and_replay) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push_env(g.envelope({{"command_id", "e1"}, {"type", "health_check"}}, unix_now() - 1000, 60, "1111111111111111"));
+  json ok = g.envelope({{"command_id", "e2"}, {"type", "health_check"}}, 0, 60, "2222222222222222");
+  g.push_env(ok);
+  g.push_env(ok);
+  json bad = g.envelope({{"command_id", "e3"}, {"type", "health_check"}}, 0, 60, "3333333333333333");
+  bad["signature_hex"] = std::string(128, '0');
+  g.push_env(bad);
+  g.push_env(g.envelope({{"command_id", "e4"}, {"type", "health_check"}}, 0, 600, "4444444444444444"));
+  n.cycle();
+  CHECK_EQ(error_code(g.result("e1")), "expired");
+  bool replayed = false, okseen = false;
+  for (auto& r : g.results)
+    if (r["command_id"] == "e2") { if (is_ok(r)) okseen = true; else if (error_code(r) == "replay") replayed = true; }
+  CHECK(okseen && replayed);
+  CHECK_EQ(error_code(g.result("e3")), "unauthenticated");
+  CHECK_EQ(error_code(g.result("e4")), "unauthenticated");
+}
+
+TEST(unknown_command_rejected) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push({{"command_id", "x1"}, {"type", "format_disk"}, {"format_disk", json::object()}});
+  n.cycle();
+  CHECK(!is_ok(g.result("x1")) && g.result("x1").contains("error"));
+}
+
+TEST(inference_compressed_with_files) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  json file = {{"name", "notes.txt"}, {"gzip_b64", compress_b64(bytes("FILEDATA"))}, {"sha256", sha256_hex(bytes("FILEDATA"))}};
+  g.push(run_cmd("r", "job1", D1, {{"prompt_gzip_b64", compress_b64(bytes("hello world"))}, {"files", json::array({file})}}));
+  n.cycle();
+  n.wait_jobs();
+  auto ev = g.job_events("job1");
+  CHECK(has_type(ev, "queued") && has_type(ev, "scheduled") && has_type(ev, "token") && has_type(ev, "completed"));
+  json done;
+  std::string text;
+  for (auto& e : ev) { if (st(e, "type") == "completed") done = e; if (st(e, "type") == "token") text += st(e, "token"); }
+  CHECK(text.find("echo:hello") != std::string::npos && text.find("FILEDATA") != std::string::npos);
+  CHECK(done.contains("result_gzip_b64"));
+  auto raw = decompress_b64(st(done, "result_gzip_b64"), 1 << 20);
+  CHECK_EQ(sha256_hex(raw), st(done, "result_sha256"));
+  CHECK_EQ(std::string(raw.begin(), raw.end()), text);
+}
+
+TEST(tool_calls_and_chat) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  json msgs = json::array({json{{"role", "user"}, {"content", "weather?"}}});
+  json tools = json::array({json{{"type", "function"}, {"function", {{"name", "get_weather"}}}}});
+  g.push(run_cmd("r1", "jt", D1, {{"messages", msgs}, {"tools", tools}}));
+  g.push(run_cmd("r2", "jc", D1, {{"messages", msgs}}));
+  n.cycle();
+  n.wait_jobs();
+  bool tool = false;
+  for (auto& e : g.job_events("jt"))
+    if (e.contains("tool_calls") && e["tool_calls"][0]["function"]["name"] == "get_weather") tool = true;
+  CHECK(tool);
+  std::string text;
+  for (auto& e : g.job_events("jc")) if (st(e, "type") == "token") text += st(e, "token");
+  CHECK_EQ(text, "hi there");
+  CHECK_EQ(o.chat_count(), 2u);
+}
+
+TEST(inference_policy_and_bomb) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push(run_cmd("r0", "j0", D1, {{"prompt", "x"}}));
+  n.cycle();
+  CHECK_EQ(error_code(g.result("r0")), "permission_denied");  // not loaded
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  g.push(run_cmd("r1", "j1", D1, {{"prompt", "x"}, {"options", {{"context_tokens", 999999}}}}));
+  std::string bomb(32 << 20, '\0');
+  g.push(run_cmd("r2", "j2", D1, {{"prompt_gzip_b64", compress_b64(std::vector<uint8_t>(bomb.begin(), bomb.end()))}}));
+  n.cycle();
+  n.wait_jobs();
+  CHECK_EQ(error_code(g.result("r1")), "invalid_argument");
+  bool failed = false;
+  for (auto& e : g.job_events("j2")) if (st(e, "type") == "error" && st(e["error"], "code") == "invalid_argument") failed = true;
+  CHECK(failed);
+}
+
+TEST(concurrency_and_rate_limit) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.rate_limit_per_min = 1;
+  Node n(c);
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  g.push(run_cmd("r1", "a", D1, {{"prompt", "x"}}));
+  g.push(run_cmd("r2", "b", D1, {{"prompt", "y"}}));
+  n.cycle();
+  n.wait_jobs();
+  CHECK(is_ok(g.result("r1")));
+  CHECK_EQ(error_code(g.result("r2")), "resource_exhausted");
+}
+
+TEST(reconcile_hard_cap) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1, 10}, {"llama3.2:3b", D2, 1, 20}, {"qwen2.5:7b", D3, 1, 30}});
+  Config c = make_cfg(g, o);
+  c.max_loaded_models = 5;
+  Node n(c);
+  n.cycle();
+  CHECK_EQ(o.loaded_count(), 2u);
+}
+
+TEST(reregister_after_401) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  n.cycle();
+  CHECK_EQ(g.hellos.load(), 1);
+  g.reject_next = true;
+  bool threw = false;
+  try { n.cycle(); } catch (const std::exception&) { threw = true; }
+  CHECK(threw);
+  CHECK(!n.registered());
+  n.cycle();
+  CHECK_EQ(g.hellos.load(), 2);
+  CHECK(n.registered());
+}
+
+TEST(run_once_exit_codes) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  CHECK_EQ(n.run(true), 0);
+  Config c = make_cfg(g, o);
+  c.gateway_url = "http://127.0.0.1:1";
+  Node bad(c);
+  CHECK_EQ(bad.run(true), 1);
+}
+
+TEST(status_server_loopback_only) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.status_listen = "0.0.0.0:18099";
+  Node n(c);
+  CHECK_EQ(n.run(true), 1);
+}
+
+TEST(real_ollama_opt_in) {
+  if (!std::getenv("P2P_REAL_OLLAMA")) return;
+  Ollama ol("http://127.0.0.1:11434");
+  CHECK(ol.alive());
+  ol.tags();
+}

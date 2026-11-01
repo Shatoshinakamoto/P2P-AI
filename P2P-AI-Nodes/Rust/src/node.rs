@@ -1,0 +1,384 @@
+//! Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
+use crate::config::{Config, HARD_MAX_MODELS, VERSION};
+use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
+use crate::executor::Executor;
+use crate::http::{Client, HttpErr};
+use crate::models::{cpu_util_pct, detect, query_gpus, select_models, Hardware, DEFAULT_CATALOG};
+use crate::ollama::{Ollama, Running, Tag};
+use crate::policy::{authorize, PRequest, PState, Policy};
+use serde_json::{json, Value};
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+const GB: f64 = (1u64 << 30) as f64;
+
+/// Gateway connection state shared with the executor's event sink.
+pub struct Gateway {
+    client: Client,
+    token: Mutex<String>,
+    registered: AtomicBool,
+}
+
+impl Gateway {
+    pub fn authed(&self, path: &str, body: &Value) -> Result<Value, HttpErr> {
+        let t = self.token.lock().unwrap().clone();
+        let r = self.client.json("POST", path, Some(body), Some(&t));
+        if let Err(HttpErr::Status(401)) = r {
+            self.registered.store(false, Ordering::SeqCst);
+        }
+        r
+    }
+}
+
+pub struct Node {
+    pub cfg: Config,
+    pub ident: Identity,
+    pub ollama: Arc<Ollama>,
+    pub gw: Arc<Gateway>,
+    verifier: EnvelopeVerifier,
+    pub hw: Hardware,
+    pub exec: Arc<Executor>,
+    model_lock: Mutex<()>,
+    stop: Arc<AtomicBool>,
+    jobs: Mutex<Vec<JoinHandle<()>>>,
+}
+
+fn op_name(t: &str) -> &'static str {
+    match t {
+        "load_model" => "LOAD_MODEL",
+        "unload_model" => "UNLOAD_MODEL",
+        "run_inference" => "RUN_INFERENCE",
+        "cancel_job" => "CANCEL_JOB",
+        "health_check" => "HEALTH_CHECK",
+        _ => "",
+    }
+}
+fn now_unix() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64
+}
+fn st<'a>(v: &'a Value, k: &str) -> &'a str {
+    v.get(k).and_then(|x| x.as_str()).unwrap_or("")
+}
+
+impl Node {
+    pub fn new(cfg: Config) -> Result<Node, String> {
+        let ident = Identity::load_or_create(&cfg.identity_key_file)?;
+        let pubkey = hex::decode(&cfg.gateway_public_key_hex).map_err(|e| e.to_string())?;
+        let ollama = Arc::new(Ollama::new(&cfg.ollama_url));
+        let gw = Arc::new(Gateway { client: Client::new(&cfg.gateway_url, Duration::from_secs(30)), token: Mutex::new(String::new()), registered: AtomicBool::new(false) });
+        let gw2 = gw.clone();
+        let emit = Box::new(move |job: &str, ev: Value| {
+            let _ = gw2.authed("/v1/node/events", &json!({"job_id": job, "event": ev})); // best effort
+        });
+        let hw = detect(&cfg);
+        let exec = Arc::new(Executor::new(cfg.clone(), ollama.clone(), emit));
+        Ok(Node { verifier: EnvelopeVerifier::new(&cfg.gateway_id, &pubkey), cfg, ident, ollama, gw, hw, exec, model_lock: Mutex::new(()), stop: Arc::new(AtomicBool::new(false)), jobs: Mutex::new(vec![]) })
+    }
+
+    pub fn registered(&self) -> bool {
+        self.gw.registered.load(Ordering::SeqCst)
+    }
+    fn post_event(&self, job: &str, ev: Value) {
+        let _ = self.gw.authed("/v1/node/events", &json!({"job_id": job, "event": ev}));
+    }
+    fn loaded(&self) -> Vec<Running> {
+        self.ollama.ps().unwrap_or_default()
+    }
+    fn loaded_wire(l: &[Running]) -> Value {
+        Value::Array(l.iter().map(|m| json!({"digest": m.digest, "name": m.name, "vram_bytes": m.vram_bytes})).collect())
+    }
+    pub fn recommended(&self) -> Vec<String> {
+        select_models(&self.hw, &DEFAULT_CATALOG, self.cfg.max_loaded_models)
+    }
+
+    pub fn register(&self) -> Result<(), String> {
+        let e = |x: HttpErr| format!("{x:?}");
+        let mut cn = [0u8; 32];
+        rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut cn);
+        let hello = self.gw.client.json("POST", "/v1/node/hello", Some(&json!({"protocol_version": 1, "client_nonce_hex": hex::encode(cn),
+            "identity": {"peer_id": self.ident.peer_id, "public_key_hex": hex::encode(self.ident.public), "key_algorithm": "ed25519"}})), None).map_err(e)?;
+        if st(&hello, "gateway_id") != self.cfg.gateway_id {
+            return Err("gateway identity mismatch".into()); // SECURITY: CWE-345
+        }
+        let sn = hex::decode(st(&hello, "server_nonce_hex")).map_err(|x| x.to_string())?;
+        let sig = self.ident.sign(&auth_bytes(&cn, &sn, &self.cfg.gateway_id));
+        let auth = self.gw.client.json("POST", "/v1/node/auth", Some(&json!({"peer_id": self.ident.peer_id, "signature_hex": hex::encode(sig)})), None).map_err(e)?;
+        *self.gw.token.lock().unwrap() = st(&auth, "session_token").to_string();
+        self.gw.authed("/v1/node/capabilities", &self.capabilities()).map_err(e)?;
+        self.gw.registered.store(true, Ordering::SeqCst);
+        Ok(())
+    }
+
+    pub fn capabilities(&self) -> Value {
+        let mut devices: Vec<Value> = self.hw.gpus.iter().enumerate().map(|(i, g)| {
+            let free = if g.free_gb > 0.0 { g.free_gb } else { g.vram_gb };
+            json!({"index": i, "vendor": g.vendor, "model": g.model, "vram_total_bytes": (g.vram_gb * GB) as i64, "vram_free_bytes": (free * GB) as i64, "backend": "cuda"})
+        }).collect();
+        if devices.is_empty() {
+            devices.push(json!({"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu"}));
+        }
+        json!({"peer_id": self.ident.peer_id, "node_name": self.cfg.node_name, "cpu_cores": self.hw.cpu_cores, "system_ram_bytes": (self.hw.ram_gb * GB) as i64,
+            "devices": devices, "max_loaded_models": self.cfg.max_loaded_models.min(HARD_MAX_MODELS), "loaded": Self::loaded_wire(&self.loaded()), "mode": self.cfg.mode,
+            "recommended_models": self.recommended(), "compression": ["gzip"], "version": VERSION})
+    }
+
+    fn live_gpu(&self) -> (f64, f64, f64) {
+        if self.hw.gpus.is_empty() {
+            return (0.0, 0.0, 0.0);
+        }
+        query_gpus().iter().fold((0.0, 0.0, 0.0), |a, g| (f64::max(a.0, g.util_pct), f64::max(a.1, g.temp_c), a.2 + g.free_gb))
+    }
+
+    fn worker_status(&self) -> Value {
+        let (u, t, f) = self.live_gpu();
+        json!({"cpu_util_pct": cpu_util_pct(), "gpu_util_pct": u, "temperature_c": t, "vram_free_bytes": (f * GB) as i64,
+            "loaded": Self::loaded_wire(&self.loaded()), "active_jobs": self.exec.active_jobs()})
+    }
+
+    fn allowed_names(&self) -> Vec<String> {
+        if self.cfg.allowed_models.is_empty() { DEFAULT_CATALOG.iter().map(|m| m.name.to_string()).collect() } else { self.cfg.allowed_models.clone() }
+    }
+
+    fn policy(&self, extra: Vec<String>) -> (Policy, Vec<Tag>) {
+        let names = self.allowed_names();
+        let tags = self.ollama.tags().unwrap_or_default();
+        let mut digests = extra;
+        digests.extend(tags.iter().filter(|t| names.contains(&t.name)).map(|t| t.digest.clone()));
+        let c = &self.cfg;
+        (Policy { enabled: true, mode: c.mode.clone(), trusted_gateways: vec![c.gateway_id.clone()], allowed_digests: digests, max_loaded_models: c.max_loaded_models,
+            max_context_tokens: c.max_context_tokens, max_gpu_util_pct: c.max_gpu_util_pct, max_cpu_util_pct: c.max_cpu_util_pct, max_temp_c: c.max_temp_c }, tags)
+    }
+
+    fn result(&self, id: &str, ok: bool, code: &str, msg: &str, extra: Option<(&str, Value)>) {
+        let mut b = json!({"command_id": id, "ok": ok});
+        if let Some((k, v)) = extra {
+            b[k] = v;
+        }
+        if !ok {
+            b["error"] = json!({"code": code, "message": msg});
+        }
+        let _ = self.gw.authed("/v1/node/command_result", &b);
+    }
+
+    pub fn handle_envelope(&self, env: &Value) {
+        let id = st(env, "command_id").to_string();
+        match self.verifier.verify(env, now_unix()) {
+            Ok(cmd) => self.handle_command(&cmd),
+            Err(code) => {
+                let wire = match code { "untrusted_gateway" => "permission_denied", "expired" => "expired", "replay" => "replay", _ => "unauthenticated" };
+                self.result(&id, false, wire, code, None);
+            }
+        }
+    }
+
+    pub fn handle_command(&self, cmd: &Value) {
+        let cid = st(cmd, "command_id");
+        let typ = st(cmd, "type");
+        let body = cmd.get(typ).filter(|b| b.is_object()).cloned().unwrap_or(json!({}));
+        let op = op_name(typ);
+        let digest = match typ {
+            "load_model" => st(&body["model"], "digest"),
+            "unload_model" => st(&body, "digest"),
+            _ => st(&body, "model_digest"),
+        }
+        .to_string();
+        let mut extra = vec![];
+        if typ == "load_model" && self.cfg.allow_pull && !digest.is_empty() && self.allowed_names().iter().any(|n| n == st(&body["model"], "name")) {
+            extra.push(digest.clone());
+        }
+        let (pol, tags) = self.policy(extra);
+        let loaded = self.loaded();
+        let (u, t, _) = self.live_gpu();
+        let verdict = authorize(
+            &pol,
+            &PRequest { gateway_id: self.cfg.gateway_id.clone(), op: op.into(), model_digest: digest.clone(), context_tokens: body["options"]["context_tokens"].as_f64().unwrap_or(0.0), origin: st(&body, "origin").into() },
+            &PState { loaded: loaded.iter().map(|m| m.digest.clone()).collect(), gpu_util_pct: u, cpu_util_pct: cpu_util_pct(), temp_c: t },
+        );
+        if verdict != "ok" {
+            let code = match verdict { "too_many_models" | "overloaded" => "resource_exhausted", "bad_digest" | "unknown_op" | "context_too_large" => "invalid_argument", _ => "permission_denied" };
+            if typ == "run_inference" {
+                self.exec.count("jobs_rejected");
+                self.post_event(st(&body, "job_id"), json!({"type": "error", "error": {"code": code, "message": verdict}}));
+            }
+            return self.result(cid, false, code, verdict, None);
+        }
+        match typ {
+            "health_check" => self.result(cid, true, "", "", Some(("capabilities", self.capabilities()))),
+            "cancel_job" => {
+                self.exec.cancel(st(&body, "job_id"));
+                self.result(cid, true, "", "", None)
+            }
+            "load_model" => self.load(cid, &body["model"], &tags),
+            "unload_model" => {
+                if let Some(m) = loaded.iter().find(|m| m.digest == digest) {
+                    let _g = self.model_lock.lock().unwrap();
+                    if self.ollama.unload(&m.name).is_err() {
+                        return self.result(cid, false, "internal", "command failed", None);
+                    }
+                }
+                self.result(cid, true, "", "", None)
+            }
+            "run_inference" => {
+                let job = st(&body, "job_id").to_string();
+                let Some(m) = loaded.iter().find(|m| m.digest == digest) else { return };
+                if job.is_empty() {
+                    return self.result(cid, false, "invalid_argument", "bad job", None);
+                }
+                if let Some(code) = self.exec.admit(&job) {
+                    self.post_event(&job, json!({"type": "error", "error": {"code": code, "message": "busy"}}));
+                    return self.result(cid, false, code, "busy", None);
+                }
+                self.post_event(&job, json!({"type": "queued"}));
+                let (exec, name) = (self.exec.clone(), m.name.clone());
+                let h = std::thread::spawn(move || exec.run(&job, &name, body));
+                self.jobs.lock().unwrap().push(h);
+                self.result(cid, true, "", "", None)
+            }
+            _ => {}
+        }
+    }
+
+    fn load(&self, cid: &str, model: &Value, tags: &[Tag]) {
+        let (digest, name) = (st(model, "digest"), st(model, "name"));
+        let _g = self.model_lock.lock().unwrap();
+        let mut local = tags.iter().find(|t| t.digest == digest).map(|t| t.name.clone());
+        if local.is_none() {
+            if !self.cfg.allow_pull || name.is_empty() {
+                return self.result(cid, false, "invalid_argument", "model not installed", None);
+            }
+            if self.ollama.pull(name).is_err() {
+                return self.result(cid, false, "internal", "pull failed", None);
+            }
+            local = self.ollama.tags().unwrap_or_default().into_iter().find(|t| t.name == name && t.digest == digest).map(|t| t.name);
+            if local.is_none() {
+                return self.result(cid, false, "invalid_argument", "digest mismatch", None); // SECURITY: CWE-494
+            }
+        }
+        if self.ollama.load(&local.unwrap()).is_err() {
+            return self.result(cid, false, "internal", "command failed", None);
+        }
+        self.result(cid, true, "", "", Some(("capabilities", self.capabilities())))
+    }
+
+    pub fn reconcile(&self) {
+        let cap = self.cfg.max_loaded_models.min(HARD_MAX_MODELS);
+        let mut l = self.loaded();
+        if l.len() > cap {
+            l.sort_by(|a, b| b.size.cmp(&a.size));
+            let _g = self.model_lock.lock().unwrap();
+            for m in &l[..l.len() - cap] {
+                let _ = self.ollama.unload(&m.name);
+            }
+        }
+    }
+
+    /// One registration-if-needed + reconcile + heartbeat + command round.
+    pub fn cycle(&self) -> Result<(), String> {
+        if !self.registered() {
+            self.register()?;
+        }
+        self.reconcile();
+        let resp = self.gw.authed("/v1/node/heartbeat", &json!({"status": self.worker_status()})).map_err(|e| format!("{e:?}"))?;
+        for env in resp["commands"].as_array().into_iter().flatten().take(32) {
+            self.handle_envelope(env);
+        }
+        Ok(())
+    }
+
+    fn sleep(&self, secs: f64) -> bool {
+        let end = std::time::Instant::now() + Duration::from_secs_f64(secs);
+        while std::time::Instant::now() < end {
+            if self.stop.load(Ordering::SeqCst) {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        !self.stop.load(Ordering::SeqCst)
+    }
+
+    /// Loops until shutdown. With once: 0 after a successful cycle, 1 otherwise.
+    pub fn run(&self, once: bool) -> i32 {
+        if !self.cfg.status_listen.is_empty() && self.start_status().is_err() {
+            return 1;
+        }
+        let mut backoff = 1.0f64;
+        while !self.stop.load(Ordering::SeqCst) {
+            if self.cycle().is_err() {
+                if once {
+                    return 1;
+                }
+                if !self.sleep(backoff) {
+                    return 0;
+                }
+                backoff = (backoff * 2.0).min(60.0);
+                continue;
+            }
+            backoff = 1.0;
+            if once {
+                let hs: Vec<_> = self.jobs.lock().unwrap().drain(..).collect();
+                hs.into_iter().for_each(|h| { let _ = h.join(); });
+                return 0;
+            }
+            if !self.sleep(self.cfg.heartbeat_interval_s) {
+                break;
+            }
+        }
+        0
+    }
+
+    pub fn stop_handle(&self) -> Arc<AtomicBool> {
+        self.stop.clone()
+    }
+    pub fn wait_jobs(&self) {
+        let hs: Vec<_> = self.jobs.lock().unwrap().drain(..).collect();
+        hs.into_iter().for_each(|h| { let _ = h.join(); });
+    }
+
+    pub fn status(&self) -> Value {
+        json!({"peer_id": self.ident.peer_id, "mode": self.cfg.mode, "registered": self.registered(), "version": VERSION,
+            "hardware": {"cpu_cores": self.hw.cpu_cores, "ram_gb": self.hw.ram_gb, "gpus": self.hw.gpus.len()},
+            "loaded": self.loaded().iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
+            "counters": *self.exec.counters.lock().unwrap(), "active_jobs": self.exec.active_jobs()})
+    }
+
+    /// Loopback-only status endpoint (GET /healthz, GET /status).
+    fn start_status(&self) -> Result<(), String> {
+        let (host, _) = self.cfg.status_listen.rsplit_once(':').ok_or("bad status_listen")?;
+        if !["127.0.0.1", "localhost", "[::1]", "::1"].contains(&host) {
+            return Err("status_listen must be loopback".into()); // SECURITY: CWE-668
+        }
+        let ln = TcpListener::bind(&self.cfg.status_listen).map_err(|e| e.to_string())?;
+        let stop = self.stop.clone();
+        let peer = self.ident.peer_id.clone();
+        let mode = self.cfg.mode.clone();
+        ln.set_nonblocking(true).ok();
+        std::thread::spawn(move || {
+            while !stop.load(Ordering::SeqCst) {
+                match ln.accept() {
+                    Ok((mut s, _)) => {
+                        let _ = s.set_nonblocking(false);
+                        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+                        let mut buf = [0u8; 1024];
+                        let n = s.read(&mut buf).unwrap_or(0);
+                        let line = String::from_utf8_lossy(&buf[..n]).lines().next().unwrap_or("").to_string();
+                        let (code, body) = if line.starts_with("GET /healthz") {
+                            ("200 OK", json!({"ok": true}))
+                        } else if line.starts_with("GET /status") {
+                            ("200 OK", json!({"peer_id": peer, "mode": mode, "version": VERSION}))
+                        } else {
+                            ("404 Not Found", json!({}))
+                        };
+                        let b = body.to_string();
+                        let _ = write!(s, "HTTP/1.1 {code}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len());
+                    }
+                    Err(_) => std::thread::sleep(Duration::from_millis(50)),
+                }
+            }
+        });
+        Ok(())
+    }
+}

@@ -1,0 +1,308 @@
+"""Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server."""
+import json
+import logging
+import os
+import secrets
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from . import crypto, hardware, policy as pol
+from .config import HARD_MAX_MODELS, VERSION
+from .executor import Executor
+from .httpx import Http, HttpError
+from .models import DEFAULT_CATALOG, select_models
+from .ollama import OllamaClient
+
+log = logging.getLogger("p2pnode")
+GB = 2**30
+
+
+class Node:
+    def __init__(self, cfg, ollama=None):
+        self.cfg = cfg
+        self.ident = crypto.Identity.load_or_create(cfg["identity_key_file"])
+        self.ollama = ollama or OllamaClient(cfg["ollama_url"])
+        self.gw = Http(cfg["gateway_url"], cfg["tls"])
+        self.verifier = crypto.EnvelopeVerifier(cfg["gateway_id"], bytes.fromhex(cfg["gateway_public_key_hex"]))
+        self.token = None
+        self.hw = hardware.detect(cfg["hardware"])
+        self.executor = Executor(cfg, self.ollama, self.post_event)
+        self.pool = ThreadPoolExecutor(max_workers=cfg["max_concurrent_jobs"])
+        self.stop = threading.Event()
+        self.model_lock = threading.Lock()
+        self.registered = False
+        self.backoff = 1.0
+
+    # ---- gateway session ----
+    def _auth_headers(self):
+        return {"Authorization": "Bearer " + self.token}
+
+    def register(self):
+        cn = secrets.token_bytes(32)
+        hello = self.gw.json("POST", "/v1/node/hello", {
+            "protocol_version": 1, "client_nonce_hex": cn.hex(),
+            "identity": {"peer_id": self.ident.peer_id, "public_key_hex": self.ident.public_key.hex(),
+                         "key_algorithm": "ed25519"}})
+        if hello.get("gateway_id") != self.cfg["gateway_id"]:
+            raise RuntimeError("gateway identity mismatch")  # SECURITY: refuse unexpected gateway (CWE-345)
+        sn = bytes.fromhex(hello["server_nonce_hex"])
+        sig = self.ident.sign(crypto.auth_bytes(cn, sn, self.cfg["gateway_id"]))
+        auth = self.gw.json("POST", "/v1/node/auth", {"peer_id": self.ident.peer_id, "signature_hex": sig.hex()})
+        self.token = auth["session_token"]
+        self.gw.json("POST", "/v1/node/capabilities", self.capabilities(), self._auth_headers())
+        self.registered = True
+        log.info("registered as %s", self.ident.peer_id)
+
+    def _authed(self, path, obj):
+        try:
+            return self.gw.json("POST", path, obj, self._auth_headers())
+        except HttpError as e:
+            if e.status == 401:
+                self.registered = False
+            raise
+
+    def post_event(self, job_id, event):
+        try:
+            self._authed("/v1/node/events", {"job_id": job_id, "event": event})
+        except Exception as e:  # event delivery is best effort; terminal state is also visible via heartbeat
+            log.warning("event post failed: %s", e)
+
+    # ---- state ----
+    def _loaded(self):
+        try:
+            return self.ollama.ps()
+        except Exception:
+            return []
+
+    def capabilities(self):
+        loaded = self._loaded()
+        devices = [{"index": g.get("index", i), "vendor": g.get("vendor", ""), "model": g.get("model", ""),
+                    "vram_total_bytes": int(g.get("vram_gb", 0) * GB),
+                    "vram_free_bytes": int(g.get("vram_free_gb", g.get("vram_gb", 0)) * GB),
+                    "backend": g.get("backend", "cuda")} for i, g in enumerate(self.hw["gpus"])]
+        if not devices:
+            devices = [{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0,
+                        "backend": "cpu"}]
+        return {"peer_id": self.ident.peer_id, "node_name": self.cfg["node_name"], "cpu_cores": self.hw["cpu_cores"],
+                "system_ram_bytes": int(self.hw["ram_gb"] * GB), "devices": devices,
+                "max_loaded_models": min(self.cfg["max_loaded_models"], HARD_MAX_MODELS),
+                "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
+                "mode": self.cfg["mode"], "recommended_models": self.recommended(), "compression": ["gzip"],
+                "version": VERSION}
+
+    def recommended(self):
+        return select_models(self.hw, DEFAULT_CATALOG, self.cfg["max_loaded_models"])
+
+    def worker_status(self):
+        gpus = self.hw["gpus"]
+        live = hardware.query_gpus() if gpus else []
+        return {"cpu_util_pct": hardware.cpu_util_pct(),
+                "gpu_util_pct": max([g["util_pct"] for g in live] or [0.0]),
+                "temperature_c": max([g["temp_c"] for g in live] or [0.0]),
+                "vram_free_bytes": int(sum(g.get("vram_free_gb", 0) for g in live) * GB),
+                "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in self._loaded()],
+                "active_jobs": self.executor.active_jobs()}
+
+    def _policy(self, extra_digests=()):
+        allowed_names = set(self.cfg["allowed_models"]) or {m["name"] for m in DEFAULT_CATALOG}
+        try:
+            tags = self.ollama.tags()
+        except Exception:
+            tags = []
+        digests = {t["digest"] for t in tags if t["name"] in allowed_names or t["name"].split(":")[0] + ":latest" in allowed_names}
+        return {"enabled": True, "mode": self.cfg["mode"], "trusted_gateways": [self.cfg["gateway_id"]],
+                "allowed_digests": sorted(digests | set(extra_digests)),
+                "max_loaded_models": self.cfg["max_loaded_models"], "max_context_tokens": self.cfg["max_context_tokens"],
+                "max_gpu_util_pct": self.cfg["max_gpu_util_pct"], "max_cpu_util_pct": self.cfg["max_cpu_util_pct"],
+                "max_temp_c": self.cfg["max_temp_c"]}, tags
+
+    # ---- command handling ----
+    def handle_envelope(self, env):
+        cmd = None
+        try:
+            cmd = self.verifier.verify(env)
+        except crypto.EnvelopeError as e:
+            log.warning("rejected envelope: %s", e.code)
+            code = {"untrusted_gateway": "permission_denied", "expired": "expired", "replay": "replay"}.get(e.code, "unauthenticated")
+            self._result(str((env or {}).get("command_id", "")) if isinstance(env, dict) else "", False, code, e.code)
+            return
+        self.handle_command(cmd)
+
+    def _result(self, command_id, ok, code=None, msg="", **extra):
+        body = {"command_id": command_id, "ok": ok}
+        if not ok:
+            body["error"] = {"code": code, "message": msg}
+        body.update(extra)
+        try:
+            self._authed("/v1/node/command_result", body)
+        except Exception as e:
+            log.warning("command_result failed: %s", e)
+
+    def handle_command(self, cmd):
+        cid = str(cmd.get("command_id", ""))
+        ctype = cmd.get("type", "")
+        body = cmd.get(ctype) if isinstance(cmd.get(ctype), dict) else {}
+        op = {"load_model": "LOAD_MODEL", "unload_model": "UNLOAD_MODEL", "run_inference": "RUN_INFERENCE",
+              "cancel_job": "CANCEL_JOB", "health_check": "HEALTH_CHECK"}.get(ctype, "")
+        digest = (body.get("model") or {}).get("digest", "") if ctype == "load_model" else \
+            body.get("digest", "") if ctype == "unload_model" else body.get("model_digest", "")
+        extra = []
+        if ctype == "load_model" and self.cfg["allow_pull"]:
+            n = (body.get("model") or {}).get("name", "")
+            if n in set(self.cfg["allowed_models"]) or (not self.cfg["allowed_models"] and n in {m["name"] for m in DEFAULT_CATALOG}):
+                extra.append(digest)
+        pcfg, tags = self._policy(extra)
+        loaded = self._loaded()
+        live = hardware.query_gpus() if self.hw["gpus"] else []
+        state = {"loaded": [m["digest"] for m in loaded], "gpu_util_pct": max([g["util_pct"] for g in live] or [0.0]),
+                 "cpu_util_pct": hardware.cpu_util_pct(), "temp_c": max([g["temp_c"] for g in live] or [0.0])}
+        ctx = (body.get("options") or {}).get("context_tokens", 0) or 0
+        req = {"gateway_id": self.cfg["gateway_id"], "op": op, "model_digest": digest if isinstance(digest, str) else "",
+               "context_tokens": int(ctx) if isinstance(ctx, (int, float)) else 0, "origin": body.get("origin", "public")}
+        verdict = pol.authorize(pcfg, req, state)
+        if verdict != "ok":
+            code = "resource_exhausted" if verdict in ("too_many_models", "overloaded") else \
+                "invalid_argument" if verdict in ("bad_digest", "unknown_op", "context_too_large") else "permission_denied"
+            if ctype == "run_inference":
+                self.executor.counters["jobs_rejected"] += 1
+                self.post_event(str(body.get("job_id", "")), {"type": "error", "error": {"code": code, "message": verdict}})
+            self._result(cid, False, code, verdict)
+            return
+        try:
+            if ctype == "health_check":
+                self._result(cid, True, capabilities=self.capabilities())
+            elif ctype == "cancel_job":
+                self.executor.cancel(str(body.get("job_id", "")))
+                self._result(cid, True)
+            elif ctype == "load_model":
+                self._load(cid, body["model"], tags)
+            elif ctype == "unload_model":
+                name = next((m["name"] for m in loaded if m["digest"] == digest), None)
+                with self.model_lock:
+                    self.ollama.unload(name)
+                self._result(cid, True)
+            elif ctype == "run_inference":
+                job_id = str(body.get("job_id", ""))
+                name = next((m["name"] for m in loaded if m["digest"] == digest), None)
+                if not job_id or not name:
+                    self._result(cid, False, "invalid_argument", "bad job")
+                    return
+                err = self.executor.admit(job_id)
+                if err:
+                    self.post_event(job_id, {"type": "error", "error": {"code": err, "message": "busy"}})
+                    self._result(cid, False, err, "busy")
+                    return
+                self.post_event(job_id, {"type": "queued"})
+                self.pool.submit(self.executor.run, job_id, name, body)
+                self._result(cid, True)
+        except Exception as e:
+            log.exception("command failed")
+            self._result(cid, False, "internal", "command failed")
+
+    def _load(self, cid, model, tags):
+        digest, name = model["digest"], model.get("name", "")
+        with self.model_lock:
+            local = next((t for t in tags if t["digest"] == digest), None)
+            if not local:
+                if not (self.cfg["allow_pull"] and name):
+                    self._result(cid, False, "invalid_argument", "model not installed")
+                    return
+                self.ollama.pull(name)
+                local = next((t for t in self.ollama.tags() if t["name"] == name), None)
+                if not local or local["digest"] != digest:
+                    # SECURITY: pulled content must match the signed digest (ADR-005, CWE-494)
+                    self._result(cid, False, "invalid_argument", "digest mismatch")
+                    return
+            self.ollama.load(local["name"])
+        self._result(cid, True, capabilities=self.capabilities())
+
+    def reconcile(self):
+        """Enforce the hard cap even if something outside the node loaded extra models."""
+        cap = min(self.cfg["max_loaded_models"], HARD_MAX_MODELS)
+        loaded = self._loaded()
+        if len(loaded) > cap:
+            with self.model_lock:
+                for m in sorted(loaded, key=lambda m: -m["size"])[: len(loaded) - cap]:
+                    self.ollama.unload(m["name"])
+
+    def auto_load(self):
+        """Load recommended installed models when none are loaded (optional bootstrap)."""
+        if self._loaded():
+            return
+        try:
+            tags = {t["name"]: t for t in self.ollama.tags()}
+        except Exception:
+            return
+        allowed = set(self.cfg["allowed_models"])
+        for name in self.recommended():
+            if name in tags and (not allowed or name in allowed):
+                with self.model_lock:
+                    self.ollama.load(name)
+
+    # ---- loop ----
+    def cycle(self):
+        if not self.registered:
+            self.register()
+        self.reconcile()
+        resp = self._authed("/v1/node/heartbeat", {"status": self.worker_status()})
+        for env in (resp.get("commands") or [])[:32]:
+            self.handle_envelope(env)
+
+    def run(self, once=False):
+        if self.cfg["status_listen"]:
+            self.start_status_server()
+        while not self.stop.is_set():
+            try:
+                self.cycle()
+                self.backoff = 1.0
+                if once:
+                    return 0
+            except Exception as e:
+                log.warning("cycle failed: %s", e)
+                if once:
+                    return 1
+                self.stop.wait(self.backoff)
+                self.backoff = min(60.0, self.backoff * 2)
+                continue
+            self.stop.wait(self.cfg["heartbeat_interval_s"])
+        return 0
+
+    def shutdown(self):
+        self.stop.set()
+        self.pool.shutdown(wait=False, cancel_futures=True)
+
+    # ---- status server ----
+    def status(self):
+        return {"peer_id": self.ident.peer_id, "mode": self.cfg["mode"], "registered": self.registered,
+                "version": VERSION, "hardware": self.hw, "loaded": [m["name"] for m in self._loaded()],
+                "counters": self.executor.counters, "active_jobs": self.executor.active_jobs()}
+
+    def start_status_server(self):
+        host, _, port = self.cfg["status_listen"].rpartition(":")
+        if host not in ("127.0.0.1", "localhost", "::1"):
+            raise ValueError("status_listen must be loopback")  # SECURITY: no remote exposure (CWE-668)
+        node = self
+
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == "/healthz":
+                    body = b'{"ok":true}'
+                elif self.path == "/status":
+                    body = json.dumps(node.status()).encode()
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        self.httpd = ThreadingHTTPServer((host, int(port)), H)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
