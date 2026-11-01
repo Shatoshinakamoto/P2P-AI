@@ -67,8 +67,36 @@ installed): CMake reports `Vulkan=FALSE CUDA=FALSE HIP=0`, builds cleanly, and a
 (`backend_selection` is new). MSVC/Linux were not run here; the added CMake uses only standard `find_package` and the
 existing harden function.
 
-**llama.cpp:** `LlamaBackend::forward` is an explicit error stub (no fake output). Real GPU inference via
-llama.cpp/GGML is a separate dependency/workstream (ADR-010), not started here.
+**llama.cpp:** `LlamaBackend::forward` (stage-based ComputeBackend) is still an explicit error stub. Real inference is a
+**separate** API, `GgufInferenceEngine` (`gguf_inference.hpp`), backed by llama.cpp `v0.8.0`
+(commit `8642541b…`, MIT, SHA-256-pinned tarball). See below and [docs/features/gguf-inference.md](docs/features/gguf-inference.md).
+
+## Real GGUF inference (optional, `-DP2PGPU_WITH_LLAMA=ON`)
+
+Default configure is unchanged and offline. With `P2PGPU_WITH_LLAMA=ON` the pinned llama.cpp tarball is downloaded at
+configure time (or use `-DP2PGPU_LLAMA_SOURCE_DIR=<tree>` for offline builds; the tree must be the pinned release).
+
+```
+cmake -S . -B build-llama -G Ninja -DCMAKE_BUILD_TYPE=Release -DP2PGPU_WITH_LLAMA=ON [-DP2PGPU_LLAMA_VULKAN=ON|-DP2PGPU_LLAMA_CUDA=ON|-DP2PGPU_LLAMA_HIP=ON|-DP2PGPU_LLAMA_METAL=ON]
+cmake --build build-llama && ctest --test-dir build-llama --output-on-failure
+set P2PGPU_TEST_MODEL=path\to\model.gguf   (optional real smoke; also P2PGPU_TEST_BACKEND, P2PGPU_TEST_MODEL_SHA256)
+build-llama\infer_cli.exe --list | <model> <cpu|cuda|rocm|vulkan|metal> "<prompt>" [max_tokens] [sha256]
+```
+
+| Backend | Option | Configure-time check | Runtime check | Status |
+|---|---|---|---|---|
+| CPU | always with `WITH_LLAMA` | — | — | **built, ran real Qwen2.5-0.5B inference (Windows, MinGW)** |
+| Vulkan | `P2PGPU_LLAMA_VULKAN` | Vulkan headers+loader+`glslc` else `FATAL_ERROR` | built + Vulkan device enumerated by ggml, else `DeviceInvalid` | **not built/run** (no Vulkan SDK/glslc on test host; host has AMD GPUs with Vulkan drivers) |
+| CUDA | `P2PGPU_LLAMA_CUDA` | CUDA Toolkit else `FATAL_ERROR` | as above | **not built/run** (no NVIDIA SDK/GPU) |
+| HIP/ROCm | `P2PGPU_LLAMA_HIP` | HIP SDK else `FATAL_ERROR` | as above | **not built/run** (no ROCm SDK) |
+| Metal | `P2PGPU_LLAMA_METAL` | Apple only else `FATAL_ERROR` | as above | **not built/run** (no Apple host) |
+
+GPU options require `WITH_LLAMA`, CUDA and HIP are mutually exclusive. A request for a backend that was not built or
+has no device fails with `DeviceInvalid` ("refusing to fall back"); there is never a silent CPU fallback. Verified
+(configure only): Vulkan/CUDA/HIP/Metal `=ON` fail with explicit messages on this host. Only CPU executed real compute.
+Build notes: `GGML_NATIVE=OFF` (portable), OpenMP off, and `GGML_CPU_REPACK=OFF` because the Q4_0 repack kernel
+segfaulted under MinGW-w64 GCC 16 (workaround, root cause not investigated). Not supported: pipeline-stage split
+inference (llama.cpp runs whole models); the GGUF pre-validator also rejects tensor types absent from `gguf.hpp`.
 
 ## Troubleshooting
 

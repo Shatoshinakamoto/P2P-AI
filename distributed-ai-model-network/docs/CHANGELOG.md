@@ -1,5 +1,7 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-01, real GGUF inference)
+- `GgufInferenceEngine` (`gguf_inference.hpp/.cpp`), `infer_cli`, `test_inference` (ctest `gguf_inference_boundaries`): real prompt/completion through pinned llama.cpp v0.8.0, optional `-DP2PGPU_WITH_LLAMA=ON`; `P2PGPU_LLAMA_{CUDA,HIP,VULKAN,METAL}` options with configure-time SDK checks; fail-closed backend selection; optional SHA-256 model pin. Deterministic CPU reference backend unchanged.
 ### Added (2026-11-01)
 - `backend_registry`: backend availability/preference/fallback selection with injectable probe; optional build-guarded Vulkan/CUDA/HIP device *detection* (no GPU compute yet); `test_backend` (ctest `backend_selection`). See BUILD.md capability matrix.
 ### Added
