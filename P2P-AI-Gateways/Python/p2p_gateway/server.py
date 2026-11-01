@@ -753,12 +753,37 @@ def make_app(cfg: Config) -> Tuple[web.Application, Gateway]:
 
 
 def serve(cfg: Config) -> None:
-    app, _ = make_app(cfg)
-    host, _, port = cfg.listen.rpartition(":")
-    ctx = None
+    asyncio.run(_serve(cfg))
+
+
+async def _serve(cfg: Config) -> None:
+    """Start the configured HTTP(S) listener and always release aiohttp resources."""
+    cfg.validate()
+    host, port = _split_listen(cfg.listen)
+    ssl_context = None
     if cfg.tls_cert:
-        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        ctx.minimum_version = ssl.TLSVersion.TLSv1_2  # SECURITY: TLS >= 1.2 (NIST SP 800-52r2)
-        ctx.load_cert_chain(cfg.tls_cert, cfg.tls_key)
-    web.run_app(app, host=host or "127.0.0.1", port=int(port), ssl_context=ctx, print=lambda *_: None,
-                access_log=None, shutdown_timeout=30)
+        ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+        ssl_context.load_cert_chain(cfg.tls_cert, cfg.tls_key)
+    app, _ = make_app(cfg)
+    runner = web.AppRunner(app, access_log=None, keepalive_timeout=30, shutdown_timeout=30)
+    try:
+        await runner.setup()
+        site = web.TCPSite(runner, host=host, port=port, ssl_context=ssl_context)
+        await site.start()
+        await asyncio.Event().wait()
+    finally:
+        await runner.cleanup()
+
+
+def _split_listen(listen: str) -> Tuple[str, int]:
+    """Parse host:port while preserving bracketed IPv6 bind addresses."""
+    if listen.startswith("["):
+        host, sep, port = listen[1:].partition("]:")
+        if not sep:
+            raise ValueError("GATEWAY_LISTEN must be host:port")
+    else:
+        host, sep, port = listen.rpartition(":")
+        if not sep:
+            raise ValueError("GATEWAY_LISTEN must be host:port")
+    return host or "127.0.0.1", int(port)

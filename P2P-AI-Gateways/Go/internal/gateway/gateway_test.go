@@ -5,11 +5,14 @@ import (
 	"compress/gzip"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -242,6 +245,51 @@ func TestConfig(t *testing.T) {
 	}
 	if _, err := ConfigFromEnv(func(string) string { return "" }); err == nil {
 		t.Fatal("missing admin key accepted")
+	}
+	c.AdminKey = adminKey
+	c.Listen = "0.0.0.0:8080"
+	if c.Validate() == nil {
+		t.Fatal("public plaintext bind accepted")
+	}
+	c.AllowInsecureHTTP = true
+	if err := c.Validate(); err != nil {
+		t.Fatalf("explicit dev-only HTTP override rejected: %v", err)
+	}
+	c.AllowInsecureHTTP = false
+	c.TLSCert, c.TLSKey = "certificate.pem", ""
+	if c.Validate() == nil {
+		t.Fatal("partial TLS configuration accepted")
+	}
+	c.TLSKey = "private-key.pem"
+	if c.Validate() == nil {
+		t.Fatal("invalid TLS certificate/key accepted")
+	}
+}
+
+func TestNativeTLSNegotiation(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.AdminKey, cfg.EnrollToken, cfg.SigningKey = adminKey, enroll, signKey
+	cfg.TLSCert = filepath.Join("..", "..", "..", "Rust", "tests", "fixtures", "tls-test-cert.pem")
+	cfg.TLSKey = filepath.Join("..", "..", "..", "Rust", "tests", "fixtures", "tls-test-key.pem")
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gw := New(cfg)
+	done := make(chan error, 1)
+	go func() { done <- gw.Serve(ln) }()
+	defer func() {
+		gw.Close()
+		<-done
+	}()
+	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+	resp, err := client.Get("https://" + ln.Addr().String() + "/health")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("HTTPS health returned %s", resp.Status)
 	}
 }
 

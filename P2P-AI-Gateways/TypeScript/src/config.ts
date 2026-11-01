@@ -8,7 +8,7 @@ export interface Config {
   maxConcurrentPerKey: number; maxConcurrentGlobal: number; authFailLimit: number; defaultMonthlyTokens: number;
   heartbeatTimeoutSec: number; rebalanceIntervalSec: number; nodeTimeoutSec: number; compressMinBytes: number;
   contextBudgetTokens: number; allowPrivateNodes: boolean; modelVramGb: Record<string, number>; stateFile: string;
-  tlsCert: string; tlsKey: string;
+  tlsCert: string; tlsKey: string; allowInsecureHttp: boolean;
 }
 
 export function parseClusters(spec: string, apex?: number): [string, number][] {
@@ -36,7 +36,7 @@ export function defaultConfig(): Config {
     maxBodyBytes: 4194304, ipRateRps: 20, ipRateBurst: 40, keyRateRps: 5, keyRateBurst: 10, maxConcurrentPerKey: 4,
     maxConcurrentGlobal: 256, authFailLimit: 10, defaultMonthlyTokens: 1000000, heartbeatTimeoutSec: 30,
     rebalanceIntervalSec: 15, nodeTimeoutSec: 300, compressMinBytes: 1024, contextBudgetTokens: 32768,
-    allowPrivateNodes: true, modelVramGb: {}, stateFile: "", tlsCert: "", tlsKey: "",
+    allowPrivateNodes: true, modelVramGb: {}, stateFile: "", tlsCert: "", tlsKey: "", allowInsecureHttp: false,
   };
 }
 
@@ -65,6 +65,7 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     contextBudgetTokens: num("CONTEXT_BUDGET_TOKENS", 32768),
     allowPrivateNodes: !["0", "false", "no", "off"].includes(g("ALLOW_PRIVATE_NODES", "true").toLowerCase()),
     modelVramGb: mv, stateFile: g("STATE_FILE"), tlsCert: g("TLS_CERT"), tlsKey: g("TLS_KEY"),
+    allowInsecureHttp: ["1", "true", "yes", "on"].includes(g("ALLOW_INSECURE_HTTP", "false").toLowerCase()),
   };
   validateConfig(c);
   return c;
@@ -77,4 +78,18 @@ export function validateConfig(c: Config): void {
   if (c.clusters.length < 1 || c.clusters.length > 16) throw new ConfigError("cluster count must be 1..16");
   if (c.maxBodyBytes < 1024) throw new ConfigError("GATEWAY_MAX_BODY_BYTES too small");
   if (!!c.tlsCert !== !!c.tlsKey) throw new ConfigError("TLS_CERT and TLS_KEY must be set together");
+  if (!c.tlsCert && !c.allowInsecureHttp && !isLoopbackListen(c.listen)) {
+    throw new ConfigError("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development");
+  }
+}
+
+function isLoopbackListen(listen: string): boolean {
+  const parsed = listen.match(/^\[([^\]]+)\]:(\d+)$/) ?? listen.match(/^([^:]+):(\d+)$/);
+  if (!parsed) return false;
+  const host = parsed[1].toLowerCase();
+  if (host === "localhost") return true;
+  if (host === "::1") return true;
+  const octets = host.split(".");
+  return octets.length === 4 && octets.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255) &&
+    Number(octets[0]) === 127;
 }

@@ -36,6 +36,12 @@ Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
 | `MODEL_VRAM_GB` | empty | JSON map overriding model VRAM estimates |
 | `STATE_FILE` | empty | JSON file persisting API keys + usage |
 | `TLS_CERT` / `TLS_KEY` | empty | serve HTTPS directly (else terminate TLS at a proxy) |
+| `ALLOW_INSECURE_HTTP` | `false` | development-only override for plaintext on non-loopback binds; loopback HTTP remains available |
+
+Native listeners require TLS 1.2 or newer when `TLS_CERT` and `TLS_KEY` are both set. Public non-loopback HTTP
+is rejected unless `ALLOW_INSECURE_HTTP=true` is explicitly set for development. The gateway authenticates
+node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-node bearer token; client-certificate
+(mTLS) enrollment is not implemented. Reverse-proxy TLS termination remains supported; see [`docs/TLS.md`](docs/TLS.md).
 
 ## 2. Auth
 `Authorization: Bearer <key>` (or `x-api-key`). Keys are stored only as SHA-256 hashes. Roles: `admin`
