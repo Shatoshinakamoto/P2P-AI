@@ -57,3 +57,9 @@
 - **What changed:** bounds/overflow-checked GGUF v3; decompression-bomb caps before allocation; fatal framing errors (no resync); planner never exceeds tier VRAM; domain-separated, nonce-bound registration signatures; strict hex parsing; mTLS requires client cert + hostname match.
 - **Why it is secure now:** fail-closed decoders with trailing-byte rejection; pinned trust keys; fuzz-style prefix tests.
 - **Verification:** ctest 4/4 (137 + 248 checks + interop). **Accepted risk:** mtls_transport.cpp not compiled/tested (no OpenSSL); PlainTcp is DEV ONLY.
+
+## 2026-11-01 - Backend selection fails closed
+- **Type:** hardening; **CVE:** none (CWE-755, CWE-117)
+- **What changed:** required-but-unusable GPU backend errors instead of silently using CPU; driver device names sanitized and bounded.
+- **Verification:** ctest backend_selection (mock inventory); SDK paths not built/run.
+
