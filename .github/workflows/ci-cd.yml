@@ -22,7 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         module:
-          - p2p-ai-model-network/gateway
+          # legacy p2p-ai-model-network/gateway excluded: does not compile (superseded by P2P-AI-Gateways/Go)
+          - P2P-AI-Gateways/Go
+          - P2P-AI-Nodes/Go
           - p2p-ai-model-network/worker
     steps:
       - uses: actions/checkout@v4
@@ -70,11 +72,40 @@ jobs:
       - name: Install native dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential make libssl-dev libsodium-dev libzstd-dev liblz4-dev
+          sudo apt-get install -y build-essential make cmake ninja-build libssl-dev libsodium-dev libzstd-dev liblz4-dev
       - name: Build runtime
         run: make -C distributed-ai-model-network all
       - name: Run runtime and pipeline tests
         run: make -C distributed-ai-model-network test smoke
+      - name: Runtime via CMake + CTest (verified locally on Windows/MinGW)
+        run: |
+          cmake -S distributed-ai-model-network -B build-rt -G Ninja
+          cmake --build build-rt
+          ctest --test-dir build-rt --output-on-failure
+      - name: C++ node via CMake + CTest
+        run: |
+          cmake -S P2P-AI-Nodes/CPP -B build-node -G Ninja
+          cmake --build build-node
+          ctest --test-dir build-node --output-on-failure
+
+  typescript:
+    name: TypeScript (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - P2P-AI-Gateways/TypeScript
+          - P2P-AI-Nodes/TypeScript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+        working-directory: ${{ matrix.project }}
+      - run: npm test
+        working-directory: ${{ matrix.project }}
 
   python:
     name: Python (${{ matrix.project }})
@@ -125,6 +156,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
 
   scripts:

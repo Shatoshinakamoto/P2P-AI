@@ -10,6 +10,10 @@ Maps every requirement from the three design prompts (ChatGPT Next Prompt, Claud
 
 Owners: **A** Nodes, **B** Gateways, **W** web (TypeScript only, not ported by design), **D** documentation.
 
+## Audit pass 2 — integration validation (2026-11-01)
+
+The "nothing compiled" caveat above is **superseded** for: gateways (Go/Rust/Python/TS), nodes (Python/TS/Go/Rust/C++), C++ runtime (CMake/ctest 4/4), web, worker — all built and tested on Windows; and a 20-combination live e2e (gateway × node, real Ollama) covering auth, rate/usage caps, OpenAI + Ollama endpoints, streaming and client-executed tool calls. Evidence: [../STATUS.md](../STATUS.md), `scripts/e2e-matrix.ps1`, `scripts/e2e_check.py`. Still unverified live: 3-tier/4th-cluster routing, compression ratios, mTLS, TLS on Rust gateway/C++ node, llama.cpp/CUDA (not integrated), Docker, web↔gateway (web is standalone).
+
 ## 1. Architecture and network
 
 | ID | Requirement | Owner | Status | Evidence / gap |

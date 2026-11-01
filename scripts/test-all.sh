@@ -1,35 +1,29 @@
 #!/usr/bin/env bash
+# Runs the real test command of every maintained component (Linux/macOS).
+# Usage: scripts/test-all.sh [--e2e]
+# SECURITY: strict mode; no listeners opened unless --e2e (needs e2e-matrix.ps1 / PowerShell).
+# The legacy p2p-ai-model-network/gateway is excluded (does not compile; superseded by P2P-AI-Gateways/Go).
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-while IFS= read -r -d '' manifest; do
-  dir="$(dirname "$manifest")"
-  echo "==> Go tests: $dir"
-  (cd "$dir" && go test ./...)
-done < <(find . -type d \( -name .git -o -name node_modules -o -name .venv \) -prune -o -name go.mod -type f -print0)
+step() { echo "==> $1"; }
 
-while IFS= read -r -d '' manifest; do
-  echo "==> Rust tests: $manifest"
-  cargo test --manifest-path "$manifest" --all-targets
-done < <(find . -type d \( -name .git -o -name node_modules -o -name target \) -prune -o -name Cargo.toml -type f -print0)
+step "Gateway Go";     (cd P2P-AI-Gateways/Go && go vet ./... && go test ./...)
+step "Gateway Rust";   (cd P2P-AI-Gateways/Rust && cargo test)
+step "Gateway Python"; (cd P2P-AI-Gateways/Python && python3 -m pytest -q)
+step "Gateway TS";     (cd P2P-AI-Gateways/TypeScript && npm ci && npm test)
+step "Node Go";        (cd P2P-AI-Nodes/Go && go test ./...)
+step "Node Rust";      (cd P2P-AI-Nodes/Rust && cargo test)
+step "Node Python";    (cd P2P-AI-Nodes/Python && python3 -m pytest -q)
+step "Node TS";        (cd P2P-AI-Nodes/TypeScript && npm ci && npm test)
+step "Node C++";       (cd P2P-AI-Nodes/CPP && cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure)
+step "Runtime C++";    (cd distributed-ai-model-network && cmake -S . -B build-ci -G Ninja && cmake --build build-ci && ctest --test-dir build-ci --output-on-failure)
+step "Web";            (cd p2p-ai-model-network/web && npm ci && npm run typecheck && npm run lint && npm test && npm run build)
+step "Worker Go";      (cd p2p-ai-model-network/worker && go vet ./... && go test ./...)
 
-if [[ -f distributed-ai-model-network/Makefile ]]; then
-  make -C distributed-ai-model-network test smoke
+if [[ "${1:-}" == "--e2e" ]]; then
+  step "E2E matrix"
+  pwsh -NoProfile -File scripts/e2e-matrix.ps1
 fi
-
-python_tests="$(find P2P-AI-Nodes P2P-AI-Gateways -type f \( -name 'test_*.py' -o -name '*_test.py' \) -print)"
-if [[ -n "$python_tests" ]]; then
-  command -v pytest >/dev/null || { echo "pytest is required for Python test files." >&2; exit 1; }
-  while IFS= read -r test_file; do pytest -q "$(dirname "$test_file")"; done <<< "$python_tests"
-else
-  echo "No Python unit-test files found; sources are syntax-checked during build."
-fi
-
-web="p2p-ai-model-network/web"
-if [[ -f "$web/package.json" ]]; then
-  if [[ ! -d "$web/node_modules" ]]; then (cd "$web" && npm install --no-package-lock); fi
-  (cd "$web" && npm run typecheck)
-fi
-if [[ "${1:-}" == "--integration" ]]; then python3 test_integration.py; fi
-echo "Tests completed for each implemented source manifest."
+echo "All component tests passed."
