@@ -21,29 +21,64 @@ pub struct Ollama {
 }
 
 fn name_of(m: &Value) -> String {
-    m.get("name").or_else(|| m.get("model")).and_then(|x| x.as_str()).unwrap_or("").to_string()
+    m.get("name")
+        .or_else(|| m.get("model"))
+        .and_then(|x| x.as_str())
+        .unwrap_or("")
+        .to_string()
 }
 fn digest_of(m: &Value) -> String {
-    m.get("digest").and_then(|x| x.as_str()).unwrap_or("").to_lowercase()
+    m.get("digest")
+        .and_then(|x| x.as_str())
+        .unwrap_or("")
+        .to_lowercase()
 }
 
 impl Ollama {
     pub fn new(base: &str) -> Self {
-        Ollama { c: Client::new(base, Duration::from_secs(600)) }
+        Ollama {
+            c: Client::new(base, Duration::from_secs(600)),
+        }
     }
     pub fn tags(&self) -> Result<Vec<Tag>, HttpErr> {
         let r = self.c.json("GET", "/api/tags", None, None)?;
-        Ok(r["models"].as_array().map(|a| a.iter().map(|m| Tag { name: name_of(m), digest: digest_of(m) }).collect()).unwrap_or_default())
+        Ok(r["models"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .map(|m| Tag {
+                        name: name_of(m),
+                        digest: digest_of(m),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default())
     }
     pub fn ps(&self) -> Result<Vec<Running>, HttpErr> {
         let r = self.c.json("GET", "/api/ps", None, None)?;
         Ok(r["models"]
             .as_array()
-            .map(|a| a.iter().map(|m| Running { name: name_of(m), digest: digest_of(m), vram_bytes: m["size_vram"].as_i64().unwrap_or(0), size: m["size"].as_i64().unwrap_or(0) }).collect())
+            .map(|a| {
+                a.iter()
+                    .map(|m| Running {
+                        name: name_of(m),
+                        digest: digest_of(m),
+                        vram_bytes: m["size_vram"].as_i64().unwrap_or(0),
+                        size: m["size"].as_i64().unwrap_or(0),
+                    })
+                    .collect()
+            })
             .unwrap_or_default())
     }
     fn keep(&self, name: &str, ka: i64) -> Result<(), HttpErr> {
-        self.c.json("POST", "/api/generate", Some(&json!({"model": name, "prompt": "", "keep_alive": ka, "stream": false})), None).map(|_| ())
+        self.c
+            .json(
+                "POST",
+                "/api/generate",
+                Some(&json!({"model": name, "prompt": "", "keep_alive": ka, "stream": false})),
+                None,
+            )
+            .map(|_| ())
     }
     pub fn load(&self, name: &str) -> Result<(), HttpErr> {
         self.keep(name, -1)
@@ -52,14 +87,26 @@ impl Ollama {
         self.keep(name, 0)
     }
     pub fn pull(&self, name: &str) -> Result<(), HttpErr> {
-        self.c.json("POST", "/api/pull", Some(&json!({"model": name, "stream": false})), None).map(|_| ())
+        self.c
+            .json(
+                "POST",
+                "/api/pull",
+                Some(&json!({"model": name, "stream": false})),
+                None,
+            )
+            .map(|_| ())
     }
     pub fn alive(&self) -> bool {
         self.c.json("GET", "/api/version", None, None).is_ok()
     }
 
     /// Maps a run_inference body to /api/chat (messages/tools) or /api/generate; f is called per chunk.
-    pub fn stream(&self, name: &str, cmd: &Value, f: impl FnMut(Value) -> bool) -> Result<(), HttpErr> {
+    pub fn stream(
+        &self,
+        name: &str,
+        cmd: &Value,
+        f: impl FnMut(Value) -> bool,
+    ) -> Result<(), HttpErr> {
         let o = &cmd["options"];
         let mut options = serde_json::Map::new();
         if let Some(v) = o["max_tokens"].as_f64().filter(|v| *v != 0.0) {
@@ -74,7 +121,9 @@ impl Ollama {
         let msgs = cmd["messages"].as_array().filter(|a| !a.is_empty());
         let tools = cmd["tools"].as_array().filter(|a| !a.is_empty());
         if msgs.is_some() || tools.is_some() {
-            let m = msgs.cloned().unwrap_or_else(|| vec![json!({"role": "user", "content": cmd["prompt"]})]);
+            let m = msgs
+                .cloned()
+                .unwrap_or_else(|| vec![json!({"role": "user", "content": cmd["prompt"]})]);
             let mut body = json!({"model": name, "messages": m, "stream": true, "keep_alive": -1, "options": options});
             if let Some(t) = tools {
                 body["tools"] = json!(t);

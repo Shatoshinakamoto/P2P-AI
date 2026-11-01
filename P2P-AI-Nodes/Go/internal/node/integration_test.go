@@ -27,7 +27,8 @@ func setup(t *testing.T) (*MockGateway, *MockOllama, *Node) {
 	t.Cleanup(func() { gw.Close(); ol.Close() })
 	cfgJSON, _ := json.Marshal(map[string]any{"node_name": "t", "gateway_url": gw.URL, "gateway_id": "gw-1",
 		"gateway_public_key_hex": hexStr(gw.Pub), "identity_key_file": filepath.Join(t.TempDir(), "k"), "ollama_url": ol.URL,
-		"status_listen": "", "hardware": map[string]any{"cpu_cores": 4, "ram_gb": 16}, "compress_min_bytes": 16})
+		"status_listen": "", "hardware": map[string]any{"cpu_cores": 4, "ram_gb": 16}, "compress_min_bytes": 16,
+		"max_cpu_util_pct": 100}) // real Linux CPU sampling on a busy CI runner must not trip the overload policy
 	cfg, err := ParseConfig(cfgJSON)
 	if err != nil {
 		t.Fatal(err)

@@ -18,3 +18,12 @@
 - **Why it is secure now:** replay/forgery of gateway calls and node commands is rejected (NIST SC-8, IA-3, ASVS V2/V13).
 - **Accepted risks:** bridge has no TLS (use reverse proxy; INSECURE for untrusted networks), no per-IP hello rate limit, in-memory single-process state; mTLS unverified; Rust gateway/C++ node lack native TLS.
 - **Verification:** e2e matrix 20/20 incl. 401/403, 429 checks; run `pip-audit`, `npm audit`, `cargo audit`, `govulncheck` (not run).
+
+## 2026-11-01 — Release-gate dependency scans (live, local run)
+- **Type:** CVE remediation + accepted risk
+- **CVE / CWE / advisory:** GHSA-6g55-p6wh-862q / GHSA-qx2v-qp2m-jg93 (postcss 8.5.8); GO-2026-6603..6613, 6607, 6608, 6809 (Go stdlib, local toolchain go1.27.0)
+- **Severity:** postcss high (dev/build-time only; `npm audit --omit=dev` = 0); Go stdlib: fixed in go1.27.2/1.27.3 (EPSS/KEV not checked)
+- **Affected:** `p2p-ai-model-network/web` devDependency postcss; Go gateway/node built with go1.27.0
+- **What changed:** postcss pinned 8.5.8 -> 8.5.32 (lockfile updated). The Zod advisory from the PR #8 merge is not reported by `npm audit` against zod 4.6.7 on this date; the one high finding was postcss. Remaining 16 moderate findings are the eslint/minimatch dev-tool chain (fix needs a breaking eslint downgrade) — accepted, dev-only. Next's nested postcss 8.5.23 is not flagged.
+- **Why it is secure now:** high finding cleared; production dependency tree has 0 advisories.
+- **Verification:** `npm audit` (1 high -> 0 high, 16 moderate), `npm audit --omit=dev` 0; `cargo audit` Gateways/Rust (192 crates) and Nodes/Rust (110 crates): no vulnerabilities; `pip-audit` on the three requirements.txt: none; `govulncheck`: worker none called; Gateways/Go and Nodes/Go call 10 Go stdlib vulns **on go1.27.0** -> build with go >= 1.27.3 (CI uses `1.27.x`, resolves to latest). osv-scanner, gitleaks, trivy, syft not installed locally; not run.
