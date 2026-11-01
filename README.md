@@ -21,8 +21,8 @@ flowchart LR
 
 | Project | Role | Languages (status) |
 |---|---|---|
-| `P2P-AI-Nodes/` (was Project A) | Supply compute; data plane | C++20 (primary, code still in legacy `distributed-ai-model-network/`), Python (prototype), Go / Rust / TypeScript (planned) |
-| `P2P-AI-Gateways/` (was Project B) | Gateway, scheduling, API | Go (primary), Python (prototype, no HTTP routes yet), Rust / TypeScript (planned) |
+| `P2P-AI-Nodes/` (was Project A) | Supply compute; data plane | C++, Python, Go, Rust, TypeScript (all implemented and tested; distributed runtime in legacy `distributed-ai-model-network/`) |
+| `P2P-AI-Gateways/` (was Project B) | Gateway, scheduling, API | Go, Python, Rust, TypeScript (all implemented and tested; Rust has no native TLS) |
 | `web/` (currently `p2p-ai-model-network/web/`) | Chat + admin frontend | TypeScript / Next.js only |
 | Ollama fork (Project 4) | Virtual GPU adapter | Deferred (ADR-014) |
 

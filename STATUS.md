@@ -1,6 +1,6 @@
 # P2P-AI — Project Status & Handoff Log
 
-**Last updated:** 2026-10-30 (documentation workstream)
+**Last updated:** 2026-11-01 (post-PR #6 documentation refresh)
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
 ## Integration validation (2026-11-01, Windows host) — current truth
@@ -25,24 +25,19 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 
 **Follow-up validation (live, real granite4:3b):** `scripts\e2e-tiers.ps1 -Gateways python,go -Web` → 14/14 tier checks per gateway (3-tier climb, 4th distributed cluster, compression between tiers, final synthesis vs original prompt) and 3/3 Playwright tests against the live gateway-wired web (admin cluster/peer views, chat with stage/ETA, OpenAI+Ollama APIs, client-executed tool call, usage caps). NodeBridge: 15 pytest pass. Vendor-neutral GPU: detection (NVIDIA/AMD/WMI/Apple, `driver` + `backend` fields) with mocked-output unit tests in Python, TS, Go, Rust, C++; runtime `BackendKind` test; bridge forwards `accelerator`; NODE-SPEC §8 updated.
 
-## Historical summary (pre-integration, superseded above)
+## Component status (audit pass 3, 2026-11-01, `main` @ `4afc793`)
 
-Source and docs exist for most pieces, but **nothing has been compiled, run or CI-verified** (no g++, Go or npm on the authoring machine). Distributed inference is a stub, the web login is insecure demo code and the gateway forwards to a single local Ollama. Not production ready ([checklist](docs/production-readiness.md)).
-
-## Component status
-
-| Component | Location today | Status |
+| Component | Location | Status |
 |---|---|---|
-| Nodes C++20 runtime | `distributed-ai-model-network/runtime/` (target: `P2P-AI-Nodes/CPP`) | Written, tests exist, not compiled; forward() stub |
-| Nodes Python | `P2P-AI-Nodes/Python/` | Prototype: register/heartbeat, planner, GUI; no real inference |
-| Nodes Go / Rust / TypeScript | `P2P-AI-Nodes/<Lang>/` | README stubs |
-| Gateways Go | `P2P-AI-Gateways/Go/`, `p2p-ai-model-network/gateway/` | Ollama facade (chat/generate/tags), scheduler, tests; not compiled |
-| Gateways Python | `P2P-AI-Gateways/Python/` | Data model + cluster assignment; no HTTP routes; admin GUI prototype |
-| Gateways Rust / TypeScript | `P2P-AI-Gateways/<Lang>/` | README stubs |
-| Web frontend | `p2p-ai-model-network/web/` | Many pages and API routes; simulated network; auth insecure |
-| Docker Compose, CI, integration test | root, `.github/` | Written, unverified (owned by other workstreams) |
-| Documentation | root and `docs/` | Rewritten and reconciled in this pass |
-
+| Nodes (Python, TypeScript, Go, Rust, C++) | `P2P-AI-Nodes/<Lang>/` + `spec/NODE-SPEC.md`, `vectors.json` | Implemented, tests pass, e2e-verified with Ollama; Rust/C++ no mTLS/CA/pin, C++ plain HTTP; Python GUI never launched |
+| Gateways (Go, Rust, Python, TypeScript) | `P2P-AI-Gateways/<Lang>/` + `SPEC.md` | Implemented: OpenAI + Ollama APIs, tool calls, metering, limits, tiers, `/admin` GUI; tests + e2e pass; Rust no native TLS |
+| NodeBridge | `P2P-AI-Gateways/NodeBridge/` | 15 tests pass; single-process, in-memory |
+| C++ distributed runtime | `distributed-ai-model-network/` | cmake ctest 4/4; sharding only in `smoke_two_stage`; no GPU backends; mTLS unverified |
+| Web frontend | `p2p-ai-model-network/web/` | scrypt + server-side sessions + CSRF, caps, rate limits; vitest 11, build, Playwright 3/3 |
+| Worker | `p2p-ai-model-network/worker/` | go vet/test pass |
+| Legacy Go gateway | `p2p-ai-model-network/gateway/` | Does not compile; superseded; excluded |
+| Docker Compose, CI | root, `.github/workflows/ci-cd.yml` | Written; compose never run, CI never run on GitHub |
+| LICENSE / SBOM / vuln scans | — | Absent |
 ## Documentation set (this pass)
 
 [universal-architecture](docs/universal-architecture.md) · [glossary](docs/glossary.md) · [protocol-and-api](docs/protocol-and-api.md) · [security-model](docs/security-model.md) · [build-matrix](docs/build-matrix.md) · [tutorials-quickstart](docs/tutorials-quickstart.md) · [gui-roadmap](docs/gui-roadmap.md) · [language-roadmap](docs/language-roadmap.md) · [latency-roadmap](docs/latency-roadmap.md) · [production-readiness](docs/production-readiness.md) · [traceability](docs/REQUIREMENTS_TRACEABILITY.md). Compression design: [docs/features/compression.md](docs/features/compression.md).
@@ -54,4 +49,5 @@ Source and docs exist for most pieces, but **nothing has been compiled, run or C
 
 ## Handoff log
 
+- 2026-11-01: post-PR #6 refresh (audit pass 3, `main` @ `4afc793`) — traceability matrix, production-readiness, NEXT_TODO and STATUS component table re-derived from code and recorded test runs; stale "nothing compiled / stubs / no OpenAI endpoints" claims removed; gaps preserved. Docs-only: tests were not re-run, results cited from the validation table above.
 - 2026-10-30: docs pass — traceability matrix, universal docs, roadmaps, README/STATUS/NEXT_TODO rewritten; naming unified to P2P-AI-Nodes / P2P-AI-Gateways.
