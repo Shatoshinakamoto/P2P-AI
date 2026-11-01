@@ -13,5 +13,5 @@ tcp_channel.hpp/cpp (Transport abstraction, credit-flow-controlled Channel), mtl
 + apex cluster ≥64-96GB). Compression layer: compression.hpp/cpp (zstd/lz4/no-compression, bomb protection).
 Prompt verifier: prompt_verifier.hpp/cpp (original prompt vs cluster response drift check).
 Ed25519 signatures: ed25519_verifier.hpp/cpp (libsodium-backed plan verification, fail-closed).
-NOT yet compiled. NOT done: sockets compilation/testing, CudaBackend, real model execution, benchmarks.
-Threat model doc: docs/THREAT-MODEL.md. First real target: Linux + CUDA, 2 machines, 1 GPU each.
+NOT yet compiled. NOT done: sockets compilation/testing, GPU backends (CUDA/ROCm/Vulkan/Metal), real model execution, benchmarks.
+Threat model doc: docs/THREAT-MODEL.md. First real target: Linux + GPU (CUDA or ROCm/HIP), 2 machines, 1 GPU each.

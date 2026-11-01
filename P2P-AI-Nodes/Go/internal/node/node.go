@@ -144,10 +144,10 @@ func (n *Node) Capabilities() map[string]any {
 			free = g.VRAMGB
 		}
 		devices = append(devices, map[string]any{"index": i, "vendor": g.Vendor, "model": g.Model, "vram_total_bytes": int64(g.VRAMGB * gb),
-			"vram_free_bytes": int64(free * gb), "backend": "cuda"})
+			"vram_free_bytes": int64(free * gb), "backend": g.Backend, "driver": g.Driver})
 	}
 	if len(devices) == 0 {
-		devices = append(devices, map[string]any{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu"})
+		devices = append(devices, map[string]any{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu", "driver": ""})
 	}
 	return map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,

@@ -140,6 +140,40 @@ TEST(parse_nvidia_smi_rows) {
   CHECK_EQ(g.size(), 1u);
   CHECK_EQ((int)(g[0].vram_gb + 0.5), 24);
   CHECK(g[0].temp_c == 45);
+  CHECK_EQ(g[0].vendor, "nvidia");
+  CHECK_EQ(g[0].backend, "cuda");
+}
+
+TEST(parse_rocm_smi_mocked_amd) {
+  const std::string rocm =
+      "device,Card Series,Card Model,Card Vendor,VRAM Total Memory (B),VRAM Total Used Memory (B),GPU use (%),Temperature (Sensor edge) (C)\n"
+      "card0,Radeon RX 7900 XTX,0x744c,Advanced Micro Devices,25753026560,1073741824,7,41\ngarbage,x\n";
+  auto g = parse_rocm_smi(rocm);
+  CHECK_EQ(g.size(), 1u);
+  CHECK_EQ(g[0].vendor, "amd");
+  CHECK_EQ(g[0].backend, "rocm");
+  CHECK_EQ(g[0].model, "Radeon RX 7900 XTX");
+  CHECK_EQ((int)(g[0].vram_gb + 0.5), 24);
+  CHECK_EQ((int)(g[0].free_gb + 0.5), 23);
+  CHECK(g[0].util_pct == 7 && g[0].temp_c == 41);
+  CHECK(parse_rocm_smi("").empty() && parse_rocm_smi("a,b\n1,2\n").empty());
+}
+
+TEST(parse_wmi_and_vendor_neutral_helpers) {
+  auto g = parse_wmi("AMD Radeon RX 6800|4293918720|Advanced Micro Devices, Inc.|31.0.1\nMicrosoft Basic Display Adapter|0|Microsoft|10\n");
+  CHECK_EQ(g.size(), 1u);
+  CHECK_EQ(g[0].vendor, "amd");
+  CHECK_EQ(g[0].backend, "directml");
+  CHECK_EQ(g[0].driver, "31.0.1");
+  CHECK_EQ(vendor_from_text("NVIDIA RTX"), "nvidia");
+  CHECK_EQ(vendor_from_text("Radeon RX"), "amd");
+  CHECK_EQ(vendor_from_text("Intel Arc"), "intel");
+  CHECK_EQ(vendor_from_text("x"), "other");
+  CHECK_EQ(default_backend("amd"), "rocm");
+  CHECK_EQ(default_backend("intel"), "vulkan");
+  auto a = apple_gpu("darwin", "arm64", 16);
+  CHECK(a.size() == 1 && a[0].backend == "metal" && a[0].vram_gb == 12);
+  CHECK(apple_gpu("linux", "x86_64", 16).empty());
 }
 
 TEST(base64_and_sha256_basics) {

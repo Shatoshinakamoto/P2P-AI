@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { Identity, EnvelopeVerifier, authBytes, envelopeBytes } from "../src/crypto.js";
 import { authorize } from "../src/policy.js";
-import { DEFAULT_CATALOG, selectModels, parseNvidiaSmi } from "../src/models.js";
+import { DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
 import { preparePrompt, RateLimiter } from "../src/executor.js";
 import { parse, ConfigError } from "../src/config.js";
@@ -87,4 +87,25 @@ test("config validation", () => {
 test("nvidia-smi parse", () => {
   const g = parseNvidiaSmi("NVIDIA RTX 4090, 24564, 20000, 12, 45\ngarbage\n");
   assert.equal(g.length, 1); assert.equal(Math.round(g[0].vram_gb), 24); assert.equal(g[0].temp_c, 45);
+  assert.equal(g[0].vendor, "nvidia"); assert.equal(g[0].backend, "cuda");
+});
+
+const ROCM = "device,Card Series,Card Model,Card Vendor,VRAM Total Memory (B),VRAM Total Used Memory (B),GPU use (%),Temperature (Sensor edge) (C)\ncard0,Radeon RX 7900 XTX,0x744c,Advanced Micro Devices,25753026560,1073741824,7,41\ngarbage,x\n";
+const WMI = "AMD Radeon RX 6800|4293918720|Advanced Micro Devices, Inc.|31.0.1\nMicrosoft Basic Display Adapter|0|Microsoft|10\n";
+
+test("rocm-smi parse (mocked)", () => {
+  const g = parseRocmSmi(ROCM);
+  assert.equal(g.length, 1); assert.equal(g[0].vendor, "amd"); assert.equal(g[0].backend, "rocm");
+  assert.equal(Math.round(g[0].vram_gb), 24); assert.equal(Math.round(g[0].vram_free_gb!), 23);
+  assert.equal(g[0].util_pct, 7); assert.equal(g[0].temp_c, 41); assert.equal(g[0].model, "Radeon RX 7900 XTX");
+  assert.deepEqual(parseRocmSmi(""), []); assert.deepEqual(parseRocmSmi("a,b\n1,2\n"), []);
+});
+
+test("WMI parse (mocked AMD on Windows) + vendor-neutral helpers", () => {
+  const g = parseWmi(WMI);
+  assert.equal(g.length, 1); assert.equal(g[0].vendor, "amd"); assert.equal(g[0].backend, "directml"); assert.equal(g[0].driver, "31.0.1");
+  assert.deepEqual(["NVIDIA RTX", "Radeon RX", "Intel Arc", "Apple M2", "x"].map(vendorFromText), ["nvidia", "amd", "intel", "apple", "other"]);
+  assert.equal(defaultBackend("amd"), "rocm"); assert.equal(defaultBackend("intel"), "vulkan");
+  const a = appleGpu("darwin", "arm64", 16); assert.equal(a[0].backend, "metal"); assert.equal(a[0].vram_gb, 12);
+  assert.deepEqual(appleGpu("linux", "x64", 16), []);
 });

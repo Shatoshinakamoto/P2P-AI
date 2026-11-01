@@ -58,3 +58,5 @@ add_executable(p2pnode_tests tests/unit.cpp tests/integration.cpp tests/test_mai
 target_link_libraries(p2pnode_tests PRIVATE p2pnode_lib)
 target_compile_definitions(p2pnode_tests PRIVATE VECTORS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../spec/vectors.json")
 add_test(NAME p2pnode_tests COMMAND p2pnode_tests)
+# Deterministic: tests must not depend on the host GPU (NVIDIA/AMD/WMI probing disabled).
+set_tests_properties(p2pnode_tests PROPERTIES ENVIRONMENT "P2P_NODE_GPU_PROBE=0")

@@ -41,7 +41,7 @@
 - [ ] Enumerate model tensors/layers (done structurally; verify with real GGUF files)
 - [ ] Map layers to runtime stages (llama_adapter::collect_stage_tensors)
 - [ ] Load stage-specific model tensors (llama_adapter::load_stage)
-- [ ] CudaBackend; first real distributed model; benchmark 1 GPU vs 2 GPU
+- [ ] GPU backends (CUDA, ROCm/HIP, Vulkan, Metal); first real distributed model; benchmark 1 GPU vs 2 GPU
 
 ## Security
 - [x] Threat model doc, key lifecycle, certificate/trust model (ed25519_verifier + mtls_transport written, THREAT-MODEL.md)

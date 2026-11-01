@@ -2,6 +2,17 @@
 
 Prioritized plan after the documentation pass. Status per requirement: [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md). Renames: Project A = **P2P-AI-Nodes**, Project B = **P2P-AI-Gateways**.
 
+## P0a — Remaining after integration validation (2026-11-01)
+- [ ] Native node↔gateway protocol convergence: make gateways speak NODE-SPEC directly (or nodes speak `/v1/nodes/register`) and retire [NodeBridge](P2P-AI-Gateways/NodeBridge/README.md).
+- [ ] Live e2e for 3 tiers (nodes with `hardware.gpus` 0/16/64 GB), `tiered` mode and the 4th distributed cluster; verify gzip/prompt compression byte counters under load.
+- [ ] NodeBridge unit tests + add to `scripts/test-all` and CI; TLS/reverse proxy guidance.
+- [ ] Fix or delete legacy `p2p-ai-model-network/gateway` (compile errors in `internal/ollama`).
+- [ ] mTLS: verify with MinGW/Linux OpenSSL; make runtime `Makefile` Windows-friendly.
+- [ ] Rust gateway native TLS; C++ node TLS; real CPU-utilisation on Windows in Go/Rust/C++ nodes.
+- [ ] Wire the web app to P2P-AI-Gateways (today it has its own engine).
+- [ ] llama.cpp GPU backends (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal); Docker/compose verification; first GitHub CI run.
+- [ ] Restore/decide `P2P-AI-Nodes/CPP/.env.example` (deleted by nodes branch).
+
 ## P0 — Security blockers (before any public exposure)
 - [ ] Web auth: verify passwords (Argon2id/bcrypt), signed/encrypted HttpOnly SameSite session cookies, remove role-by-email-substring (`web/src/app/api/auth/route.ts`) — CWE-287/565/639.
 - [ ] Make rate-limit and usage-cap checks fail **closed** (`web/src/lib/auth.ts`).
@@ -17,7 +28,7 @@ Prioritized plan after the documentation pass. Status per requirement: [docs/REQ
 
 ## P2 — Core functionality
 - [ ] Real peer registry + scheduler wired to live nodes (remove placeholder `AvailablePeers`).
-- [ ] Real inference: llama.cpp adapter `forward`, CudaBackend, CPU backend; test on 2 machines; benchmark 1 vs 2 GPU.
+- [ ] Real inference: llama.cpp adapter `forward`, GPU ComputeBackends (CudaBackend, RocmBackend/HIP, VulkanBackend, MetalBackend; `BackendKind` enum exists), CPU backend; test on 2 machines; benchmark 1 vs 2 GPU.
 - [ ] OpenAI-compatible `/v1/*` and missing Ollama endpoints (`show`, `ps`, `version`, `embed`).
 - [ ] Agentic tool-call surface (client-executed), schema validation, size caps.
 - [ ] Usage metering from real token counts; configurable per-user caps.

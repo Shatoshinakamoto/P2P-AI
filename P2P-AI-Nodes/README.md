@@ -1,147 +1,45 @@
-# P2P-AI-Nodes
+# P2P-AI-Nodes (Project A)
 
-Distributed AI inference network — C++20 data plane / runtime.
+The software contributors run to supply CPU/GPU power. A node runs local **Ollama** models, registers with a gateway, receives **signed commands**, enforces a local **resource policy**, and streams results back. The same node spec is implemented in five languages.
 
-## Overview
+Contract: [`spec/NODE-SPEC.md`](spec/NODE-SPEC.md). Conformance vectors: [`spec/vectors.json`](spec/vectors.json) (regenerate with `python spec/gen_vectors.py`). Every implementation is tested against the same vectors plus a mock gateway and mock Ollama.
 
-P2P-AI-Nodes is the **data plane** of the P2P Network GPU project. It executes one AI model partitioned across multiple physical GPUs using pipeline parallelism. Workers provide GPU/CPU resources, and the gateway (Project B) coordinates scheduling.
+| Language | Folder | Build / test | Verified result |
+|---|---|---|---|
+| Python | [`Python/`](Python/README.md) | `python -m pytest tests` | 64 passed, 1 skipped |
+| TypeScript | [`TypeScript/`](TypeScript/README.md) | `npm ci && npm test` | 64 pass, 0 fail, 1 skipped |
+| Go | [`Go/`](Go/README.md) | `go test ./...` | ok |
+| Rust | [`Rust/`](Rust/README.md) | `cargo test` | 23 passed |
+| C++ | [`CPP/`](CPP/README.md) | `cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build` | 25 passed |
 
-## Project Structure
+The skipped/opt-in test is the real-Ollama test (`P2P_REAL_OLLAMA=1`); Ollama was not installed on the build machine, so it has never run against a real Ollama.
 
-```
-P2P-AI-Nodes/
-├── CPP/              # C++20 implementation (primary)
-│   ├── src/
-│   │   ├── gguf.cpp              # GGUF v3 model file parser
-│   │   ├── llama_adapter.cpp     # llama.cpp/GGML backend adapter
-│   │   ├── tcp_channel.cpp       # TCP data channel with credit flow control
-│   │   ├── cluster_planner.cpp   # 3-way cluster + apex cluster planning
-│   │   ├── prompt_verifier.cpp   # Prompt vs response drift verification
-│   │   ├── compression.cpp       # zstd/lz4/no-compression with bomb protection
-│   │   ├── ed25519_verifier.cpp  # libsodium-backed Ed25519 signature verification
-│   │   ├── mtls_transport.cpp    # OpenSSL TLS 1.3 mTLS mutual authentication
-│   │   └── test_runtime.cpp      # 100+ unit + security tests
-│   ├── include/p2pgpu/
-│   │   ├── gguf.hpp                  # GGUF parser declarations
-│   │   ├── llama_adapter.hpp         # llama adapter declarations
-│   │   ├── tcp_channel.hpp           # TCP channel declarations
-│   │   ├── cluster_planner.hpp       # 3-way cluster + apex cluster planning
-│   │   ├── prompt_verifier.hpp       # prompt vs response verification
-│   │   ├── compression.hpp           # compression layer declarations
-│   │   ├── ed25519_verifier.hpp      # Ed25519 signature verifier declarations
-│   │   └── mtls_transport.hpp        # mTLS transport declarations
-│   └── docs/                   # Documentation
-│       ├── THREAT-MODEL.md     # Threat model documentation
-│   │   └── features/
-│   └── README.md           # This file — Getting started guide
-├── Go/              # Go language folder (planned)
-│   ├── src/
-│   │   └── ...
-│   └── README.md
-├── Rust/            # Rust language folder (planned)
-│   ├── src/
-│   │   └── ..
-│   └── README.md
-└── Python/          # Python language folder (new)
-    ├── src/
-    │   └── worker.py          # Worker daemon main loop
-│   ├── gui/
-│   │   └── worker_gui.py       # Worker GUI application
-│   ├── tests/
-│   │   └── README.md
-│   ├── docs/
-│   │   └── README.md
-│   └── requirements.txt
-│   └── .env.example
-│   └── README.md           # Python getting started guide
-```
+## Feature parity
 
-## Quick Start
+| Feature | Py | TS | Go | Rust | C++ |
+|---|---|---|---|---|---|
+| Registration (hello/auth/capabilities), gateway identity check | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Heartbeat + signed-command loop, backoff, re-register on 401 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Ed25519 envelope verification (TTL, skew, replay cache) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Policy engine (modes, allowlist, digests, limits) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Max 2 loaded models (hard cap) + reconcile | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Hardware detection + model recommendation (CPU/GPU) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Ollama client (tags/ps/load/unload/pull/stream) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Prompt/file gzip compression, bomb cap, sha256 check | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Result compression | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Tool-call / chat passthrough (Ollama `/api/chat`) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Rate limit + concurrency limit + cancel | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Loopback status endpoint (`/healthz`, `/status`) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| TLS to gateway (https) | ✅ | ✅ | ✅ | ✅ (system roots) | ❌ plain HTTP only |
+| mTLS / CA file / cert pinning | ✅ | ✅ | ✅ | ❌ (config rejects) | ❌ (config rejects) |
+| Config GUI | tkinter ([`Python/gui`](Python/gui)) | plan | plan | plan | plan |
 
-### C++ Build & Test
+Known gaps: C++ needs a TLS-terminating sidecar for https (commands remain Ed25519-signed regardless); Windows CPU utilization reads 0 in Go, Rust and C++; the C++ identity key file permissions are not restricted; the Python GUI was syntax-checked but never launched.
 
-```bash
-cd P2P-AI-Nodes/CPP
-make test smoke
-```
+## Common CLI
 
-### Python Worker
+All nodes: `--config <file> [--once] [--print-capabilities] [--version]`. Exit codes: 0 ok, 1 runtime failure, 2 bad config. Config: [`spec/node.example.json`](spec/node.example.json). Never put secrets in config; the identity key is a hex seed file (`*.key`, git-ignored).
 
-```bash
-cd P2P-AI-Nodes/Python
-pip install -r src/requirements.txt
-python src/worker.py --node-name my-gpu-node --gateway http://localhost:8080 --tls-pin SHA256:xx:xx:xx --compute-mode gpu --vram-gb 24
-```
+## Docs
 
-### Python Worker GUI
-
-```bash
-cd P2P-AI-Nodes/Python/gui
-python worker_gui.py
-```
-
-## Components Overview
-
-| Component | Purpose | Language |
-|-----------|---------|----------|
-| `execution_plan.hpp` | Signed execution plan + worker authorization | C++ |
-| `framing.hpp` | 32-byte frame header, CRC32, sequence replay guard | C++ |
-| `compute_backend.hpp` | Backend abstraction + CPU reference | C++ |
-| `pipeline_planner.hpp` | Capacity- & latency-aware layer partitioning | C++ |
-| `stage_runner.hpp` | Pipeline stage: frame → validate → forward → frame | C++ |
-| `worker.py` | Worker daemon main loop, registration, heartbeat | Python |
-| `pipeline_stage.py` | Pipeline stage execution logic | Python |
-| `model_loader.py` | Model loading (GGUF, ONNX, GGML) | Python |
-| `transport.py` | Worker-to-worker data channel (mTLS) | Python |
-| `planner.py` | Pipeline stage partitioning logic | Python |
-| `worker_gui.py` | Worker GUI application | Python |
-
-## Security Principles
-
-- **Model identity**: SHA-256 digest, not human-readable names
-- **No arbitrary remote execution**: Typed operations only
-- **Worker-side policy**: Workers independently enforce authorization
-- **mTLS**: Authenticated encrypted worker-to-gateway communication
-- **Replay protection**: Sequence numbers, nonces, expiry, bounded replay cache
-
-## Documentation
-
-- `docs/PROJECT_MEMORY.md` — Durable facts and status
-- `docs/DECISIONS.md` — ADR-001 through ADR-014
-- `docs/ROADMAP.md` — M0 through M8 milestones
-- `docs/TODO.md` — Implementation progress
-- `docs/CHANGELOG.md` — Version history
-- `docs/SECURITY-LOG.md` # Threat model documentation
-- `docs/SECURITY-LOG.md` | Threat model documentation |
-
-## Quick Start
-
-### C++ Build & Test
-
-```bash
-cd P2P-AI-Nodes/CPP
-make test smoke
-```
-
-### Python Worker
-
-```bash
-cd P2P-AI-Nodes/Python/src
-pip install -r requirements.txt
-python worker.py --node-name my-gpu-node --gateway http://localhost:8080 --tls-pin SHA256:xx:xx:xx --compute-mode gpu --vram-gb 24
-```
-
-### Python Worker GUI
-
-```bash
-cd P2P-AI-Nodes/Python/gui
-python worker_gui.py
-```
-
-## Contributing
-
-See `CONTRIBUTING.md` for contribution guidelines.
-
-## License
-
-Open source. See project LICENSE file.
+See [`docs/README.md`](docs/README.md): features, security model, API surfaces, latency, GUI plan, changelog, security log.

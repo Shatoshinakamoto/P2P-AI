@@ -18,7 +18,7 @@
 // compiles as a structural stub that validates model metadata and tensor
 // layout without performing real inference.
 //
-// ADR-003: backend-neutral. This adapter is one of potentially many (CUDA,
+// ADR-003: backend-neutral. This adapter is one of potentially many (CUDA, ROCm/HIP, Vulkan, Metal,
 // ROCm, CPU, Vulkan, Metal). The runtime depends only on ComputeBackend.
 #pragma once
 

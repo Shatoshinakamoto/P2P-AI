@@ -24,6 +24,6 @@ Real output of `ctest --test-dir build`:
 
 ## Not verified / honest limitations
 - **mTLS (`mtls_transport.cpp`) has never been compiled or run** (no OpenSSL on the build machine). It was reviewed and patched (FAIL_IF_NO_PEER_CERT, hostname check, OpenSSL 3 API) but is UNVERIFIED.
-- **llama.cpp is not integrated.** The CPU backend (`GgufCpuBackend`) runs real GGUF weights as pre-norm residual MLP blocks, not the full llama attention/KV graph; no CUDA backend; no performance claims.
+- **llama.cpp is not integrated.** The CPU backend (`GgufCpuBackend`) runs real GGUF weights as pre-norm residual MLP blocks, not the full llama attention/KV graph; no GPU backend (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal are planned; `BackendKind` parsing is unit-tested); no performance claims.
 - Sanitizer (ASan/UBSan) runs not performed on this platform (MinGW lacks them).
 - No live CVE database lookup performed; dependencies are version- and hash-pinned.

@@ -43,6 +43,7 @@ struct Config {
   size_t hw_cpu_cores = 0;
   double hw_ram_gb = 0;
   std::vector<double> hw_gpu_vram_gb;
+  std::vector<std::string> hw_gpu_vendors;
 };
 Config parse_config(const std::string& text);  // throws std::runtime_error
 Config load_config(const std::string& file);
@@ -119,7 +120,7 @@ struct CatalogModel {
   double params_b, size_gb;
 };
 struct Gpu {
-  std::string vendor, model;
+  std::string vendor, model, backend, driver;
   double vram_gb = 0, free_gb = 0, util_pct = 0, temp_c = 0;
 };
 struct Hardware {
@@ -130,6 +131,11 @@ struct Hardware {
 extern const std::vector<CatalogModel> DEFAULT_CATALOG;
 std::vector<std::string> select_models(const Hardware& hw, const std::vector<CatalogModel>& cat, size_t max_models);
 std::vector<Gpu> parse_nvidia_smi(const std::string& text);
+std::vector<Gpu> parse_rocm_smi(const std::string& text);
+std::vector<Gpu> parse_wmi(const std::string& text);
+std::vector<Gpu> apple_gpu(const std::string& os, const std::string& arch, double ram_gb);
+std::string vendor_from_text(const std::string& s);
+std::string default_backend(const std::string& vendor);  // cuda | rocm | metal | vulkan
 std::vector<Gpu> query_gpus();
 Hardware detect_hardware(const Config& c);
 double total_ram_gb();

@@ -532,9 +532,19 @@ void test_prompt_verifier_chain() {
   CHECK(chain.per_tier.size() == 3);
 }
 
+void test_backend_kinds_vendor_neutral() {
+  CHECK(parse_backend_kind("cuda") == BackendKind::kCuda);
+  CHECK(parse_backend_kind("rocm") == BackendKind::kRocm && parse_backend_kind("hip") == BackendKind::kRocm);
+  CHECK(parse_backend_kind("vulkan") == BackendKind::kVulkan && parse_backend_kind("directml") == BackendKind::kVulkan);
+  CHECK(parse_backend_kind("metal") == BackendKind::kMetal);
+  CHECK(parse_backend_kind("") == BackendKind::kCpu && parse_backend_kind("cpu") == BackendKind::kCpu);
+  CHECK(std::string(backend_kind_name(BackendKind::kRocm)) == "rocm");
+}
+
 }  // namespace
 
 int main() {
+  test_backend_kinds_vendor_neutral();
   test_framing(); test_tensor(); test_plan_authorization(); test_planner();
   test_session_and_pipeline(); test_credit_window(); test_channel_send_round_trip();
   test_channel_recv_round_trip(); test_compression_none();

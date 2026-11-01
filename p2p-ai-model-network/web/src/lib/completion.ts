@@ -4,6 +4,7 @@ import type { AuthContext } from "./auth";
 import { getSettings, numSetting } from "./db";
 import { acquire, rateLimit } from "./ratelimit";
 import { planRoute, runPipeline, type RunInput } from "./engine";
+import { gatewayEnabled } from "./gateway";
 import { assertWithinQuota, getLimits, recordUsage } from "./usage";
 import { estimatePromptTokens, estimateTokens, makeUsage } from "./tokens";
 import type { StreamEvent } from "./types";
@@ -21,7 +22,7 @@ export function startRun(ctx: AuthContext, input: RunInput, meta: RunMeta): Asyn
   const promptTokens = estimatePromptTokens(input.messages);
   const reserve = promptTokens + (input.maxTokens ?? 512);
   assertWithinQuota(ctx.id, reserve);
-  planRoute(input.model, promptTokens); // 404/503 before any bytes are streamed
+  if (!gatewayEnabled()) planRoute(input.model, promptTokens); // 404/503 before any bytes are streamed (gateway mode: the gateway answers 503/404 itself)
   const limits = getLimits(ctx.id);
   const release = acquire(`user:${ctx.id}`, limits.maxConcurrent);
 

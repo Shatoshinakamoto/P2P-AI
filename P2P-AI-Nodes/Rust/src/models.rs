@@ -16,6 +16,8 @@ pub struct Gpu {
     pub free_gb: f64,
     pub util_pct: f64,
     pub temp_c: f64,
+    pub backend: String,
+    pub driver: String,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Hardware {
@@ -65,28 +67,130 @@ pub fn parse_nvidia_smi(text: &str) -> Vec<Gpu> {
         if n.len() != 4 {
             continue;
         }
-        gpus.push(Gpu { vendor: "nvidia".into(), model: p[0].into(), vram_gb: n[0] / 1024.0, free_gb: n[1] / 1024.0, util_pct: n[2], temp_c: n[3] });
+        gpus.push(Gpu { vendor: "nvidia".into(), model: p[0].into(), vram_gb: n[0] / 1024.0, free_gb: n[1] / 1024.0, util_pct: n[2], temp_c: n[3], backend: "cuda".into(), driver: String::new() });
     }
     gpus
 }
 
-pub fn query_gpus() -> Vec<Gpu> {
-    // SECURITY: fixed argv, no shell (CWE-78).
-    match Command::new("nvidia-smi").args(["--query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"]).output() {
-        Ok(o) if o.status.success() => parse_nvidia_smi(&String::from_utf8_lossy(&o.stdout)),
-        _ => vec![],
+pub fn run_tool(name: &str, args: &[&str]) -> String {
+    // SECURITY: fixed argv, no shell (CWE-78). NOTE: std::process has no timeout; the tools are local one-shot CLIs.
+    match Command::new(name).args(args).output() {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).into_owned(),
+        _ => String::new(),
     }
 }
 
-pub fn detect(c: &Config) -> Hardware {
-    let gpus = if !c.hw_gpu_vram_gb.is_empty() {
-        c.hw_gpu_vram_gb.iter().map(|v| Gpu { vram_gb: *v, free_gb: *v, ..Default::default() }).collect()
+pub fn query_gpus() -> Vec<Gpu> {
+    let mut gpus = parse_nvidia_smi(&run_tool("nvidia-smi", &["--query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"]));
+    gpus.extend(parse_rocm_smi(&run_tool("rocm-smi", &["--showproductname", "--showmeminfo", "vram", "--showuse", "--showtemp", "--csv"])));
+    gpus
+}
+
+pub fn vendor_from_text(s: &str) -> &'static str {
+    let t = s.to_lowercase();
+    if t.contains("nvidia") {
+        "nvidia"
+    } else if ["amd", "advanced micro", "radeon", "ati "].iter().any(|k| t.contains(k)) {
+        "amd"
+    } else if t.contains("intel") {
+        "intel"
+    } else if t.contains("apple") {
+        "apple"
     } else {
-        query_gpus()
+        "other"
+    }
+}
+
+/// Compute runtime implied by a vendor: cuda | rocm | metal | vulkan.
+pub fn default_backend(vendor: &str) -> &'static str {
+    match vendor {
+        "nvidia" => "cuda",
+        "amd" => "rocm",
+        "apple" => "metal",
+        _ => "vulkan",
+    }
+}
+
+/// Parses `rocm-smi --showproductname --showmeminfo vram --showuse --showtemp --csv` (header-driven).
+pub fn parse_rocm_smi(text: &str) -> Vec<Gpu> {
+    let lines: Vec<&str> = text.lines().map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
+    if lines.len() < 2 {
+        return vec![];
+    }
+    let head: Vec<String> = lines[0].split(',').map(|h| h.trim().to_lowercase()).collect();
+    let col = |s: &str| head.iter().position(|h| h.contains(s));
+    let (cn, ct, cu, cuse, ctemp) = (col("card series"), col("vram total memory"), col("vram total used"), col("gpu use"), col("temperature"));
+    let Some(ct) = ct else { return vec![] };
+    let num = |p: &[&str], i: Option<usize>| -> Option<f64> {
+        match i {
+            None => Some(0.0),
+            Some(i) => p.get(i)?.trim().parse::<f64>().ok().filter(|v| v.is_finite()),
+        }
+    };
+    let gib = (1u64 << 30) as f64;
+    let mut gpus = vec![];
+    for line in &lines[1..] {
+        let p: Vec<&str> = line.split(',').collect();
+        let (Some(total), Some(used), Some(use_), Some(temp)) = (num(&p, Some(ct)), num(&p, cu), num(&p, cuse), num(&p, ctemp)) else { continue };
+        let model = cn.and_then(|i| p.get(i)).map(|s| s.trim().to_string()).unwrap_or_else(|| "AMD GPU".into());
+        gpus.push(Gpu { vendor: "amd".into(), model, vram_gb: total / gib, free_gb: (total - used).max(0.0) / gib, util_pct: use_, temp_c: temp, backend: "rocm".into(), driver: String::new() });
+    }
+    gpus
+}
+
+pub const WMI_ARGS: [&str; 4] = ["-NoProfile", "-NonInteractive", "-Command",
+    "Get-CimInstance Win32_VideoController | ForEach-Object { '{0}|{1}|{2}|{3}' -f $_.Name,$_.AdapterRAM,$_.AdapterCompatibility,$_.DriverVersion }"];
+
+/// Parses 'name|adapter_ram_bytes|vendor|driver'. WMI AdapterRAM is 32-bit (<=4 GiB): it under-reports big cards
+/// (conservative for tiering); use the config hardware override for exact VRAM.
+pub fn parse_wmi(text: &str) -> Vec<Gpu> {
+    let mut gpus = vec![];
+    for line in text.lines() {
+        let p: Vec<&str> = line.trim().split('|').collect();
+        if p.len() < 4 || p[0].trim().is_empty() {
+            continue;
+        }
+        let n = p[0].to_lowercase();
+        if n.contains("basic display") || n.contains("remote display") || n.contains("virtual") {
+            continue;
+        }
+        let gb = p[1].trim().parse::<f64>().unwrap_or(0.0) / (1u64 << 30) as f64;
+        gpus.push(Gpu { vendor: vendor_from_text(&format!("{} {}", p[2], p[0])).into(), model: p[0].trim().into(), vram_gb: gb, free_gb: gb, util_pct: 0.0, temp_c: 0.0, backend: "directml".into(), driver: p[3].trim().into() });
+    }
+    gpus
+}
+
+/// Apple Silicon: unified memory; ~75% of RAM is GPU-addressable (estimate).
+pub fn apple_gpu(os: &str, arch: &str, ram_gb: f64) -> Vec<Gpu> {
+    if os != "macos" || arch != "aarch64" {
+        return vec![];
+    }
+    let v = (ram_gb * 0.75 * 100.0).round() / 100.0;
+    vec![Gpu { vendor: "apple".into(), model: "Apple Silicon GPU".into(), vram_gb: v, free_gb: v, backend: "metal".into(), ..Default::default() }]
+}
+
+pub fn detect(c: &Config) -> Hardware {
+    let ram_gb = if c.hw_ram_gb > 0.0 { c.hw_ram_gb } else { total_ram_gb() };
+    let gpus = if !c.hw_gpu_vram_gb.is_empty() {
+        c.hw_gpu_vram_gb.iter().enumerate().map(|(i, v)| {
+            let vendor = c.hw_gpu_vendors.get(i).cloned().unwrap_or_default();
+            Gpu { backend: default_backend(&vendor).into(), vendor, vram_gb: *v, free_gb: *v, ..Default::default() }
+        }).collect()
+    } else if std::env::var("P2P_NODE_GPU_PROBE").as_deref() == Ok("0") {
+        vec![] // =0 disables probing (CI / CPU-only)
+    } else {
+        let mut g = query_gpus();
+        if g.is_empty() && cfg!(windows) {
+            g = parse_wmi(&run_tool("powershell", &WMI_ARGS));
+        }
+        if g.is_empty() {
+            g = apple_gpu(std::env::consts::OS, std::env::consts::ARCH, ram_gb);
+        }
+        g
     };
     Hardware {
         cpu_cores: if c.hw_cpu_cores > 0 { c.hw_cpu_cores } else { std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) },
-        ram_gb: if c.hw_ram_gb > 0.0 { c.hw_ram_gb } else { total_ram_gb() },
+        ram_gb,
         gpus,
     }
 }

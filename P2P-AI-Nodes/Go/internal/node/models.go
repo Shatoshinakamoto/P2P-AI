@@ -4,6 +4,7 @@ package node
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"runtime"
 	"sort"
@@ -27,6 +28,7 @@ type GPU struct {
 	UtilPct float64 `json:"util_pct"`
 	TempC   float64 `json:"temp_c"`
 	Backend string  `json:"backend"`
+	Driver  string  `json:"driver,omitempty"`
 }
 
 type Hardware struct {
@@ -109,30 +111,46 @@ func ParseNvidiaSmi(text string) []GPU {
 }
 
 func QueryGPUs() []GPU {
+	gpus := ParseNvidiaSmi(runTool("nvidia-smi", "--query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"))
+	gpus = append(gpus, ParseRocmSmi(runTool("rocm-smi", "--showproductname", "--showmeminfo", "vram", "--showuse", "--showtemp", "--csv"))...)
+	for i := range gpus {
+		gpus[i].Index = i
+	}
+	return gpus
+}
+
+// runTool runs a fixed argv with a 5 s timeout and no shell (CWE-78 / CWE-400); failure yields "".
+func runTool(name string, args ...string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	// SECURITY: fixed argv, no shell (CWE-78).
-	out, err := exec.CommandContext(ctx, "nvidia-smi", "--query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits").Output()
+	out, err := exec.CommandContext(ctx, name, args...).Output()
 	if err != nil {
-		return []GPU{}
+		return ""
 	}
-	return ParseNvidiaSmi(string(out))
+	return string(out)
 }
 
 func DetectHardware(c HardwareConfig) Hardware {
 	hw := Hardware{CPUCores: c.CPUCores, RAMGB: c.RAMGB, GPUs: []GPU{}}
 	if len(c.GPUs) > 0 {
 		for i, g := range c.GPUs {
-			hw.GPUs = append(hw.GPUs, GPU{Index: i, Vendor: g.Vendor, Model: g.Model, VRAMGB: g.VRAMGB, FreeGB: g.VRAMGB, Backend: "cuda"})
+			hw.GPUs = append(hw.GPUs, GPU{Index: i, Vendor: g.Vendor, Model: g.Model, VRAMGB: g.VRAMGB, FreeGB: g.VRAMGB, Backend: DefaultBackend(g.Vendor)})
 		}
-	} else {
-		hw.GPUs = QueryGPUs()
 	}
 	if hw.CPUCores <= 0 {
 		hw.CPUCores = runtime.NumCPU()
 	}
 	if hw.RAMGB <= 0 {
 		hw.RAMGB = totalRAMGB()
+	}
+	if len(c.GPUs) == 0 && os.Getenv("P2P_NODE_GPU_PROBE") != "0" { // =0 disables probing (CI / CPU-only)
+		hw.GPUs = QueryGPUs()
+		if len(hw.GPUs) == 0 && runtime.GOOS == "windows" {
+			hw.GPUs = ParseWMI(runTool("powershell", WMIArgs...))
+		}
+		if len(hw.GPUs) == 0 {
+			hw.GPUs = AppleGPU(runtime.GOOS, runtime.GOARCH, hw.RAMGB)
+		}
 	}
 	return hw
 }

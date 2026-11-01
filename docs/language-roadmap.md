@@ -4,7 +4,7 @@ Rule from the design: port each finished project into other languages, only the 
 
 | Language | Nodes (data plane) | Gateways (control plane) | Why |
 |---|---|---|---|
-| C++20 | **Primary** | no | Closest to CUDA/ggml/llama.cpp; lowest overhead for tensors. |
+| C++20 | **Primary** | no | Closest to ggml/llama.cpp and GPU SDKs (CUDA, ROCm/HIP, Vulkan, Metal); lowest overhead for tensors. |
 | Go | planned | **Primary** | Strong HTTP/gRPC/concurrency; single static binary; easy to deploy. |
 | Rust | planned (score high) | planned (score high) | Memory safety for code that parses untrusted network input; native speed. |
 | Python | prototype | prototype | Biggest AI/ML community; fast contributor on-ramp; GUI prototypes. Not for hot path. |

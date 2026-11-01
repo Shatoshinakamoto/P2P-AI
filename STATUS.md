@@ -3,7 +3,29 @@
 **Last updated:** 2026-10-30 (documentation workstream)
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
-## Honest summary
+## Integration validation (2026-11-01, Windows host) — current truth
+
+Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99 (gnu), MinGW g++ 16.2, CMake/Ninja, Node, Python 3.12, Ollama + `granite4:3b`. No Docker, no CI run on GitHub yet. Reproduce with `scripts\test-all.ps1 [-E2e]`.
+
+| Component | Command | Result |
+|---|---|---|
+| Gateway Go / Rust / Python / TS | `go vet+test` / `cargo test` / `pytest` / `npm test` | PASS (Py 25 pass+1 skip; TS 18) |
+| Node Go / Rust / Python / TS | same | PASS (Py 64+1 skip; TS 64+1 skip) |
+| Node C++ | cmake+Ninja, ctest | PASS (1 ctest, ~25 cases) |
+| Runtime C++ (`distributed-ai-model-network`) | cmake+Ninja, ctest | PASS 4/4 (incl. two-stage smoke, Python interop) |
+| Runtime via `Makefile` | `mingw32-make test smoke` | FAIL on Windows: OpenSSL headers absent for MinGW (mTLS unverified) |
+| Web `p2p-ai-model-network/web` | ci, typecheck, lint, vitest, `next build` | PASS (11 tests) |
+| `p2p-ai-model-network/worker` | go vet/test | PASS |
+| Legacy `p2p-ai-model-network/gateway` | go test | FAIL (does not compile; superseded by `P2P-AI-Gateways/Go`; excluded from test-all/CI) |
+| **E2E matrix** gateway{py,go,rust,ts} × node{py,ts,go,rust,cpp} via NodeBridge, real Ollama | `scripts\e2e-matrix.ps1` | **20/20 combos PASS** (20 checks each; Go gateway runs 18, 2 checks N/A) |
+
+**Key integration finding:** gateways and nodes spoke different wire protocols (gateway: `/v1/nodes/register` + inbound `/api/chat` with HMAC; node: outbound-only NODE-SPEC `/v1/node/*` with Ed25519-signed commands). Fixed by the new [P2P-AI-Gateways/NodeBridge](P2P-AI-Gateways/NodeBridge/README.md), which translates between them. E2E checks: auth (401/403), OpenAI + Ollama endpoints (stream and non-stream), client-executed tool call + result round-trip, usage metering, monthly token cap → 429, per-key rate limit → 429, job status with byte counters.
+
+**Not yet verified / gaps:** 4th-cluster *sharded* inference is not bridged (the live 4th-cluster e2e proves gateway routing, final synthesis and compression only; real sharding is the C++ runtime `smoke_two_stage`); GPU backends (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal) are not integrated into the runtime (inference is delegated to Ollama, which itself supports CUDA/ROCm/Vulkan/Metal); AMD/Intel/Apple GPU detection is verified with **mocked** `rocm-smi`/WMI output only (no AMD hardware here; `amd-smi` and DXGI not implemented; WMI AdapterRAM caps at 4 GiB); mTLS unverified (no MinGW OpenSSL); Rust gateway has no native TLS; C++ node is plain HTTP; Docker/compose unverified; NodeBridge is single-process/in-memory; web gateway mode uses one `web-service` gateway key and the Python gateway does not stream lower-tier pre-stage progress; nodes need models pre-loaded in Ollama (or `BRIDGE_MODEL_DIGESTS`).
+
+**Follow-up validation (live, real granite4:3b):** `scripts\e2e-tiers.ps1 -Gateways python,go -Web` → 14/14 tier checks per gateway (3-tier climb, 4th distributed cluster, compression between tiers, final synthesis vs original prompt) and 3/3 Playwright tests against the live gateway-wired web (admin cluster/peer views, chat with stage/ETA, OpenAI+Ollama APIs, client-executed tool call, usage caps). NodeBridge: 15 pytest pass. Vendor-neutral GPU: detection (NVIDIA/AMD/WMI/Apple, `driver` + `backend` fields) with mocked-output unit tests in Python, TS, Go, Rust, C++; runtime `BackendKind` test; bridge forwards `accelerator`; NODE-SPEC §8 updated.
+
+## Historical summary (pre-integration, superseded above)
 
 Source and docs exist for most pieces, but **nothing has been compiled, run or CI-verified** (no g++, Go or npm on the authoring machine). Distributed inference is a stub, the web login is insecure demo code and the gateway forwards to a single local Ollama. Not production ready ([checklist](docs/production-readiness.md)).
 

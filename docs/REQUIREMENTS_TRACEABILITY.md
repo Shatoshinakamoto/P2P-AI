@@ -10,6 +10,10 @@ Maps every requirement from the three design prompts (ChatGPT Next Prompt, Claud
 
 Owners: **A** Nodes, **B** Gateways, **W** web (TypeScript only, not ported by design), **D** documentation.
 
+## Audit pass 2 — integration validation (2026-11-01)
+
+The "nothing compiled" caveat above is **superseded** for: gateways (Go/Rust/Python/TS), nodes (Python/TS/Go/Rust/C++), C++ runtime (CMake/ctest 4/4), web, worker — all built and tested on Windows; and a 20-combination live e2e (gateway × node, real Ollama) covering auth, rate/usage caps, OpenAI + Ollama endpoints, streaming and client-executed tool calls. Evidence: [../STATUS.md](../STATUS.md), `scripts/e2e-matrix.ps1`, `scripts/e2e_check.py`. Still unverified live: mTLS, TLS on Rust gateway/C++ node, GPU backends in the runtime (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal not integrated; AMD detection mock-tested only), Docker, true sharded distributed inference. Now verified live (2026-11-01 follow-up, `scripts/e2e-tiers.ps1 -Web`): 3-tier + 4th-cluster routing, compression between tiers, final synthesis, and web↔gateway (Playwright 3/3).
+
 ## 1. Architecture and network
 
 | ID | Requirement | Owner | Status | Evidence / gap |
@@ -20,7 +24,7 @@ Owners: **A** Nodes, **B** Gateways, **W** web (TypeScript only, not ported by d
 | R-004 | 3-tier ladder, low to high | A/B | 🟡 | Scheduler `Tier`, `cluster_planner.cpp`; `web/src/lib/engine.ts` simulates stages. No real multi-tier execution. |
 | R-005 | Apex cluster with configurable min VRAM (64–96 GB) | A/B | 🟡 | `GATEWAY_APEX_CLUSTER_MIN_VRAM_GB` (0–128), `Tier.MinVRAMGB`. Not derived from live fleet. |
 | R-006 | CPU-only peers | A/B | 🟡 | `GATEWAY_ENABLE_CPU_OFFLOAD_CLUSTER`, worker `--compute-mode cpu`. No CPU inference backend in Python/Go worker. |
-| R-007 | 4th cluster: one model distributed across many GPUs/CPUs | A | 🟡 | C++ `execution_plan`, `stage_runner`, `tcp_channel`, `mtls_transport`, smoke test. `llama_adapter.cpp` forward is a **stub**; no CudaBackend; never run on 2 machines. |
+| R-007 | 4th cluster: one model distributed across many GPUs/CPUs | A | 🟡 | C++ `execution_plan`, `stage_runner`, `tcp_channel`, `mtls_transport`, smoke test. `llama_adapter.cpp` forward is a **stub**; no GPU backend yet (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal planned via `BackendKind`); never run on 2 machines. |
 | R-008 | Ollama fork with P2PNetworkGPU virtual-GPU adapter | — | ⛔ | ADR-014 (wrap first, fork only after gap analysis). See [universal-architecture.md](universal-architecture.md). |
 | R-009 | Fallback: p2p Ollama models behind gateway, full Ollama endpoint | B | 🟡 | `internal/ollama/{handler,local,adapter}.go`: `POST /api/chat`, `/api/generate`, `GET /api/tags`, `GET /health`; `handler_test.go`. One local adapter only; missing `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps`, `/api/version`. |
 | R-010 | HTTPS endpoint proving the real gateway (TLS pin) | B | 📄 | Worker has `--tls-pin` flag; Go gateway has no TLS; pin not verified in Python worker. |
@@ -102,7 +106,7 @@ Owners: **A** Nodes, **B** Gateways, **W** web (TypeScript only, not ported by d
 
 1. **Security blocker:** forgeable cookie sessions, no password check, role by email substring, fail-open limits (R-032, R-034, R-054).
 2. No OpenAI-compatible or tool-call surface (R-020, R-021).
-3. Distributed inference is a stub; no CUDA backend (R-007).
+3. Distributed inference is a stub; no GPU backend (CUDA/ROCm/Vulkan/Metal) (R-007).
 4. Gateway has no peer registry, gRPC or TLS, so clusters are simulated (R-002–R-004).
 5. Python gateway serves no HTTP; Go/Rust/TS ports not started (R-060, R-064, R-065).
 6. Nothing compiled/CI-verified; no LICENSE; no SBOM (R-017, R-055, R-056).

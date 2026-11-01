@@ -16,6 +16,7 @@ import { COMPRESSION_FORMAT, compressPayload, savingsPct } from "./compression";
 import { estimatePromptTokens, estimateTokens, makeUsage } from "./tokens";
 import { listClusters, listPeers, listModels, type ModelRow } from "./network";
 import { isServing } from "./scoring";
+import { gatewayEnabled, gatewayRun } from "./gateway";
 import type { ChatMessage, PipelineStage, PipelineStats, StreamEvent, ToolCall, ToolDef, Usage } from "./types";
 
 export type RunInput = {
@@ -136,6 +137,7 @@ function simulatedToolCall(input: RunInput): ToolCall | null {
 }
 
 export async function* runPipeline(input: RunInput): AsyncGenerator<StreamEvent> {
+  if (gatewayEnabled()) { yield* gatewayRun(input); return; }
   const started = Date.now();
   const speed = config.simSpeed;
   const promptTokens = estimatePromptTokens(input.messages);

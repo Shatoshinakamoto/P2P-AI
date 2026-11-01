@@ -3,7 +3,7 @@ use crate::config::{Config, HARD_MAX_MODELS, VERSION};
 use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
 use crate::executor::Executor;
 use crate::http::{Client, HttpErr};
-use crate::models::{cpu_util_pct, detect, query_gpus, select_models, Hardware, DEFAULT_CATALOG};
+use crate::models::{cpu_util_pct, default_backend, detect, query_gpus, select_models, Hardware, DEFAULT_CATALOG};
 use crate::ollama::{Ollama, Running, Tag};
 use crate::policy::{authorize, PRequest, PState, Policy};
 use serde_json::{json, Value};
@@ -116,10 +116,10 @@ impl Node {
     pub fn capabilities(&self) -> Value {
         let mut devices: Vec<Value> = self.hw.gpus.iter().enumerate().map(|(i, g)| {
             let free = if g.free_gb > 0.0 { g.free_gb } else { g.vram_gb };
-            json!({"index": i, "vendor": g.vendor, "model": g.model, "vram_total_bytes": (g.vram_gb * GB) as i64, "vram_free_bytes": (free * GB) as i64, "backend": "cuda"})
+            json!({"index": i, "vendor": g.vendor, "model": g.model, "vram_total_bytes": (g.vram_gb * GB) as i64,             "vram_free_bytes": (free * GB) as i64, "backend": if g.backend.is_empty() { default_backend(&g.vendor) } else { g.backend.as_str() }, "driver": g.driver})
         }).collect();
         if devices.is_empty() {
-            devices.push(json!({"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu"}));
+                        devices.push(json!({"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu", "driver": ""}));
         }
         json!({"peer_id": self.ident.peer_id, "node_name": self.cfg.node_name, "cpu_cores": self.hw.cpu_cores, "system_ram_bytes": (self.hw.ram_gb * GB) as i64,
             "devices": devices, "max_loaded_models": self.cfg.max_loaded_models.min(HARD_MAX_MODELS), "loaded": Self::loaded_wire(&self.loaded()), "mode": self.cfg.mode,

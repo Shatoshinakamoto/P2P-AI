@@ -1,5 +1,5 @@
 // compute_backend.hpp -- backend abstraction (AI_INSTRUCTIONS rule 14) + CPU reference backend.
-// Purpose: backend-specific GPU code (CUDA/llama.cpp) lives behind ComputeBackend (ADR-003/010).
+// Purpose: backend-specific GPU code (CUDA, ROCm/HIP, Vulkan, Metal, llama.cpp) lives behind ComputeBackend (ADR-003/010).
 //   CpuBackend is a deterministic REFERENCE implementation used to prove pipeline semantics:
 //   running stages [0,k) then [k,L) must equal running [0,L) on one backend. It is NOT a model.
 // Security: forward() validates dtype/state; no untrusted data is interpreted as code.
@@ -11,6 +11,32 @@
 #include "result.hpp"
 
 namespace p2pgpu {
+
+// Vendor-neutral compute backend plan. Only kCpu has an implementation today (CpuBackend, a reference
+// implementation). kCuda (NVIDIA), kRocm (AMD HIP), kVulkan (portable: AMD/Intel/NVIDIA, e.g. AMD on Windows)
+// and kMetal (Apple) are PLANNED llama.cpp-backed ComputeBackend implementations; none is integrated yet.
+enum class BackendKind { kCpu, kCuda, kRocm, kVulkan, kMetal };
+
+inline const char* backend_kind_name(BackendKind k) {
+  switch (k) {
+    case BackendKind::kCpu: return "cpu";
+    case BackendKind::kCuda: return "cuda";
+    case BackendKind::kRocm: return "rocm";
+    case BackendKind::kVulkan: return "vulkan";
+    case BackendKind::kMetal: return "metal";
+  }
+  return "cpu";
+}
+
+// Parses the node-protocol `devices[].backend` string; unknown / "directml" fall back to kVulkan when a GPU is
+// present (portable path) and to kCpu for "cpu"/empty. Never vendor-gated.
+inline BackendKind parse_backend_kind(const std::string& s) {
+  if (s == "cuda") return BackendKind::kCuda;
+  if (s == "rocm" || s == "hip") return BackendKind::kRocm;
+  if (s == "metal") return BackendKind::kMetal;
+  if (s == "cpu" || s.empty()) return BackendKind::kCpu;
+  return BackendKind::kVulkan;
+}
 
 class ComputeBackend {
  public:

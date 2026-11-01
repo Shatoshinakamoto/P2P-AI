@@ -74,7 +74,7 @@ fn catalog_and_select_vectors() {
         let hw = Hardware {
             cpu_cores: h["cpu_cores"].as_u64().unwrap() as usize,
             ram_gb: h["ram_gb"].as_f64().unwrap(),
-            gpus: h["gpus"].as_array().into_iter().flatten().map(|g| Gpu { vendor: String::new(), model: String::new(), vram_gb: g["vram_gb"].as_f64().unwrap(), free_gb: 0.0, util_pct: 0.0, temp_c: 0.0 }).collect(),
+            gpus: h["gpus"].as_array().into_iter().flatten().map(|g| Gpu { vendor: String::new(), model: String::new(), vram_gb: g["vram_gb"].as_f64().unwrap(), free_gb: 0.0, util_pct: 0.0, temp_c: 0.0, ..Default::default() }).collect(),
         };
         let want: Vec<String> = c["expect"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
         assert_eq!(select_models(&hw, &DEFAULT_CATALOG, c["max_models"].as_u64().unwrap() as usize), want, "{}", c["name"]);
@@ -140,4 +140,30 @@ fn parse_nvidia_smi_rows() {
     assert_eq!(g.len(), 1);
     assert_eq!(g[0].vram_gb.round() as i64, 24);
     assert_eq!(g[0].temp_c, 45.0);
+}
+
+const ROCM: &str = "device,Card Series,Card Model,Card Vendor,VRAM Total Memory (B),VRAM Total Used Memory (B),GPU use (%),Temperature (Sensor edge) (C)\ncard0,Radeon RX 7900 XTX,0x744c,Advanced Micro Devices,25753026560,1073741824,7,41\ngarbage,x\n";
+const WMI: &str = "AMD Radeon RX 6800|4293918720|Advanced Micro Devices, Inc.|31.0.1\nMicrosoft Basic Display Adapter|0|Microsoft|10\n";
+
+#[test]
+fn rocm_smi_parse_mocked() {
+    let g = parse_rocm_smi(ROCM);
+    assert_eq!(g.len(), 1);
+    assert_eq!((g[0].vendor.as_str(), g[0].backend.as_str(), g[0].model.as_str()), ("amd", "rocm", "Radeon RX 7900 XTX"));
+    assert_eq!((g[0].vram_gb.round() as i64, g[0].free_gb.round() as i64), (24, 23));
+    assert_eq!((g[0].util_pct, g[0].temp_c), (7.0, 41.0));
+    assert!(parse_rocm_smi("").is_empty() && parse_rocm_smi("a,b\n1,2\n").is_empty());
+}
+
+#[test]
+fn wmi_parse_and_vendor_neutral_helpers() {
+    let g = parse_wmi(WMI);
+    assert_eq!(g.len(), 1);
+    assert_eq!((g[0].vendor.as_str(), g[0].backend.as_str(), g[0].driver.as_str()), ("amd", "directml", "31.0.1"));
+    let v: Vec<&str> = ["NVIDIA RTX", "Radeon RX", "Intel Arc", "Apple M2", "x"].iter().map(|s| vendor_from_text(s)).collect();
+    assert_eq!(v, ["nvidia", "amd", "intel", "apple", "other"]);
+    assert_eq!((default_backend("amd"), default_backend("intel")), ("rocm", "vulkan"));
+    let a = apple_gpu("macos", "aarch64", 16.0);
+    assert_eq!((a[0].backend.as_str(), a[0].vram_gb), ("metal", 12.0));
+    assert!(apple_gpu("linux", "x86_64", 16.0).is_empty());
 }

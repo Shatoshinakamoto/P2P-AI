@@ -26,7 +26,7 @@ struct PlannerInput {
   uint32_t layer_count = 0;
   uint64_t weight_bytes_per_layer = 0;
   uint64_t kv_bytes_per_layer = 0;       // for the planned context length
-  uint64_t runtime_overhead_bytes = 0;   // per device (CUDA context, scratch buffers)
+  uint64_t runtime_overhead_bytes = 0;   // per device (GPU runtime context e.g. CUDA/HIP, scratch buffers)
   uint32_t reserve_permille = 50;        // safety reserve of free VRAM (5%)
   std::vector<DeviceInfo> devices;       // pipeline order
   std::vector<uint32_t> link_latency_us; // size devices-1: latency between consecutive devices
