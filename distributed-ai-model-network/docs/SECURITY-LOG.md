@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-01 -- GPU backend configure checks fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-755 (no silent downgrade to CPU)
+- **Severity:** n/a
+- **Affected:** CMakeLists.txt, runtime/tests/gpu_option_configure.cmake, runtime/tests/test_inference.cpp
+- **What changed:** CUDA/HIP options verify the full SDK (nvcc, cuBLAS / hip, hipblas, rocblas >= 6.1) before configuring; GPU smoke tests report Skipped (exit 77), never Passed, without a device/model. No new dependencies (llama.cpp pin unchanged, tarball SHA-256 re-verified).
+- **Why it is secure now:** a misconfigured GPU request errors at configure/load time instead of running on a different backend.
+- **Verification:** ctest 7/7 default and WITH_LLAMA (CPU) on Windows/MinGW; `gpu_option_configure` passed (SDK absent). GPU kernels NOT executed (no CUDA/ROCm SDK or hardware here). Live CVE lookup not performed.
 ## 2026-11-01 -- Optional llama.cpp dependency and GGUF inference adapter
 - **Type:** hardening (new third-party dependency, opt-in)
 - **CVE / CWE / advisory:** none known to the author; live CVE lookup NOT performed (see below). CWE-755, CWE-770, CWE-20, CWE-494

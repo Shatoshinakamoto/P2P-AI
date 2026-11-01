@@ -47,7 +47,34 @@ static fs::path write(const char* name, const Bytes& b) {
 
 static bool err_is(const Status& s, ErrorCode c) { return !s.ok() && s.error().code == c; }
 
-int main() {
+// Conditional GPU execution smoke. Exit 0 = real tokens generated on the exact requested backend; 77 = SKIPPED
+// (not built / no enumerated device / no model: nothing was executed); 1 = failure. Never reports skip as pass.
+static int gpu_smoke(const char* name) {
+  auto p = parse_backend_preference(name);
+  if (!p.ok() || p.value().size() != 1) { std::printf("FAIL bad backend %s\n", name); return 1; }
+  const BackendKind k = p.value()[0];
+  const LlamaBuildInfo bi = llama_build_info();
+  if (!bi.built(k)) { std::printf("SKIPPED %s: backend not compiled into this binary\n", name); return 77; }
+  bool have = false;
+  for (const auto& d : enumerate_inference_devices()) have = have || d.kind == k;
+  if (!have) { std::printf("SKIPPED %s: compiled, but no %s device enumerated (driver/hardware absent); nothing executed\n", name, name); return 77; }
+  const char* model = std::getenv("P2PGPU_TEST_MODEL");
+  if (!model || !*model) { std::printf("SKIPPED %s: device present but P2PGPU_TEST_MODEL not set; nothing executed\n", name); return 77; }
+  InferenceConfig c; c.backend = k;
+  if (const char* h = std::getenv("P2PGPU_TEST_MODEL_SHA256")) c.expected_sha256 = h;
+  auto e = GgufInferenceEngine::load(model, c);
+  if (!e.ok()) { std::printf("FAIL %s load: %s\n", name, e.error().detail.c_str()); return 1; }
+  CompletionRequest rq; rq.prompt = "The capital of France is"; rq.max_new_tokens = 16;
+  auto r1 = e.value()->complete(rq), r2 = e.value()->complete(rq);
+  if (!r1.ok() || !r2.ok() || r1.value().generated_tokens == 0 || r1.value().text != r2.value().text ||
+      r1.value().backend != backend_kind_name(k)) { std::printf("FAIL %s completion\n", name); return 1; }
+  std::printf("EXECUTED backend=%s device=%s generated=%u text=[%s]\n", r1.value().backend.c_str(),
+              r1.value().device.c_str(), r1.value().generated_tokens, r1.value().text.c_str());
+  return 0;
+}
+
+int main(int argc, char** argv) {
+  if (argc == 3 && std::strcmp(argv[1], "--gpu-smoke") == 0) return gpu_smoke(argv[2]);
   InferenceConfig cfg;
   const LlamaBuildInfo real = llama_build_info();
   std::printf("llama enabled=%d version=%s\n", real.llama_enabled, real.version.c_str());

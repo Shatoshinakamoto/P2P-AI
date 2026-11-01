@@ -32,7 +32,11 @@ downloaded manually, **not committed or fetched by the build**. CVE lookup: not 
   SDKs; Vulkan SDK/glslc absent although the host has AMD GPUs). Do not claim GPU support until a GPU build+smoke passes.
 - `GGML_CPU_REPACK=OFF` workaround for a MinGW GCC 16 segfault (slower CPU Q4_0).
 - Pre-validator rejects tensor types unknown to `gguf.hpp` even if llama.cpp supports them.
-- Backend kind is derived from the ggml registry name; unverified for ROCm/HIP naming.
+- Backend kind is derived from the ggml registry name ("CUDA", "ROCm" for HIP builds per the pinned `ggml-cuda.h`
+  source); not confirmed on hardware.
+- Support levels are compiled / enumerated / executed (see BUILD.md). For both NVIDIA CUDA and AMD ROCm only the
+  configure-time checks are verified; neither has been compiled, enumerated or executed here. Tests: `gpu_option_configure`
+  and `gpu_smoke_cuda` / `gpu_smoke_rocm` (`test_inference --gpu-smoke <cuda|rocm>`; exit 77 = Skipped).
 
 ## Troubleshooting
 `InvalidTransition: built without llama.cpp` -> reconfigure with WITH_LLAMA. `DeviceInvalid ... not built` -> enable the
