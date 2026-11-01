@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-01 -- Optional llama.cpp dependency and GGUF inference adapter
+- **Type:** hardening (new third-party dependency, opt-in)
+- **CVE / CWE / advisory:** none known to the author; live CVE lookup NOT performed (see below). CWE-755, CWE-770, CWE-20, CWE-494
+- **Severity:** n/a
+- **Affected:** CMakeLists.txt, runtime/src/gguf_inference.cpp, include/p2pgpu/gguf_inference.hpp
+- **What changed:** llama.cpp v0.8.0 (commit 8642541b255bfb5dc39cd351a178be09013a55d6, MIT) fetched only when `P2PGPU_WITH_LLAMA=ON`, tarball SHA-256 pinned (1688A167…53A4); no network features (OpenSSL/curl off, tools/server off). Untrusted GGUF validated by the bounds-checked parser before llama.cpp parses it; optional model SHA-256 pin; size/context/prompt/token bounds; prompt special-token parsing disabled; no backend fallback.
+- **Why it is secure now:** supply-chain pin (SLSA/NIST 800-161 style) and fail-closed selection. llama.cpp itself parses model files in C++ and has had memory-safety advisories historically: treat models as untrusted, run with least privilege, keep llama.cpp updated. Residual risk accepted: crafted models that pass our pre-check can still reach llama.cpp parsing.
+- **Verification:** configure/build/ctest 6/6 (default and WITH_LLAMA); sha256 of tarball computed locally. Run `osv-scanner`/GitHub Advisory lookup for llama.cpp before release.
 ## 2026-10-28 -- Initial secure-by-default design
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; addresses CWE-20, CWE-130, CWE-190, CWE-294, CWE-345, CWE-770, CWE-841
@@ -63,3 +71,10 @@
 - **What changed:** required-but-unusable GPU backend errors instead of silently using CPU; driver device names sanitized and bounded.
 - **Verification:** ctest backend_selection (mock inventory); SDK paths not built/run.
 
+
+## 2026-11-01 - Sharded inference protocol
+- **Type:** hardening
+- **CVE / CWE:** none; CWE-294/345/347/770
+- **What changed:** signed per-message protocol, plan ledger, bounds; llama.cpp RPC rejected as unauthenticated/unencrypted.
+- **Why secure now:** Ed25519 per message, plan auth, replay protection; plaintext only with dev opt-in. No confidentiality without mTLS (accepted risk).
+- **Verification:** ctest sharded_inference (71 checks incl. tamper/replay/restart) passed.
