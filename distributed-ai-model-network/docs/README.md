@@ -1,5 +1,5 @@
 # Project A docs index
 - PROJECT_MEMORY.md -- durable facts/status | DECISIONS.md -- ADR-001..013 | ROADMAP.md -- M0..M8 | TODO.md -- progress
 - CHANGELOG.md | SECURITY-LOG.md | TEST_RESULTS.md
-- features/execution-plan-authorization.md | features/framing-and-replay.md | features/tcp-data-channel.md
+- features/execution-plan-authorization.md | features/framing-and-replay.md | features/tcp-data-channel.md | features/gguf-inference.md
 - ../BUILD.md | ../protocol/protocol-v0.2.md (handshake, policy, compression, checkpoint) | ../protocol/examples/frames.txt | ../tools/interop_test.py (Python wire reference)
