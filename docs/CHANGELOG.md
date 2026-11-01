@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-01 (release gate)
+### Fixed
+- CI workflow was invalid YAML (python job missing `steps:`); every GitHub run failed at parse time.
+- web: postcss 8.5.8 -> 8.5.32 (npm audit high).
+### Added
+- CI jobs: `test-all` (ubuntu + windows, runs scripts/test-all) and `security-scans` (npm audit, govulncheck, cargo audit, pip-audit, CycloneDX SBOM artifact). `.gitleaks.toml` (test key allowlist), `docs/LICENSE_PROPOSAL.md` (no licence chosen).
+
 ## 2026-11-01 (follow-up: live tiers, web wiring, vendor-neutral GPU)
 ### Added
 - `scripts/e2e_tiers.py`, `scripts/e2e-tiers.ps1` (`-Web`): live 3-tier + 4th-cluster + compression + synthesis e2e (14/14 on Python and Go gateways) and Playwright 3/3 against the gateway-wired web.

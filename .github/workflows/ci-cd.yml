@@ -121,6 +121,7 @@ jobs:
           - P2P-AI-Nodes/Python
           - P2P-AI-Gateways/Python
           - P2P-AI-Gateways/NodeBridge
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -157,11 +158,88 @@ jobs:
         with:
           node-version: "22"
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-fund
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  test-all:
+    # Runs the same entry point developers run locally (scripts/test-all.*) on clean GitHub runners.
+    name: scripts/test-all (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python test dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip pytest
+          for d in P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Nodes/Python; do python -m pip install -r "$d/requirements.txt"; done
+      - name: Install native build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev libsodium-dev libzstd-dev liblz4-dev
+      - name: Run scripts/test-all.sh (Linux)
+        if: runner.os == 'Linux'
+        run: bash scripts/test-all.sh
+      - name: Run scripts/test-all.ps1 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/test-all.ps1
+
+  security-scans:
+    name: Dependency scans and SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install scanners
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          cargo install cargo-audit --locked
+          python -m pip install pip-audit
+      - name: npm audit (production dependencies, high and above)
+        run: |
+          for d in P2P-AI-Gateways/TypeScript P2P-AI-Nodes/TypeScript p2p-ai-model-network/web; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
+      - name: govulncheck
+        run: for d in P2P-AI-Gateways/Go P2P-AI-Nodes/Go p2p-ai-model-network/worker; do (cd "$d" && "$(go env GOPATH)/bin/govulncheck" ./...); done
+      - name: cargo audit
+        run: for d in P2P-AI-Gateways/Rust P2P-AI-Nodes/Rust; do (cd "$d" && cargo audit); done
+      - name: pip-audit
+        run: for d in P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Nodes/Python; do python -m pip_audit -r "$d/requirements.txt"; done
+      - name: Generate SBOM (CycloneDX, filesystem)
+        uses: anchore/sbom-action@v0
+        with:
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
 
   scripts:
     name: Script and Compose validation
