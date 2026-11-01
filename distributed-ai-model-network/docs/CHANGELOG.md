@@ -1,5 +1,7 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-01)
+- `backend_registry`: backend availability/preference/fallback selection with injectable probe; optional build-guarded Vulkan/CUDA/HIP device *detection* (no GPU compute yet); `test_backend` (ctest `backend_selection`). See BUILD.md capability matrix.
 ### Added
 - GGUF model file parser (`gguf.hpp`/`gguf.cpp`): header validation, bounds-checked metadata
   and tensor enumeration, tensor data reads with overflow-safe size computation.

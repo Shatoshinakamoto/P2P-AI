@@ -47,6 +47,29 @@ ctest --test-dir build --output-on-failure      # all 4 suites
 
 Exit code 0 = pass. See `docs/TEST_RESULTS.md` for recorded results.
 
+## Compute backend capability matrix
+
+Only the CPU path executes operations today. GPU backends are **detection only** (`runtime/src/backend_registry.cpp`);
+they are never selected because `compute_implemented=false`. Telemetry reporting a GPU is not usable compute.
+
+| Backend | CMake option / find | Build guard | Detects devices | Executes ops | Test status |
+|---|---|---|---|---|---|
+| CPU (reference + GGUF CPU) | always | — | yes | **yes** | tested (ctest) |
+| Vulkan (AMD/NVIDIA/Intel, Win/Linux) | `P2PGPU_ENABLE_VULKAN`, `find_package(Vulkan)` | `P2PGPU_HAVE_VULKAN` | enumeration code written | no | selection logic mock-tested; SDK path **not built or run on hardware** |
+| CUDA (NVIDIA) | `P2PGPU_ENABLE_CUDA`, `find_package(CUDAToolkit)` | `P2PGPU_HAVE_CUDA` | enumeration code written | no | mock-tested only; SDK path **not built or run** |
+| HIP/ROCm (AMD) | `P2PGPU_ENABLE_HIP`, `find_package(hip CONFIG)` | `P2PGPU_HAVE_HIP` | enumeration code written | no | mock-tested only; SDK path **not built or run** |
+| Metal | — | — | no | no | not implemented |
+
+Without SDKs the build is unchanged and the runtime reports `sdk-not-compiled`; with an SDK but no device, `no-device`.
+Selection (`BackendSelector`, preference list e.g. `vulkan,cuda,cpu`, optional CPU fallback) fails with `DeviceInvalid`
+and per-backend reasons when a required backend is unusable. Verified (Windows, MinGW g++/Ninja, no Vulkan/CUDA/HIP
+installed): CMake reports `Vulkan=FALSE CUDA=FALSE HIP=0`, builds cleanly, and all 5 ctest suites pass
+(`backend_selection` is new). MSVC/Linux were not run here; the added CMake uses only standard `find_package` and the
+existing harden function.
+
+**llama.cpp:** `LlamaBackend::forward` is an explicit error stub (no fake output). Real GPU inference via
+llama.cpp/GGML is a separate dependency/workstream (ADR-010), not started here.
+
 ## Troubleshooting
 
 - *Process exits with 0xC0000135 on Windows:* the MinGW runtime DLLs are not on `PATH`; refresh the shell `PATH`.

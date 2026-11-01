@@ -535,7 +535,7 @@ void test_prompt_verifier_chain() {
 void test_backend_kinds_vendor_neutral() {
   CHECK(parse_backend_kind("cuda") == BackendKind::kCuda);
   CHECK(parse_backend_kind("rocm") == BackendKind::kRocm && parse_backend_kind("hip") == BackendKind::kRocm);
-  CHECK(parse_backend_kind("vulkan") == BackendKind::kVulkan && parse_backend_kind("directml") == BackendKind::kVulkan);
+  CHECK(parse_backend_kind("vulkan") == BackendKind::kVulkan && parse_backend_kind("directml") == BackendKind::kCpu);  // no silent DirectML->Vulkan alias
   CHECK(parse_backend_kind("metal") == BackendKind::kMetal);
   CHECK(parse_backend_kind("") == BackendKind::kCpu && parse_backend_kind("cpu") == BackendKind::kCpu);
   CHECK(std::string(backend_kind_name(BackendKind::kRocm)) == "rocm");
