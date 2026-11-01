@@ -91,6 +91,7 @@ int main() {
     CHECK(au.ok() && au.value().back() == BackendKind::kCpu);
     CHECK(!parse_backend_preference("cuda;rm").ok());
     CHECK(!parse_backend_preference("opencl").ok());
+    CHECK(!parse_backend_preference("directml").ok());  // not aliased to vulkan
     CHECK(!parse_backend_preference(std::string(300, 'a')).ok());
   }
   // create_backend: CPU works and executes; GPU kinds give clear errors.

@@ -12,9 +12,9 @@
 
 namespace p2pgpu {
 
-// Vendor-neutral compute backend plan. Only kCpu has an implementation today (CpuBackend, a reference
-// implementation). kCuda (NVIDIA), kRocm (AMD HIP), kVulkan (portable: AMD/Intel/NVIDIA, e.g. AMD on Windows)
-// and kMetal (Apple) are PLANNED llama.cpp-backed ComputeBackend implementations; none is integrated yet.
+// Vendor-neutral backend identifiers. Only kCpu has an executing implementation (CpuBackend / GgufCpuBackend).
+// kCuda, kRocm, kVulkan, kMetal are names only: optional device DETECTION exists for cuda/rocm/vulkan
+// (backend_registry.hpp) but NO GPU compute backend is implemented; create_backend() fails for them.
 enum class BackendKind { kCpu, kCuda, kRocm, kVulkan, kMetal };
 
 inline const char* backend_kind_name(BackendKind k) {
@@ -28,14 +28,16 @@ inline const char* backend_kind_name(BackendKind k) {
   return "cpu";
 }
 
-// Parses the node-protocol `devices[].backend` string; unknown / "directml" fall back to kVulkan when a GPU is
-// present (portable path) and to kCpu for "cpu"/empty. Never vendor-gated.
+// Parses the node-protocol `devices[].backend` string. Fail closed: unknown strings (including "directml",
+// which is a different API and is NOT aliased to Vulkan) map to kCpu, never to a GPU kind. This only names a
+// kind; it says nothing about whether that backend is available (see backend_registry.hpp).
+// Callers needing to reject unknown names should use parse_backend_preference() (returns an error).
 inline BackendKind parse_backend_kind(const std::string& s) {
   if (s == "cuda") return BackendKind::kCuda;
   if (s == "rocm" || s == "hip") return BackendKind::kRocm;
   if (s == "metal") return BackendKind::kMetal;
-  if (s == "cpu" || s.empty()) return BackendKind::kCpu;
-  return BackendKind::kVulkan;
+  if (s == "vulkan") return BackendKind::kVulkan;
+  return BackendKind::kCpu;
 }
 
 class ComputeBackend {
