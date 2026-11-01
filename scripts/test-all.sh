@@ -13,6 +13,9 @@ step "Gateway Go";     (cd P2P-AI-Gateways/Go && go vet ./... && go test ./...)
 step "Gateway Rust";   (cd P2P-AI-Gateways/Rust && cargo test)
 step "Gateway Python"; (cd P2P-AI-Gateways/Python && python3 -m pytest -q)
 step "Gateway TS";     (cd P2P-AI-Gateways/TypeScript && npm ci && npm test)
+step "NodeBridge";     (cd P2P-AI-Gateways/NodeBridge && python3 -m pytest -q)
+# Deterministic node tests: no host GPU probing; mocked nvidia-smi/rocm-smi/WMI output is tested.
+export P2P_NODE_GPU_PROBE=0
 step "Node Go";        (cd P2P-AI-Nodes/Go && go test ./...)
 step "Node Rust";      (cd P2P-AI-Nodes/Rust && cargo test)
 step "Node Python";    (cd P2P-AI-Nodes/Python && python3 -m pytest -q)
@@ -25,5 +28,7 @@ step "Worker Go";      (cd p2p-ai-model-network/worker && go vet ./... && go tes
 if [[ "${1:-}" == "--e2e" ]]; then
   step "E2E matrix"
   pwsh -NoProfile -File scripts/e2e-matrix.ps1
+  step "E2E tiers + web live"
+  pwsh -NoProfile -File scripts/e2e-tiers.ps1 -Gateways python,go -Web
 fi
 echo "All component tests passed."

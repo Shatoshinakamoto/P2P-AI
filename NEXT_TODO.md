@@ -10,7 +10,7 @@ Prioritized plan after the documentation pass. Status per requirement: [docs/REQ
 - [ ] mTLS: verify with MinGW/Linux OpenSSL; make runtime `Makefile` Windows-friendly.
 - [ ] Rust gateway native TLS; C++ node TLS; real CPU-utilisation on Windows in Go/Rust/C++ nodes.
 - [ ] Wire the web app to P2P-AI-Gateways (today it has its own engine).
-- [ ] llama.cpp/CUDA backend; Docker/compose verification; first GitHub CI run.
+- [ ] llama.cpp GPU backends (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal); Docker/compose verification; first GitHub CI run.
 - [ ] Restore/decide `P2P-AI-Nodes/CPP/.env.example` (deleted by nodes branch).
 
 ## P0 — Security blockers (before any public exposure)
@@ -28,7 +28,7 @@ Prioritized plan after the documentation pass. Status per requirement: [docs/REQ
 
 ## P2 — Core functionality
 - [ ] Real peer registry + scheduler wired to live nodes (remove placeholder `AvailablePeers`).
-- [ ] Real inference: llama.cpp adapter `forward`, CudaBackend, CPU backend; test on 2 machines; benchmark 1 vs 2 GPU.
+- [ ] Real inference: llama.cpp adapter `forward`, GPU ComputeBackends (CudaBackend, RocmBackend/HIP, VulkanBackend, MetalBackend; `BackendKind` enum exists), CPU backend; test on 2 machines; benchmark 1 vs 2 GPU.
 - [ ] OpenAI-compatible `/v1/*` and missing Ollama endpoints (`show`, `ps`, `version`, `embed`).
 - [ ] Agentic tool-call surface (client-executed), schema validation, size caps.
 - [ ] Usage metering from real token counts; configurable per-user caps.

@@ -21,7 +21,7 @@
 //   - CWE-362: race conditions avoided by single-threaded event loop per channel.
 //
 // Dependencies: C++20 standard library only. POSIX sockets for the Linux target
-// (ADR-009: Linux + NVIDIA CUDA). No OpenSSL yet -- real TLS is a swap-in of the
+// (ADR-009: Linux + GPU, NVIDIA CUDA or AMD ROCm/HIP). No OpenSSL yet -- real TLS is a swap-in of the
 // Transport implementation, not a channel change.
 //
 // Build: add runtime/src/tcp_channel.cpp to the Makefile test/smoke targets.

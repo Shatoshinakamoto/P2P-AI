@@ -11,11 +11,18 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 )
+
+// Deterministic tests: never depend on the host GPU.
+func TestMain(m *testing.M) {
+	os.Setenv("P2P_NODE_GPU_PROBE", "0")
+	os.Exit(m.Run())
+}
 
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")

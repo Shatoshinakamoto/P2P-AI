@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-01 (follow-up: live tiers, web wiring, vendor-neutral GPU)
+### Added
+- `scripts/e2e_tiers.py`, `scripts/e2e-tiers.ps1` (`-Web`): live 3-tier + 4th-cluster + compression + synthesis e2e (14/14 on Python and Go gateways) and Playwright 3/3 against the gateway-wired web.
+- NodeBridge unit tests (15 pass); bridge forwards optional `accelerator {vendor,backend,name,driver}`.
+- Vendor-neutral GPU detection in all node languages: nvidia-smi, rocm-smi, Windows WMI, Apple; `devices[].driver`, `backend` (cuda|rocm|vulkan|metal|directml|cpu); `P2P_NODE_GPU_PROBE=0`; mocked-output tests. Runtime `BackendKind` (CPU/CUDA/ROCm/Vulkan/Metal) + test.
+### Changed
+- Docs/headers reworded from NVIDIA/CUDA-only to "GPU (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, etc.)"; NODE-SPEC §8, gateway SPEC, NEXT_TODO, STATUS, traceability, production-readiness.
+- CI: NodeBridge pytest job; `P2P_NODE_GPU_PROBE=0`. test-all: NodeBridge step, e2e tiers/web with `-E2e`.
+### Known gaps
+- AMD verified by mocks only; no amd-smi/DXGI; WMI AdapterRAM ≤4 GiB; GPU backends not integrated in the runtime.
+
 ## 2026-11-01
 ### Added
 - `P2P-AI-Gateways/NodeBridge`: protocol bridge between NODE-SPEC nodes and the gateway `/v1/nodes/*` + `/api/chat` contract.

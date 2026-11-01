@@ -33,6 +33,7 @@ pub struct Config {
     pub hw_cpu_cores: usize,
     pub hw_ram_gb: f64,
     pub hw_gpu_vram_gb: Vec<f64>,
+    pub hw_gpu_vendors: Vec<String>,
 }
 
 fn get<'a>(v: &'a Value, k: &str) -> Option<&'a Value> {
@@ -101,6 +102,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         status_listen: s(&v, "status_listen", "127.0.0.1:8081")?,
         hw_cpu_cores: f(&hw, "cpu_cores", 0.0)? as usize,
         hw_ram_gb: f(&hw, "ram_gb", 0.0)?,
+        hw_gpu_vendors: hw.get("gpus").and_then(|g| g.as_array()).map(|a| a.iter().map(|g| g.get("vendor").and_then(|x| x.as_str()).unwrap_or("").to_string()).collect()).unwrap_or_default(),
         hw_gpu_vram_gb: hw.get("gpus").and_then(|g| g.as_array()).map(|a| a.iter().map(|g| g.get("vram_gb").and_then(|x| x.as_f64()).unwrap_or(0.0)).collect()).unwrap_or_default(),
     };
     if c.node_name.is_empty() || c.gateway_url.is_empty() || c.gateway_id.is_empty() {

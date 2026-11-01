@@ -11,6 +11,7 @@ import { OllamaClient } from "../src/ollama.js";
 import { MockGateway, MockOllama, waitFor, generateKeyPairSync } from "./mocks.js";
 
 const D1 = "1".repeat(64), D2 = "2".repeat(64), D3 = "3".repeat(64);
+process.env.P2P_NODE_GPU_PROBE = "0"; // deterministic: tests must not depend on the host GPU
 const cmd = (id: string, type: string, body: any) => ({ command_id: id, type, [type]: body });
 
 async function env(fn: (gw: MockGateway, ol: MockOllama, n: Node) => Promise<void>) {

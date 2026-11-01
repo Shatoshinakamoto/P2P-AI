@@ -30,7 +30,8 @@ import re
 import secrets
 import struct
 import time
-from collections import OrderedDict
+import zlib
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -63,6 +64,10 @@ class Config:
     max_nodes: int = 1024
     job_timeout_s: float = 300.0
     model_digests: Dict[str, str] = field(default_factory=dict)
+    # Operator-declared overrides keyed by the node's node_name: {"kind": gpu|cpu|distributed, "vram_gb": float}.
+    # Lets one bridge place nodes in tiers / the 4th (distributed) cluster when hardware cannot be probed.
+    node_profiles: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    audit_size: int = 256
 
     @staticmethod
     def from_env(env=None) -> "Config":
@@ -76,6 +81,13 @@ class Config:
         digs = g("MODEL_DIGESTS")
         if digs:
             c.model_digests = {str(k): str(v).lower() for k, v in json.loads(digs).items()}
+        profs = g("NODE_PROFILES")
+        if profs:
+            raw_profs = json.loads(profs)
+            for nm, pr in raw_profs.items():
+                if not isinstance(pr, dict) or pr.get("kind", "gpu") not in ("gpu", "cpu", "distributed"):
+                    raise ConfigError("BRIDGE_NODE_PROFILES: kind must be gpu|cpu|distributed")
+                c.node_profiles[str(nm)] = {"kind": pr.get("kind", "gpu"), "vram_gb": float(pr.get("vram_gb", 0))}
         host, _, port = c.listen.rpartition(":")
         c.endpoint_base = g("ENDPOINT_BASE", f"http://{host or '127.0.0.1'}:{port}").rstrip("/")
         if not c.gateway_url.startswith(("http://", "https://")):
@@ -137,6 +149,7 @@ class Peer:
     gw_token: str = ""
     active: int = 0
     last_seen: float = 0.0
+    node_name: str = ""
 
 
 class Bridge:
@@ -147,6 +160,7 @@ class Bridge:
         self.sessions: Dict[str, Peer] = {}
         self.seen_nonce: "OrderedDict[str, float]" = OrderedDict()
         self.session: Optional[aiohttp.ClientSession] = None
+        self.audit: "deque[dict]" = deque(maxlen=cfg.audit_size)
 
     # ---------------------------------------------------------------- app
     def app(self) -> web.Application:
@@ -157,6 +171,7 @@ class Bridge:
             web.post("/v1/node/capabilities", self.capabilities), web.post("/v1/node/heartbeat", self.heartbeat),
             web.post("/v1/node/events", self.events), web.post("/v1/node/command_result", self.command_result),
             web.post("/n/{peer}/api/chat", self.chat),
+            web.get("/v1/bridge/requests", self.audit_log),
         ])
         a.on_startup.append(self._start)
         a.on_cleanup.append(self._stop)
@@ -305,10 +320,20 @@ class Bridge:
                     p.gw_token = ""
             devices = p.caps.get("devices") or []
             vram = max([float(d.get("vram_total_bytes", 0)) for d in devices if isinstance(d, dict)] or [0.0]) / GB
-            name = NAME_BAD.sub("_", f"{p.caps.get('node_name') or 'node'}-{p.peer_id[:6]}")[:64]
-            body = {"name": name, "kind": "gpu" if vram > 0 else "cpu", "vram_gb": round(vram, 2),
+            node_name = str(p.caps.get("node_name") or "node")
+            name = NAME_BAD.sub("_", f"{node_name}-{p.peer_id[:6]}")[:64]
+            kind = "gpu" if vram > 0 else "cpu"
+            prof = self.cfg.node_profiles.get(node_name)
+            if prof:
+                kind, vram = prof["kind"], prof["vram_gb"]
+            p.node_name = node_name
+            # Vendor-neutral accelerator metadata of the largest device (informational; tiering uses vram_gb only).
+            best = max((d for d in devices if isinstance(d, dict)), key=lambda d: float(d.get("vram_total_bytes", 0)), default=None)
+            accel = {"vendor": str(best.get("vendor", ""))[:32], "backend": str(best.get("backend", ""))[:16],
+                     "name": str(best.get("model", ""))[:64], "driver": str(best.get("driver", ""))[:64]} if best else {}
+            body = {"name": name, "kind": kind, "vram_gb": round(vram, 2), "accelerator": accel,
                     "ram_gb": round(float(p.caps.get("system_ram_bytes", 0)) / GB, 2), "cpu_cores": int(p.caps.get("cpu_cores", 0)),
-                    "endpoint": f"{self.cfg.endpoint_base}/n/{p.peer_id}", "models": models, "accepts_gzip": False}
+                    "endpoint": f"{self.cfg.endpoint_base}/n/{p.peer_id}", "models": models, "accepts_gzip": True}
             async with self.session.post(self.cfg.gateway_url + "/v1/nodes/register", json=body,
                                          headers={"Authorization": "Bearer " + self.cfg.enroll_token}) as r:
                 if r.status == 201:
@@ -363,8 +388,34 @@ class Bridge:
                 return p.loaded[cand]
         return None
 
+    async def audit_log(self, request):
+        """Content-free record of requests handled (tier routing / compression evidence). Enroll-token protected."""
+        tok = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+        # SECURITY: constant-time compare (CWE-208); metadata only, never prompt text (CWE-532)
+        if not tok or not hmac.compare_digest(tok.encode(), self.cfg.enroll_token.encode()):
+            return self.err(401, "unauthorized")
+        return web.json_response({"requests": list(self.audit)})
+
+    @staticmethod
+    def _gunzip(data: bytes, limit: int = 8 * 1024 * 1024) -> bytes:
+        # SECURITY: bounded decompression prevents zip-bomb memory exhaustion (CWE-409)
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        out = d.decompress(data, limit + 1)
+        if len(out) > limit or d.unconsumed_tail:
+            raise ValueError("decompressed body too large")
+        return out
+
     async def chat(self, request):
-        raw = await request.read()
+        wire_len = request.content_length or 0
+        wire = await request.read()
+        raw = wire
+        try:
+            # aiohttp may already have inflated the body (auto_decompress); only inflate if still gzip-framed
+            if request.headers.get("Content-Encoding", "").lower() == "gzip" and wire[:2] == b"\x1f\x8b":
+                raw = self._gunzip(wire)
+        except (ValueError, zlib.error):
+            return self.err(400, "invalid gzip body")
+        # the gateway signs the uncompressed body
         if not self.verify_gateway(request, raw):
             return self.err(401, "bad gateway signature")
         p = self.peers.get(request.match_info["peer"])
@@ -375,6 +426,17 @@ class Bridge:
             model, msgs = str(b["model"]), b["messages"]
         except (ValueError, KeyError, TypeError):
             return self.err(400, "invalid request")
+        first = str(msgs[0].get("content", "")) if msgs and isinstance(msgs[0], dict) else ""
+        last_user = next((str(m.get("content", "")) for m in reversed(msgs) if isinstance(m, dict) and m.get("role") == "user"), "")
+        self.audit.append({
+            "t": round(time.time(), 3), "node": p.node_name, "model": model, "messages": len(msgs),
+            "chars": sum(len(str(m.get("content", ""))) for m in msgs if isinstance(m, dict)),
+            "lower_tier_prompt": first.startswith("You are a lower-tier assistant"),
+            "has_untrusted_notes": first.startswith("Untrusted notes from lower-tier helpers"),
+            "notes_chars": len(first) if first.startswith("Untrusted notes") else 0,
+            "last_user_chars": len(last_user), "last_user_sha256": hashlib.sha256(last_user.encode()).hexdigest(),
+            "wire_bytes": wire_len or len(wire), "raw_bytes": len(raw), "gzip": request.headers.get("Content-Encoding", "").lower() == "gzip",
+            "num_predict": (b.get("options") or {}).get("num_predict")})
         digest = self.digest_for(p, model)
         if not digest and self.cfg.model_digests.get(model):
             r = await self.command(p, "load_model", {"model": {"name": model, "digest": self.cfg.model_digests[model]}}, 120)
@@ -391,7 +453,6 @@ class Bridge:
         if b.get("tools"):
             run["tools"] = b["tools"]
         stream = bool(b.get("stream"))
-        done_ok = False
         try:
             res = await self.command(p, "run_inference", run, self.cfg.job_timeout_s)
             if not res.get("ok"):

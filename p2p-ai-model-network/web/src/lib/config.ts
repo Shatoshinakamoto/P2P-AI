@@ -21,5 +21,11 @@ export const config = {
   secureCookies: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : isProd,
   sessionTtlSec: num(process.env.SESSION_TTL_SEC, 60 * 60 * 24 * 7),
   maxBodyBytes: num(process.env.MAX_BODY_BYTES, 1_000_000),
+  // Gateway mode: chat/models/admin views are served by a real P2P-AI gateway (P2P-AI-Gateways/*).
+  // SECURITY: keys come only from env; the admin key is used server-side for read-only status/usage and never sent to browsers.
+  gatewayUrl: (process.env.GATEWAY_URL || "").replace(/\/+$/, ""),
+  gatewayKey: process.env.GATEWAY_API_KEY || "",
+  gatewayAdminKey: process.env.GATEWAY_ADMIN_KEY || "",
+  gatewayRoutingMode: process.env.GATEWAY_ROUTING_MODE || "", // "", "climb" or "tiered" (sent as X-P2P-Mode)
   simulatePeers: (process.env.SIMULATED_PEERS ?? "true") !== "false",
 };

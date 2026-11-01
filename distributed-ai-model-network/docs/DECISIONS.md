@@ -95,7 +95,7 @@ Reason:
 
 Status: Accepted
 
-First physical prototype targets Linux + NVIDIA CUDA + two machines + one GPU per machine.
+First physical prototype targets Linux + a GPU (NVIDIA CUDA or AMD ROCm/HIP; Vulkan is the portable path, e.g. AMD on Windows) + two machines + one GPU per machine. The ComputeBackend plan is CPU, CUDA, ROCm/HIP, Vulkan, Metal (`BackendKind`); nothing is vendor-gated. Ollama already supports ROCm/Vulkan.
 
 Reason:
 - reduces platform complexity while proving the distributed architecture.

@@ -78,7 +78,7 @@ parallelism, with 3-way cluster tiers plus an optional 4th apex cluster.
 | ExecutionPlan | `execution_plan.hpp` | Signed plan + worker authorization |
 | Signature | `signature.hpp` | Signature verifier interface (fail-closed) |
 | ExecutionSession | `execution_session.hpp` | Session state machine |
-| ComputeBackend | `compute_backend.hpp` | Backend abstraction (CPU reference + future CUDA) |
+| ComputeBackend | `compute_backend.hpp` | Backend abstraction (CPU reference; planned GPU: NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal) |
 | PipelinePlanner | `pipeline_planner.hpp` | Capacity- and latency-aware layer partitioning |
 | StageRunner | `stage_runner.hpp` | One pipeline stage: frame → validate → forward → frame |
 | GGUF Parser | `gguf.hpp` + `gguf.cpp` | GGUF v3 model file parser |
@@ -119,7 +119,7 @@ stricter consistency thresholds (apex: ≥30% overlap; tier 1: ≥15%).
 - **ADR-006:** Worker independently enforces policy
 - **ADR-007:** Failure recovery = abort + reschedule
 - **ADR-008:** Control/data plane separation
-- **ADR-009:** Linux + NVIDIA CUDA, 2 machines, 1 GPU each
+- **ADR-009:** Linux + GPU (NVIDIA CUDA or AMD ROCm/HIP; Vulkan portable), 2 machines, 1 GPU each
 - **ADR-010:** Existing native backend first
 
 ### Data Flow
@@ -205,8 +205,8 @@ Gateway streams response to Client
 
 - mTLS/AEAD transport (PlainTcpTransport is DEV ONLY)
 - Real Ed25519 signatures (DenyAllVerifier is fail-closed)
-- CudaBackend
-- Real model execution (llama.cpp/CUDA)
+- GPU ComputeBackends: CUDA (NVIDIA), ROCm/HIP (AMD), Vulkan (portable, AMD on Windows), Metal (Apple)
+- Real model execution (llama.cpp with the above backends; Ollama already supports ROCm/Vulkan today)
 - Worker registry, peer auth, heartbeat/topology
 - map_reduce/pipeline orchestration across workers
 - React admin UI, CLI, SDKs

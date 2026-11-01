@@ -1,5 +1,14 @@
 # Security Log
 
+## 2026-11-01 — GPU probing hardening (vendor-neutral detection)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78 (command injection), CWE-400 (resource exhaustion)
+- **Severity:** n/a; no new dependencies; no live CVE scan
+- **Affected:** node GPU detection in all 5 languages; NodeBridge registration
+- **What changed:** external tools (nvidia-smi, rocm-smi, PowerShell Get-CimInstance) run with fixed argv, no shell, 5 s timeout (Rust: no timeout, documented), bounded output (C++ 1 MiB); parsed output is length-limited; bridge truncates accelerator strings (32/16/64/64 chars). `P2P_NODE_GPU_PROBE=0` disables probing.
+- **Why it is secure now:** no untrusted input reaches a command line (CWE-78); vendor is informational and never used for authorization or tiering.
+- **Verification:** mocked-output unit tests in each language, bridge pytest 15 pass.
+
 ## 2026-11-01 — NodeBridge added (hardening notes + accepted risks)
 - **Type:** hardening / accepted risk
 - **CVE / CWE / advisory:** none; CWE-294 (replay), CWE-306 (missing auth), CWE-319 (cleartext)

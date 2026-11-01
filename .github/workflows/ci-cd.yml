@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # SECURITY/determinism: node tests must not probe the runner's real GPU (nvidia-smi/rocm-smi/WMI); GPU detection is tested with mocked output.
+  P2P_NODE_GPU_PROBE: "0"
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -116,7 +120,7 @@ jobs:
         project:
           - P2P-AI-Nodes/Python
           - P2P-AI-Gateways/Python
-    steps:
+          - P2P-AI-Gateways/NodeBridge
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

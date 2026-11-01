@@ -48,7 +48,7 @@ Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
 |---|---|---|
 | `GET /health` | none | `{"status":"ok","nodes_online":N}` |
 | `GET /admin`, `/admin/app.js` | none (page asks for key) | minimal config GUI |
-| `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip}` â†’ 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
+| `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip,accelerator?}` (`accelerator` = optional informational `{vendor,backend,name,driver}`; tiering uses `vram_gb` only, never vendor) â†’ 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
 | `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` â†’ `{ok,cluster}` |
 | `DELETE /v1/nodes/{id}` | node token or admin | deregister |
 | `GET /v1/status` | admin | clusters, distributed, nodes, limits |

@@ -21,6 +21,9 @@ Step "Gateway Go"     "P2P-AI-Gateways\Go"     { go vet ./...; if ($LASTEXITCODE
 Step "Gateway Rust"   "P2P-AI-Gateways\Rust"   { cargo test }
 Step "Gateway Python" "P2P-AI-Gateways\Python" { python -m pytest -q }
 Step "Gateway TS"     "P2P-AI-Gateways\TypeScript" { npm ci; if ($LASTEXITCODE -eq 0) { npm test } }
+Step "NodeBridge"     "P2P-AI-Gateways\NodeBridge" { python -m pytest -q }
+# Deterministic node tests: do not probe the host GPU (NVIDIA/AMD/WMI); mocked nvidia-smi/rocm-smi/WMI output is tested.
+$env:P2P_NODE_GPU_PROBE = "0"
 Step "Node Go"        "P2P-AI-Nodes\Go"        { go test ./... }
 Step "Node Rust"      "P2P-AI-Nodes\Rust"      { cargo test }
 Step "Node Python"    "P2P-AI-Nodes\Python"    { python -m pytest -q }
@@ -43,5 +46,8 @@ if ($E2e) {
     Write-Host "==> E2E matrix"
     & powershell -NoProfile -File (Join-Path $PSScriptRoot "e2e-matrix.ps1")
     if ($LASTEXITCODE -ne 0) { throw "FAILED: e2e matrix" }
+    Write-Host "==> E2E tiers + web live (Playwright)"
+    & powershell -NoProfile -File (Join-Path $PSScriptRoot "e2e-tiers.ps1") -Gateways python,go -Web
+    if ($LASTEXITCODE -ne 0) { throw "FAILED: e2e tiers/web" }
 }
 Write-Host "All component tests passed."

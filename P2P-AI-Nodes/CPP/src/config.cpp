@@ -87,7 +87,10 @@ Config parse_config(const std::string& text) {
   c.hw_ram_gb = F(hw, "ram_gb", 0);
   if (auto g = get(hw, "gpus"))
     if (g->is_array())
-      for (auto& x : *g) c.hw_gpu_vram_gb.push_back(num(x, "vram_gb"));
+      for (auto& x : *g) {
+        c.hw_gpu_vram_gb.push_back(num(x, "vram_gb"));
+        c.hw_gpu_vendors.push_back(x.is_object() && x.contains("vendor") && x["vendor"].is_string() ? x["vendor"].get<std::string>() : "");
+      }
 
   if (c.node_name.empty() || c.gateway_url.empty() || c.gateway_id.empty()) throw runtime_error("node_name, gateway_url and gateway_id are required");
   auto plain = [](const std::string& u) { return u.rfind("http://", 0) == 0; };

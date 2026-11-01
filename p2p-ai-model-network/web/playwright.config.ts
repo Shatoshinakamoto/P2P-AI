@@ -4,11 +4,14 @@ import { join } from "node:path";
 
 const PORT = 3111;
 const db = join(tmpdir(), `p2p-e2e-${process.pid}.sqlite`);
+// Live mode (E2E_GATEWAY_URL set by scripts/e2e-tiers.ps1 -Web): the app runs in gateway mode against a real
+// gateway + nodes + Ollama, and only tests/live runs. Otherwise the simulated-engine suite runs.
+const live = !!process.env.E2E_GATEWAY_URL;
 
 // Runs against the production build (`npm run build` first) with an isolated throwaway database.
 export default defineConfig({
-  testDir: "./tests/e2e",
-  timeout: 60_000,
+  testDir: live ? "./tests/live" : "./tests/e2e",
+  timeout: live ? 240_000 : 60_000,
   workers: 1,
   reporter: [["list"]],
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure" },
@@ -20,6 +23,10 @@ export default defineConfig({
     env: {
       DB_PATH: db, ADMIN_EMAIL: "admin@e2e.test", ADMIN_PASSWORD: "e2e-admin-password-123", ALLOW_REGISTRATION: "true",
       COOKIE_SECURE: "false", ENGINE_MODE: "simulated", SIM_SPEED: "50", NODE_NO_WARNINGS: "1",
+      ...(live ? {
+        GATEWAY_URL: process.env.E2E_GATEWAY_URL!, GATEWAY_API_KEY: process.env.E2E_GATEWAY_API_KEY ?? "",
+        GATEWAY_ADMIN_KEY: process.env.E2E_GATEWAY_ADMIN_KEY ?? "", GATEWAY_ROUTING_MODE: process.env.E2E_ROUTING_MODE ?? "",
+      } : {}),
     },
   },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],

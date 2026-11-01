@@ -4,7 +4,7 @@ import os from "node:os";
 import { HARD_MAX_MODELS } from "./config.js";
 
 export interface CatalogModel { name: string; params_b: number; size_gb: number }
-export interface Gpu { index?: number; vendor?: string; model?: string; vram_gb: number; vram_free_gb?: number; util_pct?: number; temp_c?: number; backend?: string }
+export interface Gpu { index?: number; vendor?: string; model?: string; vram_gb: number; vram_free_gb?: number; util_pct?: number; temp_c?: number; backend?: string; driver?: string }
 export interface Hardware { cpu_cores: number; ram_gb: number; gpus: Gpu[] }
 
 export const DEFAULT_CATALOG: CatalogModel[] = [
@@ -44,15 +44,82 @@ export function parseNvidiaSmi(text: string): Gpu[] {
 }
 
 export function queryGpus(): Gpu[] {
-  try { // SECURITY: fixed argv, no shell (CWE-78)
-    const r = spawnSync("nvidia-smi", ["--query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"], { encoding: "utf8", timeout: 5000 });
-    return r.status === 0 ? parseNvidiaSmi(r.stdout) : [];
-  } catch { return []; }
+  const gpus = [
+    ...parseNvidiaSmi(run("nvidia-smi", ["--query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"])),
+    ...parseRocmSmi(run("rocm-smi", ["--showproductname", "--showmeminfo", "vram", "--showuse", "--showtemp", "--csv"])),
+  ];
+  return gpus.map((g, i) => ({ ...g, index: i }));
+}
+
+// SECURITY: fixed argv, no shell, 5 s timeout (CWE-78 / CWE-400).
+function run(cmd: string, args: string[]): string {
+  try { const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 5000 }); return r.status === 0 ? r.stdout : ""; } catch { return ""; }
+}
+
+export function vendorFromText(s: string): string {
+  const t = s.toLowerCase();
+  if (t.includes("nvidia")) return "nvidia";
+  if (["amd", "advanced micro", "radeon", "ati "].some((k) => t.includes(k))) return "amd";
+  if (t.includes("intel")) return "intel";
+  if (t.includes("apple")) return "apple";
+  return "other";
+}
+
+export function defaultBackend(vendor: string): string {
+  return ({ nvidia: "cuda", amd: "rocm", apple: "metal" } as Record<string, string>)[vendor] ?? "vulkan";
+}
+
+/** Parses `rocm-smi --showproductname --showmeminfo vram --showuse --showtemp --csv` (header-driven). */
+export function parseRocmSmi(text: string): Gpu[] {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length < 2) return [];
+  const head = lines[0].split(",").map((h) => h.trim().toLowerCase());
+  const col = (s: string) => head.findIndex((h) => h.includes(s));
+  const [cn, ct, cu, cuse, ctemp] = [col("card series"), col("vram total memory"), col("vram total used"), col("gpu use"), col("temperature")];
+  if (ct < 0) return [];
+  const gpus: Gpu[] = [];
+  for (const line of lines.slice(1)) {
+    const p = line.split(",").map((x) => x.trim());
+    const total = Number(p[ct]) / 2 ** 30, used = cu >= 0 ? Number(p[cu]) / 2 ** 30 : 0;
+    if (!Number.isFinite(total) || !Number.isFinite(used) || p[ct] === undefined || p[ct] === "") continue;
+    gpus.push({ index: gpus.length, vendor: "amd", model: cn >= 0 ? p[cn] : "AMD GPU", vram_gb: total, vram_free_gb: Math.max(0, total - used),
+      util_pct: cuse >= 0 ? Number(p[cuse]) || 0 : 0, temp_c: ctemp >= 0 ? Number(p[ctemp]) || 0 : 0, backend: "rocm" });
+  }
+  return gpus;
+}
+
+export const WMI_ARGS = ["-NoProfile", "-NonInteractive", "-Command",
+  "Get-CimInstance Win32_VideoController | ForEach-Object { '{0}|{1}|{2}|{3}' -f $_.Name,$_.AdapterRAM,$_.AdapterCompatibility,$_.DriverVersion }"];
+
+/** Parses 'name|adapter_ram_bytes|vendor|driver'. WMI AdapterRAM is 32-bit (<=4 GiB) so VRAM is under-reported; use the config override for exact values. */
+export function parseWmi(text: string): Gpu[] {
+  const gpus: Gpu[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const p = line.split("|").map((x) => x.trim());
+    if (p.length < 4 || !p[0] || /basic display|remote display|virtual/i.test(p[0])) continue;
+    const ram = Number(p[1]) || 0;
+    gpus.push({ index: gpus.length, vendor: vendorFromText(`${p[2]} ${p[0]}`), model: p[0], vram_gb: ram / 2 ** 30, vram_free_gb: ram / 2 ** 30, util_pct: 0, temp_c: 0, backend: "directml", driver: p[3] });
+  }
+  return gpus;
+}
+
+/** Apple Silicon: unified memory; ~75% of RAM is GPU-addressable (estimate). */
+export function appleGpu(platform: string, arch: string, ramGb: number): Gpu[] {
+  if (platform !== "darwin" || arch !== "arm64") return [];
+  const v = Math.round(ramGb * 0.75 * 100) / 100;
+  return [{ index: 0, vendor: "apple", model: "Apple Silicon GPU", vram_gb: v, vram_free_gb: v, util_pct: 0, temp_c: 0, backend: "metal" }];
 }
 
 export function detect(o: { cpu_cores?: number; ram_gb?: number; gpus?: Gpu[] } = {}): Hardware {
-  const gpus = o.gpus?.length ? o.gpus.map((g, i) => ({ backend: "cuda", ...g, index: i })) : queryGpus();
-  return { cpu_cores: o.cpu_cores || os.cpus().length || 1, ram_gb: o.ram_gb || Math.round((os.totalmem() / 2 ** 30) * 100) / 100, gpus };
+  const ram = o.ram_gb || Math.round((os.totalmem() / 2 ** 30) * 100) / 100;
+  let gpus: Gpu[] = [];
+  if (o.gpus?.length) gpus = o.gpus.map((g, i) => ({ ...g, backend: g.backend || defaultBackend(g.vendor ?? ""), index: i }));
+  else if (process.env.P2P_NODE_GPU_PROBE !== "0") { // =0 disables probing (deterministic CI / CPU-only operation)
+    gpus = queryGpus();
+    if (!gpus.length && process.platform === "win32") gpus = parseWmi(run("powershell", WMI_ARGS));
+    if (!gpus.length) gpus = appleGpu(process.platform, process.arch, ram);
+  }
+  return { cpu_cores: o.cpu_cores || os.cpus().length || 1, ram_gb: ram, gpus };
 }
 
 export function cpuUtilPct(): number {
