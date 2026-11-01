@@ -1,61 +1,10 @@
-# P2P-AI-Nodes — Go Getting Started Guide
+# P2P node — Go
 
-Welcome to the Go implementation of P2P-AI-Nodes (Project A)! Go is used for parts of the control plane and worker logic that benefit from Go's concurrency model and simplicity.
-
-## What Is Project A in Go?
-
-The Go version of Project A handles control plane logic for workers — things like reporting capabilities to the gateway, receiving signed execution plans, and managing local model state.
-
-## Folder Structure
+Implements [`../spec/NODE-SPEC.md`](../spec/NODE-SPEC.md). Standard library only (module `github.com/shatoshinakamoto/p2p-ai-nodes/go`).
 
 ```
-P2P-AI-Nodes/Go/
-├── src/              # Go source files
-├── include/          # Interface definitions
-└── docs/             # Documentation
+go build -o p2pnode ./cmd/p2pnode
+go vet ./... && go test ./...
+./p2pnode --config node.json [--once] [--print-capabilities] [--version]
 ```
-
-## Prerequisites
-
-- Go 1.22 or later
-
-## Build Instructions
-
-```bash
-cd P2P-AI-Nodes/Go
-
-# Build
-go build ./...
-
-# Run tests
-go test ./...
-
-# Vet (check for issues)
-go vet ./...
-```
-
-### Install Go
-
-Download from https://go.dev/dl/ or use your package manager:
-```bash
-# Ubuntu/Debian
-sudo apt-get install golang-go
-
-# macOS
-brew install go
-```
-
-## What to Implement
-
-The Go worker package needs:
-1. **Worker registration**: Register with the gateway
-2. **Capability reporting**: Report GPU/CPU capabilities
-3. **Signed plan verification**: Verify signed execution plans from gateway
-4. **Model management**: Load/unload models on the worker
-5. **Job execution**: Execute inference jobs assigned by the gateway
-
-## Security Notes
-
-- All crypto uses Go's standard library (crypto/ed25519, crypto/tls)
-- Never hard-code keys or secrets
-- All input is validated before processing
+Exit codes: 0 ok, 1 runtime failure, 2 bad config. Config: [`../spec/node.example.json`](../spec/node.example.json). Supports TLS CA file, client cert (mTLS) and SPKI pinning via `tls.*`. `P2P_REAL_OLLAMA=1` enables the real-Ollama test.
