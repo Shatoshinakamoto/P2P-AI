@@ -56,8 +56,27 @@ export function seedIfEmpty() {
       }
     }
   }
-  // Bootstrap admin. Never overwrites an existing account; production requires explicit env credentials.
-  if (config.adminEmail && config.adminPassword && !get("SELECT 1 FROM users WHERE email=?", config.adminEmail)) {
-    run("INSERT INTO users(id,email,name,role,password_hash,created_at) VALUES(?,?,?,?,?,?)", uid(), config.adminEmail, "Administrator", "admin", hashPassword(config.adminPassword), now());
+  bootstrapAdmin();
+}
+
+export const MIN_BOOTSTRAP_PASSWORD = 12;
+const PLACEHOLDER_PASSWORDS = new Set(["change-me-to-a-long-passphrase", "admin-change-me-now"]);
+
+/**
+ * One-time bootstrap admin. Runs only when ADMIN_EMAIL + ADMIN_PASSWORD are set explicitly AND no admin
+ * exists yet, so it can never add a second admin, reset a password, or promote an existing account.
+ * Returns true if an admin was created. SECURITY: CWE-798/CWE-269, ASVS V2.1, NIST IA-5.
+ */
+export function bootstrapAdmin(email = config.adminEmail, password = config.adminPassword): boolean {
+  if (!email || !password) return false;
+  if (get("SELECT 1 FROM users WHERE role='admin' LIMIT 1")) return false;
+  if (password.length < MIN_BOOTSTRAP_PASSWORD || PLACEHOLDER_PASSWORDS.has(password)) {
+    console.error("[bootstrap] ADMIN_PASSWORD is too short or a documented placeholder; bootstrap admin NOT created.");
+    return false;
   }
+  if (get("SELECT 1 FROM users WHERE email=?", email)) return false; // never touch an existing account
+  const id = uid();
+  run("INSERT INTO users(id,email,name,role,password_hash,created_at) VALUES(?,?,?,?,?,?)", id, email, "Administrator", "admin", hashPassword(password), now());
+  run("INSERT INTO audit_log(id,at,actor,action,detail) VALUES(?,?,?,?,?)", uid(), now(), null, "bootstrap_admin", id);
+  return true;
 }

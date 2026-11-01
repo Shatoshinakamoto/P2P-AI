@@ -5,7 +5,7 @@ import { getSettings, numSetting } from "./db";
 import { acquire, rateLimit } from "./ratelimit";
 import { planRoute, runPipeline, type RunInput } from "./engine";
 import { gatewayEnabled } from "./gateway";
-import { assertWithinQuota, getLimits, recordUsage } from "./usage";
+import { getLimits, recordUsage, reserveQuota } from "./usage";
 import { estimatePromptTokens, estimateTokens, makeUsage } from "./tokens";
 import type { StreamEvent } from "./types";
 
@@ -21,10 +21,17 @@ export function startRun(ctx: AuthContext, input: RunInput, meta: RunMeta): Asyn
   }
   const promptTokens = estimatePromptTokens(input.messages);
   const reserve = promptTokens + (input.maxTokens ?? 512);
-  assertWithinQuota(ctx.id, reserve);
-  if (!gatewayEnabled()) planRoute(input.model, promptTokens); // 404/503 before any bytes are streamed (gateway mode: the gateway answers 503/404 itself)
-  const limits = getLimits(ctx.id);
-  const release = acquire(`user:${ctx.id}`, limits.maxConcurrent);
+  // SECURITY: check+reserve is one synchronous step, so concurrent requests cannot jointly exceed a cap (CWE-362).
+  const quota = reserveQuota(ctx.id, reserve);
+  let release: () => void;
+  try {
+    if (!gatewayEnabled()) planRoute(input.model, promptTokens); // 404/503 before any bytes are streamed (gateway mode: the gateway answers 503/404 itself)
+    const slot = acquire(`user:${ctx.id}`, quota.limits.maxConcurrent);
+    release = () => { slot(); quota.release(); };
+  } catch (e) {
+    quota.release();
+    throw e;
+  }
 
   async function* gen(): AsyncGenerator<StreamEvent> {
     let recorded = false;
@@ -41,10 +48,13 @@ export function startRun(ctx: AuthContext, input: RunInput, meta: RunMeta): Asyn
         yield ev;
       }
     } finally {
-      if (!recorded) {
-        recordUsage({ userId: ctx.id, projectId: meta.projectId, apiKeyId: ctx.apiKeyId, model: input.model, usage: makeUsage(promptTokens, estimateTokens(out)), durationMs: Date.now() - t0, source: meta.source });
+      try {
+        if (!recorded) {
+          recordUsage({ userId: ctx.id, projectId: meta.projectId, apiKeyId: ctx.apiKeyId, model: input.model, usage: makeUsage(promptTokens, estimateTokens(out)), durationMs: Date.now() - t0, source: meta.source });
+        }
+      } finally {
+        release(); // always free the slot and reservation, even if metering failed
       }
-      release();
     }
   }
   return gen();

@@ -12,16 +12,28 @@ export const CSRF_COOKIE = "p2p_csrf";
 
 export type AuthContext = SessionUser & { via: "session" | "apikey"; apiKeyId?: string };
 
+const MAX_SESSIONS_PER_USER = 10;
+
 export function createSession(userId: string) {
-  const token = randomToken(32);
+  const token = randomToken(32); // SECURITY: 256-bit CSPRNG id; only its SHA-256 is stored (CWE-330/CWE-312)
   const csrf = randomToken(24);
   run("INSERT INTO sessions(id_hash,user_id,csrf,expires_at,created_at) VALUES(?,?,?,?,?)", sha256(token), userId, csrf, now() + config.sessionTtlSec * 1000, now());
   run("DELETE FROM sessions WHERE expires_at < ?", now());
+  // SECURITY: bound concurrent sessions per user (resource exhaustion, ASVS V3.3).
+  run(
+    "DELETE FROM sessions WHERE user_id=? AND id_hash NOT IN (SELECT id_hash FROM sessions WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT ?)",
+    userId, userId, MAX_SESSIONS_PER_USER,
+  );
   return { token, csrf };
 }
 
 export function destroySession(token: string) {
   run("DELETE FROM sessions WHERE id_hash=?", sha256(token));
+}
+
+/** Revokes every session of a user (disable, password reset, forced logout). */
+export function destroyUserSessions(userId: string) {
+  run("DELETE FROM sessions WHERE user_id=?", userId);
 }
 
 export function cookieHeaders(token: string | null, csrf: string | null): string[] {
