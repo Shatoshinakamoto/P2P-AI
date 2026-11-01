@@ -59,3 +59,6 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 - **Not rerun in this pass:** opt-in llama.cpp build + real-model smoke; live Ollama e2e matrix/tiers.
 - **GitHub CI: every run on main and PR branches so far FAILED with "workflow file issue"** (invalid YAML: python job had no `steps:`). Fixed in this branch; the fixed workflow has not yet run on GitHub, so CI status is **unproven** until checks on the PR are green.
 - Dependency scans: see docs/SECURITY-LOG.md.
+
+### GitHub CI status on PR #13 (2026-11-01, run 41321839297 on ac386e3)
+- Workflow now parses; first real GitHub runs. Passing at last check: Go (3 modules), Python (3), TypeScript (2), web build, script validation. **C++20 runtime FAILS**: `distributed-ai-model-network/runtime/src/mtls_transport.cpp` never compiled against OpenSSL (missing `X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS`, undeclared `ssl_err`, `-Werror` unused parameter) - real R-051 mTLS defect, unfixed here. Rust job, ubuntu/windows test-all and security-scans were still running; no green claim.
