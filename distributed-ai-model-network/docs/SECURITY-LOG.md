@@ -71,3 +71,10 @@
 - **What changed:** required-but-unusable GPU backend errors instead of silently using CPU; driver device names sanitized and bounded.
 - **Verification:** ctest backend_selection (mock inventory); SDK paths not built/run.
 
+
+## 2026-11-01 - Sharded inference protocol
+- **Type:** hardening
+- **CVE / CWE:** none; CWE-294/345/347/770
+- **What changed:** signed per-message protocol, plan ledger, bounds; llama.cpp RPC rejected as unauthenticated/unencrypted.
+- **Why secure now:** Ed25519 per message, plan auth, replay protection; plaintext only with dev opt-in. No confidentiality without mTLS (accepted risk).
+- **Verification:** ctest sharded_inference (71 checks incl. tamper/replay/restart) passed.

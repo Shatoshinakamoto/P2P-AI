@@ -1,5 +1,6 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+- Added two-node layer-sharded Qwen2 GGUF inference MVP (stage_protocol, ggml_stage, test_sharded). Dev-only, not production.
 ### Added (2026-11-01, real GGUF inference)
 - `GgufInferenceEngine` (`gguf_inference.hpp/.cpp`), `infer_cli`, `test_inference` (ctest `gguf_inference_boundaries`): real prompt/completion through pinned llama.cpp v0.8.0, optional `-DP2PGPU_WITH_LLAMA=ON`; `P2PGPU_LLAMA_{CUDA,HIP,VULKAN,METAL}` options with configure-time SDK checks; fail-closed backend selection; optional SHA-256 model pin. Deterministic CPU reference backend unchanged.
 ### Added (2026-11-01)

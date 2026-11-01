@@ -34,3 +34,6 @@ Real output of `ctest --test-dir build`:
 - Requested cuda/vulkan/rocm/metal on the CPU-only build: explicit DeviceInvalid, no fallback. CMake configure with each GPU option ON fails with explicit SDK messages (no SDKs here).
 - NOT verified: any GPU execution (CUDA/HIP/Vulkan/Metal), MSVC/Linux, mTLS (no OpenSSL).
 
+
+## 2026-11-01 sharded inference
+Windows MinGW+Ninja: 7/7 ctest pass with llama + pinned Qwen2.5-0.5B q4_0; sharded output equals single-node baseline (12 tokens).
