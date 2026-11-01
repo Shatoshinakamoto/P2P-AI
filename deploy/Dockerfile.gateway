@@ -1,0 +1,13 @@
+# Go reference gateway image (P2P-AI-Gateways/Go). Build context: repository root.
+# SECURITY: static binary, non-root UID, no secrets baked in (all GATEWAY_* come from the environment at run time; CWE-798).
+FROM golang:1.24-alpine AS build
+WORKDIR /src
+COPY P2P-AI-Gateways/Go/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+
+FROM alpine:3.21
+RUN adduser -D -H -u 10001 p2p
+COPY --from=build /out/gateway /usr/local/bin/gateway
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["gateway"]

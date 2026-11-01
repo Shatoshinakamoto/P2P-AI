@@ -121,6 +121,7 @@ jobs:
           - P2P-AI-Nodes/Python
           - P2P-AI-Gateways/Python
           - P2P-AI-Gateways/NodeBridge
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -185,6 +186,29 @@ jobs:
         env:
           POSTGRES_PASSWORD: ci-only-compose-validation
         run: docker compose config --quiet
+
+  component-stack:
+    name: Gateway + NodeBridge + node compose smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail closed without secrets
+        run: |
+          if docker compose -f deploy/compose.yml config --quiet 2>/dev/null; then
+            echo "compose accepted missing secrets" >&2; exit 1
+          fi
+      - name: Generate throw-away secrets
+        run: python3 deploy/generate_env.py
+      - name: Build and start stack (CPU, mock Ollama)
+        run: docker compose -f deploy/compose.yml up --build --wait --wait-timeout 300
+      - name: Smoke test
+        run: docker compose -f deploy/compose.yml --profile test run --rm smoke
+      - name: Diagnostics and teardown
+        if: always()
+        run: |
+          docker compose -f deploy/compose.yml --profile test ps --all
+          docker compose -f deploy/compose.yml logs --no-color --tail=100
+          docker compose -f deploy/compose.yml --profile test down --volumes --remove-orphans
 
   integration:
     name: Docker Compose integration

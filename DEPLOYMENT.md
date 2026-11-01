@@ -2,6 +2,8 @@
 
 Complete guide for deploying the P2P Network GPU distributed inference network in production.
 
+> Component dev/integration containers (gateway + NodeBridge + node, CPU/mock only, not production): see [`deploy/README.md`](deploy/README.md).
+
 ## Table of Contents
 
 1. [Architecture Overview](#architecture-overview)

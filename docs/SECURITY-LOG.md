@@ -1,5 +1,14 @@
 # Security Log
 
+## 2026-11-01 — Hardened dev/integration container stack
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-798, CWE-1188 (no default credentials); no CVE
+- **Severity:** N/A (new dev tooling)
+- **Affected:** `deploy/*`, `.dockerignore`
+- **What changed:** compose requires env-supplied secrets (fail closed); non-root, cap_drop ALL, no-new-privileges, read-only rootfs; loopback-only published port; node receives only the bridge public key.
+- **Why it is secure now:** no baked/default secrets; least privilege per CIS Docker. Accepted risk (DEV ONLY): plaintext HTTP inside the compose network; images not digest-pinned.
+- **Verification:** `docker compose -f deploy/compose.yml config` fails without secrets; `up --build --wait` + `--profile test run --rm smoke` 6/6 pass locally. Dependency CVE scan not performed (run `trivy image p2p-ai/gateway:dev`).
+
 ## 2026-11-01 — GPU probing hardening (vendor-neutral detection)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-78 (command injection), CWE-400 (resource exhaustion)

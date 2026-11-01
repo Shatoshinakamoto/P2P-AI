@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-01 (containerized dev/integration stack + CI)
+### Added
+- `deploy/` compose stack (Go gateway + NodeBridge + Python node + test-only mock Ollama, CPU only), smoke test, secret generator; see `deploy/README.md`. CI job `component-stack`.
+### Fixed
+- `ci-cd.yml` `python` job was missing its `steps:` key (invalid workflow).
+
 ## 2026-11-01 (follow-up: live tiers, web wiring, vendor-neutral GPU)
 ### Added
 - `scripts/e2e_tiers.py`, `scripts/e2e-tiers.ps1` (`-Web`): live 3-tier + 4th-cluster + compression + synthesis e2e (14/14 on Python and Go gateways) and Playwright 3/3 against the gateway-wired web.
