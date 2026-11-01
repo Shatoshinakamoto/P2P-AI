@@ -28,7 +28,13 @@ pub struct PRequest {
 }
 
 fn strs(v: &Value) -> Vec<String> {
-    v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
+    v.as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 fn st(v: &Value, k: &str) -> String {
     v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string()
@@ -54,12 +60,23 @@ impl Policy {
 }
 impl PState {
     pub fn from_value(v: &Value) -> Self {
-        PState { loaded: strs(&v["loaded"]), gpu_util_pct: nm(v, "gpu_util_pct"), cpu_util_pct: nm(v, "cpu_util_pct"), temp_c: nm(v, "temp_c") }
+        PState {
+            loaded: strs(&v["loaded"]),
+            gpu_util_pct: nm(v, "gpu_util_pct"),
+            cpu_util_pct: nm(v, "cpu_util_pct"),
+            temp_c: nm(v, "temp_c"),
+        }
     }
 }
 impl PRequest {
     pub fn from_value(v: &Value) -> Self {
-        PRequest { gateway_id: st(v, "gateway_id"), op: st(v, "op"), model_digest: st(v, "model_digest"), context_tokens: nm(v, "context_tokens"), origin: st(v, "origin") }
+        PRequest {
+            gateway_id: st(v, "gateway_id"),
+            op: st(v, "op"),
+            model_digest: st(v, "model_digest"),
+            context_tokens: nm(v, "context_tokens"),
+            origin: st(v, "origin"),
+        }
     }
 }
 
@@ -84,14 +101,26 @@ pub fn authorize(p: &Policy, r: &PRequest, s: &PState) -> &'static str {
             if !p.allowed_digests.contains(&r.model_digest) {
                 return "model_not_allowed";
             }
-            if !loaded(&r.model_digest) && s.loaded.len() >= p.max_loaded_models.min(HARD_MAX_MODELS) {
+            if !loaded(&r.model_digest)
+                && s.loaded.len() >= p.max_loaded_models.min(HARD_MAX_MODELS)
+            {
                 return "too_many_models";
             }
             "ok"
         }
-        "UNLOAD_MODEL" => if loaded(&r.model_digest) { "ok" } else { "not_loaded" },
+        "UNLOAD_MODEL" => {
+            if loaded(&r.model_digest) {
+                "ok"
+            } else {
+                "not_loaded"
+            }
+        }
         "RUN_INFERENCE" => {
-            let o = if r.origin.is_empty() { "public" } else { r.origin.as_str() };
+            let o = if r.origin.is_empty() {
+                "public"
+            } else {
+                r.origin.as_str()
+            };
             let allowed: Option<&[&str]> = match p.mode.as_str() {
                 "PRIVATE" => Some(&["owner"]),
                 "TRUSTED" => Some(&["owner", "trusted"]),
@@ -107,7 +136,10 @@ pub fn authorize(p: &Policy, r: &PRequest, s: &PState) -> &'static str {
             if r.context_tokens < 0.0 || r.context_tokens > p.max_context_tokens {
                 return "context_too_large";
             }
-            if s.gpu_util_pct > p.max_gpu_util_pct || s.cpu_util_pct > p.max_cpu_util_pct || s.temp_c > p.max_temp_c {
+            if s.gpu_util_pct > p.max_gpu_util_pct
+                || s.cpu_util_pct > p.max_cpu_util_pct
+                || s.temp_c > p.max_temp_c
+            {
                 return "overloaded";
             }
             "ok"

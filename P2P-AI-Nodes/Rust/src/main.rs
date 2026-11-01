@@ -23,7 +23,9 @@ fn run() -> i32 {
             "--once" => once = true,
             "--print-capabilities" => caps = true,
             _ => {
-                eprintln!("usage: p2pnode --config <file> [--once] [--print-capabilities] [--version]");
+                eprintln!(
+                    "usage: p2pnode --config <file> [--once] [--print-capabilities] [--version]"
+                );
                 return 2;
             }
         }
@@ -44,7 +46,10 @@ fn run() -> i32 {
         }
     };
     if caps {
-        println!("{}", serde_json::to_string_pretty(&node.capabilities()).unwrap());
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&node.capabilities()).unwrap()
+        );
         return 0;
     }
     let code = node.run(once);

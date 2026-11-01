@@ -12,7 +12,10 @@ pub fn compress_b64(b: &[u8]) -> String {
 pub fn decompress_b64(s: &str, limit: usize) -> Result<Vec<u8>, String> {
     let raw = base64_decode(s).map_err(|_| "bad base64".to_string())?;
     let mut out = Vec::new();
-    GzDecoder::new(raw.as_slice()).take(limit as u64 + 1).read_to_end(&mut out).map_err(|_| "bad gzip".to_string())?;
+    GzDecoder::new(raw.as_slice())
+        .take(limit as u64 + 1)
+        .read_to_end(&mut out)
+        .map_err(|_| "bad gzip".to_string())?;
     if out.len() > limit {
         return Err("decompressed size exceeds limit".into());
     }

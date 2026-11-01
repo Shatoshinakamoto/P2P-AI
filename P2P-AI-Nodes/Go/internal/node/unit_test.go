@@ -238,11 +238,11 @@ func TestConfigValidation(t *testing.T) {
 func TestParseNvidiaSmi(t *testing.T) {
 	g := ParseNvidiaSmi("NVIDIA RTX 4090, 24564, 20000, 12, 45\ngarbage\n")
 	if len(g) != 1 || int(g[0].VRAMGB+0.5) != 24 || g[0].TempC != 45 {
-			t.Fatalf("%+v", g)
-		}
+		t.Fatalf("%+v", g)
 	}
+}
 
-	const rocmFixture = "device,Card Series,Card Model,Card Vendor,VRAM Total Memory (B),VRAM Total Used Memory (B),GPU use (%),Temperature (Sensor edge) (C)\ncard0,Radeon RX 7900 XTX,0x744c,Advanced Micro Devices,25753026560,1073741824,7,41\ngarbage,x\n"
+const rocmFixture = "device,Card Series,Card Model,Card Vendor,VRAM Total Memory (B),VRAM Total Used Memory (B),GPU use (%),Temperature (Sensor edge) (C)\ncard0,Radeon RX 7900 XTX,0x744c,Advanced Micro Devices,25753026560,1073741824,7,41\ngarbage,x\n"
 const wmiFixture = "AMD Radeon RX 6800|4293918720|Advanced Micro Devices, Inc.|31.0.1\nMicrosoft Basic Display Adapter|0|Microsoft|10\n"
 
 func TestParseRocmSmiMocked(t *testing.T) {

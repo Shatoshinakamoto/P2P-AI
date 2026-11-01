@@ -19,11 +19,22 @@ pub struct Client {
 
 impl Client {
     pub fn new(base: &str, timeout: Duration) -> Self {
-        Client { base: base.trim_end_matches('/').to_string(), agent: ureq::AgentBuilder::new().timeout(timeout).build() }
+        Client {
+            base: base.trim_end_matches('/').to_string(),
+            agent: ureq::AgentBuilder::new().timeout(timeout).build(),
+        }
     }
 
-    fn call(&self, method: &str, path: &str, body: Option<&Value>, bearer: Option<&str>) -> Result<ureq::Response, HttpErr> {
-        let mut r = self.agent.request(method, &format!("{}{}", self.base, path));
+    fn call(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        bearer: Option<&str>,
+    ) -> Result<ureq::Response, HttpErr> {
+        let mut r = self
+            .agent
+            .request(method, &format!("{}{}", self.base, path));
         if let Some(t) = bearer {
             r = r.set("Authorization", &format!("Bearer {t}"));
         }
@@ -37,10 +48,19 @@ impl Client {
         })
     }
 
-    pub fn json(&self, method: &str, path: &str, body: Option<&Value>, bearer: Option<&str>) -> Result<Value, HttpErr> {
+    pub fn json(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        bearer: Option<&str>,
+    ) -> Result<Value, HttpErr> {
         let res = self.call(method, path, body, bearer)?;
         let mut buf = Vec::new();
-        res.into_reader().take(MAX_RESPONSE + 1).read_to_end(&mut buf).map_err(|e| HttpErr::Other(e.to_string()))?;
+        res.into_reader()
+            .take(MAX_RESPONSE + 1)
+            .read_to_end(&mut buf)
+            .map_err(|e| HttpErr::Other(e.to_string()))?;
         if buf.len() as u64 > MAX_RESPONSE {
             return Err(HttpErr::Other("response too large".into()));
         }
@@ -51,19 +71,29 @@ impl Client {
     }
 
     /// Calls f per NDJSON line until EOF or f returns false.
-    pub fn stream(&self, method: &str, path: &str, body: Option<&Value>, mut f: impl FnMut(Value) -> bool) -> Result<(), HttpErr> {
+    pub fn stream(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        mut f: impl FnMut(Value) -> bool,
+    ) -> Result<(), HttpErr> {
         let res = self.call(method, path, body, None)?;
         let mut rd = BufReader::new(res.into_reader());
         let mut line = String::new();
         loop {
             line.clear();
-            let n = (&mut rd).take(MAX_RESPONSE).read_line(&mut line).map_err(|e| HttpErr::Other(e.to_string()))?;
+            let n = (&mut rd)
+                .take(MAX_RESPONSE)
+                .read_line(&mut line)
+                .map_err(|e| HttpErr::Other(e.to_string()))?;
             if n == 0 {
                 return Ok(());
             }
             let t = line.trim();
             if !t.is_empty() {
-                let v: Value = serde_json::from_str(t).map_err(|e| HttpErr::Other(e.to_string()))?;
+                let v: Value =
+                    serde_json::from_str(t).map_err(|e| HttpErr::Other(e.to_string()))?;
                 if !f(v) {
                     return Ok(());
                 }

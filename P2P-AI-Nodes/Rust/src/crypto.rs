@@ -18,11 +18,17 @@ pub struct Identity {
 
 impl Identity {
     pub fn new(seed: &[u8]) -> Result<Self, String> {
-        let seed: [u8; 32] = seed.try_into().map_err(|_| "identity key must be 32 bytes".to_string())?;
+        let seed: [u8; 32] = seed
+            .try_into()
+            .map_err(|_| "identity key must be 32 bytes".to_string())?;
         let key = SigningKey::from_bytes(&seed);
         let public = key.verifying_key().to_bytes();
         let peer_id = hex::encode(Sha256::digest(public))[..40].to_string();
-        Ok(Identity { key, public, peer_id })
+        Ok(Identity {
+            key,
+            public,
+            peer_id,
+        })
     }
     pub fn sign(&self, msg: &[u8]) -> Vec<u8> {
         self.key.sign(msg).to_bytes().to_vec()
@@ -48,7 +54,13 @@ pub fn auth_bytes(cn: &[u8], sn: &[u8], gateway_id: &str) -> Vec<u8> {
     [b"P2PNODE-AUTH-V1".as_slice(), cn, sn, gateway_id.as_bytes()].concat()
 }
 
-pub fn envelope_bytes(gid: &str, issued: i64, expires: i64, nonce: &[u8], payload: &[u8]) -> Vec<u8> {
+pub fn envelope_bytes(
+    gid: &str,
+    issued: i64,
+    expires: i64,
+    nonce: &[u8],
+    payload: &[u8],
+) -> Vec<u8> {
     let mut o = b"P2PNODE-CMD-V1".to_vec();
     o.extend((gid.len() as u16).to_be_bytes());
     o.extend(gid.as_bytes());
@@ -61,7 +73,9 @@ pub fn envelope_bytes(gid: &str, issued: i64, expires: i64, nonce: &[u8], payloa
 }
 
 pub fn verify_signature(public: &[u8], msg: &[u8], sig: &[u8]) -> bool {
-    let (Ok(p), Ok(sg)) = (<[u8; 32]>::try_from(public), <[u8; 64]>::try_from(sig)) else { return false };
+    let (Ok(p), Ok(sg)) = (<[u8; 32]>::try_from(public), <[u8; 64]>::try_from(sig)) else {
+        return false;
+    };
     match VerifyingKey::from_bytes(&p) {
         Ok(vk) => vk.verify(msg, &Signature::from_bytes(&sg)).is_ok(),
         Err(_) => false,
@@ -77,19 +91,36 @@ pub struct EnvelopeVerifier {
 
 impl EnvelopeVerifier {
     pub fn new(gateway_id: &str, public: &[u8]) -> Self {
-        Self { gateway_id: gateway_id.into(), public: public.to_vec(), seen: Mutex::new((HashSet::new(), VecDeque::new())), cache: 4096 }
+        Self {
+            gateway_id: gateway_id.into(),
+            public: public.to_vec(),
+            seen: Mutex::new((HashSet::new(), VecDeque::new())),
+            cache: 4096,
+        }
     }
 
     /// Order: trusted gateway, TTL, not-from-future, not-expired, signature, replay. Err = error code.
     pub fn verify(&self, env: &Value, now: i64) -> Result<Value, &'static str> {
         const BAD: &str = "invalid_argument";
         let gid = env.get("gateway_id").and_then(|x| x.as_str()).ok_or(BAD)?;
-        let issued = env.get("issued_at_unix").and_then(|x| x.as_i64()).ok_or(BAD)?;
-        let expires = env.get("expires_at_unix").and_then(|x| x.as_i64()).ok_or(BAD)?;
+        let issued = env
+            .get("issued_at_unix")
+            .and_then(|x| x.as_i64())
+            .ok_or(BAD)?;
+        let expires = env
+            .get("expires_at_unix")
+            .and_then(|x| x.as_i64())
+            .ok_or(BAD)?;
         let nonce_hex = env.get("nonce_hex").and_then(|x| x.as_str()).ok_or(BAD)?;
         let nonce = hex::decode(nonce_hex).map_err(|_| BAD)?;
-        let sig = hex::decode(env.get("signature_hex").and_then(|x| x.as_str()).ok_or(BAD)?).map_err(|_| BAD)?;
-        let payload = base64_decode(env.get("payload_b64").and_then(|x| x.as_str()).ok_or(BAD)?).map_err(|_| BAD)?;
+        let sig = hex::decode(
+            env.get("signature_hex")
+                .and_then(|x| x.as_str())
+                .ok_or(BAD)?,
+        )
+        .map_err(|_| BAD)?;
+        let payload = base64_decode(env.get("payload_b64").and_then(|x| x.as_str()).ok_or(BAD)?)
+            .map_err(|_| BAD)?;
         if gid != self.gateway_id {
             return Err("untrusted_gateway");
         }
@@ -102,7 +133,13 @@ impl EnvelopeVerifier {
         if now >= expires {
             return Err("expired");
         }
-        if nonce.len() < 8 || !verify_signature(&self.public, &envelope_bytes(gid, issued, expires, &nonce, &payload), &sig) {
+        if nonce.len() < 8
+            || !verify_signature(
+                &self.public,
+                &envelope_bytes(gid, issued, expires, &nonce, &payload),
+                &sig,
+            )
+        {
             return Err("bad_signature");
         }
         {
