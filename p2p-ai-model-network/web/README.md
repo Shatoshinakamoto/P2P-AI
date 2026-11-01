@@ -134,10 +134,11 @@ npm run dev
 # Open http://localhost:3000
 ```
 
-### Default Credentials
+### Accounts
 
-- **Admin**: admin@p2p-network-gpu.local (any password)
-- **Regular User**: user@p2p-network-gpu.local (any password)
+There are no default credentials. Registration is closed unless `ALLOW_REGISTRATION=true`. The first admin is created
+once at startup from `ADMIN_EMAIL`/`ADMIN_PASSWORD` (12+ characters) only if no admin exists; remove them afterwards.
+See [docs/SECURITY.md](docs/SECURITY.md).
 
 ### API Endpoints
 

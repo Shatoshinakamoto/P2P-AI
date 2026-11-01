@@ -14,9 +14,12 @@ export const config = {
   // "auto" uses Ollama when reachable, "simulated" never calls it, "ollama" requires it.
   engineMode: (process.env.ENGINE_MODE || "auto") as "auto" | "simulated" | "ollama",
   simSpeed: num(process.env.SIM_SPEED, 1), // >1 makes the simulated pipeline faster (tests)
-  adminEmail: (process.env.ADMIN_EMAIL || (isProd ? "" : "admin@p2p.local")).toLowerCase(),
-  adminPassword: process.env.ADMIN_PASSWORD || (isProd ? "" : "admin-change-me-now"),
-  registrationOpen: (process.env.ALLOW_REGISTRATION ?? "true") !== "false",
+  // SECURITY: no built-in admin credentials in any mode. The bootstrap admin is created only when both are set
+  // explicitly and no admin exists yet (see seed.ts); remove them from the environment afterwards (CWE-798).
+  adminEmail: (process.env.ADMIN_EMAIL || "").trim().toLowerCase(),
+  adminPassword: process.env.ADMIN_PASSWORD || "",
+  // SECURITY: registration is closed unless explicitly enabled (deny by default, ASVS V4.1).
+  registrationOpen: process.env.ALLOW_REGISTRATION === "true",
   trustProxy: process.env.TRUST_PROXY === "true",
   secureCookies: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : isProd,
   sessionTtlSec: num(process.env.SESSION_TTL_SEC, 60 * 60 * 24 * 7),
