@@ -1,0 +1,38 @@
+# Node features
+
+## How it works
+```mermaid
+sequenceDiagram
+  Node->>Gateway: hello (client nonce, identity)
+  Gateway-->>Node: gateway_id, server nonce
+  Node->>Gateway: auth (Ed25519 signature over nonces + gateway_id)
+  Node->>Gateway: capabilities (hardware, loaded, recommended models)
+  loop heartbeat
+    Node->>Gateway: heartbeat (status)
+    Gateway-->>Node: signed command envelopes
+    Node->>Ollama: load/unload/generate/chat
+    Node->>Gateway: events, command_result
+  end
+```
+Nodes are outbound-only (node-initiated HTTP), so contributors need no open inbound port.
+
+## Model management
+- Hard cap of **2 loaded models** (`min(max_loaded_models, 2)`); surplus is unloaded each cycle (largest first).
+- Recommendation from hardware: budget 0.9×largest-GPU VRAM, or 0.5×RAM (≤14B params) on CPU-only; secondary model must be ≤4B params and fit the remaining budget. Example: 4 cores/16 GB/no GPU → `llama3.1:8b` + `llama3.2:3b`.
+- Allowed models come from `allowed_models` (or the default catalog); digests must match Ollama's. `allow_pull` is off by default and a pulled digest must equal the signed one.
+
+## Resource policy
+Modes `PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED` (origin gating), context-token limit, GPU/CPU/temperature ceilings, `max_concurrent_jobs`, token-bucket `rate_limit_per_min`, loopback-only status.
+
+## Compression
+Prompts and files travel as gzip+base64 with a decompression cap (`max_decompressed_bytes`, default 16 MiB) and sha256 verification; results are gzip-compressed above `compress_min_bytes` with `result_sha256`.
+
+## API surfaces (node side)
+Ollama-style: `/api/generate` for plain prompts, `/api/chat` when `messages`/`tools` are present; tool calls from the model are streamed back as token events carrying `tool_calls`. Options map `max_tokens→num_predict`, `temperature`, `context_tokens→num_ctx`. OpenAI-style `/v1/chat/completions` translation is a **gateway** responsibility; the node's job payload (messages, tools, options) is the superset it needs.
+
+## Latency
+Streaming with token batching (8 tokens or 200 ms), models kept resident (`keep_alive:-1`), heartbeat default 5 s (commands are picked up on the next heartbeat; lower `heartbeat_interval_s` for latency at the cost of traffic). No latency benchmarks have been run against real Ollama.
+
+## Troubleshooting
+- Exit 2: invalid config (message on stderr). Exit 1 with `--once`: gateway unreachable/auth failed.
+- `unauthenticated` results: wrong `gateway_public_key_hex`, clock skew >30 s, or TTL >300 s.
