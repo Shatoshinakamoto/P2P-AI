@@ -257,40 +257,45 @@ jobs:
         run: python3 -c "compile(open('test_integration.py', encoding='utf-8').read(), 'test_integration.py', 'exec')"
       - name: Validate Compose configuration
         env:
+          # Throw-away placeholders: only interpolation is checked, nothing starts.
           POSTGRES_PASSWORD: ci-only-compose-validation
+          GATEWAY_ADMIN_KEY: ci-only-compose-validation
+          GATEWAY_ENROLL_TOKEN: ci-only-compose-validation
+          GATEWAY_SIGNING_KEY: ci-only-compose-validation
         run: docker compose config --quiet
 
-  integration:
-    name: Docker Compose integration
+  component-stack:
+    # Integration gate: the deploy/ stack (supported Go gateway + NodeBridge +
+    # Python node + test-only mock Ollama) built from source and smoke-tested.
+    # It replaced the root-compose "integration" job, which built the legacy
+    # p2p-ai-model-network/gateway that does not compile.
+    name: Gateway + NodeBridge + node compose smoke
     runs-on: ubuntu-latest
     needs: [go, rust, cpp, python, web, scripts]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Start stack with healthchecks
-        env:
-          POSTGRES_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Fail closed without secrets
         run: |
-          docker compose up --build --wait --wait-timeout 600
-      - name: Download small integration model
-        run: docker compose --profile init run --rm ollama-model-init
-      - name: Run integration suite
-        run: python test_integration.py
-      - name: Collect diagnostics and stop stack
+          if docker compose -f deploy/compose.yml config --quiet 2>/dev/null; then
+            echo "compose accepted missing secrets" >&2; exit 1
+          fi
+      - name: Generate throw-away secrets
+        run: python3 deploy/generate_env.py
+      - name: Build and start stack (CPU, mock Ollama)
+        run: docker compose -f deploy/compose.yml up --build --wait --wait-timeout 300
+      - name: Smoke test
+        run: docker compose -f deploy/compose.yml --profile test run --rm smoke
+      - name: Diagnostics and teardown
         if: always()
-        env:
-          POSTGRES_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          docker compose ps --all
-          docker compose logs --no-color --tail=100
-          docker compose down --volumes --remove-orphans
+          docker compose -f deploy/compose.yml --profile test ps --all
+          docker compose -f deploy/compose.yml logs --no-color --tail=100
+          docker compose -f deploy/compose.yml --profile test down --volumes --remove-orphans
 
   build-images:
     name: Publish container images
     runs-on: ubuntu-latest
-    needs: integration
+    needs: component-stack
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
@@ -315,6 +320,12 @@ jobs:
           P2P_GATEWAY_IMAGE: ${{ steps.images.outputs.gateway }}
           P2P_WEB_IMAGE: ${{ steps.images.outputs.web }}
           P2P_RUNTIME_TEST_IMAGE: ${{ steps.images.outputs.runtime }}
+          # Build-time only: compose interpolation needs these set; no image bakes
+          # them in (secrets are runtime env only, CWE-798).
+          POSTGRES_PASSWORD: build-only-placeholder
+          GATEWAY_ADMIN_KEY: build-only-placeholder
+          GATEWAY_ENROLL_TOKEN: build-only-placeholder
+          GATEWAY_SIGNING_KEY: build-only-placeholder
         run: |
           docker compose --profile test build gateway web p2p-runtime-tests
           docker compose --profile test push gateway web p2p-runtime-tests
