@@ -30,3 +30,8 @@ Passing tests on one machine is not the same as a deployable public service. Cur
 Legacy gateway does not compile; mTLS unverified; Rust gateway and C++ node lack native TLS; no llama.cpp or GPU backends in the runtime; sharded inference not bridged; AMD/Intel/Apple GPU detection verified with mocks only; Docker unverified; no load/soak testing; no GitHub CI run; no LICENSE.
 
 Full prioritized plan: [../NEXT_TODO.md](../NEXT_TODO.md).
+
+## Release gate update — 2026-11-01
+- Supply chain: SBOM + dependency-scan CI jobs added (unrun on GitHub); **LICENSE still absent — owner decision, see [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md)**.
+- CI: previous workflow never parsed; fixed, **no green GitHub check recorded yet**.
+- Still not done: llama.cpp layer sharding across nodes, real NVIDIA/AMD GPU compute (detection/selection only), real AMD hardware, mTLS, two-machine WAN, Docker compose, C++ node TLS, release scans on GitHub. Native TLS exists in Go/Python/TypeScript/Rust gateways (unit-tested with a test-only key in `P2P-AI-Gateways/Rust/tests/fixtures`, not used by any config); never exercised on WAN/real certs.

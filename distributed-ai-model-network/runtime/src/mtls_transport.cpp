@@ -17,12 +17,16 @@
 #include <openssl/err.h>
 #include <openssl/ssl.h>
 #include <openssl/x509_vfy.h>
+// X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS (hostname-match flags) is declared here.
+#include <openssl/x509v3.h>
 
 #include <arpa/inet.h>
+#include <cerrno>
 #include <cstring>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -321,7 +325,7 @@ Status MtlsTransport::send(const uint8_t* data, size_t n) {
   while (sent < n) {
     int rc = SSL_write(ssl_.get(), data + sent, static_cast<int>(n - sent));
     if (rc <= 0) {
-      (void)SSL_get_error(ssl_.get(), rc);
+      const int ssl_err = SSL_get_error(ssl_.get(), rc);
       if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
         continue;
@@ -341,9 +345,24 @@ Result<size_t> MtlsTransport::recv(uint8_t* buf, size_t capacity,
   if (buf == nullptr || capacity == 0)
     return Err(ErrorCode::InvalidArgument, "invalid buffer");
 
+  // SECURITY: honor the read deadline so a silent peer cannot hang the worker forever (CWE-400),
+  // matching PlainTcpTransport::recv. Records OpenSSL already decrypted and buffered (SSL_pending)
+  // are readable without touching the socket, so only poll when that buffer is empty.
+  if (recv_timeout_ms >= 0 && SSL_pending(ssl_.get()) == 0) {
+    pollfd p{};
+    p.fd = sockfd_;
+    p.events = POLLIN;
+    int pr = 0;
+    do {
+      pr = ::poll(&p, 1, recv_timeout_ms);
+    } while (pr < 0 && errno == EINTR);
+    if (pr == 0) return Err(ErrorCode::Truncated, "SSL_read timed out");
+    if (pr < 0) return Err(ErrorCode::InvalidArgument, "poll() failed");
+  }
+
   int rc = SSL_read(ssl_.get(), buf, static_cast<int>(capacity));
   if (rc <= 0) {
-    (void)SSL_get_error(ssl_.get(), rc);
+    const int ssl_err = SSL_get_error(ssl_.get(), rc);
     if (ssl_err == SSL_ERROR_ZERO_RETURN) {
       return Err(ErrorCode::InvalidArgument, "connection closed by peer");
     }

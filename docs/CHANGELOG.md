@@ -3,8 +3,18 @@
 ## 2026-11-01 (containerized dev/integration stack + CI)
 ### Added
 - `deploy/` compose stack (Go gateway + NodeBridge + Python node + test-only mock Ollama, CPU only), smoke test, secret generator; see `deploy/README.md`. CI job `component-stack`.
+### Changed (2026-11-02)
+- CI: `component-stack` (the `deploy/` stack smoke test) is now the integration gate: it runs after the language jobs pass, and `build-images` waits on it. The old root-compose `integration` job is gone. It built the legacy `p2p-ai-model-network/gateway`, which does not compile, and it had never actually run (it was always skipped behind red jobs). `test_integration.py` stays as a manual harness and is still syntax-checked.
+- Root `docker-compose.yml` `gateway` now builds the supported Go gateway (`deploy/Dockerfile.gateway`), takes `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN` and `GATEWAY_SIGNING_KEY` from the environment (required, no defaults), registers local Ollama via `GATEWAY_OLLAMA_URL`, health-checks `/health`, and runs with `cap_drop: ALL`, `no-new-privileges` and a read-only root filesystem.
+- `scripts/dev-stack.{sh,ps1}` generate and persist the three gateway secrets the same way as the Postgres password.
+- `deploy/Dockerfile.gateway` builds with Go 1.27 (was 1.24, out of support).
+
+## 2026-11-01 (release gate)
 ### Fixed
-- `ci-cd.yml` `python` job was missing its `steps:` key (invalid workflow).
+- CI workflow was invalid YAML (python job missing `steps:`); every GitHub run failed at parse time.
+- web: postcss 8.5.8 -> 8.5.32 (npm audit high).
+### Added
+- CI jobs: `test-all` (ubuntu + windows, runs scripts/test-all) and `security-scans` (npm audit, govulncheck, cargo audit, pip-audit, CycloneDX SBOM artifact). `.gitleaks.toml` (test key allowlist), `docs/LICENSE_PROPOSAL.md` (no licence chosen).
 
 ## 2026-11-01 (follow-up: live tiers, web wiring, vendor-neutral GPU)
 ### Added

@@ -1,5 +1,15 @@
 # Security Log
 
+## 2026-11-02 — Root compose gateway: required secrets, least privilege, supported toolchain
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-798 (hard-coded credentials), CWE-250 (unnecessary privileges), CWE-1104 (unmaintained third-party components)
+- **Severity:** n/a (dev/integration stack, not a public deployment)
+- **Affected:** `docker-compose.yml` (`gateway`), `deploy/Dockerfile.gateway`, `scripts/dev-stack.{sh,ps1}`, `.github/workflows/ci-cd.yml`
+- **What changed:** the root stack no longer builds the uncompilable legacy gateway. It builds the supported Go gateway, whose admin key, enroll token and HMAC signing key must come from the environment (`${VAR:?}`, so compose fails closed when one is missing). The container drops all capabilities, sets `no-new-privileges`, and has a read-only root filesystem with tmpfs `/tmp`. The Go builder moved from 1.24 (unsupported) to 1.27. Dev scripts create the secrets with a CSPRNG into owner-only (0600) per-user files. The CI placeholders are throw-away values used only for compose interpolation, and no image contains them.
+- **Why it is secure now:** no default credentials (NIST IA-5, ASVS V2.10, CWE-798); least privilege (CIS Docker 5.3/5.12/5.25, NIST AC-6); supported toolchain receives stdlib security fixes (NIST SI-2).
+- **Accepted risk:** plaintext HTTP inside the compose network (`GATEWAY_ALLOW_INSECURE_HTTP=true`, labelled INSECURE - DEV ONLY; the host port is bound to 127.0.0.1). Base images are tag-pinned, not digest-pinned (TODO(security): pin by digest).
+- **Verification:** `docker compose config --quiet` passes with the four variables set and fails closed without them; `docker compose -f deploy/compose.yml config --quiet` OK; `bash -n scripts/dev-stack.sh` OK; the bash secret loader produces a 48-char value in a 0600 file. The stack itself is started and smoke-tested by the CI `component-stack` job (no Docker daemon in the authoring sandbox).
+
 ## 2026-11-01 — Hardened dev/integration container stack
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-798, CWE-1188 (no default credentials); no CVE
@@ -27,3 +37,12 @@
 - **Why it is secure now:** replay/forgery of gateway calls and node commands is rejected (NIST SC-8, IA-3, ASVS V2/V13).
 - **Accepted risks:** bridge has no TLS (use reverse proxy; INSECURE for untrusted networks), no per-IP hello rate limit, in-memory single-process state; mTLS unverified; Rust gateway/C++ node lack native TLS.
 - **Verification:** e2e matrix 20/20 incl. 401/403, 429 checks; run `pip-audit`, `npm audit`, `cargo audit`, `govulncheck` (not run).
+
+## 2026-11-01 — Release-gate dependency scans (live, local run)
+- **Type:** CVE remediation + accepted risk
+- **CVE / CWE / advisory:** GHSA-6g55-p6wh-862q / GHSA-qx2v-qp2m-jg93 (postcss 8.5.8); GO-2026-6603..6613, 6607, 6608, 6809 (Go stdlib, local toolchain go1.27.0)
+- **Severity:** postcss high (dev/build-time only; `npm audit --omit=dev` = 0); Go stdlib: fixed in go1.27.2/1.27.3 (EPSS/KEV not checked)
+- **Affected:** `p2p-ai-model-network/web` devDependency postcss; Go gateway/node built with go1.27.0
+- **What changed:** postcss pinned 8.5.8 -> 8.5.32 (lockfile updated). The Zod advisory from the PR #8 merge is not reported by `npm audit` against zod 4.6.7 on this date; the one high finding was postcss. Remaining 16 moderate findings are the eslint/minimatch dev-tool chain (fix needs a breaking eslint downgrade) — accepted, dev-only. Next's nested postcss 8.5.23 is not flagged.
+- **Why it is secure now:** high finding cleared; production dependency tree has 0 advisories.
+- **Verification:** `npm audit` (1 high -> 0 high, 16 moderate), `npm audit --omit=dev` 0; `cargo audit` Gateways/Rust (192 crates) and Nodes/Rust (110 crates): no vulnerabilities; `pip-audit` on the three requirements.txt: none; `govulncheck`: worker none called; Gateways/Go and Nodes/Go call 10 Go stdlib vulns **on go1.27.0** -> build with go >= 1.27.3 (CI uses `1.27.x`, resolves to latest). osv-scanner, gitleaks, trivy, syft not installed locally; not run.

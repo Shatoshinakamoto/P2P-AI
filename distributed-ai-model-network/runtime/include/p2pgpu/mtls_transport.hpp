@@ -33,6 +33,10 @@
 #include <string>
 #include <vector>
 
+#if __has_include(<openssl/ssl.h>)
+#include <openssl/ssl.h>
+#endif
+
 #include "tcp_channel.hpp"
 
 namespace p2pgpu {

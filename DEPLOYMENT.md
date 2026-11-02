@@ -3,6 +3,8 @@
 Complete guide for deploying the P2P Network GPU distributed inference network in production.
 
 > Component dev/integration containers (gateway + NodeBridge + node, CPU/mock only, not production): see [`deploy/README.md`](deploy/README.md).
+>
+> The root `docker-compose.yml` builds the supported Go gateway (`P2P-AI-Gateways/Go`) and needs `POSTGRES_PASSWORD`, `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN` and `GATEWAY_SIGNING_KEY` (each at least 16 random characters, from a secrets manager or `scripts/dev-stack`). The legacy `p2p-ai-model-network/gateway` steps further down are kept for history only; that code does not compile.
 
 ## Table of Contents
 
