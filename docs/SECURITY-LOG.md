@@ -1,4 +1,13 @@
 # Security Log
+## 2026-11-02 -- CI: secret scanning, image scanning, pinned Actions and scanners
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-798, CWE-312 (secrets in git), CWE-494, CWE-829 (unverified or mutable third-party code in CI), CWE-522 (persisted CI token), CWE-1357
+- **Severity:** n/a (new controls)
+- **Affected:** .github/workflows/ci-cd.yml, .github/dependabot.yml, scripts/ci-install-scanners.sh, .gitleaks.toml (documented, unchanged)
+- **What changed:** gitleaks 8.30.1 scans every commit, and trivy 0.76.1 scans Dockerfiles and every built image. Publishing to GHCR is gated on a scan of the exact images and happens only after it passes. Both scanners are installed from release archives pinned by SHA-256. All Actions are pinned by commit SHA, checkouts no longer persist the token, and the language scanners are pinned to exact versions.
+- **Why it is secure now:** leaked credentials and known fixable image vulnerabilities block merge and publication (NIST RA-5, SI-2, IA-5(7); SSDF PW.7, RV.1.1). CI no longer executes code from a tag or release that can be moved or replaced (SLSA, NIST SP 800-161, CISA Secure by Design).
+- **Accepted risk:** unfixed HIGH and CRITICAL image findings do not fail the build (`--ignore-unfixed`). They stay in the `trivy-image-reports` artifact for manual review. Scanner hashes are trust-on-first-use from each release's checksums file; signature verification is a TODO(security). The trivy database is fetched unpinned at run time.
+- **Verification:** workflow YAML parses. `scripts/ci-install-scanners.sh` was tested with a stub `curl`: a hash mismatch exits 1 and installs nothing, and an unknown tool or missing arguments exits 2 before any download. Action SHAs were resolved with `git ls-remote` on 2026-11-02. No live CVE lookup was possible from the sandbox (OSV and NVD blocked), and the scanners could not run there either, so the first CI run of this change is the first real scan.
 ## 2026-11-02 -- C++ node: cpp-httplib 0.18.3 -> 0.62.0
 - **Type:** patch (dependency upgrade)
 - **CVE / CWE / advisory:** no advisory IDs confirmed (no live OSV/NVD/GHSA access from the sandbox). Upstream commits between v0.18.3 and v0.62.0 (846 commits) include "Fix HTTP Response Splitting Vulnerability", request smuggling protection (duplicate Content-Length, Content-Length with Transfer-Encoding), "Fix CRLF injection in chunked response trailers", path-traversal filename sanitization, and stack/arithmetic overflow fixes (OSS-Fuzz). Related CWEs: CWE-113, CWE-444, CWE-93, CWE-22, CWE-190.

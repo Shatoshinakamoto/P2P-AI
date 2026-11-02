@@ -1,0 +1,22 @@
+# Dependabot: keeps the commit-SHA pins in .github/workflows/ fresh.
+# SECURITY: actions are pinned by full commit SHA (CWE-829, SLSA). A pin that never
+# moves misses upstream security fixes, so Dependabot proposes updates. Each one is
+# a normal pull request that runs the full CI (including gitleaks and trivy) and
+# needs a human review before merge (NIST SSDF PO.3.2, SA-22).
+# Docs: docs/features/ci-security-scanning.md
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    # "/" means .github/workflows/ for this ecosystem.
+    directory: "/"
+    schedule:
+      # Monthly keeps review load low. Security advisories still raise their own PRs
+      # when Dependabot security updates are enabled in the repo settings.
+      interval: monthly
+    groups:
+      # One grouped PR per month instead of one PR per action.
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+    open-pull-requests-limit: 5

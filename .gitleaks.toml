@@ -1,6 +1,7 @@
 # Secret-scanner configuration (gitleaks). SECURITY: the only allowlisted file is a deliberately public,
 # test-only TLS key pair used by the gateway TLS tests (self-signed, never referenced by any config,
 # .env.example or runtime code path). Do not add other paths without review.
+# Every entry, its reason and the change procedure: docs/files/gitleaks-config.md. CI job: secret-scan.
 [extend]
 useDefault = true
 
