@@ -1,5 +1,7 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Fixed (2026-11-02, GCC 14+ build)
+- The runtime image now builds on Ubuntu 26.04 (Dependabot #25), whose newer GCC rejected `test_mtls` and `test_sharded` under `-Werror`: `-Warray-bounds` on the mock tail stage in `runtime/tests/stage_test_rig.hpp`, which read the last token's hidden row without checking `n_tokens` or the buffer size. The mock now returns `InvalidArgument` for `n_tokens == 0` or a short `hidden` buffer. Test-only code, no runtime change. Verified with g++-14 (Release, `-Werror`, ctest 11/11) and g++-13 (ctest 11/11).
 ### Added (2026-11-02, tail-stage worker binary)
 - `p2p_stage_worker`: long-running tail-stage server. It loads its layer range of a SHA-256-pinned GGUF file once and serves two-stage sessions over mTLS (`MtlsListener`) until SIGINT or SIGTERM. Every control is mandatory: client certificates, gateway-signed plans, the model pin, a persistent ledger, and no plaintext mode. `--print-public-key SEED` prints a node's public key for peers' trust files. Docs: root `docs/commands/p2p-stage-worker.md` and `docs/files/stage-worker-files.md`.
 - Library pieces in `stage_worker.hpp`: `parse_stage_worker_args`, `load_identity_seed`, `load_trust_file`, `sanitize_for_log`, `run_stage_worker`.

@@ -39,6 +39,11 @@ struct MockStage : StageCompute {
       for (uint32_t i = 0; i < nt; ++i)
         for (uint32_t j = 0; j < 8; ++j) o.hidden[i * 8 + j] = static_cast<float>(in.tokens[i]) * 0.5f + static_cast<float>(j) + static_cast<float>(pos + i);
     } else {
+      // SECURITY: bounds check before reading the last token's hidden row (CWE-125). With n_tokens == 0
+      // the index below would wrap to ~4 billion; with a short `hidden` it would read past the end.
+      // GCC 14+ (-Warray-bounds, an error under -Werror) rejects the unchecked read.
+      if (nt == 0 || in.hidden.size() < static_cast<size_t>(nt) * 8)
+        return Err(ErrorCode::InvalidArgument, "mock tail: hidden smaller than n_tokens * n_embd");
       float s = 0;
       for (uint32_t j = 0; j < 8; ++j) s += in.hidden[(nt - 1) * 8 + j];
       o.token = static_cast<int32_t>(static_cast<int64_t>(s * 3.0f) % 97);

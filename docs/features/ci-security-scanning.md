@@ -73,8 +73,8 @@ On Linux x86_64 you can use the pinned versions: `scripts/ci-install-scanners.sh
 
 **Updating a pinned base or compose image by hand:** resolve the multi-arch index digest, then replace the `@sha256:` part and keep the tag:
 ```bash
-docker buildx imagetools inspect python:3.12-slim --format '{{json .Manifest.Digest}}'
-# or: crane digest python:3.12-slim
+docker buildx imagetools inspect python:3.13-slim --format '{{json .Manifest.Digest}}'
+# or: crane digest python:3.13-slim
 ```
 Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 
@@ -88,9 +88,9 @@ Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 | govulncheck | v1.9.0 (`golang.org/x/vuln`) | Go vulnerability check | Module checksum verified by sum.golang.org at install. |
 | cargo-audit | 0.22.2 (`--locked`) | RustSec advisory check | Not checked live. |
 | pip-audit | 2.10.1 | PyPI advisory check | Not checked live. |
-| Base images | python 3.12-slim, golang 1.27-alpine, alpine 3.24, ubuntu 24.04, node 22-alpine; compose: ollama 0.40.13, redis 7-alpine (postgres 17-alpine until its removal on 2026-11-02) | runtime and build bases | Digests resolved from Docker Hub on 2026-11-02. CVE status is reported by the trivy image scan in CI (the first run of this change). |
+| Base images | python 3.13-slim, golang 1.27-alpine, alpine 3.24, ubuntu 26.04, node 26-alpine (Node 26 is an LTS line); compose: ollama 0.40.13, redis 7-alpine (postgres 17-alpine until its removal on 2026-11-02) | runtime and build bases | Digests from Dependabot #25 (merged 2026-11-02). Not yet scanned: trivy runs in the `component-stack` job, which has not run since #25 merged. Ubuntu 26.04 package names used by the runtime image (`libssl3t64`, `libssl-dev`, `cmake`, `ninja-build`, `g++`) were confirmed on packages.ubuntu.com on 2026-11-02. |
 | Image Python packages | see [files/deploy-requirements.md](../files/deploy-requirements.md) | node and bridge runtime | `pip-audit --require-hashes` in CI. |
-| GitHub Actions | checkout v4.4.0, setup-go v5.6.0, setup-node v4.4.0, setup-python v5.6.0, upload-artifact v4.6.2, docker/login-action v3.7.0, anchore/sbom-action v0.24.3, dtolnay/rust-toolchain (stable branch) | CI steps | Pinned by commit SHA (resolved 2026-11-02 with `git ls-remote`). |
+| GitHub Actions | checkout v7.0.1, setup-go v7.0.0, setup-node v7.1.0, setup-python v7.1.0, upload-artifact v7.0.2, docker/login-action v4.7.0, anchore/sbom-action v0.24.3, dtolnay/rust-toolchain (stable branch) | CI steps | Pinned by commit SHA. Versions from Dependabot #26 (merged 2026-11-02). |
 
 ## 6. Limitations and known risks
 * **Unfixed vulnerabilities do not fail the build** (`--ignore-unfixed`). They are listed in the JSON reports, which are reviewed by hand. Accepted risk, recorded in SECURITY-LOG on 2026-11-02.

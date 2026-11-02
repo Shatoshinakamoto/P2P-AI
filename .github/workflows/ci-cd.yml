@@ -22,6 +22,8 @@ jobs:
   go:
     name: Go (${{ matrix.module }})
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +52,8 @@ jobs:
   rust:
     name: Rust (manifests, if present)
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,6 +80,8 @@ jobs:
   cpp:
     name: C++20 runtime
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,6 +104,8 @@ jobs:
   typescript:
     name: TypeScript (${{ matrix.project }})
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -119,6 +127,8 @@ jobs:
   python:
     name: Python (${{ matrix.project }})
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -156,6 +166,8 @@ jobs:
   web:
     name: TypeScript and web production build
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: p2p-ai-model-network/web
@@ -177,6 +189,8 @@ jobs:
     # Runs the same entry point developers run locally (scripts/test-all.*) on clean GitHub runners.
     name: scripts/test-all (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -217,6 +231,8 @@ jobs:
   security-scans:
     name: Dependency scans and SBOM
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -276,6 +292,8 @@ jobs:
     # Findings are printed redacted, so the job log never repeats the secret.
     name: Secret scan (gitleaks, full history)
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -290,6 +308,8 @@ jobs:
   scripts:
     name: Script and Compose validation
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -326,6 +346,8 @@ jobs:
     # p2p-ai-model-network/gateway that does not compile.
     name: Gateway + NodeBridge + node compose smoke
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 30
     needs: [go, rust, cpp, python, web, scripts]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -396,7 +418,7 @@ jobs:
       # The documented default model (about 1.3 GB). Pulled from the Ollama library.
       OLLAMA_MODEL: llama3.2:1b
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Fail closed without secrets
@@ -433,6 +455,8 @@ jobs:
   build-images:
     name: Publish container images
     runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 45
     # Publish only what both integration gates started and tested.
     needs: [component-stack, compose-smoke]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

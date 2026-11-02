@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-11-02
+### Fixed
+- C++ runtime tests: the runtime image (now Ubuntu 26.04 after #25) would not build, because its newer GCC rejected an unchecked buffer read in the two-stage test rig under `-Werror`. The mock stage now checks its input size. See distributed-ai-model-network/docs/CHANGELOG.md.
+### Changed
+- CI: every job now has a `timeout-minutes` limit (10 to 45 minutes, about three times its normal run time). Without one, a hung step holds a runner for GitHub's 360-minute default; on this private repository that uses up the monthly Actions minutes (Windows minutes count double).
+- CI: the `compose-smoke` job's checkout pin now matches the `actions/checkout` v7.0.1 pin that Dependabot (#26) gave every other job.
+- docs/features/ci-security-scanning.md: the dependency table lists the current base images (#25: node 26, python 3.13, ubuntu 26.04) and Action versions (#26).
 ### Added
 - Go gateway: Prometheus metrics at `GET /metrics`. The metrics cover requests by route class and status class, request duration histograms (including streams), API error codes, authentication failures, in-flight requests, online and offline nodes, shared-state use and build info. The endpoint is off unless `GATEWAY_METRICS_TOKEN` is set, and only that token can read it. Labels come from fixed sets, so no request data appears in the output. Standard library only. The root compose file passes the token through, and the `compose-smoke` CI job checks the endpoint. See docs/features/gateway-metrics.md.
 ### Fixed

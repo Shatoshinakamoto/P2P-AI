@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-02 -- CI: bounded job run time
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-400 (uncontrolled resource consumption)
+- **Severity:** n/a
+- **Affected:** .github/workflows/ci-cd.yml (all 13 jobs)
+- **What changed:** each job sets `timeout-minutes`, sized at about three times its duration in run 69 (the last run that got runners). Examples: Go 10, web 20, security-scans 30, test-all 45 (the Windows leg took 17 minutes). `compose-smoke` keeps its 30. The new job's checkout pin was aligned with the v7.0.1 SHA used by every other job.
+- **Why it is secure now:** a hung or stalled step (a network wait, a deadlocked test, a stuck `docker compose up`) is stopped instead of running for six hours. That protects the CI service's availability and the account's minutes budget (NIST SC-5, SA-10). Every check still has to pass, and the timeouts only end jobs that are far slower than normal.
+- **Verification:** the YAML parses and every job reports its limit (`yaml.safe_load`). GitHub has not executed it yet: since 17:30 on 2026-11-02 every job on this repository fails within seconds without being given a runner. See NEXT_TODO.
 ## 2026-11-02 -- Go gateway: metrics endpoint added with its own credential
 - **Type:** hardening (new authenticated endpoint; supports monitoring, NIST SI-4 and AU-6)
 - **CVE / CWE / advisory:** none; designed against CWE-306, CWE-208, CWE-307, CWE-200, CWE-400

@@ -39,11 +39,13 @@ pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt
 
 The versions were resolved on 2026-11-02 for CPython 3.12 on Linux with `pip install --dry-run --report`, and the hashes were taken from the PyPI JSON API. Both locks were checked to resolve completely under `--require-hashes` for x86_64 and aarch64.
 
+Dependabot #25 moved both images to `python:3.13-slim` on 2026-11-02. The same day, both locks were re-checked for CPython 3.13: `pip download --require-hashes --only-binary=:all: --python-version 3.13` fetched every wheel with a matching hash for x86_64 and aarch64 (node: 3 wheels, bridge: 13). No lock change was needed.
+
 ## Changing it safely
 1. Edit the `.in` file only for a new or removed **direct** dependency.
-2. Regenerate the lock with Python 3.12 (the image's Python):
+2. Regenerate the lock with Python 3.13 (the image's Python):
    ```bash
-   python3.12 -m pip install pip-tools
+   python3.13 -m pip install pip-tools
    pip-compile --generate-hashes --allow-unsafe --strip-extras \
      --output-file=deploy/requirements/node.txt deploy/requirements/node.in
    ```
@@ -54,4 +56,4 @@ The versions were resolved on 2026-11-02 for CPython 3.12 on Linux with `pip ins
 ## Risks of misconfiguring it
 * Removing `--require-hashes` or a hash line turns the lock back into "whatever the index serves".
 * Hand-editing a version without regenerating breaks hash checking (the build fails closed) or drops a needed transitive dependency.
-* Locks generated on another Python version can miss marker-dependent packages, for example typing-extensions on Python < 3.13. Always regenerate with 3.12 while the images use `python:3.12-slim`.
+* Locks generated on another Python version can miss marker-dependent packages, for example typing-extensions on Python < 3.13. Always regenerate with the images' Python version (3.13 while they use `python:3.13-slim`).
