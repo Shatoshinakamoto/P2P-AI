@@ -91,6 +91,12 @@ services:
       P2P_NODE_GATEWAY_PUBKEY_FILE: /pub/gateway_public_key_hex
       P2P_NODE_OLLAMA_URL: http://mock-ollama:11434
       P2P_NODE_MODELS: ${P2P_MODEL:-mock-model:1b}
+      # The node samples host load as 1-minute loadavg / CPU count. Right after
+      # `up --build` a CI runner sits near 100%, so the default 95% overload
+      # policy refused the smoke job (node -> 503). This stack is CPU/mock only
+      # and shares the host with its own image builds, so it allows full load.
+      # Real nodes keep the fail-closed 95% default.
+      P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
     # only the bridge PUBLIC key is shared with the node; /data holds the node's own identity key
     volumes: [bridge_pub:/pub:ro, node_data:/data]
 

@@ -1,7 +1,8 @@
 """Container entrypoint for the Python node: builds a NODE-SPEC config from environment and execs the node.
 
 Required env: P2P_NODE_GATEWAY_URL (the bridge), P2P_NODE_GATEWAY_ID, P2P_NODE_GATEWAY_PUBKEY_FILE, P2P_NODE_MODELS.
-Optional env: P2P_NODE_NAME, P2P_NODE_OLLAMA_URL, P2P_NODE_HEARTBEAT_S. Fails closed (exit 2) when anything is missing;
+Optional env: P2P_NODE_NAME, P2P_NODE_OLLAMA_URL, P2P_NODE_HEARTBEAT_S, P2P_NODE_MAX_CPU_UTIL_PCT
+(overload threshold, 1-100; unset keeps the node default of 95). Fails closed (exit 2) when anything is missing;
 the node's own validation rejects malformed keys/URLs. Hardware is declared CPU-only: no GPU is advertised.
 """
 import json
@@ -15,6 +16,26 @@ def need(name: str) -> str:
     v = os.environ.get(name, "").strip()
     if not v:
         print(f"{name} is required", file=sys.stderr)
+        sys.exit(2)
+    return v
+
+
+def cpu_threshold():
+    """Return the optional CPU overload threshold from P2P_NODE_MAX_CPU_UTIL_PCT, or None.
+
+    SECURITY: allow-list validation (number in [1, 100]) at the env trust boundary
+    (CWE-20); anything else fails closed with exit 2 instead of silently
+    disabling the overload policy.
+    """
+    raw = os.environ.get("P2P_NODE_MAX_CPU_UTIL_PCT", "").strip()
+    if not raw:
+        return None
+    try:
+        v = float(raw)
+    except ValueError:
+        v = -1.0
+    if not 1.0 <= v <= 100.0:
+        print("P2P_NODE_MAX_CPU_UTIL_PCT must be a number from 1 to 100", file=sys.stderr)
         sys.exit(2)
     return v
 
@@ -36,6 +57,9 @@ def main() -> int:
         "status_listen": "127.0.0.1:8081",
         "hardware": {"cpu_cores": 2, "ram_gb": 4, "gpus": []},
     }
+    threshold = cpu_threshold()
+    if threshold is not None:
+        cfg["max_cpu_util_pct"] = threshold
     path = "/data/node.json"
     with open(path, "w", encoding="utf-8") as f:
         json.dump(cfg, f)

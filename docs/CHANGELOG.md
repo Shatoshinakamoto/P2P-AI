@@ -2,6 +2,8 @@
 
 ## 2026-11-02
 ### Fixed
+- `deploy/` compose smoke was flaky on CI: the Python node samples load as 1-minute loadavg / CPU count, which sits near 100% right after `up --build`, so the 95% overload policy refused the smoke chat job (bridge 503, gateway 502). `deploy/node_entrypoint.py` accepts `P2P_NODE_MAX_CPU_UTIL_PCT` (validated 1-100), and `deploy/compose.yml` sets it to 100 for this CPU/mock stack only.
+- `distributed-ai-model-network/Dockerfile` (compose service `p2p-runtime-tests`, published by the `build-images` CI job) built with the `Makefile`, which passed headers as translation units and redefined `_FORTIFY_SOURCE` under `-Werror`, so the first `main` run of image publishing failed. The image now uses the same CMake + CTest recipe as the CI runtime job, on Ubuntu 24.04, and the build fails if any CTest fails.
 - Runtime mTLS transport: `SSL_read`/`SSL_write` lengths are clamped to `INT_MAX` before the `size_t` -> `int` narrowing (the rest of the mTLS build and timeout fixes landed with #14).
 
 ## 2026-11-01 (containerized dev/integration stack + CI)
