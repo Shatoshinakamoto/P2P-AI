@@ -30,6 +30,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [BEGINNERS_GUIDE.md](BEGINNERS_GUIDE.md), [DISTRIBUTED_MODEL_GUIDE.md](DISTRIBUTED_MODEL_GUIDE.md), [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | Guides |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting |
 | [features/cluster-architecture.md](features/cluster-architecture.md), [features/latency-optimization.md](features/latency-optimization.md) | Feature notes |
+| [features/node-gateway-tls.md](features/node-gateway-tls.md) | C++ node https/mTLS/pin to the gateway |
 
 ## Root files
 

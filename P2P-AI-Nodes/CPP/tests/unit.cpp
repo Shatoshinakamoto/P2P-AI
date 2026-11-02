@@ -126,8 +126,10 @@ TEST(config_validation) {
   std::string good = R"({"node_name":"n","gateway_url":"http://x","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, 'a') + "\"}";
   CHECK_EQ(parse_config(good).max_loaded_models, 2u);
   auto rep = [](std::string s, const std::string& a, const std::string& b) { size_t i = s.find(a); return s.replace(i, a.size(), b); };
-  std::vector<std::string> bads = {"{}", "not json", rep(good, "http://x", "ftp://x"), rep(good, "http://x", "https://x"), rep(good, std::string(64, 'a'), "zz"),
+  std::vector<std::string> bads = {"{}", "not json", rep(good, "http://x", "ftp://x"), rep(good, std::string(64, 'a'), "zz"),
                                    rep(good, "}", R"(,"mode":"X"})"), rep(good, "}", R"(,"rate_limit_per_min":0})"), rep(good, "}", R"(,"tls":{"pin_sha256":"abc"}})")};
+  // https is only invalid in a build without OpenSSL (tests/tls.cpp covers the TLS build).
+  if (!tls_supported()) bads.push_back(rep(good, "http://x", "https://x"));
   for (auto& b : bads) {
     bool threw = false;
     try { parse_config(b); } catch (const std::exception&) { threw = true; }

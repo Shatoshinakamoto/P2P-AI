@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-02 -- C++ node: TLS to the gateway (hardening)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-319 (cleartext gateway link), plus CWE-295, CWE-297, CWE-287 and CWE-601 controls
+- **Severity:** n/a (new control)
+- **Affected:** P2P-AI-Nodes/CPP/src/{http.cpp,config.cpp,p2p.hpp,node.cpp}, CMakeLists.txt, tests/{tls.cpp,unit.cpp}
+- **What changed:** https support via cpp-httplib with OpenSSL. A custom verifier checks the chain, the hostname or IP SAN, and an optional constant-time leaf pin. It is needed because httplib skips its own checks once a verifier is installed. Optional CA file and client certificate are supported, and redirects are disabled. Config fails closed on tls.* with an http URL, a malformed pin, a key without a certificate, unreadable files, or https on a no-TLS build.
+- **Why it is secure now:** the gateway link is encrypted and server-authenticated (NIST SC-8, SC-13; SP 800-52r2), with optional mutual authentication (IA-3). There is no way to turn verification off.
+- **Verification:** `p2pnode_tests` 34/34 with TLS on and 28/28 with `-DP2PNODE_TLS=OFF` (Ubuntu 24.04, OpenSSL 3.0, g++ -Wall -Wextra clean). Mutation check: disabling chain and pin checks in `verify_server` makes 3 TLS tests fail. No live CVE lookup was possible for cpp-httplib 0.18.3 from the sandbox (OSV and NVD unreachable). Upgrading httplib is a tracked follow-up.
 ## 2026-11-02 -- Runtime mTLS: CRL enforcement, SIGPIPE crash, recv hang
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-299, CWE-400, CWE-248, CWE-672

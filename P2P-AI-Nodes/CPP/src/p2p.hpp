@@ -1,7 +1,9 @@
 // P2P-AI node (C++17): implements spec/NODE-SPEC.md.
 // Trust boundaries: gateway (signed envelopes, Ed25519), local Ollama (loopback HTTP), operator config file.
 // SECURITY controls: CWE-345 (signed commands), CWE-409 (decompression cap), CWE-770 (size/rate caps), CWE-668 (loopback status).
-// NOTE: this build is plain-HTTP only (no OpenSSL); use a TLS-terminating sidecar for the gateway link (see README).
+// Transport: https to the gateway when built with OpenSSL (CMake P2PNODE_TLS, default ON except Windows):
+// chain + hostname verification always on, optional CA file, client certificate (mTLS) and leaf pin
+// (CWE-295, CWE-297, CWE-319; NIST SC-8). Without OpenSSL the build is plain HTTP and rejects https/tls.* (fail closed).
 #pragma once
 #include <atomic>
 #include <cstdint>
@@ -32,6 +34,16 @@ double num(const json& v, const char* k, double d = 0.0);
 std::string dumps(const json& j);  // invalid UTF-8 is replaced, never thrown on
 
 // ---- config ----
+// Gateway TLS settings (NODE-SPEC section 10, tls{...}). Paths are resolved relative to the config file.
+struct TlsConfig {
+  std::string ca_file;           // PEM trust anchors; empty = system store
+  std::string client_cert_file;  // PEM client certificate (mTLS); empty = none
+  std::string client_key_file;   // PEM key; empty with a cert = key is inside client_cert_file
+  std::string pin_sha256;        // lowercase hex SHA-256 of the leaf certificate DER; empty = no pin
+  bool any() const { return !ca_file.empty() || !client_cert_file.empty() || !client_key_file.empty() || !pin_sha256.empty(); }
+};
+bool tls_supported();  // true when this binary was built with OpenSSL
+
 struct Config {
   std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
   size_t max_loaded_models = 2;
@@ -44,6 +56,7 @@ struct Config {
   double hw_ram_gb = 0;
   std::vector<double> hw_gpu_vram_gb;
   std::vector<std::string> hw_gpu_vendors;
+  TlsConfig tls;
 };
 Config parse_config(const std::string& text);  // throws std::runtime_error
 Config load_config(const std::string& file);
@@ -148,7 +161,9 @@ struct HttpErr : std::runtime_error {
 };
 class HttpClient {
  public:
-  HttpClient(const std::string& base, int timeout_s);
+  // base: http://host:port or https://host:port. tls applies to https only.
+  // SECURITY: https always verifies chain and hostname; tls.pin_sha256 adds a leaf pin. Throws on bad TLS files.
+  HttpClient(const std::string& base, int timeout_s, const TlsConfig& tls = {});
   ~HttpClient();
   json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "");
   // f returns false to stop early.

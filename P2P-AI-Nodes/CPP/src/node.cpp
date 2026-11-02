@@ -31,7 +31,7 @@ struct Node::StatusSrv {
 
 Node::Node(const Config& c)
     : cfg(c), ident(new Identity(Identity::load_or_create(c.identity_key_file))), ollama(std::make_shared<Ollama>(c.ollama_url)),
-      gw_(new HttpClient(c.gateway_url, 30)), verifier_(c.gateway_id, must_hex(c.gateway_public_key_hex)) {
+      gw_(new HttpClient(c.gateway_url, 30, c.tls)), verifier_(c.gateway_id, must_hex(c.gateway_public_key_hex)) {
   hw = detect_hardware(cfg);
   exec = std::make_shared<Executor>(cfg, ollama, [this](const std::string& job, const json& ev) { post_event(job, ev); });
 }
