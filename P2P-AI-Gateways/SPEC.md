@@ -37,6 +37,7 @@ Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
 | `STATE_FILE` | empty | JSON file persisting API keys (SHA-256 digests only) + usage (single replica; with `REDIS_URL` its keys are imported into Redis once). Written owner-only (0600) through a temporary file and rename; a failed save is logged and retried. If the file exists but cannot be read or parsed, the gateway refuses to start (Go gateway) |
 | `REDIS_URL` | empty | **Go gateway only.** Secret. `redis://` or `rediss://` URL; shares rate limits, monthly usage and API keys across replicas. `rediss://` (TLS) required for non-loopback Redis unless `ALLOW_INSECURE_HTTP=true`. Unreachable at start-up means the gateway exits. |
 | `REDIS_PREFIX` | `p2pgw` | **Go gateway only.** Key namespace, `[A-Za-z0-9_-]{1,32}` |
+| `METRICS_TOKEN` | empty (no `/metrics`) | **Go gateway only.** Secret, at least 16 characters, different from `ADMIN_KEY` and `ENROLL_TOKEN`. Bearer token for `GET /metrics` (Prometheus text format). See docs/features/gateway-metrics.md |
 | `TLS_CERT` / `TLS_KEY` | empty | serve HTTPS directly (else terminate TLS at a proxy) |
 | `ALLOW_INSECURE_HTTP` | `false` | development-only override for plaintext on non-loopback binds; loopback HTTP remains available |
 

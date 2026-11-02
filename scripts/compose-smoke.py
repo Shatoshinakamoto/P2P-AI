@@ -11,7 +11,9 @@ What it does (in order; every step prints PASS or FAIL)
     1. Gateway and web health endpoints answer 200.
     2. The gateway refuses a request without a key (401) and a wrong admin key (401/403).
     3. The admin key creates a short-lived user key ("compose-smoke"), and the gateway lists
-       the model and answers a chat completion with it (gateway -> Ollama).
+       the model and answers a chat completion with it (gateway -> Ollama). When
+       GATEWAY_METRICS_TOKEN is set, /metrics refuses the admin key and, with the metrics
+       token, shows the chat without exposing the key.
     4. The web container is recreated with that key (`docker compose up -d --wait --no-deps
        web`), the bootstrap admin signs in, and the web lists the model and answers a chat
        through the gateway. Requests without a session (401) or without the CSRF token (403)
@@ -76,6 +78,18 @@ class Http:
         self.base = base.rstrip("/")
         self.timeout = timeout
         self.cookies: dict[str, str] = {}
+
+    def get_text(self, path: str, bearer: str | None = None) -> tuple[int, str]:
+        """GET a text resource (capped at MAX_BODY): (status, text). Status -1 on a transport error."""
+        h = {"Authorization": "Bearer " + bearer} if bearer else {}
+        req = urllib.request.Request(self.base + path, method="GET", headers=h)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:  # noqa: S310 (fixed http base URL)
+                return r.status, r.read(MAX_BODY).decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, ""
+        except (urllib.error.URLError, OSError, TimeoutError):
+            return -1, ""
 
     def call(self, method: str, path: str, *, bearer: str | None = None, body: Any = None,
              headers: dict[str, str] | None = None, use_cookies: bool = False) -> tuple[int, Any]:
@@ -235,6 +249,7 @@ def main(argv: list[str]) -> int:
     admin = os.environ.get("GATEWAY_ADMIN_KEY", "")
     email = os.environ.get("WEB_ADMIN_EMAIL", "")
     password = os.environ.get("WEB_ADMIN_PASSWORD", "")
+    metrics_token = os.environ.get("GATEWAY_METRICS_TOKEN", "")  # optional: enables the /metrics checks
     if not admin or not email or not password:
         print("GATEWAY_ADMIN_KEY, WEB_ADMIN_EMAIL and WEB_ADMIN_PASSWORD must be set", file=sys.stderr)
         return 2
@@ -266,6 +281,15 @@ def main(argv: list[str]) -> int:
         r.check(f"gateway lists {a.model}", wait_for(model_listed, a.timeout), "model not listed; was it pulled?")
         s, text = gateway_chat(gw, key, a.model)
         r.check("chat through the gateway (gateway -> Ollama)", s == 200 and text.strip() != "", s)
+
+        # Metrics (only when the stack was started with GATEWAY_METRICS_TOKEN).
+        if metrics_token:
+            s, _ = gw.get_text("/metrics", bearer=admin)
+            r.check("gateway /metrics refuses the admin key (401)", s == 401, s)
+            s, body = gw.get_text("/metrics", bearer=metrics_token)
+            r.check("gateway /metrics with the metrics token counts the chat",
+                    s == 200 and 'p2p_gateway_http_requests_total{route="inference",code="2xx"}' in body
+                    and key not in body and key_id not in body, s)
 
         # 4. Web app in gateway mode with the new key.
         rc = compose(["up", "-d", "--wait", "--no-deps", "web"], a.compose_file, {"WEB_GATEWAY_API_KEY": key}, a.timeout + 120)

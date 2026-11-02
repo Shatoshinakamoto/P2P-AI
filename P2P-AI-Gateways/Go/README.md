@@ -1,6 +1,6 @@
 # P2P-AI Gateway — Go
 
-Implementation of [`../SPEC.md`](../SPEC.md), standard library only. See the [universal README](../README.md).
+Implementation of [`../SPEC.md`](../SPEC.md). Standard library only, plus the official Redis client (`github.com/redis/go-redis/v9`) for the optional shared state. See the [universal README](../README.md).
 
 ## Build / test / run
 
@@ -28,13 +28,16 @@ curl -s localhost:8080/health
 curl -s -H "$H" localhost:8080/v1/chat/completions -d '{"model":"granite4:3b","messages":[{"role":"user","content":"hi"}]}'
 curl -N -H "$H" localhost:8080/api/chat -d '{"model":"granite4:3b","messages":[{"role":"user","content":"hi"}]}'
 curl -s -H "$H" localhost:8080/v1/status
-curl -s -H "$H" -X POST localhost:8080/v1/admin/keys -d '{"name":"alice","monthly_tokens":100000}'
+curl -s -H "$H" -X POST localhost:8080/v1/admin/keys -d '{"name":"alice","monthly_token_cap":100000}'
+curl -s -H "Authorization: Bearer $GATEWAY_METRICS_TOKEN" localhost:8080/metrics   # when GATEWAY_METRICS_TOKEN is set
 ```
 
 Admin GUI: `http://localhost:8080/admin` (embedded assets).
 
 ## Security notes
 Multiple replicas: set `GATEWAY_REDIS_URL` (secret; `rediss://` off loopback) to share rate limits, monthly usage, API keys, the node registry, job status and per-key concurrency limits through Redis. Nodes can then register and send heartbeats through any replica behind a load balancer. See [docs/features/gateway-shared-state.md](../../docs/features/gateway-shared-state.md).
+
+Monitoring: set `GATEWAY_METRICS_TOKEN` to publish Prometheus metrics at `/metrics`; only that token can read them. See [docs/features/gateway-metrics.md](../../docs/features/gateway-metrics.md).
 
 Hash-only key storage, constant-time compares, per-IP/per-key rate limits, lockout, SSRF guard, HMAC-signed node requests,
 body caps, no tool execution. Verify with `govulncheck ./...`.

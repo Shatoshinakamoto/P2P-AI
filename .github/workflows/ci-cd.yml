@@ -410,7 +410,7 @@ jobs:
         # job environment (never written to the workspace or an artifact).
         run: |
           set -euo pipefail
-          for name in GATEWAY_ADMIN_KEY GATEWAY_ENROLL_TOKEN GATEWAY_SIGNING_KEY WEB_ADMIN_PASSWORD; do
+          for name in GATEWAY_ADMIN_KEY GATEWAY_ENROLL_TOKEN GATEWAY_SIGNING_KEY GATEWAY_METRICS_TOKEN WEB_ADMIN_PASSWORD; do
             value=$(python3 -I -c 'import secrets; print(secrets.token_urlsafe(32))')
             echo "::add-mask::$value"
             echo "$name=$value" >> "$GITHUB_ENV"

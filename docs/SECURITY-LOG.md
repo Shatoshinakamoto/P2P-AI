@@ -1,4 +1,26 @@
 # Security Log
+## 2026-11-02 -- Go gateway: metrics endpoint added with its own credential
+- **Type:** hardening (new authenticated endpoint; supports monitoring, NIST SI-4 and AU-6)
+- **CVE / CWE / advisory:** none; designed against CWE-306, CWE-208, CWE-307, CWE-200, CWE-400
+- **Severity:** n/a
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{metrics.go (new), metrics_test.go (new), server.go, config.go}, docker-compose.yml
+- **What changed:** `GET /metrics` exists only when `GATEWAY_METRICS_TOKEN` is set, and accepts only that token, compared in constant time. Wrong tokens count toward the per-IP lockout. Start-up refuses a token shorter than 16 characters or equal to the admin key or the enrollment token. The output holds counts and durations only: labels are fixed route and status classes and the gateway's own error codes, capped at 64.
+- **Why it is secure now:** deny by default (NIST AC-3). Least privilege for the scraper (AC-6). No tenant or request data is exposed (CWE-200). The label set is bounded, so a client cannot grow memory through metrics (CWE-400).
+- **Verification:**
+  - New tests:
+    - `TestMetricsDisabledByDefault`;
+    - `TestMetricsTokenConfig`;
+    - `TestMetricsAccessAndContent`: access control, counters after real traffic, no secrets, key IDs, IPs or prompts in the output, a well-formed format and cumulative histograms;
+    - `TestMetricsErrorCodeCap`;
+    - `TestRouteClassesAreFixed`;
+    - `TestStatusWriterForwardsFlush`.
+  - Five mutation checks each failed a test:
+    - accepting the admin key;
+    - not forwarding `Flush`;
+    - non-cumulative buckets;
+    - allowing the token to equal the admin key;
+    - removing the error-code cap.
+  - `go test -race ./...` passes.
 ## 2026-11-02 -- Gateway state file: keys lost silently in the compose stack; fail closed on a bad file
 - **Type:** patch + hardening
 - **CVE / CWE / advisory:** none; CWE-252 and CWE-390 (save errors ignored), CWE-636 (a corrupt file was ignored, then overwritten), CWE-367 and CWE-377 (fixed temporary file name), CWE-400 (unbounded read at start-up), CWE-1188 (compose default lost every key on restart)

@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-11-02
+### Added
+- Go gateway: Prometheus metrics at `GET /metrics`. The metrics cover requests by route class and status class, request duration histograms (including streams), API error codes, authentication failures, in-flight requests, online and offline nodes, shared-state use and build info. The endpoint is off unless `GATEWAY_METRICS_TOKEN` is set, and only that token can read it. Labels come from fixed sets, so no request data appears in the output. Standard library only. The root compose file passes the token through, and the `compose-smoke` CI job checks the endpoint. See docs/features/gateway-metrics.md.
+### Fixed
+- Go gateway README: the key-creation example used `monthly_tokens` (ignored by the gateway). It now uses `monthly_token_cap`. The README also no longer claims "standard library only", since go-redis is used for shared state.
 ### Changed
 - [production-readiness.md](production-readiness.md) brought up to date. It still said CI had never run on GitHub, Docker had never run and the Rust gateway had no TLS. Each row now gives the current evidence, and the known blockers are listed one per line.
 ### Added

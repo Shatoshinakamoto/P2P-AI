@@ -39,7 +39,7 @@ Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status:
 - [ ] Compare against the reference demo `distributed-p2p-gpu-network` (R-036; not readable so far).
 
 ## P3 — Operations and scale
-- [ ] Prometheus metrics, OpenTelemetry tracing, structured logs; latency benchmarks per [docs/latency-roadmap.md](docs/latency-roadmap.md).
+- [~] Prometheus metrics: done in the Go gateway (`/metrics` behind `GATEWAY_METRICS_TOKEN`, 2026-11-02; docs/features/gateway-metrics.md). Remaining: the other gateways and the web app, OpenTelemetry tracing, structured logs, latency benchmarks per [docs/latency-roadmap.md](docs/latency-roadmap.md).
 - [ ] Load/soak tests; checkpoint/recovery; WAN-aware scheduling.
 - [ ] Trust domains, reputation, abuse reporting; gateway tool executor (R-023).
 - [ ] Decide on Ollama fork (ADR-014).

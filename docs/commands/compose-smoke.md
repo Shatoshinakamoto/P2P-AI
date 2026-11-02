@@ -34,6 +34,7 @@ It never uses `sudo`.
 | `GATEWAY_ADMIN_KEY` | yes | Gateway admin key, used to create and revoke the smoke key. Secret. |
 | `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` | yes | The web bootstrap admin that the stack created at its first start. The password is a secret. |
 | `OLLAMA_MODEL` | no | Default for `--model`. |
+| `GATEWAY_METRICS_TOKEN` | no | When set (and the stack was started with it), the `/metrics` checks run. Secret. CI sets it. |
 | `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` and the other compose variables | for the Docker steps | `docker compose` reads them for interpolation when it recreates `web` and restarts `gateway`. |
 
 The script sets `WEB_GATEWAY_API_KEY` only for the `docker compose up` call that recreates the web container.
@@ -48,6 +49,7 @@ The script sets `WEB_GATEWAY_API_KEY` only for the `docker compose up` call that
 | 3 | `POST /v1/admin/keys` with the admin key | 201 with a `p2p-…` key |
 | 4 | `GET /v1/models` with the new key lists `--model` | waits up to `--timeout`. The gateway refreshes Ollama's model list every 15 s |
 | 5 | `POST /v1/chat/completions` through the gateway | 200 with non-empty text |
+| 5a | Only with `GATEWAY_METRICS_TOKEN`: `/metrics` with the admin key, then with the metrics token | 401, then 200 showing the inference request and neither the user key nor its ID |
 | 6 | `docker compose up -d --wait --no-deps web` with the key | exit 0, then `/api/health` 200 |
 | 7 | Web sign-in with the bootstrap admin | 200, session and CSRF cookies set |
 | 8 | Web `/api/models` without a session | 401 |
@@ -93,7 +95,7 @@ python3 -I scripts/compose-smoke.py --model llama3.2:3b --timeout 600
 
 What CI does (job `compose-smoke` in `.github/workflows/ci-cd.yml`):
 ```bash
-# random secrets in the job environment, then:
+# random secrets (including GATEWAY_METRICS_TOKEN) in the job environment, then:
 docker compose up --build --wait --wait-timeout 600
 docker compose --profile init run --rm ollama-model-init
 python3 -I scripts/compose-smoke.py --model "$OLLAMA_MODEL" --timeout 240

@@ -140,7 +140,7 @@ None of these are done by the development compose file. Formal compliance (NIST,
 4. **Images pinned by digest**, scanned by trivy in CI, and rebuilt when Dependabot proposes base-image updates.
 5. **Least privilege.** Containers run as non-root with no capabilities and `no-new-privileges`. Keep the gateway's read-only root filesystem.
 6. **Backups** of the `web_data` volume (SQLite), the `gateway_data` volume (gateway API key digests and usage) and, if used, Redis. Test restores.
-7. **Monitoring** of `/health`, `/api/health` and the security events in the logs (failed logins, rejected keys, `handshake_failed` and `session_rejected` from stage workers).
+7. **Monitoring** of `/health`, `/api/health`, the gateway's `/metrics` (with its own `GATEWAY_METRICS_TOKEN`), and the security events in the logs (failed logins, rejected keys, `handshake_failed` and `session_rejected` from stage workers).
 
 ## Health checks and logs
 
@@ -149,6 +149,7 @@ None of these are done by the development compose file. Formal compliance (NIST,
 | `GET /health` | gateway | Process is up. |
 | `GET /api/health` | web | 200 `{"status":"ok"}` when the SQLite database answers, 503 otherwise. |
 | `ollama list` (container check) | ollama | Ollama answers. |
+| `GET /metrics` | gateway | Prometheus metrics (requests, errors, latency, load, nodes, authentication failures). Only when `GATEWAY_METRICS_TOKEN` is set, and only with that token. See [docs/features/gateway-metrics.md](docs/features/gateway-metrics.md). |
 
 Logs go to stdout and stderr. `docker compose logs -f gateway web ollama` follows them. Collect them with your log pipeline (journald, Loki, ELK) and keep them per your retention policy (NIST AU-11).
 

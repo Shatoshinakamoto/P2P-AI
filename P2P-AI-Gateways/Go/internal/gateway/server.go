@@ -75,6 +75,7 @@ type Gateway struct {
 	jobPauseUntil atomic.Int64
 	keyIn         map[string]int
 	globalIn      int
+	metrics       *Metrics // GET /metrics counters (metrics.go)
 	avgStageS     float64
 	started       time.Time
 	client        *http.Client
@@ -84,7 +85,7 @@ type Gateway struct {
 }
 
 func New(cfg Config) *Gateway {
-	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{})}
+	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics()}
 	g.Keys = NewKeyStore(cfg.AdminKey, cfg.DefaultMonthlyTokens, cfg.StateFile)
 	if err := g.Keys.loadErr; err != nil {
 		// SECURITY: fail closed. Starting without the stored keys would lock their owners out
@@ -328,28 +329,36 @@ func bearer(r *http.Request) string {
 	return strings.TrimSpace(r.Header.Get("x-api-key"))
 }
 
-func (g *Gateway) handle(w http.ResponseWriter, r *http.Request) {
+func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
+	// Request metrics: route class (fixed set, never the raw path) and status class.
+	start, route := time.Now(), classifyRoute(r.URL.Path)
+	w := &statusWriter{ResponseWriter: rw}
+	defer func() { g.metrics.observeRequest(route, w.status, time.Since(start)) }()
+	fail := func(e *apiErr) {
+		g.metrics.observeError(e.code)
+		sendErr(w, r, e)
+	}
 	defer func() {
 		if rec := recover(); rec != nil {
 			fmt.Println("unhandled panic:", rec) // details logged only, never returned
-			sendErr(w, r, newErr(500, "internal error", "internal"))
+			fail(newErr(500, "internal error", "internal"))
 		}
 	}()
 	ip := clientIP(r)
 	if l := g.fails.LockedFor(ip); l > 0 {
 		e := newErr(429, "too many failed authentication attempts", "locked_out")
 		e.retry = l
-		sendErr(w, r, e)
+		fail(e)
 		return
 	}
 	if ok, ra := g.ipLimit.Allow(ip, 0, 0); !ok { // pre-auth flood protection (NIST SC-5)
 		e := newErr(429, "rate limit exceeded", "rate_limit_exceeded")
 		e.retry = ra
-		sendErr(w, r, e)
+		fail(e)
 		return
 	}
 	if e := g.route(w, r, ip); e != nil {
-		sendErr(w, r, e)
+		fail(e)
 	}
 }
 
@@ -357,6 +366,7 @@ func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr
 	k := g.Keys.Authenticate(bearer(r))
 	if k == nil {
 		g.fails.Failure(ip)
+		g.metrics.observeAuthFailure()
 		return nil, newErr(401, "invalid or missing API key", "unauthenticated")
 	}
 	g.fails.Success(ip)
@@ -424,6 +434,8 @@ func ok(w http.ResponseWriter, body any) *apiErr { send(w, 200, body, nil); retu
 func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
 	m, p := r.Method, r.URL.Path
 	switch {
+	case m == "GET" && p == "/metrics":
+		return g.serveMetrics(w, r, ip)
 	case m == "GET" && p == "/health":
 		n := 0
 		g.Reg.mu.Lock()

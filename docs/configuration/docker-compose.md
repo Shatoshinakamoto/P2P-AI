@@ -13,6 +13,7 @@
 | `GATEWAY_ADMIN_KEY` | secret string | none | yes | gateway | Admin bearer key. At least 16 characters; the gateway refuses shorter keys. Supply from a secrets manager or `scripts/dev-stack` (CWE-798). |
 | `GATEWAY_ENROLL_TOKEN` | secret string | none | yes | gateway | Token nodes present to register. The gateway refuses a token shorter than 16 characters. |
 | `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key the gateway uses to sign the requests it forwards to nodes, so nodes can check they came from this gateway. The gateway enforces no minimum length: use at least 16 random characters. Every replica needs the same value, and nodes must be updated when it rotates. |
+| `GATEWAY_METRICS_TOKEN` | secret string | empty | no | gateway | Bearer token for Prometheus metrics at `http://127.0.0.1:8080/metrics`. Empty turns the endpoint off. At least 16 characters, and different from the admin key and the enrollment token ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
 | `GATEWAY_REDIS_URL` | secret URL | empty | no | gateway | Shared state across gateway replicas. With `--profile cache`: `redis://redis:6379/0`. A URL with a password is a secret. Use `rediss://` (TLS) for any Redis outside this private network. |
 | `WEB_GATEWAY_API_KEY` | secret string | empty | no | web (`GATEWAY_API_KEY`) | Gateway API key for chat through the gateway. Create one with `POST /v1/admin/keys`. |
 | `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` | string, secret | empty | no | web (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | One-time bootstrap of the first web admin (password at least 12 characters). Ignored once an admin exists. Unset after first start so the password does not stay in the container environment. |
@@ -47,6 +48,7 @@ One-shot `ollama pull "$OLLAMA_MODEL"` against the `ollama` service. Same pinned
 | `environment.GATEWAY_ALLOW_INSECURE_HTTP` | `true` | **INSECURE, DEV ONLY.** Plain HTTP on the private network. Remove it and set `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (or terminate TLS in front) for anything reachable from other hosts. |
 | `environment.GATEWAY_ALLOW_PRIVATE_NODES` | `true` | Lets nodes register private and loopback endpoints (needed for Ollama on the compose network). Set `false` in production unless nodes are on a private network (SSRF, CWE-918). |
 | `environment.GATEWAY_REDIS_URL` | `${GATEWAY_REDIS_URL:-}` | Optional shared state. |
+| `environment.GATEWAY_METRICS_TOKEN` | `${GATEWAY_METRICS_TOKEN:-}` | Optional metrics token. See the table above. |
 | `environment.GATEWAY_STATE_FILE` | `/data/gateway-state.json` | Keeps API keys created with `POST /v1/admin/keys` and usage counters across restarts. Only SHA-256 digests of keys are stored, never the keys. The file is written owner-only (0600) and replaced atomically. The gateway refuses to start if the file exists but cannot be read, instead of overwriting it. Before 2026-11-02 this was not set, so every key was lost when the container restarted. |
 | `cap_drop` | `[ALL]` | No Linux capabilities (CIS Docker 5.3). |
 | `security_opt` | `no-new-privileges:true` | No setuid escalation (CIS Docker 5.25). |

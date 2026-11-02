@@ -76,6 +76,9 @@ services:
       # SECURITY: the file is written owner-only (0600) and replaced atomically; the gateway
       # refuses to start if it exists but cannot be read (fail closed).
       GATEWAY_STATE_FILE: /data/gateway-state.json
+      # Optional Prometheus metrics at /metrics. Empty = endpoint off (404).
+      # SECURITY: secret bearer token (>= 16 chars, not the admin key); only it can read /metrics.
+      GATEWAY_METRICS_TOKEN: ${GATEWAY_METRICS_TOKEN:-}
     # SECURITY: least privilege (CIS Docker 5.x): no capabilities, no privilege
     # escalation, immutable root filesystem. /data (volume) is the only writable path.
     cap_drop: [ALL]

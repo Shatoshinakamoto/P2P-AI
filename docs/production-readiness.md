@@ -35,16 +35,16 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
 | Enrolment | Signed registration + version negotiation | 🟡 HMAC register and heartbeat, and Ed25519 signed commands (NODE-SPEC). There is no HELLO/CHALLENGE handshake, and NodeBridge translates protocols in a single process. |
 | Inference | Real backend (llama.cpp with CUDA/ROCm/Vulkan/Metal), sharded 4th cluster | 🟡 inference is delegated to Ollama. Sharded inference has a two-stage protocol over mTLS and a tail-stage worker binary (`p2p_stage_worker`). There is no head-side driver or gateway integration yet (R-007), and the runtime has no GPU backend. |
 | API | OpenAI-compatible + tool-call surface; Ollama subset | 🟡 implemented and e2e-verified in all 4 gateways. Missing: `/v1/embeddings`, `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps`. |
-| Ops | Metrics, tracing, structured logs, health, backups | ⬜ health endpoints and plain-text logs only. Backups are documented for the compose volumes (DEPLOYMENT.md), with no automation. There are no metrics or tracing. |
+| Ops | Metrics, tracing, structured logs, health, backups | 🟡 health endpoints everywhere. The Go gateway publishes Prometheus metrics (requests, errors, latency, load, nodes, authentication failures) behind its own token. Logs are plain text. Backups are documented for the compose volumes (DEPLOYMENT.md), with no automation. Missing: tracing, structured logs, and metrics in the other gateways and the web app. |
 | Supply chain | SBOM, pinned deps, vulnerability scans, LICENSE | 🟡 Apache-2.0 LICENSE and NOTICE; lockfiles; a CycloneDX SBOM; dependency audits; gitleaks over the full history; trivy over images and Dockerfiles; Actions pinned by commit SHA; base images pinned by digest; image Python dependencies hash-locked; Dependabot. Missing: cosign verification of the scanner downloads (they are SHA-256 pinned), and a per-dependency licence review. |
-| Containers | Compose stack verified | 🟡 `deploy/` stack started and smoke-tested in CI. The root `docker-compose.yml` stack has a CI smoke job (`compose-smoke`, 21 checks) awaiting its first GitHub run. All five images are trivy-scanned in CI. The gateway, web and runtime-test images are published to GHCR from `main`, after a second scan. Containers run as non-root with no capabilities; the gateway has a read-only root filesystem. |
+| Containers | Compose stack verified | 🟡 `deploy/` stack started and smoke-tested in CI. The root `docker-compose.yml` stack has a CI smoke job (`compose-smoke`, 23 checks) awaiting its first GitHub run. All five images are trivy-scanned in CI. The gateway, web and runtime-test images are published to GHCR from `main`, after a second scan. Containers run as non-root with no capabilities; the gateway has a read-only root filesystem. |
 | Docs | Tutorials, API, build, security | ✅ this docs set, including DEPLOYMENT.md, per-command and per-configuration pages, CHANGELOG and SECURITY-LOG |
 
 ## Known blockers
 
 - Sharded inference is not bridged into the live request path (R-007), and there is no 2-machine test.
 - The runtime has no llama.cpp or GPU backends. AMD, Intel and Apple GPU detection is verified with mocks only (R-067).
-- No load or soak testing, and no metrics or tracing.
+- No load or soak testing, and no tracing. Only the Go gateway publishes metrics.
 - The C++ node uses plain HTTP on Windows, and its identity key file has no owner-only ACL there.
 - The legacy `p2p-ai-model-network/gateway` does not compile (R-063).
 - The web uses one gateway service key instead of per-user keys, and has no MFA.

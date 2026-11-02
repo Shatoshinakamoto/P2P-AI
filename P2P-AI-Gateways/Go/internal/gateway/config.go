@@ -41,6 +41,9 @@ type Config struct {
 	// usage and API keys across replicas; empty = single-replica, in-process state.
 	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
 	RedisURL, RedisPrefix string
+	// MetricsToken (GATEWAY_METRICS_TOKEN, secret) is the bearer token for GET /metrics.
+	// Empty = the endpoint does not exist (404).
+	MetricsToken string
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -162,6 +165,7 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	}
 	c.StateFile, c.TLSCert, c.TLSKey = g("STATE_FILE", ""), g("TLS_CERT", ""), g("TLS_KEY", "")
 	c.RedisURL, c.RedisPrefix = g("REDIS_URL", ""), g("REDIS_PREFIX", "p2pgw")
+	c.MetricsToken = g("METRICS_TOKEN", "")
 	if firstErr != nil {
 		return c, firstErr
 	}
@@ -178,6 +182,12 @@ func (c *Config) Validate() error {
 		return errors.New("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")
 	case c.EnrollToken != "" && len(c.EnrollToken) < 16:
 		return errors.New("GATEWAY_ENROLL_TOKEN must be at least 16 characters")
+	case c.MetricsToken != "" && len(c.MetricsToken) < 16:
+		return errors.New("GATEWAY_METRICS_TOKEN must be at least 16 characters")
+	// SECURITY: a scraper's credential must not double as the admin or enrollment secret
+	// (least privilege, NIST AC-6).
+	case c.MetricsToken != "" && (SafeEqual(c.MetricsToken, c.AdminKey) || SafeEqual(c.MetricsToken, c.EnrollToken)):
+		return errors.New("GATEWAY_METRICS_TOKEN must differ from GATEWAY_ADMIN_KEY and GATEWAY_ENROLL_TOKEN")
 	case c.RoutingMode != "climb" && c.RoutingMode != "tiered":
 		return errors.New("GATEWAY_ROUTING_MODE must be climb or tiered")
 	case len(c.Clusters) < 1 || len(c.Clusters) > 16:
