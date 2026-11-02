@@ -11,7 +11,7 @@ Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status:
 
 ## P0 — Blockers before public exposure
 - [x] LICENSE: Apache-2.0, copyright Johnathan Edward Brown (2026-11-02); `LICENSE`, `NOTICE`, manifest `license` fields.
-- [x] gitleaks (full history) and trivy (image + config) in CI, Actions pinned by commit SHA, scanners SHA-256 pinned (2026-11-02; docs/features/ci-security-scanning.md). Remaining: verify scanner signatures (cosign), digest-pin base images.
+- [x] gitleaks (full history) and trivy (image + config) in CI, Actions pinned by commit SHA, scanners SHA-256 pinned (2026-11-02; docs/features/ci-security-scanning.md). Base images digest-pinned and image Python installs hash-locked (2026-11-02). Remaining: verify scanner signatures (cosign).
 - [ ] (Gateway native TLS merged in PR #10, unverified on WAN) TLS for the C++ node; exercise every TLS/pin/CA path in a recorded run (R-002, R-010).
 - [x] Upgrade cpp-httplib (C++ node) 0.18.3 -> 0.62.0 (2026-11-02).
 - [ ] C++ node TLS on Windows (static MinGW OpenSSL) or document the sidecar.

@@ -1,4 +1,13 @@
 # Security Log
+## 2026-11-02 -- Images: digest-pinned bases, hash-locked Python installs, Alpine 3.24
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-494, CWE-1357, CWE-1104 (end-of-support component)
+- **Severity:** n/a (hardening). Resolves the "base images are tag-pinned, not digest-pinned" accepted risk logged on 2026-11-01.
+- **Affected:** deploy/Dockerfile.{gateway,node,bridge}, deploy/requirements/*, distributed-ai-model-network/Dockerfile, p2p-ai-model-network/web/Dockerfile, docker-compose.yml, .github/dependabot.yml, .github/workflows/ci-cd.yml (pip-audit step)
+- **What changed:** every `FROM` and every third-party compose image is now `tag@sha256:` (multi-arch index digests from Docker Hub, 2026-11-02). Ollama moved from `latest` to `0.40.13`. The gateway runtime moved from Alpine 3.21 to 3.24. The Python images install runtime-only locks with exact versions and per-file SHA-256 hashes, wheels only. Pytest is no longer in the bridge image.
+- **Why it is secure now:** build inputs cannot change underneath a given commit (SLSA, NIST CM-2, CIS Docker 4.2). PyPI substitution and `setup.py` execution at build time are blocked (CWE-494). The production images carry no test tooling (CIS Docker 4.3).
+- **Accepted risk:** OS packages from `apt-get`/`apk` inside the Dockerfiles are not version-pinned. Trivy scans the result. The legacy `p2p-ai-model-network/gateway/Dockerfile` is not built and was left unpinned.
+- **Verification:** both locks resolve completely under `pip install --dry-run --require-hashes --only-binary=:all:` for CPython 3.12 on x86_64 and aarch64 (3 and 13 packages). The root compose file passes `docker compose config`. The images could not be built in the sandbox (no Docker daemon); CI `component-stack` builds, smoke-tests and trivy-scans them.
 ## 2026-11-02 -- CI: secret scanning, image scanning, pinned Actions and scanners
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-798, CWE-312 (secrets in git), CWE-494, CWE-829 (unverified or mutable third-party code in CI), CWE-522 (persisted CI token), CWE-1357

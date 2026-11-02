@@ -1,4 +1,4 @@
-# CI security scanning and pinned CI dependencies
+# CI security scanning and pinned build inputs
 
 ## 1. Overview
 The CI workflow (`.github/workflows/ci-cd.yml`) checks every pull request and every push to `main` for four kinds of supply-chain problem:
@@ -10,7 +10,18 @@ The CI workflow (`.github/workflows/ci-cd.yml`) checks every pull request and ev
 | Dockerfile and IaC misconfigurations | trivy 0.76.1 (`trivy config`) | `security-scans` | HIGH or CRITICAL |
 | Known vulnerabilities in language dependencies | govulncheck v1.9.0, cargo-audit 0.22.2, pip-audit 2.10.1, npm audit | `security-scans` | npm: high and above; the others: any reported vulnerability |
 
-Every third-party GitHub Action is pinned to a full commit SHA. Dependabot (`.github/dependabot.yml`) proposes one grouped update each month.
+Inputs to the build are pinned so that a re-tagged or replaced upstream artifact cannot change what is built:
+
+| Input | Pinned by | Where |
+|---|---|---|
+| GitHub Actions | full commit SHA (version in a comment) | `.github/workflows/ci-cd.yml` |
+| gitleaks, trivy binaries | exact version and SHA-256 of the release archive | `scripts/ci-install-scanners.sh` |
+| govulncheck, cargo-audit, pip-audit | exact version | `security-scans` job |
+| Base images (python, golang, alpine, ubuntu, node) | `tag@sha256:` digest of the multi-arch index | `deploy/Dockerfile.*`, `distributed-ai-model-network/Dockerfile`, `p2p-ai-model-network/web/Dockerfile` |
+| Compose third-party images (postgres, ollama, redis) | `tag@sha256:` digest. Ollama moved from `latest` to `0.40.13` | root `docker-compose.yml` |
+| Python packages in the node and bridge images | exact version and SHA-256 per file, installed with `--require-hashes --only-binary=:all:` | `deploy/requirements/*.txt` ([files/deploy-requirements.md](../files/deploy-requirements.md)) |
+
+Dependabot (`.github/dependabot.yml`) proposes monthly grouped updates for Actions, base-image digests and the image Python locks. The compose images in the root `docker-compose.yml` are updated by hand (section 4).
 
 ## 2. How it works
 ```mermaid
@@ -32,6 +43,8 @@ flowchart LR
 | Publishing an image with a known, fixable vulnerability | trivy gate before `docker compose push` | NIST RA-5, SI-2, SSDF RV.1.1 |
 | Root containers, unpinned installs and other Dockerfile mistakes | `trivy config` gate | CIS Docker Benchmark 4.x, NIST CM-6 |
 | A re-tagged or compromised Action or scanner release | Actions pinned by commit SHA; scanner archives pinned by SHA-256; exact scanner versions | CWE-494, CWE-829, SLSA, NIST SP 800-161, CISA Secure by Design |
+| A re-pushed base-image tag, or a malicious or changed PyPI file | Base and compose images pinned by digest; image Python packages installed with `--require-hashes --only-binary=:all:` | CWE-494, CWE-1357, CIS Docker 4.2, NIST CM-2, ASVS V14.2 |
+| Test tooling or an end-of-life OS in production images | Runtime-only locks (no pytest in images); gateway runtime moved from Alpine 3.21 (end of support) to 3.24 | CIS Docker 4.3, NIST SA-22 |
 | CI token reused by a later step or uploaded by accident | `persist-credentials: false` on every checkout; registry login happens only right before the push | NIST AC-6, CWE-522 |
 | Downgrade to plain HTTP while downloading scanners | `curl --proto '=https' --proto-redir '=https' --tlsv1.2` | CWE-319, CWE-757 |
 | Stale pins missing security fixes | Dependabot monthly grouped Action updates | SSDF PO.3.2 |
@@ -53,6 +66,13 @@ trivy image --severity HIGH,CRITICAL --ignore-unfixed p2p-ai/gateway:dev
 ```
 On Linux x86_64 you can use the pinned versions: `scripts/ci-install-scanners.sh "$HOME/.local/p2p-scanners" gitleaks trivy`.
 
+**Updating a pinned base or compose image by hand:** resolve the multi-arch index digest, then replace the `@sha256:` part and keep the tag:
+```bash
+docker buildx imagetools inspect python:3.12-slim --format '{{json .Manifest.Digest}}'
+# or: crane digest python:3.12-slim
+```
+Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
+
 **Pre-commit secret scanning (recommended):** `gitleaks git --pre-commit --staged --redact` in a git pre-commit hook catches a secret before it enters history.
 
 ## 5. Dependencies
@@ -63,6 +83,8 @@ On Linux x86_64 you can use the pinned versions: `scripts/ci-install-scanners.sh
 | govulncheck | v1.9.0 (`golang.org/x/vuln`) | Go vulnerability check | Module checksum verified by sum.golang.org at install. |
 | cargo-audit | 0.22.2 (`--locked`) | RustSec advisory check | Not checked live. |
 | pip-audit | 2.10.1 | PyPI advisory check | Not checked live. |
+| Base images | python 3.12-slim, golang 1.27-alpine, alpine 3.24, ubuntu 24.04, node 22-alpine; compose: postgres 17-alpine, ollama 0.40.13, redis 7-alpine | runtime and build bases | Digests resolved from Docker Hub on 2026-11-02. CVE status is reported by the trivy image scan in CI (the first run of this change). |
+| Image Python packages | see [files/deploy-requirements.md](../files/deploy-requirements.md) | node and bridge runtime | `pip-audit --require-hashes` in CI. |
 | GitHub Actions | checkout v4.4.0, setup-go v5.6.0, setup-node v4.4.0, setup-python v5.6.0, upload-artifact v4.6.2, docker/login-action v3.7.0, anchore/sbom-action v0.24.3, dtolnay/rust-toolchain (stable branch) | CI steps | Pinned by commit SHA (resolved 2026-11-02 with `git ls-remote`). |
 
 ## 6. Limitations and known risks
@@ -70,7 +92,9 @@ On Linux x86_64 you can use the pinned versions: `scripts/ci-install-scanners.sh
 * The scanner hashes were copied from each release's own checksums file, so they prove the archive has not changed since 2026-11-02 (trust on first use). They do not prove who built it. TODO(security): verify trivy's cosign signature and gitleaks' signed checksums as well.
 * The trivy vulnerability database is fetched at run time and is not pinned. A database outage or rate limit makes the scan step fail (closed), and a re-run usually fixes it.
 * `scripts/ci-install-scanners.sh` supports Linux x86_64 only.
-* Base images are still referenced by tag, not digest (tracked in NEXT_TODO). Trivy scanning reduces the risk but does not make builds reproducible.
+* Digest pins freeze OS packages at pin time. Security fixes arrive only when the digest is bumped (Dependabot monthly, or by hand when trivy reports a fixable finding).
+* `apt-get` and `apk` packages installed inside the Dockerfiles (for example `libssl3t64` in the runtime image) come from the distro mirrors at build time and are not version-pinned. Trivy scans the result.
+* The legacy `p2p-ai-model-network/gateway/Dockerfile` (not built by CI) is not pinned. It is due to be fixed or deleted (NEXT_TODO).
 * `dtolnay/rust-toolchain` has no release tags. It is pinned to the commit the `stable` branch pointed at on 2026-11-02, and `toolchain: stable` is passed explicitly.
 * Secret scanning covers git content only. It does not cover CI logs, artifacts or container layers.
 

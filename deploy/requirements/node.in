@@ -1,0 +1,4 @@
+# node.in: direct runtime dependencies of the Python node image (deploy/Dockerfile.node).
+# Lock: node.txt (exact versions + hashes). Test-only packages (pytest) stay out of the image.
+# Docs: docs/files/deploy-requirements.md
+cryptography>=42  # Ed25519 node identity and request signing (p2pnode)

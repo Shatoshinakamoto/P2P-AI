@@ -37,7 +37,7 @@ Gateway is published on `127.0.0.1:8080` only; use the admin key from `deploy/.e
 
 ## Limitations / troubleshooting
 - No GPU/CUDA/ROCm, no real model; real Ollama is out of scope for this milestone.
-- Base images are tag-pinned, not digest-pinned (TODO(security)); no image scan/SBOM yet.
+- Base images are pinned by digest, and the Python images install only the hash-pinned locks in `deploy/requirements/` (no test packages). CI scans every built image with trivy. See `docs/features/ci-security-scanning.md` and `docs/files/deploy-requirements.md`.
 - Stack not healthy: `docker compose -f deploy/compose.yml logs <service>`. "required variable ... missing": run `generate_env.py`.
 
 ## CI
