@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-11-02
+### Changed
+- `LICENSE` now names the project, "P2P-AI (Distributed AI Inference Network)", and "Copyright 2026 Johnathan Edward Brown" in a header above the Apache-2.0 text and in the appendix notice, which had still shown the `[yyyy] [name of copyright owner]` placeholder. `NOTICE` uses the same project name.
 ### Added
 - `LICENSE` (Apache License 2.0, verbatim from apache.org) and `NOTICE` (copyright 2026 Johnathan Edward Brown, plus third-party notes). Every `Cargo.toml` and `package.json` now declares `Apache-2.0`. The Rust gateway previously said `MIT` with no licence file, so that was corrected. README, STATUS, NEXT_TODO, production-readiness, traceability (R-017) and LICENSE_PROPOSAL are updated.
 ### Fixed
