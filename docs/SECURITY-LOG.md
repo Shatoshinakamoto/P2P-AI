@@ -1,5 +1,15 @@
 # Security Log
 
+## 2026-11-02 — Runtime test image rebuilt on the verified CMake path
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-250 (unnecessary privileges), CWE-1104 (unmaintained components)
+- **Severity:** n/a
+- **Affected:** `distributed-ai-model-network/Dockerfile`
+- **What changed:** the image now uses the hardened CMake build (`-Werror`, stack protector, `_FORTIFY_SOURCE=3`, full RELRO) and runs CTest as a build gate. zstd/lz4/libsodium come from SHA-256-pinned sources. The base moved from Ubuntu 22.04 to 24.04, and packages are installed with `--no-install-recommends`. The runtime stage contains only `libssl3t64`. It runs as a system user with no login shell, and no longer exposes an unused port 8080.
+- **Why it is secure now:** published images are built only from code that passed its tests, with integrity-pinned dependencies (SLSA, NIST SP 800-161) and least privilege (CIS Docker 4.1, NIST AC-6).
+- **Accepted risk:** base images are tag-pinned, not digest-pinned (TODO(security)).
+- **Verification:** the same CMake Release build plus CTest passes 8/8 locally (system libs) and in the CI `C++20 runtime` job (fetched libs). The Docker build itself runs in CI `build-images` (no Docker daemon in the authoring sandbox).
+
 ## 2026-11-02 — mTLS I/O length clamp
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-190 (integer overflow or wraparound), CWE-681 (incorrect numeric conversion)

@@ -1,66 +1,54 @@
-# Dockerfile for P2P Network GPU - C++ Runtime (Project A)
-# Multi-stage build for production
+# Dockerfile -- C++ distributed runtime test image (distributed-ai-model-network).
+# Purpose: build the runtime with the same CMake recipe the CI "C++20 runtime" job
+#   verifies, run its CTest suite at build time, and ship a minimal non-root image
+#   that runs `test_runtime` (compose profile `test`, service `p2p-runtime-tests`).
+# Build context: repository root (docker-compose.yml: context ".").
+# Security controls:
+#   - Hardened flags come from CMakeLists.txt p2pgpu_harden(): -Wall -Wextra -Wpedantic
+#     -Werror, -fstack-protector-strong, _FORTIFY_SOURCE=3 (Release), full RELRO/now
+#     (STIG APSC-DV-002590 class memory protections; CWE-121/122 mitigation).
+#   - zstd/lz4/libsodium are fetched by CMake from pinned URLs with SHA-256 hashes
+#     (SLSA / NIST SP 800-161 supply-chain integrity); OpenSSL comes from the distro.
+#   - The build fails if any CTest fails, so a broken runtime never becomes an image.
+#   - Runtime stage: no compiler, non-root UID, only shared libs actually needed (CWE-250).
+# TODO(security): pin ubuntu base images by digest.
 
-# Stage 1: Build
-FROM ubuntu:22.04 AS builder
+# ---- Stage 1: build and test ----------------------------------------------------
+FROM ubuntu:24.04 AS builder
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y \
-    g++ \
-    make \
-    cmake \
-    libssl-dev \
-    libsodium-dev \
-    libzstd-dev \
-    liblz4-dev \
-    ca-certificates \
+# Build toolchain only; --no-install-recommends keeps the attack surface small.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        g++ cmake ninja-build python3 libssl-dev ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
-
-# Copy source
 COPY distributed-ai-model-network/ ./distributed-ai-model-network/
 
-# Build with production flags
-WORKDIR /build/distributed-ai-model-network
-RUN make clean && \
-    CXXFLAGS="-std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -DHAVE_SODIUM -DHAVE_OPENSSL -DHAVE_ZSTD -DHAVE_LZ4 -Iruntime/include" \
-    LDFLAGS="-pie -Wl,-z,relro,-z,now -lsodium -lssl -lcrypto -lzstd -llz4" \
-    make all
+# Release build so _FORTIFY_SOURCE=3 applies; CTest gates the image.
+RUN cmake -S distributed-ai-model-network -B out -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build out \
+    && ctest --test-dir out --output-on-failure
 
-# Stage 2: Runtime
-FROM ubuntu:22.04 AS runtime
+# ---- Stage 2: minimal runtime ---------------------------------------------------
+FROM ubuntu:24.04 AS runtime
 
-# Install runtime dependencies
-RUN apt-get update && apt-get install -y \
-    libssl3 \
-    libsodium23 \
-    libzstd1 \
-    liblz4-1 \
-    ca-certificates \
+# Only the OpenSSL runtime is dynamic (zstd/lz4/sodium are linked statically).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libssl3t64 ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-
-# Copy binaries from builder
-COPY --from=builder /build/distributed-ai-model-network/build/test_runtime ./test_runtime
-COPY --from=builder /build/distributed-ai-model-network/build/smoke ./smoke
-
-# Copy protocol and docs
+COPY --from=builder /build/out/test_runtime ./test_runtime
+COPY --from=builder /build/out/smoke ./smoke
 COPY --from=builder /build/distributed-ai-model-network/protocol ./protocol
-COPY --from=builder /build/distributed-ai-model-network/docs ./docs
 
-# Create non-root user
-RUN useradd -m -s /bin/bash p2p && \
-    chown -R p2p:p2p /app
+# SECURITY: run as an unprivileged user with no login shell (CWE-250, CIS Docker 4.1).
+RUN useradd --system --no-create-home --shell /usr/sbin/nologin p2p \
+    && chown -R p2p:p2p /app
 USER p2p
 
-# Expose ports (if applicable)
-EXPOSE 8080
-
-# Health check
+# Self-test on demand; this image runs tests and serves no network ports.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD ./smoke || exit 1
+    CMD ["./smoke"]
 
-# Default command
 CMD ["./test_runtime"]
