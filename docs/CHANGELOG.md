@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-11-02
+### Added
+- Go gateway: per-key concurrency limits (`GATEWAY_MAX_CONCURRENT_PER_KEY`) are deployment-wide when `GATEWAY_REDIS_URL` is set. Each in-flight request of a non-admin key holds a lease in Redis, taken by one atomic Lua script and renewed every 10 seconds. A crashed replica's leases expire after 30 seconds. If Redis cannot answer, the request is refused with 503 `shared_state_unavailable`. The global limit stays per replica on purpose. 3 new tests, one of them with two gateways on one in-memory Redis. See docs/features/gateway-shared-state.md.
+### Fixed
+- Go gateway: concurrent requests could all pass the per-key and global concurrency checks before any of them was counted, because the counters were raised only after planning. The slot is now reserved in the same critical section as the check. Finished keys are also removed from the in-flight map instead of staying at 0 forever.
 ### Fixed
 - C++ node: the identity key file was created world-readable under a typical umask. It is now created 0600 with `O_EXCL`, checked with `fstat` on every start (tightened if this user owns it, refused otherwise), and the seed and signing key are wiped after use. Details: P2P-AI-Nodes/docs/SECURITY-LOG.md.
 ### Removed

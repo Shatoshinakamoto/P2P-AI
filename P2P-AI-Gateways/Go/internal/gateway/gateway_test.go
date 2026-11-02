@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 const (
@@ -34,12 +35,32 @@ type mockNode struct {
 	badSig   int
 	lastBody Map
 	lastGzip bool
+	// block, when set, holds every request until it is closed; arrived (buffered) gets one
+	// value per request that reached the node. Used to keep requests in flight on purpose.
+	block   chan struct{}
+	arrived chan struct{}
+}
+
+// hold makes the mock keep requests in flight until the returned func is called.
+func (m *mockNode) hold() (release func()) {
+	m.mu.Lock()
+	m.block, m.arrived = make(chan struct{}), make(chan struct{}, 16)
+	blk := m.block
+	m.mu.Unlock()
+	return func() { close(blk) }
 }
 
 func newMock(t *testing.T) *mockNode {
 	m := &mockNode{}
 	m.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
+		m.mu.Lock()
+		blk, arr := m.block, m.arrived
+		m.mu.Unlock()
+		if blk != nil {
+			arr <- struct{}{}
+			<-blk
+		}
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		m.hits++
@@ -121,6 +142,42 @@ type resp struct {
 	json   Map
 	text   string
 	h      http.Header
+}
+
+// chatAsync posts a chat completion from another goroutine. A transport error gives status -1
+// (t.Fatal must not be called off the test goroutine).
+func (e *env) chatAsync(key string, body any) <-chan resp {
+	ch := make(chan resp, 1)
+	go func() {
+		b, _ := json.Marshal(body)
+		req, _ := http.NewRequest("POST", e.srv.URL+"/v1/chat/completions", bytes.NewReader(b))
+		req.Header.Set("Authorization", "Bearer "+key)
+		r, err := http.DefaultClient.Do(req)
+		if err != nil {
+			ch <- resp{status: -1}
+			return
+		}
+		defer r.Body.Close()
+		raw, _ := io.ReadAll(r.Body)
+		var j Map
+		json.Unmarshal(raw, &j)
+		ch <- resp{r.StatusCode, j, string(raw), r.Header}
+	}()
+	return ch
+}
+
+// within waits up to 3 s for an async response. On timeout it calls onTimeout (to unblock a
+// held mock node) and fails, so a regression fails the test instead of hanging it.
+func within(t *testing.T, ch <-chan resp, onTimeout func(), msg string) resp {
+	t.Helper()
+	select {
+	case r := <-ch:
+		return r
+	case <-time.After(3 * time.Second):
+		onTimeout()
+		t.Fatalf("timed out: %s", msg)
+		return resp{}
+	}
 }
 
 func (e *env) call(method, path, key string, body any, hdr ...string) resp {
@@ -514,4 +571,40 @@ func TestDistributedStatusRebalance(t *testing.T) {
 	eq(t, s["distributed"].(Map)["nodes_total"], 1.0, "dist nodes")
 	eq(t, len(s["clusters"].([]any)), 3, "3 clusters")
 	eq(t, e.call("POST", "/v1/admin/rebalance", adminKey, nil).status, 200, "rebalance")
+}
+
+// TestConcurrencyLimitPerKey: the per-key limit holds while a request is in
+// flight, and the slot comes back when it ends (single replica).
+func TestConcurrencyLimitPerKey(t *testing.T) {
+	e := setup(t, func(c *Config) { c.MaxConcurrentPerKey = 1 })
+	m := e.addNode("n1", 24, nil)
+	k := e.userKey(1000000)
+	release := m.hold()
+	var once sync.Once
+	unblock := func() { once.Do(release) }
+	t.Cleanup(unblock)
+	first := e.chatAsync(k, chat("a", nil))
+	<-m.arrived // request 1 is now inside the node
+	for i := 0; i < 3; i++ {
+		r := within(t, e.chatAsync(k, chat("b", nil)), unblock, "a second request was admitted (it reached the held node)")
+		eq(t, r.status, 429, "second concurrent request on the same key")
+		eq(t, r.json["error"].(Map)["code"], "concurrency_limit", "error code")
+	}
+	unblock()
+	eq(t, within(t, first, unblock, "first request").status, 200, "in-flight request completes")
+	// The handler frees its slot after the response is written, so wait for it briefly.
+	keysInFlight := func() int { e.gw.mu.Lock(); defer e.gw.mu.Unlock(); return len(e.gw.keyIn) }
+	waitFor(t, func() bool { return keysInFlight() == 0 }, "no per-key counters left behind")
+	eq(t, e.call("POST", "/v1/chat/completions", k, chat("c", nil)).status, 200, "slot released")
+}
+
+// waitFor polls cond for up to 2 s (work that finishes after a response is sent).
+func waitFor(t *testing.T, cond func() bool, msg string) {
+	t.Helper()
+	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		if cond() {
+			return
+		}
+	}
+	t.Fatalf("timed out: %s", msg)
 }

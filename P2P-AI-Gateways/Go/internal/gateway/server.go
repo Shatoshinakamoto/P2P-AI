@@ -1298,24 +1298,53 @@ func (g *Gateway) finalMessages(c *Canon, notes string) []Map {
 // ---------------------------------------------------------------- inference
 
 func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
+	busy := func(status int, msg, code string) *apiErr {
+		e := newErr(status, msg, code)
+		e.retry = 1
+		return e
+	}
 	g.mu.Lock()
 	if g.globalIn >= g.Cfg.MaxConcurrentGlobal {
 		g.mu.Unlock()
-		e := newErr(503, "gateway busy", "overloaded")
-		e.retry = 1
-		return e
+		return busy(503, "gateway busy", "overloaded")
 	}
 	if key.Role != "admin" && g.keyIn[key.ID] >= g.Cfg.MaxConcurrentPerKey {
 		g.mu.Unlock()
-		e := newErr(429, "too many concurrent requests", "concurrency_limit")
-		e.retry = 1
-		return e
+		return busy(429, "too many concurrent requests", "concurrency_limit")
 	}
+	// SECURITY: reserve the slots in the same critical section as the check (CWE-362). The
+	// counters used to be raised only after planning, so concurrent requests could all pass
+	// the check and exceed both limits.
+	g.globalIn++
+	g.keyIn[key.ID]++
 	mode := r.Header.Get("X-P2P-Mode")
 	if mode != "climb" && mode != "tiered" {
 		mode = g.Cfg.RoutingMode
 	}
 	g.mu.Unlock()
+	var lease *Lease
+	defer func() {
+		lease.Release()
+		g.mu.Lock()
+		g.globalIn--
+		if g.keyIn[key.ID]--; g.keyIn[key.ID] <= 0 {
+			delete(g.keyIn, key.ID) // bounded map: only keys with requests in flight
+		}
+		g.mu.Unlock()
+	}()
+	// SECURITY: with shared state the per-key limit is deployment-wide: each request holds a
+	// lease in Redis (shared_leases.go), so N replicas no longer allow N times the limit
+	// (CWE-770). If Redis cannot answer, the request is refused (fail closed, CWE-636).
+	if g.shared != nil && key.Role != "admin" {
+		l, ok, err := g.shared.AcquireLease("key", key.ID, g.Cfg.MaxConcurrentPerKey)
+		if err != nil {
+			return sharedUnavailable(err)
+		}
+		if !ok {
+			return busy(429, "too many concurrent requests", "concurrency_limit")
+		}
+		lease = l
+	}
 	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"))
 	if len(finals) == 0 {
 		e := newErr(503, "no capacity for this model", "no_capacity")
@@ -1330,18 +1359,10 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		delete(g.jobs, g.jobOrder[0])
 		g.jobOrder = g.jobOrder[1:]
 	}
-	g.globalIn++
-	g.keyIn[key.ID]++
 	g.mu.Unlock()
 	g.saveJob(j)
 	pt, ct := 0, 0
-	defer func() {
-		g.mu.Lock()
-		g.globalIn--
-		g.keyIn[key.ID]--
-		g.mu.Unlock()
-		g.Keys.Record(key.ID, pt, ct)
-	}()
+	defer func() { g.Keys.Record(key.ID, pt, ct) }()
 	ctx := r.Context() // cancelled when the client disconnects
 	fail := func(e *apiErr) *apiErr { g.setJobState(j, "failed"); return e }
 

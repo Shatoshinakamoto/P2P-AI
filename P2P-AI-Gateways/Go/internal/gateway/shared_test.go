@@ -9,6 +9,7 @@ package gateway
 import (
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -380,5 +381,101 @@ func TestSharedJobStatusAcrossReplicas(t *testing.T) {
 		if strings.Contains(k, ":job:") && mr.TTL(k) <= 0 {
 			t.Fatalf("job record %q has no TTL", k)
 		}
+	}
+}
+
+// TestSharedConcurrencyAcrossReplicas: the per-key concurrency limit is deployment-wide.
+// A request in flight on A uses the key's only slot, so B refuses a second one; the slot
+// returns when A's request ends, and a crashed replica's lease expires on the Redis clock.
+func TestSharedConcurrencyAcrossReplicas(t *testing.T) {
+	mr, a, b := sharedPair(t, func(c *Config) { c.MaxConcurrentPerKey = 1 })
+	mock := newMock(t)
+	registerNode(t, a, "n1", mock.srv.URL)
+	eq(t, b.gw.Reg.Sync(), nil, "sync B")
+	k := a.userKey(1000000)
+	keyID := a.call("GET", "/v1/usage", k, nil).json["key_id"].(string)
+
+	release := mock.hold()
+	var once sync.Once
+	unblock := func() { once.Do(release) }
+	t.Cleanup(unblock)
+	first := a.chatAsync(k, chat("a", nil))
+	<-mock.arrived
+	n, err := a.gw.shared.leaseCount("key", keyID)
+	eq(t, err, nil, "lease count")
+	eq(t, n, 1, "one lease held in Redis")
+	r := within(t, b.chatAsync(k, chat("b", nil)), unblock, "B admitted a second request (it reached the held node)")
+	eq(t, r.status, 429, "B sees A's in-flight request")
+	eq(t, r.json["error"].(Map)["code"], "concurrency_limit", "error code")
+	unblock()
+	eq(t, within(t, first, unblock, "A's request").status, 200, "A's request completes")
+	// The handler releases after the response is written, so wait for it briefly.
+	waitFor(t, func() bool { n, _ := a.gw.shared.leaseCount("key", keyID); return n == 0 }, "lease removed when the request ends")
+	eq(t, b.call("POST", "/v1/chat/completions", k, chat("c", nil)).status, 200, "slot free on B")
+
+	// Admin keys are not limited per key (as on a single replica) and take no lease.
+	eq(t, b.call("POST", "/v1/chat/completions", adminKey, chat("d", nil)).status, 200, "admin call")
+
+	// A replica that died mid-request never releases its lease: it must expire (Redis clock).
+	s := a.gw.shared
+	now := time.Now()
+	mr.SetTime(now)
+	stale, ok, err := s.AcquireLease("key", keyID, 1)
+	if err != nil || !ok {
+		t.Fatalf("acquire: ok=%v err=%v", ok, err)
+	}
+	close(stale.stop) // simulate a crash: renewal stops and Release is never called
+	<-stale.done
+	eq(t, b.call("POST", "/v1/chat/completions", k, chat("e", nil)).status, 429, "stale lease still counts")
+	mr.SetTime(now.Add(leaseTTL + time.Second))
+	eq(t, b.call("POST", "/v1/chat/completions", k, chat("f", nil)).status, 200, "stale lease expired")
+}
+
+// TestSharedLeaseLimitsAndOutage: the Lua check-and-add never over-admits, a limit of 0 admits
+// nothing, and a Redis outage refuses the request instead of admitting it (fail closed).
+func TestSharedLeaseLimitsAndOutage(t *testing.T) {
+	mr := miniredis.RunT(t)
+	c := redis.NewClient(&redis.Options{Addr: mr.Addr(), MaxRetries: -1})
+	defer c.Close()
+	s := newSharedStateFromClient(c, "t")
+	var held []*Lease
+	for i := 0; i < 3; i++ {
+		l, ok, err := s.AcquireLease("key", "k1", 3)
+		if err != nil || !ok {
+			t.Fatalf("acquire %d: ok=%v err=%v", i, ok, err)
+		}
+		held = append(held, l)
+	}
+	if _, ok, _ := s.AcquireLease("key", "k1", 3); ok {
+		t.Fatal("fourth lease admitted over a limit of 3")
+	}
+	if l, ok, _ := s.AcquireLease("key", "k2", 3); !ok {
+		t.Fatal("another key must have its own budget")
+	} else {
+		held = append(held, l)
+	}
+	if _, ok, _ := s.AcquireLease("key", "k3", 0); ok {
+		t.Fatal("limit 0 must admit nothing")
+	}
+	held[0].Release()
+	held[0].Release() // idempotent
+	if l, ok, _ := s.AcquireLease("key", "k1", 3); !ok {
+		t.Fatal("released slot not reusable")
+	} else {
+		held = append(held, l)
+	}
+	for _, key := range mr.Keys() {
+		if strings.Contains(key, "k1") {
+			t.Fatal("key ID used verbatim in a Redis key name")
+		}
+	}
+	// Stop every renewal goroutine before the outage, so none outlives the test.
+	for _, l := range held {
+		l.Release()
+	}
+
+	mr.Close()
+	if _, ok, err := s.AcquireLease("key", "k1", 3); ok || err == nil {
+		t.Fatalf("outage must fail closed: ok=%v err=%v", ok, err)
 	}
 }

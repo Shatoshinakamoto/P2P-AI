@@ -151,7 +151,7 @@ None of these are done by the development compose file. Formal compliance (NIST,
 Logs go to stdout and stderr. `docker compose logs -f gateway web ollama` follows them. Collect them with your log pipeline (journald, Loki, ELK) and keep them per your retention policy (NIST AU-11).
 
 ## Scaling
-* **Gateway:** run several replicas behind a load balancer with `GATEWAY_REDIS_URL` set. Rate limits, usage, API keys, the node registry and job status are shared. Concurrency limits are still per replica.
+* **Gateway:** run several replicas behind a load balancer with `GATEWAY_REDIS_URL` set. Rate limits, usage, API keys, the node registry, job status and per-key concurrency limits are shared. The global concurrency limit (`GATEWAY_MAX_CONCURRENT_GLOBAL`) stays per replica, because it protects each replica's own resources.
 * **Web front-end:** one instance. SQLite on a local volume does not support several writers on different hosts.
 * **Compute:** add nodes. Sharded inference across two machines uses the C++ runtime and `p2p_stage_worker`. It is not yet wired into the gateway's live path (NEXT_TODO.md P1).
 

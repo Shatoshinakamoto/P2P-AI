@@ -1,4 +1,20 @@
 # Security Log
+## 2026-11-02 -- Go gateway: deployment-wide per-key concurrency limits; admission race fixed
+- **Type:** hardening + patch
+- **CVE / CWE / advisory:** none; CWE-770 (one key multiplying its concurrency limit across replicas), CWE-362 (check-then-act race in admission), CWE-636 (fail closed on Redis errors), CWE-400 (the in-flight map kept an entry for every key that ever made a request)
+- **Severity:** no CVSS. The race affected every deployment: a burst of simultaneous requests from one key could pass the per-key and global checks before any of them was counted. The cross-replica gap affected deployments with several replicas.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{shared_leases.go (new), server.go, gateway_test.go, shared_test.go}
+- **What changed:**
+  - `infer()` reserves the global and per-key slots in the same critical section as the check, and one deferred function releases them on every exit path. Keys with nothing in flight are removed from the in-flight map.
+  - With `GATEWAY_REDIS_URL` set, each in-flight request of a non-admin key holds a lease in a per-key Redis sorted set (key name hashed). One Lua script drops expired leases, counts and adds, on the Redis clock. Leases have a 30 s lifetime, are renewed every 10 s and are removed when the request ends. Lease IDs are 128-bit CSPRNG values.
+  - If Redis cannot answer, the request is refused with 503 `shared_state_unavailable` and the Redis error is logged, not returned.
+  - The global limit stays per replica on purpose: it protects each process's own resources.
+- **Why it is secure now:** one deployment-wide concurrency budget per key (NIST SC-5, OWASP API4 unrestricted resource consumption), admission is atomic both within a replica and across replicas (CWE-362), and a Redis outage never disables the limit (fail closed, NIST SC-24).
+- **Verification:**
+  - `go vet ./...` and `gofmt -l .` are clean. `go test -race -count=1 ./...` passes.
+  - New tests: `TestConcurrencyLimitPerKey`; `TestSharedConcurrencyAcrossReplicas` (a request in flight on replica A makes B answer 429; the slot comes back after the request ends; a stale lease from a crashed replica blocks until it expires on the Redis clock); `TestSharedLeaseLimitsAndOutage` (never over-admits, keys independent, limit 0 admits nothing, idempotent release, key ID never in a key name, outage fails closed).
+  - Mutation checks, each restored afterwards: skipping the lease in `infer()` fails `TestSharedConcurrencyAcrossReplicas`; removing the expired-lease cleanup from the acquire script fails its stale-lease check; changing the limit check from `>=` to `>` fails both shared tests. Every failing run ended within 4 seconds.
+  - Not verified: `TestConcurrencyLimitPerKey` does not deterministically reproduce the old race, which depends on scheduling. The fix was checked by code review.
 ## 2026-11-02 -- C++ node: identity key file created owner-only and checked on load
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-732, CWE-59, CWE-367, CWE-226
