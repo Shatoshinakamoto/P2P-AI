@@ -44,3 +44,6 @@ Gateway is published on `127.0.0.1:8080` only; use the admin key from `deploy/.e
 `.github/workflows/ci-cd.yml` job `component-stack` asserts fail-closed behaviour, builds the stack, runs `smoke`, and tears down.
 The same workflow runs the per-language unit/integration suites (Go, Rust, C++, TypeScript, Python incl. NodeBridge). The legacy root
 `docker-compose.yml` (web/Postgres stack) is separate and untouched.
+
+## Node overload threshold
+`P2P_NODE_MAX_CPU_UTIL_PCT` (default in this stack: `100`, allowed 1-100) sets the node's CPU overload threshold. The node measures load as 1-minute loadavg / CPU count, so on a host that just built the images (CI runners) the normal 95% default would refuse jobs. Use a lower value to exercise the overload policy. Production nodes should keep the default.
