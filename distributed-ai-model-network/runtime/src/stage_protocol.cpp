@@ -212,9 +212,22 @@ StageServer::StageServer(StageServerConfig cfg) : cfg_(std::move(cfg)), ledger_(
 }
 
 namespace {
-void send_error(Channel& ch, uint64_t seq, ErrorCode c) {
+void send_error(Channel& ch, uint64_t seq, ErrorCode c, int send_timeout_ms) {
   // Unsigned and deliberately generic (CWE-209); the peer treats any Error frame as terminal.
-  (void)ch.send_frame(MsgType::Error, seq, std::vector<uint8_t>{static_cast<uint8_t>(c)});
+  (void)ch.send_frame(MsgType::Error, seq, std::vector<uint8_t>{static_cast<uint8_t>(c)}, send_timeout_ms);
+}
+
+// SECURITY: on an authenticated transport (mTLS) the certificate identity of the peer must be the plan's peer
+// for the other stage. Without this, any node holding a CA-issued certificate could connect and the session
+// would rest on the Ed25519 message keys alone; with it, the TLS identity and the signing identity must agree
+// (defense in depth, CWE-287/CWE-290, NIST IA-3). Plaintext transports carry no identity and are refused
+// separately unless allow_plaintext_dev_only is set.
+Status check_transport_peer(const Channel& ch, const std::string& expected_peer) {
+  if (!ch.transport_encrypted()) return Ok();
+  const std::string got = ch.transport_peer_identity();
+  if (got.empty()) return Err(ErrorCode::NotAssigned, "authenticated transport has no peer identity");
+  if (got != expected_peer) return Err(ErrorCode::NotAssigned, "transport peer identity does not match plan");
+  return Ok();
 }
 }  // namespace
 
@@ -231,7 +244,7 @@ Status StageServer::serve_session(Channel& ch) {
   }
   struct Reset { StageCompute* c; ~Reset() { (void)c->reset(); } } reset_guard{cfg_.compute};
   const uint64_t sid = cfg_.expected_session_id;
-  auto fail = [&](Error e) -> Status { send_error(ch, 0, e.code); return e; };
+  auto fail = [&](Error e) -> Status { send_error(ch, 0, e.code, cfg_.send_timeout_ms); return e; };
 
   auto first = ch.recv_frame(cfg_.recv_timeout_ms);
   if (!first.ok()) return first.error();
@@ -245,6 +258,7 @@ Status StageServer::serve_session(Channel& ch) {
   const ExecutionPlan& P = plan.value();
   if (auto s = validate_structure(P); !s.ok()) return fail(s.error());
   if (P.session_id != sid || P.stages.size() != 2) return fail(Err(ErrorCode::InvalidPlan, "session/stage count"));
+  if (auto s = check_transport_peer(ch, P.stages[0].peer_id); !s.ok()) return fail(s.error());
   // SECURITY: the head's signature is checked BEFORE the plan is consumed so an observer who only holds the
   // (public) plan cannot burn it by sending a forged Open.
   auto opened = open_message(*cfg_.verifier, P.stages[0].peer_id, StageDir::HeadToTail, MsgType::Hello, sid, 0,
@@ -264,7 +278,8 @@ Status StageServer::serve_session(Channel& ch) {
   std::vector<uint8_t> ack_body;
   put_u64(ack_body, sid);
   if (auto s = ch.send_frame(MsgType::Ack, 0,
-                             seal_message(*cfg_.identity, StageDir::TailToHead, MsgType::Ack, sid, 0, phash, ack_body));
+                             seal_message(*cfg_.identity, StageDir::TailToHead, MsgType::Ack, sid, 0, phash, ack_body),
+                             cfg_.send_timeout_ms);
       !s.ok()) return s;
 
   SequenceGuard guard(2);
@@ -305,7 +320,8 @@ Status StageServer::serve_session(Channel& ch) {
     put_u32(rb, static_cast<uint32_t>(out.value().token));
     if (auto s = ch.send_frame(MsgType::TokenEvent, f.header.sequence,
                                seal_message(*cfg_.identity, StageDir::TailToHead, MsgType::TokenEvent, sid,
-                                            f.header.sequence, phash, rb));
+                                            f.header.sequence, phash, rb),
+                               cfg_.send_timeout_ms);
         !s.ok()) return s;
     ch.grant_credits(f.payload.size());
   }
@@ -324,6 +340,7 @@ Status StageHead::check_config(const Channel& ch) const {
       c.compute->n_layer() != c.plan.model.layer_count)
     return Err(ErrorCode::NotAssigned, "compute does not match plan");
   if (c.plan.session_id != ch.session_id()) return Err(ErrorCode::InvalidArgument, "session binding");
+  if (auto s = check_transport_peer(ch, c.plan.stages[1].peer_id); !s.ok()) return s;
   if (!c.verifier->verify(canonical_bytes(c.plan), c.plan.signature, c.plan.gateway_id))
     return Err(ErrorCode::BadSignature, "plan");
   return Ok();
@@ -337,7 +354,8 @@ Status StageHead::open(Channel& ch) {
   const uint64_t sid = cfg_.plan.session_id;
   if (auto s = ch.send_frame(MsgType::Hello, 0,
                              seal_message(*cfg_.identity, StageDir::HeadToTail, MsgType::Hello, sid, 0, kZeroHash,
-                                          encode_plan(cfg_.plan)));
+                                          encode_plan(cfg_.plan)),
+                             cfg_.send_timeout_ms);
       !s.ok()) return s;
   auto r = ch.recv_frame(cfg_.recv_timeout_ms);
   if (!r.ok()) return r.error();
@@ -363,7 +381,7 @@ Result<int32_t> StageHead::step(Channel& ch, const StageInput& in) {
   const uint64_t seq = seq_;
   auto body = encode_activation(in.n_past, nt, cfg_.compute->n_embd(), out.value().hidden);
   auto sealed = seal_message(*cfg_.identity, StageDir::HeadToTail, MsgType::Activation, sid, seq, phash_, body);
-  if (auto s = ch.send_frame(MsgType::Activation, seq, sealed); !s.ok()) return s.error();
+  if (auto s = ch.send_frame(MsgType::Activation, seq, sealed, cfg_.send_timeout_ms); !s.ok()) return s.error();
   ++seq_;
   auto r = ch.recv_frame(cfg_.recv_timeout_ms);
   if (!r.ok()) return r.error();
@@ -388,7 +406,8 @@ Result<int32_t> StageHead::step(Channel& ch, const StageInput& in) {
 Status StageHead::close(Channel& ch) {
   const uint64_t sid = cfg_.plan.session_id;
   return ch.send_frame(MsgType::Cancel, seq_,
-                       seal_message(*cfg_.identity, StageDir::HeadToTail, MsgType::Cancel, sid, seq_, phash_, {}));
+                       seal_message(*cfg_.identity, StageDir::HeadToTail, MsgType::Cancel, sid, seq_, phash_, {}),
+                       cfg_.send_timeout_ms);
 }
 
 Result<StageGeneration> StageHead::generate(Channel& ch, const std::vector<int32_t>& prompt, uint32_t max_new,

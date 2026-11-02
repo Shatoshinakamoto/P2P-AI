@@ -86,7 +86,10 @@ class MtlsTransport final : public Transport {
 
   Result<std::unique_ptr<Transport>> accept() override;
 
-  Status send(const uint8_t* data, size_t n) override;
+  // SECURITY: one deadline for the whole buffer (CWE-400); on timeout the TLS session
+  // is closed because a partly written record cannot be abandoned and resumed.
+  Status send(const uint8_t* data, size_t n,
+              int send_timeout_ms = kDefaultSendTimeoutMs) override;
 
   Result<size_t> recv(uint8_t* buf, size_t capacity,
                       int recv_timeout_ms = 5000) override;
@@ -100,8 +103,10 @@ class MtlsTransport final : public Transport {
   // Returns true if the transport is initialized and ready.
   bool is_initialized() const { return initialized_; }
 
-  // Returns the verified peer identity (empty until handshake completes).
-  std::string peer_identity() const { return peer_identity_; }
+  // Returns the verified peer identity: the CN of the peer certificate that chained to
+  // ca_cert_path (empty until the handshake completes). Protocols bind it to their own
+  // peer ids, e.g. the stage protocol requires it to equal the plan's peer (CWE-287).
+  std::string peer_identity() const override { return peer_identity_; }
 
  private:
   // OpenSSL types managed with RAII.

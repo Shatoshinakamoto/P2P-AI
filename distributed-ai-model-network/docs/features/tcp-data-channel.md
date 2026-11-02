@@ -80,13 +80,23 @@ Worker A                                    Worker B
 
 - **CWE-400 / resource exhaustion:** Bounded read/write buffers, credit-based
   backpressure, max payload cap (256 MiB default from `kDefaultMaxPayload`).
+  `Transport::send()` and `Channel::send_frame()` take `send_timeout_ms` (default
+  `kDefaultSendTimeoutMs` = 10 s): one deadline for the whole buffer. A peer that
+  stops reading gets the transport closed with `Truncated` instead of blocking the
+  sender forever. `PlainTcpTransport` writes with `MSG_DONTWAIT` (non-blocking per
+  call on Windows) after `poll()`, and uses `MSG_NOSIGNAL` so a vanished peer
+  gives EPIPE, not a process-killing SIGPIPE (CWE-248).
 - **CWE-119 / buffer overflow:** All socket reads/writes are bounds-checked.
   No stack buffers sized from peer input. Frame payload length validated before
   any allocation (delegated to `framing::decode_frame`).
 - **CWE-319 / plaintext exposure:** `PlainTcpTransport` is unencrypted and
   unauthenticated. `is_encrypted()` returns `false`. Labeled
-  **SECURITY-WARNING: INSECURE — DEV ONLY**. Real mTLS/AEAD must be wired via
-  a `Transport` subclass before any untrusted network use.
+  **SECURITY-WARNING: INSECURE — DEV ONLY**. The production transport is
+  `MtlsTransport` (see mtls-transport.md), a `Transport` subclass.
+- **CWE-287 / peer identity:** `Transport::peer_identity()` returns the
+  authenticated peer (mTLS certificate CN; empty for plaintext), exposed as
+  `Channel::transport_peer_identity()`. Protocols may authorize on it only when
+  `transport_encrypted()` is true; the stage protocol binds it to the plan.
 - **CWE-294 / replay:** Sequence numbers are enforced by `framing::SequenceGuard`
   (strictly monotonic per session; replays and gaps rejected).
 - **CWE-362 / race conditions:** Single-threaded event loop per channel; no

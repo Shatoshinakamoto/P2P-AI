@@ -196,7 +196,7 @@ class MockTransport : public Transport {
   Result<std::unique_ptr<Transport>> accept() override {
     return Err(ErrorCode::InvalidArgument, "accept not supported");
   }
-  Status send(const uint8_t* data, size_t n) override {
+  Status send(const uint8_t* data, size_t n, int /*send_timeout_ms*/ = kDefaultSendTimeoutMs) override {
     sent_.insert(sent_.end(), data, data + n);
     return Ok();
   }

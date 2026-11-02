@@ -15,7 +15,7 @@ Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status:
 - [ ] (Gateway native TLS merged in PR #10, unverified on WAN) TLS for the C++ node; exercise every TLS/pin/CA path in a recorded run (R-002, R-010).
 - [x] Upgrade cpp-httplib (C++ node) 0.18.3 -> 0.62.0 (2026-11-02).
 - [ ] C++ node TLS on Windows (static MinGW OpenSSL) or document the sidecar.
-- [~] mTLS verified on Linux by ctest `mtls_loopback` (2026-11-02). Remaining: wire `MtlsTransport`/`MtlsListener` into the stage runner, a `send()` deadline, Windows support, and fixing or retiring the runtime `Makefile` (R-051).
+- [~] mTLS verified on Linux by ctest `mtls_loopback` (2026-11-02), including the two-stage protocol over mTLS with certificate-to-plan identity binding and `send()` deadlines on both transports. Remaining: a worker binary that runs `StageServer` behind `MtlsListener`, Windows support, and fixing or retiring the runtime `Makefile` (R-051).
 - [ ] First **green** GitHub Actions run (R-055): workflow YAML was invalid and is fixed on branch `shatoshinakamoto-release-gate-hardening`; confirm PR checks (incl. new `test-all` windows/ubuntu and `security-scans` jobs).
 - [ ] Docker/compose verification on a host with Docker (R-055).
 - [~] Persistent/shared state: Go gateway rate limits, usage and API keys shared via Redis (`GATEWAY_REDIS_URL`, 2026-11-02). Remaining: node registry and jobs per replica, NodeBridge state, Python/TS/Rust gateways.

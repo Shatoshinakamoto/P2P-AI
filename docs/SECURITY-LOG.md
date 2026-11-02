@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-02 -- C++ runtime: stage protocol over mTLS, identity binding, send deadlines
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-248, CWE-287, CWE-290
+- **Severity:** no CVSS (pre-release runtime). Details and verification: distributed-ai-model-network/docs/SECURITY-LOG.md (same date).
+- **Affected:** distributed-ai-model-network/runtime transports and stage protocol
+- **What changed:** bounded `send()` on both transports; certificate CN bound to the plan's peer id in `StageServer`/`StageHead`; end-to-end mTLS tests for the protocol.
+- **Why it is secure now:** NIST SC-5 (no unbounded waits), IA-3 (TLS identity equals the authorized stage peer).
+- **Verification:** ctest 9/9 locally, with mutation checks that catch removal of each control.
 ## 2026-11-02 -- Web image: remove npm and dev dependencies, build from the pinned Dockerfile
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** reported by the CI trivy image scan (trivy 0.76.1, database of 2026-11-02) in npm's bundled packages under `/usr/local/lib/node_modules/npm`: brace-expansion 2.0.2 (CVE-2026-102276, CVE-2026-102278, CVE-2026-13149, CVE-2026-14257, CVE-2026-69152), ip-address 10.1.0 (CVE-2026-69192), pacote 19.0.2 and 20.0.1 (CVE-2026-9496), picomatch 4.0.3 (CVE-2026-33671), sigstore 3.1.0 (CVE-2026-48815). Also CWE-494 (unpinned base, lockfile ignored) and CWE-1104/CIS Docker 4.3 (unneeded software in the image).

@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-02 -- Stage protocol over mTLS: identity binding and send deadlines
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none (project code); CWE-400 (unbounded send), CWE-248 (SIGPIPE on the plain transport), CWE-287/CWE-290 (certificate identity not bound to the plan)
+- **Severity:** no CVSS assigned (pre-release; no shipped binary runs the stage protocol over the network yet). A peer that stopped reading could stall a stage indefinitely.
+- **Affected:** runtime/include/p2pgpu/{tcp_channel,mtls_transport,stage_protocol}.hpp, runtime/src/{tcp_channel,mtls_transport,stage_protocol}.cpp
+- **What changed:** `send()` on both transports has one overall deadline (default 10 s) and closes the transport on timeout. The plain transport writes with `MSG_DONTWAIT | MSG_NOSIGNAL` after `poll()` (non-blocking per call on Windows). On an authenticated transport, `StageServer` and `StageHead` require the peer certificate CN to equal the plan's peer id for the other stage.
+- **Why it is secure now:** no I/O path waits without a bound (NIST SC-5). TLS identity and Ed25519 message identity must agree, so one node's valid certificate cannot carry another node's session (NIST IA-3, ASVS V4.1.1 deny by default).
+- **Verification:** ctest 9/9 (Ubuntu 24.04, OpenSSL 3.0, GCC, `-Werror`). `mtls_loopback` 49/49 and `test_integration` 253/253. Mutation checks: removing the tail binding fails 3 checks in case 13, removing the head binding fails 3 checks in case 14, and an unbounded mTLS send or a blocking plain send makes the test hang until killed (exit 124).
 ## 2026-11-02 -- mTLS transport: CRL enforcement, SIGPIPE crash, read-deadline hang, server side
 - **Type:** patch + hardening
 - **CVE / CWE / advisory:** none (project code); CWE-299 (revocation not checked), CWE-400/CWE-248 (remote process kill via SIGPIPE; unbounded read), CWE-672 (fd used after move), CWE-287 (no server-side client auth existed)

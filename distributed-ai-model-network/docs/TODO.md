@@ -36,7 +36,7 @@
       layer mapping, stage-specific tensor loading
 - [~] GGUF parser (gguf.hpp/cpp): tensor enumeration, bounds-checked reads
 - [~] Ed25519 signatures (ed25519_verifier.hpp/cpp): libsodium-backed plan verification
-- [~] mTLS transport (mtls_transport.hpp/cpp): OpenSSL TLS 1.3 mutual authentication; `MtlsListener` server side + ctest `mtls_loopback` (2026-11-02). Remaining: wire into stage runner, send() deadline, Windows
+- [~] mTLS transport (mtls_transport.hpp/cpp): OpenSSL TLS 1.3 mutual authentication; `MtlsListener` server side + ctest `mtls_loopback` (2026-11-02). Two-stage protocol runs over it with certificate-to-plan identity binding, and send() has a deadline (2026-11-02). Remaining: a binary that runs a stage server, Windows
 - [ ] Load model metadata (done structurally; verify with real GGUF files)
 - [ ] Enumerate model tensors/layers (done structurally; verify with real GGUF files)
 - [ ] Map layers to runtime stages (llama_adapter::collect_stage_tensors)

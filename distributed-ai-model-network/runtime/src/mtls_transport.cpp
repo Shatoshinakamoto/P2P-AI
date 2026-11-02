@@ -381,10 +381,16 @@ Result<std::unique_ptr<Transport>> MtlsTransport::accept() {
              "use MtlsListener for server-side");
 }
 
-Status MtlsTransport::send(const uint8_t* data, size_t n) {
+Status MtlsTransport::send(const uint8_t* data, size_t n, int send_timeout_ms) {
   if (!ssl_ || sockfd_ < 0) return Err(ErrorCode::InvalidArgument, "not connected");
   if (n == 0) return Ok();
+  if (data == nullptr) return Err(ErrorCode::InvalidArgument, "null buffer");
 
+  // SECURITY: one overall deadline across every WANT_READ/WANT_WRITE wait (CWE-400), so
+  // a peer that stops reading (full TCP window) cannot stall this worker indefinitely.
+  const bool bounded = send_timeout_ms >= 0;
+  const auto deadline = std::chrono::steady_clock::now() +
+                        std::chrono::milliseconds(bounded ? send_timeout_ms : 0);
   size_t sent = 0;
   while (sent < n) {
     // SECURITY: clamp each write to INT_MAX so the size_t -> int narrowing
@@ -399,14 +405,30 @@ Status MtlsTransport::send(const uint8_t* data, size_t n) {
     if (rc <= 0) {
       const int ssl_err = SSL_get_error(ssl_.get(), rc);
       if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
-        // Non-blocking socket is full (or a record must be read first): wait for it.
-        // TODO(security): give send() an overall deadline like recv() so a peer that
-        // stops reading cannot stall the sender indefinitely (CWE-400).
+        // Non-blocking socket is full (or a record must be read first): wait for it,
+        // but never past the deadline.
+        int wait_ms = 1000;  // unbounded mode still re-polls once a second
+        if (bounded) {
+          const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+              deadline - std::chrono::steady_clock::now()).count();
+          if (left <= 0) {
+            close();  // OpenSSL requires the same write to be retried; abandon the session
+            return Err(ErrorCode::Truncated, "SSL_write timed out");
+          }
+          wait_ms = static_cast<int>(std::min<long long>(left, 1000));
+        }
         pollfd p{};
         p.fd = sockfd_;
         p.events = ssl_err == SSL_ERROR_WANT_READ ? POLLIN : POLLOUT;
-        (void)::poll(&p, 1, 100);
-        continue;
+        int pr = 0;
+        do {
+          pr = ::poll(&p, 1, wait_ms);
+        } while (pr < 0 && errno == EINTR);
+        if (pr < 0) {
+          close();
+          return Err(ErrorCode::InvalidArgument, "poll() failed");
+        }
+        continue;  // pr == 0: loop re-checks the deadline; pr > 0: retry SSL_write
       }
       close();
       return Err(ErrorCode::InvalidArgument, "SSL_write failed: " +

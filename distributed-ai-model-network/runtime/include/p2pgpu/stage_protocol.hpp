@@ -11,6 +11,9 @@
 //   n_past continuity, plan replay cache + persistent PlanLedger so a restart cannot re-accept a spent plan),
 //   CWE-20/CWE-770 (length/range checks BEFORE allocation; per-frame token cap, context cap, finite floats),
 //   CWE-319 (plaintext transports refused unless the caller opts in with allow_plaintext_dev_only),
+//   CWE-287/CWE-290 (on an authenticated transport such as MtlsTransport, the transport peer identity, i.e. the
+//   certificate CN, must equal the plan's peer id for the other stage, so a valid certificate for one node cannot
+//   carry another node's session), CWE-400 (every send and receive has a deadline),
 //   NIST SP 800-53 SC-8/SC-13/IA-3/SI-10, ASVS V4/V9. This is NOT a compliance claim.
 // Non-goals: no confidentiality on PlainTcpTransport (activations leak prompt information; use mTLS in
 //   production), only 2 stages, no mid-session migration (a dropped session restarts), model file must be present
@@ -117,6 +120,7 @@ struct StageServerConfig {
   std::string ledger_path;                 // optional persistent plan ledger
   bool allow_plaintext_dev_only = false;   // INSECURE -- DEV ONLY: permit unencrypted transports
   int recv_timeout_ms = 10000;
+  int send_timeout_ms = kDefaultSendTimeoutMs;  // per frame; a stalled head cannot block the tail (CWE-400)
   std::function<int64_t()> now_s;          // default: system clock
 };
 
@@ -143,6 +147,7 @@ struct StageHeadConfig {
   StageLimits limits;
   bool allow_plaintext_dev_only = false;
   int recv_timeout_ms = 10000;
+  int send_timeout_ms = kDefaultSendTimeoutMs;  // per frame (CWE-400)
 };
 
 struct StageGeneration {

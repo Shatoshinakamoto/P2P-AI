@@ -1,5 +1,12 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-02, two-stage protocol over mTLS)
+- `Transport::peer_identity()` (mTLS: verified certificate CN; empty for plaintext) and `Channel::transport_peer_identity()`.
+- `StageServer`/`StageHead` bind the transport identity to the signed plan on authenticated transports: the head's certificate CN must equal `stages[0].peer_id`, and the tail's must equal `stages[1].peer_id`. `NotAssigned` otherwise.
+- `send_timeout_ms` on `Transport::send()`, `Channel::send_frame()` (default `kDefaultSendTimeoutMs` = 10 s) and on `StageServerConfig`/`StageHeadConfig`.
+- `test_mtls` cases 11-14 (49 checks): send deadline, the two-stage protocol over mTLS with plaintext not allowed (output equals the local reference), and both identity-binding attacks. `test_integration`: plain TCP send deadline. Shared fixtures moved to `runtime/tests/stage_test_rig.hpp`.
+### Fixed (2026-11-02, send deadlines)
+- `MtlsTransport::send()` and `PlainTcpTransport::send()` could block forever on a peer that stopped reading. The plain transport also wrote on a blocking socket without `MSG_NOSIGNAL`, so a vanished peer could raise SIGPIPE. Both now keep one deadline and close the transport on timeout.
 ### Added (2026-11-02, mTLS listener + loopback tests)
 - `MtlsListener`: server side of the mTLS transport (bind/listen/accept with a bounded TLS 1.3 handshake and mandatory client certificates). `MtlsTransport::accept()` pointed to a listener that did not exist, so no node could accept mTLS before this.
 - `test_mtls` (ctest `mtls_loopback`, 32 checks): real loopback handshakes with a throw-away PKI covering the good path, untrusted CA (both sides), identity and SAN mismatch, a revoked client certificate, and handshake and read deadlines. See features/mtls-transport.md.

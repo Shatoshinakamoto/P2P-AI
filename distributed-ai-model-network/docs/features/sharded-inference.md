@@ -36,17 +36,26 @@ sequenceDiagram
   (restart-safe, fail-closed). Forged Open does not burn a plan (signature checked before ledger add).
 - Bounds before allocation: tokens/frame, context, embd, finite floats, channel payload cap.
 - Plaintext transport refused unless `allow_plaintext_dev_only` (INSECURE — DEV ONLY).
+- Over `MtlsTransport`/`MtlsListener` (the production transport) the certificate identity of the peer must equal the
+  plan's peer id for the other stage: the tail checks the head's certificate CN against `stages[0].peer_id`, and the
+  head checks the tail's against `stages[1].peer_id` before sending the plan. A valid certificate for another node is
+  refused even if that node holds the right message key (CWE-287/CWE-290, NIST IA-3). Tested by `mtls_loopback`
+  cases 12-14.
+- Every frame send has a deadline (`send_timeout_ms`, default 10 s) as well as every receive, so a peer that stops
+  reading cannot stall the other stage (CWE-400).
 - Standards referenced: CWE-20/294/319/345/347/770, NIST SP 800-53 SC-8/SC-13/IA-3/SI-10. Not a compliance claim.
 
 ## Limitations (honest)
-- **No confidentiality** without mTLS: activations leak prompt content. Loopback/dev only; not exposed publicly.
+- **No confidentiality on the plaintext dev transport**: activations leak prompt content. Use `MtlsTransport` (verified
+  end to end by `mtls_loopback` case 12, POSIX only). No shipped binary runs a stage server yet; callers wire it.
 - Exactly 2 stages, qwen2 only, greedy only, CPU only. CUDA/ROCm/Vulkan not touched (still fail-closed in PR #11 path).
 - Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
 - Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
 - Numerics: f32 KV cache vs llama.cpp; output matched baseline for the tested prompt only.
 
 ## Use / tests
-`ctest -R sharded_inference` (protocol tests always run with mock stages; real test needs
+`ctest -R sharded_inference` (protocol tests over loopback plaintext with mock stages), `ctest -R mtls_loopback` (the same
+protocol over mTLS, plus identity-binding attacks). The real-model test needs
 `-DP2PGPU_WITH_LLAMA=ON` and `P2PGPU_TEST_MODEL`, optionally `P2PGPU_TEST_MODEL_SHA256`).
 
 ## Dependencies / licenses

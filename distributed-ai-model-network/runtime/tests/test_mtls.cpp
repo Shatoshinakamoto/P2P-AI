@@ -22,9 +22,17 @@
 //   8. client connects but never speaks TLS                 -> accept times out (CWE-400)
 //   9. silent peer after handshake                          -> recv times out (CWE-400)
 //  10. listener refuses to start without client verification (fail closed)
+//  11. peer that never reads                              -> send() times out, transport closed (CWE-400)
+//  12. two-stage protocol (StageHead/StageServer) over mTLS with plaintext NOT
+//      allowed: output equals the single-process reference (NIST SC-8)
+//  13. head with a valid CA-issued certificate for another node (node-c) but
+//      node-a's message key -> tail refuses the session (CWE-287/CWE-290)
+//  14. tail with a valid certificate for another node -> head refuses before
+//      sending the plan (CWE-287)
 //
 // Dependencies: OpenSSL >= 3.0 (EVP_EC_gen), already required by the runtime
-// for mTLS. Built only when CMake finds OpenSSL on a POSIX host.
+// for mTLS; libsodium (via the runtime) for the stage-protocol keys. Built only
+// when CMake finds OpenSSL on a POSIX host.
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 #include <openssl/x509.h>
@@ -42,6 +50,8 @@
 #include <thread>
 
 #include "p2pgpu/mtls_transport.hpp"
+#include "p2pgpu/stage_protocol.hpp"
+#include "stage_test_rig.hpp"
 
 using namespace p2pgpu;
 
@@ -146,6 +156,7 @@ struct Pki {
   std::string dir;
   std::string ca, rogue_ca, crl;
   Pem server, client, rogue_server, rogue_client, wrong_san_server, revoked_client;
+  Pem other_server, other_client;  // valid CA-issued certificates for a third node, node-c
 };
 
 // Builds every certificate the cases need. Returns false on any OpenSSL failure.
@@ -181,6 +192,8 @@ bool build_pki(Pki& p) {
   ok = ok && leaf("rogue-client", "node-a", rogue, rogue_key, "DNS:node-a", 13, p.rogue_client);
   ok = ok && leaf("wrong-san", "node-b", ca, ca_key, "DNS:other.example", 14, p.wrong_san_server);
   ok = ok && leaf("revoked", "node-a", ca, ca_key, "DNS:node-a", 15, p.revoked_client);
+  ok = ok && leaf("other-server", "node-c", ca, ca_key, "IP:127.0.0.1", 16, p.other_server);
+  ok = ok && leaf("other-client", "node-c", ca, ca_key, "DNS:node-c", 17, p.other_client);
   p.crl = p.dir + "/ca.crl";
   ok = ok && write_crl(p.crl, ca, ca_key, 15);
 
@@ -246,6 +259,54 @@ Outcome run_pair(const MtlsTransport::Config& server_cfg, const MtlsTransport::C
     }
   }
   cli.close();
+  srv.join();
+  return o;
+}
+
+// Two-stage protocol over mTLS: the tail (StageServer) listens with tail_cert, the head
+// (StageHead) dials with head_cert. Plaintext is NOT allowed on either side, so the
+// session only runs because the transport is encrypted and authenticated.
+struct StageOutcome {
+  Result<p2pgpu::StageGeneration> head = Err(ErrorCode::InvalidArgument, "not run");
+  Status tail = Ok();
+  uint64_t tail_steps = 0;
+};
+
+StageOutcome run_stage_pair(const Pki& p, const Pem& tail_cert, const Pem& head_cert,
+                            const std::string& head_expects_tail, uint64_t plan_id, uint64_t sid) {
+  using namespace p2pgpu_test;
+  StageOutcome o;
+  Rig r;
+  MockStage tail(2, 4), head(0, 2);
+  auto plan = r.plan(plan_id, sid, 4, 2, Rig::digest());
+  auto scfg = r.server_cfg(&tail, sid);
+  scfg.allow_plaintext_dev_only = false;  // SECURITY: the mTLS path must work without the dev escape hatch
+  scfg.recv_timeout_ms = 1500;
+  auto hcfg = r.head_cfg(&head, plan);
+  hcfg.allow_plaintext_dev_only = false;
+
+  MtlsListener l;
+  // The listener accepts any CA-issued client (expected_peer_id ""): binding the
+  // certificate identity to the plan is the stage protocol's job and is what we test.
+  if (auto s = l.listen(cfg(p.ca, tail_cert, ""), "127.0.0.1", 0); !s.ok()) { o.tail = s.error(); return o; }
+  std::thread srv([&] {
+    auto c = l.accept(3000);
+    if (!c.ok()) { o.tail = c.error(); return; }
+    StageServer server(scfg);
+    auto ch = make_channel(std::move(c.value()), sid, scfg.limits);
+    o.tail = server.serve_session(ch);
+    o.tail_steps = server.steps_served();
+  });
+  auto t = std::make_unique<MtlsTransport>();
+  if (auto s = t->initialize(cfg(p.ca, head_cert, head_expects_tail)); !s.ok()) {
+    o.head = s.error();
+  } else if (auto c = t->connect("127.0.0.1", l.port(), 3000); !c.ok()) {
+    o.head = c.error();
+  } else {
+    auto ch = make_channel(std::move(t), sid, hcfg.limits);
+    StageHead h(hcfg);
+    o.head = h.generate(ch, {5, 9, 2}, 6, [](int32_t) { return false; });
+  }
   srv.join();
   return o;
 }
@@ -348,6 +409,52 @@ int main() {
     CHECK(!l.listen(cfg(p.ca, p.server, ""), "localhost", 0).ok());  // IPv4 literal only
     MtlsTransport t;
     CHECK(!t.initialize(nocrl).ok());
+  }
+
+  {  // 11. peer accepts the TLS session but never reads: send() honours its deadline
+    MtlsListener l;
+    CHECK(l.listen(cfg(p.ca, p.server, "node-a"), "127.0.0.1", 0).ok());
+    std::atomic<bool> done{false};
+    std::thread srv([&] {
+      auto c = l.accept(3000);  // handshake, then never read
+      while (!done.load()) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    });
+    MtlsTransport cli;
+    CHECK(cli.initialize(cfg(p.ca, p.client, "node-b")).ok());
+    CHECK(cli.connect("127.0.0.1", l.port(), 3000).ok());
+    std::vector<uint8_t> big(64u << 20, 0x5A);  // far beyond the loopback socket buffers
+    const auto t0 = std::chrono::steady_clock::now();
+    auto s = cli.send(big.data(), big.size(), 300);
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+    CHECK(!s.ok() && s.error().code == ErrorCode::Truncated);
+    CHECK(ms < 3000);
+    CHECK(!cli.send(big.data(), 1, 300).ok());  // closed: a half-written record is never resumed
+    done = true;
+    srv.join();
+  }
+  {  // 12. two-stage protocol over mTLS, plaintext not allowed: matches the local reference
+    auto o = run_stage_pair(p, p.server, p.client, "node-b", 500, 9000);
+    CHECK(o.head.ok());
+    CHECK(o.tail.ok());
+    if (o.head.ok()) {
+      CHECK(o.head.value().tokens == p2pgpu_test::local_reference({5, 9, 2}, 6));
+      CHECK(o.head.value().remote_steps == 6);
+    } else {
+      std::printf("  head: %s | tail: %s\n", o.head.error().detail.c_str(), o.tail.ok() ? "ok" : o.tail.error().detail.c_str());
+    }
+    CHECK(o.tail_steps == 6);
+  }
+  {  // 13. head presents node-c's (valid) certificate but signs as node-a: tail refuses
+    auto o = run_stage_pair(p, p.server, p.other_client, "node-b", 501, 9001);
+    CHECK(!o.tail.ok() && o.tail.error().code == ErrorCode::NotAssigned);
+    CHECK(o.tail_steps == 0);
+    CHECK(!o.head.ok());
+  }
+  {  // 14. tail presents node-c's (valid) certificate: head refuses before sending the plan
+    auto o = run_stage_pair(p, p.other_server, p.client, "", 502, 9002);
+    CHECK(!o.head.ok() && o.head.error().code == ErrorCode::NotAssigned);
+    CHECK(!o.tail.ok());  // never received an Open frame
+    CHECK(o.tail_steps == 0);
   }
 
   std::error_code ec;

@@ -15,14 +15,17 @@
 //   - CWE-119: bounds-checked socket reads/writes; no fixed-stack buffers from peer input.
 //   - CWE-294: sequence replay handled by framing SequenceGuard; channel enforces
 //     one channel per session.
-//   - CWE-319: plaintext TCP transport is INSECURE until an authenticated encrypted
-//     transport (mTLS/AEAD) is wired via the Transport interface. PlainTcpTransport
-//     is labeled DEV ONLY.
+//   - CWE-319: PlainTcpTransport is plaintext and labeled DEV ONLY. The production
+//     transport is MtlsTransport (mtls_transport.hpp), a drop-in Transport.
+//   - CWE-287: Transport::peer_identity() exposes the authenticated peer (mTLS
+//     certificate CN) so protocols can bind it to their own authorization data.
+//   - CWE-400: send() and recv() both take a deadline, so a peer that stops reading or
+//     writing cannot stall a worker forever.
 //   - CWE-362: race conditions avoided by single-threaded event loop per channel.
 //
 // Dependencies: C++20 standard library only. POSIX sockets for the Linux target
-// (ADR-009: Linux + GPU, NVIDIA CUDA or AMD ROCm/HIP). No OpenSSL yet -- real TLS is a swap-in of the
-// Transport implementation, not a channel change.
+// (ADR-009: Linux + GPU, NVIDIA CUDA or AMD ROCm/HIP). TLS lives in MtlsTransport, so
+// the channel never depends on OpenSSL.
 //
 // Build: add runtime/src/tcp_channel.cpp to the Makefile test/smoke targets.
 #pragma once
@@ -37,6 +40,9 @@
 #include "result.hpp"
 
 namespace p2pgpu {
+
+// Default deadline for one Transport::send() / Channel::send_frame() call.
+inline constexpr int kDefaultSendTimeoutMs = 10000;
 
 // Transport is the authenticated encrypted byte-stream abstraction. Implementations
 // may be plaintext TCP (dev only), mTLS, or AEAD-over-QUIC. The channel does not
@@ -58,7 +64,12 @@ class Transport {
 
   // Send exactly `n` bytes (or return error). Partial sends are retried internally.
   // Bounded by max_send_bytes; callers must respect credit.
-  virtual Status send(const uint8_t* data, size_t n) = 0;
+  // SECURITY: send_timeout_ms is ONE deadline for the whole call (CWE-400): a peer that
+  // stops reading cannot block the sender past it. Negative = no deadline (avoid).
+  // On timeout the transport is closed, because a partly written frame or TLS record
+  // cannot be resumed; the caller must reconnect.
+  virtual Status send(const uint8_t* data, size_t n,
+                      int send_timeout_ms = kDefaultSendTimeoutMs) = 0;
 
   // Receive up to `capacity` bytes into `buf`. Returns bytes actually read.
   // Blocks until at least 1 byte or timeout/error.
@@ -74,6 +85,12 @@ class Transport {
   // Returns true if the transport is encrypted/authenticated. PlainTcpTransport
   // returns false; real mTLS implementations return true.
   virtual bool is_encrypted() const = 0;
+
+  // Authenticated identity of the remote peer (mTLS: the verified certificate's CN).
+  // Empty when the transport does not authenticate peers (PlainTcpTransport).
+  // SECURITY: unlike remote_address(), this MAY be used for authorization, but only
+  // when is_encrypted() is true; protocols bind it to their own peer ids (CWE-287).
+  virtual std::string peer_identity() const { return {}; }
 };
 
 // PlainTcpTransport -- unencrypted TCP socket transport.
@@ -107,7 +124,8 @@ class PlainTcpTransport final : public Transport {
     return Err(ErrorCode::InvalidArgument, "accept not supported on connected socket");
   }
 
-  Status send(const uint8_t* data, size_t n) override;
+  Status send(const uint8_t* data, size_t n,
+              int send_timeout_ms = kDefaultSendTimeoutMs) override;
   Result<size_t> recv(uint8_t* buf, size_t capacity,
                       int recv_timeout_ms = 5000) override;
   void close() override;
@@ -187,9 +205,11 @@ class Channel {
   ~Channel() { close(); }
 
   // Send a framed message. Consumes credits equal to the encoded frame size.
-  // Returns error if insufficient credits or transport fails.
+  // Returns error if insufficient credits, the transport fails, or the whole frame
+  // is not written within send_timeout_ms (the transport is then closed).
   Status send_frame(MsgType type, uint64_t sequence,
-                    const std::vector<uint8_t>& payload);
+                    const std::vector<uint8_t>& payload,
+                    int send_timeout_ms = kDefaultSendTimeoutMs);
 
   // Receive a framed message. Blocks until a complete frame is available or
   // an error/timeout occurs. Grants credits back to the window after decode.
@@ -203,6 +223,8 @@ class Channel {
   bool credits_exhausted() const { return credits_.exhausted(); }
   uint64_t session_id() const { return session_id_; }
   bool transport_encrypted() const { return transport_->is_encrypted(); }
+  // Authenticated peer identity from the transport ("" when unauthenticated).
+  std::string transport_peer_identity() const { return transport_->peer_identity(); }
 
   void close();
 
