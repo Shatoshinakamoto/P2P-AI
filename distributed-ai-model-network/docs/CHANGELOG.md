@@ -1,5 +1,7 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Changed (2026-11-02)
+- GCC builds no longer fail `-Werror` on `-Wfree-nonheap-object` / `-Wstringop-overflow` false positives from libstdc++ at -O3 (still reported as warnings). See SECURITY-LOG.
 ### Fixed (2026-11-02)
 - `mtls_transport.cpp` now compiles when OpenSSL is present (undeclared `ssl_err`, missing `<openssl/x509v3.h>`), and `MtlsTransport::recv` honors its `recv_timeout_ms` read deadline.
 ### Added (2026-11-01, CUDA/ROCm llama.cpp backends)

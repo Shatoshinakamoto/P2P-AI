@@ -273,6 +273,14 @@ function(p2pgpu_harden target)
   if(P2PGPU_WERROR)
     target_compile_options(${target} PRIVATE -Werror)
   endif()
+  # SECURITY-WARNING: GCC 12+ at -O3 reports -Wfree-nonheap-object / -Wstringop-overflow from inside libstdc++
+  # std::vector growth paths (push_back/resize after reserve) in correct code, e.g. bytes.hpp put_u8/put_u32.
+  # Those two stay enabled as visible warnings but no longer fail the build; every other warning still errors.
+  # Runtime memory-safety controls (FORTIFY_SOURCE=3, stack protector, RELRO) are unaffected.
+  # TODO(security): drop this once the CI compiler stops emitting them for the flagged call sites.
+  if(P2PGPU_WERROR AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(${target} PRIVATE -Wno-error=free-nonheap-object -Wno-error=stringop-overflow)
+  endif()
   check_cxx_compiler_flag(-fstack-protector-strong HAS_SSP)
   if(HAS_SSP)
     target_compile_options(${target} PRIVATE -fstack-protector-strong)

@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-02 -- Accepted risk: two GCC -O3 diagnostics are warnings, not errors
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a (build configuration)
+- **Affected:** CMakeLists.txt `p2pgpu_harden()` (GCC only, when `P2PGPU_WERROR=ON`)
+- **What changed:** added `-Wno-error=free-nonheap-object -Wno-error=stringop-overflow`. With -O3, GCC 13/14 (local) and 15 (ubuntu-latest CI) flag libstdc++ `std::vector` growth paths reached from correct code (`bytes.hpp` put_u8/put_u32 via `encode_activation`, `Lz4Compression::compress`), so the Linux build failed.
+- **Why it is acceptable:** the flagged sites only push_back/resize a locally owned vector; there is no pointer arithmetic or manual free. Both diagnostics still print, every other warning still fails the build, and FORTIFY_SOURCE=3, stack protector and RELRO are unchanged. Re-evaluate on each compiler bump (TODO(security) in CMakeLists.txt).
+- **Verification:** every runtime/src, runtime/tests and tools .cpp compiled with the CI flags (`-O3 -Wall -Wextra -Wpedantic -Werror`) on g++-13 and g++-14: 5 files failed before, 0 after. GCC 15 verified via GitHub Actions.
 ## 2026-11-02 -- mTLS transport: restore TLS error handling and enforce read deadline
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-754 (unchecked SSL_get_error result), CWE-400 (unbounded blocking read)
