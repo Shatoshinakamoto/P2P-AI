@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-02
+### Fixed
+- Runtime mTLS transport: `SSL_read`/`SSL_write` lengths are clamped to `INT_MAX` before the `size_t` -> `int` narrowing (the rest of the mTLS build and timeout fixes landed with #14).
+
 ## 2026-11-01 (release gate)
 ### Fixed
 - CI workflow was invalid YAML (python job missing `steps:`); every GitHub run failed at parse time.
