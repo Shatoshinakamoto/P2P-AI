@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-11-02
+### Changed
+- [production-readiness.md](production-readiness.md) brought up to date. It still said CI had never run on GitHub, Docker had never run and the Rust gateway had no TLS. Each row now gives the current evidence, and the known blockers are listed one per line.
 ### Added
 - CI job `compose-smoke`: starts the root `docker-compose.yml` stack (pinned Ollama with `llama3.2:1b`, the Go gateway and the web app, built from the commit) and runs the new `scripts/compose-smoke.py`: 21 checks covering gateway and web authentication, chat through the gateway and through the web, the web session and CSRF checks, gateway API keys surviving a gateway restart, and key revocation. Secrets are random per run and masked. `build-images` now also waits for this job. See docs/commands/compose-smoke.md.
 ### Fixed
