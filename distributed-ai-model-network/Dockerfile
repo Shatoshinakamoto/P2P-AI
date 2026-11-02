@@ -16,7 +16,7 @@
 # ---- Stage 1: build and test ----------------------------------------------------
 # SECURITY: base image pinned by digest (tag kept for readability), so a re-pushed tag cannot change
 # what is built (SLSA, CIS Docker 4.2, NIST CM-2). Dependabot proposes digest updates; trivy scans in CI.
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS builder
+FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS builder
 
 # Build toolchain only; --no-install-recommends keeps the attack surface small.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -32,7 +32,7 @@ RUN cmake -S distributed-ai-model-network -B out -G Ninja -DCMAKE_BUILD_TYPE=Rel
     && ctest --test-dir out --output-on-failure
 
 # ---- Stage 2: minimal runtime ---------------------------------------------------
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS runtime
+FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS runtime
 
 # Only the OpenSSL runtime is dynamic (zstd/lz4/sodium are linked statically).
 RUN apt-get update && apt-get install -y --no-install-recommends \
