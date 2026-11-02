@@ -1,5 +1,7 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Fixed (2026-11-02)
+- `mtls_transport.cpp` now compiles when OpenSSL is present (undeclared `ssl_err`, missing `<openssl/x509v3.h>`), and `MtlsTransport::recv` honors its `recv_timeout_ms` read deadline.
 ### Added (2026-11-01, CUDA/ROCm llama.cpp backends)
 - Stricter configure checks for `P2PGPU_LLAMA_CUDA` (nvcc + cuBLAS) and `P2PGPU_LLAMA_HIP` (hip/hipblas/rocblas >= 6.1, `ROCM_PATH`); optional `P2PGPU_CUDA_ARCHITECTURES` / `P2PGPU_HIP_ARCHITECTURES`. ctest `gpu_option_configure` (offline) and conditional `gpu_smoke_cuda` / `gpu_smoke_rocm` (Skipped when no device/model). BUILD.md now separates compiled / enumerated / executed support. No GPU build was executed.
 ### Added (2026-11-01, distributed layer sharding)

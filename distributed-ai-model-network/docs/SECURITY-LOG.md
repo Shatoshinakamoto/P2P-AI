@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-02 -- mTLS transport: restore TLS error handling and enforce read deadline
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-754 (unchecked SSL_get_error result), CWE-400 (unbounded blocking read)
+- **Severity:** n/a (pre-release; code did not compile with OpenSSL present, so no shipped binary was affected)
+- **Affected:** runtime/src/mtls_transport.cpp
+- **What changed:** `MtlsTransport::send`/`recv` again store the `SSL_get_error` result they branch on (it had been discarded, so the file failed to build wherever OpenSSL is found, e.g. the Linux CI runner). Added `<openssl/x509v3.h>` for `X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS`. `recv` now honors `recv_timeout_ms` via `poll()` (skipped while `SSL_pending` has buffered plaintext), matching `PlainTcpTransport`.
+- **Why it is secure now:** WANT_READ/WANT_WRITE/ZERO_RETURN are distinguished from hard TLS failures (fail closed on the rest), the strict hostname-wildcard check stays in force (CWE-297), and a silent peer can no longer stall a worker indefinitely (NIST SC-5 resource availability).
+- **Verification:** reproduced the CI errors with `g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only` (5 errors on the old file, 0 after). Full CMake build/ctest runs in GitHub Actions (sandbox could not fetch pinned deps). No mTLS-specific unit test exists yet: TODO(security) add a loopback handshake/timeout test.
 ## 2026-11-01 -- GPU backend configure checks fail closed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-755 (no silent downgrade to CPU)
