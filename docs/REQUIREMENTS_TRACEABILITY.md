@@ -32,7 +32,7 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 | R-014 | Model selection by peer GPU/CPU power | W/A | ✅ | `web/src/lib/scoring.ts` (vitest); node model selection vectors (`P2P-AI-Nodes/spec/vectors.json` `select`, T-ND, same results in 5 languages). |
 | R-015 | Progress, ETA, stage status, comments | W/B | 🟡 | Gateways emit `: p2p` SSE status comments; web engine stage events. Python gateway omits lower-tier pre-stage progress. No ETA accuracy validation. |
 | R-016 | Simple latency improvements now | A/B | 🟡 | gzip between tiers, streaming, keep-alive in gateways. No benchmarks recorded. See [latency-roadmap.md](latency-roadmap.md). |
-| R-017 | Open-source ready | D | ⬜ | **No LICENSE file** in the repo (checked 2026-11-01). Needs an owner decision. |
+| R-017 | Open-source ready | D | 🟡 | Apache-2.0 `LICENSE` + `NOTICE` (owner decision 2026-11-02, copyright Johnathan Edward Brown); manifests declare `Apache-2.0`. Still to do: per-dependency licence review from the SBOM, and a CLA/DCO policy for contributions. |
 | R-018 | Compress prompts/files/inter-cluster messages | A/B | 🟡 | gzip between tiers in all gateways and nodes (`compression.{py,ts,rs}`, vectors `compression`, T-ND/T-GW; E2E-T). zstd/lz4 only in the C++ runtime, behind `-DHAVE_ZSTD/-DHAVE_LZ4`. No per-peer negotiation (R-042). |
 
 ## 2. Agentic surface

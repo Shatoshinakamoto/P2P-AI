@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-11-02
+### Added
+- `LICENSE` (Apache License 2.0, verbatim from apache.org) and `NOTICE` (copyright 2026 Johnathan Edward Brown, plus third-party notes). Every `Cargo.toml` and `package.json` now declares `Apache-2.0`. The Rust gateway previously said `MIT` with no licence file, so that was corrected. README, STATUS, NEXT_TODO, production-readiness, traceability (R-017) and LICENSE_PROPOSAL are updated.
 ### Fixed
 - `deploy/` compose smoke was flaky on CI: the Python node samples load as 1-minute loadavg / CPU count, which sits near 100% right after `up --build`, so the 95% overload policy refused the smoke chat job (bridge 503, gateway 502). `deploy/node_entrypoint.py` accepts `P2P_NODE_MAX_CPU_UTIL_PCT` (validated 1-100), and `deploy/compose.yml` sets it to 100 for this CPU/mock stack only.
 - `distributed-ai-model-network/Dockerfile` (compose service `p2p-runtime-tests`, published by the `build-images` CI job) built with the `Makefile`, which passed headers as translation units and redefined `_FORTIFY_SOURCE` under `-Werror`, so the first `main` run of image publishing failed. The image now uses the same CMake + CTest recipe as the CI runtime job, on Ubuntu 24.04, and the build fails if any CTest fails.

@@ -21,17 +21,17 @@ Passing tests on one machine is not the same as a deployable public service. Cur
 | Inference | Real backend (llama.cpp with CUDA/ROCm/Vulkan/Metal), sharded 4th cluster | 🟡 inference delegated to Ollama; sharding only in C++ `smoke_two_stage`, not bridged; no GPU backend in runtime |
 | API | OpenAI-compatible + tool-call surface; Ollama subset | 🟡 implemented and e2e-verified in all 4 gateways; no `/v1/embeddings`, `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps` |
 | Ops | Metrics, tracing, structured logs, health, backups | ⬜ health endpoints only |
-| Supply chain | SBOM, pinned deps, vulnerability scans, LICENSE | ⬜ lockfiles only; **no LICENSE**, SBOM or scan job |
+| Supply chain | SBOM, pinned deps, vulnerability scans, LICENSE | 🟡 Apache-2.0 LICENSE + NOTICE; lockfiles, SBOM and dependency scans run in CI; no gitleaks/trivy, images not digest-pinned |
 | Containers | Compose stack verified | ⬜ `docker-compose.yml` never run (no Docker on the host) |
 | Docs | Tutorials, API, build, security | ✅ this docs set |
 
 ## Known blockers
 
-Legacy gateway does not compile; mTLS unverified; Rust gateway and C++ node lack native TLS; no llama.cpp or GPU backends in the runtime; sharded inference not bridged; AMD/Intel/Apple GPU detection verified with mocks only; Docker unverified; no load/soak testing; no GitHub CI run; no LICENSE.
+Legacy gateway does not compile; mTLS unverified; Rust gateway and C++ node lack native TLS; no llama.cpp or GPU backends in the runtime; sharded inference not bridged; AMD/Intel/Apple GPU detection verified with mocks only; Docker unverified; no load/soak testing.
 
 Full prioritized plan: [../NEXT_TODO.md](../NEXT_TODO.md).
 
 ## Release gate update — 2026-11-01
-- Supply chain: SBOM + dependency-scan CI jobs added (unrun on GitHub); **LICENSE still absent — owner decision, see [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md)**.
+- Supply chain: SBOM + dependency-scan CI jobs added (unrun on GitHub); LICENSE chosen 2026-11-02: Apache-2.0 (see [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md)).
 - CI: previous workflow never parsed; fixed, **no green GitHub check recorded yet**.
 - Still not done: llama.cpp layer sharding across nodes, real NVIDIA/AMD GPU compute (detection/selection only), real AMD hardware, mTLS, two-machine WAN, Docker compose, C++ node TLS, release scans on GitHub. Native TLS exists in Go/Python/TypeScript/Rust gateways (unit-tested with a test-only key in `P2P-AI-Gateways/Rust/tests/fixtures`, not used by any config); never exercised on WAN/real certs.

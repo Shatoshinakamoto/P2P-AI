@@ -37,7 +37,7 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 | Worker | `p2p-ai-model-network/worker/` | go vet/test pass |
 | Legacy Go gateway | `p2p-ai-model-network/gateway/` | Does not compile; superseded; excluded |
 | Docker Compose, CI | root, `.github/workflows/ci-cd.yml` | Written; compose never run, CI never run on GitHub |
-| LICENSE / SBOM / vuln scans | — | Absent |
+| LICENSE / SBOM / vuln scans | `LICENSE`, `NOTICE`, CI `security-scans` | Apache-2.0 (2026-11-02); SBOM + npm/go/cargo/pip audits run in CI |
 ## Documentation set (this pass)
 
 [universal-architecture](docs/universal-architecture.md) · [glossary](docs/glossary.md) · [protocol-and-api](docs/protocol-and-api.md) · [security-model](docs/security-model.md) · [build-matrix](docs/build-matrix.md) · [tutorials-quickstart](docs/tutorials-quickstart.md) · [gui-roadmap](docs/gui-roadmap.md) · [language-roadmap](docs/language-roadmap.md) · [latency-roadmap](docs/latency-roadmap.md) · [production-readiness](docs/production-readiness.md) · [traceability](docs/REQUIREMENTS_TRACEABILITY.md). Compression design: [docs/features/compression.md](docs/features/compression.md).

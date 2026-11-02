@@ -3,7 +3,7 @@ name = "p2p-gateway"
 version = "1.0.0"
 edition = "2021"
 description = "P2P gated gateway peer (Project B): tiered routing, metering, OpenAI/Ollama compatible agentic API"
-license = "MIT"
+license = "Apache-2.0"
 
 [dependencies]
 axum = { version = "0.7", default-features = false, features = ["http1", "tokio", "json"] }

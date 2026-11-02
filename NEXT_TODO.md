@@ -10,7 +10,8 @@ Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status:
 - NodeBridge unit tests (15) and `scripts/test-all` / CI jobs written.
 
 ## P0 — Blockers before public exposure
-- [ ] Add a LICENSE (owner decision; see docs/LICENSE_PROPOSAL.md) — SBOM/scan CI jobs added, add gitleaks/trivy + `govulncheck`/`pip-audit`/`npm audit`/`cargo audit`/`trivy`/`gitleaks` to CI.
+- [x] LICENSE: Apache-2.0, copyright Johnathan Edward Brown (2026-11-02); `LICENSE`, `NOTICE`, manifest `license` fields.
+- [ ] Add gitleaks and trivy to CI (govulncheck, pip-audit, npm audit, cargo audit and the SBOM already run in `security-scans`).
 - [ ] (Gateway native TLS merged in PR #10, unverified on WAN) TLS for the C++ node; exercise every TLS/pin/CA path in a recorded run (R-002, R-010).
 - [ ] Verify mTLS (OpenSSL on Linux/MinGW) and make the runtime `Makefile` Windows-friendly (R-051).
 - [ ] First **green** GitHub Actions run (R-055): workflow YAML was invalid and is fixed on branch `shatoshinakamoto-release-gate-hardening`; confirm PR checks (incl. new `test-all` windows/ubuntu and `security-scans` jobs).
