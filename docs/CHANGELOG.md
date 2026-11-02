@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-11-02
+### Changed
+- C++ node: cpp-httplib upgraded from 0.18.3 to 0.62.0, now fetched as the single `httplib.h` pinned by SHA-256. The pin check moved to httplib's session verifier, so the library's own chain and hostname checks run as well. Tests are unchanged and pass (34/34 with TLS, 28/28 without).
 ### Added
 - Go gateway: optional Redis shared state (`GATEWAY_REDIS_URL`, `GATEWAY_REDIS_PREFIX`). Rate limits (atomic Lua token bucket on the Redis clock), monthly usage and API keys are shared by every replica. Quota checks and key lookups fail closed during a Redis outage, and rate limits fall back to the local limiter. Local state-file keys are imported once. 6 new tests run two gateways on one in-memory Redis. New dependency: go-redis v9.23.0, with miniredis v2.40.0 for tests only. go.mod now needs Go 1.26 (CI and the image use 1.27). The root `docker-compose.yml` passes `GATEWAY_REDIS_URL` through. See docs/features/gateway-shared-state.md.
 - C++ node: https to the gateway with chain and hostname verification always on, plus `tls.ca_file`, a client certificate (mTLS) and `tls.pin_sha256`, matching the Go and Python nodes. CMake option `P2PNODE_TLS` is ON by default except on Windows. `tests/tls.cpp` adds 7 tests against a local TLS gateway (good path, untrusted CA, hostname mismatch, pin, client certificate, config rules). Before this, the C++ node rejected https and every `tls.*` key. See docs/features/node-gateway-tls.md.

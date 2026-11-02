@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-02 -- C++ node: cpp-httplib 0.18.3 -> 0.62.0
+- **Type:** patch (dependency upgrade)
+- **CVE / CWE / advisory:** no advisory IDs confirmed (no live OSV/NVD/GHSA access from the sandbox). Upstream commits between v0.18.3 and v0.62.0 (846 commits) include "Fix HTTP Response Splitting Vulnerability", request smuggling protection (duplicate Content-Length, Content-Length with Transfer-Encoding), "Fix CRLF injection in chunked response trailers", path-traversal filename sanitization, and stack/arithmetic overflow fixes (OSS-Fuzz). Related CWEs: CWE-113, CWE-444, CWE-93, CWE-22, CWE-190.
+- **Severity:** not scored. The node runs httplib's server only on loopback (status endpoint) and uses its client for the gateway link.
+- **Affected:** P2P-AI-Nodes/CPP/CMakeLists.txt, src/http.cpp
+- **What changed:** pinned `httplib.h` v0.62.0 (released 2026-10-18; SHA-256 `2d02fed5...daf7a0`, equal to `git show v0.62.0:httplib.h`). The pin check uses the 0.62 session-verifier API and returns NoDecisionMade so that built-in chain and hostname verification always run.
+- **Why it is secure now:** current supported release with the upstream fixes above (SSDF PW.4, SP 800-161 supply-chain currency). Integrity is pinned by hash (SLSA).
+- **Verification:** `p2pnode_tests` 34/34 (TLS) and 28/28 (`-DP2PNODE_TLS=OFF`), warning-free, including a real FetchContent download that verified the hash. Run `osv-scanner` in CI or locally to confirm advisory status.
 ## 2026-11-02 -- Go gateway: shared rate limits, quotas and keys across replicas
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-770 (limits multiplied by replica count), CWE-613 (revoked key valid on other replicas), CWE-636, CWE-319, CWE-532, CWE-256, CWE-74
