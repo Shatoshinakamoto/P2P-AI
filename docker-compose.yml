@@ -77,6 +77,11 @@ services:
       # GATEWAY_TLS_KEY (docs/TLS) for anything reachable from other hosts.
       GATEWAY_ALLOW_INSECURE_HTTP: "true"
       GATEWAY_ALLOW_PRIVATE_NODES: "true"
+      # Optional shared state for several gateway replicas (rate limits, usage caps, API keys).
+      # Empty = single replica. With `--profile cache`: redis://redis:6379/0 (dev network only).
+      # SECURITY: a URL with a password is a secret, so pass it via the environment or a secrets
+      # manager, never commit it. Use rediss:// (TLS) for any Redis outside this private network.
+      GATEWAY_REDIS_URL: ${GATEWAY_REDIS_URL:-}
     # SECURITY: least privilege (CIS Docker 5.x): no capabilities, no privilege
     # escalation, immutable root filesystem.
     cap_drop: [ALL]

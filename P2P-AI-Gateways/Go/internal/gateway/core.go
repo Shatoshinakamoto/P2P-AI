@@ -13,6 +13,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log"
 	"math"
 	"net"
 	"net/url"
@@ -200,6 +202,52 @@ type KeyStore struct {
 	defaultCap int64
 	stateFile  string
 	dirty      bool
+	// shared, when set (GATEWAY_REDIS_URL), is the source of truth for keys and usage so
+	// every replica authenticates and meters the same way. admin-root always stays local:
+	// it is derived from GATEWAY_ADMIN_KEY and never written to Redis.
+	shared *SharedState
+}
+
+// AttachShared switches the store to Redis-backed keys and usage and imports any keys
+// from the local state file that Redis does not have yet (Redis wins on conflict).
+func (k *KeyStore) AttachShared(s *SharedState) error {
+	k.mu.Lock()
+	local := make([]*APIKey, 0, len(k.keys))
+	for id, key := range k.keys {
+		if id != "admin-root" {
+			local = append(local, key)
+		}
+	}
+	k.mu.Unlock()
+	for _, key := range local {
+		if err := s.PutKey(key, true); err != nil {
+			return fmt.Errorf("importing local keys into Redis: %v", sanitizeRedisErr(err))
+		}
+	}
+	k.mu.Lock()
+	k.shared = s
+	k.mu.Unlock()
+	return nil
+}
+
+// lookup returns a key by ID from the shared store or the local map.
+func (k *KeyStore) lookup(id string) *APIKey {
+	k.mu.Lock()
+	s, root := k.shared, k.keys["admin-root"]
+	local := k.keys[id]
+	k.mu.Unlock()
+	if id == "admin-root" || s == nil {
+		if id == "admin-root" {
+			return root
+		}
+		return local
+	}
+	key, err := s.GetKey(id)
+	if err != nil {
+		log.Printf("gateway: shared key lookup failed (%s)", sanitizeRedisErr(err))
+		return nil
+	}
+	return key
 }
 
 var nameRe = regexp.MustCompile(`^[\w .@-]{1,64}$`)
@@ -238,6 +286,16 @@ func (k *KeyStore) Create(name, role string, cap *int64, rps *float64) (*APIKey,
 		key.MonthlyCap = &c
 	}
 	k.mu.Lock()
+	s := k.shared
+	k.mu.Unlock()
+	if s != nil {
+		// SECURITY: the key exists only once Redis has it; otherwise other replicas would
+		// reject it and an operator could hand out a key that half works (fail closed).
+		if err := s.PutKey(key, false); err != nil {
+			return nil, "", fmt.Errorf("could not store key in shared state: %v", sanitizeRedisErr(err))
+		}
+	}
+	k.mu.Lock()
 	k.keys[key.ID], k.byHash[h] = key, key.ID
 	k.dirty = true
 	k.mu.Unlock()
@@ -245,10 +303,31 @@ func (k *KeyStore) Create(name, role string, cap *int64, rps *float64) (*APIKey,
 }
 
 func (k *KeyStore) Delete(id string) bool {
+	if id == "admin-root" {
+		return false
+	}
+	k.mu.Lock()
+	s := k.shared
+	k.mu.Unlock()
+	if s != nil {
+		existed, err := s.DeleteKey(id)
+		if err != nil {
+			log.Printf("gateway: shared key delete failed (%s)", sanitizeRedisErr(err))
+			return false
+		}
+		k.mu.Lock()
+		if key := k.keys[id]; key != nil {
+			delete(k.keys, id)
+			delete(k.byHash, key.Hash)
+			k.dirty = true
+		}
+		k.mu.Unlock()
+		return existed
+	}
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	key := k.keys[id]
-	if key == nil || id == "admin-root" {
+	if key == nil {
 		return false
 	}
 	delete(k.keys, id)
@@ -262,15 +341,40 @@ func (k *KeyStore) Authenticate(token string) *APIKey {
 	if token == "" {
 		return nil
 	}
+	h := sha256Hex([]byte(token))
 	k.mu.Lock()
-	defer k.mu.Unlock()
-	if id, ok := k.byHash[sha256Hex([]byte(token))]; ok {
-		return k.keys[id]
+	s := k.shared
+	if id, ok := k.byHash[h]; ok && (s == nil || id == "admin-root") {
+		key := k.keys[id]
+		k.mu.Unlock()
+		return key
 	}
-	return nil
+	k.mu.Unlock()
+	if s == nil {
+		return nil
+	}
+	// Shared mode: Redis is authoritative, so a key deleted on another replica stops
+	// working here immediately. SECURITY: any Redis error denies the request (fail closed).
+	key, err := s.KeyByDigest(h)
+	if err != nil {
+		log.Printf("gateway: shared key lookup failed (%s)", sanitizeRedisErr(err))
+		return nil
+	}
+	return key
 }
 
 func (k *KeyStore) Record(id string, p, c int) {
+	k.mu.Lock()
+	s := k.shared
+	k.mu.Unlock()
+	if s != nil {
+		err := s.RecordUsage(id, MonthKey(), int64(p), int64(c))
+		if err == nil {
+			return
+		}
+		// Keep a local copy so the usage is at least visible on this replica and in its state file.
+		log.Printf("gateway: shared usage write failed (%s), recorded locally", sanitizeRedisErr(err))
+	}
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if k.usage[id] == nil {
@@ -287,19 +391,36 @@ func (k *KeyStore) Record(id string, p, c int) {
 	k.dirty = true
 }
 
+// Used returns this month's usage; in shared mode it falls back to local counters on a
+// Redis error (reporting only; quota enforcement uses UsedChecked).
 func (k *KeyStore) Used(id string) (p, c, req int64) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if m := k.usage[id][MonthKey()]; m != nil {
-		return m.Prompt, m.Compl, m.Requests
-	}
+	p, c, req, _ = k.UsedChecked(id)
 	return
 }
 
-func (k *KeyStore) Report(id string) Map {
+// UsedChecked is Used plus the shared-store error, so quota enforcement can fail closed.
+func (k *KeyStore) UsedChecked(id string) (p, c, req int64, err error) {
 	k.mu.Lock()
-	key := k.keys[id]
+	s := k.shared
 	k.mu.Unlock()
+	if s != nil {
+		if p, c, req, err = s.Usage(id, MonthKey()); err == nil {
+			return
+		}
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if m := k.usage[id][MonthKey()]; m != nil {
+		return m.Prompt, m.Compl, m.Requests, err
+	}
+	return 0, 0, 0, err
+}
+
+func (k *KeyStore) Report(id string) Map {
+	key := k.lookup(id)
+	if key == nil {
+		return Map{"key_id": id, "error": "key not found"}
+	}
 	p, c, r := k.Used(id)
 	out := Map{"key_id": id, "name": key.Name, "role": key.Role, "period": MonthKey(), "prompt_tokens": p,
 		"completion_tokens": c, "total_tokens": p + c, "requests": r, "monthly_cap": nil, "remaining": nil}
@@ -325,29 +446,43 @@ func (k *KeyStore) Public(key *APIKey) Map {
 	return m
 }
 
-func (k *KeyStore) List() []Map {
+// snapshot returns every key (shared store plus admin-root, or the local map) sorted by ID.
+func (k *KeyStore) snapshot() []*APIKey {
 	k.mu.Lock()
-	defer k.mu.Unlock()
-	ids := make([]string, 0, len(k.keys))
-	for id := range k.keys {
-		ids = append(ids, id)
+	s := k.shared
+	keys := make([]*APIKey, 0, len(k.keys))
+	if s == nil {
+		for _, key := range k.keys {
+			keys = append(keys, key)
+		}
+	} else {
+		keys = append(keys, k.keys["admin-root"])
 	}
-	sort.Strings(ids)
+	k.mu.Unlock()
+	if s != nil {
+		all, err := s.AllKeys()
+		if err != nil {
+			log.Printf("gateway: shared key list failed (%s)", sanitizeRedisErr(err))
+		}
+		keys = append(keys, all...)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i].ID < keys[j].ID })
+	return keys
+}
+
+func (k *KeyStore) List() []Map {
 	out := []Map{}
-	for _, id := range ids {
-		out = append(out, k.Public(k.keys[id]))
+	for _, key := range k.snapshot() {
+		out = append(out, k.Public(key))
 	}
 	return out
 }
 
 func (k *KeyStore) IDs() []string {
-	k.mu.Lock()
-	defer k.mu.Unlock()
 	ids := []string{}
-	for id := range k.keys {
-		ids = append(ids, id)
+	for _, key := range k.snapshot() {
+		ids = append(ids, key.ID)
 	}
-	sort.Strings(ids)
 	return ids
 }
 

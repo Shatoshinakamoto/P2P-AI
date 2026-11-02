@@ -17,6 +17,10 @@ func main() {
 		os.Exit(2)
 	}
 	gw := gateway.New(cfg)
+	if err := gw.InitErr(); err != nil {
+		fmt.Fprintln(os.Stderr, "startup error:", err)
+		os.Exit(1)
+	}
 	go func() {
 		c := make(chan os.Signal, 1)
 		signal.Notify(c, os.Interrupt, syscall.SIGTERM)

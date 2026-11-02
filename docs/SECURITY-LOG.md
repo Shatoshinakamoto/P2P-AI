@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-02 -- Go gateway: shared rate limits, quotas and keys across replicas
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770 (limits multiplied by replica count), CWE-613 (revoked key valid on other replicas), CWE-636, CWE-319, CWE-532, CWE-256, CWE-74
+- **Severity:** n/a. Single-replica deployments were not affected.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{shared.go,core.go,server.go,config.go}, cmd/gateway/main.go, go.mod, docker-compose.yml
+- **What changed:** with `GATEWAY_REDIS_URL` set, per-IP and per-key token buckets, monthly usage and the API-key registry live in Redis. Outage policy: rate limits fall back to the local limiter, while key lookups (401) and quota checks (503) fail closed. Start-up fails if Redis is unreachable. `rediss://` is required off loopback unless the dev override is set. The URL is never logged, and request-derived IDs are hashed into key names.
+- **Why it is secure now:** one enforcement point for limits and quotas regardless of replica count (NIST SC-5, AC-3). Credentials are protected in transit (SC-8).
+- **Verification:** `go vet`, `go test -race ./...` pass. Mutation checks: an outage fallback to "allow" fails `TestSharedOutageFailsSafe`, and dropping the shared key limiter fails `TestSharedRateLimitAcrossReplicas`. govulncheck could not run in the sandbox (vuln.go.dev blocked) and runs in CI `security-scans`.
 ## 2026-11-02 -- C++ node: TLS to the gateway (hardening)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; addresses CWE-319 (cleartext gateway link), plus CWE-295, CWE-297, CWE-287 and CWE-601 controls
