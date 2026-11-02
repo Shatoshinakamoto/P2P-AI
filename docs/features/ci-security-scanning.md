@@ -20,6 +20,7 @@ Inputs to the build are pinned so that a re-tagged or replaced upstream artifact
 | Base images (python, golang, alpine, ubuntu, node) | `tag@sha256:` digest of the multi-arch index | `deploy/Dockerfile.*`, `distributed-ai-model-network/Dockerfile`, `p2p-ai-model-network/web/Dockerfile` |
 | Compose third-party images (postgres, ollama, redis) | `tag@sha256:` digest. Ollama moved from `latest` to `0.40.13` | root `docker-compose.yml` |
 | Python packages in the node and bridge images | exact version and SHA-256 per file, installed with `--require-hashes --only-binary=:all:` | `deploy/requirements/*.txt` ([files/deploy-requirements.md](../files/deploy-requirements.md)) |
+| npm packages in the web image | `package-lock.json` versions and integrity hashes (`npm ci`); the runtime stage ships only the traced Next.js standalone server, without npm, corepack or yarn | `p2p-ai-model-network/web/Dockerfile`, `.dockerignore` ([files/web-dockerignore.md](../files/web-dockerignore.md)) |
 
 Dependabot (`.github/dependabot.yml`) proposes monthly grouped updates for Actions, base-image digests and the image Python locks. The compose images in the root `docker-compose.yml` are updated by hand (section 4).
 
@@ -45,6 +46,8 @@ flowchart LR
 | A re-tagged or compromised Action or scanner release | Actions pinned by commit SHA; scanner archives pinned by SHA-256; exact scanner versions | CWE-494, CWE-829, SLSA, NIST SP 800-161, CISA Secure by Design |
 | A re-pushed base-image tag, or a malicious or changed PyPI file | Base and compose images pinned by digest; image Python packages installed with `--require-hashes --only-binary=:all:` | CWE-494, CWE-1357, CIS Docker 4.2, NIST CM-2, ASVS V14.2 |
 | Test tooling or an end-of-life OS in production images | Runtime-only locks (no pytest in images); gateway runtime moved from Alpine 3.21 (end of support) to 3.24 | CIS Docker 4.3, NIST SA-22 |
+| Unused package managers and dev dependencies in the web image | Standalone server only; npm, npx, corepack and yarn deleted in the runtime stage (their bundled packages were the first trivy findings, 2026-11-02) | CIS Docker 4.3, NIST CM-7 |
+| Local `.env` files or keys baked into an image | `.dockerignore` for the web build context | CWE-538, CWE-798 |
 | CI token reused by a later step or uploaded by accident | `persist-credentials: false` on every checkout; registry login happens only right before the push | NIST AC-6, CWE-522 |
 | Downgrade to plain HTTP while downloading scanners | `curl --proto '=https' --proto-redir '=https' --tlsv1.2` | CWE-319, CWE-757 |
 | Stale pins missing security fixes | Dependabot monthly grouped Action updates | SSDF PO.3.2 |
@@ -54,7 +57,7 @@ Workflow-level `permissions: contents: read` stays the default. Only `build-imag
 ## 4. How to use it
 **Reading a failure**
 * `secret-scan` red: the log shows the rule, file, line and commit, with the secret redacted. **Rotate the credential first.** Removing it from the tree does not remove it from history. Then either remove it, or, if it is a deliberate test fixture, add a narrow allowlist entry following [files/gitleaks-config.md](../files/gitleaks-config.md).
-* `trivy image scan` red: the table names the package, the installed version and the fixed version. The usual fix is to bump the base image tag or the dependency. The JSON reports are in the run's `trivy-image-reports` artifact.
+* `trivy image scan` red: the table names the package, the installed version and the fixed version. The usual fix is to bump the base image tag or the dependency. If the package belongs to a tool the service never runs (the first finding, on 2026-11-02, was npm's bundled packages in the web image), remove the tool from the runtime stage instead. The JSON reports are in the run's `trivy-image-reports` artifact.
 * `trivy config` red: the finding ID (for example `DS002`) links to the rule description. Fix the Dockerfile. There is no ignore file yet; adding one requires a SECURITY-LOG accepted-risk entry.
 
 **Running the same scans locally** (from the repo root, any OS with the tools installed):

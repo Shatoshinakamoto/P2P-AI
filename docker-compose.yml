@@ -106,23 +106,13 @@ services:
 
   web:
     image: ${P2P_WEB_IMAGE:-p2p-ai/web:dev}
+    # SECURITY: built from the repo Dockerfile (digest-pinned base, lockfile-exact `npm ci`, standalone
+    # server with no dev dependencies or package manager, non-root). It replaces an inline recipe that
+    # used an unpinned base, ignored package-lock.json and shipped dev dependencies plus npm, which
+    # failed the trivy image gate (CWE-494, CIS Docker 4.2/4.3). See docs/features/ci-security-scanning.md.
     build:
       context: ./p2p-ai-model-network/web
-      dockerfile_inline: |
-        FROM node:22-alpine AS build
-        WORKDIR /app
-        COPY package.json ./
-        RUN npm install --no-audit --no-fund
-        COPY . ./
-        ENV NEXT_TELEMETRY_DISABLED=1
-        RUN npm run build
-        FROM node:22-alpine
-        ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
-        WORKDIR /app
-        COPY --from=build --chown=node:node /app ./
-        USER node
-        EXPOSE 3000
-        CMD ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]
+      dockerfile: Dockerfile
     environment:
       DATABASE_URL: postgres://p2p:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD or use scripts/dev-stack}@postgres:5432/p2p_network_gpu
       GATEWAY_URL: http://gateway:8080

@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-11-02
+### Fixed
+- Web image (`p2p-ai/web`, published to GHCR): the root `docker-compose.yml` built it from an inline recipe with an unpinned `node:22-alpine`, `npm install` that ignored `package-lock.json`, all dev dependencies and npm itself, so the new trivy image gate failed on 10 fixable HIGH findings inside npm's bundled packages. The compose service now builds `p2p-ai-model-network/web/Dockerfile`: digest-pinned base, `npm ci`, a Next.js standalone server (`NEXT_OUTPUT_STANDALONE=1` in the image build only; local `next start` and the e2e tests are unchanged), no npm, npx, corepack or yarn in the runtime stage, root-owned application files and a writable `/data` for SQLite only. A new `.dockerignore` keeps `.env*`, keys, local data and `node_modules` out of the build context. See docs/files/web-dockerignore.md.
 ### Added
 - CI supply-chain scanning. New `secret-scan` job: gitleaks 8.30.1 over the full git history, with redacted output. `trivy config` (Dockerfile and IaC misconfigurations, HIGH and above) runs in `security-scans`. `component-stack` now also builds the web image and runs `trivy image` on all five images (fixable HIGH and CRITICAL fail the job; full JSON reports are uploaded as the `trivy-image-reports` artifact). `build-images` scans the exact commit-SHA images before logging in to GHCR and pushing. `scripts/ci-install-scanners.sh` installs gitleaks and trivy from SHA-256-pinned release archives. `.github/dependabot.yml` proposes monthly grouped GitHub Actions updates. See docs/features/ci-security-scanning.md.
 ### Changed
