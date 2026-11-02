@@ -19,7 +19,8 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 option(P2PGPU_FETCH_DEPS "Fetch zstd/lz4/libsodium from pinned upstream sources" ON)
 option(P2PGPU_WERROR "Treat warnings in project code as errors" ON)
 option(P2PGPU_ENABLE_MTLS "Build the OpenSSL mTLS transport when OpenSSL is found" ON)
-option(P2PGPU_ENABLE_VULKAN "Detect Vulkan devices if the Vulkan SDK/loader is found" ON)
+
+option(P2PGPU_ENABLE_VULKAN "Detect Vulkan devices if the Vulkan SDK/loader is found" ON)
 option(P2PGPU_ENABLE_CUDA "Detect NVIDIA devices if the CUDA Toolkit is found" ON)
 option(P2PGPU_ENABLE_HIP "Detect AMD devices if HIP/ROCm is found" ON)
 
@@ -352,6 +353,19 @@ add_test(NAME sharded_inference COMMAND test_sharded)
 # The real-model smoke runs inside test_inference when P2PGPU_TEST_MODEL (and optionally P2PGPU_TEST_BACKEND,
 # P2PGPU_TEST_MODEL_SHA256) are set in the environment; otherwise it reports SKIPPED. The build never fetches models.
 add_test(NAME smoke_two_stage COMMAND smoke)
+# mTLS loopback suite: real TLS 1.3 handshakes over 127.0.0.1 with a throw-away
+# PKI generated at test time (good path plus every fail-closed case: untrusted CA,
+# identity and SAN mismatch, revoked cert, handshake/read deadlines).
+# SECURITY: exercises NIST SC-8/IA-3 controls and CWE-295/297/299/400 regressions.
+# POSIX only, like mtls_transport.cpp itself.
+if(P2PGPU_MTLS AND NOT WIN32)
+  find_package(Threads REQUIRED)
+  add_executable(test_mtls runtime/tests/test_mtls.cpp)
+  target_link_libraries(test_mtls PRIVATE p2pgpu_runtime Threads::Threads)
+  p2pgpu_harden(test_mtls)
+  add_test(NAME mtls_loopback COMMAND test_mtls)
+  set_tests_properties(mtls_loopback PROPERTIES TIMEOUT 60)
+endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   add_test(NAME interop_python COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/interop_test.py $<TARGET_FILE:interop_tool>)

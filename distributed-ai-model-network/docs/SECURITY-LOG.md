@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-02 -- mTLS transport: CRL enforcement, SIGPIPE crash, read-deadline hang, server side
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none (project code); CWE-299 (revocation not checked), CWE-400/CWE-248 (remote process kill via SIGPIPE; unbounded read), CWE-672 (fd used after move), CWE-287 (no server-side client auth existed)
+- **Severity:** no CVSS assigned (pre-release, transport not yet wired into a shipped path). The SIGPIPE issue is the most serious: any unauthenticated TCP client could terminate a listening node.
+- **Affected:** runtime/include/p2pgpu/mtls_transport.hpp, runtime/src/mtls_transport.cpp
+- **What changed:** the CRL is loaded and `X509_V_FLAG_CRL_CHECK` is set, and `check_crl` without `crl_path` fails closed. OpenSSL handshake, read, write and shutdown calls run under a per-thread SIGPIPE guard. Sockets are non-blocking after the handshake, and `recv()` keeps one deadline across TLS 1.3 post-handshake records. The client handshake is bounded by `connect_timeout_ms`. A new `MtlsListener` requires client certificates (`SSL_VERIFY_FAIL_IF_NO_PEER_CERT`), refuses `verify_peer=false`, bounds the handshake, and sets FD_CLOEXEC. `MtlsTransport` is no longer movable.
+- **Why it is secure now:** mutual TLS 1.3 with CA chain, SAN, CN-identity and CRL checks (NIST SC-8, SC-13, IA-3; ASVS V9). Availability under hostile peers (NIST SC-5).
+- **Verification:** `ctest` 9/9 on Ubuntu 24.04, OpenSSL 3.0, g++ Release with -Werror. `test_mtls` 32/32, stable over 5 runs. Each bug was reproduced by the new test before its fix: SIGPIPE exit 141, recv hang (timeout 124), and the revoked-certificate checks fail with the CRL flag removed (30/32). OpenSSL comes from the distro; no live CVE lookup was performed.
 ## 2026-11-02 -- Accepted risk: two GCC -O3 diagnostics are warnings, not errors
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none
