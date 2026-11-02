@@ -19,8 +19,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 option(P2PGPU_FETCH_DEPS "Fetch zstd/lz4/libsodium from pinned upstream sources" ON)
 option(P2PGPU_WERROR "Treat warnings in project code as errors" ON)
 option(P2PGPU_ENABLE_MTLS "Build the OpenSSL mTLS transport when OpenSSL is found" ON)
-
-option(P2PGPU_ENABLE_VULKAN "Detect Vulkan devices if the Vulkan SDK/loader is found" ON)
+option(P2PGPU_ENABLE_VULKAN "Detect Vulkan devices if the Vulkan SDK/loader is found" ON)
 option(P2PGPU_ENABLE_CUDA "Detect NVIDIA devices if the CUDA Toolkit is found" ON)
 option(P2PGPU_ENABLE_HIP "Detect AMD devices if HIP/ROCm is found" ON)
 
