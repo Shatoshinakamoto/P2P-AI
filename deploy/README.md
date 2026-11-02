@@ -1,0 +1,46 @@
+# Containerized dev/integration stack
+
+Reproducible **development/integration** deployment of the existing components: Go gateway (`P2P-AI-Gateways/Go`),
+NodeBridge (`P2P-AI-Gateways/NodeBridge`), Python node (`P2P-AI-Nodes/Python`) and a **test-only mock Ollama**
+(reuses `P2P-AI-Nodes/Python/tests/mocks.py`). It is *not* a public/volunteer-network deployment and has **no GPU support**:
+the node advertises CPU only, and the mock proves API wiring, not model quality or hardware inference.
+
+```mermaid
+flowchart LR
+  C[client / smoke] -->|HTTP :8080 loopback| G[gateway]
+  G -->|HMAC /n/peer/api/chat| B[bridge]
+  N[node] -->|NODE-SPEC, outbound| B
+  N --> O[mock-ollama]
+  K[bridge-keygen] -. public key only .-> N
+```
+
+## Use
+```
+python deploy/generate_env.py                      # random secrets -> deploy/.env (0600, git-ignored)
+docker compose -f deploy/compose.yml up --build --wait
+docker compose -f deploy/compose.yml --profile test run --rm smoke
+docker compose -f deploy/compose.yml --profile test down --volumes
+```
+Gateway is published on `127.0.0.1:8080` only; use the admin key from `deploy/.env` against `/v1/status`, `/v1/admin/keys`.
+
+## Configuration
+| Variable | Required | Purpose |
+|---|---|---|
+| `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` | yes (no default; compose fails if empty) | gateway admin, bridge enrollment, HMAC signing; services additionally reject values < 16 chars |
+| `P2P_MODEL` | no (`mock-model:1b`) | model advertised by mock Ollama and allowed on the node |
+
+## Security
+- Fail closed: missing secrets abort `compose config/up` (`${VAR:?}`); gateway/bridge/node validate their own config.
+- Secrets only via environment; images contain none. Containers run non-root (UID 10001), `cap_drop: ALL`, `no-new-privileges`, read-only rootfs.
+- Bridge private key lives in a bridge-only volume; the node mounts only the public key (read-only).
+- **INSECURE - DEV ONLY:** plaintext HTTP between containers (`GATEWAY_ALLOW_INSECURE_HTTP=true`), required by the gateway for a non-loopback bind. Use TLS (`docs/TLS.md`) for anything beyond local development.
+
+## Limitations / troubleshooting
+- No GPU/CUDA/ROCm, no real model; real Ollama is out of scope for this milestone.
+- Base images are tag-pinned, not digest-pinned (TODO(security)); no image scan/SBOM yet.
+- Stack not healthy: `docker compose -f deploy/compose.yml logs <service>`. "required variable ... missing": run `generate_env.py`.
+
+## CI
+`.github/workflows/ci-cd.yml` job `component-stack` asserts fail-closed behaviour, builds the stack, runs `smoke`, and tears down.
+The same workflow runs the per-language unit/integration suites (Go, Rust, C++, TypeScript, Python incl. NodeBridge). The legacy root
+`docker-compose.yml` (web/Postgres stack) is separate and untouched.

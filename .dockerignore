@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/target
+**/build
+**/build-*
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/*.key
+**/.env
+deploy/.env

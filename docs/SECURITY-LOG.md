@@ -9,6 +9,25 @@
 - **Why it is secure now:** a length above 2 GiB can no longer wrap into a negative or truncated length passed to OpenSSL (NIST SI-10, CWE-190).
 - **Verification:** `g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -DHAVE_OPENSSL -c runtime/src/mtls_transport.cpp` OK; runtime CTest via CMake (see PR). No new dependencies.
 
+## 2026-11-02 — Root compose gateway: required secrets, least privilege, supported toolchain
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-798 (hard-coded credentials), CWE-250 (unnecessary privileges), CWE-1104 (unmaintained third-party components)
+- **Severity:** n/a (dev/integration stack, not a public deployment)
+- **Affected:** `docker-compose.yml` (`gateway`), `deploy/Dockerfile.gateway`, `scripts/dev-stack.{sh,ps1}`, `.github/workflows/ci-cd.yml`
+- **What changed:** the root stack no longer builds the uncompilable legacy gateway. It builds the supported Go gateway, whose admin key, enroll token and HMAC signing key must come from the environment (`${VAR:?}`, so compose fails closed when one is missing). The container drops all capabilities, sets `no-new-privileges`, and has a read-only root filesystem with tmpfs `/tmp`. The Go builder moved from 1.24 (unsupported) to 1.27. Dev scripts create the secrets with a CSPRNG into owner-only (0600) per-user files. The CI placeholders are throw-away values used only for compose interpolation, and no image contains them.
+- **Why it is secure now:** no default credentials (NIST IA-5, ASVS V2.10, CWE-798); least privilege (CIS Docker 5.3/5.12/5.25, NIST AC-6); supported toolchain receives stdlib security fixes (NIST SI-2).
+- **Accepted risk:** plaintext HTTP inside the compose network (`GATEWAY_ALLOW_INSECURE_HTTP=true`, labelled INSECURE - DEV ONLY; the host port is bound to 127.0.0.1). Base images are tag-pinned, not digest-pinned (TODO(security): pin by digest).
+- **Verification:** `docker compose config --quiet` passes with the four variables set and fails closed without them; `docker compose -f deploy/compose.yml config --quiet` OK; `bash -n scripts/dev-stack.sh` OK; the bash secret loader produces a 48-char value in a 0600 file. The stack itself is started and smoke-tested by the CI `component-stack` job (no Docker daemon in the authoring sandbox).
+
+## 2026-11-01 — Hardened dev/integration container stack
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-798, CWE-1188 (no default credentials); no CVE
+- **Severity:** N/A (new dev tooling)
+- **Affected:** `deploy/*`, `.dockerignore`
+- **What changed:** compose requires env-supplied secrets (fail closed); non-root, cap_drop ALL, no-new-privileges, read-only rootfs; loopback-only published port; node receives only the bridge public key.
+- **Why it is secure now:** no baked/default secrets; least privilege per CIS Docker. Accepted risk (DEV ONLY): plaintext HTTP inside the compose network; images not digest-pinned.
+- **Verification:** `docker compose -f deploy/compose.yml config` fails without secrets; `up --build --wait` + `--profile test run --rm smoke` 6/6 pass locally. Dependency CVE scan not performed (run `trivy image p2p-ai/gateway:dev`).
+
 ## 2026-11-01 — GPU probing hardening (vendor-neutral detection)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-78 (command injection), CWE-400 (resource exhaustion)

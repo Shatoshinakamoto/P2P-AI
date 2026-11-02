@@ -1,0 +1,76 @@
+"""Smoke test for the compose stack: gateway + bridge + node + (mock) Ollama, stdlib only.
+
+Env: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (required), SMOKE_MODEL (required).
+Exit 0 only if every check passes. Secrets are never printed.
+"""
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+G = os.environ.get("SMOKE_GATEWAY", "http://gateway:8080").rstrip("/")
+ADMIN = os.environ.get("GATEWAY_ADMIN_KEY", "")
+MODEL = os.environ.get("SMOKE_MODEL", "")
+
+
+def call(method, path, key=None, body=None):
+    h = {"Content-Type": "application/json"}
+    if key:
+        h["Authorization"] = "Bearer " + key
+    req = urllib.request.Request(G + path, method=method, headers=h, data=None if body is None else json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def js(raw):
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return {}
+
+
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS " if ok else "FAIL ") + name + ((" :: " + str(detail)[:160]) if not ok and detail else ""), flush=True)
+
+
+def main() -> int:
+    if not ADMIN or not MODEL:
+        print("GATEWAY_ADMIN_KEY and SMOKE_MODEL are required", file=sys.stderr)
+        return 2
+    s, raw = call("GET", "/health")
+    check("gateway health", s == 200, raw)
+    online = []
+    for _ in range(60):
+        s, raw = call("GET", "/v1/status", ADMIN)
+        online = [n for n in js(raw).get("nodes", []) if n.get("online")]
+        if online:
+            break
+        time.sleep(1)
+    check("node registered via bridge and online", online, raw)
+    body = {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "stream": False}
+    s, _ = call("POST", "/v1/chat/completions", None, body)
+    check("request without key rejected (401)", s == 401, s)
+    s, _ = call("GET", "/v1/status", "x" * 32)
+    check("wrong admin key rejected", s in (401, 403), s)
+    s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke", "monthly_token_cap": 100000})
+    k = js(raw)
+    uk = k.get("key") or k.get("secret") or k.get("api_key") or ""
+    check("admin creates user key", s in (200, 201) and uk, s)
+    s, raw = call("POST", "/v1/chat/completions", uk, body)
+    txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
+    check("chat completion routed gateway->bridge->node->ollama", s == 200 and "hi" in txt, (s, raw))
+    print(f"{sum(results)}/{len(results)} checks passed")
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
