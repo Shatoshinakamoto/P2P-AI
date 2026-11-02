@@ -285,6 +285,14 @@ jobs:
         run: docker compose -f deploy/compose.yml up --build --wait --wait-timeout 300
       - name: Smoke test
         run: docker compose -f deploy/compose.yml --profile test run --rm smoke
+      - name: Build runtime test image (same image build-images publishes)
+        # Catches Dockerfile breakage on PRs; build-images only runs on main.
+        env:
+          POSTGRES_PASSWORD: build-only-placeholder
+          GATEWAY_ADMIN_KEY: build-only-placeholder
+          GATEWAY_ENROLL_TOKEN: build-only-placeholder
+          GATEWAY_SIGNING_KEY: build-only-placeholder
+        run: docker compose --profile test build p2p-runtime-tests
       - name: Diagnostics and teardown
         if: always()
         run: |
