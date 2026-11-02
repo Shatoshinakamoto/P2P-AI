@@ -87,13 +87,29 @@ build-llama\infer_cli.exe --list | <model> <cpu|cuda|rocm|vulkan|metal> "<prompt
 |---|---|---|---|---|
 | CPU | always with `WITH_LLAMA` | — | — | **built, ran real Qwen2.5-0.5B inference (Windows, MinGW)** |
 | Vulkan | `P2PGPU_LLAMA_VULKAN` | Vulkan headers+loader+`glslc` else `FATAL_ERROR` | built + Vulkan device enumerated by ggml, else `DeviceInvalid` | **not built/run** (no Vulkan SDK/glslc on test host; host has AMD GPUs with Vulkan drivers) |
-| CUDA | `P2PGPU_LLAMA_CUDA` | CUDA Toolkit else `FATAL_ERROR` | as above | **not built/run** (no NVIDIA SDK/GPU) |
-| HIP/ROCm | `P2PGPU_LLAMA_HIP` | HIP SDK else `FATAL_ERROR` | as above | **not built/run** (no ROCm SDK) |
+| CUDA | `P2PGPU_LLAMA_CUDA` (+ optional `P2PGPU_CUDA_ARCHITECTURES`) | CUDA Toolkit with `nvcc` and cuBLAS else `FATAL_ERROR` | as above (ggml registry name "CUDA") | **not built/run** (no NVIDIA SDK/GPU on this host) |
+| HIP/ROCm | `P2PGPU_LLAMA_HIP` (+ optional `P2PGPU_HIP_ARCHITECTURES`) | `hip`, `hipblas`, `rocblas` >= 6.1 (honours `ROCM_PATH`, `/opt/rocm`) else `FATAL_ERROR` | as above (ggml registry name "ROCm") | **not built/run** (no ROCm SDK on this host) |
 | Metal | `P2PGPU_LLAMA_METAL` | Apple only else `FATAL_ERROR` | as above | **not built/run** (no Apple host) |
 
 GPU options require `WITH_LLAMA`, CUDA and HIP are mutually exclusive. A request for a backend that was not built or
 has no device fails with `DeviceInvalid` ("refusing to fall back"); there is never a silent CPU fallback. Verified
 (configure only): Vulkan/CUDA/HIP/Metal `=ON` fail with explicit messages on this host. Only CPU executed real compute.
+
+**Support levels (per vendor; never conflate them):**
+
+| Level | Meaning | How established | NVIDIA CUDA | AMD ROCm/HIP |
+|---|---|---|---|---|
+| Compiled | llama.cpp backend built into the binary | `infer_cli --list` shows `cuda=1` / `rocm=1` | no (needs `-DP2PGPU_LLAMA_CUDA=ON`) | no (needs `-DP2PGPU_LLAMA_HIP=ON`) |
+| Enumerated | ggml sees a device at runtime | `infer_cli --list` prints `device backend=...` | no | no |
+| Executed | real tokens generated on that backend | ctest `gpu_smoke_cuda` / `gpu_smoke_rocm` **Passed** (not Skipped) with `P2PGPU_TEST_MODEL` | **never run** | **never run** |
+
+Both GPU paths are therefore "integrated per llama.cpp's supported CMake flow, configure-checked, unexecuted". The
+smoke tests are registered only when the backend is built and exit 77 (ctest "Skipped") when no device or model is
+present. The `gpu_option_configure` ctest checks the configure-time failures (offline, no GPU needed). ROCm on Windows
+needs `CMAKE_CXX_COMPILER` set to the ROCm clang (upstream treats the C++ compiler as hipcc there); on Linux set
+`-DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++`. Example:
+`cmake -S . -B build-cuda -G Ninja -DP2PGPU_WITH_LLAMA=ON -DP2PGPU_LLAMA_CUDA=ON && cmake --build build-cuda &&
+set P2PGPU_TEST_MODEL=m.gguf && ctest --test-dir build-cuda -R gpu_smoke -V`.
 Build notes: `GGML_NATIVE=OFF` (portable), OpenMP off, and `GGML_CPU_REPACK=OFF` because the Q4_0 repack kernel
 segfaulted under MinGW-w64 GCC 16 (workaround, root cause not investigated). Not supported: pipeline-stage split
 inference (llama.cpp runs whole models); the GGUF pre-validator also rejects tensor types absent from `gguf.hpp`.

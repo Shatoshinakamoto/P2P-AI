@@ -1,3 +1,8 @@
+# GPU backend milestone (2026-11-01, Windows, MinGW g++, Ninja, no CUDA/ROCm/Vulkan SDK, no NVIDIA/ROCm GPU)
+- Default build and `-DP2PGPU_WITH_LLAMA=ON` (CPU, local pinned source) build: ctest 7/7 passed, including `gpu_option_configure`.
+- `test_inference --gpu-smoke cuda|rocm` on the non-GPU binary: SKIPPED, exit 77 (backend not compiled).
+- NOT run: any CUDA or ROCm build, device enumeration, or GPU inference.
+
 # Test Results — v0.2.0-dev (2026-05, Windows, g++ 16.2.0 WinLibs UCRT, CMake 4.4.4, Ninja 1.13.2, Release)
 
 Real output of `ctest --test-dir build`:

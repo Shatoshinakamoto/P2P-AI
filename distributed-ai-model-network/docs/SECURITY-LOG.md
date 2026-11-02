@@ -1,4 +1,28 @@
 # Security Log
+## 2026-11-02 -- Accepted risk: two GCC -O3 diagnostics are warnings, not errors
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a (build configuration)
+- **Affected:** CMakeLists.txt `p2pgpu_harden()` (GCC only, when `P2PGPU_WERROR=ON`)
+- **What changed:** added `-Wno-error=free-nonheap-object -Wno-error=stringop-overflow`. With -O3, GCC 13/14 (local) and 15 (ubuntu-latest CI) flag libstdc++ `std::vector` growth paths reached from correct code (`bytes.hpp` put_u8/put_u32 via `encode_activation`, `Lz4Compression::compress`), so the Linux build failed.
+- **Why it is acceptable:** the flagged sites only push_back/resize a locally owned vector; there is no pointer arithmetic or manual free. Both diagnostics still print, every other warning still fails the build, and FORTIFY_SOURCE=3, stack protector and RELRO are unchanged. Re-evaluate on each compiler bump (TODO(security) in CMakeLists.txt).
+- **Verification:** every runtime/src, runtime/tests and tools .cpp compiled with the CI flags (`-O3 -Wall -Wextra -Wpedantic -Werror`) on g++-13 and g++-14: 5 files failed before, 0 after. GCC 15 verified via GitHub Actions.
+## 2026-11-02 -- mTLS transport: restore TLS error handling and enforce read deadline
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-754 (unchecked SSL_get_error result), CWE-400 (unbounded blocking read)
+- **Severity:** n/a (pre-release; code did not compile with OpenSSL present, so no shipped binary was affected)
+- **Affected:** runtime/src/mtls_transport.cpp
+- **What changed:** `MtlsTransport::send`/`recv` again store the `SSL_get_error` result they branch on (it had been discarded, so the file failed to build wherever OpenSSL is found, e.g. the Linux CI runner). Added `<openssl/x509v3.h>` for `X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS`. `recv` now honors `recv_timeout_ms` via `poll()` (skipped while `SSL_pending` has buffered plaintext), matching `PlainTcpTransport`.
+- **Why it is secure now:** WANT_READ/WANT_WRITE/ZERO_RETURN are distinguished from hard TLS failures (fail closed on the rest), the strict hostname-wildcard check stays in force (CWE-297), and a silent peer can no longer stall a worker indefinitely (NIST SC-5 resource availability).
+- **Verification:** reproduced the CI errors with `g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only` (5 errors on the old file, 0 after). Full CMake build/ctest runs in GitHub Actions (sandbox could not fetch pinned deps). No mTLS-specific unit test exists yet: TODO(security) add a loopback handshake/timeout test.
+## 2026-11-01 -- GPU backend configure checks fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-755 (no silent downgrade to CPU)
+- **Severity:** n/a
+- **Affected:** CMakeLists.txt, runtime/tests/gpu_option_configure.cmake, runtime/tests/test_inference.cpp
+- **What changed:** CUDA/HIP options verify the full SDK (nvcc, cuBLAS / hip, hipblas, rocblas >= 6.1) before configuring; GPU smoke tests report Skipped (exit 77), never Passed, without a device/model. No new dependencies (llama.cpp pin unchanged, tarball SHA-256 re-verified).
+- **Why it is secure now:** a misconfigured GPU request errors at configure/load time instead of running on a different backend.
+- **Verification:** ctest 7/7 default and WITH_LLAMA (CPU) on Windows/MinGW; `gpu_option_configure` passed (SDK absent). GPU kernels NOT executed (no CUDA/ROCm SDK or hardware here). Live CVE lookup not performed.
 ## 2026-11-01 -- Optional llama.cpp dependency and GGUF inference adapter
 - **Type:** hardening (new third-party dependency, opt-in)
 - **CVE / CWE / advisory:** none known to the author; live CVE lookup NOT performed (see below). CWE-755, CWE-770, CWE-20, CWE-494

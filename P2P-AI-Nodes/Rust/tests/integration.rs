@@ -312,7 +312,11 @@ fn cfg_json(gw: &MockGateway, ol: &MockOllama) -> Value {
         hx(&rand_bytes(4))
     ));
     json!({"node_name": "t", "gateway_url": gw.url, "gateway_id": "gw-1", "gateway_public_key_hex": gw.pub_hex(), "identity_key_file": key,
-        "ollama_url": ol.url, "status_listen": "", "hardware": {"cpu_cores": 4, "ram_gb": 16}, "compress_min_bytes": 16})
+        "ollama_url": ol.url, "status_listen": "", "hardware": {"cpu_cores": 4, "ram_gb": 16}, "compress_min_bytes": 16,
+        // cpu_util_pct() samples the real /proc/loadavg (capped at 100) and the policy rejects only when it is
+        // strictly greater than this limit, so 100 keeps a busy CI runner from tripping the overload guard.
+        // The overload rule itself stays covered by the "infer cpu overloaded" vector in spec/vectors.json (unit.rs).
+        "max_cpu_util_pct": 100})
 }
 
 fn setup() -> (MockGateway, MockOllama, Node) {

@@ -1,5 +1,12 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Changed (2026-11-02)
+- GCC builds no longer fail `-Werror` on `-Wfree-nonheap-object` / `-Wstringop-overflow` false positives from libstdc++ at -O3 (still reported as warnings). See SECURITY-LOG.
+### Fixed (2026-11-02)
+- `mtls_transport.cpp` now compiles when OpenSSL is present (undeclared `ssl_err`, missing `<openssl/x509v3.h>`), and `MtlsTransport::recv` honors its `recv_timeout_ms` read deadline.
+### Added (2026-11-01, CUDA/ROCm llama.cpp backends)
+- Stricter configure checks for `P2PGPU_LLAMA_CUDA` (nvcc + cuBLAS) and `P2PGPU_LLAMA_HIP` (hip/hipblas/rocblas >= 6.1, `ROCM_PATH`); optional `P2PGPU_CUDA_ARCHITECTURES` / `P2PGPU_HIP_ARCHITECTURES`. ctest `gpu_option_configure` (offline) and conditional `gpu_smoke_cuda` / `gpu_smoke_rocm` (Skipped when no device/model). BUILD.md now separates compiled / enumerated / executed support. No GPU build was executed.
+### Added (2026-11-01, distributed layer sharding)
 - Added two-node layer-sharded Qwen2 GGUF inference MVP (stage_protocol, ggml_stage, test_sharded). Dev-only, not production.
 ### Added (2026-11-01, real GGUF inference)
 - `GgufInferenceEngine` (`gguf_inference.hpp/.cpp`), `infer_cli`, `test_inference` (ctest `gguf_inference_boundaries`): real prompt/completion through pinned llama.cpp v0.8.0, optional `-DP2PGPU_WITH_LLAMA=ON`; `P2PGPU_LLAMA_{CUDA,HIP,VULKAN,METAL}` options with configure-time SDK checks; fail-closed backend selection; optional SHA-256 model pin. Deterministic CPU reference backend unchanged.
