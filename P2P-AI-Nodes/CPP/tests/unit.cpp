@@ -185,3 +185,74 @@ TEST(base64_and_sha256_basics) {
   CHECK(!base64_decode("Zm9v\n", o));
   CHECK(!base64_decode("Zm=v", o));
 }
+
+#ifndef _WIN32
+#include <filesystem>
+#include <sys/stat.h>
+#include <unistd.h>
+
+namespace {
+// Fresh private scratch directory per test; removed by the caller.
+std::string scratch_dir(const char* tag) {
+  auto d = std::filesystem::temp_directory_path() / (std::string("p2pnode-") + tag + "-" + std::to_string(::getpid()));
+  std::filesystem::remove_all(d);
+  std::filesystem::create_directories(d);
+  return d.string();
+}
+mode_t mode_of(const std::string& p) {
+  struct stat st{};
+  return ::stat(p.c_str(), &st) == 0 ? (st.st_mode & 07777) : 0;
+}
+}  // namespace
+
+// SECURITY: the identity key file is created owner-only and reloaded unchanged (CWE-732).
+TEST(identity_key_file_created_0600_and_reloaded) {
+  const std::string dir = scratch_dir("idkey");
+  const std::string path = dir + "/node.key";
+  const mode_t old_umask = ::umask(022);  // a typical umask must not widen the file
+  Identity a = Identity::load_or_create(path);
+  ::umask(old_umask);
+  CHECK_EQ(mode_of(path), (mode_t)0600);
+  std::ifstream f(path);
+  std::string body((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  CHECK_EQ(body.size(), (size_t)65);  // 64 hex characters and a newline
+  Identity b = Identity::load_or_create(path);
+  CHECK_EQ(a.peer_id, b.peer_id);
+  CHECK(a.pub == b.pub);
+  std::filesystem::remove_all(dir);
+}
+
+// Upgrade path: a key file written by an older version with mode 0644 is tightened, not rejected.
+TEST(identity_key_file_tightened_when_group_readable) {
+  const std::string dir = scratch_dir("idkey-perm");
+  const std::string path = dir + "/node.key";
+  { std::ofstream o(path); o << std::string(64, 'a') << "\n"; }
+  CHECK(::chmod(path.c_str(), 0644) == 0);
+  Identity id = Identity::load_or_create(path);
+  CHECK_EQ(mode_of(path), (mode_t)0600);
+  CHECK_EQ(id.peer_id, Identity(std::vector<uint8_t>(32, 0xaa)).peer_id);
+  std::filesystem::remove_all(dir);
+}
+
+// Fail closed on anything that is not a 64-hex-character regular file, and never follow a planted symlink.
+TEST(identity_key_file_rejects_bad_files) {
+  const std::string dir = scratch_dir("idkey-bad");
+  const std::string path = dir + "/node.key";
+  auto throws = [&](const std::string& p) {
+    try { (void)Identity::load_or_create(p); } catch (const std::runtime_error&) { return true; }
+    return false;
+  };
+  { std::ofstream o(path); o << "not hex"; }
+  CHECK(::chmod(path.c_str(), 0600) == 0);
+  CHECK(throws(path));
+  { std::ofstream o(path); o << std::string(62, 'a'); }  // 31 bytes
+  CHECK(throws(path));
+  CHECK(throws(dir));  // a directory
+  // SECURITY: a dangling symlink at the path must not make the node create its key at the link target (CWE-59).
+  const std::string link = dir + "/link.key", target = dir + "/target.key";
+  CHECK(::symlink(target.c_str(), link.c_str()) == 0);
+  CHECK(throws(link));
+  CHECK(!std::filesystem::exists(target));
+  std::filesystem::remove_all(dir);
+}
+#endif

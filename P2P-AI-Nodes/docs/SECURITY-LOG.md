@@ -1,5 +1,20 @@
 # Security log
 
+## 2026-11-02 — C++ node identity key file permissions
+- **Type:** patch
+- **CVE / CWE / advisory:** none (project code); CWE-732 (key file created world-readable), CWE-59 and CWE-367 (path could be redirected), CWE-226 (seed and signing key left in memory)
+- **Severity:** no CVSS assigned. Local users on a shared POSIX host could read the node's Ed25519 seed and sign as the node.
+- **Affected:** P2P-AI-Nodes/CPP/src/crypto.cpp, src/p2p.hpp (all versions before this change; POSIX builds)
+- **What changed:** `Identity::load_or_create` now:
+  - creates the key with `open(O_CREAT|O_EXCL|O_NOFOLLOW, 0600)` and fsyncs it;
+  - loads it through `open` then `fstat`, requiring a regular file of at most 256 bytes with 64 hex characters;
+  - tightens a group/other-accessible file owned by this user to 0600 with a warning, so upgrades keep working, and refuses one owned by another user;
+  - wipes the hex text, the seed and (in `~Identity`) the signing key with `crypto_wipe`.
+- **Why it is secure now:** the node's signing secret is owner-only from the moment it exists (NIST SP 800-57 key protection, AC-6), matching the Go, Python and TypeScript nodes, and checked again at every start. Windows still relies on directory ACLs (TODO(security)).
+- **Verification:** `p2pnode_tests` 37/37 (TLS build) and 31/31 (no-TLS build) on Linux, including 3 new tests. Mutation checks, each made alone and reverted:
+  - creating the file with 0644 and without `O_EXCL|O_NOFOLLOW` fails the creation test and the symlink test;
+  - skipping the `fchmod` tightening fails the upgrade test.
+
 ## 2026-11-01 — Initial hardened node implementations
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, 294, 862, 400, 409, 494, 209, 668 addressed

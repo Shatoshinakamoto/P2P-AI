@@ -30,7 +30,7 @@ Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status:
 - [ ] Missing endpoints: `/v1/embeddings`, `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps`.
 - [ ] Fix or delete legacy `p2p-ai-model-network/gateway`; finish migrating legacy folders (R-063).
 - [x] Root `docker-compose.yml`: unused PostgreSQL service and credential removed, web SQLite on the `web_data` volume, DEPLOYMENT.md, web README and quickstart corrected (2026-11-02; docs/configuration/docker-compose.md).
-- [ ] Windows CPU utilisation in Go/Rust/C++ nodes; restrict C++ identity key file permissions.
+- [ ] Windows CPU utilisation in Go/Rust/C++ nodes; owner-only ACL for the C++ identity key file on Windows. (POSIX key file permissions done 2026-11-02.)
 
 ## P2 — Product and GUI
 - [ ] Launch and test the Python node GUI; build GUIs per [docs/gui-roadmap.md](docs/gui-roadmap.md) (node wizard, gateway config editor, fleet view).

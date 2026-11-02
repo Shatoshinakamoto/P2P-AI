@@ -1,4 +1,8 @@
 # Security Log
+## 2026-11-02 -- C++ node: identity key file created owner-only and checked on load
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-732, CWE-59, CWE-367, CWE-226
+- **Severity:** no CVSS. Local users on a shared POSIX host could read the node's signing seed. Details and verification: P2P-AI-Nodes/docs/SECURITY-LOG.md (same date).
 ## 2026-11-02 -- Root compose: remove the unused PostgreSQL service and credential; correct the deployment guide
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-1188 (insecure defaults in documentation), CWE-798/CWE-522 (a credential handed to a service that does not need it), NIST CM-7 (least functionality), CM-6

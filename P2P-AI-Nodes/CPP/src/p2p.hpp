@@ -77,6 +77,13 @@ bool verify_signature(const std::vector<uint8_t>& pub, const std::vector<uint8_t
 class Identity {
  public:
   explicit Identity(const std::vector<uint8_t>& seed);  // throws on bad length
+  ~Identity();                                          // wipes the signing key (CWE-226)
+  Identity(const Identity&) = default;
+  Identity& operator=(const Identity&) = default;
+  // Loads the 32-byte seed (64 hex characters) from `path`, or creates it with the OS CSPRNG if the file does not
+  // exist. POSIX: created 0600 with O_EXCL (never follows a planted symlink); on load it must be a regular file,
+  // and a group/other-accessible file owned by this user is tightened to 0600 with a warning (one owned by
+  // another user is refused). Throws std::runtime_error on any failure (fail closed).
   static Identity load_or_create(const std::string& path);
   std::vector<uint8_t> sign(const std::vector<uint8_t>& msg) const;
   std::vector<uint8_t> pub;

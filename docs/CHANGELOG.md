@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-11-02
+### Fixed
+- C++ node: the identity key file was created world-readable under a typical umask. It is now created 0600 with `O_EXCL`, checked with `fstat` on every start (tightened if this user owns it, refused otherwise), and the seed and signing key are wiped after use. Details: P2P-AI-Nodes/docs/SECURITY-LOG.md.
 ### Removed
 - Root `docker-compose.yml`: the PostgreSQL service, its `postgres_data` volume and the required `POSTGRES_PASSWORD`. Nothing used them: the web app stores its data in SQLite. The web service received the database password in an unused `DATABASE_URL`. `scripts/dev-stack` and CI no longer create or pass the password.
 ### Changed

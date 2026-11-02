@@ -12,4 +12,4 @@
 | Exposed admin surface | Status server loopback-only | CWE-668 |
 | Transport | TLS (Python/TS/Go incl. CA, mTLS, pinning; Rust https only; C++ none, sidecar required) | NIST SC-13/SC-23 |
 
-Identity keys are hex seed files (`*.key`, git-ignored); protect with filesystem permissions. Crypto uses vetted libraries only (stdlib/ring-class libs, Monocypher in C++). These controls are not a compliance claim; formal assessment is required.
+Identity keys are hex seed files (`*.key`, git-ignored). Every node creates them owner-only (0600) on POSIX. The C++ node also checks the file on load: it must be a regular file, a group/other-accessible file owned by the node's user is tightened to 0600 with a warning, and one owned by another user is refused. On Windows, protect the file with the directory ACL. Crypto uses vetted libraries only (stdlib/ring-class libs, Monocypher in C++). These controls are not a compliance claim; formal assessment is required.
