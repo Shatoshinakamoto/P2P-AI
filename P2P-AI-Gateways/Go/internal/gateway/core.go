@@ -14,11 +14,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"math"
 	"net"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -202,6 +204,17 @@ type KeyStore struct {
 	defaultCap int64
 	stateFile  string
 	dirty      bool
+	// loadErr is set when GATEWAY_STATE_FILE exists but cannot be read or parsed. The
+	// gateway then refuses to start (New sets initErr) instead of running without the keys
+	// and overwriting the file on the next save.
+	loadErr error
+	// saveFailing remembers that the last save failed, so the failure is logged once per
+	// streak rather than on every maintenance tick.
+	saveFailing bool
+	// saveMu serialises Save calls. Without it, the shutdown save could see "nothing to
+	// save" while the maintenance loop was still writing, and the process could exit
+	// before that write finished.
+	saveMu sync.Mutex
 	// shared, when set (GATEWAY_REDIS_URL), is the source of truth for keys and usage so
 	// every replica authenticates and meters the same way. admin-root always stays local:
 	// it is derived from GATEWAY_ADMIN_KEY and never written to Redis.
@@ -256,7 +269,7 @@ func NewKeyStore(adminKey string, defaultCap int64, stateFile string) *KeyStore 
 	k := &KeyStore{keys: map[string]*APIKey{}, byHash: map[string]string{}, usage: map[string]map[string]*Usage{}, defaultCap: defaultCap, stateFile: stateFile}
 	root := &APIKey{ID: "admin-root", Name: "root", Role: "admin", Hash: sha256Hex([]byte(adminKey))}
 	k.keys[root.ID], k.byHash[root.Hash] = root, root.ID
-	k.load()
+	k.loadErr = k.load()
 	return k
 }
 
@@ -491,11 +504,27 @@ type persisted struct {
 	Usage map[string]map[string]*Usage `json:"usage"`
 }
 
-// Save writes hashes only, mode 0600, atomically.
+// maxStateFileBytes bounds how much of GATEWAY_STATE_FILE is read at start-up (CWE-400).
+// A variable only so tests can lower it.
+var maxStateFileBytes = 64 << 20
+
+// Save writes the API key records (SHA-256 digests, never secrets) and usage counters to
+// GATEWAY_STATE_FILE. It runs on every maintenance tick and at shutdown, and does nothing
+// when nothing changed.
+//
+// Security and reliability:
+//   - The data goes to a new temporary file in the same directory, created owner-only (0600)
+//     by os.CreateTemp, which is flushed to disk and then renamed over the old file. A crash
+//     leaves either the old or the new file, never a half-written one (CWE-367, CWE-732).
+//   - A failed save is logged (once per streak) and retried on the next tick. It used to be
+//     silent and dropped, so keys created through the admin API were lost at the next
+//     restart without any warning (CWE-252, CWE-390).
 func (k *KeyStore) Save() {
 	if k.stateFile == "" {
 		return
 	}
+	k.saveMu.Lock()
+	defer k.saveMu.Unlock()
 	k.mu.Lock()
 	if !k.dirty {
 		k.mu.Unlock()
@@ -504,36 +533,95 @@ func (k *KeyStore) Save() {
 	k.dirty = false
 	d := persisted{Usage: k.usage}
 	for id, key := range k.keys {
-		if id != "admin-root" {
+		if id != "admin-root" { // SECURITY: the root key comes from GATEWAY_ADMIN_KEY and is never stored
 			d.Keys = append(d.Keys, key)
 		}
 	}
-	b, _ := json.Marshal(d)
+	b, err := json.Marshal(d)
 	k.mu.Unlock()
-	tmp := k.stateFile + ".tmp"
-	if os.WriteFile(tmp, b, 0o600) == nil {
-		_ = os.Rename(tmp, k.stateFile)
+	if err == nil {
+		err = writeFileAtomic(k.stateFile, b)
 	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if err != nil {
+		k.dirty = true // retry on the next tick
+		if !k.saveFailing {
+			// The error names the path, which is configuration, not a secret.
+			log.Printf("gateway: saving GATEWAY_STATE_FILE failed (%v); keys and usage changed since the last save are kept in memory and retried", err)
+		}
+		k.saveFailing = true
+		return
+	}
+	if k.saveFailing {
+		log.Printf("gateway: saving GATEWAY_STATE_FILE recovered")
+	}
+	k.saveFailing = false
 }
 
-func (k *KeyStore) load() {
-	if k.stateFile == "" {
-		return
-	}
-	b, err := os.ReadFile(k.stateFile)
+// writeFileAtomic replaces path with data: owner-only temporary file in the same directory,
+// fsync, rename. The temporary file is removed on any error.
+func writeFileAtomic(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp") // SECURITY: created 0600, unique name (no clobbering, CWE-377)
 	if err != nil {
-		return
+		return err
+	}
+	tmp := f.Name()
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync() // the new content is on disk before the rename makes it current
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
+		_ = os.Remove(tmp)
+	}
+	return err
+}
+
+// load reads GATEWAY_STATE_FILE once at start-up. A missing file is a fresh start. Any
+// other problem (unreadable, too large, not valid JSON) is returned so the gateway refuses
+// to start: running on would drop every stored key and the next save would overwrite the
+// file the operator still needs (fail closed, CWE-636).
+func (k *KeyStore) load() error {
+	if k.stateFile == "" {
+		return nil
+	}
+	f, err := os.Open(k.stateFile)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, int64(maxStateFileBytes)+1))
+	if err != nil {
+		return err
+	}
+	if len(b) > maxStateFileBytes {
+		return fmt.Errorf("%s is larger than %d bytes", k.stateFile, maxStateFileBytes)
 	}
 	var d persisted
-	if json.Unmarshal(b, &d) != nil {
-		return
+	if err := json.Unmarshal(b, &d); err != nil {
+		return fmt.Errorf("%s is not valid JSON: %v", k.stateFile, err)
 	}
 	for _, key := range d.Keys {
+		// SECURITY: skip malformed records, and never let a stored record replace the root
+		// key derived from GATEWAY_ADMIN_KEY (Save never writes it).
+		if key == nil || key.ID == "" || key.ID == "admin-root" || len(key.Hash) != 64 {
+			continue
+		}
 		k.keys[key.ID], k.byHash[key.Hash] = key, key.ID
 	}
 	if d.Usage != nil {
 		k.usage = d.Usage
 	}
+	return nil
 }
 
 // ---- compression

@@ -2,7 +2,7 @@
 
 ## Location, format and loading
 * **File:** `docker-compose.yml` at the repository root. Compose Specification (YAML), project name `p2p-ai`.
-* **Used by:** `scripts/dev-stack.sh` and `scripts/dev-stack.ps1`, developers running `docker compose` directly, and CI. CI validates it (`docker compose config --quiet` in the `scripts` job) and builds the `web` and `p2p-runtime-tests` images from it (`component-stack`, `build-images`).
+* **Used by:** `scripts/dev-stack.sh` and `scripts/dev-stack.ps1`, developers running `docker compose` directly, and CI. CI validates it (`docker compose config --quiet` in the `scripts` job), starts it and runs [scripts/compose-smoke.py](../commands/compose-smoke.md) against it (`compose-smoke`), and builds the `web` and `p2p-runtime-tests` images from it (`component-stack`, `build-images`).
 * **Precedence:** values written in the file win over image defaults. `${VAR}` references are filled from the shell environment, then from a `.env` file next to the compose file (which must never hold real secrets or be committed). `${VAR:?message}` makes a variable required. `${VAR:-}` makes it optional, defaulting to empty.
 * **Reload:** `docker compose up -d <service>` recreates a service whose configuration changed. Environment changes need a recreate, not a restart.
 * **Purpose:** a **development** stack. Every host port is bound to `127.0.0.1`. See DEPLOYMENT.md for what production needs.
@@ -47,9 +47,11 @@ One-shot `ollama pull "$OLLAMA_MODEL"` against the `ollama` service. Same pinned
 | `environment.GATEWAY_ALLOW_INSECURE_HTTP` | `true` | **INSECURE, DEV ONLY.** Plain HTTP on the private network. Remove it and set `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (or terminate TLS in front) for anything reachable from other hosts. |
 | `environment.GATEWAY_ALLOW_PRIVATE_NODES` | `true` | Lets nodes register private and loopback endpoints (needed for Ollama on the compose network). Set `false` in production unless nodes are on a private network (SSRF, CWE-918). |
 | `environment.GATEWAY_REDIS_URL` | `${GATEWAY_REDIS_URL:-}` | Optional shared state. |
+| `environment.GATEWAY_STATE_FILE` | `/data/gateway-state.json` | Keeps API keys created with `POST /v1/admin/keys` and usage counters across restarts. Only SHA-256 digests of keys are stored, never the keys. The file is written owner-only (0600) and replaced atomically. The gateway refuses to start if the file exists but cannot be read, instead of overwriting it. Before 2026-11-02 this was not set, so every key was lost when the container restarted. |
 | `cap_drop` | `[ALL]` | No Linux capabilities (CIS Docker 5.3). |
 | `security_opt` | `no-new-privileges:true` | No setuid escalation (CIS Docker 5.25). |
 | `read_only` / `tmpfs` | `true` / `/tmp` | Immutable root filesystem (CIS Docker 5.12). |
+| `volumes` | `gateway_data:/data` | The only writable path. The image creates `/data` owned by the service user (UID 10001) with mode 0700, and a new named volume copies that. Back it up with the other volumes. `docker compose down -v` deletes it, and with it every gateway API key. |
 | `ports` | `127.0.0.1:8080:8080` | Loopback only. |
 | `depends_on` | `ollama` healthy | |
 | `healthcheck` | `wget http://127.0.0.1:8080/health` | |
@@ -86,7 +88,7 @@ Builds `distributed-ai-model-network/Dockerfile` and runs `./test_runtime` once.
 
 ## Networks and volumes
 * `p2p`: one bridge network for every service.
-* `ollama_data`: model cache. `web_data`: web SQLite database. `redis_data`: Redis append-only file.
+* `ollama_data`: model cache. `gateway_data`: gateway API key digests and usage (`GATEWAY_STATE_FILE`). `web_data`: web SQLite database. `redis_data`: Redis append-only file.
 * The old `postgres_data` volume is no longer declared. An existing one from an older checkout is left alone by Compose; delete it with `docker volume rm p2p-ai_postgres_data` once you no longer need it.
 
 ## Complete example

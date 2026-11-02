@@ -75,12 +75,12 @@ docker compose up -d web
 ### 3. Connect the web app to the gateway (optional)
 The web app calls the gateway with a gateway API key. Create one with the admin key and pass it in:
 ```bash
-curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -X POST http://127.0.0.1:8080/v1/admin/keys \
-  -d '{"name":"web","monthly_tokens":1000000}'
+curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
+  -X POST http://127.0.0.1:8080/v1/admin/keys -d '{"name":"web","monthly_token_cap":1000000}'
 export WEB_GATEWAY_API_KEY=<the key from the response>
 docker compose up -d web
 ```
-Without a key the gateway answers 401, and the web app reports `Gateway returned 401` (HTTP 502) for chat and model lists.
+The response shows the key once; the gateway stores only its SHA-256 digest, in `GATEWAY_STATE_FILE` on the `gateway_data` volume, so the key keeps working after gateway restarts. Without a key the gateway answers 401, and the web app reports `Gateway returned 401` (HTTP 502) for chat and model lists.
 
 ### 4. Check it
 ```bash
@@ -89,6 +89,8 @@ curl -s http://127.0.0.1:8080/health       # gateway
 curl -s http://127.0.0.1:3000/api/health   # web: {"status":"ok"}
 ```
 Open http://127.0.0.1:3000 and sign in with the admin you created.
+
+For a full end-to-end check (authentication, chat through the gateway and the web, CSRF, and that gateway keys survive a restart), run `python3 -I scripts/compose-smoke.py`. It recreates the web container and restarts the gateway, so use it on a development stack. See [docs/commands/compose-smoke.md](docs/commands/compose-smoke.md). CI runs it on every change.
 
 ## Running without Docker
 
@@ -137,7 +139,7 @@ None of these are done by the development compose file. Formal compliance (NIST,
 3. **No private node addresses** unless your nodes really live on a private network: set `GATEWAY_ALLOW_PRIVATE_NODES=false` (the default is `true`) so a registering node cannot point the gateway at loopback or RFC 1918 services (SSRF, CWE-918). Link-local and cloud metadata addresses are always blocked.
 4. **Images pinned by digest**, scanned by trivy in CI, and rebuilt when Dependabot proposes base-image updates.
 5. **Least privilege.** Containers run as non-root with no capabilities and `no-new-privileges`. Keep the gateway's read-only root filesystem.
-6. **Backups** of the `web_data` volume (SQLite) and, if used, Redis. Test restores.
+6. **Backups** of the `web_data` volume (SQLite), the `gateway_data` volume (gateway API key digests and usage) and, if used, Redis. Test restores.
 7. **Monitoring** of `/health`, `/api/health` and the security events in the logs (failed logins, rejected keys, `handshake_failed` and `session_rejected` from stage workers).
 
 ## Health checks and logs
@@ -162,9 +164,10 @@ Logs go to stdout and stderr. `docker compose logs -f gateway web ollama` follow
 | `docker compose up` stops with `Set GATEWAY_ADMIN_KEY` | Export the three gateway secrets or use `scripts/dev-stack`. |
 | Gateway unhealthy | `docker compose logs gateway`. Ollama must be healthy first; secrets must be at least 16 characters. |
 | Cannot sign in to the web app | No admin exists yet. See [step 2](#2-create-the-first-web-admin). Check `docker compose logs web` for `[bootstrap]` messages. |
-| Web app shows `Gateway returned 401` | Set `WEB_GATEWAY_API_KEY` ([step 3](#3-connect-the-web-app-to-the-gateway-optional)). |
+| Web app shows `Gateway returned 401` | Set `WEB_GATEWAY_API_KEY` ([step 3](#3-connect-the-web-app-to-the-gateway-optional)). If it worked before a gateway restart, the key was not persisted: check `docker compose logs gateway` for `saving GATEWAY_STATE_FILE failed`. |
+| Gateway exits with `startup error: state file (GATEWAY_STATE_FILE)` | The file on `gateway_data` exists but is not valid JSON or cannot be read. The gateway refuses to start rather than lose the keys. Restore it from a backup, or move it aside to start with no keys. |
 | Chat returns no model | Run the `ollama-model-init` step, or `docker compose exec ollama ollama pull <model>`. |
-| Web data lost after `down` | `docker compose down -v` deletes volumes, including `web_data`. Use `down` without `-v`. |
+| Web data or gateway keys lost after `down` | `docker compose down -v` deletes volumes, including `web_data` and `gateway_data`. Use `down` without `-v`. |
 
 ## API reference
 * Gateway HTTP API (OpenAI and Ollama compatible, admin, nodes): [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md), [docs/protocol-and-api.md](docs/protocol-and-api.md).

@@ -64,7 +64,7 @@ type Gateway struct {
 	ipLimit  Limiter // *RateLimiter, or *SharedLimiter when GATEWAY_REDIS_URL is set
 	keyLimit Limiter
 	shared   *SharedState
-	initErr  error // set when shared state was configured but could not be attached
+	initErr  error // set when the state file or the configured shared state could not be loaded
 	fails    *AuthFailTracker
 	signKey  []byte
 	mu       sync.Mutex
@@ -86,6 +86,11 @@ type Gateway struct {
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{})}
 	g.Keys = NewKeyStore(cfg.AdminKey, cfg.DefaultMonthlyTokens, cfg.StateFile)
+	if err := g.Keys.loadErr; err != nil {
+		// SECURITY: fail closed. Starting without the stored keys would lock their owners out
+		// and the next save would overwrite the file (CWE-636).
+		g.initErr = fmt.Errorf("state file (GATEWAY_STATE_FILE): %w", err)
+	}
 	g.Reg = NewRegistry(cfg.Clusters, cfg.HeartbeatTimeoutSec, MonoClock)
 	g.ipLimit = NewRateLimiter(cfg.IPRateRPS, cfg.IPRateBurst, MonoClock, 50000)
 	g.keyLimit = NewRateLimiter(cfg.KeyRateRPS, cfg.KeyRateBurst, MonoClock, 50000)
@@ -106,7 +111,7 @@ func New(cfg Config) *Gateway {
 		if err == nil {
 			err = g.UseSharedState(s)
 		}
-		if err != nil {
+		if err != nil && g.initErr == nil {
 			// SECURITY: never silently run with per-replica limits when shared ones were asked for (fail closed).
 			g.initErr = fmt.Errorf("shared state (GATEWAY_REDIS_URL): %w", err)
 		}
@@ -139,6 +144,9 @@ func (g *Gateway) Handler() http.Handler { return g.handler }
 
 // ListenAndServe blocks until Close.
 func (g *Gateway) ListenAndServe() error {
+	if g.initErr != nil {
+		return g.initErr // do not even bind the port when start-up already failed
+	}
 	if err := g.Cfg.Validate(); err != nil {
 		return err
 	}
@@ -149,15 +157,18 @@ func (g *Gateway) ListenAndServe() error {
 	return g.Serve(ln)
 }
 
+// Serve runs the gateway on ln. On a start-up error it closes ln before returning, so a
+// refused start never leaves the port bound.
 func (g *Gateway) Serve(ln net.Listener) error {
+	refuse := func(err error) error { _ = ln.Close(); return err }
 	if g.initErr != nil {
-		return g.initErr
+		return refuse(g.initErr)
 	}
 	if err := g.Cfg.Validate(); err != nil {
-		return err
+		return refuse(err)
 	}
 	if g.Cfg.TLSCert == "" && !g.Cfg.AllowInsecureHTTP && !isLoopbackListen(ln.Addr().String()) {
-		return errors.New("refusing public non-loopback HTTP listener without GATEWAY_ALLOW_INSECURE_HTTP")
+		return refuse(errors.New("refusing public non-loopback HTTP listener without GATEWAY_ALLOW_INSECURE_HTTP"))
 	}
 	g.srv = &http.Server{Handler: g.handler, ReadTimeout: 30 * time.Second, ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}

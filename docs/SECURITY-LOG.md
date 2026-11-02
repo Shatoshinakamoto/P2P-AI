@@ -1,4 +1,24 @@
 # Security Log
+## 2026-11-02 -- Gateway state file: keys lost silently in the compose stack; fail closed on a bad file
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none; CWE-252 and CWE-390 (save errors ignored), CWE-636 (a corrupt file was ignored, then overwritten), CWE-367 and CWE-377 (fixed temporary file name), CWE-400 (unbounded read at start-up), CWE-1188 (compose default lost every key on restart)
+- **Severity:** no CVSS. Availability and integrity of the gateway key store. No secret was exposed: the file only ever held SHA-256 digests.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{core.go, server.go, statefile_test.go (new)}, deploy/Dockerfile.gateway, docker-compose.yml
+- **What changed:**
+  - `KeyStore.Save` writes through `os.CreateTemp` (unique name, 0600) in the target directory, calls `fsync`, then renames. On any error it removes the temporary file, keeps the changes pending, and logs once per failure streak. It used to write a fixed `<file>.tmp` and ignore every error, clearing the pending flag first.
+  - `KeyStore.load` reads at most 64 MiB. A missing file is a fresh start. Any other read or JSON error makes `New` set `initErr`, so the gateway exits instead of starting without its keys and overwriting the file on the next save. Records with an empty ID, a malformed digest, or the ID `admin-root` are skipped, so the file cannot replace the key derived from `GATEWAY_ADMIN_KEY`.
+  - `ListenAndServe` does not bind when start-up already failed, and `Serve` closes the listener it was given on every refused start.
+  - Root compose: `GATEWAY_STATE_FILE=/data/gateway-state.json` on a new `gateway_data` volume. The image creates `/data` owned by UID 10001 with mode 0700, so the root filesystem stays read-only.
+- **Why it is secure now:** fail closed on a damaged key store (NIST SC-24, CWE-636). Crash-safe, owner-only writes (NIST SC-28 for integrity at rest, CWE-732). Errors are visible to operators (NIST AU-2, SI-11). The read-only root filesystem and non-root user are kept (CIS Docker 4.1, 5.12).
+- **Verification:**
+  - New tests in `statefile_test.go`: round trip after a restart with mode 0600 and no temporary file left; a failed save retried; corrupt and oversized files stop start-up, `ListenAndServe` and `Serve` refuse, the listener is released, and the file is left untouched; a stored `admin-root` record is ignored.
+  - Mutation checks, each restored afterwards. Each made a test fail within seconds:
+    - clearing the pending flag on failure;
+    - accepting invalid JSON;
+    - dropping the `admin-root` skip;
+    - not closing the listener.
+  - `go vet`, `gofmt` and `go test -race ./...` pass.
+  - `scripts/compose-smoke.py` was run locally against the real gateway binary, a production build of the web app and the test-only mock Ollama, with a stand-in for the two `docker compose` calls: 21/21 passed. With `GATEWAY_STATE_FILE` unset (the old compose setting), it failed "user key still valid after the gateway restart" with 401, as intended. The new CI job is the first run in Docker.
 ## 2026-11-02 -- Go gateway: deployment-wide per-key concurrency limits; admission race fixed
 - **Type:** hardening + patch
 - **CVE / CWE / advisory:** none; CWE-770 (one key multiplying its concurrency limit across replicas), CWE-362 (check-then-act race in admission), CWE-636 (fail closed on Redis errors), CWE-400 (the in-flight map kept an entry for every key that ever made a request)

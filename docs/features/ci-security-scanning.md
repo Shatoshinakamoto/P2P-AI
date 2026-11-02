@@ -30,12 +30,14 @@ flowchart LR
   PR[pull request / push] --> SS[secret-scan: gitleaks git, full history]
   PR --> SC[security-scans: trivy config + language audits + SBOM]
   PR --> LJ[language jobs] --> CS[component-stack: build images, smoke test, trivy image]
+  LJ --> RC[compose-smoke: root compose stack, end-to-end smoke]
   CS -->|main only| BI[build-images: build, trivy image, login, push]
+  RC -->|main only| BI
 ```
 * `scripts/ci-install-scanners.sh` downloads the gitleaks and trivy release archives and checks each one against a SHA-256 hash pinned in the script before unpacking it. If the hash does not match, the job stops and nothing is installed. See [commands/ci-install-scanners.md](../commands/ci-install-scanners.md).
 * `secret-scan` checks out the whole history (`fetch-depth: 0`) and runs `gitleaks git --redact`, so a secret that was deleted in a later commit is still found and the log never prints the secret itself.
 * `component-stack` builds the five images (gateway, bridge, node, web, runtime-tests). It writes a full JSON report for each image (all severities, including unfixed) to the `trivy-image-reports` artifact, then fails if any image has a fixable HIGH or CRITICAL finding. Every image is scanned before the job fails, so one run shows all findings.
-* `build-images` rebuilds the images with commit-SHA tags and scans those exact images. It logs in to GHCR and pushes only after they pass, so a base image that changed between jobs cannot slip through unscanned.
+* `build-images` runs only after both `component-stack` and `compose-smoke` pass ([commands/compose-smoke.md](../commands/compose-smoke.md)). It rebuilds the images with commit-SHA tags and scans those exact images. It logs in to GHCR and pushes only after they pass, so a base image that changed between jobs cannot slip through unscanned.
 
 ## 3. How it is secure
 | Threat | Control | Reference |

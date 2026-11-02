@@ -2,6 +2,12 @@
 
 ## 2026-11-02
 ### Added
+- CI job `compose-smoke`: starts the root `docker-compose.yml` stack (pinned Ollama with `llama3.2:1b`, the Go gateway and the web app, built from the commit) and runs the new `scripts/compose-smoke.py`: 21 checks covering gateway and web authentication, chat through the gateway and through the web, the web session and CSRF checks, gateway API keys surviving a gateway restart, and key revocation. Secrets are random per run and masked. `build-images` now also waits for this job. See docs/commands/compose-smoke.md.
+### Fixed
+- Root compose stack: gateway API keys were lost whenever the gateway container restarted, because no `GATEWAY_STATE_FILE` was set and the root filesystem is read-only. The gateway now keeps its state on a new `gateway_data` volume (`/data/gateway-state.json`), and the gateway image creates `/data` owned by the service user.
+- Go gateway: a failed state-file save was silent and dropped the pending changes. It is now logged once and retried on the next tick, and the file is written through a fresh owner-only temporary file that is flushed before the rename. A state file that exists but cannot be read or parsed now stops start-up instead of being ignored and then overwritten. A stored record can no longer replace the root admin key. A refused start no longer leaves the listening port bound.
+- DEPLOYMENT.md: the key-creation example used `monthly_tokens`, which the gateway ignores, so the cap silently fell back to the default. It now uses `monthly_token_cap` and sends a JSON content type.
+### Added
 - Go gateway: per-key concurrency limits (`GATEWAY_MAX_CONCURRENT_PER_KEY`) are deployment-wide when `GATEWAY_REDIS_URL` is set. Each in-flight request of a non-admin key holds a lease in Redis, taken by one atomic Lua script and renewed every 10 seconds. A crashed replica's leases expire after 30 seconds. If Redis cannot answer, the request is refused with 503 `shared_state_unavailable`. The global limit stays per replica on purpose. 3 new tests, one of them with two gateways on one in-memory Redis. See docs/features/gateway-shared-state.md.
 ### Fixed
 - Go gateway: concurrent requests could all pass the per-key and global concurrency checks before any of them was counted, because the counters were raised only after planning. The slot is now reserved in the same critical section as the check. Finished keys are also removed from the in-flight map instead of staying at 0 forever.
