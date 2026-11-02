@@ -3,7 +3,7 @@
 ## 1. Overview
 Worker-to-worker activation frames travel over TCP. `PlainTcpTransport` is plain text and DEV ONLY. `MtlsTransport` (client) and `MtlsListener` (server) carry the same frames over **TLS 1.3 with mutual certificate authentication**, so each side proves its identity with a certificate issued by the cluster CA before any frame is exchanged.
 
-Source: `runtime/include/p2pgpu/mtls_transport.hpp`, `runtime/src/mtls_transport.cpp`. Tests: `runtime/tests/test_mtls.cpp` (ctest `mtls_loopback`, 14 cases including the send deadline and the two-stage protocol over mTLS; shared fixtures in `runtime/tests/stage_test_rig.hpp`). Built when CMake finds OpenSSL (`P2PGPU_ENABLE_MTLS=ON`, the default) on a POSIX host.
+Source: `runtime/include/p2pgpu/mtls_transport.hpp`, `runtime/src/mtls_transport.cpp`. Tests: `runtime/tests/test_mtls.cpp` (ctest `mtls_loopback`, 20 cases including the send deadline, the two-stage protocol over mTLS and the `p2p_stage_worker` accept loop; shared fixtures in `runtime/tests/stage_test_rig.hpp`). Built when CMake finds OpenSSL (`P2PGPU_ENABLE_MTLS=ON`, the default) on a POSIX host.
 
 ## 2. How it works
 ```mermaid
@@ -74,7 +74,7 @@ Certificate requirements: P-256 or RSA >= 3072 keys, SHA-256 or stronger signatu
 * IPv4 literals only, with no IPv6 or DNS names yet.
 * CRL is read once at `listen()`/`connect()`, so a refreshed CRL needs a new listener. No OCSP.
 * Peer identity is the subject CN. A custom SAN or URI identity (SPIFFE-style) is future work.
-* The two-stage protocol runs over it (tested), but no shipped binary starts a stage server yet. Callers construct `MtlsListener`/`MtlsTransport` and pass the connection to `StageServer`/`StageHead` with `allow_plaintext_dev_only = false`.
+* The tail side ships as `p2p_stage_worker` (see the root `docs/commands/p2p-stage-worker.md`), which serves `StageServer` behind `MtlsListener` with no plaintext mode. No head-side binary exists yet: a head constructs `MtlsTransport` and calls `StageHead` with `allow_plaintext_dev_only = false`.
 * Not FIPS-validated on its own. Use a FIPS provider or RHEL FIPS mode for FIPS 140-3 deployments.
 
 ## 7. Troubleshooting

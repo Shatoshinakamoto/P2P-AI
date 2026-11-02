@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -180,6 +181,41 @@ int main() {
       CHECK(run_head(r, s3.port, p3, &head, prompt, 3).ok());
     }
     fs::remove(ledger);
+  }
+
+  // --- PlanLedger bounds: expired entries are dropped on add(), so a long-running worker (p2p_stage_worker)
+  // never fills up and refuses every plan (CWE-400); unexpired entries still fail closed at the cap (CWE-770) ---
+  {
+    const std::string path = (fs::temp_directory_path() / "p2pgpu_ledger_cap_test.txt").string();
+    fs::remove(path);
+    const int64_t t0 = Rig::now();
+    auto p1 = r.plan(300, 3000, 4, 2, Rig::digest(), nullptr, 10);  // expires about t0 + 10
+    auto p2 = r.plan(301, 3001, 4, 2, Rig::digest(), nullptr, 600);
+    auto p3 = r.plan(302, 3002, 4, 2, Rig::digest(), nullptr, 600);
+    PlanLedger l(path, 2);
+    CHECK(l.load(t0).ok());
+    CHECK(l.add(p1, t0).ok() && l.add(p2, t0).ok());
+#ifndef _WIN32
+    // SECURITY: a ledger the worker creates is owner-only (CWE-732).
+    CHECK((fs::status(path).permissions() & (fs::perms::group_all | fs::perms::others_all)) == fs::perms::none);
+#endif
+    auto full = l.add(p3, t0);  // two unexpired entries: full, fail closed
+    CHECK(!full.ok() && err_is(full.error(), ErrorCode::ResourceExhausted) && !l.contains(p3));
+    CHECK(l.add(p3, t0 + 100).ok());  // p1 has expired by then, so p3 fits
+    CHECK(l.size() == 2 && !l.contains(p1) && l.contains(p2) && l.contains(p3));
+    {  // the file was rewritten to the two live entries
+      std::ifstream in(path);
+      size_t lines = 0;
+      for (std::string line; std::getline(in, line);) ++lines;
+      CHECK(lines == 2);
+    }
+#ifndef _WIN32
+    // SECURITY: the rewritten ledger is owner-only, so other local users cannot erase consumed plans (CWE-732).
+    CHECK((fs::status(path).permissions() & (fs::perms::group_all | fs::perms::others_all)) == fs::perms::none);
+#endif
+    PlanLedger restarted(path, 2);  // a restart still refuses the live plans
+    CHECK(restarted.load(t0 + 100).ok() && restarted.contains(p2) && restarted.contains(p3) && !restarted.contains(p1));
+    fs::remove(path);
   }
 
   // --- authorization rejections (each: tail refuses, head gets an error, no compute performed) ---
@@ -418,6 +454,41 @@ int main() {
         }
       }
     }
+  }
+
+  // --- worker mode: expected_session_id = 0 takes the session from the gateway-signed plan (stage_worker.hpp) ---
+  {
+    MockStage tail(2, 4), head(0, 2);
+    auto p = r.plan(700, 7700, 4, 2, Rig::digest());
+    ServerThread s(r.server_cfg(&tail, 0));  // channel built unbound (session 0)
+    auto g = run_head(r, s.port, p, &head, prompt, 5);
+    s.join();
+    CHECK(g.ok() && s.result.ok());
+    if (g.ok()) CHECK(g.value().tokens == local_reference(prompt, 5));
+    CHECK(s.steps == 5);
+  }
+  {  // SECURITY: a plan naming session 0 is refused in worker mode (0 means "unbound"), before any compute
+    MockStage tail(2, 4), head(0, 2);
+    auto p = r.plan(701, 0, 4, 2, Rig::digest());
+    ServerThread s(r.server_cfg(&tail, 0));
+    auto g = run_head(r, s.port, p, &head, prompt, 2);
+    s.join();
+    CHECK(!g.ok());
+    CHECK(!s.result.ok() && err_is(s.result.error(), ErrorCode::InvalidArgument));
+    CHECK(s.steps == 0);
+  }
+  {  // worker mode never runs on a channel that is already bound to a session
+    MockStage tail(2, 4);
+    StageServer srv(r.server_cfg(&tail, 0));
+    auto ch = make_channel(std::make_unique<PlainTcpTransport>(), 55, {});
+    auto st = srv.serve_session(ch);
+    CHECK(!st.ok() && err_is(st.error(), ErrorCode::InvalidArgument));
+  }
+  {  // Channel::bind_session is one-shot and never binds 0
+    Channel ch(std::make_unique<PlainTcpTransport>(), 0);
+    CHECK(!ch.bind_session(0).ok());
+    CHECK(ch.bind_session(9).ok() && ch.session_id() == 9);
+    CHECK(!ch.bind_session(10).ok() && ch.session_id() == 9);
   }
 
   std::printf("test_sharded: %d passed, %d failed\n", g_pass, g_fail);

@@ -33,6 +33,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-gateway-tls.md](features/node-gateway-tls.md) | C++ node https/mTLS/pin to the gateway |
 | [features/gateway-shared-state.md](features/gateway-shared-state.md) | Go gateway: Redis-shared rate limits, usage caps and API keys across replicas |
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |
+| [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
+| [files/stage-worker-files.md](files/stage-worker-files.md) | Stage worker identity seed, trust file and plan ledger: formats, permissions, rotation |
 | [commands/ci-install-scanners.md](commands/ci-install-scanners.md) | `scripts/ci-install-scanners.sh`: install pinned, hash-verified gitleaks and trivy |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |
 | [files/deploy-requirements.md](files/deploy-requirements.md) | `deploy/requirements/`: hash-pinned Python locks installed into the node and bridge images |

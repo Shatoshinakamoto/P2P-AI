@@ -177,31 +177,68 @@ Status PlanLedger::load(int64_t now_s) {
     int64_t exp = 0;
     try { exp = std::stoll(line.substr(sp + 1)); } catch (...) { return Err(ErrorCode::InvalidArgument, "ledger corrupt"); }
     if (exp <= now_s) { dropped = true; continue; }  // expired plans can never be accepted again anyway
-    if (seen_.size() >= 4096) return Err(ErrorCode::ResourceExhausted, "ledger full");
+    if (seen_.size() >= cap_) return Err(ErrorCode::ResourceExhausted, "ledger full");
     seen_[line.substr(0, sp)] = exp;
   }
   in.close();
-  if (dropped) {  // rewrite without expired entries (temp + rename)
-    const std::string tmp = path_ + ".tmp";
-    { std::ofstream o(tmp, std::ios::trunc); for (auto& [k, e] : seen_) o << k << ' ' << e << '\n'; }
-    std::error_code ec;
-    std::filesystem::rename(tmp, path_, ec);
-    if (ec) { std::filesystem::remove(path_, ec); std::filesystem::rename(tmp, path_, ec); }
+  if (dropped) return compact();  // rewrite without expired entries
+  return Ok();
+}
+
+Status PlanLedger::compact() const {
+  // SECURITY: write a temp file next to the ledger and rename it over the ledger, so a crash leaves either the
+  // old or the new ledger and never a partial one (CWE-662). The temp file is owner-only (CWE-732): a ledger
+  // that others could edit would let them erase consumed plans and re-open a replay window.
+  const std::string tmp = path_ + ".tmp";
+  {
+    std::ofstream o(tmp, std::ios::trunc);
+    for (const auto& [k, e] : seen_) o << k << ' ' << e << '\n';
+    o.flush();
+    if (!o) return Err(ErrorCode::ResourceExhausted, "ledger write failed");  // fail closed (CWE-755)
   }
+  std::error_code ec;
+  std::filesystem::permissions(tmp, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
+                               std::filesystem::perm_options::replace, ec);
+  std::filesystem::rename(tmp, path_, ec);
+#ifdef _WIN32
+  // Some Windows runtimes refuse to rename over an existing file; retry after removing it.
+  if (ec) { std::filesystem::remove(path_, ec); std::filesystem::rename(tmp, path_, ec); }
+#endif
+  if (ec) return Err(ErrorCode::ResourceExhausted, "ledger rewrite failed");  // fail closed (CWE-755)
   return Ok();
 }
 
 bool PlanLedger::contains(const ExecutionPlan& p) const { return seen_.count(key(p)) != 0; }
 
-Status PlanLedger::add(const ExecutionPlan& p) {
-  if (seen_.size() >= 4096) return Err(ErrorCode::ResourceExhausted, "ledger full");
+Status PlanLedger::add(const ExecutionPlan& p, int64_t now_s) {
+  // SECURITY: drop expired entries first. Without this a long-running worker fills the ledger after `cap_`
+  // sessions and then refuses every plan until restarted (CWE-400). An expired plan is already refused by
+  // authorize_plan (PlanExpired), so forgetting it cannot re-open a replay.
+  bool dropped = false;
+  for (auto it = seen_.begin(); it != seen_.end();) {
+    if (it->second <= now_s) { it = seen_.erase(it); dropped = true; } else { ++it; }
+  }
+  if (seen_.size() >= cap_) return Err(ErrorCode::ResourceExhausted, "ledger full");  // CWE-770, fail closed
   const auto k = key(p);
-  if (!path_.empty()) {
+  if (path_.empty()) { seen_[k] = p.expires_at_s; return Ok(); }
+  if (dropped) {
+    // Rewrite the whole file (it now also holds the new entry) so it stays bounded by cap_ lines.
+    seen_[k] = p.expires_at_s;
+    if (auto s = compact(); !s.ok()) { seen_.erase(k); return s; }
+    return Ok();
+  }
+  std::error_code ec;
+  const bool creating = !std::filesystem::exists(path_, ec);
+  {
     std::ofstream o(path_, std::ios::app);
     o << k << ' ' << p.expires_at_s << '\n';
     o.flush();
     if (!o) return Err(ErrorCode::ResourceExhausted, "ledger write failed");  // fail closed (CWE-755)
   }
+  // SECURITY: a ledger this process creates is owner-only, like the rewritten one in compact() (CWE-732).
+  if (creating)
+    std::filesystem::permissions(path_, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
+                                 std::filesystem::perm_options::replace, ec);
   seen_[k] = p.expires_at_s;
   return Ok();
 }
@@ -236,6 +273,8 @@ Status StageServer::serve_session(Channel& ch) {
   if (!cfg_.compute->is_tail() || cfg_.compute->is_head()) return Err(ErrorCode::InvalidArgument, "not a tail stage");
   if (!ch.transport_encrypted() && !cfg_.allow_plaintext_dev_only)
     return Err(ErrorCode::InvalidTransition, "plaintext transport refused");  // CWE-319
+  // Worker mode (expected_session_id == 0) takes the session id from the signed plan; see stage_protocol.hpp.
+  const bool session_from_plan = cfg_.expected_session_id == 0;
   if (ch.session_id() != cfg_.expected_session_id) return Err(ErrorCode::InvalidArgument, "session binding");
   const int64_t now = cfg_.now_s();
   if (!ledger_loaded_) {
@@ -243,12 +282,16 @@ Status StageServer::serve_session(Channel& ch) {
     ledger_loaded_ = true;
   }
   struct Reset { StageCompute* c; ~Reset() { (void)c->reset(); } } reset_guard{cfg_.compute};
-  const uint64_t sid = cfg_.expected_session_id;
   auto fail = [&](Error e) -> Status { send_error(ch, 0, e.code, cfg_.send_timeout_ms); return e; };
 
   auto first = ch.recv_frame(cfg_.recv_timeout_ms);
   if (!first.ok()) return first.error();
   const Frame& f0 = first.value();
+  // In worker mode the candidate session comes from the (still unverified) frame header. It is trusted only
+  // once the plan below, which is gateway-signed and names the same session, and the head's signature over it
+  // have both been verified; until then nothing is signed or computed for it.
+  const uint64_t sid = session_from_plan ? f0.header.session_id : cfg_.expected_session_id;
+  if (sid == 0) return fail(Err(ErrorCode::InvalidArgument, "session id 0"));
   if (f0.header.type != MsgType::Hello || f0.header.sequence != 0 || f0.header.session_id != sid)
     return fail(Err(ErrorCode::InvalidTransition, "expected Open"));
   if (f0.payload.size() <= kSig) return fail(Err(ErrorCode::Truncated, "open"));
@@ -271,8 +314,13 @@ Status StageServer::serve_session(Channel& ch) {
   if (m.index != 1 || m.layer_begin != cfg_.compute->layer_begin() || m.layer_end != cfg_.compute->layer_end() ||
       P.model.layer_count != cfg_.compute->n_layer() || P.stages[0].layer_end != m.layer_begin)
     return fail(Err(ErrorCode::NotAssigned, "layer range does not match loaded stage"));
-  if (auto s = ledger_.add(P); !s.ok()) return fail(s.error());
+  if (auto s = ledger_.add(P, now); !s.ok()) return fail(s.error());
   if (auto s = cfg_.compute->reset(); !s.ok()) return fail(s.error());
+  // SECURITY: bind only now, after the plan (gateway signature, TTL, allow-list, replay checks, this node's
+  // layer range) and the head's Open signature have been verified (CWE-345, CWE-294).
+  if (session_from_plan) {
+    if (auto s = ch.bind_session(sid); !s.ok()) return fail(s.error());
+  }
 
   const auto phash = plan_hash(P);
   std::vector<uint8_t> ack_body;

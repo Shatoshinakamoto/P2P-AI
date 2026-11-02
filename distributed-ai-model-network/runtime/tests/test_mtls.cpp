@@ -29,6 +29,20 @@
 //      node-a's message key -> tail refuses the session (CWE-287/CWE-290)
 //  14. tail with a valid certificate for another node -> head refuses before
 //      sending the plan (CWE-287)
+//  15. stage worker accept loop (run_stage_worker): a client from an untrusted
+//      CA fails the handshake and the loop goes on; two sessions with session
+//      ids learned from their signed plans both match the reference; a replayed
+//      plan is refused (CWE-294, one StageServer for the worker's lifetime); a
+//      head with another node's certificate is refused; the audit log records
+//      each event without control characters (CWE-117)
+//  16. worker refuses a config with a fixed session id or plaintext allowed
+//  17. worker argument parsing: required flags, ranges and formats (CWE-20)
+//  18. identity seed file: group/other-readable refused (CWE-732), bad hex,
+//      empty and FIFO refused, a 0600 file (directly or through a symlink)
+//      loads the expected key
+//  19. trust file: comments skipped, duplicates and bad keys refused, group/other
+//      writable and oversized files refused (CWE-732, CWE-770)
+//  20. log sanitizer replaces control characters and caps length (CWE-117)
 //
 // Dependencies: OpenSSL >= 3.0 (EVP_EC_gen), already required by the runtime
 // for mTLS; libsodium (via the runtime) for the stage-protocol keys. Built only
@@ -51,7 +65,12 @@
 
 #include "p2pgpu/mtls_transport.hpp"
 #include "p2pgpu/stage_protocol.hpp"
+#include "p2pgpu/stage_worker.hpp"
 #include "stage_test_rig.hpp"
+
+#include <fstream>
+#include <mutex>
+#include <sys/stat.h>
 
 using namespace p2pgpu;
 
@@ -311,6 +330,26 @@ StageOutcome run_stage_pair(const Pki& p, const Pem& tail_cert, const Pem& head_
   return o;
 }
 
+// One head session against a running stage worker: dial with head_cert, run the plan.
+Result<p2pgpu::StageGeneration> head_session(const Pki& p, const p2pgpu_test::Rig& r, uint16_t port,
+                                             const Pem& head_cert, const ExecutionPlan& plan) {
+  using namespace p2pgpu_test;
+  MockStage head(0, 2);
+  auto hcfg = r.head_cfg(&head, plan);
+  hcfg.allow_plaintext_dev_only = false;
+  auto t = std::make_unique<MtlsTransport>();
+  if (auto s = t->initialize(cfg(p.ca, head_cert, "node-b")); !s.ok()) return s.error();
+  if (auto c = t->connect("127.0.0.1", port, 3000); !c.ok()) return c.error();
+  auto ch = make_channel(std::move(t), plan.session_id, hcfg.limits);
+  StageHead h(hcfg);
+  return h.generate(ch, {5, 9, 2}, 6, [](int32_t) { return false; });
+}
+
+bool write_file(const std::string& path, const std::string& body, mode_t mode) {
+  { std::ofstream f(path, std::ios::binary | std::ios::trunc); if (!f) return false; f << body; }
+  return ::chmod(path.c_str(), mode) == 0;
+}
+
 }  // namespace
 
 int main() {
@@ -455,6 +494,200 @@ int main() {
     CHECK(!o.head.ok() && o.head.error().code == ErrorCode::NotAssigned);
     CHECK(!o.tail.ok());  // never received an Open frame
     CHECK(o.tail_steps == 0);
+  }
+
+  {  // 15. stage worker accept loop over mTLS
+    using namespace p2pgpu_test;
+    Rig r;
+    MockStage tail(2, 4);
+    auto scfg = r.server_cfg(&tail, 0);  // 0: sessions come from each signed plan
+    scfg.allow_plaintext_dev_only = false;
+    scfg.recv_timeout_ms = 1500;
+    scfg.ledger_path = p.dir + "/plan-ledger";
+    MtlsListener l;
+    CHECK(l.listen(cfg(p.ca, p.server, ""), "127.0.0.1", 0).ok());
+    std::atomic<bool> stop{false};
+    std::mutex mu;
+    std::vector<std::string> log;
+    Result<StageWorkerStats> stats = Err(ErrorCode::InvalidArgument, "not run");
+    std::thread worker([&] {
+      stats = run_stage_worker(l, scfg, 4, 200, stop, [&](const std::string& line) {
+        std::lock_guard<std::mutex> g(mu);
+        log.push_back(line);
+      });
+    });
+    // A client certificate from an untrusted CA never gets a session and does not stop the loop.
+    {
+      MtlsTransport rogue;
+      CHECK(rogue.initialize(cfg(p.ca, p.rogue_client, "node-b")).ok());
+      auto c = rogue.connect("127.0.0.1", l.port(), 3000);
+      uint8_t b[1];
+      CHECK(!c.ok() || !rogue.recv(b, 1, 500).ok());
+    }
+    const auto plan1 = r.plan(600, 9100, 4, 2, Rig::digest());
+    auto g1 = head_session(p, r, l.port(), p.client, plan1);
+    CHECK(g1.ok() && g1.value().tokens == local_reference({5, 9, 2}, 6));
+    auto g2 = head_session(p, r, l.port(), p.client, r.plan(601, 9101, 4, 2, Rig::digest()));
+    CHECK(g2.ok() && g2.value().tokens == local_reference({5, 9, 2}, 6));
+    auto g3 = head_session(p, r, l.port(), p.client, plan1);  // replay of a spent plan
+    CHECK(!g3.ok());
+    auto g4 = head_session(p, r, l.port(), p.other_client, r.plan(602, 9102, 4, 2, Rig::digest()));
+    CHECK(!g4.ok());
+    worker.join();  // max_sessions = 4 authenticated connections
+    CHECK(stats.ok());
+    if (stats.ok()) {
+      CHECK(stats.value().sessions_ok == 2);
+      CHECK(stats.value().sessions_failed == 2);
+      CHECK(stats.value().handshakes_failed >= 1);
+      CHECK(stats.value().steps == 12);
+    }
+    std::string all;
+    for (const auto& line : log) {
+      all += line + "\n";
+      bool printable = true;  // one check per line: no control characters (CWE-117)
+      for (char c : line) printable = printable && static_cast<unsigned char>(c) >= 0x20;
+      CHECK(printable);
+    }
+    CHECK(all.find("event=listening port=") != std::string::npos);
+    CHECK(all.find("event=session_ok peer=node-a session=9100 steps=6") != std::string::npos);
+    CHECK(all.find("event=session_ok peer=node-a session=9101 steps=6") != std::string::npos);
+    CHECK(all.find("code=PlanReplay") != std::string::npos);
+    CHECK(all.find("event=session_rejected peer=node-c code=NotAssigned") != std::string::npos);
+    CHECK(all.find("event=handshake_failed") != std::string::npos);
+    // The ledger file now holds both plans, so a restarted worker would refuse them too.
+    std::ifstream led(scfg.ledger_path);
+    std::string ledger((std::istreambuf_iterator<char>(led)), std::istreambuf_iterator<char>());
+    CHECK(ledger.find("gateway-1/600/") != std::string::npos && ledger.find("gateway-1/601/") != std::string::npos);
+    if (!g1.ok()) std::printf("  head1: %s\n", g1.error().detail.c_str());
+  }
+  {  // 16. worker config guards
+    using namespace p2pgpu_test;
+    Rig r;
+    MockStage tail(2, 4);
+    MtlsListener l;
+    std::atomic<bool> stop{true};
+    auto fixed = r.server_cfg(&tail, 77);
+    fixed.allow_plaintext_dev_only = false;
+    CHECK(!run_stage_worker(l, fixed, 1, 100, stop, nullptr).ok());
+    auto plain = r.server_cfg(&tail, 0);  // the rig allows plaintext for its plaintext tests
+    CHECK(!run_stage_worker(l, plain, 1, 100, stop, nullptr).ok());
+  }
+  {  // 17. argument parsing
+    const std::vector<std::string> base = {
+        "--listen", "0.0.0.0:7400", "--ca", "ca.pem", "--cert", "n.pem", "--key", "n.key",
+        "--peer-id", "node-b", "--identity-seed", "seed.hex", "--trust", "trust.txt",
+        "--trusted-gateway", "gateway-1", "--model-sha256", std::string(64, 'A'), "--ledger", "ledger",
+        "--model", "m.gguf", "--layers", "12:24"};
+    auto ok = parse_stage_worker_args(base);
+    CHECK(ok.ok());
+    if (ok.ok()) {
+      CHECK(ok.value().port == 7400 && ok.value().bind_host == "0.0.0.0");
+      CHECK(ok.value().layer_begin == 12 && ok.value().layer_end == 24);
+      // The allow-list is exactly the pinned model digest, normalized to lowercase.
+      CHECK(ok.value().allowed_digests == std::set<std::string>{std::string(64, 'a')});
+      CHECK(ok.value().model_sha256 == std::string(64, 'a'));
+    }
+    auto with = [&](const std::string& flag, const std::string& value) {
+      auto a = base;
+      for (size_t i = 0; i + 1 < a.size(); i += 2)
+        if (a[i] == flag) { a[i + 1] = value; return parse_stage_worker_args(a); }
+      a.push_back(flag);
+      a.push_back(value);
+      return parse_stage_worker_args(a);
+    };
+    CHECK(!with("--listen", "127.0.0.1:0").ok());
+    CHECK(!with("--listen", "localhost:7400").ok());
+    CHECK(!with("--listen", "1.2.3.4:70000").ok());
+    CHECK(!with("--layers", "0:24").ok());   // a tail never starts at layer 0
+    CHECK(!with("--layers", "24:12").ok());
+    CHECK(!with("--layers", "-1:12").ok());
+    CHECK(!with("--allow-digest", "abc").ok());
+    // SECURITY: a digest other than the loaded model's is refused (CWE-494); repeating the pin is fine.
+    CHECK(!with("--allow-digest", std::string(64, 'b')).ok());
+    CHECK(with("--allow-digest", std::string(64, 'a')).ok());
+    CHECK(!with("--model-sha256", "abc").ok());
+    CHECK(!with("--peer-id", "node b").ok());
+    CHECK(!with("--n-ctx", "8").ok());
+    CHECK(!with("--threads", "99999999999999999999999").ok());  // overflow
+    CHECK(!with("--bogus", "1").ok());
+    auto missing = base;
+    missing.erase(missing.begin() + 18, missing.begin() + 20);  // drop --ledger
+    auto m = parse_stage_worker_args(missing);
+    CHECK(!m.ok() && m.error().detail.find("--ledger") != std::string::npos);
+    auto unpinned = base;
+    unpinned.erase(unpinned.begin() + 16, unpinned.begin() + 18);  // drop --model-sha256
+    auto u = parse_stage_worker_args(unpinned);
+    CHECK(!u.ok() && u.error().detail.find("--model-sha256") != std::string::npos);
+    CHECK(!parse_stage_worker_args({"--listen"}).ok());
+  }
+  {  // 18. identity seed file
+    const std::string hex = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+    std::array<uint8_t, 32> seed{};
+    for (size_t i = 0; i < 32; ++i) seed[i] = static_cast<uint8_t>(i);
+    const std::string want = NodeIdentity::from_seed(seed).value().public_key_hex();
+    const std::string path = p.dir + "/seed.hex";
+    CHECK(write_file(path, hex + "\n", 0644));
+    CHECK(!load_identity_seed(path).ok());  // readable by group/others
+    CHECK(write_file(path, hex + "\n", 0600));
+    auto id = load_identity_seed(path);
+    CHECK(id.ok() && id.value().public_key_hex() == want);
+    CHECK(write_file(path, hex.substr(0, 62) + "zz", 0600));
+    CHECK(!load_identity_seed(path).ok());
+    CHECK(!load_identity_seed(p.dir).ok());  // a directory
+    CHECK(!load_identity_seed(p.dir + "/missing").ok());
+    // A symlink (how Kubernetes mounts secrets) is followed, and the checks apply to the file it resolves to:
+    // a 0600 target loads, a group/other-readable target is refused through the link too (CWE-732).
+    CHECK(write_file(path, hex + "\n", 0600));
+    const std::string link = p.dir + "/seed-link.hex";
+    ::unlink(link.c_str());
+    CHECK(::symlink(path.c_str(), link.c_str()) == 0);
+    auto via_link = load_identity_seed(link);
+    CHECK(via_link.ok() && via_link.value().public_key_hex() == want);
+    CHECK(::chmod(path.c_str(), 0640) == 0);
+    CHECK(!load_identity_seed(link).ok());
+    CHECK(write_file(path, "", 0600) && !load_identity_seed(path).ok());  // empty
+    {
+      ::unlink(path.c_str());  // a FIFO at the path must not block the loader (O_NONBLOCK) and is refused
+      CHECK(::mkfifo(path.c_str(), 0600) == 0);
+      CHECK(!load_identity_seed(path).ok());
+      ::unlink(path.c_str());
+    }
+  }
+  {  // 19. trust file
+    using namespace p2pgpu_test;
+    Rig r;
+    const std::string path = p.dir + "/trust.txt";
+    CHECK(write_file(path, "# gateways and heads\n\ngateway-1 " + r.gw.public_key_hex() + "\nnode-a " +
+                               r.a.public_key_hex() + "\r\n", 0644));
+    Ed25519Verifier v;
+    auto n = load_trust_file(path, v);
+    CHECK(n.ok() && n.value() == 2);
+    CHECK(v.has_key("gateway-1") && v.has_key("node-a") && !v.has_key("node-b"));
+    CHECK(write_file(path, "node-a " + r.a.public_key_hex() + "\nnode-a " + r.b.public_key_hex() + "\n", 0644));
+    Ed25519Verifier v2;
+    CHECK(!load_trust_file(path, v2).ok());  // duplicate signer
+    CHECK(write_file(path, "node-a nothex\n", 0644));
+    Ed25519Verifier v3;
+    CHECK(!load_trust_file(path, v3).ok());
+    CHECK(write_file(path, "# only a comment\n", 0644));
+    Ed25519Verifier v4;
+    CHECK(!load_trust_file(path, v4).ok());  // empty trust store fails closed
+    // SECURITY: a trust file others can write is refused: they could add their own gateway key (CWE-732).
+    const std::string good = "gateway-1 " + r.gw.public_key_hex() + "\n";
+    CHECK(write_file(path, good, 0664));
+    Ed25519Verifier v5;
+    CHECK(!load_trust_file(path, v5).ok() && !v5.has_key("gateway-1"));
+    CHECK(write_file(path, good, 0646));
+    CHECK(!load_trust_file(path, v5).ok());
+    CHECK(write_file(path, good + std::string(1 << 20, '#'), 0644));  // over 1 MiB: bounded read (CWE-770)
+    CHECK(!load_trust_file(path, v5).ok());
+    CHECK(write_file(path, good, 0444));  // read-only for everyone is fine
+    CHECK(load_trust_file(path, v5).ok());
+  }
+  {  // 20. log sanitizer
+    CHECK(sanitize_for_log("node-a\nevent=session_ok\x01") == "node-a?event=session_ok?");
+    CHECK(sanitize_for_log(std::string(300, 'x')).size() == 128);
+    CHECK(sanitize_for_log("caf\xc3\xa9") == "caf??");
   }
 
   std::error_code ec;

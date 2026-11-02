@@ -209,6 +209,10 @@ set(P2PGPU_SOURCES
   runtime/src/stage_protocol.cpp runtime/src/ggml_stage.cpp)
 if(P2PGPU_MTLS)
   list(APPEND P2PGPU_SOURCES runtime/src/mtls_transport.cpp)
+  # Tail-stage worker building blocks (StageServer behind MtlsListener). POSIX only, like the listener.
+  if(NOT WIN32)
+    list(APPEND P2PGPU_SOURCES runtime/src/stage_worker.cpp)
+  endif()
 endif()
 
 add_library(p2pgpu_runtime STATIC ${P2PGPU_SOURCES})
@@ -365,6 +369,20 @@ if(P2PGPU_MTLS AND NOT WIN32)
   p2pgpu_harden(test_mtls)
   add_test(NAME mtls_loopback COMMAND test_mtls)
   set_tests_properties(mtls_loopback PROPERTIES TIMEOUT 60)
+  # p2p_stage_worker: long-running tail-stage server over mTLS (docs/commands/p2p-stage-worker.md).
+  # Real compute needs -DP2PGPU_WITH_LLAMA=ON; without it the binary exits 1 at model load with a clear error.
+  add_executable(p2p_stage_worker runtime/src/stage_worker_main.cpp)
+  target_link_libraries(p2p_stage_worker PRIVATE p2pgpu_runtime)
+  p2pgpu_harden(p2p_stage_worker)
+  # Invalid arguments are rejected before any network or file access (fail fast, no partial start).
+  add_test(NAME stage_worker_usage COMMAND p2p_stage_worker --listen 127.0.0.1:0)
+  set_tests_properties(stage_worker_usage PROPERTIES PASS_REGULAR_EXPRESSION "error: --listen: expected IPV4:PORT")
+  # --print-public-key end to end: a fixed 0600 seed prints its known public key, and a 0644 seed is refused.
+  # The script writes its seed files in the build tree only (never the source tree) and removes them.
+  add_test(NAME stage_worker_print_public_key
+           COMMAND ${CMAKE_COMMAND} -DWORKER=$<TARGET_FILE:p2p_stage_worker>
+                   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/stage_worker_pubkey -P
+                   ${CMAKE_CURRENT_SOURCE_DIR}/runtime/tests/stage_worker_pubkey.cmake)
 endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)

@@ -1,4 +1,8 @@
 # Security Log
+## 2026-11-02 -- C++ runtime: tail-stage worker binary; plan ledger pruning
+- **Type:** hardening + patch
+- **CVE / CWE / advisory:** none; CWE-400, CWE-294, CWE-287/CWE-290, CWE-319, CWE-367, CWE-494, CWE-732
+- **Severity:** no CVSS (pre-release runtime). Details and verification: distributed-ai-model-network/docs/SECURITY-LOG.md (same date).
 ## 2026-11-02 -- Go gateway: shared node registry and job status across replicas
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-613 and CWE-345 (a node token valid on one replica only, or still accepted after removal elsewhere), CWE-639 (job ownership on read), CWE-362, CWE-918, CWE-770, CWE-636

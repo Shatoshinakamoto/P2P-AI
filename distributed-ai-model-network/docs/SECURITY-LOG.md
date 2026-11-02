@@ -1,4 +1,23 @@
 # Security Log
+## 2026-11-02 -- Tail-stage worker binary; plan ledger no longer fills up
+- **Type:** hardening + patch
+- **CVE / CWE / advisory:** none (project code); CWE-400 (ledger never pruned on a long-running server), CWE-294, CWE-287/CWE-290, CWE-319, CWE-367, CWE-494, CWE-732, CWE-226, CWE-117, CWE-770
+- **Severity:** no CVSS assigned (pre-release). The ledger issue would have made any long-running tail refuse all work after 4096 sessions (availability). It did not affect shipped code, because no binary ran a long-lived `StageServer` before this change.
+- **Affected:** runtime/include/p2pgpu/{stage_worker.hpp (new), stage_protocol.hpp, tcp_channel.hpp}, runtime/src/{stage_worker.cpp (new), stage_worker_main.cpp (new), stage_protocol.cpp}, CMakeLists.txt, runtime/tests/{test_mtls.cpp, test_sharded.cpp, stage_worker_pubkey.cmake (new)}
+- **What changed:** new `p2p_stage_worker` serves the tail stage behind `MtlsListener`.
+  - Mandatory controls: client certificates; a gateway-signed plan whose head peer id equals the certificate CN; a persistent ledger; the model SHA-256 pin, which is also the only allowed plan digest.
+  - No plaintext mode. One `StageServer` for the process lifetime, so the replay cache spans sessions.
+  - Deadlines on accept, handshake, send and receive. One session at a time.
+  - The seed and trust files are opened, then checked with `fstat`. The seed must be 0600 or stricter and is wiped after use. The trust file must not be writable by group or others and is capped at 1 MiB.
+  - The peer CN is sanitized before logging, and protocol error details are not logged.
+  - `PlanLedger::add` now drops expired entries and rewrites the file atomically (owner-only) before the capacity check.
+- **Why it is secure now:** deny by default, with no insecure defaults reachable from the command line (NIST AC-3, CM-7). Mutual authentication is bound to the authorization (IA-3). Replay protection survives restarts and long uptimes (SC-23, CWE-294). Availability is bounded under hostile peers (SC-5). Audit records carry UTC timestamps and cannot be forged by peer input (AU-3, CWE-117). Not a compliance claim.
+- **Verification:** ctest 11/11 (Ubuntu 24.04, OpenSSL 3.0, GCC, `-Werror`). `test_mtls` 138/138, `test_sharded` 74/74, plus the `stage_worker_print_public_key` script test. Its expected public key was derived independently with `openssl pkey`. Mutation checks, each made alone and reverted:
+  - removing the ledger purge fails 4 `sharded_inference` checks;
+  - removing the trust-file write-permission check fails 2 checks;
+  - dropping `O_NONBLOCK` from the seed open makes `test_mtls` hang on the FIFO case until killed.
+
+  OpenSSL and libsodium are distro packages. No live CVE lookup was possible from the sandbox (NVD and OSV are blocked).
 ## 2026-11-02 -- Stage protocol over mTLS: identity binding and send deadlines
 - **Type:** patch + hardening
 - **CVE / CWE / advisory:** none (project code); CWE-400 (unbounded send), CWE-248 (SIGPIPE on the plain transport), CWE-287/CWE-290 (certificate identity not bound to the plan)

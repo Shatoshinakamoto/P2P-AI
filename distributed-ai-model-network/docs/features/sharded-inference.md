@@ -47,11 +47,22 @@ sequenceDiagram
 
 ## Limitations (honest)
 - **No confidentiality on the plaintext dev transport**: activations leak prompt content. Use `MtlsTransport` (verified
-  end to end by `mtls_loopback` case 12, POSIX only). No shipped binary runs a stage server yet; callers wire it.
+  end to end by `mtls_loopback` case 12, POSIX only). The tail runs as `p2p_stage_worker` (root
+  `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. No head binary yet: the gateway or a caller wires `StageHead`.
 - Exactly 2 stages, qwen2 only, greedy only, CPU only. CUDA/ROCm/Vulkan not touched (still fail-closed in PR #11 path).
 - Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
 - Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
 - Numerics: f32 KV cache vs llama.cpp; output matched baseline for the tested prompt only.
+
+## Long-running tail worker (`p2p_stage_worker`)
+`run_stage_worker()` (`stage_worker.hpp`) accepts mTLS connections one at a time and serves each with ONE `StageServer`
+that lives for the whole process, so the in-memory replay cache spans every session. Worker mode
+(`expected_session_id = 0`) takes the session id from the gateway-signed plan: the channel starts unbound and is bound
+to the plan's session (`Channel::bind_session`, one-shot) only after the gateway signature, TTL, allow-list, replay
+checks, this node's layer range and the head's Open signature have all been verified. A plan with session 0 is refused.
+The ledger drops expired entries as it adds new ones, so a worker that runs for days never fills it up. Failed
+handshakes and rejected sessions are logged (sanitized, UTC timestamps) and never stop the loop. Tested by
+`mtls_loopback` cases 15-20 and `sharded_inference` (worker mode, ledger bounds).
 
 ## Use / tests
 `ctest -R sharded_inference` (protocol tests over loopback plaintext with mock stages), `ctest -R mtls_loopback` (the same

@@ -1,0 +1,102 @@
+// stage_worker.hpp -- long-running tail-stage worker: StageServer behind MtlsListener.
+//
+// Purpose: the building blocks of the `p2p_stage_worker` binary (runtime/src/stage_worker_main.cpp), which
+//   loads the tail layers of a model once and then serves two-stage sessions (stage_protocol.hpp) from head
+//   nodes, one session at a time, over mutually authenticated TLS 1.3. Kept as a library so the accept loop,
+//   argument parsing and key/trust loading are unit-tested (runtime/tests/test_mtls.cpp) without a model.
+//
+// Inputs and trust boundaries:
+//   * Network: every connection is untrusted until the mTLS handshake proves a CA-issued client certificate;
+//     even then the client is only a candidate head. StageServer authorizes it from the gateway-signed plan
+//     (signer, TTL, model digest allow-list, this node's layer range, replay ledger) and requires the
+//     certificate identity to equal the plan's head peer id.
+//   * Command line: operator input, validated by allow-list (formats, ranges) before use.
+//   * Files: the identity seed (secret), the trust file and the TLS material are read from paths the operator
+//     names. The seed file must not be readable by group or others (refused otherwise).
+//
+// Security controls: CWE-287/CWE-295 (mTLS with mandatory client certificates), CWE-290 (certificate CN bound
+//   to the plan), CWE-294 (one StageServer for the worker's lifetime, so the in-memory replay cache spans
+//   sessions; a persistent ledger file is required so restarts do not reset it), CWE-319 (plaintext is never
+//   offered: this worker has no plaintext mode), CWE-400 (accept, handshake, send and receive deadlines; one
+//   session at a time), CWE-522/CWE-732 (secret seed file permissions checked, seed buffer wiped), CWE-117
+//   (peer-supplied strings sanitized before logging), NIST SP 800-53 SC-8, IA-3, AU-2/AU-3 (security events
+//   logged with UTC timestamps). This is not a compliance claim.
+//
+// Dependencies: OpenSSL (via mtls_transport), libsodium (via the runtime's Ed25519 code). POSIX only, like
+//   MtlsListener.
+#pragma once
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "ed25519_verifier.hpp"
+#include "mtls_transport.hpp"
+#include "result.hpp"
+#include "stage_protocol.hpp"
+
+namespace p2pgpu {
+
+// Everything the worker binary is configured with. Defaults are the secure choices.
+struct StageWorkerOptions {
+  std::string bind_host = "127.0.0.1";  // IPv4 literal; 0.0.0.0 to serve other machines
+  uint16_t port = 0;                     // required (1..65535) for the binary
+  // TLS material. verify_peer is always true; expected_peer_id stays empty because StageServer binds the
+  // client certificate identity to the plan's head peer id per session.
+  std::string ca_path, cert_path, key_path, crl_path;
+  std::string peer_id;                 // this node's plan peer id; must equal the CN of cert_path
+  std::string identity_seed_path;      // Ed25519 seed, 64 hex characters, mode 0600 or stricter (secret)
+  std::string trust_path;              // "<signer_id> <ed25519_public_key_hex>" lines (gateways and heads)
+  std::set<std::string> trusted_gateways;  // gateway ids whose plans are accepted (at least one)
+  std::set<std::string> allowed_digests;   // always exactly {model_sha256} after parsing (see the parser)
+  std::string ledger_path;             // persistent plan ledger (required: replay protection across restarts)
+  // Model and stage. layer_end must be the model's last layer (this is the tail stage).
+  std::string model_path;
+  std::string model_sha256;  // required: SHA-256 of the GGUF file, verified at load; plans must name this digest
+  uint32_t layer_begin = 0, layer_end = 0;
+  uint32_t n_ctx = 512;
+  int32_t threads = 0;  // 0 = hardware concurrency
+  // Limits and deadlines.
+  uint32_t max_sessions = 0;  // 0 = serve until stopped
+  int accept_timeout_ms = 1000;  // accept poll + handshake deadline
+  int recv_timeout_ms = 10000;
+  int send_timeout_ms = kDefaultSendTimeoutMs;
+};
+
+// Parses `--flag value` arguments (see docs/commands/p2p-stage-worker.md for every flag). Returns
+// InvalidArgument with a message naming the offending flag; never echoes file contents.
+Result<StageWorkerOptions> parse_stage_worker_args(const std::vector<std::string>& args);
+
+// Loads an Ed25519 identity from a seed file (64 hex characters, optional trailing newline).
+// SECURITY: refuses a file that is not a regular file or is readable/writable by group or others (CWE-732),
+// and wipes the seed from memory after use (CWE-226).
+Result<NodeIdentity> load_identity_seed(const std::string& path);
+
+// Loads "<signer_id> <ed25519_public_key_hex>" lines into v. Blank lines and '#' comments are skipped.
+// signer_id is [A-Za-z0-9._:-]{1,128}. At most 4096 entries; duplicates are rejected (an ambiguous trust
+// store fails closed). Returns the number of keys loaded.
+Result<size_t> load_trust_file(const std::string& path, Ed25519Verifier& v);
+
+// Replaces control characters and non-ASCII bytes with '?', and caps the length, so peer-supplied text (for
+// example a certificate CN) cannot forge or split log lines (CWE-117).
+std::string sanitize_for_log(const std::string& s, size_t max_len = 128);
+
+struct StageWorkerStats {
+  uint64_t sessions_ok = 0;         // sessions that ended with Close/Cancel
+  uint64_t sessions_failed = 0;     // authenticated connections whose session was rejected or failed
+  uint64_t handshakes_failed = 0;   // connections that failed the mTLS handshake
+  uint64_t steps = 0;               // tail compute steps served
+};
+
+// Accept loop. Serves one session at a time with a single StageServer (shared replay state) until `stop` is
+// set or max_sessions authenticated connections have been handled (0 = no limit). A failed handshake or
+// session is logged and the loop continues; it never ends the worker. `server_cfg.expected_session_id` must be
+// 0 (sessions are taken from each signed plan). `log` receives one line per security-relevant event.
+Result<StageWorkerStats> run_stage_worker(MtlsListener& listener, const StageServerConfig& server_cfg,
+                                          uint32_t max_sessions, int accept_timeout_ms,
+                                          const std::atomic<bool>& stop,
+                                          const std::function<void(const std::string&)>& log);
+
+}  // namespace p2pgpu

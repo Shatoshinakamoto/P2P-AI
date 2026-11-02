@@ -97,16 +97,25 @@ struct ActivationMsg { uint32_t n_past = 0, n_tokens = 0, n_embd = 0; std::vecto
 Result<ActivationMsg> decode_activation(const std::vector<uint8_t>& body, const StageLimits& lim);
 
 // Persistent record of consumed plans: a restarted tail still rejects a replayed Open. File format is one line
-// "gateway/plan_id/nonce_hex expires_s". Bounded (4096) and fail-closed when full.
+// "gateway/plan_id/nonce_hex expires_s". Bounded (`cap` unexpired entries, default 4096) and fail-closed when full.
+// Expired entries are dropped on load() and on add(), so a long-running worker (stage_worker.hpp) keeps
+// accepting new plans: only plans that are still valid can be replayed, and only those need remembering.
 class PlanLedger {
  public:
-  explicit PlanLedger(std::string path = {}) : path_(std::move(path)) {}
+  static constexpr size_t kDefaultCap = 4096;
+  explicit PlanLedger(std::string path = {}, size_t cap = kDefaultCap) : path_(std::move(path)), cap_(cap) {}
   Status load(int64_t now_s);  // no-op when path is empty (in-memory only)
   bool contains(const ExecutionPlan& p) const;
-  Status add(const ExecutionPlan& p);
+  // Records p as consumed. Drops entries that expired at or before now_s first (and rewrites the file when any
+  // were dropped), then fails closed with ResourceExhausted if `cap` unexpired entries remain, or if the file
+  // cannot be written (CWE-755): a plan that could not be recorded is never served.
+  Status add(const ExecutionPlan& p, int64_t now_s);
+  size_t size() const { return seen_.size(); }
  private:
   static std::string key(const ExecutionPlan& p);
+  Status compact() const;  // atomically rewrite the file from seen_ (temp file + rename)
   std::string path_;
+  size_t cap_;
   std::map<std::string, int64_t> seen_;
 };
 
@@ -116,7 +125,11 @@ struct StageServerConfig {
   const NodeIdentity* identity = nullptr;     // this node's signing key
   StageCompute* compute = nullptr;
   StageLimits limits;
-  uint64_t expected_session_id = 0;        // announced by the gateway out of band; frames must match
+  // Session the head must open. Non-zero: announced by the gateway out of band; the channel must carry the same
+  // id. Zero (worker mode, see stage_worker.hpp): accept the session the gateway-signed plan names. The channel
+  // must then be unbound (session 0) and is bound to the plan's session only after the plan and the head's
+  // signature are verified. Session id 0 itself is never valid on the wire in worker mode.
+  uint64_t expected_session_id = 0;
   std::string ledger_path;                 // optional persistent plan ledger
   bool allow_plaintext_dev_only = false;   // INSECURE -- DEV ONLY: permit unencrypted transports
   int recv_timeout_ms = 10000;

@@ -222,6 +222,16 @@ class Channel {
   uint64_t credits() const { return credits_.credits(); }
   bool credits_exhausted() const { return credits_.exhausted(); }
   uint64_t session_id() const { return session_id_; }
+  // Bind an unbound channel (constructed with session id 0) to `sid`. One-shot: fails if the channel is
+  // already bound or sid is 0. Used by a long-running stage worker, which learns the session id from the
+  // gateway-signed plan in the first frame. SECURITY: callers bind only AFTER that plan and the peer's
+  // signature over the session id have been verified, so an unauthenticated peer cannot choose the session
+  // under which this side's signed replies are sent (CWE-345).
+  Status bind_session(uint64_t sid) {
+    if (session_id_ != 0 || sid == 0) return Err(ErrorCode::InvalidTransition, "channel session already bound or zero");
+    session_id_ = sid;
+    return Ok();
+  }
   bool transport_encrypted() const { return transport_->is_encrypted(); }
   // Authenticated peer identity from the transport ("" when unauthenticated).
   std::string transport_peer_identity() const { return transport_->peer_identity(); }

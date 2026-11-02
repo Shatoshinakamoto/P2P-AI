@@ -1,5 +1,14 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-02, tail-stage worker binary)
+- `p2p_stage_worker`: long-running tail-stage server. It loads its layer range of a SHA-256-pinned GGUF file once and serves two-stage sessions over mTLS (`MtlsListener`) until SIGINT or SIGTERM. Every control is mandatory: client certificates, gateway-signed plans, the model pin, a persistent ledger, and no plaintext mode. `--print-public-key SEED` prints a node's public key for peers' trust files. Docs: root `docs/commands/p2p-stage-worker.md` and `docs/files/stage-worker-files.md`.
+- Library pieces in `stage_worker.hpp`: `parse_stage_worker_args`, `load_identity_seed`, `load_trust_file`, `sanitize_for_log`, `run_stage_worker`.
+- Worker mode in `StageServer` (`expected_session_id = 0`): the session id comes from the signed plan, and the channel is bound to it only after verification (`Channel::bind_session`, one-shot).
+- Tests: `mtls_loopback` cases 15-20 (accept loop with a rogue-CA handshake, two good sessions, a replay and a wrong-certificate head; config guards; argument parsing; seed and trust file checks; log sanitizer). `sharded_inference` worker-mode and ledger-bounds cases. New ctest `stage_worker_print_public_key` and `stage_worker_usage`.
+### Fixed (2026-11-02, plan ledger)
+- `PlanLedger` only dropped expired entries when it was loaded, and a `StageServer` loads it once. A long-running tail would therefore refuse every plan with `ResourceExhausted` after 4096 sessions until restarted. `add()` now drops expired entries first and rewrites the file atomically, and the file is created owner-only. `add()` takes the current time.
+### Changed (2026-11-02)
+- `test_mtls` counts one check per log line instead of one per character, so its total dropped from 761 to 138 with no loss of coverage.
 ### Added (2026-11-02, two-stage protocol over mTLS)
 - `Transport::peer_identity()` (mTLS: verified certificate CN; empty for plaintext) and `Channel::transport_peer_identity()`.
 - `StageServer`/`StageHead` bind the transport identity to the signed plan on authenticated transports: the head's certificate CN must equal `stages[0].peer_id`, and the tail's must equal `stages[1].peer_id`. `NotAssigned` otherwise.

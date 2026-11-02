@@ -29,6 +29,9 @@
 - [ ] Control channel to gateway (Protobuf/gRPC)
 - [ ] Local KV-cache ownership per stage
 - [ ] Token streaming, cancellation over network
+- [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
+- [ ] Head-side binary or gateway integration that issues plans and drives `StageHead`
+- [ ] Several concurrent sessions per worker (today one at a time; run more processes)
 
 ## Native backend
 - [x] Define backend interface (compute_backend.hpp + CpuBackend reference)
