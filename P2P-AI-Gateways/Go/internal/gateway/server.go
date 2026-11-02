@@ -1,6 +1,8 @@
 // server.go: HTTP server. OpenAI + Ollama compatible agentic API, node enrollment, tiered routing, admin.
 // Trust boundaries: clients (API key), nodes (enrolled contributors), operator (admin key).
 // The gateway never executes tools (CWE-78/94); client credentials are never forwarded to nodes (CWE-200).
+// With GATEWAY_REDIS_URL, node registrations, heartbeats and job status are shared by every
+// replica (shared_registry.go); a Redis failure on a node write answers 503 (fail closed).
 package gateway
 
 import (
@@ -13,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net"
 	"net/http"
@@ -20,6 +23,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -54,26 +58,29 @@ func (j *job) pub() Map {
 
 // Gateway is the server.
 type Gateway struct {
-	Cfg       Config
-	Keys      *KeyStore
-	Reg       *Registry
-	ipLimit   Limiter // *RateLimiter, or *SharedLimiter when GATEWAY_REDIS_URL is set
-	keyLimit  Limiter
-	shared    *SharedState
-	initErr   error // set when shared state was configured but could not be attached
-	fails     *AuthFailTracker
-	signKey   []byte
-	mu        sync.Mutex
-	jobs      map[string]*job
-	jobOrder  []string
-	keyIn     map[string]int
-	globalIn  int
-	avgStageS float64
-	started   time.Time
-	client    *http.Client
-	srv       *http.Server
-	stop      chan struct{}
-	handler   http.Handler
+	Cfg      Config
+	Keys     *KeyStore
+	Reg      *Registry
+	ipLimit  Limiter // *RateLimiter, or *SharedLimiter when GATEWAY_REDIS_URL is set
+	keyLimit Limiter
+	shared   *SharedState
+	initErr  error // set when shared state was configured but could not be attached
+	fails    *AuthFailTracker
+	signKey  []byte
+	mu       sync.Mutex
+	jobs     map[string]*job
+	jobOrder []string
+	// jobPauseUntil (unix nanoseconds) skips shared job-status writes for a few seconds
+	// after one fails, so a Redis outage costs one timeout per window, not three per request.
+	jobPauseUntil atomic.Int64
+	keyIn         map[string]int
+	globalIn      int
+	avgStageS     float64
+	started       time.Time
+	client        *http.Client
+	srv           *http.Server
+	stop          chan struct{}
+	handler       http.Handler
 }
 
 func New(cfg Config) *Gateway {
@@ -90,7 +97,8 @@ func New(cfg Config) *Gateway {
 	}
 	g.client = &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 32, IdleConnTimeout: 90 * time.Second, ResponseHeaderTimeout: time.Duration(cfg.NodeTimeoutSec * float64(time.Second))}}
 	if cfg.OllamaURL != "" {
-		g.Reg.Register(&Node{Name: "local-ollama", Kind: "gpu", VRAMGB: cfg.LocalVRAMGB, Endpoint: cfg.OllamaURL, IsStatic: true})
+		// Static nodes are replica-local and never written to Redis, so this cannot fail.
+		_, _ = g.Reg.Register(&Node{Name: "local-ollama", Kind: "gpu", VRAMGB: cfg.LocalVRAMGB, Endpoint: cfg.OllamaURL, IsStatic: true})
 	}
 	g.handler = http.HandlerFunc(g.handle)
 	if cfg.RedisURL != "" {
@@ -106,10 +114,16 @@ func New(cfg Config) *Gateway {
 	return g
 }
 
-// UseSharedState moves keys, usage and rate limits to s (also used by tests with miniredis).
+// UseSharedState moves keys, usage, rate limits, the node registry and job status to s
+// (also used by tests with miniredis).
 func (g *Gateway) UseSharedState(s *SharedState) error {
 	if err := g.Keys.AttachShared(s); err != nil {
 		return err
+	}
+	// SECURITY: start only with a loaded shared registry; a replica that cannot read it
+	// would route to a partial node set and reject valid node tokens (fail closed).
+	if err := g.Reg.AttachShared(s, g.Cfg.AllowPrivateNodes); err != nil {
+		return fmt.Errorf("loading shared node registry: %v", sanitizeRedisErr(err))
 	}
 	g.ipLimit = NewSharedLimiter(s, "ip", NewRateLimiter(g.Cfg.IPRateRPS, g.Cfg.IPRateBurst, MonoClock, 50000), g.Cfg.IPRateRPS, g.Cfg.IPRateBurst)
 	g.keyLimit = NewSharedLimiter(s, "key", NewRateLimiter(g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst, MonoClock, 50000), g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst)
@@ -148,6 +162,9 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	g.srv = &http.Server{Handler: g.handler, ReadTimeout: 30 * time.Second, ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}
 	go g.maintainLoop()
+	if g.shared != nil {
+		go g.syncLoop()
+	}
 	if g.Cfg.TLSCert != "" {
 		g.srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 		return g.srv.ServeTLS(ln, g.Cfg.TLSCert, g.Cfg.TLSKey)
@@ -188,6 +205,35 @@ func (g *Gateway) maintainLoop() {
 	}
 }
 
+// syncLoop refreshes the shared node registry cache (shared mode only). The interval is
+// nodeSyncInterval, shortened to a third of the heartbeat timeout when that is smaller, so
+// a node registered through another replica is routable here well before it could be
+// considered offline.
+func (g *Gateway) syncLoop() {
+	every := nodeSyncInterval
+	if third := time.Duration(g.Cfg.HeartbeatTimeoutSec / 3 * float64(time.Second)); third < every {
+		every = max(third, 200*time.Millisecond)
+	}
+	t := time.NewTicker(every)
+	defer t.Stop()
+	failing := false
+	for {
+		select {
+		case <-g.stop:
+			return
+		case <-t.C:
+			err := g.Reg.Sync()
+			// Log on state changes only, so an outage does not flood the log.
+			if err != nil && !failing {
+				log.Printf("gateway: shared node registry sync failed (%s); routing on the last good view", sanitizeRedisErr(err))
+			} else if err == nil && failing {
+				log.Printf("gateway: shared node registry sync recovered")
+			}
+			failing = err != nil
+		}
+	}
+}
+
 // RefreshLocal updates the static local-Ollama node's model list.
 func (g *Gateway) RefreshLocal() {
 	g.Reg.mu.Lock()
@@ -211,7 +257,7 @@ func (g *Gateway) RefreshLocal() {
 						names = append(names, m.Name)
 					}
 				}
-				g.Reg.Heartbeat(n, names)
+				_ = g.Reg.Heartbeat(n, names) // static node: local only, cannot fail
 			}
 			resp.Body.Close()
 		}
@@ -390,7 +436,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	case m == "POST" && p == "/v1/nodes/register":
 		return g.nodeRegister(w, r, ip)
 	case m == "POST" && p == "/v1/nodes/heartbeat":
-		n := g.Reg.ByToken(bearer(r))
+		n, err := g.Reg.ByToken(bearer(r))
+		if err != nil {
+			return sharedUnavailable(err)
+		}
 		if n == nil {
 			g.fails.Failure(ip)
 			return newErr(401, "invalid node token", "unauthenticated")
@@ -406,20 +455,34 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 				return newErr(400, "invalid models", "invalid_request")
 			}
 		}
-		g.Reg.Heartbeat(n, models)
+		if err := g.Reg.Heartbeat(n, models); err != nil {
+			if errors.Is(err, ErrNodeGone) {
+				// Removed or re-registered through another replica: the node must register again.
+				return newErr(401, "invalid node token", "unauthenticated")
+			}
+			return sharedUnavailable(err)
+		}
 		return ok(w, Map{"ok": true, "cluster": n.Cluster})
 	case m == "DELETE" && nodeIDRe.MatchString(p):
 		id := nodeIDRe.FindStringSubmatch(p)[1]
 		tok := bearer(r)
 		k := g.Keys.Authenticate(tok)
-		g.Reg.mu.Lock()
-		n := g.Reg.Nodes[id]
-		g.Reg.mu.Unlock()
-		if !(k != nil && k.Role == "admin") && !(n != nil && g.Reg.ByToken(tok) == n) {
-			g.fails.Failure(ip)
-			return newErr(401, "not authorised", "unauthenticated")
+		if !(k != nil && k.Role == "admin") {
+			// SECURITY: otherwise only the node itself may delete its registration. IDs are
+			// compared (not cache pointers) so this also works for a node registered
+			// through another replica (NIST AC-3).
+			n, err := g.Reg.ByToken(tok)
+			if err != nil {
+				return sharedUnavailable(err)
+			}
+			if n == nil || n.ID != id {
+				g.fails.Failure(ip)
+				return newErr(401, "not authorised", "unauthenticated")
+			}
 		}
-		g.Reg.Remove(id)
+		if err := g.Reg.Remove(id); err != nil {
+			return sharedUnavailable(err)
+		}
 		return ok(w, Map{"deleted": true})
 	case m == "GET" && p == "/v1/status":
 		if _, e := g.auth(ip, r, true); e != nil {
@@ -522,14 +585,25 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if e != nil {
 			return e
 		}
+		id := jobIDRe.FindStringSubmatch(p)[1]
 		g.mu.Lock()
-		j := g.jobs[jobIDRe.FindStringSubmatch(p)[1]]
+		j := g.jobs[id]
 		var pub Map
-		if j != nil && (k.Role == "admin" || j.Owner == k.ID) {
-			pub = j.pub()
+		owner := ""
+		if j != nil {
+			pub, owner = j.pub(), j.Owner
 		}
 		g.mu.Unlock()
-		if pub == nil {
+		if j == nil && g.shared != nil {
+			// Started on another replica: read the shared copy.
+			var err error
+			if owner, pub, err = g.shared.GetJob(id); err != nil {
+				return sharedUnavailable(err)
+			}
+		}
+		// SECURITY: owner check on every read; another key's job is reported as absent
+		// so job IDs cannot be probed (OWASP API1 BOLA, CWE-639).
+		if pub == nil || !(k.Role == "admin" || owner == k.ID) {
 			return newErr(404, "job not found", "not_found")
 		}
 		return ok(w, pub)
@@ -677,7 +751,15 @@ func (g *Gateway) nodeRegister(w http.ResponseWriter, r *http.Request, ip string
 	}
 	gz, _ := b["accepts_gzip"].(bool)
 	n := &Node{Name: name, Kind: kind, VRAMGB: vram, RAMGB: ram, CPUCores: int(cores), Endpoint: strings.TrimRight(ep, "/"), Models: models, AcceptsGzip: gz}
-	token := g.Reg.Register(n)
+	token, err := g.Reg.Register(n)
+	if errors.Is(err, ErrRegistryFull) {
+		e := newErr(503, "node registry is full", "registry_full")
+		e.retry = 60
+		return e
+	}
+	if err != nil {
+		return sharedUnavailable(err)
+	}
 	send(w, 201, Map{"node_id": n.ID, "node_token": token, "cluster": n.Cluster, "heartbeat_interval_sec": int(math.Max(1, math.Floor(g.Cfg.HeartbeatTimeoutSec/3)))}, nil)
 	return nil
 }
@@ -1126,6 +1208,43 @@ func (g *Gateway) noteStage(j *job, stage string, remaining int) {
 	j.Stage = stage
 	j.EtaS = g.avgStageS * float64(remaining)
 	g.mu.Unlock()
+	g.saveJob(j)
+}
+
+// setJobState records a job's final state and publishes it to the other replicas.
+func (g *Gateway) setJobState(j *job, state string) {
+	g.mu.Lock()
+	j.State = state
+	if state == "done" {
+		j.Progress = 1
+	}
+	g.mu.Unlock()
+	g.saveJob(j)
+}
+
+// saveJob copies a job's public status to Redis so GET /v1/jobs/{id} works on every
+// replica. Best effort: job status is informational, so a Redis error is logged and the
+// inference itself carries on (availability over status freshness).
+func (g *Gateway) saveJob(j *job) {
+	if g.shared == nil || time.Now().UnixNano() < g.jobPauseUntil.Load() {
+		return
+	}
+	g.mu.Lock()
+	id, owner, pub := j.ID, j.Owner, j.pub()
+	g.mu.Unlock()
+	if err := g.shared.PutJob(id, owner, pub); err != nil {
+		g.jobPauseUntil.Store(time.Now().Add(jobWritePause).UnixNano())
+		log.Printf("gateway: shared job status write failed (%s); pausing job status writes for %s", sanitizeRedisErr(err), jobWritePause)
+	}
+}
+
+// sharedUnavailable is the 503 answer when Redis cannot confirm a node or job operation.
+// SECURITY: the Redis error is logged, never returned to the client (CWE-209).
+func sharedUnavailable(err error) *apiErr {
+	log.Printf("gateway: shared state unavailable (%s)", sanitizeRedisErr(err))
+	e := newErr(503, "shared state unavailable", "shared_state_unavailable")
+	e.retry = 5
+	return e
 }
 
 func (g *Gateway) preStages(ctx context.Context, c *Canon, pre []*Node, j *job) (notes string, pt, ct int) {
@@ -1214,6 +1333,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	g.globalIn++
 	g.keyIn[key.ID]++
 	g.mu.Unlock()
+	g.saveJob(j)
 	pt, ct := 0, 0
 	defer func() {
 		g.mu.Lock()
@@ -1223,7 +1343,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		g.Keys.Record(key.ID, pt, ct)
 	}()
 	ctx := r.Context() // cancelled when the client disconnects
-	fail := func(e *apiErr) *apiErr { g.mu.Lock(); j.State = "failed"; g.mu.Unlock(); return e }
+	fail := func(e *apiErr) *apiErr { g.setJobState(j, "failed"); return e }
 
 	notes := ""
 	if len(pre) > 0 {
@@ -1255,9 +1375,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 			k = EstimateTokens(txt)
 		}
 		pt, ct = pt+p, ct+k
-		g.mu.Lock()
-		j.State, j.Progress = "done", 1
-		g.mu.Unlock()
+		g.setJobState(j, "done")
 		g.formatFull(w, c, txt, calls, res, pt, ct)
 		return nil
 	}
@@ -1279,17 +1397,13 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		so.begin()
 	}
 	if e != nil {
-		g.mu.Lock()
-		j.State = "failed"
-		g.mu.Unlock()
+		g.setJobState(j, "failed")
 		so.errorEvent(e)
 		return nil
 	}
 	p, k := so.finish()
 	pt, ct = pt+p, ct+k
-	g.mu.Lock()
-	j.State, j.Progress = "done", 1
-	g.mu.Unlock()
+	g.setJobState(j, "done")
 	return nil
 }
 

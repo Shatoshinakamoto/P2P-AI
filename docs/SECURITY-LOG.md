@@ -1,4 +1,13 @@
 # Security Log
+## 2026-11-02 -- Go gateway: shared node registry and job status across replicas
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-613 and CWE-345 (a node token valid on one replica only, or still accepted after removal elsewhere), CWE-639 (job ownership on read), CWE-362, CWE-918, CWE-770, CWE-636
+- **Severity:** n/a. Single-replica deployments were not affected.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{shared_registry.go (new), core.go, server.go, shared_test.go}, P2P-AI-Gateways/Go/README.md
+- **What changed:** with `GATEWAY_REDIS_URL` set, node registrations, heartbeats, removals and job status live in Redis. Each replica routes from a local cache refreshed every 2 seconds. Writes go to Redis first through atomic Lua scripts that use the Redis clock. Node token lookups always go to Redis, and the token index must agree with the record's digest. Every node record read back is validated again, including `CheckEndpoint`. The shared registry is capped at 10,000 nodes. Job records carry their owner, expire after 1 hour, and are size-capped when read. Redis errors on node operations answer 503 with `Retry-After` (never 401 and never counted as an authentication failure), and the Redis error is logged rather than returned. A registered node can no longer replace the replica's static node by reusing its name.
+- **Why it is secure now:** one authoritative registry means a removed or replaced node stops authenticating on every replica at once (NIST IA-3, AC-3). A tampered Redis record cannot steer routing at internal addresses (CWE-918) or exhaust memory (CWE-770). Job status keeps object-level authorization on every replica (OWASP API1).
+- **Accepted risk:** in-flight counts and per-key and global concurrency limits are still per replica, so a key can run up to N times its concurrency limit across N replicas (TODO(security): shared concurrency leases). Job-status writes are best effort.
+- **Verification:** `go vet ./...`, `gofmt -l` clean, and `go test -race ./...` pass (29 gateway tests, including 5 new ones on two gateways sharing one miniredis). Mutation checks, each made one at a time and reverted, and each failing a test: removing the SSRF re-check, answering 401 instead of 503 on a Redis error, trusting the local cache for node tokens, skipping the job owner check, and dropping the registry cap. govulncheck runs in CI (vuln.go.dev is blocked from the sandbox). No dependency changed.
 ## 2026-11-02 -- C++ runtime: stage protocol over mTLS, identity binding, send deadlines
 - **Type:** patch + hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-248, CWE-287, CWE-290

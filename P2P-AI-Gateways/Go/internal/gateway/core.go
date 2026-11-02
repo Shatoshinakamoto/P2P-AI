@@ -739,6 +739,9 @@ func SignRequest(key, body []byte, ts int64, nonce string) map[string]string {
 
 // ---- registry
 
+// Node is one inference backend. In shared mode (GATEWAY_REDIS_URL) the identity fields
+// come from Redis and LastSeen is rebuilt from the Redis clock on every sync; Inflight
+// and Failures stay per replica (they are this replica's load and health observations).
 type Node struct {
 	ID, Name, Kind, Endpoint, TokenHash, Cluster string
 	VRAMGB, RAMGB                                float64
@@ -747,6 +750,10 @@ type Node struct {
 	AcceptsGzip, IsStatic                        bool
 	LastSeen                                     float64
 	Inflight, Failures                           int
+	// seenAt is the newest heartbeat time this replica knows, on the Redis clock (unix
+	// seconds). Shared mode only: when a sync shows it moved forward, some replica took a
+	// heartbeat, which resets Failures exactly as a local heartbeat does.
+	seenAt float64
 }
 
 func (n *Node) CanServe(model string, need float64) bool {
@@ -768,16 +775,100 @@ func (n *Node) CanServe(model string, need float64) bool {
 	return cap >= need
 }
 
+// Registry holds the nodes this replica can route to. Single replica: it is the whole
+// registry. Shared mode: it is a routing cache of Redis (see shared_registry.go); writes
+// go to Redis first and Sync refreshes the cache.
 type Registry struct {
 	mu       sync.Mutex
 	Nodes    map[string]*Node
 	Clusters []Cluster
 	timeout  float64
 	clock    Clock
+	// shared is set by AttachShared; nil means single-replica mode.
+	shared *SharedState
+	// allowPrivate is the SSRF policy (GATEWAY_ALLOW_PRIVATE_NODES) re-applied to every
+	// endpoint read back from Redis.
+	allowPrivate bool
+	// maxShared caps the shared registry (maxSharedNodes; lowered only by tests).
+	maxShared int
+	// gen counts local membership changes. Sync drops a snapshot taken before a change
+	// so it cannot undo a registration or removal that happened while it was in flight.
+	gen uint64
 }
 
 func NewRegistry(cl []Cluster, timeout float64, clock Clock) *Registry {
-	return &Registry{Nodes: map[string]*Node{}, Clusters: cl, timeout: timeout, clock: clock}
+	return &Registry{Nodes: map[string]*Node{}, Clusters: cl, timeout: timeout, clock: clock, maxShared: maxSharedNodes}
+}
+
+// AttachShared switches the registry to Redis-backed, replica-shared mode and loads the
+// current shared nodes. Static nodes (the replica's own local Ollama) stay local only.
+func (r *Registry) AttachShared(s *SharedState, allowPrivate bool) error {
+	r.mu.Lock()
+	r.shared, r.allowPrivate = s, allowPrivate
+	r.mu.Unlock()
+	return r.Sync()
+}
+
+// Sync refreshes the routing cache from Redis. A no-op in single-replica mode. On error
+// the cache is left as it was, so routing continues on the last good view.
+func (r *Registry) Sync() error {
+	r.mu.Lock()
+	s, gen := r.shared, r.gen
+	r.mu.Unlock()
+	if s == nil {
+		return nil
+	}
+	// SECURITY: network I/O happens without the lock, so a slow Redis cannot block routing.
+	nodes, now, skipped, err := s.SnapshotNodes(r.allowPrivate)
+	if err != nil {
+		return err
+	}
+	if skipped > 0 {
+		// SECURITY: invalid records (bad endpoint, corrupt JSON) never reach routing (CWE-20, CWE-918).
+		log.Printf("gateway: skipped %d invalid node record(s) in shared state", skipped)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.gen != gen {
+		return nil // a local registration or removal raced this snapshot; the next tick retries
+	}
+	live := make(map[string]bool, len(nodes))
+	for _, sn := range nodes {
+		live[sn.rec.ID] = true
+		r.mergeShared(sn, now)
+	}
+	for id, n := range r.Nodes {
+		if !n.IsStatic && !live[id] {
+			delete(r.Nodes, id) // removed, re-registered or pruned through another replica
+		}
+	}
+	return nil
+}
+
+// mergeShared adds or refreshes one node from Redis. Caller holds r.mu. Local load and
+// health observations (Inflight, Failures) survive the refresh.
+func (r *Registry) mergeShared(sn *sharedNode, now float64) *Node {
+	age := r.timeout*10 + 1 // no heartbeat on record: treat as long offline
+	if sn.seen > 0 {
+		age = math.Max(0, now-sn.seen)
+	}
+	lastSeen := r.clock() - age
+	n := r.Nodes[sn.rec.ID]
+	if n == nil {
+		rec := sn.rec
+		n = &Node{ID: rec.ID, Name: rec.Name, Kind: rec.Kind, Endpoint: rec.Endpoint, TokenHash: rec.TokenHash,
+			VRAMGB: rec.VRAMGB, RAMGB: rec.RAMGB, CPUCores: rec.CPUCores, AcceptsGzip: rec.AcceptsGzip,
+			Cluster: r.assign(rec.Kind, rec.VRAMGB), LastSeen: lastSeen, seenAt: sn.seen}
+		r.Nodes[n.ID] = n
+	}
+	if sn.seen > n.seenAt {
+		n.seenAt, n.Failures = sn.seen, 0
+	}
+	if lastSeen > n.LastSeen {
+		n.LastSeen = lastSeen
+	}
+	n.Models = sn.models
+	return n
 }
 
 func (r *Registry) TierIndex() map[string]int {
@@ -804,43 +895,146 @@ func (r *Registry) assign(kind string, vram float64) string {
 	return best
 }
 
-// Register adds/replaces a node by name and returns its secret token.
-func (r *Registry) Register(n *Node) string {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+// Register adds or replaces a node by name and returns its secret token (only its
+// SHA-256 digest is kept, CWE-256). A registered node never replaces a static node of
+// the same name. In shared mode the node is written to Redis first, and if Redis refuses
+// (ErrRegistryFull) or cannot be reached, nothing is added and the error is returned:
+// a token that only one replica accepts would break heartbeats behind a load balancer.
+func (r *Registry) Register(n *Node) (string, error) {
 	token := randHex(32)
+	r.mu.Lock()
 	n.ID, n.TokenHash, n.LastSeen = randHex(8), sha256Hex([]byte(token)), r.clock()
 	n.Cluster = r.assign(n.Kind, n.VRAMGB)
+	s, capacity := r.shared, r.maxShared
+	r.mu.Unlock()
+	if s != nil && !n.IsStatic {
+		seen, err := s.RegisterNode(n, capacity)
+		if err != nil {
+			return "", err
+		}
+		n.seenAt = seen
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.dropNamedLocked(n.Name)
+	r.Nodes[n.ID] = n
+	r.gen++
+	return token, nil
+}
+
+// dropNamedLocked removes registered (non-static) nodes called name. Caller holds r.mu.
+func (r *Registry) dropNamedLocked(name string) {
 	for id, o := range r.Nodes {
-		if o.Name == n.Name {
+		if o.Name == name && !o.IsStatic {
 			delete(r.Nodes, id)
 		}
 	}
-	r.Nodes[n.ID] = n
-	return token
 }
 
-func (r *Registry) ByToken(token string) *Node {
+// ByToken returns the node that owns token, or nil when no node does. err is set only
+// when shared state could not be asked; callers answer 503 then, not 401, so nodes do
+// not all re-register at once during a Redis outage.
+// SECURITY: lookups go by token digest (no timing oracle on the token, CWE-208). In
+// shared mode Redis is authoritative, so a node removed or re-registered through another
+// replica stops authenticating here at once.
+func (r *Registry) ByToken(token string) (*Node, error) {
+	if token == "" {
+		return nil, nil
+	}
 	h := sha256Hex([]byte(token))
 	r.mu.Lock()
+	s := r.shared
+	if s == nil {
+		defer r.mu.Unlock()
+		for _, n := range r.Nodes {
+			if SafeEqual(n.TokenHash, h) {
+				return n, nil
+			}
+		}
+		return nil, nil
+	}
+	r.mu.Unlock()
+	id, err := s.NodeIDByTokenHash(h)
+	if err != nil || id == "" {
+		return nil, err
+	}
+	r.mu.Lock()
+	n := r.Nodes[id]
+	r.mu.Unlock()
+	if n != nil && !n.IsStatic && SafeEqual(n.TokenHash, h) {
+		return n, nil
+	}
+	// Registered through another replica since this replica's last sync: load just it.
+	sn, now, err := s.FetchNode(id, r.allowPrivate)
+	if err != nil || sn == nil {
+		return nil, err
+	}
+	// SECURITY: the token index and the record must agree (CWE-345).
+	if !SafeEqual(sn.rec.TokenHash, h) {
+		return nil, nil
+	}
+	r.mu.Lock()
 	defer r.mu.Unlock()
-	for _, n := range r.Nodes {
-		if SafeEqual(n.TokenHash, h) {
-			return n
+	if cur := r.Nodes[id]; cur != nil && !cur.IsStatic {
+		return cur, nil
+	}
+	r.dropNamedLocked(sn.rec.Name)
+	r.gen++
+	return r.mergeShared(sn, now), nil
+}
+
+// Remove deletes a node. In shared mode it is removed from Redis first (fail closed:
+// on a Redis error nothing changes and the error is returned).
+func (r *Registry) Remove(id string) error {
+	r.mu.Lock()
+	s, n := r.shared, r.Nodes[id]
+	r.mu.Unlock()
+	if s != nil && (n == nil || !n.IsStatic) {
+		if _, err := s.RemoveNode(id); err != nil {
+			return err
 		}
 	}
+	r.mu.Lock()
+	delete(r.Nodes, id)
+	r.gen++
+	r.mu.Unlock()
 	return nil
 }
 
-func (r *Registry) Remove(id string) { r.mu.Lock(); delete(r.Nodes, id); r.mu.Unlock() }
-
-func (r *Registry) Heartbeat(n *Node, models []string) {
+// Heartbeat marks n alive and optionally replaces its model list. In shared mode the
+// heartbeat is recorded in Redis first; ErrNodeGone means the node was removed or
+// re-registered through another replica (the handler answers 401 so it registers again).
+func (r *Registry) Heartbeat(n *Node, models []string) error {
 	r.mu.Lock()
+	s := r.shared
+	r.mu.Unlock()
+	seen := 0.0
+	if s != nil && !n.IsStatic {
+		var alive bool
+		var err error
+		if seen, alive, err = s.HeartbeatNode(n.ID, models); err != nil {
+			return err
+		}
+		if !alive {
+			r.mu.Lock()
+			if r.Nodes[n.ID] == n {
+				delete(r.Nodes, n.ID)
+				r.gen++
+			}
+			r.mu.Unlock()
+			return ErrNodeGone
+		}
+	}
+	r.mu.Lock()
+	if seen > n.seenAt {
+		n.seenAt = seen
+	}
 	n.LastSeen, n.Failures = r.clock(), 0
 	if models != nil {
 		n.Models = models
 	}
 	r.mu.Unlock()
+	return nil
 }
 
 func (r *Registry) online(n *Node) bool { return n.IsStatic || r.clock()-n.LastSeen <= r.timeout }
@@ -850,8 +1044,18 @@ func (r *Registry) Online(n *Node) bool { r.mu.Lock(); defer r.mu.Unlock(); retu
 func (r *Registry) AddInflight(n *Node, d int) { r.mu.Lock(); n.Inflight += d; r.mu.Unlock() }
 func (r *Registry) AddFailure(n *Node)         { r.mu.Lock(); n.Failures++; r.mu.Unlock() }
 
-// Rebalance re-evaluates cluster membership and prunes long-dead nodes.
+// Rebalance re-evaluates cluster membership and prunes long-dead nodes (no heartbeat for
+// ten heartbeat timeouts). In shared mode the prune also runs in Redis, on the Redis
+// clock, so a dead node disappears from every replica; any replica may run it (idempotent).
 func (r *Registry) Rebalance() []Map {
+	r.mu.Lock()
+	s := r.shared
+	r.mu.Unlock()
+	if s != nil {
+		if _, err := s.PruneNodes(r.timeout * 10); err != nil {
+			log.Printf("gateway: shared node prune failed (%s)", sanitizeRedisErr(err))
+		}
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	moved := []Map{}
@@ -862,6 +1066,7 @@ func (r *Registry) Rebalance() []Map {
 		}
 		if !n.IsStatic && r.clock()-n.LastSeen > r.timeout*10 {
 			delete(r.Nodes, id)
+			r.gen++
 		}
 	}
 	return moved

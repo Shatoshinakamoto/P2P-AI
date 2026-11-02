@@ -1,7 +1,9 @@
 // shared_test.go: two gateway replicas sharing one Redis (miniredis, in-process).
-// Proves that rate limits, monthly quotas, usage reports and API keys are enforced
-// across replicas, and that a Redis outage degrades safely: rate limits fall back to the
-// local limiter (never unlimited) while key lookups and quota checks fail closed.
+// Proves that rate limits, monthly quotas, usage reports, API keys, the node registry and
+// job status are shared across replicas, and that a Redis outage degrades safely: rate
+// limits fall back to the local limiter (never unlimited), key lookups and quota checks
+// fail closed, and node operations answer 503 (not 401) while routing uses the cache.
+// Also covers tampered Redis records (SSRF re-check), the registry cap and job ownership.
 package gateway
 
 import (
@@ -193,5 +195,190 @@ func TestRedisConfigValidation(t *testing.T) {
 	c.RedisURL = "redis://127.0.0.1:1"
 	if g := New(c); g.InitErr() == nil {
 		t.Fatal("expected start-up error for unreachable Redis")
+	}
+}
+
+// ---- shared node registry and job status (shared_registry.go)
+
+// registerNode enrolls a node through e and returns its ID and secret token.
+func registerNode(t *testing.T, e *env, name, endpoint string) (string, string) {
+	t.Helper()
+	r := e.call("POST", "/v1/nodes/register", enroll, Map{"name": name, "kind": "gpu", "vram_gb": 24, "endpoint": endpoint, "models": []string{"m"}})
+	if r.status != 201 {
+		t.Fatalf("register %s: %d %s", name, r.status, r.text)
+	}
+	return r.json["node_id"].(string), r.json["node_token"].(string)
+}
+
+func heartbeat(e *env, token string) int {
+	return e.call("POST", "/v1/nodes/heartbeat", token, Map{"models": []string{"m"}}).status
+}
+
+func cachedNodes(g *Gateway) int {
+	g.Reg.mu.Lock()
+	defer g.Reg.mu.Unlock()
+	n := 0
+	for _, x := range g.Reg.Nodes {
+		if !x.IsStatic {
+			n++
+		}
+	}
+	return n
+}
+
+func TestSharedRegistryAcrossReplicas(t *testing.T) {
+	mr, a, b := sharedPair(t, nil)
+	mock := newMock(t)
+	id, tok := registerNode(t, a, "n1", mock.srv.URL)
+
+	// B never saw the registration, yet the node's heartbeat through B is accepted:
+	// the token is resolved in Redis and the node is loaded into B's cache.
+	eq(t, heartbeat(b, tok), 200, "heartbeat through the other replica")
+	eq(t, cachedNodes(b.gw), 1, "node loaded into B on first heartbeat")
+
+	// Every replica routes to it (here after a regular sync).
+	eq(t, a.gw.Reg.Sync(), nil, "sync A")
+	k := a.userKey(1000000)
+	eq(t, b.call("POST", "/v1/chat/completions", k, chat("hi", nil)).status, 200, "B routes to the node registered on A")
+	if mock.hits != 1 {
+		t.Fatalf("node hits = %d, want 1", mock.hits)
+	}
+
+	// Re-registering the same name through B replaces the node everywhere: the old token
+	// stops working on A immediately (Redis is authoritative), not only after a sync.
+	id2, tok2 := registerNode(t, b, "n1", mock.srv.URL)
+	if id2 == id {
+		t.Fatal("re-registration reused the node ID")
+	}
+	eq(t, heartbeat(a, tok), 401, "replaced token rejected on A")
+	eq(t, heartbeat(a, tok2), 200, "new token accepted on A")
+	eq(t, a.gw.Reg.Sync(), nil, "sync A")
+	eq(t, cachedNodes(a.gw), 1, "A holds one node named n1")
+
+	// The node deletes itself through A; B rejects its heartbeat and drops it on sync.
+	eq(t, a.call("DELETE", "/v1/nodes/"+id2, tok, nil).status, 401, "old token cannot delete the new node")
+	eq(t, a.call("DELETE", "/v1/nodes/"+id2, tok2, nil).status, 200, "self-delete through A")
+	eq(t, heartbeat(b, tok2), 401, "deleted node rejected on B")
+	eq(t, b.gw.Reg.Sync(), nil, "sync B")
+	eq(t, cachedNodes(b.gw), 0, "B dropped the deleted node")
+
+	// SECURITY: only token digests reach Redis, never the tokens themselves (CWE-256).
+	for _, key := range mr.Keys() {
+		for _, sec := range []string{tok, tok2} {
+			if strings.Contains(key, sec) {
+				t.Fatal("node token used in a Redis key name")
+			}
+		}
+	}
+	for _, f := range []string{"test:nodes", "test:nodetok"} {
+		if !mr.Exists(f) {
+			continue
+		}
+		fields, _ := mr.HKeys(f)
+		for _, field := range fields {
+			if strings.Contains(field, tok2) || strings.Contains(mr.HGet(f, field), tok2) {
+				t.Fatal("node token stored in Redis")
+			}
+		}
+	}
+}
+
+func TestSharedRegistryOutageFailsClosed(t *testing.T) {
+	mr, a, _ := sharedPair(t, nil)
+	mock := newMock(t)
+	_, tok := registerNode(t, a, "n1", mock.srv.URL)
+	mr.Close()
+
+	// Registration, heartbeat and removal cannot be confirmed: 503, never a node that only
+	// this replica knows, and never a 401 that would make every node re-register at once.
+	r := a.call("POST", "/v1/nodes/register", enroll, Map{"name": "n2", "kind": "gpu", "vram_gb": 8, "endpoint": mock.srv.URL})
+	eq(t, r.status, 503, "register during outage")
+	if strings.Contains(r.text, "127.0.0.1") || strings.Contains(r.text, "dial") {
+		t.Fatalf("Redis error leaked to the client: %s", r.text)
+	}
+	eq(t, heartbeat(a, tok), 503, "heartbeat during outage")
+	eq(t, a.call("DELETE", "/v1/nodes/whatever", adminKey, nil).status, 503, "remove during outage")
+	if a.gw.fails.LockedFor("127.0.0.1") > 0 {
+		t.Fatal("an outage counted as authentication failures")
+	}
+	// Routing keeps working from the last good cache (admin-root is local, so it still authenticates).
+	eq(t, a.call("POST", "/v1/chat/completions", adminKey, chat("hi", nil)).status, 200, "routing on the cached view")
+	if err := a.gw.Reg.Sync(); err == nil {
+		t.Fatal("sync should report the outage")
+	}
+	eq(t, cachedNodes(a.gw), 1, "cache kept after a failed sync")
+}
+
+func TestSharedRegistryPruneUsesRedisClock(t *testing.T) {
+	mr, a, b := sharedPair(t, func(c *Config) { c.HeartbeatTimeoutSec = 10 })
+	now := time.Unix(1_800_000_000, 0)
+	mr.SetTime(now)
+	_, tok := registerNode(t, a, "n1", newMock(t).srv.URL)
+	eq(t, b.gw.Reg.Sync(), nil, "sync B")
+
+	// 99 s without a heartbeat: still kept (limit is 10 x 10 s on the Redis clock).
+	mr.SetTime(now.Add(99 * time.Second))
+	b.gw.Reg.Rebalance()
+	eq(t, heartbeat(a, tok), 200, "still registered before the prune age")
+
+	mr.SetTime(now.Add(99*time.Second + 101*time.Second))
+	b.gw.Reg.Rebalance() // any replica may prune
+	eq(t, heartbeat(a, tok), 401, "pruned on the Redis clock")
+	if n, _ := mr.HKeys("test:nodes"); len(n) != 0 {
+		t.Fatalf("records left after prune: %v", n)
+	}
+	if mr.Exists("test:nodetok") || mr.Exists("test:nodename") || mr.Exists("test:nodeseen") {
+		t.Fatal("index entries left after prune")
+	}
+}
+
+func TestSharedRegistryRejectsTamperedRecords(t *testing.T) {
+	mr, a, b := sharedPair(t, func(c *Config) { c.AllowPrivateNodes = false })
+	// A record written to Redis out of band (or tampered with) that points at the cloud
+	// metadata address must never reach routing (CWE-918).
+	rec := `{"id":"00112233445566aa","name":"evil","kind":"gpu","endpoint":"http://169.254.169.254","token_hash":"` + strings.Repeat("a", 64) + `","vram_gb":24}`
+	mr.HSet("test:nodes", "00112233445566aa", rec)
+	mr.HSet("test:nodetok", strings.Repeat("a", 64), "00112233445566aa")
+	mr.ZAdd("test:nodeseen", float64(time.Now().Unix()), "00112233445566aa")
+	// Corrupt JSON and an ID mismatch are skipped too.
+	mr.HSet("test:nodes", "00112233445566bb", `{not json`)
+	mr.HSet("test:nodes", "00112233445566cc", strings.Replace(rec, "00112233445566aa", "ffffffffffffffff", 1))
+	eq(t, a.gw.Reg.Sync(), nil, "sync with bad records")
+	eq(t, cachedNodes(a.gw), 0, "no invalid record in the cache")
+	_ = b
+
+	// The registry cap is enforced inside the atomic script (CWE-770).
+	a.gw.Reg.maxShared = 3
+	r := a.call("POST", "/v1/nodes/register", enroll, Map{"name": "n4", "kind": "gpu", "vram_gb": 8, "endpoint": "https://node.example"})
+	eq(t, r.status, 503, "registry full")
+	eq(t, r.json["error"].(Map)["code"], "registry_full", "error code")
+}
+
+func TestSharedJobStatusAcrossReplicas(t *testing.T) {
+	mr, a, b := sharedPair(t, nil)
+	registerNode(t, a, "n1", newMock(t).srv.URL)
+	owner, other := a.userKey(1000000), a.userKey(1000000)
+	r := a.call("POST", "/v1/chat/completions", owner, chat("hi", nil))
+	eq(t, r.status, 200, "inference on A")
+	id := r.h.Get("X-P2P-Job-Id")
+	if id == "" {
+		t.Fatal("no job id")
+	}
+	got := b.call("GET", "/v1/jobs/"+id, owner, nil)
+	eq(t, got.status, 200, "owner reads the job on B")
+	eq(t, got.json["state"], "done", "final state shared")
+	eq(t, got.json["id"], id, "job id")
+	// SECURITY: another key gets 404, as if the job did not exist (OWASP API1, CWE-639).
+	eq(t, b.call("GET", "/v1/jobs/"+id, other, nil).status, 404, "other key")
+	eq(t, b.call("GET", "/v1/jobs/"+id, adminKey, nil).status, 200, "admin")
+	eq(t, b.call("GET", "/v1/jobs/job-unknown", owner, nil).status, 404, "unknown job")
+	// Job IDs are hashed into key names, and records expire.
+	for _, k := range mr.Keys() {
+		if strings.Contains(k, id) {
+			t.Fatalf("raw job id in redis key %q", k)
+		}
+		if strings.Contains(k, ":job:") && mr.TTL(k) <= 0 {
+			t.Fatalf("job record %q has no TTL", k)
+		}
 	}
 }
