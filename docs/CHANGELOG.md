@@ -1,7 +1,13 @@
 # Changelog
 
 ## 2026-11-02
+### Removed
+- Root `docker-compose.yml`: the PostgreSQL service, its `postgres_data` volume and the required `POSTGRES_PASSWORD`. Nothing used them: the web app stores its data in SQLite. The web service received the database password in an unused `DATABASE_URL`. `scripts/dev-stack` and CI no longer create or pass the password.
+### Changed
+- Root compose `web` service: the SQLite database is kept on a new `web_data` volume (`DB_PATH=/data/p2p.db`), so it survives container rebuilds. The service drops all Linux capabilities and sets `no-new-privileges`. Optional `WEB_GATEWAY_API_KEY`, `WEB_ADMIN_EMAIL` and `WEB_ADMIN_PASSWORD` are passed through for gateway mode and the first-admin bootstrap.
+- `DEPLOYMENT.md` rewritten to match the code. The old guide promised default logins ("admin / any password") that do not exist, claimed all control-plane traffic used mTLS, and described PostgreSQL, the legacy gateway and web API routes that are gone. The web README, the quickstart tutorial and `scripts/README.md` were corrected the same way.
 ### Added
+- [docs/configuration/docker-compose.md](configuration/docker-compose.md): every service, variable and security setting of the root compose file.
 - C++ runtime: `p2p_stage_worker`, the first shipped binary that serves sharded inference over the network. It runs the tail stage behind the mTLS listener and only accepts gateway-signed plans for its pinned model. It has no plaintext mode and keeps a persistent replay ledger. `--print-public-key` helps set up peers' trust files. Docs: [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md), [files/stage-worker-files.md](files/stage-worker-files.md).
 ### Fixed
 - C++ runtime: the plan ledger only dropped expired entries at load time, so a long-running tail would have refused every plan after 4096 sessions. Expired entries are now dropped as new plans are added, and the file is rewritten atomically with owner-only permissions.

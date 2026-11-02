@@ -1,27 +1,13 @@
 name: p2p-ai
 
+# Development stack: Ollama, the Go gateway and the web front-end on one private network, every host port bound
+# to loopback. Reference: docs/configuration/docker-compose.md (every service, variable and security setting).
+# SECURITY: third-party images are pinned by digest (tag kept for readability) so a re-pushed tag cannot change
+# what runs (SLSA, CIS Docker 4.2). Update them as described in docs/features/ci-security-scanning.md.
+# There is no database service: the web app keeps its data in SQLite on the `web_data` volume. A PostgreSQL
+# service used to run here with a required password although nothing connected to it (removed 2026-11-02,
+# NIST CM-7 least functionality).
 services:
-  postgres:
-    # SECURITY: third-party images pinned by digest (tag kept for readability) so a re-pushed tag cannot
-    # change what runs (SLSA, CIS Docker 4.2). Update via docs/features/ci-security-scanning.md.
-    image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
-    environment:
-      POSTGRES_DB: p2p_network_gpu
-      POSTGRES_USER: p2p
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD or use scripts/dev-stack}
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
-    restart: unless-stopped
-    networks: [p2p]
-
   ollama:
     image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
     environment:
@@ -114,15 +100,27 @@ services:
       context: ./p2p-ai-model-network/web
       dockerfile: Dockerfile
     environment:
-      DATABASE_URL: postgres://p2p:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD or use scripts/dev-stack}@postgres:5432/p2p_network_gpu
+      # SQLite database file on the web_data volume (the app's only datastore).
+      DB_PATH: /data/p2p.db
       GATEWAY_URL: http://gateway:8080
       OLLAMA_URL: http://ollama:11434
       NODE_ENV: production
+      # Optional. A Go gateway API key for chat through the gateway (create one with POST /v1/admin/keys).
+      # SECURITY: a secret; supply it from the environment or a secrets manager, never this file (CWE-798).
+      GATEWAY_API_KEY: ${WEB_GATEWAY_API_KEY:-}
+      # Optional one-time bootstrap of the first admin (12+ characters). The app ignores them once an admin
+      # exists; unset them after the first start. Registration stays closed (ALLOW_REGISTRATION unset).
+      ADMIN_EMAIL: ${WEB_ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${WEB_ADMIN_PASSWORD:-}
+    volumes:
+      - web_data:/data
+    # SECURITY: least privilege (CIS Docker 5.3, 5.25): no Linux capabilities and no privilege escalation.
+    # The image already runs as the unprivileged `p2p` user.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
-      postgres:
-        condition: service_healthy
       gateway:
         condition: service_healthy
     healthcheck:
@@ -163,6 +161,6 @@ networks:
     driver: bridge
 
 volumes:
-  postgres_data:
   ollama_data:
+  web_data:
   redis_data:

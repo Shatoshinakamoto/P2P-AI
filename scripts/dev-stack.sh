@@ -25,7 +25,6 @@ load_dev_secret() {
   printf -v "$var" '%s' "$(<"$secret_file")"
   export "${var?}"
 }
-load_dev_secret POSTGRES_PASSWORD dev-postgres-password
 load_dev_secret GATEWAY_ADMIN_KEY dev-gateway-admin-key
 load_dev_secret GATEWAY_ENROLL_TOKEN dev-gateway-enroll-token
 load_dev_secret GATEWAY_SIGNING_KEY dev-gateway-signing-key

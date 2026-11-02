@@ -23,7 +23,6 @@ try {
         }
         [Environment]::SetEnvironmentVariable($Name, [IO.File]::ReadAllText($secretFile).Trim(), "Process")
     }
-    Load-DevSecret "POSTGRES_PASSWORD" "dev-postgres-password"
     Load-DevSecret "GATEWAY_ADMIN_KEY" "dev-gateway-admin-key"
     Load-DevSecret "GATEWAY_ENROLL_TOKEN" "dev-gateway-enroll-token"
     Load-DevSecret "GATEWAY_SIGNING_KEY" "dev-gateway-signing-key"

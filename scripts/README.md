@@ -75,12 +75,15 @@ bash scripts/dev-stack.sh down
 
 The `up` action builds services, starts them, waits for Compose health
 checks, and downloads the small default Ollama model (`llama3.2:1b`). It
-requires Docker Compose v2.17 or newer. When
-`POSTGRES_PASSWORD` is unset, the wrapper generates and reuses a development
-password in the user's local application/config directory; it is not written
-to the repository. Configure a managed secret externally for production. The web
-front-end, gateway, and Ollama service are bound to loopback on ports 3000,
-8080, and 11434; PostgreSQL is loopback-only on 5432. Initial stack startup can
+requires Docker Compose v2.17 or newer. When `GATEWAY_ADMIN_KEY`,
+`GATEWAY_ENROLL_TOKEN` or `GATEWAY_SIGNING_KEY` is unset, the wrapper generates
+a random development value once and reuses it, stored owner-only in the user's
+local application/config directory; it is never written to the repository.
+Configure managed secrets externally for production. The web front-end,
+gateway, and Ollama service are bound to loopback on ports 3000, 8080, and
+11434. The web app keeps its data in SQLite on the `web_data` volume; there is
+no database service. Every setting is described in
+[docs/configuration/docker-compose.md](../docs/configuration/docker-compose.md). Initial stack startup can
 take time while Ollama downloads its model. This development Compose setup is
 not a production deployment: production requires managed secrets, authenticated
 service access, pinned image digests, and a reviewed web dependency lockfile.

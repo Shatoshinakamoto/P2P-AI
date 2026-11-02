@@ -36,10 +36,10 @@ The node registers and sends heartbeats. Real model execution is not implemented
 ## 4. Use the chat (web)
 
 ```bash
-cd web && npm install && cp .env.example .env   # set DATABASE_URL (PostgreSQL), OLLAMA_URL
+cd p2p-ai-model-network/web && npm ci && cp .env.example .env   # data is SQLite at DB_PATH; set OLLAMA_URL
 npm run dev                                       # open http://localhost:3000
 ```
-Sign in, create a **project** (groups chats and limits), start a chat, watch the progress bar and ETA. Without `OLLAMA_URL` the app runs a **simulated** network. Warning: current login is a demo and insecure; do not expose it publicly.
+There are no default accounts. Put `ADMIN_EMAIL` and a 12+ character `ADMIN_PASSWORD` in `.env` for the first start (an admin is created only if none exists), then remove them. Sign in, create a **project** (groups chats and limits), start a chat, watch the progress bar and ETA. Without `OLLAMA_URL` the app runs a **simulated** network. Do not expose it to other machines without HTTPS; see [DEPLOYMENT.md](../DEPLOYMENT.md#production-checklist).
 
 ## 5. Call the API from your own code
 

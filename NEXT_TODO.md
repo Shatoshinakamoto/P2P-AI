@@ -16,8 +16,8 @@ Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status:
 - [x] Upgrade cpp-httplib (C++ node) 0.18.3 -> 0.62.0 (2026-11-02).
 - [ ] C++ node TLS on Windows (static MinGW OpenSSL) or document the sidecar.
 - [~] mTLS verified on Linux by ctest `mtls_loopback` (2026-11-02), including the two-stage protocol over mTLS with certificate-to-plan identity binding and `send()` deadlines on both transports. The tail-stage worker binary `p2p_stage_worker` serves it (2026-11-02, docs/commands/p2p-stage-worker.md). Remaining: a head-side binary or gateway integration that issues plans and drives `StageHead`, Windows support, and fixing or retiring the runtime `Makefile` (R-051).
-- [ ] First **green** GitHub Actions run (R-055): workflow YAML was invalid and is fixed on branch `shatoshinakamoto-release-gate-hardening`; confirm PR checks (incl. new `test-all` windows/ubuntu and `security-scans` jobs).
-- [ ] Docker/compose verification on a host with Docker (R-055).
+- [x] First **green** GitHub Actions run (R-055): main first ran fully green on 2026-11-02 (after PR #22), including `test-all` (Windows and Ubuntu), `security-scans`, `component-stack` and image publishing to GHCR. Keep it green: the trivy and gitleaks gates added in #24 are blocking.
+- [~] Docker/compose verification on a host with Docker (R-055): CI starts the `deploy/` stack and runs its smoke test, and builds and scans every root-compose image. Remaining: `up` and smoke-test the root compose stack (web plus gateway plus Ollama) in CI.
 - [~] Persistent/shared state: Go gateway rate limits, usage and API keys shared via Redis (`GATEWAY_REDIS_URL`, 2026-11-02). Node registry and job status shared too (2026-11-02). Remaining: per-key and global concurrency limits per replica, NodeBridge state, Python/TS/Rust gateways.
 
 ## P1 — Core functionality gaps
@@ -29,7 +29,7 @@ Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status:
 - [ ] Model provisioning (nodes require models pre-loaded in Ollama).
 - [ ] Missing endpoints: `/v1/embeddings`, `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps`.
 - [ ] Fix or delete legacy `p2p-ai-model-network/gateway`; finish migrating legacy folders (R-063).
-- [ ] Root `docker-compose.yml` passes `DATABASE_URL` (with the Postgres password) to the web service, but the web app stores data in SQLite (`DB_PATH`); drop the unused credential and Postgres dependency, give `/data` a named volume, and fix the web README, DEPLOYMENT.md and quickstart, which still describe Postgres.
+- [x] Root `docker-compose.yml`: unused PostgreSQL service and credential removed, web SQLite on the `web_data` volume, DEPLOYMENT.md, web README and quickstart corrected (2026-11-02; docs/configuration/docker-compose.md).
 - [ ] Windows CPU utilisation in Go/Rust/C++ nodes; restrict C++ identity key file permissions.
 
 ## P2 — Product and GUI

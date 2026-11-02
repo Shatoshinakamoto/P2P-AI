@@ -310,7 +310,6 @@ jobs:
       - name: Validate Compose configuration
         env:
           # Throw-away placeholders: only interpolation is checked, nothing starts.
-          POSTGRES_PASSWORD: ci-only-compose-validation
           GATEWAY_ADMIN_KEY: ci-only-compose-validation
           GATEWAY_ENROLL_TOKEN: ci-only-compose-validation
           GATEWAY_SIGNING_KEY: ci-only-compose-validation
@@ -342,7 +341,6 @@ jobs:
       - name: Build runtime test and web images (same images build-images publishes)
         # Catches Dockerfile breakage on PRs; build-images only runs on main.
         env:
-          POSTGRES_PASSWORD: build-only-placeholder
           GATEWAY_ADMIN_KEY: build-only-placeholder
           GATEWAY_ENROLL_TOKEN: build-only-placeholder
           GATEWAY_SIGNING_KEY: build-only-placeholder
@@ -390,7 +388,6 @@ jobs:
     env:
       # Build-time only: compose interpolation needs these set; no image bakes
       # them in (secrets are runtime env only, CWE-798).
-      POSTGRES_PASSWORD: build-only-placeholder
       GATEWAY_ADMIN_KEY: build-only-placeholder
       GATEWAY_ENROLL_TOKEN: build-only-placeholder
       GATEWAY_SIGNING_KEY: build-only-placeholder

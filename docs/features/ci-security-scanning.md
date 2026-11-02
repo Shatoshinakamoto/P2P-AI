@@ -18,7 +18,7 @@ Inputs to the build are pinned so that a re-tagged or replaced upstream artifact
 | gitleaks, trivy binaries | exact version and SHA-256 of the release archive | `scripts/ci-install-scanners.sh` |
 | govulncheck, cargo-audit, pip-audit | exact version | `security-scans` job |
 | Base images (python, golang, alpine, ubuntu, node) | `tag@sha256:` digest of the multi-arch index | `deploy/Dockerfile.*`, `distributed-ai-model-network/Dockerfile`, `p2p-ai-model-network/web/Dockerfile` |
-| Compose third-party images (postgres, ollama, redis) | `tag@sha256:` digest. Ollama moved from `latest` to `0.40.13` | root `docker-compose.yml` |
+| Compose third-party images (ollama, redis) | `tag@sha256:` digest. Ollama moved from `latest` to `0.40.13`. The unused postgres service was removed on 2026-11-02 | root `docker-compose.yml` |
 | Python packages in the node and bridge images | exact version and SHA-256 per file, installed with `--require-hashes --only-binary=:all:` | `deploy/requirements/*.txt` ([files/deploy-requirements.md](../files/deploy-requirements.md)) |
 | npm packages in the web image | `package-lock.json` versions and integrity hashes (`npm ci`); the runtime stage ships only the traced Next.js standalone server, without npm, corepack or yarn | `p2p-ai-model-network/web/Dockerfile`, `.dockerignore` ([files/web-dockerignore.md](../files/web-dockerignore.md)) |
 
@@ -86,7 +86,7 @@ Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 | govulncheck | v1.9.0 (`golang.org/x/vuln`) | Go vulnerability check | Module checksum verified by sum.golang.org at install. |
 | cargo-audit | 0.22.2 (`--locked`) | RustSec advisory check | Not checked live. |
 | pip-audit | 2.10.1 | PyPI advisory check | Not checked live. |
-| Base images | python 3.12-slim, golang 1.27-alpine, alpine 3.24, ubuntu 24.04, node 22-alpine; compose: postgres 17-alpine, ollama 0.40.13, redis 7-alpine | runtime and build bases | Digests resolved from Docker Hub on 2026-11-02. CVE status is reported by the trivy image scan in CI (the first run of this change). |
+| Base images | python 3.12-slim, golang 1.27-alpine, alpine 3.24, ubuntu 24.04, node 22-alpine; compose: ollama 0.40.13, redis 7-alpine (postgres 17-alpine until its removal on 2026-11-02) | runtime and build bases | Digests resolved from Docker Hub on 2026-11-02. CVE status is reported by the trivy image scan in CI (the first run of this change). |
 | Image Python packages | see [files/deploy-requirements.md](../files/deploy-requirements.md) | node and bridge runtime | `pip-audit --require-hashes` in CI. |
 | GitHub Actions | checkout v4.4.0, setup-go v5.6.0, setup-node v4.4.0, setup-python v5.6.0, upload-artifact v4.6.2, docker/login-action v3.7.0, anchore/sbom-action v0.24.3, dtolnay/rust-toolchain (stable branch) | CI steps | Pinned by commit SHA (resolved 2026-11-02 with `git ls-remote`). |
 

@@ -1,4 +1,19 @@
 # Security Log
+## 2026-11-02 -- Root compose: remove the unused PostgreSQL service and credential; correct the deployment guide
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1188 (insecure defaults in documentation), CWE-798/CWE-522 (a credential handed to a service that does not need it), NIST CM-7 (least functionality), CM-6
+- **Severity:** n/a (development stack, ports on loopback).
+- **Affected:** docker-compose.yml, scripts/dev-stack.sh, scripts/dev-stack.ps1, .github/workflows/ci-cd.yml, DEPLOYMENT.md, p2p-ai-model-network/web/README.md, docs/tutorials-quickstart.md, scripts/README.md
+- **What changed:**
+  - The PostgreSQL container, its volume and its password were removed. Nothing connected to them, but the password was required and was also passed to the web container in `DATABASE_URL`.
+  - The web container now drops all capabilities, sets `no-new-privileges`, and keeps its SQLite data on a named volume owned by the non-root `p2p` user.
+  - The deployment guide no longer tells operators that default logins exist or that all traffic is mTLS. It now lists the real first-admin bootstrap and a production checklist (TLS, secrets manager, `GATEWAY_ALLOW_PRIVATE_NODES=false`, backups).
+- **Why it is secure now:** one fewer network service and secret in the stack (NIST CM-7, SC-7). Least privilege for the web container (CIS Docker 5.3, 5.25). Documentation no longer leads operators to insecure assumptions (ASVS V14.1).
+- **Verification:**
+  - `docker compose config --quiet` passes with only the three gateway secrets set.
+  - The rendered `web` service has `cap_drop: [ALL]`, `no-new-privileges:true`, `DB_PATH=/data/p2p.db` and the `web_data` volume.
+  - No `POSTGRES` reference remains in the compose file, scripts or CI.
+  - CI `component-stack` builds and trivy-scans the web image.
 ## 2026-11-02 -- C++ runtime: tail-stage worker binary; plan ledger pruning
 - **Type:** hardening + patch
 - **CVE / CWE / advisory:** none; CWE-400, CWE-294, CWE-287/CWE-290, CWE-319, CWE-367, CWE-494, CWE-732
