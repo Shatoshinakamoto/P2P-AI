@@ -1,6 +1,6 @@
 # P2P node — C++17
 
-Implements [`../spec/NODE-SPEC.md`](../spec/NODE-SPEC.md). Dependencies are fetched by CMake as **SHA-256-pinned tarballs**: nlohmann/json 3.11.3, cpp-httplib 0.18.3, zlib 1.3.1, Monocypher 4.0.2 (Ed25519). Needs network on first configure.
+Implements [`../spec/NODE-SPEC.md`](../spec/NODE-SPEC.md). Dependencies are fetched by CMake as **SHA-256-pinned tarballs**: nlohmann/json 3.11.3, cpp-httplib 0.62.0 (single header), zlib 1.3.1, Monocypher 4.0.2 (Ed25519). Needs network on first configure.
 
 ```
 cmake -S . -B build -G Ninja

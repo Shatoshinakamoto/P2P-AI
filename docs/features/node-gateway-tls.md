@@ -14,7 +14,7 @@ flowchart LR
   verify -->|any check fails| fail[HttpErr status 0, request never sent]
 ```
 * `src/config.cpp` parses `tls`, normalises `pin_sha256` (`AB:CD:..` becomes lowercase hex) and resolves relative paths next to the config file.
-* `src/http.cpp` builds the client. When a client certificate is configured, it loads that certificate and key, and the CA file replaces the system store when one is set. It installs `verify_server`, which performs every check itself, because httplib skips its built-in chain and hostname checks once a custom verifier is set.
+* `src/http.cpp` builds the client. When a client certificate is configured, it loads that certificate and key, and the CA file replaces the system store when one is set. It installs a session verifier that checks only the pin. That verifier returns `NoDecisionMade` (or `CertificateRejected` on a pin mismatch), so httplib's built-in chain and hostname/IP verification always run as well (cpp-httplib 0.62 semantics).
 * CMake option `P2PNODE_TLS` (default ON, OFF on Windows) compiles this in with `CPPHTTPLIB_OPENSSL_SUPPORT`.
 
 ## 3. How it is secure
@@ -53,7 +53,7 @@ Get a pin value with `openssl x509 -in gateway.pem -outform DER | openssl dgst -
 ## 5. Dependencies
 | Name | Version | Purpose | CVE status |
 |---|---|---|---|
-| cpp-httplib | 0.18.3 (pinned SHA-256 in CMakeLists.txt, unchanged) | HTTP(S) client and test server | No live lookup was possible from the build sandbox (OSV and NVD unreachable), checked 2026-11-02. Releases after 0.18.3 fixed several server-side advisories. The node uses httplib's server only for its loopback status endpoint. Upgrade is tracked in NEXT_TODO. Verify with `osv-scanner` or the GitHub advisory database. |
+| cpp-httplib | 0.62.0 (2026-10-18), single `httplib.h` pinned by SHA-256 in CMakeLists.txt | HTTP(S) client, loopback status server, test server | Upgraded from 0.18.3 on 2026-11-02. Upstream commits since 0.18.3 include fixes for HTTP response splitting, request smuggling, CRLF injection, and stack and arithmetic overflows. No live OSV or NVD lookup was possible from the sandbox. Verify with `osv-scanner` or the GitHub advisory database. |
 | OpenSSL | system, >= 3.0 | TLS, X.509 | OS-managed. Keep it patched via RHSA or USN. |
 
 ## 6. Limitations and known risks
