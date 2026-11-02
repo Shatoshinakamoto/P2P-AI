@@ -29,6 +29,7 @@ Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status:
 - [ ] Model provisioning (nodes require models pre-loaded in Ollama).
 - [ ] Missing endpoints: `/v1/embeddings`, `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps`.
 - [ ] Fix or delete legacy `p2p-ai-model-network/gateway`; finish migrating legacy folders (R-063).
+- [ ] Root `docker-compose.yml` passes `DATABASE_URL` (with the Postgres password) to the web service, but the web app stores data in SQLite (`DB_PATH`); drop the unused credential and Postgres dependency, give `/data` a named volume, and fix the web README, DEPLOYMENT.md and quickstart, which still describe Postgres.
 - [ ] Windows CPU utilisation in Go/Rust/C++ nodes; restrict C++ identity key file permissions.
 
 ## P2 — Product and GUI

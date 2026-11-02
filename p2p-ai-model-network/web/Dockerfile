@@ -1,19 +1,43 @@
-# Web frontend/platform image. SECURITY: non-root user, minimal Alpine base, no secrets baked in.
-# SECURITY: base image pinned by digest (tag kept for readability), so a re-pushed tag cannot change
-# what is built (SLSA, CIS Docker 4.2, NIST CM-2). Dependabot proposes digest updates; trivy scans in CI.
+# Web frontend/platform image (Next.js standalone server, SQLite in /data).
+# Used by the root docker-compose.yml `web` service; CI builds it, smoke-tests it, scans it with trivy
+# and publishes it to GHCR. Docs: docs/features/ci-security-scanning.md.
+#
+# SECURITY summary:
+#   * Base image pinned by digest (tag kept for readability), so a re-pushed tag cannot change what is
+#     built (SLSA, CIS Docker 4.2, NIST CM-2). Dependabot proposes digest updates.
+#   * `npm ci` installs exactly what package-lock.json records, with its integrity hashes (CWE-494).
+#   * The runtime stage holds only the traced standalone server: no dev dependencies, no build
+#     toolchain and no package manager (CIS Docker 4.3, NIST CM-7 least functionality).
+#   * Non-root user, no secrets baked in (configuration comes from the environment at run time).
+
+# ---- build stage: full toolchain, never shipped
 FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS builder
 WORKDIR /build
-COPY package.json package-lock.json* ./
-RUN npm ci
+# NEXT_OUTPUT_STANDALONE=1 makes next.config.ts emit .next/standalone (a self-contained server).
+ENV NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT_STANDALONE=1
+COPY package.json package-lock.json ./
+# SECURITY: lockfile-exact install with integrity verification; no audit/fund network calls.
+RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
+# ---- runtime stage
 FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS runtime
-ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 DB_PATH=/data/p2p.db NODE_NO_WARNINGS=1
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 DB_PATH=/data/p2p.db NODE_NO_WARNINGS=1
 WORKDIR /app
+# SECURITY: the runtime only runs `node server.js`, so the package managers bundled in the base image
+# (npm, npx, corepack, yarn) are removed. npm's vendored dependencies carried fixable HIGH findings in
+# the trivy image scan on 2026-11-02 (brace-expansion, ip-address, pacote, picomatch, sigstore), and a
+# package manager in a production image is attack surface it never uses (CIS Docker 4.3, NIST CM-7).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
+ && adduser -D -s /bin/sh p2p && mkdir -p /data && chown p2p:p2p /data
+# SECURITY: application files stay root-owned and read-only to the service user; only /data (SQLite)
+# is writable by it, so a compromised process cannot modify the server code (CWE-732).
 COPY --from=builder /build/.next/standalone ./
 COPY --from=builder /build/.next/static ./.next/static
-RUN adduser -D -s /bin/sh p2p && mkdir -p /data && chown -R p2p:p2p /app /data
+COPY --from=builder /build/public ./public
 USER p2p
 VOLUME /data
 EXPOSE 3000
