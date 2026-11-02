@@ -1,12 +1,14 @@
 # Web frontend/platform image. SECURITY: non-root user, minimal Alpine base, no secrets baked in.
-FROM node:22-alpine AS builder
+# SECURITY: base image pinned by digest (tag kept for readability), so a re-pushed tag cannot change
+# what is built (SLSA, CIS Docker 4.2, NIST CM-2). Dependabot proposes digest updates; trivy scans in CI.
+FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS builder
 WORKDIR /build
 COPY package.json package-lock.json* ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS runtime
+FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS runtime
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 DB_PATH=/data/p2p.db NODE_NO_WARNINGS=1
 WORKDIR /app
 COPY --from=builder /build/.next/standalone ./

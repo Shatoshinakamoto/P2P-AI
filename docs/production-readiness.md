@@ -21,7 +21,7 @@ Passing tests on one machine is not the same as a deployable public service. Cur
 | Inference | Real backend (llama.cpp with CUDA/ROCm/Vulkan/Metal), sharded 4th cluster | 🟡 inference delegated to Ollama; sharding only in C++ `smoke_two_stage`, not bridged; no GPU backend in runtime |
 | API | OpenAI-compatible + tool-call surface; Ollama subset | 🟡 implemented and e2e-verified in all 4 gateways; no `/v1/embeddings`, `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps` |
 | Ops | Metrics, tracing, structured logs, health, backups | ⬜ health endpoints only |
-| Supply chain | SBOM, pinned deps, vulnerability scans, LICENSE | 🟡 Apache-2.0 LICENSE + NOTICE; lockfiles, SBOM and dependency scans run in CI; no gitleaks/trivy, images not digest-pinned |
+| Supply chain | SBOM, pinned deps, vulnerability scans, LICENSE | 🟡 Apache-2.0 LICENSE + NOTICE; lockfiles, SBOM, dependency scans, gitleaks (full history) and trivy (images + Dockerfiles) run in CI; Actions pinned by commit SHA; base images digest-pinned; image Python deps hash-locked |
 | Containers | Compose stack verified | ⬜ `docker-compose.yml` never run (no Docker on the host) |
 | Docs | Tutorials, API, build, security | ✅ this docs set |
 

@@ -31,8 +31,10 @@ jobs:
           - P2P-AI-Nodes/Go
           - p2p-ai-model-network/worker
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: "1.27.x"
           cache-dependency-path: ${{ matrix.module }}/go.mod
@@ -49,9 +51,12 @@ jobs:
     name: Rust (manifests, if present)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch as of 2026-11-02
+        with:
+          toolchain: stable
           components: rustfmt, clippy
       - name: Discover and verify Rust projects
         shell: bash
@@ -72,7 +77,9 @@ jobs:
     name: C++20 runtime
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Install native dependencies
         run: |
           sudo apt-get update
@@ -98,8 +105,10 @@ jobs:
           - P2P-AI-Gateways/TypeScript
           - P2P-AI-Nodes/TypeScript
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       - run: npm ci
@@ -118,8 +127,10 @@ jobs:
           - P2P-AI-Gateways/Python
           - P2P-AI-Gateways/NodeBridge
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
           cache: pip
@@ -149,8 +160,10 @@ jobs:
       run:
         working-directory: p2p-ai-model-network/web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       - name: Install dependencies
@@ -169,16 +182,20 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: "1.27.x"
           cache: false
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-python@v5
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch as of 2026-11-02
+        with:
+          toolchain: stable
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       - name: Install Python test dependencies
@@ -201,23 +218,36 @@ jobs:
     name: Dependency scans and SBOM
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: "1.27.x"
           cache: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install scanners
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch as of 2026-11-02
+        with:
+          toolchain: stable
+      - name: Install scanners (exact versions)
+        # SECURITY: exact scanner versions, so a compromised or broken new release is
+        # not picked up silently (CWE-1357, NIST SP 800-218 PW.4.1). Go modules are
+        # checked against sum.golang.org; cargo --locked uses the published lockfile.
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
-          cargo install cargo-audit --locked
-          python -m pip install pip-audit
+          go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+          cargo install cargo-audit --version 0.22.2 --locked
+          python -m pip install pip-audit==2.10.1
+      - name: Install trivy (pinned, SHA-256 verified)
+        run: scripts/ci-install-scanners.sh "$RUNNER_TEMP/scanners" trivy
+      - name: trivy config (Dockerfile and IaC misconfigurations, high and above)
+        # SECURITY: flags root containers, unpinned package installs and similar
+        # misconfigurations before an image is built (CIS Docker Benchmark 4.x, NIST CM-6).
+        run: '"$RUNNER_TEMP/scanners/trivy" config --severity HIGH,CRITICAL --exit-code 1 .'
       - name: npm audit (production dependencies, high and above)
         run: |
           for d in P2P-AI-Gateways/TypeScript P2P-AI-Nodes/TypeScript p2p-ai-model-network/web; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
@@ -226,22 +256,44 @@ jobs:
       - name: cargo audit
         run: for d in P2P-AI-Gateways/Rust P2P-AI-Nodes/Rust; do (cd "$d" && cargo audit); done
       - name: pip-audit
-        run: for d in P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Nodes/Python; do python -m pip_audit -r "$d/requirements.txt"; done
+        run: |
+          for d in P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Nodes/Python; do python -m pip_audit -r "$d/requirements.txt"; done
+          # SECURITY: also audit the hash-pinned locks that are installed into the node and bridge images.
+          for f in deploy/requirements/node.txt deploy/requirements/bridge.txt; do python -m pip_audit --require-hashes -r "$f"; done
       - name: Generate SBOM (CycloneDX, filesystem)
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
           format: cyclonedx-json
           output-file: sbom.cdx.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sbom
           path: sbom.cdx.json
+
+  secret-scan:
+    # SECURITY: gitleaks over every commit, so a credential that was committed and
+    # later deleted is still found (CWE-798, CWE-312, NIST IA-5(7), SSDF PW.7).
+    # Findings are printed redacted, so the job log never repeats the secret.
+    name: Secret scan (gitleaks, full history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks (pinned, SHA-256 verified)
+        run: scripts/ci-install-scanners.sh "$RUNNER_TEMP/scanners" gitleaks
+      - name: gitleaks (all commits, redacted)
+        # The allowlist lives in .gitleaks.toml; see docs/files/gitleaks-config.md.
+        run: '"$RUNNER_TEMP/scanners/gitleaks" git --config .gitleaks.toml --redact --verbose --no-banner --exit-code 1 .'
 
   scripts:
     name: Script and Compose validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Parse Bash scripts
         run: bash -n scripts/*.sh
       - name: Parse PowerShell scripts
@@ -273,7 +325,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: [go, rust, cpp, python, web, scripts]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Fail closed without secrets
         run: |
           if docker compose -f deploy/compose.yml config --quiet 2>/dev/null; then
@@ -285,14 +339,39 @@ jobs:
         run: docker compose -f deploy/compose.yml up --build --wait --wait-timeout 300
       - name: Smoke test
         run: docker compose -f deploy/compose.yml --profile test run --rm smoke
-      - name: Build runtime test image (same image build-images publishes)
+      - name: Build runtime test and web images (same images build-images publishes)
         # Catches Dockerfile breakage on PRs; build-images only runs on main.
         env:
           POSTGRES_PASSWORD: build-only-placeholder
           GATEWAY_ADMIN_KEY: build-only-placeholder
           GATEWAY_ENROLL_TOKEN: build-only-placeholder
           GATEWAY_SIGNING_KEY: build-only-placeholder
-        run: docker compose --profile test build p2p-runtime-tests
+        run: docker compose --profile test build p2p-runtime-tests web
+      - name: Install trivy (pinned, SHA-256 verified)
+        run: scripts/ci-install-scanners.sh "$RUNNER_TEMP/scanners" trivy
+      - name: trivy image scan (fixable HIGH and CRITICAL fail the job)
+        # SECURITY: scans OS packages and language dependencies inside every image
+        # this job built (NIST RA-5, SI-2, SSDF RV.1.1). Fixable HIGH/CRITICAL fail
+        # the job; the JSON reports keep every severity, including unfixed ones, for
+        # triage (accepted-risk policy in docs/features/ci-security-scanning.md).
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-reports"
+          status=0
+          for img in p2p-ai/gateway:dev p2p-ai/bridge:dev p2p-ai/node:dev p2p-ai/web:dev p2p-ai/runtime-tests:dev; do
+            name=$(printf '%s' "$img" | tr '/:' '__')
+            "$RUNNER_TEMP/scanners/trivy" image --scanners vuln --no-progress --format json \
+              --output "$RUNNER_TEMP/trivy-reports/$name.json" "$img"
+            "$RUNNER_TEMP/scanners/trivy" image --scanners vuln --no-progress --severity HIGH,CRITICAL \
+              --ignore-unfixed --exit-code 1 "$img" || status=1
+          done
+          exit "$status"
+      - name: Upload trivy reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: trivy-image-reports
+          path: ${{ runner.temp }}/trivy-reports
+          if-no-files-found: ignore
       - name: Diagnostics and teardown
         if: always()
         run: |
@@ -308,32 +387,46 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      # Build-time only: compose interpolation needs these set; no image bakes
+      # them in (secrets are runtime env only, CWE-798).
+      POSTGRES_PASSWORD: build-only-placeholder
+      GATEWAY_ADMIN_KEY: build-only-placeholder
+      GATEWAY_ENROLL_TOKEN: build-only-placeholder
+      GATEWAY_SIGNING_KEY: build-only-placeholder
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Prepare commit-SHA image tags
+        run: |
+          repository=$(printf '%s' "ghcr.io/${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          {
+            echo "P2P_GATEWAY_IMAGE=${repository}-gateway:${GITHUB_SHA}"
+            echo "P2P_WEB_IMAGE=${repository}-web:${GITHUB_SHA}"
+            echo "P2P_RUNTIME_TEST_IMAGE=${repository}-runtime-tests:${GITHUB_SHA}"
+          } >> "$GITHUB_ENV"
+      - name: Build images
+        run: docker compose --profile test build gateway web p2p-runtime-tests
+      - name: Install trivy (pinned, SHA-256 verified)
+        run: scripts/ci-install-scanners.sh "$RUNNER_TEMP/scanners" trivy
+      - name: Scan the exact images about to be published
+        # SECURITY: gate publication on the artifact itself, not on an earlier build
+        # of the same source (a base image can change between jobs; SLSA, NIST SI-2).
+        run: |
+          status=0
+          for img in "$P2P_GATEWAY_IMAGE" "$P2P_WEB_IMAGE" "$P2P_RUNTIME_TEST_IMAGE"; do
+            "$RUNNER_TEMP/scanners/trivy" image --scanners vuln --no-progress --severity HIGH,CRITICAL \
+              --ignore-unfixed --exit-code 1 "$img" || status=1
+          done
+          exit "$status"
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        # SECURITY: log in only after the images passed the scan, so the registry
+        # credential is present for the push step alone (least privilege, AC-6).
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Prepare commit-SHA image tags
-        id: images
-        run: |
-          repository=$(printf '%s' "ghcr.io/${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
-          echo "gateway=${repository}-gateway:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-          echo "web=${repository}-web:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-          echo "runtime=${repository}-runtime-tests:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-      - name: Build and publish validated images
-        env:
-          P2P_GATEWAY_IMAGE: ${{ steps.images.outputs.gateway }}
-          P2P_WEB_IMAGE: ${{ steps.images.outputs.web }}
-          P2P_RUNTIME_TEST_IMAGE: ${{ steps.images.outputs.runtime }}
-          # Build-time only: compose interpolation needs these set; no image bakes
-          # them in (secrets are runtime env only, CWE-798).
-          POSTGRES_PASSWORD: build-only-placeholder
-          GATEWAY_ADMIN_KEY: build-only-placeholder
-          GATEWAY_ENROLL_TOKEN: build-only-placeholder
-          GATEWAY_SIGNING_KEY: build-only-placeholder
-        run: |
-          docker compose --profile test build gateway web p2p-runtime-tests
-          docker compose --profile test push gateway web p2p-runtime-tests
+      - name: Publish validated images
+        run: docker compose --profile test push gateway web p2p-runtime-tests

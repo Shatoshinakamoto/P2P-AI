@@ -1,4 +1,22 @@
 # Security Log
+## 2026-11-02 -- Images: digest-pinned bases, hash-locked Python installs, Alpine 3.24
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-494, CWE-1357, CWE-1104 (end-of-support component)
+- **Severity:** n/a (hardening). Resolves the "base images are tag-pinned, not digest-pinned" accepted risk logged on 2026-11-01.
+- **Affected:** deploy/Dockerfile.{gateway,node,bridge}, deploy/requirements/*, distributed-ai-model-network/Dockerfile, p2p-ai-model-network/web/Dockerfile, docker-compose.yml, .github/dependabot.yml, .github/workflows/ci-cd.yml (pip-audit step)
+- **What changed:** every `FROM` and every third-party compose image is now `tag@sha256:` (multi-arch index digests from Docker Hub, 2026-11-02). Ollama moved from `latest` to `0.40.13`. The gateway runtime moved from Alpine 3.21 to 3.24. The Python images install runtime-only locks with exact versions and per-file SHA-256 hashes, wheels only. Pytest is no longer in the bridge image.
+- **Why it is secure now:** build inputs cannot change underneath a given commit (SLSA, NIST CM-2, CIS Docker 4.2). PyPI substitution and `setup.py` execution at build time are blocked (CWE-494). The production images carry no test tooling (CIS Docker 4.3).
+- **Accepted risk:** OS packages from `apt-get`/`apk` inside the Dockerfiles are not version-pinned. Trivy scans the result. The legacy `p2p-ai-model-network/gateway/Dockerfile` is not built and was left unpinned.
+- **Verification:** both locks resolve completely under `pip install --dry-run --require-hashes --only-binary=:all:` for CPython 3.12 on x86_64 and aarch64 (3 and 13 packages). The root compose file passes `docker compose config`. The images could not be built in the sandbox (no Docker daemon); CI `component-stack` builds, smoke-tests and trivy-scans them.
+## 2026-11-02 -- CI: secret scanning, image scanning, pinned Actions and scanners
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-798, CWE-312 (secrets in git), CWE-494, CWE-829 (unverified or mutable third-party code in CI), CWE-522 (persisted CI token), CWE-1357
+- **Severity:** n/a (new controls)
+- **Affected:** .github/workflows/ci-cd.yml, .github/dependabot.yml, scripts/ci-install-scanners.sh, .gitleaks.toml (documented, unchanged)
+- **What changed:** gitleaks 8.30.1 scans every commit, and trivy 0.76.1 scans Dockerfiles and every built image. Publishing to GHCR is gated on a scan of the exact images and happens only after it passes. Both scanners are installed from release archives pinned by SHA-256. All Actions are pinned by commit SHA, checkouts no longer persist the token, and the language scanners are pinned to exact versions.
+- **Why it is secure now:** leaked credentials and known fixable image vulnerabilities block merge and publication (NIST RA-5, SI-2, IA-5(7); SSDF PW.7, RV.1.1). CI no longer executes code from a tag or release that can be moved or replaced (SLSA, NIST SP 800-161, CISA Secure by Design).
+- **Accepted risk:** unfixed HIGH and CRITICAL image findings do not fail the build (`--ignore-unfixed`). They stay in the `trivy-image-reports` artifact for manual review. Scanner hashes are trust-on-first-use from each release's checksums file; signature verification is a TODO(security). The trivy database is fetched unpinned at run time.
+- **Verification:** workflow YAML parses. `scripts/ci-install-scanners.sh` was tested with a stub `curl`: a hash mismatch exits 1 and installs nothing, and an unknown tool or missing arguments exits 2 before any download. Action SHAs were resolved with `git ls-remote` on 2026-11-02. No live CVE lookup was possible from the sandbox (OSV and NVD blocked), and the scanners could not run there either, so the first CI run of this change is the first real scan.
 ## 2026-11-02 -- C++ node: cpp-httplib 0.18.3 -> 0.62.0
 - **Type:** patch (dependency upgrade)
 - **CVE / CWE / advisory:** no advisory IDs confirmed (no live OSV/NVD/GHSA access from the sandbox). Upstream commits between v0.18.3 and v0.62.0 (846 commits) include "Fix HTTP Response Splitting Vulnerability", request smuggling protection (duplicate Content-Length, Content-Length with Transfer-Encoding), "Fix CRLF injection in chunked response trailers", path-traversal filename sanitization, and stack/arithmetic overflow fixes (OSS-Fuzz). Related CWEs: CWE-113, CWE-444, CWE-93, CWE-22, CWE-190.

@@ -20,10 +20,12 @@ Commands are from the repo's own READMEs and Makefile; verified locally on one W
 ## Security scans
 
 ```bash
-govulncheck ./...            # Go
-pip-audit -r requirements.txt  # Python
-npm audit --omit=dev         # web
-trivy fs .                   # all + containers
-gitleaks detect              # secrets
+govulncheck ./...                                   # Go
+pip-audit -r requirements.txt                       # Python
+npm audit --omit=dev                                # web
+cargo audit                                         # Rust
+gitleaks git --config .gitleaks.toml --redact .     # secrets, full git history
+trivy config --severity HIGH,CRITICAL .             # Dockerfile / IaC misconfigurations
+trivy image --severity HIGH,CRITICAL --ignore-unfixed p2p-ai/gateway:dev   # images
 ```
-Generate an SBOM with `syft . -o cyclonedx-json` (tooling not yet added to CI).
+CI runs all of these (jobs `security-scans`, `secret-scan`, `component-stack` and `build-images`) and uploads a CycloneDX SBOM. Pinned scanner versions: `scripts/ci-install-scanners.sh`. Details: [features/ci-security-scanning.md](features/ci-security-scanning.md).

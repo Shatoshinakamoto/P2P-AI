@@ -1,0 +1,53 @@
+# Dependabot: keeps the SHA-pinned Actions, digest-pinned base images and hash-pinned
+# image Python locks fresh.
+# SECURITY: actions are pinned by full commit SHA (CWE-829, SLSA). A pin that never
+# moves misses upstream security fixes, so Dependabot proposes updates. Each one is
+# a normal pull request that runs the full CI (including gitleaks and trivy) and
+# needs a human review before merge (NIST SSDF PO.3.2, SA-22).
+# Docs: docs/features/ci-security-scanning.md
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    # "/" means .github/workflows/ for this ecosystem.
+    directory: "/"
+    schedule:
+      # Monthly keeps review load low. Security advisories still raise their own PRs
+      # when Dependabot security updates are enabled in the repo settings.
+      interval: monthly
+    groups:
+      # One grouped PR per month instead of one PR per action.
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+    open-pull-requests-limit: 5
+
+  # SECURITY: base images are pinned by digest; Dependabot proposes new digests (and
+  # newer tags) so pinned images keep receiving OS security fixes. Review tag bumps for
+  # breaking changes (for example a new Python or Node major line).
+  - package-ecosystem: docker
+    directories:
+      - "/deploy"
+      - "/distributed-ai-model-network"
+      - "/p2p-ai-model-network/web"
+    schedule:
+      interval: monthly
+    groups:
+      base-images:
+        patterns: ["*"]
+    commit-message:
+      prefix: deps
+    open-pull-requests-limit: 5
+
+  # SECURITY: hash-pinned runtime locks for the node and NodeBridge images
+  # (deploy/requirements/*.txt, compiled from *.in). Updates arrive as reviewed PRs.
+  - package-ecosystem: pip
+    directory: "/deploy/requirements"
+    schedule:
+      interval: monthly
+    groups:
+      image-python-deps:
+        patterns: ["*"]
+    commit-message:
+      prefix: deps
+    open-pull-requests-limit: 5

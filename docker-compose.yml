@@ -2,7 +2,9 @@ name: p2p-ai
 
 services:
   postgres:
-    image: postgres:17-alpine
+    # SECURITY: third-party images pinned by digest (tag kept for readability) so a re-pushed tag cannot
+    # change what runs (SLSA, CIS Docker 4.2). Update via docs/features/ci-security-scanning.md.
+    image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
     environment:
       POSTGRES_DB: p2p_network_gpu
       POSTGRES_USER: p2p
@@ -21,7 +23,7 @@ services:
     networks: [p2p]
 
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
       OLLAMA_ORIGINS: http://localhost:3000,http://localhost:8080
@@ -39,7 +41,7 @@ services:
     networks: [p2p]
 
   ollama-model-init:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
     environment:
       OLLAMA_HOST: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
@@ -153,7 +155,7 @@ services:
     networks: [p2p]
 
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f
     profiles: [cache]
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
