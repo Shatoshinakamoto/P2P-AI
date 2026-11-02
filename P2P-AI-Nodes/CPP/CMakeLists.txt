@@ -45,6 +45,26 @@ if(WIN32)
 endif()
 find_package(Threads REQUIRED)
 target_link_libraries(p2pnode_lib PUBLIC Threads::Threads)
+
+# ---- TLS to the gateway (https, optional mTLS + pin) --------------------------------
+# SECURITY: enables CPPHTTPLIB_OPENSSL_SUPPORT so gateway_url may be https:// with chain + hostname
+# verification always on (CWE-295/297/319, NIST SC-8). OpenSSL comes from the system (>= 3.0 for
+# SSL_get1_peer_certificate); keep it patched via the OS (RHSA/USN). Default OFF on Windows because
+# the MinGW build links statically and runners do not ship a static MinGW OpenSSL.
+if(WIN32)
+  set(_p2pnode_tls_default OFF)
+else()
+  set(_p2pnode_tls_default ON)
+endif()
+option(P2PNODE_TLS "Build https/mTLS support for the gateway link (needs OpenSSL >= 3.0)" ${_p2pnode_tls_default})
+if(P2PNODE_TLS)
+  find_package(OpenSSL 3.0 REQUIRED)
+  target_compile_definitions(p2pnode_lib PUBLIC CPPHTTPLIB_OPENSSL_SUPPORT)
+  target_link_libraries(p2pnode_lib PUBLIC OpenSSL::SSL OpenSSL::Crypto)
+  message(STATUS "p2pnode: TLS enabled (OpenSSL ${OPENSSL_VERSION})")
+else()
+  message(STATUS "p2pnode: TLS disabled; https gateway_url and tls.* are rejected at config load")
+endif()
 # SECURITY: hardening and warnings (CWE-121/CWE-190 mitigations, STIG APSC-DV-002590)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(p2pnode_lib PRIVATE -Wall -Wextra -Wformat-security -fstack-protector-strong)
@@ -54,7 +74,7 @@ add_executable(p2pnode src/main.cpp)
 target_link_libraries(p2pnode PRIVATE p2pnode_lib)
 
 enable_testing()
-add_executable(p2pnode_tests tests/unit.cpp tests/integration.cpp tests/test_main.cpp)
+add_executable(p2pnode_tests tests/unit.cpp tests/integration.cpp tests/tls.cpp tests/test_main.cpp)
 target_link_libraries(p2pnode_tests PRIVATE p2pnode_lib)
 target_compile_definitions(p2pnode_tests PRIVATE VECTORS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../spec/vectors.json")
 add_test(NAME p2pnode_tests COMMAND p2pnode_tests)

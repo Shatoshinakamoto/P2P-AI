@@ -10,4 +10,6 @@ build/p2pnode --config node.json [--once] [--print-capabilities] [--version]
 ```
 Exit codes: 0 ok, 1 runtime failure, 2 bad config. Config: [`../spec/node.example.json`](../spec/node.example.json). Tested with g++ (MinGW-w64) + Ninja on Windows; MinGW builds link statically.
 
-Limitations: **plain HTTP only** — https URLs and `tls.*` are rejected; front the gateway link with a TLS-terminating sidecar (commands are still Ed25519-signed). Identity key file permissions are not restricted (TODO(security)). `P2P_REAL_OLLAMA=1` enables the real-Ollama test.
+TLS: with OpenSSL >= 3.0 (`libssl-dev`; CMake `-DP2PNODE_TLS=ON`, the default except on Windows) `gateway_url` may be `https://`, and `tls.ca_file`, `tls.client_cert_file`/`client_key_file` (mTLS) and `tls.pin_sha256` (SHA-256 of the leaf DER) work as in the Go/Python nodes. Chain and hostname verification are always on. See [docs/features/node-gateway-tls.md](../../docs/features/node-gateway-tls.md).
+
+Limitations: Windows/MinGW builds are plain HTTP (`https`/`tls.*` rejected), so front the gateway link with a TLS-terminating sidecar there (commands are still Ed25519-signed). Identity key file permissions are not restricted (TODO(security)). `P2P_REAL_OLLAMA=1` enables the real-Ollama test.

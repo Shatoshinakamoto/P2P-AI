@@ -25,7 +25,7 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 | R-007 | 4th cluster: one model distributed across many GPUs/CPUs | A | 🟡 | C++ `smoke_two_stage` (real two-stage sharding in-process) and Python interop pass (T-RT 4/4). Gateways route to a "distributed" cluster (E2E-T) but **sharded inference is not bridged**: the live path uses Ollama, not shards. No llama.cpp forward; never run on 2 machines. |
 | R-008 | Ollama fork with virtual-GPU adapter | — | ⛔ | ADR-014 (wrap first). [universal-architecture.md](universal-architecture.md). |
 | R-009 | Fallback: p2p Ollama models behind gateway | B | ✅ | `/api/chat`, `/api/generate`, `/api/tags`, `/api/version`, NDJSON stream and non-stream in all 4 gateways; E2E-M/E2E-T. Not implemented: `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps`. |
-| R-010 | HTTPS endpoint proving the real gateway (TLS pin) | B/A | 🟡 | Go/Python/TS/Rust nodes can talk https to a gateway; pin/CA-file support in Go/Rust/TS/Python nodes ([P2P-AI-Nodes/README.md](../P2P-AI-Nodes/README.md): Python/Go/TS yes; Rust no mTLS/CA/pin; C++ plain HTTP). No recorded run against a TLS gateway. |
+| R-010 | HTTPS endpoint proving the real gateway (TLS pin) | B/A | 🟡 | Go/Python/TS/Rust nodes can talk https to a gateway; pin/CA-file support in Go/Rust/TS/Python nodes ([P2P-AI-Nodes/README.md](../P2P-AI-Nodes/README.md): Python/Go/TS yes; Rust no mTLS/CA/pin; C++ yes on OpenSSL builds, tested against a local TLS gateway in `tests/tls.cpp`). No recorded run against a TLS gateway. |
 | R-011 | Prompt + attached files split across models | B/W | 🟡 | Web attachments (`web/src/components`, `engine.ts`); gateways take chat messages only. No file-splitting path in gateways. |
 | R-012 | Lower-cluster output compacted, re-checked vs original prompt | B | 🟡 | Tiered synthesis with compressed context and untrusted-notes framing in all gateways (SPEC §4); E2E-T. No automated quality check against the original prompt beyond synthesis; C++ `prompt_verifier.cpp` not wired to the gateways. |
 | R-013 | Admin sees clusters/peers, picks models per peer, max 2 models/peer | W/B | ✅ | Web `MAX_MODELS_PER_PEER = 2` (`lib/types.ts:3`), enforced in `lib/network.ts:86` and a DB trigger (`lib/db.ts:50`); vitest `core.test.ts`; gateway admin GUI `/admin`. |
@@ -104,7 +104,7 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 ## Top gaps (ranked)
 
 1. **Sharded 4th-cluster inference is not bridged** and GPU backends (CUDA/ROCm/Vulkan/Metal) are not in the runtime; no llama.cpp (R-007, R-067).
-2. **TLS/mTLS unverified:** Rust gateway has no native TLS, C++ node is plain HTTP, runtime mTLS does not build on Windows without OpenSSL (R-002, R-010, R-051).
+2. **TLS/mTLS unverified:** Rust gateway has no native TLS, C++ node is plain HTTP on Windows builds only, runtime mTLS does not build on Windows without OpenSSL (R-002, R-010, R-051).
 3. **Docker/compose and GitHub CI never run** (R-055); **no LICENSE, SBOM or vuln scans** (R-017, R-056).
 4. NodeBridge, rate limits and usage state are single-process/in-memory; web gateway mode uses one service key (R-032, R-034).
 5. AMD/Intel/Apple GPU detection mock-only; models must be pre-loaded in Ollama (R-001, R-067).

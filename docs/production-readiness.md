@@ -16,7 +16,7 @@ Passing tests on one machine is not the same as a deployable public service. Cur
 | Tests | Unit, integration, e2e, 2-machine distributed test | 🟡 unit + live e2e on one host pass; no 2-machine, load or soak test |
 | AuthN/Z | Strong password hashing, server-side sessions, API keys, real roles | 🟡 scrypt + opaque HttpOnly sessions + CSRF + DB roles in web, hash-only API keys in gateways; no Argon2id, no MFA; web gateway mode uses one service key |
 | Limits | Fail-closed rate limits, caps, per-IP flood control | 🟡 per-key/IP limits, lockout, monthly/daily caps verified (e2e 429s); state is in-memory, single process |
-| Transport | TLS on gateway, mTLS control plane, TLS pin | ⬜ native TLS not exercised in any recorded run; Rust gateway none; C++ node plain HTTP; runtime mTLS does not build on the Windows host |
+| Transport | TLS on gateway, mTLS control plane, TLS pin | ⬜ native TLS not exercised in any recorded run; Rust gateway none; C++ node https/mTLS/pin on Linux/macOS builds (Windows plain HTTP); runtime mTLS does not build on the Windows host |
 | Enrolment | Signed registration + version negotiation | 🟡 HMAC register/heartbeat and Ed25519 signed commands (NODE-SPEC); no HELLO/CHALLENGE handshake; NodeBridge translates protocols and is single-process |
 | Inference | Real backend (llama.cpp with CUDA/ROCm/Vulkan/Metal), sharded 4th cluster | 🟡 inference delegated to Ollama; sharding only in C++ `smoke_two_stage`, not bridged; no GPU backend in runtime |
 | API | OpenAI-compatible + tool-call surface; Ollama subset | 🟡 implemented and e2e-verified in all 4 gateways; no `/v1/embeddings`, `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps` |
@@ -34,4 +34,4 @@ Full prioritized plan: [../NEXT_TODO.md](../NEXT_TODO.md).
 ## Release gate update — 2026-11-01
 - Supply chain: SBOM + dependency-scan CI jobs added (unrun on GitHub); LICENSE chosen 2026-11-02: Apache-2.0 (see [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md)).
 - CI: previous workflow never parsed; fixed, **no green GitHub check recorded yet**.
-- Still not done: llama.cpp layer sharding across nodes, real NVIDIA/AMD GPU compute (detection/selection only), real AMD hardware, mTLS, two-machine WAN, Docker compose, C++ node TLS, release scans on GitHub. Native TLS exists in Go/Python/TypeScript/Rust gateways (unit-tested with a test-only key in `P2P-AI-Gateways/Rust/tests/fixtures`, not used by any config); never exercised on WAN/real certs.
+- Still not done: llama.cpp layer sharding across nodes, real NVIDIA/AMD GPU compute (detection/selection only), real AMD hardware, mTLS, two-machine WAN, Docker compose, C++ node TLS on Windows, release scans on GitHub. Native TLS exists in Go/Python/TypeScript/Rust gateways (unit-tested with a test-only key in `P2P-AI-Gateways/Rust/tests/fixtures`, not used by any config); never exercised on WAN/real certs.
