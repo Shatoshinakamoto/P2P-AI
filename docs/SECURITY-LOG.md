@@ -1,5 +1,14 @@
 # Security Log
 
+## 2026-11-02 — mTLS I/O length clamp
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-190 (integer overflow or wraparound), CWE-681 (incorrect numeric conversion)
+- **Severity:** n/a (pre-release; current callers pass small buffers, so not reachable today)
+- **Affected:** `distributed-ai-model-network/runtime/src/mtls_transport.cpp` (`MtlsTransport::send`, `MtlsTransport::recv`)
+- **What changed:** buffer lengths are clamped to `INT_MAX` before conversion to OpenSSL's `int` length; `send` already loops over partial writes and callers of `recv` already handle short reads.
+- **Why it is secure now:** a length above 2 GiB can no longer wrap into a negative or truncated length passed to OpenSSL (NIST SI-10, CWE-190).
+- **Verification:** `g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -DHAVE_OPENSSL -c runtime/src/mtls_transport.cpp` OK; runtime CTest via CMake (see PR). No new dependencies.
+
 ## 2026-11-02 — Root compose gateway: required secrets, least privilege, supported toolchain
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-798 (hard-coded credentials), CWE-250 (unnecessary privileges), CWE-1104 (unmaintained third-party components)

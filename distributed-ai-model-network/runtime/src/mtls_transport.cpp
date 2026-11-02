@@ -31,6 +31,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <algorithm>
+#include <climits>
 #include <chrono>
 #include <thread>
 
@@ -323,7 +325,11 @@ Status MtlsTransport::send(const uint8_t* data, size_t n) {
 
   size_t sent = 0;
   while (sent < n) {
-    int rc = SSL_write(ssl_.get(), data + sent, static_cast<int>(n - sent));
+    // SECURITY: clamp each write to INT_MAX so the size_t -> int narrowing
+    // cannot wrap into a negative length (CWE-190); the loop sends the rest.
+    const int chunk = static_cast<int>(
+        std::min<size_t>(n - sent, static_cast<size_t>(INT_MAX)));
+    int rc = SSL_write(ssl_.get(), data + sent, chunk);
     if (rc <= 0) {
       const int ssl_err = SSL_get_error(ssl_.get(), rc);
       if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
@@ -360,7 +366,11 @@ Result<size_t> MtlsTransport::recv(uint8_t* buf, size_t capacity,
     if (pr < 0) return Err(ErrorCode::InvalidArgument, "poll() failed");
   }
 
-  int rc = SSL_read(ssl_.get(), buf, static_cast<int>(capacity));
+  // SECURITY: clamp to INT_MAX so the size_t -> int narrowing cannot wrap
+  // into a negative length (CWE-190); callers loop on short reads.
+  const int want = static_cast<int>(
+      std::min<size_t>(capacity, static_cast<size_t>(INT_MAX)));
+  int rc = SSL_read(ssl_.get(), buf, want);
   if (rc <= 0) {
     const int ssl_err = SSL_get_error(ssl_.get(), rc);
     if (ssl_err == SSL_ERROR_ZERO_RETURN) {
