@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-11-02
+### Added
+- C++ runtime: `MtlsListener` (server side of mTLS) and the `mtls_loopback` ctest, with real TLS 1.3 handshakes over loopback covering the good path and every fail-closed case. The test found and this change fixes three runtime mTLS bugs: the CRL was never enforced, a client dropping mid-handshake killed the process (SIGPIPE), and `recv()` could hang past its deadline. Details: distributed-ai-model-network/docs/features/mtls-transport.md.
 ### Changed
 - `LICENSE` now names the project, "P2P-AI (Distributed AI Inference Network)", and "Copyright 2026 Johnathan Edward Brown" in a header above the Apache-2.0 text and in the appendix notice, which had still shown the `[yyyy] [name of copyright owner]` placeholder. `NOTICE` uses the same project name.
 ### Added

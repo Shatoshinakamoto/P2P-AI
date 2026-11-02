@@ -13,7 +13,7 @@ Prioritized plan after PR #6 (audit pass 3, 2026-11-01). Per-requirement status:
 - [x] LICENSE: Apache-2.0, copyright Johnathan Edward Brown (2026-11-02); `LICENSE`, `NOTICE`, manifest `license` fields.
 - [ ] Add gitleaks and trivy to CI (govulncheck, pip-audit, npm audit, cargo audit and the SBOM already run in `security-scans`).
 - [ ] (Gateway native TLS merged in PR #10, unverified on WAN) TLS for the C++ node; exercise every TLS/pin/CA path in a recorded run (R-002, R-010).
-- [ ] Verify mTLS (OpenSSL on Linux/MinGW) and make the runtime `Makefile` Windows-friendly (R-051).
+- [~] mTLS verified on Linux by ctest `mtls_loopback` (2026-11-02). Remaining: wire `MtlsTransport`/`MtlsListener` into the stage runner, a `send()` deadline, Windows support, and fixing or retiring the runtime `Makefile` (R-051).
 - [ ] First **green** GitHub Actions run (R-055): workflow YAML was invalid and is fixed on branch `shatoshinakamoto-release-gate-hardening`; confirm PR checks (incl. new `test-all` windows/ubuntu and `security-scans` jobs).
 - [ ] Docker/compose verification on a host with Docker (R-055).
 - [ ] Persistent/shared state for rate limits, usage and NodeBridge (today single-process, in-memory).

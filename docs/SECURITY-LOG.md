@@ -1,4 +1,10 @@
 # Security Log
+## 2026-11-02 -- Runtime mTLS: CRL enforcement, SIGPIPE crash, recv hang
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-299, CWE-400, CWE-248, CWE-672
+- **Severity:** no CVSS (pre-release). Remote unauthenticated process kill via SIGPIPE was the worst case.
+- **Affected:** distributed-ai-model-network/runtime/src/mtls_transport.cpp and .hpp
+- **What changed / why secure / verification:** see distributed-ai-model-network/docs/SECURITY-LOG.md (2026-11-02 entry). Verified by the new `mtls_loopback` ctest (32/32).
 
 ## 2026-11-02 — Runtime test image rebuilt on the verified CMake path
 - **Type:** hardening

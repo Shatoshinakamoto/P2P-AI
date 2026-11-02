@@ -1,5 +1,13 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-02, mTLS listener + loopback tests)
+- `MtlsListener`: server side of the mTLS transport (bind/listen/accept with a bounded TLS 1.3 handshake and mandatory client certificates). `MtlsTransport::accept()` pointed to a listener that did not exist, so no node could accept mTLS before this.
+- `test_mtls` (ctest `mtls_loopback`, 32 checks): real loopback handshakes with a throw-away PKI covering the good path, untrusted CA (both sides), identity and SAN mismatch, a revoked client certificate, and handshake and read deadlines. See features/mtls-transport.md.
+### Fixed (2026-11-02, mTLS)
+- A configured CRL is now enforced (`X509_V_FLAG_CRL_CHECK`). Before, it was loaded but revoked certificates were still accepted. `check_crl` without `crl_path` now fails.
+- A client dropping mid-handshake raised `SIGPIPE` and killed the whole process. OpenSSL I/O now runs with SIGPIPE blocked per thread.
+- `recv()` hung forever on a silent peer once TLS 1.3 session tickets arrived (poll saw data, then SSL_read blocked). The socket is non-blocking after the handshake, and recv keeps one deadline across internal records. The client handshake is now bounded by `connect_timeout_ms`.
+- `MtlsTransport` moves are deleted. The defaulted move copied the fd, so the moved-from destructor closed a live socket.
 ### Changed (2026-11-02)
 - GCC builds no longer fail `-Werror` on `-Wfree-nonheap-object` / `-Wstringop-overflow` false positives from libstdc++ at -O3 (still reported as warnings). See SECURITY-LOG.
 ### Fixed (2026-11-02)
