@@ -31,6 +31,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting |
 | [features/cluster-architecture.md](features/cluster-architecture.md), [features/latency-optimization.md](features/latency-optimization.md) | Feature notes |
 | [features/node-gateway-tls.md](features/node-gateway-tls.md) | C++ node https/mTLS/pin to the gateway |
+| [features/gateway-shared-state.md](features/gateway-shared-state.md) | Go gateway: Redis-shared rate limits, usage caps and API keys across replicas |
 
 ## Root files
 

@@ -34,5 +34,7 @@ curl -s -H "$H" -X POST localhost:8080/v1/admin/keys -d '{"name":"alice","monthl
 Admin GUI: `http://localhost:8080/admin` (embedded assets).
 
 ## Security notes
+Multiple replicas: set `GATEWAY_REDIS_URL` (secret; `rediss://` off loopback) to share rate limits, monthly usage and API keys through Redis. See [docs/features/gateway-shared-state.md](../../docs/features/gateway-shared-state.md).
+
 Hash-only key storage, constant-time compares, per-IP/per-key rate limits, lockout, SSRF guard, HMAC-signed node requests,
 body caps, no tool execution. Verify with `govulncheck ./...`.

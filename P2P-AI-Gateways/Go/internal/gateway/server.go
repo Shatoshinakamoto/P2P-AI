@@ -57,8 +57,10 @@ type Gateway struct {
 	Cfg       Config
 	Keys      *KeyStore
 	Reg       *Registry
-	ipLimit   *RateLimiter
-	keyLimit  *RateLimiter
+	ipLimit   Limiter // *RateLimiter, or *SharedLimiter when GATEWAY_REDIS_URL is set
+	keyLimit  Limiter
+	shared    *SharedState
+	initErr   error // set when shared state was configured but could not be attached
 	fails     *AuthFailTracker
 	signKey   []byte
 	mu        sync.Mutex
@@ -91,8 +93,32 @@ func New(cfg Config) *Gateway {
 		g.Reg.Register(&Node{Name: "local-ollama", Kind: "gpu", VRAMGB: cfg.LocalVRAMGB, Endpoint: cfg.OllamaURL, IsStatic: true})
 	}
 	g.handler = http.HandlerFunc(g.handle)
+	if cfg.RedisURL != "" {
+		s, err := NewSharedState(cfg.RedisURL, cfg.RedisPrefix)
+		if err == nil {
+			err = g.UseSharedState(s)
+		}
+		if err != nil {
+			// SECURITY: never silently run with per-replica limits when shared ones were asked for (fail closed).
+			g.initErr = fmt.Errorf("shared state (GATEWAY_REDIS_URL): %w", err)
+		}
+	}
 	return g
 }
+
+// UseSharedState moves keys, usage and rate limits to s (also used by tests with miniredis).
+func (g *Gateway) UseSharedState(s *SharedState) error {
+	if err := g.Keys.AttachShared(s); err != nil {
+		return err
+	}
+	g.ipLimit = NewSharedLimiter(s, "ip", NewRateLimiter(g.Cfg.IPRateRPS, g.Cfg.IPRateBurst, MonoClock, 50000), g.Cfg.IPRateRPS, g.Cfg.IPRateBurst)
+	g.keyLimit = NewSharedLimiter(s, "key", NewRateLimiter(g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst, MonoClock, 50000), g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst)
+	g.shared = s
+	return nil
+}
+
+// InitErr reports a start-up failure (e.g. Redis unreachable); Serve refuses to run while set.
+func (g *Gateway) InitErr() error { return g.initErr }
 
 // Handler exposes the router (used by tests via httptest).
 func (g *Gateway) Handler() http.Handler { return g.handler }
@@ -110,6 +136,9 @@ func (g *Gateway) ListenAndServe() error {
 }
 
 func (g *Gateway) Serve(ln net.Listener) error {
+	if g.initErr != nil {
+		return g.initErr
+	}
 	if err := g.Cfg.Validate(); err != nil {
 		return err
 	}
@@ -133,6 +162,9 @@ func (g *Gateway) Close() {
 		close(g.stop)
 	}
 	g.Keys.Save()
+	if g.shared != nil {
+		_ = g.shared.Close()
+	}
 	if g.srv != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -291,7 +323,13 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 		return e
 	}
 	if k.MonthlyCap != nil {
-		p, c, _ := g.Keys.Used(k.ID)
+		p, c, _, err := g.Keys.UsedChecked(k.ID)
+		if err != nil {
+			// SECURITY: cannot prove the key is under quota, so deny (fail closed, CWE-636).
+			e := newErr(503, "usage service unavailable", "usage_unavailable")
+			e.retry = 5
+			return e
+		}
 		if p+c >= *k.MonthlyCap {
 			e := newErr(429, "monthly token quota exceeded", "quota_exceeded")
 			e.retry = 3600

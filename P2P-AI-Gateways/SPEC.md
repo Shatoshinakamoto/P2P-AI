@@ -34,7 +34,9 @@ Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
 | `CONTEXT_BUDGET_TOKENS` | `32768` | prompt-compression budget |
 | `ALLOW_PRIVATE_NODES` | `true` | allow loopback/RFC1918 node endpoints (link-local/metadata always blocked) |
 | `MODEL_VRAM_GB` | empty | JSON map overriding model VRAM estimates |
-| `STATE_FILE` | empty | JSON file persisting API keys + usage |
+| `STATE_FILE` | empty | JSON file persisting API keys + usage (single replica; with `REDIS_URL` its keys are imported into Redis once) |
+| `REDIS_URL` | empty | **Go gateway only.** Secret. `redis://` or `rediss://` URL; shares rate limits, monthly usage and API keys across replicas. `rediss://` (TLS) required for non-loopback Redis unless `ALLOW_INSECURE_HTTP=true`. Unreachable at start-up means the gateway exits. |
+| `REDIS_PREFIX` | `p2pgw` | **Go gateway only.** Key namespace, `[A-Za-z0-9_-]{1,32}` |
 | `TLS_CERT` / `TLS_KEY` | empty | serve HTTPS directly (else terminate TLS at a proxy) |
 | `ALLOW_INSECURE_HTTP` | `false` | development-only override for plaintext on non-loopback binds; loopback HTTP remains available |
 

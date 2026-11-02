@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -36,6 +37,10 @@ type Config struct {
 	AllowPrivateNodes                                                                bool
 	AllowInsecureHTTP                                                                bool
 	ModelVRAMGB                                                                      map[string]float64
+	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
+	// usage and API keys across replicas; empty = single-replica, in-process state.
+	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
+	RedisURL, RedisPrefix string
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -156,6 +161,7 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 		}
 	}
 	c.StateFile, c.TLSCert, c.TLSKey = g("STATE_FILE", ""), g("TLS_CERT", ""), g("TLS_KEY", "")
+	c.RedisURL, c.RedisPrefix = g("REDIS_URL", ""), g("REDIS_PREFIX", "p2pgw")
 	if firstErr != nil {
 		return c, firstErr
 	}
@@ -186,6 +192,32 @@ func (c *Config) Validate() error {
 		}
 	case !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
 		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
+	}
+	return c.validateRedis()
+}
+
+var redisPrefixRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
+
+// validateRedis checks GATEWAY_REDIS_URL / GATEWAY_REDIS_PREFIX.
+// SECURITY: rediss:// (TLS) is required for a non-loopback Redis unless
+// GATEWAY_ALLOW_INSECURE_HTTP is set for development (CWE-319, NIST SC-8). Error messages
+// never include the URL, which may carry a password (CWE-532).
+func (c *Config) validateRedis() error {
+	if c.RedisURL == "" {
+		return nil
+	}
+	if !redisPrefixRe.MatchString(c.RedisPrefix) {
+		return errors.New("GATEWAY_REDIS_PREFIX must be 1-32 characters of [A-Za-z0-9_-]")
+	}
+	u, err := url.Parse(c.RedisURL)
+	if err != nil || u.Host == "" || (u.Scheme != "redis" && u.Scheme != "rediss") {
+		return errors.New("GATEWAY_REDIS_URL must be a redis:// or rediss:// URL with a host")
+	}
+	if u.Scheme == "redis" && !c.AllowInsecureHTTP {
+		ip := net.ParseIP(u.Hostname())
+		if !strings.EqualFold(u.Hostname(), "localhost") && (ip == nil || !ip.IsLoopback()) {
+			return errors.New("GATEWAY_REDIS_URL must use rediss:// (TLS) for a non-loopback Redis; redis:// needs GATEWAY_ALLOW_INSECURE_HTTP=true (development only)")
+		}
 	}
 	return nil
 }
