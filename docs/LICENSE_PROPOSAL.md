@@ -1,6 +1,8 @@
-# Open-source license proposal (decision required — BLOCKER for R-017)
+# Open-source license decision (R-017)
 
-**Status: no license has been chosen. No `LICENSE` file is added by this change.** The repository is currently private and has no license metadata (GitHub API `license: null`, checked 2026-11-01). Without a license, all rights are reserved and nobody else may legally use, modify or redistribute the code. Only the copyright holder(s) can pick one.
+**Decision (2026-11-02): Apache License 2.0, copyright holder Johnathan Edward Brown**, chosen by the project owner. `LICENSE` (verbatim text from apache.org), `NOTICE`, and `license = "Apache-2.0"` in every `Cargo.toml` / `package.json` were added. The rest of this page is the original proposal, kept for history.
+
+**Original status:** no license had been chosen. The repository is currently private and has no license metadata (GitHub API `license: null`, checked 2026-11-01). Without a license, all rights are reserved and nobody else may legally use, modify or redistribute the code. Only the copyright holder(s) can pick one.
 
 ## Options (owner decides)
 

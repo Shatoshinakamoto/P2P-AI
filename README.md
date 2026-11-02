@@ -60,4 +60,4 @@ ADR-001 gateway never relays tensors · 002 pipeline parallelism first · 003 ba
 
 ## License
 
-**No license file has been chosen yet** (tracked as a P0 item in NEXT_TODO.md); until one is added, all rights are reserved by the authors.
+Licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 Johnathan Edward Brown; see [NOTICE](NOTICE) for attribution and third-party notes. Model weights are licensed separately by their publishers.
