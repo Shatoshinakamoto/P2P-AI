@@ -21,7 +21,9 @@ def env(tmp_path):
     cfg = config.parse(json.dumps({
         "node_name": "t", "gateway_url": gw.url, "gateway_id": "gw-1", "gateway_public_key_hex": gw.pub.hex(),
         "identity_key_file": str(tmp_path / "k"), "ollama_url": ol.url, "status_listen": "",
-        "hardware": {"cpu_cores": 4, "ram_gb": 16, "gpus": []}, "compress_min_bytes": 16}))
+        "hardware": {"cpu_cores": 4, "ram_gb": 16, "gpus": []}, "compress_min_bytes": 16,
+        # real loadavg-based CPU sampling on a busy CI runner must not trip the overload policy (limit is exclusive; sample caps at 100)
+        "max_cpu_util_pct": 100}))
     node = Node(cfg)
     yield gw, ol, node
     node.shutdown()

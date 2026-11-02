@@ -19,7 +19,9 @@ async function env(fn: (gw: MockGateway, ol: MockOllama, n: Node) => Promise<voi
   const ol = await new MockOllama({ "llama3.2:1b": D1, "llama3.2:3b": D2, "qwen2.5:7b": D3, "random-model:1": "f".repeat(64) }).start();
   const dir = mkdtempSync(path.join(os.tmpdir(), "p2pnode-"));
   const cfg = parse(JSON.stringify({ node_name: "t", gateway_url: gw.url, gateway_id: "gw-1", gateway_public_key_hex: gw.pub.toString("hex"),
-    identity_key_file: path.join(dir, "k"), ollama_url: ol.url, status_listen: "", hardware: { cpu_cores: 4, ram_gb: 16, gpus: [] }, compress_min_bytes: 16 }));
+    identity_key_file: path.join(dir, "k"), ollama_url: ol.url, status_listen: "", hardware: { cpu_cores: 4, ram_gb: 16, gpus: [] }, compress_min_bytes: 16,
+    // real loadavg-based CPU sampling on a busy CI runner must not trip the overload policy (limit is exclusive; sample caps at 100)
+    max_cpu_util_pct: 100 }));
   const n = new Node(cfg);
   try { await fn(gw, ol, n); } finally { n.shutdown(); await gw.close(); await ol.close(); }
 }
