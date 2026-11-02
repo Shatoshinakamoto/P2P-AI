@@ -1,0 +1,9 @@
+# Secret-scanner configuration (gitleaks). SECURITY: the only allowlisted file is a deliberately public,
+# test-only TLS key pair used by the gateway TLS tests (self-signed, never referenced by any config,
+# .env.example or runtime code path). Do not add other paths without review.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test-only TLS fixtures"
+paths = ['''P2P-AI-Gateways/Rust/tests/fixtures/tls-test-key\.pem''']

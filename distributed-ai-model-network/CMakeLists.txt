@@ -19,7 +19,8 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 option(P2PGPU_FETCH_DEPS "Fetch zstd/lz4/libsodium from pinned upstream sources" ON)
 option(P2PGPU_WERROR "Treat warnings in project code as errors" ON)
 option(P2PGPU_ENABLE_MTLS "Build the OpenSSL mTLS transport when OpenSSL is found" ON)
-option(P2PGPU_ENABLE_VULKAN "Detect Vulkan devices if the Vulkan SDK/loader is found" ON)
+
+option(P2PGPU_ENABLE_VULKAN "Detect Vulkan devices if the Vulkan SDK/loader is found" ON)
 option(P2PGPU_ENABLE_CUDA "Detect NVIDIA devices if the CUDA Toolkit is found" ON)
 option(P2PGPU_ENABLE_HIP "Detect AMD devices if HIP/ROCm is found" ON)
 
@@ -204,7 +205,8 @@ set(P2PGPU_SOURCES
   runtime/src/gguf.cpp runtime/src/llama_adapter.cpp runtime/src/tcp_channel.cpp
   runtime/src/cluster_planner.cpp runtime/src/prompt_verifier.cpp runtime/src/compression.cpp
   runtime/src/ed25519_verifier.cpp runtime/src/control_plane.cpp runtime/src/gguf_cpu_backend.cpp
-  runtime/src/backend_registry.cpp runtime/src/gguf_inference.cpp)
+  runtime/src/backend_registry.cpp runtime/src/gguf_inference.cpp
+  runtime/src/stage_protocol.cpp runtime/src/ggml_stage.cpp)
 if(P2PGPU_MTLS)
   list(APPEND P2PGPU_SOURCES runtime/src/mtls_transport.cpp)
 endif()
@@ -336,6 +338,10 @@ if(P2PGPU_WITH_LLAMA AND P2PGPU_LLAMA_HIP)
   add_test(NAME gpu_smoke_rocm COMMAND test_inference --gpu-smoke rocm)
   set_tests_properties(gpu_smoke_rocm PROPERTIES SKIP_RETURN_CODE 77)
 endif()
+add_executable(test_sharded runtime/tests/test_sharded.cpp)
+target_link_libraries(test_sharded PRIVATE p2pgpu_runtime)
+p2pgpu_harden(test_sharded)
+add_test(NAME sharded_inference COMMAND test_sharded)
 # The real-model smoke runs inside test_inference when P2PGPU_TEST_MODEL (and optionally P2PGPU_TEST_BACKEND,
 # P2PGPU_TEST_MODEL_SHA256) are set in the environment; otherwise it reports SKIPPED. The build never fetches models.
 add_test(NAME smoke_two_stage COMMAND smoke)

@@ -42,7 +42,10 @@ fn get<'a>(v: &'a Value, k: &str) -> Option<&'a Value> {
 fn s(v: &Value, k: &str, d: &str) -> Result<String, String> {
     match get(v, k) {
         None => Ok(d.to_string()),
-        Some(x) => x.as_str().map(|x| x.to_string()).ok_or(format!("{k} must be a string")),
+        Some(x) => x
+            .as_str()
+            .map(|x| x.to_string())
+            .ok_or(format!("{k} must be a string")),
     }
 }
 fn f(v: &Value, k: &str, d: f64) -> Result<f64, String> {
@@ -66,8 +69,16 @@ pub fn parse(text: &str) -> Result<Config, String> {
         return Err("config must be an object".into());
     }
     if let Some(t) = get(&v, "tls") {
-        for k in ["ca_file", "client_cert_file", "client_key_file", "pin_sha256"] {
-            if t.get(k).and_then(|x| x.as_str()).map_or(false, |x| !x.is_empty()) {
+        for k in [
+            "ca_file",
+            "client_cert_file",
+            "client_key_file",
+            "pin_sha256",
+        ] {
+            if t.get(k)
+                .and_then(|x| x.as_str())
+                .map_or(false, |x| !x.is_empty())
+            {
                 return Err(format!("tls.{k} is not supported by the Rust build (see README); use the Go/Python/TypeScript node or a TLS sidecar"));
             }
         }
@@ -84,7 +95,10 @@ pub fn parse(text: &str) -> Result<Config, String> {
         max_loaded_models: f(&v, "max_loaded_models", 2.0)?.max(-1.0) as i64 as usize,
         allowed_models: match get(&v, "allowed_models") {
             None => vec![],
-            Some(Value::Array(a)) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+            Some(Value::Array(a)) => a
+                .iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect(),
             _ => return Err("allowed_models must be a list".into()),
         },
         allow_pull: b(&v, "allow_pull", false)?,
@@ -102,8 +116,29 @@ pub fn parse(text: &str) -> Result<Config, String> {
         status_listen: s(&v, "status_listen", "127.0.0.1:8081")?,
         hw_cpu_cores: f(&hw, "cpu_cores", 0.0)? as usize,
         hw_ram_gb: f(&hw, "ram_gb", 0.0)?,
-        hw_gpu_vendors: hw.get("gpus").and_then(|g| g.as_array()).map(|a| a.iter().map(|g| g.get("vendor").and_then(|x| x.as_str()).unwrap_or("").to_string()).collect()).unwrap_or_default(),
-        hw_gpu_vram_gb: hw.get("gpus").and_then(|g| g.as_array()).map(|a| a.iter().map(|g| g.get("vram_gb").and_then(|x| x.as_f64()).unwrap_or(0.0)).collect()).unwrap_or_default(),
+        hw_gpu_vendors: hw
+            .get("gpus")
+            .and_then(|g| g.as_array())
+            .map(|a| {
+                a.iter()
+                    .map(|g| {
+                        g.get("vendor")
+                            .and_then(|x| x.as_str())
+                            .unwrap_or("")
+                            .to_string()
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        hw_gpu_vram_gb: hw
+            .get("gpus")
+            .and_then(|g| g.as_array())
+            .map(|a| {
+                a.iter()
+                    .map(|g| g.get("vram_gb").and_then(|x| x.as_f64()).unwrap_or(0.0))
+                    .collect()
+            })
+            .unwrap_or_default(),
     };
     if c.node_name.is_empty() || c.gateway_url.is_empty() || c.gateway_id.is_empty() {
         return Err("node_name, gateway_url and gateway_id are required".into());
@@ -111,13 +146,21 @@ pub fn parse(text: &str) -> Result<Config, String> {
     if !(c.gateway_url.starts_with("http://") || c.gateway_url.starts_with("https://")) {
         return Err("gateway_url must be http(s)".into());
     }
-    if c.gateway_public_key_hex.len() != 64 || !c.gateway_public_key_hex.chars().all(|x| matches!(x, '0'..='9' | 'a'..='f')) {
+    if c.gateway_public_key_hex.len() != 64
+        || !c
+            .gateway_public_key_hex
+            .chars()
+            .all(|x| matches!(x, '0'..='9' | 'a'..='f'))
+    {
         return Err("gateway_public_key_hex must be 64 hex chars".into());
     }
     if !MODES.contains(&c.mode.as_str()) {
         return Err("mode invalid".into());
     }
-    if get(&v, "max_loaded_models").and_then(|x| x.as_f64()).map_or(false, |x| x < 0.0) {
+    if get(&v, "max_loaded_models")
+        .and_then(|x| x.as_f64())
+        .map_or(false, |x| x < 0.0)
+    {
         return Err("max_loaded_models must be >= 0".into());
     }
     for (k, val) in [
@@ -139,12 +182,17 @@ pub fn parse(text: &str) -> Result<Config, String> {
 pub fn load(file: Option<&str>) -> Result<Config, String> {
     let p = match file {
         Some(p) if !p.is_empty() => p.to_string(),
-        _ => std::env::var("P2P_NODE_CONFIG").map_err(|_| "--config or P2P_NODE_CONFIG required".to_string())?,
+        _ => std::env::var("P2P_NODE_CONFIG")
+            .map_err(|_| "--config or P2P_NODE_CONFIG required".to_string())?,
     };
     let text = std::fs::read_to_string(&p).map_err(|_| "cannot read config".to_string())?;
     let mut c = parse(&text)?;
     if !c.identity_key_file.is_absolute() {
-        let base = Path::new(&p).canonicalize().ok().and_then(|x| x.parent().map(|y| y.to_path_buf())).unwrap_or_default();
+        let base = Path::new(&p)
+            .canonicalize()
+            .ok()
+            .and_then(|x| x.parent().map(|y| y.to_path_buf()))
+            .unwrap_or_default();
         c.identity_key_file = base.join(&c.identity_key_file);
     }
     Ok(c)
