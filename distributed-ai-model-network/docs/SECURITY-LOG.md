@@ -1,4 +1,71 @@
 # Security Log
+## 2026-11-02 -- Tail-stage worker binary; plan ledger no longer fills up
+- **Type:** hardening + patch
+- **CVE / CWE / advisory:** none (project code); CWE-400 (ledger never pruned on a long-running server), CWE-294, CWE-287/CWE-290, CWE-319, CWE-367, CWE-494, CWE-732, CWE-226, CWE-117, CWE-770
+- **Severity:** no CVSS assigned (pre-release). The ledger issue would have made any long-running tail refuse all work after 4096 sessions (availability). It did not affect shipped code, because no binary ran a long-lived `StageServer` before this change.
+- **Affected:** runtime/include/p2pgpu/{stage_worker.hpp (new), stage_protocol.hpp, tcp_channel.hpp}, runtime/src/{stage_worker.cpp (new), stage_worker_main.cpp (new), stage_protocol.cpp}, CMakeLists.txt, runtime/tests/{test_mtls.cpp, test_sharded.cpp, stage_worker_pubkey.cmake (new)}
+- **What changed:** new `p2p_stage_worker` serves the tail stage behind `MtlsListener`.
+  - Mandatory controls: client certificates; a gateway-signed plan whose head peer id equals the certificate CN; a persistent ledger; the model SHA-256 pin, which is also the only allowed plan digest.
+  - No plaintext mode. One `StageServer` for the process lifetime, so the replay cache spans sessions.
+  - Deadlines on accept, handshake, send and receive. One session at a time.
+  - The seed and trust files are opened, then checked with `fstat`. The seed must be 0600 or stricter and is wiped after use. The trust file must not be writable by group or others and is capped at 1 MiB.
+  - The peer CN is sanitized before logging, and protocol error details are not logged.
+  - `PlanLedger::add` now drops expired entries and rewrites the file atomically (owner-only) before the capacity check.
+- **Why it is secure now:** deny by default, with no insecure defaults reachable from the command line (NIST AC-3, CM-7). Mutual authentication is bound to the authorization (IA-3). Replay protection survives restarts and long uptimes (SC-23, CWE-294). Availability is bounded under hostile peers (SC-5). Audit records carry UTC timestamps and cannot be forged by peer input (AU-3, CWE-117). Not a compliance claim.
+- **Verification:** ctest 11/11 (Ubuntu 24.04, OpenSSL 3.0, GCC, `-Werror`). `test_mtls` 138/138, `test_sharded` 74/74, plus the `stage_worker_print_public_key` script test. Its expected public key was derived independently with `openssl pkey`. Mutation checks, each made alone and reverted:
+  - removing the ledger purge fails 4 `sharded_inference` checks;
+  - removing the trust-file write-permission check fails 2 checks;
+  - dropping `O_NONBLOCK` from the seed open makes `test_mtls` hang on the FIFO case until killed.
+
+  OpenSSL and libsodium are distro packages. No live CVE lookup was possible from the sandbox (NVD and OSV are blocked).
+## 2026-11-02 -- Stage protocol over mTLS: identity binding and send deadlines
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none (project code); CWE-400 (unbounded send), CWE-248 (SIGPIPE on the plain transport), CWE-287/CWE-290 (certificate identity not bound to the plan)
+- **Severity:** no CVSS assigned (pre-release; no shipped binary runs the stage protocol over the network yet). A peer that stopped reading could stall a stage indefinitely.
+- **Affected:** runtime/include/p2pgpu/{tcp_channel,mtls_transport,stage_protocol}.hpp, runtime/src/{tcp_channel,mtls_transport,stage_protocol}.cpp
+- **What changed:** `send()` on both transports has one overall deadline (default 10 s) and closes the transport on timeout. The plain transport writes with `MSG_DONTWAIT | MSG_NOSIGNAL` after `poll()` (non-blocking per call on Windows). On an authenticated transport, `StageServer` and `StageHead` require the peer certificate CN to equal the plan's peer id for the other stage.
+- **Why it is secure now:** no I/O path waits without a bound (NIST SC-5). TLS identity and Ed25519 message identity must agree, so one node's valid certificate cannot carry another node's session (NIST IA-3, ASVS V4.1.1 deny by default).
+- **Verification:** ctest 9/9 (Ubuntu 24.04, OpenSSL 3.0, GCC, `-Werror`). `mtls_loopback` 49/49 and `test_integration` 253/253. Mutation checks: removing the tail binding fails 3 checks in case 13, removing the head binding fails 3 checks in case 14, and an unbounded mTLS send or a blocking plain send makes the test hang until killed (exit 124).
+## 2026-11-02 -- mTLS transport: CRL enforcement, SIGPIPE crash, read-deadline hang, server side
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none (project code); CWE-299 (revocation not checked), CWE-400/CWE-248 (remote process kill via SIGPIPE; unbounded read), CWE-672 (fd used after move), CWE-287 (no server-side client auth existed)
+- **Severity:** no CVSS assigned (pre-release, transport not yet wired into a shipped path). The SIGPIPE issue is the most serious: any unauthenticated TCP client could terminate a listening node.
+- **Affected:** runtime/include/p2pgpu/mtls_transport.hpp, runtime/src/mtls_transport.cpp
+- **What changed:** the CRL is loaded and `X509_V_FLAG_CRL_CHECK` is set, and `check_crl` without `crl_path` fails closed. OpenSSL handshake, read, write and shutdown calls run under a per-thread SIGPIPE guard. Sockets are non-blocking after the handshake, and `recv()` keeps one deadline across TLS 1.3 post-handshake records. The client handshake is bounded by `connect_timeout_ms`. A new `MtlsListener` requires client certificates (`SSL_VERIFY_FAIL_IF_NO_PEER_CERT`), refuses `verify_peer=false`, bounds the handshake, and sets FD_CLOEXEC. `MtlsTransport` is no longer movable.
+- **Why it is secure now:** mutual TLS 1.3 with CA chain, SAN, CN-identity and CRL checks (NIST SC-8, SC-13, IA-3; ASVS V9). Availability under hostile peers (NIST SC-5).
+- **Verification:** `ctest` 9/9 on Ubuntu 24.04, OpenSSL 3.0, g++ Release with -Werror. `test_mtls` 32/32, stable over 5 runs. Each bug was reproduced by the new test before its fix: SIGPIPE exit 141, recv hang (timeout 124), and the revoked-certificate checks fail with the CRL flag removed (30/32). OpenSSL comes from the distro; no live CVE lookup was performed.
+## 2026-11-02 -- Accepted risk: two GCC -O3 diagnostics are warnings, not errors
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a (build configuration)
+- **Affected:** CMakeLists.txt `p2pgpu_harden()` (GCC only, when `P2PGPU_WERROR=ON`)
+- **What changed:** added `-Wno-error=free-nonheap-object -Wno-error=stringop-overflow`. With -O3, GCC 13/14 (local) and 15 (ubuntu-latest CI) flag libstdc++ `std::vector` growth paths reached from correct code (`bytes.hpp` put_u8/put_u32 via `encode_activation`, `Lz4Compression::compress`), so the Linux build failed.
+- **Why it is acceptable:** the flagged sites only push_back/resize a locally owned vector; there is no pointer arithmetic or manual free. Both diagnostics still print, every other warning still fails the build, and FORTIFY_SOURCE=3, stack protector and RELRO are unchanged. Re-evaluate on each compiler bump (TODO(security) in CMakeLists.txt).
+- **Verification:** every runtime/src, runtime/tests and tools .cpp compiled with the CI flags (`-O3 -Wall -Wextra -Wpedantic -Werror`) on g++-13 and g++-14: 5 files failed before, 0 after. GCC 15 verified via GitHub Actions.
+## 2026-11-02 -- mTLS transport: restore TLS error handling and enforce read deadline
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-754 (unchecked SSL_get_error result), CWE-400 (unbounded blocking read)
+- **Severity:** n/a (pre-release; code did not compile with OpenSSL present, so no shipped binary was affected)
+- **Affected:** runtime/src/mtls_transport.cpp
+- **What changed:** `MtlsTransport::send`/`recv` again store the `SSL_get_error` result they branch on (it had been discarded, so the file failed to build wherever OpenSSL is found, e.g. the Linux CI runner). Added `<openssl/x509v3.h>` for `X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS`. `recv` now honors `recv_timeout_ms` via `poll()` (skipped while `SSL_pending` has buffered plaintext), matching `PlainTcpTransport`.
+- **Why it is secure now:** WANT_READ/WANT_WRITE/ZERO_RETURN are distinguished from hard TLS failures (fail closed on the rest), the strict hostname-wildcard check stays in force (CWE-297), and a silent peer can no longer stall a worker indefinitely (NIST SC-5 resource availability).
+- **Verification:** reproduced the CI errors with `g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only` (5 errors on the old file, 0 after). Full CMake build/ctest runs in GitHub Actions (sandbox could not fetch pinned deps). No mTLS-specific unit test exists yet: TODO(security) add a loopback handshake/timeout test.
+## 2026-11-01 -- GPU backend configure checks fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-755 (no silent downgrade to CPU)
+- **Severity:** n/a
+- **Affected:** CMakeLists.txt, runtime/tests/gpu_option_configure.cmake, runtime/tests/test_inference.cpp
+- **What changed:** CUDA/HIP options verify the full SDK (nvcc, cuBLAS / hip, hipblas, rocblas >= 6.1) before configuring; GPU smoke tests report Skipped (exit 77), never Passed, without a device/model. No new dependencies (llama.cpp pin unchanged, tarball SHA-256 re-verified).
+- **Why it is secure now:** a misconfigured GPU request errors at configure/load time instead of running on a different backend.
+- **Verification:** ctest 7/7 default and WITH_LLAMA (CPU) on Windows/MinGW; `gpu_option_configure` passed (SDK absent). GPU kernels NOT executed (no CUDA/ROCm SDK or hardware here). Live CVE lookup not performed.
+## 2026-11-01 -- Optional llama.cpp dependency and GGUF inference adapter
+- **Type:** hardening (new third-party dependency, opt-in)
+- **CVE / CWE / advisory:** none known to the author; live CVE lookup NOT performed (see below). CWE-755, CWE-770, CWE-20, CWE-494
+- **Severity:** n/a
+- **Affected:** CMakeLists.txt, runtime/src/gguf_inference.cpp, include/p2pgpu/gguf_inference.hpp
+- **What changed:** llama.cpp v0.8.0 (commit 8642541b255bfb5dc39cd351a178be09013a55d6, MIT) fetched only when `P2PGPU_WITH_LLAMA=ON`, tarball SHA-256 pinned (1688A167…53A4); no network features (OpenSSL/curl off, tools/server off). Untrusted GGUF validated by the bounds-checked parser before llama.cpp parses it; optional model SHA-256 pin; size/context/prompt/token bounds; prompt special-token parsing disabled; no backend fallback.
+- **Why it is secure now:** supply-chain pin (SLSA/NIST 800-161 style) and fail-closed selection. llama.cpp itself parses model files in C++ and has had memory-safety advisories historically: treat models as untrusted, run with least privilege, keep llama.cpp updated. Residual risk accepted: crafted models that pass our pre-check can still reach llama.cpp parsing.
+- **Verification:** configure/build/ctest 6/6 (default and WITH_LLAMA); sha256 of tarball computed locally. Run `osv-scanner`/GitHub Advisory lookup for llama.cpp before release.
 ## 2026-10-28 -- Initial secure-by-default design
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; addresses CWE-20, CWE-130, CWE-190, CWE-294, CWE-345, CWE-770, CWE-841
@@ -57,3 +124,16 @@
 - **What changed:** bounds/overflow-checked GGUF v3; decompression-bomb caps before allocation; fatal framing errors (no resync); planner never exceeds tier VRAM; domain-separated, nonce-bound registration signatures; strict hex parsing; mTLS requires client cert + hostname match.
 - **Why it is secure now:** fail-closed decoders with trailing-byte rejection; pinned trust keys; fuzz-style prefix tests.
 - **Verification:** ctest 4/4 (137 + 248 checks + interop). **Accepted risk:** mtls_transport.cpp not compiled/tested (no OpenSSL); PlainTcp is DEV ONLY.
+
+## 2026-11-01 - Backend selection fails closed
+- **Type:** hardening; **CVE:** none (CWE-755, CWE-117)
+- **What changed:** required-but-unusable GPU backend errors instead of silently using CPU; driver device names sanitized and bounded.
+- **Verification:** ctest backend_selection (mock inventory); SDK paths not built/run.
+
+
+## 2026-11-01 - Sharded inference protocol
+- **Type:** hardening
+- **CVE / CWE:** none; CWE-294/345/347/770
+- **What changed:** signed per-message protocol, plan ledger, bounds; llama.cpp RPC rejected as unauthenticated/unencrypted.
+- **Why secure now:** Ed25519 per message, plan auth, replay protection; plaintext only with dev opt-in. No confidentiality without mTLS (accepted risk).
+- **Verification:** ctest sharded_inference (71 checks incl. tamper/replay/restart) passed.

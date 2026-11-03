@@ -13,10 +13,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
+	"log"
 	"math"
 	"net"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -200,6 +204,63 @@ type KeyStore struct {
 	defaultCap int64
 	stateFile  string
 	dirty      bool
+	// loadErr is set when GATEWAY_STATE_FILE exists but cannot be read or parsed. The
+	// gateway then refuses to start (New sets initErr) instead of running without the keys
+	// and overwriting the file on the next save.
+	loadErr error
+	// saveFailing remembers that the last save failed, so the failure is logged once per
+	// streak rather than on every maintenance tick.
+	saveFailing bool
+	// saveMu serialises Save calls. Without it, the shutdown save could see "nothing to
+	// save" while the maintenance loop was still writing, and the process could exit
+	// before that write finished.
+	saveMu sync.Mutex
+	// shared, when set (GATEWAY_REDIS_URL), is the source of truth for keys and usage so
+	// every replica authenticates and meters the same way. admin-root always stays local:
+	// it is derived from GATEWAY_ADMIN_KEY and never written to Redis.
+	shared *SharedState
+}
+
+// AttachShared switches the store to Redis-backed keys and usage and imports any keys
+// from the local state file that Redis does not have yet (Redis wins on conflict).
+func (k *KeyStore) AttachShared(s *SharedState) error {
+	k.mu.Lock()
+	local := make([]*APIKey, 0, len(k.keys))
+	for id, key := range k.keys {
+		if id != "admin-root" {
+			local = append(local, key)
+		}
+	}
+	k.mu.Unlock()
+	for _, key := range local {
+		if err := s.PutKey(key, true); err != nil {
+			return fmt.Errorf("importing local keys into Redis: %v", sanitizeRedisErr(err))
+		}
+	}
+	k.mu.Lock()
+	k.shared = s
+	k.mu.Unlock()
+	return nil
+}
+
+// lookup returns a key by ID from the shared store or the local map.
+func (k *KeyStore) lookup(id string) *APIKey {
+	k.mu.Lock()
+	s, root := k.shared, k.keys["admin-root"]
+	local := k.keys[id]
+	k.mu.Unlock()
+	if id == "admin-root" || s == nil {
+		if id == "admin-root" {
+			return root
+		}
+		return local
+	}
+	key, err := s.GetKey(id)
+	if err != nil {
+		log.Printf("gateway: shared key lookup failed (%s)", sanitizeRedisErr(err))
+		return nil
+	}
+	return key
 }
 
 var nameRe = regexp.MustCompile(`^[\w .@-]{1,64}$`)
@@ -208,7 +269,7 @@ func NewKeyStore(adminKey string, defaultCap int64, stateFile string) *KeyStore 
 	k := &KeyStore{keys: map[string]*APIKey{}, byHash: map[string]string{}, usage: map[string]map[string]*Usage{}, defaultCap: defaultCap, stateFile: stateFile}
 	root := &APIKey{ID: "admin-root", Name: "root", Role: "admin", Hash: sha256Hex([]byte(adminKey))}
 	k.keys[root.ID], k.byHash[root.Hash] = root, root.ID
-	k.load()
+	k.loadErr = k.load()
 	return k
 }
 
@@ -238,6 +299,16 @@ func (k *KeyStore) Create(name, role string, cap *int64, rps *float64) (*APIKey,
 		key.MonthlyCap = &c
 	}
 	k.mu.Lock()
+	s := k.shared
+	k.mu.Unlock()
+	if s != nil {
+		// SECURITY: the key exists only once Redis has it; otherwise other replicas would
+		// reject it and an operator could hand out a key that half works (fail closed).
+		if err := s.PutKey(key, false); err != nil {
+			return nil, "", fmt.Errorf("could not store key in shared state: %v", sanitizeRedisErr(err))
+		}
+	}
+	k.mu.Lock()
 	k.keys[key.ID], k.byHash[h] = key, key.ID
 	k.dirty = true
 	k.mu.Unlock()
@@ -245,10 +316,31 @@ func (k *KeyStore) Create(name, role string, cap *int64, rps *float64) (*APIKey,
 }
 
 func (k *KeyStore) Delete(id string) bool {
+	if id == "admin-root" {
+		return false
+	}
+	k.mu.Lock()
+	s := k.shared
+	k.mu.Unlock()
+	if s != nil {
+		existed, err := s.DeleteKey(id)
+		if err != nil {
+			log.Printf("gateway: shared key delete failed (%s)", sanitizeRedisErr(err))
+			return false
+		}
+		k.mu.Lock()
+		if key := k.keys[id]; key != nil {
+			delete(k.keys, id)
+			delete(k.byHash, key.Hash)
+			k.dirty = true
+		}
+		k.mu.Unlock()
+		return existed
+	}
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	key := k.keys[id]
-	if key == nil || id == "admin-root" {
+	if key == nil {
 		return false
 	}
 	delete(k.keys, id)
@@ -262,15 +354,40 @@ func (k *KeyStore) Authenticate(token string) *APIKey {
 	if token == "" {
 		return nil
 	}
+	h := sha256Hex([]byte(token))
 	k.mu.Lock()
-	defer k.mu.Unlock()
-	if id, ok := k.byHash[sha256Hex([]byte(token))]; ok {
-		return k.keys[id]
+	s := k.shared
+	if id, ok := k.byHash[h]; ok && (s == nil || id == "admin-root") {
+		key := k.keys[id]
+		k.mu.Unlock()
+		return key
 	}
-	return nil
+	k.mu.Unlock()
+	if s == nil {
+		return nil
+	}
+	// Shared mode: Redis is authoritative, so a key deleted on another replica stops
+	// working here immediately. SECURITY: any Redis error denies the request (fail closed).
+	key, err := s.KeyByDigest(h)
+	if err != nil {
+		log.Printf("gateway: shared key lookup failed (%s)", sanitizeRedisErr(err))
+		return nil
+	}
+	return key
 }
 
 func (k *KeyStore) Record(id string, p, c int) {
+	k.mu.Lock()
+	s := k.shared
+	k.mu.Unlock()
+	if s != nil {
+		err := s.RecordUsage(id, MonthKey(), int64(p), int64(c))
+		if err == nil {
+			return
+		}
+		// Keep a local copy so the usage is at least visible on this replica and in its state file.
+		log.Printf("gateway: shared usage write failed (%s), recorded locally", sanitizeRedisErr(err))
+	}
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if k.usage[id] == nil {
@@ -287,19 +404,36 @@ func (k *KeyStore) Record(id string, p, c int) {
 	k.dirty = true
 }
 
+// Used returns this month's usage; in shared mode it falls back to local counters on a
+// Redis error (reporting only; quota enforcement uses UsedChecked).
 func (k *KeyStore) Used(id string) (p, c, req int64) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if m := k.usage[id][MonthKey()]; m != nil {
-		return m.Prompt, m.Compl, m.Requests
-	}
+	p, c, req, _ = k.UsedChecked(id)
 	return
 }
 
-func (k *KeyStore) Report(id string) Map {
+// UsedChecked is Used plus the shared-store error, so quota enforcement can fail closed.
+func (k *KeyStore) UsedChecked(id string) (p, c, req int64, err error) {
 	k.mu.Lock()
-	key := k.keys[id]
+	s := k.shared
 	k.mu.Unlock()
+	if s != nil {
+		if p, c, req, err = s.Usage(id, MonthKey()); err == nil {
+			return
+		}
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if m := k.usage[id][MonthKey()]; m != nil {
+		return m.Prompt, m.Compl, m.Requests, err
+	}
+	return 0, 0, 0, err
+}
+
+func (k *KeyStore) Report(id string) Map {
+	key := k.lookup(id)
+	if key == nil {
+		return Map{"key_id": id, "error": "key not found"}
+	}
 	p, c, r := k.Used(id)
 	out := Map{"key_id": id, "name": key.Name, "role": key.Role, "period": MonthKey(), "prompt_tokens": p,
 		"completion_tokens": c, "total_tokens": p + c, "requests": r, "monthly_cap": nil, "remaining": nil}
@@ -325,29 +459,43 @@ func (k *KeyStore) Public(key *APIKey) Map {
 	return m
 }
 
-func (k *KeyStore) List() []Map {
+// snapshot returns every key (shared store plus admin-root, or the local map) sorted by ID.
+func (k *KeyStore) snapshot() []*APIKey {
 	k.mu.Lock()
-	defer k.mu.Unlock()
-	ids := make([]string, 0, len(k.keys))
-	for id := range k.keys {
-		ids = append(ids, id)
+	s := k.shared
+	keys := make([]*APIKey, 0, len(k.keys))
+	if s == nil {
+		for _, key := range k.keys {
+			keys = append(keys, key)
+		}
+	} else {
+		keys = append(keys, k.keys["admin-root"])
 	}
-	sort.Strings(ids)
+	k.mu.Unlock()
+	if s != nil {
+		all, err := s.AllKeys()
+		if err != nil {
+			log.Printf("gateway: shared key list failed (%s)", sanitizeRedisErr(err))
+		}
+		keys = append(keys, all...)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i].ID < keys[j].ID })
+	return keys
+}
+
+func (k *KeyStore) List() []Map {
 	out := []Map{}
-	for _, id := range ids {
-		out = append(out, k.Public(k.keys[id]))
+	for _, key := range k.snapshot() {
+		out = append(out, k.Public(key))
 	}
 	return out
 }
 
 func (k *KeyStore) IDs() []string {
-	k.mu.Lock()
-	defer k.mu.Unlock()
 	ids := []string{}
-	for id := range k.keys {
-		ids = append(ids, id)
+	for _, key := range k.snapshot() {
+		ids = append(ids, key.ID)
 	}
-	sort.Strings(ids)
 	return ids
 }
 
@@ -356,11 +504,27 @@ type persisted struct {
 	Usage map[string]map[string]*Usage `json:"usage"`
 }
 
-// Save writes hashes only, mode 0600, atomically.
+// maxStateFileBytes bounds how much of GATEWAY_STATE_FILE is read at start-up (CWE-400).
+// A variable only so tests can lower it.
+var maxStateFileBytes = 64 << 20
+
+// Save writes the API key records (SHA-256 digests, never secrets) and usage counters to
+// GATEWAY_STATE_FILE. It runs on every maintenance tick and at shutdown, and does nothing
+// when nothing changed.
+//
+// Security and reliability:
+//   - The data goes to a new temporary file in the same directory, created owner-only (0600)
+//     by os.CreateTemp, which is flushed to disk and then renamed over the old file. A crash
+//     leaves either the old or the new file, never a half-written one (CWE-367, CWE-732).
+//   - A failed save is logged (once per streak) and retried on the next tick. It used to be
+//     silent and dropped, so keys created through the admin API were lost at the next
+//     restart without any warning (CWE-252, CWE-390).
 func (k *KeyStore) Save() {
 	if k.stateFile == "" {
 		return
 	}
+	k.saveMu.Lock()
+	defer k.saveMu.Unlock()
 	k.mu.Lock()
 	if !k.dirty {
 		k.mu.Unlock()
@@ -369,36 +533,95 @@ func (k *KeyStore) Save() {
 	k.dirty = false
 	d := persisted{Usage: k.usage}
 	for id, key := range k.keys {
-		if id != "admin-root" {
+		if id != "admin-root" { // SECURITY: the root key comes from GATEWAY_ADMIN_KEY and is never stored
 			d.Keys = append(d.Keys, key)
 		}
 	}
-	b, _ := json.Marshal(d)
+	b, err := json.Marshal(d)
 	k.mu.Unlock()
-	tmp := k.stateFile + ".tmp"
-	if os.WriteFile(tmp, b, 0o600) == nil {
-		_ = os.Rename(tmp, k.stateFile)
+	if err == nil {
+		err = writeFileAtomic(k.stateFile, b)
 	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if err != nil {
+		k.dirty = true // retry on the next tick
+		if !k.saveFailing {
+			// The error names the path, which is configuration, not a secret.
+			log.Printf("gateway: saving GATEWAY_STATE_FILE failed (%v); keys and usage changed since the last save are kept in memory and retried", err)
+		}
+		k.saveFailing = true
+		return
+	}
+	if k.saveFailing {
+		log.Printf("gateway: saving GATEWAY_STATE_FILE recovered")
+	}
+	k.saveFailing = false
 }
 
-func (k *KeyStore) load() {
-	if k.stateFile == "" {
-		return
-	}
-	b, err := os.ReadFile(k.stateFile)
+// writeFileAtomic replaces path with data: owner-only temporary file in the same directory,
+// fsync, rename. The temporary file is removed on any error.
+func writeFileAtomic(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp") // SECURITY: created 0600, unique name (no clobbering, CWE-377)
 	if err != nil {
-		return
+		return err
+	}
+	tmp := f.Name()
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync() // the new content is on disk before the rename makes it current
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
+		_ = os.Remove(tmp)
+	}
+	return err
+}
+
+// load reads GATEWAY_STATE_FILE once at start-up. A missing file is a fresh start. Any
+// other problem (unreadable, too large, not valid JSON) is returned so the gateway refuses
+// to start: running on would drop every stored key and the next save would overwrite the
+// file the operator still needs (fail closed, CWE-636).
+func (k *KeyStore) load() error {
+	if k.stateFile == "" {
+		return nil
+	}
+	f, err := os.Open(k.stateFile)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, int64(maxStateFileBytes)+1))
+	if err != nil {
+		return err
+	}
+	if len(b) > maxStateFileBytes {
+		return fmt.Errorf("%s is larger than %d bytes", k.stateFile, maxStateFileBytes)
 	}
 	var d persisted
-	if json.Unmarshal(b, &d) != nil {
-		return
+	if err := json.Unmarshal(b, &d); err != nil {
+		return fmt.Errorf("%s is not valid JSON: %v", k.stateFile, err)
 	}
 	for _, key := range d.Keys {
+		// SECURITY: skip malformed records, and never let a stored record replace the root
+		// key derived from GATEWAY_ADMIN_KEY (Save never writes it).
+		if key == nil || key.ID == "" || key.ID == "admin-root" || len(key.Hash) != 64 {
+			continue
+		}
 		k.keys[key.ID], k.byHash[key.Hash] = key, key.ID
 	}
 	if d.Usage != nil {
 		k.usage = d.Usage
 	}
+	return nil
 }
 
 // ---- compression
@@ -604,6 +827,9 @@ func SignRequest(key, body []byte, ts int64, nonce string) map[string]string {
 
 // ---- registry
 
+// Node is one inference backend. In shared mode (GATEWAY_REDIS_URL) the identity fields
+// come from Redis and LastSeen is rebuilt from the Redis clock on every sync; Inflight
+// and Failures stay per replica (they are this replica's load and health observations).
 type Node struct {
 	ID, Name, Kind, Endpoint, TokenHash, Cluster string
 	VRAMGB, RAMGB                                float64
@@ -612,6 +838,10 @@ type Node struct {
 	AcceptsGzip, IsStatic                        bool
 	LastSeen                                     float64
 	Inflight, Failures                           int
+	// seenAt is the newest heartbeat time this replica knows, on the Redis clock (unix
+	// seconds). Shared mode only: when a sync shows it moved forward, some replica took a
+	// heartbeat, which resets Failures exactly as a local heartbeat does.
+	seenAt float64
 }
 
 func (n *Node) CanServe(model string, need float64) bool {
@@ -633,16 +863,100 @@ func (n *Node) CanServe(model string, need float64) bool {
 	return cap >= need
 }
 
+// Registry holds the nodes this replica can route to. Single replica: it is the whole
+// registry. Shared mode: it is a routing cache of Redis (see shared_registry.go); writes
+// go to Redis first and Sync refreshes the cache.
 type Registry struct {
 	mu       sync.Mutex
 	Nodes    map[string]*Node
 	Clusters []Cluster
 	timeout  float64
 	clock    Clock
+	// shared is set by AttachShared; nil means single-replica mode.
+	shared *SharedState
+	// allowPrivate is the SSRF policy (GATEWAY_ALLOW_PRIVATE_NODES) re-applied to every
+	// endpoint read back from Redis.
+	allowPrivate bool
+	// maxShared caps the shared registry (maxSharedNodes; lowered only by tests).
+	maxShared int
+	// gen counts local membership changes. Sync drops a snapshot taken before a change
+	// so it cannot undo a registration or removal that happened while it was in flight.
+	gen uint64
 }
 
 func NewRegistry(cl []Cluster, timeout float64, clock Clock) *Registry {
-	return &Registry{Nodes: map[string]*Node{}, Clusters: cl, timeout: timeout, clock: clock}
+	return &Registry{Nodes: map[string]*Node{}, Clusters: cl, timeout: timeout, clock: clock, maxShared: maxSharedNodes}
+}
+
+// AttachShared switches the registry to Redis-backed, replica-shared mode and loads the
+// current shared nodes. Static nodes (the replica's own local Ollama) stay local only.
+func (r *Registry) AttachShared(s *SharedState, allowPrivate bool) error {
+	r.mu.Lock()
+	r.shared, r.allowPrivate = s, allowPrivate
+	r.mu.Unlock()
+	return r.Sync()
+}
+
+// Sync refreshes the routing cache from Redis. A no-op in single-replica mode. On error
+// the cache is left as it was, so routing continues on the last good view.
+func (r *Registry) Sync() error {
+	r.mu.Lock()
+	s, gen := r.shared, r.gen
+	r.mu.Unlock()
+	if s == nil {
+		return nil
+	}
+	// SECURITY: network I/O happens without the lock, so a slow Redis cannot block routing.
+	nodes, now, skipped, err := s.SnapshotNodes(r.allowPrivate)
+	if err != nil {
+		return err
+	}
+	if skipped > 0 {
+		// SECURITY: invalid records (bad endpoint, corrupt JSON) never reach routing (CWE-20, CWE-918).
+		log.Printf("gateway: skipped %d invalid node record(s) in shared state", skipped)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.gen != gen {
+		return nil // a local registration or removal raced this snapshot; the next tick retries
+	}
+	live := make(map[string]bool, len(nodes))
+	for _, sn := range nodes {
+		live[sn.rec.ID] = true
+		r.mergeShared(sn, now)
+	}
+	for id, n := range r.Nodes {
+		if !n.IsStatic && !live[id] {
+			delete(r.Nodes, id) // removed, re-registered or pruned through another replica
+		}
+	}
+	return nil
+}
+
+// mergeShared adds or refreshes one node from Redis. Caller holds r.mu. Local load and
+// health observations (Inflight, Failures) survive the refresh.
+func (r *Registry) mergeShared(sn *sharedNode, now float64) *Node {
+	age := r.timeout*10 + 1 // no heartbeat on record: treat as long offline
+	if sn.seen > 0 {
+		age = math.Max(0, now-sn.seen)
+	}
+	lastSeen := r.clock() - age
+	n := r.Nodes[sn.rec.ID]
+	if n == nil {
+		rec := sn.rec
+		n = &Node{ID: rec.ID, Name: rec.Name, Kind: rec.Kind, Endpoint: rec.Endpoint, TokenHash: rec.TokenHash,
+			VRAMGB: rec.VRAMGB, RAMGB: rec.RAMGB, CPUCores: rec.CPUCores, AcceptsGzip: rec.AcceptsGzip,
+			Cluster: r.assign(rec.Kind, rec.VRAMGB), LastSeen: lastSeen, seenAt: sn.seen}
+		r.Nodes[n.ID] = n
+	}
+	if sn.seen > n.seenAt {
+		n.seenAt, n.Failures = sn.seen, 0
+	}
+	if lastSeen > n.LastSeen {
+		n.LastSeen = lastSeen
+	}
+	n.Models = sn.models
+	return n
 }
 
 func (r *Registry) TierIndex() map[string]int {
@@ -669,43 +983,146 @@ func (r *Registry) assign(kind string, vram float64) string {
 	return best
 }
 
-// Register adds/replaces a node by name and returns its secret token.
-func (r *Registry) Register(n *Node) string {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+// Register adds or replaces a node by name and returns its secret token (only its
+// SHA-256 digest is kept, CWE-256). A registered node never replaces a static node of
+// the same name. In shared mode the node is written to Redis first, and if Redis refuses
+// (ErrRegistryFull) or cannot be reached, nothing is added and the error is returned:
+// a token that only one replica accepts would break heartbeats behind a load balancer.
+func (r *Registry) Register(n *Node) (string, error) {
 	token := randHex(32)
+	r.mu.Lock()
 	n.ID, n.TokenHash, n.LastSeen = randHex(8), sha256Hex([]byte(token)), r.clock()
 	n.Cluster = r.assign(n.Kind, n.VRAMGB)
+	s, capacity := r.shared, r.maxShared
+	r.mu.Unlock()
+	if s != nil && !n.IsStatic {
+		seen, err := s.RegisterNode(n, capacity)
+		if err != nil {
+			return "", err
+		}
+		n.seenAt = seen
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.dropNamedLocked(n.Name)
+	r.Nodes[n.ID] = n
+	r.gen++
+	return token, nil
+}
+
+// dropNamedLocked removes registered (non-static) nodes called name. Caller holds r.mu.
+func (r *Registry) dropNamedLocked(name string) {
 	for id, o := range r.Nodes {
-		if o.Name == n.Name {
+		if o.Name == name && !o.IsStatic {
 			delete(r.Nodes, id)
 		}
 	}
-	r.Nodes[n.ID] = n
-	return token
 }
 
-func (r *Registry) ByToken(token string) *Node {
+// ByToken returns the node that owns token, or nil when no node does. err is set only
+// when shared state could not be asked; callers answer 503 then, not 401, so nodes do
+// not all re-register at once during a Redis outage.
+// SECURITY: lookups go by token digest (no timing oracle on the token, CWE-208). In
+// shared mode Redis is authoritative, so a node removed or re-registered through another
+// replica stops authenticating here at once.
+func (r *Registry) ByToken(token string) (*Node, error) {
+	if token == "" {
+		return nil, nil
+	}
 	h := sha256Hex([]byte(token))
 	r.mu.Lock()
+	s := r.shared
+	if s == nil {
+		defer r.mu.Unlock()
+		for _, n := range r.Nodes {
+			if SafeEqual(n.TokenHash, h) {
+				return n, nil
+			}
+		}
+		return nil, nil
+	}
+	r.mu.Unlock()
+	id, err := s.NodeIDByTokenHash(h)
+	if err != nil || id == "" {
+		return nil, err
+	}
+	r.mu.Lock()
+	n := r.Nodes[id]
+	r.mu.Unlock()
+	if n != nil && !n.IsStatic && SafeEqual(n.TokenHash, h) {
+		return n, nil
+	}
+	// Registered through another replica since this replica's last sync: load just it.
+	sn, now, err := s.FetchNode(id, r.allowPrivate)
+	if err != nil || sn == nil {
+		return nil, err
+	}
+	// SECURITY: the token index and the record must agree (CWE-345).
+	if !SafeEqual(sn.rec.TokenHash, h) {
+		return nil, nil
+	}
+	r.mu.Lock()
 	defer r.mu.Unlock()
-	for _, n := range r.Nodes {
-		if SafeEqual(n.TokenHash, h) {
-			return n
+	if cur := r.Nodes[id]; cur != nil && !cur.IsStatic {
+		return cur, nil
+	}
+	r.dropNamedLocked(sn.rec.Name)
+	r.gen++
+	return r.mergeShared(sn, now), nil
+}
+
+// Remove deletes a node. In shared mode it is removed from Redis first (fail closed:
+// on a Redis error nothing changes and the error is returned).
+func (r *Registry) Remove(id string) error {
+	r.mu.Lock()
+	s, n := r.shared, r.Nodes[id]
+	r.mu.Unlock()
+	if s != nil && (n == nil || !n.IsStatic) {
+		if _, err := s.RemoveNode(id); err != nil {
+			return err
 		}
 	}
+	r.mu.Lock()
+	delete(r.Nodes, id)
+	r.gen++
+	r.mu.Unlock()
 	return nil
 }
 
-func (r *Registry) Remove(id string) { r.mu.Lock(); delete(r.Nodes, id); r.mu.Unlock() }
-
-func (r *Registry) Heartbeat(n *Node, models []string) {
+// Heartbeat marks n alive and optionally replaces its model list. In shared mode the
+// heartbeat is recorded in Redis first; ErrNodeGone means the node was removed or
+// re-registered through another replica (the handler answers 401 so it registers again).
+func (r *Registry) Heartbeat(n *Node, models []string) error {
 	r.mu.Lock()
+	s := r.shared
+	r.mu.Unlock()
+	seen := 0.0
+	if s != nil && !n.IsStatic {
+		var alive bool
+		var err error
+		if seen, alive, err = s.HeartbeatNode(n.ID, models); err != nil {
+			return err
+		}
+		if !alive {
+			r.mu.Lock()
+			if r.Nodes[n.ID] == n {
+				delete(r.Nodes, n.ID)
+				r.gen++
+			}
+			r.mu.Unlock()
+			return ErrNodeGone
+		}
+	}
+	r.mu.Lock()
+	if seen > n.seenAt {
+		n.seenAt = seen
+	}
 	n.LastSeen, n.Failures = r.clock(), 0
 	if models != nil {
 		n.Models = models
 	}
 	r.mu.Unlock()
+	return nil
 }
 
 func (r *Registry) online(n *Node) bool { return n.IsStatic || r.clock()-n.LastSeen <= r.timeout }
@@ -715,8 +1132,18 @@ func (r *Registry) Online(n *Node) bool { r.mu.Lock(); defer r.mu.Unlock(); retu
 func (r *Registry) AddInflight(n *Node, d int) { r.mu.Lock(); n.Inflight += d; r.mu.Unlock() }
 func (r *Registry) AddFailure(n *Node)         { r.mu.Lock(); n.Failures++; r.mu.Unlock() }
 
-// Rebalance re-evaluates cluster membership and prunes long-dead nodes.
+// Rebalance re-evaluates cluster membership and prunes long-dead nodes (no heartbeat for
+// ten heartbeat timeouts). In shared mode the prune also runs in Redis, on the Redis
+// clock, so a dead node disappears from every replica; any replica may run it (idempotent).
 func (r *Registry) Rebalance() []Map {
+	r.mu.Lock()
+	s := r.shared
+	r.mu.Unlock()
+	if s != nil {
+		if _, err := s.PruneNodes(r.timeout * 10); err != nil {
+			log.Printf("gateway: shared node prune failed (%s)", sanitizeRedisErr(err))
+		}
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	moved := []Map{}
@@ -727,6 +1154,7 @@ func (r *Registry) Rebalance() []Map {
 		}
 		if !n.IsStatic && r.clock()-n.LastSeen > r.timeout*10 {
 			delete(r.Nodes, id)
+			r.gen++
 		}
 	}
 	return moved

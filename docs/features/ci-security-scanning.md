@@ -1,0 +1,113 @@
+# CI security scanning and pinned build inputs
+
+## 1. Overview
+The CI workflow (`.github/workflows/ci-cd.yml`) checks every pull request and every push to `main` for four kinds of supply-chain problem:
+
+| Check | Tool | Job | Fails the build on |
+|---|---|---|---|
+| Secrets committed to git, including in old commits | gitleaks 8.30.1 | `secret-scan` | any finding not covered by `.gitleaks.toml` |
+| Known vulnerabilities inside container images | trivy 0.76.1 | `component-stack` (PRs and `main`), `build-images` (`main`, before publishing) | HIGH or CRITICAL with a fixed version available |
+| Dockerfile and IaC misconfigurations | trivy 0.76.1 (`trivy config`) | `security-scans` | HIGH or CRITICAL |
+| Known vulnerabilities in language dependencies | govulncheck v1.9.0, cargo-audit 0.22.2, pip-audit 2.10.1, npm audit | `security-scans` | npm: high and above; the others: any reported vulnerability |
+
+Inputs to the build are pinned so that a re-tagged or replaced upstream artifact cannot change what is built:
+
+| Input | Pinned by | Where |
+|---|---|---|
+| GitHub Actions | full commit SHA (version in a comment) | `.github/workflows/ci-cd.yml` |
+| gitleaks, trivy binaries | exact version and SHA-256 of the release archive | `scripts/ci-install-scanners.sh` |
+| govulncheck, cargo-audit, pip-audit | exact version | `security-scans` job |
+| Base images (python, golang, alpine, ubuntu, node) | `tag@sha256:` digest of the multi-arch index | `deploy/Dockerfile.*`, `distributed-ai-model-network/Dockerfile`, `p2p-ai-model-network/web/Dockerfile` |
+| Compose third-party images (ollama, redis) | `tag@sha256:` digest. Ollama moved from `latest` to `0.40.13`. The unused postgres service was removed on 2026-11-02 | root `docker-compose.yml` |
+| Python packages in the node and bridge images | exact version and SHA-256 per file, installed with `--require-hashes --only-binary=:all:` | `deploy/requirements/*.txt` ([files/deploy-requirements.md](../files/deploy-requirements.md)) |
+| npm packages in the web image | `package-lock.json` versions and integrity hashes (`npm ci`); the runtime stage ships only the traced Next.js standalone server, without npm, corepack or yarn | `p2p-ai-model-network/web/Dockerfile`, `.dockerignore` ([files/web-dockerignore.md](../files/web-dockerignore.md)) |
+
+Dependabot (`.github/dependabot.yml`) proposes monthly grouped updates for Actions, base-image digests and the image Python locks. The compose images in the root `docker-compose.yml` are updated by hand (section 4).
+
+## 2. How it works
+```mermaid
+flowchart LR
+  PR[pull request / push] --> SS[secret-scan: gitleaks git, full history]
+  PR --> SC[security-scans: trivy config + language audits + SBOM]
+  PR --> LJ[language jobs] --> CS[component-stack: build images, smoke test, trivy image]
+  LJ --> RC[compose-smoke: root compose stack, end-to-end smoke]
+  CS -->|main only| BI[build-images: build, trivy image, login, push]
+  RC -->|main only| BI
+```
+* `scripts/ci-install-scanners.sh` downloads the gitleaks and trivy release archives and checks each one against a SHA-256 hash pinned in the script before unpacking it. If the hash does not match, the job stops and nothing is installed. See [commands/ci-install-scanners.md](../commands/ci-install-scanners.md).
+* `secret-scan` checks out the whole history (`fetch-depth: 0`) and runs `gitleaks git --redact`, so a secret that was deleted in a later commit is still found and the log never prints the secret itself.
+* `component-stack` builds the five images (gateway, bridge, node, web, runtime-tests). It writes a full JSON report for each image (all severities, including unfixed) to the `trivy-image-reports` artifact, then fails if any image has a fixable HIGH or CRITICAL finding. Every image is scanned before the job fails, so one run shows all findings.
+* `build-images` runs only after both `component-stack` and `compose-smoke` pass ([commands/compose-smoke.md](../commands/compose-smoke.md)). It rebuilds the images with commit-SHA tags and scans those exact images. It logs in to GHCR and pushes only after they pass, so a base image that changed between jobs cannot slip through unscanned.
+
+## 3. How it is secure
+| Threat | Control | Reference |
+|---|---|---|
+| Credential committed to the repo (now or in history) | gitleaks over every commit; redacted output | CWE-798, CWE-312, NIST IA-5(7), SSDF PW.7 |
+| Publishing an image with a known, fixable vulnerability | trivy gate before `docker compose push` | NIST RA-5, SI-2, SSDF RV.1.1 |
+| Root containers, unpinned installs and other Dockerfile mistakes | `trivy config` gate | CIS Docker Benchmark 4.x, NIST CM-6 |
+| A re-tagged or compromised Action or scanner release | Actions pinned by commit SHA; scanner archives pinned by SHA-256; exact scanner versions | CWE-494, CWE-829, SLSA, NIST SP 800-161, CISA Secure by Design |
+| A re-pushed base-image tag, or a malicious or changed PyPI file | Base and compose images pinned by digest; image Python packages installed with `--require-hashes --only-binary=:all:` | CWE-494, CWE-1357, CIS Docker 4.2, NIST CM-2, ASVS V14.2 |
+| Test tooling or an end-of-life OS in production images | Runtime-only locks (no pytest in images); gateway runtime moved from Alpine 3.21 (end of support) to 3.24 | CIS Docker 4.3, NIST SA-22 |
+| Unused package managers and dev dependencies in the web image | Standalone server only; npm, npx, corepack and yarn deleted in the runtime stage (their bundled packages were the first trivy findings, 2026-11-02) | CIS Docker 4.3, NIST CM-7 |
+| Local `.env` files or keys baked into an image | `.dockerignore` for the web build context | CWE-538, CWE-798 |
+| CI token reused by a later step or uploaded by accident | `persist-credentials: false` on every checkout; registry login happens only right before the push | NIST AC-6, CWE-522 |
+| Downgrade to plain HTTP while downloading scanners | `curl --proto '=https' --proto-redir '=https' --tlsv1.2` | CWE-319, CWE-757 |
+| Stale pins missing security fixes | Dependabot monthly grouped Action updates | SSDF PO.3.2 |
+
+Workflow-level `permissions: contents: read` stays the default. Only `build-images` adds `packages: write`.
+
+## 4. How to use it
+**Reading a failure**
+* `secret-scan` red: the log shows the rule, file, line and commit, with the secret redacted. **Rotate the credential first.** Removing it from the tree does not remove it from history. Then either remove it, or, if it is a deliberate test fixture, add a narrow allowlist entry following [files/gitleaks-config.md](../files/gitleaks-config.md).
+* `trivy image scan` red: the table names the package, the installed version and the fixed version. The usual fix is to bump the base image tag or the dependency. If the package belongs to a tool the service never runs (the first finding, on 2026-11-02, was npm's bundled packages in the web image), remove the tool from the runtime stage instead. The JSON reports are in the run's `trivy-image-reports` artifact.
+* `trivy config` red: the finding ID (for example `DS002`) links to the rule description. Fix the Dockerfile. There is no ignore file yet; adding one requires a SECURITY-LOG accepted-risk entry.
+
+**Running the same scans locally** (from the repo root, any OS with the tools installed):
+```bash
+gitleaks git --config .gitleaks.toml --redact --verbose .
+trivy config --severity HIGH,CRITICAL .
+docker compose -f deploy/compose.yml build
+trivy image --severity HIGH,CRITICAL --ignore-unfixed p2p-ai/gateway:dev
+```
+On Linux x86_64 you can use the pinned versions: `scripts/ci-install-scanners.sh "$HOME/.local/p2p-scanners" gitleaks trivy`.
+
+**Updating a pinned base or compose image by hand:** resolve the multi-arch index digest, then replace the `@sha256:` part and keep the tag:
+```bash
+docker buildx imagetools inspect python:3.13-slim --format '{{json .Manifest.Digest}}'
+# or: crane digest python:3.13-slim
+```
+Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
+
+**Pre-commit secret scanning (recommended):** `gitleaks git --pre-commit --staged --redact` in a git pre-commit hook catches a secret before it enters history.
+
+## 5. Dependencies
+| Name | Version | Purpose | CVE status |
+|---|---|---|---|
+| gitleaks | 8.30.1 (linux x64 archive, SHA-256 pinned) | secret scanning | Not checked live: OSV and NVD are unreachable from the authoring sandbox (2026-11-02). Runs only in CI on throw-away runners, against repo content. |
+| trivy | 0.76.1 (Linux-64bit archive, SHA-256 pinned) | image, filesystem and IaC scanning | Same: not checked live (2026-11-02). Its vulnerability database is downloaded at run time from the trivy default mirrors. |
+| govulncheck | v1.9.0 (`golang.org/x/vuln`) | Go vulnerability check | Module checksum verified by sum.golang.org at install. |
+| cargo-audit | 0.22.2 (`--locked`) | RustSec advisory check | Not checked live. |
+| pip-audit | 2.10.1 | PyPI advisory check | Not checked live. |
+| Base images | python 3.13-slim, golang 1.27-alpine, alpine 3.24, ubuntu 26.04, node 26-alpine (Node 26 is an LTS line); compose: ollama 0.40.13, redis 7-alpine (postgres 17-alpine until its removal on 2026-11-02) | runtime and build bases | Digests from Dependabot #25 (merged 2026-11-02). Not yet scanned: trivy runs in the `component-stack` job, which has not run since #25 merged. Ubuntu 26.04 package names used by the runtime image (`libssl3t64`, `libssl-dev`, `cmake`, `ninja-build`, `g++`) were confirmed on packages.ubuntu.com on 2026-11-02. |
+| Image Python packages | see [files/deploy-requirements.md](../files/deploy-requirements.md) | node and bridge runtime | `pip-audit --require-hashes` in CI. |
+| GitHub Actions | checkout v7.0.1, setup-go v7.0.0, setup-node v7.1.0, setup-python v7.1.0, upload-artifact v7.0.2, docker/login-action v4.7.0, anchore/sbom-action v0.24.3, dtolnay/rust-toolchain (stable branch) | CI steps | Pinned by commit SHA. Versions from Dependabot #26 (merged 2026-11-02). |
+
+## 6. Limitations and known risks
+* **Unfixed vulnerabilities do not fail the build** (`--ignore-unfixed`). They are listed in the JSON reports, which are reviewed by hand. Accepted risk, recorded in SECURITY-LOG on 2026-11-02.
+* The scanner hashes were copied from each release's own checksums file, so they prove the archive has not changed since 2026-11-02 (trust on first use). They do not prove who built it. TODO(security): verify trivy's cosign signature and gitleaks' signed checksums as well.
+* The trivy vulnerability database is fetched at run time and is not pinned. A database outage or rate limit makes the scan step fail (closed), and a re-run usually fixes it.
+* `scripts/ci-install-scanners.sh` supports Linux x86_64 only.
+* Digest pins freeze OS packages at pin time. Security fixes arrive only when the digest is bumped (Dependabot monthly, or by hand when trivy reports a fixable finding).
+* `apt-get` and `apk` packages installed inside the Dockerfiles (for example `libssl3t64` in the runtime image) come from the distro mirrors at build time and are not version-pinned. Trivy scans the result.
+* The legacy `p2p-ai-model-network/gateway/Dockerfile` (not built by CI) is not pinned. It is due to be fixed or deleted (NEXT_TODO).
+* `dtolnay/rust-toolchain` has no release tags. It is pinned to the commit the `stable` branch pointed at on 2026-11-02, and `toolchain: stable` is passed explicitly.
+* Secret scanning covers git content only. It does not cover CI logs, artifacts or container layers.
+
+## 7. Troubleshooting
+| Error | Cause and fix |
+|---|---|
+| `sha256sum: WARNING: 1 computed checksum did NOT match` | The downloaded archive differs from the pinned one. Do not bypass it. Check the upstream release page, and if the release was legitimately re-published, update the hash with review and a SECURITY-LOG entry. |
+| `error: only Linux x86_64 is supported` | Run on a GitHub ubuntu runner, or install the scanners from your OS packages. |
+| trivy `TOOMANYREQUESTS` or a DB download error | Registry rate limit. Re-run the job. |
+| gitleaks finds a test placeholder | Prefer an obviously fake value (for example `example-not-a-secret`). Otherwise add a path or regex allowlist entry with a reason and date in `.gitleaks.toml` and [files/gitleaks-config.md](../files/gitleaks-config.md). |
+| `toolchain` input missing for rust-toolchain | Keep `with: toolchain: stable`. A SHA pin removes the toolchain name the action would read from `@stable`. |

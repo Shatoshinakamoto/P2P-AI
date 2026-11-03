@@ -1,5 +1,7 @@
 // Crypto: hex/base64, SHA-256, Ed25519 (Monocypher, SHA-512 variant = RFC 8032), signed envelope verification.
-// SECURITY: CWE-345 verify-before-use, CWE-294 replay cache, CWE-330 OS CSPRNG for keys/nonces.
+// SECURITY: CWE-345 verify-before-use, CWE-294 replay cache, CWE-330 OS CSPRNG for keys/nonces. The identity key
+// file is created owner-only (0600) with O_EXCL, checked with fstat on load (CWE-732, CWE-367), and the seed
+// and signing key are wiped after use (CWE-226). Windows still relies on the directory ACL (TODO(security)).
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -9,6 +11,12 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <bcrypt.h>
+#else
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <cerrno>
+#include <cstdio>
 #endif
 
 namespace p2p {
@@ -160,7 +168,95 @@ Identity::Identity(const std::vector<uint8_t>& seed) {
   pub.assign(pk, pk + 32);
   peer_id = sha256_hex(pub).substr(0, 40);
 }
+Identity::~Identity() { crypto_wipe(sk_, sizeof sk_); }  // SECURITY: no signing key left in freed memory (CWE-226)
+
+#ifndef _WIN32
+namespace {
+// Closes a POSIX file descriptor when it goes out of scope.
+struct FdCloser {
+  int fd;
+  ~FdCloser() { if (fd >= 0) ::close(fd); }
+};
+// Wipes a buffer that held secret material; crypto_wipe is not optimized away (CWE-226, CWE-14).
+void wipe(std::string& s) { if (!s.empty()) crypto_wipe(&s[0], s.size()); }
+void wipe(std::vector<uint8_t>& v) { if (!v.empty()) crypto_wipe(v.data(), v.size()); }
+}  // namespace
+#endif
+
 Identity Identity::load_or_create(const std::string& path) {
+#ifndef _WIN32
+  // SECURITY: the seed is this node's signing secret (NIST SP 800-57 key protection, CWE-522/CWE-732).
+  // Load: open first and check the opened file with fstat, so the checked file is the read file (CWE-367).
+  // O_NONBLOCK keeps a FIFO at the path from blocking before the regular-file check.
+  const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+  const int open_errno = errno;
+  if (fd >= 0) {
+    FdCloser closer{fd};
+    struct stat st{};
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) throw std::runtime_error("identity key file is not a regular file");
+    if ((st.st_mode & (S_IRWXG | S_IRWXO)) != 0) {
+      // Older versions created the file with the process umask (often 0644). Tighten a file this user owns,
+      // so upgrades keep working, and say so; refuse one owned by someone else (deny by default).
+      if (st.st_uid != ::geteuid())
+        throw std::runtime_error("identity key file is accessible by group or others and owned by another user (chmod 600 it)");
+      if (::fchmod(fd, S_IRUSR | S_IWUSR) != 0)
+        throw std::runtime_error("cannot restrict identity key file permissions (chmod 600 it)");
+      std::fprintf(stderr,
+                   "warning: identity key file %s was accessible by group or others; permissions set to 0600. "
+                   "If other users could read it, rotate the key (this changes the node's peer id).\n",
+                   path.c_str());
+    }
+    if (st.st_size > 256) throw std::runtime_error("identity key file too large");
+    std::string t(256, '\0');
+    size_t len = 0;
+    while (len < t.size()) {
+      const ssize_t r = ::read(fd, &t[len], t.size() - len);
+      if (r < 0 && errno == EINTR) continue;
+      if (r < 0) { wipe(t); throw std::runtime_error("cannot read identity key file"); }
+      if (r == 0) break;
+      len += static_cast<size_t>(r);
+    }
+    while (len > 0 && isspace(static_cast<unsigned char>(t[len - 1]))) --len;  // trailing newline from editors
+    std::string hexs = t.substr(0, len);
+    wipe(t);
+    std::vector<uint8_t> seed;
+    seed.reserve(32);  // no reallocation, so no stray copies of the seed in freed memory
+    const bool ok = hex_decode(hexs, seed) && seed.size() == 32;
+    wipe(hexs);
+    if (!ok) { wipe(seed); throw std::runtime_error("identity key file must hold 64 hex characters"); }
+    Identity id(seed);
+    wipe(seed);
+    return id;
+  }
+  if (open_errno != ENOENT) throw std::runtime_error("cannot open identity key file");
+
+  // Create: O_CREAT|O_EXCL never follows or overwrites anything already at the path, including a symlink
+  // planted there (CWE-59, CWE-367), and mode 0600 is applied atomically at creation (the umask can only
+  // remove bits). The seed comes from the OS CSPRNG (CWE-330).
+  auto seed = random_bytes(32);
+  std::string hex = hex_encode(seed);
+  hex.push_back('\n');
+  const int wfd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, S_IRUSR | S_IWUSR);
+  if (wfd < 0) { wipe(seed); wipe(hex); throw std::runtime_error("cannot create identity key file"); }
+  {
+    FdCloser closer{wfd};
+    size_t off = 0;
+    while (off < hex.size()) {
+      const ssize_t w = ::write(wfd, hex.data() + off, hex.size() - off);
+      if (w < 0 && errno == EINTR) continue;
+      if (w <= 0) { wipe(seed); wipe(hex); ::unlink(path.c_str()); throw std::runtime_error("cannot write identity key file"); }
+      off += static_cast<size_t>(w);
+    }
+    // Durable before use: a node that crashed right after first start must not come back with a new identity.
+    if (::fsync(wfd) != 0) { wipe(seed); wipe(hex); ::unlink(path.c_str()); throw std::runtime_error("cannot sync identity key file"); }
+  }
+  wipe(hex);
+  Identity id(seed);
+  wipe(seed);
+  return id;
+#else
+  // TODO(security): Windows has no POSIX mode bits; restrict the file with an owner-only ACL. Until then the
+  // operator must keep the key file in a directory only the node's account can read.
   std::ifstream f(path);
   if (f) {
     std::stringstream ss;
@@ -176,8 +272,8 @@ Identity Identity::load_or_create(const std::string& path) {
   if (!o) throw std::runtime_error("cannot write identity key");
   o << hex_encode(seed);
   o.close();
-  // TODO(security): restrict file permissions (0600 / owner-only ACL); operator must protect the key file.
   return Identity(seed);
+#endif
 }
 std::vector<uint8_t> Identity::sign(const std::vector<uint8_t>& msg) const {
   std::vector<uint8_t> sig(64);

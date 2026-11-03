@@ -5,7 +5,7 @@ import { HARD_MAX_MODELS, VERSION, type Config } from "./config.js";
 import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
 import { Executor } from "./executor.js";
 import { Http, HttpError } from "./http.js";
-import { DEFAULT_CATALOG, cpuUtilPct, detect, queryGpus, selectModels, type Hardware } from "./models.js";
+import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, queryGpus, selectModels, type Hardware } from "./models.js";
 import { OllamaClient, type OllamaLike } from "./ollama.js";
 import { authorize, type Policy } from "./policy.js";
 
@@ -53,8 +53,8 @@ export class Node {
 
   async capabilities() {
     const devices = this.hw.gpus.map((g, i) => ({ index: g.index ?? i, vendor: g.vendor ?? "", model: g.model ?? "",
-      vram_total_bytes: Math.trunc(g.vram_gb * GB), vram_free_bytes: Math.trunc((g.vram_free_gb ?? g.vram_gb) * GB), backend: g.backend ?? "cuda" }));
-    if (!devices.length) devices.push({ index: 0, vendor: "", model: "cpu", vram_total_bytes: 0, vram_free_bytes: 0, backend: "cpu" });
+      vram_total_bytes: Math.trunc(g.vram_gb * GB), vram_free_bytes: Math.trunc((g.vram_free_gb ?? g.vram_gb) * GB), backend: g.backend || defaultBackend(g.vendor ?? ""), driver: g.driver ?? "" }));
+    if (!devices.length) devices.push({ index: 0, vendor: "", model: "cpu", vram_total_bytes: 0, vram_free_bytes: 0, backend: "cpu", driver: "" });
     return { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
       devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), loaded: this.loadedWire(await this.loaded()),
       mode: this.cfg.mode, recommended_models: this.recommended(), compression: ["gzip"], version: VERSION };

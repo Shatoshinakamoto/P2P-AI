@@ -126,8 +126,10 @@ TEST(config_validation) {
   std::string good = R"({"node_name":"n","gateway_url":"http://x","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, 'a') + "\"}";
   CHECK_EQ(parse_config(good).max_loaded_models, 2u);
   auto rep = [](std::string s, const std::string& a, const std::string& b) { size_t i = s.find(a); return s.replace(i, a.size(), b); };
-  std::vector<std::string> bads = {"{}", "not json", rep(good, "http://x", "ftp://x"), rep(good, "http://x", "https://x"), rep(good, std::string(64, 'a'), "zz"),
+  std::vector<std::string> bads = {"{}", "not json", rep(good, "http://x", "ftp://x"), rep(good, std::string(64, 'a'), "zz"),
                                    rep(good, "}", R"(,"mode":"X"})"), rep(good, "}", R"(,"rate_limit_per_min":0})"), rep(good, "}", R"(,"tls":{"pin_sha256":"abc"}})")};
+  // https is only invalid in a build without OpenSSL (tests/tls.cpp covers the TLS build).
+  if (!tls_supported()) bads.push_back(rep(good, "http://x", "https://x"));
   for (auto& b : bads) {
     bool threw = false;
     try { parse_config(b); } catch (const std::exception&) { threw = true; }
@@ -140,6 +142,40 @@ TEST(parse_nvidia_smi_rows) {
   CHECK_EQ(g.size(), 1u);
   CHECK_EQ((int)(g[0].vram_gb + 0.5), 24);
   CHECK(g[0].temp_c == 45);
+  CHECK_EQ(g[0].vendor, "nvidia");
+  CHECK_EQ(g[0].backend, "cuda");
+}
+
+TEST(parse_rocm_smi_mocked_amd) {
+  const std::string rocm =
+      "device,Card Series,Card Model,Card Vendor,VRAM Total Memory (B),VRAM Total Used Memory (B),GPU use (%),Temperature (Sensor edge) (C)\n"
+      "card0,Radeon RX 7900 XTX,0x744c,Advanced Micro Devices,25753026560,1073741824,7,41\ngarbage,x\n";
+  auto g = parse_rocm_smi(rocm);
+  CHECK_EQ(g.size(), 1u);
+  CHECK_EQ(g[0].vendor, "amd");
+  CHECK_EQ(g[0].backend, "rocm");
+  CHECK_EQ(g[0].model, "Radeon RX 7900 XTX");
+  CHECK_EQ((int)(g[0].vram_gb + 0.5), 24);
+  CHECK_EQ((int)(g[0].free_gb + 0.5), 23);
+  CHECK(g[0].util_pct == 7 && g[0].temp_c == 41);
+  CHECK(parse_rocm_smi("").empty() && parse_rocm_smi("a,b\n1,2\n").empty());
+}
+
+TEST(parse_wmi_and_vendor_neutral_helpers) {
+  auto g = parse_wmi("AMD Radeon RX 6800|4293918720|Advanced Micro Devices, Inc.|31.0.1\nMicrosoft Basic Display Adapter|0|Microsoft|10\n");
+  CHECK_EQ(g.size(), 1u);
+  CHECK_EQ(g[0].vendor, "amd");
+  CHECK_EQ(g[0].backend, "directml");
+  CHECK_EQ(g[0].driver, "31.0.1");
+  CHECK_EQ(vendor_from_text("NVIDIA RTX"), "nvidia");
+  CHECK_EQ(vendor_from_text("Radeon RX"), "amd");
+  CHECK_EQ(vendor_from_text("Intel Arc"), "intel");
+  CHECK_EQ(vendor_from_text("x"), "other");
+  CHECK_EQ(default_backend("amd"), "rocm");
+  CHECK_EQ(default_backend("intel"), "vulkan");
+  auto a = apple_gpu("darwin", "arm64", 16);
+  CHECK(a.size() == 1 && a[0].backend == "metal" && a[0].vram_gb == 12);
+  CHECK(apple_gpu("linux", "x86_64", 16).empty());
 }
 
 TEST(base64_and_sha256_basics) {
@@ -149,3 +185,74 @@ TEST(base64_and_sha256_basics) {
   CHECK(!base64_decode("Zm9v\n", o));
   CHECK(!base64_decode("Zm=v", o));
 }
+
+#ifndef _WIN32
+#include <filesystem>
+#include <sys/stat.h>
+#include <unistd.h>
+
+namespace {
+// Fresh private scratch directory per test; removed by the caller.
+std::string scratch_dir(const char* tag) {
+  auto d = std::filesystem::temp_directory_path() / (std::string("p2pnode-") + tag + "-" + std::to_string(::getpid()));
+  std::filesystem::remove_all(d);
+  std::filesystem::create_directories(d);
+  return d.string();
+}
+mode_t mode_of(const std::string& p) {
+  struct stat st{};
+  return ::stat(p.c_str(), &st) == 0 ? (st.st_mode & 07777) : 0;
+}
+}  // namespace
+
+// SECURITY: the identity key file is created owner-only and reloaded unchanged (CWE-732).
+TEST(identity_key_file_created_0600_and_reloaded) {
+  const std::string dir = scratch_dir("idkey");
+  const std::string path = dir + "/node.key";
+  const mode_t old_umask = ::umask(022);  // a typical umask must not widen the file
+  Identity a = Identity::load_or_create(path);
+  ::umask(old_umask);
+  CHECK_EQ(mode_of(path), (mode_t)0600);
+  std::ifstream f(path);
+  std::string body((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  CHECK_EQ(body.size(), (size_t)65);  // 64 hex characters and a newline
+  Identity b = Identity::load_or_create(path);
+  CHECK_EQ(a.peer_id, b.peer_id);
+  CHECK(a.pub == b.pub);
+  std::filesystem::remove_all(dir);
+}
+
+// Upgrade path: a key file written by an older version with mode 0644 is tightened, not rejected.
+TEST(identity_key_file_tightened_when_group_readable) {
+  const std::string dir = scratch_dir("idkey-perm");
+  const std::string path = dir + "/node.key";
+  { std::ofstream o(path); o << std::string(64, 'a') << "\n"; }
+  CHECK(::chmod(path.c_str(), 0644) == 0);
+  Identity id = Identity::load_or_create(path);
+  CHECK_EQ(mode_of(path), (mode_t)0600);
+  CHECK_EQ(id.peer_id, Identity(std::vector<uint8_t>(32, 0xaa)).peer_id);
+  std::filesystem::remove_all(dir);
+}
+
+// Fail closed on anything that is not a 64-hex-character regular file, and never follow a planted symlink.
+TEST(identity_key_file_rejects_bad_files) {
+  const std::string dir = scratch_dir("idkey-bad");
+  const std::string path = dir + "/node.key";
+  auto throws = [&](const std::string& p) {
+    try { (void)Identity::load_or_create(p); } catch (const std::runtime_error&) { return true; }
+    return false;
+  };
+  { std::ofstream o(path); o << "not hex"; }
+  CHECK(::chmod(path.c_str(), 0600) == 0);
+  CHECK(throws(path));
+  { std::ofstream o(path); o << std::string(62, 'a'); }  // 31 bytes
+  CHECK(throws(path));
+  CHECK(throws(dir));  // a directory
+  // SECURITY: a dangling symlink at the path must not make the node create its key at the link target (CWE-59).
+  const std::string link = dir + "/link.key", target = dir + "/target.key";
+  CHECK(::symlink(target.c_str(), link.c_str()) == 0);
+  CHECK(throws(link));
+  CHECK(!std::filesystem::exists(target));
+  std::filesystem::remove_all(dir);
+}
+#endif

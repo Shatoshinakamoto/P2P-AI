@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { Config } from "./config.js";
+import { Config, validateConfig } from "./config.js";
 import {
   AuthFailTracker, ApiKey, Json, KeyStore, Node, RateLimiter, Registry, checkEndpoint, compressMessages, estimateTokens,
   filterToolCalls, gzipBody, modelVramGb, safeEqual, signRequest, validateMessages, validateTools,
@@ -129,17 +129,44 @@ export class Gateway {
   }
 
   async listen(port?: number, host?: string): Promise<number> {
+    validateConfig(this.cfg);
     const handler = (req: http.IncomingMessage, res: http.ServerResponse) => { void this.handle(req, res); };
-    this.server = this.cfg.tlsCert
+    const [configuredHost, configuredPort] = this.parseListen(this.cfg.listen);
+    const bindHost = host ?? configuredHost;
+    if (!this.cfg.tlsCert && !this.cfg.allowInsecureHttp && !this.isLoopbackHost(bindHost)) {
+      throw new Error("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development");
+    }
+    const server = this.cfg.tlsCert
       ? https.createServer({ cert: readFileSync(this.cfg.tlsCert), key: readFileSync(this.cfg.tlsKey), minVersion: "TLSv1.2" }, handler)
       : http.createServer(handler);
-    this.server.headersTimeout = 10000; this.server.requestTimeout = 0; this.server.keepAliveTimeout = 30000; this.server.maxHeadersCount = 100;
-    const [h, p] = (() => { const i = this.cfg.listen.lastIndexOf(":"); return [this.cfg.listen.slice(0, i), Number(this.cfg.listen.slice(i + 1))]; })();
-    await new Promise<void>((r) => this.server!.listen(port ?? p, host ?? (h || "127.0.0.1"), r));
+    server.headersTimeout = 10000; server.requestTimeout = 30000; server.keepAliveTimeout = 30000; server.maxHeadersCount = 100;
+    this.server = server;
+    await new Promise<void>((resolve, reject) => {
+      const onError = (error: Error) => reject(error);
+      server.once("error", onError);
+      server.listen(port ?? configuredPort, bindHost, () => {
+        server.off("error", onError);
+        resolve();
+      });
+    });
     await this.refreshLocal();
     this.timer = setInterval(() => { void this.maintain(); }, this.cfg.rebalanceIntervalSec * 1000);
     this.timer.unref();
     return (this.server.address() as any).port;
+  }
+
+  private parseListen(listen: string): [string, number] {
+    const parsed = listen.match(/^\[([^\]]+)\]:(\d+)$/) ?? listen.match(/^([^:]+):(\d+)$/);
+    if (!parsed) throw new Error("GATEWAY_LISTEN must be host:port");
+    return [parsed[1], Number(parsed[2])];
+  }
+
+  private isLoopbackHost(host: string): boolean {
+    const normalized = host.replace(/^\[|\]$/g, "").toLowerCase();
+    if (normalized === "localhost" || normalized === "::1") return true;
+    const octets = normalized.split(".");
+    return octets.length === 4 && octets.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255) &&
+      Number(octets[0]) === 127;
   }
 
   async close(): Promise<void> {

@@ -1,0 +1,495 @@
+// stage_protocol.cpp -- see stage_protocol.hpp for purpose, trust boundary and security controls.
+#include "p2pgpu/stage_protocol.hpp"
+#include <sodium.h>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+namespace p2pgpu {
+namespace {
+
+constexpr const char* kStageDomain = "P2PGPU-STAGE-V1";
+constexpr size_t kSig = 64;
+constexpr size_t kMaxPlanBytes = 16 * 1024;  // SECURITY: bound the Open frame (CWE-770)
+const std::array<uint8_t, 32> kZeroHash{};
+
+int64_t system_now() {
+  return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+// Bounds-checked reader: every get verifies remaining length first (CWE-125).
+struct Reader {
+  const uint8_t* p; size_t n; size_t off = 0; bool bad = false;
+  Reader(const uint8_t* d, size_t len) : p(d), n(len) {}
+  bool need(size_t k) { if (bad || n - off < k) { bad = true; return false; } return true; }
+  uint16_t u16() { if (!need(2)) return 0; auto v = get_u16(p + off); off += 2; return v; }
+  uint32_t u32() { if (!need(4)) return 0; auto v = get_u32(p + off); off += 4; return v; }
+  uint64_t u64() { if (!need(8)) return 0; auto v = get_u64(p + off); off += 8; return v; }
+  std::string str(size_t max_len) {
+    const uint32_t l = u32();
+    if (bad || l > max_len || !need(l)) { bad = true; return {}; }
+    std::string s(reinterpret_cast<const char*>(p + off), l); off += l; return s;
+  }
+  std::vector<uint8_t> bytes(size_t k) {
+    if (!need(k)) return {};
+    std::vector<uint8_t> v(p + off, p + off + k); off += k; return v;
+  }
+};
+
+std::vector<uint8_t> transcript(StageDir dir, MsgType type, uint64_t session, uint64_t seq,
+                                const std::array<uint8_t, 32>& phash, const std::vector<uint8_t>& body) {
+  std::vector<uint8_t> t;
+  put_str(t, kStageDomain);  // SECURITY: domain separation (CWE-347)
+  put_u8(t, static_cast<uint8_t>(dir));
+  put_u16(t, static_cast<uint16_t>(type));
+  put_u64(t, session);
+  put_u64(t, seq);
+  t.insert(t.end(), phash.begin(), phash.end());
+  put_u32(t, static_cast<uint32_t>(body.size()));
+  t.insert(t.end(), body.begin(), body.end());
+  return t;
+}
+
+}  // namespace
+
+std::vector<uint8_t> encode_plan(const ExecutionPlan& plan) {
+  auto o = canonical_bytes(plan);
+  put_u32(o, static_cast<uint32_t>(plan.signature.size()));
+  o.insert(o.end(), plan.signature.begin(), plan.signature.end());
+  return o;
+}
+
+Result<ExecutionPlan> decode_plan(const std::vector<uint8_t>& b) {
+  if (b.size() > kMaxPlanBytes) return Err(ErrorCode::PayloadTooLarge, "plan");
+  Reader r(b.data(), b.size());
+  ExecutionPlan p;
+  if (r.str(32) != "P2PGPU-PLAN-V1") return Err(ErrorCode::InvalidPlan, "tag");
+  p.plan_id = r.u64();
+  p.session_id = r.u64();
+  p.model.name = r.str(kMaxIdLen * 2);
+  p.model.digest = r.str(64);
+  p.model.layer_count = r.u32();
+  p.gateway_id = r.str(kMaxIdLen);
+  p.issued_at_s = static_cast<int64_t>(r.u64());
+  p.expires_at_s = static_cast<int64_t>(r.u64());
+  auto nonce = r.bytes(16);
+  const uint32_t ns = r.u32();
+  if (r.bad || nonce.size() != 16 || ns == 0 || ns > kMaxStages) return Err(ErrorCode::InvalidPlan, "header");
+  std::copy(nonce.begin(), nonce.end(), p.nonce.begin());
+  for (uint32_t i = 0; i < ns; ++i) {
+    StageAssignment s;
+    s.index = r.u16();
+    s.peer_id = r.str(kMaxIdLen);
+    s.device_index = r.u32();
+    s.layer_begin = r.u32();
+    s.layer_end = r.u32();
+    if (r.bad) return Err(ErrorCode::InvalidPlan, "stage");
+    p.stages.push_back(std::move(s));
+  }
+  const uint32_t sl = r.u32();
+  if (r.bad || sl != kSig) return Err(ErrorCode::InvalidPlan, "signature length");
+  p.signature = r.bytes(sl);
+  if (r.bad || r.off != b.size()) return Err(ErrorCode::InvalidPlan, "trailing bytes");
+  // SECURITY: only canonical encodings are accepted, so signed bytes == parsed fields (CWE-347).
+  if (encode_plan(p) != b) return Err(ErrorCode::InvalidPlan, "non-canonical");
+  return p;
+}
+
+std::array<uint8_t, 32> plan_hash(const ExecutionPlan& plan) {
+  std::array<uint8_t, 32> h{};
+  const auto e = encode_plan(plan);
+  crypto_hash_sha256(h.data(), e.data(), e.size());
+  return h;
+}
+
+std::vector<uint8_t> seal_message(const NodeIdentity& id, StageDir dir, MsgType type, uint64_t session,
+                                  uint64_t seq, const std::array<uint8_t, 32>& phash,
+                                  const std::vector<uint8_t>& body) {
+  const auto sig = id.sign(transcript(dir, type, session, seq, phash, body));
+  std::vector<uint8_t> out = body;
+  out.insert(out.end(), sig.begin(), sig.end());
+  return out;
+}
+
+Result<std::vector<uint8_t>> open_message(const Ed25519Verifier& v, const std::string& signer_id, StageDir dir,
+                                          MsgType type, uint64_t session, uint64_t seq,
+                                          const std::array<uint8_t, 32>& phash,
+                                          const std::vector<uint8_t>& payload) {
+  if (payload.size() < kSig) return Err(ErrorCode::Truncated, "message");
+  std::vector<uint8_t> body(payload.begin(), payload.end() - static_cast<std::ptrdiff_t>(kSig));
+  std::vector<uint8_t> sig(payload.end() - static_cast<std::ptrdiff_t>(kSig), payload.end());
+  if (!v.verify(transcript(dir, type, session, seq, phash, body), sig, signer_id))
+    return Err(ErrorCode::BadSignature, "message");
+  return body;
+}
+
+std::vector<uint8_t> encode_activation(uint32_t n_past, uint32_t n_tokens, uint32_t n_embd,
+                                       const std::vector<float>& hidden) {
+  std::vector<uint8_t> o;
+  o.reserve(12 + hidden.size() * 4);
+  put_u32(o, n_past); put_u32(o, n_tokens); put_u32(o, n_embd);
+  for (float f : hidden) { uint32_t u; std::memcpy(&u, &f, 4); put_u32(o, u); }
+  return o;
+}
+
+Result<ActivationMsg> decode_activation(const std::vector<uint8_t>& body, const StageLimits& lim) {
+  if (body.size() < 12) return Err(ErrorCode::Truncated, "activation header");
+  ActivationMsg m;
+  m.n_past = get_u32(body.data());
+  m.n_tokens = get_u32(body.data() + 4);
+  m.n_embd = get_u32(body.data() + 8);
+  // SECURITY: ranges validated before any allocation sized from peer data (CWE-130/CWE-770).
+  if (m.n_tokens == 0 || m.n_tokens > lim.max_tokens_per_frame) return Err(ErrorCode::InvalidArgument, "n_tokens");
+  if (m.n_embd == 0 || m.n_embd > lim.max_embd) return Err(ErrorCode::InvalidArgument, "n_embd");
+  if (m.n_past > lim.max_ctx || m.n_tokens > lim.max_ctx - m.n_past) return Err(ErrorCode::ResourceExhausted, "context");
+  const uint64_t count = static_cast<uint64_t>(m.n_tokens) * m.n_embd;
+  if (body.size() != 12 + count * 4) return Err(ErrorCode::InvalidArgument, "activation length");
+  m.hidden.resize(static_cast<size_t>(count));
+  for (size_t i = 0; i < m.hidden.size(); ++i) {
+    const uint32_t u = get_u32(body.data() + 12 + i * 4);
+    std::memcpy(&m.hidden[i], &u, 4);
+    if (!std::isfinite(m.hidden[i])) return Err(ErrorCode::InvalidArgument, "non-finite activation");
+  }
+  return m;
+}
+
+// ---- PlanLedger ---------------------------------------------------------------------------------------------
+std::string PlanLedger::key(const ExecutionPlan& p) {
+  static const char* hex = "0123456789abcdef";
+  std::string k = p.gateway_id + "/" + std::to_string(p.plan_id) + "/";
+  for (uint8_t b : p.nonce) { k.push_back(hex[b >> 4]); k.push_back(hex[b & 15]); }
+  return k;
+}
+
+Status PlanLedger::load(int64_t now_s) {
+  seen_.clear();
+  if (path_.empty()) return Ok();
+  std::ifstream in(path_);
+  bool dropped = false;
+  std::string line;
+  while (in && std::getline(in, line)) {
+    const auto sp = line.rfind(' ');
+    if (sp == std::string::npos || line.size() > 512) return Err(ErrorCode::InvalidArgument, "ledger corrupt");
+    int64_t exp = 0;
+    try { exp = std::stoll(line.substr(sp + 1)); } catch (...) { return Err(ErrorCode::InvalidArgument, "ledger corrupt"); }
+    if (exp <= now_s) { dropped = true; continue; }  // expired plans can never be accepted again anyway
+    if (seen_.size() >= cap_) return Err(ErrorCode::ResourceExhausted, "ledger full");
+    seen_[line.substr(0, sp)] = exp;
+  }
+  in.close();
+  if (dropped) return compact();  // rewrite without expired entries
+  return Ok();
+}
+
+Status PlanLedger::compact() const {
+  // SECURITY: write a temp file next to the ledger and rename it over the ledger, so a crash leaves either the
+  // old or the new ledger and never a partial one (CWE-662). The temp file is owner-only (CWE-732): a ledger
+  // that others could edit would let them erase consumed plans and re-open a replay window.
+  const std::string tmp = path_ + ".tmp";
+  {
+    std::ofstream o(tmp, std::ios::trunc);
+    for (const auto& [k, e] : seen_) o << k << ' ' << e << '\n';
+    o.flush();
+    if (!o) return Err(ErrorCode::ResourceExhausted, "ledger write failed");  // fail closed (CWE-755)
+  }
+  std::error_code ec;
+  std::filesystem::permissions(tmp, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
+                               std::filesystem::perm_options::replace, ec);
+  std::filesystem::rename(tmp, path_, ec);
+#ifdef _WIN32
+  // Some Windows runtimes refuse to rename over an existing file; retry after removing it.
+  if (ec) { std::filesystem::remove(path_, ec); std::filesystem::rename(tmp, path_, ec); }
+#endif
+  if (ec) return Err(ErrorCode::ResourceExhausted, "ledger rewrite failed");  // fail closed (CWE-755)
+  return Ok();
+}
+
+bool PlanLedger::contains(const ExecutionPlan& p) const { return seen_.count(key(p)) != 0; }
+
+Status PlanLedger::add(const ExecutionPlan& p, int64_t now_s) {
+  // SECURITY: drop expired entries first. Without this a long-running worker fills the ledger after `cap_`
+  // sessions and then refuses every plan until restarted (CWE-400). An expired plan is already refused by
+  // authorize_plan (PlanExpired), so forgetting it cannot re-open a replay.
+  bool dropped = false;
+  for (auto it = seen_.begin(); it != seen_.end();) {
+    if (it->second <= now_s) { it = seen_.erase(it); dropped = true; } else { ++it; }
+  }
+  if (seen_.size() >= cap_) return Err(ErrorCode::ResourceExhausted, "ledger full");  // CWE-770, fail closed
+  const auto k = key(p);
+  if (path_.empty()) { seen_[k] = p.expires_at_s; return Ok(); }
+  if (dropped) {
+    // Rewrite the whole file (it now also holds the new entry) so it stays bounded by cap_ lines.
+    seen_[k] = p.expires_at_s;
+    if (auto s = compact(); !s.ok()) { seen_.erase(k); return s; }
+    return Ok();
+  }
+  std::error_code ec;
+  const bool creating = !std::filesystem::exists(path_, ec);
+  {
+    std::ofstream o(path_, std::ios::app);
+    o << k << ' ' << p.expires_at_s << '\n';
+    o.flush();
+    if (!o) return Err(ErrorCode::ResourceExhausted, "ledger write failed");  // fail closed (CWE-755)
+  }
+  // SECURITY: a ledger this process creates is owner-only, like the rewritten one in compact() (CWE-732).
+  if (creating)
+    std::filesystem::permissions(path_, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
+                                 std::filesystem::perm_options::replace, ec);
+  seen_[k] = p.expires_at_s;
+  return Ok();
+}
+
+// ---- StageServer --------------------------------------------------------------------------------------------
+StageServer::StageServer(StageServerConfig cfg) : cfg_(std::move(cfg)), ledger_(cfg_.ledger_path) {
+  if (!cfg_.now_s) cfg_.now_s = system_now;
+}
+
+namespace {
+void send_error(Channel& ch, uint64_t seq, ErrorCode c, int send_timeout_ms) {
+  // Unsigned and deliberately generic (CWE-209); the peer treats any Error frame as terminal.
+  (void)ch.send_frame(MsgType::Error, seq, std::vector<uint8_t>{static_cast<uint8_t>(c)}, send_timeout_ms);
+}
+
+// SECURITY: on an authenticated transport (mTLS) the certificate identity of the peer must be the plan's peer
+// for the other stage. Without this, any node holding a CA-issued certificate could connect and the session
+// would rest on the Ed25519 message keys alone; with it, the TLS identity and the signing identity must agree
+// (defense in depth, CWE-287/CWE-290, NIST IA-3). Plaintext transports carry no identity and are refused
+// separately unless allow_plaintext_dev_only is set.
+Status check_transport_peer(const Channel& ch, const std::string& expected_peer) {
+  if (!ch.transport_encrypted()) return Ok();
+  const std::string got = ch.transport_peer_identity();
+  if (got.empty()) return Err(ErrorCode::NotAssigned, "authenticated transport has no peer identity");
+  if (got != expected_peer) return Err(ErrorCode::NotAssigned, "transport peer identity does not match plan");
+  return Ok();
+}
+}  // namespace
+
+Status StageServer::serve_session(Channel& ch) {
+  if (!cfg_.verifier || !cfg_.identity || !cfg_.compute) return Err(ErrorCode::InvalidArgument, "config");
+  if (!cfg_.compute->is_tail() || cfg_.compute->is_head()) return Err(ErrorCode::InvalidArgument, "not a tail stage");
+  if (!ch.transport_encrypted() && !cfg_.allow_plaintext_dev_only)
+    return Err(ErrorCode::InvalidTransition, "plaintext transport refused");  // CWE-319
+  // Worker mode (expected_session_id == 0) takes the session id from the signed plan; see stage_protocol.hpp.
+  const bool session_from_plan = cfg_.expected_session_id == 0;
+  if (ch.session_id() != cfg_.expected_session_id) return Err(ErrorCode::InvalidArgument, "session binding");
+  const int64_t now = cfg_.now_s();
+  if (!ledger_loaded_) {
+    if (auto s = ledger_.load(now); !s.ok()) return s;
+    ledger_loaded_ = true;
+  }
+  struct Reset { StageCompute* c; ~Reset() { (void)c->reset(); } } reset_guard{cfg_.compute};
+  auto fail = [&](Error e) -> Status { send_error(ch, 0, e.code, cfg_.send_timeout_ms); return e; };
+
+  auto first = ch.recv_frame(cfg_.recv_timeout_ms);
+  if (!first.ok()) return first.error();
+  const Frame& f0 = first.value();
+  // In worker mode the candidate session comes from the (still unverified) frame header. It is trusted only
+  // once the plan below, which is gateway-signed and names the same session, and the head's signature over it
+  // have both been verified; until then nothing is signed or computed for it.
+  const uint64_t sid = session_from_plan ? f0.header.session_id : cfg_.expected_session_id;
+  if (sid == 0) return fail(Err(ErrorCode::InvalidArgument, "session id 0"));
+  if (f0.header.type != MsgType::Hello || f0.header.sequence != 0 || f0.header.session_id != sid)
+    return fail(Err(ErrorCode::InvalidTransition, "expected Open"));
+  if (f0.payload.size() <= kSig) return fail(Err(ErrorCode::Truncated, "open"));
+  const std::vector<uint8_t> plan_bytes(f0.payload.begin(), f0.payload.end() - static_cast<std::ptrdiff_t>(kSig));
+  auto plan = decode_plan(plan_bytes);
+  if (!plan.ok()) return fail(plan.error());
+  const ExecutionPlan& P = plan.value();
+  if (auto s = validate_structure(P); !s.ok()) return fail(s.error());
+  if (P.session_id != sid || P.stages.size() != 2) return fail(Err(ErrorCode::InvalidPlan, "session/stage count"));
+  if (auto s = check_transport_peer(ch, P.stages[0].peer_id); !s.ok()) return fail(s.error());
+  // SECURITY: the head's signature is checked BEFORE the plan is consumed so an observer who only holds the
+  // (public) plan cannot burn it by sending a forged Open.
+  auto opened = open_message(*cfg_.verifier, P.stages[0].peer_id, StageDir::HeadToTail, MsgType::Hello, sid, 0,
+                             kZeroHash, f0.payload);
+  if (!opened.ok()) return fail(opened.error());
+  if (ledger_.contains(P)) return fail(Err(ErrorCode::PlanReplay, "ledger"));
+  auto mine = authorize_plan(P, cfg_.policy, *cfg_.verifier, cache_, now);
+  if (!mine.ok()) return fail(mine.error());
+  const auto& m = mine.value();
+  if (m.index != 1 || m.layer_begin != cfg_.compute->layer_begin() || m.layer_end != cfg_.compute->layer_end() ||
+      P.model.layer_count != cfg_.compute->n_layer() || P.stages[0].layer_end != m.layer_begin)
+    return fail(Err(ErrorCode::NotAssigned, "layer range does not match loaded stage"));
+  if (auto s = ledger_.add(P, now); !s.ok()) return fail(s.error());
+  if (auto s = cfg_.compute->reset(); !s.ok()) return fail(s.error());
+  // SECURITY: bind only now, after the plan (gateway signature, TTL, allow-list, replay checks, this node's
+  // layer range) and the head's Open signature have been verified (CWE-345, CWE-294).
+  if (session_from_plan) {
+    if (auto s = ch.bind_session(sid); !s.ok()) return fail(s.error());
+  }
+
+  const auto phash = plan_hash(P);
+  std::vector<uint8_t> ack_body;
+  put_u64(ack_body, sid);
+  if (auto s = ch.send_frame(MsgType::Ack, 0,
+                             seal_message(*cfg_.identity, StageDir::TailToHead, MsgType::Ack, sid, 0, phash, ack_body),
+                             cfg_.send_timeout_ms);
+      !s.ok()) return s;
+
+  SequenceGuard guard(2);
+  (void)guard.accept(sid, 0);
+  uint32_t pos = 0;
+  const uint32_t ctx_cap = std::min(cfg_.limits.max_ctx, cfg_.compute->n_ctx());
+  const std::string head_id = P.stages[0].peer_id;
+  for (;;) {
+    auto fr = ch.recv_frame(cfg_.recv_timeout_ms);
+    if (!fr.ok()) return fr.error();
+    const Frame& f = fr.value();
+    if (f.header.session_id != sid) return fail(Err(ErrorCode::InvalidArgument, "session id"));
+    if (auto s = guard.accept(sid, f.header.sequence); !s.ok()) return fail(s.error());  // replay / gap
+    if (f.header.type == MsgType::Cancel) {
+      auto b = open_message(*cfg_.verifier, head_id, StageDir::HeadToTail, MsgType::Cancel, sid, f.header.sequence,
+                            phash, f.payload);
+      if (!b.ok()) return fail(b.error());
+      return Ok();
+    }
+    if (f.header.type != MsgType::Activation) return fail(Err(ErrorCode::InvalidTransition, "unexpected type"));
+    auto body = open_message(*cfg_.verifier, head_id, StageDir::HeadToTail, MsgType::Activation, sid,
+                             f.header.sequence, phash, f.payload);
+    if (!body.ok()) return fail(body.error());
+    auto act = decode_activation(body.value(), cfg_.limits);
+    if (!act.ok()) return fail(act.error());
+    ActivationMsg& a = act.value();
+    if (a.n_embd != cfg_.compute->n_embd()) return fail(Err(ErrorCode::InvalidArgument, "n_embd mismatch"));
+    if (a.n_past != pos) return fail(Err(ErrorCode::SequenceReplay, "n_past continuity"));  // CWE-294
+    if (a.n_tokens > ctx_cap - std::min(pos, ctx_cap) || pos > ctx_cap) return fail(Err(ErrorCode::ResourceExhausted, "context"));
+    StageInput in;
+    in.n_past = a.n_past; in.n_tokens = a.n_tokens; in.hidden = std::move(a.hidden);
+    auto out = cfg_.compute->run(in);
+    if (!out.ok()) return fail(out.error());
+    pos += a.n_tokens;
+    ++steps_;
+    std::vector<uint8_t> rb;
+    put_u32(rb, pos);
+    put_u32(rb, static_cast<uint32_t>(out.value().token));
+    if (auto s = ch.send_frame(MsgType::TokenEvent, f.header.sequence,
+                               seal_message(*cfg_.identity, StageDir::TailToHead, MsgType::TokenEvent, sid,
+                                            f.header.sequence, phash, rb),
+                               cfg_.send_timeout_ms);
+        !s.ok()) return s;
+    ch.grant_credits(f.payload.size());
+  }
+}
+
+// ---- StageHead ----------------------------------------------------------------------------------------------
+Status StageHead::check_config(const Channel& ch) const {
+  const auto& c = cfg_;
+  if (!c.verifier || !c.identity || !c.compute) return Err(ErrorCode::InvalidArgument, "config");
+  if (!ch.transport_encrypted() && !c.allow_plaintext_dev_only)
+    return Err(ErrorCode::InvalidTransition, "plaintext transport refused");
+  if (auto s = validate_structure(c.plan); !s.ok()) return s;
+  if (c.plan.stages.size() != 2 || c.plan.stages[0].peer_id != c.local_peer_id)
+    return Err(ErrorCode::NotAssigned, "head must be stage 0 of a 2-stage plan");
+  if (!c.compute->is_head() || c.compute->is_tail() || c.compute->layer_end() != c.plan.stages[0].layer_end ||
+      c.compute->n_layer() != c.plan.model.layer_count)
+    return Err(ErrorCode::NotAssigned, "compute does not match plan");
+  if (c.plan.session_id != ch.session_id()) return Err(ErrorCode::InvalidArgument, "session binding");
+  if (auto s = check_transport_peer(ch, c.plan.stages[1].peer_id); !s.ok()) return s;
+  if (!c.verifier->verify(canonical_bytes(c.plan), c.plan.signature, c.plan.gateway_id))
+    return Err(ErrorCode::BadSignature, "plan");
+  return Ok();
+}
+
+Status StageHead::open(Channel& ch) {
+  if (auto s = check_config(ch); !s.ok()) return s;
+  phash_ = plan_hash(cfg_.plan);
+  if (auto s = cfg_.compute->reset(); !s.ok()) return s;
+  seq_ = 0; n_past_ = 0; remote_steps_ = 0;
+  const uint64_t sid = cfg_.plan.session_id;
+  if (auto s = ch.send_frame(MsgType::Hello, 0,
+                             seal_message(*cfg_.identity, StageDir::HeadToTail, MsgType::Hello, sid, 0, kZeroHash,
+                                          encode_plan(cfg_.plan)),
+                             cfg_.send_timeout_ms);
+      !s.ok()) return s;
+  auto r = ch.recv_frame(cfg_.recv_timeout_ms);
+  if (!r.ok()) return r.error();
+  const Frame& f = r.value();
+  if (f.header.type == MsgType::Error) return Err(ErrorCode::InvalidTransition, "tail rejected session");
+  if (f.header.type != MsgType::Ack || f.header.sequence != 0 || f.header.session_id != sid)
+    return Err(ErrorCode::InvalidTransition, "expected Ack");
+  auto b = open_message(*cfg_.verifier, cfg_.plan.stages[1].peer_id, StageDir::TailToHead, MsgType::Ack, sid, 0,
+                        phash_, f.payload);
+  if (!b.ok()) return b.error();
+  if (b.value().size() != 8 || get_u64(b.value().data()) != sid) return Err(ErrorCode::InvalidArgument, "ack body");
+  seq_ = 1;
+  return Ok();
+}
+
+Result<int32_t> StageHead::step(Channel& ch, const StageInput& in) {
+  if (in.tokens.empty() || in.tokens.size() > cfg_.limits.max_tokens_per_frame)
+    return Err(ErrorCode::InvalidArgument, "tokens per step");
+  auto out = cfg_.compute->run(in);
+  if (!out.ok()) return out.error();
+  const uint32_t nt = static_cast<uint32_t>(in.tokens.size());
+  const uint64_t sid = cfg_.plan.session_id;
+  const uint64_t seq = seq_;
+  auto body = encode_activation(in.n_past, nt, cfg_.compute->n_embd(), out.value().hidden);
+  auto sealed = seal_message(*cfg_.identity, StageDir::HeadToTail, MsgType::Activation, sid, seq, phash_, body);
+  if (auto s = ch.send_frame(MsgType::Activation, seq, sealed, cfg_.send_timeout_ms); !s.ok()) return s.error();
+  ++seq_;
+  auto r = ch.recv_frame(cfg_.recv_timeout_ms);
+  if (!r.ok()) return r.error();
+  const Frame& f = r.value();
+  if (f.header.type == MsgType::Error) return Err(ErrorCode::InvalidTransition, "tail error");
+  if (f.header.type != MsgType::TokenEvent || f.header.sequence != seq || f.header.session_id != sid)
+    return Err(ErrorCode::InvalidTransition, "unexpected reply");
+  auto rb = open_message(*cfg_.verifier, cfg_.plan.stages[1].peer_id, StageDir::TailToHead, MsgType::TokenEvent,
+                         sid, seq, phash_, f.payload);
+  if (!rb.ok()) return rb.error();
+  if (rb.value().size() != 8) return Err(ErrorCode::InvalidArgument, "reply body");
+  const uint32_t pos = get_u32(rb.value().data());
+  const int32_t tok = static_cast<int32_t>(get_u32(rb.value().data() + 4));
+  if (pos != n_past_ + nt) return Err(ErrorCode::SequenceReplay, "position echo");
+  if (tok < 0 || static_cast<uint32_t>(tok) >= cfg_.compute->n_vocab()) return Err(ErrorCode::InvalidArgument, "token range");
+  n_past_ = pos;
+  ++remote_steps_;
+  ch.grant_credits(sealed.size());
+  return tok;
+}
+
+Status StageHead::close(Channel& ch) {
+  const uint64_t sid = cfg_.plan.session_id;
+  return ch.send_frame(MsgType::Cancel, seq_,
+                       seal_message(*cfg_.identity, StageDir::HeadToTail, MsgType::Cancel, sid, seq_, phash_, {}),
+                       cfg_.send_timeout_ms);
+}
+
+Result<StageGeneration> StageHead::generate(Channel& ch, const std::vector<int32_t>& prompt, uint32_t max_new,
+                                            const std::function<bool(int32_t)>& is_eos) {
+  if (prompt.empty() || max_new == 0 || max_new > 4096) return Err(ErrorCode::InvalidArgument, "prompt/max_new");
+  const uint32_t cap = std::min(cfg_.limits.max_ctx, cfg_.compute->n_ctx());
+  if (prompt.size() > cap || max_new > cap - prompt.size()) return Err(ErrorCode::ResourceExhausted, "context");
+  if (auto s = open(ch); !s.ok()) return s.error();
+  StageGeneration g;
+  int32_t tok = -1;
+  for (size_t off = 0; off < prompt.size();) {
+    const size_t n = std::min<size_t>(cfg_.limits.max_tokens_per_frame, prompt.size() - off);
+    StageInput in;
+    in.n_past = n_past_;
+    in.tokens.assign(prompt.begin() + static_cast<std::ptrdiff_t>(off), prompt.begin() + static_cast<std::ptrdiff_t>(off + n));
+    in.n_tokens = static_cast<uint32_t>(n);
+    auto t = step(ch, in);
+    if (!t.ok()) return t.error();
+    tok = t.value();
+    off += n;
+  }
+  for (;;) {
+    if (is_eos && is_eos(tok)) { g.hit_eos = true; break; }
+    g.tokens.push_back(tok);
+    if (g.tokens.size() >= max_new) break;
+    StageInput in;
+    in.n_past = n_past_; in.tokens = {tok}; in.n_tokens = 1;
+    auto t = step(ch, in);
+    if (!t.ok()) return t.error();
+    tok = t.value();
+  }
+  (void)close(ch);
+  g.remote_steps = remote_steps_;
+  return g;
+}
+
+}  // namespace p2pgpu

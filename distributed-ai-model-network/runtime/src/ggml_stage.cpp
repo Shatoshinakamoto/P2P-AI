@@ -1,0 +1,425 @@
+// ggml_stage.cpp -- see ggml_stage.hpp for purpose, scope and trust boundary.
+#include "p2pgpu/ggml_stage.hpp"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <thread>
+#include "p2pgpu/gguf_inference.hpp"
+#ifdef P2PGPU_WITH_LLAMA
+#include "ggml-alloc.h"
+#include "ggml-backend.h"
+#include "ggml-cpu.h"
+#include "ggml.h"
+#include "gguf.h"
+#include "llama.h"
+#endif
+
+namespace p2pgpu {
+
+#ifndef P2PGPU_WITH_LLAMA
+struct GgmlStageExecutor::Impl {};
+GgmlStageExecutor::GgmlStageExecutor() = default;
+GgmlStageExecutor::~GgmlStageExecutor() = default;
+Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlStageConfig&) {
+  return Err(ErrorCode::InvalidTransition, "built without llama.cpp/ggml (-DP2PGPU_WITH_LLAMA=ON)");
+}
+Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path&, const std::string&) {
+  return Err(ErrorCode::InvalidTransition, "built without llama.cpp/ggml");
+}
+uint32_t GgmlStageExecutor::layer_begin() const { return 0; }
+uint32_t GgmlStageExecutor::layer_end() const { return 0; }
+uint32_t GgmlStageExecutor::n_layer() const { return 0; }
+uint32_t GgmlStageExecutor::n_embd() const { return 0; }
+uint32_t GgmlStageExecutor::n_ctx() const { return 0; }
+uint32_t GgmlStageExecutor::n_vocab() const { return 0; }
+Status GgmlStageExecutor::reset() { return Err(ErrorCode::InvalidTransition, "disabled"); }
+Result<StageOutput> GgmlStageExecutor::run(const StageInput&) { return Err(ErrorCode::InvalidTransition, "disabled"); }
+uint64_t GgmlStageExecutor::weight_bytes() const { return 0; }
+struct LlamaTokenizer::Impl {};
+LlamaTokenizer::LlamaTokenizer() = default;
+LlamaTokenizer::~LlamaTokenizer() = default;
+Result<std::unique_ptr<LlamaTokenizer>> LlamaTokenizer::load(const std::filesystem::path&) {
+  return Err(ErrorCode::InvalidTransition, "built without llama.cpp");
+}
+Result<std::vector<int32_t>> LlamaTokenizer::tokenize(const std::string&) const {
+  return Err(ErrorCode::InvalidTransition, "disabled");
+}
+bool LlamaTokenizer::is_eog(int32_t) const { return false; }
+std::string LlamaTokenizer::piece(int32_t) const { return {}; }
+#else
+
+namespace {
+
+struct Meta {
+  uint32_t n_layer = 0, n_embd = 0, n_head = 0, n_kv = 0, n_ff = 0, n_ctx_train = 0;
+  float eps = 1e-6f, freq_base = 10000.f;
+};
+
+bool kv_u32(const gguf_context* g, const std::string& k, uint32_t& out) {
+  const int64_t id = gguf_find_key(g, k.c_str());
+  if (id < 0 || gguf_get_kv_type(g, id) != GGUF_TYPE_UINT32) return false;
+  out = gguf_get_val_u32(g, id);
+  return true;
+}
+bool kv_f32(const gguf_context* g, const std::string& k, float& out) {
+  const int64_t id = gguf_find_key(g, k.c_str());
+  if (id < 0 || gguf_get_kv_type(g, id) != GGUF_TYPE_FLOAT32) return false;
+  out = gguf_get_val_f32(g, id);
+  return true;
+}
+
+Result<Meta> read_meta(const gguf_context* g) {
+  const int64_t a = gguf_find_key(g, "general.architecture");
+  if (a < 0 || gguf_get_kv_type(g, a) != GGUF_TYPE_STRING || std::string(gguf_get_val_str(g, a)) != "qwen2")
+    return Err(ErrorCode::ModelNotAllowed, "only architecture qwen2 is supported for stage execution");
+  Meta m;
+  const std::string p = "qwen2.";
+  if (!kv_u32(g, p + "block_count", m.n_layer) || !kv_u32(g, p + "embedding_length", m.n_embd) ||
+      !kv_u32(g, p + "attention.head_count", m.n_head) || !kv_u32(g, p + "attention.head_count_kv", m.n_kv) ||
+      !kv_u32(g, p + "feed_forward_length", m.n_ff) || !kv_u32(g, p + "context_length", m.n_ctx_train))
+    return Err(ErrorCode::InvalidArgument, "missing/typed-wrong qwen2 hyperparameters");
+  (void)kv_f32(g, p + "attention.layer_norm_rms_epsilon", m.eps);
+  (void)kv_f32(g, p + "rope.freq_base", m.freq_base);
+  // SECURITY: bounds before any size arithmetic (CWE-190/CWE-770).
+  if (m.n_layer == 0 || m.n_layer > kMaxLayers || m.n_embd == 0 || m.n_embd > 16384 || m.n_head == 0 ||
+      m.n_head > 256 || m.n_kv == 0 || m.n_kv > m.n_head || m.n_head % m.n_kv != 0 || m.n_embd % m.n_head != 0 ||
+      m.n_ff == 0 || m.n_ff > 262144 || (m.n_embd / m.n_head) % 2 != 0 || !(m.eps > 0.f) || !std::isfinite(m.freq_base))
+    return Err(ErrorCode::InvalidArgument, "hyperparameters out of range");
+  return m;
+}
+
+}  // namespace
+
+struct GgmlStageExecutor::Impl {
+  Meta m;
+  uint32_t lb = 0, le = 0, n_ctx = 0, n_vocab = 0, hd = 0;
+  bool head = false, tail = false;
+  ggml_backend_t backend = nullptr;
+  ggml_context* wctx = nullptr;
+  ggml_backend_buffer_t wbuf = nullptr;
+  ggml_context* kctx = nullptr;
+  ggml_backend_buffer_t kbuf = nullptr;
+  struct Layer {
+    ggml_tensor *an, *wq, *bq, *wk, *bk, *wv, *bv, *wo, *fn, *wg, *wu, *wd, *kc, *vc;
+  };
+  std::vector<Layer> layers;
+  ggml_tensor *tok_embd = nullptr, *out_norm = nullptr, *out_w = nullptr;
+  uint32_t n_past = 0;
+  uint64_t wbytes = 0;
+  ~Impl() {
+    if (wbuf) ggml_backend_buffer_free(wbuf);
+    if (kbuf) ggml_backend_buffer_free(kbuf);
+    if (wctx) ggml_free(wctx);
+    if (kctx) ggml_free(kctx);
+    if (backend) ggml_backend_free(backend);
+  }
+};
+
+GgmlStageExecutor::GgmlStageExecutor() = default;
+GgmlStageExecutor::~GgmlStageExecutor() = default;
+uint32_t GgmlStageExecutor::layer_begin() const { return impl_->lb; }
+uint32_t GgmlStageExecutor::layer_end() const { return impl_->le; }
+uint32_t GgmlStageExecutor::n_layer() const { return impl_->m.n_layer; }
+uint32_t GgmlStageExecutor::n_embd() const { return impl_->m.n_embd; }
+uint32_t GgmlStageExecutor::n_ctx() const { return impl_->n_ctx; }
+uint32_t GgmlStageExecutor::n_vocab() const { return impl_->n_vocab; }
+uint64_t GgmlStageExecutor::weight_bytes() const { return impl_->wbytes; }
+
+Status GgmlStageExecutor::reset() {
+  impl_->n_past = 0;
+  if (impl_->kbuf) ggml_backend_buffer_clear(impl_->kbuf, 0);
+  return Ok();
+}
+
+namespace {
+
+struct GgufHandle {
+  gguf_context* g = nullptr;
+  ggml_context* meta = nullptr;
+  ~GgufHandle() { if (g) gguf_free(g); if (meta) ggml_free(meta); }
+};
+
+Result<Unit> open_gguf(const std::filesystem::path& p, GgufHandle& h) {
+  gguf_init_params ip{true, &h.meta};
+  h.g = gguf_init_from_file(p.string().c_str(), ip);
+  if (!h.g) return Err(ErrorCode::InvalidArgument, "ggml could not parse GGUF");
+  return Ok();
+}
+
+}  // namespace
+
+Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, const std::string& sha) {
+  InferenceConfig ic;
+  ic.expected_sha256 = sha;
+  std::string arch;
+  if (auto s = validate_gguf_for_inference(model, ic, &arch); !s.ok()) return s.error();
+  GgufHandle h;
+  if (auto s = open_gguf(model, h); !s.ok()) return s.error();
+  auto m = read_meta(h.g);
+  if (!m.ok()) return m.error();
+  return m.value().n_layer;
+}
+
+Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlStageConfig& cfg) {
+  if (cfg.n_ctx < 16 || cfg.n_ctx > 32768 || cfg.n_threads < 0 || cfg.n_threads > 1024 ||
+      cfg.layer_end <= cfg.layer_begin)
+    return Err(ErrorCode::InvalidArgument, "stage config");
+  InferenceConfig ic;
+  ic.expected_sha256 = cfg.expected_sha256;
+  ic.max_model_bytes = cfg.max_model_bytes;
+  std::string arch;
+  if (auto s = validate_gguf_for_inference(cfg.model, ic, &arch); !s.ok()) return s.error();
+  GgufHandle h;
+  if (auto s = open_gguf(cfg.model, h); !s.ok()) return s.error();
+  auto meta = read_meta(h.g);
+  if (!meta.ok()) return meta.error();
+  const Meta m = meta.value();
+  if (cfg.layer_end > m.n_layer) return Err(ErrorCode::InvalidArgument, "layer range beyond model");
+
+  std::unique_ptr<GgmlStageExecutor> ex(new GgmlStageExecutor());
+  ex->impl_ = std::make_unique<Impl>();
+  Impl& I = *ex->impl_;
+  I.m = m; I.lb = cfg.layer_begin; I.le = cfg.layer_end; I.n_ctx = cfg.n_ctx;
+  I.hd = m.n_embd / m.n_head;
+  I.head = cfg.layer_begin == 0;
+  I.tail = cfg.layer_end == m.n_layer;
+  I.backend = ggml_backend_cpu_init();
+  if (!I.backend) return Err(ErrorCode::DeviceInvalid, "cpu backend init failed");
+  const int thr = cfg.n_threads > 0 ? cfg.n_threads : static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
+  ggml_backend_cpu_set_n_threads(I.backend, thr);
+
+  const uint32_t kv_dim = m.n_kv * I.hd;
+  const uint32_t q_dim = m.n_head * I.hd;
+  const uint32_t nl = cfg.layer_end - cfg.layer_begin;
+  ggml_init_params wp{ggml_tensor_overhead() * (static_cast<size_t>(nl) * 16 + 16), nullptr, true};
+  I.wctx = ggml_init(wp);
+  if (!I.wctx) return Err(ErrorCode::ResourceExhausted, "ggml ctx");
+
+  struct Want { ggml_tensor** slot; std::string name; int64_t ne0, ne1; bool optional; ggml_tensor* src; };
+  std::vector<Want> wants;
+  I.layers.assign(nl, Impl::Layer{});
+  auto W = [&](ggml_tensor** slot, std::string name, int64_t a, int64_t b, bool opt = false) {
+    wants.push_back({slot, std::move(name), a, b, opt, nullptr});
+  };
+  for (uint32_t i = 0; i < nl; ++i) {
+    const std::string b = "blk." + std::to_string(cfg.layer_begin + i) + ".";
+    auto& L = I.layers[i];
+    W(&L.an, b + "attn_norm.weight", m.n_embd, 0);
+    W(&L.wq, b + "attn_q.weight", m.n_embd, q_dim);
+    W(&L.bq, b + "attn_q.bias", q_dim, 0);
+    W(&L.wk, b + "attn_k.weight", m.n_embd, kv_dim);
+    W(&L.bk, b + "attn_k.bias", kv_dim, 0);
+    W(&L.wv, b + "attn_v.weight", m.n_embd, kv_dim);
+    W(&L.bv, b + "attn_v.bias", kv_dim, 0);
+    W(&L.wo, b + "attn_output.weight", q_dim, m.n_embd);
+    W(&L.fn, b + "ffn_norm.weight", m.n_embd, 0);
+    W(&L.wg, b + "ffn_gate.weight", m.n_embd, m.n_ff);
+    W(&L.wu, b + "ffn_up.weight", m.n_embd, m.n_ff);
+    W(&L.wd, b + "ffn_down.weight", m.n_ff, m.n_embd);
+  }
+  const bool has_out = gguf_find_tensor(h.g, "output.weight") >= 0;
+  if (I.head) W(&I.tok_embd, "token_embd.weight", m.n_embd, -1);
+  if (I.tail) {
+    W(&I.out_norm, "output_norm.weight", m.n_embd, 0);
+    if (has_out) W(&I.out_w, "output.weight", m.n_embd, -1);
+    else if (!I.head) W(&I.tok_embd, "token_embd.weight", m.n_embd, -1);  // tied embeddings
+  }
+  for (auto& w : wants) {
+    ggml_tensor* src = ggml_get_tensor(h.meta, w.name.c_str());
+    if (!src) return Err(ErrorCode::InvalidArgument, "missing tensor " + w.name);
+    // SECURITY: shape must match the metadata (ggml asserts/aborts on mismatch otherwise, CWE-617).
+    const int nd = ggml_n_dims(src);
+    const bool ok = src->ne[0] == w.ne0 && (w.ne1 == 0 ? nd == 1 : (w.ne1 < 0 ? nd == 2 : (nd == 2 && src->ne[1] == w.ne1)));
+    if (!ok) return Err(ErrorCode::InvalidArgument, "unexpected shape for " + w.name);
+    if (src->type == GGML_TYPE_COUNT) return Err(ErrorCode::InvalidArgument, "type " + w.name);
+    w.src = src;
+    ggml_tensor* dst = ggml_dup_tensor(I.wctx, src);
+    ggml_set_name(dst, w.name.c_str());
+    *w.slot = dst;
+  }
+  if (I.tok_embd) I.n_vocab = static_cast<uint32_t>(I.tok_embd->ne[1]);
+  if (I.out_w) I.n_vocab = static_cast<uint32_t>(I.out_w->ne[1]);
+  if (I.n_vocab == 0 || I.n_vocab > (1u << 22)) return Err(ErrorCode::InvalidArgument, "vocab size");
+  if (I.head && I.tail) return Err(ErrorCode::InvalidArgument, "single-stage range; use GgufInferenceEngine");
+  if (!I.tail && I.n_vocab == 0) return Err(ErrorCode::InvalidArgument, "vocab");
+  I.wbuf = ggml_backend_alloc_ctx_tensors(I.wctx, I.backend);
+  if (!I.wbuf) return Err(ErrorCode::ResourceExhausted, "weight allocation");
+
+  std::ifstream f(cfg.model, std::ios::binary);
+  if (!f) return Err(ErrorCode::InvalidArgument, "open model");
+  f.seekg(0, std::ios::end);
+  const uint64_t fsize = static_cast<uint64_t>(f.tellg());
+  const uint64_t data_off = gguf_get_data_offset(h.g);
+  std::vector<uint8_t> tmp;
+  for (auto& w : wants) {
+    const int64_t id = gguf_find_tensor(h.g, w.name.c_str());
+    const uint64_t n = ggml_nbytes(w.src);
+    const uint64_t off = data_off + gguf_get_tensor_offset(h.g, id);
+    // SECURITY: tensor data must lie inside the file (CWE-125); bounded by max_model_bytes via pre-validation.
+    if (off > fsize || n > fsize - off) return Err(ErrorCode::Truncated, "tensor data out of file range");
+    tmp.resize(static_cast<size_t>(n));
+    f.seekg(static_cast<std::streamoff>(off));
+    f.read(reinterpret_cast<char*>(tmp.data()), static_cast<std::streamsize>(n));
+    if (!f) return Err(ErrorCode::Truncated, "tensor read");
+    ggml_backend_tensor_set(*w.slot, tmp.data(), 0, tmp.size());
+    I.wbytes += n;
+  }
+
+  // KV cache: per local layer two f32 tensors [kv_dim, n_ctx] (row = position).
+  ggml_init_params kp{ggml_tensor_overhead() * (static_cast<size_t>(nl) * 2 + 4), nullptr, true};
+  I.kctx = ggml_init(kp);
+  if (!I.kctx) return Err(ErrorCode::ResourceExhausted, "kv ctx");
+  for (auto& L : I.layers) {
+    L.kc = ggml_new_tensor_2d(I.kctx, GGML_TYPE_F32, kv_dim, cfg.n_ctx);
+    L.vc = ggml_new_tensor_2d(I.kctx, GGML_TYPE_F32, kv_dim, cfg.n_ctx);
+  }
+  I.kbuf = ggml_backend_alloc_ctx_tensors(I.kctx, I.backend);
+  if (!I.kbuf) return Err(ErrorCode::ResourceExhausted, "kv allocation");
+  ggml_backend_buffer_clear(I.kbuf, 0);
+  (void)q_dim;
+  return ex;
+}
+
+Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
+  Impl& I = *impl_;
+  const Meta& m = I.m;
+  const uint32_t nt = I.head ? static_cast<uint32_t>(in.tokens.size()) : in.n_tokens;
+  if (nt == 0 || nt > 4096) return Err(ErrorCode::InvalidArgument, "n_tokens");
+  if (in.n_past != I.n_past) return Err(ErrorCode::SequenceReplay, "n_past does not match stage state");
+  if (nt > I.n_ctx || I.n_past > I.n_ctx - nt) return Err(ErrorCode::ResourceExhausted, "context full");
+  if (I.head) {
+    for (int32_t t : in.tokens)
+      if (t < 0 || static_cast<uint32_t>(t) >= I.n_vocab) return Err(ErrorCode::InvalidArgument, "token id out of range");
+  } else if (in.hidden.size() != static_cast<size_t>(nt) * m.n_embd) {
+    return Err(ErrorCode::InvalidArgument, "hidden size");
+  }
+  const uint32_t n_kv_tot = I.n_past + nt;
+  const uint32_t hd = I.hd, nh = m.n_head, nkv = m.n_kv;
+  const size_t row_bytes = static_cast<size_t>(nkv) * hd * sizeof(float);
+
+  const size_t nl = I.layers.size();
+  const size_t graph_nodes = 8192;
+  std::vector<uint8_t> arena(ggml_tensor_overhead() * (nl * 64 + 64) + ggml_graph_overhead_custom(graph_nodes, false) + (1u << 16));
+  ggml_init_params gp{arena.size(), arena.data(), true};
+  ggml_context* ctx = ggml_init(gp);
+  if (!ctx) return Err(ErrorCode::ResourceExhausted, "graph ctx");
+  struct Free { ggml_context* c; ~Free() { ggml_free(c); } } free_ctx{ctx};
+  ggml_cgraph* gf = ggml_new_graph_custom(ctx, graph_nodes, false);
+
+  ggml_tensor* tokens = nullptr; ggml_tensor* hidden_in = nullptr;
+  ggml_tensor* cur = nullptr;
+  if (I.head) { tokens = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, nt); ggml_set_input(tokens); cur = ggml_get_rows(ctx, I.tok_embd, tokens); }
+  else { hidden_in = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, m.n_embd, nt); ggml_set_input(hidden_in); cur = hidden_in; }
+  ggml_tensor* pos = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, nt); ggml_set_input(pos);
+  ggml_tensor* mask = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_kv_tot, nt); ggml_set_input(mask);
+
+  for (auto& L : I.layers) {
+    ggml_tensor* inp = cur;
+    cur = ggml_mul(ctx, ggml_rms_norm(ctx, cur, m.eps), L.an);
+    ggml_tensor* q = ggml_add(ctx, ggml_mul_mat(ctx, L.wq, cur), L.bq);
+    ggml_tensor* k = ggml_add(ctx, ggml_mul_mat(ctx, L.wk, cur), L.bk);
+    ggml_tensor* v = ggml_add(ctx, ggml_mul_mat(ctx, L.wv, cur), L.bv);
+    q = ggml_reshape_3d(ctx, q, hd, nh, nt);
+    k = ggml_reshape_3d(ctx, k, hd, nkv, nt);
+    q = ggml_rope_ext(ctx, q, pos, nullptr, static_cast<int>(hd), GGML_ROPE_TYPE_NEOX, static_cast<int>(m.n_ctx_train), m.freq_base, 1.f, 0.f, 1.f, 32.f, 1.f);
+    k = ggml_rope_ext(ctx, k, pos, nullptr, static_cast<int>(hd), GGML_ROPE_TYPE_NEOX, static_cast<int>(m.n_ctx_train), m.freq_base, 1.f, 0.f, 1.f, 32.f, 1.f);
+    ggml_tensor* kdst = ggml_view_2d(ctx, L.kc, static_cast<int64_t>(nkv) * hd, nt, row_bytes, static_cast<size_t>(I.n_past) * row_bytes);
+    ggml_tensor* vdst = ggml_view_2d(ctx, L.vc, static_cast<int64_t>(nkv) * hd, nt, row_bytes, static_cast<size_t>(I.n_past) * row_bytes);
+    ggml_build_forward_expand(gf, ggml_cpy(ctx, ggml_reshape_2d(ctx, k, static_cast<int64_t>(nkv) * hd, nt), kdst));
+    ggml_build_forward_expand(gf, ggml_cpy(ctx, v, vdst));
+    ggml_tensor* qp = ggml_permute(ctx, q, 0, 2, 1, 3);                                    // [hd, nt, nh]
+    ggml_tensor* K = ggml_view_3d(ctx, L.kc, hd, n_kv_tot, nkv, row_bytes, hd * sizeof(float), 0);  // [hd, n_kv, nkv]
+    ggml_tensor* V = ggml_view_3d(ctx, L.vc, hd, n_kv_tot, nkv, row_bytes, hd * sizeof(float), 0);
+    ggml_tensor* kq = ggml_soft_max_ext(ctx, ggml_mul_mat(ctx, K, qp), mask, 1.0f / std::sqrt(static_cast<float>(hd)), 0.f);
+    ggml_tensor* Vt = ggml_cont(ctx, ggml_permute(ctx, V, 1, 0, 2, 3));                    // [n_kv, hd, nkv]
+    ggml_tensor* kqv = ggml_mul_mat(ctx, Vt, kq);                                          // [hd, nt, nh]
+    kqv = ggml_cont_2d(ctx, ggml_permute(ctx, kqv, 0, 2, 1, 3), static_cast<int64_t>(hd) * nh, nt);
+    cur = ggml_add(ctx, ggml_mul_mat(ctx, L.wo, kqv), inp);
+    ggml_tensor* ffn_inp = cur;
+    cur = ggml_mul(ctx, ggml_rms_norm(ctx, cur, m.eps), L.fn);
+    cur = ggml_mul(ctx, ggml_silu(ctx, ggml_mul_mat(ctx, L.wg, cur)), ggml_mul_mat(ctx, L.wu, cur));
+    cur = ggml_add(ctx, ggml_mul_mat(ctx, L.wd, cur), ffn_inp);
+  }
+  ggml_tensor* out = nullptr;
+  if (I.tail) {
+    ggml_tensor* last = ggml_view_2d(ctx, cur, m.n_embd, 1, cur->nb[1], static_cast<size_t>(nt - 1) * cur->nb[1]);
+    last = ggml_mul(ctx, ggml_rms_norm(ctx, last, m.eps), I.out_norm);
+    out = ggml_argmax(ctx, ggml_mul_mat(ctx, I.out_w ? I.out_w : I.tok_embd, last));
+  } else {
+    out = cur;
+  }
+  ggml_set_output(out);
+  ggml_build_forward_expand(gf, out);
+
+  ggml_gallocr_t ga = ggml_gallocr_new(ggml_backend_get_default_buffer_type(I.backend));
+  struct FreeGa { ggml_gallocr_t g; ~FreeGa() { ggml_gallocr_free(g); } } free_ga{ga};
+  if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) return Err(ErrorCode::ResourceExhausted, "graph allocation");
+
+  if (I.head) ggml_backend_tensor_set(tokens, in.tokens.data(), 0, static_cast<size_t>(nt) * sizeof(int32_t));
+  else ggml_backend_tensor_set(hidden_in, in.hidden.data(), 0, in.hidden.size() * sizeof(float));
+  std::vector<int32_t> p(nt);
+  for (uint32_t i = 0; i < nt; ++i) p[i] = static_cast<int32_t>(I.n_past + i);
+  ggml_backend_tensor_set(pos, p.data(), 0, p.size() * sizeof(int32_t));
+  std::vector<float> mk(static_cast<size_t>(n_kv_tot) * nt);
+  for (uint32_t i = 0; i < nt; ++i)
+    for (uint32_t j = 0; j < n_kv_tot; ++j) mk[static_cast<size_t>(i) * n_kv_tot + j] = (j <= I.n_past + i) ? 0.f : -INFINITY;
+  ggml_backend_tensor_set(mask, mk.data(), 0, mk.size() * sizeof(float));
+
+  if (ggml_backend_graph_compute(I.backend, gf) != GGML_STATUS_SUCCESS)
+    return Err(ErrorCode::ResourceExhausted, "graph compute failed");
+  I.n_past += nt;
+  StageOutput so;
+  if (I.tail) {
+    int32_t t = -1;
+    ggml_backend_tensor_get(out, &t, 0, sizeof t);
+    if (t < 0 || static_cast<uint32_t>(t) >= I.n_vocab) return Err(ErrorCode::InvalidArgument, "argmax out of range");
+    so.token = t;
+  } else {
+    so.hidden.resize(static_cast<size_t>(nt) * m.n_embd);
+    ggml_backend_tensor_get(out, so.hidden.data(), 0, so.hidden.size() * sizeof(float));
+  }
+  return so;
+}
+
+// ---- Tokenizer ----------------------------------------------------------------------------------------------
+struct LlamaTokenizer::Impl {
+  llama_model* model = nullptr;
+  const llama_vocab* vocab = nullptr;
+  ~Impl() { if (model) llama_model_free(model); }
+};
+LlamaTokenizer::LlamaTokenizer() = default;
+LlamaTokenizer::~LlamaTokenizer() = default;
+
+Result<std::unique_ptr<LlamaTokenizer>> LlamaTokenizer::load(const std::filesystem::path& path) {
+  llama_backend_init();
+  llama_model_params mp = llama_model_default_params();
+  mp.vocab_only = true;
+  mp.n_gpu_layers = 0;
+  std::unique_ptr<LlamaTokenizer> t(new LlamaTokenizer());
+  t->impl_ = std::make_unique<Impl>();
+  t->impl_->model = llama_model_load_from_file(path.string().c_str(), mp);
+  if (!t->impl_->model) return Err(ErrorCode::ModelNotAllowed, "vocab load failed");
+  t->impl_->vocab = llama_model_get_vocab(t->impl_->model);
+  if (!t->impl_->vocab) return Err(ErrorCode::ModelNotAllowed, "no vocabulary");
+  return t;
+}
+
+Result<std::vector<int32_t>> LlamaTokenizer::tokenize(const std::string& s) const {
+  if (s.empty() || s.size() > (1u << 20)) return Err(ErrorCode::InvalidArgument, "prompt size");
+  const int32_t need = -llama_tokenize(impl_->vocab, s.data(), static_cast<int32_t>(s.size()), nullptr, 0, true, false);
+  if (need <= 0) return Err(ErrorCode::InvalidArgument, "tokenize");
+  std::vector<llama_token> toks(static_cast<size_t>(need));
+  if (llama_tokenize(impl_->vocab, s.data(), static_cast<int32_t>(s.size()), toks.data(), need, true, false) != need)
+    return Err(ErrorCode::InvalidArgument, "tokenize");
+  return std::vector<int32_t>(toks.begin(), toks.end());
+}
+bool LlamaTokenizer::is_eog(int32_t t) const { return llama_vocab_is_eog(impl_->vocab, t); }
+std::string LlamaTokenizer::piece(int32_t t) const {
+  char buf[256];
+  const int32_t n = llama_token_to_piece(impl_->vocab, t, buf, sizeof buf, 0, false);
+  return n > 0 ? std::string(buf, static_cast<size_t>(n)) : std::string();
+}
+#endif
+
+}  // namespace p2pgpu

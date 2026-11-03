@@ -1,51 +1,12 @@
-# P2P-AI-Nodes — Rust Getting Started Guide
+# P2P node — Rust
 
-Welcome to the Rust implementation of P2P-AI-Nodes (Project A)! Rust is used for memory-safe components where memory safety is critical.
-
-## What Is Project A in Rust?
-
-Rust is used for components where memory safety and performance are critical, such as the compute backend and tensor operations.
-
-## Folder Structure
+Implements [`../spec/NODE-SPEC.md`](../spec/NODE-SPEC.md). Dependencies are pinned in `Cargo.lock` (ureq/rustls, tiny_http for tests).
 
 ```
-P2P-AI-Nodes/Rust/
-├── src/              # Rust source files
-└── lib/              # Library crates
-```
-
-## Prerequisites
-
-- Rust 1.70 or later
-
-## Build Instructions
-
-```bash
-cd P2P-AI-Nodes/Rust
-
-# Build
-cargo build
-
-# Run tests
+cargo build --release
 cargo test
+cargo run --release -- --config node.json [--once] [--print-capabilities] [--version]
 ```
+Exit codes: 0 ok, 1 runtime failure, 2 bad config. Config: [`../spec/node.example.json`](../spec/node.example.json).
 
-### Install Rust
-
-```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
-## What to Implement
-
-The Rust worker components need:
-1. **Tensor operations**: Safe tensor math for inference
-2. **Memory management**: Safe allocation/deallocation of model weights
-3. **Backend interface**: Safe interface to inference backends
-
-## Why Rust?
-
-Rust is used for components where:
-- Memory safety is critical (no buffer overflows)
-- Performance matters (low-level tensor operations)
-- Concurrency safety is needed (multi-threaded inference)
+Limitation: `tls.*` settings (CA file, client cert, pinning) are **rejected** by the config loader; https uses the built-in web roots. Use a sidecar for mTLS. `P2P_REAL_OLLAMA=1` enables the real-Ollama test.

@@ -1,0 +1,30 @@
+# .dockerignore for the web image (p2p-ai-model-network/web/Dockerfile).
+# Keeps the build context to source files only. Docs: docs/files/web-dockerignore.md.
+
+# SECURITY: never send local environment files or keys into the build. Next.js reads .env* files at
+# build time and can inline values into the bundle, so a developer's secrets could end up in the
+# published image (CWE-538, CWE-798).
+.env
+.env.*
+*.pem
+*.key
+
+# Local SQLite data (may hold user accounts and sessions) stays on the developer machine (CWE-200).
+data/
+
+# Rebuilt inside the image from package-lock.json; a host copy could carry other platforms' native
+# binaries or locally modified packages (CWE-494).
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Test and tooling output, logs and VCS metadata: not needed to build.
+playwright-report/
+test-results/
+coverage/
+*.log
+*.tsbuildinfo
+.git
+.DS_Store

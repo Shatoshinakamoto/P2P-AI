@@ -67,11 +67,21 @@ fn civil(secs: i64) -> (i64, u32, u32, u32, u32, u32) {
     let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
     let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
     let y = if m <= 2 { y + 1 } else { y };
-    (y, m, d, (rem / 3600) as u32, ((rem % 3600) / 60) as u32, (rem % 60) as u32)
+    (
+        y,
+        m,
+        d,
+        (rem / 3600) as u32,
+        ((rem % 3600) / 60) as u32,
+        (rem % 60) as u32,
+    )
 }
 
 pub fn unix_now() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
 }
 
 /// UTC YYYY-MM metering period.
@@ -96,7 +106,12 @@ pub struct TokenBucket {
 
 impl TokenBucket {
     pub fn new(rate: f64, burst: f64, now: f64) -> Self {
-        TokenBucket { rate, burst, tokens: burst, last: now }
+        TokenBucket {
+            rate,
+            burst,
+            tokens: burst,
+            last: now,
+        }
     }
 
     /// Takes one token; returns (allowed, retry_after_seconds).
@@ -125,7 +140,13 @@ pub struct RateLimiter {
 
 impl RateLimiter {
     pub fn new(rate: f64, burst: f64, clock: Clock, max_keys: usize) -> Self {
-        RateLimiter { rate, burst, clock, max_keys, buckets: Mutex::new(HashMap::new()) }
+        RateLimiter {
+            rate,
+            burst,
+            clock,
+            max_keys,
+            buckets: Mutex::new(HashMap::new()),
+        }
     }
 
     /// `rate <= 0` selects the limiter defaults.
@@ -139,7 +160,11 @@ impl RateLimiter {
                     m.clear();
                 }
             }
-            let (r, b) = if rate <= 0.0 { (self.rate, self.burst) } else { (rate, burst) };
+            let (r, b) = if rate <= 0.0 {
+                (self.rate, self.burst)
+            } else {
+                (rate, burst)
+            };
             m.insert(key.to_string(), TokenBucket::new(r, b, now));
         }
         m.get_mut(key).map(|b| b.allow(now)).unwrap_or((true, 0.0))
@@ -161,7 +186,13 @@ pub struct AuthFailTracker {
 
 impl AuthFailTracker {
     pub fn new(limit: usize, window: f64, lockout: f64, clock: Clock) -> Self {
-        AuthFailTracker { limit, window, lockout, clock, inner: Mutex::new((HashMap::new(), HashMap::new())) }
+        AuthFailTracker {
+            limit,
+            window,
+            lockout,
+            clock,
+            inner: Mutex::new((HashMap::new(), HashMap::new())),
+        }
     }
 
     /// Remaining lockout seconds, or 0.
@@ -240,12 +271,17 @@ pub struct KeyStore {
 
 pub fn valid_name(s: &str) -> bool {
     (1..=64).contains(&s.chars().count())
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | ' ' | '.' | '@' | '-'))
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | ' ' | '.' | '@' | '-'))
 }
 
 impl KeyStore {
     pub fn new(admin_key: &str, default_cap: i64, state_file: &str) -> Self {
-        let ks = KeyStore { inner: Mutex::new(KeyInner::default()), default_cap, state_file: state_file.to_string() };
+        let ks = KeyStore {
+            inner: Mutex::new(KeyInner::default()),
+            default_cap,
+            state_file: state_file.to_string(),
+        };
         {
             let mut g = lock(&ks.inner);
             let root = ApiKey {
@@ -264,7 +300,13 @@ impl KeyStore {
     }
 
     /// Returns the key record and the secret (shown once).
-    pub fn create(&self, name: &str, role: &str, cap: Option<i64>, rps: Option<f64>) -> Result<(ApiKey, String), String> {
+    pub fn create(
+        &self,
+        name: &str,
+        role: &str,
+        cap: Option<i64>,
+        rps: Option<f64>,
+    ) -> Result<(ApiKey, String), String> {
         let role = if role.is_empty() { "user" } else { role };
         if role != "user" && role != "admin" {
             return Err("role must be user or admin".into());
@@ -274,14 +316,21 @@ impl KeyStore {
         }
         let mut raw = [0u8; 32];
         rand::rngs::OsRng.fill_bytes(&mut raw);
-        let secret = format!("p2p-{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(raw));
+        let secret = format!(
+            "p2p-{}",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(raw)
+        );
         let h = sha256_hex(secret.as_bytes());
         let key = ApiKey {
             id: format!("k{}", &h[..10]),
             name: name.to_string(),
             role: role.to_string(),
             hash: h.clone(),
-            monthly_cap: if role == "user" { Some(cap.unwrap_or(self.default_cap)) } else { None },
+            monthly_cap: if role == "user" {
+                Some(cap.unwrap_or(self.default_cap))
+            } else {
+                None
+            },
             rps,
         };
         let mut g = lock(&self.inner);
@@ -312,12 +361,20 @@ impl KeyStore {
             return None;
         }
         let g = lock(&self.inner);
-        g.by_hash.get(&sha256_hex(token.as_bytes())).and_then(|id| g.keys.get(id)).cloned()
+        g.by_hash
+            .get(&sha256_hex(token.as_bytes()))
+            .and_then(|id| g.keys.get(id))
+            .cloned()
     }
 
     pub fn record(&self, id: &str, p: i64, c: i64) {
         let mut g = lock(&self.inner);
-        let u = g.usage.entry(id.to_string()).or_default().entry(month_key()).or_default();
+        let u = g
+            .usage
+            .entry(id.to_string())
+            .or_default()
+            .entry(month_key())
+            .or_default();
         u.prompt_tokens += p;
         u.completion_tokens += c;
         u.requests += 1;
@@ -360,7 +417,9 @@ impl KeyStore {
         let g = lock(&self.inner);
         let mut ids: Vec<&String> = g.keys.keys().collect();
         ids.sort();
-        ids.into_iter().map(|i| KeyStore::public(&g.keys[i])).collect()
+        ids.into_iter()
+            .map(|i| KeyStore::public(&g.keys[i]))
+            .collect()
     }
 
     pub fn ids(&self) -> Vec<String> {
@@ -382,7 +441,12 @@ impl KeyStore {
             }
             g.dirty = false;
             let p = Persisted {
-                keys: g.keys.values().filter(|k| k.id != "admin-root").cloned().collect(),
+                keys: g
+                    .keys
+                    .values()
+                    .filter(|k| k.id != "admin-root")
+                    .cloned()
+                    .collect(),
                 usage: g.usage.clone(),
             };
             serde_json::to_vec(&p).unwrap_or_default()
@@ -407,8 +471,12 @@ impl KeyStore {
         if self.state_file.is_empty() {
             return;
         }
-        let Ok(b) = std::fs::read(&self.state_file) else { return };
-        let Ok(p) = serde_json::from_slice::<Persisted>(&b) else { return };
+        let Ok(b) = std::fs::read(&self.state_file) else {
+            return;
+        };
+        let Ok(p) = serde_json::from_slice::<Persisted>(&b) else {
+            return;
+        };
         let mut g = lock(&self.inner);
         for k in p.keys {
             g.by_hash.insert(k.hash.clone(), k.id.clone());
@@ -425,11 +493,16 @@ fn compress_text(s: &str) -> String {
     static NL: OnceLock<Regex> = OnceLock::new();
     let ws = WS.get_or_init(|| Regex::new(r"[ \t]+").unwrap());
     let nl = NL.get_or_init(|| Regex::new(r"\n{3,}").unwrap());
-    nl.replace_all(&ws.replace_all(s, " "), "\n\n").trim().to_string()
+    nl.replace_all(&ws.replace_all(s, " "), "\n\n")
+        .trim()
+        .to_string()
 }
 
 pub fn content_of(m: &Value) -> String {
-    m.get("content").and_then(|c| c.as_str()).unwrap_or("").to_string()
+    m.get("content")
+        .and_then(|c| c.as_str())
+        .unwrap_or("")
+        .to_string()
 }
 
 /// Collapses whitespace, drops consecutive duplicates and trims the oldest non-system turns to the budget.
@@ -460,7 +533,11 @@ pub fn compress_messages(msgs: &[Value], budget: usize) -> Vec<Value> {
         }
         i += 1;
     }
-    out.into_iter().zip(drop).filter(|(_, d)| !d).map(|(m, _)| m).collect()
+    out.into_iter()
+        .zip(drop)
+        .filter(|(_, d)| !d)
+        .map(|(m, _)| m)
+        .collect()
 }
 
 /// gzip only when worthwhile; returns (bytes, compressed?).
@@ -484,7 +561,9 @@ pub fn validate_tools(tools: &Value) -> Option<&'static str> {
     if tools.is_null() {
         return None;
     }
-    let Some(l) = tools.as_array() else { return Some("tools must be a list of at most 128 entries") };
+    let Some(l) = tools.as_array() else {
+        return Some("tools must be a list of at most 128 entries");
+    };
     if l.len() > 128 {
         return Some("tools must be a list of at most 128 entries");
     }
@@ -500,7 +579,9 @@ pub fn validate_tools(tools: &Value) -> Option<&'static str> {
             }
         }
         let name = t.pointer("/function/name").and_then(|n| n.as_str());
-        if !t.get("function").map_or(false, |f| f.is_object()) || !name.map_or(false, |n| re.is_match(n)) {
+        if !t.get("function").map_or(false, |f| f.is_object())
+            || !name.map_or(false, |n| re.is_match(n))
+        {
             return Some("invalid tool definition");
         }
         if serde_json::to_vec(t).map_or(0, |b| b.len()) > 32768 {
@@ -511,7 +592,9 @@ pub fn validate_tools(tools: &Value) -> Option<&'static str> {
 }
 
 pub fn validate_messages(msgs: &Value) -> Option<&'static str> {
-    let Some(l) = msgs.as_array() else { return Some("messages must be a non-empty list") };
+    let Some(l) = msgs.as_array() else {
+        return Some("messages must be a non-empty list");
+    };
     if l.is_empty() || l.len() > 4096 {
         return Some("messages must be a non-empty list");
     }
@@ -531,12 +614,20 @@ pub fn validate_messages(msgs: &Value) -> Option<&'static str> {
 
 /// Drops model-emitted calls to functions the client did not declare (the gateway never executes tools).
 pub fn filter_tool_calls(calls: &Value, tools: &[Value]) -> Vec<Value> {
-    let allowed: Vec<&str> = tools.iter().filter_map(|t| t.pointer("/function/name").and_then(|n| n.as_str())).collect();
+    let allowed: Vec<&str> = tools
+        .iter()
+        .filter_map(|t| t.pointer("/function/name").and_then(|n| n.as_str()))
+        .collect();
     calls
         .as_array()
         .map(|l| {
             l.iter()
-                .filter(|c| c.is_object() && c.pointer("/function/name").and_then(|n| n.as_str()).map_or(false, |n| allowed.contains(&n)))
+                .filter(|c| {
+                    c.is_object()
+                        && c.pointer("/function/name")
+                            .and_then(|n| n.as_str())
+                            .map_or(false, |n| allowed.contains(&n))
+                })
                 .cloned()
                 .collect()
         })
@@ -562,7 +653,9 @@ pub fn model_vram_gb(model: &str, over: &HashMap<String, f64>) -> f64 {
 
 /// SSRF guard for node endpoints (CWE-918). Returns an error message or None.
 pub fn check_endpoint(raw: &str, allow_private: bool) -> Option<&'static str> {
-    let Ok(u) = url_parts(raw) else { return Some("invalid endpoint") };
+    let Ok(u) = url_parts(raw) else {
+        return Some("invalid endpoint");
+    };
     let (scheme, userinfo, host) = u;
     if (scheme != "http" && scheme != "https") || host.is_empty() || userinfo {
         return Some("endpoint must be http(s) without credentials");
@@ -577,10 +670,22 @@ pub fn check_endpoint(raw: &str, allow_private: bool) -> Option<&'static str> {
         }
         Ok(ip) => {
             let (link_local, unspecified, multicast, private, loopback) = match ip {
-                std::net::IpAddr::V4(v) => (v.is_link_local(), v.is_unspecified(), v.is_multicast(), v.is_private(), v.is_loopback()),
+                std::net::IpAddr::V4(v) => (
+                    v.is_link_local(),
+                    v.is_unspecified(),
+                    v.is_multicast(),
+                    v.is_private(),
+                    v.is_loopback(),
+                ),
                 std::net::IpAddr::V6(v) => {
                     let s = v.segments();
-                    ((s[0] & 0xffc0) == 0xfe80, v.is_unspecified(), v.is_multicast(), (s[0] & 0xfe00) == 0xfc00, v.is_loopback())
+                    (
+                        (s[0] & 0xffc0) == 0xfe80,
+                        v.is_unspecified(),
+                        v.is_multicast(),
+                        (s[0] & 0xfe00) == 0xfc00,
+                        v.is_loopback(),
+                    )
                 }
             };
             if link_local || unspecified || multicast {
@@ -608,13 +713,27 @@ fn url_parts(raw: &str) -> Result<(String, bool, String), ()> {
     let host = if let Some(r) = hostport.strip_prefix('[') {
         r.split(']').next().unwrap_or("").to_string()
     } else {
-        hostport.rsplit_once(':').map_or(hostport, |(h, p)| if p.chars().all(|c| c.is_ascii_digit()) { h } else { hostport }).to_string()
+        hostport
+            .rsplit_once(':')
+            .map_or(hostport, |(h, p)| {
+                if p.chars().all(|c| c.is_ascii_digit()) {
+                    h
+                } else {
+                    hostport
+                }
+            })
+            .to_string()
     };
     Ok((scheme.to_lowercase(), userinfo, host))
 }
 
 /// Returns the X-P2P-* headers; the MAC covers sha256 of the uncompressed body.
-pub fn sign_request(key: &[u8], body: &[u8], ts: Option<i64>, nonce: Option<&str>) -> Vec<(&'static str, String)> {
+pub fn sign_request(
+    key: &[u8],
+    body: &[u8],
+    ts: Option<i64>,
+    nonce: Option<&str>,
+) -> Vec<(&'static str, String)> {
     let t = ts.unwrap_or_else(unix_now).to_string();
     let nonce = nonce.map(|s| s.to_string()).unwrap_or_else(|| rand_hex(16));
     let mut mac = Hmac::<Sha256>::new_from_slice(key).expect("hmac accepts any key length");
@@ -656,7 +775,11 @@ impl Node {
                 return false;
             }
         }
-        let cap = if self.kind == "cpu" { self.ram_gb * 0.8 } else { self.vram_gb };
+        let cap = if self.kind == "cpu" {
+            self.ram_gb * 0.8
+        } else {
+            self.vram_gb
+        };
         cap >= need
     }
 }
@@ -670,11 +793,20 @@ pub struct Registry {
 
 impl Registry {
     pub fn new(clusters: Vec<Cluster>, timeout: f64, clock: Clock) -> Self {
-        Registry { nodes: Mutex::new(HashMap::new()), clusters, timeout, clock }
+        Registry {
+            nodes: Mutex::new(HashMap::new()),
+            clusters,
+            timeout,
+            clock,
+        }
     }
 
     pub fn tier_index(&self) -> HashMap<String, usize> {
-        self.clusters.iter().enumerate().map(|(i, c)| (c.name.clone(), i)).collect()
+        self.clusters
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (c.name.clone(), i))
+            .collect()
     }
 
     fn assign(&self, kind: &str, vram: f64) -> String {
@@ -708,7 +840,10 @@ impl Registry {
 
     pub fn by_token(&self, token: &str) -> Option<Node> {
         let h = sha256_hex(token.as_bytes());
-        lock(&self.nodes).values().find(|n| safe_equal(&n.token_hash, &h)).cloned()
+        lock(&self.nodes)
+            .values()
+            .find(|n| safe_equal(&n.token_hash, &h))
+            .cloned()
     }
 
     pub fn get(&self, id: &str) -> Option<Node> {
@@ -778,11 +913,19 @@ impl Registry {
         let g = lock(&self.nodes);
         let mut out: Vec<Node> = g
             .values()
-            .filter(|n| self.online_at(n, now) && n.failures < 3 && n.cluster != "distributed" && n.can_serve(model, need))
+            .filter(|n| {
+                self.online_at(n, now)
+                    && n.failures < 3
+                    && n.cluster != "distributed"
+                    && n.can_serve(model, need)
+            })
             .cloned()
             .collect();
         out.sort_by(|a, b| {
-            order[&a.cluster].cmp(&order[&b.cluster]).then(a.inflight.cmp(&b.inflight)).then(a.name.cmp(&b.name))
+            order[&a.cluster]
+                .cmp(&order[&b.cluster])
+                .then(a.inflight.cmp(&b.inflight))
+                .then(a.name.cmp(&b.name))
         });
         out
     }

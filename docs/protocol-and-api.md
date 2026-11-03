@@ -6,20 +6,21 @@ Normative spec shared by all languages. Legend: **[impl]** exists in code, **[pa
 
 | Endpoint | Status | Notes |
 |---|---|---|
-| `POST /api/chat` | [impl] Go | `model`, `messages[]`, `stream` (NDJSON/SSE). Max body `GATEWAY_MAX_REQUEST_BYTES` (16 MiB). |
-| `POST /api/generate` | [impl] Go | `model`, `prompt`, `stream`. |
-| `GET /api/tags` | [impl] Go | Model catalog (tag, digest, VRAM, tier). |
-| `GET /health` | [impl] Go | `{"status","ollama_reachable","timestamp"}`; worker also `GET /status`, `GET /models`. |
-| `/api/show`, `/api/ps`, `/api/version`, `/api/embed`, `/api/pull` | [spec] | Needed for stock Ollama clients. `pull` admin-only. |
+| `POST /api/chat` | [impl] all 4 gateways | `model`, `messages[]`, `stream` (NDJSON/SSE). Max body `GATEWAY_MAX_REQUEST_BYTES` (16 MiB). |
+| `POST /api/generate` | [impl] all 4 gateways | `model`, `prompt`, `stream`. |
+| `GET /api/tags` | [impl] all 4 gateways | Model catalog (tag, digest, VRAM, tier). |
+| `GET /health` | [impl] all 4 gateways | `{"status","ollama_reachable","timestamp"}`; worker also `GET /status`, `GET /models`. |
+| `GET /api/version` | [impl] all 4 gateways | |
+| `/api/show`, `/api/ps`, `/api/embed`, `/api/pull` | [spec] | Needed for stock Ollama clients. `pull` admin-only. |
 
-## 2. OpenAI-compatible surface [spec]
+## 2. OpenAI-compatible surface [impl] (`/v1/chat/completions`, `/v1/models`; `/v1/embeddings` is [spec])
 
 - `POST /v1/chat/completions` (stream via SSE `data: {...}` ending `data: [DONE]`), `GET /v1/models`, `POST /v1/embeddings`.
 - Request: `model`, `messages[{role,content}]`, `stream`, `temperature`, `max_tokens`, `tools`, `tool_choice`.
 - Response includes `usage{prompt_tokens,completion_tokens,total_tokens}`.
 - Errors: `{"error":{"message","type","code"}}`.
 
-## 3. Agentic / tool-call surface [spec]
+## 3. Agentic / tool-call surface [impl] (client-executed; e2e-verified, see [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) R-021)
 
 1. Client sends `tools:[{type:"function",function:{name,description,parameters(JSON Schema)}}]`.
 2. Model replies with `tool_calls:[{id,type:"function",function:{name,arguments(JSON string)}}]`, `finish_reason:"tool_calls"`.
@@ -31,9 +32,9 @@ Normative spec shared by all languages. Legend: **[impl]** exists in code, **[pa
 
 | Topic | Design | Status |
 |---|---|---|
-| Auth | `Authorization: Bearer <api-key>` (keys hashed at rest, shown once, scoped, revocable); web users use signed, HttpOnly, SameSite session cookies. | [spec]; web issues unsigned cookies today (see traceability R-032). |
-| Roles | `admin` unrestricted; `user` restricted; `disabled`. | [partial] web |
-| Rate limits | Per key and per IP: requests/min and tokens/min, token-bucket; reply `429` with `Retry-After`. Fail **closed**. | [partial] web `api/rate-limit`; none in Go |
+| Auth | `Authorization: Bearer <api-key>` (keys hashed at rest, shown once, scoped, revocable); web users use signed, HttpOnly, SameSite session cookies. | [impl] gateways: hash-only keys; web: opaque server-side sessions + CSRF (R-032, R-054). |
+| Roles | `admin` unrestricted; `user` restricted; `disabled`. | [impl] web and gateways |
+| Rate limits | Per key and per IP: requests/min and tokens/min, token-bucket; reply `429` with `Retry-After`. Fail **closed**. | [impl] gateways (per-key/IP, lockout) and web `lib/ratelimit.ts`; in-memory, single process |
 | Caps | Monthly tokens/requests per user/project. | [partial] web `api/usage` |
 | Metering | Tokens as reported by the model tokenizer (`prompt_eval_count`, `eval_count` in Ollama; `usage` in OpenAI). Pre-check with estimate, reconcile after completion. | [partial] |
 

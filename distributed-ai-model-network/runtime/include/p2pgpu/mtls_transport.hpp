@@ -33,6 +33,10 @@
 #include <string>
 #include <vector>
 
+#if __has_include(<openssl/ssl.h>)
+#include <openssl/ssl.h>
+#endif
+
 #include "tcp_channel.hpp"
 
 namespace p2pgpu {
@@ -54,9 +58,12 @@ class MtlsTransport final : public Transport {
     std::string client_cert_path;   // this peer's certificate
     std::string client_key_path;    // this peer's private key
     std::string expected_peer_id;   // expected peer identity (for auth)
-    std::string crl_path;           // certificate revocation list (optional)
+    std::string crl_path;           // certificate revocation list (PEM, optional)
     bool verify_peer = true;        // require peer certificate verification
-    bool check_crl = false;         // check certificate revocation list
+    // SECURITY: when true, crl_path is required and the leaf certificate is
+    // checked against it (X509_V_FLAG_CRL_CHECK). A non-empty crl_path also
+    // turns the check on, so a configured CRL is never silently ignored.
+    bool check_crl = false;
   };
 
   MtlsTransport() = default;
@@ -64,8 +71,11 @@ class MtlsTransport final : public Transport {
 
   MtlsTransport(const MtlsTransport&) = delete;
   MtlsTransport& operator=(const MtlsTransport&) = delete;
-  MtlsTransport(MtlsTransport&&) = default;
-  MtlsTransport& operator=(MtlsTransport&&) = default;
+  // SECURITY: not movable. A defaulted move copied the raw socket fd, so the
+  // moved-from object's destructor closed a descriptor still in use (CWE-672).
+  // Hold the transport through std::unique_ptr instead.
+  MtlsTransport(MtlsTransport&&) = delete;
+  MtlsTransport& operator=(MtlsTransport&&) = delete;
 
   // Initialize OpenSSL and load configuration. Must be called before connect/accept.
   Status initialize(const Config& config);
@@ -76,7 +86,10 @@ class MtlsTransport final : public Transport {
 
   Result<std::unique_ptr<Transport>> accept() override;
 
-  Status send(const uint8_t* data, size_t n) override;
+  // SECURITY: one deadline for the whole buffer (CWE-400); on timeout the TLS session
+  // is closed because a partly written record cannot be abandoned and resumed.
+  Status send(const uint8_t* data, size_t n,
+              int send_timeout_ms = kDefaultSendTimeoutMs) override;
 
   Result<size_t> recv(uint8_t* buf, size_t capacity,
                       int recv_timeout_ms = 5000) override;
@@ -90,8 +103,10 @@ class MtlsTransport final : public Transport {
   // Returns true if the transport is initialized and ready.
   bool is_initialized() const { return initialized_; }
 
-  // Returns the verified peer identity (empty until handshake completes).
-  std::string peer_identity() const { return peer_identity_; }
+  // Returns the verified peer identity: the CN of the peer certificate that chained to
+  // ca_cert_path (empty until the handshake completes). Protocols bind it to their own
+  // peer ids, e.g. the stage protocol requires it to equal the plan's peer (CWE-287).
+  std::string peer_identity() const override { return peer_identity_; }
 
  private:
   // OpenSSL types managed with RAII.
@@ -103,9 +118,14 @@ class MtlsTransport final : public Transport {
   using BioPtr = std::unique_ptr<BIO, BioDeleter>;
   using SslCtxPtr = std::unique_ptr<SSL_CTX, SslCtxDeleter>;
 
+  friend class MtlsListener;
+
   Status setup_client_ctx();
-  Status setup_server_ctx();
   Status verify_peer_certificate(SSL* ssl);
+  // Server side: run the TLS handshake on an accepted socket. Takes ownership
+  // of `fd` and shares `ctx` (reference counted) with the listener.
+  Status adopt_accepted(int fd, SSL_CTX* ctx, const std::string& remote,
+                        int handshake_timeout_ms);
   std::string extract_peer_identity(SSL* ssl);
 
   Config config_;
@@ -117,6 +137,54 @@ class MtlsTransport final : public Transport {
   int sockfd_ = -1;
   std::string remote_addr_;
   std::string peer_identity_;
+};
+
+// MtlsListener is the server side of MtlsTransport. It binds a TCP socket,
+// accepts connections, and returns a transport only after a TLS 1.3 handshake
+// in which the client presented a certificate that chains to the configured CA
+// (and, when configured, matches expected_peer_id and is not revoked).
+//
+// Usage:
+//   MtlsListener l;
+//   l.listen(cfg, "127.0.0.1", 0);          // port 0 = ephemeral; see port()
+//   auto conn = l.accept(5000);             // verified peer or error
+//   conn.value()->peer_identity();          // certificate CN, for authorization
+//
+// SECURITY:
+//   - Client certificates are mandatory (SSL_VERIFY_FAIL_IF_NO_PEER_CERT); the
+//     listener refuses to start with verify_peer=false (CWE-287, NIST IA-3).
+//   - The handshake is bounded by a timeout so a silent or slow client cannot
+//     pin the accept loop (CWE-400, NIST SC-5).
+//   - expected_peer_id empty means "any CA-issued peer"; the caller must then
+//     authorize peer_identity() itself (ASVS V4.1.1 deny by default).
+class MtlsListener {
+ public:
+  MtlsListener() = default;
+  ~MtlsListener();
+
+  MtlsListener(const MtlsListener&) = delete;
+  MtlsListener& operator=(const MtlsListener&) = delete;
+  MtlsListener(MtlsListener&&) = delete;
+  MtlsListener& operator=(MtlsListener&&) = delete;
+
+  // Load certificates and start listening on bind_host:port (IPv4 literal).
+  // Port 0 picks an ephemeral port, reported by port().
+  Status listen(const MtlsTransport::Config& config, const std::string& bind_host,
+                uint16_t port, int backlog = 16);
+
+  // Wait up to timeout_ms for a client, then complete the mTLS handshake
+  // (bounded by the same timeout). Errors: Truncated on timeout,
+  // InvalidArgument on handshake or verification failure.
+  Result<std::unique_ptr<MtlsTransport>> accept(int timeout_ms = 5000);
+
+  uint16_t port() const { return port_; }
+  void close();
+
+ private:
+  MtlsTransport::Config config_;
+  MtlsTransport::SslCtxPtr ctx_;
+  int listen_fd_ = -1;
+  uint16_t port_ = 0;
 };
 
 }  // namespace p2pgpu

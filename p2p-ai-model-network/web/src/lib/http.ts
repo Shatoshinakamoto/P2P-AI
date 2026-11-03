@@ -48,11 +48,19 @@ export async function readBody<T extends z.ZodTypeAny>(req: Request, schema: T):
 
 function assertCsrf(req: Request, ctx: AuthContext) {
   if (ctx.via !== "session" || ["GET", "HEAD", "OPTIONS"].includes(req.method)) return;
-  const origin = req.headers.get("origin");
-  const host = req.headers.get("host");
-  if (origin && host && new URL(origin).host !== host) throw new ApiError(403, "Cross-origin request blocked", "csrf_origin");
+  assertSameOrigin(req);
   const token = req.headers.get("x-csrf-token") ?? "";
   if (!token || !ctx.csrf || !safeEqual(token, ctx.csrf)) throw new ApiError(403, "Missing or invalid CSRF token", "csrf");
+}
+
+/** Rejects state-changing browser requests whose Origin is present and not this host (also "null"/malformed). */
+export function assertSameOrigin(req: Request) {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return;
+  const origin = req.headers.get("origin");
+  if (origin === null) return; // non-browser clients; cookie flows additionally need the CSRF token
+  let originHost: string;
+  try { originHost = new URL(origin).host; } catch { throw new ApiError(403, "Cross-origin request blocked", "csrf_origin"); }
+  if (originHost !== req.headers.get("host")) throw new ApiError(403, "Cross-origin request blocked", "csrf_origin");
 }
 
 type Ctx<P> = { params: Promise<P> };

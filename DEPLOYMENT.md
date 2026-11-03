@@ -1,493 +1,179 @@
-# P2P Network GPU - Deployment Guide
+# P2P-AI Deployment Guide
 
-Complete guide for deploying the P2P Network GPU distributed inference network in production.
+How to run P2P-AI (Distributed AI Inference Network) with Docker Compose for development, and what has to change before anything is exposed to other machines. Every statement here describes the current code. Planned features are marked as planned.
 
-## Table of Contents
+> **Status.** P2P-AI is pre-release. The root `docker-compose.yml` is a **development** stack: every port is bound to loopback and the gateway serves plain HTTP inside a private Docker network. Use it to try the system, not to serve users. See [Production checklist](#production-checklist) and [docs/production-readiness.md](docs/production-readiness.md).
+>
+> For the CI-verified component stack (Go gateway, NodeBridge and a Python node, CPU and mock Ollama only), see [`deploy/README.md`](deploy/README.md).
 
-1. [Architecture Overview](#architecture-overview)
-2. [System Requirements](#system-requirements)
-3. [Quick Start (Docker Compose)](#quick-start-docker-compose)
-4. [Manual Deployment](#manual-deployment)
-5. [Configuration](#configuration)
-6. [Security Considerations](#security-considerations)
-7. [Monitoring & Observability](#monitoring--observability)
-8. [Scaling](#scaling)
-9. [Troubleshooting](#troubleshooting)
-10. [API Reference](#api-reference)
+## Contents
+1. [Components](#components)
+2. [Quick start (Docker Compose)](#quick-start-docker-compose)
+3. [Running without Docker](#running-without-docker)
+4. [Configuration](#configuration)
+5. [Production checklist](#production-checklist)
+6. [Health checks and logs](#health-checks-and-logs)
+7. [Scaling](#scaling)
+8. [Troubleshooting](#troubleshooting)
+9. [API reference](#api-reference)
+10. [License](#license)
 
----
+## Components
 
-## Architecture Overview
-
-The P2P Network GPU consists of three main components:
-
-```
-┌─────────────────┐     HTTP/JSON      ┌──────────────────┐
-│   Web Client    │ ─────────────────> │   Web Frontend   │
-│   (React)       │   (Next.js 16)     │   (Next.js 16)   │
-└─────────────────┘                    └────────┬─────────┘
-                                               │ gRPC+mTLS
-                                               ▼
-                                   ┌──────────────────┐
-                                   │   Go Gateway     │
-                                   │   (Control Plane)│
-                                   │   Port 8080      │
-                                   └────────┬─────────┘
-                                            │ direct data
-                                            │ channel (no gateway)
-                                            ▼
-                                   ┌──────────────────┐
-                                   │   C++ Runtime    │
-                                   │   (Data Plane)   │
-                                   │   Port 8081      │
-                                   └──────────────────┘
-                                            │
-                                            ▼
-                                   ┌──────────────────┐
-                                   │   Ollama         │
-                                   │   (LLM Backend)  │
-                                   │   Port 11434     │
-                                   └──────────────────┘
-                                            │
-                                            ▼
-                                   ┌──────────────────┐
-                                   │   PostgreSQL     │
-                                   │   (Metadata DB)  │
-                                   │   Port 5432      │
-                                   └──────────────────┘
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTP, loopback :3000| W[Web front-end<br/>Next.js, SQLite on /data]
+  W -->|HTTP + API key| G[Go gateway :8080]
+  W -.->|simulated or direct mode| O
+  G -->|HTTP| O[Ollama :11434]
+  G -->|HTTP or HTTPS| N[Nodes<br/>Python, Go, TS, Rust, C++]
+  G -.->|optional, --profile cache| R[(Redis)]
+  H[Head stage] -->|mTLS 1.3| T[p2p_stage_worker<br/>tail stage]
 ```
 
-### Components
+| Component | Source | Port | Purpose |
+|---|---|---|---|
+| Web front-end | `p2p-ai-model-network/web` (Next.js 16, Node 22) | 3000 | Accounts, chat, admin pages. Stores users, sessions, keys and usage in **SQLite** (`node:sqlite`) at `DB_PATH`. |
+| Go gateway | `P2P-AI-Gateways/Go` (Go 1.26, standard library only) | 8080 | OpenAI and Ollama compatible API, API keys, rate limits, node registry and routing. |
+| Ollama | `ollama/ollama` image, pinned by digest | 11434 | Local model backend, registered with the gateway as a static node. |
+| Redis (optional) | `redis:7-alpine`, pinned by digest | 6379 (container only) | Shared gateway state for several replicas (`GATEWAY_REDIS_URL`). |
+| Nodes | `P2P-AI-Nodes/*` | varies | Donate compute; register with a gateway. Not part of the root compose file (see `deploy/`). |
+| Stage worker | `distributed-ai-model-network` (`p2p_stage_worker`) | operator's choice | Tail stage of two-node sharded inference over mTLS. See [docs/commands/p2p-stage-worker.md](docs/commands/p2p-stage-worker.md). |
+| Runtime tests | `distributed-ai-model-network/Dockerfile` | none | One-shot C++ runtime test image (`--profile test`). |
 
-| Component | Language | Port | Purpose |
-|-----------|----------|------|---------|
-| Web Frontend | Next.js 16 + TypeScript | 3000 | User interface, chat, admin dashboard |
-| Go Gateway | Go 1.22 | 8080 | Control plane, API gateway, authentication |
-| C++ Runtime | C++20 | 8081 | Distributed inference data plane |
-| Ollama | Go | 11434 | Local LLM inference backend |
-| PostgreSQL | SQL | 5432 | Metadata, users, projects, usage tracking |
-| Redis | Redis | 6379 | Caching, rate limiting (optional) |
+There is no PostgreSQL service. The web app has always used SQLite; an unused PostgreSQL container with a required password was removed on 2026-11-02.
 
----
+## Quick start (Docker Compose)
 
-## System Requirements
+Requirements: Docker Engine 24+ (or Docker Desktop) with Compose v2.17+, about 8 GB of RAM, and disk space for one Ollama model.
 
-### Minimum Requirements
-
-| Component | Minimum | Recommended |
-|-----------|---------|-------------|
-| CPU | 2 cores | 4+ cores |
-| RAM | 4 GB | 8+ GB |
-| Storage | 20 GB | 50+ GB SSD |
-| Docker | 20.10+ | 24.0+ |
-| Docker Compose | 2.0+ | 2.20+ |
-
-### GPU Requirements (for workers)
-
-| Tier | Minimum VRAM | Recommended VRAM | Use Case |
-|------|-------------|-----------------|----------|
-| Light | 8 GB | 16 GB | Small models (7B-13B) |
-| Standard | 24 GB | 48 GB | Medium models (30B-70B) |
-| Apex Prep | 64 GB | 80 GB | Large models (70B+) |
-| Apex | 96 GB | 192 GB | Frontier models, synthesis |
-
----
-
-## Quick Start (Docker Compose)
-
-### 1. Clone and Navigate
-
+### 1. Start the stack
+The wrapper scripts create the gateway secrets once, store them in your user config directory with owner-only permissions, and start everything:
 ```bash
-cd /path/to/p2p-network-gpu
+bash scripts/dev-stack.sh          # Linux, macOS
+pwsh scripts/dev-stack.ps1         # Windows
 ```
+They also download the small default model (`llama3.2:1b`). Stop with `bash scripts/dev-stack.sh down`.
 
-### 2. Configure Environment
-
+To run Compose yourself, export the three required gateway secrets first (each at least 16 random characters, for example from `python3 -c 'import secrets; print(secrets.token_hex(24))'`):
 ```bash
-cd p2p-ai-model-network/web
-cp .env.example .env
+export GATEWAY_ADMIN_KEY=... GATEWAY_ENROLL_TOKEN=... GATEWAY_SIGNING_KEY=...
+docker compose up --build --wait
+docker compose --profile init run --rm ollama-model-init
 ```
 
-Edit `.env` with your configuration:
-
-```ini
-# Database
-DATABASE_URL=postgres://p2p:p2p_password@postgres:5432/p2p_network_gpu
-
-# Ollama integration
-OLLAMA_URL=http://ollama:11434
-
-# Gateway URL
-GATEWAY_URL=http://p2p-gateway:8080
-
-# Next.js
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
-### 3. Start All Services
-
+### 2. Create the first web admin
+The web app has **no default accounts** and registration is closed. Create the first admin once by starting the web service with a bootstrap email and password (at least 12 characters; documented placeholders are refused):
 ```bash
-cd /path/to/p2p-network-gpu
-docker-compose up -d
+WEB_ADMIN_EMAIL=you@example.com WEB_ADMIN_PASSWORD='a-long-unique-passphrase' docker compose up -d web
 ```
-
-### 4. Verify Deployment
-
+The admin is created only if none exists. Then restart without those variables so the password does not stay in the container environment:
 ```bash
-# Check all services are running
-docker-compose ps
-
-# Check gateway health
-curl http://localhost:8080/api/tags
-
-# Check web frontend
-curl http://localhost:3000/
-
-# Check C++ runtime
-curl http://localhost:8081/
+docker compose up -d web
 ```
 
-### 5. Access the Web Interface
-
-Open your browser to: http://localhost:3000
-
-Default credentials:
-- **Admin**: admin@p2p-network-gpu.local / (any password)
-- **Regular User**: user@p2p-network-gpu.local / (any password)
-
----
-
-## Manual Deployment
-
-### Prerequisites
-
-#### C++ Runtime (Project A)
-
+### 3. Connect the web app to the gateway (optional)
+The web app calls the gateway with a gateway API key. Create one with the admin key and pass it in:
 ```bash
-# Install dependencies
-sudo apt-get install -y g++ make cmake libssl-dev libsodium-dev libzstd-dev liblz4-dev
-
-# Build
-cd distributed-ai-model-network
-make all
-
-# Run
-./build/test_runtime
-./build/smoke
+curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
+  -X POST http://127.0.0.1:8080/v1/admin/keys -d '{"name":"web","monthly_token_cap":1000000}'
+export WEB_GATEWAY_API_KEY=<the key from the response>
+docker compose up -d web
 ```
+The response shows the key once; the gateway stores only its SHA-256 digest, in `GATEWAY_STATE_FILE` on the `gateway_data` volume, so the key keeps working after gateway restarts. Without a key the gateway answers 401, and the web app reports `Gateway returned 401` (HTTP 502) for chat and model lists.
 
-### Go Gateway (Project B)
-
+### 4. Check it
 ```bash
-# Install Go 1.22+
-# https://go.dev/dl/
-
-cd p2p-ai-model-network/gateway
-go mod tidy
-go build -o gateway ./cmd/gateway/
-./gateway --listen 0.0.0.0:8080 --ollama-url http://localhost:11434
+docker compose ps                          # every service healthy
+curl -s http://127.0.0.1:8080/health       # gateway
+curl -s http://127.0.0.1:3000/api/health   # web: {"status":"ok"}
 ```
+Open http://127.0.0.1:3000 and sign in with the admin you created.
 
-### Web Frontend
+For a full end-to-end check (authentication, chat through the gateway and the web, CSRF, and that gateway keys survive a restart), run `python3 -I scripts/compose-smoke.py`. It recreates the web container and restarts the gateway, so use it on a development stack. See [docs/commands/compose-smoke.md](docs/commands/compose-smoke.md). CI runs it on every change.
 
-```bash
-cd p2p-ai-model-network/web
-npm install
-npm run dev
-# Open http://localhost:3000
-```
+## Running without Docker
 
-### Ollama Backend
+| Component | Commands | Reference |
+|---|---|---|
+| Go gateway | `cd P2P-AI-Gateways/Go && go build -o gateway ./cmd/gateway`, then set `GATEWAY_ADMIN_KEY` and `GATEWAY_OLLAMA_URL` and run `./gateway` | [P2P-AI-Gateways/Go/README.md](P2P-AI-Gateways/Go/README.md), [SPEC.md](P2P-AI-Gateways/SPEC.md) |
+| Web front-end | `cd p2p-ai-model-network/web && npm ci && cp .env.example .env && npm run dev` | [web README](p2p-ai-model-network/web/README.md) |
+| Ollama | install from ollama.com, `ollama serve`, `ollama pull llama3.2:1b` | https://ollama.com |
+| Nodes | per language | [P2P-AI-Nodes/README.md](P2P-AI-Nodes/README.md), [docs/tutorials-quickstart.md](docs/tutorials-quickstart.md) |
+| C++ runtime and stage worker | `cmake -S distributed-ai-model-network -B build && cmake --build build && ctest --test-dir build` | [distributed-ai-model-network/BUILD.md](distributed-ai-model-network/BUILD.md) |
 
-```bash
-# Install Ollama
-curl -fsSL https://ollama.com/install.sh | sh
-
-# Start Ollama
-ollama serve
-
-# Pull a model
-ollama pull llama3.1:8b
-```
-
-### PostgreSQL
-
-```bash
-# Using Docker
-docker run --name p2p-postgres \
-  -e POSTGRES_DB=p2p_network_gpu \
-  -e POSTGRES_USER=p2p \
-  -e POSTGRES_PASSWORD=p2p_password \
-  -p 5432:5432 \
-  -d postgres:15-alpine
-```
-
----
+The legacy `p2p-ai-model-network/gateway` does not compile and is not supported.
 
 ## Configuration
 
-### Environment Variables
+* **Compose file:** every service, variable and security setting is documented in [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md).
+* **Gateway:** `GATEWAY_*` variables, listed in [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md) and `P2P-AI-Gateways/.env.example`. Native TLS: [P2P-AI-Gateways/docs/TLS.md](P2P-AI-Gateways/docs/TLS.md). Shared state: [docs/features/gateway-shared-state.md](docs/features/gateway-shared-state.md).
+* **Web front-end** (read in `p2p-ai-model-network/web/src/lib/config.ts`):
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DATABASE_URL` | `postgres://p2p:p2p_password@localhost:5432/p2p_network_gpu` | PostgreSQL connection string |
-| `OLLAMA_URL` | `http://localhost:11434` | Ollama backend URL |
-| `GATEWAY_URL` | `http://localhost:8080` | Gateway URL for frontend |
-| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | Frontend URL |
-| `GATEWAY_LISTEN` | `0.0.0.0:8080` | Gateway listen address |
-| `GATEWAY_MAX_REQUEST_BYTES` | `16777216` | Max request body (16 MiB) |
-| `GATEWAY_STREAM_TIMEOUT` | `300` | Stream timeout in seconds |
-| `GATEWAY_TARGET_CLUSTER_SPLITS` | `3` | Max clusters per request |
-| `GATEWAY_APEX_CLUSTER_MIN_VRAM_GB` | `64` | Minimum VRAM for apex cluster |
-| `GATEWAY_SHARD_WIRE_COMPRESSION` | `zstd-json-binary` | Compression format |
-| `GATEWAY_STRICT_MAX_MODELS_PER_PEER` | `2` | Max models per peer |
-| `GATEWAY_ENABLE_CPU_OFFLOAD_CLUSTER` | `true` | Enable CPU offload cluster |
+| Variable | Default | Description and security impact |
+|---|---|---|
+| `DB_PATH` | `./data/p2p.sqlite` (image: `/data/p2p.db`) | SQLite file. Keep it on a persistent volume that only the service user can write. |
+| `NODE_ENV` | unset | `production` turns on `Secure` cookies by default. |
+| `ENGINE_MODE` | `auto` | `auto` uses Ollama when reachable, `simulated` never calls it, `ollama` requires it. |
+| `OLLAMA_URL` | empty | Ollama base URL for direct mode. |
+| `GATEWAY_URL` | empty | Gateway base URL. Empty turns gateway mode off. |
+| `GATEWAY_API_KEY` | empty | Secret. Gateway API key used for chat. |
+| `GATEWAY_ADMIN_KEY` | empty | Secret. Used server-side only, for read-only status and usage pages. Leave empty unless you need those pages. |
+| `GATEWAY_ROUTING_MODE` | empty | `climb` or `tiered`, sent as `X-P2P-Mode`. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | empty | One-time bootstrap of the first admin (12+ characters). Unset after the first start. |
+| `ALLOW_REGISTRATION` | `false` | Only the exact value `true` opens self-registration. |
+| `COOKIE_SECURE` | `true` when `NODE_ENV=production` | Never set `false` outside local development. |
+| `TRUST_PROXY` | `false` | `true` only behind a reverse proxy you control, which sets `X-Forwarded-For`. Otherwise clients can spoof their IP for rate limits. |
+| `SESSION_TTL_SEC` | `604800` (7 days) | Session lifetime. |
+| `MAX_BODY_BYTES` | `1000000` | Request body limit. |
+| `SIMULATED_PEERS` | `true` | Show simulated peers in direct mode. |
+| `SIM_SPEED` | `1` | Speed factor for the simulated pipeline (tests). |
 
-### Cluster Configuration
+Secrets (`GATEWAY_*_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_API_KEY`, `ADMIN_PASSWORD`, Redis URLs with passwords) come from the environment or a secrets manager. They must never be written into compose files, `.env` files in git, or images.
 
-Clusters are defined in `web/public/clusters.csv`:
+## Production checklist
+None of these are done by the development compose file. Formal compliance (NIST, STIG, CIS) needs an assessment; this list is engineering guidance.
 
-```csv
-id,name,tier_type,min_vram_gb,max_peers,routing_strategy,status,description,created_at
-1,Apex Aggregator Cluster-00,apex_aggregator,64,8,least_loaded_vram,healthy,High-VRAM master synthesis cluster,2026-10-28
-2,Primary GPU Shard Cluster-01,standard_gpu,24,12,least_loaded_vram,healthy,GPU compute pool,2026-10-28
-3,Secondary GPU Shard Cluster-02,standard_gpu,16,12,lowest_latency,healthy,Low-latency GPU shard pool,2026-10-28
-4,CPU Edge & Context Offload Cluster-03,cpu_offload,0,16,round_robin,healthy,CPU mesh for inference,2026-10-28
-```
+1. **TLS everywhere off the host.** Give the gateway a certificate (`GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY`) or terminate TLS at a reverse proxy, and remove `GATEWAY_ALLOW_INSECURE_HTTP`. Put the web app behind an HTTPS reverse proxy and set `TRUST_PROXY=true` only there. Nodes should use `https://` gateway URLs with CA or pin settings. Use `rediss://` for Redis on any other network.
+2. **Secrets from a manager** (Vault, Kubernetes or OpenShift Secrets with encryption at rest), rotated, at least 16 random characters. Never reuse the development secrets created by `scripts/dev-stack`.
+3. **No private node addresses** unless your nodes really live on a private network: set `GATEWAY_ALLOW_PRIVATE_NODES=false` (the default is `true`) so a registering node cannot point the gateway at loopback or RFC 1918 services (SSRF, CWE-918). Link-local and cloud metadata addresses are always blocked.
+4. **Images pinned by digest**, scanned by trivy in CI, and rebuilt when Dependabot proposes base-image updates.
+5. **Least privilege.** Containers run as non-root with no capabilities and `no-new-privileges`. Keep the gateway's read-only root filesystem.
+6. **Backups** of the `web_data` volume (SQLite), the `gateway_data` volume (gateway API key digests and usage) and, if used, Redis. Test restores.
+7. **Monitoring** of `/health`, `/api/health`, the gateway's `/metrics` (with its own `GATEWAY_METRICS_TOKEN`), and the security events in the logs (failed logins, rejected keys, `handshake_failed` and `session_rejected` from stage workers).
 
-### Gateway Configuration
+## Health checks and logs
 
-Gateway config in `web/public/gateway_config.csv`:
+| Endpoint | Service | Meaning |
+|---|---|---|
+| `GET /health` | gateway | Process is up. |
+| `GET /api/health` | web | 200 `{"status":"ok"}` when the SQLite database answers, 503 otherwise. |
+| `ollama list` (container check) | ollama | Ollama answers. |
+| `GET /metrics` | gateway | Prometheus metrics (requests, errors, latency, load, nodes, authentication failures). Only when `GATEWAY_METRICS_TOKEN` is set, and only with that token. See [docs/features/gateway-metrics.md](docs/features/gateway-metrics.md). |
 
-```csv
-id,gateway_peer_id,https_endpoint,tls_fingerprint,target_cluster_splits,apex_min_vram_gb,compression_format,auto_rebalance,enable_cpu_fallback,virtual_gpu_bridge_enabled,updated_at
-1,12D3KooWNexusGatewayRoot99xTLS,https://gateway.ollamamesh.p2p:8443/v1,SHA256:...,3,64,zstd-json-binary,true,true,true,2026-10-28
-```
-
----
-
-## Security Considerations
-
-### Transport Security
-
-- All control plane traffic uses mTLS (mutual TLS)
-- Data plane uses authenticated encrypted channels
-- Peer identities verified via Ed25519 certificates
-- Certificate revocation list (CRL) support
-
-### Model Security
-
-- Model identity verified via SHA-256 digest
-- Signed execution plans prevent tampering
-- Worker-side policy enforcement (ADR-006)
-- Model allowlist per worker
-
-### Access Control
-
-- Role-based access control (admin/user)
-- API key authentication for programmatic access
-- Session-based authentication for web UI
-- Rate limiting per user and per project
-
-### Network Security
-
-- All inter-service communication over internal Docker network
-- No direct exposure of C++ runtime to internet
-- Gateway is the only public-facing control plane endpoint
-
----
-
-## Monitoring & Observability
-
-### Health Checks
-
-| Endpoint | Service | Description |
-|----------|---------|-------------|
-| `GET /api/tags` | Gateway | Returns available models |
-| `GET /api/gateway/heartbeat` | Gateway | Gateway health status |
-| `GET /api/health` | Web Frontend | Frontend health status |
-
-### Metrics
-
-The following metrics are available through the API:
-
-- **Peer metrics**: Online status, VRAM usage, CPU load, temperature, active jobs
-- **Cluster metrics**: Total VRAM, total RAM, throughput, online peers
-- **Job metrics**: Status, duration, tokens generated, clusters used
-- **Usage metrics**: Per-user and per-project token/request counts
-
-### Logging
-
-All services output structured logs to stdout. Configure your log aggregator (ELK, Loki, etc.) to collect from Docker containers.
-
----
+Logs go to stdout and stderr. `docker compose logs -f gateway web ollama` follows them. Collect them with your log pipeline (journald, Loki, ELK) and keep them per your retention policy (NIST AU-11).
 
 ## Scaling
-
-### Horizontal Scaling
-
-- **Gateway**: Run multiple gateway instances behind a load balancer
-- **Workers**: Add more peer nodes to increase capacity
-- **Frontend**: Scale Next.js instances behind a load balancer
-
-### Cluster Management
-
-Use the admin dashboard to:
-- Create clusters for different hardware tiers
-- Set minimum VRAM/RAM requirements per cluster
-- Set max peers per cluster
-- Configure routing strategy (least_loaded_vram, lowest_latency, round_robin)
-- Rebalance peers across clusters
-
-### Rate Limiting
-
-Rate limits are configured per user:
-- Default: 60 requests per minute
-- Admins: 10,000 requests per minute
-- Configurable per project
-
----
+* **Gateway:** run several replicas behind a load balancer with `GATEWAY_REDIS_URL` set. Rate limits, usage, API keys, the node registry, job status and per-key concurrency limits are shared. The global concurrency limit (`GATEWAY_MAX_CONCURRENT_GLOBAL`) stays per replica, because it protects each replica's own resources.
+* **Web front-end:** one instance. SQLite on a local volume does not support several writers on different hosts.
+* **Compute:** add nodes. Sharded inference across two machines uses the C++ runtime and `p2p_stage_worker`. It is not yet wired into the gateway's live path (NEXT_TODO.md P1).
 
 ## Troubleshooting
 
-### Common Issues
+| Symptom | Check |
+|---|---|
+| `docker compose up` stops with `Set GATEWAY_ADMIN_KEY` | Export the three gateway secrets or use `scripts/dev-stack`. |
+| Gateway unhealthy | `docker compose logs gateway`. Ollama must be healthy first; secrets must be at least 16 characters. |
+| Cannot sign in to the web app | No admin exists yet. See [step 2](#2-create-the-first-web-admin). Check `docker compose logs web` for `[bootstrap]` messages. |
+| Web app shows `Gateway returned 401` | Set `WEB_GATEWAY_API_KEY` ([step 3](#3-connect-the-web-app-to-the-gateway-optional)). If it worked before a gateway restart, the key was not persisted: check `docker compose logs gateway` for `saving GATEWAY_STATE_FILE failed`. |
+| Gateway exits with `startup error: state file (GATEWAY_STATE_FILE)` | The file on `gateway_data` exists but is not valid JSON or cannot be read. The gateway refuses to start rather than lose the keys. Restore it from a backup, or move it aside to start with no keys. |
+| Chat returns no model | Run the `ollama-model-init` step, or `docker compose exec ollama ollama pull <model>`. |
+| Web data or gateway keys lost after `down` | `docker compose down -v` deletes volumes, including `web_data` and `gateway_data`. Use `down` without `-v`. |
 
-#### Gateway won't start
-
-```
-docker-compose logs p2p-gateway
-```
-
-Common causes:
-- Ollama not running
-- PostgreSQL not ready
-- Invalid configuration
-
-#### Web frontend can't connect to gateway
-
-Check:
-- `GATEWAY_URL` in `.env` matches gateway address
-- Gateway is reachable from frontend container
-- Firewall rules allow traffic
-
-#### Workers not showing up
-
-Check:
-- Peer heartbeat is being sent
-- Worker is enrolled via `/api/peers`
-- Peer status is "online"
-
-#### Inference failures
-
-Check:
-- Model is loaded on at least one peer
-- Peer has sufficient VRAM/RAM
-- Cluster assignment is correct
-- Gateway can reach peers
-
-### Logs
-
-```bash
-# All services
-docker-compose logs
-
-# Specific service
-docker-compose logs p2p-gateway
-docker-compose logs p2p-web
-docker-compose logs p2p-runtime
-
-# Follow logs
-docker-compose logs -f
-```
-
----
-
-## API Reference
-
-### Authentication
-
-```
-POST /api/auth?action=login    - Login
-POST /api/auth?action=register - Register
-DELETE /api/auth/logout        - Logout
-```
-
-### Models
-
-```
-GET    /api/models          - List models
-POST   /api/models          - Create model (admin)
-PATCH  /api/models/:id      - Update model (admin)
-DELETE /api/models/:id      - Delete model (admin)
-```
-
-### Peers
-
-```
-GET    /api/peers          - List peers
-POST   /api/peers          - Enroll peer
-PATCH  /api/peers/:id      - Update peer
-DELETE /api/peers/:id      - Delete peer
-```
-
-### Clusters
-
-```
-GET    /api/clusters          - List clusters
-POST   /api/clusters          - Create cluster
-PATCH  /api/clusters/:id      - Update cluster
-DELETE /api/clusters/:id      - Delete cluster
-POST   /api/clusters/rebalance  - Rebalance peers
-```
-
-### Chat (Inference)
-
-```
-POST /api/chat          - Send inference request (SSE streaming)
-```
-
-### Usage & Rate Limiting
-
-```
-GET    /api/usage                    - Get usage stats
-POST   /api/usage                    - Record usage
-POST   /api/usage/check              - Check usage limits
-POST   /api/rate-limit               - Check rate limit
-```
-
-### Projects
-
-```
-GET    /api/projects          - List projects
-POST   /api/projects          - Create project
-PATCH  /api/projects/:id      - Update project
-DELETE /api/projects/:id      - Delete project
-PUT    /api/projects          - Add member to project
-DELETE /api/projects?projectId=&userId=  - Remove member from project
-```
-
-### Supply Compute
-
-```
-GET    /api/supply?userId=     - Get supply info
-POST   /api/supply             - Enroll as compute supplier
-```
-
-### Admin
-
-```
-GET    /api/admin?userId=     - Get admin stats
-POST   /api/admin?action=     - Admin actions (set_role, set_limits, block, unblock)
-```
-
----
+## API reference
+* Gateway HTTP API (OpenAI and Ollama compatible, admin, nodes): [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md), [docs/protocol-and-api.md](docs/protocol-and-api.md).
+* Web front-end routes: `p2p-ai-model-network/web/src/app/api/`.
+* Runtime protocol (sharded inference): `distributed-ai-model-network/protocol/protocol-v0.1.md`.
 
 ## License
-
-Open source. See individual project files for license information.
-
----
-
-## Support
-
-For issues and feature requests, please open an issue on the project repository.
+Apache License 2.0. Copyright 2026 Johnathan Edward Brown. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

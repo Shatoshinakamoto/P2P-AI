@@ -1,3 +1,8 @@
+# GPU backend milestone (2026-11-01, Windows, MinGW g++, Ninja, no CUDA/ROCm/Vulkan SDK, no NVIDIA/ROCm GPU)
+- Default build and `-DP2PGPU_WITH_LLAMA=ON` (CPU, local pinned source) build: ctest 7/7 passed, including `gpu_option_configure`.
+- `test_inference --gpu-smoke cuda|rocm` on the non-GPU binary: SKIPPED, exit 77 (backend not compiled).
+- NOT run: any CUDA or ROCm build, device enumeration, or GPU inference.
+
 # Test Results — v0.2.0-dev (2026-05, Windows, g++ 16.2.0 WinLibs UCRT, CMake 4.4.4, Ninja 1.13.2, Release)
 
 Real output of `ctest --test-dir build`:
@@ -24,6 +29,16 @@ Real output of `ctest --test-dir build`:
 
 ## Not verified / honest limitations
 - **mTLS (`mtls_transport.cpp`) has never been compiled or run** (no OpenSSL on the build machine). It was reviewed and patched (FAIL_IF_NO_PEER_CERT, hostname check, OpenSSL 3 API) but is UNVERIFIED.
-- **llama.cpp is not integrated.** The CPU backend (`GgufCpuBackend`) runs real GGUF weights as pre-norm residual MLP blocks, not the full llama attention/KV graph; no CUDA backend; no performance claims.
+- **llama.cpp is not integrated.** The CPU backend (`GgufCpuBackend`) runs real GGUF weights as pre-norm residual MLP blocks, not the full llama attention/KV graph; no GPU backend (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal are planned; `BackendKind` parsing is unit-tested); no performance claims.
 - Sanitizer (ASan/UBSan) runs not performed on this platform (MinGW lacks them).
 - No live CVE database lookup performed; dependencies are version- and hash-pinned.
+
+## 2026-11-01 -- real GGUF inference (Windows, MinGW g++ 16.2, CMake 4.4.4, Ninja 1.13.2, Release)
+- Clean default build: ctest 6/6 pass (runtime_unit, integration, backend_selection, gguf_inference_boundaries, smoke_two_stage, interop_python).
+- Clean -DP2PGPU_WITH_LLAMA=ON build (llama.cpp v0.8.0): ctest 6/6 pass; test_inference 61 checks incl. real smoke on Qwen2.5-0.5B-Instruct Q4_0 (CPU, SHA-256 pinned): prompt 'The capital of France is' -> ' Paris, and it is the capital of Europe...' deterministic across two runs.
+- Requested cuda/vulkan/rocm/metal on the CPU-only build: explicit DeviceInvalid, no fallback. CMake configure with each GPU option ON fails with explicit SDK messages (no SDKs here).
+- NOT verified: any GPU execution (CUDA/HIP/Vulkan/Metal), MSVC/Linux, mTLS (no OpenSSL).
+
+
+## 2026-11-01 sharded inference
+Windows MinGW+Ninja: 7/7 ctest pass with llama + pinned Qwen2.5-0.5B q4_0; sharded output equals single-node baseline (12 tokens).

@@ -81,7 +81,8 @@ class Node:
         devices = [{"index": g.get("index", i), "vendor": g.get("vendor", ""), "model": g.get("model", ""),
                     "vram_total_bytes": int(g.get("vram_gb", 0) * GB),
                     "vram_free_bytes": int(g.get("vram_free_gb", g.get("vram_gb", 0)) * GB),
-                    "backend": g.get("backend", "cuda")} for i, g in enumerate(self.hw["gpus"])]
+                    "backend": g.get("backend") or hardware.default_backend(g.get("vendor", "")),
+                    "driver": g.get("driver", "")} for i, g in enumerate(self.hw["gpus"])]
         if not devices:
             devices = [{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0,
                         "backend": "cpu"}]

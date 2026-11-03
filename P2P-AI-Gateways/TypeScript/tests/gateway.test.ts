@@ -2,6 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
+import https from "node:https";
+import path from "node:path";
 import { createHash, createHmac } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { defaultConfig, parseClusters, validateConfig, ConfigError, Config } from "../src/config.js";
@@ -100,6 +102,35 @@ test("config validation", () => {
   assert.throws(() => parseClusters("a:0,distributed:5"), ConfigError);
   assert.deepEqual(parseClusters("a:0,b:8", 96), [["a", 0], ["b", 96]]);
   assert.throws(() => validateConfig({ ...defaultConfig(), adminKey: "short" }), ConfigError);
+  assert.throws(() => validateConfig({ ...defaultConfig(), adminKey: ADMIN, listen: "0.0.0.0:8080" }), ConfigError);
+  assert.throws(() => validateConfig({ ...defaultConfig(), adminKey: ADMIN, tlsCert: "cert.pem" }), ConfigError);
+  assert.doesNotThrow(() => validateConfig({ ...defaultConfig(), adminKey: ADMIN, listen: "0.0.0.0:8080", allowInsecureHttp: true }));
+});
+
+test("native TLS negotiates HTTPS", async () => {
+  const root = path.resolve(process.cwd(), "..", "Rust", "tests", "fixtures");
+  const cfg: Config = { ...defaultConfig(), adminKey: ADMIN, listen: "127.0.0.1:0",
+    tlsCert: path.join(root, "tls-test-cert.pem"), tlsKey: path.join(root, "tls-test-key.pem") };
+  const gw = new Gateway(cfg);
+  const port = await gw.listen(0, "127.0.0.1");
+  try {
+    const status = await new Promise<number>((resolve, reject) => {
+      https.get(`https://127.0.0.1:${port}/health`, { rejectUnauthorized: false }, (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode ?? 0));
+      }).on("error", reject);
+    });
+
+    test("native TLS rejects invalid certificate paths at startup", async () => {
+      const cfg: Config = { ...defaultConfig(), adminKey: ADMIN, listen: "127.0.0.1:0",
+        tlsCert: "missing-test-cert.pem", tlsKey: "missing-test-key.pem" };
+      const gw = new Gateway(cfg);
+      await assert.rejects(gw.listen(0, "127.0.0.1"));
+    });
+    assert.equal(status, 200);
+  } finally {
+    await gw.close();
+  }
 });
 test("compression", () => {
   const out = compressMessages([{ role: "system", content: "s" }, { role: "user", content: "a   b\n\n\n\nc" }, { role: "user", content: "a b\n\nc" }, { role: "user", content: "x".repeat(4000) }], 100);
@@ -261,5 +292,3 @@ test("distributed cluster, status and rebalance", async () => {
     assert.equal((await call(e, "POST", "/v1/admin/rebalance", ADMIN)).status, 200);
   } finally { await done(e); }
 });
-
-

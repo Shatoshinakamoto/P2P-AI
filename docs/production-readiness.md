@@ -1,19 +1,62 @@
 # Production Readiness Checklist
 
-Passing library tests is not the same as a deployable public service. Current state: **not production ready.**
+Passing tests is not the same as a deployable public service. Current state: **not production ready**. The gaps that block a public launch are listed under [Known blockers](#known-blockers).
+
+Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on that date. Since then, every component builds and tests on clean GitHub runners (Ubuntu and Windows). Two container stacks are started and smoke-tested in CI, and every image is scanned before it is published.
+
+## Evidence
+
+- **CI on GitHub** (`.github/workflows/ci-cd.yml`): `main` first ran fully green on 2026-11-02 (after PR #22). The jobs are:
+  - one per language: `go`, `rust`, `cpp`, `typescript`, `python`, `web`;
+  - `test-all` on Windows and Ubuntu;
+  - scanning: `security-scans`, `secret-scan`;
+  - `scripts` (script and compose validation);
+  - stacks: `component-stack` (the `deploy/` stack: gateway, NodeBridge, node and a mock Ollama) and `compose-smoke` (the root stack: real Ollama, gateway and web, added 2026-11-02, first run pending);
+  - `build-images` (publishes to GHCR from `main`).
+- **Unit and integration tests:**
+  - all 4 gateways;
+  - all 5 nodes;
+  - the C++ runtime (11 ctest suites, including the `mtls_loopback` real TLS 1.3 handshakes);
+  - the web app (vitest and `next build`).
+
+  Reproduce with `scripts/test-all.sh` or `scripts\test-all.ps1`. Earlier per-host results: [STATUS.md](../STATUS.md).
+- **Live end-to-end on one Windows host with Ollama** (2026-11-01): `scripts\e2e-matrix.ps1` passed 20/20 gateway and node combinations. `scripts\e2e-tiers.ps1` passed 14/14 tier checks per gateway, and Playwright passed 3/3.
+- **Per-requirement evidence:** [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
+
+## Checklist
 
 | Area | Required before public launch | State |
 |---|---|---|
-| Build | All components compile in CI on clean machines | ⬜ never compiled |
-| Tests | Unit, integration (`test_integration.py`), 2-machine distributed test | 🟡 unit tests exist |
-| AuthN/Z | Password hashing (Argon2id), signed sessions, API keys, real role model | ⬜ see [security-model.md](security-model.md) |
-| Limits | Fail-closed rate limit, caps, per-IP flood control in the gateway | 🟡 |
-| Transport | TLS on gateway, mTLS control plane, TLS pin verification | ⬜ |
-| Enrolment | HELLO/CHALLENGE/REGISTER + version negotiation | ⬜ |
-| Inference | Real backend (llama.cpp/CUDA) behind the stage runner; real peer registry | ⬜ stub |
-| API | OpenAI-compatible + tool-call surface; full Ollama subset | ⬜ |
-| Ops | Metrics, tracing, structured logs, health, backups | ⬜ |
-| Supply chain | SBOM, pinned deps, vulnerability scans, LICENSE | ⬜ |
-| Docs | Tutorials, API, build, security | ✅ this docs set |
+| Build | All components compile in CI on clean machines | ✅ every component builds in GitHub Actions on Ubuntu, and `test-all` also runs on Windows. Exception: the legacy `p2p-ai-model-network/gateway` does not compile and is excluded (R-063). |
+| Tests | Unit, integration, e2e, 2-machine distributed test | 🟡 unit and integration tests in CI; two container stacks smoke-tested in CI; live e2e recorded on one host. No 2-machine, load or soak test. |
+| AuthN/Z | Strong password hashing, server-side sessions, API keys, real roles | 🟡 **Web:** scrypt, opaque HttpOnly sessions, CSRF, roles in the database, no default accounts, registration closed by default. **Gateways:** hash-only API keys; the Go gateway's key store is written owner-only and atomically, and the gateway refuses to start on a damaged key file. Missing: MFA, an Argon2id evaluation, and per-user keys in the web's gateway mode (it uses one service key). |
+| Limits | Fail-closed rate limits, caps, per-IP flood control | 🟡 per-key and per-IP rate limits, auth-failure lockout, monthly caps and concurrency caps in every gateway. The Go gateway shares rate limits, usage, keys and per-key concurrency across replicas through Redis, and fails closed when Redis is down. The Python, TypeScript and Rust gateways and the web app keep limits per process. |
+| Transport | TLS on gateway, mTLS control plane, TLS pin | 🟡 native TLS (1.2 minimum) in all 4 gateways, with unit tests on a test-only certificate. The C++ node has https, mTLS and pinning (7 TLS tests in CI) on Linux and macOS, but uses plain HTTP on Windows. The runtime has mTLS with certificate-to-plan identity binding (`mtls_loopback`, Linux CI). No run with real certificates over a WAN is recorded. |
+| Enrolment | Signed registration + version negotiation | 🟡 HMAC register and heartbeat, and Ed25519 signed commands (NODE-SPEC). There is no HELLO/CHALLENGE handshake, and NodeBridge translates protocols in a single process. |
+| Inference | Real backend (llama.cpp with CUDA/ROCm/Vulkan/Metal), sharded 4th cluster | 🟡 inference is delegated to Ollama. Sharded inference has a two-stage protocol over mTLS and a tail-stage worker binary (`p2p_stage_worker`). There is no head-side driver or gateway integration yet (R-007), and the runtime has no GPU backend. |
+| API | OpenAI-compatible + tool-call surface; Ollama subset | 🟡 implemented and e2e-verified in all 4 gateways. Missing: `/v1/embeddings`, `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps`. |
+| Ops | Metrics, tracing, structured logs, health, backups | 🟡 health endpoints everywhere. The Go gateway publishes Prometheus metrics (requests, errors, latency, load, nodes, authentication failures) behind its own token. Logs are plain text. Backups are documented for the compose volumes (DEPLOYMENT.md), with no automation. Missing: tracing, structured logs, and metrics in the other gateways and the web app. |
+| Supply chain | SBOM, pinned deps, vulnerability scans, LICENSE | 🟡 Apache-2.0 LICENSE and NOTICE; lockfiles; a CycloneDX SBOM; dependency audits; gitleaks over the full history; trivy over images and Dockerfiles; Actions pinned by commit SHA; base images pinned by digest; image Python dependencies hash-locked; Dependabot. Missing: cosign verification of the scanner downloads (they are SHA-256 pinned), and a per-dependency licence review. |
+| Containers | Compose stack verified | 🟡 `deploy/` stack started and smoke-tested in CI. The root `docker-compose.yml` stack has a CI smoke job (`compose-smoke`, 23 checks) awaiting its first GitHub run. All five images are trivy-scanned in CI. The gateway, web and runtime-test images are published to GHCR from `main`, after a second scan. Containers run as non-root with no capabilities; the gateway has a read-only root filesystem. |
+| Docs | Tutorials, API, build, security | ✅ this docs set, including DEPLOYMENT.md, per-command and per-configuration pages, CHANGELOG and SECURITY-LOG |
+
+## Known blockers
+
+- Sharded inference is not bridged into the live request path (R-007), and there is no 2-machine test.
+- The runtime has no llama.cpp or GPU backends. AMD, Intel and Apple GPU detection is verified with mocks only (R-067).
+- No load or soak testing, and no tracing. Only the Go gateway publishes metrics.
+- The C++ node uses plain HTTP on Windows, and its identity key file has no owner-only ACL there.
+- The legacy `p2p-ai-model-network/gateway` does not compile (R-063).
+- The web uses one gateway service key instead of per-user keys, and has no MFA.
 
 Full prioritized plan: [../NEXT_TODO.md](../NEXT_TODO.md).
+
+## History
+- **2026-11-02:**
+  - CI ran fully green on GitHub for the first time.
+  - Licence chosen: Apache-2.0.
+  - Supply-chain scanning made blocking.
+  - Runtime mTLS verified on Linux, and a tail-stage worker added.
+  - The Go gateway shares state across replicas.
+  - The root compose stack was corrected (unused PostgreSQL removed, gateway keys persisted) and given a CI smoke test.
+- **2026-11-01 (audit pass 3, `main` @ `4afc793`):** code built, tested and run end-to-end on one Windows host only. No GitHub CI, Linux, Docker or multi-machine run was recorded.

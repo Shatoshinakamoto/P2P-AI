@@ -2,6 +2,7 @@
 // pipeline, checkpoint recovery, handshake + negotiation, adaptive compression, TCP loopback,
 // metrics. Complements test_runtime.cpp. Built via CMake; run with ctest.
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -296,6 +297,32 @@ void test_tcp_garbage_rejected() {
   cli.join();
 }
 
+// SECURITY (CWE-400): a peer that accepts the connection but never reads must not block the
+// sender past its deadline. 64 MiB is far more than the loopback socket buffers can absorb.
+void test_tcp_send_deadline() {
+  PlainTcpListener l;
+  auto port = l.listen("127.0.0.1", 0);
+  CHECK(port.ok());
+  if (!port.ok()) return;
+  std::atomic<bool> done{false};
+  std::thread srv([&] {
+    auto c = l.accept(5000);  // accept, then never read
+    while (!done.load()) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  });
+  PlainTcpTransport t;
+  CHECK(t.connect("127.0.0.1", port.value(), 3000).ok());
+  std::vector<uint8_t> big(64u << 20, 0x5A);
+  const auto t0 = std::chrono::steady_clock::now();
+  auto s = t.send(big.data(), big.size(), 300);
+  const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+  CHECK(!s.ok() && s.error().code == ErrorCode::Truncated);
+  CHECK(ms < 3000);
+  // The transport is closed after a timeout: a half-written frame is never resumed.
+  CHECK(!t.send(big.data(), 1, 300).ok());
+  done = true;
+  srv.join();
+}
+
 void test_metrics() {
   Metrics m;
   m.inc("x"); m.inc("x", 4);
@@ -311,7 +338,7 @@ int main() {
   std::printf("start\n");
   test_gguf_parse(); test_gguf_malicious(); test_two_stage_pipeline_and_recovery();
   test_handshake(); test_compression_adaptive(); test_tcp_loopback();
-  test_tcp_garbage_rejected(); test_metrics();
+  test_tcp_garbage_rejected(); test_tcp_send_deadline(); test_metrics();
   std::printf("%s: %d checks passed, %d failed\n", g_fail ? "FAIL" : "PASS", g_pass, g_fail);
   return g_fail ? 1 : 0;
 }

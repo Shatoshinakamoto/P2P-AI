@@ -241,3 +241,35 @@ func TestParseNvidiaSmi(t *testing.T) {
 		t.Fatalf("%+v", g)
 	}
 }
+
+const rocmFixture = "device,Card Series,Card Model,Card Vendor,VRAM Total Memory (B),VRAM Total Used Memory (B),GPU use (%),Temperature (Sensor edge) (C)\ncard0,Radeon RX 7900 XTX,0x744c,Advanced Micro Devices,25753026560,1073741824,7,41\ngarbage,x\n"
+const wmiFixture = "AMD Radeon RX 6800|4293918720|Advanced Micro Devices, Inc.|31.0.1\nMicrosoft Basic Display Adapter|0|Microsoft|10\n"
+
+func TestParseRocmSmiMocked(t *testing.T) {
+	g := ParseRocmSmi(rocmFixture)
+	if len(g) != 1 || g[0].Vendor != "amd" || g[0].Backend != "rocm" || int(g[0].VRAMGB+0.5) != 24 || int(g[0].FreeGB+0.5) != 23 ||
+		g[0].UtilPct != 7 || g[0].TempC != 41 || g[0].Model != "Radeon RX 7900 XTX" {
+		t.Fatalf("%+v", g)
+	}
+	if len(ParseRocmSmi("")) != 0 || len(ParseRocmSmi("a,b\n1,2\n")) != 0 {
+		t.Fatal("malformed rocm output must yield no GPUs")
+	}
+}
+
+func TestParseWMIAndVendorNeutral(t *testing.T) {
+	g := ParseWMI(wmiFixture)
+	if len(g) != 1 || g[0].Vendor != "amd" || g[0].Backend != "directml" || g[0].Driver != "31.0.1" {
+		t.Fatalf("%+v", g)
+	}
+	for in, want := range map[string]string{"NVIDIA RTX": "nvidia", "Radeon RX": "amd", "Intel Arc": "intel", "Apple M2": "apple", "x": "other"} {
+		if VendorFromText(in) != want {
+			t.Fatal(in)
+		}
+	}
+	if DefaultBackend("amd") != "rocm" || DefaultBackend("intel") != "vulkan" {
+		t.Fatal("backend")
+	}
+	if a := AppleGPU("darwin", "arm64", 16); len(a) != 1 || a[0].Backend != "metal" || a[0].VRAMGB != 12 || len(AppleGPU("linux", "amd64", 16)) != 0 {
+		t.Fatal("apple")
+	}
+}

@@ -1,7 +1,9 @@
 // P2P-AI node (C++17): implements spec/NODE-SPEC.md.
 // Trust boundaries: gateway (signed envelopes, Ed25519), local Ollama (loopback HTTP), operator config file.
 // SECURITY controls: CWE-345 (signed commands), CWE-409 (decompression cap), CWE-770 (size/rate caps), CWE-668 (loopback status).
-// NOTE: this build is plain-HTTP only (no OpenSSL); use a TLS-terminating sidecar for the gateway link (see README).
+// Transport: https to the gateway when built with OpenSSL (CMake P2PNODE_TLS, default ON except Windows):
+// chain + hostname verification always on, optional CA file, client certificate (mTLS) and leaf pin
+// (CWE-295, CWE-297, CWE-319; NIST SC-8). Without OpenSSL the build is plain HTTP and rejects https/tls.* (fail closed).
 #pragma once
 #include <atomic>
 #include <cstdint>
@@ -32,6 +34,16 @@ double num(const json& v, const char* k, double d = 0.0);
 std::string dumps(const json& j);  // invalid UTF-8 is replaced, never thrown on
 
 // ---- config ----
+// Gateway TLS settings (NODE-SPEC section 10, tls{...}). Paths are resolved relative to the config file.
+struct TlsConfig {
+  std::string ca_file;           // PEM trust anchors; empty = system store
+  std::string client_cert_file;  // PEM client certificate (mTLS); empty = none
+  std::string client_key_file;   // PEM key; empty with a cert = key is inside client_cert_file
+  std::string pin_sha256;        // lowercase hex SHA-256 of the leaf certificate DER; empty = no pin
+  bool any() const { return !ca_file.empty() || !client_cert_file.empty() || !client_key_file.empty() || !pin_sha256.empty(); }
+};
+bool tls_supported();  // true when this binary was built with OpenSSL
+
 struct Config {
   std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
   size_t max_loaded_models = 2;
@@ -43,6 +55,8 @@ struct Config {
   size_t hw_cpu_cores = 0;
   double hw_ram_gb = 0;
   std::vector<double> hw_gpu_vram_gb;
+  std::vector<std::string> hw_gpu_vendors;
+  TlsConfig tls;
 };
 Config parse_config(const std::string& text);  // throws std::runtime_error
 Config load_config(const std::string& file);
@@ -63,6 +77,13 @@ bool verify_signature(const std::vector<uint8_t>& pub, const std::vector<uint8_t
 class Identity {
  public:
   explicit Identity(const std::vector<uint8_t>& seed);  // throws on bad length
+  ~Identity();                                          // wipes the signing key (CWE-226)
+  Identity(const Identity&) = default;
+  Identity& operator=(const Identity&) = default;
+  // Loads the 32-byte seed (64 hex characters) from `path`, or creates it with the OS CSPRNG if the file does not
+  // exist. POSIX: created 0600 with O_EXCL (never follows a planted symlink); on load it must be a regular file,
+  // and a group/other-accessible file owned by this user is tightened to 0600 with a warning (one owned by
+  // another user is refused). Throws std::runtime_error on any failure (fail closed).
   static Identity load_or_create(const std::string& path);
   std::vector<uint8_t> sign(const std::vector<uint8_t>& msg) const;
   std::vector<uint8_t> pub;
@@ -119,7 +140,7 @@ struct CatalogModel {
   double params_b, size_gb;
 };
 struct Gpu {
-  std::string vendor, model;
+  std::string vendor, model, backend, driver;
   double vram_gb = 0, free_gb = 0, util_pct = 0, temp_c = 0;
 };
 struct Hardware {
@@ -130,6 +151,11 @@ struct Hardware {
 extern const std::vector<CatalogModel> DEFAULT_CATALOG;
 std::vector<std::string> select_models(const Hardware& hw, const std::vector<CatalogModel>& cat, size_t max_models);
 std::vector<Gpu> parse_nvidia_smi(const std::string& text);
+std::vector<Gpu> parse_rocm_smi(const std::string& text);
+std::vector<Gpu> parse_wmi(const std::string& text);
+std::vector<Gpu> apple_gpu(const std::string& os, const std::string& arch, double ram_gb);
+std::string vendor_from_text(const std::string& s);
+std::string default_backend(const std::string& vendor);  // cuda | rocm | metal | vulkan
 std::vector<Gpu> query_gpus();
 Hardware detect_hardware(const Config& c);
 double total_ram_gb();
@@ -142,7 +168,9 @@ struct HttpErr : std::runtime_error {
 };
 class HttpClient {
  public:
-  HttpClient(const std::string& base, int timeout_s);
+  // base: http://host:port or https://host:port. tls applies to https only.
+  // SECURITY: https always verifies chain and hostname; tls.pin_sha256 adds a leaf pin. Throws on bad TLS files.
+  HttpClient(const std::string& base, int timeout_s, const TlsConfig& tls = {});
   ~HttpClient();
   json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "");
   // f returns false to stop early.

@@ -3,9 +3,12 @@
 package gateway
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -32,7 +35,15 @@ type Config struct {
 	HeartbeatTimeoutSec, RebalanceIntervalSec, NodeTimeoutSec                        float64
 	CompressMinBytes, ContextBudgetTokens                                            int
 	AllowPrivateNodes                                                                bool
+	AllowInsecureHTTP                                                                bool
 	ModelVRAMGB                                                                      map[string]float64
+	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
+	// usage and API keys across replicas; empty = single-replica, in-process state.
+	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
+	RedisURL, RedisPrefix string
+	// MetricsToken (GATEWAY_METRICS_TOKEN, secret) is the bearer token for GET /metrics.
+	// Empty = the endpoint does not exist (404).
+	MetricsToken string
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -143,12 +154,18 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	case "0", "false", "no", "off":
 		c.AllowPrivateNodes = false
 	}
+	switch strings.ToLower(g("ALLOW_INSECURE_HTTP", "false")) {
+	case "1", "true", "yes", "on":
+		c.AllowInsecureHTTP = true
+	}
 	if mv := g("MODEL_VRAM_GB", ""); mv != "" {
 		if err := json.Unmarshal([]byte(mv), &c.ModelVRAMGB); err != nil {
 			return c, errors.New("GATEWAY_MODEL_VRAM_GB must be JSON")
 		}
 	}
 	c.StateFile, c.TLSCert, c.TLSKey = g("STATE_FILE", ""), g("TLS_CERT", ""), g("TLS_KEY", "")
+	c.RedisURL, c.RedisPrefix = g("REDIS_URL", ""), g("REDIS_PREFIX", "p2pgw")
+	c.MetricsToken = g("METRICS_TOKEN", "")
 	if firstErr != nil {
 		return c, firstErr
 	}
@@ -165,6 +182,12 @@ func (c *Config) Validate() error {
 		return errors.New("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")
 	case c.EnrollToken != "" && len(c.EnrollToken) < 16:
 		return errors.New("GATEWAY_ENROLL_TOKEN must be at least 16 characters")
+	case c.MetricsToken != "" && len(c.MetricsToken) < 16:
+		return errors.New("GATEWAY_METRICS_TOKEN must be at least 16 characters")
+	// SECURITY: a scraper's credential must not double as the admin or enrollment secret
+	// (least privilege, NIST AC-6).
+	case c.MetricsToken != "" && (SafeEqual(c.MetricsToken, c.AdminKey) || SafeEqual(c.MetricsToken, c.EnrollToken)):
+		return errors.New("GATEWAY_METRICS_TOKEN must differ from GATEWAY_ADMIN_KEY and GATEWAY_ENROLL_TOKEN")
 	case c.RoutingMode != "climb" && c.RoutingMode != "tiered":
 		return errors.New("GATEWAY_ROUTING_MODE must be climb or tiered")
 	case len(c.Clusters) < 1 || len(c.Clusters) > 16:
@@ -173,6 +196,50 @@ func (c *Config) Validate() error {
 		return errors.New("GATEWAY_MAX_BODY_BYTES too small")
 	case (c.TLSCert == "") != (c.TLSKey == ""):
 		return errors.New("TLS_CERT and TLS_KEY must be set together")
+	case c.TLSCert != "":
+		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
+			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
+		}
+	case !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
+		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
+	}
+	return c.validateRedis()
+}
+
+var redisPrefixRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
+
+// validateRedis checks GATEWAY_REDIS_URL / GATEWAY_REDIS_PREFIX.
+// SECURITY: rediss:// (TLS) is required for a non-loopback Redis unless
+// GATEWAY_ALLOW_INSECURE_HTTP is set for development (CWE-319, NIST SC-8). Error messages
+// never include the URL, which may carry a password (CWE-532).
+func (c *Config) validateRedis() error {
+	if c.RedisURL == "" {
+		return nil
+	}
+	if !redisPrefixRe.MatchString(c.RedisPrefix) {
+		return errors.New("GATEWAY_REDIS_PREFIX must be 1-32 characters of [A-Za-z0-9_-]")
+	}
+	u, err := url.Parse(c.RedisURL)
+	if err != nil || u.Host == "" || (u.Scheme != "redis" && u.Scheme != "rediss") {
+		return errors.New("GATEWAY_REDIS_URL must be a redis:// or rediss:// URL with a host")
+	}
+	if u.Scheme == "redis" && !c.AllowInsecureHTTP {
+		ip := net.ParseIP(u.Hostname())
+		if !strings.EqualFold(u.Hostname(), "localhost") && (ip == nil || !ip.IsLoopback()) {
+			return errors.New("GATEWAY_REDIS_URL must use rediss:// (TLS) for a non-loopback Redis; redis:// needs GATEWAY_ALLOW_INSECURE_HTTP=true (development only)")
+		}
 	}
 	return nil
+}
+
+func isLoopbackListen(listen string) bool {
+	host, _, err := net.SplitHostPort(listen)
+	if err != nil || host == "" {
+		return false
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
 }

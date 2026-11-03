@@ -34,8 +34,17 @@ Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
 | `CONTEXT_BUDGET_TOKENS` | `32768` | prompt-compression budget |
 | `ALLOW_PRIVATE_NODES` | `true` | allow loopback/RFC1918 node endpoints (link-local/metadata always blocked) |
 | `MODEL_VRAM_GB` | empty | JSON map overriding model VRAM estimates |
-| `STATE_FILE` | empty | JSON file persisting API keys + usage |
+| `STATE_FILE` | empty | JSON file persisting API keys (SHA-256 digests only) + usage (single replica; with `REDIS_URL` its keys are imported into Redis once). Written owner-only (0600) through a temporary file and rename; a failed save is logged and retried. If the file exists but cannot be read or parsed, the gateway refuses to start (Go gateway) |
+| `REDIS_URL` | empty | **Go gateway only.** Secret. `redis://` or `rediss://` URL; shares rate limits, monthly usage and API keys across replicas. `rediss://` (TLS) required for non-loopback Redis unless `ALLOW_INSECURE_HTTP=true`. Unreachable at start-up means the gateway exits. |
+| `REDIS_PREFIX` | `p2pgw` | **Go gateway only.** Key namespace, `[A-Za-z0-9_-]{1,32}` |
+| `METRICS_TOKEN` | empty (no `/metrics`) | **Go gateway only.** Secret, at least 16 characters, different from `ADMIN_KEY` and `ENROLL_TOKEN`. Bearer token for `GET /metrics` (Prometheus text format). See docs/features/gateway-metrics.md |
 | `TLS_CERT` / `TLS_KEY` | empty | serve HTTPS directly (else terminate TLS at a proxy) |
+| `ALLOW_INSECURE_HTTP` | `false` | development-only override for plaintext on non-loopback binds; loopback HTTP remains available |
+
+Native listeners require TLS 1.2 or newer when `TLS_CERT` and `TLS_KEY` are both set. Public non-loopback HTTP
+is rejected unless `ALLOW_INSECURE_HTTP=true` is explicitly set for development. The gateway authenticates
+node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-node bearer token; client-certificate
+(mTLS) enrollment is not implemented. Reverse-proxy TLS termination remains supported; see [`docs/TLS.md`](docs/TLS.md).
 
 ## 2. Auth
 `Authorization: Bearer <key>` (or `x-api-key`). Keys are stored only as SHA-256 hashes. Roles: `admin`
@@ -48,7 +57,7 @@ Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
 |---|---|---|
 | `GET /health` | none | `{"status":"ok","nodes_online":N}` |
 | `GET /admin`, `/admin/app.js` | none (page asks for key) | minimal config GUI |
-| `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip}` â†’ 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
+| `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip,accelerator?}` (`accelerator` = optional informational `{vendor,backend,name,driver}`; tiering uses `vram_gb` only, never vendor) â†’ 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
 | `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` â†’ `{ok,cluster}` |
 | `DELETE /v1/nodes/{id}` | node token or admin | deregister |
 | `GET /v1/status` | admin | clusters, distributed, nodes, limits |

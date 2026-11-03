@@ -1,0 +1,284 @@
+# Security Log
+## 2026-11-02 -- CI: bounded job run time
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-400 (uncontrolled resource consumption)
+- **Severity:** n/a
+- **Affected:** .github/workflows/ci-cd.yml (all 13 jobs)
+- **What changed:** each job sets `timeout-minutes`, sized at about three times its duration in run 69 (the last run that got runners). Examples: Go 10, web 20, security-scans 30, test-all 45 (the Windows leg took 17 minutes). `compose-smoke` keeps its 30. The new job's checkout pin was aligned with the v7.0.1 SHA used by every other job.
+- **Why it is secure now:** a hung or stalled step (a network wait, a deadlocked test, a stuck `docker compose up`) is stopped instead of running for six hours. That protects the CI service's availability and the account's minutes budget (NIST SC-5, SA-10). Every check still has to pass, and the timeouts only end jobs that are far slower than normal.
+- **Verification:** the YAML parses and every job reports its limit (`yaml.safe_load`). GitHub has not executed it yet: since 17:30 on 2026-11-02 every job on this repository fails within seconds without being given a runner. See NEXT_TODO.
+## 2026-11-02 -- Go gateway: metrics endpoint added with its own credential
+- **Type:** hardening (new authenticated endpoint; supports monitoring, NIST SI-4 and AU-6)
+- **CVE / CWE / advisory:** none; designed against CWE-306, CWE-208, CWE-307, CWE-200, CWE-400
+- **Severity:** n/a
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{metrics.go (new), metrics_test.go (new), server.go, config.go}, docker-compose.yml
+- **What changed:** `GET /metrics` exists only when `GATEWAY_METRICS_TOKEN` is set, and accepts only that token, compared in constant time. Wrong tokens count toward the per-IP lockout. Start-up refuses a token shorter than 16 characters or equal to the admin key or the enrollment token. The output holds counts and durations only: labels are fixed route and status classes and the gateway's own error codes, capped at 64.
+- **Why it is secure now:** deny by default (NIST AC-3). Least privilege for the scraper (AC-6). No tenant or request data is exposed (CWE-200). The label set is bounded, so a client cannot grow memory through metrics (CWE-400).
+- **Verification:**
+  - New tests:
+    - `TestMetricsDisabledByDefault`;
+    - `TestMetricsTokenConfig`;
+    - `TestMetricsAccessAndContent`: access control, counters after real traffic, no secrets, key IDs, IPs or prompts in the output, a well-formed format and cumulative histograms;
+    - `TestMetricsErrorCodeCap`;
+    - `TestRouteClassesAreFixed`;
+    - `TestStatusWriterForwardsFlush`.
+  - Five mutation checks each failed a test:
+    - accepting the admin key;
+    - not forwarding `Flush`;
+    - non-cumulative buckets;
+    - allowing the token to equal the admin key;
+    - removing the error-code cap.
+  - `go test -race ./...` passes.
+## 2026-11-02 -- Gateway state file: keys lost silently in the compose stack; fail closed on a bad file
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none; CWE-252 and CWE-390 (save errors ignored), CWE-636 (a corrupt file was ignored, then overwritten), CWE-367 and CWE-377 (fixed temporary file name), CWE-400 (unbounded read at start-up), CWE-1188 (compose default lost every key on restart)
+- **Severity:** no CVSS. Availability and integrity of the gateway key store. No secret was exposed: the file only ever held SHA-256 digests.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{core.go, server.go, statefile_test.go (new)}, deploy/Dockerfile.gateway, docker-compose.yml
+- **What changed:**
+  - `KeyStore.Save` writes through `os.CreateTemp` (unique name, 0600) in the target directory, calls `fsync`, then renames. On any error it removes the temporary file, keeps the changes pending, and logs once per failure streak. It used to write a fixed `<file>.tmp` and ignore every error, clearing the pending flag first.
+  - `KeyStore.load` reads at most 64 MiB. A missing file is a fresh start. Any other read or JSON error makes `New` set `initErr`, so the gateway exits instead of starting without its keys and overwriting the file on the next save. Records with an empty ID, a malformed digest, or the ID `admin-root` are skipped, so the file cannot replace the key derived from `GATEWAY_ADMIN_KEY`.
+  - `ListenAndServe` does not bind when start-up already failed, and `Serve` closes the listener it was given on every refused start.
+  - Root compose: `GATEWAY_STATE_FILE=/data/gateway-state.json` on a new `gateway_data` volume. The image creates `/data` owned by UID 10001 with mode 0700, so the root filesystem stays read-only.
+- **Why it is secure now:** fail closed on a damaged key store (NIST SC-24, CWE-636). Crash-safe, owner-only writes (NIST SC-28 for integrity at rest, CWE-732). Errors are visible to operators (NIST AU-2, SI-11). The read-only root filesystem and non-root user are kept (CIS Docker 4.1, 5.12).
+- **Verification:**
+  - New tests in `statefile_test.go`: round trip after a restart with mode 0600 and no temporary file left; a failed save retried; corrupt and oversized files stop start-up, `ListenAndServe` and `Serve` refuse, the listener is released, and the file is left untouched; a stored `admin-root` record is ignored.
+  - Mutation checks, each restored afterwards. Each made a test fail within seconds:
+    - clearing the pending flag on failure;
+    - accepting invalid JSON;
+    - dropping the `admin-root` skip;
+    - not closing the listener.
+  - `go vet`, `gofmt` and `go test -race ./...` pass.
+  - `scripts/compose-smoke.py` was run locally against the real gateway binary, a production build of the web app and the test-only mock Ollama, with a stand-in for the two `docker compose` calls: 21/21 passed. With `GATEWAY_STATE_FILE` unset (the old compose setting), it failed "user key still valid after the gateway restart" with 401, as intended. The new CI job is the first run in Docker.
+## 2026-11-02 -- Go gateway: deployment-wide per-key concurrency limits; admission race fixed
+- **Type:** hardening + patch
+- **CVE / CWE / advisory:** none; CWE-770 (one key multiplying its concurrency limit across replicas), CWE-362 (check-then-act race in admission), CWE-636 (fail closed on Redis errors), CWE-400 (the in-flight map kept an entry for every key that ever made a request)
+- **Severity:** no CVSS. The race affected every deployment: a burst of simultaneous requests from one key could pass the per-key and global checks before any of them was counted. The cross-replica gap affected deployments with several replicas.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{shared_leases.go (new), server.go, gateway_test.go, shared_test.go}
+- **What changed:**
+  - `infer()` reserves the global and per-key slots in the same critical section as the check, and one deferred function releases them on every exit path. Keys with nothing in flight are removed from the in-flight map.
+  - With `GATEWAY_REDIS_URL` set, each in-flight request of a non-admin key holds a lease in a per-key Redis sorted set (key name hashed). One Lua script drops expired leases, counts and adds, on the Redis clock. Leases have a 30 s lifetime, are renewed every 10 s and are removed when the request ends. Lease IDs are 128-bit CSPRNG values.
+  - If Redis cannot answer, the request is refused with 503 `shared_state_unavailable` and the Redis error is logged, not returned.
+  - The global limit stays per replica on purpose: it protects each process's own resources.
+- **Why it is secure now:** one deployment-wide concurrency budget per key (NIST SC-5, OWASP API4 unrestricted resource consumption), admission is atomic both within a replica and across replicas (CWE-362), and a Redis outage never disables the limit (fail closed, NIST SC-24).
+- **Verification:**
+  - `go vet ./...` and `gofmt -l .` are clean. `go test -race -count=1 ./...` passes.
+  - New tests: `TestConcurrencyLimitPerKey`; `TestSharedConcurrencyAcrossReplicas` (a request in flight on replica A makes B answer 429; the slot comes back after the request ends; a stale lease from a crashed replica blocks until it expires on the Redis clock); `TestSharedLeaseLimitsAndOutage` (never over-admits, keys independent, limit 0 admits nothing, idempotent release, key ID never in a key name, outage fails closed).
+  - Mutation checks, each restored afterwards: skipping the lease in `infer()` fails `TestSharedConcurrencyAcrossReplicas`; removing the expired-lease cleanup from the acquire script fails its stale-lease check; changing the limit check from `>=` to `>` fails both shared tests. Every failing run ended within 4 seconds.
+  - Not verified: `TestConcurrencyLimitPerKey` does not deterministically reproduce the old race, which depends on scheduling. The fix was checked by code review.
+## 2026-11-02 -- C++ node: identity key file created owner-only and checked on load
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-732, CWE-59, CWE-367, CWE-226
+- **Severity:** no CVSS. Local users on a shared POSIX host could read the node's signing seed. Details and verification: P2P-AI-Nodes/docs/SECURITY-LOG.md (same date).
+## 2026-11-02 -- Root compose: remove the unused PostgreSQL service and credential; correct the deployment guide
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1188 (insecure defaults in documentation), CWE-798/CWE-522 (a credential handed to a service that does not need it), NIST CM-7 (least functionality), CM-6
+- **Severity:** n/a (development stack, ports on loopback).
+- **Affected:** docker-compose.yml, scripts/dev-stack.sh, scripts/dev-stack.ps1, .github/workflows/ci-cd.yml, DEPLOYMENT.md, p2p-ai-model-network/web/README.md, docs/tutorials-quickstart.md, scripts/README.md
+- **What changed:**
+  - The PostgreSQL container, its volume and its password were removed. Nothing connected to them, but the password was required and was also passed to the web container in `DATABASE_URL`.
+  - The web container now drops all capabilities, sets `no-new-privileges`, and keeps its SQLite data on a named volume owned by the non-root `p2p` user.
+  - The deployment guide no longer tells operators that default logins exist or that all traffic is mTLS. It now lists the real first-admin bootstrap and a production checklist (TLS, secrets manager, `GATEWAY_ALLOW_PRIVATE_NODES=false`, backups).
+- **Why it is secure now:** one fewer network service and secret in the stack (NIST CM-7, SC-7). Least privilege for the web container (CIS Docker 5.3, 5.25). Documentation no longer leads operators to insecure assumptions (ASVS V14.1).
+- **Verification:**
+  - `docker compose config --quiet` passes with only the three gateway secrets set.
+  - The rendered `web` service has `cap_drop: [ALL]`, `no-new-privileges:true`, `DB_PATH=/data/p2p.db` and the `web_data` volume.
+  - No `POSTGRES` reference remains in the compose file, scripts or CI.
+  - CI `component-stack` builds and trivy-scans the web image.
+## 2026-11-02 -- C++ runtime: tail-stage worker binary; plan ledger pruning
+- **Type:** hardening + patch
+- **CVE / CWE / advisory:** none; CWE-400, CWE-294, CWE-287/CWE-290, CWE-319, CWE-367, CWE-494, CWE-732
+- **Severity:** no CVSS (pre-release runtime). Details and verification: distributed-ai-model-network/docs/SECURITY-LOG.md (same date).
+## 2026-11-02 -- Go gateway: shared node registry and job status across replicas
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-613 and CWE-345 (a node token valid on one replica only, or still accepted after removal elsewhere), CWE-639 (job ownership on read), CWE-362, CWE-918, CWE-770, CWE-636
+- **Severity:** n/a. Single-replica deployments were not affected.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{shared_registry.go (new), core.go, server.go, shared_test.go}, P2P-AI-Gateways/Go/README.md
+- **What changed:** with `GATEWAY_REDIS_URL` set, node registrations, heartbeats, removals and job status live in Redis. Each replica routes from a local cache refreshed every 2 seconds. Writes go to Redis first through atomic Lua scripts that use the Redis clock. Node token lookups always go to Redis, and the token index must agree with the record's digest. Every node record read back is validated again, including `CheckEndpoint`. The shared registry is capped at 10,000 nodes. Job records carry their owner, expire after 1 hour, and are size-capped when read. Redis errors on node operations answer 503 with `Retry-After` (never 401 and never counted as an authentication failure), and the Redis error is logged rather than returned. A registered node can no longer replace the replica's static node by reusing its name.
+- **Why it is secure now:** one authoritative registry means a removed or replaced node stops authenticating on every replica at once (NIST IA-3, AC-3). A tampered Redis record cannot steer routing at internal addresses (CWE-918) or exhaust memory (CWE-770). Job status keeps object-level authorization on every replica (OWASP API1).
+- **Accepted risk:** in-flight counts and per-key and global concurrency limits are still per replica, so a key can run up to N times its concurrency limit across N replicas (TODO(security): shared concurrency leases). Job-status writes are best effort.
+- **Verification:** `go vet ./...`, `gofmt -l` clean, and `go test -race ./...` pass (29 gateway tests, including 5 new ones on two gateways sharing one miniredis). Mutation checks, each made one at a time and reverted, and each failing a test: removing the SSRF re-check, answering 401 instead of 503 on a Redis error, trusting the local cache for node tokens, skipping the job owner check, and dropping the registry cap. govulncheck runs in CI (vuln.go.dev is blocked from the sandbox). No dependency changed.
+## 2026-11-02 -- C++ runtime: stage protocol over mTLS, identity binding, send deadlines
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-248, CWE-287, CWE-290
+- **Severity:** no CVSS (pre-release runtime). Details and verification: distributed-ai-model-network/docs/SECURITY-LOG.md (same date).
+- **Affected:** distributed-ai-model-network/runtime transports and stage protocol
+- **What changed:** bounded `send()` on both transports; certificate CN bound to the plan's peer id in `StageServer`/`StageHead`; end-to-end mTLS tests for the protocol.
+- **Why it is secure now:** NIST SC-5 (no unbounded waits), IA-3 (TLS identity equals the authorized stage peer).
+- **Verification:** ctest 9/9 locally, with mutation checks that catch removal of each control.
+## 2026-11-02 -- Web image: remove npm and dev dependencies, build from the pinned Dockerfile
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** reported by the CI trivy image scan (trivy 0.76.1, database of 2026-11-02) in npm's bundled packages under `/usr/local/lib/node_modules/npm`: brace-expansion 2.0.2 (CVE-2026-102276, CVE-2026-102278, CVE-2026-13149, CVE-2026-14257, CVE-2026-69152), ip-address 10.1.0 (CVE-2026-69192), pacote 19.0.2 and 20.0.1 (CVE-2026-9496), picomatch 4.0.3 (CVE-2026-33671), sigstore 3.1.0 (CVE-2026-48815). Also CWE-494 (unpinned base, lockfile ignored) and CWE-1104/CIS Docker 4.3 (unneeded software in the image).
+- **Severity:** all HIGH per trivy, all with fixed versions upstream. CVSS vectors and EPSS were not looked up (NVD and OSV are unreachable from the authoring sandbox). KEV listing not checked. Exposure was low: npm was installed in the image but never run by the service, so the findings needed code execution in the container to reach.
+- **Affected:** `p2p-ai/web` image as built by the root `docker-compose.yml` (inline recipe) and published by `build-images`; p2p-ai-model-network/web/{Dockerfile,.dockerignore,next.config.ts}, docker-compose.yml
+- **What changed:** the compose `web` service builds the repo Dockerfile instead of the inline recipe. The builder stage runs `npm ci` (lockfile and integrity hashes) and emits a Next.js standalone server. The runtime stage copies only the standalone output, static assets and `public/`, deletes npm, npx, corepack and yarn, keeps the application files root-owned, and gives the non-root user write access to `/data` only. `.dockerignore` excludes `.env*`, keys, local SQLite data and host `node_modules`.
+- **Why it is secure now:** the vulnerable packages are no longer in the image, and the image carries no package manager or dev tooling to exploit (NIST CM-7 least functionality, CIS Docker 4.3). Builds are reproducible from pinned inputs (SLSA, NIST CM-2, CWE-494). The service cannot modify its own code (CWE-732), and local secrets cannot leak into a published image through the build context (CWE-538).
+- **Verification:** the standalone build was produced and run locally (`npm ci`, `NEXT_OUTPUT_STANDALONE=1 npm run build`, then `node server.js` from the copied output): `/api/health` 200, `/` 200, a `public/` file 200, and the SQLite database created under the configured `DB_PATH`. `npm run lint`, `npm run typecheck` and `npm test` pass with the config change, and `docker compose config` accepts the compose file. The image itself could not be built or scanned in the sandbox (no Docker daemon, scanners run in CI only), so the next CI `component-stack` run is the verification of the trivy result.
+## 2026-11-02 -- Images: digest-pinned bases, hash-locked Python installs, Alpine 3.24
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-494, CWE-1357, CWE-1104 (end-of-support component)
+- **Severity:** n/a (hardening). Resolves the "base images are tag-pinned, not digest-pinned" accepted risk logged on 2026-11-01.
+- **Affected:** deploy/Dockerfile.{gateway,node,bridge}, deploy/requirements/*, distributed-ai-model-network/Dockerfile, p2p-ai-model-network/web/Dockerfile, docker-compose.yml, .github/dependabot.yml, .github/workflows/ci-cd.yml (pip-audit step)
+- **What changed:** every `FROM` and every third-party compose image is now `tag@sha256:` (multi-arch index digests from Docker Hub, 2026-11-02). Ollama moved from `latest` to `0.40.13`. The gateway runtime moved from Alpine 3.21 to 3.24. The Python images install runtime-only locks with exact versions and per-file SHA-256 hashes, wheels only. Pytest is no longer in the bridge image.
+- **Why it is secure now:** build inputs cannot change underneath a given commit (SLSA, NIST CM-2, CIS Docker 4.2). PyPI substitution and `setup.py` execution at build time are blocked (CWE-494). The production images carry no test tooling (CIS Docker 4.3).
+- **Accepted risk:** OS packages from `apt-get`/`apk` inside the Dockerfiles are not version-pinned. Trivy scans the result. The legacy `p2p-ai-model-network/gateway/Dockerfile` is not built and was left unpinned.
+- **Verification:** both locks resolve completely under `pip install --dry-run --require-hashes --only-binary=:all:` for CPython 3.12 on x86_64 and aarch64 (3 and 13 packages). The root compose file passes `docker compose config`. The images could not be built in the sandbox (no Docker daemon); CI `component-stack` builds, smoke-tests and trivy-scans them.
+## 2026-11-02 -- CI: secret scanning, image scanning, pinned Actions and scanners
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-798, CWE-312 (secrets in git), CWE-494, CWE-829 (unverified or mutable third-party code in CI), CWE-522 (persisted CI token), CWE-1357
+- **Severity:** n/a (new controls)
+- **Affected:** .github/workflows/ci-cd.yml, .github/dependabot.yml, scripts/ci-install-scanners.sh, .gitleaks.toml (documented, unchanged)
+- **What changed:** gitleaks 8.30.1 scans every commit, and trivy 0.76.1 scans Dockerfiles and every built image. Publishing to GHCR is gated on a scan of the exact images and happens only after it passes. Both scanners are installed from release archives pinned by SHA-256. All Actions are pinned by commit SHA, checkouts no longer persist the token, and the language scanners are pinned to exact versions.
+- **Why it is secure now:** leaked credentials and known fixable image vulnerabilities block merge and publication (NIST RA-5, SI-2, IA-5(7); SSDF PW.7, RV.1.1). CI no longer executes code from a tag or release that can be moved or replaced (SLSA, NIST SP 800-161, CISA Secure by Design).
+- **Accepted risk:** unfixed HIGH and CRITICAL image findings do not fail the build (`--ignore-unfixed`). They stay in the `trivy-image-reports` artifact for manual review. Scanner hashes are trust-on-first-use from each release's checksums file; signature verification is a TODO(security). The trivy database is fetched unpinned at run time.
+- **Verification:** workflow YAML parses. `scripts/ci-install-scanners.sh` was tested with a stub `curl`: a hash mismatch exits 1 and installs nothing, and an unknown tool or missing arguments exits 2 before any download. Action SHAs were resolved with `git ls-remote` on 2026-11-02. No live CVE lookup was possible from the sandbox (OSV and NVD blocked), and the scanners could not run there either, so the first CI run of this change is the first real scan.
+## 2026-11-02 -- C++ node: cpp-httplib 0.18.3 -> 0.62.0
+- **Type:** patch (dependency upgrade)
+- **CVE / CWE / advisory:** no advisory IDs confirmed (no live OSV/NVD/GHSA access from the sandbox). Upstream commits between v0.18.3 and v0.62.0 (846 commits) include "Fix HTTP Response Splitting Vulnerability", request smuggling protection (duplicate Content-Length, Content-Length with Transfer-Encoding), "Fix CRLF injection in chunked response trailers", path-traversal filename sanitization, and stack/arithmetic overflow fixes (OSS-Fuzz). Related CWEs: CWE-113, CWE-444, CWE-93, CWE-22, CWE-190.
+- **Severity:** not scored. The node runs httplib's server only on loopback (status endpoint) and uses its client for the gateway link.
+- **Affected:** P2P-AI-Nodes/CPP/CMakeLists.txt, src/http.cpp
+- **What changed:** pinned `httplib.h` v0.62.0 (released 2026-10-18; SHA-256 `2d02fed5...daf7a0`, equal to `git show v0.62.0:httplib.h`). The pin check uses the 0.62 session-verifier API and returns NoDecisionMade so that built-in chain and hostname verification always run.
+- **Why it is secure now:** current supported release with the upstream fixes above (SSDF PW.4, SP 800-161 supply-chain currency). Integrity is pinned by hash (SLSA).
+- **Verification:** `p2pnode_tests` 34/34 (TLS) and 28/28 (`-DP2PNODE_TLS=OFF`), warning-free, including a real FetchContent download that verified the hash. Run `osv-scanner` in CI or locally to confirm advisory status.
+## 2026-11-02 -- Go gateway: shared rate limits, quotas and keys across replicas
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770 (limits multiplied by replica count), CWE-613 (revoked key valid on other replicas), CWE-636, CWE-319, CWE-532, CWE-256, CWE-74
+- **Severity:** n/a. Single-replica deployments were not affected.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/{shared.go,core.go,server.go,config.go}, cmd/gateway/main.go, go.mod, docker-compose.yml
+- **What changed:** with `GATEWAY_REDIS_URL` set, per-IP and per-key token buckets, monthly usage and the API-key registry live in Redis. Outage policy: rate limits fall back to the local limiter, while key lookups (401) and quota checks (503) fail closed. Start-up fails if Redis is unreachable. `rediss://` is required off loopback unless the dev override is set. The URL is never logged, and request-derived IDs are hashed into key names.
+- **Why it is secure now:** one enforcement point for limits and quotas regardless of replica count (NIST SC-5, AC-3). Credentials are protected in transit (SC-8).
+- **Verification:** `go vet`, `go test -race ./...` pass. Mutation checks: an outage fallback to "allow" fails `TestSharedOutageFailsSafe`, and dropping the shared key limiter fails `TestSharedRateLimitAcrossReplicas`. govulncheck could not run in the sandbox (vuln.go.dev blocked) and runs in CI `security-scans`.
+## 2026-11-02 -- C++ node: TLS to the gateway (hardening)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-319 (cleartext gateway link), plus CWE-295, CWE-297, CWE-287 and CWE-601 controls
+- **Severity:** n/a (new control)
+- **Affected:** P2P-AI-Nodes/CPP/src/{http.cpp,config.cpp,p2p.hpp,node.cpp}, CMakeLists.txt, tests/{tls.cpp,unit.cpp}
+- **What changed:** https support via cpp-httplib with OpenSSL. A custom verifier checks the chain, the hostname or IP SAN, and an optional constant-time leaf pin. It is needed because httplib skips its own checks once a verifier is installed. Optional CA file and client certificate are supported, and redirects are disabled. Config fails closed on tls.* with an http URL, a malformed pin, a key without a certificate, unreadable files, or https on a no-TLS build.
+- **Why it is secure now:** the gateway link is encrypted and server-authenticated (NIST SC-8, SC-13; SP 800-52r2), with optional mutual authentication (IA-3). There is no way to turn verification off.
+- **Verification:** `p2pnode_tests` 34/34 with TLS on and 28/28 with `-DP2PNODE_TLS=OFF` (Ubuntu 24.04, OpenSSL 3.0, g++ -Wall -Wextra clean). Mutation check: disabling chain and pin checks in `verify_server` makes 3 TLS tests fail. No live CVE lookup was possible for cpp-httplib 0.18.3 from the sandbox (OSV and NVD unreachable). Upgrading httplib is a tracked follow-up.
+## 2026-11-02 -- Runtime mTLS: CRL enforcement, SIGPIPE crash, recv hang
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-299, CWE-400, CWE-248, CWE-672
+- **Severity:** no CVSS (pre-release). Remote unauthenticated process kill via SIGPIPE was the worst case.
+- **Affected:** distributed-ai-model-network/runtime/src/mtls_transport.cpp and .hpp
+- **What changed / why secure / verification:** see distributed-ai-model-network/docs/SECURITY-LOG.md (2026-11-02 entry). Verified by the new `mtls_loopback` ctest (32/32).
+
+## 2026-11-02 — Runtime test image rebuilt on the verified CMake path
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-250 (unnecessary privileges), CWE-1104 (unmaintained components)
+- **Severity:** n/a
+- **Affected:** `distributed-ai-model-network/Dockerfile`
+- **What changed:** the image now uses the hardened CMake build (`-Werror`, stack protector, `_FORTIFY_SOURCE=3`, full RELRO) and runs CTest as a build gate. zstd/lz4/libsodium come from SHA-256-pinned sources. The base moved from Ubuntu 22.04 to 24.04, and packages are installed with `--no-install-recommends`. The runtime stage contains only `libssl3t64`. It runs as a system user with no login shell, and no longer exposes an unused port 8080.
+- **Why it is secure now:** published images are built only from code that passed its tests, with integrity-pinned dependencies (SLSA, NIST SP 800-161) and least privilege (CIS Docker 4.1, NIST AC-6).
+- **Accepted risk:** base images are tag-pinned, not digest-pinned (TODO(security)).
+- **Related accepted risk (same date):** the `deploy/` dev/CI node runs with `max_cpu_util_pct=100` (overload refusal effectively off) because the stack shares the host with its own image builds; `P2P_NODE_MAX_CPU_UTIL_PCT` is validated to 1-100 and fails closed otherwise (CWE-20). Real node configs keep the 95% default.
+- **Verification:** the same CMake Release build plus CTest passes 8/8 locally (system libs) and in the CI `C++20 runtime` job (fetched libs). The Docker build itself runs in CI `build-images` (no Docker daemon in the authoring sandbox).
+
+## 2026-11-02 — mTLS I/O length clamp
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-190 (integer overflow or wraparound), CWE-681 (incorrect numeric conversion)
+- **Severity:** n/a (pre-release; current callers pass small buffers, so not reachable today)
+- **Affected:** `distributed-ai-model-network/runtime/src/mtls_transport.cpp` (`MtlsTransport::send`, `MtlsTransport::recv`)
+- **What changed:** buffer lengths are clamped to `INT_MAX` before conversion to OpenSSL's `int` length; `send` already loops over partial writes and callers of `recv` already handle short reads.
+- **Why it is secure now:** a length above 2 GiB can no longer wrap into a negative or truncated length passed to OpenSSL (NIST SI-10, CWE-190).
+- **Verification:** `g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -DHAVE_OPENSSL -c runtime/src/mtls_transport.cpp` OK; runtime CTest via CMake (see PR). No new dependencies.
+
+## 2026-11-02 — Root compose gateway: required secrets, least privilege, supported toolchain
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-798 (hard-coded credentials), CWE-250 (unnecessary privileges), CWE-1104 (unmaintained third-party components)
+- **Severity:** n/a (dev/integration stack, not a public deployment)
+- **Affected:** `docker-compose.yml` (`gateway`), `deploy/Dockerfile.gateway`, `scripts/dev-stack.{sh,ps1}`, `.github/workflows/ci-cd.yml`
+- **What changed:** the root stack no longer builds the uncompilable legacy gateway. It builds the supported Go gateway, whose admin key, enroll token and HMAC signing key must come from the environment (`${VAR:?}`, so compose fails closed when one is missing). The container drops all capabilities, sets `no-new-privileges`, and has a read-only root filesystem with tmpfs `/tmp`. The Go builder moved from 1.24 (unsupported) to 1.27. Dev scripts create the secrets with a CSPRNG into owner-only (0600) per-user files. The CI placeholders are throw-away values used only for compose interpolation, and no image contains them.
+- **Why it is secure now:** no default credentials (NIST IA-5, ASVS V2.10, CWE-798); least privilege (CIS Docker 5.3/5.12/5.25, NIST AC-6); supported toolchain receives stdlib security fixes (NIST SI-2).
+- **Accepted risk:** plaintext HTTP inside the compose network (`GATEWAY_ALLOW_INSECURE_HTTP=true`, labelled INSECURE - DEV ONLY; the host port is bound to 127.0.0.1). Base images are tag-pinned, not digest-pinned (TODO(security): pin by digest).
+- **Verification:** `docker compose config --quiet` passes with the four variables set and fails closed without them; `docker compose -f deploy/compose.yml config --quiet` OK; `bash -n scripts/dev-stack.sh` OK; the bash secret loader produces a 48-char value in a 0600 file. The stack itself is started and smoke-tested by the CI `component-stack` job (no Docker daemon in the authoring sandbox).
+
+## 2026-11-01 — Hardened dev/integration container stack
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-798, CWE-1188 (no default credentials); no CVE
+- **Severity:** N/A (new dev tooling)
+- **Affected:** `deploy/*`, `.dockerignore`
+- **What changed:** compose requires env-supplied secrets (fail closed); non-root, cap_drop ALL, no-new-privileges, read-only rootfs; loopback-only published port; node receives only the bridge public key.
+- **Why it is secure now:** no baked/default secrets; least privilege per CIS Docker. Accepted risk (DEV ONLY): plaintext HTTP inside the compose network; images not digest-pinned.
+- **Verification:** `docker compose -f deploy/compose.yml config` fails without secrets; `up --build --wait` + `--profile test run --rm smoke` 6/6 pass locally. Dependency CVE scan not performed (run `trivy image p2p-ai/gateway:dev`).
+
+## 2026-11-01 — GPU probing hardening (vendor-neutral detection)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78 (command injection), CWE-400 (resource exhaustion)
+- **Severity:** n/a; no new dependencies; no live CVE scan
+- **Affected:** node GPU detection in all 5 languages; NodeBridge registration
+- **What changed:** external tools (nvidia-smi, rocm-smi, PowerShell Get-CimInstance) run with fixed argv, no shell, 5 s timeout (Rust: no timeout, documented), bounded output (C++ 1 MiB); parsed output is length-limited; bridge truncates accelerator strings (32/16/64/64 chars). `P2P_NODE_GPU_PROBE=0` disables probing.
+- **Why it is secure now:** no untrusted input reaches a command line (CWE-78); vendor is informational and never used for authorization or tiering.
+- **Verification:** mocked-output unit tests in each language, bridge pytest 15 pass.
+
+## 2026-11-01 — NodeBridge added (hardening notes + accepted risks)
+- **Type:** hardening / accepted risk
+- **CVE / CWE / advisory:** none; CWE-294 (replay), CWE-306 (missing auth), CWE-319 (cleartext)
+- **Severity:** n/a (new component); no live CVE scan performed in this session
+- **Affected:** `P2P-AI-Gateways/NodeBridge`
+- **What changed:** gateway→bridge calls verified by HMAC with timestamp window and nonce replay cache (when `BRIDGE_SIGNING_KEY` set); node identity by Ed25519 proof; commands sent to nodes are Ed25519-signed; enroll token ≥16 chars; optional peer allow-list and node cap.
+- **Why it is secure now:** replay/forgery of gateway calls and node commands is rejected (NIST SC-8, IA-3, ASVS V2/V13).
+- **Accepted risks:** bridge has no TLS (use reverse proxy; INSECURE for untrusted networks), no per-IP hello rate limit, in-memory single-process state; mTLS unverified; Rust gateway/C++ node lack native TLS.
+- **Verification:** e2e matrix 20/20 incl. 401/403, 429 checks; run `pip-audit`, `npm audit`, `cargo audit`, `govulncheck` (not run).
+
+## 2026-11-01 — Release-gate dependency scans (live, local run)
+- **Type:** CVE remediation + accepted risk
+- **CVE / CWE / advisory:** GHSA-6g55-p6wh-862q / GHSA-qx2v-qp2m-jg93 (postcss 8.5.8); GO-2026-6603..6613, 6607, 6608, 6809 (Go stdlib, local toolchain go1.27.0)
+- **Severity:** postcss high (dev/build-time only; `npm audit --omit=dev` = 0); Go stdlib: fixed in go1.27.2/1.27.3 (EPSS/KEV not checked)
+- **Affected:** `p2p-ai-model-network/web` devDependency postcss; Go gateway/node built with go1.27.0
+- **What changed:** postcss pinned 8.5.8 -> 8.5.32 (lockfile updated). The Zod advisory from the PR #8 merge is not reported by `npm audit` against zod 4.6.7 on this date; the one high finding was postcss. Remaining 16 moderate findings are the eslint/minimatch dev-tool chain (fix needs a breaking eslint downgrade) — accepted, dev-only. Next's nested postcss 8.5.23 is not flagged.
+- **Why it is secure now:** high finding cleared; production dependency tree has 0 advisories.
+- **Verification:** `npm audit` (1 high -> 0 high, 16 moderate), `npm audit --omit=dev` 0; `cargo audit` Gateways/Rust (192 crates) and Nodes/Rust (110 crates): no vulnerabilities; `pip-audit` on the three requirements.txt: none; `govulncheck`: worker none called; Gateways/Go and Nodes/Go call 10 Go stdlib vulns **on go1.27.0** -> build with go >= 1.27.3 (CI uses `1.27.x`, resolves to latest). osv-scanner, gitleaks, trivy, syft not installed locally; not run.
+
+## 2026-11-02 -- Ollama host port disabled to avoid conflict with host Ollama instance
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses potential port collision leading to container startup failure or host service interference.
+- **Severity:** Low
+- **Affected:** docker-compose.yml (ollama service)
+- **What changed:** Commented out the host port mapping for the Ollama service; internal network still reaches Ollama via service name `ollama:11434`. Added explanatory comment.
+- **Why it is secure now:** Eliminates risk of port contention between host and container Ollama instances, ensuring reliable service startup and avoiding accidental exposure of internal Ollama to unintended networks.
+- **Verification:** docker compose up ollama starts successfully; healthcheck passes; internal gateway can reach Ollama via service name.
+
+## 2026-11-02 -- Ollama host port disabled to avoid conflict with host Ollama instance
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses potential port collision leading to container startup failure or host service interference.
+- **Severity:** Low
+- **Affected:** docker-compose.yml (ollama service)
+- **What changed:** Commented out the host port mapping for the Ollama service; internal network still reaches Ollama via service name `ollama:11434`. Added explanatory comment.
+- **Why it is secure now:** Eliminates risk of port contention between host and container Ollama instances, ensuring reliable service startup and avoiding accidental exposure of internal Ollama to unintended networks.
+- **Verification:** docker compose up ollama starts successfully; healthcheck passes; internal gateway can reach Ollama via service name.
+## 2026-11-02 — Fixed gateway container missing /data volume mount
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** Medium (container could not start properly without persistent volume for state)
+- **Affected:** docker-compose.yml (gateway service)
+- **What changed:** Added volume mount `gateway_data:/data` to the gateway service so the container has a writable persistent directory for its state file (/data/gateway-state.json).
+- **Why it is secure now:** Ensures the gateway can store API key digests and usage counters across restarts (fail‑closed design) and follows the principle that the only writable path is a dedicated volume (CIS Docker 5.x). No new dependencies introduced.
+- **Verification:** docker compose ps shows gateway service healthy after restart; gateway logs show successful chown and startup.
+
+## 2026-11-03 — Added CHOWN capability to gateway container for /data chown
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** Medium (container could not change ownership of its data directory due to dropped capabilities)
+- **Affected:** docker-compose.yml (gateway service)
+- **What changed:** Added `cap_add: [CHOWN]` while keeping `cap_drop: [ALL]` so the container retains only the CHOWN capability needed to own the /data volume.
+- **Why it is secure now:** The gateway still drops all unnecessary capabilities (following CIS Docker 5.x) but retains the minimal CAP_CHOWN required for its entrypoint to set ownership of the persistent volume. No new dependencies introduced.
+- **Verification:** docker compose logs gateway shows no more "chown: /data: Operation not permitted" messages; service starts healthy.
+
+## 2026-11-03 — Added SETUID and SETGID capabilities to gateway container for su-exec
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** Medium (container could not drop privileges to p2p user due to missing capabilities)
+- **Affected:** docker-compose.yml (gateway service)
+- **What changed:** Extended `cap_add` to include `SETUID` and `SETGID` alongside `CHOWN` so the entrypoint can change ownership of /data and then drop privileges to the unprivileged p2p user (UID 10001, GID 10001) via su-exec.
+- **Why it is secure now:** The gateway still drops all unnecessary capabilities (`cap_drop: [ALL]`) but retains the minimal set (CHOWN, SETUID, SETGID) required for its initialization sequence. No new dependencies introduced.
+- **Verification:** docker compose logs gateway shows no more "su-exec: setgroups(10001): Operation not permitted" messages; service starts healthy and runs as p2p user.
+
+## 2026-11-03 — Fixed web gateway auth header (missing Bearer prefix)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** Medium (web frontend sent malformed Authorization header, causing 401 from gateway)
+- **Affected:** p2p-ai-model-network/web/src/lib/gateway.ts
+- **What changed:** Corrected the Authorization header construction to include "Bearer " prefix: `Bearer ${admin ? config.gatewayAdminKey : config.gatewayKey}`.
+- **Why it is secure now:** The gateway expects the exact admin/user key via the standard Authorization: Bearer *** header; the frontend now supplies it, so only clients possessing the key can access protected endpoints. No new dependencies introduced.
+- **Verification:** docker compose logs gateway shows "Authorized admin request" when accessing /app/admin/gateway; admin UI loads without 401/502.
+

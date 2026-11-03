@@ -1,0 +1,118 @@
+# Changelog
+
+## 2026-11-02
+### Changed
+- Ollama host port mapping commented out in docker-compose.yml to prevent conflict with host Ollama instance; internal service communication unchanged.
+- Clarified in documentation that example gateway URLs showing .example.com domains and port 8443 are for production TLS installations; for local testing without TLS, use http://127.0.0.1:8080.
+
+## 2026-11-03
+### Changed
+- Ollama host port mapping commented out to prevent conflict with host Ollama instance; internal communication via service name unchanged.
+
+## 2026-11-02
+### Fixed
+- C++ runtime tests: the runtime image (now Ubuntu 26.04 after #25) would not build, because its newer GCC rejected an unchecked buffer read in the two-stage test rig under `-Werror`. The mock stage now checks its input size. See distributed-ai-model-network/docs/CHANGELOG.md.
+### Changed
+- CI: every job now has a `timeout-minutes` limit (10 to 45 minutes, about three times its normal run time). Without one, a hung step holds a runner for GitHub's 360-minute default; on this private repository that uses up the monthly Actions minutes (Windows minutes count double).
+- CI: the `compose-smoke` job's checkout pin now matches the `actions/checkout` v7.0.1 pin that Dependabot (#26) gave every other job.
+- docs/features/ci-security-scanning.md: the dependency table lists the current base images (#25: node 26, python 3.13, ubuntu 26.04) and Action versions (#26).
+### Added
+- Go gateway: Prometheus metrics at `GET /metrics`. The metrics cover requests by route class and status class, request duration histograms (including streams), API error codes, authentication failures, in-flight requests, online and offline nodes, shared-state use and build info. The endpoint is off unless `GATEWAY_METRICS_TOKEN` is set, and only that token can read it. Labels come from fixed sets, so no request data appears in the output. Standard library only. The root compose file passes the token through, and the `compose-smoke` CI job checks the endpoint. See docs/features/gateway-metrics.md.
+### Fixed
+- Go gateway README: the key-creation example used `monthly_tokens` (ignored by the gateway). It now uses `monthly_token_cap`. The README also no longer claims "standard library only", since go-redis is used for shared state.
+### Changed
+- [production-readiness.md](production-readiness.md) brought up to date. It still said CI had never run on GitHub, Docker had never run and the Rust gateway had no TLS. Each row now gives the current evidence, and the known blockers are listed one per line.
+### Added
+- CI job `compose-smoke`: starts the root `docker-compose.yml` stack (pinned Ollama with `llama3.2:1b`, the Go gateway and the web app, built from the commit) and runs the new `scripts/compose-smoke.py`: 21 checks covering gateway and web authentication, chat through the gateway and through the web, the web session and CSRF checks, gateway API keys surviving a gateway restart, and key revocation. Secrets are random per run and masked. `build-images` now also waits for this job. See docs/commands/compose-smoke.md.
+### Fixed
+- Root compose stack: gateway API keys were lost whenever the gateway container restarted, because no `GATEWAY_STATE_FILE` was set and the root filesystem is read-only. The gateway now keeps its state on a new `gateway_data` volume (`/data/gateway-state.json`), and the gateway image creates `/data` owned by the service user.
+- Go gateway: a failed state-file save was silent and dropped the pending changes. It is now logged once and retried on the next tick, and the file is written through a fresh owner-only temporary file that is flushed before the rename. A state file that exists but cannot be read or parsed now stops start-up instead of being ignored and then overwritten. A stored record can no longer replace the root admin key. A refused start no longer leaves the listening port bound.
+- DEPLOYMENT.md: the key-creation example used `monthly_tokens`, which the gateway ignores, so the cap silently fell back to the default. It now uses `monthly_token_cap` and sends a JSON content type.
+### Added
+- Go gateway: per-key concurrency limits (`GATEWAY_MAX_CONCURRENT_PER_KEY`) are deployment-wide when `GATEWAY_REDIS_URL` is set. Each in-flight request of a non-admin key holds a lease in Redis, taken by one atomic Lua script and renewed every 10 seconds. A crashed replica's leases expire after 30 seconds. If Redis cannot answer, the request is refused with 503 `shared_state_unavailable`. The global limit stays per replica on purpose. 3 new tests, one of them with two gateways on one in-memory Redis. See docs/features/gateway-shared-state.md.
+### Fixed
+- Go gateway: concurrent requests could all pass the per-key and global concurrency checks before any of them was counted, because the counters were raised only after planning. The slot is now reserved in the same critical section as the check. Finished keys are also removed from the in-flight map instead of staying at 0 forever.
+### Fixed
+- C++ node: the identity key file was created world-readable under a typical umask. It is now created 0600 with `O_EXCL`, checked with `fstat` on every start (tightened if this user owns it, refused otherwise), and the seed and signing key are wiped after use. Details: P2P-AI-Nodes/docs/SECURITY-LOG.md.
+### Removed
+- Root `docker-compose.yml`: the PostgreSQL service, its `postgres_data` volume and the required `POSTGRES_PASSWORD`. Nothing used them: the web app stores its data in SQLite. The web service received the database password in an unused `DATABASE_URL`. `scripts/dev-stack` and CI no longer create or pass the password.
+### Changed
+- Root compose `web` service: the SQLite database is kept on a new `web_data` volume (`DB_PATH=/data/p2p.db`), so it survives container rebuilds. The service drops all Linux capabilities and sets `no-new-privileges`. Optional `WEB_GATEWAY_API_KEY`, `WEB_ADMIN_EMAIL` and `WEB_ADMIN_PASSWORD` are passed through for gateway mode and the first-admin bootstrap.
+- `DEPLOYMENT.md` rewritten to match the code. The old guide promised default logins ("admin / any password") that do not exist, claimed all control-plane traffic used mTLS, and described PostgreSQL, the legacy gateway and web API routes that are gone. The web README, the quickstart tutorial and `scripts/README.md` were corrected the same way.
+### Added
+- [docs/configuration/docker-compose.md](configuration/docker-compose.md): every service, variable and security setting of the root compose file.
+- C++ runtime: `p2p_stage_worker`, the first shipped binary that serves sharded inference over the network. It runs the tail stage behind the mTLS listener and only accepts gateway-signed plans for its pinned model. It has no plaintext mode and keeps a persistent replay ledger. `--print-public-key` helps set up peers' trust files. Docs: [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md), [files/stage-worker-files.md](files/stage-worker-files.md).
+### Fixed
+- C++ runtime: the plan ledger only dropped expired entries at load time, so a long-running tail would have refused every plan after 4096 sessions. Expired entries are now dropped as new plans are added, and the file is rewritten atomically with owner-only permissions.
+- Web image (`p2p-ai/web`, published to GHCR): the root `docker-compose.yml` built it from an inline recipe with an unpinned `node:22-alpine`, `npm install` that ignored `package-lock.json`, all dev dependencies and npm itself, so the new trivy image gate failed on 10 fixable HIGH findings inside npm's bundled packages. The compose service now builds `p2p-ai-model-network/web/Dockerfile`: digest-pinned base, `npm ci`, a Next.js standalone server (`NEXT_OUTPUT_STANDALONE=1` in the image build only; local `next start` and the e2e tests are unchanged), no npm, npx, corepack or yarn in the runtime stage, root-owned application files and a writable `/data` for SQLite only. A new `.dockerignore` keeps `.env*`, keys, local data and `node_modules` out of the build context. See docs/files/web-dockerignore.md.
+### Added
+- Go gateway: the node registry and job status are shared across replicas when `GATEWAY_REDIS_URL` is set. A node registered through one replica sends heartbeats through any other, every replica routes to it, and `GET /v1/jobs/{id}` answers on every replica (owner or admin only). Each replica keeps a local routing cache refreshed from Redis every 2 seconds. Register, heartbeat, remove and prune are atomic Lua scripts on the Redis clock, and records read back are validated again, including the SSRF endpoint check. Node operations that cannot reach Redis answer 503 (`shared_state_unavailable`), never 401. A node can no longer evict the replica's static `local-ollama` node by registering under its name. 5 new tests run two gateways on one in-memory Redis. See docs/features/gateway-shared-state.md.
+- C++ runtime: the two-stage (head/tail) protocol runs over mTLS with plaintext disallowed, and the peer's certificate CN must equal the signed plan's peer id on both sides. `send()` on the mTLS and plain transports now has a deadline (default 10 s), so a peer that stops reading can no longer stall a worker forever. The plain transport also no longer risks SIGPIPE. `mtls_loopback` grew to 14 cases (49 checks). Details: distributed-ai-model-network/docs/features/mtls-transport.md and sharded-inference.md.
+- CI supply-chain scanning. New `secret-scan` job: gitleaks 8.30.1 over the full git history, with redacted output. `trivy config` (Dockerfile and IaC misconfigurations, HIGH and above) runs in `security-scans`. `component-stack` now also builds the web image and runs `trivy image` on all five images (fixable HIGH and CRITICAL fail the job; full JSON reports are uploaded as the `trivy-image-reports` artifact). `build-images` scans the exact commit-SHA images before logging in to GHCR and pushing. `scripts/ci-install-scanners.sh` installs gitleaks and trivy from SHA-256-pinned release archives. `.github/dependabot.yml` proposes monthly grouped GitHub Actions updates. See docs/features/ci-security-scanning.md.
+### Changed
+- Images: every base image is pinned by digest (python 3.12-slim, golang 1.27-alpine, ubuntu 24.04, node 22-alpine). The gateway runtime moved from Alpine 3.21 (end of support) to Alpine 3.24. In the root `docker-compose.yml`, postgres, redis and ollama are pinned by digest, and ollama moved from `latest` to `0.40.13`. The node and NodeBridge images install hash-pinned runtime locks (`deploy/requirements/{node,bridge}.txt`, `--require-hashes --only-binary=:all:`) instead of `cryptography>=42` and the full dev `requirements.txt`, so pytest is no longer in the bridge image. CI `pip-audit` also audits the two locks, and Dependabot proposes base-image and lock updates. See docs/files/deploy-requirements.md.
+- CI: every GitHub Action is pinned to a full commit SHA, with the version as a comment. Every checkout uses `persist-credentials: false`. govulncheck (v1.9.0), cargo-audit (0.22.2) and pip-audit (2.10.1) are installed at exact versions instead of `@latest` and unpinned.
+- C++ node: cpp-httplib upgraded from 0.18.3 to 0.62.0, now fetched as the single `httplib.h` pinned by SHA-256. The pin check moved to httplib's session verifier, so the library's own chain and hostname checks run as well. Tests are unchanged and pass (34/34 with TLS, 28/28 without).
+### Added
+- Go gateway: optional Redis shared state (`GATEWAY_REDIS_URL`, `GATEWAY_REDIS_PREFIX`). Rate limits (atomic Lua token bucket on the Redis clock), monthly usage and API keys are shared by every replica. Quota checks and key lookups fail closed during a Redis outage, and rate limits fall back to the local limiter. Local state-file keys are imported once. 6 new tests run two gateways on one in-memory Redis. New dependency: go-redis v9.23.0, with miniredis v2.40.0 for tests only. go.mod now needs Go 1.26 (CI and the image use 1.27). The root `docker-compose.yml` passes `GATEWAY_REDIS_URL` through. See docs/features/gateway-shared-state.md.
+- C++ node: https to the gateway with chain and hostname verification always on, plus `tls.ca_file`, a client certificate (mTLS) and `tls.pin_sha256`, matching the Go and Python nodes. CMake option `P2PNODE_TLS` is ON by default except on Windows. `tests/tls.cpp` adds 7 tests against a local TLS gateway (good path, untrusted CA, hostname mismatch, pin, client certificate, config rules). Before this, the C++ node rejected https and every `tls.*` key. See docs/features/node-gateway-tls.md.
+- C++ runtime: `MtlsListener` (server side of mTLS) and the `mtls_loopback` ctest, with real TLS 1.3 handshakes over loopback covering the good path and every fail-closed case. The test found and this change fixes three runtime mTLS bugs: the CRL was never enforced, a client dropping mid-handshake killed the process (SIGPIPE), and `recv()` could hang past its deadline. Details: distributed-ai-model-network/docs/features/mtls-transport.md.
+### Changed
+- `LICENSE` now names the project, "P2P-AI (Distributed AI Inference Network)", and "Copyright 2026 Johnathan Edward Brown" in a header above the Apache-2.0 text and in the appendix notice, which had still shown the `[yyyy] [name of copyright owner]` placeholder. `NOTICE` uses the same project name.
+### Added
+- `LICENSE` (Apache License 2.0, verbatim from apache.org) and `NOTICE` (copyright 2026 Johnathan Edward Brown, plus third-party notes). Every `Cargo.toml` and `package.json` now declares `Apache-2.0`. The Rust gateway previously said `MIT` with no licence file, so that was corrected. README, STATUS, NEXT_TODO, production-readiness, traceability (R-017) and LICENSE_PROPOSAL are updated.
+### Fixed
+- `deploy/` compose smoke was flaky on CI: the Python node samples load as 1-minute loadavg / CPU count, which sits near 100% right after `up --build`, so the 95% overload policy refused the smoke chat job (bridge 503, gateway 502). `deploy/node_entrypoint.py` accepts `P2P_NODE_MAX_CPU_UTIL_PCT` (validated 1-100), and `deploy/compose.yml` sets it to 100 for this CPU/mock stack only.
+- `distributed-ai-model-network/Dockerfile` (compose service `p2p-runtime-tests`, published by the `build-images` CI job) built with the `Makefile`, which passed headers as translation units and redefined `_FORTIFY_SOURCE` under `-Werror`, so the first `main` run of image publishing failed. The image now uses the same CMake + CTest recipe as the CI runtime job, on Ubuntu 24.04, and the build fails if any CTest fails.
+- Runtime mTLS transport: `SSL_read`/`SSL_write` lengths are clamped to `INT_MAX` before the `size_t` -> `int` narrowing (the rest of the mTLS build and timeout fixes landed with #14).
+
+## 2026-11-01 (containerized dev/integration stack + CI)
+### Added
+- `deploy/` compose stack (Go gateway + NodeBridge + Python node + test-only mock Ollama, CPU only), smoke test, secret generator; see `deploy/README.md`. CI job `component-stack`.
+### Changed (2026-11-02)
+- CI: `component-stack` (the `deploy/` stack smoke test) is now the integration gate: it runs after the language jobs pass, and `build-images` waits on it. The old root-compose `integration` job is gone. It built the legacy `p2p-ai-model-network/gateway`, which does not compile, and it had never actually run (it was always skipped behind red jobs). `test_integration.py` stays as a manual harness and is still syntax-checked.
+- Root `docker-compose.yml` `gateway` now builds the supported Go gateway (`deploy/Dockerfile.gateway`), takes `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN` and `GATEWAY_SIGNING_KEY` from the environment (required, no defaults), registers local Ollama via `GATEWAY_OLLAMA_URL`, health-checks `/health`, and runs with `cap_drop: ALL`, `no-new-privileges` and a read-only root filesystem.
+- `scripts/dev-stack.{sh,ps1}` generate and persist the three gateway secrets the same way as the Postgres password.
+- `deploy/Dockerfile.gateway` builds with Go 1.27 (was 1.24, out of support).
+
+## 2026-11-01 (release gate)
+### Fixed
+- CI workflow was invalid YAML (python job missing `steps:`); every GitHub run failed at parse time.
+- web: postcss 8.5.8 -> 8.5.32 (npm audit high).
+### Added
+- CI jobs: `test-all` (ubuntu + windows, runs scripts/test-all) and `security-scans` (npm audit, govulncheck, cargo audit, pip-audit, CycloneDX SBOM artifact). `.gitleaks.toml` (test key allowlist), `docs/LICENSE_PROPOSAL.md` (no licence chosen).
+
+## 2026-11-01 (follow-up: live tiers, web wiring, vendor-neutral GPU)
+### Added
+- `scripts/e2e_tiers.py`, `scripts/e2e-tiers.ps1` (`-Web`): live 3-tier + 4th-cluster + compression + synthesis e2e (14/14 on Python and Go gateways) and Playwright 3/3 against the gateway-wired web.
+- NodeBridge unit tests (15 pass); bridge forwards optional `accelerator {vendor,backend,name,driver}`.
+- Vendor-neutral GPU detection in all node languages: nvidia-smi, rocm-smi, Windows WMI, Apple; `devices[].driver`, `backend` (cuda|rocm|vulkan|metal|directml|cpu); `P2P_NODE_GPU_PROBE=0`; mocked-output tests. Runtime `BackendKind` (CPU/CUDA/ROCm/Vulkan/Metal) + test.
+### Changed
+- Docs/headers reworded from NVIDIA/CUDA-only to "GPU (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, etc.)"; NODE-SPEC §8, gateway SPEC, NEXT_TODO, STATUS, traceability, production-readiness.
+- CI: NodeBridge pytest job; `P2P_NODE_GPU_PROBE=0`. test-all: NodeBridge step, e2e tiers/web with `-E2e`.
+### Known gaps
+- AMD verified by mocks only; no amd-smi/DXGI; WMI AdapterRAM ≤4 GiB; GPU backends not integrated in the runtime.
+
+## 2026-11-01
+### Added
+- `P2P-AI-Gateways/NodeBridge`: protocol bridge between NODE-SPEC nodes and the gateway `/v1/nodes/*` + `/api/chat` contract.
+- `scripts/e2e_check.py`, `scripts/e2e-matrix.ps1`: live gateway × node e2e (20/20 pass).
+- Merged local nodes branch (`p2pnode` for Python/TS/Go/Rust/C++, nodes docs).
+### Changed
+- `scripts/test-all.{ps1,sh}` run the real per-component commands (CMake/ctest for C++); optional `-E2e`/`--e2e`.
+- CI: Go matrix now Gateways/Go, Nodes/Go, worker (legacy gateway excluded); added TypeScript job, CMake/ctest steps, web `npm test`.
+- STATUS, NEXT_TODO, production-readiness, traceability updated with evidence and gaps.
+### Known issues
+- Legacy `p2p-ai-model-network/gateway` does not compile; runtime `Makefile` needs OpenSSL headers.
+## [2026-11-02] - Fixed
+- Added gateway_data volume mount to gateway service in docker-compose.yml to provide persistent /data directory.
+
+## [2026-11-03] - Fixed
+- Added CHOWN capability to gateway service to allow chown of /data volume.
+
+## [2026-11-03] - Fixed
+- Added SETUID and SETGID capabilities to gateway service to allow su-exec to drop privileges.
+
+## [2026-11-03] - Fixed
+- Corrected Authorization header in web frontend to include Bearer prefix for gateway requests.
+

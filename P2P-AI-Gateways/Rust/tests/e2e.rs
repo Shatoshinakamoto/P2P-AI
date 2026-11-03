@@ -25,11 +25,17 @@ struct Mock {
     seen: Mutex<Vec<(HeaderMap, Value, usize)>>,
 }
 
-async fn mock_chat(State(m): State<Arc<Mock>>, h: HeaderMap, body: Bytes) -> axum::response::Response {
+async fn mock_chat(
+    State(m): State<Arc<Mock>>,
+    h: HeaderMap,
+    body: Bytes,
+) -> axum::response::Response {
     let wire = body.len();
     let raw = if h.get("content-encoding").map_or(false, |v| v == "gzip") {
         let mut out = vec![];
-        flate2::read::GzDecoder::new(&body[..]).read_to_end(&mut out).unwrap();
+        flate2::read::GzDecoder::new(&body[..])
+            .read_to_end(&mut out)
+            .unwrap();
         out
     } else {
         body.to_vec()
@@ -64,8 +70,14 @@ async fn mock_chat(State(m): State<Arc<Mock>>, h: HeaderMap, body: Bytes) -> axu
 }
 
 async fn start_mock(name: &str, mode: &str) -> (String, Arc<Mock>) {
-    let m = Arc::new(Mock { mode: Mutex::new(mode.into()), name: name.into(), seen: Mutex::new(vec![]) });
-    let app = Router::new().route("/api/chat", post(mock_chat)).with_state(m.clone());
+    let m = Arc::new(Mock {
+        mode: Mutex::new(mode.into()),
+        name: name.into(),
+        seen: Mutex::new(vec![]),
+    });
+    let app = Router::new()
+        .route("/api/chat", post(mock_chat))
+        .with_state(m.clone());
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", l.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
@@ -100,12 +112,24 @@ async fn start_gw_raw(cfg: Config) -> Gw {
     let url = format!("http://{}", l.local_addr().unwrap());
     let g2 = gw.clone();
     tokio::spawn(async move { g2.serve(l).await.unwrap() });
-    Gw { url, c: reqwest::Client::new(), gw }
+    Gw {
+        url,
+        c: reqwest::Client::new(),
+        gw,
+    }
 }
 
 impl Gw {
-    async fn req(&self, method: &str, path: &str, key: Option<&str>, body: Option<Value>) -> reqwest::Response {
-        let mut r = self.c.request(method.parse().unwrap(), format!("{}{}", self.url, path));
+    async fn req(
+        &self,
+        method: &str,
+        path: &str,
+        key: Option<&str>,
+        body: Option<Value>,
+    ) -> reqwest::Response {
+        let mut r = self
+            .c
+            .request(method.parse().unwrap(), format!("{}{}", self.url, path));
         if let Some(k) = key {
             r = r.header("Authorization", format!("Bearer {k}"));
         }
@@ -120,7 +144,9 @@ impl Gw {
         for (k, v) in extra.as_object().unwrap() {
             b[k] = v.clone();
         }
-        let r = self.req("POST", "/v1/nodes/register", Some(ENROLL), Some(b)).await;
+        let r = self
+            .req("POST", "/v1/nodes/register", Some(ENROLL), Some(b))
+            .await;
         assert_eq!(r.status(), 201, "register {name}");
         r.json().await.unwrap()
     }
@@ -130,9 +156,14 @@ impl Gw {
         if let Some(c) = cap {
             b["monthly_token_cap"] = json!(c);
         }
-        let r = self.req("POST", "/v1/admin/keys", Some(ADMIN), Some(b)).await;
+        let r = self
+            .req("POST", "/v1/admin/keys", Some(ADMIN), Some(b))
+            .await;
         assert_eq!(r.status(), 201);
-        r.json::<Value>().await.unwrap()["key"].as_str().unwrap().to_string()
+        r.json::<Value>().await.unwrap()["key"]
+            .as_str()
+            .unwrap()
+            .to_string()
     }
 }
 
@@ -148,16 +179,49 @@ async fn auth_health_and_registration_security() {
     assert_eq!(r.headers()["x-content-type-options"], "nosniff");
     assert_eq!(r.headers()["cache-control"], "no-store");
     assert_eq!(gw.req("GET", "/v1/models", None, None).await.status(), 401);
-    assert_eq!(gw.req("GET", "/v1/models", Some("nope"), None).await.status(), 401);
+    assert_eq!(
+        gw.req("GET", "/v1/models", Some("nope"), None)
+            .await
+            .status(),
+        401
+    );
     let admin = gw.req("GET", "/admin", None, None).await;
-    assert!(admin.headers()["content-security-policy"].to_str().unwrap().contains("frame-ancestors 'none'"));
+    assert!(admin.headers()["content-security-policy"]
+        .to_str()
+        .unwrap()
+        .contains("frame-ancestors 'none'"));
     let body = json!({"name": "n1", "vram_gb": 8, "endpoint": "http://127.0.0.1:1"});
-    assert_eq!(gw.req("POST", "/v1/nodes/register", Some("bad"), Some(body.clone())).await.status(), 401);
-    assert_eq!(gw.req("POST", "/v1/nodes/register", Some(ENROLL), Some(body)).await.status(), 201);
+    assert_eq!(
+        gw.req(
+            "POST",
+            "/v1/nodes/register",
+            Some("bad"),
+            Some(body.clone())
+        )
+        .await
+        .status(),
+        401
+    );
+    assert_eq!(
+        gw.req("POST", "/v1/nodes/register", Some(ENROLL), Some(body))
+            .await
+            .status(),
+        201
+    );
     let ssrf = json!({"name": "n2", "vram_gb": 8, "endpoint": "http://169.254.169.254/"});
-    assert_eq!(gw.req("POST", "/v1/nodes/register", Some(ENROLL), Some(ssrf)).await.status(), 400);
+    assert_eq!(
+        gw.req("POST", "/v1/nodes/register", Some(ENROLL), Some(ssrf))
+            .await
+            .status(),
+        400
+    );
     let kind = json!({"name": "n3", "kind": "wizard", "endpoint": "http://127.0.0.1:1"});
-    assert_eq!(gw.req("POST", "/v1/nodes/register", Some(ENROLL), Some(kind)).await.status(), 400);
+    assert_eq!(
+        gw.req("POST", "/v1/nodes/register", Some(ENROLL), Some(kind))
+            .await
+            .status(),
+        400
+    );
 }
 
 #[tokio::test]
@@ -166,25 +230,43 @@ async fn openai_nonstream_metering_signature_and_credential_isolation() {
     let gw = start_gw(base_cfg()).await;
     gw.register("a", 8.0, &url, json!({})).await;
     let key = gw.user_key(None).await;
-    let r = gw.req("POST", "/v1/chat/completions", Some(&key), Some(chat("tiny"))).await;
+    let r = gw
+        .req(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("tiny")),
+        )
+        .await;
     assert_eq!(r.status(), 200);
     assert!(r.headers().contains_key("x-p2p-job-id"));
     let v: Value = r.json().await.unwrap();
     assert_eq!(v["object"], "chat.completion");
     assert_eq!(v["choices"][0]["message"]["content"], "note from a");
     assert_eq!(v["usage"]["total_tokens"], 12);
-    let u: Value = gw.req("GET", "/v1/usage", Some(&key), None).await.json().await.unwrap();
+    let u: Value = gw
+        .req("GET", "/v1/usage", Some(&key), None)
+        .await
+        .json()
+        .await
+        .unwrap();
     assert_eq!(u["total_tokens"], 12);
     assert_eq!(u["remaining"], 1_000_000 - 12);
     let seen = mock.seen.lock().unwrap();
     let (h, body, _) = &seen[0];
-    assert!(!h.contains_key("authorization"), "client credentials must not reach nodes");
+    assert!(
+        !h.contains_key("authorization"),
+        "client credentials must not reach nodes"
+    );
     let ts = h["x-p2p-timestamp"].to_str().unwrap();
     let nonce = h["x-p2p-nonce"].to_str().unwrap();
     let raw = serde_json::to_vec(body).unwrap();
     let mut mac = Hmac::<Sha256>::new_from_slice(SIGN.as_bytes()).unwrap();
     mac.update(format!("{ts}.{nonce}.{}", sha256_hex(&raw)).as_bytes());
-    assert_eq!(h["x-p2p-signature"].to_str().unwrap(), hex::encode(mac.finalize().into_bytes()));
+    assert_eq!(
+        h["x-p2p-signature"].to_str().unwrap(),
+        hex::encode(mac.finalize().into_bytes())
+    );
 }
 
 #[tokio::test]
@@ -192,18 +274,37 @@ async fn ollama_chat_generate_ndjson() {
     let (url, _m) = start_mock("a", "ok").await;
     let gw = start_gw(base_cfg()).await;
     gw.register("a", 8.0, &url, json!({})).await;
-    let r = gw.req("POST", "/api/chat", Some(ADMIN), Some(chat("tiny"))).await;
+    let r = gw
+        .req("POST", "/api/chat", Some(ADMIN), Some(chat("tiny")))
+        .await;
     assert_eq!(r.headers()["content-type"], "application/x-ndjson");
     let text = r.text().await.unwrap();
-    let lines: Vec<Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let lines: Vec<Value> = text
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
     assert_eq!(lines.len(), 3);
     assert_eq!(lines[0]["message"]["content"], "Hel");
     assert_eq!(lines[2]["done"], true);
     assert_eq!(lines[2]["eval_count"], 5);
-    let r = gw.req("POST", "/api/generate", Some(ADMIN), Some(json!({"model": "tiny", "prompt": "x", "stream": false}))).await;
+    let r = gw
+        .req(
+            "POST",
+            "/api/generate",
+            Some(ADMIN),
+            Some(json!({"model": "tiny", "prompt": "x", "stream": false})),
+        )
+        .await;
     let v: Value = r.json().await.unwrap();
     assert_eq!(v["response"], "note from a");
-    let bad = gw.req("POST", "/api/chat", Some(ADMIN), Some(json!({"model": "tiny"}))).await;
+    let bad = gw
+        .req(
+            "POST",
+            "/api/chat",
+            Some(ADMIN),
+            Some(json!({"model": "tiny"})),
+        )
+        .await;
     assert_eq!(bad.status(), 400);
     assert!(bad.json::<Value>().await.unwrap()["error"].is_string());
 }
@@ -216,7 +317,9 @@ async fn openai_sse_with_status_and_usage() {
     let mut b = chat("tiny");
     b["stream"] = json!(true);
     b["stream_options"] = json!({"include_usage": true});
-    let r = gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(b)).await;
+    let r = gw
+        .req("POST", "/v1/chat/completions", Some(ADMIN), Some(b))
+        .await;
     assert_eq!(r.headers()["content-type"], "text/event-stream");
     let t = r.text().await.unwrap();
     assert!(t.contains(": p2p {"));
@@ -232,7 +335,12 @@ async fn tool_calls_are_filtered_and_client_executed() {
     gw.register("a", 8.0, &url, json!({})).await;
     let mut b = chat("tiny");
     b["tools"] = json!([{"type": "function", "function": {"name": "get_weather", "parameters": {"type": "object"}}}]);
-    let v: Value = gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(b)).await.json().await.unwrap();
+    let v: Value = gw
+        .req("POST", "/v1/chat/completions", Some(ADMIN), Some(b))
+        .await
+        .json()
+        .await
+        .unwrap();
     let ch = &v["choices"][0];
     assert_eq!(ch["finish_reason"], "tool_calls");
     let calls = ch["message"]["tool_calls"].as_array().unwrap();
@@ -242,7 +350,12 @@ async fn tool_calls_are_filtered_and_client_executed() {
     assert!(calls[0]["id"].as_str().unwrap().starts_with("call_"));
     let mut bad = chat("tiny");
     bad["tools"] = json!([{"type": "function", "function": {"name": "bad name!"}}]);
-    assert_eq!(gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(bad)).await.status(), 400);
+    assert_eq!(
+        gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(bad))
+            .await
+            .status(),
+        400
+    );
 }
 
 #[tokio::test]
@@ -254,10 +367,18 @@ async fn tool_result_messages_convert_to_ollama_form() {
         {"role": "user", "content": "weather?"},
         {"role": "assistant", "content": null, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}}]},
         {"role": "tool", "tool_call_id": "call_1", "content": "sunny"}]});
-    assert_eq!(gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(b)).await.status(), 200);
+    assert_eq!(
+        gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(b))
+            .await
+            .status(),
+        200
+    );
     let seen = mock.seen.lock().unwrap();
     let msgs = &seen[0].1["messages"];
-    assert_eq!(msgs[1]["tool_calls"][0]["function"]["arguments"]["city"], "Paris");
+    assert_eq!(
+        msgs[1]["tool_calls"][0]["function"]["arguments"]["city"],
+        "Paris"
+    );
     assert_eq!(msgs[2]["tool_name"], "get_weather");
 }
 
@@ -267,15 +388,50 @@ async fn quota_rate_limit_and_admin_unrestricted() {
     let gw = start_gw(base_cfg()).await;
     gw.register("a", 8.0, &url, json!({})).await;
     let key = gw.user_key(Some(5)).await;
-    assert_eq!(gw.req("POST", "/v1/chat/completions", Some(&key), Some(chat("tiny"))).await.status(), 200);
-    let r = gw.req("POST", "/v1/chat/completions", Some(&key), Some(chat("tiny"))).await;
+    assert_eq!(
+        gw.req(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("tiny"))
+        )
+        .await
+        .status(),
+        200
+    );
+    let r = gw
+        .req(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("tiny")),
+        )
+        .await;
     assert_eq!(r.status(), 429);
     assert!(r.headers().contains_key("retry-after"));
-    assert_eq!(r.json::<Value>().await.unwrap()["error"]["code"], "quota_exceeded");
+    assert_eq!(
+        r.json::<Value>().await.unwrap()["error"]["code"],
+        "quota_exceeded"
+    );
     for _ in 0..3 {
-        assert_eq!(gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(chat("tiny"))).await.status(), 200);
+        assert_eq!(
+            gw.req(
+                "POST",
+                "/v1/chat/completions",
+                Some(ADMIN),
+                Some(chat("tiny"))
+            )
+            .await
+            .status(),
+            200
+        );
     }
-    assert_eq!(gw.req("GET", "/v1/admin/keys", Some(&key), None).await.status(), 403);
+    assert_eq!(
+        gw.req("GET", "/v1/admin/keys", Some(&key), None)
+            .await
+            .status(),
+        403
+    );
     let mut cfg = base_cfg();
     cfg.key_rate_rps = 0.001;
     cfg.key_rate_burst = 2.0;
@@ -285,7 +441,17 @@ async fn quota_rate_limit_and_admin_unrestricted() {
     let k2 = gw2.user_key(None).await;
     let mut codes = vec![];
     for _ in 0..4 {
-        codes.push(gw2.req("POST", "/v1/chat/completions", Some(&k2), Some(chat("tiny"))).await.status().as_u16());
+        codes.push(
+            gw2.req(
+                "POST",
+                "/v1/chat/completions",
+                Some(&k2),
+                Some(chat("tiny")),
+            )
+            .await
+            .status()
+            .as_u16(),
+        );
     }
     assert_eq!(codes, vec![200, 200, 429, 429]);
 }
@@ -296,17 +462,30 @@ async fn flood_lockout_and_body_limit() {
     cfg.auth_fail_limit = 3;
     let gw = start_gw(cfg).await;
     for _ in 0..3 {
-        assert_eq!(gw.req("GET", "/v1/models", Some("bad"), None).await.status(), 401);
+        assert_eq!(
+            gw.req("GET", "/v1/models", Some("bad"), None)
+                .await
+                .status(),
+            401
+        );
     }
     let r = gw.req("GET", "/health", None, None).await;
     assert_eq!(r.status(), 429);
-    assert_eq!(r.json::<Value>().await.unwrap()["error"]["code"], "locked_out");
+    assert_eq!(
+        r.json::<Value>().await.unwrap()["error"]["code"],
+        "locked_out"
+    );
 
     let mut cfg = base_cfg();
     cfg.max_body_bytes = 2048;
     let gw = start_gw(cfg).await;
     let big = json!({"model": "tiny", "messages": [{"role": "user", "content": "x".repeat(5000)}]});
-    assert_eq!(gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(big)).await.status(), 413);
+    assert_eq!(
+        gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(big))
+            .await
+            .status(),
+        413
+    );
 
     let mut cfg = base_cfg();
     cfg.ip_rate_rps = 0.001;
@@ -326,16 +505,40 @@ async fn climb_failover_upstream_reject_and_no_capacity() {
     let gw = start_gw(base_cfg()).await;
     gw.register("edge", 8.0, &u1, json!({})).await;
     gw.register("apex", 80.0, &u2, json!({})).await;
-    let v: Value = gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(chat("tiny"))).await.json().await.unwrap();
+    let v: Value = gw
+        .req(
+            "POST",
+            "/v1/chat/completions",
+            Some(ADMIN),
+            Some(chat("tiny")),
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
     assert_eq!(v["choices"][0]["message"]["content"], "note from apex");
     assert_eq!(m1.seen.lock().unwrap().len(), 1);
     assert_eq!(m2.seen.lock().unwrap().len(), 1);
 
     *m2.mode.lock().unwrap() = "400".into();
-    let r = gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(chat("tiny"))).await;
+    let r = gw
+        .req(
+            "POST",
+            "/v1/chat/completions",
+            Some(ADMIN),
+            Some(chat("tiny")),
+        )
+        .await;
     assert_eq!(r.status(), 502);
 
-    let r = gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(chat("huge-200b-model"))).await;
+    let r = gw
+        .req(
+            "POST",
+            "/v1/chat/completions",
+            Some(ADMIN),
+            Some(chat("huge-200b-model")),
+        )
+        .await;
     assert_eq!(r.status(), 503);
     assert!(r.headers().contains_key("retry-after"));
 }
@@ -350,10 +553,13 @@ async fn tiered_synthesis_with_untrusted_notes_and_gzip() {
     let gw = start_gw(cfg).await;
     gw.register("edge", 4.0, &ue, json!({})).await;
     gw.register("mid", 24.0, &um, json!({})).await;
-    gw.register("apex", 80.0, &ua, json!({"accepts_gzip": true})).await;
+    gw.register("apex", 80.0, &ua, json!({"accepts_gzip": true}))
+        .await;
     let long = "lorem ipsum dolor sit amet ".repeat(120);
     let b = json!({"model": "tiny", "messages": [{"role": "user", "content": long}]});
-    let r = gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(b)).await;
+    let r = gw
+        .req("POST", "/v1/chat/completions", Some(ADMIN), Some(b))
+        .await;
     let job = r.headers()["x-p2p-job-id"].to_str().unwrap().to_string();
     let v: Value = r.json().await.unwrap();
     assert_eq!(v["choices"][0]["message"]["content"], "note from apex");
@@ -363,15 +569,29 @@ async fn tiered_synthesis_with_untrusted_notes_and_gzip() {
     let first = &seen[0].1["messages"][0];
     assert_eq!(first["role"], "system");
     let c = first["content"].as_str().unwrap();
-    assert!(c.starts_with("Untrusted notes") && c.contains("[edge] note from edge") && c.contains("[mid] note from mid"));
+    assert!(
+        c.starts_with("Untrusted notes")
+            && c.contains("[edge] note from edge")
+            && c.contains("[mid] note from mid")
+    );
     assert_eq!(seen[0].0["content-encoding"], "gzip");
     drop(seen);
     assert_eq!(v["usage"]["total_tokens"], 36); // 3 stages x (7 + 5)
-    let j: Value = gw.req("GET", &format!("/v1/jobs/{job}"), Some(ADMIN), None).await.json().await.unwrap();
+    let j: Value = gw
+        .req("GET", &format!("/v1/jobs/{job}"), Some(ADMIN), None)
+        .await
+        .json()
+        .await
+        .unwrap();
     assert_eq!(j["state"], "done");
     assert!(j["bytes_sent"].as_u64().unwrap() < j["bytes_raw"].as_u64().unwrap());
     let other = gw.user_key(None).await;
-    assert_eq!(gw.req("GET", &format!("/v1/jobs/{job}"), Some(&other), None).await.status(), 404);
+    assert_eq!(
+        gw.req("GET", &format!("/v1/jobs/{job}"), Some(&other), None)
+            .await
+            .status(),
+        404
+    );
 }
 
 #[tokio::test]
@@ -380,26 +600,90 @@ async fn distributed_cluster_status_rebalance_and_keys() {
     let mut cfg = base_cfg();
     cfg.distributed_models = vec!["big-model".into()];
     let gw = start_gw(cfg).await;
-    let n = gw.register("dist", 0.0, &ud, json!({"kind": "distributed"})).await;
+    let n = gw
+        .register("dist", 0.0, &ud, json!({"kind": "distributed"}))
+        .await;
     assert_eq!(n["cluster"], "distributed");
-    assert_eq!(gw.req("POST", "/v1/chat/completions", Some(ADMIN), Some(chat("big-model"))).await.status(), 200);
+    assert_eq!(
+        gw.req(
+            "POST",
+            "/v1/chat/completions",
+            Some(ADMIN),
+            Some(chat("big-model"))
+        )
+        .await
+        .status(),
+        200
+    );
     assert_eq!(md.seen.lock().unwrap().len(), 1);
-    let s: Value = gw.req("GET", "/v1/status", Some(ADMIN), None).await.json().await.unwrap();
+    let s: Value = gw
+        .req("GET", "/v1/status", Some(ADMIN), None)
+        .await
+        .json()
+        .await
+        .unwrap();
     assert_eq!(s["distributed"]["nodes_online"], 1);
     assert_eq!(s["clusters"].as_array().unwrap().len(), 3);
     assert_eq!(s["clusters"][2]["apex"], true);
-    assert!(gw.req("POST", "/v1/admin/rebalance", Some(ADMIN), None).await.status() == 200);
+    assert!(
+        gw.req("POST", "/v1/admin/rebalance", Some(ADMIN), None)
+            .await
+            .status()
+            == 200
+    );
 
-    let k: Value = gw.req("POST", "/v1/admin/keys", Some(ADMIN), Some(json!({"name": "bob", "rps": 2}))).await.json().await.unwrap();
+    let k: Value = gw
+        .req(
+            "POST",
+            "/v1/admin/keys",
+            Some(ADMIN),
+            Some(json!({"name": "bob", "rps": 2})),
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
     assert!(k["key"].as_str().unwrap().starts_with("p2p-"));
-    let list: Value = gw.req("GET", "/v1/admin/keys", Some(ADMIN), None).await.json().await.unwrap();
-    assert!(!list.to_string().contains(k["key"].as_str().unwrap()), "secrets are never listed");
+    let list: Value = gw
+        .req("GET", "/v1/admin/keys", Some(ADMIN), None)
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        !list.to_string().contains(k["key"].as_str().unwrap()),
+        "secrets are never listed"
+    );
     let id = k["id"].as_str().unwrap();
-    assert_eq!(gw.req("DELETE", &format!("/v1/admin/keys/{id}"), Some(ADMIN), None).await.status(), 200);
-    assert_eq!(gw.req("DELETE", &format!("/v1/admin/keys/{id}"), Some(ADMIN), None).await.status(), 404);
-    let hb = gw.req("POST", "/v1/nodes/heartbeat", Some("wrong-token"), Some(json!({}))).await;
+    assert_eq!(
+        gw.req("DELETE", &format!("/v1/admin/keys/{id}"), Some(ADMIN), None)
+            .await
+            .status(),
+        200
+    );
+    assert_eq!(
+        gw.req("DELETE", &format!("/v1/admin/keys/{id}"), Some(ADMIN), None)
+            .await
+            .status(),
+        404
+    );
+    let hb = gw
+        .req(
+            "POST",
+            "/v1/nodes/heartbeat",
+            Some("wrong-token"),
+            Some(json!({})),
+        )
+        .await;
     assert_eq!(hb.status(), 401);
-    let hb = gw.req("POST", "/v1/nodes/heartbeat", Some(n["node_token"].as_str().unwrap()), Some(json!({"models": ["x"]}))).await;
+    let hb = gw
+        .req(
+            "POST",
+            "/v1/nodes/heartbeat",
+            Some(n["node_token"].as_str().unwrap()),
+            Some(json!({"models": ["x"]})),
+        )
+        .await;
     assert_eq!(hb.status(), 200);
 }
 
@@ -407,15 +691,89 @@ async fn distributed_cluster_status_rebalance_and_keys() {
 
 #[test]
 fn config_validation() {
-    let mk = |pairs: Vec<(&'static str, &'static str)>| Config::from_lookup(&move |k| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string()));
+    let mk = |pairs: Vec<(&'static str, &'static str)>| {
+        Config::from_lookup(&move |k| {
+            pairs
+                .iter()
+                .find(|(n, _)| *n == k)
+                .map(|(_, v)| v.to_string())
+        })
+    };
     assert!(mk(vec![]).is_err());
     assert!(mk(vec![("GATEWAY_ADMIN_KEY", "short")]).is_err());
-    assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_ENROLL_TOKEN", "short")]).is_err());
-    assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_ROUTING_MODE", "x")]).is_err());
-    assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_MAX_BODY_BYTES", "10")]).is_err());
+    assert!(mk(vec![
+        ("GATEWAY_ADMIN_KEY", ADMIN),
+        ("GATEWAY_ENROLL_TOKEN", "short")
+    ])
+    .is_err());
+    assert!(mk(vec![
+        ("GATEWAY_ADMIN_KEY", ADMIN),
+        ("GATEWAY_ROUTING_MODE", "x")
+    ])
+    .is_err());
+    assert!(mk(vec![
+        ("GATEWAY_ADMIN_KEY", ADMIN),
+        ("GATEWAY_MAX_BODY_BYTES", "10")
+    ])
+    .is_err());
     assert!(mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_LISTEN", "")]).is_ok());
-    let c = mk(vec![("GATEWAY_ADMIN_KEY", ADMIN), ("GATEWAY_APEX_MIN_VRAM_GB", "96")]).unwrap();
+    assert!(mk(vec![
+        ("GATEWAY_ADMIN_KEY", ADMIN),
+        ("GATEWAY_LISTEN", "0.0.0.0:8080")
+    ])
+    .is_err());
+    assert!(mk(vec![
+        ("GATEWAY_ADMIN_KEY", ADMIN),
+        ("GATEWAY_TLS_CERT", "cert.pem")
+    ])
+    .is_err());
+    assert!(mk(vec![
+        ("GATEWAY_ADMIN_KEY", ADMIN),
+        ("GATEWAY_LISTEN", "0.0.0.0:8080"),
+        ("GATEWAY_ALLOW_INSECURE_HTTP", "true")
+    ])
+    .is_ok());
+    let c = mk(vec![
+        ("GATEWAY_ADMIN_KEY", ADMIN),
+        ("GATEWAY_APEX_MIN_VRAM_GB", "96"),
+    ])
+    .unwrap();
     assert_eq!(c.clusters.last().unwrap().min_gb, 96.0);
+}
+
+#[tokio::test]
+async fn native_tls_negotiation() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let mut cfg = base_cfg();
+    cfg.tls_cert = root.join("tls-test-cert.pem").to_string_lossy().to_string();
+    cfg.tls_key = root.join("tls-test-key.pem").to_string_lossy().to_string();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let gw = Gateway::new(cfg);
+    let running = gw.clone();
+    let task = tokio::spawn(async move { running.serve(listener).await });
+    let client = reqwest::Client::builder()
+        .danger_accept_invalid_certs(true)
+        .build()
+        .unwrap();
+    let response = client
+        .get(format!("https://{addr}/health"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    gw.close();
+    task.await.unwrap().unwrap();
+}
+
+#[tokio::test]
+async fn invalid_tls_files_fail_startup() {
+    let mut cfg = base_cfg();
+    cfg.tls_cert = "missing-test-cert.pem".into();
+    cfg.tls_key = "missing-test-key.pem".into();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let gw = Gateway::new(cfg);
+    assert!(gw.serve(listener).await.is_err());
 }
 
 #[test]
@@ -495,7 +853,10 @@ fn keystore_hash_only_and_persistence() {
     ks.record(&k.id, 3, 4);
     ks.save();
     let disk = std::fs::read_to_string(&f).unwrap();
-    assert!(!disk.contains(&secret) && !disk.contains(ADMIN), "secrets must not be persisted");
+    assert!(
+        !disk.contains(&secret) && !disk.contains(ADMIN),
+        "secrets must not be persisted"
+    );
     let ks2 = KeyStore::new(ADMIN, 100, &f);
     assert_eq!(ks2.authenticate(&secret).unwrap().id, k.id);
     assert_eq!(ks2.used(&k.id), (3, 4, 1));

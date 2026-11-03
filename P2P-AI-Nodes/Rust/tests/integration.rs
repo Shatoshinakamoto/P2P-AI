@@ -19,7 +19,11 @@ fn d(c: char) -> String {
 
 fn reply(req: tiny_http::Request, code: u16, body: String) {
     let h = Header::from_bytes("Content-Type", "application/json").unwrap();
-    let _ = req.respond(Response::from_string(body).with_status_code(code).with_header(h));
+    let _ = req.respond(
+        Response::from_string(body)
+            .with_status_code(code)
+            .with_header(h),
+    );
 }
 fn body_of(req: &mut tiny_http::Request) -> Value {
     let mut s = String::new();
@@ -51,7 +55,14 @@ struct MockOllama {
 }
 impl MockOllama {
     fn new(installed: &[(&str, String)]) -> Self {
-        let st = Arc::new(Mutex::new(OlState { installed: installed.iter().map(|(a, b)| (a.to_string(), b.clone())).collect(), loaded: BTreeSet::new(), requests: vec![] }));
+        let st = Arc::new(Mutex::new(OlState {
+            installed: installed
+                .iter()
+                .map(|(a, b)| (a.to_string(), b.clone()))
+                .collect(),
+            loaded: BTreeSet::new(),
+            requests: vec![],
+        }));
         let srv = Server::http("127.0.0.1:0").unwrap();
         let url = format!("http://{}", srv.server_addr().to_ip().unwrap());
         let s2 = st.clone();
@@ -107,7 +118,11 @@ impl MockOllama {
         MockOllama { url, st }
     }
     fn set_loaded(&self, names: &[&str]) {
-        self.st.lock().unwrap().loaded.extend(names.iter().map(|s| s.to_string()));
+        self.st
+            .lock()
+            .unwrap()
+            .loaded
+            .extend(names.iter().map(|s| s.to_string()));
     }
     fn loaded(&self) -> Vec<String> {
         self.st.lock().unwrap().loaded.iter().cloned().collect()
@@ -146,7 +161,10 @@ fn rand_bytes(n: usize) -> Vec<u8> {
     v
 }
 fn now() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
 }
 fn hx(b: &[u8]) -> String {
     hex::encode(b)
@@ -155,26 +173,42 @@ fn hx(b: &[u8]) -> String {
 impl MockGateway {
     fn new() -> Self {
         let key = SigningKey::from_bytes(&rand_bytes(32).try_into().unwrap());
-        let st = Arc::new(Mutex::new(GwState { gateway_id_rep: "gw-1".into(), ..Default::default() }));
+        let st = Arc::new(Mutex::new(GwState {
+            gateway_id_rep: "gw-1".into(),
+            ..Default::default()
+        }));
         let srv = Server::http("127.0.0.1:0").unwrap();
         let url = format!("http://{}", srv.server_addr().to_ip().unwrap());
         let s2 = st.clone();
         std::thread::spawn(move || {
             for mut req in srv.incoming_requests() {
                 let path = req.url().to_string();
-                let auth = req.headers().iter().find(|h| h.field.equiv("Authorization")).map(|h| h.value.to_string()).unwrap_or_default();
+                let auth = req
+                    .headers()
+                    .iter()
+                    .find(|h| h.field.equiv("Authorization"))
+                    .map(|h| h.value.to_string())
+                    .unwrap_or_default();
                 let b = body_of(&mut req);
                 let mut g = s2.lock().unwrap();
                 let (code, out) = match path.as_str() {
                     "/v1/node/hello" => {
                         g.sn = rand_bytes(32);
-                        g.cn = hex::decode(b["client_nonce_hex"].as_str().unwrap_or("")).unwrap_or_default();
-                        g.npub = hex::decode(b["identity"]["public_key_hex"].as_str().unwrap_or("")).unwrap_or_default();
-                        (200, json!({"gateway_id": g.gateway_id_rep, "server_nonce_hex": hx(&g.sn)}))
+                        g.cn = hex::decode(b["client_nonce_hex"].as_str().unwrap_or(""))
+                            .unwrap_or_default();
+                        g.npub =
+                            hex::decode(b["identity"]["public_key_hex"].as_str().unwrap_or(""))
+                                .unwrap_or_default();
+                        (
+                            200,
+                            json!({"gateway_id": g.gateway_id_rep, "server_nonce_hex": hx(&g.sn)}),
+                        )
                     }
                     "/v1/node/auth" => {
-                        let sig = hex::decode(b["signature_hex"].as_str().unwrap_or("")).unwrap_or_default();
-                        g.auth_ok = verify_signature(&g.npub, &auth_bytes(&g.cn, &g.sn, "gw-1"), &sig);
+                        let sig = hex::decode(b["signature_hex"].as_str().unwrap_or(""))
+                            .unwrap_or_default();
+                        g.auth_ok =
+                            verify_signature(&g.npub, &auth_bytes(&g.cn, &g.sn, "gw-1"), &sig);
                         if g.auth_ok {
                             g.token = hx(&rand_bytes(16));
                             (200, json!({"session_token": g.token}))
@@ -215,12 +249,18 @@ impl MockGateway {
     }
     fn envelope(&self, cmd: &Value, o: EnvOpts) -> Value {
         let issued = if o.issued == 0 { now() } else { o.issued };
-        let expires = if o.expires == 0 { issued + 60 } else { o.expires };
+        let expires = if o.expires == 0 {
+            issued + 60
+        } else {
+            o.expires
+        };
         let gid = o.gid.unwrap_or("gw-1");
         let nonce = rand_bytes(16);
         let payload = cmd.to_string().into_bytes();
         let key = o.key.as_ref().unwrap_or(&self.key);
-        let sig = key.sign(&envelope_bytes(gid, issued, expires, &nonce, &payload)).to_bytes();
+        let sig = key
+            .sign(&envelope_bytes(gid, issued, expires, &nonce, &payload))
+            .to_bytes();
         json!({"payload_b64": base64_encode(&payload), "signature_hex": hx(&sig), "gateway_id": gid, "issued_at_unix": issued,
             "expires_at_unix": expires, "nonce_hex": hx(&nonce), "command_id": cmd["command_id"]})
     }
@@ -229,10 +269,22 @@ impl MockGateway {
         self.st.lock().unwrap().queue.push(e);
     }
     fn result(&self, id: &str) -> Value {
-        self.st.lock().unwrap().results.get(id).cloned().unwrap_or(Value::Null)
+        self.st
+            .lock()
+            .unwrap()
+            .results
+            .get(id)
+            .cloned()
+            .unwrap_or(Value::Null)
     }
     fn events(&self, id: &str) -> Vec<Value> {
-        self.st.lock().unwrap().events.get(id).cloned().unwrap_or_default()
+        self.st
+            .lock()
+            .unwrap()
+            .events
+            .get(id)
+            .cloned()
+            .unwrap_or_default()
     }
 }
 
@@ -240,7 +292,8 @@ fn cmd(id: &str, typ: &str, body: Value) -> Value {
     json!({"command_id": id, "type": typ, typ: body})
 }
 fn done(ev: &[Value]) -> bool {
-    ev.iter().any(|e| e["type"] == "completed" || e["type"] == "error")
+    ev.iter()
+        .any(|e| e["type"] == "completed" || e["type"] == "error")
 }
 fn tokens(ev: &[Value]) -> String {
     ev.iter().filter_map(|e| e["token"].as_str()).collect()
@@ -253,14 +306,27 @@ fn ecode(r: &Value) -> String {
 }
 
 fn cfg_json(gw: &MockGateway, ol: &MockOllama) -> Value {
-    let key = std::env::temp_dir().join(format!("p2pnode-rust-test-{}-{}", std::process::id(), hx(&rand_bytes(4))));
+    let key = std::env::temp_dir().join(format!(
+        "p2pnode-rust-test-{}-{}",
+        std::process::id(),
+        hx(&rand_bytes(4))
+    ));
     json!({"node_name": "t", "gateway_url": gw.url, "gateway_id": "gw-1", "gateway_public_key_hex": gw.pub_hex(), "identity_key_file": key,
-        "ollama_url": ol.url, "status_listen": "", "hardware": {"cpu_cores": 4, "ram_gb": 16}, "compress_min_bytes": 16})
+        "ollama_url": ol.url, "status_listen": "", "hardware": {"cpu_cores": 4, "ram_gb": 16}, "compress_min_bytes": 16,
+        // cpu_util_pct() samples the real /proc/loadavg (capped at 100) and the policy rejects only when it is
+        // strictly greater than this limit, so 100 keeps a busy CI runner from tripping the overload guard.
+        // The overload rule itself stays covered by the "infer cpu overloaded" vector in spec/vectors.json (unit.rs).
+        "max_cpu_util_pct": 100})
 }
 
 fn setup() -> (MockGateway, MockOllama, Node) {
     let gw = MockGateway::new();
-    let ol = MockOllama::new(&[("llama3.2:1b", d('1')), ("llama3.2:3b", d('2')), ("qwen2.5:7b", d('3')), ("random-model:1", d('f'))]);
+    let ol = MockOllama::new(&[
+        ("llama3.2:1b", d('1')),
+        ("llama3.2:3b", d('2')),
+        ("qwen2.5:7b", d('3')),
+        ("random-model:1", d('f')),
+    ]);
     let n = Node::new(config::parse(&cfg_json(&gw, &ol).to_string()).unwrap()).unwrap();
     (gw, ol, n)
 }
@@ -273,7 +339,10 @@ fn register_and_capabilities() {
     assert!(g.auth_ok);
     assert_eq!(g.caps["peer_id"], n.ident.peer_id.as_str());
     assert_eq!(g.caps["max_loaded_models"], 2);
-    assert_eq!(g.caps["recommended_models"], json!(["llama3.1:8b", "llama3.2:3b"]));
+    assert_eq!(
+        g.caps["recommended_models"],
+        json!(["llama3.1:8b", "llama3.2:3b"])
+    );
     assert_eq!(g.heartbeats.len(), 1);
 }
 
@@ -288,8 +357,19 @@ fn gateway_identity_mismatch() {
 fn load_cap_and_unload() {
     let (gw, ol, n) = setup();
     n.cycle().unwrap();
-    for (id, name, dg) in [("l1", "llama3.2:1b", d('1')), ("l2", "llama3.2:3b", d('2')), ("l3", "qwen2.5:7b", d('3'))] {
-        gw.send(cmd(id, "load_model", json!({"model": {"name": name, "digest": dg}})), EnvOpts::default());
+    for (id, name, dg) in [
+        ("l1", "llama3.2:1b", d('1')),
+        ("l2", "llama3.2:3b", d('2')),
+        ("l3", "qwen2.5:7b", d('3')),
+    ] {
+        gw.send(
+            cmd(
+                id,
+                "load_model",
+                json!({"model": {"name": name, "digest": dg}}),
+            ),
+            EnvOpts::default(),
+        );
     }
     n.cycle().unwrap();
     assert_eq!(gw.result("l1")["ok"], true);
@@ -297,7 +377,10 @@ fn load_cap_and_unload() {
     assert_ne!(gw.result("l3")["ok"], true);
     assert_eq!(emsg(&gw.result("l3")), "too_many_models");
     assert_eq!(ol.loaded(), vec!["llama3.2:1b", "llama3.2:3b"]);
-    gw.send(cmd("u1", "unload_model", json!({"digest": d('1')})), EnvOpts::default());
+    gw.send(
+        cmd("u1", "unload_model", json!({"digest": d('1')})),
+        EnvOpts::default(),
+    );
     n.cycle().unwrap();
     assert_eq!(gw.result("u1")["ok"], true);
     assert_eq!(ol.loaded(), vec!["llama3.2:3b"]);
@@ -307,7 +390,14 @@ fn load_cap_and_unload() {
 fn allowlist_denied() {
     let (gw, ol, n) = setup();
     n.cycle().unwrap();
-    gw.send(cmd("x", "load_model", json!({"model": {"name": "random-model:1", "digest": d('f')}})), EnvOpts::default());
+    gw.send(
+        cmd(
+            "x",
+            "load_model",
+            json!({"model": {"name": "random-model:1", "digest": d('f')}}),
+        ),
+        EnvOpts::default(),
+    );
     n.cycle().unwrap();
     assert_eq!(ecode(&gw.result("x")), "permission_denied");
     assert!(ol.loaded().is_empty());
@@ -318,9 +408,28 @@ fn bad_envelopes_and_replay() {
     let (gw, _ol, n) = setup();
     n.cycle().unwrap();
     let other = SigningKey::from_bytes(&rand_bytes(32).try_into().unwrap());
-    gw.send(cmd("e1", "health_check", json!({})), EnvOpts { issued: 1, expires: 2, ..Default::default() });
-    gw.send(cmd("e2", "health_check", json!({})), EnvOpts { gid: Some("other"), ..Default::default() });
-    gw.send(cmd("e3", "health_check", json!({})), EnvOpts { key: Some(other), ..Default::default() });
+    gw.send(
+        cmd("e1", "health_check", json!({})),
+        EnvOpts {
+            issued: 1,
+            expires: 2,
+            ..Default::default()
+        },
+    );
+    gw.send(
+        cmd("e2", "health_check", json!({})),
+        EnvOpts {
+            gid: Some("other"),
+            ..Default::default()
+        },
+    );
+    gw.send(
+        cmd("e3", "health_check", json!({})),
+        EnvOpts {
+            key: Some(other),
+            ..Default::default()
+        },
+    );
     n.cycle().unwrap();
     for k in ["e1", "e2", "e3"] {
         let r = gw.result(k);
@@ -338,7 +447,10 @@ fn bad_envelopes_and_replay() {
 fn unknown_command_rejected() {
     let (gw, _ol, n) = setup();
     n.cycle().unwrap();
-    gw.send(cmd("sh", "exec_shell", json!({"cmd": "calc"})), EnvOpts::default());
+    gw.send(
+        cmd("sh", "exec_shell", json!({"cmd": "calc"})),
+        EnvOpts::default(),
+    );
     n.cycle().unwrap();
     assert_eq!(ecode(&gw.result("sh")), "invalid_argument");
 }
@@ -367,7 +479,10 @@ fn inference_compressed_with_files() {
     assert_eq!(last["result_sha256"], sha256_hex(&back).as_str());
     let reqs = ol.st.lock().unwrap().requests.clone();
     let opts = reqs.iter().find(|r| r["body"]["prompt"] != "").unwrap()["body"]["options"].clone();
-    assert_eq!(opts, json!({"num_predict": 5, "temperature": 0.1, "num_ctx": 512}));
+    assert_eq!(
+        opts,
+        json!({"num_predict": 5, "temperature": 0.1, "num_ctx": 512})
+    );
 }
 
 #[test]
@@ -380,7 +495,10 @@ fn tool_calls_and_chat() {
     gw.send(cmd("t2", "run_inference", json!({"job_id": "jc", "model_digest": d('1'), "prompt": "", "messages": [{"role": "user", "content": "hi"}]})), EnvOpts::default());
     n.cycle().unwrap();
     wait_for(|| done(&gw.events("jt")) && done(&gw.events("jc")));
-    let found = gw.events("jt").iter().any(|e| e["tool_calls"][0]["function"]["name"] == "get_weather");
+    let found = gw
+        .events("jt")
+        .iter()
+        .any(|e| e["tool_calls"][0]["function"]["name"] == "get_weather");
     assert!(found);
     assert_eq!(tokens(&gw.events("jc")), "hi there");
 }
@@ -389,7 +507,14 @@ fn tool_calls_and_chat() {
 fn inference_policy_and_bomb() {
     let (gw, ol, n) = setup();
     n.cycle().unwrap();
-    gw.send(cmd("n1", "run_inference", json!({"job_id": "jn", "model_digest": d('1'), "prompt": "x"})), EnvOpts::default());
+    gw.send(
+        cmd(
+            "n1",
+            "run_inference",
+            json!({"job_id": "jn", "model_digest": d('1'), "prompt": "x"}),
+        ),
+        EnvOpts::default(),
+    );
     n.cycle().unwrap();
     ol.set_loaded(&["llama3.2:1b"]);
     gw.send(cmd("n2", "run_inference", json!({"job_id": "jctx", "model_digest": d('1'), "prompt": "x", "options": {"context_tokens": 1e6}})), EnvOpts::default());
@@ -398,7 +523,10 @@ fn inference_policy_and_bomb() {
     assert_eq!(emsg(&gw.result("n1")), "not_loaded");
     assert_eq!(emsg(&gw.result("n2")), "context_too_large");
     wait_for(|| done(&gw.events("jbomb")));
-    assert_eq!(gw.events("jbomb").last().unwrap()["error"]["code"], "invalid_argument");
+    assert_eq!(
+        gw.events("jbomb").last().unwrap()["error"]["code"],
+        "invalid_argument"
+    );
 }
 
 #[test]
@@ -419,7 +547,9 @@ fn reconcile_hard_cap() {
     ol.set_loaded(&["llama3.2:1b", "llama3.2:3b", "qwen2.5:7b"]);
     n.cycle().unwrap();
     assert!(ol.loaded().len() <= 2);
-    assert!(gw.st.lock().unwrap().heartbeats[0]["status"].get("active_jobs").is_some());
+    assert!(gw.st.lock().unwrap().heartbeats[0]["status"]
+        .get("active_jobs")
+        .is_some());
 }
 
 #[test]

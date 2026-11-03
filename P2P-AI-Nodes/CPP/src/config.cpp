@@ -1,4 +1,7 @@
-// Config parsing/validation (NODE-SPEC section 2). SECURITY: fail closed on unsupported TLS settings and https URLs (CWE-295).
+// Config parsing/validation (NODE-SPEC section 10).
+// SECURITY: fail closed on every TLS misconfiguration (CWE-295): https and tls.* need an OpenSSL build;
+// tls.* without an https gateway_url is rejected (a pin or CA that is silently unused would give false
+// assurance); pin_sha256 must be exactly 64 hex chars; a client key needs its certificate.
 #include <fstream>
 #include <sstream>
 #include "p2p.hpp"
@@ -47,13 +50,19 @@ Config parse_config(const std::string& text) {
   json v = json::parse(text, nullptr, false);
   if (v.is_discarded()) throw runtime_error("invalid json");
   if (!v.is_object()) throw runtime_error("config must be an object");
-  if (auto t = get(v, "tls")) {
-    for (const char* k : {"ca_file", "client_cert_file", "client_key_file", "pin_sha256"})
-      if (!st(*t, k).empty())
-        throw runtime_error(std::string("tls.") + k + " is not supported by the C++ build (see README); use a TLS sidecar or another language");
-  }
   json hw = get(v, "hardware") ? *get(v, "hardware") : json::object();
   Config c;
+  if (auto t = get(v, "tls")) {
+    if (!t->is_object()) throw runtime_error("tls must be an object");
+    c.tls.ca_file = S(*t, "ca_file", "");
+    c.tls.client_cert_file = S(*t, "client_cert_file", "");
+    c.tls.client_key_file = S(*t, "client_key_file", "");
+    std::string pin;
+    // Accept "AB:CD:..." and "abcd..." like the Go/Python nodes; store canonical lowercase hex.
+    for (char ch : S(*t, "pin_sha256", ""))
+      if (ch != ':') pin.push_back((char)tolower((unsigned char)ch));
+    c.tls.pin_sha256 = pin;
+  }
   c.node_name = S(v, "node_name", "");
   c.gateway_url = S(v, "gateway_url", "");
   c.gateway_id = S(v, "gateway_id", "");
@@ -87,11 +96,27 @@ Config parse_config(const std::string& text) {
   c.hw_ram_gb = F(hw, "ram_gb", 0);
   if (auto g = get(hw, "gpus"))
     if (g->is_array())
-      for (auto& x : *g) c.hw_gpu_vram_gb.push_back(num(x, "vram_gb"));
+      for (auto& x : *g) {
+        c.hw_gpu_vram_gb.push_back(num(x, "vram_gb"));
+        c.hw_gpu_vendors.push_back(x.is_object() && x.contains("vendor") && x["vendor"].is_string() ? x["vendor"].get<std::string>() : "");
+      }
 
   if (c.node_name.empty() || c.gateway_url.empty() || c.gateway_id.empty()) throw runtime_error("node_name, gateway_url and gateway_id are required");
   auto plain = [](const std::string& u) { return u.rfind("http://", 0) == 0; };
-  if (!plain(c.gateway_url)) throw runtime_error("gateway_url must be http:// (this build has no TLS; use a TLS sidecar)");
+  const bool https = c.gateway_url.rfind("https://", 0) == 0;
+  if (!plain(c.gateway_url) && !https) throw runtime_error("gateway_url must be http:// or https://");
+  if (https && !tls_supported()) throw runtime_error("gateway_url is https:// but this build has no TLS (rebuild with OpenSSL, -DP2PNODE_TLS=ON)");
+  if (c.tls.any()) {
+    if (!tls_supported()) throw runtime_error("tls.* needs a build with OpenSSL (-DP2PNODE_TLS=ON)");
+    // SECURITY: TLS settings on a plain-HTTP gateway would be silently ignored; refuse instead.
+    if (!https) throw runtime_error("tls.* is set but gateway_url is not https://");
+  }
+  if (!c.tls.pin_sha256.empty()) {
+    std::vector<uint8_t> pin;
+    if (c.tls.pin_sha256.size() != 64 || !hex_decode(c.tls.pin_sha256, pin)) throw runtime_error("tls.pin_sha256 must be 64 hex chars (SHA-256 of the leaf certificate DER)");
+  }
+  if (!c.tls.client_key_file.empty() && c.tls.client_cert_file.empty()) throw runtime_error("tls.client_key_file needs tls.client_cert_file");
+  // Ollama is a local loopback service; TLS to it is out of scope (NODE-SPEC).
   if (!plain(c.ollama_url)) throw runtime_error("ollama_url must be http://");
   std::vector<uint8_t> k;
   if (c.gateway_public_key_hex.size() != 64 || !hex_decode(c.gateway_public_key_hex, k)) throw runtime_error("gateway_public_key_hex must be 64 hex chars");
@@ -119,10 +144,15 @@ Config load_config(const std::string& file) {
   Config c = parse_config(ss.str());
   // Relative key path is resolved next to the config file.
   auto isabs = [](const std::string& s) { return !s.empty() && (s[0] == '/' || s[0] == '\\' || (s.size() > 1 && s[1] == ':')); };
-  if (!isabs(c.identity_key_file)) {
-    size_t i = p.find_last_of("/\\");
-    if (i != std::string::npos) c.identity_key_file = p.substr(0, i + 1) + c.identity_key_file;
-  }
+  const size_t dir = p.find_last_of("/\\");
+  auto resolve = [&](std::string& f) {
+    if (!f.empty() && !isabs(f) && dir != std::string::npos) f = p.substr(0, dir + 1) + f;
+  };
+  resolve(c.identity_key_file);
+  // TLS files follow the same rule so a config directory can be moved as a unit.
+  resolve(c.tls.ca_file);
+  resolve(c.tls.client_cert_file);
+  resolve(c.tls.client_key_file);
   return c;
 }
 }  // namespace p2p

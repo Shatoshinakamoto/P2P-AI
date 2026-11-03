@@ -1,0 +1,76 @@
+# Two-node layer-sharded GGUF inference (MVP, NOT production, NOT public)
+
+## Overview
+One Qwen2 transformer is split across two nodes: node A (head) runs the token embedding and layers `[0,k)`;
+node B (tail) runs layers `[k,N)`, the output norm, LM head and greedy argmax. Only f32 hidden states flow A→B and a
+token id flows B→A. Each node loads only the tensors of its own layers (verified in the test: A 177 MB, B 245 MB of a
+428 MB file).
+
+## Why not llama.cpp RPC
+Pinned llama.cpp (8642541b…) has no public layer-range API, and `tools/rpc/README.md` calls the RPC backend a
+proof-of-concept that is "fragile and insecure; never run on an open network" (no auth, no encryption, raw tensor
+payloads). It is **not used**. Instead `ggml_stage.cpp` implements the Qwen2 forward pass directly on the pinned ggml
+(CPU only, f32 KV cache) and `stage_protocol.cpp` carries it over the existing framed `Channel`.
+
+## How it works
+```mermaid
+sequenceDiagram
+  participant G as Gateway (signs plan)
+  participant A as Node A (stage 0)
+  participant B as Node B (stage 1)
+  G->>A: ExecutionPlan (Ed25519)
+  A->>B: Open{plan} signed by A (seq 0)
+  B->>B: verify A sig, ledger, gateway sig, TTL, digest, layer range
+  B-->>A: Ack (signed)
+  loop each token
+    A->>B: Activation{n_past,hidden} signed (seq n)
+    B-->>A: TokenEvent{pos,token} signed
+  end
+```
+
+## How it is secure
+- Every message: Ed25519 over domain `P2PGPU-STAGE-V1`|direction|type|session|seq|plan hash|body (CWE-345/347).
+- Plan authorization via `authorize_plan` (trusted gateway, TTL, digest allow-list, own stage); layer range must match
+  loaded stage.
+- Replay: strict `SequenceGuard`, `n_past` continuity, in-memory replay cache and persistent `PlanLedger`
+  (restart-safe, fail-closed). Forged Open does not burn a plan (signature checked before ledger add).
+- Bounds before allocation: tokens/frame, context, embd, finite floats, channel payload cap.
+- Plaintext transport refused unless `allow_plaintext_dev_only` (INSECURE — DEV ONLY).
+- Over `MtlsTransport`/`MtlsListener` (the production transport) the certificate identity of the peer must equal the
+  plan's peer id for the other stage: the tail checks the head's certificate CN against `stages[0].peer_id`, and the
+  head checks the tail's against `stages[1].peer_id` before sending the plan. A valid certificate for another node is
+  refused even if that node holds the right message key (CWE-287/CWE-290, NIST IA-3). Tested by `mtls_loopback`
+  cases 12-14.
+- Every frame send has a deadline (`send_timeout_ms`, default 10 s) as well as every receive, so a peer that stops
+  reading cannot stall the other stage (CWE-400).
+- Standards referenced: CWE-20/294/319/345/347/770, NIST SP 800-53 SC-8/SC-13/IA-3/SI-10. Not a compliance claim.
+
+## Limitations (honest)
+- **No confidentiality on the plaintext dev transport**: activations leak prompt content. Use `MtlsTransport` (verified
+  end to end by `mtls_loopback` case 12, POSIX only). The tail runs as `p2p_stage_worker` (root
+  `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. No head binary yet: the gateway or a caller wires `StageHead`.
+- Exactly 2 stages, qwen2 only, greedy only, CPU only. CUDA/ROCm/Vulkan not touched (still fail-closed in PR #11 path).
+- Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
+- Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
+- Numerics: f32 KV cache vs llama.cpp; output matched baseline for the tested prompt only.
+
+## Long-running tail worker (`p2p_stage_worker`)
+`run_stage_worker()` (`stage_worker.hpp`) accepts mTLS connections one at a time and serves each with ONE `StageServer`
+that lives for the whole process, so the in-memory replay cache spans every session. Worker mode
+(`expected_session_id = 0`) takes the session id from the gateway-signed plan: the channel starts unbound and is bound
+to the plan's session (`Channel::bind_session`, one-shot) only after the gateway signature, TTL, allow-list, replay
+checks, this node's layer range and the head's Open signature have all been verified. A plan with session 0 is refused.
+The ledger drops expired entries as it adds new ones, so a worker that runs for days never fills it up. Failed
+handshakes and rejected sessions are logged (sanitized, UTC timestamps) and never stop the loop. Tested by
+`mtls_loopback` cases 15-20 and `sharded_inference` (worker mode, ledger bounds).
+
+## Use / tests
+`ctest -R sharded_inference` (protocol tests over loopback plaintext with mock stages), `ctest -R mtls_loopback` (the same
+protocol over mTLS, plus identity-binding attacks). The real-model test needs
+`-DP2PGPU_WITH_LLAMA=ON` and `P2PGPU_TEST_MODEL`, optionally `P2PGPU_TEST_MODEL_SHA256`).
+
+## Dependencies / licenses
+llama.cpp/ggml MIT, libsodium ISC, Qwen2.5-0.5B-Instruct Apache-2.0. Live CVE lookup not performed this iteration.
+
+## Troubleshooting
+Tail `recv() timed out`: raise `recv_timeout_ms` (CPU prefill can take seconds).

@@ -84,7 +84,7 @@ Connect a worker node to the gateway.
 ```bash
 ollama-p2p-worker join \
   --node-name "community-rtx4090-rig" \
-  --gateway "https://gateway.ollamamesh.p2p:8443/v1" \
+  --gateway "https://gateway.ollamamesh.p2p:8443/v1" \  # Example production TLS URL; for local testing without TLS, use http://127.0.0.1:8080
   --verify-tls-pin "SHA256:9F:86:D0:81:88:4C:7D:65:9A:2F:EA:A0:C5:5A:D0:15" \
   --compute-mode "gpu" \
   --advertise-vram-gb 24 \

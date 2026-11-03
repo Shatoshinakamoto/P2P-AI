@@ -1,23 +1,102 @@
-// HTTP client over cpp-httplib (plain HTTP). SECURITY: response size cap (CWE-770), timeouts, no redirects followed.
+// HTTP(S) client for the gateway link, over cpp-httplib.
+// Inputs: gateway base URL and TLS settings from the operator config (trusted); responses from the gateway (untrusted).
+// SECURITY:
+//   - Response size cap (CWE-770), connect/read/write timeouts (CWE-400), redirects never followed (CWE-601).
+//   - https (OpenSSL builds only): TLS >= 1.2 (httplib minimum; NIST SP 800-52r2), certificate chain AND
+//     hostname/IP always verified by httplib (CWE-295, CWE-297), optional CA file instead of the system
+//     store, optional client certificate for mTLS (NIST IA-3), optional leaf pin compared in constant time
+//     (CWE-208). The pin is checked in addition to, never instead of, chain verification.
+// Dependency: cpp-httplib 0.62.0 (single header, SHA-256 pinned in CMakeLists.txt) + system OpenSSL >= 3.0.
 #include <httplib.h>
+#include <fstream>
 #include "p2p.hpp"
+#ifdef CPPHTTPLIB_OPENSSL_SUPPORT
+#include <openssl/crypto.h>
+#endif
 
 namespace p2p {
 namespace {
 constexpr size_t MAX_RESPONSE = 64u << 20;
+
+#ifdef CPPHTTPLIB_OPENSSL_SUPPORT
+// Leaf-certificate pin check, run by httplib right after the handshake.
+// Returning NoDecisionMade hands over to httplib's built-in chain AND hostname/IP verification
+// (cpp-httplib >= 0.20 semantics), so the pin is enforced in addition to, never instead of,
+// normal verification (CWE-295, CWE-297). The digest comparison is constant time (CWE-208).
+httplib::SSLVerifierResponse check_pin(httplib::tls::session_t session, const std::vector<uint8_t>& pin) {
+  using R = httplib::SSLVerifierResponse;
+  if (pin.empty()) return R::NoDecisionMade;
+  httplib::tls::cert_t cert = httplib::tls::get_peer_cert(session);
+  if (!cert) return R::CertificateRejected;
+  std::vector<unsigned char> der;
+  const bool have_der = httplib::tls::get_cert_der(cert, der);
+  httplib::tls::free_cert(cert);
+  if (!have_der) return R::CertificateRejected;
+  // Same pin definition as the Go/Python nodes: SHA-256 over the leaf certificate DER.
+  std::vector<uint8_t> got;
+  if (!hex_decode(sha256_hex(std::vector<uint8_t>(der.begin(), der.end())), got) || got.size() != pin.size() ||
+      CRYPTO_memcmp(got.data(), pin.data(), pin.size()) != 0)
+    return R::CertificateRejected;
+  return R::NoDecisionMade;
+}
+
+bool readable(const std::string& f) {
+  std::ifstream in(f, std::ios::binary);
+  return static_cast<bool>(in);
+}
+#endif
+
+std::unique_ptr<httplib::Client> make_client(const std::string& base, const TlsConfig& tls) {
+  const bool https = base.rfind("https://", 0) == 0;
+  if (!https) return std::make_unique<httplib::Client>(base);
+#ifdef CPPHTTPLIB_OPENSSL_SUPPORT
+  // Fail at start-up with a clear message rather than on the first request (fail closed).
+  for (const std::string* f : {&tls.ca_file, &tls.client_cert_file, &tls.client_key_file})
+    if (!f->empty() && !readable(*f)) throw std::runtime_error("cannot read TLS file: " + *f);
+  std::unique_ptr<httplib::Client> c;
+  if (!tls.client_cert_file.empty()) {
+    const std::string& key = tls.client_key_file.empty() ? tls.client_cert_file : tls.client_key_file;
+    c = std::make_unique<httplib::Client>(base, tls.client_cert_file, key);
+  } else {
+    c = std::make_unique<httplib::Client>(base);
+  }
+  if (!c->is_valid()) throw std::runtime_error("TLS client setup failed (check client_cert_file/client_key_file)");
+  if (!tls.ca_file.empty()) c->set_ca_cert_path(tls.ca_file);
+  std::vector<uint8_t> pin;
+  if (!tls.pin_sha256.empty() && !hex_decode(tls.pin_sha256, pin)) throw std::runtime_error("bad tls.pin_sha256");
+  // SECURITY: chain and hostname/IP verification on; there is no option to turn them off (CWE-295/297).
+  c->enable_server_certificate_verification(true);
+  c->enable_server_hostname_verification(true);
+  c->set_session_verifier([pin](httplib::tls::session_t s) { return check_pin(s, pin); });
+  return c;
+#else
+  (void)tls;
+  throw std::runtime_error("https gateway_url needs a build with OpenSSL (-DP2PNODE_TLS=ON)");
+#endif
+}
+}  // namespace
+
+bool tls_supported() {
+#ifdef CPPHTTPLIB_OPENSSL_SUPPORT
+  return true;
+#else
+  return false;
+#endif
 }
 
 struct HttpClient::Impl {
-  httplib::Client c;
-  Impl(const std::string& base, int t) : c(base) {
-    c.set_connection_timeout(t, 0);
-    c.set_read_timeout(t, 0);
-    c.set_write_timeout(t, 0);
-    c.set_keep_alive(false);
+  std::unique_ptr<httplib::Client> c;
+  Impl(const std::string& base, int t, const TlsConfig& tls) : c(make_client(base, tls)) {
+    c->set_connection_timeout(t, 0);
+    c->set_read_timeout(t, 0);
+    c->set_write_timeout(t, 0);
+    c->set_keep_alive(false);
+    // SECURITY: never follow redirects; a redirect could move signed traffic to another host (CWE-601).
+    c->set_follow_location(false);
   }
 };
 
-HttpClient::HttpClient(const std::string& base, int t) : impl_(new Impl(base, t)) {}
+HttpClient::HttpClient(const std::string& base, int t, const TlsConfig& tls) : impl_(new Impl(base, t, tls)) {}
 HttpClient::~HttpClient() = default;
 
 static std::string err_text(httplib::Error e) { return httplib::to_string(e); }
@@ -26,8 +105,8 @@ json HttpClient::call(const std::string& method, const std::string& path, const 
   httplib::Headers h;
   if (!bearer.empty()) h.emplace("Authorization", "Bearer " + bearer);
   httplib::Result r(nullptr, httplib::Error::Unknown);
-  if (method == "GET") r = impl_->c.Get(path, h);
-  else r = impl_->c.Post(path, h, body ? dumps(*body) : "{}", "application/json");
+  if (method == "GET") r = impl_->c->Get(path, h);
+  else r = impl_->c->Post(path, h, body ? dumps(*body) : "{}", "application/json");
   if (!r) throw HttpErr(0, err_text(r.error()));
   if (r->status < 200 || r->status >= 300) throw HttpErr(r->status, "http status");
   if (r->body.size() > MAX_RESPONSE) throw HttpErr(0, "response too large");
@@ -64,7 +143,7 @@ void HttpClient::stream(const std::string& path, const json& body, const std::fu
     }
     return true;
   };
-  auto r = impl_->c.send(req);
+  auto r = impl_->c->send(req);
   if (stopped) return;
   if (bad) throw HttpErr(0, "bad stream");
   if (!r) throw HttpErr(0, err_text(r.error()));

@@ -85,8 +85,17 @@ Token bucket for `run_inference` (`rate_limit_per_min`, default 60) and `max_con
 `resource_exhausted`. `max_prompt_bytes` (default 1 MiB after inflate). Local limits apply regardless of gateway signature.
 
 ## 8. Hardware detection
-Order: config `hardware` override → detect: logical cores, RAM (OS API), GPUs via `nvidia-smi --query-gpu=name,memory.total,
-memory.free,utilization.gpu,temperature.gpu --format=csv,noheader,nounits` (fixed argv, no shell, 5 s timeout). Absent ⇒ CPU node.
+Vendor-neutral GPU detection (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, etc.). Order: config `hardware.gpus` override →
+detect: logical cores, RAM (OS API), then GPUs from, in order (all fixed argv, no shell, 5 s timeout):
+1. `nvidia-smi --query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu --format=csv,noheader,nounits` → vendor `nvidia`, backend `cuda`.
+2. `rocm-smi --showproductname --showmeminfo vram --showuse --showtemp --csv` → vendor `amd`, backend `rocm`.
+3. Windows fallback: PowerShell `Get-CimInstance Win32_VideoController` (name, AdapterRAM, vendor, driver; Basic/Remote/Virtual adapters skipped) → backend `directml`/`vulkan`. **Caveat:** WMI `AdapterRAM` is 32-bit (≤4 GiB) and under-reports large cards; use `hardware.gpus` for exact VRAM.
+4. Apple Silicon (arm64 darwin): vendor `apple`, backend `metal`, VRAM estimated as 75 % of RAM.
+Absent ⇒ CPU node. `P2P_NODE_GPU_PROBE=0` disables host probing (deterministic tests).
+Registration/heartbeat `devices[]` entries: `index, vendor (nvidia|amd|intel|apple|other), model, vram_total_bytes, vram_free_bytes,
+backend (cuda|rocm|vulkan|metal|directml|cpu), driver` (`driver` optional, added; older consumers ignore it). Gateways tier by VRAM only,
+never by vendor. Not implemented: `amd-smi`, DXGI, Intel on Linux (only via `hardware.gpus`). AMD support is verified with mocked
+`rocm-smi`/WMI output only (no AMD hardware available).
 
 ## 9. Local status server (optional, loopback only)
 `status_listen` (default `127.0.0.1:8081`; empty disables; non-loopback refused): `GET /healthz`, `GET /status`

@@ -3,7 +3,9 @@ use crate::config::{Config, HARD_MAX_MODELS, VERSION};
 use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
 use crate::executor::Executor;
 use crate::http::{Client, HttpErr};
-use crate::models::{cpu_util_pct, detect, query_gpus, select_models, Hardware, DEFAULT_CATALOG};
+use crate::models::{
+    cpu_util_pct, default_backend, detect, query_gpus, select_models, Hardware, DEFAULT_CATALOG,
+};
 use crate::ollama::{Ollama, Running, Tag};
 use crate::policy::{authorize, PRequest, PState, Policy};
 use serde_json::{json, Value};
@@ -58,7 +60,10 @@ fn op_name(t: &str) -> &'static str {
     }
 }
 fn now_unix() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
 }
 fn st<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(|x| x.as_str()).unwrap_or("")
@@ -69,27 +74,49 @@ impl Node {
         let ident = Identity::load_or_create(&cfg.identity_key_file)?;
         let pubkey = hex::decode(&cfg.gateway_public_key_hex).map_err(|e| e.to_string())?;
         let ollama = Arc::new(Ollama::new(&cfg.ollama_url));
-        let gw = Arc::new(Gateway { client: Client::new(&cfg.gateway_url, Duration::from_secs(30)), token: Mutex::new(String::new()), registered: AtomicBool::new(false) });
+        let gw = Arc::new(Gateway {
+            client: Client::new(&cfg.gateway_url, Duration::from_secs(30)),
+            token: Mutex::new(String::new()),
+            registered: AtomicBool::new(false),
+        });
         let gw2 = gw.clone();
         let emit = Box::new(move |job: &str, ev: Value| {
-            let _ = gw2.authed("/v1/node/events", &json!({"job_id": job, "event": ev})); // best effort
+            let _ = gw2.authed("/v1/node/events", &json!({"job_id": job, "event": ev}));
+            // best effort
         });
         let hw = detect(&cfg);
         let exec = Arc::new(Executor::new(cfg.clone(), ollama.clone(), emit));
-        Ok(Node { verifier: EnvelopeVerifier::new(&cfg.gateway_id, &pubkey), cfg, ident, ollama, gw, hw, exec, model_lock: Mutex::new(()), stop: Arc::new(AtomicBool::new(false)), jobs: Mutex::new(vec![]) })
+        Ok(Node {
+            verifier: EnvelopeVerifier::new(&cfg.gateway_id, &pubkey),
+            cfg,
+            ident,
+            ollama,
+            gw,
+            hw,
+            exec,
+            model_lock: Mutex::new(()),
+            stop: Arc::new(AtomicBool::new(false)),
+            jobs: Mutex::new(vec![]),
+        })
     }
 
     pub fn registered(&self) -> bool {
         self.gw.registered.load(Ordering::SeqCst)
     }
     fn post_event(&self, job: &str, ev: Value) {
-        let _ = self.gw.authed("/v1/node/events", &json!({"job_id": job, "event": ev}));
+        let _ = self
+            .gw
+            .authed("/v1/node/events", &json!({"job_id": job, "event": ev}));
     }
     fn loaded(&self) -> Vec<Running> {
         self.ollama.ps().unwrap_or_default()
     }
     fn loaded_wire(l: &[Running]) -> Value {
-        Value::Array(l.iter().map(|m| json!({"digest": m.digest, "name": m.name, "vram_bytes": m.vram_bytes})).collect())
+        Value::Array(
+            l.iter()
+                .map(|m| json!({"digest": m.digest, "name": m.name, "vram_bytes": m.vram_bytes}))
+                .collect(),
+        )
     }
     pub fn recommended(&self) -> Vec<String> {
         select_models(&self.hw, &DEFAULT_CATALOG, self.cfg.max_loaded_models)
@@ -106,9 +133,20 @@ impl Node {
         }
         let sn = hex::decode(st(&hello, "server_nonce_hex")).map_err(|x| x.to_string())?;
         let sig = self.ident.sign(&auth_bytes(&cn, &sn, &self.cfg.gateway_id));
-        let auth = self.gw.client.json("POST", "/v1/node/auth", Some(&json!({"peer_id": self.ident.peer_id, "signature_hex": hex::encode(sig)})), None).map_err(e)?;
+        let auth = self
+            .gw
+            .client
+            .json(
+                "POST",
+                "/v1/node/auth",
+                Some(&json!({"peer_id": self.ident.peer_id, "signature_hex": hex::encode(sig)})),
+                None,
+            )
+            .map_err(e)?;
         *self.gw.token.lock().unwrap() = st(&auth, "session_token").to_string();
-        self.gw.authed("/v1/node/capabilities", &self.capabilities()).map_err(e)?;
+        self.gw
+            .authed("/v1/node/capabilities", &self.capabilities())
+            .map_err(e)?;
         self.gw.registered.store(true, Ordering::SeqCst);
         Ok(())
     }
@@ -116,10 +154,10 @@ impl Node {
     pub fn capabilities(&self) -> Value {
         let mut devices: Vec<Value> = self.hw.gpus.iter().enumerate().map(|(i, g)| {
             let free = if g.free_gb > 0.0 { g.free_gb } else { g.vram_gb };
-            json!({"index": i, "vendor": g.vendor, "model": g.model, "vram_total_bytes": (g.vram_gb * GB) as i64, "vram_free_bytes": (free * GB) as i64, "backend": "cuda"})
+            json!({"index": i, "vendor": g.vendor, "model": g.model, "vram_total_bytes": (g.vram_gb * GB) as i64,             "vram_free_bytes": (free * GB) as i64, "backend": if g.backend.is_empty() { default_backend(&g.vendor) } else { g.backend.as_str() }, "driver": g.driver})
         }).collect();
         if devices.is_empty() {
-            devices.push(json!({"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu"}));
+            devices.push(json!({"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu", "driver": ""}));
         }
         json!({"peer_id": self.ident.peer_id, "node_name": self.cfg.node_name, "cpu_cores": self.hw.cpu_cores, "system_ram_bytes": (self.hw.ram_gb * GB) as i64,
             "devices": devices, "max_loaded_models": self.cfg.max_loaded_models.min(HARD_MAX_MODELS), "loaded": Self::loaded_wire(&self.loaded()), "mode": self.cfg.mode,
@@ -130,7 +168,13 @@ impl Node {
         if self.hw.gpus.is_empty() {
             return (0.0, 0.0, 0.0);
         }
-        query_gpus().iter().fold((0.0, 0.0, 0.0), |a, g| (f64::max(a.0, g.util_pct), f64::max(a.1, g.temp_c), a.2 + g.free_gb))
+        query_gpus().iter().fold((0.0, 0.0, 0.0), |a, g| {
+            (
+                f64::max(a.0, g.util_pct),
+                f64::max(a.1, g.temp_c),
+                a.2 + g.free_gb,
+            )
+        })
     }
 
     fn worker_status(&self) -> Value {
@@ -140,17 +184,37 @@ impl Node {
     }
 
     fn allowed_names(&self) -> Vec<String> {
-        if self.cfg.allowed_models.is_empty() { DEFAULT_CATALOG.iter().map(|m| m.name.to_string()).collect() } else { self.cfg.allowed_models.clone() }
+        if self.cfg.allowed_models.is_empty() {
+            DEFAULT_CATALOG.iter().map(|m| m.name.to_string()).collect()
+        } else {
+            self.cfg.allowed_models.clone()
+        }
     }
 
     fn policy(&self, extra: Vec<String>) -> (Policy, Vec<Tag>) {
         let names = self.allowed_names();
         let tags = self.ollama.tags().unwrap_or_default();
         let mut digests = extra;
-        digests.extend(tags.iter().filter(|t| names.contains(&t.name)).map(|t| t.digest.clone()));
+        digests.extend(
+            tags.iter()
+                .filter(|t| names.contains(&t.name))
+                .map(|t| t.digest.clone()),
+        );
         let c = &self.cfg;
-        (Policy { enabled: true, mode: c.mode.clone(), trusted_gateways: vec![c.gateway_id.clone()], allowed_digests: digests, max_loaded_models: c.max_loaded_models,
-            max_context_tokens: c.max_context_tokens, max_gpu_util_pct: c.max_gpu_util_pct, max_cpu_util_pct: c.max_cpu_util_pct, max_temp_c: c.max_temp_c }, tags)
+        (
+            Policy {
+                enabled: true,
+                mode: c.mode.clone(),
+                trusted_gateways: vec![c.gateway_id.clone()],
+                allowed_digests: digests,
+                max_loaded_models: c.max_loaded_models,
+                max_context_tokens: c.max_context_tokens,
+                max_gpu_util_pct: c.max_gpu_util_pct,
+                max_cpu_util_pct: c.max_cpu_util_pct,
+                max_temp_c: c.max_temp_c,
+            },
+            tags,
+        )
     }
 
     fn result(&self, id: &str, ok: bool, code: &str, msg: &str, extra: Option<(&str, Value)>) {
@@ -169,7 +233,12 @@ impl Node {
         match self.verifier.verify(env, now_unix()) {
             Ok(cmd) => self.handle_command(&cmd),
             Err(code) => {
-                let wire = match code { "untrusted_gateway" => "permission_denied", "expired" => "expired", "replay" => "replay", _ => "unauthenticated" };
+                let wire = match code {
+                    "untrusted_gateway" => "permission_denied",
+                    "expired" => "expired",
+                    "replay" => "replay",
+                    _ => "unauthenticated",
+                };
                 self.result(&id, false, wire, code, None);
             }
         }
@@ -178,7 +247,11 @@ impl Node {
     pub fn handle_command(&self, cmd: &Value) {
         let cid = st(cmd, "command_id");
         let typ = st(cmd, "type");
-        let body = cmd.get(typ).filter(|b| b.is_object()).cloned().unwrap_or(json!({}));
+        let body = cmd
+            .get(typ)
+            .filter(|b| b.is_object())
+            .cloned()
+            .unwrap_or(json!({}));
         let op = op_name(typ);
         let digest = match typ {
             "load_model" => st(&body["model"], "digest"),
@@ -187,7 +260,14 @@ impl Node {
         }
         .to_string();
         let mut extra = vec![];
-        if typ == "load_model" && self.cfg.allow_pull && !digest.is_empty() && self.allowed_names().iter().any(|n| n == st(&body["model"], "name")) {
+        if typ == "load_model"
+            && self.cfg.allow_pull
+            && !digest.is_empty()
+            && self
+                .allowed_names()
+                .iter()
+                .any(|n| n == st(&body["model"], "name"))
+        {
             extra.push(digest.clone());
         }
         let (pol, tags) = self.policy(extra);
@@ -195,19 +275,43 @@ impl Node {
         let (u, t, _) = self.live_gpu();
         let verdict = authorize(
             &pol,
-            &PRequest { gateway_id: self.cfg.gateway_id.clone(), op: op.into(), model_digest: digest.clone(), context_tokens: body["options"]["context_tokens"].as_f64().unwrap_or(0.0), origin: st(&body, "origin").into() },
-            &PState { loaded: loaded.iter().map(|m| m.digest.clone()).collect(), gpu_util_pct: u, cpu_util_pct: cpu_util_pct(), temp_c: t },
+            &PRequest {
+                gateway_id: self.cfg.gateway_id.clone(),
+                op: op.into(),
+                model_digest: digest.clone(),
+                context_tokens: body["options"]["context_tokens"].as_f64().unwrap_or(0.0),
+                origin: st(&body, "origin").into(),
+            },
+            &PState {
+                loaded: loaded.iter().map(|m| m.digest.clone()).collect(),
+                gpu_util_pct: u,
+                cpu_util_pct: cpu_util_pct(),
+                temp_c: t,
+            },
         );
         if verdict != "ok" {
-            let code = match verdict { "too_many_models" | "overloaded" => "resource_exhausted", "bad_digest" | "unknown_op" | "context_too_large" => "invalid_argument", _ => "permission_denied" };
+            let code = match verdict {
+                "too_many_models" | "overloaded" => "resource_exhausted",
+                "bad_digest" | "unknown_op" | "context_too_large" => "invalid_argument",
+                _ => "permission_denied",
+            };
             if typ == "run_inference" {
                 self.exec.count("jobs_rejected");
-                self.post_event(st(&body, "job_id"), json!({"type": "error", "error": {"code": code, "message": verdict}}));
+                self.post_event(
+                    st(&body, "job_id"),
+                    json!({"type": "error", "error": {"code": code, "message": verdict}}),
+                );
             }
             return self.result(cid, false, code, verdict, None);
         }
         match typ {
-            "health_check" => self.result(cid, true, "", "", Some(("capabilities", self.capabilities()))),
+            "health_check" => self.result(
+                cid,
+                true,
+                "",
+                "",
+                Some(("capabilities", self.capabilities())),
+            ),
             "cancel_job" => {
                 self.exec.cancel(st(&body, "job_id"));
                 self.result(cid, true, "", "", None)
@@ -224,12 +328,17 @@ impl Node {
             }
             "run_inference" => {
                 let job = st(&body, "job_id").to_string();
-                let Some(m) = loaded.iter().find(|m| m.digest == digest) else { return };
+                let Some(m) = loaded.iter().find(|m| m.digest == digest) else {
+                    return;
+                };
                 if job.is_empty() {
                     return self.result(cid, false, "invalid_argument", "bad job", None);
                 }
                 if let Some(code) = self.exec.admit(&job) {
-                    self.post_event(&job, json!({"type": "error", "error": {"code": code, "message": "busy"}}));
+                    self.post_event(
+                        &job,
+                        json!({"type": "error", "error": {"code": code, "message": "busy"}}),
+                    );
                     return self.result(cid, false, code, "busy", None);
                 }
                 self.post_event(&job, json!({"type": "queued"}));
@@ -245,7 +354,10 @@ impl Node {
     fn load(&self, cid: &str, model: &Value, tags: &[Tag]) {
         let (digest, name) = (st(model, "digest"), st(model, "name"));
         let _g = self.model_lock.lock().unwrap();
-        let mut local = tags.iter().find(|t| t.digest == digest).map(|t| t.name.clone());
+        let mut local = tags
+            .iter()
+            .find(|t| t.digest == digest)
+            .map(|t| t.name.clone());
         if local.is_none() {
             if !self.cfg.allow_pull || name.is_empty() {
                 return self.result(cid, false, "invalid_argument", "model not installed", None);
@@ -253,15 +365,28 @@ impl Node {
             if self.ollama.pull(name).is_err() {
                 return self.result(cid, false, "internal", "pull failed", None);
             }
-            local = self.ollama.tags().unwrap_or_default().into_iter().find(|t| t.name == name && t.digest == digest).map(|t| t.name);
+            local = self
+                .ollama
+                .tags()
+                .unwrap_or_default()
+                .into_iter()
+                .find(|t| t.name == name && t.digest == digest)
+                .map(|t| t.name);
             if local.is_none() {
-                return self.result(cid, false, "invalid_argument", "digest mismatch", None); // SECURITY: CWE-494
+                return self.result(cid, false, "invalid_argument", "digest mismatch", None);
+                // SECURITY: CWE-494
             }
         }
         if self.ollama.load(&local.unwrap()).is_err() {
             return self.result(cid, false, "internal", "command failed", None);
         }
-        self.result(cid, true, "", "", Some(("capabilities", self.capabilities())))
+        self.result(
+            cid,
+            true,
+            "",
+            "",
+            Some(("capabilities", self.capabilities())),
+        )
     }
 
     pub fn reconcile(&self) {
@@ -282,7 +407,13 @@ impl Node {
             self.register()?;
         }
         self.reconcile();
-        let resp = self.gw.authed("/v1/node/heartbeat", &json!({"status": self.worker_status()})).map_err(|e| format!("{e:?}"))?;
+        let resp = self
+            .gw
+            .authed(
+                "/v1/node/heartbeat",
+                &json!({"status": self.worker_status()}),
+            )
+            .map_err(|e| format!("{e:?}"))?;
         for env in resp["commands"].as_array().into_iter().flatten().take(32) {
             self.handle_envelope(env);
         }
@@ -320,7 +451,9 @@ impl Node {
             backoff = 1.0;
             if once {
                 let hs: Vec<_> = self.jobs.lock().unwrap().drain(..).collect();
-                hs.into_iter().for_each(|h| { let _ = h.join(); });
+                hs.into_iter().for_each(|h| {
+                    let _ = h.join();
+                });
                 return 0;
             }
             if !self.sleep(self.cfg.heartbeat_interval_s) {
@@ -335,7 +468,9 @@ impl Node {
     }
     pub fn wait_jobs(&self) {
         let hs: Vec<_> = self.jobs.lock().unwrap().drain(..).collect();
-        hs.into_iter().for_each(|h| { let _ = h.join(); });
+        hs.into_iter().for_each(|h| {
+            let _ = h.join();
+        });
     }
 
     pub fn status(&self) -> Value {
@@ -347,7 +482,11 @@ impl Node {
 
     /// Loopback-only status endpoint (GET /healthz, GET /status).
     fn start_status(&self) -> Result<(), String> {
-        let (host, _) = self.cfg.status_listen.rsplit_once(':').ok_or("bad status_listen")?;
+        let (host, _) = self
+            .cfg
+            .status_listen
+            .rsplit_once(':')
+            .ok_or("bad status_listen")?;
         if !["127.0.0.1", "localhost", "[::1]", "::1"].contains(&host) {
             return Err("status_listen must be loopback".into()); // SECURITY: CWE-668
         }
@@ -364,11 +503,18 @@ impl Node {
                         let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
                         let mut buf = [0u8; 1024];
                         let n = s.read(&mut buf).unwrap_or(0);
-                        let line = String::from_utf8_lossy(&buf[..n]).lines().next().unwrap_or("").to_string();
+                        let line = String::from_utf8_lossy(&buf[..n])
+                            .lines()
+                            .next()
+                            .unwrap_or("")
+                            .to_string();
                         let (code, body) = if line.starts_with("GET /healthz") {
                             ("200 OK", json!({"ok": true}))
                         } else if line.starts_with("GET /status") {
-                            ("200 OK", json!({"peer_id": peer, "mode": mode, "version": VERSION}))
+                            (
+                                "200 OK",
+                                json!({"peer_id": peer, "mode": mode, "version": VERSION}),
+                            )
                         } else {
                             ("404 Not Found", json!({}))
                         };

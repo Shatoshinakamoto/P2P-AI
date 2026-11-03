@@ -11,3 +11,7 @@ docs/       memory, decisions, roadmap, TODO, changelog, security log, test resu
 Build/test: `make test smoke` (g++ >= 12; no external dependencies). Version: see `docs/CHANGELOG.md`.
 Read order for new contributors/AI: `../AI_INSTRUCTIONS.md`, `docs/PROJECT_MEMORY.md`, `docs/DECISIONS.md`,
 `docs/ROADMAP.md`, `docs/TODO.md`.
+
+## Compute backends
+Only the CPU path executes operations through the stage-based `ComputeBackend`. Vulkan/CUDA/HIP are optional, build-guarded, detection-only there (mock-tested selection). Separately, `GgufInferenceEngine` runs **real GGUF completions via llama.cpp** when built with `-DP2PGPU_WITH_LLAMA=ON`: CPU is verified with a real model; CUDA/HIP/Vulkan/Metal are wired to llama.cpp's own backends with fail-closed checks but **untested on hardware** here. See [BUILD.md](BUILD.md#compute-backend-capability-matrix) and [docs/features/gguf-inference.md](docs/features/gguf-inference.md).
+

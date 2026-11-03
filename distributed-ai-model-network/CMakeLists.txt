@@ -20,8 +20,117 @@ option(P2PGPU_FETCH_DEPS "Fetch zstd/lz4/libsodium from pinned upstream sources"
 option(P2PGPU_WERROR "Treat warnings in project code as errors" ON)
 option(P2PGPU_ENABLE_MTLS "Build the OpenSSL mTLS transport when OpenSSL is found" ON)
 
+option(P2PGPU_ENABLE_VULKAN "Detect Vulkan devices if the Vulkan SDK/loader is found" ON)
+option(P2PGPU_ENABLE_CUDA "Detect NVIDIA devices if the CUDA Toolkit is found" ON)
+option(P2PGPU_ENABLE_HIP "Detect AMD devices if HIP/ROCm is found" ON)
+
 include(CheckCXXCompilerFlag)
 include(FetchContent)
+
+# ---- Optional real GGUF inference (llama.cpp) ----------------------------------------
+# OFF by default: the default configure stays offline-buildable and links no llama.cpp. When ON, llama.cpp is
+# fetched at a PINNED release (tarball + SHA-256) or taken from P2PGPU_LLAMA_SOURCE_DIR for offline builds.
+# GPU options map to llama.cpp's own backends (ggml CUDA / HIP / Vulkan / Metal); each one fails the CONFIGURE
+# step if its SDK is missing -- no silent downgrade to CPU (CWE-755). CPU is always built with llama.cpp.
+option(P2PGPU_WITH_LLAMA "Build real GGUF inference via vendored/fetched llama.cpp (needs network or P2PGPU_LLAMA_SOURCE_DIR)" OFF)
+option(P2PGPU_LLAMA_CUDA "llama.cpp CUDA backend (NVIDIA; needs CUDA Toolkit)" OFF)
+option(P2PGPU_LLAMA_HIP "llama.cpp HIP/ROCm backend (AMD; needs ROCm/HIP SDK)" OFF)
+option(P2PGPU_LLAMA_VULKAN "llama.cpp Vulkan backend (needs Vulkan SDK incl. glslc)" OFF)
+option(P2PGPU_LLAMA_METAL "llama.cpp Metal backend (Apple only)" OFF)
+set(P2PGPU_CUDA_ARCHITECTURES "" CACHE STRING "Optional CMAKE_CUDA_ARCHITECTURES for the CUDA backend (e.g. 86;89); empty = llama.cpp default list")
+set(P2PGPU_HIP_ARCHITECTURES "" CACHE STRING "Optional CMAKE_HIP_ARCHITECTURES / gfx targets for the HIP backend (e.g. gfx1100); empty = toolchain default")
+set(P2PGPU_LLAMA_SOURCE_DIR "" CACHE PATH "Local llama.cpp source tree (skips download; must match the pinned release)")
+set(P2PGPU_LLAMA_VERSION "v0.8.0")
+set(P2PGPU_LLAMA_COMMIT "8642541b255bfb5dc39cd351a178be09013a55d6")
+set(P2PGPU_LLAMA_SHA256 "1688A167A8EDD9499CDD0C19B8BD044F0FA184B466981977BBF2222D884953A4")
+
+if(NOT P2PGPU_WITH_LLAMA)
+  foreach(_gpu CUDA HIP VULKAN METAL)
+    if(P2PGPU_LLAMA_${_gpu})
+      message(FATAL_ERROR "P2PGPU_LLAMA_${_gpu}=ON requires -DP2PGPU_WITH_LLAMA=ON")
+    endif()
+  endforeach()
+else()
+  if(P2PGPU_LLAMA_CUDA AND P2PGPU_LLAMA_HIP)
+    message(FATAL_ERROR "P2PGPU_LLAMA_CUDA and P2PGPU_LLAMA_HIP are mutually exclusive in llama.cpp")
+  endif()
+  if(P2PGPU_LLAMA_CUDA)
+    find_package(CUDAToolkit QUIET)
+    if(NOT CUDAToolkit_FOUND OR NOT CUDAToolkit_NVCC_EXECUTABLE)
+      message(FATAL_ERROR "P2PGPU_LLAMA_CUDA=ON but the CUDA Toolkit (with nvcc) was not found (install it or set CUDAToolkit_ROOT; not falling back to CPU)")
+    endif()
+    if(NOT TARGET CUDA::cublas)
+      message(FATAL_ERROR "P2PGPU_LLAMA_CUDA=ON but cuBLAS was not found in the CUDA Toolkit (llama.cpp's CUDA backend requires it)")
+    endif()
+    if(P2PGPU_CUDA_ARCHITECTURES)
+      set(CMAKE_CUDA_ARCHITECTURES "${P2PGPU_CUDA_ARCHITECTURES}")
+    endif()
+  endif()
+  if(P2PGPU_LLAMA_HIP)
+    # llama.cpp's ggml-hip adds ROCM_PATH / /opt/rocm to the prefix path itself; mirror that so the check agrees.
+    if(DEFINED ENV{ROCM_PATH})
+      list(APPEND CMAKE_PREFIX_PATH "$ENV{ROCM_PATH}" "$ENV{ROCM_PATH}/lib64/cmake")
+    elseif(EXISTS /opt/rocm)
+      list(APPEND CMAKE_PREFIX_PATH /opt/rocm /opt/rocm/lib64/cmake)
+    endif()
+    find_package(hip CONFIG QUIET)
+    find_package(hipblas CONFIG QUIET)
+    find_package(rocblas CONFIG QUIET)
+    if(NOT hip_FOUND OR NOT hipblas_FOUND OR NOT rocblas_FOUND)
+      message(FATAL_ERROR "P2PGPU_LLAMA_HIP=ON but the ROCm/HIP SDK (hip, hipblas, rocblas; >= 6.1) was not found (set ROCM_PATH or CMAKE_PREFIX_PATH; not falling back to CPU)")
+    endif()
+    if(hip_VERSION VERSION_LESS 6.1)
+      message(FATAL_ERROR "P2PGPU_LLAMA_HIP=ON requires HIP >= 6.1 (found ${hip_VERSION})")
+    endif()
+    if(P2PGPU_HIP_ARCHITECTURES)
+      set(CMAKE_HIP_ARCHITECTURES "${P2PGPU_HIP_ARCHITECTURES}")
+    endif()
+  endif()
+  if(P2PGPU_LLAMA_VULKAN)
+    find_package(Vulkan QUIET COMPONENTS glslc)
+    if(NOT Vulkan_FOUND OR NOT Vulkan_GLSLC_EXECUTABLE)
+      message(FATAL_ERROR "P2PGPU_LLAMA_VULKAN=ON but the Vulkan SDK (headers, loader and glslc) was not found")
+    endif()
+  endif()
+  if(P2PGPU_LLAMA_METAL AND NOT APPLE)
+    message(FATAL_ERROR "P2PGPU_LLAMA_METAL=ON is only valid on Apple platforms")
+  endif()
+
+  # llama.cpp configuration: static, CPU always, no tools/tests/network features, portable (not -march=native).
+  set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+  set(LLAMA_BUILD_COMMON OFF CACHE BOOL "" FORCE)
+  set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+  set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+  set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+  set(LLAMA_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+  set(LLAMA_BUILD_APP OFF CACHE BOOL "" FORCE)
+  set(LLAMA_BUILD_UI OFF CACHE BOOL "" FORCE)
+  set(LLAMA_OPENSSL OFF CACHE BOOL "" FORCE)
+  set(LLAMA_BUILD_HTML OFF CACHE BOOL "" FORCE)
+  set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+  set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+  # Runtime Q4_0 repacking crashed (SIGSEGV in ggml_gemv_q4_0_8x8_q8_0) under MinGW-w64 GCC 16 on x86-64;
+  # disabled for all targets until upstream/toolchain is verified. Costs some CPU speed, not correctness.
+  set(GGML_CPU_REPACK OFF CACHE BOOL "" FORCE)
+  set(GGML_BACKEND_DL OFF CACHE BOOL "" FORCE)
+  set(GGML_CUDA ${P2PGPU_LLAMA_CUDA} CACHE BOOL "" FORCE)
+  set(GGML_HIP ${P2PGPU_LLAMA_HIP} CACHE BOOL "" FORCE)
+  set(GGML_VULKAN ${P2PGPU_LLAMA_VULKAN} CACHE BOOL "" FORCE)
+  set(GGML_METAL ${P2PGPU_LLAMA_METAL} CACHE BOOL "" FORCE)
+  if(P2PGPU_LLAMA_SOURCE_DIR)
+    if(NOT EXISTS "${P2PGPU_LLAMA_SOURCE_DIR}/include/llama.h")
+      message(FATAL_ERROR "P2PGPU_LLAMA_SOURCE_DIR does not contain llama.cpp (include/llama.h missing)")
+    endif()
+    add_subdirectory(${P2PGPU_LLAMA_SOURCE_DIR} ${CMAKE_BINARY_DIR}/_deps/llama-build EXCLUDE_FROM_ALL)
+  else()
+    FetchContent_Declare(llama_cpp  # ggml-org/llama.cpp ${P2PGPU_LLAMA_VERSION}, MIT license
+      URL https://github.com/ggml-org/llama.cpp/archive/${P2PGPU_LLAMA_COMMIT}.tar.gz
+      URL_HASH SHA256=${P2PGPU_LLAMA_SHA256}
+      DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+    FetchContent_MakeAvailable(llama_cpp)
+  endif()
+  message(STATUS "llama.cpp ${P2PGPU_LLAMA_VERSION} enabled: CPU=ON CUDA=${P2PGPU_LLAMA_CUDA} HIP=${P2PGPU_LLAMA_HIP} Vulkan=${P2PGPU_LLAMA_VULKAN} Metal=${P2PGPU_LLAMA_METAL}")
+endif()
 
 # ---- Dependencies -------------------------------------------------------------------
 if(P2PGPU_FETCH_DEPS)
@@ -95,9 +204,15 @@ endif()
 set(P2PGPU_SOURCES
   runtime/src/gguf.cpp runtime/src/llama_adapter.cpp runtime/src/tcp_channel.cpp
   runtime/src/cluster_planner.cpp runtime/src/prompt_verifier.cpp runtime/src/compression.cpp
-  runtime/src/ed25519_verifier.cpp runtime/src/control_plane.cpp runtime/src/gguf_cpu_backend.cpp)
+  runtime/src/ed25519_verifier.cpp runtime/src/control_plane.cpp runtime/src/gguf_cpu_backend.cpp
+  runtime/src/backend_registry.cpp runtime/src/gguf_inference.cpp
+  runtime/src/stage_protocol.cpp runtime/src/ggml_stage.cpp)
 if(P2PGPU_MTLS)
   list(APPEND P2PGPU_SOURCES runtime/src/mtls_transport.cpp)
+  # Tail-stage worker building blocks (StageServer behind MtlsListener). POSIX only, like the listener.
+  if(NOT WIN32)
+    list(APPEND P2PGPU_SOURCES runtime/src/stage_worker.cpp)
+  endif()
 endif()
 
 add_library(p2pgpu_runtime STATIC ${P2PGPU_SOURCES})
@@ -112,6 +227,43 @@ endif()
 if(WIN32)
   target_link_libraries(p2pgpu_runtime PUBLIC ws2_32)
 endif()
+if(P2PGPU_WITH_LLAMA)
+  # PUBLIC defines describe which llama.cpp backends were BUILT; they never claim a device exists.
+  target_compile_definitions(p2pgpu_runtime PUBLIC P2PGPU_WITH_LLAMA
+    P2PGPU_LLAMA_VERSION_STR="${P2PGPU_LLAMA_VERSION}")
+  foreach(_gpu CUDA HIP VULKAN METAL)
+    if(P2PGPU_LLAMA_${_gpu})
+      target_compile_definitions(p2pgpu_runtime PUBLIC P2PGPU_LLAMA_BUILT_${_gpu})
+    endif()
+  endforeach()
+  target_link_libraries(p2pgpu_runtime PRIVATE llama)
+  # llama.cpp's public include dirs come with the target; Werror below applies to our code only.
+endif()
+
+# Optional GPU SDK detection (enumeration only; no GPU kernels yet). Each is OFF-safe: if the SDK is
+# absent the define is not set and the runtime reports "sdk-not-compiled". Use -DP2PGPU_ENABLE_<X>=OFF to skip.
+if(P2PGPU_ENABLE_VULKAN)
+  find_package(Vulkan QUIET)
+  if(Vulkan_FOUND)
+    target_compile_definitions(p2pgpu_runtime PUBLIC P2PGPU_HAVE_VULKAN)
+    target_link_libraries(p2pgpu_runtime PUBLIC Vulkan::Vulkan)
+  endif()
+endif()
+if(P2PGPU_ENABLE_CUDA)
+  find_package(CUDAToolkit QUIET)
+  if(CUDAToolkit_FOUND)
+    target_compile_definitions(p2pgpu_runtime PUBLIC P2PGPU_HAVE_CUDA)
+    target_link_libraries(p2pgpu_runtime PUBLIC CUDA::cudart)
+  endif()
+endif()
+if(P2PGPU_ENABLE_HIP)
+  find_package(hip CONFIG QUIET)
+  if(hip_FOUND)
+    target_compile_definitions(p2pgpu_runtime PUBLIC P2PGPU_HAVE_HIP __HIP_PLATFORM_AMD__)
+    target_link_libraries(p2pgpu_runtime PUBLIC hip::host)
+  endif()
+endif()
+message(STATUS "GPU SDKs: Vulkan=${Vulkan_FOUND} CUDA=${CUDAToolkit_FOUND} HIP=${hip_FOUND} (detection only; CPU is the sole compute backend)")
 
 # ---- Hardening / warnings (project code only) ----------------------------------------
 function(p2pgpu_harden target)
@@ -125,6 +277,14 @@ function(p2pgpu_harden target)
   target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
   if(P2PGPU_WERROR)
     target_compile_options(${target} PRIVATE -Werror)
+  endif()
+  # SECURITY-WARNING: GCC 12+ at -O3 reports -Wfree-nonheap-object / -Wstringop-overflow from inside libstdc++
+  # std::vector growth paths (push_back/resize after reserve) in correct code, e.g. bytes.hpp put_u8/put_u32.
+  # Those two stay enabled as visible warnings but no longer fail the build; every other warning still errors.
+  # Runtime memory-safety controls (FORTIFY_SOURCE=3, stack protector, RELRO) are unaffected.
+  # TODO(security): drop this once the CI compiler stops emitting them for the flagged call sites.
+  if(P2PGPU_WERROR AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(${target} PRIVATE -Wno-error=free-nonheap-object -Wno-error=stringop-overflow)
   endif()
   check_cxx_compiler_flag(-fstack-protector-strong HAS_SSP)
   if(HAS_SSP)
@@ -152,17 +312,78 @@ p2pgpu_harden(test_runtime)
 add_executable(test_integration runtime/tests/test_integration.cpp)
 target_link_libraries(test_integration PRIVATE p2pgpu_runtime)
 p2pgpu_harden(test_integration)
+add_executable(test_backend runtime/tests/test_backend.cpp)
+target_link_libraries(test_backend PRIVATE p2pgpu_runtime)
+p2pgpu_harden(test_backend)
 add_executable(interop_tool runtime/src/interop_tool.cpp)
 target_link_libraries(interop_tool PRIVATE p2pgpu_runtime)
 p2pgpu_harden(interop_tool)
 add_executable(smoke runtime/src/smoke_main.cpp)
 target_link_libraries(smoke PRIVATE p2pgpu_runtime)
 p2pgpu_harden(smoke)
+add_executable(test_inference runtime/tests/test_inference.cpp)
+target_link_libraries(test_inference PRIVATE p2pgpu_runtime)
+p2pgpu_harden(test_inference)
+add_executable(infer_cli runtime/src/infer_cli.cpp)
+target_link_libraries(infer_cli PRIVATE p2pgpu_runtime)
+p2pgpu_harden(infer_cli)
 
 enable_testing()
 add_test(NAME runtime_unit COMMAND test_runtime)
 add_test(NAME integration COMMAND test_integration)
+add_test(NAME backend_selection COMMAND test_backend)
+add_test(NAME gguf_inference_boundaries COMMAND test_inference)
+# Configure-time availability tests: re-configure this project in a scratch dir with each GPU option ON and assert
+# the outcome matches the host (explicit FATAL_ERROR when the SDK is absent; "SKIPPED" when it is present, since a
+# full vendor build is out of scope for a unit test). Needs no network: the llama block fails before any fetch.
+add_test(NAME gpu_option_configure
+  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_SOURCE_DIR} -DWORK=${CMAKE_BINARY_DIR}/gpu_option_configure
+    -DGENERATOR=${CMAKE_GENERATOR} -P ${CMAKE_SOURCE_DIR}/runtime/tests/gpu_option_configure.cmake)
+set_tests_properties(gpu_option_configure PROPERTIES SKIP_REGULAR_EXPRESSION "SKIPPED")
+# Conditional GPU execution smokes: registered only for backends that were BUILT. They exit 77 (ctest "Skipped",
+# never "Passed") when no device or no model is available, 0 only when real tokens were generated on that backend.
+if(P2PGPU_WITH_LLAMA AND P2PGPU_LLAMA_CUDA)
+  add_test(NAME gpu_smoke_cuda COMMAND test_inference --gpu-smoke cuda)
+  set_tests_properties(gpu_smoke_cuda PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+if(P2PGPU_WITH_LLAMA AND P2PGPU_LLAMA_HIP)
+  add_test(NAME gpu_smoke_rocm COMMAND test_inference --gpu-smoke rocm)
+  set_tests_properties(gpu_smoke_rocm PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+add_executable(test_sharded runtime/tests/test_sharded.cpp)
+target_link_libraries(test_sharded PRIVATE p2pgpu_runtime)
+p2pgpu_harden(test_sharded)
+add_test(NAME sharded_inference COMMAND test_sharded)
+# The real-model smoke runs inside test_inference when P2PGPU_TEST_MODEL (and optionally P2PGPU_TEST_BACKEND,
+# P2PGPU_TEST_MODEL_SHA256) are set in the environment; otherwise it reports SKIPPED. The build never fetches models.
 add_test(NAME smoke_two_stage COMMAND smoke)
+# mTLS loopback suite: real TLS 1.3 handshakes over 127.0.0.1 with a throw-away
+# PKI generated at test time (good path plus every fail-closed case: untrusted CA,
+# identity and SAN mismatch, revoked cert, handshake/read deadlines).
+# SECURITY: exercises NIST SC-8/IA-3 controls and CWE-295/297/299/400 regressions.
+# POSIX only, like mtls_transport.cpp itself.
+if(P2PGPU_MTLS AND NOT WIN32)
+  find_package(Threads REQUIRED)
+  add_executable(test_mtls runtime/tests/test_mtls.cpp)
+  target_link_libraries(test_mtls PRIVATE p2pgpu_runtime Threads::Threads)
+  p2pgpu_harden(test_mtls)
+  add_test(NAME mtls_loopback COMMAND test_mtls)
+  set_tests_properties(mtls_loopback PROPERTIES TIMEOUT 60)
+  # p2p_stage_worker: long-running tail-stage server over mTLS (docs/commands/p2p-stage-worker.md).
+  # Real compute needs -DP2PGPU_WITH_LLAMA=ON; without it the binary exits 1 at model load with a clear error.
+  add_executable(p2p_stage_worker runtime/src/stage_worker_main.cpp)
+  target_link_libraries(p2p_stage_worker PRIVATE p2pgpu_runtime)
+  p2pgpu_harden(p2p_stage_worker)
+  # Invalid arguments are rejected before any network or file access (fail fast, no partial start).
+  add_test(NAME stage_worker_usage COMMAND p2p_stage_worker --listen 127.0.0.1:0)
+  set_tests_properties(stage_worker_usage PROPERTIES PASS_REGULAR_EXPRESSION "error: --listen: expected IPV4:PORT")
+  # --print-public-key end to end: a fixed 0600 seed prints its known public key, and a 0644 seed is refused.
+  # The script writes its seed files in the build tree only (never the source tree) and removes them.
+  add_test(NAME stage_worker_print_public_key
+           COMMAND ${CMAKE_COMMAND} -DWORKER=$<TARGET_FILE:p2p_stage_worker>
+                   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/stage_worker_pubkey -P
+                   ${CMAKE_CURRENT_SOURCE_DIR}/runtime/tests/stage_worker_pubkey.cmake)
+endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   add_test(NAME interop_python COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/interop_test.py $<TARGET_FILE:interop_tool>)

@@ -6,6 +6,7 @@ Inputs: environment variables prefixed GATEWAY_. Trust boundary: operator-contro
 from __future__ import annotations
 
 import json
+import ipaddress
 import os
 from dataclasses import dataclass, field
 from typing import Dict, List, Mapping, Optional, Tuple
@@ -77,6 +78,7 @@ class Config:
     state_file: str = ""
     tls_cert: str = ""
     tls_key: str = ""
+    allow_insecure_http: bool = False
 
     @staticmethod
     def from_env(env: Optional[Mapping[str, str]] = None) -> "Config":
@@ -113,6 +115,7 @@ class Config:
                 state_file=g("STATE_FILE"),
                 tls_cert=g("TLS_CERT"),
                 tls_key=g("TLS_KEY"),
+                allow_insecure_http=_b(g("ALLOW_INSECURE_HTTP"), False),
             )
         except (ValueError, json.JSONDecodeError) as ex:
             raise ConfigError(str(ex)) from ex
@@ -133,3 +136,19 @@ class Config:
             raise ConfigError("GATEWAY_MAX_BODY_BYTES too small")
         if bool(self.tls_cert) != bool(self.tls_key):
             raise ConfigError("TLS_CERT and TLS_KEY must be set together")
+        if not self.tls_cert and not self.allow_insecure_http and not _is_loopback_listen(self.listen):
+            raise ConfigError("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
+
+
+def _is_loopback_listen(listen: str) -> bool:
+    """Return whether a bind target is unambiguously loopback; unknown hosts fail closed."""
+    host, sep, _ = listen.rpartition(":")
+    if not sep or not host:
+        return False
+    host = host[1:-1] if host.startswith("[") and host.endswith("]") else host
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False

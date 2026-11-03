@@ -14,8 +14,11 @@ set(FETCHCONTENT_QUIET ON)
 
 FetchContent_Declare(json URL https://github.com/nlohmann/json/archive/refs/tags/v3.11.3.tar.gz
   URL_HASH SHA256=0d8ef5af7f9794e3263480193c491549b2ba6cc74bb018906202ada498a79406 DOWNLOAD_EXTRACT_TIMESTAMP ON)
-FetchContent_Declare(httplib URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.18.3.tar.gz
-  URL_HASH SHA256=a0567bcd6c3fe5cef1b329b96245119047f876b49e06cc129a36a7a8dffe173e DOWNLOAD_EXTRACT_TIMESTAMP ON)
+# cpp-httplib is header-only: fetch just httplib.h at tag v0.62.0 (2026-10-18), pinned by SHA-256 of
+# the file (also equal to `git show v0.62.0:httplib.h | sha256sum`). Upgraded from 0.18.3 for
+# upstream security fixes; see docs/SECURITY-LOG.md.
+FetchContent_Declare(httplib URL https://raw.githubusercontent.com/yhirose/cpp-httplib/v0.62.0/httplib.h
+  URL_HASH SHA256=2d02fed52c7ddc501bbc489c770bcd7e4e92cf257a59c0b9048d59133bdaf7a0 DOWNLOAD_NO_EXTRACT TRUE)
 FetchContent_Declare(zlib URL https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz
   URL_HASH SHA256=17e88863f3600672ab49182f217281b6fc4d3c762bde361935e436a95214d05c DOWNLOAD_EXTRACT_TIMESTAMP ON)
 FetchContent_Declare(monocypher URL https://monocypher.org/download/monocypher-4.0.2.tar.gz
@@ -45,6 +48,26 @@ if(WIN32)
 endif()
 find_package(Threads REQUIRED)
 target_link_libraries(p2pnode_lib PUBLIC Threads::Threads)
+
+# ---- TLS to the gateway (https, optional mTLS + pin) --------------------------------
+# SECURITY: enables CPPHTTPLIB_OPENSSL_SUPPORT so gateway_url may be https:// with chain + hostname
+# verification always on (CWE-295/297/319, NIST SC-8). OpenSSL comes from the system (>= 3.0 for
+# SSL_get1_peer_certificate); keep it patched via the OS (RHSA/USN). Default OFF on Windows because
+# the MinGW build links statically and runners do not ship a static MinGW OpenSSL.
+if(WIN32)
+  set(_p2pnode_tls_default OFF)
+else()
+  set(_p2pnode_tls_default ON)
+endif()
+option(P2PNODE_TLS "Build https/mTLS support for the gateway link (needs OpenSSL >= 3.0)" ${_p2pnode_tls_default})
+if(P2PNODE_TLS)
+  find_package(OpenSSL 3.0 REQUIRED)
+  target_compile_definitions(p2pnode_lib PUBLIC CPPHTTPLIB_OPENSSL_SUPPORT)
+  target_link_libraries(p2pnode_lib PUBLIC OpenSSL::SSL OpenSSL::Crypto)
+  message(STATUS "p2pnode: TLS enabled (OpenSSL ${OPENSSL_VERSION})")
+else()
+  message(STATUS "p2pnode: TLS disabled; https gateway_url and tls.* are rejected at config load")
+endif()
 # SECURITY: hardening and warnings (CWE-121/CWE-190 mitigations, STIG APSC-DV-002590)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(p2pnode_lib PRIVATE -Wall -Wextra -Wformat-security -fstack-protector-strong)
@@ -54,7 +77,9 @@ add_executable(p2pnode src/main.cpp)
 target_link_libraries(p2pnode PRIVATE p2pnode_lib)
 
 enable_testing()
-add_executable(p2pnode_tests tests/unit.cpp tests/integration.cpp tests/test_main.cpp)
+add_executable(p2pnode_tests tests/unit.cpp tests/integration.cpp tests/tls.cpp tests/test_main.cpp)
 target_link_libraries(p2pnode_tests PRIVATE p2pnode_lib)
 target_compile_definitions(p2pnode_tests PRIVATE VECTORS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../spec/vectors.json")
 add_test(NAME p2pnode_tests COMMAND p2pnode_tests)
+# Deterministic: tests must not depend on the host GPU (NVIDIA/AMD/WMI probing disabled).
+set_tests_properties(p2pnode_tests PROPERTIES ENVIRONMENT "P2P_NODE_GPU_PROBE=0")

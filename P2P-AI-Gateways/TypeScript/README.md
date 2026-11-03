@@ -11,12 +11,16 @@ $env:GATEWAY_ADMIN_KEY   = "change-me-at-least-16-chars"
 $env:GATEWAY_ENROLL_TOKEN= "enroll-token-at-least-16"
 $env:GATEWAY_OLLAMA_URL  = "http://localhost:11434"
 npm start                                   # 127.0.0.1:8080
-npm test                                    # tsc + node:test, 18 tests (unit + e2e with mock node)
+npm test                                    # tsc + node:test, unit + e2e with mock node and TLS
 ```
 
 ## Configuration, commands, curl examples
 Identical to the Python README (`GATEWAY_*` variables, same endpoints, headers and admin GUI at `/admin`); see
-[`../README.md`](../README.md) and [`../SPEC.md`](../SPEC.md). TLS via `GATEWAY_TLS_CERT` / `GATEWAY_TLS_KEY` (min TLS 1.2).
+[`../README.md`](../README.md) and [`../SPEC.md`](../SPEC.md). TLS via both `GATEWAY_TLS_CERT` and
+`GATEWAY_TLS_KEY` (min TLS 1.2). Public non-loopback HTTP is rejected unless
+`GATEWAY_ALLOW_INSECURE_HTTP=true` is explicitly set for development; loopback HTTP remains available.
+Reverse-proxy termination is also supported; see [`../docs/TLS.md`](../docs/TLS.md). The shared test certificate
+is for tests only.
 
 ## Security notes
 CWE-306/307/770/918/208; keys hashed (SHA-256); HMAC-signed node requests over the uncompressed body; streaming body cap;

@@ -13,13 +13,16 @@ $env:GATEWAY_ADMIN_KEY   = "change-me-at-least-16-chars"
 $env:GATEWAY_ENROLL_TOKEN= "enroll-token-at-least-16"
 $env:GATEWAY_OLLAMA_URL  = "http://localhost:11434"   # optional built-in local node
 python -m p2p_gateway                       # listens on 127.0.0.1:8080
-python -m unittest discover -s . -t . -p "test_*.py"   # 25 tests (unit + e2e with mock node)
+python -m unittest discover -s . -t . -p "test_*.py"   # unit + e2e with mock node, including TLS
 $env:GATEWAY_TEST_OLLAMA_MODEL="granite4:3b"; python -m unittest tests.test_ollama_live   # live Ollama
 ```
 
 ## Configuration
 All settings are `GATEWAY_*` environment variables; see [`../SPEC.md`](../SPEC.md) §1 and [`../.env.example`](../.env.example).
-Weak/missing secrets abort startup. TLS: set `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (TLS ≥ 1.2).
+Weak/missing secrets abort startup. TLS: set both `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (TLS ≥ 1.2).
+Public non-loopback HTTP is rejected unless `GATEWAY_ALLOW_INSECURE_HTTP=true` is explicitly set for
+development; loopback HTTP remains available. Reverse-proxy termination is also supported; see
+[`../docs/TLS.md`](../docs/TLS.md). The shared test certificate is for tests only.
 
 ## Commands (curl)
 ```bash

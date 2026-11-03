@@ -1,26 +1,43 @@
 # P2P-AI — Project Status & Handoff Log
 
-**Last updated:** 2026-10-30 (documentation workstream)
+**Last updated:** 2026-11-01 (post-PR #6 documentation refresh)
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
-## Honest summary
+## Integration validation (2026-11-01, Windows host) — current truth
 
-Source and docs exist for most pieces, but **nothing has been compiled, run or CI-verified** (no g++, Go or npm on the authoring machine). Distributed inference is a stub, the web login is insecure demo code and the gateway forwards to a single local Ollama. Not production ready ([checklist](docs/production-readiness.md)).
+Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99 (gnu), MinGW g++ 16.2, CMake/Ninja, Node, Python 3.12, Ollama + `granite4:3b`. No Docker, no CI run on GitHub yet. Reproduce with `scripts\test-all.ps1 [-E2e]`.
 
-## Component status
-
-| Component | Location today | Status |
+| Component | Command | Result |
 |---|---|---|
-| Nodes C++20 runtime | `distributed-ai-model-network/runtime/` (target: `P2P-AI-Nodes/CPP`) | Written, tests exist, not compiled; forward() stub |
-| Nodes Python | `P2P-AI-Nodes/Python/` | Prototype: register/heartbeat, planner, GUI; no real inference |
-| Nodes Go / Rust / TypeScript | `P2P-AI-Nodes/<Lang>/` | README stubs |
-| Gateways Go | `P2P-AI-Gateways/Go/`, `p2p-ai-model-network/gateway/` | Ollama facade (chat/generate/tags), scheduler, tests; not compiled |
-| Gateways Python | `P2P-AI-Gateways/Python/` | Data model + cluster assignment; no HTTP routes; admin GUI prototype |
-| Gateways Rust / TypeScript | `P2P-AI-Gateways/<Lang>/` | README stubs |
-| Web frontend | `p2p-ai-model-network/web/` | Many pages and API routes; simulated network; auth insecure |
-| Docker Compose, CI, integration test | root, `.github/` | Written, unverified (owned by other workstreams) |
-| Documentation | root and `docs/` | Rewritten and reconciled in this pass |
+| Gateway Go / Rust / Python / TS | `go vet+test` / `cargo test` / `pytest` / `npm test` | PASS (Py 25 pass+1 skip; TS 18) |
+| Node Go / Rust / Python / TS | same | PASS (Py 64+1 skip; TS 64+1 skip) |
+| Node C++ | cmake+Ninja, ctest | PASS (1 ctest, ~25 cases) |
+| Runtime C++ (`distributed-ai-model-network`) | cmake+Ninja, ctest | PASS 4/4 (incl. two-stage smoke, Python interop) |
+| Runtime via `Makefile` | `mingw32-make test smoke` | FAIL on Windows: OpenSSL headers absent for MinGW (mTLS unverified) |
+| Web `p2p-ai-model-network/web` | ci, typecheck, lint, vitest, `next build` | PASS (11 tests) |
+| `p2p-ai-model-network/worker` | go vet/test | PASS |
+| Legacy `p2p-ai-model-network/gateway` | go test | FAIL (does not compile; superseded by `P2P-AI-Gateways/Go`; excluded from test-all/CI) |
+| **E2E matrix** gateway{py,go,rust,ts} × node{py,ts,go,rust,cpp} via NodeBridge, real Ollama | `scripts\e2e-matrix.ps1` | **20/20 combos PASS** (20 checks each; Go gateway runs 18, 2 checks N/A) |
 
+**Key integration finding:** gateways and nodes spoke different wire protocols (gateway: `/v1/nodes/register` + inbound `/api/chat` with HMAC; node: outbound-only NODE-SPEC `/v1/node/*` with Ed25519-signed commands). Fixed by the new [P2P-AI-Gateways/NodeBridge](P2P-AI-Gateways/NodeBridge/README.md), which translates between them. E2E checks: auth (401/403), OpenAI + Ollama endpoints (stream and non-stream), client-executed tool call + result round-trip, usage metering, monthly token cap → 429, per-key rate limit → 429, job status with byte counters.
+
+**Not yet verified / gaps:** 4th-cluster *sharded* inference is not bridged (the live 4th-cluster e2e proves gateway routing, final synthesis and compression only; real sharding is the C++ runtime `smoke_two_stage`); GPU backends (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, Metal) are not integrated into the runtime (inference is delegated to Ollama, which itself supports CUDA/ROCm/Vulkan/Metal); AMD/Intel/Apple GPU detection is verified with **mocked** `rocm-smi`/WMI output only (no AMD hardware here; `amd-smi` and DXGI not implemented; WMI AdapterRAM caps at 4 GiB); mTLS unverified (no MinGW OpenSSL); Rust gateway has no native TLS; C++ node is plain HTTP on Windows builds (https/mTLS/pin on Linux/macOS since 2026-11-02); Docker/compose unverified; NodeBridge is single-process/in-memory; web gateway mode uses one `web-service` gateway key and the Python gateway does not stream lower-tier pre-stage progress; nodes need models pre-loaded in Ollama (or `BRIDGE_MODEL_DIGESTS`).
+
+**Follow-up validation (live, real granite4:3b):** `scripts\e2e-tiers.ps1 -Gateways python,go -Web` → 14/14 tier checks per gateway (3-tier climb, 4th distributed cluster, compression between tiers, final synthesis vs original prompt) and 3/3 Playwright tests against the live gateway-wired web (admin cluster/peer views, chat with stage/ETA, OpenAI+Ollama APIs, client-executed tool call, usage caps). NodeBridge: 15 pytest pass. Vendor-neutral GPU: detection (NVIDIA/AMD/WMI/Apple, `driver` + `backend` fields) with mocked-output unit tests in Python, TS, Go, Rust, C++; runtime `BackendKind` test; bridge forwards `accelerator`; NODE-SPEC §8 updated.
+
+## Component status (audit pass 3, 2026-11-01, `main` @ `4afc793`)
+
+| Component | Location | Status |
+|---|---|---|
+| Nodes (Python, TypeScript, Go, Rust, C++) | `P2P-AI-Nodes/<Lang>/` + `spec/NODE-SPEC.md`, `vectors.json` | Implemented, tests pass, e2e-verified with Ollama; Rust no mTLS/CA/pin; C++ https/mTLS/pin on OpenSSL builds; Python GUI never launched |
+| Gateways (Go, Rust, Python, TypeScript) | `P2P-AI-Gateways/<Lang>/` + `SPEC.md` | Implemented: OpenAI + Ollama APIs, tool calls, metering, limits, tiers, `/admin` GUI; tests + e2e pass; Rust no native TLS |
+| NodeBridge | `P2P-AI-Gateways/NodeBridge/` | 15 tests pass; single-process, in-memory |
+| C++ distributed runtime | `distributed-ai-model-network/` | cmake ctest 4/4; sharding only in `smoke_two_stage`; no GPU backends; mTLS unverified |
+| Web frontend | `p2p-ai-model-network/web/` | scrypt + server-side sessions + CSRF, caps, rate limits; vitest 11, build, Playwright 3/3 |
+| Worker | `p2p-ai-model-network/worker/` | go vet/test pass |
+| Legacy Go gateway | `p2p-ai-model-network/gateway/` | Does not compile; superseded; excluded |
+| Docker Compose, CI | root, `.github/workflows/ci-cd.yml` | Written; compose never run, CI never run on GitHub |
+| LICENSE / SBOM / vuln scans | `LICENSE`, `NOTICE`, CI `security-scans` | Apache-2.0 (2026-11-02); SBOM + npm/go/cargo/pip audits run in CI |
 ## Documentation set (this pass)
 
 [universal-architecture](docs/universal-architecture.md) · [glossary](docs/glossary.md) · [protocol-and-api](docs/protocol-and-api.md) · [security-model](docs/security-model.md) · [build-matrix](docs/build-matrix.md) · [tutorials-quickstart](docs/tutorials-quickstart.md) · [gui-roadmap](docs/gui-roadmap.md) · [language-roadmap](docs/language-roadmap.md) · [latency-roadmap](docs/latency-roadmap.md) · [production-readiness](docs/production-readiness.md) · [traceability](docs/REQUIREMENTS_TRACEABILITY.md). Compression design: [docs/features/compression.md](docs/features/compression.md).
@@ -32,4 +49,16 @@ Source and docs exist for most pieces, but **nothing has been compiled, run or C
 
 ## Handoff log
 
+- 2026-11-01: post-PR #6 refresh (audit pass 3, `main` @ `4afc793`) — traceability matrix, production-readiness, NEXT_TODO and STATUS component table re-derived from code and recorded test runs; stale "nothing compiled / stubs / no OpenAI endpoints" claims removed; gaps preserved. Docs-only: tests were not re-run, results cited from the validation table above.
 - 2026-10-30: docs pass — traceability matrix, universal docs, roadmaps, README/STATUS/NEXT_TODO rewritten; naming unified to P2P-AI-Nodes / P2P-AI-Gateways.
+
+## Release gate run — 2026-11-01 (main @ 00f7b08, Windows host)
+- `scripts\test-all.ps1`: **exit 0, "All component tests passed."** Gateway Go ok; Gateway Rust 18 pass; Gateway Python 27 pass/1 skip; Gateway TS 20/20; NodeBridge 15; Node Go ok; Node Rust 14+11; Node Python 68 pass/1 skip; Node TS 66 pass (67 tests, 1 skipped); Node C++ CTest 1/1; Runtime C++ CTest 5/5; Web typecheck+lint+vitest 46/46+`next build`; Worker Go ok. Full log kept in the session artifacts (not committed).
+- Web Playwright (`npm run test:e2e`): 13/13 passed.
+- Native TLS (PR #10, already merged): code reviewed, TLS tests inside the gateway suites above pass. Not done: C++ node TLS, mTLS, WAN.
+- **Not rerun in this pass:** opt-in llama.cpp build + real-model smoke; live Ollama e2e matrix/tiers.
+- **GitHub CI: every run on main and PR branches so far FAILED with "workflow file issue"** (invalid YAML: python job had no `steps:`). Fixed in this branch; the fixed workflow has not yet run on GitHub, so CI status is **unproven** until checks on the PR are green.
+- Dependency scans: see docs/SECURITY-LOG.md.
+
+### GitHub CI status on PR #13 (2026-11-01, run 41321839297 on ac386e3)
+- Workflow now parses; first real GitHub runs. Passing at last check: Go (3 modules), Python (3), TypeScript (2), web build, script validation. **C++20 runtime FAILS**: `distributed-ai-model-network/runtime/src/mtls_transport.cpp` never compiled against OpenSSL (missing `X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS`, undeclared `ssl_err`, `-Werror` unused parameter) - real R-051 mTLS defect, unfixed here. Rust job, ubuntu/windows test-all and security-scans were still running; no green claim.

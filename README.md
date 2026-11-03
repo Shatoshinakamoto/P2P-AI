@@ -21,8 +21,8 @@ flowchart LR
 
 | Project | Role | Languages (status) |
 |---|---|---|
-| `P2P-AI-Nodes/` (was Project A) | Supply compute; data plane | C++20 (primary, code still in legacy `distributed-ai-model-network/`), Python (prototype), Go / Rust / TypeScript (planned) |
-| `P2P-AI-Gateways/` (was Project B) | Gateway, scheduling, API | Go (primary), Python (prototype, no HTTP routes yet), Rust / TypeScript (planned) |
+| `P2P-AI-Nodes/` (was Project A) | Supply compute; data plane | C++, Python, Go, Rust, TypeScript (all implemented and tested; distributed runtime in legacy `distributed-ai-model-network/`) |
+| `P2P-AI-Gateways/` (was Project B) | Gateway, scheduling, API | Go, Python, Rust, TypeScript (all implemented and tested; Rust has no native TLS) |
 | `web/` (currently `p2p-ai-model-network/web/`) | Chat + admin frontend | TypeScript / Next.js only |
 | Ollama fork (Project 4) | Virtual GPU adapter | Deferred (ADR-014) |
 
@@ -60,4 +60,4 @@ ADR-001 gateway never relays tensors · 002 pipeline parallelism first · 003 ba
 
 ## License
 
-**No license file has been chosen yet** (tracked as a P0 item in NEXT_TODO.md); until one is added, all rights are reserved by the authors.
+Licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 Johnathan Edward Brown; see [NOTICE](NOTICE) for attribution and third-party notes. Model weights are licensed separately by their publishers.

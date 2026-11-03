@@ -14,7 +14,6 @@
 #include <cerrno>
 #include <chrono>
 #include <cstring>
-#include <thread>
 
 #ifdef _WIN32
 #include <winsock2.h>
@@ -55,6 +54,7 @@ bool in_progress() {
   return e == WSAEWOULDBLOCK || e == WSAEINPROGRESS;
 }
 bool would_block() { return WSAGetLastError() == WSAEWOULDBLOCK; }
+constexpr int kSendFlags = 0;  // non-blocking is set per call in send()
 bool interrupted() { return false; }
 int poll_fd(sock_t s, bool write, int ms) {
   WSAPOLLFD p{};
@@ -69,6 +69,13 @@ void ensure_net() {}
 void close_sock(sock_t s) { ::close(s); }
 bool in_progress() { return errno == EINPROGRESS; }
 bool would_block() { return errno == EAGAIN || errno == EWOULDBLOCK; }
+// SECURITY: MSG_DONTWAIT keeps send() inside its deadline; MSG_NOSIGNAL turns a write to a
+// vanished peer into EPIPE instead of a process-killing SIGPIPE (CWE-400, CWE-248).
+#ifdef MSG_NOSIGNAL
+constexpr int kSendFlags = MSG_DONTWAIT | MSG_NOSIGNAL;
+#else
+constexpr int kSendFlags = MSG_DONTWAIT;
+#endif
 bool interrupted() { return errno == EINTR; }
 int poll_fd(sock_t s, bool write, int ms) {
   pollfd p{};
@@ -175,27 +182,62 @@ Result<Unit> PlainTcpTransport::connect(const std::string& host, uint16_t port,
   return Ok();
 }
 
-Status PlainTcpTransport::send(const uint8_t* data, size_t n) {
+Status PlainTcpTransport::send(const uint8_t* data, size_t n, int send_timeout_ms) {
   if (sockfd_ < 0) return Err(ErrorCode::InvalidArgument, "not connected");
   if (n == 0) return Ok();
   if (data == nullptr) return Err(ErrorCode::InvalidArgument, "null buffer");
 
+  // SECURITY: one overall deadline for the whole buffer (CWE-400). The socket is in
+  // blocking mode, so a plain ::send() to a peer that stopped reading used to block
+  // forever. Each pass waits for buffer space with poll() and then writes without
+  // blocking, so the deadline is always checked.
+  const bool bounded = send_timeout_ms >= 0;
+  const auto deadline = std::chrono::steady_clock::now() +
+                        std::chrono::milliseconds(bounded ? send_timeout_ms : 0);
   size_t sent = 0;
-  while (sent < n) {
-    const sock_ssize_t rc = ::send(to_sock(sockfd_), reinterpret_cast<const char*>(data + sent),
-                                   static_cast<int>(std::min(n - sent, kMaxIoChunk)), 0);
-    if (rc < 0) {
-      if (interrupted()) continue;
-      if (would_block()) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        continue;
+  bool timed_out = false;
+  Status result = Ok();
+  {
+#ifdef _WIN32
+    // Windows has no MSG_DONTWAIT: switch this socket to non-blocking for the call so a
+    // full send buffer returns WSAEWOULDBLOCK instead of blocking past the deadline.
+    if (auto st = set_blocking(sockfd_, false); !st.ok()) return st;
+    struct RestoreBlocking {
+      int fd;
+      ~RestoreBlocking() { (void)set_blocking(fd, true); }
+    } restore{sockfd_};
+#endif
+    while (sent < n) {
+      int wait_ms = 1000;  // unbounded mode still re-polls once a second
+      if (bounded) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+            deadline - std::chrono::steady_clock::now()).count();
+        if (left <= 0) { timed_out = true; break; }
+        wait_ms = static_cast<int>(std::min<long long>(left, 1000));
       }
-      return Err(ErrorCode::InvalidArgument, "send() failed");
+      const int pr = poll_fd(to_sock(sockfd_), true, wait_ms);
+      if (pr == 0) continue;  // no space yet: loop re-checks the deadline
+      if (pr < 0) {
+        if (interrupted()) continue;
+        result = Err(ErrorCode::InvalidArgument, "poll() failed");
+        break;
+      }
+      const sock_ssize_t rc = ::send(to_sock(sockfd_), reinterpret_cast<const char*>(data + sent),
+                                     static_cast<int>(std::min(n - sent, kMaxIoChunk)), kSendFlags);
+      if (rc < 0) {
+        if (interrupted() || would_block()) continue;
+        result = Err(ErrorCode::InvalidArgument, "send() failed");
+        break;
+      }
+      if (rc == 0) { result = Err(ErrorCode::InvalidArgument, "connection closed by peer"); break; }
+      sent += static_cast<size_t>(rc);
     }
-    if (rc == 0) return Err(ErrorCode::InvalidArgument, "connection closed by peer");
-    sent += static_cast<size_t>(rc);
   }
-  return Ok();
+  if (timed_out) {
+    close();  // a partly written frame cannot be resumed; the caller must reconnect
+    return Err(ErrorCode::Truncated, "send() timed out");
+  }
+  return result;
 }
 
 Result<size_t> PlainTcpTransport::recv(uint8_t* buf, size_t capacity, int recv_timeout_ms) {
@@ -283,7 +325,8 @@ void PlainTcpListener::close() {
 
 // ---------- Channel ----------
 
-Status Channel::send_frame(MsgType type, uint64_t sequence, const std::vector<uint8_t>& payload) {
+Status Channel::send_frame(MsgType type, uint64_t sequence, const std::vector<uint8_t>& payload,
+                           int send_timeout_ms) {
   if (payload.size() > max_payload_) return Err(ErrorCode::PayloadTooLarge, "payload exceeds channel cap");
 
   auto enc = encode_frame(type, session_id_, sequence, payload, max_payload_);
@@ -294,7 +337,7 @@ Status Channel::send_frame(MsgType type, uint64_t sequence, const std::vector<ui
   // Credit check BEFORE any socket write (CWE-400).
   if (!credits_.consume(frame_size)) return Err(ErrorCode::ResourceExhausted, "insufficient flow-control credits");
 
-  auto s = transport_->send(frame.data(), frame.size());
+  auto s = transport_->send(frame.data(), frame.size(), send_timeout_ms);
   if (!s.ok()) {
     credits_.grant(frame_size);  // refund so the connection is not stalled
     return s;

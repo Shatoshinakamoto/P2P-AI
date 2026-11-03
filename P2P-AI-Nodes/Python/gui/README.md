@@ -1,35 +1,3 @@
-# P2P-AI-Nodes — Python Worker GUI
+# Node config GUI (tkinter)
 
-A simple GUI application for P2P-AI-Nodes workers that allows contributors to manage their GPU/CPU resources.
-
-## Features
-
-- View peer information (name, region, hardware type, VRAM, CPU cores)
-- View loaded models (up to 2 per peer)
-- Monitor network status (gateway connection, heartbeat)
-- View performance metrics (VRAM usage, CPU load, temperature)
-- Configure worker settings
-
-## Usage
-
-```bash
-python src/gui/worker_gui.py
-```
-
-## Requirements
-
-- Python 3.10+
-- tkinter (standard library)
-
-## Example
-
-```python
-from gui.worker_gui import WorkerGUI
-
-app = WorkerGUI(node_name="my-gpu-node", gateway_url="http://localhost:8080")
-app.run()
-```
-
-## License
-
-Open source. See project LICENSE file.
+`python gui/worker_gui.py` edits a `node.json` (load/save, validation of key fields). It never stores gateway secrets; only the gateway public key. Status: syntax-checked only, not launched in a display session. Cross-language plan: [`../../docs/GUI-PLAN.md`](../../docs/GUI-PLAN.md).

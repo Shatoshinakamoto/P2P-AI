@@ -287,3 +287,6 @@ High-reputation peers get priority for high-priority inference jobs.
 - [Documentation](https://docs.p2p-network-gpu.example.com)
 - [Discord Community](https://discord.gg/p2p-network-gpu)
 - [GitHub Repository](https://github.com/p2p-network-gpu/p2p-network-gpu)
+
+> **Note**: The example URLs above show production TLS-enabled configurations using port 8443 and domain names. For local testing without TLS, use `http://127.0.0.1:8080` instead.
+

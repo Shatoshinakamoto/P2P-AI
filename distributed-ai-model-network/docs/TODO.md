@@ -29,6 +29,9 @@
 - [ ] Control channel to gateway (Protobuf/gRPC)
 - [ ] Local KV-cache ownership per stage
 - [ ] Token streaming, cancellation over network
+- [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
+- [ ] Head-side binary or gateway integration that issues plans and drives `StageHead`
+- [ ] Several concurrent sessions per worker (today one at a time; run more processes)
 
 ## Native backend
 - [x] Define backend interface (compute_backend.hpp + CpuBackend reference)
@@ -36,12 +39,12 @@
       layer mapping, stage-specific tensor loading
 - [~] GGUF parser (gguf.hpp/cpp): tensor enumeration, bounds-checked reads
 - [~] Ed25519 signatures (ed25519_verifier.hpp/cpp): libsodium-backed plan verification
-- [~] mTLS transport (mtls_transport.hpp/cpp): OpenSSL TLS 1.3 mutual authentication
+- [~] mTLS transport (mtls_transport.hpp/cpp): OpenSSL TLS 1.3 mutual authentication; `MtlsListener` server side + ctest `mtls_loopback` (2026-11-02). Two-stage protocol runs over it with certificate-to-plan identity binding, and send() has a deadline (2026-11-02). Remaining: a binary that runs a stage server, Windows
 - [ ] Load model metadata (done structurally; verify with real GGUF files)
 - [ ] Enumerate model tensors/layers (done structurally; verify with real GGUF files)
 - [ ] Map layers to runtime stages (llama_adapter::collect_stage_tensors)
 - [ ] Load stage-specific model tensors (llama_adapter::load_stage)
-- [ ] CudaBackend; first real distributed model; benchmark 1 GPU vs 2 GPU
+- [ ] GPU backends (CUDA, ROCm/HIP, Vulkan, Metal); first real distributed model; benchmark 1 GPU vs 2 GPU
 
 ## Security
 - [x] Threat model doc, key lifecycle, certificate/trust model (ed25519_verifier + mtls_transport written, THREAT-MODEL.md)

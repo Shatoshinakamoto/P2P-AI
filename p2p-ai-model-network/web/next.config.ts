@@ -19,6 +19,11 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The container image (Dockerfile) sets NEXT_OUTPUT_STANDALONE=1 to get a self-contained server
+  // (.next/standalone) that runs with plain `node server.js`. SECURITY: the production image then
+  // ships only the traced runtime files, with no dev dependencies, no package manager and no build
+  // toolchain (CIS Docker 4.3, NIST CM-7). Local `next start` and the e2e tests keep the default output.
+  output: process.env.NEXT_OUTPUT_STANDALONE === "1" ? "standalone" : undefined,
   async headers() {
     return [
       {

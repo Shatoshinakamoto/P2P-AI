@@ -180,6 +180,7 @@ Config make_cfg(MockGateway& g, MockOllama& o) {
   c.hw_ram_gb = 16;
   c.status_listen = "";
   c.compress_min_bytes = 8;
+  c.max_cpu_util_pct = 100;  // real loadavg-based CPU sampling on a busy CI runner must not trip the overload policy (limit is exclusive; sample caps at 100)
   return c;
 }
 json load_cmd(const std::string& id, const std::string& name, const std::string& d) {

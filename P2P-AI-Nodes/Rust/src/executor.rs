@@ -21,7 +21,11 @@ impl RateLimiter {
             Box::new(move || start.elapsed().as_secs_f64())
         });
         let now = clock();
-        RateLimiter { per_min: per_min as f64, state: Mutex::new((per_min as f64, now)), clock }
+        RateLimiter {
+            per_min: per_min as f64,
+            state: Mutex::new((per_min as f64, now)),
+            clock,
+        }
     }
     pub fn allow(&self) -> bool {
         let mut s = self.state.lock().unwrap();
@@ -41,7 +45,8 @@ impl RateLimiter {
 pub fn prepare_prompt(body: &Value, max_dec: usize, max_prompt: usize) -> Result<String, String> {
     let mut out = body["prompt"].as_str().unwrap_or("").to_string();
     if let Some(z) = body["prompt_gzip_b64"].as_str().filter(|z| !z.is_empty()) {
-        out = String::from_utf8(decompress_b64(z, max_dec)?).map_err(|_| "bad utf-8".to_string())?;
+        out =
+            String::from_utf8(decompress_b64(z, max_dec)?).map_err(|_| "bad utf-8".to_string())?;
     }
     for f in body["files"].as_array().into_iter().flatten() {
         let data = decompress_b64(f["gzip_b64"].as_str().unwrap_or(""), max_dec)?;
@@ -51,7 +56,11 @@ pub fn prepare_prompt(body: &Value, max_dec: usize, max_prompt: usize) -> Result
             }
         }
         let name: String = f["name"].as_str().unwrap_or("").chars().take(128).collect();
-        out.push_str(&format!("\n\n[file: {}]\n{}", name, String::from_utf8_lossy(&data)));
+        out.push_str(&format!(
+            "\n\n[file: {}]\n{}",
+            name,
+            String::from_utf8_lossy(&data)
+        ));
     }
     if out.len() > max_prompt {
         return Err("prompt too large".into());
@@ -77,7 +86,14 @@ impl Executor {
     pub fn new(cfg: Config, ollama: std::sync::Arc<Ollama>, emit: Emit) -> Self {
         let limiter = RateLimiter::new(cfg.rate_limit_per_min, None);
         let counters = HashMap::from([("jobs_ok", 0), ("jobs_failed", 0), ("jobs_rejected", 0)]);
-        Executor { cfg, ollama, emit, limiter, active: Mutex::new(HashMap::new()), counters: Mutex::new(counters) }
+        Executor {
+            cfg,
+            ollama,
+            emit,
+            limiter,
+            active: Mutex::new(HashMap::new()),
+            counters: Mutex::new(counters),
+        }
     }
     pub fn count(&self, k: &'static str) {
         *self.counters.lock().unwrap().entry(k).or_insert(0) += 1;
@@ -102,14 +118,22 @@ impl Executor {
         }
     }
     pub fn is_cancelled(&self, id: &str) -> bool {
-        self.active.lock().unwrap().get(id).copied().unwrap_or(false)
+        self.active
+            .lock()
+            .unwrap()
+            .get(id)
+            .copied()
+            .unwrap_or(false)
     }
     pub fn active_jobs(&self) -> usize {
         self.active.lock().unwrap().len()
     }
     fn fail(&self, id: &str, code: &str, msg: &str) {
         self.count("jobs_failed");
-        (self.emit)(id, json!({"type": "error", "error": {"code": code, "message": msg}}));
+        (self.emit)(
+            id,
+            json!({"type": "error", "error": {"code": code, "message": msg}}),
+        );
     }
 
     /// Runs an admitted job to completion and always releases its slot.
@@ -120,7 +144,11 @@ impl Executor {
 
     fn run_inner(&self, id: &str, model: &str, body: &mut Value) {
         (self.emit)(id, json!({"type": "scheduled"}));
-        match prepare_prompt(body, self.cfg.max_decompressed_bytes, self.cfg.max_prompt_bytes) {
+        match prepare_prompt(
+            body,
+            self.cfg.max_decompressed_bytes,
+            self.cfg.max_prompt_bytes,
+        ) {
             Ok(p) => body["prompt"] = Value::String(p),
             Err(e) => return self.fail(id, "invalid_argument", &e),
         }
@@ -135,7 +163,12 @@ impl Executor {
                 return false;
             }
             let msg = &ch["message"];
-            let tok = ch["response"].as_str().filter(|s| !s.is_empty()).or_else(|| msg["content"].as_str()).unwrap_or("").to_string();
+            let tok = ch["response"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .or_else(|| msg["content"].as_str())
+                .unwrap_or("")
+                .to_string();
             if let Some(tc) = msg["tool_calls"].as_array().filter(|a| !a.is_empty()) {
                 (self.emit)(id, json!({"type": "token", "token": "", "tool_calls": tc}));
             }
@@ -145,7 +178,9 @@ impl Executor {
                 tokens += 1;
             }
             let done = ch["done"].as_bool().unwrap_or(false);
-            if pending.len() >= 8 || (!pending.is_empty() && (last.elapsed() > Duration::from_millis(200) || done)) {
+            if pending.len() >= 8
+                || (!pending.is_empty() && (last.elapsed() > Duration::from_millis(200) || done))
+            {
                 (self.emit)(id, json!({"type": "token", "token": pending.join("")}));
                 pending.clear();
                 last = Instant::now();
@@ -168,7 +203,8 @@ impl Executor {
             (self.emit)(id, json!({"type": "token", "token": pending.join("")}));
         }
         let raw = text.as_bytes();
-        let mut ev = json!({"type": "completed", "tokens": tokens, "result_sha256": sha256_hex(raw)});
+        let mut ev =
+            json!({"type": "completed", "tokens": tokens, "result_sha256": sha256_hex(raw)});
         if self.cfg.compress_results && raw.len() >= self.cfg.compress_min_bytes {
             ev["result_gzip_b64"] = Value::String(compress_b64(raw));
         }

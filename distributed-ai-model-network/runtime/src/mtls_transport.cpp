@@ -17,16 +17,27 @@
 #include <openssl/err.h>
 #include <openssl/ssl.h>
 #include <openssl/x509_vfy.h>
+// X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS (hostname-match flags) is declared here.
+#include <openssl/x509v3.h>
 
 #include <arpa/inet.h>
+#include <cerrno>
+#include <ctime>
 #include <cstring>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <poll.h>
+#include <pthread.h>
+#include <signal.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <algorithm>
+#include <climits>
+#include <memory>
 #include <chrono>
 #include <thread>
 
@@ -68,6 +79,52 @@ Status tune_socket(int fd) {
   return Ok();
 }
 
+// SigpipeGuard blocks SIGPIPE on the calling thread for the lifetime of the
+// guard and swallows any SIGPIPE raised meanwhile.
+//
+// SECURITY: OpenSSL's socket BIO writes with write(2), which raises SIGPIPE
+// when the peer has gone away. SIGPIPE's default action terminates the whole
+// process, so any unauthenticated client that connects and drops mid-handshake
+// could kill the node (CWE-400 / CWE-248, NIST SC-5). This is the thread-safe
+// pattern (no process-wide signal() change that would surprise the embedding
+// application): block, perform the I/O, consume a SIGPIPE that this thread
+// raised, restore the previous mask. The I/O call then simply returns EPIPE.
+class SigpipeGuard {
+ public:
+  SigpipeGuard() {
+    sigemptyset(&pipe_);
+    sigaddset(&pipe_, SIGPIPE);
+    sigset_t pending;
+    sigemptyset(&pending);
+    // Do not consume a SIGPIPE that was already pending before we started.
+    was_pending_ = sigpending(&pending) == 0 && sigismember(&pending, SIGPIPE) == 1;
+    blocked_ = pthread_sigmask(SIG_BLOCK, &pipe_, &old_) == 0;
+  }
+  ~SigpipeGuard() {
+    if (!blocked_) return;
+    if (!was_pending_) {
+      sigset_t pending;
+      sigemptyset(&pending);
+      if (sigpending(&pending) == 0 && sigismember(&pending, SIGPIPE) == 1) {
+        const timespec zero{0, 0};
+        int r = 0;
+        do {
+          r = sigtimedwait(&pipe_, nullptr, &zero);
+        } while (r < 0 && errno == EINTR);
+      }
+    }
+    (void)pthread_sigmask(SIG_SETMASK, &old_, nullptr);
+  }
+  SigpipeGuard(const SigpipeGuard&) = delete;
+  SigpipeGuard& operator=(const SigpipeGuard&) = delete;
+
+ private:
+  sigset_t pipe_{};
+  sigset_t old_{};
+  bool was_pending_ = false;
+  bool blocked_ = false;
+};
+
 }  // namespace
 
 MtlsTransport::~MtlsTransport() {
@@ -97,6 +154,10 @@ Status MtlsTransport::initialize(const Config& config) {
     return Err(ErrorCode::InvalidArgument,
                "client_cert_path and client_key_path are required");
   }
+  // SECURITY: asking for revocation checks without a CRL must fail closed (CWE-299).
+  if (config.check_crl && config.crl_path.empty()) {
+    return Err(ErrorCode::InvalidArgument, "check_crl requires crl_path");
+  }
 
   initialized_ = true;
   return Ok();
@@ -111,88 +172,83 @@ static X509* p2p_peer_cert(SSL* s) {
 #endif
 }
 
-Status MtlsTransport::setup_client_ctx() {
-  ctx_ = SslCtxPtr(SSL_CTX_new(TLS_client_method()));
-  if (!ctx_) {
-    return Err(ErrorCode::InvalidArgument, "SSL_CTX_new failed: " +
-                                               openssl_error_string());
+namespace {
+
+// Build a TLS 1.3-only SSL_CTX for one side of the connection from `config`.
+// Shared by the client (MtlsTransport::connect) and server (MtlsListener) so
+// both enforce the same policy.
+//
+// SECURITY:
+//   - TLS 1.3 only, no downgrade (NIST SP 800-52r2, PROTOCOL.md section 2).
+//   - verify_peer loads the pinned CA; the server additionally requires a
+//     client certificate (SSL_VERIFY_FAIL_IF_NO_PEER_CERT) (CWE-287, IA-3).
+//   - A configured CRL is loaded AND enforced via X509_V_FLAG_CRL_CHECK. The
+//     previous code loaded it without setting the flag, so revoked
+//     certificates were still accepted (CWE-299).
+//   - The private key must match the certificate (fail closed).
+Result<SSL_CTX*> build_ctx(const MtlsTransport::Config& config, bool server) {
+  SSL_CTX* raw = SSL_CTX_new(server ? TLS_server_method() : TLS_client_method());
+  if (!raw) {
+    return Err(ErrorCode::InvalidArgument, "SSL_CTX_new failed: " + openssl_error_string());
   }
+  // RAII guard so every early return frees the context.
+  std::unique_ptr<SSL_CTX, void (*)(SSL_CTX*)> ctx(raw, SSL_CTX_free);
 
-  // TLS 1.3 only, no fallback.
-  SSL_CTX_set_min_proto_version(ctx_.get(), TLS1_3_VERSION);
-  SSL_CTX_set_max_proto_version(ctx_.get(), TLS1_3_VERSION);
+  // SECURITY: TLS 1.3 only, no fallback.
+  SSL_CTX_set_min_proto_version(ctx.get(), TLS1_3_VERSION);
+  SSL_CTX_set_max_proto_version(ctx.get(), TLS1_3_VERSION);
 
-  // Load CA certificate for peer verification.
-  if (config_.verify_peer && !config_.ca_cert_path.empty()) {
-    if (SSL_CTX_load_verify_locations(ctx_.get(), config_.ca_cert_path.c_str(),
-                                      nullptr) != 1) {
-      return Err(ErrorCode::InvalidArgument,
-                 "failed to load CA cert: " + openssl_error_string());
+  if (config.verify_peer) {
+    if (SSL_CTX_load_verify_locations(ctx.get(), config.ca_cert_path.c_str(), nullptr) != 1) {
+      return Err(ErrorCode::InvalidArgument, "failed to load CA cert: " + openssl_error_string());
     }
-    SSL_CTX_set_verify(ctx_.get(), SSL_VERIFY_PEER, nullptr);
-    if (!config_.crl_path.empty()) {
-      X509_STORE* store = SSL_CTX_get_cert_store(ctx_.get());
-      X509_LOOKUP* lookup = X509_STORE_add_lookup(store, X509_LOOKUP_file());
-      if (!lookup ||
-          X509_LOOKUP_load_file(lookup, config_.crl_path.c_str(),
-                                X509_FILETYPE_PEM) != 1) {
-        return Err(ErrorCode::InvalidArgument,
-                   "failed to load CRL: " + openssl_error_string());
+    // SECURITY: a server must reject clients that present no certificate.
+    const int mode = server ? (SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT) : SSL_VERIFY_PEER;
+    SSL_CTX_set_verify(ctx.get(), mode, nullptr);
+
+    if (config.check_crl || !config.crl_path.empty()) {
+      X509_STORE* store = SSL_CTX_get_cert_store(ctx.get());
+      X509_LOOKUP* lookup = store ? X509_STORE_add_lookup(store, X509_LOOKUP_file()) : nullptr;
+      if (!lookup || X509_load_crl_file(lookup, config.crl_path.c_str(), X509_FILETYPE_PEM) < 1) {
+        return Err(ErrorCode::InvalidArgument, "failed to load CRL: " + openssl_error_string());
       }
+      // SECURITY: actually enforce the CRL for the leaf certificate (CWE-299).
+      X509_STORE_set_flags(store, X509_V_FLAG_CRL_CHECK);
     }
   }
 
-  // Load client certificate and key.
-  if (SSL_CTX_use_certificate_file(ctx_.get(), config_.client_cert_path.c_str(),
-                                   SSL_FILETYPE_PEM) != 1) {
-    return Err(ErrorCode::InvalidArgument,
-               "failed to load client cert: " + openssl_error_string());
+  // SECURITY: credentials come from configured files, never compiled in (CWE-321).
+  if (SSL_CTX_use_certificate_chain_file(ctx.get(), config.client_cert_path.c_str()) != 1) {
+    return Err(ErrorCode::InvalidArgument, "failed to load certificate: " + openssl_error_string());
   }
-  if (SSL_CTX_use_PrivateKey_file(ctx_.get(), config_.client_key_path.c_str(),
-                                  SSL_FILETYPE_PEM) != 1) {
-    return Err(ErrorCode::InvalidArgument,
-               "failed to load client key: " + openssl_error_string());
+  if (SSL_CTX_use_PrivateKey_file(ctx.get(), config.client_key_path.c_str(), SSL_FILETYPE_PEM) != 1) {
+    return Err(ErrorCode::InvalidArgument, "failed to load private key: " + openssl_error_string());
   }
-  if (SSL_CTX_check_private_key(ctx_.get()) != 1) {
+  if (SSL_CTX_check_private_key(ctx.get()) != 1) {
     return Err(ErrorCode::InvalidArgument, "private key does not match cert");
   }
-
-  return Ok();
+  return ctx.release();
 }
 
-Status MtlsTransport::setup_server_ctx() {
-  ctx_ = SslCtxPtr(SSL_CTX_new(TLS_server_method()));
-  if (!ctx_) {
-    return Err(ErrorCode::InvalidArgument, "SSL_CTX_new failed: " +
-                                               openssl_error_string());
+// Apply SO_RCVTIMEO/SO_SNDTIMEO so blocking handshake I/O cannot hang forever.
+// timeout_ms <= 0 clears the timeout (blocking, used after the handshake;
+// recv() applies its own poll deadline).
+void set_io_timeout(int fd, int timeout_ms) {
+  timeval tv{};
+  if (timeout_ms > 0) {
+    tv.tv_sec = timeout_ms / 1000;
+    tv.tv_usec = (timeout_ms % 1000) * 1000;
   }
+  (void)setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  (void)setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+}
 
-  SSL_CTX_set_min_proto_version(ctx_.get(), TLS1_3_VERSION);
-  SSL_CTX_set_max_proto_version(ctx_.get(), TLS1_3_VERSION);
+}  // namespace
 
-  if (config_.verify_peer && !config_.ca_cert_path.empty()) {
-    if (SSL_CTX_load_verify_locations(ctx_.get(), config_.ca_cert_path.c_str(),
-                                      nullptr) != 1) {
-      return Err(ErrorCode::InvalidArgument,
-                 "failed to load CA cert: " + openssl_error_string());
-    }
-    SSL_CTX_set_verify(ctx_.get(), SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT, nullptr);
-  }
-
-  if (SSL_CTX_use_certificate_file(ctx_.get(), config_.client_cert_path.c_str(),
-                                   SSL_FILETYPE_PEM) != 1) {
-    return Err(ErrorCode::InvalidArgument,
-               "failed to load server cert: " + openssl_error_string());
-  }
-  if (SSL_CTX_use_PrivateKey_file(ctx_.get(), config_.client_key_path.c_str(),
-                                  SSL_FILETYPE_PEM) != 1) {
-    return Err(ErrorCode::InvalidArgument,
-               "failed to load server key: " + openssl_error_string());
-  }
-  if (SSL_CTX_check_private_key(ctx_.get()) != 1) {
-    return Err(ErrorCode::InvalidArgument, "private key does not match cert");
-  }
-
+Status MtlsTransport::setup_client_ctx() {
+  auto built = build_ctx(config_, /*server=*/false);
+  if (!built.ok()) return built.error();
+  ctx_ = SslCtxPtr(built.value());
   return Ok();
 }
 
@@ -288,7 +344,13 @@ Result<Unit> MtlsTransport::connect(const std::string& host, uint16_t port,
   }
   (void)SSL_set_tlsext_host_name(ssl_.get(), host.c_str());
   SSL_set_connect_state(ssl_.get());
-  rc = SSL_do_handshake(ssl_.get());
+  // SECURITY: bound the blocking handshake by the caller's connect timeout so a
+  // server that accepts TCP and then stalls cannot hang the client (CWE-400).
+  set_io_timeout(sockfd_, connect_timeout_ms);
+  {
+    SigpipeGuard no_sigpipe;  // SECURITY: peer drop must not kill the process
+    rc = SSL_do_handshake(ssl_.get());
+  }
   if (rc <= 0) {
     (void)SSL_get_error(ssl_.get(), rc);
     close();
@@ -302,6 +364,12 @@ Result<Unit> MtlsTransport::connect(const std::string& host, uint16_t port,
       return s;
     }
   }
+  // Data phase is non-blocking; recv()/send() wait with poll() deadlines.
+  set_io_timeout(sockfd_, 0);
+  if (auto s = set_nonblocking(sockfd_); !s.ok()) {
+    close();
+    return s;
+  }
 
   is_server_ = false;
   return Ok();
@@ -310,21 +378,57 @@ Result<Unit> MtlsTransport::connect(const std::string& host, uint16_t port,
 Result<std::unique_ptr<Transport>> MtlsTransport::accept() {
   return Err(ErrorCode::InvalidArgument,
              "accept not supported on connected MtlsTransport; "
-             "use MtlsTransportListener for server-side");
+             "use MtlsListener for server-side");
 }
 
-Status MtlsTransport::send(const uint8_t* data, size_t n) {
+Status MtlsTransport::send(const uint8_t* data, size_t n, int send_timeout_ms) {
   if (!ssl_ || sockfd_ < 0) return Err(ErrorCode::InvalidArgument, "not connected");
   if (n == 0) return Ok();
+  if (data == nullptr) return Err(ErrorCode::InvalidArgument, "null buffer");
 
+  // SECURITY: one overall deadline across every WANT_READ/WANT_WRITE wait (CWE-400), so
+  // a peer that stops reading (full TCP window) cannot stall this worker indefinitely.
+  const bool bounded = send_timeout_ms >= 0;
+  const auto deadline = std::chrono::steady_clock::now() +
+                        std::chrono::milliseconds(bounded ? send_timeout_ms : 0);
   size_t sent = 0;
   while (sent < n) {
-    int rc = SSL_write(ssl_.get(), data + sent, static_cast<int>(n - sent));
+    // SECURITY: clamp each write to INT_MAX so the size_t -> int narrowing
+    // cannot wrap into a negative length (CWE-190); the loop sends the rest.
+    const int chunk = static_cast<int>(
+        std::min<size_t>(n - sent, static_cast<size_t>(INT_MAX)));
+    int rc = 0;
+    {
+      SigpipeGuard no_sigpipe;  // SECURITY: EPIPE instead of process termination
+      rc = SSL_write(ssl_.get(), data + sent, chunk);
+    }
     if (rc <= 0) {
-      (void)SSL_get_error(ssl_.get(), rc);
+      const int ssl_err = SSL_get_error(ssl_.get(), rc);
       if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        continue;
+        // Non-blocking socket is full (or a record must be read first): wait for it,
+        // but never past the deadline.
+        int wait_ms = 1000;  // unbounded mode still re-polls once a second
+        if (bounded) {
+          const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+              deadline - std::chrono::steady_clock::now()).count();
+          if (left <= 0) {
+            close();  // OpenSSL requires the same write to be retried; abandon the session
+            return Err(ErrorCode::Truncated, "SSL_write timed out");
+          }
+          wait_ms = static_cast<int>(std::min<long long>(left, 1000));
+        }
+        pollfd p{};
+        p.fd = sockfd_;
+        p.events = ssl_err == SSL_ERROR_WANT_READ ? POLLIN : POLLOUT;
+        int pr = 0;
+        do {
+          pr = ::poll(&p, 1, wait_ms);
+        } while (pr < 0 && errno == EINTR);
+        if (pr < 0) {
+          close();
+          return Err(ErrorCode::InvalidArgument, "poll() failed");
+        }
+        continue;  // pr == 0: loop re-checks the deadline; pr > 0: retry SSL_write
       }
       close();
       return Err(ErrorCode::InvalidArgument, "SSL_write failed: " +
@@ -341,24 +445,65 @@ Result<size_t> MtlsTransport::recv(uint8_t* buf, size_t capacity,
   if (buf == nullptr || capacity == 0)
     return Err(ErrorCode::InvalidArgument, "invalid buffer");
 
-  int rc = SSL_read(ssl_.get(), buf, static_cast<int>(capacity));
-  if (rc <= 0) {
-    (void)SSL_get_error(ssl_.get(), rc);
+  // SECURITY: honor the read deadline so a silent peer cannot hang the worker forever (CWE-400),
+  // matching PlainTcpTransport::recv. The socket is non-blocking after the handshake, and a
+  // readable socket does not mean a whole TLS record is available: TLS 1.3 servers send
+  // post-handshake NewSessionTicket records, which SSL_read consumes and then reports
+  // WANT_READ. A single poll followed by a blocking SSL_read therefore hung forever on a
+  // silent peer; this loop keeps one overall deadline across those internal records.
+  const bool bounded = recv_timeout_ms >= 0;
+  const auto deadline = std::chrono::steady_clock::now() +
+                        std::chrono::milliseconds(bounded ? recv_timeout_ms : 0);
+  // SECURITY: clamp to INT_MAX so the size_t -> int narrowing cannot wrap
+  // into a negative length (CWE-190); callers loop on short reads.
+  const int want = static_cast<int>(
+      std::min<size_t>(capacity, static_cast<size_t>(INT_MAX)));
+  short wait_events = POLLIN;
+  for (;;) {
+    // Records OpenSSL already decrypted and buffered (SSL_pending) are readable
+    // without touching the socket, so only poll when that buffer is empty.
+    if (SSL_pending(ssl_.get()) == 0) {
+      int wait_ms = -1;
+      if (bounded) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+            deadline - std::chrono::steady_clock::now()).count();
+        if (left <= 0) return Err(ErrorCode::Truncated, "SSL_read timed out");
+        wait_ms = static_cast<int>(std::min<long long>(left, INT_MAX));
+      }
+      pollfd p{};
+      p.fd = sockfd_;
+      p.events = wait_events;
+      int pr = 0;
+      do {
+        pr = ::poll(&p, 1, wait_ms);
+      } while (pr < 0 && errno == EINTR);
+      if (pr == 0) return Err(ErrorCode::Truncated, "SSL_read timed out");
+      if (pr < 0) return Err(ErrorCode::InvalidArgument, "poll() failed");
+    }
+
+    int rc = 0;
+    {
+      // SSL_read may write (alerts, KeyUpdate), so it needs the same guard.
+      SigpipeGuard no_sigpipe;
+      rc = SSL_read(ssl_.get(), buf, want);
+    }
+    if (rc > 0) return static_cast<size_t>(rc);
+
+    const int ssl_err = SSL_get_error(ssl_.get(), rc);
+    if (ssl_err == SSL_ERROR_WANT_READ) { wait_events = POLLIN; continue; }
+    if (ssl_err == SSL_ERROR_WANT_WRITE) { wait_events = POLLOUT; continue; }
     if (ssl_err == SSL_ERROR_ZERO_RETURN) {
       return Err(ErrorCode::InvalidArgument, "connection closed by peer");
     }
-    if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
-      return Err(ErrorCode::InvalidArgument, "SSL_read would block");
-    }
+    const std::string detail = openssl_error_string();
     close();
-    return Err(ErrorCode::InvalidArgument, "SSL_read failed: " +
-                                               openssl_error_string());
+    return Err(ErrorCode::InvalidArgument, "SSL_read failed: " + detail);
   }
-  return static_cast<size_t>(rc);
 }
 
 void MtlsTransport::close() {
   if (ssl_) {
+    SigpipeGuard no_sigpipe;  // close_notify to a vanished peer must not raise SIGPIPE
     SSL_shutdown(ssl_.get());
     ssl_.reset();
   }
@@ -432,6 +577,165 @@ std::string MtlsTransport::extract_peer_identity(SSL* ssl) {
 
   X509_free(cert);
   return identity;
+}
+
+// ---- Server side ------------------------------------------------------------------
+
+Status MtlsTransport::adopt_accepted(int fd, SSL_CTX* ctx, const std::string& remote,
+                                     int handshake_timeout_ms) {
+  sockfd_ = fd;  // owned from here on; close() releases it on every error path
+  remote_addr_ = remote;
+  is_server_ = true;
+  // Share the listener's context; SSL_CTX is reference counted.
+  if (SSL_CTX_up_ref(ctx) != 1) {
+    close();
+    return Err(ErrorCode::InvalidArgument, "SSL_CTX_up_ref failed");
+  }
+  ctx_ = SslCtxPtr(ctx);
+
+  if (auto s = tune_socket(sockfd_); !s.ok()) {
+    close();
+    return s;
+  }
+  // SECURITY: bound the handshake so a client that connects and then stalls
+  // cannot hold this thread (CWE-400, slowloris-style exhaustion).
+  set_io_timeout(sockfd_, handshake_timeout_ms);
+
+  ssl_ = SslPtr(SSL_new(ctx_.get()));
+  if (!ssl_ || SSL_set_fd(ssl_.get(), sockfd_) != 1) {
+    close();
+    return Err(ErrorCode::InvalidArgument, "SSL_new/SSL_set_fd failed: " + openssl_error_string());
+  }
+  SSL_set_accept_state(ssl_.get());
+  int rc = 0;
+  {
+    SigpipeGuard no_sigpipe;  // SECURITY: a client that drops mid-handshake must not kill the node
+    rc = SSL_do_handshake(ssl_.get());
+  }
+  if (rc <= 0) {
+    (void)SSL_get_error(ssl_.get(), rc);
+    const std::string detail = openssl_error_string();
+    close();
+    // SECURITY: the detail is the OpenSSL reason string only; no key material (CWE-209).
+    return Err(ErrorCode::InvalidArgument, "TLS handshake failed: " + detail);
+  }
+  set_io_timeout(sockfd_, 0);
+
+  // SECURITY: chain result plus expected_peer_id binding (CWE-295, CWE-287).
+  if (auto s = verify_peer_certificate(ssl_.get()); !s.ok()) {
+    close();
+    return s;
+  }
+  // Data phase is non-blocking; recv()/send() wait with poll() deadlines.
+  if (auto s = set_nonblocking(sockfd_); !s.ok()) {
+    close();
+    return s;
+  }
+  initialized_ = true;
+  return Ok();
+}
+
+MtlsListener::~MtlsListener() { close(); }
+
+void MtlsListener::close() {
+  if (listen_fd_ >= 0) {
+    ::close(listen_fd_);
+    listen_fd_ = -1;
+  }
+  ctx_.reset();
+  port_ = 0;
+}
+
+Status MtlsListener::listen(const MtlsTransport::Config& config, const std::string& bind_host,
+                            uint16_t port, int backlog) {
+  if (listen_fd_ >= 0) return Err(ErrorCode::InvalidArgument, "already listening");
+  // SECURITY: a listener without client verification would accept anyone;
+  // refuse to start rather than run open (fail closed, CWE-287).
+  if (!config.verify_peer || config.ca_cert_path.empty()) {
+    return Err(ErrorCode::InvalidArgument, "listener requires verify_peer and ca_cert_path");
+  }
+  if (config.client_cert_path.empty() || config.client_key_path.empty()) {
+    return Err(ErrorCode::InvalidArgument, "certificate and key paths are required");
+  }
+  if (config.check_crl && config.crl_path.empty()) {
+    return Err(ErrorCode::InvalidArgument, "check_crl requires crl_path");
+  }
+  if (backlog < 1 || backlog > 1024) {
+    return Err(ErrorCode::InvalidArgument, "backlog out of range [1,1024]");
+  }
+
+  // Idempotent on OpenSSL 1.1+; kept for parity with MtlsTransport::initialize.
+  OPENSSL_init_ssl(0, nullptr);
+  auto built = build_ctx(config, /*server=*/true);
+  if (!built.ok()) return built.error();
+  ctx_ = MtlsTransport::SslCtxPtr(built.value());
+  config_ = config;
+
+  sockaddr_in addr{};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(port);
+  // SECURITY: IPv4 literal only, no name resolution (allow-list input, CWE-20).
+  if (inet_pton(AF_INET, bind_host.c_str(), &addr.sin_addr) != 1) {
+    close();
+    return Err(ErrorCode::InvalidArgument, "bind_host must be an IPv4 literal");
+  }
+
+  listen_fd_ = socket(AF_INET, SOCK_STREAM, 0);
+  if (listen_fd_ < 0) {
+    close();
+    return Err(ErrorCode::InvalidArgument, "socket() failed");
+  }
+  // SECURITY: FD_CLOEXEC so the listening socket never leaks into child processes (CWE-403).
+  (void)fcntl(listen_fd_, F_SETFD, FD_CLOEXEC);
+  int one = 1;
+  (void)setsockopt(listen_fd_, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+  if (::bind(listen_fd_, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 ||
+      ::listen(listen_fd_, backlog) != 0) {
+    const std::string why = std::strerror(errno);
+    close();
+    return Err(ErrorCode::InvalidArgument, "bind/listen failed: " + why);
+  }
+  sockaddr_in bound{};
+  socklen_t len = sizeof(bound);
+  if (getsockname(listen_fd_, reinterpret_cast<sockaddr*>(&bound), &len) != 0) {
+    close();
+    return Err(ErrorCode::InvalidArgument, "getsockname failed");
+  }
+  port_ = ntohs(bound.sin_port);
+  return Ok();
+}
+
+Result<std::unique_ptr<MtlsTransport>> MtlsListener::accept(int timeout_ms) {
+  if (listen_fd_ < 0 || !ctx_) return Err(ErrorCode::InvalidArgument, "not listening");
+  if (timeout_ms <= 0) return Err(ErrorCode::InvalidArgument, "timeout_ms must be > 0");
+
+  pollfd p{};
+  p.fd = listen_fd_;
+  p.events = POLLIN;
+  int pr = 0;
+  do {
+    pr = ::poll(&p, 1, timeout_ms);
+  } while (pr < 0 && errno == EINTR);
+  if (pr == 0) return Err(ErrorCode::Truncated, "accept timed out");
+  if (pr < 0) return Err(ErrorCode::InvalidArgument, "poll() failed");
+
+  sockaddr_in peer{};
+  socklen_t len = sizeof(peer);
+  const int fd = ::accept(listen_fd_, reinterpret_cast<sockaddr*>(&peer), &len);
+  if (fd < 0) return Err(ErrorCode::InvalidArgument, "accept() failed");
+  (void)fcntl(fd, F_SETFD, FD_CLOEXEC);
+
+  char ip[INET_ADDRSTRLEN] = {0};
+  (void)inet_ntop(AF_INET, &peer.sin_addr, ip, sizeof(ip));
+  // Address is for logging/audit only; authorization uses peer_identity().
+  const std::string remote = std::string(ip) + ":" + std::to_string(ntohs(peer.sin_port));
+
+  auto conn = std::make_unique<MtlsTransport>();
+  conn->config_ = config_;
+  if (auto s = conn->adopt_accepted(fd, ctx_.get(), remote, timeout_ms); !s.ok()) {
+    return s.error();
+  }
+  return conn;
 }
 
 }  // namespace p2pgpu

@@ -1,0 +1,697 @@
+// test_mtls.cpp -- loopback tests for the mTLS data-plane transport
+// (MtlsTransport client + MtlsListener server, runtime/src/mtls_transport.cpp).
+//
+// Purpose: prove the TLS 1.3 mutual-authentication path works end to end and,
+// more importantly, that it FAILS CLOSED for every misconfiguration an attacker
+// could exploit. Each case runs a real handshake over 127.0.0.1.
+//
+// Inputs: none. A throw-away PKI (two CAs, leaf certificates, one CRL) is
+// generated in memory with OpenSSL at start-up and written to a private
+// mkdtemp() directory (mode 0700), which is deleted at exit. No key material is
+// checked into the repository and nothing listens on a non-loopback address.
+//
+// Cases (security control under test):
+//   1. good mutual handshake, identities bound both ways, data both directions
+//      (CWE-319, CWE-287, NIST SC-8 / IA-3)
+//   2. client expects a different server identity          -> rejected (CWE-287)
+//   3. server certificate from an untrusted CA              -> rejected (CWE-295)
+//   4. client certificate from an untrusted CA              -> rejected (CWE-295)
+//   5. server certificate SAN does not cover the dialed IP  -> rejected (CWE-297)
+//   6. revoked client certificate with a CRL configured     -> rejected (CWE-299)
+//   7. server expects a different client identity           -> rejected (CWE-287)
+//   8. client connects but never speaks TLS                 -> accept times out (CWE-400)
+//   9. silent peer after handshake                          -> recv times out (CWE-400)
+//  10. listener refuses to start without client verification (fail closed)
+//  11. peer that never reads                              -> send() times out, transport closed (CWE-400)
+//  12. two-stage protocol (StageHead/StageServer) over mTLS with plaintext NOT
+//      allowed: output equals the single-process reference (NIST SC-8)
+//  13. head with a valid CA-issued certificate for another node (node-c) but
+//      node-a's message key -> tail refuses the session (CWE-287/CWE-290)
+//  14. tail with a valid certificate for another node -> head refuses before
+//      sending the plan (CWE-287)
+//  15. stage worker accept loop (run_stage_worker): a client from an untrusted
+//      CA fails the handshake and the loop goes on; two sessions with session
+//      ids learned from their signed plans both match the reference; a replayed
+//      plan is refused (CWE-294, one StageServer for the worker's lifetime); a
+//      head with another node's certificate is refused; the audit log records
+//      each event without control characters (CWE-117)
+//  16. worker refuses a config with a fixed session id or plaintext allowed
+//  17. worker argument parsing: required flags, ranges and formats (CWE-20)
+//  18. identity seed file: group/other-readable refused (CWE-732), bad hex,
+//      empty and FIFO refused, a 0600 file (directly or through a symlink)
+//      loads the expected key
+//  19. trust file: comments skipped, duplicates and bad keys refused, group/other
+//      writable and oversized files refused (CWE-732, CWE-770)
+//  20. log sanitizer replaces control characters and caps length (CWE-117)
+//
+// Dependencies: OpenSSL >= 3.0 (EVP_EC_gen), already required by the runtime
+// for mTLS; libsodium (via the runtime) for the stage-protocol keys. Built only
+// when CMake finds OpenSSL on a POSIX host.
+#include <openssl/evp.h>
+#include <openssl/pem.h>
+#include <openssl/x509.h>
+#include <openssl/x509v3.h>
+
+#include <unistd.h>
+
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include <thread>
+
+#include "p2pgpu/mtls_transport.hpp"
+#include "p2pgpu/stage_protocol.hpp"
+#include "p2pgpu/stage_worker.hpp"
+#include "stage_test_rig.hpp"
+
+#include <fstream>
+#include <mutex>
+#include <sys/stat.h>
+
+using namespace p2pgpu;
+
+namespace {
+
+int g_pass = 0, g_fail = 0;
+#define CHECK(c) do { if (c) ++g_pass; else { ++g_fail; std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
+
+// ---- Throw-away PKI ------------------------------------------------------------
+
+struct Pem {
+  std::string cert, key;
+};
+
+// Generate a P-256 key (NIST SP 800-57 approved curve; FIPS 186-5).
+EVP_PKEY* make_key() { return EVP_EC_gen("P-256"); }
+
+// Add one X.509v3 extension using OpenSSL's config syntax.
+bool add_ext(X509* cert, X509* issuer, int nid, const char* value) {
+  X509V3_CTX ctx;
+  X509V3_set_ctx_nodb(&ctx);
+  X509V3_set_ctx(&ctx, issuer, cert, nullptr, nullptr, 0);
+  X509_EXTENSION* ext = X509V3_EXT_conf_nid(nullptr, &ctx, nid, value);
+  if (!ext) return false;
+  const bool ok = X509_add_ext(cert, ext, -1) == 1;
+  X509_EXTENSION_free(ext);
+  return ok;
+}
+
+// Issue a certificate for `key` with subject CN=`cn`, signed by issuer/issuer_key
+// (self-signed when issuer is null). `san` is an OpenSSL subjectAltName string
+// or empty. Valid from now-60s for one day, SHA-256 signature.
+X509* make_cert(const char* cn, EVP_PKEY* key, X509* issuer, EVP_PKEY* issuer_key, bool is_ca,
+                const char* san, long serial) {
+  X509* c = X509_new();
+  if (!c) return nullptr;
+  X509_set_version(c, 2);
+  ASN1_INTEGER_set(X509_get_serialNumber(c), serial);
+  X509_gmtime_adj(X509_getm_notBefore(c), -60);
+  X509_gmtime_adj(X509_getm_notAfter(c), 24L * 3600L);
+  X509_set_pubkey(c, key);
+  X509_NAME* name = X509_get_subject_name(c);
+  X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char*>(cn), -1, -1, 0);
+  X509_set_issuer_name(c, issuer ? X509_get_subject_name(issuer) : name);
+  X509* iss = issuer ? issuer : c;
+  bool ok = add_ext(c, iss, NID_basic_constraints, is_ca ? "critical,CA:TRUE" : "critical,CA:FALSE") &&
+            add_ext(c, iss, NID_key_usage, is_ca ? "critical,keyCertSign,cRLSign" : "critical,digitalSignature") &&
+            add_ext(c, iss, NID_subject_key_identifier, "hash");
+  if (ok && !is_ca) ok = add_ext(c, iss, NID_ext_key_usage, "serverAuth,clientAuth");
+  if (ok && san && *san) ok = add_ext(c, iss, NID_subject_alt_name, san);
+  if (ok) ok = X509_sign(c, issuer_key ? issuer_key : key, EVP_sha256()) > 0;
+  if (!ok) { X509_free(c); return nullptr; }
+  return c;
+}
+
+bool write_cert(const std::string& path, X509* c) {
+  FILE* f = std::fopen(path.c_str(), "w");
+  if (!f) return false;
+  const bool ok = PEM_write_X509(f, c) == 1;
+  std::fclose(f);
+  return ok;
+}
+
+bool write_key(const std::string& path, EVP_PKEY* k) {
+  FILE* f = std::fopen(path.c_str(), "w");
+  if (!f) return false;
+  // Unencrypted is acceptable only because this is a throw-away test key in a 0700 dir.
+  const bool ok = PEM_write_PrivateKey(f, k, nullptr, nullptr, 0, nullptr, nullptr) == 1;
+  std::fclose(f);
+  return ok;
+}
+
+// CRL signed by ca/ca_key that revokes `serial`.
+bool write_crl(const std::string& path, X509* ca, EVP_PKEY* ca_key, long serial) {
+  X509_CRL* crl = X509_CRL_new();
+  if (!crl) return false;
+  X509_CRL_set_version(crl, 1);
+  X509_CRL_set_issuer_name(crl, X509_get_subject_name(ca));
+  ASN1_TIME* now = ASN1_TIME_adj(nullptr, std::time(nullptr), 0, -60);
+  ASN1_TIME* next = ASN1_TIME_adj(nullptr, std::time(nullptr), 1, 0);
+  X509_CRL_set1_lastUpdate(crl, now);
+  X509_CRL_set1_nextUpdate(crl, next);
+  X509_REVOKED* r = X509_REVOKED_new();
+  ASN1_INTEGER* sn = ASN1_INTEGER_new();
+  ASN1_INTEGER_set(sn, serial);
+  X509_REVOKED_set_serialNumber(r, sn);
+  X509_REVOKED_set_revocationDate(r, now);
+  X509_CRL_add0_revoked(crl, r);  // crl takes ownership of r
+  X509_CRL_sort(crl);
+  bool ok = X509_CRL_sign(crl, ca_key, EVP_sha256()) > 0;
+  FILE* f = ok ? std::fopen(path.c_str(), "w") : nullptr;
+  ok = f && PEM_write_X509_CRL(f, crl) == 1;
+  if (f) std::fclose(f);
+  ASN1_INTEGER_free(sn);
+  ASN1_TIME_free(now);
+  ASN1_TIME_free(next);
+  X509_CRL_free(crl);
+  return ok;
+}
+
+struct Pki {
+  std::string dir;
+  std::string ca, rogue_ca, crl;
+  Pem server, client, rogue_server, rogue_client, wrong_san_server, revoked_client;
+  Pem other_server, other_client;  // valid CA-issued certificates for a third node, node-c
+};
+
+// Builds every certificate the cases need. Returns false on any OpenSSL failure.
+bool build_pki(Pki& p) {
+  char tmpl[] = "/tmp/p2p-mtls-test-XXXXXX";
+  // SECURITY: mkdtemp creates a fresh 0700 directory (no predictable path, CWE-377).
+  if (!mkdtemp(tmpl)) return false;
+  p.dir = tmpl;
+
+  EVP_PKEY* ca_key = make_key();
+  EVP_PKEY* rogue_key = make_key();
+  X509* ca = make_cert("p2p-test-ca", ca_key, nullptr, nullptr, true, "", 1);
+  X509* rogue = make_cert("rogue-ca", rogue_key, nullptr, nullptr, true, "", 1);
+  if (!ca || !rogue) return false;
+  p.ca = p.dir + "/ca.pem";
+  p.rogue_ca = p.dir + "/rogue-ca.pem";
+  bool ok = write_cert(p.ca, ca) && write_cert(p.rogue_ca, rogue);
+
+  auto leaf = [&](const char* name, const char* cn, X509* iss, EVP_PKEY* iss_key, const char* san,
+                  long serial, Pem& out) {
+    EVP_PKEY* k = make_key();
+    X509* c = k ? make_cert(cn, k, iss, iss_key, false, san, serial) : nullptr;
+    out.cert = p.dir + "/" + name + ".pem";
+    out.key = p.dir + "/" + name + ".key";
+    const bool r = c && write_cert(out.cert, c) && write_key(out.key, k);
+    X509_free(c);
+    EVP_PKEY_free(k);
+    return r;
+  };
+  ok = ok && leaf("server", "node-b", ca, ca_key, "IP:127.0.0.1", 10, p.server);
+  ok = ok && leaf("client", "node-a", ca, ca_key, "DNS:node-a", 11, p.client);
+  ok = ok && leaf("rogue-server", "node-b", rogue, rogue_key, "IP:127.0.0.1", 12, p.rogue_server);
+  ok = ok && leaf("rogue-client", "node-a", rogue, rogue_key, "DNS:node-a", 13, p.rogue_client);
+  ok = ok && leaf("wrong-san", "node-b", ca, ca_key, "DNS:other.example", 14, p.wrong_san_server);
+  ok = ok && leaf("revoked", "node-a", ca, ca_key, "DNS:node-a", 15, p.revoked_client);
+  ok = ok && leaf("other-server", "node-c", ca, ca_key, "IP:127.0.0.1", 16, p.other_server);
+  ok = ok && leaf("other-client", "node-c", ca, ca_key, "DNS:node-c", 17, p.other_client);
+  p.crl = p.dir + "/ca.crl";
+  ok = ok && write_crl(p.crl, ca, ca_key, 15);
+
+  X509_free(ca);
+  X509_free(rogue);
+  EVP_PKEY_free(ca_key);
+  EVP_PKEY_free(rogue_key);
+  return ok;
+}
+
+MtlsTransport::Config cfg(const std::string& ca, const Pem& id, const std::string& expect) {
+  MtlsTransport::Config c;
+  c.ca_cert_path = ca;
+  c.client_cert_path = id.cert;
+  c.client_key_path = id.key;
+  c.expected_peer_id = expect;
+  return c;
+}
+
+// Outcome of one handshake attempt, observed from both ends.
+struct Outcome {
+  bool server_ok = false;
+  bool client_connected = false;
+  bool client_usable = false;  // client could complete a round trip
+  std::string server_peer, client_peer, server_err, client_err;
+};
+
+// Run one listener/connect pair over loopback. When both handshakes succeed,
+// exchange a message in each direction and record the bound identities.
+Outcome run_pair(const MtlsTransport::Config& server_cfg, const MtlsTransport::Config& client_cfg) {
+  Outcome o;
+  MtlsListener l;
+  auto ls = l.listen(server_cfg, "127.0.0.1", 0);
+  if (!ls.ok()) { o.server_err = "listen: " + ls.error().detail; return o; }
+
+  std::thread srv([&] {
+    auto c = l.accept(3000);
+    if (!c.ok()) { o.server_err = c.error().detail; return; }
+    o.server_ok = true;
+    o.server_peer = c.value()->peer_identity();
+    uint8_t buf[16] = {0};
+    auto n = c.value()->recv(buf, sizeof(buf), 3000);
+    if (n.ok() && n.value() == 4 && std::memcmp(buf, "ping", 4) == 0) {
+      (void)c.value()->send(reinterpret_cast<const uint8_t*>("pong"), 4);
+    }
+  });
+
+  MtlsTransport cli;
+  if (auto s = cli.initialize(client_cfg); !s.ok()) {
+    o.client_err = s.error().detail;
+  } else if (auto r = cli.connect("127.0.0.1", l.port(), 3000); !r.ok()) {
+    o.client_err = r.error().detail;
+  } else {
+    o.client_connected = true;
+    o.client_peer = cli.peer_identity();
+    // In TLS 1.3 the client can finish before the server has judged the
+    // client certificate, so usability is proven only by a full round trip.
+    if (cli.send(reinterpret_cast<const uint8_t*>("ping"), 4).ok()) {
+      uint8_t buf[16] = {0};
+      auto n = cli.recv(buf, sizeof(buf), 3000);
+      o.client_usable = n.ok() && n.value() == 4 && std::memcmp(buf, "pong", 4) == 0;
+      if (!n.ok()) o.client_err = n.error().detail;
+    }
+  }
+  cli.close();
+  srv.join();
+  return o;
+}
+
+// Two-stage protocol over mTLS: the tail (StageServer) listens with tail_cert, the head
+// (StageHead) dials with head_cert. Plaintext is NOT allowed on either side, so the
+// session only runs because the transport is encrypted and authenticated.
+struct StageOutcome {
+  Result<p2pgpu::StageGeneration> head = Err(ErrorCode::InvalidArgument, "not run");
+  Status tail = Ok();
+  uint64_t tail_steps = 0;
+};
+
+StageOutcome run_stage_pair(const Pki& p, const Pem& tail_cert, const Pem& head_cert,
+                            const std::string& head_expects_tail, uint64_t plan_id, uint64_t sid) {
+  using namespace p2pgpu_test;
+  StageOutcome o;
+  Rig r;
+  MockStage tail(2, 4), head(0, 2);
+  auto plan = r.plan(plan_id, sid, 4, 2, Rig::digest());
+  auto scfg = r.server_cfg(&tail, sid);
+  scfg.allow_plaintext_dev_only = false;  // SECURITY: the mTLS path must work without the dev escape hatch
+  scfg.recv_timeout_ms = 1500;
+  auto hcfg = r.head_cfg(&head, plan);
+  hcfg.allow_plaintext_dev_only = false;
+
+  MtlsListener l;
+  // The listener accepts any CA-issued client (expected_peer_id ""): binding the
+  // certificate identity to the plan is the stage protocol's job and is what we test.
+  if (auto s = l.listen(cfg(p.ca, tail_cert, ""), "127.0.0.1", 0); !s.ok()) { o.tail = s.error(); return o; }
+  std::thread srv([&] {
+    auto c = l.accept(3000);
+    if (!c.ok()) { o.tail = c.error(); return; }
+    StageServer server(scfg);
+    auto ch = make_channel(std::move(c.value()), sid, scfg.limits);
+    o.tail = server.serve_session(ch);
+    o.tail_steps = server.steps_served();
+  });
+  auto t = std::make_unique<MtlsTransport>();
+  if (auto s = t->initialize(cfg(p.ca, head_cert, head_expects_tail)); !s.ok()) {
+    o.head = s.error();
+  } else if (auto c = t->connect("127.0.0.1", l.port(), 3000); !c.ok()) {
+    o.head = c.error();
+  } else {
+    auto ch = make_channel(std::move(t), sid, hcfg.limits);
+    StageHead h(hcfg);
+    o.head = h.generate(ch, {5, 9, 2}, 6, [](int32_t) { return false; });
+  }
+  srv.join();
+  return o;
+}
+
+// One head session against a running stage worker: dial with head_cert, run the plan.
+Result<p2pgpu::StageGeneration> head_session(const Pki& p, const p2pgpu_test::Rig& r, uint16_t port,
+                                             const Pem& head_cert, const ExecutionPlan& plan) {
+  using namespace p2pgpu_test;
+  MockStage head(0, 2);
+  auto hcfg = r.head_cfg(&head, plan);
+  hcfg.allow_plaintext_dev_only = false;
+  auto t = std::make_unique<MtlsTransport>();
+  if (auto s = t->initialize(cfg(p.ca, head_cert, "node-b")); !s.ok()) return s.error();
+  if (auto c = t->connect("127.0.0.1", port, 3000); !c.ok()) return c.error();
+  auto ch = make_channel(std::move(t), plan.session_id, hcfg.limits);
+  StageHead h(hcfg);
+  return h.generate(ch, {5, 9, 2}, 6, [](int32_t) { return false; });
+}
+
+bool write_file(const std::string& path, const std::string& body, mode_t mode) {
+  { std::ofstream f(path, std::ios::binary | std::ios::trunc); if (!f) return false; f << body; }
+  return ::chmod(path.c_str(), mode) == 0;
+}
+
+}  // namespace
+
+int main() {
+  Pki p;
+  if (!build_pki(p)) {
+    std::printf("FAIL could not generate test PKI\n");
+    return 1;
+  }
+
+  {  // 1. good mutual handshake
+    auto o = run_pair(cfg(p.ca, p.server, "node-a"), cfg(p.ca, p.client, "node-b"));
+    CHECK(o.server_ok);
+    CHECK(o.client_connected);
+    CHECK(o.client_usable);
+    CHECK(o.server_peer == "node-a");
+    CHECK(o.client_peer == "node-b");
+    if (!o.client_usable) std::printf("  server: %s | client: %s\n", o.server_err.c_str(), o.client_err.c_str());
+  }
+  {  // 2. client pins a different server identity
+    auto o = run_pair(cfg(p.ca, p.server, ""), cfg(p.ca, p.client, "node-z"));
+    CHECK(!o.client_connected);
+    CHECK(o.client_err.find("identity mismatch") != std::string::npos);
+  }
+  {  // 3. server certificate issued by an untrusted CA
+    auto o = run_pair(cfg(p.ca, p.rogue_server, ""), cfg(p.ca, p.client, "node-b"));
+    CHECK(!o.client_connected);
+    CHECK(!o.server_ok);
+  }
+  {  // 4. client certificate issued by an untrusted CA
+    auto o = run_pair(cfg(p.ca, p.server, ""), cfg(p.ca, p.rogue_client, "node-b"));
+    CHECK(!o.server_ok);
+    CHECK(!o.client_usable);
+  }
+  {  // 5. server SAN does not cover 127.0.0.1
+    auto o = run_pair(cfg(p.ca, p.wrong_san_server, ""), cfg(p.ca, p.client, "node-b"));
+    CHECK(!o.client_connected);
+  }
+  {  // 6. revoked client certificate, CRL configured on the server
+    auto scfg = cfg(p.ca, p.server, "");
+    scfg.crl_path = p.crl;
+    scfg.check_crl = true;
+    auto revoked = run_pair(scfg, cfg(p.ca, p.revoked_client, "node-b"));
+    CHECK(!revoked.server_ok);
+    CHECK(!revoked.client_usable);
+    // ...while a non-revoked client is still accepted under the same CRL.
+    auto good = run_pair(scfg, cfg(p.ca, p.client, "node-b"));
+    CHECK(good.server_ok);
+    CHECK(good.client_usable);
+  }
+  {  // 7. server pins a different client identity
+    auto o = run_pair(cfg(p.ca, p.server, "node-z"), cfg(p.ca, p.client, "node-b"));
+    CHECK(!o.server_ok);
+    CHECK(o.server_err.find("identity mismatch") != std::string::npos);
+    CHECK(!o.client_usable);
+  }
+  {  // 8. TCP connect with no TLS: the handshake deadline releases accept()
+    MtlsListener l;
+    CHECK(l.listen(cfg(p.ca, p.server, ""), "127.0.0.1", 0).ok());
+    PlainTcpTransport raw;
+    CHECK(raw.connect("127.0.0.1", l.port(), 2000).ok());
+    const auto t0 = std::chrono::steady_clock::now();
+    auto c = l.accept(500);
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+    CHECK(!c.ok());
+    CHECK(ms < 2500);
+    raw.close();
+    // No client at all: accept() itself times out with Truncated.
+    auto none = l.accept(200);
+    CHECK(!none.ok() && none.error().code == ErrorCode::Truncated);
+  }
+  {  // 9. silent peer after a good handshake: recv() honours its deadline
+    MtlsListener l;
+    CHECK(l.listen(cfg(p.ca, p.server, "node-a"), "127.0.0.1", 0).ok());
+    std::atomic<bool> done{false};
+    std::thread srv([&] {
+      auto c = l.accept(3000);
+      while (!done.load()) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    });
+    MtlsTransport cli;
+    CHECK(cli.initialize(cfg(p.ca, p.client, "node-b")).ok());
+    CHECK(cli.connect("127.0.0.1", l.port(), 3000).ok());
+    uint8_t b[4];
+    auto n = cli.recv(b, sizeof(b), 200);
+    CHECK(!n.ok() && n.error().code == ErrorCode::Truncated);
+    done = true;
+    srv.join();
+  }
+  {  // 10. listener fails closed without client verification or CRL file
+    MtlsListener l;
+    auto open = cfg(p.ca, p.server, "");
+    open.verify_peer = false;
+    CHECK(!l.listen(open, "127.0.0.1", 0).ok());
+    auto nocrl = cfg(p.ca, p.server, "");
+    nocrl.check_crl = true;
+    CHECK(!l.listen(nocrl, "127.0.0.1", 0).ok());
+    CHECK(!l.listen(cfg(p.ca, p.server, ""), "localhost", 0).ok());  // IPv4 literal only
+    MtlsTransport t;
+    CHECK(!t.initialize(nocrl).ok());
+  }
+
+  {  // 11. peer accepts the TLS session but never reads: send() honours its deadline
+    MtlsListener l;
+    CHECK(l.listen(cfg(p.ca, p.server, "node-a"), "127.0.0.1", 0).ok());
+    std::atomic<bool> done{false};
+    std::thread srv([&] {
+      auto c = l.accept(3000);  // handshake, then never read
+      while (!done.load()) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    });
+    MtlsTransport cli;
+    CHECK(cli.initialize(cfg(p.ca, p.client, "node-b")).ok());
+    CHECK(cli.connect("127.0.0.1", l.port(), 3000).ok());
+    std::vector<uint8_t> big(64u << 20, 0x5A);  // far beyond the loopback socket buffers
+    const auto t0 = std::chrono::steady_clock::now();
+    auto s = cli.send(big.data(), big.size(), 300);
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+    CHECK(!s.ok() && s.error().code == ErrorCode::Truncated);
+    CHECK(ms < 3000);
+    CHECK(!cli.send(big.data(), 1, 300).ok());  // closed: a half-written record is never resumed
+    done = true;
+    srv.join();
+  }
+  {  // 12. two-stage protocol over mTLS, plaintext not allowed: matches the local reference
+    auto o = run_stage_pair(p, p.server, p.client, "node-b", 500, 9000);
+    CHECK(o.head.ok());
+    CHECK(o.tail.ok());
+    if (o.head.ok()) {
+      CHECK(o.head.value().tokens == p2pgpu_test::local_reference({5, 9, 2}, 6));
+      CHECK(o.head.value().remote_steps == 6);
+    } else {
+      std::printf("  head: %s | tail: %s\n", o.head.error().detail.c_str(), o.tail.ok() ? "ok" : o.tail.error().detail.c_str());
+    }
+    CHECK(o.tail_steps == 6);
+  }
+  {  // 13. head presents node-c's (valid) certificate but signs as node-a: tail refuses
+    auto o = run_stage_pair(p, p.server, p.other_client, "node-b", 501, 9001);
+    CHECK(!o.tail.ok() && o.tail.error().code == ErrorCode::NotAssigned);
+    CHECK(o.tail_steps == 0);
+    CHECK(!o.head.ok());
+  }
+  {  // 14. tail presents node-c's (valid) certificate: head refuses before sending the plan
+    auto o = run_stage_pair(p, p.other_server, p.client, "", 502, 9002);
+    CHECK(!o.head.ok() && o.head.error().code == ErrorCode::NotAssigned);
+    CHECK(!o.tail.ok());  // never received an Open frame
+    CHECK(o.tail_steps == 0);
+  }
+
+  {  // 15. stage worker accept loop over mTLS
+    using namespace p2pgpu_test;
+    Rig r;
+    MockStage tail(2, 4);
+    auto scfg = r.server_cfg(&tail, 0);  // 0: sessions come from each signed plan
+    scfg.allow_plaintext_dev_only = false;
+    scfg.recv_timeout_ms = 1500;
+    scfg.ledger_path = p.dir + "/plan-ledger";
+    MtlsListener l;
+    CHECK(l.listen(cfg(p.ca, p.server, ""), "127.0.0.1", 0).ok());
+    std::atomic<bool> stop{false};
+    std::mutex mu;
+    std::vector<std::string> log;
+    Result<StageWorkerStats> stats = Err(ErrorCode::InvalidArgument, "not run");
+    std::thread worker([&] {
+      stats = run_stage_worker(l, scfg, 4, 200, stop, [&](const std::string& line) {
+        std::lock_guard<std::mutex> g(mu);
+        log.push_back(line);
+      });
+    });
+    // A client certificate from an untrusted CA never gets a session and does not stop the loop.
+    {
+      MtlsTransport rogue;
+      CHECK(rogue.initialize(cfg(p.ca, p.rogue_client, "node-b")).ok());
+      auto c = rogue.connect("127.0.0.1", l.port(), 3000);
+      uint8_t b[1];
+      CHECK(!c.ok() || !rogue.recv(b, 1, 500).ok());
+    }
+    const auto plan1 = r.plan(600, 9100, 4, 2, Rig::digest());
+    auto g1 = head_session(p, r, l.port(), p.client, plan1);
+    CHECK(g1.ok() && g1.value().tokens == local_reference({5, 9, 2}, 6));
+    auto g2 = head_session(p, r, l.port(), p.client, r.plan(601, 9101, 4, 2, Rig::digest()));
+    CHECK(g2.ok() && g2.value().tokens == local_reference({5, 9, 2}, 6));
+    auto g3 = head_session(p, r, l.port(), p.client, plan1);  // replay of a spent plan
+    CHECK(!g3.ok());
+    auto g4 = head_session(p, r, l.port(), p.other_client, r.plan(602, 9102, 4, 2, Rig::digest()));
+    CHECK(!g4.ok());
+    worker.join();  // max_sessions = 4 authenticated connections
+    CHECK(stats.ok());
+    if (stats.ok()) {
+      CHECK(stats.value().sessions_ok == 2);
+      CHECK(stats.value().sessions_failed == 2);
+      CHECK(stats.value().handshakes_failed >= 1);
+      CHECK(stats.value().steps == 12);
+    }
+    std::string all;
+    for (const auto& line : log) {
+      all += line + "\n";
+      bool printable = true;  // one check per line: no control characters (CWE-117)
+      for (char c : line) printable = printable && static_cast<unsigned char>(c) >= 0x20;
+      CHECK(printable);
+    }
+    CHECK(all.find("event=listening port=") != std::string::npos);
+    CHECK(all.find("event=session_ok peer=node-a session=9100 steps=6") != std::string::npos);
+    CHECK(all.find("event=session_ok peer=node-a session=9101 steps=6") != std::string::npos);
+    CHECK(all.find("code=PlanReplay") != std::string::npos);
+    CHECK(all.find("event=session_rejected peer=node-c code=NotAssigned") != std::string::npos);
+    CHECK(all.find("event=handshake_failed") != std::string::npos);
+    // The ledger file now holds both plans, so a restarted worker would refuse them too.
+    std::ifstream led(scfg.ledger_path);
+    std::string ledger((std::istreambuf_iterator<char>(led)), std::istreambuf_iterator<char>());
+    CHECK(ledger.find("gateway-1/600/") != std::string::npos && ledger.find("gateway-1/601/") != std::string::npos);
+    if (!g1.ok()) std::printf("  head1: %s\n", g1.error().detail.c_str());
+  }
+  {  // 16. worker config guards
+    using namespace p2pgpu_test;
+    Rig r;
+    MockStage tail(2, 4);
+    MtlsListener l;
+    std::atomic<bool> stop{true};
+    auto fixed = r.server_cfg(&tail, 77);
+    fixed.allow_plaintext_dev_only = false;
+    CHECK(!run_stage_worker(l, fixed, 1, 100, stop, nullptr).ok());
+    auto plain = r.server_cfg(&tail, 0);  // the rig allows plaintext for its plaintext tests
+    CHECK(!run_stage_worker(l, plain, 1, 100, stop, nullptr).ok());
+  }
+  {  // 17. argument parsing
+    const std::vector<std::string> base = {
+        "--listen", "0.0.0.0:7400", "--ca", "ca.pem", "--cert", "n.pem", "--key", "n.key",
+        "--peer-id", "node-b", "--identity-seed", "seed.hex", "--trust", "trust.txt",
+        "--trusted-gateway", "gateway-1", "--model-sha256", std::string(64, 'A'), "--ledger", "ledger",
+        "--model", "m.gguf", "--layers", "12:24"};
+    auto ok = parse_stage_worker_args(base);
+    CHECK(ok.ok());
+    if (ok.ok()) {
+      CHECK(ok.value().port == 7400 && ok.value().bind_host == "0.0.0.0");
+      CHECK(ok.value().layer_begin == 12 && ok.value().layer_end == 24);
+      // The allow-list is exactly the pinned model digest, normalized to lowercase.
+      CHECK(ok.value().allowed_digests == std::set<std::string>{std::string(64, 'a')});
+      CHECK(ok.value().model_sha256 == std::string(64, 'a'));
+    }
+    auto with = [&](const std::string& flag, const std::string& value) {
+      auto a = base;
+      for (size_t i = 0; i + 1 < a.size(); i += 2)
+        if (a[i] == flag) { a[i + 1] = value; return parse_stage_worker_args(a); }
+      a.push_back(flag);
+      a.push_back(value);
+      return parse_stage_worker_args(a);
+    };
+    CHECK(!with("--listen", "127.0.0.1:0").ok());
+    CHECK(!with("--listen", "localhost:7400").ok());
+    CHECK(!with("--listen", "1.2.3.4:70000").ok());
+    CHECK(!with("--layers", "0:24").ok());   // a tail never starts at layer 0
+    CHECK(!with("--layers", "24:12").ok());
+    CHECK(!with("--layers", "-1:12").ok());
+    CHECK(!with("--allow-digest", "abc").ok());
+    // SECURITY: a digest other than the loaded model's is refused (CWE-494); repeating the pin is fine.
+    CHECK(!with("--allow-digest", std::string(64, 'b')).ok());
+    CHECK(with("--allow-digest", std::string(64, 'a')).ok());
+    CHECK(!with("--model-sha256", "abc").ok());
+    CHECK(!with("--peer-id", "node b").ok());
+    CHECK(!with("--n-ctx", "8").ok());
+    CHECK(!with("--threads", "99999999999999999999999").ok());  // overflow
+    CHECK(!with("--bogus", "1").ok());
+    auto missing = base;
+    missing.erase(missing.begin() + 18, missing.begin() + 20);  // drop --ledger
+    auto m = parse_stage_worker_args(missing);
+    CHECK(!m.ok() && m.error().detail.find("--ledger") != std::string::npos);
+    auto unpinned = base;
+    unpinned.erase(unpinned.begin() + 16, unpinned.begin() + 18);  // drop --model-sha256
+    auto u = parse_stage_worker_args(unpinned);
+    CHECK(!u.ok() && u.error().detail.find("--model-sha256") != std::string::npos);
+    CHECK(!parse_stage_worker_args({"--listen"}).ok());
+  }
+  {  // 18. identity seed file
+    const std::string hex = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+    std::array<uint8_t, 32> seed{};
+    for (size_t i = 0; i < 32; ++i) seed[i] = static_cast<uint8_t>(i);
+    const std::string want = NodeIdentity::from_seed(seed).value().public_key_hex();
+    const std::string path = p.dir + "/seed.hex";
+    CHECK(write_file(path, hex + "\n", 0644));
+    CHECK(!load_identity_seed(path).ok());  // readable by group/others
+    CHECK(write_file(path, hex + "\n", 0600));
+    auto id = load_identity_seed(path);
+    CHECK(id.ok() && id.value().public_key_hex() == want);
+    CHECK(write_file(path, hex.substr(0, 62) + "zz", 0600));
+    CHECK(!load_identity_seed(path).ok());
+    CHECK(!load_identity_seed(p.dir).ok());  // a directory
+    CHECK(!load_identity_seed(p.dir + "/missing").ok());
+    // A symlink (how Kubernetes mounts secrets) is followed, and the checks apply to the file it resolves to:
+    // a 0600 target loads, a group/other-readable target is refused through the link too (CWE-732).
+    CHECK(write_file(path, hex + "\n", 0600));
+    const std::string link = p.dir + "/seed-link.hex";
+    ::unlink(link.c_str());
+    CHECK(::symlink(path.c_str(), link.c_str()) == 0);
+    auto via_link = load_identity_seed(link);
+    CHECK(via_link.ok() && via_link.value().public_key_hex() == want);
+    CHECK(::chmod(path.c_str(), 0640) == 0);
+    CHECK(!load_identity_seed(link).ok());
+    CHECK(write_file(path, "", 0600) && !load_identity_seed(path).ok());  // empty
+    {
+      ::unlink(path.c_str());  // a FIFO at the path must not block the loader (O_NONBLOCK) and is refused
+      CHECK(::mkfifo(path.c_str(), 0600) == 0);
+      CHECK(!load_identity_seed(path).ok());
+      ::unlink(path.c_str());
+    }
+  }
+  {  // 19. trust file
+    using namespace p2pgpu_test;
+    Rig r;
+    const std::string path = p.dir + "/trust.txt";
+    CHECK(write_file(path, "# gateways and heads\n\ngateway-1 " + r.gw.public_key_hex() + "\nnode-a " +
+                               r.a.public_key_hex() + "\r\n", 0644));
+    Ed25519Verifier v;
+    auto n = load_trust_file(path, v);
+    CHECK(n.ok() && n.value() == 2);
+    CHECK(v.has_key("gateway-1") && v.has_key("node-a") && !v.has_key("node-b"));
+    CHECK(write_file(path, "node-a " + r.a.public_key_hex() + "\nnode-a " + r.b.public_key_hex() + "\n", 0644));
+    Ed25519Verifier v2;
+    CHECK(!load_trust_file(path, v2).ok());  // duplicate signer
+    CHECK(write_file(path, "node-a nothex\n", 0644));
+    Ed25519Verifier v3;
+    CHECK(!load_trust_file(path, v3).ok());
+    CHECK(write_file(path, "# only a comment\n", 0644));
+    Ed25519Verifier v4;
+    CHECK(!load_trust_file(path, v4).ok());  // empty trust store fails closed
+    // SECURITY: a trust file others can write is refused: they could add their own gateway key (CWE-732).
+    const std::string good = "gateway-1 " + r.gw.public_key_hex() + "\n";
+    CHECK(write_file(path, good, 0664));
+    Ed25519Verifier v5;
+    CHECK(!load_trust_file(path, v5).ok() && !v5.has_key("gateway-1"));
+    CHECK(write_file(path, good, 0646));
+    CHECK(!load_trust_file(path, v5).ok());
+    CHECK(write_file(path, good + std::string(1 << 20, '#'), 0644));  // over 1 MiB: bounded read (CWE-770)
+    CHECK(!load_trust_file(path, v5).ok());
+    CHECK(write_file(path, good, 0444));  // read-only for everyone is fine
+    CHECK(load_trust_file(path, v5).ok());
+  }
+  {  // 20. log sanitizer
+    CHECK(sanitize_for_log("node-a\nevent=session_ok\x01") == "node-a?event=session_ok?");
+    CHECK(sanitize_for_log(std::string(300, 'x')).size() == 128);
+    CHECK(sanitize_for_log("caf\xc3\xa9") == "caf??");
+  }
+
+  std::error_code ec;
+  std::filesystem::remove_all(p.dir, ec);
+  std::printf("mtls: %d passed, %d failed\n", g_pass, g_fail);
+  return g_fail == 0 ? 0 : 1;
+}

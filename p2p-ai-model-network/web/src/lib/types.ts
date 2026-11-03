@@ -24,7 +24,7 @@ export type PipelineStage = "validate" | "compress" | "route" | "map" | "climb" 
 export const STAGE_ORDER: PipelineStage[] = ["validate", "compress", "route", "map", "climb", "distributed", "compose"];
 
 export type PipelineStats = {
-  mode: "simulated" | "ollama";
+  mode: "simulated" | "ollama" | "gateway";
   model: string;
   durationMs: number;
   usage: Usage;
@@ -40,7 +40,7 @@ export type PipelineStats = {
 };
 
 export type StreamEvent =
-  | { type: "job"; jobId: string; mode: "simulated" | "ollama" }
+  | { type: "job"; jobId: string; mode: "simulated" | "ollama" | "gateway" }
   | { type: "status"; stage: PipelineStage; progress: number; message: string; etaMs: number; logs: string[] }
   | { type: "token"; text: string }
   | { type: "tool_calls"; tool_calls: ToolCall[] }

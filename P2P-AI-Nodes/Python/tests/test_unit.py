@@ -121,3 +121,37 @@ def test_config_validation(tmp_path):
 def test_nvidia_smi_parse():
     g = hardware.parse_nvidia_smi("NVIDIA RTX 4090, 24564, 20000, 12, 45\ngarbage\n")
     assert len(g) == 1 and round(g[0]["vram_gb"]) == 24 and g[0]["temp_c"] == 45
+    assert g[0]["vendor"] == "nvidia" and g[0]["backend"] == "cuda"
+
+
+ROCM = ("device,Card Series,Card Model,Card Vendor,VRAM Total Memory (B),VRAM Total Used Memory (B),GPU use (%),"
+        "Temperature (Sensor edge) (C)\ncard0,Radeon RX 7900 XTX,0x744c,Advanced Micro Devices,25753026560,"
+        "1073741824,7,41\ngarbage,x\n")
+WMI = "AMD Radeon RX 6800|4293918720|Advanced Micro Devices, Inc.|31.0.1\nMicrosoft Basic Display Adapter|0|Microsoft|10\n"
+
+
+def test_rocm_smi_parse_mocked():
+    g = hardware.parse_rocm_smi(ROCM)
+    assert len(g) == 1 and g[0]["vendor"] == "amd" and g[0]["backend"] == "rocm"
+    assert round(g[0]["vram_gb"]) == 24 and round(g[0]["vram_free_gb"]) == 23
+    assert g[0]["util_pct"] == 7 and g[0]["temp_c"] == 41 and g[0]["model"] == "Radeon RX 7900 XTX"
+    assert hardware.parse_rocm_smi("") == [] and hardware.parse_rocm_smi("a,b\n1,2\n") == []
+
+
+def test_wmi_parse_mocked_amd_windows():
+    g = hardware.parse_wmi(WMI)
+    assert len(g) == 1 and g[0]["vendor"] == "amd" and g[0]["backend"] == "directml" and g[0]["driver"] == "31.0.1"
+
+
+def test_vendor_neutral_helpers_and_apple():
+    assert [hardware.vendor_from_text(x) for x in ("NVIDIA RTX", "Radeon RX", "Intel Arc", "Apple M2", "x")] == \
+        ["nvidia", "amd", "intel", "apple", "other"]
+    assert hardware.default_backend("amd") == "rocm" and hardware.default_backend("intel") == "vulkan"
+    a = hardware.apple_gpu("Darwin", "arm64", 16)
+    assert a[0]["backend"] == "metal" and a[0]["vram_gb"] == 12 and hardware.apple_gpu("Linux", "x86_64", 16) == []
+
+
+def test_detect_override_infers_backend_from_vendor():
+    hw = hardware.detect({"gpus": [{"vendor": "amd", "model": "RX 7900", "vram_gb": 24}], "ram_gb": 32, "cpu_cores": 8})
+    assert hw["gpus"][0]["backend"] == "rocm"
+

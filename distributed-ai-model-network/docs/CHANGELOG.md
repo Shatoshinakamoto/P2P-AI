@@ -1,5 +1,43 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Fixed (2026-11-02, GCC 14+ build)
+- The runtime image now builds on Ubuntu 26.04 (Dependabot #25), whose newer GCC rejected `test_mtls` and `test_sharded` under `-Werror`: `-Warray-bounds` on the mock tail stage in `runtime/tests/stage_test_rig.hpp`, which read the last token's hidden row without checking `n_tokens` or the buffer size. The mock now returns `InvalidArgument` for `n_tokens == 0` or a short `hidden` buffer. Test-only code, no runtime change. Verified with g++-14 (Release, `-Werror`, ctest 11/11) and g++-13 (ctest 11/11).
+### Added (2026-11-02, tail-stage worker binary)
+- `p2p_stage_worker`: long-running tail-stage server. It loads its layer range of a SHA-256-pinned GGUF file once and serves two-stage sessions over mTLS (`MtlsListener`) until SIGINT or SIGTERM. Every control is mandatory: client certificates, gateway-signed plans, the model pin, a persistent ledger, and no plaintext mode. `--print-public-key SEED` prints a node's public key for peers' trust files. Docs: root `docs/commands/p2p-stage-worker.md` and `docs/files/stage-worker-files.md`.
+- Library pieces in `stage_worker.hpp`: `parse_stage_worker_args`, `load_identity_seed`, `load_trust_file`, `sanitize_for_log`, `run_stage_worker`.
+- Worker mode in `StageServer` (`expected_session_id = 0`): the session id comes from the signed plan, and the channel is bound to it only after verification (`Channel::bind_session`, one-shot).
+- Tests: `mtls_loopback` cases 15-20 (accept loop with a rogue-CA handshake, two good sessions, a replay and a wrong-certificate head; config guards; argument parsing; seed and trust file checks; log sanitizer). `sharded_inference` worker-mode and ledger-bounds cases. New ctest `stage_worker_print_public_key` and `stage_worker_usage`.
+### Fixed (2026-11-02, plan ledger)
+- `PlanLedger` only dropped expired entries when it was loaded, and a `StageServer` loads it once. A long-running tail would therefore refuse every plan with `ResourceExhausted` after 4096 sessions until restarted. `add()` now drops expired entries first and rewrites the file atomically, and the file is created owner-only. `add()` takes the current time.
+### Changed (2026-11-02)
+- `test_mtls` counts one check per log line instead of one per character, so its total dropped from 761 to 138 with no loss of coverage.
+### Added (2026-11-02, two-stage protocol over mTLS)
+- `Transport::peer_identity()` (mTLS: verified certificate CN; empty for plaintext) and `Channel::transport_peer_identity()`.
+- `StageServer`/`StageHead` bind the transport identity to the signed plan on authenticated transports: the head's certificate CN must equal `stages[0].peer_id`, and the tail's must equal `stages[1].peer_id`. `NotAssigned` otherwise.
+- `send_timeout_ms` on `Transport::send()`, `Channel::send_frame()` (default `kDefaultSendTimeoutMs` = 10 s) and on `StageServerConfig`/`StageHeadConfig`.
+- `test_mtls` cases 11-14 (49 checks): send deadline, the two-stage protocol over mTLS with plaintext not allowed (output equals the local reference), and both identity-binding attacks. `test_integration`: plain TCP send deadline. Shared fixtures moved to `runtime/tests/stage_test_rig.hpp`.
+### Fixed (2026-11-02, send deadlines)
+- `MtlsTransport::send()` and `PlainTcpTransport::send()` could block forever on a peer that stopped reading. The plain transport also wrote on a blocking socket without `MSG_NOSIGNAL`, so a vanished peer could raise SIGPIPE. Both now keep one deadline and close the transport on timeout.
+### Added (2026-11-02, mTLS listener + loopback tests)
+- `MtlsListener`: server side of the mTLS transport (bind/listen/accept with a bounded TLS 1.3 handshake and mandatory client certificates). `MtlsTransport::accept()` pointed to a listener that did not exist, so no node could accept mTLS before this.
+- `test_mtls` (ctest `mtls_loopback`, 32 checks): real loopback handshakes with a throw-away PKI covering the good path, untrusted CA (both sides), identity and SAN mismatch, a revoked client certificate, and handshake and read deadlines. See features/mtls-transport.md.
+### Fixed (2026-11-02, mTLS)
+- A configured CRL is now enforced (`X509_V_FLAG_CRL_CHECK`). Before, it was loaded but revoked certificates were still accepted. `check_crl` without `crl_path` now fails.
+- A client dropping mid-handshake raised `SIGPIPE` and killed the whole process. OpenSSL I/O now runs with SIGPIPE blocked per thread.
+- `recv()` hung forever on a silent peer once TLS 1.3 session tickets arrived (poll saw data, then SSL_read blocked). The socket is non-blocking after the handshake, and recv keeps one deadline across internal records. The client handshake is now bounded by `connect_timeout_ms`.
+- `MtlsTransport` moves are deleted. The defaulted move copied the fd, so the moved-from destructor closed a live socket.
+### Changed (2026-11-02)
+- GCC builds no longer fail `-Werror` on `-Wfree-nonheap-object` / `-Wstringop-overflow` false positives from libstdc++ at -O3 (still reported as warnings). See SECURITY-LOG.
+### Fixed (2026-11-02)
+- `mtls_transport.cpp` now compiles when OpenSSL is present (undeclared `ssl_err`, missing `<openssl/x509v3.h>`), and `MtlsTransport::recv` honors its `recv_timeout_ms` read deadline.
+### Added (2026-11-01, CUDA/ROCm llama.cpp backends)
+- Stricter configure checks for `P2PGPU_LLAMA_CUDA` (nvcc + cuBLAS) and `P2PGPU_LLAMA_HIP` (hip/hipblas/rocblas >= 6.1, `ROCM_PATH`); optional `P2PGPU_CUDA_ARCHITECTURES` / `P2PGPU_HIP_ARCHITECTURES`. ctest `gpu_option_configure` (offline) and conditional `gpu_smoke_cuda` / `gpu_smoke_rocm` (Skipped when no device/model). BUILD.md now separates compiled / enumerated / executed support. No GPU build was executed.
+### Added (2026-11-01, distributed layer sharding)
+- Added two-node layer-sharded Qwen2 GGUF inference MVP (stage_protocol, ggml_stage, test_sharded). Dev-only, not production.
+### Added (2026-11-01, real GGUF inference)
+- `GgufInferenceEngine` (`gguf_inference.hpp/.cpp`), `infer_cli`, `test_inference` (ctest `gguf_inference_boundaries`): real prompt/completion through pinned llama.cpp v0.8.0, optional `-DP2PGPU_WITH_LLAMA=ON`; `P2PGPU_LLAMA_{CUDA,HIP,VULKAN,METAL}` options with configure-time SDK checks; fail-closed backend selection; optional SHA-256 model pin. Deterministic CPU reference backend unchanged.
+### Added (2026-11-01)
+- `backend_registry`: backend availability/preference/fallback selection with injectable probe; optional build-guarded Vulkan/CUDA/HIP device *detection* (no GPU compute yet); `test_backend` (ctest `backend_selection`). See BUILD.md capability matrix.
 ### Added
 - GGUF model file parser (`gguf.hpp`/`gguf.cpp`): header validation, bounds-checked metadata
   and tensor enumeration, tensor data reads with overflow-safe size computation.
