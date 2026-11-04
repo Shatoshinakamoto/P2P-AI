@@ -369,14 +369,25 @@ def docker_p2p(model: str, keep: bool) -> int:
         return code
     finally:
         if not keep:
-            run(base + ["down", "--volumes", "--remove-orphans"], env=env)
-            env_file.unlink(missing_ok=True)
+            cleanup_code = run(base + ["down", "--volumes", "--remove-orphans"], env=env)
+            if cleanup_code == 0:
+                env_file.unlink(missing_ok=True)
+            else:
+                # Do not discard the only per-run credentials/config needed to tear
+                # down an orphaned project. Preserve the owner-only env file and
+                # print a deterministic recovery command instead.
+                print("WARNING: Docker cleanup failed; private env file retained:", file=sys.stderr, flush=True)
+                print(str(env_file), file=sys.stderr, flush=True)
+                print("Retry:", file=sys.stderr, flush=True)
+                print("docker compose -p " + project + " -f docker-compose.yml --env-file " +
+                      str(env_file) + " --profile p2p-node --profile p2p-test --profile direct-ollama down --volumes --remove-orphans",
+                      file=sys.stderr, flush=True)
         else:
             print("P2P Docker stack left running. Credentials are in the private temp env file:", flush=True)
             print(str(env_file), flush=True)
             print("Stop it with:", flush=True)
             print("docker compose -p " + project + " -f docker-compose.yml --env-file " +
-                  str(env_file) + " --profile p2p-node --profile p2p-test down --volumes --remove-orphans",
+                  str(env_file) + " --profile p2p-node --profile p2p-test --profile direct-ollama down --volumes --remove-orphans",
                   flush=True)
 
 
