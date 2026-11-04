@@ -63,7 +63,7 @@ services:
       GATEWAY_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?Set GATEWAY_ENROLL_TOKEN (>= 16 chars)}
       GATEWAY_SIGNING_KEY: ${GATEWAY_SIGNING_KEY:?Set GATEWAY_SIGNING_KEY (>= 16 chars)}
       # Local Ollama is registered as a static node.
-      GATEWAY_OLLAMA_URL: __DOLLAR__{GATEWAY_OLLAMA_URL-http://ollama:11434}
+      GATEWAY_OLLAMA_URL: ${GATEWAY_OLLAMA_URL-http://ollama:11434}
       GATEWAY_MAX_BODY_BYTES: "16777216"
       # SECURITY-WARNING: INSECURE - DEV ONLY. Plaintext HTTP on the private compose
       # network; the host port is bound to loopback below. Use GATEWAY_TLS_CERT /
