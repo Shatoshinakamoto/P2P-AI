@@ -61,6 +61,7 @@ type Config struct {
 	MaxDecompressedBytes int            `json:"max_decompressed_bytes"`
 	MaxPromptBytes       int            `json:"max_prompt_bytes"`
 	TLS                  TLSConfig      `json:"tls"`
+	OllamaTLS            TLSConfig      `json:"ollama_tls"`
 	StatusListen         string         `json:"status_listen"`
 	Hardware             HardwareConfig `json:"hardware"`
 }
@@ -82,6 +83,24 @@ func cfgErr(format string, a ...any) error {
 	return fmt.Errorf("%w: %s", ErrConfig, fmt.Sprintf(format, a...))
 }
 
+// validateTLSConfig rejects silently ignored TLS settings and malformed certificate pins.
+func validateTLSConfig(base string, t TLSConfig) error {
+	configured := t.CAFile != "" || t.ClientCertFile != "" || t.ClientKeyFile != "" || t.PinSHA256 != ""
+	if configured && !strings.HasPrefix(base, "https://") {
+		return errors.New("TLS options require an https URL")
+	}
+	if t.ClientKeyFile != "" && t.ClientCertFile == "" {
+		return errors.New("client_key_file requires client_cert_file")
+	}
+	if t.PinSHA256 != "" {
+		pin := strings.ToLower(strings.ReplaceAll(t.PinSHA256, ":", ""))
+		if !hex64.MatchString(pin) {
+			return errors.New("pin_sha256 must be a 32-byte SHA-256 hex digest")
+		}
+	}
+	return nil
+}
+
 // ParseConfig decodes and validates a JSON config. Unknown keys are ignored.
 func ParseConfig(data []byte) (Config, error) {
 	c := Defaults()
@@ -94,6 +113,18 @@ func ParseConfig(data []byte) (Config, error) {
 	}
 	if !strings.HasPrefix(c.GatewayURL, "http://") && !strings.HasPrefix(c.GatewayURL, "https://") {
 		return c, cfgErr("gateway_url must be http(s)")
+	}
+	if c.OllamaURL == "" {
+		return c, cfgErr("ollama_url must not be empty")
+	}
+	if !strings.HasPrefix(c.OllamaURL, "http://") && !strings.HasPrefix(c.OllamaURL, "https://") {
+		return c, cfgErr("ollama_url must be http(s)")
+	}
+	if err := validateTLSConfig(c.GatewayURL, c.TLS); err != nil {
+		return c, cfgErr("tls: %v", err)
+	}
+	if err := validateTLSConfig(c.OllamaURL, c.OllamaTLS); err != nil {
+		return c, cfgErr("ollama_tls: %v", err)
 	}
 	if !hex64.MatchString(c.GatewayPublicKeyHex) {
 		return c, cfgErr("gateway_public_key_hex must be 64 hex chars")
@@ -135,6 +166,18 @@ func LoadConfig(file string) (Config, error) {
 	if !filepath.IsAbs(c.IdentityKeyFile) {
 		abs, _ := filepath.Abs(file)
 		c.IdentityKeyFile = filepath.Join(filepath.Dir(abs), c.IdentityKeyFile)
+	}
+	if !filepath.IsAbs(c.OllamaTLS.CAFile) && c.OllamaTLS.CAFile != "" {
+		abs, _ := filepath.Abs(file)
+		c.OllamaTLS.CAFile = filepath.Join(filepath.Dir(abs), c.OllamaTLS.CAFile)
+	}
+	if !filepath.IsAbs(c.OllamaTLS.ClientCertFile) && c.OllamaTLS.ClientCertFile != "" {
+		abs, _ := filepath.Abs(file)
+		c.OllamaTLS.ClientCertFile = filepath.Join(filepath.Dir(abs), c.OllamaTLS.ClientCertFile)
+	}
+	if !filepath.IsAbs(c.OllamaTLS.ClientKeyFile) && c.OllamaTLS.ClientKeyFile != "" {
+		abs, _ := filepath.Abs(file)
+		c.OllamaTLS.ClientKeyFile = filepath.Join(filepath.Dir(abs), c.OllamaTLS.ClientKeyFile)
 	}
 	return c, nil
 }
