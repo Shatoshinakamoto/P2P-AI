@@ -204,11 +204,10 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="p2p-e2e-"))
     print("Logs and temporary identities:", work)
     built_gateways, built_nodes = {}, {}
-    if not a.no_build:
-        for lang in gateways:
-            built_gateways[lang] = build_gateway(lang, work)
-        for lang in nodes:
-            built_nodes[lang] = build_node(lang, work)
+    for lang in gateways:
+        built_gateways[lang] = build_gateway(lang, work)
+    for lang in nodes:
+        built_nodes[lang] = build_node(lang, work)
     summary = []
     for gw in gateways:
         for nd in nodes:
