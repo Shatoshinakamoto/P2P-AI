@@ -19,6 +19,7 @@
 | `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` | string, secret | empty | no | web (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | One-time bootstrap of the first web admin (password at least 12 characters). Ignored once an admin exists. Unset after first start so the password does not stay in the container environment. |
 | `OLLAMA_MODEL` | string | `llama3.2:1b` | no | ollama-model-init | Model pulled by the `init` profile. |
 | `GATEWAY_OLLAMA_URL` | URL or empty | `http://ollama:11434` | no | gateway | Optional static Ollama node. Empty disables it for P2P-only integration tests. |
+| `P2P_GATEWAY_HOST_PORT`, `P2P_WEB_HOST_PORT` | TCP ports | `8080`, `3000` | no | gateway, web | Loopback host ports; the docker-p2p runner allocates free ports to avoid colliding with the normal development stack. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | 1–100 | `100` in P2P test profile | no | p2p-node | Worker overload threshold for the CPU-only Docker integration; production nodes should use stricter local policy. |
 | `P2P_GATEWAY_IMAGE`, `P2P_WEB_IMAGE`, `P2P_RUNTIME_TEST_IMAGE` | image reference | `p2p-ai/<name>:dev` | no | gateway, web, p2p-runtime-tests | Image tags to build or pull. CI uses them to publish to GHCR. Pin a digest when pulling a published image. |
 
@@ -57,7 +58,7 @@ One-shot model pull and warmup against the `ollama` service. Same pinned image. 
 | `security_opt` | `no-new-privileges:true` | No setuid escalation (CIS Docker 5.25). |
 | `read_only` / `tmpfs` | `true` / `/tmp` | Immutable root filesystem (CIS Docker 5.12). |
 | `volumes` | `gateway_data:/data` | The only writable path. The image creates `/data` owned by the service user (UID 10001) with mode 0700, and a new named volume copies that. Back it up with the other volumes. `docker compose down -v` deletes it, and with it every gateway API key. |
-| `ports` | `127.0.0.1:8080:8080` | Loopback only. |
+| `ports` | `127.0.0.1:${P2P_GATEWAY_HOST_PORT:-8080}:8080` | Loopback only. |
 | `depends_on` | `ollama` healthy | |
 | `healthcheck` | `wget http://127.0.0.1:8080/health` | |
 
@@ -74,7 +75,7 @@ One-shot model pull and warmup against the `ollama` service. Same pinned image. 
 | `volumes` | `web_data:/data` | Persistent SQLite data. A new named volume copies the image's `/data`, which is owned by `p2p`, so only the service user can write it. Back it up. `docker compose down -v` deletes it. |
 | `cap_drop` | `[ALL]` | No Linux capabilities. |
 | `security_opt` | `no-new-privileges:true` | |
-| `ports` | `127.0.0.1:3000:3000` | Loopback only. Put an HTTPS reverse proxy in front for other hosts and set `TRUST_PROXY=true` there. |
+| `ports` | `127.0.0.1:${P2P_WEB_HOST_PORT:-3000}:3000` | Loopback only. Put an HTTPS reverse proxy in front for other hosts and set `TRUST_PROXY=true` there. |
 | `depends_on` | `gateway` healthy | |
 | `healthcheck` | `node -e fetch('http://127.0.0.1:3000/')` | The image also defines `HEALTHCHECK` on `/api/health`, which checks the database. |
 
