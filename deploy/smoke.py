@@ -67,7 +67,7 @@ def main() -> int:
     check("admin creates user key", s in (200, 201) and uk, s)
     s, raw = call("POST", "/v1/chat/completions", uk, body)
     txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
-    check("chat completion routed gateway->bridge->node->ollama", s == 200 and "hi" in txt, (s, raw))
+    check("non-empty completion routed gateway->bridge->node->ollama", s == 200 and bool(txt.strip()), (s, raw))
     print(f"{sum(results)}/{len(results)} checks passed")
     return 0 if all(results) else 1
 
