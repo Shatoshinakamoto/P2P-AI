@@ -6,6 +6,8 @@
 param([switch]$E2e, [switch]$AllGateways)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
+$venvScripts = Join-Path $root ".venv\Scripts"
+if (Test-Path $venvScripts) { $env:Path = "$venvScripts;$env:Path" }
 $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "Machine") +
     ";" + [Environment]::GetEnvironmentVariable("Path", "User") +
     ";$env:USERPROFILE\.cargo\bin"
