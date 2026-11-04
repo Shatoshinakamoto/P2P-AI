@@ -147,6 +147,7 @@ python scripts/p2p.py setup
 python scripts/p2p.py doctor
 python scripts/p2p.py test
 python scripts/p2p.py docker-node
+python scripts/p2p.py docker-p2p --model llama3.2:1b
 python scripts/p2p.py matrix
 python scripts/p2p.py matrix --gateways all
 python scripts/p2p.py stack-up
@@ -159,6 +160,7 @@ bash scripts/p2p.sh setup
 bash scripts/p2p.sh doctor
 bash scripts/p2p.sh test
 bash scripts/p2p.sh docker-node
+bash scripts/p2p.sh docker-p2p --model llama3.2:1b
 bash scripts/p2p.sh matrix
 bash scripts/p2p.sh matrix --gateways all
 bash scripts/p2p.sh stack-up
@@ -176,14 +178,19 @@ are isolated in the repository .venv/; generated environments and local credenti
    and a test-only mock Ollama. It verifies node registration/authentication and the gateway-to-node
    inference route in a reproducible, CPU-only container network. It does not prove real model quality,
    GPU execution, or all node-language implementations.
-2. **matrix** runs a real Ollama server on the host and tests the selected gateway/node language
+2. **docker-p2p** starts an isolated root Compose project with the real Ollama container, Go gateway,
+   NodeBridge and Python P2P node. It disables the gateway's static/direct Ollama node, warms the
+   selected model, waits for the peer to register, then sends a real inference request through the
+   node. The model and identity volumes persist between runs. This validates the Python node in Docker,
+   not all node languages or GPU execution.
+3. **matrix** runs a real Ollama server on the host and tests the selected gateway/node language
    combinations through NodeBridge. The default is the production Go gateway against Python,
    TypeScript, Go, Rust and C++ nodes. --gateways all expands to all four gateway implementations.
    It uses an already-pulled model, warms it before testing, and exercises scripts/e2e_check.py:
    node registration, auth failures, OpenAI and Ollama APIs, non-streaming and streaming responses,
-   usage, tool-call round trip and job status.
-3. **stack-up** starts the separate root application stack (web frontend, Go gateway and Ollama).
-   It does not start NodeBridge or a P2P node; use docker-node or matrix for that.
+   usage, tool-call round trip and job status. Each language is a separate host process, not a container.
+4. **stack-up** starts the separate root application stack (web frontend, Go gateway and Ollama).
+   It does not start NodeBridge or a P2P node; use docker-node, docker-p2p or matrix for that.
 
 Equivalent native commands remain available:
 
@@ -212,7 +219,7 @@ ollama pull granite4:3b
 ollama list
 ```
 
-Then run python scripts/p2p.py matrix --model granite4:3b on Windows, or bash scripts/p2p.sh matrix --model granite4:3b on Linux/macOS. The matrix uses
+Then run python scripts/p2p.py matrix --model granite4:3b on Windows, or bash scripts/p2p.sh matrix --model granite4:3b on Linux/macOS. The docker-p2p command instead pulls and warms its model inside the dedicated Ollama container. The matrix uses
 OLLAMA_HOST or --ollama-url to locate the host service. No model is downloaded by the matrix.
 For a remote Ollama endpoint, keep it on a trusted network and use an authenticated TLS endpoint;
 do not expose an unauthenticated Ollama listener to the public internet.
