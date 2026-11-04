@@ -22,22 +22,24 @@ How to run P2P-AI (Distributed AI Inference Network) with Docker Compose for dev
 
 ```mermaid
 flowchart LR
-  B[Browser] -->|HTTP, loopback :3000| W[Web front-end<br/>Next.js, SQLite on /data]
-  W -->|HTTP + API key| G[Go gateway :8080]
-  W -.->|simulated or direct mode| O
-  G -->|HTTP| O[Ollama :11434]
-  G -->|HTTP or HTTPS| N[Nodes<br/>Python, Go, TS, Rust, C++]
-  G -.->|optional, --profile cache| R[(Redis)]
-  H[Head stage] -->|mTLS 1.3| T[p2p_stage_worker<br/>tail stage]
+  B[Browser / API client] --> I[Loopback ingress]
+  I --> W[Web frontend]
+  I --> G[Go gateway]
+  W -->|gateway API only| G
+  G -->|authenticated control / inference| BR[NodeBridge]
+  BR --> N[P2P node]
+  N -->|provider-local only| O[Provider Ollama]
+  N <-->|mTLS / signed stage data, future| T[Other provider node]
+  G -.->|control plane only| H[Shard plan coordinator]
 ```
 
 | Component | Source | Port | Purpose |
 |---|---|---|---|
 | Web front-end | `p2p-ai-model-network/web` (Next.js 16, Node 22) | 3000 | Accounts, chat, admin pages. Stores users, sessions, keys and usage in **SQLite** (`node:sqlite`) at `DB_PATH`. |
 | Go gateway | `P2P-AI-Gateways/Go` (Go 1.26, standard library only) | 8080 | OpenAI and Ollama compatible API, API keys, rate limits, node registry and routing. |
-| Ollama | `ollama/ollama` image, pinned by digest | 11434 | Local model backend, registered with the gateway as a static node. |
+| Provider Ollama | `ollama/ollama` image, pinned by digest | private container network | Provider-local model backend. Only its P2P node can reach it; gateway does not have direct network membership. |
 | Redis (optional) | `redis:7-alpine`, pinned by digest | 6379 (container only) | Shared gateway state for several replicas (`GATEWAY_REDIS_URL`). |
-| Nodes | `P2P-AI-Nodes/*` | varies | Donate compute; register with a gateway. Not part of the root compose file (see `deploy/`). |
+| Nodes | `P2P-AI-Nodes/*` | private provider networks | Provider-owned workers register through NodeBridge; the root real-Ollama profile currently runs the Python reference node. Other language implementations have separate tests. |
 | Stage worker | `distributed-ai-model-network` (`p2p_stage_worker`) | operator's choice | Tail stage of two-node sharded inference over mTLS. See [docs/commands/p2p-stage-worker.md](docs/commands/p2p-stage-worker.md). |
 | Runtime tests | `distributed-ai-model-network/Dockerfile` | none | One-shot C++ runtime test image (`--profile test`). |
 
@@ -47,8 +49,18 @@ There is no PostgreSQL service. The web app has always used SQLite; an unused Po
 
 Requirements: Docker Engine 24+ (or Docker Desktop) with Compose v2.17+, about 8 GB of RAM, and disk space for one Ollama model.
 
-### 1. Start the stack
-The wrapper scripts create the gateway secrets once, store them in your user config directory with owner-only permissions, and start everything:
+### 1. Run the canonical P2P integration
+The recommended development test creates a unique isolated Docker project, fresh per-run secrets, a legacy Ollama canary on a separate network, a provider Ollama, Go gateway, NodeBridge and Python node. The gateway has no direct Ollama network membership:
+
+```bash
+python scripts/p2p.py docker-p2p --model llama3.2:1b   # Windows 11
+bash scripts/p2p.sh docker-p2p --model llama3.2:1b     # Linux/macOS
+```
+
+This proves the API request path through the P2P node. Browser chat through the P2P route and the other node-language containers remain separate TODOs.
+
+### 2. Legacy direct compatibility stack (not P2P)
+The wrapper scripts below retain the old direct gateway-to-Ollama path for compatibility testing only:
 ```bash
 bash scripts/dev-stack.sh          # Linux, macOS
 pwsh scripts/dev-stack.ps1         # Windows
@@ -58,8 +70,8 @@ They also download the small default model (`llama3.2:1b`). Stop with `bash scri
 To run Compose yourself, export the three required gateway secrets first (each at least 16 random characters, for example from `python3 -c 'import secrets; print(secrets.token_hex(24))'`):
 ```bash
 export GATEWAY_ADMIN_KEY=... GATEWAY_ENROLL_TOKEN=... GATEWAY_SIGNING_KEY=...
-docker compose up --build --wait
-docker compose --profile init run --rm ollama-model-init
+docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up --build --wait
+docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init
 ```
 
 ### 2. Create the first web admin
