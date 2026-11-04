@@ -234,6 +234,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                    help="model that Ollama has pulled (default: $OLLAMA_MODEL or %(default)s)")
     p.add_argument("--compose-file", default=None, help="compose file passed to docker compose -f (default: Compose's own lookup)")
     p.add_argument("--compose-env-file", default=None, help="private env file passed to docker compose --env-file")
+    p.add_argument("--expect-unavailable", action="store_true",
+                   help="negative P2P test: require gateway and web inference to fail with HTTP 5xx")
     p.add_argument("--timeout", type=float, default=180.0,
                    help="seconds to wait for each readiness condition and per HTTP request (default: %(default)s)")
     a = p.parse_args(argv)
@@ -283,10 +285,14 @@ def main(argv: list[str]) -> int:
         def model_listed() -> bool:
             st, body = gw.call("GET", "/v1/models", bearer=key)
             return st == 200 and isinstance(body, dict) and any(m.get("id") == a.model for m in body.get("data") or [] if isinstance(m, dict))
-        # The gateway refreshes its registered peer model list every rebalance interval (15 s).
-        r.check(f"gateway lists {a.model}", wait_for(model_listed, a.timeout), "model not listed; was it pulled?")
+        # During an outage, cached model metadata is not proof of readiness; test inference itself.
+        if not a.expect_unavailable:
+            r.check(f"gateway lists {a.model}", wait_for(model_listed, a.timeout), "model not listed; was it pulled?")
         s, text = gateway_chat(gw, key, a.model)
-        r.check("chat through the gateway (gateway -> Ollama)", s == 200 and text.strip() != "", s)
+        if a.expect_unavailable:
+            r.check("gateway inference fails closed during P2P provider outage (5xx)", 500 <= s < 600, s)
+        else:
+            r.check("chat through the gateway (gateway -> selected route)", s == 200 and text.strip() != "", s)
 
         # Metrics (only when the stack was started with GATEWAY_METRICS_TOKEN).
         if metrics_token:
