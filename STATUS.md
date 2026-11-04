@@ -1,11 +1,11 @@
 # P2P-AI — Project Status & Handoff Log
 
-## 2026-11-04 follow-up after PR #33 merge
-- PR #33 (security: enforce P2P-only gateway routing and harden Docker integration) has been merged into `main`.
-- Post-merge improvements are isolated in [PR #34](https://github.com/Shatoshinakamoto/P2P-AI/pull/34): authenticated web `/api/chat` must fail closed during both node-offline and provider-Ollama-offline tests; the host language matrix rejects direct gateway fallback and unexpected peers; runner cleanup and secret handling are hardened.
-- PR #34 remains draft. No GitHub Actions run/status is currently reported for its head, and no Docker runtime result is claimed. Run the real Ollama P2P Docker acceptance on Linux and Windows 11 before promoting the PR.
+## 2026-11-04 follow-up after PR #34 merge
+- PR #33 (P2P-only gateway routing and Docker isolation) and PR #34 (authenticated web outage smoke, stricter language-matrix peer assertions, runner/secret cleanup, and network membership checks) are merged into `main`.
+- Current follow-up: [PR #35](https://github.com/Shatoshinakamoto/P2P-AI/pull/35) fixes a defect in Docker network-name normalization and adds focused unit tests to CI.
+- The network-name fix has source-level coverage only at this point. No Docker Engine run, real Ollama inference, network reachability probe, Windows ACL runtime test, or Linux/Windows acceptance result is claimed. The P2P path remains a release blocker until those runs pass and their logs are recorded.
 
-**Last updated:** 2026-11-04 (PR #33 merged; web outage smoke follow-up in PR #34)
+**Last updated:** 2026-11-04 (PR #34 merged; PR #35 fixes Docker network-name assertions)
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
 
