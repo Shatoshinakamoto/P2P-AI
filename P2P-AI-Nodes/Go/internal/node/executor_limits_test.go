@@ -11,7 +11,7 @@ func TestPreparePromptCapsMessagesAndFilesTogether(t *testing.T) {
 		t.Fatal("oversized messages bypassed max_prompt_bytes")
 	}
 
-	file := map[string]any{"name": "payload.txt", "gzip_b64": CompressB64([]byte(strings.Repeat("f", 300)))}
+	file := map[string]any{"name": "payload.txt", "gzip_b64": CompressB64([]byte(strings.Repeat("f", 450)))}
 	body := map[string]any{
 		"prompt":   strings.Repeat("p", 100),
 		"messages": []any{map[string]any{"role": "user", "content": "short"}},
