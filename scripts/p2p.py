@@ -176,16 +176,21 @@ def docker_p2p(model: str, keep: bool) -> int:
             return code
         code = run(base + ["--profile", "p2p-node", "run", "--rm", "p2p-model-init"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "ollama"], env=env)
+            run(base + ["logs", "--tail=100", "p2p-ollama"], env=env)
             return code
         code = run(base + ["--profile", "p2p-node", "up", "--build", "-d", "bridge", "p2p-node"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node", "p2p-ollama"], env=env)
             return code
+        code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
+                    "--project", "p2p-ai-p2p-test"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node", "p2p-ollama"], env=env)
+            return code
         code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
                            "run", "--rm", "p2p-smoke"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node", "ollama"], env=env)
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node", "p2p-ollama"], env=env)
         return code
     finally:
         if not keep:
