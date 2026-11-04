@@ -59,8 +59,10 @@ for the temporary secret file still requires a runtime verification.
 9. The fixed-upstream ingress exposes only loopback host ports for gateway and web.
 10. The existing gateway/web smoke runs against the same base-only Compose project: web admin login, session cookies, CSRF rejection, model listing, web `/api/chat` through the P2P node, gateway restart persistence, post-restart web chat, and temporary key revocation.
 11. The network checker runs again after the gateway restart to prove the node re-registers and both Ollama routes remain blocked.
+12. Stop the only P2P node; the gateway must return 5xx rather than falling back to either Ollama or a simulated response. Restore the node and verify peer/network recovery.
+13. Keep the node online but stop provider Ollama; inference must again fail with 5xx. Restore Ollama and the node, recheck isolation and require a successful recovery inference.
 
-The web smoke uses the actual web server's authenticated HTTP/session/CSRF API, but does not yet automate a real browser UI. Streaming/cancellation, per-request node execution attribution, all five node-language containers, GPU inference, multi-host operation, and sharded model execution remain separate gates. Those are separate acceptance gates in NEXT_TODO.md.
+The web smoke uses the actual web server's authenticated HTTP/session/CSRF API. Negative outage checks currently accept the 5xx class; stable error-code assertions and a real browser UI test remain open. Streaming/cancellation, per-request node execution attribution, all five node-language containers, GPU inference, multi-host operation, and sharded model execution remain separate gates. Those are separate acceptance gates in NEXT_TODO.md.
 
 ## Related tests
 
