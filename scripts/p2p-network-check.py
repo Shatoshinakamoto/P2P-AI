@@ -25,7 +25,7 @@ def main() -> int:
     base += ["--profile", "p2p-node"]
     # A missing/stopped container must not be misreported as a successful deny rule.
     required = {
-        "gateway": ["sh", "-c", "command -v wget >/dev/null"],
+        "gateway": ["sh", "-c", "command -v wget >/dev/null && test -z \"${GATEWAY_OLLAMA_URL:-}\""],
         "bridge": ["python", "-c", "import socket"],
         "web": ["node", "-e", "process.exit(0)"],
         "ingress": ["sh", "-c", "command -v wget >/dev/null"],
@@ -39,8 +39,14 @@ def main() -> int:
         if not running.stdout.strip() or ready is None or ready.returncode != 0:
             print(f"FAIL network isolation preflight: {service} is not running or probe tool is unavailable", file=sys.stderr)
             return 1
+    legacy_ollama = subprocess.run(base + ["ps", "--status", "running", "-q", "ollama"],
+                                    cwd=ROOT, capture_output=True, text=True)
+    if legacy_ollama.stdout.strip():
+        print("FAIL network isolation: legacy direct Ollama service is running in the P2P-only project", file=sys.stderr)
+        return 1
     probes = [
         ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://p2p-ollama:11434/api/version"], False, "cannot reach provider Ollama"),
+        ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://ollama:11434/api/version"], False, "cannot reach legacy direct Ollama"),
         ("bridge", ["python", "-c", "import socket; socket.create_connection(('p2p-ollama',11434),timeout=2)"], False, "cannot reach provider Ollama"),
         ("web", ["node", "-e", "require('dns').lookup('p2p-ollama', e => process.exit(e ? 1 : 0))"], False, "cannot resolve provider Ollama"),
         ("ingress", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://p2p-ollama:11434/api/version"], False, "cannot reach provider Ollama"),
@@ -51,6 +57,7 @@ def main() -> int:
         ("p2p-node", ["python", "-c", "import urllib.request; urllib.request.urlopen('http://bridge:8090/health',timeout=3)"], True, "can reach NodeBridge"),
         ("p2p-node", ["python", "-c", "import urllib.request; urllib.request.urlopen('http://gateway:8080/health',timeout=2)"], False, "cannot bypass NodeBridge to reach gateway"),
         ("web", ["node", "-e", "fetch('http://bridge:8090/health').then(()=>process.exit(0)).catch(()=>process.exit(1))"], False, "cannot reach NodeBridge directly"),
+        ("ingress", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://bridge:8090/health"], False, "cannot reach NodeBridge directly"),
         ("bridge", ["python", "-c", "import socket; socket.create_connection(('web',3000),timeout=2)"], False, "cannot reach web directly"),
     ]
     failed = 0
