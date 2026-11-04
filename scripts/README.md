@@ -141,7 +141,7 @@ claiming a deployment.
 
 Use the Python standard-library launcher to select the native PowerShell or Bash scripts automatically:
 
-\`\`\`text
+```text
 python scripts/p2p.py setup                 # toolchains, isolated .venv, Python/npm dependencies
 python scripts/p2p.py doctor                # check required tools; Docker/Ollama are optional
 python scripts/p2p.py test                  # component build + unit test suites
@@ -150,7 +150,7 @@ python scripts/p2p.py matrix                # live Go gateway x all five node la
 python scripts/p2p.py matrix --gateways all # full 4 gateway x 5 node language matrix
 python scripts/p2p.py stack-up              # root web + Go gateway + Ollama development stack
 python scripts/p2p.py stack-down
-\`\`\`
+```
 
 Run from the repository root. On Windows 11 use PowerShell or Windows Terminal; setup uses
 setup-toolchains.ps1. On Linux/macOS it uses setup-toolchains.sh and the detected package
@@ -174,15 +174,15 @@ are isolated in the repository .venv/; generated environments and local credenti
 
 Equivalent native commands remain available:
 
-\`\`\`powershell
+```powershell
 .\scripts\test-all.ps1
 .\scripts\e2e-matrix.ps1 -Gateways go -Nodes python,ts,go,rust,cpp -Model granite4:3b
-\`\`\`
+```
 
-\`\`\`bash
+```bash
 bash scripts/test-all.sh
 bash scripts/e2e-matrix.sh --gateways go --nodes all --model granite4:3b
-\`\`\`
+```
 
 test-all --e2e (PowerShell -E2e) runs the focused Go gateway x all-node matrix.
 Use test-all.sh --e2e-all or test-all.ps1 -E2e -AllGateways for the full 20-combination matrix.
@@ -194,10 +194,10 @@ directory; remove that directory after diagnosis if it is no longer needed.
 
 Install Ollama on the host, start its service, and pull the model once:
 
-\`\`\`bash
+```bash
 ollama pull granite4:3b
 ollama list
-\`\`\`
+```
 
 Then run python scripts/p2p.py matrix --model granite4:3b. The matrix uses
 OLLAMA_HOST or --ollama-url to locate the host service. No model is downloaded by the matrix.
