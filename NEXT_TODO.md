@@ -81,14 +81,14 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 **Go gateway completion gates**
 - [ ] Audit every package and route against `P2P-AI-Gateways/SPEC.md`, `docs/universal-architecture.md`, `docs/security-model.md`, `docs/production-readiness.md` and `docs/REQUIREMENTS_TRACEABILITY.md`; map each requirement to Go source, tests and evidence.
-- [ ] Make P2P-only mode an enforceable runtime policy: reject/disable static gateway-local Ollama, prohibit direct-provider fallback, and prove unavailable peers produce bounded 503 responses.
+- [~] Go gateway now has `GATEWAY_P2P_ONLY`: startup rejects any non-empty `GATEWAY_OLLAMA_URL`; root P2P Compose enables it and the explicit direct-compatibility overlay disables it. Unit tests added; CI/runtime tests pending. Still prove unavailable peers produce bounded 503 responses and that all gateway ports enforce the same policy before language parity.
 - [ ] Complete native NODE-SPEC peer enrollment/authentication and signed-command lifecycle, or formally retain NodeBridge as a versioned, secured component with explicit compatibility tests. Do not leave two undocumented protocol contracts.
 - [ ] Complete capability/model-digest registry, model placement, worker load/unload, capacity-aware scheduling, queueing, retry/reschedule, health/heartbeat expiry and deterministic cancellation.
 - [ ] Complete OpenAI/Ollama API compatibility, streaming, tool-call round trips (client-executed only), usage metering, per-key/IP quotas, job status and API error semantics.
 - [ ] Complete durable state, Redis multi-replica behavior, key rotation/revocation, safe restart/recovery, migration/versioning and backup/restore tests.
 - [ ] Complete secure transport and identity lifecycle: TLS policy, optional mTLS, gateway signing-key persistence/rotation, peer binding, replay protection, expiry, authorization and secret-file permissions.
 - [ ] Add bounded structured logs, end-to-end correlation IDs, request/job/node/provider attribution, traces and metrics without logging prompts, credentials, private keys or unbounded attacker-controlled labels.
-- [ ] Add adversarial tests for SSRF, redirect handling, request/response size limits, decompression bombs, replay, stale sessions, spoofed peer IDs, compromised gateway credentials, Redis failure, race conditions and resource exhaustion.
+- [~] Go gateway and Go node HTTP clients now reject redirects; gateway tests assert a node redirect target never receives inference traffic, and node tests assert provider redirect targets are not contacted. CI execution pending. Remaining adversarial cases: SSRF, request/response size limits, decompression bombs, replay, stale sessions, spoofed peer IDs, compromised gateway credentials, Redis failure, race conditions and resource exhaustion.
 
 **Go node completion gates**
 - [~] Add independently configurable provider-Ollama TLS trust (CA, optional client certificate and SHA-256 leaf pin); reject TLS options on plaintext URLs; prevent HTTP redirects from forwarding prompts or credentials. Automated tests added; CI execution pending.
