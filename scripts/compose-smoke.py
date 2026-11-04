@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""compose-smoke.py: end-to-end smoke test of the root docker-compose.yml stack.
+"""compose-smoke.py: end-to-end gateway/web smoke for legacy or P2P Compose topologies.
 
 Purpose
-    Proves that the stack a developer starts with `docker compose up` actually works end to
-    end: Ollama -> Go gateway -> web app, including the security controls on the way. CI runs
-    it in the `compose-smoke` job (.github/workflows/ci-cd.yml). Docs:
+    Tests gateway authentication, API inference, web sessions/CSRF, web-to-gateway inference,
+    gateway restart persistence and key revocation. With docker-compose.direct.yml it tests the
+    legacy direct Ollama compatibility route; with the P2P-only Compose profile and a live node it
+    tests web -> gateway -> NodeBridge -> node -> provider Ollama. Network isolation must be checked
+    separately with scripts/p2p-network-check.py.
+    Docs:
     docs/commands/compose-smoke.md.
 
 What it does (in order; every step prints PASS or FAIL)
@@ -176,14 +179,16 @@ def wait_for(fn, seconds: float, interval: float = 2.0):
     return value
 
 
-def compose(args: list[str], compose_file: str | None, extra_env: dict[str, str] | None, timeout: float) -> int:
+def compose(args: list[str], compose_file: str | None, compose_env_file: str | None, extra_env: dict[str, str] | None, timeout: float) -> int:
     """Run `docker compose [-f FILE] ARGS...` without a shell and return its exit code.
 
     SECURITY: argument list, no shell (CWE-78). extra_env adds variables for compose
     interpolation; output goes to this process's stdout, and compose does not print
     environment values.
     """
-    cmd = ["docker", "compose"] + (["-f", compose_file] if compose_file else []) + args
+    cmd = (["docker", "compose"] +
+           (["-f", compose_file] if compose_file else []) +
+           (["--env-file", compose_env_file] if compose_env_file else []) + args)
     env = dict(os.environ)
     if extra_env:
         env.update(extra_env)
@@ -195,7 +200,7 @@ def compose(args: list[str], compose_file: str | None, extra_env: dict[str, str]
 
 
 def gateway_chat(gw: Http, key: str, model: str) -> tuple[int, str]:
-    """One non-streaming OpenAI-style chat completion through the gateway: (status, text)."""
+    """One non-streaming OpenAI-style chat completion through the selected gateway route: (status, text)."""
     s, b = gw.call("POST", "/v1/chat/completions", bearer=key, body={
         "model": model, "stream": False, "max_tokens": 16,
         "messages": [{"role": "user", "content": CHAT_PROMPT}]})
@@ -209,7 +214,7 @@ def gateway_chat(gw: Http, key: str, model: str) -> tuple[int, str]:
 
 
 def web_chat(web: Http, model: str, csrf: str | None) -> tuple[int, str, Any]:
-    """One non-streaming chat through the web app's Ollama-compatible /api/chat."""
+    """One non-streaming chat through the web app's Ollama-compatible /api/chat; the selected Compose topology determines whether gateway routing is legacy-direct or P2P-node-backed."""
     headers = {"X-CSRF-Token": csrf} if csrf else {}
     s, b = web.call("POST", "/api/chat", use_cookies=True, headers=headers, body={
         "model": model, "stream": False, "options": {"num_predict": 16},
@@ -222,12 +227,15 @@ def web_chat(web: Http, model: str, csrf: str | None) -> tuple[int, str, Any]:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     """Command-line options; see docs/commands/compose-smoke.md."""
-    p = argparse.ArgumentParser(description="End-to-end smoke test of the root compose stack.")
+    p = argparse.ArgumentParser(description="End-to-end gateway and web smoke for the selected Compose topology.")
     p.add_argument("--gateway", default="http://127.0.0.1:8080", help="gateway base URL (default: %(default)s)")
     p.add_argument("--web", default="http://127.0.0.1:3000", help="web base URL (default: %(default)s)")
     p.add_argument("--model", default=os.environ.get("OLLAMA_MODEL") or "llama3.2:1b",
                    help="model that Ollama has pulled (default: $OLLAMA_MODEL or %(default)s)")
     p.add_argument("--compose-file", default=None, help="compose file passed to docker compose -f (default: Compose's own lookup)")
+    p.add_argument("--compose-env-file", default=None, help="private env file passed to docker compose --env-file")
+    p.add_argument("--expect-unavailable", action="store_true",
+                   help="negative P2P test: require gateway and web inference to fail with HTTP 5xx")
     p.add_argument("--timeout", type=float, default=180.0,
                    help="seconds to wait for each readiness condition and per HTTP request (default: %(default)s)")
     a = p.parse_args(argv)
@@ -277,10 +285,14 @@ def main(argv: list[str]) -> int:
         def model_listed() -> bool:
             st, body = gw.call("GET", "/v1/models", bearer=key)
             return st == 200 and isinstance(body, dict) and any(m.get("id") == a.model for m in body.get("data") or [] if isinstance(m, dict))
-        # The gateway refreshes the static Ollama node's model list every rebalance interval (15 s).
-        r.check(f"gateway lists {a.model}", wait_for(model_listed, a.timeout), "model not listed; was it pulled?")
+        # During an outage, cached model metadata is not proof of readiness; test inference itself.
+        if not a.expect_unavailable:
+            r.check(f"gateway lists {a.model}", wait_for(model_listed, a.timeout), "model not listed; was it pulled?")
         s, text = gateway_chat(gw, key, a.model)
-        r.check("chat through the gateway (gateway -> Ollama)", s == 200 and text.strip() != "", s)
+        if a.expect_unavailable:
+            r.check("gateway inference fails closed during P2P provider outage (5xx)", 500 <= s < 600, s)
+        else:
+            r.check("chat through the gateway (gateway -> selected route)", s == 200 and text.strip() != "", s)
 
         # Metrics (only when the stack was started with GATEWAY_METRICS_TOKEN).
         if metrics_token:
@@ -292,7 +304,8 @@ def main(argv: list[str]) -> int:
                     and key not in body and key_id not in body, s)
 
         # 4. Web app in gateway mode with the new key.
-        rc = compose(["up", "-d", "--wait", "--no-deps", "web"], a.compose_file, {"WEB_GATEWAY_API_KEY": key}, a.timeout + 120)
+        rc = compose(["up", "-d", "--wait", "--no-deps", "web"], a.compose_file, a.compose_env_file,
+                     {"WEB_GATEWAY_API_KEY": key}, a.timeout + 120)
         r.check("web recreated with the gateway key", rc == 0, f"exit {rc}")
         r.check("web /api/health after recreate", wait_for(lambda: web.call("GET", "/api/health")[0] == 200, a.timeout))
         s, b = web.call("POST", "/api/auth/login", body={"email": email, "password": password})
@@ -311,7 +324,7 @@ def main(argv: list[str]) -> int:
         r.check("chat through the web (web -> gateway -> Ollama)", s == 200 and text.strip() != "", (s, err_code(b)))
 
         # 5. Gateway restart: the key must survive (GATEWAY_STATE_FILE on the gateway_data volume).
-        rc = compose(["restart", "gateway"], a.compose_file, None, a.timeout + 60)
+        rc = compose(["restart", "gateway"], a.compose_file, a.compose_env_file, None, a.timeout + 60)
         r.check("gateway restarted", rc == 0, f"exit {rc}")
         r.check("gateway /health after restart", wait_for(lambda: gw.call("GET", "/health")[0] == 200, a.timeout))
         s, _ = gw.call("GET", "/v1/usage", bearer=key)

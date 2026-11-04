@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import re
 import secrets
@@ -27,6 +28,22 @@ def environment() -> dict:
     env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
     env["VIRTUAL_ENV"] = str(VENV)
     return env
+
+
+def secure_temp_file(path: Path) -> None:
+    """Restrict per-run Compose secrets to the invoking user on every OS."""
+    if os.name == "nt":
+        icacls = shutil.which("icacls")
+        if not icacls:
+            raise RuntimeError("icacls is required to secure the temporary P2P secret file on Windows")
+        result = subprocess.run(
+            [icacls, str(path), "/inheritance:r", "/grant:r", f"{getpass.getuser()}:(F)"],
+            capture_output=True, text=True, check=False)
+        if result.returncode:
+            raise RuntimeError("could not apply a private Windows ACL to the temporary P2P secret file: " +
+                               (result.stderr.strip() or result.stdout.strip()))
+    else:
+        os.chmod(path, 0o600)
 
 
 def compose_host_port(base: list[str], service: str, target_port: int, env: dict) -> int:
@@ -164,13 +181,22 @@ def docker_p2p(model: str, keep: bool) -> int:
     project = "p2p-ai-p2p-" + secrets.token_hex(6)
     fd, env_name = tempfile.mkstemp(prefix=project + "-", suffix=".env")
     env_file = Path(env_name)
+    admin_key = secrets.token_urlsafe(32)
+    enroll_token = secrets.token_urlsafe(32)
+    signing_key = secrets.token_urlsafe(32)
+    web_admin_email = "p2p-smoke-" + secrets.token_hex(6) + "@example.test"
+    web_admin_password = secrets.token_urlsafe(32)
     try:
-        os.chmod(env_file, 0o600)
+        # Restrict access before any secret bytes are written (especially important
+        # on Windows, where tempfile creation alone does not guarantee a private ACL).
+        secure_temp_file(env_file)
         with os.fdopen(fd, "w", encoding="ascii") as secret_file:
             secret_file.write(
-                "GATEWAY_ADMIN_KEY=" + secrets.token_urlsafe(32) + "\n"
-                "GATEWAY_ENROLL_TOKEN=" + secrets.token_urlsafe(32) + "\n"
-                "GATEWAY_SIGNING_KEY=" + secrets.token_urlsafe(32) + "\n"
+                "GATEWAY_ADMIN_KEY=" + admin_key + "\n"
+                "GATEWAY_ENROLL_TOKEN=" + enroll_token + "\n"
+                "GATEWAY_SIGNING_KEY=" + signing_key + "\n"
+                "WEB_ADMIN_EMAIL=" + web_admin_email + "\n"
+                "WEB_ADMIN_PASSWORD=" + web_admin_password + "\n"
             )
     except Exception:
         try:
@@ -179,9 +205,22 @@ def docker_p2p(model: str, keep: bool) -> int:
             raise
 
     env = os.environ.copy()
-    # Do not let ambient credentials override the disposable per-run secrets.
-    for key in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY"):
+    # Do not let ambient credentials, external Redis, web keys or image overrides
+    # leak into or alter this disposable integration environment.
+    for key in (
+        "GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY",
+        "WEB_ADMIN_EMAIL", "WEB_ADMIN_PASSWORD",
+        "P2P_GATEWAY_IMAGE", "P2P_WEB_IMAGE", "P2P_NODE_IMAGE",
+        "P2P_INGRESS_IMAGE", "P2P_RUNTIME_TEST_IMAGE", "NODE_LANG",
+    ):
         env.pop(key, None)
+    # Explicitly disable every optional path that could create a hidden route/state dependency.
+    env.update({
+        "GATEWAY_OLLAMA_URL": "",
+        "GATEWAY_REDIS_URL": "",
+        "GATEWAY_METRICS_TOKEN": "",
+        "WEB_GATEWAY_API_KEY": "",
+    })
     # Empty host-port values ask Compose/Docker to allocate ephemeral loopback ports.
     # This avoids the bind-close-rebind race from probing free ports in advance.
     env.update({"GATEWAY_LANG": "go", "GATEWAY_OLLAMA_URL": "",
@@ -195,8 +234,9 @@ def docker_p2p(model: str, keep: bool) -> int:
         code = run(base + ["--profile", "p2p-node", "config", "--quiet"], env=env)
         if code:
             return code
-        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "-d",
-                           "gateway", "web", "p2p-ollama"], env=env)
+        code = run(base + ["--profile", "p2p-node", "--profile", "direct-ollama",
+                           "up", "--no-deps", "--build", "--wait", "--wait-timeout", "120", "-d",
+                           "gateway", "web", "ollama", "p2p-ollama"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "p2p-ollama"], env=env)
             return code
@@ -221,7 +261,7 @@ def docker_p2p(model: str, keep: bool) -> int:
                            "--wait-timeout", "90", "-d", "p2p-node", "ingress"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
-                        "p2p-ollama", "ingress"], env=env)
+                        "ollama", "p2p-ollama", "ingress"], env=env)
             return code
 
         env["P2P_GATEWAY_HOST_PORT"] = str(compose_host_port(base, "ingress", 8080, env))
@@ -234,24 +274,124 @@ def docker_p2p(model: str, keep: bool) -> int:
                     "--project", project, "--env-file", str(env_file)], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
-                        "p2p-ollama", "ingress"], env=env)
+                        "ollama", "p2p-ollama", "ingress"], env=env)
             return code
         code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
                            "run", "--no-deps", "--rm", "p2p-smoke"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
-                        "p2p-ollama", "ingress"], env=env)
+                        "ollama", "p2p-ollama", "ingress"], env=env)
+            return code
+
+        # Exercise the actual web server's session/CSRF/chat path through the same
+        # P2P gateway. Recreate web with a short-lived gateway key and restart the
+        # gateway using this project's base-only Compose file and private env file.
+        smoke_env = env.copy()
+        smoke_env.update({
+            "COMPOSE_PROJECT_NAME": project,
+            "GATEWAY_ADMIN_KEY": admin_key,
+            "WEB_ADMIN_EMAIL": web_admin_email,
+            "WEB_ADMIN_PASSWORD": web_admin_password,
+            "COMPOSE_FILE": str(ROOT / "docker-compose.yml"),
+        })
+        code = run([
+            py, str(ROOT / "scripts/compose-smoke.py"),
+            "--gateway", "http://127.0.0.1:" + env["P2P_GATEWAY_HOST_PORT"],
+            "--web", "http://127.0.0.1:" + env["P2P_WEB_HOST_PORT"],
+            "--model", model,
+            "--compose-file", str(ROOT / "docker-compose.yml"),
+            "--compose-env-file", str(env_file),
+            "--timeout", "240",
+        ], env=smoke_env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama", "ingress"], env=env)
+            return code
+
+        # The web smoke restarts the gateway; confirm the peer has re-registered and
+        # all forbidden Ollama routes remain blocked afterward.
+        code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
+                    "--project", project, "--env-file", str(env_file)], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama", "ingress"], env=env)
+            return code
+
+        # Negative 1: remove the only P2P worker. The gateway must return 5xx,
+        # not route to either Ollama service or synthesize a response.
+        code = run(base + ["stop", "p2p-node"], env=env)
+        if code:
+            return code
+        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+                           "run", "--no-deps", "--rm", "-e", "SMOKE_EXPECT_UNAVAILABLE=1",
+                           "-e", "SMOKE_EXPECT_NODE_OFFLINE=1", "p2p-smoke"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama"], env=env)
+            return code
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
+                           "--wait-timeout", "90", "-d", "p2p-node"], env=env)
+        if code:
+            return code
+        code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
+                    "--project", project, "--env-file", str(env_file)], env=env)
+        if code:
+            return code
+
+        # Negative 2: keep the peer online but stop its provider Ollama. Inference
+        # must fail closed instead of being handled by the gateway or legacy canary.
+        code = run(base + ["stop", "p2p-ollama"], env=env)
+        if code:
+            return code
+        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+                           "run", "--no-deps", "--rm", "-e", "SMOKE_EXPECT_UNAVAILABLE=1",
+                           "p2p-smoke"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama"], env=env)
+            return code
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
+                           "--wait-timeout", "120", "-d", "p2p-ollama"], env=env)
+        if code:
+            return code
+        code = run(base + ["restart", "p2p-node"], env=env)
+        if code:
+            return code
+        code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
+                    "--project", project, "--env-file", str(env_file)], env=env)
+        if code:
+            return code
+
+        # Recovery: after restoring the provider, inference must work again.
+        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+                           "run", "--no-deps", "--rm", "p2p-smoke"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama", "ingress"], env=env)
         return code
     finally:
         if not keep:
-            run(base + ["down", "--volumes", "--remove-orphans"], env=env)
-            env_file.unlink(missing_ok=True)
+            cleanup_code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+                                       "--profile", "direct-ollama",
+                                       "down", "--volumes", "--remove-orphans"], env=env)
+            if cleanup_code == 0:
+                env_file.unlink(missing_ok=True)
+            else:
+                # Do not discard the only per-run credentials/config needed to tear
+                # down an orphaned project. Preserve the owner-only env file and
+                # print a deterministic recovery command instead.
+                print("WARNING: Docker cleanup failed; private env file retained:", file=sys.stderr, flush=True)
+                print(str(env_file), file=sys.stderr, flush=True)
+                print("Retry:", file=sys.stderr, flush=True)
+                print("docker compose -p " + project + " -f docker-compose.yml --env-file " +
+                      str(env_file) + " --profile p2p-node --profile p2p-test --profile direct-ollama down --volumes --remove-orphans",
+                      file=sys.stderr, flush=True)
         else:
             print("P2P Docker stack left running. Credentials are in the private temp env file:", flush=True)
             print(str(env_file), flush=True)
             print("Stop it with:", flush=True)
             print("docker compose -p " + project + " -f docker-compose.yml --env-file " +
-                  str(env_file) + " --profile p2p-node --profile p2p-test down --volumes --remove-orphans",
+                  str(env_file) + " --profile p2p-node --profile p2p-test --profile direct-ollama down --volumes --remove-orphans",
                   flush=True)
 
 

@@ -30,9 +30,9 @@ load_dev_secret GATEWAY_ENROLL_TOKEN dev-gateway-enroll-token
 load_dev_secret GATEWAY_SIGNING_KEY dev-gateway-signing-key
 case "${1:-up}" in
   up)
-    docker compose up --build --wait --remove-orphans
-    docker compose --profile init run --rm ollama-model-init
+    docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up --build --wait --remove-orphans
+    docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init
     ;;
-  down) docker compose down --remove-orphans ;;
+  down) docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama down --remove-orphans ;;
   *) echo "Usage: scripts/dev-stack.sh [up|down]" >&2; exit 2 ;;
 esac

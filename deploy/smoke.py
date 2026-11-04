@@ -13,6 +13,8 @@ import urllib.request
 G = os.environ.get("SMOKE_GATEWAY", "http://gateway:8080").rstrip("/")
 ADMIN = os.environ.get("GATEWAY_ADMIN_KEY", "")
 MODEL = os.environ.get("SMOKE_MODEL", "")
+EXPECT_UNAVAILABLE = os.environ.get("SMOKE_EXPECT_UNAVAILABLE", "0") == "1"
+EXPECT_NODE_OFFLINE = os.environ.get("SMOKE_EXPECT_NODE_OFFLINE", "0") == "1"
 
 
 def call(method, path, key=None, body=None):
@@ -48,31 +50,65 @@ def main() -> int:
         return 2
     s, raw = call("GET", "/health")
     check("gateway health", s == 200, raw)
+    nodes = []
     online = []
-    for _ in range(60):
+    if EXPECT_NODE_OFFLINE:
+        for _ in range(60):
+            s, raw = call("GET", "/v1/status", ADMIN)
+            nodes = js(raw).get("nodes", [])
+            online = [n for n in nodes if n.get("online")]
+            if not online:
+                break
+            time.sleep(1)
+        check("no online P2P node remains after worker stop (no static fallback peer)",
+              not online and all(n.get("name") == "docker-live-node" for n in nodes), raw)
+    elif EXPECT_UNAVAILABLE:
         s, raw = call("GET", "/v1/status", ADMIN)
-        online = [n for n in js(raw).get("nodes", []) if n.get("online")]
-        if online:
-            break
-        time.sleep(1)
-    check("node registered via bridge and online", online, raw)
+        nodes = js(raw).get("nodes", [])
+        online = [n for n in nodes if n.get("online")]
+        check("only the expected P2P peer is registered during provider outage (no static Ollama peer)",
+              len(nodes) <= 1 and all(n.get("name") == "docker-live-node" for n in nodes), raw)
+    else:
+        for _ in range(60):
+            s, raw = call("GET", "/v1/status", ADMIN)
+            nodes = js(raw).get("nodes", [])
+            online = [n for n in nodes if n.get("online")]
+            # Exactly one node is expected: the P2P worker registered through NodeBridge.
+            # A static Ollama fallback or any extra peer is a test failure.
+            if len(nodes) == 1 and len(online) == 1 and online[0].get("name") == "docker-live-node":
+                break
+            time.sleep(1)
+        check("exactly one online P2P node registered via bridge (no static Ollama node)",
+              len(nodes) == 1 and len(online) == 1 and online[0].get("name") == "docker-live-node", raw)
+        advertised_models = online[0].get("models", []) if online else []
+        check("provider node advertises selected model", MODEL in advertised_models, advertised_models)
     body = {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "stream": False}
     s, _ = call("POST", "/v1/chat/completions", None, body)
     check("request without key rejected (401)", s == 401, s)
     s, _ = call("GET", "/v1/status", "x" * 32)
     check("wrong admin key rejected", s in (401, 403), s)
-    s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke", "monthly_token_cap": 100000})
-    k = js(raw)
-    uk = k.get("key") or k.get("secret") or k.get("api_key") or ""
-    kid = k.get("id") or k.get("key_id") or ""
-    check("admin creates user key", s in (200, 201) and uk and kid, s)
-    if uk:
-        s, raw = call("POST", "/v1/chat/completions", uk, body)
-        txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
-        check("non-empty completion routed gateway->bridge->node->ollama", s == 200 and bool(txt.strip()), (s, raw))
-    if kid:
-        s, raw = call("DELETE", f"/v1/admin/keys/{kid}", ADMIN)
-        check("smoke API key revoked", s == 200, s)
+    uk = ""
+    kid = ""
+    try:
+        s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke", "monthly_token_cap": 100000})
+        k = js(raw)
+        uk = k.get("key") or k.get("secret") or k.get("api_key") or ""
+        kid = k.get("id") or k.get("key_id") or ""
+        check("admin creates user key", s in (200, 201) and uk and kid, s)
+        if uk:
+            s, raw = call("POST", "/v1/chat/completions", uk, body)
+            if EXPECT_UNAVAILABLE:
+                check("inference fails closed while provider is unavailable (no direct Ollama fallback)",
+                      500 <= s < 600, s)
+            else:
+                txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
+                check("non-empty completion routed gateway->bridge->node->ollama", s == 200 and bool(txt.strip()), (s, raw))
+    finally:
+        if kid:
+            s, raw = call("DELETE", f"/v1/admin/keys/{kid}", ADMIN)
+            check("smoke API key revoked", s == 200, s)
+            s, _ = call("GET", "/v1/usage", uk)
+            check("revoked smoke key rejected", s == 401, s)
     print(f"{sum(results)}/{len(results)} checks passed")
     return 0 if all(results) else 1
 

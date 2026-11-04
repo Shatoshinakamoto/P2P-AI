@@ -1,8 +1,8 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last audited:** 2026-11-04 (P2P-first architecture and isolated Docker runner update)
-**Working branch:** `integration/p2p-ai-consolidation-2026-11-04` (PR #30 merged; follow-up PR #31 open as draft)
+**Last audited:** 2026-11-04 (P2P-only routing, fail-closed Docker tests, canonical cross-platform runner in CI)
+**Working branch:** `p2p-docker-runner-hardening-2026-11-04` (PR #31 merged; PR #33 open as draft, latest CI execution pending)
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **Truth rule:** a checkbox is complete only when code exists, an automated test covers it, the test was actually run on a named environment, and the result/evidence is recorded in `STATUS.md`. A mock, simulation, compile-only check, host test, or single-machine test must never be described as a real multi-machine/GPU/sharded test. Keep partial work as `[~]`, not `[x]`.
@@ -88,10 +88,12 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [x] Web application has local-auth/session/CSRF and a gateway mode; when `GATEWAY_URL` is configured, `engine.ts` delegates inference to `gatewayRun`.
 - [x] C++ runtime contains a pipeline planner, GGUF parser, Qwen2 GGML stage executor, signed execution-plan verification, stage protocol, mTLS transport, replay ledger and a tail-stage worker binary.
 - [x] Previous host test evidence is recorded in `STATUS.md`; previous Windows-host 20/20 gateway×node Ollama matrix and tier/web tests are not Docker or multi-machine proof.
-- [~] PR #30 merged the first real-Ollama Docker profile; PR #31 adds provider-network segmentation, a fixed-upstream ingress, and network probes. The P2P topology is represented in Compose, but neither the Docker network probes nor a complete P2P inference run has recorded a successful execution.
+- [~] PR #30 merged the first real-Ollama Docker profile; PR #31 merged provider-network segmentation, fixed-upstream ingress and network probes. PR #33 adds default-deny gateway Ollama networking, a running legacy canary, per-run project/secrets/ports, Windows ACL handling, smoke-key cleanup and authenticated web-server chat through the P2P node. No current Docker network probe or complete P2P inference run has recorded a successful execution.
 - [~] Earlier archive Go packages (peer identity/deployment and Ed25519 signing-key store) passed isolated `go test ./...` and `go vet ./...`; they are not yet integrated into canonical modules.
 - [~] New fixed-upstream ingress proxy: four Go unit tests, `go test -race`, and `go vet` passed locally with Go 1.23.2; Dockerfile build uses Go 1.27 and repeats unit tests. Container image build and host port/network validation remain pending.
-- [~] P2P Docker launcher now generates per-run credentials, unique Compose project/volume names, and requests Docker-assigned ephemeral loopback ports; Compose port discovery feeds the network checker. Runtime validation and Windows secret-file ACL verification remain pending.
+- [~] P2P Docker launcher now generates per-run credentials, unique Compose project/volume names, requests Docker-assigned ephemeral loopback ports, and applies POSIX 0600 / Windows icacls restrictions to the temporary secret file. Compose port discovery feeds the network checker. Runtime validation and actual Windows ACL verification remain pending.
+- [~] Root gateway has no direct Ollama network membership or Ollama dependency by default; the legacy direct path is isolated in docker-compose.direct.yml. P2P tests run a live legacy Ollama canary to prove the gateway cannot reach either canary or provider Ollama. Runtime proof remains pending.
+- [~] P2P smoke API keys are revoked in a finally block and checked for 401 after revocation; this code path has not yet been executed in Docker.
 - [ ] Re-run all claims against the current branch and attach exact logs, OS/toolchain, commit SHA and model/backend to the evidence.
 
 ### 1.2 Known gaps confirmed by source/docs
@@ -121,13 +123,15 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 ### P0.1 Network segmentation and bypass prevention
 
 - [~] Replace the shared Compose network with explicit internal networks: `web_control` (web/gateway/ingress), `gateway_bridge` (gateway/NodeBridge), `provider_control` (NodeBridge/node), and `provider_backend` (node/provider-local Ollama). Added separate `direct_ollama`, `model_egress`, and `host_access` networks for legacy direct development, one-shot model downloads, and the ingress proxy. Runtime Docker tests remain pending.
+- [~] Default-deny the gateway's direct Ollama route: removed gateway membership in `direct_ollama`, removed its Ollama dependency, and set `GATEWAY_OLLAMA_URL` empty by default. Legacy direct compatibility is now an explicit `docker-compose.direct.yml` overlay and `direct-ollama` profile. Runtime Compose validation remains pending.
+- [~] Strengthen bypass testing: P2P Docker tests now start a live legacy Ollama canary on `direct_ollama` while provider Ollama runs on `provider_backend`; network probes require gateway, bridge, web, ingress and node to fail to reach the legacy canary, while only the node can reach provider Ollama. Docker execution remains pending.
 - [~] Reconcile bridge call direction: the node initiates NODE-SPEC calls to NodeBridge; the gateway calls the bridge's registered endpoint. The network checker now asserts web→gateway, gateway→bridge, node→bridge, bridge peer registration, and that node cannot bypass the bridge to reach gateway. Runtime tests remain pending.
 - [~] Removed `OLLAMA_URL` from the web service. Add a fail-closed gateway-mode assertion and browser test.
-- [~] The P2P launcher sets `GATEWAY_OLLAMA_URL=` explicitly; Compose uses the unset-only `-` interpolation form so an explicit empty value is preserved. Validate this with `docker compose config` and registry inspection.
-- [~] Added `scripts/p2p-network-check.py`: gateway/web/bridge/ingress must not reach provider Ollama; node must reach it; web must reach gateway but not bridge; gateway must reach bridge; bridge must see an online peer but must not reach web; node must reach bridge but not gateway; host ports must reach ingress. Run on Docker Desktop and Linux before marking complete.
+- [~] The P2P launcher sets `GATEWAY_OLLAMA_URL=` explicitly; the root gateway defaults to empty and is not attached to any Ollama network. Validate this with Compose config and gateway registry inspection.
+- [~] Added `scripts/p2p-network-check.py`: gateway/web/bridge/ingress/node must not reach either the running legacy Ollama canary or provider Ollama; only the node can reach provider Ollama. Web must reach gateway but not bridge; gateway must reach bridge; bridge must see an online peer but must not reach web; node must reach bridge but not gateway; host ports must reach ingress. Run on Docker Desktop and Linux before marking complete.
 - [ ] Add a config-level assertion that the gateway registry has no static Ollama peer and every advertised compute endpoint maps to a live bridge peer.
 - [~] Gateway/web containers no longer publish host ports. Only fixed-upstream ingress publishes loopback gateway/web ports; verify on Windows 11 Docker Desktop and Linux Docker Engine.
-- [~] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (launcher now uses a random project suffix and temporary per-run secret file; runtime and Windows ACL validation pending).
+- [~] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (random project, fresh secret file, Docker-assigned ports; POSIX 0600 and Windows icacls ACL implemented; runtime/ACL validation pending).
 
 **Acceptance:** a compromised/misconfigured gateway cannot connect directly to provider Ollama through Docker networking; only the provider node can. P2P inference still succeeds.
 
@@ -135,46 +139,46 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 - [ ] Split the smoke into independently reportable checks with machine-readable JSON/JUnit output and retained sanitized logs.
 - [ ] Preflight: Docker Engine/Compose versions, model name, free disk/RAM, selected backend, CPU/GPU visibility, required secrets and ports.
-- [ ] Start Ollama alone; wait on `/api/version`; pull exact model; verify `/api/tags` digest; warm it; verify `/api/ps` shows it resident.
+- [~] Start the legacy Ollama canary and provider-local Ollama on separate isolated networks; wait on both `/api/version` endpoints; pull the exact model only on provider Ollama; verify `/api/tags` digest, warm it and confirm `/api/ps` shows it resident.
 - [ ] Start gateway with static Ollama disabled; assert health and verify no direct Ollama config.
 - [ ] Start NodeBridge; verify health and that bridge public key is exposed only as public data; ensure private key is mounted only into bridge.
 - [ ] Start the P2P node; verify it can reach its local Ollama and bridge, completes Ed25519 hello/auth, publishes capabilities and model digest, and stays online for several heartbeat intervals.
-- [ ] Verify gateway status lists exactly the expected node (plus no accidental static Ollama node), expected model digest, expected capacity and bridge endpoint.
+- [~] Smoke now requires exactly one online node named docker-live-node and verifies that it advertises the selected model; extend status assertions to model digest, capacity and bridge endpoint, then execute in Docker.
 - [ ] Submit a unique request nonce/marker through gateway; assert the bridge audit/job record, node job event/counter and Ollama request attribution all match the same request/job correlation ID.
 - [ ] Verify both non-streaming and streaming OpenAI-compatible requests; verify Ollama-compatible `/api/chat` and `/api/generate` through the gateway.
 - [ ] Verify response is non-empty, model identity is correct, usage counts are nonzero/consistent, and stream terminates correctly.
 - [ ] Add a test-only node-side inference counter/trace ID (no prompt or secrets in logs) so test evidence proves the node executed the job.
-- [ ] Negative: remove node from service / block bridge-node path; request must fail closed and must not use direct Ollama or simulation.
-- [ ] Negative: stop Ollama while node stays registered; request must fail boundedly and return an appropriate unavailable error.
+- [~] Added a P2P smoke mode that stops the only node, waits for it to be offline, and requires a 5xx inference failure; the Docker runner/CI now run this case. Runtime execution pending.
+- [~] Added a P2P smoke mode that keeps the node online, stops provider-local Ollama and requires a 5xx inference failure; runner/CI restart Ollama and node, recheck isolation, and require inference recovery. Runtime execution pending.
 - [ ] Negative: wrong bridge signature, wrong node public key, expired command, replayed command, invalid digest, unknown model, and offline/stale peer must be rejected.
 - [ ] Test cancellation: cancel client stream, verify gateway cancels job, bridge sends signed `cancel_job`, node releases its slot and Ollama stream stops or is drained safely.
 - [ ] Test restart: restart node, bridge, and gateway independently; verify re-registration, fresh session credentials, stable node identity, no stale jobs, and fail-closed behavior during reconnect.
 - [ ] Test bridge key rotation and node key rotation; verify old identity cannot impersonate the new one.
 - [ ] Test resource pressure: CPU/memory limits, worker queue saturation, max active jobs, timeout, request/body limits and graceful shutdown.
-- [ ] Ensure smoke-created API keys are revoked even if inference fails (try/finally cleanup); verify actual DELETE response semantics before asserting status.
+- [~] Smoke-created API keys are revoked in a finally block and a follow-up request verifies 401 after revocation; execute against Docker and confirm DELETE semantics in all gateway implementations.
 - [ ] Assert diagnostics never contain bearer tokens, private key seeds, prompt content, or raw model data.
 
 **Acceptance:** a reproducible Docker run proves User/API → gateway → bridge → P2P node → real Ollama, and all bypass/offline/negative tests fail safely.
 
 ### P0.3 Exercise the real web frontend through the P2P route
 
-- [ ] Ensure web container has `GATEWAY_URL` and a least-privilege gateway API key; no `OLLAMA_URL`.
-- [ ] Run authenticated browser test: login → chat → stream response → inspect progress → usage/job record.
-- [ ] Assert web server calls only gateway; gateway request then reaches bridge/node/Ollama using the same correlation ID.
-- [ ] Test Ollama-compatible frontend route (`/api/chat`) and OpenAI-compatible route where applicable.
+- [~] P2P runner now bootstraps a unique web admin and invokes the shared web smoke against the base-only Compose project; it creates a temporary gateway API key and recreates web with that key. Confirm the key role is least-privilege and verify `GATEWAY_URL`/absence of `OLLAMA_URL` from the built container.
+- [~] P2P runner now executes authenticated web-server HTTP tests for login, session, CSRF, model listing and `/api/chat`, including after a gateway restart. Real browser automation, streaming, progress events and job-record assertions remain open.
+- [~] Docker network probes enforce web→gateway and deny web→bridge/Ollama; the web `/api/chat` smoke now runs in the P2P-only Compose project. Add a shared correlation-ID assertion across web, gateway, bridge, node and Ollama.
+- [~] Shared smoke tests OpenAI-compatible gateway chat and web `/api/chat` in the P2P-only project; execute on Docker and add streamed Ollama-compatible response coverage.
 - [ ] Test missing/invalid gateway key, gateway unavailable, node unavailable and Ollama unavailable. No silent simulation or local-Ollama fallback in P2P deployment mode.
 - [ ] Verify web health does not imply inference health; surface distinct gateway/peer/model readiness.
 - [ ] Verify per-user limits and gateway service-key limits are applied correctly; track the existing single `web-service` key limitation and implement per-user gateway credentials or a carefully scoped service identity.
-- [ ] Add a browser test that confirms the frontend cannot connect to `ollama:11434` directly.
+- [ ] Add a real browser test that confirms the frontend cannot connect to either Ollama service directly.
 
 **Acceptance:** browser chat returns real Ollama tokens only when a live P2P node is registered; taking the node offline makes web chat fail visibly and predictably.
 
 ### P0.4 Make the Docker runner reliable on Windows 11 and Linux/macOS
 
-- [ ] Test `scripts/p2p.py` and `scripts/p2p.sh` from clean checkouts on Windows 11 PowerShell, Ubuntu, and macOS.
+- [~] GitHub Actions now invokes the same `scripts/p2p.py docker-p2p` acceptance runner developers use, avoiding a second hand-maintained P2P startup sequence. Actual workflow result is pending; test `scripts/p2p.py` and `scripts/p2p.sh` from clean checkouts on Windows 11 PowerShell, Ubuntu, and macOS.
 - [~] Fix free-port race: launcher now requests Docker-assigned ephemeral loopback ports and discovers actual mappings after startup; Docker Desktop/Linux execution still pending.
-- [~] Use unique per-run Compose project names and unique env/secret files; launcher no longer uses shared `deploy/.env` for P2P runs. Verify restrictive ACLs on Windows and cleanup on every exit path.
-- [~] Isolate teardown to the random per-run Compose project and remove its volumes/secret file by default; add explicit signal/exception and Windows ACL tests before considering complete.
+- [~] Use unique per-run Compose project names and unique env/secret files; launcher no longer uses shared `deploy/.env` for P2P runs. POSIX 0600 / Windows ACL restrictions are now applied before writing secret bytes; if teardown fails, preserve the private env file and print a recovery command. Verify Windows ACLs and signal/exception cleanup at runtime.
+- [~] Isolate teardown to the random per-run Compose project, explicitly activate all profiles used by the test during `compose down`, and remove its volumes/secret file by default; failed teardown retains the private env file for recovery. Add explicit signal/exception and Windows ACL tests before considering complete.
 - [ ] Add `--keep`, `--logs`, `--model`, `--backend cpu|gpu`, `--no-pull` and `--report` options with documented semantics.
 - [ ] Detect Docker Desktop WSL2 engine vs native Linux engine; show actionable diagnostics for unavailable daemon, wrong context, insufficient disk/RAM and GPU runtime.
 - [ ] Make shell scripts quote paths with spaces and handle PowerShell execution policy without requiring global policy changes.
@@ -203,6 +207,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 Current code has four gateway implementations and five node implementations. NodeBridge is the compatibility boundary today.
 
+- [~] Hardened `scripts/e2e-matrix.py` so every gateway starts with `GATEWAY_OLLAMA_URL` explicitly empty and the matrix requires exactly one expected online node advertising the selected model; run the 20 combinations on a named host and retain results.
 - [ ] Host matrix against a real local Ollama: Go/Python/Rust/TypeScript gateways × Python/TypeScript/Go/Rust/C++ nodes (20 combinations).
 - [ ] Repeat the matrix in Docker with real Ollama; build each selected gateway/node image from source.
 - [ ] Verify each combination uses the same NODE-SPEC version, signed command vectors, gateway registration, model digest, request, streaming result and cancellation semantics.
@@ -410,14 +415,14 @@ All real profiles must:
 
 ## 9. Active sprint — do these in order
 
-- [~] **A1 — Implemented in Compose:** segmented internal networks, separate provider Ollama, and fixed-upstream ingress on the only host-facing network. Added `scripts/p2p-network-check.py` to prove gateway/bridge/web/ingress cannot reach provider Ollama while node can; it also verifies web→gateway, gateway→bridge, node→bridge, no node→gateway bypass, no web↔bridge path, bridge peer registration, and host ingress reachability. Docker Desktop host-port publishing and runtime probes remain pending.
-- [~] **A2 — Removed `OLLAMA_URL` from the web container** and made P2P launcher set `GATEWAY_OLLAMA_URL` empty. Add and run fail-closed gateway-mode assertions next.
+- [~] **A1 — Implemented in Compose:** segmented internal networks, separate provider Ollama, fixed-upstream ingress and gateway default-deny Ollama networking. Added a live legacy Ollama canary so probes test that the gateway cannot reach any Ollama service, not merely that one is stopped. Network checks also verify web→gateway, gateway→bridge, node→bridge, no node→gateway bypass, no web↔bridge path, bridge peer registration and host ingress reachability. Docker Desktop host-port publishing and runtime probes remain pending.
+- [~] **A2 — Removed `OLLAMA_URL` from the web container; gateway direct Ollama networking is now disabled by default.** Legacy direct mode requires an explicit Compose overlay. Run fail-closed gateway-mode assertions and registry inspection next.
 - [ ] **A3 — Strengthen P2P smoke instrumentation** with correlation IDs, node execution proof, model digest and bridge/gateway registry assertions.
-- [ ] **A4 — Add negative no-node/no-Ollama tests** proving no direct fallback or simulated success.
-- [ ] **A5 — Add actual web/browser P2P chat smoke through ingress → web → gateway → bridge → node → Ollama** and prove the same request path end-to-end.
-- [ ] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; fix cleanup and diagnostics.
+- [~] **A4 — Added negative no-node and no-provider-Ollama smoke cases** that require 5xx rather than a direct fallback, followed by service restart, peer re-registration, network checks and a successful recovery inference. Execute on Docker Desktop/Linux and confirm exact failure taxonomy.
+- [~] **A5 — Web-server P2P smoke added:** authenticated session/CSRF, model listing and `/api/chat` now run through the base-only Compose project, followed by gateway restart and a second network-isolation check. Add Playwright/browser automation, streaming/progress and cross-service correlation IDs.
+- [~] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; random project, disposable secrets, POSIX/Windows ACLs, Docker-assigned ports and scoped volume cleanup are implemented; verify Ctrl-C/termination and both host platforms.
 - [ ] **A7 — Run P2P Docker integration on Windows 11 Docker Desktop and Linux Docker Engine**; record results.
-- [ ] **A8 — Obtain the first passing CI Docker P2P integration result** and resolve all failures before marking PR #31 ready.
+- [ ] **A8 — Obtain the first passing CI Docker P2P integration result** and resolve all failures before marking PR #33 ready.
 - [ ] **A9 — Run each node language against the same real Ollama profile**, first host-based then containerized.
 - [ ] **A10 — Run gateway × node interoperability matrix and publish conformance report.**
 
