@@ -313,6 +313,59 @@ def docker_p2p(model: str, keep: bool) -> int:
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
+            return code
+
+        # Negative 1: remove the only P2P worker. The gateway must return 5xx,
+        # not route to either Ollama service or synthesize a response.
+        code = run(base + ["stop", "p2p-node"], env=env)
+        if code:
+            return code
+        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+                           "run", "--no-deps", "--rm", "-e", "SMOKE_EXPECT_UNAVAILABLE=1",
+                           "-e", "SMOKE_EXPECT_NODE_OFFLINE=1", "p2p-smoke"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama"], env=env)
+            return code
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
+                           "--wait-timeout", "90", "-d", "p2p-node"], env=env)
+        if code:
+            return code
+        code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
+                    "--project", project, "--env-file", str(env_file)], env=env)
+        if code:
+            return code
+
+        # Negative 2: keep the peer online but stop its provider Ollama. Inference
+        # must fail closed instead of being handled by the gateway or legacy canary.
+        code = run(base + ["stop", "p2p-ollama"], env=env)
+        if code:
+            return code
+        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+                           "run", "--no-deps", "--rm", "-e", "SMOKE_EXPECT_UNAVAILABLE=1",
+                           "p2p-smoke"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama"], env=env)
+            return code
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
+                           "--wait-timeout", "120", "-d", "p2p-ollama"], env=env)
+        if code:
+            return code
+        code = run(base + ["restart", "p2p-node"], env=env)
+        if code:
+            return code
+        code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
+                    "--project", project, "--env-file", str(env_file)], env=env)
+        if code:
+            return code
+
+        # Recovery: after restoring the provider, inference must work again.
+        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+                           "run", "--no-deps", "--rm", "p2p-smoke"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama", "ingress"], env=env)
         return code
     finally:
         if not keep:
