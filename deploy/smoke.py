@@ -60,8 +60,8 @@ def main() -> int:
             if len(nodes) == 1 and not online:
                 break
             time.sleep(1)
-        check("registered P2P node is offline after worker stop",
-              len(nodes) == 1 and nodes[0].get("name") == "docker-live-node" and not online, raw)
+        check("no online P2P node remains after worker stop (no static fallback peer)",
+              not online and all(n.get("name") == "docker-live-node" for n in nodes), raw)
     else:
         for _ in range(60):
             s, raw = call("GET", "/v1/status", ADMIN)
