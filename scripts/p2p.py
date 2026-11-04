@@ -239,7 +239,7 @@ def docker_p2p(model: str, keep: bool) -> int:
                            "--wait-timeout", "90", "-d", "p2p-node", "ingress"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
-                        "p2p-ollama", "ingress"], env=env)
+                        "ollama", "p2p-ollama", "ingress"], env=env)
             return code
 
         env["P2P_GATEWAY_HOST_PORT"] = str(compose_host_port(base, "ingress", 8080, env))
@@ -252,13 +252,13 @@ def docker_p2p(model: str, keep: bool) -> int:
                     "--project", project, "--env-file", str(env_file)], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
-                        "p2p-ollama", "ingress"], env=env)
+                        "ollama", "p2p-ollama", "ingress"], env=env)
             return code
         code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
                            "run", "--no-deps", "--rm", "p2p-smoke"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
-                        "p2p-ollama", "ingress"], env=env)
+                        "ollama", "p2p-ollama", "ingress"], env=env)
         return code
     finally:
         if not keep:
