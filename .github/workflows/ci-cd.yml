@@ -450,7 +450,9 @@ jobs:
         env:
           GATEWAY_OLLAMA_URL: ""
         run: |
-          docker compose --profile p2p-node up --build -d
+          docker compose --profile p2p-node up --build -d gateway web p2p-ollama
+          docker compose --profile p2p-node run --rm p2p-model-init
+          docker compose --profile p2p-node up --build -d bridge p2p-node
           docker compose --profile p2p-node --profile p2p-test run --rm p2p-smoke
       - name: Diagnostics and teardown
         if: always()
