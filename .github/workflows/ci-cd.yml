@@ -509,9 +509,10 @@ jobs:
             echo "P2P_GATEWAY_IMAGE=${repository}-gateway:${GITHUB_SHA}"
             echo "P2P_WEB_IMAGE=${repository}-web:${GITHUB_SHA}"
             echo "P2P_RUNTIME_TEST_IMAGE=${repository}-runtime-tests:${GITHUB_SHA}"
+            echo "P2P_INGRESS_IMAGE=${repository}-ingress:${GITHUB_SHA}"
           } >> "$GITHUB_ENV"
       - name: Build images
-        run: docker compose --profile test build gateway web p2p-runtime-tests
+        run: docker compose --profile test build gateway web p2p-runtime-tests ingress
       - name: Install trivy (pinned, SHA-256 verified)
         run: scripts/ci-install-scanners.sh "$RUNNER_TEMP/scanners" trivy
       - name: Scan the exact images about to be published
@@ -519,7 +520,7 @@ jobs:
         # of the same source (a base image can change between jobs; SLSA, NIST SI-2).
         run: |
           status=0
-          for img in "$P2P_GATEWAY_IMAGE" "$P2P_WEB_IMAGE" "$P2P_RUNTIME_TEST_IMAGE"; do
+          for img in "$P2P_GATEWAY_IMAGE" "$P2P_WEB_IMAGE" "$P2P_RUNTIME_TEST_IMAGE" "$P2P_INGRESS_IMAGE"; do
             "$RUNNER_TEMP/scanners/trivy" image --scanners vuln --no-progress --severity HIGH,CRITICAL \
               --ignore-unfixed --exit-code 1 "$img" || status=1
           done
@@ -533,4 +534,4 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish validated images
-        run: docker compose --profile test push gateway web p2p-runtime-tests
+        run: docker compose --profile test push gateway web p2p-runtime-tests ingress
