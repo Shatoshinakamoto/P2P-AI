@@ -95,7 +95,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 ### 1.2 Known gaps confirmed by source/docs
 
-- [~] Root Compose now has a P2P-specific `p2p-ollama` service and segmented internal `app_control`, `provider_control`, and `provider_backend` networks. Only the node joins provider backend; bridge joins app + provider control; gateway/web remain on app control. A fixed-upstream ingress joins app_control + host_access and is the only service publishing host ports. One-shot model-init containers alone receive model_egress. The legacy default `ollama` service remains on app_control for the separately documented direct-development stack. Docker execution/network probes have not yet run.
+- [~] Root Compose now has a P2P-specific `p2p-ollama` service and segmented internal `web_control`, `gateway_bridge`, `direct_ollama`, `provider_control`, and `provider_backend` networks. Web cannot reach bridge; bridge cannot reach web; node can reach bridge and provider Ollama but cannot reach gateway/web; gateway can reach bridge but not provider Ollama. A fixed-upstream ingress joins web_control + host_access and is the only service publishing host ports. One-shot model-init containers alone receive model_egress. The legacy direct Ollama service is on its own direct_ollama network. Docker execution/network probes have not yet run.
 - [~] Removed `OLLAMA_URL` from the root web service so web gateway mode has no direct Ollama URL available. A runtime/config assertion and browser negative test are still pending.
 - [ ] Current P2P Docker smoke calls the gateway API directly; it does not prove the browser/web chat route reaches the same P2P node.
 - [ ] Current P2P Docker smoke checks online registration and a non-empty completion, but needs stronger attribution, node-offline/no-fallback tests, Ollama-down tests, network-isolation checks, and streaming/cancellation assertions.
@@ -119,18 +119,13 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 ### P0.1 Network segmentation and bypass prevention
 
-- [ ] Replace the shared Compose network with explicit networks:
-  - `frontend_control`: web ↔ gateway only (and any explicitly required frontend dependency).
-  - `gateway_control`: gateway ↔ NodeBridge; gateway must not join the provider network.
-  - `provider_control`: NodeBridge ↔ P2P node for outbound node registration/commands and bridge-to-node HTTP command delivery.
-  - `provider_backend`: P2P node ↔ provider-local Ollama only; mark internal where supported.
-  - Prefer the node as the only service attached to both provider control and provider backend. Bridge should not join the Ollama network; gateway and web must not join it.
-- [ ] Reconcile the above with actual bridge call direction before implementing: node initiates NODE-SPEC calls to bridge; gateway calls the bridge's registered endpoint. Ensure the bridge endpoint is reachable from gateway and node can reach bridge without granting gateway access to Ollama.
-- [ ] Remove `OLLAMA_URL` from the web service in gateway mode; add a configuration assertion/test that `GATEWAY_URL` is required for the P2P deployment profile and that no direct Ollama URL is configured.
-- [ ] Keep `GATEWAY_OLLAMA_URL=` explicitly empty for every P2P-only test. Ensure Compose preserves an explicitly empty value (not default substitution).
-- [ ] Add a network isolation test service/script: from gateway and web, resolving/connecting to `ollama:11434` must fail; from the node, Ollama must be reachable; from the bridge, Ollama must be unreachable.
-- [ ] Add a config-level assertion that the gateway's registry has no static Ollama peer and that every advertised compute endpoint maps to a live bridge peer.
-- [ ] Verify only the web and gateway required ports bind to host loopback; do not publish Ollama, NodeBridge or node ports.
+- [~] Replace the shared Compose network with explicit internal networks: `web_control` (web/gateway/ingress), `gateway_bridge` (gateway/NodeBridge), `provider_control` (NodeBridge/node), and `provider_backend` (node/provider-local Ollama). Added separate `direct_ollama`, `model_egress`, and `host_access` networks for legacy direct development, one-shot model downloads, and the ingress proxy. Runtime Docker tests remain pending.
+- [~] Reconcile bridge call direction: the node initiates NODE-SPEC calls to NodeBridge; the gateway calls the bridge's registered endpoint. The network checker now asserts web→gateway, gateway→bridge, node→bridge, bridge peer registration, and that node cannot bypass the bridge to reach gateway. Runtime tests remain pending.
+- [~] Removed `OLLAMA_URL` from the web service. Add a fail-closed gateway-mode assertion and browser test.
+- [~] The P2P launcher sets `GATEWAY_OLLAMA_URL=` explicitly; Compose uses the unset-only `-` interpolation form so an explicit empty value is preserved. Validate this with `docker compose config` and registry inspection.
+- [~] Added `scripts/p2p-network-check.py`: gateway/web/bridge/ingress must not reach provider Ollama; node must reach it; web must not reach bridge; bridge must not reach web; host ports must reach ingress. Run on Docker Desktop and Linux before marking complete.
+- [ ] Add a config-level assertion that the gateway registry has no static Ollama peer and every advertised compute endpoint maps to a live bridge peer.
+- [~] Gateway/web containers no longer publish host ports. Only fixed-upstream ingress publishes loopback gateway/web ports; verify on Windows 11 Docker Desktop and Linux Docker Engine.
 - [ ] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (avoid fixed project-name collisions and stale peer identity contamination).
 
 **Acceptance:** a compromised/misconfigured gateway cannot connect directly to provider Ollama through Docker networking; only the provider node can. P2P inference still succeeds.
