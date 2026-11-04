@@ -342,6 +342,12 @@ jobs:
         env:
           GATEWAY_OLLAMA_URL: ""
         run: docker compose --profile p2p-node config --quiet
+      - name: Validate explicit legacy direct-Ollama overlay
+        env:
+          GATEWAY_ADMIN_KEY: ci-only-compose-validation
+          GATEWAY_ENROLL_TOKEN: ci-only-compose-validation
+          GATEWAY_SIGNING_KEY: ci-only-compose-validation
+        run: docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama config --quiet
 
   component-stack:
     # Integration gate: the deploy/ stack (supported Go gateway + NodeBridge +
@@ -466,6 +472,10 @@ jobs:
         # successful response could bypass the P2P worker and give a false pass.
         env:
           GATEWAY_OLLAMA_URL: ""
+          # The legacy stack already owns the fixed CI ports; let Docker allocate
+          # separate ephemeral ports for this second, isolated P2P project.
+          P2P_GATEWAY_HOST_PORT: ""
+          P2P_WEB_HOST_PORT: ""
         run: |
           # Start the legacy Ollama canary in its own network. The P2P gateway must not join that network.
           docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama up --no-deps --build --wait --wait-timeout 120 -d gateway web ollama p2p-ollama
@@ -474,6 +484,8 @@ jobs:
           docker compose -p p2p-ai-p2p-ci --profile p2p-node run --build --rm bridge-keygen
           docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build --wait --wait-timeout 30 -d bridge
           docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build --wait --wait-timeout 90 -d p2p-node ingress
+          export P2P_GATEWAY_HOST_PORT="$(docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama port ingress 8080 | sed 's/.*://')"
+          export P2P_WEB_HOST_PORT="$(docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama port ingress 3000 | sed 's/.*://')"
           python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
           docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
       - name: Diagnostics and teardown
