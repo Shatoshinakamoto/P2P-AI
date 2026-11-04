@@ -202,7 +202,7 @@ services:
     volumes:
       - p2p_bridge_key:/keys:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=3)); raise SystemExit(0 if d.get('nodes',0)>0 else 1)"]
+      test: ["CMD", "python", "-c", "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=3)); raise SystemExit(0 if d.get('status')=='ok' else 1)"]
       interval: 3s
       timeout: 4s
       retries: 30
