@@ -4,7 +4,7 @@
 
 Exercise the live request path entirely inside Docker:
 
-    Web/API client → Go gateway → NodeBridge → P2P-AI Python node → provider-local Ollama container
+    Browser/API client → fixed-upstream ingress → web or Go gateway → NodeBridge → P2P-AI Python node → provider-local Ollama container
 
 Unlike deploy/compose.yml, this profile uses the actual Ollama server and a pulled model, not
 the mock Ollama implementation. It disables the gateway's direct/static Ollama node so the smoke
