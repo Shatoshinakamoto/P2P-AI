@@ -16,12 +16,11 @@ def main() -> int:
     ap.add_argument("--env-file", default="deploy/.env")
     ap.add_argument("--compose-file", default="docker-compose.yml")
     args = ap.parse_args()
-    base = [
-        "docker", "compose", "-p", args.project,
-        "-f", str(ROOT / args.compose_file),
-        "--env-file", str(ROOT / args.env_file),
-        "--profile", "p2p-node",
-    ]
+    base = ["docker", "compose", "-p", args.project, "-f", str(ROOT / args.compose_file)]
+    env_file = ROOT / args.env_file
+    if env_file.exists():
+        base += ["--env-file", str(env_file)]
+    base += ["--profile", "p2p-node"]
     probes = [
         ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://p2p-ollama:11434/api/version"], False),
         ("bridge", ["python", "-c", "import socket; socket.create_connection(('p2p-ollama',11434),timeout=2)"], False),
