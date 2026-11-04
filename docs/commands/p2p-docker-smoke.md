@@ -55,7 +55,7 @@ On Linux/macOS, prefix these commands with bash scripts/p2p.sh; on Windows, use 
 
 - The Compose project is isolated as p2p-ai-p2p-test; it does not reuse the root development stack's
   containers or named volumes.
-- The gateway, bridge and node communicate over segmented private Compose networks. The gateway/web share `app_control`; bridge and node share `provider_control`; only node and provider Ollama share `provider_backend`. Only the gateway and web
+- The gateway, bridge and node communicate over segmented private Compose networks. The gateway/web share internal `app_control`; bridge and node share internal `provider_control`; only node and provider Ollama share internal `provider_backend`. One-shot model initialization alone receives `model_egress` for pulling model artifacts. Only the gateway and web
   ports are published, bound to loopback. The bridge has no host-published port. The bridge can reach the gateway on `app_control` and the node on `provider_control`, but cannot reach Ollama.
 - The bridge private identity is kept in a bridge-only volume. The node receives only the public key.
   The node's own identity is kept in its own data volume.
@@ -70,4 +70,4 @@ On Linux/macOS, prefix these commands with bash scripts/p2p.sh; on Windows, use 
 
 Inspect diagnostics before cleanup with:
 
-    docker compose -p p2p-ai-p2p-test -f docker-compose.yml --env-file deploy/.env logs gateway bridge p2p-node ollama
+    docker compose -p p2p-ai-p2p-test -f docker-compose.yml --env-file deploy/.env --profile p2p-node logs gateway web bridge p2p-node p2p-ollama
