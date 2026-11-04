@@ -1,8 +1,8 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last audited:** 2026-11-04 (P2P-first architecture and isolated Docker runner update)
-**Working branch:** `integration/p2p-ai-consolidation-2026-11-04` (PR #30 merged; follow-up PR #31 open as draft)
+**Last audited:** 2026-11-04 (P2P-only gateway routing, canary isolation, cross-platform runner hardening)
+**Working branch:** `p2p-docker-runner-hardening-2026-11-04` (PR #31 merged; PR #33 open as draft)
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **Truth rule:** a checkbox is complete only when code exists, an automated test covers it, the test was actually run on a named environment, and the result/evidence is recorded in `STATUS.md`. A mock, simulation, compile-only check, host test, or single-machine test must never be described as a real multi-machine/GPU/sharded test. Keep partial work as `[~]`, not `[x]`.
@@ -88,10 +88,12 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [x] Web application has local-auth/session/CSRF and a gateway mode; when `GATEWAY_URL` is configured, `engine.ts` delegates inference to `gatewayRun`.
 - [x] C++ runtime contains a pipeline planner, GGUF parser, Qwen2 GGML stage executor, signed execution-plan verification, stage protocol, mTLS transport, replay ledger and a tail-stage worker binary.
 - [x] Previous host test evidence is recorded in `STATUS.md`; previous Windows-host 20/20 gateway×node Ollama matrix and tier/web tests are not Docker or multi-machine proof.
-- [~] PR #30 merged the first real-Ollama Docker profile; PR #31 adds provider-network segmentation, a fixed-upstream ingress, and network probes. The P2P topology is represented in Compose, but neither the Docker network probes nor a complete P2P inference run has recorded a successful execution.
+- [~] PR #30 merged the first real-Ollama Docker profile; PR #31 merged provider-network segmentation, fixed-upstream ingress and network probes. PR #33 adds default-deny gateway Ollama networking, a running legacy canary, per-run project/secrets/ports, Windows ACL handling and smoke-key cleanup. No current Docker network probe or complete P2P inference run has recorded a successful execution.
 - [~] Earlier archive Go packages (peer identity/deployment and Ed25519 signing-key store) passed isolated `go test ./...` and `go vet ./...`; they are not yet integrated into canonical modules.
 - [~] New fixed-upstream ingress proxy: four Go unit tests, `go test -race`, and `go vet` passed locally with Go 1.23.2; Dockerfile build uses Go 1.27 and repeats unit tests. Container image build and host port/network validation remain pending.
-- [~] P2P Docker launcher now generates per-run credentials, unique Compose project/volume names, and requests Docker-assigned ephemeral loopback ports; Compose port discovery feeds the network checker. Runtime validation and Windows secret-file ACL verification remain pending.
+- [~] P2P Docker launcher now generates per-run credentials, unique Compose project/volume names, requests Docker-assigned ephemeral loopback ports, and applies POSIX 0600 / Windows icacls restrictions to the temporary secret file. Compose port discovery feeds the network checker. Runtime validation and actual Windows ACL verification remain pending.
+- [~] Root gateway has no direct Ollama network membership or Ollama dependency by default; the legacy direct path is isolated in docker-compose.direct.yml. P2P tests run a live legacy Ollama canary to prove the gateway cannot reach either canary or provider Ollama. Runtime proof remains pending.
+- [~] P2P smoke API keys are revoked in a finally block and checked for 401 after revocation; this code path has not yet been executed in Docker.
 - [ ] Re-run all claims against the current branch and attach exact logs, OS/toolchain, commit SHA and model/backend to the evidence.
 
 ### 1.2 Known gaps confirmed by source/docs
