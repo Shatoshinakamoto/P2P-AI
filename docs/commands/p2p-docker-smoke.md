@@ -4,7 +4,7 @@
 
 Exercise the live request path entirely inside Docker:
 
-    Ollama container → P2P-AI Python node → NodeBridge → Go gateway → API client
+    Web/API client → Go gateway → NodeBridge → P2P-AI Python node → provider-local Ollama container
 
 Unlike deploy/compose.yml, this profile uses the actual Ollama server and a pulled model, not
 the mock Ollama implementation. It disables the gateway's direct/static Ollama node so the smoke
@@ -29,12 +29,12 @@ to leave the stack running.
 
 ## What it verifies
 
-1. Ollama starts and the model is pulled and warmed.
-2. The Go gateway starts with its direct/static Ollama node disabled.
+1. The isolated `p2p-ollama` provider container starts and the model is pulled and warmed.
+2. The Go gateway starts with its direct/static Ollama node disabled and cannot reach `provider_backend` at the Docker network layer.
 3. NodeBridge creates or reuses its Ed25519 identity; only its public key is mounted into the node.
-4. The Python P2P node connects to NodeBridge, authenticates using the gateway public key, and registers.
+4. The Python P2P node connects to NodeBridge over `provider_control`, authenticates using the gateway public key, and registers. The node alone can reach Ollama over `provider_backend`.
 5. NodeBridge reports the peer online to the gateway.
-6. An authenticated OpenAI-compatible chat request travels gateway → NodeBridge → P2P node → Ollama.
+6. An authenticated OpenAI-compatible chat request travels gateway → NodeBridge → P2P node → Ollama. Gateway and bridge do not share a network with provider Ollama.
 7. The smoke test requires a non-empty model response and verifies unauthenticated requests are rejected.
 
 This test proves a single-node Docker integration path. It does not prove GPU execution, multi-host
@@ -55,8 +55,8 @@ On Linux/macOS, prefix these commands with bash scripts/p2p.sh; on Windows, use 
 
 - The Compose project is isolated as p2p-ai-p2p-test; it does not reuse the root development stack's
   containers or named volumes.
-- The gateway, bridge and node communicate over a private Compose network. Only the gateway and web
-  ports are published, bound to loopback. The bridge has no host-published port.
+- The gateway, bridge and node communicate over segmented private Compose networks. The gateway/web share `app_control`; bridge and node share `provider_control`; only node and provider Ollama share `provider_backend`. Only the gateway and web
+  ports are published, bound to loopback. The bridge has no host-published port. The bridge can reach the gateway on `app_control` and the node on `provider_control`, but cannot reach Ollama.
 - The bridge private identity is kept in a bridge-only volume. The node receives only the public key.
   The node's own identity is kept in its own data volume.
 - Services run non-root, drop Linux capabilities, use no-new-privileges, and use read-only root
