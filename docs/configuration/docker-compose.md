@@ -33,7 +33,7 @@
 | Key | Value | Security note |
 |---|---|---|
 | `image` | `ollama/ollama:0.40.13@sha256:…` | Pinned by digest (CIS Docker 4.2, SLSA). |
-| `environment.OLLAMA_HOST` | `0.0.0.0:11434` | Listens on its assigned private network. The P2P provider instance is isolated from gateway/web. |
+| `environment.OLLAMA_HOST` | `0.0.0.0:11434` | Listens on its assigned private network. Legacy compatibility Ollama on the direct_ollama network. The default gateway is not attached. |
 | `environment.OLLAMA_KEEP_ALIVE` | `-1` | Keeps the warmed model resident for the P2P Docker integration. |
 | `environment.OLLAMA_ORIGINS` | `http://localhost:3000,http://localhost:8080` | CORS allow-list for browser calls. Keep it to origins you serve. |
 | `ports` | none by default | Ollama has no authentication: never publish it on `0.0.0.0`. |
@@ -41,8 +41,8 @@
 | `healthcheck` | `ollama list` | |
 | `profiles` | `direct-ollama` | This is a legacy direct-Ollama canary/provider only. The default gateway is not attached to this network. |
 
-### `ollama-model-init` (profiles `init`, `direct-ollama`)
-One-shot model pull and warmup against the `ollama` service. Same pinned image. Run with `docker compose --profile init run --rm ollama-model-init`.
+### `ollama-model-init` (profile `init`; pair with `direct-ollama` for the legacy overlay)
+One-shot model pull and warmup against the `ollama` service. Same pinned image. For legacy direct mode run with `docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init`.
 
 ### `gateway`
 | Key | Value | Security note |
