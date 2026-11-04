@@ -101,7 +101,7 @@ func New(cfg Config) *Gateway {
 	} else {
 		g.signKey = []byte(randHex(32))
 	}
-	g.client = &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 32, IdleConnTimeout: 90 * time.Second, ResponseHeaderTimeout: time.Duration(cfg.NodeTimeoutSec * float64(time.Second))}}
+	g.client = &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 32, IdleConnTimeout: 90 * time.Second, ResponseHeaderTimeout: time.Duration(cfg.NodeTimeoutSec * float64(time.Second))}, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}
 	if cfg.OllamaURL != "" {
 		// Static nodes are replica-local and never written to Redis, so this cannot fail.
 		_, _ = g.Reg.Register(&Node{Name: "local-ollama", Kind: "gpu", VRAMGB: cfg.LocalVRAMGB, Endpoint: cfg.OllamaURL, IsStatic: true})
