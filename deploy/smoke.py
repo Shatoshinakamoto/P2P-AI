@@ -48,14 +48,21 @@ def main() -> int:
         return 2
     s, raw = call("GET", "/health")
     check("gateway health", s == 200, raw)
+    nodes = []
     online = []
     for _ in range(60):
         s, raw = call("GET", "/v1/status", ADMIN)
-        online = [n for n in js(raw).get("nodes", []) if n.get("online")]
-        if online:
+        nodes = js(raw).get("nodes", [])
+        online = [n for n in nodes if n.get("online")]
+        # Exactly one node is expected: the P2P worker registered through NodeBridge.
+        # A static Ollama fallback or any extra peer is a test failure.
+        if len(nodes) == 1 and len(online) == 1 and online[0].get("name") == "docker-live-node":
             break
         time.sleep(1)
-    check("node registered via bridge and online", online, raw)
+    check("exactly one online P2P node registered via bridge (no static Ollama node)",
+          len(nodes) == 1 and len(online) == 1 and online[0].get("name") == "docker-live-node", raw)
+    advertised_models = online[0].get("models", []) if online else []
+    check("provider node advertises selected model", MODEL in advertised_models, advertised_models)
     body = {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "stream": False}
     s, _ = call("POST", "/v1/chat/completions", None, body)
     check("request without key rejected (401)", s == 401, s)
