@@ -167,21 +167,19 @@ func LoadConfig(file string) (Config, error) {
 	if err != nil {
 		return c, err
 	}
+	abs, _ := filepath.Abs(file)
+	baseDir := filepath.Dir(abs)
 	if !filepath.IsAbs(c.IdentityKeyFile) {
-		abs, _ := filepath.Abs(file)
-		c.IdentityKeyFile = filepath.Join(filepath.Dir(abs), c.IdentityKeyFile)
+		c.IdentityKeyFile = filepath.Join(baseDir, c.IdentityKeyFile)
 	}
-	if !filepath.IsAbs(c.OllamaTLS.CAFile) && c.OllamaTLS.CAFile != "" {
-		abs, _ := filepath.Abs(file)
-		c.OllamaTLS.CAFile = filepath.Join(filepath.Dir(abs), c.OllamaTLS.CAFile)
+	resolveTLSPaths := func(t *TLSConfig) {
+		for _, p := range []*string{&t.CAFile, &t.ClientCertFile, &t.ClientKeyFile} {
+			if *p != "" && !filepath.IsAbs(*p) {
+				*p = filepath.Join(baseDir, *p)
+			}
+		}
 	}
-	if !filepath.IsAbs(c.OllamaTLS.ClientCertFile) && c.OllamaTLS.ClientCertFile != "" {
-		abs, _ := filepath.Abs(file)
-		c.OllamaTLS.ClientCertFile = filepath.Join(filepath.Dir(abs), c.OllamaTLS.ClientCertFile)
-	}
-	if !filepath.IsAbs(c.OllamaTLS.ClientKeyFile) && c.OllamaTLS.ClientKeyFile != "" {
-		abs, _ := filepath.Abs(file)
-		c.OllamaTLS.ClientKeyFile = filepath.Join(filepath.Dir(abs), c.OllamaTLS.ClientKeyFile)
-	}
+	resolveTLSPaths(&c.TLS)
+	resolveTLSPaths(&c.OllamaTLS)
 	return c, nil
 }
