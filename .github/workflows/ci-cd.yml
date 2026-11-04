@@ -468,7 +468,7 @@ jobs:
           GATEWAY_OLLAMA_URL: ""
         run: |
           # Start the legacy Ollama canary in its own network. The P2P gateway must not join that network.
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama up --no-deps --build -d gateway web ollama p2p-ollama
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama up --no-deps --build --wait --wait-timeout 120 -d gateway web ollama p2p-ollama
           docker compose -p p2p-ai-p2p-ci --profile p2p-node run --rm p2p-model-init
           docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --wait --wait-timeout 90 -d gateway web
           docker compose -p p2p-ai-p2p-ci --profile p2p-node run --build --rm bridge-keygen
