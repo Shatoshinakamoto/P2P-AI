@@ -139,17 +139,30 @@ claiming a deployment.
 
 ## One-command developer workspace (Windows 11, Linux, macOS)
 
-Use the Python standard-library launcher to select the native PowerShell or Bash scripts automatically:
+Use the Python standard-library launcher to select the native PowerShell or Bash scripts automatically.
 
-```text
-python scripts/p2p.py setup                 # toolchains, isolated .venv, Python/npm dependencies
-python scripts/p2p.py doctor                # check required tools; Docker/Ollama are optional
-python scripts/p2p.py test                  # component build + unit test suites
-python scripts/p2p.py docker-node           # Docker Go gateway + NodeBridge + Python node + mock Ollama
-python scripts/p2p.py matrix                # live Go gateway x all five node languages + host Ollama
-python scripts/p2p.py matrix --gateways all # full 4 gateway x 5 node language matrix
-python scripts/p2p.py stack-up              # root web + Go gateway + Ollama development stack
+**Windows 11 (PowerShell):**
+```powershell
+python scripts/p2p.py setup
+python scripts/p2p.py doctor
+python scripts/p2p.py test
+python scripts/p2p.py docker-node
+python scripts/p2p.py matrix
+python scripts/p2p.py matrix --gateways all
+python scripts/p2p.py stack-up
 python scripts/p2p.py stack-down
+```
+
+**Linux/macOS (Bash):**
+```bash
+bash scripts/p2p.sh setup
+bash scripts/p2p.sh doctor
+bash scripts/p2p.sh test
+bash scripts/p2p.sh docker-node
+bash scripts/p2p.sh matrix
+bash scripts/p2p.sh matrix --gateways all
+bash scripts/p2p.sh stack-up
+bash scripts/p2p.sh stack-down
 ```
 
 Run from the repository root. On Windows 11 use PowerShell or Windows Terminal; setup uses
@@ -199,7 +212,7 @@ ollama pull granite4:3b
 ollama list
 ```
 
-Then run python scripts/p2p.py matrix --model granite4:3b. The matrix uses
+Then run python scripts/p2p.py matrix --model granite4:3b on Windows, or bash scripts/p2p.sh matrix --model granite4:3b on Linux/macOS. The matrix uses
 OLLAMA_HOST or --ollama-url to locate the host service. No model is downloaded by the matrix.
 For a remote Ollama endpoint, keep it on a trusted network and use an authenticated TLS endpoint;
 do not expose an unauthenticated Ollama listener to the public internet.
