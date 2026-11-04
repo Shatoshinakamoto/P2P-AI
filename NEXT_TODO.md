@@ -17,10 +17,13 @@ The normal request path we must validate is:
 User / API client
       |
       v
-Web frontend (or compatible API client)
+Fixed-upstream ingress (loopback host entry)
       |
-      v
-P2P Gateway (authentication, quotas, scheduling, routing, API compatibility)
+      +--------------------------+
+      |                          |
+      v                          v
+Web frontend                 P2P Gateway
+(server-side gateway call)   (direct API client) (authentication, quotas, scheduling, routing, API compatibility)
       |
       v
 NodeBridge (current protocol adapter; gateway-facing registered endpoint)
@@ -32,7 +35,7 @@ P2P Node (outbound authenticated peer, local policy, job executor)
 Provider-local Ollama server (model inference on that provider's CPU/GPU)
 ```
 
-The node owns the connection to its local Ollama server and initiates its connection to the peer control endpoint. The current NodeBridge translates between the outbound NODE-SPEC protocol (Ed25519 identity and signed commands) and the gateway's current registration/HMAC endpoint contract. The bridge registers the peer's endpoint with the gateway; it does not become the inference engine. The gateway sends an inference request to the bridge, the bridge delivers a signed command to the node, the node invokes its configured Ollama instance, and the node streams result events back through the bridge.
+The node owns the connection to its local Ollama server and initiates its connection to the peer control endpoint. The ingress proxy is a fixed-upstream host entry only; it is not part of the P2P compute/control protocol and cannot reach provider networks. The current NodeBridge translates between the outbound NODE-SPEC protocol (Ed25519 identity and signed commands) and the gateway's current registration/HMAC endpoint contract. The bridge registers the peer's endpoint with the gateway; it does not become the inference engine. The gateway sends an inference request to the bridge, the bridge delivers a signed command to the node, the node invokes its configured Ollama instance, and the node streams result events back through the bridge.
 
 **Mandatory acceptance rules:**
 - Gateway static/direct Ollama registration is disabled in every P2P integration test (`GATEWAY_OLLAMA_URL=`).
@@ -86,7 +89,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 ### 1.2 Known gaps confirmed by source/docs
 
-- [~] Root Compose now has a P2P-specific `p2p-ollama` service and segmented internal `app_control`, `provider_control`, and `provider_backend` networks. Only the node joins provider backend; bridge joins app + provider control; gateway/web remain on app control. One-shot model-init containers alone receive `model_egress`. The legacy default `ollama` service remains on app_control for the separately documented direct-development stack. Docker execution/network probes have not yet run.
+- [~] Root Compose now has a P2P-specific `p2p-ollama` service and segmented internal `app_control`, `provider_control`, and `provider_backend` networks. Only the node joins provider backend; bridge joins app + provider control; gateway/web remain on app control. A fixed-upstream ingress joins app_control + host_access and is the only service publishing host ports. One-shot model-init containers alone receive model_egress. The legacy default `ollama` service remains on app_control for the separately documented direct-development stack. Docker execution/network probes have not yet run.
 - [~] Removed `OLLAMA_URL` from the root web service so web gateway mode has no direct Ollama URL available. A runtime/config assertion and browser negative test are still pending.
 - [ ] Current P2P Docker smoke calls the gateway API directly; it does not prove the browser/web chat route reaches the same P2P node.
 - [ ] Current P2P Docker smoke checks online registration and a non-empty completion, but needs stronger attribution, node-offline/no-fallback tests, Ollama-down tests, network-isolation checks, and streaming/cancellation assertions.
@@ -396,7 +399,7 @@ All real profiles must:
 - [~] **A2 — Removed `OLLAMA_URL` from the web container** and made P2P launcher set `GATEWAY_OLLAMA_URL` empty. Add and run fail-closed gateway-mode assertions next.
 - [ ] **A3 — Strengthen P2P smoke instrumentation** with correlation IDs, node execution proof, model digest and bridge/gateway registry assertions.
 - [ ] **A4 — Add negative no-node/no-Ollama tests** proving no direct fallback or simulated success.
-- [ ] **A5 — Add actual web/browser P2P chat smoke** and prove the same request path end-to-end.
+- [ ] **A5 — Add actual web/browser P2P chat smoke through ingress → web → gateway → bridge → node → Ollama** and prove the same request path end-to-end.
 - [ ] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; fix cleanup and diagnostics.
 - [ ] **A7 — Run P2P Docker integration on Windows 11 Docker Desktop and Linux Docker Engine**; record results.
 - [ ] **A8 — Add the first CI Docker P2P integration result** and resolve all failures before marking PR #30 ready.
