@@ -196,9 +196,23 @@ def docker_p2p(model: str, keep: bool) -> int:
             raise
 
     env = os.environ.copy()
-    # Do not let ambient credentials override the disposable per-run secrets.
-    for key in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY"):
+    # Do not let ambient credentials, external Redis, web keys or image overrides
+    # leak into or alter this disposable integration environment.
+    for key in (
+        "GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY",
+        "P2P_GATEWAY_IMAGE", "P2P_WEB_IMAGE", "P2P_NODE_IMAGE",
+        "P2P_INGRESS_IMAGE", "P2P_RUNTIME_TEST_IMAGE", "NODE_LANG",
+    ):
         env.pop(key, None)
+    # Explicitly disable every optional path that could create a hidden route/state dependency.
+    env.update({
+        "GATEWAY_OLLAMA_URL": "",
+        "GATEWAY_REDIS_URL": "",
+        "GATEWAY_METRICS_TOKEN": "",
+        "WEB_GATEWAY_API_KEY": "",
+        "WEB_ADMIN_EMAIL": "",
+        "WEB_ADMIN_PASSWORD": "",
+    })
     # Empty host-port values ask Compose/Docker to allocate ephemeral loopback ports.
     # This avoids the bind-close-rebind race from probing free ports in advance.
     env.update({"GATEWAY_LANG": "go", "GATEWAY_OLLAMA_URL": "",
