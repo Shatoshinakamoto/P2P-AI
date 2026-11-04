@@ -108,7 +108,7 @@ def doctor() -> int:
         print(("OK       Docker Compose: " if result.returncode == 0 else "OPTIONAL  Docker Compose unavailable: ") +
               (result.stdout.strip() or result.stderr.strip()))
     else:
-        print("OPTIONAL  Docker not found (needed only for docker-node / stack commands)")
+        print("OPTIONAL  Docker not found (needed for docker-node, docker-p2p and stack commands)")
     ollama = shutil.which("ollama")
     print(("OK       Ollama CLI: " + ollama) if ollama else "OPTIONAL  Ollama CLI not found (needed for live matrix unless using a remote URL)")
     return 1 if missing else 0
