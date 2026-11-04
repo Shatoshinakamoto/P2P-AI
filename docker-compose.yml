@@ -27,7 +27,7 @@ services:
       retries: 15
       start_period: 15s
     restart: unless-stopped
-    networks: [app_control]
+    networks: [direct_ollama]
 
   ollama-model-init:
     image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
@@ -41,7 +41,7 @@ services:
         condition: service_healthy
     volumes:
       - ollama_data:/root/.ollama
-    networks: [app_control, model_egress]
+    networks: [direct_ollama, model_egress]
     profiles: [init]
 
   # Isolated provider Ollama for the P2P integration profile. Only p2p-node can reach this network.
@@ -151,7 +151,7 @@ services:
       retries: 10
       start_period: 10s
     restart: unless-stopped
-    networks: [app_control]
+    networks: [web_control, gateway_bridge, direct_ollama]
 
 
   node:
@@ -172,7 +172,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     tmpfs: ["/tmp"]
     restart: "no"
-    networks: [app_control]
+    networks: [web_control]
     profiles: [node]
 
   # Full Docker P2P integration path. Enable with --profile p2p-node.
@@ -220,7 +220,7 @@ services:
     read_only: true
     tmpfs: ["/tmp"]
     restart: unless-stopped
-    networks: [app_control, provider_control]
+    networks: [gateway_bridge, provider_control]
     profiles: [p2p-node]
 
   p2p-node:
@@ -264,7 +264,7 @@ services:
     read_only: true
     tmpfs: ["/tmp"]
     restart: "no"
-    networks: [app_control]
+    networks: [web_control]
     profiles: [p2p-test]
 
   web:
@@ -305,7 +305,7 @@ services:
       retries: 10
       start_period: 30s
     restart: unless-stopped
-    networks: [app_control]
+    networks: [web_control]
 
   # Only ingress joins a host-facing network. App services remain on internal app_control.
   ingress:
@@ -333,7 +333,7 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-    networks: [app_control, host_access]
+    networks: [web_control, host_access]
 
   p2p-runtime-tests:
     profiles: [test]
@@ -343,7 +343,7 @@ services:
       dockerfile: distributed-ai-model-network/Dockerfile
     command: ["./test_runtime"]
     restart: "no"
-    networks: [app_control]
+    networks: [web_control]
 
   redis:
     image: redis:7-alpine@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f
@@ -357,10 +357,16 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
-    networks: [app_control]
+    networks: [gateway_bridge]
 
 networks:
-  app_control:
+  web_control:
+    driver: bridge
+    internal: true
+  gateway_bridge:
+    driver: bridge
+    internal: true
+  direct_ollama:
     driver: bridge
     internal: true
   provider_control:
