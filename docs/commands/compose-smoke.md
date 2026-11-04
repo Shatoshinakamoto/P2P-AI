@@ -15,7 +15,7 @@ smoke and the P2P-only path.
 
 ## Synopsis
 ```
-COMPOSE_FILE=docker-compose.yml:docker-compose.direct.yml python3 -I scripts/compose-smoke.py [--gateway URL] [--web URL] [--model NAME] [--compose-file FILE] [--timeout SECONDS]
+COMPOSE_FILE=docker-compose.yml:docker-compose.direct.yml python3 -I scripts/compose-smoke.py [--gateway URL] [--web URL] [--model NAME] [--compose-file FILE] [--compose-env-file FILE] [--timeout SECONDS]
 ```
 Run it from the repository root, against a legacy compatibility stack already started with the explicit overlay, with the model pulled.
 
