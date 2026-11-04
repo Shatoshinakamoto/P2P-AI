@@ -438,6 +438,19 @@ jobs:
             echo "$name=$value" >> "$GITHUB_ENV"
           done
           echo "WEB_ADMIN_EMAIL=ci-admin@example.com" >> "$GITHUB_ENV"
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import socket
+          def free_port():
+              with socket.socket() as sock:
+                  sock.bind(("127.0.0.1", 0))
+                  return sock.getsockname()[1]
+          gateway = free_port()
+          web = free_port()
+          while web == gateway:
+              web = free_port()
+          print(f"P2P_GATEWAY_HOST_PORT={gateway}")
+          print(f"P2P_WEB_HOST_PORT={web}")
+          PY
       - name: Build and start the stack
         run: docker compose up --build --wait --wait-timeout 600
       - name: Pull the model
