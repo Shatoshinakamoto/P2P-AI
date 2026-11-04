@@ -17,6 +17,23 @@ flowchart LR
   Nodes --- Dist
 ```
 
+The required single-node provider request path is:
+
+```mermaid
+flowchart TD
+  Client[User / API client] --> Web[Web frontend]
+  Web --> Gateway[P2P-AI Gateway]
+  Gateway --> Bridge[NodeBridge]
+  Bridge --> Node[Provider P2P node]
+  Node --> Ollama[Provider-local Ollama]
+  Ollama --> Node --> Bridge --> Gateway --> Web --> Client
+```
+
+The gateway has no direct provider-Ollama network route. The node owns the local Ollama connection;
+NodeBridge adapts authenticated gateway requests to the node protocol. The future sharded data plane
+will let assigned worker stages exchange activations directly over authenticated peer links, not
+through the gateway, web frontend or NodeBridge.
+
 ## Projects and languages
 
 | Project | Role | Languages (status) |
