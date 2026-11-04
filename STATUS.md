@@ -1,10 +1,11 @@
 # P2P-AI — Project Status & Handoff Log
 
-**Last updated:** 2026-11-04 (P2P node integration and developer-workspace work)
+**Last updated:** 2026-11-04 (master engineering TODO and P2P-first validation plan)
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
 
 ## 2026-11-04 P2P node integration work — code added, runtime validation pending
+- Created [NEXT_TODO.md](NEXT_TODO.md) as the canonical master engineering TODO, source audit, ordered test ladder, Docker profile plan, release gates and evidence template. It establishes the mandatory path web/API → gateway → NodeBridge → P2P node → provider-local Ollama, with direct gateway Ollama access prohibited in P2P tests. First active sprint is P0 network isolation and no-fallback proof.
 
 - The user reports that the current Go gateway + Ollama + web Docker stack is functioning. That existing gateway/web path was not independently rerun in this session.
 - Added a cross-platform workspace launcher: scripts/p2p.py on Windows and scripts/p2p.sh on Linux/macOS. It bootstraps an isolated .venv, checks toolchains, and exposes setup/test/Docker/matrix/stack commands.
