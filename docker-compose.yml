@@ -41,7 +41,7 @@ services:
         condition: service_healthy
     volumes:
       - ollama_data:/root/.ollama
-    networks: [app_control]
+    networks: [app_control, model_egress]
     profiles: [init]
 
   # Isolated provider Ollama for the P2P integration profile. Only p2p-node can reach this network.
@@ -75,7 +75,7 @@ services:
         condition: service_healthy
     volumes:
       - p2p_ollama_data:/root/.ollama
-    networks: [provider_backend]
+    networks: [provider_backend, model_egress]
     profiles: [p2p-node]
 
   gateway:
@@ -328,11 +328,16 @@ services:
 networks:
   app_control:
     driver: bridge
+    internal: true
   provider_control:
     driver: bridge
+    internal: true
   provider_backend:
     driver: bridge
     internal: true
+  # Only one-shot model-init containers get outbound access to pull model artifacts.
+  model_egress:
+    driver: bridge
 
 volumes:
   ollama_data:
