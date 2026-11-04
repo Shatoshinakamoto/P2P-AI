@@ -181,12 +181,19 @@ def docker_p2p(model: str, keep: bool) -> int:
     project = "p2p-ai-p2p-" + secrets.token_hex(6)
     fd, env_name = tempfile.mkstemp(prefix=project + "-", suffix=".env")
     env_file = Path(env_name)
+    admin_key = secrets.token_urlsafe(32)
+    enroll_token = secrets.token_urlsafe(32)
+    signing_key = secrets.token_urlsafe(32)
+    web_admin_email = "p2p-smoke-" + secrets.token_hex(6) + "@example.test"
+    web_admin_password = secrets.token_urlsafe(32)
     try:
         with os.fdopen(fd, "w", encoding="ascii") as secret_file:
             secret_file.write(
-                "GATEWAY_ADMIN_KEY=" + secrets.token_urlsafe(32) + "\n"
-                "GATEWAY_ENROLL_TOKEN=" + secrets.token_urlsafe(32) + "\n"
-                "GATEWAY_SIGNING_KEY=" + secrets.token_urlsafe(32) + "\n"
+                "GATEWAY_ADMIN_KEY=" + admin_key + "\n"
+                "GATEWAY_ENROLL_TOKEN=" + enroll_token + "\n"
+                "GATEWAY_SIGNING_KEY=" + signing_key + "\n"
+                "WEB_ADMIN_EMAIL=" + web_admin_email + "\n"
+                "WEB_ADMIN_PASSWORD=" + web_admin_password + "\n"
             )
         secure_temp_file(env_file)
     except Exception:
@@ -200,6 +207,7 @@ def docker_p2p(model: str, keep: bool) -> int:
     # leak into or alter this disposable integration environment.
     for key in (
         "GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY",
+        "WEB_ADMIN_EMAIL", "WEB_ADMIN_PASSWORD",
         "P2P_GATEWAY_IMAGE", "P2P_WEB_IMAGE", "P2P_NODE_IMAGE",
         "P2P_INGRESS_IMAGE", "P2P_RUNTIME_TEST_IMAGE", "NODE_LANG",
     ):
@@ -210,8 +218,6 @@ def docker_p2p(model: str, keep: bool) -> int:
         "GATEWAY_REDIS_URL": "",
         "GATEWAY_METRICS_TOKEN": "",
         "WEB_GATEWAY_API_KEY": "",
-        "WEB_ADMIN_EMAIL": "",
-        "WEB_ADMIN_PASSWORD": "",
     })
     # Empty host-port values ask Compose/Docker to allocate ephemeral loopback ports.
     # This avoids the bind-close-rebind race from probing free ports in advance.
@@ -270,6 +276,40 @@ def docker_p2p(model: str, keep: bool) -> int:
             return code
         code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
                            "run", "--no-deps", "--rm", "p2p-smoke"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama", "ingress"], env=env)
+            return code
+
+        # Exercise the actual web server's session/CSRF/chat path through the same
+        # P2P gateway. Recreate web with a short-lived gateway key and restart the
+        # gateway using this project's base-only Compose file and private env file.
+        smoke_env = env.copy()
+        smoke_env.update({
+            "COMPOSE_PROJECT_NAME": project,
+            "GATEWAY_ADMIN_KEY": admin_key,
+            "WEB_ADMIN_EMAIL": web_admin_email,
+            "WEB_ADMIN_PASSWORD": web_admin_password,
+            "COMPOSE_FILE": str(ROOT / "docker-compose.yml"),
+        })
+        code = run([
+            py, str(ROOT / "scripts/compose-smoke.py"),
+            "--gateway", "http://127.0.0.1:" + env["P2P_GATEWAY_HOST_PORT"],
+            "--web", "http://127.0.0.1:" + env["P2P_WEB_HOST_PORT"],
+            "--model", model,
+            "--compose-file", str(ROOT / "docker-compose.yml"),
+            "--compose-env-file", str(env_file),
+            "--timeout", "240",
+        ], env=smoke_env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama", "ingress"], env=env)
+            return code
+
+        # The web smoke restarts the gateway; confirm the peer has re-registered and
+        # all forbidden Ollama routes remain blocked afterward.
+        code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
+                    "--project", project, "--env-file", str(env_file)], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
