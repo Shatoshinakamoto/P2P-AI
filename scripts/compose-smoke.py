@@ -336,9 +336,13 @@ def main(argv: list[str]) -> int:
         r.check("gateway /health after restart", wait_for(lambda: gw.call("GET", "/health")[0] == 200, a.timeout))
         s, _ = gw.call("GET", "/v1/usage", bearer=key)
         r.check("user key still valid after the gateway restart", s == 200, s)
-        r.check(f"gateway lists {a.model} after restart", wait_for(model_listed, a.timeout))
+        if not a.expect_unavailable:
+            r.check(f"gateway lists {a.model} after restart", wait_for(model_listed, a.timeout))
         s, text, b = web_chat(web, a.model, csrf)
-        r.check("chat through the web after the gateway restart", s == 200 and text.strip() != "", (s, err_code(b)))
+        if a.expect_unavailable:
+            r.check("web inference still fails closed after gateway restart (5xx)", 500 <= s < 600, (s, err_code(b)))
+        else:
+            r.check("chat through the web after the gateway restart", s == 200 and text.strip() != "", (s, err_code(b)))
     except _Abort:
         pass
     finally:
