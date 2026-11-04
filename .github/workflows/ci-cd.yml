@@ -470,7 +470,7 @@ jobs:
           docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build -d gateway web p2p-ollama
           docker compose -p p2p-ai-p2p-ci --profile p2p-node run --rm p2p-model-init
           docker compose -p p2p-ai-p2p-ci --profile p2p-node run --build --rm bridge-keygen
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build -d bridge
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build --wait --wait-timeout 30 -d bridge
           docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build -d p2p-node ingress
           python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
           docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
