@@ -69,19 +69,29 @@ def wait_health(url, proc, log_path, timeout=45):
     raise TimeoutError(f"health timeout: {url}; see {log_path}")
 
 
-def wait_online(url, admin, proc, log_path, timeout=45):
+def wait_online(url, admin, proc, log_path, expected_name, expected_model, timeout=45):
+    """Require exactly the intended worker; never accept a static/fallback peer."""
     end = time.monotonic() + timeout
+    last = {}
     while time.monotonic() < end:
         if proc.poll() is not None:
             raise RuntimeError(f"node exited ({proc.returncode}); see {log_path}")
         try:
             status, data, _ = request(url + "/v1/status", headers={"Authorization": "Bearer " + admin})
-            if status == 200 and any(n.get("online") for n in data.get("nodes", [])):
+            last = data if isinstance(data, dict) else {}
+            nodes = last.get("nodes", [])
+            online = [n for n in nodes if n.get("online")]
+            if (status == 200 and len(nodes) == 1 and len(online) == 1
+                    and online[0].get("name") == expected_name
+                    and expected_model in online[0].get("models", [])):
                 return
         except Exception:
             pass
         time.sleep(0.5)
-    raise TimeoutError(f"node did not register with gateway; see {log_path}")
+    raise TimeoutError(
+        f"expected exactly one online node named {expected_name!r} advertising {expected_model!r}; "
+        f"last gateway status={last!r}; see {log_path}"
+    )
 
 
 def check_imports():
@@ -223,6 +233,7 @@ def main():
                 env = os.environ.copy()
                 env.update({"GATEWAY_LISTEN": f"127.0.0.1:{gp}", "GATEWAY_ADMIN_KEY": admin,
                             "GATEWAY_ENROLL_TOKEN": enroll, "GATEWAY_SIGNING_KEY": signing,
+                            "GATEWAY_OLLAMA_URL": "",
                             "GATEWAY_HEARTBEAT_TIMEOUT_SEC": "30"})
                 env["PYTHONUNBUFFERED"] = "1"
                 gw_log = work / f"{gw}-{nd}-gateway.log"
@@ -267,7 +278,7 @@ def main():
                 node_log = work / f"{gw}-{nd}-node.log"
                 node_proc = start(node_args, nd_cwd, node_env, node_log, handles)
                 procs.append(node_proc)
-                wait_online(gw_url, admin, node_proc, node_log)
+                wait_online(gw_url, admin, node_proc, node_log, node_cfg["node_name"], a.model)
                 print(f"\n=== {label} ===", flush=True)
                 check_env = os.environ.copy()
                 check_env["E2E_ADMIN_KEY"] = admin
