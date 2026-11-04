@@ -307,7 +307,7 @@ services:
     restart: unless-stopped
     networks: [web_control]
 
-  # Only ingress joins a host-facing network. App services remain on internal app_control.
+  # Only ingress joins a host-facing network. Web and gateway remain on their internal control networks.
   ingress:
     image: ${P2P_INGRESS_IMAGE:-p2p-ai/ingress:dev}
     build:
