@@ -56,10 +56,10 @@ for the temporary secret file still requires a runtime verification.
    and returns non-empty content. Unauthenticated requests are rejected. The temporary user API key is
    revoked in a finally block and a follow-up request with that key must be rejected.
 9. The fixed-upstream ingress exposes only loopback host ports for gateway and web.
+10. The existing gateway/web smoke runs against the same base-only Compose project: web admin login, session cookies, CSRF rejection, model listing, web `/api/chat` through the P2P node, gateway restart persistence, post-restart web chat, and temporary key revocation.
+11. The network checker runs again after the gateway restart to prove the node re-registers and both Ollama routes remain blocked.
 
-The current smoke does not yet prove a browser chat through the P2P node, streaming/cancellation, per-request
-node execution attribution, all five node-language containers, GPU inference, multi-host operation, or
-sharded model execution. Those are separate acceptance gates in NEXT_TODO.md.
+The web smoke uses the actual web server's authenticated HTTP/session/CSRF API, but does not yet automate a real browser UI. Streaming/cancellation, per-request node execution attribution, all five node-language containers, GPU inference, multi-host operation, and sharded model execution remain separate gates. Those are separate acceptance gates in NEXT_TODO.md.
 
 ## Related tests
 
