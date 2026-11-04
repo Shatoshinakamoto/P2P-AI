@@ -75,6 +75,24 @@ Never treat aggregate VRAM as one memory pool. Every worker independently verifi
 Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling and superseded by `P2P-AI-Gateways/Go/`. Do not duplicate the C++ runtime into a second implementation tree. Migrate only after a tested replacement and reference audit.
 
 
+### 0.5 Go file / workspace / agent / Hermes feature expansion
+
+Full requirements and proposed API inventory: `docs/GO_FILE_AGENT_HERMES_API.md`. This is a design baseline, not an implementation-complete claim.
+
+- [ ] Dynamic, entitlement-filtered `GET /v1/models` catalog for Hermes discovery; stable model IDs, node/model digest mapping, capabilities and stale-node expiry.
+- [ ] Hermes integration acceptance: custom OpenAI-compatible provider, live model discovery/selection, streaming, tool-call round trips and documented separate remote MCP setup.
+- [ ] Gateway file upload lifecycle: multipart + resumable chunks, quotas, checksums, quarantine/scanning state, owner/project ACLs and durable blob storage.
+- [ ] Gateway artifact registry and authenticated download/Range support; artifact metadata in chat/job responses and web UI.
+- [ ] Project/session APIs and durable workspace manifests, snapshots/deltas, optimistic concurrency, node affinity and failover.
+- [ ] Go node isolated workspace, path confinement, bounded file type detection/text extraction/search and attachment source references.
+- [ ] Go node hardened ZIP inspect/list/extract/create: traversal, symlink, duplicate/case collision, encrypted archive, nested archive and zip-bomb defenses.
+- [ ] Durable agent run lifecycle, event replay, cancellation/deadlines, tool approvals and artifact tracking.
+- [ ] Version-pinned Node.js MCP host supervised by Go; fixed workspace/search/archive/project-memory/artifact tools; no arbitrary shell/host filesystem access.
+- [ ] Authenticated remote HTTP MCP endpoint on gateway for Hermes; bind every session/tool call to user, project and permission scope.
+- [ ] End-to-end file-to-artifact workflow tests, tenant isolation, persistent same-project continuity, cross-node recovery, Linux/Windows Docker and two-host acceptance.
+
+**Implementation order:** Hermes catalog/API + blob/file/artifact foundations → Go node file/workspace engine → Node.js MCP and agent orchestration → full integration/production acceptance. Other language parity remains blocked until Go acceptance.
+
 ### 0.4 Go-first reference implementation — active execution order
 
 **Decision:** finish and production-qualify `P2P-AI-Gateways/Go/` and `P2P-AI-Nodes/Go/` before implementing parity work in Python, TypeScript, Rust or C++. Go is the normative executable reference; shared specs and conformance vectors remain language-neutral. Do not mark a feature complete merely because a non-Go port already has a version of it.
