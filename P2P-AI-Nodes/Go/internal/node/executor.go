@@ -102,6 +102,54 @@ func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string,
 	return out, nil
 }
 
+// appendPromptToMessages preserves the conversation and attaches the additional prompt/files
+// to the last user turn. Ollama's chat endpoint ignores the standalone prompt field.
+func appendPromptToMessages(body map[string]any, prompt string) error {
+	raw, exists := body["messages"]
+	if !exists {
+		body["prompt"] = prompt
+		return nil
+	}
+	messages, ok := raw.([]any)
+	if !ok {
+		return errors.New("invalid messages")
+	}
+	context := strings.TrimSpace(prompt)
+	if context == "" {
+		body["prompt"] = ""
+		return nil
+	}
+	for i := len(messages) - 1; i >= 0; i-- {
+		message, ok := messages[i].(map[string]any)
+		if !ok {
+			return errors.New("invalid message")
+		}
+		if str(message, "role") != "user" {
+			continue
+		}
+		switch content := message["content"].(type) {
+		case string:
+			if content == "" {
+				message["content"] = context
+			} else {
+				message["content"] = content + "\n\n" + context
+			}
+		case []any:
+			message["content"] = append(content, map[string]any{"type": "text", "text": context})
+		case nil:
+			message["content"] = context
+		default:
+			return errors.New("invalid user message content")
+		}
+		body["messages"] = messages
+		body["prompt"] = ""
+		return nil
+	}
+	body["messages"] = append(messages, map[string]any{"role": "user", "content": context})
+	body["prompt"] = ""
+	return nil
+}
+
 type Emit func(jobID string, ev map[string]any)
 
 type job struct{ cancelled bool }
@@ -168,7 +216,10 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		e.fail(id, "invalid_argument", err.Error())
 		return
 	}
-	body["prompt"] = prompt
+	if err := appendPromptToMessages(body, prompt); err != nil {
+		e.fail(id, "invalid_argument", "invalid chat messages")
+		return
+	}
 	var text strings.Builder
 	var pending []string
 	tokens := 0
