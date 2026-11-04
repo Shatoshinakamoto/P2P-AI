@@ -73,15 +73,12 @@ bash scripts/dev-stack.sh
 bash scripts/dev-stack.sh down
 ```
 
-The `up` action builds services, starts them, waits for Compose health
-checks, and downloads the small default Ollama model (`llama3.2:1b`). It
+The `up` action uses the explicit legacy direct-Ollama overlay for compatibility testing; it is not the canonical P2P provider path. It builds services, waits for Compose health checks, and downloads the small default model (`llama3.2:1b`). For the P2P architecture, use `python scripts/p2p.py docker-p2p` (Windows) or `bash scripts/p2p.sh docker-p2p` (Linux/macOS). It
 requires Docker Compose v2.17 or newer. When `GATEWAY_ADMIN_KEY`,
 `GATEWAY_ENROLL_TOKEN` or `GATEWAY_SIGNING_KEY` is unset, the wrapper generates
 a random development value once and reuses it, stored owner-only in the user's
 local application/config directory; it is never written to the repository.
-Configure managed secrets externally for production. The web front-end,
-gateway, and Ollama service are bound to loopback on ports 3000, 8080, and
-11434. The web app keeps its data in SQLite on the `web_data` volume; there is
+Configure managed secrets externally for production. Only the ingress proxy publishes loopback ports for web and gateway; Ollama is not published to the host. The web app keeps its data in SQLite on the `web_data` volume; there is
 no database service. The gateway keeps API key digests and usage on the
 `gateway_data` volume (`GATEWAY_STATE_FILE`), so keys survive restarts. Every setting is described in
 [docs/configuration/docker-compose.md](../docs/configuration/docker-compose.md). Initial stack startup can
