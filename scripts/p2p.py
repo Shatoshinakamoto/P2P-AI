@@ -170,6 +170,9 @@ def docker_p2p(model: str, keep: bool) -> int:
     base = ["docker", "compose", "-p", "p2p-ai-p2p-test", "-f",
             str(ROOT / "docker-compose.yml"), "--env-file", str(env_file)]
     try:
+        code = run(base + ["--profile", "p2p-node", "config", "--quiet"], env=env)
+        if code:
+            return code
         code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "-d", "gateway", "web", "p2p-ollama"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "p2p-ollama"], env=env)
