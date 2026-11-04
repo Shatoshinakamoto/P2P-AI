@@ -7,7 +7,7 @@ import (
 
 func TestParseConfigValidatesOllamaTLS(t *testing.T) {
 	base := `{"node_name":"n","gateway_url":"http://127.0.0.1:8080","gateway_id":"g","gateway_public_key_hex":"` + strings.Repeat("a", 64) + `"}`
-	valid := strings.Replace(base, "}", `, "ollama_url":"https://ollama.example:11434", "ollama_tls":{"ca_file":"ca.pem","pin_sha256":"AA:BB:CC"}}`, 1)
+	valid := strings.Replace(base, "}", `, "ollama_url":"https://ollama.example:11434", "ollama_tls":{"ca_file":"ca.pem","pin_sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}`, 1)
 	if _, err := ParseConfig([]byte(valid)); err != nil {
 		t.Fatalf("valid HTTPS Ollama TLS config rejected: %v", err)
 	}
