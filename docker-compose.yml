@@ -307,8 +307,8 @@ services:
       INGRESS_GATEWAY_UPSTREAM: http://gateway:8080
       INGRESS_WEB_UPSTREAM: http://web:3000
     ports:
-      - "127.0.0.1:\${P2P_GATEWAY_HOST_PORT:-8080}:8080"
-      - "127.0.0.1:\${P2P_WEB_HOST_PORT:-3000}:3000"
+      - "127.0.0.1:${P2P_GATEWAY_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:${P2P_WEB_HOST_PORT:-3000}:3000"
     depends_on:
       gateway:
         condition: service_healthy
