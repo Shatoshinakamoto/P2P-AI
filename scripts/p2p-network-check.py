@@ -48,6 +48,10 @@ def main() -> int:
         ("web", ["node", "-e", "fetch('http://gateway:8080/health').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"], True),
         ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://bridge:8090/health"], True),
         ("bridge", ["python", "-c", "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=3)); raise SystemExit(0 if d.get('nodes',0)>0 else 1)"], True),
+        ("node-to-bridge", ["python", "-c", "import urllib.request; urllib.request.urlopen('http://bridge:8090/health',timeout=3)"], True),
+        ("node-to-gateway", ["python", "-c", "import urllib.request; urllib.request.urlopen('http://gateway:8080/health',timeout=2)"], False),
+        ("web", ["node", "-e", "fetch('http://bridge:8090/health').then(()=>process.exit(0)).catch(()=>process.exit(1))"], False),
+        ("bridge", ["python", "-c", "import socket; socket.create_connection(('web',3000),timeout=2)"], False),
     ]
     failed = 0
     for service, command, should_connect in probes:
