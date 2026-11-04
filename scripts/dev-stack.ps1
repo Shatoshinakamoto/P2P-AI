@@ -27,11 +27,11 @@ try {
     Load-DevSecret "GATEWAY_ENROLL_TOKEN" "dev-gateway-enroll-token"
     Load-DevSecret "GATEWAY_SIGNING_KEY" "dev-gateway-signing-key"
     if ($Action -eq "up") {
-        docker compose up --build --wait --remove-orphans
+        docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up --build --wait --remove-orphans
         if ($LASTEXITCODE -ne 0) { throw "Docker Compose failed to start healthy services (exit $LASTEXITCODE)." }
-        docker compose --profile init run --rm ollama-model-init
+        docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init
     } else {
-        docker compose down --remove-orphans
+        docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama down --remove-orphans
     }
     if ($LASTEXITCODE -ne 0) { throw "docker compose $Action failed (exit $LASTEXITCODE)." }
 }
