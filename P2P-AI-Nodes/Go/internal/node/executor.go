@@ -53,6 +53,7 @@ func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string,
 	}
 	var sb strings.Builder
 	sb.WriteString(prompt)
+	messageBytes := 0
 	if rawMessages, exists := body["messages"]; exists {
 		messages, ok := rawMessages.([]any)
 		if !ok {
@@ -62,9 +63,7 @@ func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string,
 		if err != nil {
 			return "", errors.New("invalid messages")
 		}
-		if len(encoded)+sb.Len() > maxPrompt {
-			return "", errors.New("prompt too large")
-		}
+		messageBytes = len(encoded)
 	}
 	files, _ := body["files"].([]any)
 	for _, f := range files {
@@ -83,7 +82,7 @@ func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string,
 		fmt.Fprintf(&sb, "\n\n[file: %s]\n%s", name, strings.ToValidUTF8(string(data), "\ufffd"))
 	}
 	out := sb.String()
-	if len(out) > maxPrompt {
+	if len(out)+messageBytes > maxPrompt {
 		return "", errors.New("prompt too large")
 	}
 	if msgs, _ := body["messages"].([]any); len(msgs) == 0 && strings.TrimSpace(out) == "" {
