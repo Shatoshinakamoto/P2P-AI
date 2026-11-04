@@ -55,10 +55,16 @@ This stack is intentionally the fast, deterministic Docker integration test: Go 
 Python reference node + test-only mock Ollama. It verifies the worker registration and routing boundary,
 but does not run a real model or test every node language.
 
-From the repository root, Windows 11, Linux and macOS developers can run:
+From the repository root, Windows 11 developers can run:
 
-```text
+```powershell
 python scripts/p2p.py docker-node
+```
+
+Linux/macOS developers can run:
+
+```bash
+bash scripts/p2p.sh docker-node
 ```
 
 For a live model and all maintained worker implementations, install/start Ollama on the host, pull a
@@ -66,10 +72,10 @@ model, then run:
 
 ```text
 ollama pull granite4:3b
-python scripts/p2p.py matrix --model granite4:3b
+# Windows: python scripts/p2p.py matrix --model granite4:3b
+# Linux/macOS: bash scripts/p2p.sh matrix --model granite4:3b
 ```
 
 The live matrix keeps the Go gateway fixed by default and exercises Python, TypeScript, Go, Rust and C++
-nodes through NodeBridge against the host Ollama service. Use
-`python scripts/p2p.py matrix --gateways all` to test all four gateway implementations as well.
+nodes through NodeBridge against the host Ollama service. Use `python scripts/p2p.py matrix --gateways all` on Windows or `bash scripts/p2p.sh matrix --gateways all` on Linux/macOS to test all four gateway implementations as well.
 See [scripts/README.md](../scripts/README.md) for setup, prerequisites, log handling and test boundaries.
