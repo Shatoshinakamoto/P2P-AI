@@ -1,7 +1,17 @@
 # `scripts/compose-smoke.py`
 
 ## Purpose
-Legacy compatibility smoke for the explicitly opted-in direct-gateway-to-Ollama stack. It uses `docker-compose.direct.yml` and the `direct-ollama` profile to verify the historical gateway/web behavior and gateway state persistence. This is **not** a P2P node relay test and must never be used as evidence that P2P inference works. The canonical P2P route is tested separately by `scripts/p2p.py docker-p2p` and `scripts/p2p-network-check.py`. CI runs both gates.
+
+Gateway + web end-to-end HTTP smoke. It checks gateway authentication, API inference, web login/session,
+CSRF, web-to-gateway chat, gateway restart persistence and key revocation.
+
+The selected Compose topology determines the route:
+- With the explicit `docker-compose.direct.yml` overlay, it tests legacy direct gateway-to-Ollama compatibility.
+- With the base-only P2P project and an online P2P node, it tests web → gateway → NodeBridge → node → provider Ollama.
+
+This script does not prove network isolation by itself. P2P acceptance must also run
+`scripts/p2p-network-check.py` with the live legacy Ollama canary. CI runs both the legacy compatibility
+smoke and the P2P-only path.
 
 ## Synopsis
 ```
@@ -33,6 +43,7 @@ It never uses `sudo`.
 | `--web` | URL | `http://127.0.0.1:3000` | `http://` or `https://` URL | Web app base URL. |
 | `--model` | name | `$OLLAMA_MODEL`, else `llama3.2:1b` | 1 to 120 characters | A model Ollama has already pulled. It must appear in the gateway's model list. |
 | `--compose-file` | path | Compose's own lookup (`docker-compose.yml` in the current directory) | any compose file | Passed to `docker compose -f` for the recreate and restart steps. |
+| `--compose-env-file` | path | none | private env file | Passed to `docker compose --env-file`; use this for isolated P2P projects with per-run credentials. |
 | `--timeout` | seconds | `180` | 1 to 3600 | How long to wait for each readiness condition, and the limit for each HTTP request. The first chat loads the model, so allow at least a minute on a CPU-only host. |
 | `-h`, `--help` | | | | Print usage and exit 0. |
 
@@ -45,7 +56,7 @@ It never uses `sudo`.
 | `GATEWAY_METRICS_TOKEN` | no | When set (and the stack was started with it), the `/metrics` checks run. Secret. CI sets it. |
 | `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` and the other compose variables | for the Docker steps | `docker compose` reads them for interpolation when it recreates `web` and restarts `gateway`. |
 
-The script sets `WEB_GATEWAY_API_KEY` only for the `docker compose up` call that recreates the web container.
+The script sets `WEB_GATEWAY_API_KEY` only for the `docker compose up` call that recreates the web container. In the P2P runner it receives the private per-run env file and unique Compose project name, so gateway restarts and web recreation cannot target the normal development stack.
 
 **No secret is ever printed.** Failure details are only status codes and the machine-readable error code from the response, never response bodies, which can contain keys.
 
