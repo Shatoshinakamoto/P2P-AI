@@ -135,8 +135,8 @@ This is a development HTTP topology, not a production WAN security configuration
 * `ollama_data` / `p2p_ollama_data`: separate normal-development and P2P-provider model caches. `gateway_data`: gateway API key digests and usage (`GATEWAY_STATE_FILE`). `web_data`: web SQLite database. `redis_data`: Redis append-only file.
 * The old `postgres_data` volume is no longer declared. An existing one from an older checkout is left alone by Compose; delete it with `docker volume rm p2p-ai_postgres_data` once you no longer need it.
 
-## Complete example
-A local run with every optional variable set. All values are placeholders.
+## Complete example — legacy direct compatibility only
+This example intentionally opts into the legacy direct gateway-to-Ollama mode. It is not the P2P architecture. For the canonical P2P path, use the `docker-p2p` runner below. All values are placeholders.
 ```bash
 export GATEWAY_ADMIN_KEY='<48 random hex characters>'
 export GATEWAY_ENROLL_TOKEN='<48 random hex characters>'
