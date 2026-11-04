@@ -45,6 +45,9 @@ def main() -> int:
         ("web", ["node", "-e", "require('dns').lookup('p2p-ollama', e => process.exit(e ? 1 : 0))"], False),
         ("ingress", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://p2p-ollama:11434/api/version"], False),
         ("p2p-node", ["python", "-c", "import urllib.request; urllib.request.urlopen('http://p2p-ollama:11434/api/version',timeout=3)"], True),
+        ("web", ["node", "-e", "fetch('http://gateway:8080/health').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"], True),
+        ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://bridge:8090/health"], True),
+        ("bridge", ["python", "-c", "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=3)); raise SystemExit(0 if d.get('nodes',0)>0 else 1)"], True),
     ]
     failed = 0
     for service, command, should_connect in probes:
