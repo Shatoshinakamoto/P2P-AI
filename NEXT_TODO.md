@@ -129,7 +129,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [~] Added `scripts/p2p-network-check.py`: gateway/web/bridge/ingress/node must not reach either the running legacy Ollama canary or provider Ollama; only the node can reach provider Ollama. Web must reach gateway but not bridge; gateway must reach bridge; bridge must see an online peer but must not reach web; node must reach bridge but not gateway; host ports must reach ingress. Run on Docker Desktop and Linux before marking complete.
 - [ ] Add a config-level assertion that the gateway registry has no static Ollama peer and every advertised compute endpoint maps to a live bridge peer.
 - [~] Gateway/web containers no longer publish host ports. Only fixed-upstream ingress publishes loopback gateway/web ports; verify on Windows 11 Docker Desktop and Linux Docker Engine.
-- [~] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (launcher now uses a random project suffix and temporary per-run secret file; runtime and Windows ACL validation pending).
+- [~] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (random project, fresh secret file, Docker-assigned ports; POSIX 0600 and Windows icacls ACL implemented; runtime/ACL validation pending).
 
 **Acceptance:** a compromised/misconfigured gateway cannot connect directly to provider Ollama through Docker networking; only the provider node can. P2P inference still succeeds.
 
@@ -137,7 +137,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 - [ ] Split the smoke into independently reportable checks with machine-readable JSON/JUnit output and retained sanitized logs.
 - [ ] Preflight: Docker Engine/Compose versions, model name, free disk/RAM, selected backend, CPU/GPU visibility, required secrets and ports.
-- [ ] Start Ollama alone; wait on `/api/version`; pull exact model; verify `/api/tags` digest; warm it; verify `/api/ps` shows it resident.
+- [~] Start the legacy Ollama canary and provider-local Ollama on separate isolated networks; wait on both `/api/version` endpoints; pull the exact model only on provider Ollama; verify `/api/tags` digest, warm it and confirm `/api/ps` shows it resident.
 - [ ] Start gateway with static Ollama disabled; assert health and verify no direct Ollama config.
 - [ ] Start NodeBridge; verify health and that bridge public key is exposed only as public data; ensure private key is mounted only into bridge.
 - [ ] Start the P2P node; verify it can reach its local Ollama and bridge, completes Ed25519 hello/auth, publishes capabilities and model digest, and stays online for several heartbeat intervals.
@@ -153,7 +153,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [ ] Test restart: restart node, bridge, and gateway independently; verify re-registration, fresh session credentials, stable node identity, no stale jobs, and fail-closed behavior during reconnect.
 - [ ] Test bridge key rotation and node key rotation; verify old identity cannot impersonate the new one.
 - [ ] Test resource pressure: CPU/memory limits, worker queue saturation, max active jobs, timeout, request/body limits and graceful shutdown.
-- [ ] Ensure smoke-created API keys are revoked even if inference fails (try/finally cleanup); verify actual DELETE response semantics before asserting status.
+- [~] Smoke-created API keys are revoked in a finally block and a follow-up request verifies 401 after revocation; execute against Docker and confirm DELETE semantics in all gateway implementations.
 - [ ] Assert diagnostics never contain bearer tokens, private key seeds, prompt content, or raw model data.
 
 **Acceptance:** a reproducible Docker run proves User/API → gateway → bridge → P2P node → real Ollama, and all bypass/offline/negative tests fail safely.
@@ -417,9 +417,9 @@ All real profiles must:
 - [ ] **A3 — Strengthen P2P smoke instrumentation** with correlation IDs, node execution proof, model digest and bridge/gateway registry assertions.
 - [ ] **A4 — Add negative no-node/no-Ollama tests** proving no direct fallback or simulated success.
 - [ ] **A5 — Add actual web/browser P2P chat smoke through ingress → web → gateway → bridge → node → Ollama** and prove the same request path end-to-end.
-- [ ] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; fix cleanup and diagnostics.
+- [~] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; random project, disposable secrets, POSIX/Windows ACLs, Docker-assigned ports and scoped volume cleanup are implemented; verify Ctrl-C/termination and both host platforms.
 - [ ] **A7 — Run P2P Docker integration on Windows 11 Docker Desktop and Linux Docker Engine**; record results.
-- [ ] **A8 — Obtain the first passing CI Docker P2P integration result** and resolve all failures before marking PR #31 ready.
+- [ ] **A8 — Obtain the first passing CI Docker P2P integration result** and resolve all failures before marking PR #33 ready.
 - [ ] **A9 — Run each node language against the same real Ollama profile**, first host-based then containerized.
 - [ ] **A10 — Run gateway × node interoperability matrix and publish conformance report.**
 
