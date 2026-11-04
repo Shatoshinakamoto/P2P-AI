@@ -143,7 +143,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [ ] Start gateway with static Ollama disabled; assert health and verify no direct Ollama config.
 - [ ] Start NodeBridge; verify health and that bridge public key is exposed only as public data; ensure private key is mounted only into bridge.
 - [ ] Start the P2P node; verify it can reach its local Ollama and bridge, completes Ed25519 hello/auth, publishes capabilities and model digest, and stays online for several heartbeat intervals.
-- [ ] Verify gateway status lists exactly the expected node (plus no accidental static Ollama node), expected model digest, expected capacity and bridge endpoint.
+- [~] Smoke now requires exactly one online node named docker-live-node and verifies that it advertises the selected model; extend status assertions to model digest, capacity and bridge endpoint, then execute in Docker.
 - [ ] Submit a unique request nonce/marker through gateway; assert the bridge audit/job record, node job event/counter and Ollama request attribution all match the same request/job correlation ID.
 - [ ] Verify both non-streaming and streaming OpenAI-compatible requests; verify Ollama-compatible `/api/chat` and `/api/generate` through the gateway.
 - [ ] Verify response is non-empty, model identity is correct, usage counts are nonzero/consistent, and stream terminates correctly.
