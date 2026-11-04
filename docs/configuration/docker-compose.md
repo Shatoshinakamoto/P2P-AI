@@ -142,20 +142,23 @@ Run the supported wrapper:
 
 The wrapper:
 1. Creates or reuses deploy/.env for local gateway secrets.
-2. Starts the Ollama service in project p2p-ai-p2p-test.
-3. Runs the init profile to pull and warm the model.
-4. Starts the p2p-node profile and waits for the NodeBridge healthcheck to report at least one registered node.
-5. Runs p2p-smoke from the p2p-test profile, which sends an inference request and requires a non-empty response.
-6. Stops the test containers but preserves the model and identity volumes. Pass --keep to leave containers running.
+2. Starts only `gateway`, `web` and isolated `p2p-ollama` with `--no-deps`; the normal direct Ollama service is not started in the separate test project.
+3. Runs `p2p-model-init` on the provider backend plus temporary model-download egress network.
+4. Starts `bridge` and `p2p-node`; the gateway and web are isolated from provider networks.
+5. Runs `scripts/p2p-network-check.py`: gateway, web and bridge must fail to reach provider Ollama; the node must succeed.
+6. Runs `p2p-smoke`, which sends an inference request through gateway → bridge → node → provider Ollama and requires a non-empty response.
+7. Stops test containers but preserves the model and identity volumes. Pass `--keep` to leave containers running.
 
 ### P2P profile services
 
 | Service | Profile | Purpose / security boundary |
 |---|---|---|
+| p2p-ollama | p2p-node | Real Ollama provider endpoint on provider_backend only; no gateway, bridge or web membership. |
+| p2p-model-init | p2p-node | One-shot model pull/warmup; only this job receives model_egress. |
 | bridge-keygen | p2p-node | Creates the bridge Ed25519 identity; writes private key only to p2p_bridge_key and public key to p2p_bridge_pub. |
-| bridge | p2p-node | NodeBridge; HMAC-authenticated gateway calls, Ed25519-signed commands, private key mounted read-only, no host port published. Health is healthy only after a node registers. |
-| p2p-node | p2p-node | Python reference worker; connects to bridge and the internal Ollama service, stores its own identity in p2p_node_data, mounts only the bridge public key. |
-| p2p-smoke | p2p-test | One-shot real inference check through gateway → bridge → node → Ollama. |
+| bridge | p2p-node | NodeBridge; HMAC-authenticated gateway calls, Ed25519-signed commands, private key mounted read-only, joins app_control + provider_control, no host port. Healthy only after a node registers. |
+| p2p-node | p2p-node | Python reference worker; only long-running service on provider_control + provider_backend; connects to bridge and its provider-local Ollama. |
+| p2p-smoke | p2p-test | One-shot inference check through gateway → bridge → node → provider Ollama. |
 
 ### P2P-only gateway routing
 
