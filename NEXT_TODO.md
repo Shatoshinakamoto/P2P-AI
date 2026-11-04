@@ -207,6 +207,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 Current code has four gateway implementations and five node implementations. NodeBridge is the compatibility boundary today.
 
+- [~] Hardened `scripts/e2e-matrix.py` so every gateway starts with `GATEWAY_OLLAMA_URL` explicitly empty and the matrix requires exactly one expected online node advertising the selected model; run the 20 combinations on a named host and retain results.
 - [ ] Host matrix against a real local Ollama: Go/Python/Rust/TypeScript gateways × Python/TypeScript/Go/Rust/C++ nodes (20 combinations).
 - [ ] Repeat the matrix in Docker with real Ollama; build each selected gateway/node image from source.
 - [ ] Verify each combination uses the same NODE-SPEC version, signed command vectors, gateway registration, model digest, request, streaming result and cancellation semantics.
