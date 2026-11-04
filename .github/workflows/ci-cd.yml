@@ -338,6 +338,10 @@ jobs:
           GATEWAY_ENROLL_TOKEN: ci-only-compose-validation
           GATEWAY_SIGNING_KEY: ci-only-compose-validation
         run: docker compose config --quiet
+      - name: Validate isolated P2P Compose profile
+        env:
+          GATEWAY_OLLAMA_URL: ""
+        run: docker compose --profile p2p-node config --quiet
 
   component-stack:
     # Integration gate: the deploy/ stack (supported Go gateway + NodeBridge +
@@ -438,6 +442,19 @@ jobs:
             echo "$name=$value" >> "$GITHUB_ENV"
           done
           echo "WEB_ADMIN_EMAIL=ci-admin@example.com" >> "$GITHUB_ENV"
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import socket
+          def free_port():
+              with socket.socket() as sock:
+                  sock.bind(("127.0.0.1", 0))
+                  return sock.getsockname()[1]
+          gateway = free_port()
+          web = free_port()
+          while web == gateway:
+              web = free_port()
+          print(f"P2P_GATEWAY_HOST_PORT={gateway}")
+          print(f"P2P_WEB_HOST_PORT={web}")
+          PY
       - name: Build and start the stack
         run: docker compose up --build --wait --wait-timeout 600
       - name: Pull the model
@@ -450,14 +467,21 @@ jobs:
         env:
           GATEWAY_OLLAMA_URL: ""
         run: |
-          docker compose --profile p2p-node up --build -d
-          docker compose --profile p2p-node --profile p2p-test run --rm p2p-smoke
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build -d gateway web p2p-ollama
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node run --rm p2p-model-init
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --wait --wait-timeout 90 -d gateway web
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node run --build --rm bridge-keygen
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build --wait --wait-timeout 30 -d bridge
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build --wait --wait-timeout 90 -d p2p-node ingress
+          python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
       - name: Diagnostics and teardown
         if: always()
         run: |
           docker compose ps --all
           docker compose logs --no-color --tail=100 gateway web
-          docker compose logs --no-color --tail=30 ollama
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test logs --no-color --tail=100 gateway web bridge p2p-node p2p-ollama ingress
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test down --volumes --remove-orphans
           docker compose --profile init down --volumes --remove-orphans
 
   build-images:
@@ -488,9 +512,10 @@ jobs:
             echo "P2P_GATEWAY_IMAGE=${repository}-gateway:${GITHUB_SHA}"
             echo "P2P_WEB_IMAGE=${repository}-web:${GITHUB_SHA}"
             echo "P2P_RUNTIME_TEST_IMAGE=${repository}-runtime-tests:${GITHUB_SHA}"
+            echo "P2P_INGRESS_IMAGE=${repository}-ingress:${GITHUB_SHA}"
           } >> "$GITHUB_ENV"
       - name: Build images
-        run: docker compose --profile test build gateway web p2p-runtime-tests
+        run: docker compose --profile test build gateway web p2p-runtime-tests ingress
       - name: Install trivy (pinned, SHA-256 verified)
         run: scripts/ci-install-scanners.sh "$RUNNER_TEMP/scanners" trivy
       - name: Scan the exact images about to be published
@@ -498,7 +523,7 @@ jobs:
         # of the same source (a base image can change between jobs; SLSA, NIST SI-2).
         run: |
           status=0
-          for img in "$P2P_GATEWAY_IMAGE" "$P2P_WEB_IMAGE" "$P2P_RUNTIME_TEST_IMAGE"; do
+          for img in "$P2P_GATEWAY_IMAGE" "$P2P_WEB_IMAGE" "$P2P_RUNTIME_TEST_IMAGE" "$P2P_INGRESS_IMAGE"; do
             "$RUNNER_TEMP/scanners/trivy" image --scanners vuln --no-progress --severity HIGH,CRITICAL \
               --ignore-unfixed --exit-code 1 "$img" || status=1
           done
@@ -512,4 +537,4 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish validated images
-        run: docker compose --profile test push gateway web p2p-runtime-tests
+        run: docker compose --profile test push gateway web p2p-runtime-tests ingress

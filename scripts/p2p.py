@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
+import secrets
 import shutil
-import socket
 import subprocess
 import sys
+import tempfile
 import venv
 from pathlib import Path
 
@@ -27,10 +29,16 @@ def environment() -> dict:
     return env
 
 
-def free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
+def compose_host_port(base: list[str], service: str, target_port: int, env: dict) -> int:
+    result = subprocess.run(base + ["port", service, str(target_port)],
+                            cwd=ROOT, env=env, capture_output=True, text=True, check=False)
+    if result.returncode:
+        raise RuntimeError(f"cannot discover published port for {service}:{target_port}: {result.stderr.strip()}")
+    mapping = next((line.strip() for line in result.stdout.splitlines() if line.strip()), "")
+    try:
+        return int(mapping.rsplit(":", 1)[1])
+    except (IndexError, ValueError) as exc:
+        raise RuntimeError(f"unexpected Compose port mapping for {service}:{target_port}: {mapping!r}") from exc
 
 
 def run(args: list[str], *, env=None, cwd=ROOT):
@@ -108,7 +116,7 @@ def doctor() -> int:
         print(("OK       Docker Compose: " if result.returncode == 0 else "OPTIONAL  Docker Compose unavailable: ") +
               (result.stdout.strip() or result.stderr.strip()))
     else:
-        print("OPTIONAL  Docker not found (needed only for docker-node / stack commands)")
+        print("OPTIONAL  Docker not found (needed for docker-node, docker-p2p and stack commands)")
     ollama = shutil.which("ollama")
     print(("OK       Ollama CLI: " + ollama) if ollama else "OPTIONAL  Ollama CLI not found (needed for live matrix unless using a remote URL)")
     return 1 if missing else 0
@@ -148,50 +156,103 @@ def docker_node(keep: bool) -> int:
 
 
 def docker_p2p(model: str, keep: bool) -> int:
-    """Run the real Ollama + Go gateway + NodeBridge + Python node stack in Docker."""
-    py = str(venv_python() if venv_python().exists() else Path(sys.executable))
-    env_file = ROOT / "deploy/.env"
-    if not env_file.exists():
-        code = run([py, "deploy/generate_env.py"], env=environment())
-        if code:
-            return code
+    """Run an isolated real-Ollama P2P path with per-run credentials, volumes and ports."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}", model):
+        print("Invalid model name. Use an Ollama model tag without shell characters.", file=sys.stderr)
+        return 2
+
+    project = "p2p-ai-p2p-" + secrets.token_hex(6)
+    fd, env_name = tempfile.mkstemp(prefix=project + "-", suffix=".env")
+    env_file = Path(env_name)
+    try:
+        os.chmod(env_file, 0o600)
+        with os.fdopen(fd, "w", encoding="ascii") as secret_file:
+            secret_file.write(
+                "GATEWAY_ADMIN_KEY=" + secrets.token_urlsafe(32) + "\n"
+                "GATEWAY_ENROLL_TOKEN=" + secrets.token_urlsafe(32) + "\n"
+                "GATEWAY_SIGNING_KEY=" + secrets.token_urlsafe(32) + "\n"
+            )
+    except Exception:
+        try:
+            env_file.unlink(missing_ok=True)
+        finally:
+            raise
+
     env = os.environ.copy()
-    # Use only the disposable integration secrets from deploy/.env, never ambient credentials.
+    # Do not let ambient credentials override the disposable per-run secrets.
     for key in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY"):
         env.pop(key, None)
-    gateway_port = free_port()
-    web_port = free_port()
-    while web_port == gateway_port:
-        web_port = free_port()
+    # Empty host-port values ask Compose/Docker to allocate ephemeral loopback ports.
+    # This avoids the bind-close-rebind race from probing free ports in advance.
     env.update({"GATEWAY_LANG": "go", "GATEWAY_OLLAMA_URL": "",
                 "OLLAMA_MODEL": model, "P2P_NODE_MAX_CPU_UTIL_PCT": "100",
-                "P2P_GATEWAY_HOST_PORT": str(gateway_port), "P2P_WEB_HOST_PORT": str(web_port)})
-    print(f"Isolated P2P Docker test: gateway http://127.0.0.1:{gateway_port}, web http://127.0.0.1:{web_port}", flush=True)
-    base = ["docker", "compose", "-p", "p2p-ai-p2p-test", "-f",
+                "P2P_GATEWAY_HOST_PORT": "", "P2P_WEB_HOST_PORT": ""})
+    print(f"Isolated P2P Docker project: {project}", flush=True)
+
+    base = ["docker", "compose", "-p", project, "-f",
             str(ROOT / "docker-compose.yml"), "--env-file", str(env_file)]
     try:
-        code = run(base + ["up", "-d", "ollama"], env=env)
+        code = run(base + ["--profile", "p2p-node", "config", "--quiet"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "ollama"], env=env)
             return code
-        code = run(base + ["--profile", "init", "run", "--rm", "ollama-model-init"], env=env)
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "-d",
+                           "gateway", "web", "p2p-ollama"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "ollama"], env=env)
+            run(base + ["logs", "--tail=100", "p2p-ollama"], env=env)
             return code
-        code = run(base + ["--profile", "p2p-node", "up", "--build", "-d"], env=env)
+        code = run(base + ["--profile", "p2p-node", "run", "--rm", "p2p-model-init"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node", "ollama"], env=env)
+            run(base + ["logs", "--tail=100", "p2p-ollama"], env=env)
+            return code
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
+                           "--wait-timeout", "90", "-d", "gateway", "web"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web"], env=env)
+            return code
+        code = run(base + ["--profile", "p2p-node", "run", "--build", "--rm", "bridge-keygen"], env=env)
+        if code:
+            return code
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "--wait",
+                           "--wait-timeout", "30", "-d", "bridge"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "bridge"], env=env)
+            return code
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "--wait",
+                           "--wait-timeout", "90", "-d", "p2p-node", "ingress"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "p2p-ollama", "ingress"], env=env)
+            return code
+
+        env["P2P_GATEWAY_HOST_PORT"] = str(compose_host_port(base, "ingress", 8080, env))
+        env["P2P_WEB_HOST_PORT"] = str(compose_host_port(base, "ingress", 3000, env))
+        print(f"Gateway: http://127.0.0.1:{env['P2P_GATEWAY_HOST_PORT']}", flush=True)
+        print(f"Web:     http://127.0.0.1:{env['P2P_WEB_HOST_PORT']}", flush=True)
+
+        py = str(venv_python() if venv_python().exists() else Path(sys.executable))
+        code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
+                    "--project", project, "--env-file", str(env_file)], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "p2p-ollama", "ingress"], env=env)
             return code
         code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
-                           "run", "--rm", "p2p-smoke"], env=env)
+                           "run", "--no-deps", "--rm", "p2p-smoke"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node", "ollama"], env=env)
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "p2p-ollama", "ingress"], env=env)
         return code
     finally:
         if not keep:
-            run(base + ["down", "--remove-orphans"], env=env)
+            run(base + ["down", "--volumes", "--remove-orphans"], env=env)
+            env_file.unlink(missing_ok=True)
         else:
-            print("P2P Docker stack left running. Stop it with: docker compose -p p2p-ai-p2p-test -f docker-compose.yml --env-file deploy/.env --profile p2p-node down", flush=True)
+            print("P2P Docker stack left running. Credentials are in the private temp env file:", flush=True)
+            print(str(env_file), flush=True)
+            print("Stop it with:", flush=True)
+            print("docker compose -p " + project + " -f docker-compose.yml --env-file " +
+                  str(env_file) + " --profile p2p-node --profile p2p-test down --volumes --remove-orphans",
+                  flush=True)
 
 
 def stack(action: str) -> int:
