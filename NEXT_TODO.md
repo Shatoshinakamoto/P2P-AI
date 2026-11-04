@@ -98,7 +98,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [~] Root Compose now has a P2P-specific `p2p-ollama` service and segmented internal `web_control`, `gateway_bridge`, `direct_ollama`, `provider_control`, and `provider_backend` networks. Web cannot reach bridge; bridge cannot reach web; node can reach bridge and provider Ollama but cannot reach gateway/web; gateway can reach bridge but not provider Ollama. A fixed-upstream ingress joins web_control + host_access and is the only service publishing host ports. One-shot model-init containers alone receive model_egress. The legacy direct Ollama service is on its own direct_ollama network. Docker execution/network probes have not yet run.
 - [~] Removed `OLLAMA_URL` from the root web service so web gateway mode has no direct Ollama URL available. A runtime/config assertion and browser negative test are still pending.
 - [ ] Current P2P Docker smoke calls the gateway API directly; it does not prove the browser/web chat route reaches the same P2P node.
-- [ ] Current P2P Docker smoke checks online registration and a non-empty completion, but needs stronger attribution, node-offline/no-fallback tests, Ollama-down tests, network-isolation checks, and streaming/cancellation assertions.
+- [~] Current P2P Docker smoke checks online registration and a non-empty completion. Network-isolation probes are now implemented but not run. It still needs stronger request attribution, node-offline/no-fallback tests, Ollama-down tests, and streaming/cancellation assertions.
 - [ ] Current Docker P2P profile exercises the Python node only. It does not test all five node languages in containers.
 - [ ] NodeBridge is a single-process, in-memory stateful protocol adapter; it has no native TLS and currently expects models already loaded in local Ollama (or configured digest-based load support).
 - [ ] NodeBridge currently advertises only `gpu` or `cpu` kinds (operator profile override notwithstanding); it does not map a real distributed worker into the fourth distributed cluster.
@@ -123,7 +123,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [~] Reconcile bridge call direction: the node initiates NODE-SPEC calls to NodeBridge; the gateway calls the bridge's registered endpoint. The network checker now asserts web→gateway, gateway→bridge, node→bridge, bridge peer registration, and that node cannot bypass the bridge to reach gateway. Runtime tests remain pending.
 - [~] Removed `OLLAMA_URL` from the web service. Add a fail-closed gateway-mode assertion and browser test.
 - [~] The P2P launcher sets `GATEWAY_OLLAMA_URL=` explicitly; Compose uses the unset-only `-` interpolation form so an explicit empty value is preserved. Validate this with `docker compose config` and registry inspection.
-- [~] Added `scripts/p2p-network-check.py`: gateway/web/bridge/ingress must not reach provider Ollama; node must reach it; web must not reach bridge; bridge must not reach web; host ports must reach ingress. Run on Docker Desktop and Linux before marking complete.
+- [~] Added `scripts/p2p-network-check.py`: gateway/web/bridge/ingress must not reach provider Ollama; node must reach it; web must reach gateway but not bridge; gateway must reach bridge; bridge must see an online peer but must not reach web; node must reach bridge but not gateway; host ports must reach ingress. Run on Docker Desktop and Linux before marking complete.
 - [ ] Add a config-level assertion that the gateway registry has no static Ollama peer and every advertised compute endpoint maps to a live bridge peer.
 - [~] Gateway/web containers no longer publish host ports. Only fixed-upstream ingress publishes loopback gateway/web ports; verify on Windows 11 Docker Desktop and Linux Docker Engine.
 - [ ] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (avoid fixed project-name collisions and stale peer identity contamination).
@@ -396,14 +396,14 @@ All real profiles must:
 
 ## 9. Active sprint — do these in order
 
-- [~] **A1 — Implemented in Compose:** segmented internal networks, separate provider Ollama, and fixed-upstream ingress on the only host-facing network. Added `scripts/p2p-network-check.py` to prove gateway/bridge/web/ingress cannot reach provider Ollama while node can; it also verifies web→gateway, gateway→bridge, bridge peer registration, and host ingress reachability. Docker Desktop host-port publishing and runtime probes remain pending.
+- [~] **A1 — Implemented in Compose:** segmented internal networks, separate provider Ollama, and fixed-upstream ingress on the only host-facing network. Added `scripts/p2p-network-check.py` to prove gateway/bridge/web/ingress cannot reach provider Ollama while node can; it also verifies web→gateway, gateway→bridge, node→bridge, no node→gateway bypass, no web↔bridge path, bridge peer registration, and host ingress reachability. Docker Desktop host-port publishing and runtime probes remain pending.
 - [~] **A2 — Removed `OLLAMA_URL` from the web container** and made P2P launcher set `GATEWAY_OLLAMA_URL` empty. Add and run fail-closed gateway-mode assertions next.
 - [ ] **A3 — Strengthen P2P smoke instrumentation** with correlation IDs, node execution proof, model digest and bridge/gateway registry assertions.
 - [ ] **A4 — Add negative no-node/no-Ollama tests** proving no direct fallback or simulated success.
 - [ ] **A5 — Add actual web/browser P2P chat smoke through ingress → web → gateway → bridge → node → Ollama** and prove the same request path end-to-end.
 - [ ] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; fix cleanup and diagnostics.
 - [ ] **A7 — Run P2P Docker integration on Windows 11 Docker Desktop and Linux Docker Engine**; record results.
-- [ ] **A8 — Add the first CI Docker P2P integration result** and resolve all failures before marking PR #30 ready.
+- [ ] **A8 — Add the first CI Docker P2P integration result** and resolve all failures before marking PR #31 ready.
 - [ ] **A9 — Run each node language against the same real Ollama profile**, first host-based then containerized.
 - [ ] **A10 — Run gateway × node interoperability matrix and publish conformance report.**
 
