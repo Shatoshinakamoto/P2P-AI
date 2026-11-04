@@ -18,13 +18,14 @@ func TestLoadConfigResolvesBothTLSTrustStoresRelativeToConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for got, want := range map[string]string{
-		cfg.IdentityKeyFile: filepath.Join(dir, "keys/node.key"),
-		cfg.TLS.CAFile: filepath.Join(dir, "certs/gateway-ca.pem"),
-		cfg.OllamaTLS.CAFile: filepath.Join(dir, "certs/ollama-ca.pem"),
-	} {
-		if got != want {
-			t.Errorf("resolved path = %q, want %q", got, want)
+	checks := []struct{ got, want string }{
+		{cfg.IdentityKeyFile, filepath.Join(dir, "keys/node.key")},
+		{cfg.TLS.CAFile, filepath.Join(dir, "certs/gateway-ca.pem")},
+		{cfg.OllamaTLS.CAFile, filepath.Join(dir, "certs/ollama-ca.pem")},
+	}
+	for _, check := range checks {
+		if check.got != check.want {
+			t.Errorf("resolved path = %q, want %q", check.got, check.want)
 		}
 	}
 }
