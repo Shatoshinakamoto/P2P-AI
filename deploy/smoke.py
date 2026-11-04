@@ -57,11 +57,17 @@ def main() -> int:
             s, raw = call("GET", "/v1/status", ADMIN)
             nodes = js(raw).get("nodes", [])
             online = [n for n in nodes if n.get("online")]
-            if len(nodes) == 1 and not online:
+            if not online:
                 break
             time.sleep(1)
         check("no online P2P node remains after worker stop (no static fallback peer)",
               not online and all(n.get("name") == "docker-live-node" for n in nodes), raw)
+    elif EXPECT_UNAVAILABLE:
+        s, raw = call("GET", "/v1/status", ADMIN)
+        nodes = js(raw).get("nodes", [])
+        online = [n for n in nodes if n.get("online")]
+        check("only the expected P2P peer is registered during provider outage (no static Ollama peer)",
+              len(nodes) <= 1 and all(n.get("name") == "docker-live-node" for n in nodes), raw)
     else:
         for _ in range(60):
             s, raw = call("GET", "/v1/status", ADMIN)
