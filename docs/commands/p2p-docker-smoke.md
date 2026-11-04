@@ -2,13 +2,14 @@
 
 ## Purpose
 
-Prove the real provider inference path:
+Prove both real provider inference paths:
 
     API client → Go gateway → NodeBridge → P2P-AI Python node → provider-local Ollama
+    Web frontend → Go gateway → NodeBridge → P2P-AI Python node → provider-local Ollama
 
-The web frontend is connected to the gateway through the fixed-upstream ingress, but the current
-smoke request is an API-level request. A browser chat that proves the same correlation ID end-to-end
-is a separate acceptance gate in NEXT_TODO.md.
+The web path now exercises the actual web server's authenticated HTTP session, CSRF and /api/chat
+flow through the fixed-upstream ingress. A real browser/Playwright interaction and shared request
+correlation ID across every service remain separate acceptance gates in NEXT_TODO.md.
 
 This test uses a real Ollama container and downloaded model, not the mock Ollama from deploy/compose.yml.
 It deliberately starts two separate Ollama services:
