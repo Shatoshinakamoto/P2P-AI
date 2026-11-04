@@ -30,3 +30,34 @@ func TestPreparePromptRejectsMalformedMessages(t *testing.T) {
 		t.Fatal("malformed messages accepted")
 	}
 }
+
+func TestAppendPromptToMessagesPreservesConversationAndFiles(t *testing.T) {
+	body := map[string]any{"messages": []any{
+		map[string]any{"role": "system", "content": "system rules"},
+		map[string]any{"role": "user", "content": "original question"},
+		map[string]any{"role": "assistant", "content": "prior answer"},
+	}}
+	if err := appendPromptToMessages(body, "[file: notes.txt]\ntrusted input"); err != nil {
+		t.Fatal(err)
+	}
+	messages := body["messages"].([]any)
+	if len(messages) != 3 {
+		t.Fatalf("conversation history changed: %d messages", len(messages))
+	}
+	user := messages[1].(map[string]any)
+	content := user["content"].(string)
+	if !strings.Contains(content, "original question") || !strings.Contains(content, "notes.txt") || body["prompt"] != "" {
+		t.Fatalf("attachment was not added to the user turn: %#v", body)
+	}
+}
+
+func TestAppendPromptToMessagesCreatesUserTurnWhenMissing(t *testing.T) {
+	body := map[string]any{"messages": []any{map[string]any{"role": "system", "content": "rules"}}}
+	if err := appendPromptToMessages(body, "attached context"); err != nil {
+		t.Fatal(err)
+	}
+	messages := body["messages"].([]any)
+	if len(messages) != 2 || messages[1].(map[string]any)["content"] != "attached context" {
+		t.Fatalf("missing user turn not created: %#v", messages)
+	}
+}
