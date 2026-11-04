@@ -107,3 +107,47 @@ export OLLAMA_MODEL='llama3.2:1b'
 docker compose --profile cache up --build --wait
 docker compose --profile init run --rm ollama-model-init
 ```
+
+
+## Optional live P2P node profile
+
+The root Compose file has an opt-in integration profile that exercises a real Ollama container through
+the Python P2P node and NodeBridge, with the Go gateway's static/direct Ollama node disabled. It is
+separate from the normal root stack and uses its own Compose project name and named volumes.
+
+Run the supported wrapper:
+
+- Windows 11: `python scripts/p2p.py docker-p2p --model llama3.2:1b`
+- Linux/macOS: `bash scripts/p2p.sh docker-p2p --model llama3.2:1b`
+
+The wrapper:
+1. Creates or reuses deploy/.env for local gateway secrets.
+2. Starts the Ollama service in project p2p-ai-p2p-test.
+3. Runs the init profile to pull and warm the model.
+4. Starts the p2p-node profile and waits for the NodeBridge healthcheck to report at least one registered node.
+5. Runs p2p-smoke from the p2p-test profile, which sends an inference request and requires a non-empty response.
+6. Stops the test containers but preserves the model and identity volumes. Pass --keep to leave containers running.
+
+### P2P profile services
+
+| Service | Profile | Purpose / security boundary |
+|---|---|---|
+| bridge-keygen | p2p-node | Creates the bridge Ed25519 identity; writes private key only to p2p_bridge_key and public key to p2p_bridge_pub. |
+| bridge | p2p-node | NodeBridge; HMAC-authenticated gateway calls, Ed25519-signed commands, private key mounted read-only, no host port published. Health is healthy only after a node registers. |
+| p2p-node | p2p-node | Python reference worker; connects to bridge and the internal Ollama service, stores its own identity in p2p_node_data, mounts only the bridge public key. |
+| p2p-smoke | p2p-test | One-shot real inference check through gateway → bridge → node → Ollama. |
+
+### P2P-only gateway routing
+
+GATEWAY_OLLAMA_URL defaults to http://ollama:11434 for the ordinary stack. The docker-p2p wrapper sets
+it to an explicit empty value so the gateway does not register its local Ollama as a static node. This
+is important: otherwise a successful chat could be served directly by Ollama and would not prove the
+P2P worker path.
+
+The Ollama service uses OLLAMA_KEEP_ALIVE=-1 for this development test. The init job pulls and warms
+the selected model before the node starts, because node policy only accepts inference for models
+reported as loaded by its Ollama backend.
+
+This profile is CPU-only and validates the Python node in Docker. The live language matrix validates
+Python, TypeScript, Go, Rust and C++ nodes as separate host processes against host Ollama; it is not
+a multi-container language matrix or a multi-machine test. Neither test proves sharded model execution.
