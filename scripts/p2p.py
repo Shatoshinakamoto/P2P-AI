@@ -188,7 +188,7 @@ def docker_p2p(model: str, keep: bool) -> int:
         if code:
             run(base + ["logs", "--tail=100", "gateway", "bridge"], env=env)
             return code
-        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "-d", "p2p-node", "ingress"], env=env)
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "--wait", "--wait-timeout", "90", "-d", "p2p-node", "ingress"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node", "p2p-ollama", "ingress"], env=env)
             return code
