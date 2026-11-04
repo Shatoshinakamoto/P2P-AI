@@ -98,18 +98,18 @@ The P2P profile uses a different Ollama service (`p2p-ollama`) and three Docker 
 
 | Network | Members | Purpose |
 |---|---|---|
-| `app_control` (internal) | web, gateway, bridge | Web-to-gateway requests and gateway-to-bridge inference relay |
+| `app_control` (internal) | web, gateway, bridge, ingress | Web-to-gateway requests and gateway-to-bridge inference relay |
 | `provider_control` (internal) | bridge, p2p-node | Node-initiated peer authentication, heartbeat, commands and result events; no general outbound egress |
 | `provider_backend` (internal) | p2p-node, p2p-ollama, p2p-model-init | Provider-local Ollama inference only |
 
-All three runtime networks (`app_control`, `provider_control`, `provider_backend`) are Docker-internal networks with no general outbound routing. The gateway and web are not members of `provider_control` or `provider_backend`. The bridge is not a member of `provider_backend`. The P2P node is the only long-running service attached to both provider networks. Thus the gateway cannot resolve or connect to the P2P Ollama service, and the bridge cannot access the provider's Ollama API. The one-shot model-init services additionally join `model_egress` so they can download model artifacts; no long-running gateway, web, bridge, node or Ollama service joins that egress network.
+All three runtime networks (`app_control`, `provider_control`, `provider_backend`) are Docker-internal networks with no general outbound routing. The gateway and web are not members of `provider_control` or `provider_backend`. The bridge is not a member of `provider_backend`. The P2P node is the only long-running service attached to both provider networks. Thus the gateway cannot resolve or connect to the P2P Ollama service, and the bridge cannot access the provider's Ollama API. The one-shot model-init services additionally join `model_egress` so they can download model artifacts; no long-running gateway, web, bridge, node or Ollama service joins that egress network. The `ingress` proxy is the only service on `host_access`, a normal bridge network required for host port publishing. It has fixed upstreams to the web and gateway only; those services themselves remain on the internal app network and have no general egress.
 
 The normal development `ollama` service remains on `app_control` for the legacy direct-Ollama development workflow. **Do not start that service in the P2P-only test.** The supported launcher explicitly starts `gateway web p2p-ollama`, initializes the P2P model, then starts `bridge p2p-node`; it does not start the normal `ollama` service. Keep `GATEWAY_OLLAMA_URL` empty. The P2P profile removes `OLLAMA_URL` from the web container so browser requests cannot bypass the gateway.
 
 This is a development HTTP topology, not a production WAN security configuration. Use TLS/mTLS and authenticated trust roots across host boundaries.
 
 ## Networks and volumes
-* `app_control`, `provider_control`, `provider_backend`: segmented internal runtime networks. `model_egress`: outbound network attached only to one-shot model-init containers.
+* `app_control`, `provider_control`, `provider_backend`: segmented internal runtime networks. `model_egress`: outbound network attached only to one-shot model-init containers. `host_access`: non-internal network used only by the fixed-upstream ingress proxy for loopback-published host ports.
 * `ollama_data` / `p2p_ollama_data`: separate normal-development and P2P-provider model caches. `gateway_data`: gateway API key digests and usage (`GATEWAY_STATE_FILE`). `web_data`: web SQLite database. `redis_data`: Redis append-only file.
 * The old `postgres_data` volume is no longer declared. An existing one from an older checkout is left alone by Compose; delete it with `docker volume rm p2p-ai_postgres_data` once you no longer need it.
 
