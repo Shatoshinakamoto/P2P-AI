@@ -1,7 +1,18 @@
 # P2P-AI — Project Status & Handoff Log
 
-**Last updated:** 2026-11-01 (post-PR #6 documentation refresh)
+**Last updated:** 2026-11-04 (P2P node integration and developer-workspace work)
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
+
+
+## 2026-11-04 P2P node integration work — code added, runtime validation pending
+
+- The user reports that the current Go gateway + Ollama + web Docker stack is functioning. That existing gateway/web path was not independently rerun in this session.
+- Added a cross-platform workspace launcher: scripts/p2p.py on Windows and scripts/p2p.sh on Linux/macOS. It bootstraps an isolated .venv, checks toolchains, and exposes setup/test/Docker/matrix/stack commands.
+- Reworked the live gateway × node matrix entry points to use a shared Python runner. Default: Go gateway × Python/TypeScript/Go/Rust/C++ nodes with a real host Ollama. Optional: all four gateway implementations × all five node implementations.
+- Added a separate root Compose p2p-node profile for real Ollama-in-Docker → Python node → NodeBridge → Go gateway. It disables the gateway's direct/static Ollama node so the smoke request must traverse the P2P worker. The mock-based deploy/ stack remains the fast CI test.
+- Added per-run random local gateway secrets, separate Compose project/volumes, loopback port allocation, private bridge key volume/public-key-only node mount, and smoke API-key revocation.
+- Added Windows/Linux setup and test documentation. These new current-repository scripts and Compose profile have **not** yet been executed against Docker or a real Ollama service in this session: the available runner has no Docker executable/daemon and no running Ollama service. Do not mark the new P2P Docker path as passing until it is run locally or in CI.
+- The user supplied two prior source archives. Their standalone Go packages were extracted and tested here: the 2026-11-02 peer-identity/distributed-deployment Go project passed go test ./... and go vet ./...; the 2026-11-03 Ed25519 gateway signing-key-store package passed go test ./... and go vet ./.... A go test -race ./... attempt was interrupted by the execution time limit and is not counted as a pass. These are tests of the archived projects, not the current canonical repository modules.
 
 ## Integration validation (2026-11-01, Windows host) — current truth
 
@@ -48,6 +59,8 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 - The reference demo `distributed-p2p-gpu-network` was not readable by the docs session; requirement R-036 needs a manual comparison.
 
 ## Handoff log
+
+- 2026-11-04: added cross-platform workspace entry points, host Ollama language matrix runner integration, and a separate real-Ollama P2P Docker profile. Runtime validation is pending; archived Go source packages independently passed unit tests and vet in this session.
 
 - 2026-11-01: post-PR #6 refresh (audit pass 3, `main` @ `4afc793`) — traceability matrix, production-readiness, NEXT_TODO and STATUS component table re-derived from code and recorded test runs; stale "nothing compiled / stubs / no OpenAI endpoints" claims removed; gaps preserved. Docs-only: tests were not re-run, results cited from the validation table above.
 - 2026-10-30: docs pass — traceability matrix, universal docs, roadmaps, README/STATUS/NEXT_TODO rewritten; naming unified to P2P-AI-Nodes / P2P-AI-Gateways.
