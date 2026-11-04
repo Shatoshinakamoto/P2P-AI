@@ -1,8 +1,8 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last audited:** 2026-11-04 (P2P-only routing, fail-closed Docker tests, canonical cross-platform runner in CI)
-**Working branch:** `p2p-docker-runner-hardening-2026-11-04` (PR #31 merged; PR #33 open as draft, latest CI execution pending)
+**Last audited:** 2026-11-04 (PR #34 merged; Compose network-name assertions corrected and unit-tested)
+**Working branch:** `fix/network-name-assertions-2026-11-04` (PR #33 and #34 merged; PR #35 pending CI/runtime validation)
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **Truth rule:** a checkbox is complete only when code exists, an automated test covers it, the test was actually run on a named environment, and the result/evidence is recorded in `STATUS.md`. A mock, simulation, compile-only check, host test, or single-machine test must never be described as a real multi-machine/GPU/sharded test. Keep partial work as `[~]`, not `[x]`.
@@ -129,6 +129,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [~] Removed `OLLAMA_URL` from the web service. Add a fail-closed gateway-mode assertion and browser test.
 - [~] The P2P launcher sets `GATEWAY_OLLAMA_URL=` explicitly; the root gateway defaults to empty and is not attached to any Ollama network. Validate this with Compose config and gateway registry inspection.
 - [~] Added `scripts/p2p-network-check.py`: gateway/web/bridge/ingress/node must not reach either the running legacy Ollama canary or provider Ollama; only the node can reach provider Ollama. Web must reach gateway but not bridge; gateway must reach bridge; bridge must see an online peer but must not reach web; node must reach bridge but not gateway; host ports must reach ingress. Run on Docker Desktop and Linux before marking complete.
+- [~] Fixed Compose network-name normalization: the checker now strips the exact per-run project prefix instead of splitting at the last underscore (which corrupted `provider_backend`, `gateway_bridge`, and other names). Added unit cases for multi-underscore names, foreign network attachments, and similarly prefixed projects; CI runs them. Actual Docker membership verification remains pending.
 - [ ] Add a config-level assertion that the gateway registry has no static Ollama peer and every advertised compute endpoint maps to a live bridge peer.
 - [~] Gateway/web containers no longer publish host ports. Only fixed-upstream ingress publishes loopback gateway/web ports; verify on Windows 11 Docker Desktop and Linux Docker Engine.
 - [~] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (random project, fresh secret file, Docker-assigned ports; POSIX 0600 and Windows icacls ACL implemented; runtime/ACL validation pending).
