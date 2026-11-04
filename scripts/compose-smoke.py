@@ -315,13 +315,20 @@ def main(argv: list[str]) -> int:
         r.check("web refuses /api/models without a session (401)", s == 401, s)
         s, b = web.call("GET", "/api/models", use_cookies=True)
         models = b.get("models") if isinstance(b, dict) else None
-        r.check("web lists the model through the gateway",
-                s == 200 and isinstance(b, dict) and b.get("source") == "gateway" and isinstance(models, list)
-                and any(isinstance(m, dict) and m.get("tag") == a.model for m in models), (s, err_code(b)))
+        if not a.expect_unavailable:
+            r.check("web lists the model through the gateway",
+                    s == 200 and isinstance(b, dict) and b.get("source") == "gateway" and isinstance(models, list)
+                    and any(isinstance(m, dict) and m.get("tag") == a.model for m in models), (s, err_code(b)))
+        else:
+            r.check("web model endpoint remains gateway-backed during outage",
+                    s == 200 and isinstance(b, dict) and b.get("source") == "gateway", (s, err_code(b)))
         s, _, b = web_chat(web, a.model, None)
         r.check("web refuses a chat without the CSRF token (403)", s == 403, (s, err_code(b)))
         s, text, b = web_chat(web, a.model, csrf)
-        r.check("chat through the web (web -> gateway -> Ollama)", s == 200 and text.strip() != "", (s, err_code(b)))
+        if a.expect_unavailable:
+            r.check("web inference fails closed during P2P provider outage (5xx)", 500 <= s < 600, (s, err_code(b)))
+        else:
+            r.check("chat through the web (web -> gateway -> selected route)", s == 200 and text.strip() != "", (s, err_code(b)))
 
         # 5. Gateway restart: the key must survive (GATEWAY_STATE_FILE on the gateway_data volume).
         rc = compose(["restart", "gateway"], a.compose_file, a.compose_env_file, None, a.timeout + 60)
