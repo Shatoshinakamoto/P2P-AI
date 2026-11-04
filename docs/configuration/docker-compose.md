@@ -59,7 +59,7 @@ One-shot model pull and warmup against the `ollama` service. Same pinned image. 
 | `read_only` / `tmpfs` | `true` / `/tmp` | Immutable root filesystem (CIS Docker 5.12). |
 | `volumes` | `gateway_data:/data` | The only writable path. The image creates `/data` owned by the service user (UID 10001) with mode 0700, and a new named volume copies that. Back it up with the other volumes. `docker compose down -v` deletes it, and with it every gateway API key. |
 | `ports` | `127.0.0.1:${P2P_GATEWAY_HOST_PORT:-8080}:8080` | Loopback only. |
-| `depends_on` | `ollama` healthy | |
+| `depends_on` | `ollama` healthy in the normal direct-development stack | The P2P launcher starts this service with `--no-deps` in a separate Compose project and uses `p2p-ollama` instead. |
 | `healthcheck` | `wget http://127.0.0.1:8080/health` | |
 
 ### `web`
