@@ -21,6 +21,21 @@ def main() -> int:
     if env_file.exists():
         base += ["--env-file", str(env_file)]
     base += ["--profile", "p2p-node"]
+    # A missing/stopped container must not be misreported as a successful deny rule.
+    required = {
+        "gateway": ["sh", "-c", "command -v wget >/dev/null"],
+        "bridge": ["python", "-c", "import socket"],
+        "web": ["node", "-e", "process.exit(0)"],
+        "p2p-node": ["python", "-c", "import urllib.request"],
+    }
+    for service, command in required.items():
+        running = subprocess.run(base + ["ps", "--status", "running", "-q", service],
+                                 cwd=ROOT, capture_output=True, text=True)
+        ready = subprocess.run(base + ["exec", "-T", service] + command,
+                               cwd=ROOT, capture_output=True, text=True) if running.stdout.strip() else None
+        if not running.stdout.strip() or ready is None or ready.returncode != 0:
+            print(f"FAIL network isolation preflight: {service} is not running or probe tool is unavailable", file=sys.stderr)
+            return 1
     probes = [
         ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://p2p-ollama:11434/api/version"], False),
         ("bridge", ["python", "-c", "import socket; socket.create_connection(('p2p-ollama',11434),timeout=2)"], False),
