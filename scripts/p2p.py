@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import re
 import secrets
@@ -27,6 +28,22 @@ def environment() -> dict:
     env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
     env["VIRTUAL_ENV"] = str(VENV)
     return env
+
+
+def secure_temp_file(path: Path) -> None:
+    """Restrict per-run Compose secrets to the invoking user on every OS."""
+    if os.name == "nt":
+        icacls = shutil.which("icacls")
+        if not icacls:
+            raise RuntimeError("icacls is required to secure the temporary P2P secret file on Windows")
+        result = subprocess.run(
+            [icacls, str(path), "/inheritance:r", "/grant:r", f"{getpass.getuser()}:(F)"],
+            capture_output=True, text=True, check=False)
+        if result.returncode:
+            raise RuntimeError("could not apply a private Windows ACL to the temporary P2P secret file: " +
+                               (result.stderr.strip() or result.stdout.strip()))
+    else:
+        os.chmod(path, 0o600)
 
 
 def compose_host_port(base: list[str], service: str, target_port: int, env: dict) -> int:
@@ -165,13 +182,13 @@ def docker_p2p(model: str, keep: bool) -> int:
     fd, env_name = tempfile.mkstemp(prefix=project + "-", suffix=".env")
     env_file = Path(env_name)
     try:
-        os.chmod(env_file, 0o600)
         with os.fdopen(fd, "w", encoding="ascii") as secret_file:
             secret_file.write(
                 "GATEWAY_ADMIN_KEY=" + secrets.token_urlsafe(32) + "\n"
                 "GATEWAY_ENROLL_TOKEN=" + secrets.token_urlsafe(32) + "\n"
                 "GATEWAY_SIGNING_KEY=" + secrets.token_urlsafe(32) + "\n"
             )
+        secure_temp_file(env_file)
     except Exception:
         try:
             env_file.unlink(missing_ok=True)
