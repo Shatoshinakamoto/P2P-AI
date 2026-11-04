@@ -187,6 +187,9 @@ def docker_p2p(model: str, keep: bool) -> int:
     web_admin_email = "p2p-smoke-" + secrets.token_hex(6) + "@example.test"
     web_admin_password = secrets.token_urlsafe(32)
     try:
+        # Restrict access before any secret bytes are written (especially important
+        # on Windows, where tempfile creation alone does not guarantee a private ACL).
+        secure_temp_file(env_file)
         with os.fdopen(fd, "w", encoding="ascii") as secret_file:
             secret_file.write(
                 "GATEWAY_ADMIN_KEY=" + admin_key + "\n"
@@ -195,7 +198,6 @@ def docker_p2p(model: str, keep: bool) -> int:
                 "WEB_ADMIN_EMAIL=" + web_admin_email + "\n"
                 "WEB_ADMIN_PASSWORD=" + web_admin_password + "\n"
             )
-        secure_temp_file(env_file)
     except Exception:
         try:
             env_file.unlink(missing_ok=True)
