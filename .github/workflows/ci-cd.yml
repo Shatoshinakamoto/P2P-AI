@@ -450,17 +450,18 @@ jobs:
         env:
           GATEWAY_OLLAMA_URL: ""
         run: |
-          docker compose --profile p2p-node up --build -d gateway web p2p-ollama
-          docker compose --profile p2p-node run --rm p2p-model-init
-          docker compose --profile p2p-node up --build -d bridge p2p-node
-          python3 -I scripts/p2p-network-check.py --project p2p-ai
-          docker compose --profile p2p-node --profile p2p-test run --rm p2p-smoke
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build -d gateway web p2p-ollama
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node run --rm p2p-model-init
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --build -d bridge p2p-node
+          python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --rm p2p-smoke
       - name: Diagnostics and teardown
         if: always()
         run: |
           docker compose ps --all
           docker compose logs --no-color --tail=100 gateway web
-          docker compose logs --no-color --tail=30 ollama
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test logs --no-color --tail=100 gateway web bridge p2p-node p2p-ollama
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test down --volumes --remove-orphans
           docker compose --profile init down --volumes --remove-orphans
 
   build-images:
