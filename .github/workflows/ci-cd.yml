@@ -493,7 +493,7 @@ jobs:
         run: |
           docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama ps --all
           docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama logs --no-color --tail=100 gateway web ollama
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama --profile p2p-test logs --no-color --tail=100 gateway web bridge p2p-node p2p-ollama ingress
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama --profile p2p-test logs --no-color --tail=100 gateway web bridge p2p-node ollama p2p-ollama ingress
           docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama --profile p2p-test down --volumes --remove-orphans
           docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init down --volumes --remove-orphans
 
