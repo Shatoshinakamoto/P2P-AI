@@ -1,8 +1,8 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last audited:** 2026-11-04 (P2P-only gateway routing, canary isolation, cross-platform runner hardening)
-**Working branch:** `p2p-docker-runner-hardening-2026-11-04` (PR #31 merged; PR #33 open as draft)
+**Last audited:** 2026-11-04 (P2P-only routing, fail-closed Docker tests, canonical cross-platform runner in CI)
+**Working branch:** `p2p-docker-runner-hardening-2026-11-04` (PR #31 merged; PR #33 open as draft, latest CI execution pending)
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **Truth rule:** a checkbox is complete only when code exists, an automated test covers it, the test was actually run on a named environment, and the result/evidence is recorded in `STATUS.md`. A mock, simulation, compile-only check, host test, or single-machine test must never be described as a real multi-machine/GPU/sharded test. Keep partial work as `[~]`, not `[x]`.
@@ -175,10 +175,10 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 ### P0.4 Make the Docker runner reliable on Windows 11 and Linux/macOS
 
-- [ ] Test `scripts/p2p.py` and `scripts/p2p.sh` from clean checkouts on Windows 11 PowerShell, Ubuntu, and macOS.
+- [~] GitHub Actions now invokes the same `scripts/p2p.py docker-p2p` acceptance runner developers use, avoiding a second hand-maintained P2P startup sequence. Actual workflow result is pending; test `scripts/p2p.py` and `scripts/p2p.sh` from clean checkouts on Windows 11 PowerShell, Ubuntu, and macOS.
 - [~] Fix free-port race: launcher now requests Docker-assigned ephemeral loopback ports and discovers actual mappings after startup; Docker Desktop/Linux execution still pending.
-- [~] Use unique per-run Compose project names and unique env/secret files; launcher no longer uses shared `deploy/.env` for P2P runs. Verify restrictive ACLs on Windows and cleanup on every exit path.
-- [~] Isolate teardown to the random per-run Compose project and remove its volumes/secret file by default; add explicit signal/exception and Windows ACL tests before considering complete.
+- [~] Use unique per-run Compose project names and unique env/secret files; launcher no longer uses shared `deploy/.env` for P2P runs. POSIX 0600 / Windows ACL restrictions are now applied before writing secret bytes; if teardown fails, preserve the private env file and print a recovery command. Verify Windows ACLs and signal/exception cleanup at runtime.
+- [~] Isolate teardown to the random per-run Compose project and remove its volumes/secret file by default; failed teardown retains the private env file for recovery. Add explicit signal/exception and Windows ACL tests before considering complete.
 - [ ] Add `--keep`, `--logs`, `--model`, `--backend cpu|gpu`, `--no-pull` and `--report` options with documented semantics.
 - [ ] Detect Docker Desktop WSL2 engine vs native Linux engine; show actionable diagnostics for unavailable daemon, wrong context, insufficient disk/RAM and GPU runtime.
 - [ ] Make shell scripts quote paths with spaces and handle PowerShell execution policy without requiring global policy changes.
