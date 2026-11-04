@@ -212,6 +212,7 @@ def docker_p2p(model: str, keep: bool) -> int:
         "WEB_ADMIN_EMAIL", "WEB_ADMIN_PASSWORD",
         "P2P_GATEWAY_IMAGE", "P2P_WEB_IMAGE", "P2P_NODE_IMAGE",
         "P2P_INGRESS_IMAGE", "P2P_RUNTIME_TEST_IMAGE", "NODE_LANG",
+        "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_ENV_FILES",
     ):
         env.pop(key, None)
     # Explicitly disable every optional path that could create a hidden route/state dependency.
@@ -283,26 +284,31 @@ def docker_p2p(model: str, keep: bool) -> int:
                         "ollama", "p2p-ollama", "ingress"], env=env)
             return code
 
-        # Exercise the actual web server's session/CSRF/chat path through the same
-        # P2P gateway. Recreate web with a short-lived gateway key and restart the
-        # gateway using this project's base-only Compose file and private env file.
-        smoke_env = env.copy()
-        smoke_env.update({
-            "COMPOSE_PROJECT_NAME": project,
-            "GATEWAY_ADMIN_KEY": admin_key,
-            "WEB_ADMIN_EMAIL": web_admin_email,
-            "WEB_ADMIN_PASSWORD": web_admin_password,
-            "COMPOSE_FILE": str(ROOT / "docker-compose.yml"),
-        })
-        code = run([
-            py, str(ROOT / "scripts/compose-smoke.py"),
-            "--gateway", "http://127.0.0.1:" + env["P2P_GATEWAY_HOST_PORT"],
-            "--web", "http://127.0.0.1:" + env["P2P_WEB_HOST_PORT"],
-            "--model", model,
-            "--compose-file", str(ROOT / "docker-compose.yml"),
-            "--compose-env-file", str(env_file),
-            "--timeout", "240",
-        ], env=smoke_env)
+        # Use the same authenticated web-server smoke for the success and outage paths.
+        # It exercises login/session/CSRF and /api/chat through the P2P-only gateway.
+        def web_smoke(expect_unavailable: bool = False) -> int:
+            smoke_env = env.copy()
+            smoke_env.update({
+                "COMPOSE_PROJECT_NAME": project,
+                "GATEWAY_ADMIN_KEY": admin_key,
+                "WEB_ADMIN_EMAIL": web_admin_email,
+                "WEB_ADMIN_PASSWORD": web_admin_password,
+                "COMPOSE_FILE": str(ROOT / "docker-compose.yml"),
+            })
+            command = [
+                py, str(ROOT / "scripts/compose-smoke.py"),
+                "--gateway", "http://127.0.0.1:" + env["P2P_GATEWAY_HOST_PORT"],
+                "--web", "http://127.0.0.1:" + env["P2P_WEB_HOST_PORT"],
+                "--model", model,
+                "--compose-file", str(ROOT / "docker-compose.yml"),
+                "--compose-env-file", str(env_file),
+                "--timeout", "240",
+            ]
+            if expect_unavailable:
+                command.append("--expect-unavailable")
+            return run(command, env=smoke_env)
+
+        code = web_smoke()
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
@@ -329,6 +335,11 @@ def docker_p2p(model: str, keep: bool) -> int:
             run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node",
                         "ollama", "p2p-ollama"], env=env)
             return code
+        code = web_smoke(expect_unavailable=True)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama"], env=env)
+            return code
         code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
                            "--wait-timeout", "90", "-d", "p2p-node"], env=env)
         if code:
@@ -348,6 +359,11 @@ def docker_p2p(model: str, keep: bool) -> int:
                            "p2p-smoke"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node",
+                        "ollama", "p2p-ollama"], env=env)
+            return code
+        code = web_smoke(expect_unavailable=True)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
                         "ollama", "p2p-ollama"], env=env)
             return code
         code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",

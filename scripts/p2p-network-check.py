@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -32,7 +33,40 @@ def main() -> int:
         "ingress": ["sh", "-c", "command -v wget >/dev/null"],
         "p2p-node": ["python", "-c", "import urllib.request"],
         "ollama": ["ollama", "list"],
+        "p2p-ollama": ["ollama", "list"],
     }
+    # Assert actual Docker network membership as well as DNS/socket reachability.
+    # This catches an accidentally attached extra network even if current probes pass.
+    expected_networks = {
+        "gateway": {"web_control", "gateway_bridge"},
+        "bridge": {"gateway_bridge", "provider_control"},
+        "web": {"web_control"},
+        "ingress": {"web_control", "host_access"},
+        "p2p-node": {"provider_control", "provider_backend"},
+        "ollama": {"direct_ollama"},
+        "p2p-ollama": {"provider_backend"},
+    }
+    for service, expected in expected_networks.items():
+        listed = subprocess.run(base + ["ps", "-q", service], cwd=ROOT,
+                                capture_output=True, text=True)
+        container_id = listed.stdout.strip().splitlines()
+        if listed.returncode != 0 or len(container_id) != 1:
+            print(f"FAIL network membership: {service} has no unique running container", file=sys.stderr)
+            return 1
+        inspected = subprocess.run(
+            ["docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", container_id[0]],
+            cwd=ROOT, capture_output=True, text=True)
+        try:
+            raw_networks = json.loads(inspected.stdout) if inspected.returncode == 0 else {}
+            actual = {name.rsplit("_", 1)[-1] for name in raw_networks}
+        except (json.JSONDecodeError, TypeError):
+            actual = set()
+        passed = actual == expected
+        print(("PASS " if passed else "FAIL ") +
+              f"network membership: {service} expected={sorted(expected)} actual={sorted(actual)}", flush=True)
+        if not passed:
+            return 1
+
     for service, command in required.items():
         running = subprocess.run(base + ["ps", "--status", "running", "-q", service],
                                  cwd=ROOT, capture_output=True, text=True)
