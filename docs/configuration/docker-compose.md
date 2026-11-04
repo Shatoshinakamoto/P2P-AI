@@ -19,15 +19,17 @@
 | `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` | string, secret | empty | no | web (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | One-time bootstrap of the first web admin (password at least 12 characters). Ignored once an admin exists. Unset after first start so the password does not stay in the container environment. |
 | `OLLAMA_MODEL` | string | `llama3.2:1b` | no | ollama-model-init | Model pulled by the `init` profile. |
 | `GATEWAY_OLLAMA_URL` | URL or empty | empty | no | gateway | Default closed. The gateway has no network membership in either Ollama network. Direct gateway-to-Ollama compatibility is opt-in only through `docker-compose.direct.yml`; never use that overlay for P2P tests. |
-| `P2P_GATEWAY_HOST_PORT`, `P2P_WEB_HOST_PORT` | TCP ports | `8080`, `3000` | no | gateway, web | Loopback host ports; the P2P runner allocates free ports to avoid colliding with the normal development stack. |
+| `P2P_GATEWAY_HOST_PORT`, `P2P_WEB_HOST_PORT` | TCP ports | `8080`, `3000` | no | gateway, web | Loopback host ports; the P2P runner asks Docker for ephemeral ports and discovers the assigned mappings after startup. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | 1–100 | `100` in P2P test profile | no | p2p-node | Worker overload threshold for the CPU-only Docker integration; production nodes should use stricter local policy. |
 | `P2P_GATEWAY_IMAGE`, `P2P_WEB_IMAGE`, `P2P_RUNTIME_TEST_IMAGE` | image reference | `p2p-ai/<name>:dev` | no | gateway, web, p2p-runtime-tests | Image tags to build or pull. CI uses them to publish to GHCR. Pin a digest when pulling a published image. |
 
 `POSTGRES_PASSWORD` is no longer used (2026-11-02). The PostgreSQL service it protected was removed because nothing connected to it.
 
-## Explicit legacy direct-Ollama overlay\n\n`docker-compose.direct.yml` deliberately attaches the gateway to `direct_ollama`, registers `http://ollama:11434`, and adds the legacy Ollama dependency. Use it only for compatibility tests with `--profile direct-ollama`; never include it in P2P integration or provider deployments. The default root Compose gateway has no direct Ollama network path.\n\n## Services
+## Explicit legacy direct-Ollama overlay
 
-### `ollama`
+`docker-compose.direct.yml` deliberately attaches the gateway to `direct_ollama`, registers `http://ollama:11434`, and adds the legacy Ollama dependency. Use it only for compatibility tests with `--profile direct-ollama`; never include it in P2P integration or provider deployments. The default root Compose gateway has no direct Ollama network path.\n\n## Services
+
+### `ollama` (profile `direct-ollama`, legacy compatibility only)
 | Key | Value | Security note |
 |---|---|---|
 | `image` | `ollama/ollama:0.40.13@sha256:…` | Pinned by digest (CIS Docker 4.2, SLSA). |
@@ -37,6 +39,7 @@
 | `ports` | none by default | Ollama has no authentication: never publish it on `0.0.0.0`. |
 | `volumes` | `ollama_data:/root/.ollama` | Model cache. |
 | `healthcheck` | `ollama list` | |
+| `profiles` | `direct-ollama` | This is a legacy direct-Ollama canary/provider only. The default gateway is not attached to this network. |
 
 ### `ollama-model-init` (profiles `init`, `direct-ollama`)
 One-shot model pull and warmup against the `ollama` service. Same pinned image. Run with `docker compose --profile init run --rm ollama-model-init`.
