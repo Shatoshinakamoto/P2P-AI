@@ -16,6 +16,9 @@ func TestProxyHandlerForwardsRequestAndStreamingResponse(t *testing.T) {
 		if r.URL.Path != "/v1/chat/completions" || r.URL.RawQuery != "stream=true" {
 			t.Errorf("upstream URL = %q, want chat path with stream=true", r.URL.String())
 		}
+		if r.Host != "localhost:8080" {
+			t.Errorf("Host = %q, want original public host", r.Host)
+		}
 		if got := r.Header.Get("X-Forwarded-Host"); got != "localhost:8080" {
 			t.Errorf("X-Forwarded-Host = %q", got)
 		}
