@@ -338,6 +338,10 @@ jobs:
           GATEWAY_ENROLL_TOKEN: ci-only-compose-validation
           GATEWAY_SIGNING_KEY: ci-only-compose-validation
         run: docker compose config --quiet
+      - name: Validate isolated P2P Compose profile
+        env:
+          GATEWAY_OLLAMA_URL: ""
+        run: docker compose --profile p2p-node config --quiet
 
   component-stack:
     # Integration gate: the deploy/ stack (supported Go gateway + NodeBridge +
