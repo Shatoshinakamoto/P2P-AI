@@ -21,6 +21,7 @@
   "max_decompressed_bytes": 16777216,
   "max_prompt_bytes": 1048576,
   "tls": { "ca_file": "", "client_cert_file": "", "client_key_file": "", "pin_sha256": "" },
+  "ollama_tls": { "ca_file": "", "client_cert_file": "", "client_key_file": "", "pin_sha256": "" },
   "status_listen": "127.0.0.1:8081",
   "hardware": { "cpu_cores": 0, "ram_gb": 0, "gpus": [] }
 }
