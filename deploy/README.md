@@ -47,3 +47,29 @@ The same workflow runs the per-language unit/integration suites (Go, Rust, C++, 
 
 ## Node overload threshold
 `P2P_NODE_MAX_CPU_UTIL_PCT` (default in this stack: `100`, allowed 1-100) sets the node's CPU overload threshold. The node measures load as 1-minute loadavg / CPU count, so on a host that just built the images (CI runners) the normal 95% default would refuse jobs. Use a lower value to exercise the overload policy. Production nodes should keep the default.
+
+
+## Verify the node-to-Ollama path
+
+This stack is intentionally the fast, deterministic Docker integration test: Go gateway + NodeBridge +
+Python reference node + test-only mock Ollama. It verifies the worker registration and routing boundary,
+but does not run a real model or test every node language.
+
+From the repository root, Windows 11, Linux and macOS developers can run:
+
+```text
+python scripts/p2p.py docker-node
+```
+
+For a live model and all maintained worker implementations, install/start Ollama on the host, pull a
+model, then run:
+
+```text
+ollama pull granite4:3b
+python scripts/p2p.py matrix --model granite4:3b
+```
+
+The live matrix keeps the Go gateway fixed by default and exercises Python, TypeScript, Go, Rust and C++
+nodes through NodeBridge against the host Ollama service. Use
+`python scripts/p2p.py matrix --gateways all` to test all four gateway implementations as well.
+See [scripts/README.md](../scripts/README.md) for setup, prerequisites, log handling and test boundaries.
