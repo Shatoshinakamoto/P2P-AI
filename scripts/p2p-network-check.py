@@ -26,6 +26,7 @@ def main() -> int:
         "gateway": ["sh", "-c", "command -v wget >/dev/null"],
         "bridge": ["python", "-c", "import socket"],
         "web": ["node", "-e", "process.exit(0)"],
+        "ingress": ["sh", "-c", "command -v wget >/dev/null"],
         "p2p-node": ["python", "-c", "import urllib.request"],
     }
     for service, command in required.items():
@@ -40,6 +41,7 @@ def main() -> int:
         ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://p2p-ollama:11434/api/version"], False),
         ("bridge", ["python", "-c", "import socket; socket.create_connection(('p2p-ollama',11434),timeout=2)"], False),
         ("web", ["node", "-e", "require('dns').lookup('p2p-ollama', e => process.exit(e ? 1 : 0))"], False),
+        ("ingress", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://p2p-ollama:11434/api/version"], False),
         ("p2p-node", ["python", "-c", "import urllib.request; urllib.request.urlopen('http://p2p-ollama:11434/api/version',timeout=3)"], True),
     ]
     failed = 0
