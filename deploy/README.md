@@ -36,7 +36,7 @@ Gateway is published on `127.0.0.1:8080` only; use the admin key from `deploy/.e
 - **INSECURE - DEV ONLY:** plaintext HTTP between containers (`GATEWAY_ALLOW_INSECURE_HTTP=true`), required by the gateway for a non-loopback bind. Use TLS (`docs/TLS.md`) for anything beyond local development.
 
 ## Limitations / troubleshooting
-- No GPU/CUDA/ROCm, no real model; real Ollama is out of scope for this milestone.
+- No GPU/CUDA/ROCm or real model in this mock-only stack. For a real Ollama-in-Docker P2P test, use the root Compose profile documented in [docs/commands/p2p-docker-smoke.md](../docs/commands/p2p-docker-smoke.md).
 - Base images are pinned by digest, and the Python images install only the hash-pinned locks in `deploy/requirements/` (no test packages). CI scans every built image with trivy. See `docs/features/ci-security-scanning.md` and `docs/files/deploy-requirements.md`.
 - Stack not healthy: `docker compose -f deploy/compose.yml logs <service>`. "required variable ... missing": run `generate_env.py`.
 
@@ -79,3 +79,16 @@ ollama pull granite4:3b
 The live matrix keeps the Go gateway fixed by default and exercises Python, TypeScript, Go, Rust and C++
 nodes through NodeBridge against the host Ollama service. Use `python scripts/p2p.py matrix --gateways all` on Windows or `bash scripts/p2p.sh matrix --gateways all` on Linux/macOS to test all four gateway implementations as well.
 See [scripts/README.md](../scripts/README.md) for setup, prerequisites, log handling and test boundaries.
+
+
+## Real Ollama Docker integration
+
+This deploy/ stack remains the fast mock-based CI/reference stack. The separate root Compose profile
+`p2p-node` runs the real Ollama container, Go gateway, NodeBridge and Python P2P node; the gateway's
+direct/static Ollama node is disabled during that test so inference must pass through the P2P worker.
+
+Windows 11: `python scripts/p2p.py docker-p2p --model llama3.2:1b`
+
+Linux/macOS: `bash scripts/p2p.sh docker-p2p --model llama3.2:1b`
+
+See [the Docker P2P smoke guide](../docs/commands/p2p-docker-smoke.md) for what is tested and what is not.
