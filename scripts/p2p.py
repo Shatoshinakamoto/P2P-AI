@@ -211,8 +211,6 @@ def main() -> int:
     m.add_argument("--nodes", default="all", help="python,ts,go,rust,cpp or all")
     m.add_argument("--model", default="granite4:3b")
     m.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"))
-    m.add_argument("--keep-logs", action="store_true")
-    m.add_argument("--cpu-only", action="store_true")
     sub.add_parser("stack-up", help="start the root web + Go gateway + Ollama development stack")
     sub.add_parser("stack-down", help="stop the root development stack")
     a = ap.parse_args()
@@ -231,10 +229,6 @@ def main() -> int:
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))
             cmd = [py, str(ROOT / "scripts/e2e-matrix.py"), "--gateways", a.gateways,
                    "--nodes", a.nodes, "--model", a.model, "--ollama-url", a.ollama_url]
-            if a.keep_logs:
-                cmd.append("--keep-logs")
-            if a.cpu_only:
-                cmd.append("--cpu-only")
             return run(cmd, env=environment())
         if a.command == "stack-up":
             return stack("up")
