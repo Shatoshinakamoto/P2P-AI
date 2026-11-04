@@ -172,15 +172,21 @@ def docker_p2p(model: str, keep: bool) -> int:
     try:
         code = run(base + ["up", "-d", "ollama"], env=env)
         if code:
+            run(base + ["logs", "--tail=100", "ollama"], env=env)
             return code
         code = run(base + ["--profile", "init", "run", "--rm", "ollama-model-init"], env=env)
         if code:
+            run(base + ["logs", "--tail=100", "ollama"], env=env)
             return code
         code = run(base + ["--profile", "p2p-node", "up", "--build", "-d"], env=env)
         if code:
+            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node", "ollama"], env=env)
             return code
-        return run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
                            "run", "--rm", "p2p-smoke"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node", "ollama"], env=env)
+        return code
     finally:
         if not keep:
             run(base + ["down", "--remove-orphans"], env=env)
