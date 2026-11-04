@@ -178,15 +178,14 @@ def bridge_public_key(log_path, proc, timeout=15):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--gateways", default=",".join(GATEWAYS))
-    ap.add_argument("--nodes", default=",".join(NODES))
+    ap.add_argument("--gateways", default="go", help="comma-separated gateway languages or all")
+    ap.add_argument("--nodes", default="all", help="comma-separated node languages or all")
     ap.add_argument("--model", default="granite4:3b")
-    ap.add_argument("--ollama-url", default=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"))
-    ap.add_argument("--no-build", action="store_true", help="use existing build outputs")
+    ap.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"))
     ap.add_argument("--timeout", type=int, default=300)
     a = ap.parse_args()
-    gateways = [x.strip().lower() for x in a.gateways.split(",") if x.strip()]
-    nodes = [x.strip().lower() for x in a.nodes.split(",") if x.strip()]
+    gateways = list(GATEWAYS) if a.gateways.lower() == "all" else [x.strip().lower() for x in a.gateways.split(",") if x.strip()]
+    nodes = list(NODES) if a.nodes.lower() == "all" else [x.strip().lower() for x in a.nodes.split(",") if x.strip()]
     if not gateways or not nodes or set(gateways) - set(GATEWAYS) or set(nodes) - set(NODES):
         ap.error("choose gateways from go,python,rust,ts and nodes from python,ts,go,rust,cpp")
     check_imports()
@@ -216,12 +215,8 @@ def main():
             label = f"gateway={gw} node={nd}"
             procs, handles = [], []
             try:
-                if a.no_build:
-                    gw_cmd, gw_cwd = build_gateway(gw, work)
-                    nd_cmd, nd_cwd, _ = build_node(nd, work)
-                else:
-                    gw_cmd, gw_cwd = built_gateways[gw]
-                    nd_cmd, nd_cwd, _ = built_nodes[nd]
+                gw_cmd, gw_cwd = built_gateways[gw]
+                nd_cmd, nd_cwd, _ = built_nodes[nd]
                 gp, bp = port(), port()
                 admin = "admin-" + secrets.token_urlsafe(32)
                 enroll = "enroll-" + secrets.token_urlsafe(32)
@@ -291,7 +286,13 @@ def main():
     print("\n==== E2E MATRIX SUMMARY ====")
     for line in summary:
         print(line)
-    print(f"Logs retained at: {work}")
+    # These identities are throw-away test credentials. Keep diagnostics, never private keys.
+    for key_file in work.glob("*.key"):
+        try:
+            key_file.unlink()
+        except OSError:
+            pass
+    print(f"Logs retained at: {work} (ephemeral private keys removed)")
     return 0 if summary and all(x.startswith("PASS ") for x in summary) else 1
 
 
