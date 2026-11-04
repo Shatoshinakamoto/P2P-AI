@@ -49,7 +49,7 @@ ollama pull llama3.2:1b
 cd P2P-AI-Gateways/Go && go build -o gateway ./cmd/gateway/ && ./gateway
 curl http://localhost:8080/api/tags
 ```
-Web frontend: `cd web && npm install && cp .env.example .env && npm run dev` (port 3000). Full stack: `docker-compose up -d`. Details and every language: [docs/build-matrix.md](docs/build-matrix.md).
+Web frontend: `cd p2p-ai-model-network/web && npm ci && cp .env.example .env && npm run dev` (port 3000). The legacy direct-gateway-to-Ollama compatibility stack is an explicit opt-in: `docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up -d`. The canonical P2P provider path is `python scripts/p2p.py docker-p2p --model llama3.2:1b`; this proves gateway → NodeBridge → P2P node → provider-local Ollama. Details: [P2P Docker smoke guide](docs/commands/p2p-docker-smoke.md) and [build matrix](docs/build-matrix.md).
 
 ## Key architectural decisions
 
