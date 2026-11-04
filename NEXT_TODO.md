@@ -1,7 +1,7 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last audited:** 2026-11-04
+**Last audited:** 2026-11-04 (P2P-first architecture and isolated Docker runner update)
 **Working branch:** `integration/p2p-ai-consolidation-2026-11-04` (PR #30 merged; follow-up PR #31 open as draft)
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
@@ -88,9 +88,10 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [x] Web application has local-auth/session/CSRF and a gateway mode; when `GATEWAY_URL` is configured, `engine.ts` delegates inference to `gatewayRun`.
 - [x] C++ runtime contains a pipeline planner, GGUF parser, Qwen2 GGML stage executor, signed execution-plan verification, stage protocol, mTLS transport, replay ledger and a tail-stage worker binary.
 - [x] Previous host test evidence is recorded in `STATUS.md`; previous Windows-host 20/20 gateway×node Ollama matrix and tier/web tests are not Docker or multi-machine proof.
-- [~] PR #30 merged the first real-Ollama Docker profile: Ollama + Go gateway + NodeBridge + Python node. Follow-up PR #31 adds strict provider-network isolation and network probes. Neither new P2P Docker profile has a recorded successful runtime run yet.
+- [~] PR #30 merged the first real-Ollama Docker profile; PR #31 adds provider-network segmentation, a fixed-upstream ingress, and network probes. The P2P topology is represented in Compose, but neither the Docker network probes nor a complete P2P inference run has recorded a successful execution.
 - [~] Earlier archive Go packages (peer identity/deployment and Ed25519 signing-key store) passed isolated `go test ./...` and `go vet ./...`; they are not yet integrated into canonical modules.
 - [~] New fixed-upstream ingress proxy: four Go unit tests, `go test -race`, and `go vet` passed locally with Go 1.23.2; Dockerfile build uses Go 1.27 and repeats unit tests. Container image build and host port/network validation remain pending.
+- [~] P2P Docker launcher now generates per-run credentials, unique Compose project/volume names, and requests Docker-assigned ephemeral loopback ports; Compose port discovery feeds the network checker. Runtime validation and Windows secret-file ACL verification remain pending.
 - [ ] Re-run all claims against the current branch and attach exact logs, OS/toolchain, commit SHA and model/backend to the evidence.
 
 ### 1.2 Known gaps confirmed by source/docs
@@ -126,7 +127,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [~] Added `scripts/p2p-network-check.py`: gateway/web/bridge/ingress must not reach provider Ollama; node must reach it; web must reach gateway but not bridge; gateway must reach bridge; bridge must see an online peer but must not reach web; node must reach bridge but not gateway; host ports must reach ingress. Run on Docker Desktop and Linux before marking complete.
 - [ ] Add a config-level assertion that the gateway registry has no static Ollama peer and every advertised compute endpoint maps to a live bridge peer.
 - [~] Gateway/web containers no longer publish host ports. Only fixed-upstream ingress publishes loopback gateway/web ports; verify on Windows 11 Docker Desktop and Linux Docker Engine.
-- [ ] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (avoid fixed project-name collisions and stale peer identity contamination).
+- [~] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (launcher now uses a random project suffix and temporary per-run secret file; runtime and Windows ACL validation pending).
 
 **Acceptance:** a compromised/misconfigured gateway cannot connect directly to provider Ollama through Docker networking; only the provider node can. P2P inference still succeeds.
 
@@ -171,9 +172,9 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 ### P0.4 Make the Docker runner reliable on Windows 11 and Linux/macOS
 
 - [ ] Test `scripts/p2p.py` and `scripts/p2p.sh` from clean checkouts on Windows 11 PowerShell, Ubuntu, and macOS.
-- [ ] Fix free-port race: reserve ports through startup or let Docker allocate ephemeral host ports and discover mappings after startup; do not choose ports then release them before bind without retry.
-- [ ] Use unique per-run Compose project names and unique env/secret files; avoid writing/reading a shared `deploy/.env` for disposable P2P tests.
-- [ ] Add reliable cleanup on Ctrl-C, process termination and exceptions; preserve volumes only when requested; never delete user's normal development volumes.
+- [~] Fix free-port race: launcher now requests Docker-assigned ephemeral loopback ports and discovers actual mappings after startup; Docker Desktop/Linux execution still pending.
+- [~] Use unique per-run Compose project names and unique env/secret files; launcher no longer uses shared `deploy/.env` for P2P runs. Verify restrictive ACLs on Windows and cleanup on every exit path.
+- [~] Isolate teardown to the random per-run Compose project and remove its volumes/secret file by default; add explicit signal/exception and Windows ACL tests before considering complete.
 - [ ] Add `--keep`, `--logs`, `--model`, `--backend cpu|gpu`, `--no-pull` and `--report` options with documented semantics.
 - [ ] Detect Docker Desktop WSL2 engine vs native Linux engine; show actionable diagnostics for unavailable daemon, wrong context, insufficient disk/RAM and GPU runtime.
 - [ ] Make shell scripts quote paths with spaces and handle PowerShell execution policy without requiring global policy changes.
@@ -394,6 +395,19 @@ All real profiles must:
 
 ---
 
+
+## 8.1 Architecture guardrails and design decisions for implementation
+
+- The production provider topology is provider-owned: the P2P node is configured with a provider-local Ollama endpoint and is the only service allowed to reach that endpoint. Gateway and web must not share a network with provider inference services.
+- The web app sends inference only to the gateway (GATEWAY_URL); it must not have OLLAMA_URL, direct provider addresses, or a test-only local fallback in P2P mode.
+- NodeBridge is a protocol adapter, not a compute worker and not an Ollama proxy. It receives authenticated node events and maps gateway inference requests to signed node commands.
+- Keep the current Go gateway as the reference control plane while enforcing API/protocol conformance across Python, TypeScript and Rust gateways. Keep all five node languages as separately tested implementations; a Python Docker test never validates the other node languages.
+- Keep NodeBridge until a versioned, cross-language NODE-SPEC/gateway protocol migration has passed the complete matrix. Any future removal requires a separate ADR and migration window.
+- For true model sharding, gateway issues signed plans and controls leases only. Head/tail workers establish authenticated direct data-plane connections; tensor/activation frames must never transit gateway, web or NodeBridge.
+- First distributed target: two Linux hosts, one GPU each, pipeline parallelism, existing native backend/C++ runtime. CPU/in-process/loopback simulations are stepping stones, not proof of distributed GPU support.
+- Never infer capability from reported aggregate VRAM. Placement uses per-device capacity and reserves. A node independently enforces model digest, assigned layers/device, memory, policy, plan expiry, replay and cancellation.
+- No arbitrary shell, command, binary, filesystem or tool execution on provider nodes. Remote operations remain typed and allowlisted.
+
 ## 9. Active sprint — do these in order
 
 - [~] **A1 — Implemented in Compose:** segmented internal networks, separate provider Ollama, and fixed-upstream ingress on the only host-facing network. Added `scripts/p2p-network-check.py` to prove gateway/bridge/web/ingress cannot reach provider Ollama while node can; it also verifies web→gateway, gateway→bridge, node→bridge, no node→gateway bypass, no web↔bridge path, bridge peer registration, and host ingress reachability. Docker Desktop host-port publishing and runtime probes remain pending.
@@ -403,7 +417,7 @@ All real profiles must:
 - [ ] **A5 — Add actual web/browser P2P chat smoke through ingress → web → gateway → bridge → node → Ollama** and prove the same request path end-to-end.
 - [ ] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; fix cleanup and diagnostics.
 - [ ] **A7 — Run P2P Docker integration on Windows 11 Docker Desktop and Linux Docker Engine**; record results.
-- [ ] **A8 — Add the first CI Docker P2P integration result** and resolve all failures before marking PR #31 ready.
+- [ ] **A8 — Obtain the first passing CI Docker P2P integration result** and resolve all failures before marking PR #31 ready.
 - [ ] **A9 — Run each node language against the same real Ollama profile**, first host-based then containerized.
 - [ ] **A10 — Run gateway × node interoperability matrix and publish conformance report.**
 
