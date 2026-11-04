@@ -90,7 +90,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [x] Previous host test evidence is recorded in `STATUS.md`; previous Windows-host 20/20 gateway×node Ollama matrix and tier/web tests are not Docker or multi-machine proof.
 - [~] PR #30 merged the first real-Ollama Docker profile: Ollama + Go gateway + NodeBridge + Python node. Follow-up PR #31 adds strict provider-network isolation and network probes. Neither new P2P Docker profile has a recorded successful runtime run yet.
 - [~] Earlier archive Go packages (peer identity/deployment and Ed25519 signing-key store) passed isolated `go test ./...` and `go vet ./...`; they are not yet integrated into canonical modules.
-- [~] New fixed-upstream ingress proxy: four Go unit tests and `go vet` passed locally with Go 1.23.2; Dockerfile build uses Go 1.27 and repeats unit tests. Container image build and host port/network validation remain pending.
+- [~] New fixed-upstream ingress proxy: four Go unit tests, `go test -race`, and `go vet` passed locally with Go 1.23.2; Dockerfile build uses Go 1.27 and repeats unit tests. Container image build and host port/network validation remain pending.
 - [ ] Re-run all claims against the current branch and attach exact logs, OS/toolchain, commit SHA and model/backend to the evidence.
 
 ### 1.2 Known gaps confirmed by source/docs
