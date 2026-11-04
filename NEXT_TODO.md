@@ -2,7 +2,7 @@
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
 **Last audited:** 2026-11-04
-**Working branch:** `integration/p2p-ai-consolidation-2026-11-04` (PR #30, draft)
+**Working branch:** `integration/p2p-ai-consolidation-2026-11-04` (PR #30 merged; follow-up PR #31 open as draft)
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **Truth rule:** a checkbox is complete only when code exists, an automated test covers it, the test was actually run on a named environment, and the result/evidence is recorded in `STATUS.md`. A mock, simulation, compile-only check, host test, or single-machine test must never be described as a real multi-machine/GPU/sharded test. Keep partial work as `[~]`, not `[x]`.
@@ -80,7 +80,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [x] Web application has local-auth/session/CSRF and a gateway mode; when `GATEWAY_URL` is configured, `engine.ts` delegates inference to `gatewayRun`.
 - [x] C++ runtime contains a pipeline planner, GGUF parser, Qwen2 GGML stage executor, signed execution-plan verification, stage protocol, mTLS transport, replay ledger and a tail-stage worker binary.
 - [x] Previous host test evidence is recorded in `STATUS.md`; previous Windows-host 20/20 gateway×node Ollama matrix and tier/web tests are not Docker or multi-machine proof.
-- [~] PR #30 adds a first real-Ollama Docker profile: Ollama + Go gateway + NodeBridge + Python node. Its runtime test has not yet been observed passing.
+- [~] PR #30 merged the first real-Ollama Docker profile: Ollama + Go gateway + NodeBridge + Python node. Follow-up PR #31 adds strict provider-network isolation and network probes. Neither new P2P Docker profile has a recorded successful runtime run yet.
 - [~] Earlier archive Go packages (peer identity/deployment and Ed25519 signing-key store) passed isolated `go test ./...` and `go vet ./...`; they are not yet integrated into canonical modules.
 - [ ] Re-run all claims against the current branch and attach exact logs, OS/toolchain, commit SHA and model/backend to the evidence.
 
