@@ -22,10 +22,10 @@ From the repository root:
 
     bash scripts/p2p.sh docker-p2p --model llama3.2:1b
 
-The first run downloads the selected model into a persistent Compose volume. Subsequent runs reuse
-it. The command creates deploy/.env if needed, containing local development credentials; this file
-is git-ignored. Containers are stopped after the smoke test, but volumes are retained. Add --keep
-to leave the stack running.
+The runner creates a unique Compose project and fresh per-run credentials in a temporary secret file,
+then asks Docker to allocate loopback-only ephemeral host ports and discovers the mappings after startup.
+By default it removes only its own containers, networks, volumes and secret file, so the model is pulled
+again on a fresh run. Add --keep to retain the isolated stack and private temporary env file for inspection.
 
 ## What it verifies
 
