@@ -177,7 +177,7 @@ The wrapper:
 | bridge | p2p-node | NodeBridge; HMAC-authenticated gateway calls, Ed25519-signed commands, private key mounted read-only, joins gateway_bridge + provider_control, no host port. Health is a liveness check; node registration is asserted separately. |
 | p2p-node | p2p-node | Python reference worker; only long-running service on provider_control + provider_backend; connects to bridge and its provider-local Ollama. |
 | p2p-smoke | p2p-test | One-shot inference check through gateway → bridge → node → provider Ollama. |
-| ingress | default | Fixed-upstream Go reverse proxy; sole host-facing service, publishes gateway/web ports on loopback and joins app_control + host_access. |
+| ingress | default | Fixed-upstream Go reverse proxy; sole host-facing service, publishes gateway/web ports on loopback and joins web_control + host_access. |
 
 ### P2P-only gateway routing
 
