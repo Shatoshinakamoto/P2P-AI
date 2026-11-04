@@ -256,6 +256,8 @@ services:
     environment:
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?Set GATEWAY_ADMIN_KEY}
       SMOKE_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+      SMOKE_EXPECT_UNAVAILABLE: ${SMOKE_EXPECT_UNAVAILABLE:-0}
+      SMOKE_EXPECT_NODE_OFFLINE: ${SMOKE_EXPECT_NODE_OFFLINE:-0}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
