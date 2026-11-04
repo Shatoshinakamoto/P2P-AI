@@ -131,8 +131,6 @@ services:
     tmpfs: ["/tmp"]
     volumes:
       - gateway_data:/data
-    ports:
-      - "127.0.0.1:${P2P_GATEWAY_HOST_PORT:-8080}:8080"
     # Default development mode may register the normal Ollama service. The P2P launcher uses --no-deps
     # and starts a separate isolated p2p-ollama provider instead.
     depends_on:
@@ -287,8 +285,6 @@ services:
     # The image already runs as the unprivileged `p2p` user.
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    ports:
-      - "127.0.0.1:${P2P_WEB_HOST_PORT:-3000}:3000"
     depends_on:
       gateway:
         condition: service_healthy
@@ -300,6 +296,34 @@ services:
       start_period: 30s
     restart: unless-stopped
     networks: [app_control]
+
+  # Only ingress joins a host-facing network. App services remain on internal app_control.
+  ingress:
+    image: p2p-ai/ingress:dev
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.ingress
+    environment:
+      INGRESS_GATEWAY_UPSTREAM: http://gateway:8080
+      INGRESS_WEB_UPSTREAM: http://web:3000
+    ports:
+      - "127.0.0.1:\${P2P_GATEWAY_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:\${P2P_WEB_HOST_PORT:-3000}:3000"
+    depends_on:
+      gateway:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/__ingress_health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [app_control, host_access]
 
   p2p-runtime-tests:
     profiles: [test]
@@ -337,6 +361,9 @@ networks:
     internal: true
   # Only one-shot model-init containers get outbound access to pull model artifacts.
   model_egress:
+    driver: bridge
+  # The sole host-facing network; only the fixed-upstream ingress proxy joins it.
+  host_access:
     driver: bridge
 
 volumes:
