@@ -159,7 +159,10 @@ def docker_p2p(model: str, keep: bool) -> int:
     # Use only the disposable integration secrets from deploy/.env, never ambient credentials.
     for key in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY"):
         env.pop(key, None)
-    gateway_port, web_port = free_port(), free_port()
+    gateway_port = free_port()
+    web_port = free_port()
+    while web_port == gateway_port:
+        web_port = free_port()
     env.update({"GATEWAY_LANG": "go", "GATEWAY_OLLAMA_URL": "",
                 "OLLAMA_MODEL": model, "P2P_NODE_MAX_CPU_UTIL_PCT": "100",
                 "P2P_GATEWAY_HOST_PORT": str(gateway_port), "P2P_WEB_HOST_PORT": str(web_port)})
