@@ -468,7 +468,9 @@ jobs:
         run: docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up --build --wait --wait-timeout 600
       - name: Pull the model
         run: docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init
-      - name: Smoke test
+      - name: Legacy direct-mode compatibility smoke
+        env:
+          COMPOSE_FILE: docker-compose.yml:docker-compose.direct.yml
         run: python3 -I scripts/compose-smoke.py --model "$OLLAMA_MODEL" --timeout 240
       - name: Test P2P node through NodeBridge and real Ollama
         # Disable the gateway's static Ollama fallback for this step. Otherwise a
