@@ -7,7 +7,8 @@ param(
     [int]$Timeout = 300
 )
 $ErrorActionPreference = "Stop"
-$python = Get-Command python -ErrorAction SilentlyContinue
+$venvPython = Join-Path (Split-Path -Parent $PSScriptRoot) ".venv\Scripts\python.exe"
+$python = if (Test-Path $venvPython) { $venvPython } else { (Get-Command python -ErrorAction SilentlyContinue).Source }
 if (-not $python) { throw "Python 3 is required. Run scripts\p2p.py setup." }
 $runnerArgs = @(
     (Join-Path $PSScriptRoot "e2e-matrix.py"),
@@ -17,5 +18,5 @@ $runnerArgs = @(
     "--ollama-url", $OllamaUrl,
     "--timeout", "$Timeout"
 )
-& $python.Source @runnerArgs
+& $python @runnerArgs
 exit $LASTEXITCODE
