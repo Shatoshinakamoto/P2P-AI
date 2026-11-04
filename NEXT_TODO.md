@@ -392,7 +392,7 @@ All real profiles must:
 
 ## 9. Active sprint — do these in order
 
-- [~] **A1 — Implemented in Compose:** segmented internal networks and a separate provider Ollama service. Added `scripts/p2p-network-check.py` to prove gateway/bridge/web cannot reach provider Ollama while node can. Runtime test remains pending.
+- [~] **A1 — Implemented in Compose:** segmented internal networks, separate provider Ollama, and fixed-upstream ingress on the only host-facing network. Added `scripts/p2p-network-check.py` to prove gateway/bridge/web/ingress cannot reach provider Ollama while node can. Docker Desktop host-port publishing and runtime probes remain pending.
 - [~] **A2 — Removed `OLLAMA_URL` from the web container** and made P2P launcher set `GATEWAY_OLLAMA_URL` empty. Add and run fail-closed gateway-mode assertions next.
 - [ ] **A3 — Strengthen P2P smoke instrumentation** with correlation IDs, node execution proof, model digest and bridge/gateway registry assertions.
 - [ ] **A4 — Add negative no-node/no-Ollama tests** proving no direct fallback or simulated success.
