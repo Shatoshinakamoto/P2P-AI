@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""One cross-platform entry point for P2P-AI setup, tests and local stacks."""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import venv
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+VENV = ROOT / ".venv"
+
+
+def venv_python() -> Path:
+    return VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def environment() -> dict:
+    env = os.environ.copy()
+    bindir = str(VENV / ("Scripts" if os.name == "nt" else "bin"))
+    env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
+    env["VIRTUAL_ENV"] = str(VENV)
+    return env
+
+
+def run(args: list[str], *, env=None, cwd=ROOT):
+    print("\n$ " + " ".join(map(str, args)), flush=True)
+    return subprocess.run(args, cwd=cwd, env=env, check=False).returncode
+
+
+def shell_script(name: str) -> list[str]:
+    if os.name == "nt":
+        ps = shutil.which("pwsh") or shutil.which("powershell")
+        if not ps:
+            raise RuntimeError("PowerShell is required. Install PowerShell 7 or Windows PowerShell.")
+        return [ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "scripts" / name)]
+    bash = shutil.which("bash")
+    if not bash:
+        raise RuntimeError("bash is required")
+    return [bash, str(ROOT / "scripts" / name.replace(".ps1", ".sh"))]
+
+
+def setup(skip_toolchains: bool) -> int:
+    if not skip_toolchains:
+        script = "setup-toolchains.ps1" if os.name == "nt" else "setup-toolchains.sh"
+        code = run(shell_script(script))
+        if code:
+            return code
+    print("\n==> Creating isolated Python environment", flush=True)
+    if not venv_python().exists():
+        venv.EnvBuilder(with_pip=True).create(VENV)
+    py = str(venv_python())
+    requirements = [
+        "P2P-AI-Gateways/Python/requirements.txt",
+        "P2P-AI-Gateways/NodeBridge/requirements.txt",
+        "P2P-AI-Nodes/Python/requirements.txt",
+    ]
+    for req in requirements:
+        code = run([py, "-m", "pip", "install", "-r", str(ROOT / req)])
+        if code:
+            return code
+    for folder in ["P2P-AI-Gateways/TypeScript", "P2P-AI-Nodes/TypeScript", "p2p-ai-model-network/web"]:
+        print(f"\n==> Installing npm dependencies: {folder}", flush=True)
+        code = run(["npm", "ci"], env=environment(), cwd=ROOT / folder)
+        if code:
+            return code
+    print("\nSetup complete. Use: python scripts/p2p.py doctor|test|docker-node|matrix|stack-up", flush=True)
+    return doctor()
+
+
+def doctor() -> int:
+    checks = ["git", "python", "go", "rustc", "cargo", "cmake", "ninja", "make", "gcc", "g++", "node", "npm"]
+    missing = []
+    print("P2P-AI development environment", flush=True)
+    for name in checks:
+        path = shutil.which(name)
+        if not path:
+            print(f"MISSING  {name}")
+            missing.append(name)
+        else:
+            print(f"OK       {name}: {path}")
+    py = venv_python()
+    print(("OK       project venv: " if py.exists() else "MISSING  project venv: ") + str(py))
+    if not py.exists():
+        missing.append("project .venv (run setup)")
+    docker = shutil.which("docker")
+    if docker:
+        result = subprocess.run([docker, "compose", "version"], capture_output=True, text=True)
+        print(("OK       Docker Compose: " if result.returncode == 0 else "OPTIONAL  Docker Compose unavailable: ") +
+              (result.stdout.strip() or result.stderr.strip()))
+    else:
+        print("OPTIONAL  Docker not found (needed only for docker-node / stack commands)")
+    ollama = shutil.which("ollama")
+    print(("OK       Ollama CLI: " + ollama) if ollama else "OPTIONAL  Ollama CLI not found (needed for live matrix unless using a remote URL)")
+    return 1 if missing else 0
+
+
+def test(e2e: bool) -> int:
+    env = environment()
+    if os.name == "nt":
+        cmd = shell_script("test-all.ps1")
+        if e2e:
+            cmd.append("-E2e")
+    else:
+        cmd = shell_script("test-all.sh")
+        if e2e:
+            cmd.append("--e2e")
+    return run(cmd, env=env)
+
+
+def docker_node(keep: bool) -> int:
+    py = str(venv_python() if venv_python().exists() else Path(sys.executable))
+    env_file = ROOT / "deploy/.env"
+    if not env_file.exists():
+        code = run([py, "deploy/generate_env.py"], env=environment())
+        if code:
+            return code
+    base = ["docker", "compose", "-f", "deploy/compose.yml", "--env-file", str(env_file)]
+    try:
+        code = run(base + ["up", "--build", "--wait"])
+        if code:
+            return code
+        return run(base + ["--profile", "test", "run", "--rm", "smoke"])
+    finally:
+        if not keep:
+            run(base + ["--profile", "test", "down", "--volumes"])
+        else:
+            print("Stack left running. Stop it with: docker compose -f deploy/compose.yml --env-file deploy/.env --profile test down", flush=True)
+
+
+def stack(action: str) -> int:
+    script = "dev-stack.ps1" if os.name == "nt" else "dev-stack.sh"
+    cmd = shell_script(script)
+    if action == "down":
+        cmd.append("down")
+    return run(cmd, env=environment())
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    sub = ap.add_subparsers(dest="command", required=True)
+    s = sub.add_parser("setup", help="install toolchains and isolated project dependencies")
+    s.add_argument("--skip-toolchains", action="store_true", help="only create the venv and install project dependencies")
+    sub.add_parser("doctor", help="check installed development tools")
+    t = sub.add_parser("test", help="run all unit/build checks")
+    t.add_argument("--e2e", action="store_true", help="also run the live Ollama node matrix")
+    d = sub.add_parser("docker-node", help="run the Docker Go gateway + NodeBridge + Python node smoke stack (mock Ollama)")
+    d.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the smoke test")
+    m = sub.add_parser("matrix", help="run live Go gateway x node-language matrix against host Ollama")
+    m.add_argument("--gateways", default="go", help="go,python,rust,ts or all")
+    m.add_argument("--nodes", default="all", help="python,ts,go,rust,cpp or all")
+    m.add_argument("--model", default="granite4:3b")
+    m.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"))
+    m.add_argument("--keep-logs", action="store_true")
+    m.add_argument("--cpu-only", action="store_true")
+    sub.add_parser("stack-up", help="start the root web + Go gateway + Ollama development stack")
+    sub.add_parser("stack-down", help="stop the root development stack")
+    a = ap.parse_args()
+    try:
+        if a.command == "setup":
+            return setup(a.skip_toolchains)
+        if a.command == "doctor":
+            return doctor()
+        if a.command == "test":
+            return test(a.e2e)
+        if a.command == "docker-node":
+            return docker_node(a.keep)
+        if a.command == "matrix":
+            py = str(venv_python() if venv_python().exists() else Path(sys.executable))
+            cmd = [py, str(ROOT / "scripts/e2e-matrix.py"), "--gateways", a.gateways,
+                   "--nodes", a.nodes, "--model", a.model, "--ollama-url", a.ollama_url]
+            if a.keep_logs:
+                cmd.append("--keep-logs")
+            if a.cpu_only:
+                cmd.append("--cpu-only")
+            return run(cmd, env=environment())
+        if a.command == "stack-up":
+            return stack("up")
+        if a.command == "stack-down":
+            return stack("down")
+    except (OSError, RuntimeError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
