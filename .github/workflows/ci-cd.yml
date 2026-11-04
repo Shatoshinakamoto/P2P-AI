@@ -493,6 +493,14 @@ jobs:
           export P2P_WEB_HOST_PORT="$(docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama port ingress 3000 | sed 's/.*://')"
           python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
           docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
+          # Exercise web login, session, CSRF and /api/chat through the P2P-only gateway.
+          COMPOSE_PROJECT_NAME=p2p-ai-p2p-ci COMPOSE_FILE=docker-compose.yml \
+            python3 -I scripts/compose-smoke.py \
+              --gateway "http://127.0.0.1:$P2P_GATEWAY_HOST_PORT" \
+              --web "http://127.0.0.1:$P2P_WEB_HOST_PORT" \
+              --model "$OLLAMA_MODEL" --timeout 240
+          # The web smoke restarts the gateway; re-prove the peer and network isolation afterward.
+          python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
       - name: Diagnostics and teardown
         if: always()
         run: |
