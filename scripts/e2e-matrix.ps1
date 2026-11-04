@@ -8,8 +8,13 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $venvPython = Join-Path (Split-Path -Parent $PSScriptRoot) ".venv\Scripts\python.exe"
-$python = if (Test-Path $venvPython) { $venvPython } else { (Get-Command python -ErrorAction SilentlyContinue).Source }
-if (-not $python) { throw "Python 3 is required. Run scripts\p2p.py setup." }
+if (Test-Path $venvPython) {
+    $python = $venvPython
+} else {
+    $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $pythonCommand) { throw "Python 3 is required. Run scripts\p2p.py setup." }
+    $python = $pythonCommand.Source
+}
 $runnerArgs = @(
     (Join-Path $PSScriptRoot "e2e-matrix.py"),
     "--gateways", ($Gateways -join ","),
