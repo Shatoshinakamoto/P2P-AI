@@ -2,9 +2,9 @@
 """compose-smoke.py: end-to-end smoke test of the root docker-compose.yml stack.
 
 Purpose
-    Proves that the stack a developer starts with `docker compose up` actually works end to
-    end: Ollama -> Go gateway -> web app, including the security controls on the way. CI runs
-    it in the `compose-smoke` job (.github/workflows/ci-cd.yml). Docs:
+    Tests the explicit legacy direct-Ollama compatibility overlay: Ollama -> Go gateway -> web app.
+    This is not the P2P node-relay acceptance test. CI runs the separate P2P profile as a second gate.
+    Docs:
     docs/commands/compose-smoke.md.
 
 What it does (in order; every step prints PASS or FAIL)
@@ -195,7 +195,7 @@ def compose(args: list[str], compose_file: str | None, extra_env: dict[str, str]
 
 
 def gateway_chat(gw: Http, key: str, model: str) -> tuple[int, str]:
-    """One non-streaming OpenAI-style chat completion through the gateway: (status, text)."""
+    """One non-streaming OpenAI-style chat completion through the legacy direct gateway route: (status, text)."""
     s, b = gw.call("POST", "/v1/chat/completions", bearer=key, body={
         "model": model, "stream": False, "max_tokens": 16,
         "messages": [{"role": "user", "content": CHAT_PROMPT}]})
