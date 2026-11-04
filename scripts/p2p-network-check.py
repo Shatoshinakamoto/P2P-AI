@@ -32,6 +32,7 @@ def main() -> int:
         "ingress": ["sh", "-c", "command -v wget >/dev/null"],
         "p2p-node": ["python", "-c", "import urllib.request"],
         "ollama": ["ollama", "list"],
+        "p2p-ollama": ["ollama", "list"],
     }
     for service, command in required.items():
         running = subprocess.run(base + ["ps", "--status", "running", "-q", service],
