@@ -299,7 +299,7 @@ services:
 
   # Only ingress joins a host-facing network. App services remain on internal app_control.
   ingress:
-    image: p2p-ai/ingress:dev
+    image: ${P2P_INGRESS_IMAGE:-p2p-ai/ingress:dev}
     build:
       context: .
       dockerfile: deploy/Dockerfile.ingress
