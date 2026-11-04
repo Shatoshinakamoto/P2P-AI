@@ -98,7 +98,7 @@ The P2P profile uses a different Ollama service (`p2p-ollama`) and three Docker 
 
 | Network | Members | Purpose |
 |---|---|---|
-| `app_control` | web, gateway, bridge | Web-to-gateway requests and gateway-to-bridge inference relay |
+| `app_control` (internal) | web, gateway, bridge | Web-to-gateway requests and gateway-to-bridge inference relay |
 | `provider_control` (internal) | bridge, p2p-node | Node-initiated peer authentication, heartbeat, commands and result events; no general outbound egress |
 | `provider_backend` (internal) | p2p-node, p2p-ollama, p2p-model-init | Provider-local Ollama inference only |
 
