@@ -135,3 +135,74 @@ images to GHCR only after the language, script, Compose, and integration checks
 pass. The previous staging step only printed a deployment message and did not
 deploy; this workflow intentionally publishes validated images without
 claiming a deployment.
+
+
+## One-command developer workspace (Windows 11, Linux, macOS)
+
+Use the Python standard-library launcher to select the native PowerShell or Bash scripts automatically:
+
+\`\`\`text
+python scripts/p2p.py setup                 # toolchains, isolated .venv, Python/npm dependencies
+python scripts/p2p.py doctor                # check required tools; Docker/Ollama are optional
+python scripts/p2p.py test                  # component build + unit test suites
+python scripts/p2p.py docker-node           # Docker Go gateway + NodeBridge + Python node + mock Ollama
+python scripts/p2p.py matrix                # live Go gateway x all five node languages + host Ollama
+python scripts/p2p.py matrix --gateways all # full 4 gateway x 5 node language matrix
+python scripts/p2p.py stack-up              # root web + Go gateway + Ollama development stack
+python scripts/p2p.py stack-down
+\`\`\`
+
+Run from the repository root. On Windows 11 use PowerShell or Windows Terminal; setup uses
+setup-toolchains.ps1. On Linux/macOS it uses setup-toolchains.sh and the detected package
+manager. Toolchain installation may request administrator privileges. Python project dependencies
+are isolated in the repository .venv/; generated environments and local credentials are ignored by Git.
+
+### What each integration test proves
+
+1. **docker-node** runs deploy/compose.yml: the Go gateway, NodeBridge, the Python reference node,
+   and a test-only mock Ollama. It verifies node registration/authentication and the gateway-to-node
+   inference route in a reproducible, CPU-only container network. It does not prove real model quality,
+   GPU execution, or all node-language implementations.
+2. **matrix** runs a real Ollama server on the host and tests the selected gateway/node language
+   combinations through NodeBridge. The default is the production Go gateway against Python,
+   TypeScript, Go, Rust and C++ nodes. --gateways all expands to all four gateway implementations.
+   It uses an already-pulled model, warms it before testing, and exercises scripts/e2e_check.py:
+   node registration, auth failures, OpenAI and Ollama APIs, non-streaming and streaming responses,
+   usage, tool-call round trip and job status.
+3. **stack-up** starts the separate root application stack (web frontend, Go gateway and Ollama).
+   It does not start NodeBridge or a P2P node; use docker-node or matrix for that.
+
+Equivalent native commands remain available:
+
+\`\`\`powershell
+.\scripts\test-all.ps1
+.\scripts\e2e-matrix.ps1 -Gateways go -Nodes python,ts,go,rust,cpp -Model granite4:3b
+\`\`\`
+
+\`\`\`bash
+bash scripts/test-all.sh
+bash scripts/e2e-matrix.sh --gateways go --nodes all --model granite4:3b
+\`\`\`
+
+test-all --e2e (PowerShell -E2e) runs the focused Go gateway x all-node matrix.
+Use test-all.sh --e2e-all or test-all.ps1 -E2e -AllGateways for the full 20-combination matrix.
+The live matrix binds test services to loopback, creates per-run random credentials and temporary
+node identities, and removes private identity files after the run. Logs are retained in the OS temp
+directory; remove that directory after diagnosis if it is no longer needed.
+
+### Real Ollama prerequisites
+
+Install Ollama on the host, start its service, and pull the model once:
+
+\`\`\`bash
+ollama pull granite4:3b
+ollama list
+\`\`\`
+
+Then run python scripts/p2p.py matrix --model granite4:3b. The matrix uses
+OLLAMA_HOST or --ollama-url to locate the host service. No model is downloaded by the matrix.
+For a remote Ollama endpoint, keep it on a trusted network and use an authenticated TLS endpoint;
+do not expose an unauthenticated Ollama listener to the public internet.
+
+The cross-language matrix is a single-host integration test: each node process is separate, but all
+services and Ollama are on the same development host. It is not a multi-machine network test.
