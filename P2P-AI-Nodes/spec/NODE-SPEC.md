@@ -109,7 +109,7 @@ max_decompressed_bytes, max_prompt_bytes, tls{ca_file,client_cert_file,client_ke
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
 
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
-`ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file.
+`ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
 
 CLI (all languages): `--config <file>` (or env `P2P_NODE_CONFIG`), `--once` (register + one heartbeat cycle, then exit),
 `--print-capabilities`, `--version`. Exit codes: 0 ok, 1 runtime failure, 2 invalid config/usage.
