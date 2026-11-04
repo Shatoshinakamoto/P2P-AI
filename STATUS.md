@@ -1,6 +1,16 @@
 # P2P-AI — Project Status & Handoff Log
 
+## 2026-11-04 Go-first reference implementation sprint
+- Decision recorded in `NEXT_TODO.md`: the canonical Go gateway and Go node are the first implementations to complete and production-qualify. Other language variants remain parity ports until Go reference acceptance passes.
+- Source audit confirmed the Go node already implements NODE-SPEC identity, signed command verification, policy checks, model selection, resource reporting, Ollama execution, and outbound registration. The Go gateway implements the existing API, tier routing, registration, quotas, persistent local state and optional Redis shared state. The current gateway ↔ node integration still uses the transitional NodeBridge because the gateway SPEC and NODE-SPEC wire contracts differ.
+- Implemented on branch `go-reference-hardening-2026-11-04`: independent `ollama_tls` configuration for provider-local Ollama (separate from gateway `tls`); config validation rejects TLS settings on HTTP endpoints, malformed SHA-256 pins and a client key without a certificate; relative TLS file paths resolve beside the node config; the node now constructs its Ollama client with the configured trust policy.
+- Hardened the Go node HTTP client to reject redirects. This prevents an upstream gateway or provider endpoint from redirecting prompts, signed commands or bearer credentials to another authority.
+- Added Go tests for custom-CA Ollama HTTPS, rejection of an unknown CA, redirect non-following, malformed TLS combinations and independent provider TLS config. Added the new field to the shared node example and NODE-SPEC documentation.
+- **Validation status:** these changes have not yet been executed locally in this session. A draft PR/CI run is required before claiming the tests pass. Real Ollama, Docker, Windows and Linux runtime validation remain outstanding. No production-ready claim is made.
+- Immediate next Go gaps: enforce P2P-only mode in the gateway; unify the native NODE-SPEC and gateway SPEC contracts or formalize the bridge; add correlation/trace attribution across gateway → bridge → node → Ollama; prove multi-node scheduling, no-fallback behavior, and failure/restart semantics.
+
 ## 2026-11-04 follow-up after PR #34 merge
+
 - PR #33 (P2P-only gateway routing and Docker isolation) and PR #34 (authenticated web outage smoke, stricter language-matrix peer assertions, runner/secret cleanup, and network membership checks) are merged into `main`.
 - Current follow-up: [PR #35](https://github.com/Shatoshinakamoto/P2P-AI/pull/35) fixes a defect in Docker network-name normalization and adds focused unit tests to CI.
 - The network-name fix has source-level coverage only at this point. No Docker Engine run, real Ollama inference, network reachability probe, Windows ACL runtime test, or Linux/Windows acceptance result is claimed. The P2P path remains a release blocker until those runs pass and their logs are recorded.
