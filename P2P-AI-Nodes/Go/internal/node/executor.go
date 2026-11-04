@@ -3,6 +3,7 @@ package node
 // Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC 3.2, 3.3, 6, 7).
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -52,6 +53,19 @@ func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string,
 	}
 	var sb strings.Builder
 	sb.WriteString(prompt)
+	if rawMessages, exists := body["messages"]; exists {
+		messages, ok := rawMessages.([]any)
+		if !ok {
+			return "", errors.New("invalid messages")
+		}
+		encoded, err := json.Marshal(messages)
+		if err != nil {
+			return "", errors.New("invalid messages")
+		}
+		if len(encoded)+sb.Len() > maxPrompt {
+			return "", errors.New("prompt too large")
+		}
+	}
 	files, _ := body["files"].([]any)
 	for _, f := range files {
 		fm, _ := f.(map[string]any)
