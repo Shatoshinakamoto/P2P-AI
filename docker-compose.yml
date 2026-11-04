@@ -73,7 +73,7 @@ services:
       OLLAMA_HOST: http://p2p-ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
     entrypoint: ["/bin/sh", "-ec"]
-    command: ["ollama pull \\"${OLLAMA_MODEL:-llama3.2:1b}\\" && ollama run \\"${OLLAMA_MODEL:-llama3.2:1b}\\" \\"Reply with exactly: ready\\""]
+    command: ["ollama pull \"${OLLAMA_MODEL:-llama3.2:1b}\" && ollama run \"${OLLAMA_MODEL:-llama3.2:1b}\" \"Reply with exactly: ready\""]
     depends_on:
       p2p-ollama:
         condition: service_healthy
