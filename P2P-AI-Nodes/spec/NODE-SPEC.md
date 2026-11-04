@@ -82,7 +82,7 @@ is verified after inflate.
 
 ## 7. Resource and rate limits
 Token bucket for `run_inference` (`rate_limit_per_min`, default 60) and `max_concurrent_jobs` (default 2); excess ⇒
-`resource_exhausted`. `max_prompt_bytes` (default 1 MiB after inflate). Local limits apply regardless of gateway signature.
+`resource_exhausted`. `max_prompt_bytes` (default 1 MiB) caps the aggregate UTF-8 prompt, serialized chat messages, tool definitions and inflated file attachments. When files or an additional prompt accompany chat messages, the node appends that context to the final user turn; it must not silently drop attachments because the Ollama chat endpoint ignores a separate prompt field. Local limits apply regardless of gateway signature.
 
 ## 8. Hardware detection
 Vendor-neutral GPU detection (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, etc.). Order: config `hardware.gpus` override →
