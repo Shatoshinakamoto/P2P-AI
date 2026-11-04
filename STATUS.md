@@ -1,6 +1,11 @@
 # P2P-AI — Project Status & Handoff Log
 
-**Last updated:** 2026-11-04 (P2P-only routing, fail-closed Docker tests and canonical CI runner)
+## 2026-11-04 follow-up after PR #33 merge
+- PR #33 (security: enforce P2P-only gateway routing and harden Docker integration) has been merged into `main`.
+- Post-merge improvements are isolated in [PR #34](https://github.com/Shatoshinakamoto/P2P-AI/pull/34): authenticated web `/api/chat` must fail closed during both node-offline and provider-Ollama-offline tests; the host language matrix rejects direct gateway fallback and unexpected peers; runner cleanup and secret handling are hardened.
+- PR #34 remains draft. No GitHub Actions run/status is currently reported for its head, and no Docker runtime result is claimed. Run the real Ollama P2P Docker acceptance on Linux and Windows 11 before promoting the PR.
+
+**Last updated:** 2026-11-04 (PR #33 merged; web outage smoke follow-up in PR #34)
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
 
