@@ -1,6 +1,18 @@
 # P2P-AI — Project Status & Handoff Log
 
+# P2P-AI — Project Status & Handoff Log
+
+## 2026-11-04 Go file, agent and Hermes requirements baseline
+- Added `docs/GO_FILE_AGENT_HERMES_API.md`: full proposed API and acceptance specification for first-class file uploads/downloads, durable artifacts, ZIP processing, persistent project workspaces, agent runs, Node.js MCP tools and Hermes integration.
+- Updated `NEXT_TODO.md` with the Go implementation gates and ordering. The new capabilities are design requirements, not claims of implementation.
+- Audited the current language-neutral gateway and node specs. Existing functionality includes OpenAI/Ollama chat routes, `/v1/models`, signed gateway-to-node inference, inline gzip/base64 file input, hash verification, bounded decompression, tool-call forwarding and compressed text result events.
+- Major gaps: no first-class resumable upload API/blob store, artifact download registry, project/session workspace persistence, safe ZIP extraction/creation, durable agent lifecycle/approvals, Node.js MCP host, or remote MCP gateway endpoint.
+- Hermes compatibility direction is an OpenAI-compatible custom provider using gateway `/v1` and live `/v1/models` discovery. Hermes model-provider configuration and MCP server configuration are separate, so both integrations need separate setup and tests.
+- Security requirements recorded: per-object tenant ACLs, scoped expiring node file references, workspace confinement, archive traversal/zip-bomb defenses, resource quotas, no arbitrary shell/host access, explicit approval for side effects, and node-local independent policy enforcement.
+- **Validation:** documentation/roadmap only. No file upload, ZIP, MCP, Hermes, workspace or agent workflow implementation/runtime test is claimed.
+
 ## 2026-11-04 Go-first reference implementation sprint
+
 - Decision recorded in `NEXT_TODO.md`: the canonical Go gateway and Go node are the first implementations to complete and production-qualify. Other language variants remain parity ports until Go reference acceptance passes.
 - Source audit confirmed the Go node already implements NODE-SPEC identity, signed command verification, policy checks, model selection, resource reporting, Ollama execution, and outbound registration. The Go gateway implements the existing API, tier routing, registration, quotas, persistent local state and optional Redis shared state. The current gateway ↔ node integration still uses the transitional NodeBridge because the gateway SPEC and NODE-SPEC wire contracts differ.
 - Implemented on branch `go-reference-hardening-2026-11-04`: independent `ollama_tls` configuration for provider-local Ollama (separate from gateway `tls`); config validation rejects TLS settings on HTTP endpoints, malformed SHA-256 pins and a client key without a certificate; relative TLS file paths resolve beside the node config; the node now constructs its Ollama client with the configured trust policy.
