@@ -53,19 +53,30 @@ func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string,
 	}
 	var sb strings.Builder
 	sb.WriteString(prompt)
-	messageBytes := 0
-	if rawMessages, exists := body["messages"]; exists {
-		messages, ok := rawMessages.([]any)
-		if !ok {
-			return "", errors.New("invalid messages")
+	contextBytes := 0
+	for _, field := range []string{"messages", "tools"} {
+		raw, exists := body[field]
+		if !exists {
+			continue
 		}
-		encoded, err := json.Marshal(messages)
+		items, ok := raw.([]any)
+		if !ok || (field == "tools" && len(items) > 128) {
+			return "", errors.New("invalid " + field)
+		}
+		encoded, err := json.Marshal(items)
 		if err != nil {
-			return "", errors.New("invalid messages")
+			return "", errors.New("invalid " + field)
 		}
-		messageBytes = len(encoded)
+		contextBytes += len(encoded)
 	}
-	files, _ := body["files"].([]any)
+	var files []any
+	if rawFiles, exists := body["files"]; exists {
+		var ok bool
+		files, ok = rawFiles.([]any)
+		if !ok {
+			return "", errors.New("invalid files")
+		}
+	}
 	for _, f := range files {
 		fm, _ := f.(map[string]any)
 		data, err := DecompressB64(str(fm, "gzip_b64"), maxDecompressed)
@@ -82,7 +93,7 @@ func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string,
 		fmt.Fprintf(&sb, "\n\n[file: %s]\n%s", name, strings.ToValidUTF8(string(data), "\ufffd"))
 	}
 	out := sb.String()
-	if len(out)+messageBytes > maxPrompt {
+	if len(out)+contextBytes > maxPrompt {
 		return "", errors.New("prompt too large")
 	}
 	if msgs, _ := body["messages"].([]any); len(msgs) == 0 && strings.TrimSpace(out) == "" {
