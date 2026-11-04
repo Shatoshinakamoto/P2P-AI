@@ -247,6 +247,8 @@ services:
     restart: unless-stopped
     networks: [provider_control, provider_backend]
     profiles: [p2p-node]
+
+  p2p-smoke:
     image: p2p-ai/node:dev
     build: { context: ., dockerfile: deploy/Dockerfile.node }
     command: ["python", "smoke.py"]
