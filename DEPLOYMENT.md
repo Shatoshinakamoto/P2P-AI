@@ -74,35 +74,35 @@ docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile dire
 docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init
 ```
 
-### 2. Create the first web admin
+### 3. Create the first web admin (legacy direct compatibility stack)
 The web app has **no default accounts** and registration is closed. Create the first admin once by starting the web service with a bootstrap email and password (at least 12 characters; documented placeholders are refused):
 ```bash
-WEB_ADMIN_EMAIL=you@example.com WEB_ADMIN_PASSWORD='a-long-unique-passphrase' docker compose up -d web
+WEB_ADMIN_EMAIL=you@example.com WEB_ADMIN_PASSWORD='a-long-unique-passphrase' docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up -d web
 ```
 The admin is created only if none exists. Then restart without those variables so the password does not stay in the container environment:
 ```bash
-docker compose up -d web
+docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up -d web
 ```
 
-### 3. Connect the web app to the gateway (optional)
+### 4. Connect the web app to the gateway (legacy direct compatibility stack)
 The web app calls the gateway with a gateway API key. Create one with the admin key and pass it in:
 ```bash
 curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
   -X POST http://127.0.0.1:8080/v1/admin/keys -d '{"name":"web","monthly_token_cap":1000000}'
 export WEB_GATEWAY_API_KEY=<the key from the response>
-docker compose up -d web
+docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up -d web
 ```
 The response shows the key once; the gateway stores only its SHA-256 digest, in `GATEWAY_STATE_FILE` on the `gateway_data` volume, so the key keeps working after gateway restarts. Without a key the gateway answers 401, and the web app reports `Gateway returned 401` (HTTP 502) for chat and model lists.
 
-### 4. Check it
+### 5. Check the legacy compatibility stack
 ```bash
-docker compose ps                          # every service healthy
+docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama ps  # legacy compatibility services
 curl -s http://127.0.0.1:8080/health       # gateway
 curl -s http://127.0.0.1:3000/api/health   # web: {"status":"ok"}
 ```
 Open http://127.0.0.1:3000 and sign in with the admin you created.
 
-For a full end-to-end check (authentication, chat through the gateway and the web, CSRF, and that gateway keys survive a restart), run `python3 -I scripts/compose-smoke.py`. It recreates the web container and restarts the gateway, so use it on a development stack. See [docs/commands/compose-smoke.md](docs/commands/compose-smoke.md). CI runs it on every change.
+For a full end-to-end check (authentication, chat through the gateway and the web, CSRF, and that gateway keys survive a restart), run `python3 -I scripts/compose-smoke.py` against the legacy direct overlay. It recreates the web container and restarts the gateway, so use it on a development stack. See [docs/commands/compose-smoke.md](docs/commands/compose-smoke.md). CI runs it on every change.
 
 ## Running without Docker
 
