@@ -1,6 +1,6 @@
 package node
 
-// HTTP client with optional mTLS / SHA-256 certificate pin; size-capped responses (CWE-770); NDJSON streaming.
+// HTTP client with optional mTLS / SHA-256 certificate pin; size-capped responses (CWE-770); NDJSON streaming. Redirects are disabled to prevent credential and prompt forwarding.
 
 import (
 	"bufio"
@@ -31,6 +31,12 @@ type Client struct {
 }
 
 func NewClient(base string, t TLSConfig, timeout time.Duration) (*Client, error) {
+	if !strings.HasPrefix(base, "http://") && !strings.HasPrefix(base, "https://") {
+		return nil, errors.New("endpoint URL must use http or https")
+	}
+	if err := validateTLSConfig(base, t); err != nil {
+		return nil, err
+	}
 	tr := &http.Transport{}
 	if strings.HasPrefix(base, "https://") {
 		cfg := &tls.Config{MinVersion: tls.VersionTLS12} // SECURITY: verification stays on (CWE-295)
@@ -70,7 +76,7 @@ func NewClient(base string, t TLSConfig, timeout time.Duration) (*Client, error)
 		}
 		tr.TLSClientConfig = cfg
 	}
-	return &Client{base: strings.TrimRight(base, "/"), hc: &http.Client{Transport: tr, Timeout: timeout}}, nil
+	return &Client{base: strings.TrimRight(base, "/"), hc: &http.Client{Transport: tr, Timeout: timeout, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 func (c *Client) do(method, path string, body any, headers map[string]string) (*http.Response, error) {
