@@ -62,6 +62,7 @@ type Config struct {
 	MaxPromptBytes       int            `json:"max_prompt_bytes"`
 	TLS                  TLSConfig      `json:"tls"`
 	OllamaTLS            TLSConfig      `json:"ollama_tls"`
+	OllamaTLS            TLSConfig      `json:"ollama_tls"`
 	StatusListen         string         `json:"status_listen"`
 	Hardware             HardwareConfig `json:"hardware"`
 }
@@ -122,6 +123,9 @@ func ParseConfig(data []byte) (Config, error) {
 	}
 	if err := validateTLSConfig(c.GatewayURL, c.TLS); err != nil {
 		return c, cfgErr("tls: %v", err)
+	}
+	if err := validateTLSConfig(c.OllamaURL, c.OllamaTLS); err != nil {
+		return c, cfgErr("ollama_tls: %v", err)
 	}
 	if err := validateTLSConfig(c.OllamaURL, c.OllamaTLS); err != nil {
 		return c, cfgErr("ollama_tls: %v", err)
