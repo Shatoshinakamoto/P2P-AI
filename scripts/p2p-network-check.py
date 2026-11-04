@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import subprocess
+import os
 import sys
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +58,26 @@ def main() -> int:
             if detail:
                 print(detail[:500], file=sys.stderr)
     print(f"{len(probes)-failed}/{len(probes)} network isolation checks passed", flush=True)
+
+    # Verify that Docker Desktop/Linux host port publishing reaches both fixed proxy listeners.
+    gateway_port = os.environ.get("P2P_GATEWAY_HOST_PORT", "8080")
+    web_port = os.environ.get("P2P_WEB_HOST_PORT", "3000")
+    host_routes = [
+        ("gateway ingress", f"http://127.0.0.1:{gateway_port}/health"),
+        ("web ingress", f"http://127.0.0.1:{web_port}/"),
+    ]
+    for label, url in host_routes:
+        try:
+            with urllib.request.urlopen(url, timeout=5) as response:
+                passed = response.status == 200
+                detail = response.status
+        except Exception as exc:
+            passed = False
+            detail = type(exc).__name__
+        print(("PASS " if passed else "FAIL ") + f"host port: {label} ({detail})", flush=True)
+        if not passed:
+            failed += 1
+    print(f"{len(probes)+len(host_routes)-failed}/{len(probes)+len(host_routes)} total P2P network/ingress checks passed", flush=True)
     return 0 if failed == 0 else 1
 
 
