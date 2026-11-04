@@ -14,6 +14,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def canonical_network_names(networks: dict, project: str) -> set[str]:
+    """Convert Compose-generated names to logical names without truncating underscores."""
+    prefix = project + "_"
+    return {
+        name[len(prefix):] if name.startswith(prefix) else "<unexpected>:" + name
+        for name in networks
+    }
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--project", default="p2p-ai-p2p-test")
@@ -58,7 +66,7 @@ def main() -> int:
             cwd=ROOT, capture_output=True, text=True)
         try:
             raw_networks = json.loads(inspected.stdout) if inspected.returncode == 0 else {}
-            actual = {name.rsplit("_", 1)[-1] for name in raw_networks}
+            actual = canonical_network_names(raw_networks, args.project)
         except (json.JSONDecodeError, TypeError):
             actual = set()
         passed = actual == expected
