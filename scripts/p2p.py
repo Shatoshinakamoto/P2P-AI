@@ -168,9 +168,9 @@ def docker_p2p(model: str, keep: bool) -> int:
         os.chmod(env_file, 0o600)
         with os.fdopen(fd, "w", encoding="ascii") as secret_file:
             secret_file.write(
-                "GATEWAY_ADMIN_KEY=" + secrets.token_urlsafe(32) + "\\n"
-                "GATEWAY_ENROLL_TOKEN=" + secrets.token_urlsafe(32) + "\\n"
-                "GATEWAY_SIGNING_KEY=" + secrets.token_urlsafe(32) + "\\n"
+                "GATEWAY_ADMIN_KEY=" + secrets.token_urlsafe(32) + "\n"
+                "GATEWAY_ENROLL_TOKEN=" + secrets.token_urlsafe(32) + "\n"
+                "GATEWAY_SIGNING_KEY=" + secrets.token_urlsafe(32) + "\n"
             )
     except Exception:
         try:
