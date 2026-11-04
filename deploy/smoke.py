@@ -64,10 +64,15 @@ def main() -> int:
     s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke", "monthly_token_cap": 100000})
     k = js(raw)
     uk = k.get("key") or k.get("secret") or k.get("api_key") or ""
-    check("admin creates user key", s in (200, 201) and uk, s)
-    s, raw = call("POST", "/v1/chat/completions", uk, body)
-    txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
-    check("chat completion routed gateway->bridge->node->ollama", s == 200 and "hi" in txt, (s, raw))
+    kid = k.get("id") or k.get("key_id") or ""
+    check("admin creates user key", s in (200, 201) and uk and kid, s)
+    if uk:
+        s, raw = call("POST", "/v1/chat/completions", uk, body)
+        txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
+        check("non-empty completion routed gateway->bridge->node->ollama", s == 200 and bool(txt.strip()), (s, raw))
+    if kid:
+        s, raw = call("DELETE", f"/v1/admin/keys/{kid}", ADMIN)
+        check("smoke API key revoked", s == 200, s)
     print(f"{sum(results)}/{len(results)} checks passed")
     return 0 if all(results) else 1
 

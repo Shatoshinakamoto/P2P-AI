@@ -135,3 +135,94 @@ images to GHCR only after the language, script, Compose, and integration checks
 pass. The previous staging step only printed a deployment message and did not
 deploy; this workflow intentionally publishes validated images without
 claiming a deployment.
+
+
+## One-command developer workspace (Windows 11, Linux, macOS)
+
+Use the Python standard-library launcher to select the native PowerShell or Bash scripts automatically.
+
+**Windows 11 (PowerShell):**
+```powershell
+python scripts/p2p.py setup
+python scripts/p2p.py doctor
+python scripts/p2p.py test
+python scripts/p2p.py docker-node
+python scripts/p2p.py docker-p2p --model llama3.2:1b
+python scripts/p2p.py matrix
+python scripts/p2p.py matrix --gateways all
+python scripts/p2p.py stack-up
+python scripts/p2p.py stack-down
+```
+
+**Linux/macOS (Bash):**
+```bash
+bash scripts/p2p.sh setup
+bash scripts/p2p.sh doctor
+bash scripts/p2p.sh test
+bash scripts/p2p.sh docker-node
+bash scripts/p2p.sh docker-p2p --model llama3.2:1b
+bash scripts/p2p.sh matrix
+bash scripts/p2p.sh matrix --gateways all
+bash scripts/p2p.sh stack-up
+bash scripts/p2p.sh stack-down
+```
+
+Run from the repository root. On Windows 11 use PowerShell or Windows Terminal; setup uses
+setup-toolchains.ps1. On Linux/macOS it uses setup-toolchains.sh and the detected package
+manager. Toolchain installation may request administrator privileges. Python project dependencies
+are isolated in the repository .venv/; generated environments and local credentials are ignored by Git.
+
+### What each integration test proves
+
+1. **docker-node** runs deploy/compose.yml: the Go gateway, NodeBridge, the Python reference node,
+   and a test-only mock Ollama. It verifies node registration/authentication and the gateway-to-node
+   inference route in a reproducible, CPU-only container network. It does not prove real model quality,
+   GPU execution, or all node-language implementations.
+2. **docker-p2p** starts an isolated root Compose project with the real Ollama container, Go gateway,
+   NodeBridge and Python P2P node. It disables the gateway's static/direct Ollama node, warms the
+   selected model, waits for the peer to register, then sends a real inference request through the
+   node. The model and identity volumes persist between runs. This validates the Python node in Docker,
+   not all node languages or GPU execution.
+3. **matrix** runs a real Ollama server on the host and tests the selected gateway/node language
+   combinations through NodeBridge. The default is the production Go gateway against Python,
+   TypeScript, Go, Rust and C++ nodes. --gateways all expands to all four gateway implementations.
+   It uses an already-pulled model, warms it before testing, and exercises scripts/e2e_check.py:
+   node registration, auth failures, OpenAI and Ollama APIs, non-streaming and streaming responses,
+   usage, tool-call round trip and job status. Each language is a separate host process, not a container.
+4. **stack-up** starts the separate root application stack (web frontend, Go gateway and Ollama).
+   It does not start NodeBridge or a P2P node; use docker-node, docker-p2p or matrix for that.
+
+Equivalent native commands remain available:
+
+```powershell
+.\scripts\test-all.ps1
+.\scripts\e2e-matrix.ps1 -Gateways go -Nodes python,ts,go,rust,cpp -Model granite4:3b
+```
+
+```bash
+bash scripts/test-all.sh
+bash scripts/e2e-matrix.sh --gateways go --nodes all --model granite4:3b
+```
+
+test-all --e2e (PowerShell -E2e) runs the focused Go gateway x all-node matrix.
+Use test-all.sh --e2e-all or test-all.ps1 -E2e -AllGateways for the full 20-combination matrix.
+The live matrix binds test services to loopback, creates per-run random credentials and temporary
+node identities, and removes private identity files after the run. Logs are retained in the OS temp
+directory; remove that directory after diagnosis if it is no longer needed.
+
+### Real Ollama prerequisites
+
+Install Ollama on the host, start its service, and pull the model once:
+
+```bash
+ollama pull granite4:3b
+ollama list
+```
+
+Then run python scripts/p2p.py matrix --model granite4:3b on Windows, or bash scripts/p2p.sh matrix --model granite4:3b on Linux/macOS. The docker-p2p command instead pulls and warms its model inside the dedicated Ollama container. The matrix uses
+OLLAMA_HOST or --ollama-url to locate the host service. No model is downloaded by the matrix.
+For a remote Ollama endpoint, keep it on a trusted network and use an authenticated TLS endpoint;
+do not expose an unauthenticated Ollama listener to the public internet.
+
+The cross-language matrix is a single-host integration test: each node process is separate, but all
+services and Ollama are on the same development host. It is not a multi-machine network test.
