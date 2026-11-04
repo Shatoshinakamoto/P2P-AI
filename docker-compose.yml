@@ -109,6 +109,8 @@ services:
       # Default closed: the gateway never connects directly to any Ollama service.
       # Explicit legacy-only opt-in is in docker-compose.direct.yml.
       GATEWAY_OLLAMA_URL: ${GATEWAY_OLLAMA_URL:-}
+      # Enforce the P2P data path: static gateway-local Ollama nodes are forbidden.
+      GATEWAY_P2P_ONLY: "true"
       GATEWAY_MAX_BODY_BYTES: "16777216"
       # SECURITY-WARNING: INSECURE - DEV ONLY. Plaintext HTTP on the private compose
       # network; the host port is bound to loopback below. Use GATEWAY_TLS_CERT /
