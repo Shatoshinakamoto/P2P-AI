@@ -46,7 +46,7 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	ol, err := NewOllama(cfg.OllamaURL)
+	ol, err := NewOllamaWithTLS(cfg.OllamaURL, cfg.OllamaTLS)
 	if err != nil {
 		return nil, err
 	}

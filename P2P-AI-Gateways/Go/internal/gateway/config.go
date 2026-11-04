@@ -36,6 +36,7 @@ type Config struct {
 	CompressMinBytes, ContextBudgetTokens                                            int
 	AllowPrivateNodes                                                                bool
 	AllowInsecureHTTP                                                                bool
+	P2POnly                                                                          bool
 	ModelVRAMGB                                                                      map[string]float64
 	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
 	// usage and API keys across replicas; empty = single-replica, in-process state.
@@ -158,6 +159,10 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.AllowInsecureHTTP = true
 	}
+	switch strings.ToLower(g("P2P_ONLY", "false")) {
+	case "1", "true", "yes", "on":
+		c.P2POnly = true
+	}
 	if mv := g("MODEL_VRAM_GB", ""); mv != "" {
 		if err := json.Unmarshal([]byte(mv), &c.ModelVRAMGB); err != nil {
 			return c, errors.New("GATEWAY_MODEL_VRAM_GB must be JSON")
@@ -188,6 +193,8 @@ func (c *Config) Validate() error {
 	// (least privilege, NIST AC-6).
 	case c.MetricsToken != "" && (SafeEqual(c.MetricsToken, c.AdminKey) || SafeEqual(c.MetricsToken, c.EnrollToken)):
 		return errors.New("GATEWAY_METRICS_TOKEN must differ from GATEWAY_ADMIN_KEY and GATEWAY_ENROLL_TOKEN")
+	case c.P2POnly && c.OllamaURL != "":
+		return errors.New("GATEWAY_P2P_ONLY forbids GATEWAY_OLLAMA_URL; direct Ollama fallback is disabled")
 	case c.RoutingMode != "climb" && c.RoutingMode != "tiered":
 		return errors.New("GATEWAY_ROUTING_MODE must be climb or tiered")
 	case len(c.Clusters) < 1 || len(c.Clusters) > 16:

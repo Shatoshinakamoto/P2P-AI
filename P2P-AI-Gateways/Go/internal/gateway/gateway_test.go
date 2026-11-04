@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -516,6 +517,30 @@ func TestFloodAndBodyLimit(t *testing.T) {
 	e2 := setup(t, func(c *Config) { c.MaxBodyBytes = 2048 })
 	e2.addNode("n1", 24, nil)
 	eq(t, e2.call("POST", "/v1/chat/completions", adminKey, chat(strings.Repeat("x", 5000), nil)).status, 413, "413")
+}
+
+func TestNodeEndpointRedirectIsNotFollowed(t *testing.T) {
+	var targetHits atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		targetHits.Add(1)
+		_ = json.NewEncoder(w).Encode(Map{"message": Map{"role": "assistant", "content": "redirected"}})
+	}))
+	defer target.Close()
+	redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL, http.StatusTemporaryRedirect)
+	}))
+	defer redirect.Close()
+
+	e := setup(t, nil)
+	register := Map{"name": "redirect-node", "kind": "gpu", "vram_gb": 24, "endpoint": redirect.URL, "models": []string{"m"}}
+	eq(t, e.call("POST", "/v1/nodes/register", enroll, register).status, 201, "register redirect node")
+	result := e.call("POST", "/v1/chat/completions", e.userKey(-1), chat("private prompt", nil))
+	if result.status == 200 {
+		t.Fatal("gateway accepted redirected node response")
+	}
+	if got := targetHits.Load(); got != 0 {
+		t.Fatalf("redirect target received %d inference requests", got)
+	}
 }
 
 func TestClimbFailoverErrors(t *testing.T) {

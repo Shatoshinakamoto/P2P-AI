@@ -2,7 +2,7 @@
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
 **Last audited:** 2026-11-04 (PR #34 merged; Compose network-name assertions corrected and unit-tested)
-**Working branch:** `fix/network-name-assertions-2026-11-04` (PR #33 and #34 merged; PR #35 pending CI/runtime validation)
+**Working branch:** `go-reference-hardening-2026-11-04` (Go-first reference sprint; PR #35 network-check fix remains separately pending CI/runtime validation)
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **Truth rule:** a checkbox is complete only when code exists, an automated test covers it, the test was actually run on a named environment, and the result/evidence is recorded in `STATUS.md`. A mock, simulation, compile-only check, host test, or single-machine test must never be described as a real multi-machine/GPU/sharded test. Keep partial work as `[~]`, not `[x]`.
@@ -73,6 +73,61 @@ Never treat aggregate VRAM as one memory pool. Every worker independently verifi
 | Shared protocol | `P2P-AI-Nodes/spec/`, `distributed-ai-model-network/protocol/` | Versioned JSON conformance vectors + binary stage protocol |
 
 Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling and superseded by `P2P-AI-Gateways/Go/`. Do not duplicate the C++ runtime into a second implementation tree. Migrate only after a tested replacement and reference audit.
+
+
+### 0.5 Go file / workspace / agent / Hermes feature expansion
+
+Full requirements and proposed API inventory: `docs/GO_FILE_AGENT_HERMES_API.md`. This is a design baseline, not an implementation-complete claim.
+
+- [ ] Dynamic, entitlement-filtered `GET /v1/models` catalog for Hermes discovery; stable model IDs, node/model digest mapping, capabilities and stale-node expiry.
+- [ ] Hermes integration acceptance: custom OpenAI-compatible provider, live model discovery/selection, streaming, tool-call round trips and documented separate remote MCP setup.
+- [ ] Gateway file upload lifecycle: multipart + resumable chunks, quotas, checksums, quarantine/scanning state, owner/project ACLs and durable blob storage.
+- [ ] Gateway artifact registry and authenticated download/Range support; artifact metadata in chat/job responses and web UI.
+- [ ] Project/session APIs and durable workspace manifests, snapshots/deltas, optimistic concurrency, node affinity and failover.
+- [ ] Go node isolated workspace, path confinement, bounded file type detection/text extraction/search and attachment source references.
+- [ ] Go node hardened ZIP inspect/list/extract/create: traversal, symlink, duplicate/case collision, encrypted archive, nested archive and zip-bomb defenses.
+- [ ] Durable agent run lifecycle, event replay, cancellation/deadlines, tool approvals and artifact tracking.
+- [ ] Version-pinned Node.js MCP host supervised by Go; fixed workspace/search/archive/project-memory/artifact tools; no arbitrary shell/host filesystem access.
+- [ ] Authenticated remote HTTP MCP endpoint on gateway for Hermes; bind every session/tool call to user, project and permission scope.
+- [ ] End-to-end file-to-artifact workflow tests, tenant isolation, persistent same-project continuity, cross-node recovery, Linux/Windows Docker and two-host acceptance.
+
+**Implementation order:** Hermes catalog/API + blob/file/artifact foundations → Go node file/workspace engine → Node.js MCP and agent orchestration → full integration/production acceptance. Other language parity remains blocked until Go acceptance.
+
+### 0.4 Go-first reference implementation — active execution order
+
+**Decision:** finish and production-qualify `P2P-AI-Gateways/Go/` and `P2P-AI-Nodes/Go/` before implementing parity work in Python, TypeScript, Rust or C++. Go is the normative executable reference; shared specs and conformance vectors remain language-neutral. Do not mark a feature complete merely because a non-Go port already has a version of it.
+
+**Go gateway completion gates**
+- [ ] Audit every package and route against `P2P-AI-Gateways/SPEC.md`, `docs/universal-architecture.md`, `docs/security-model.md`, `docs/production-readiness.md` and `docs/REQUIREMENTS_TRACEABILITY.md`; map each requirement to Go source, tests and evidence.
+- [~] Go gateway now has `GATEWAY_P2P_ONLY`: startup rejects any non-empty `GATEWAY_OLLAMA_URL`; root P2P Compose enables it and the explicit direct-compatibility overlay disables it. Unit tests added; CI/runtime tests pending. Still prove unavailable peers produce bounded 503 responses and that all gateway ports enforce the same policy before language parity.
+- [ ] Complete native NODE-SPEC peer enrollment/authentication and signed-command lifecycle, or formally retain NodeBridge as a versioned, secured component with explicit compatibility tests. Do not leave two undocumented protocol contracts.
+- [ ] Complete capability/model-digest registry, model placement, worker load/unload, capacity-aware scheduling, queueing, retry/reschedule, health/heartbeat expiry and deterministic cancellation.
+- [ ] Complete OpenAI/Ollama API compatibility, streaming, tool-call round trips (client-executed only), usage metering, per-key/IP quotas, job status and API error semantics.
+- [ ] Complete durable state, Redis multi-replica behavior, key rotation/revocation, safe restart/recovery, migration/versioning and backup/restore tests.
+- [ ] Complete secure transport and identity lifecycle: TLS policy, optional mTLS, gateway signing-key persistence/rotation, peer binding, replay protection, expiry, authorization and secret-file permissions.
+- [ ] Add bounded structured logs, end-to-end correlation IDs, request/job/node/provider attribution, traces and metrics without logging prompts, credentials, private keys or unbounded attacker-controlled labels.
+- [~] Go gateway and Go node HTTP clients now reject redirects; gateway tests assert a node redirect target never receives inference traffic, and node tests assert provider redirect targets are not contacted. CI execution pending. Remaining adversarial cases: SSRF, request/response size limits, decompression bombs, replay, stale sessions, spoofed peer IDs, compromised gateway credentials, Redis failure, race conditions and resource exhaustion.
+
+**Go node completion gates**
+- [~] Add independently configurable provider-Ollama TLS trust (CA, optional client certificate and SHA-256 leaf pin); reject TLS options on plaintext URLs; prevent HTTP redirects from forwarding prompts or credentials. Automated tests added; CI execution pending.
+- [ ] Audit and complete PeerIdentity/key storage, outbound authenticated transport, gateway identity pinning, enrollment/session renewal and safe key rotation.
+- [ ] Complete CapabilityAgent and ResourceMonitor for CPU, RAM, per-device VRAM/utilization/temperature, network health and backend/driver reporting on Linux, Windows and macOS; distinguish real hardware evidence from mocked probes.
+- [ ] Complete ModelManager digest verification, allowlist enforcement, pull policy, two-model hard cap, model reconciliation and recovery after Ollama restart.
+- [ ] Complete OllamaAdapter for chat/generate, streaming, tool calls, model inventory/load/unload, timeout/error mapping and provider attribution.
+- [~] Go JobExecutor now counts prompt + messages + tool definitions + inflated files against `max_prompt_bytes`, rejects malformed/oversized message/tool collections, and appends prompt/file context to the final user turn instead of silently dropping attachments on the Ollama `/api/chat` path. Focused tests added; CI execution pending. Remaining: queue/admission, cancellation propagation, deadlines, output caps, backpressure and graceful shutdown.
+- [ ] Complete JobReporter event delivery, retry/backpressure and durable correlation between command ID, job ID, peer ID and provider request.
+- [ ] Complete LocalPolicyEngine fail-closed authorization for every typed operation, model digest, origin, context, temperature/utilization and stale/replayed command; no shell, arbitrary process, file or plugin execution.
+- [ ] Add cross-platform tests for identity-file ACLs/permissions, config path resolution, TLS/mTLS, resource sampling, cancellation, concurrent commands and crash/restart behavior.
+
+**Go reference acceptance (must pass before language parity work)**
+- [ ] `go test -race ./...`, `go vet ./...`, static/security scans and reproducible builds for both canonical Go modules.
+- [ ] Real Ollama integration: Go gateway → secured bridge/native peer protocol → Go node → provider-local Ollama; verify unique correlation ID and node/provider-side execution evidence.
+- [ ] Negative tests: gateway cannot reach provider Ollama; node-offline and Ollama-offline fail closed; no static/local fallback; redirects, invalid certificates and untrusted gateway identities are rejected.
+- [ ] Multi-node tests: at least two independent Go nodes with different capabilities/models; scheduler chooses the eligible node, handles overload/offline transitions, and never treats aggregate VRAM as one device.
+- [ ] Docker acceptance on Linux Docker Engine and Windows 11 Docker Desktop, followed by a two-host LAN acceptance run. Preserve sanitized logs, OS/toolchain, commit SHA, model digest and backend.
+- [ ] Update the requirements traceability matrix and production-readiness checklist with source/test/evidence references. Only then start parity sprints for Python, TypeScript, Rust and C++.
+
+**Ordering constraint:** finish ordinary Ollama-backed distributed worker inference and all Go reference acceptance gates first. Model sharding / tensor or pipeline parallelism remains a later phase and must use the separate C++ data plane; do not fake it by splitting requests across ordinary Ollama workers.
 
 ---
 

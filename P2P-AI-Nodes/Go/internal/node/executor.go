@@ -3,6 +3,7 @@ package node
 // Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC 3.2, 3.3, 6, 7).
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -52,7 +53,30 @@ func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string,
 	}
 	var sb strings.Builder
 	sb.WriteString(prompt)
-	files, _ := body["files"].([]any)
+	contextBytes := 0
+	for _, field := range []string{"messages", "tools"} {
+		raw, exists := body[field]
+		if !exists {
+			continue
+		}
+		items, ok := raw.([]any)
+		if !ok || (field == "tools" && len(items) > 128) {
+			return "", errors.New("invalid " + field)
+		}
+		encoded, err := json.Marshal(items)
+		if err != nil {
+			return "", errors.New("invalid " + field)
+		}
+		contextBytes += len(encoded)
+	}
+	var files []any
+	if rawFiles, exists := body["files"]; exists {
+		var ok bool
+		files, ok = rawFiles.([]any)
+		if !ok {
+			return "", errors.New("invalid files")
+		}
+	}
 	for _, f := range files {
 		fm, _ := f.(map[string]any)
 		data, err := DecompressB64(str(fm, "gzip_b64"), maxDecompressed)
@@ -69,13 +93,61 @@ func PreparePrompt(body map[string]any, maxDecompressed, maxPrompt int) (string,
 		fmt.Fprintf(&sb, "\n\n[file: %s]\n%s", name, strings.ToValidUTF8(string(data), "\ufffd"))
 	}
 	out := sb.String()
-	if len(out) > maxPrompt {
+	if len(out)+contextBytes > maxPrompt {
 		return "", errors.New("prompt too large")
 	}
 	if msgs, _ := body["messages"].([]any); len(msgs) == 0 && strings.TrimSpace(out) == "" {
 		return "", errors.New("empty prompt")
 	}
 	return out, nil
+}
+
+// appendPromptToMessages preserves the conversation and attaches the additional prompt/files
+// to the last user turn. Ollama's chat endpoint ignores the standalone prompt field.
+func appendPromptToMessages(body map[string]any, prompt string) error {
+	raw, exists := body["messages"]
+	if !exists {
+		body["prompt"] = prompt
+		return nil
+	}
+	messages, ok := raw.([]any)
+	if !ok {
+		return errors.New("invalid messages")
+	}
+	context := strings.TrimSpace(prompt)
+	if context == "" {
+		body["prompt"] = ""
+		return nil
+	}
+	for i := len(messages) - 1; i >= 0; i-- {
+		message, ok := messages[i].(map[string]any)
+		if !ok {
+			return errors.New("invalid message")
+		}
+		if str(message, "role") != "user" {
+			continue
+		}
+		switch content := message["content"].(type) {
+		case string:
+			if content == "" {
+				message["content"] = context
+			} else {
+				message["content"] = content + "\n\n" + context
+			}
+		case []any:
+			message["content"] = append(content, map[string]any{"type": "text", "text": context})
+		case nil:
+			message["content"] = context
+		default:
+			return errors.New("invalid user message content")
+		}
+		body["messages"] = messages
+		body["prompt"] = ""
+		return nil
+	}
+	body["messages"] = append(messages, map[string]any{"role": "user", "content": context})
+	body["prompt"] = ""
+	return nil
 }
 
 type Emit func(jobID string, ev map[string]any)
@@ -144,7 +216,10 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		e.fail(id, "invalid_argument", err.Error())
 		return
 	}
-	body["prompt"] = prompt
+	if err := appendPromptToMessages(body, prompt); err != nil {
+		e.fail(id, "invalid_argument", "invalid chat messages")
+		return
+	}
 	var text strings.Builder
 	var pending []string
 	tokens := 0
