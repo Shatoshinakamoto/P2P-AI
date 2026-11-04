@@ -371,7 +371,9 @@ def docker_p2p(model: str, keep: bool) -> int:
         return code
     finally:
         if not keep:
-            cleanup_code = run(base + ["down", "--volumes", "--remove-orphans"], env=env)
+            cleanup_code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+                                       "--profile", "direct-ollama",
+                                       "down", "--volumes", "--remove-orphans"], env=env)
             if cleanup_code == 0:
                 env_file.unlink(missing_ok=True)
             else:
