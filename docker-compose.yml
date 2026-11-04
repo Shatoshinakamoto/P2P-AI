@@ -59,6 +59,10 @@ services:
       timeout: 5s
       retries: 15
       start_period: 15s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
     restart: unless-stopped
     networks: [provider_backend]
     profiles: [p2p-node]
@@ -75,6 +79,10 @@ services:
         condition: service_healthy
     volumes:
       - p2p_ollama_data:/root/.ollama
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
     networks: [provider_backend, model_egress]
     profiles: [p2p-node]
 
