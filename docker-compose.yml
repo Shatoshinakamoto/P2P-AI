@@ -1,7 +1,8 @@
 name: p2p-ai
 
-# Development stack: Ollama, the Go gateway and the web front-end on one private network, every host port bound
-# to loopback. Reference: docs/configuration/docker-compose.md (every service, variable and security setting).
+# Development stack: gateway/web control plane with isolated provider-only networking for P2P Ollama.
+# In the P2P profile, only the node joins the provider Ollama network; gateway/web/bridge cannot reach it.
+# Every published host port is bound to loopback. Reference: docs/configuration/docker-compose.md (every service, variable and security setting).
 # SECURITY: third-party images are pinned by digest (tag kept for readability) so a re-pushed tag cannot change
 # what runs (SLSA, CIS Docker 4.2). Update them as described in docs/features/ci-security-scanning.md.
 # There is no database service: the web app keeps its data in SQLite on the `web_data` volume. A PostgreSQL
@@ -26,7 +27,7 @@ services:
       retries: 15
       start_period: 15s
     restart: unless-stopped
-    networks: [p2p]
+    networks: [app_control]
 
   ollama-model-init:
     image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
@@ -40,8 +41,42 @@ services:
         condition: service_healthy
     volumes:
       - ollama_data:/root/.ollama
-    networks: [p2p]
+    networks: [app_control]
     profiles: [init]
+
+  # Isolated provider Ollama for the P2P integration profile. Only p2p-node can reach this network.
+  p2p-ollama:
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_ORIGINS: ""
+    volumes:
+      - p2p_ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    restart: unless-stopped
+    networks: [provider_backend]
+    profiles: [p2p-node]
+
+  p2p-model-init:
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    environment:
+      OLLAMA_HOST: http://p2p-ollama:11434
+      OLLAMA_MODEL: \${OLLAMA_MODEL:-llama3.2:1b}
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["ollama pull \\"\${OLLAMA_MODEL:-llama3.2:1b}\\" && ollama run \\"\${OLLAMA_MODEL:-llama3.2:1b}\\" \\"Reply with exactly: ready\\""]
+    depends_on:
+      p2p-ollama:
+        condition: service_healthy
+    volumes:
+      - p2p_ollama_data:/root/.ollama
+    networks: [provider_backend]
+    profiles: [p2p-node]
 
   gateway:
     # Supported Go reference gateway (P2P-AI-Gateways/Go). The legacy
@@ -62,8 +97,8 @@ services:
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?Set GATEWAY_ADMIN_KEY (>= 16 chars)}
       GATEWAY_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?Set GATEWAY_ENROLL_TOKEN (>= 16 chars)}
       GATEWAY_SIGNING_KEY: ${GATEWAY_SIGNING_KEY:?Set GATEWAY_SIGNING_KEY (>= 16 chars)}
-      # Local Ollama can be registered as a static fallback node; set GATEWAY_OLLAMA_URL empty to test P2P-only routing.
-      GATEWAY_OLLAMA_URL: ${GATEWAY_OLLAMA_URL-http://ollama:11434}
+      # Leave empty for P2P-only tests. Gateway is not attached to provider_backend.
+      GATEWAY_OLLAMA_URL: ${GATEWAY_OLLAMA_URL-}
       GATEWAY_MAX_BODY_BYTES: "16777216"
       # SECURITY-WARNING: INSECURE - DEV ONLY. Plaintext HTTP on the private compose
       # network; the host port is bound to loopback below. Use GATEWAY_TLS_CERT /
@@ -98,9 +133,6 @@ services:
       - gateway_data:/data
     ports:
       - "127.0.0.1:${P2P_GATEWAY_HOST_PORT:-8080}:8080"
-    depends_on:
-      ollama:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
       interval: 10s
@@ -108,7 +140,7 @@ services:
       retries: 10
       start_period: 10s
     restart: unless-stopped
-    networks: [p2p]
+    networks: [app_control]
 
 
   node:
@@ -129,7 +161,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     tmpfs: ["/tmp"]
     restart: "no"
-    networks: [p2p]
+    networks: [app_control]
     profiles: [node]
 
   # Full Docker P2P integration path. Enable with --profile p2p-node.
@@ -149,7 +181,6 @@ services:
     read_only: true
     tmpfs: ["/tmp"]
     restart: "no"
-    networks: [p2p]
     profiles: [p2p-node]
 
   bridge:
@@ -178,7 +209,7 @@ services:
     read_only: true
     tmpfs: ["/tmp"]
     restart: unless-stopped
-    networks: [p2p]
+    networks: [app_control, provider_control]
     profiles: [p2p-node]
 
   p2p-node:
@@ -186,13 +217,13 @@ services:
     build: { context: ., dockerfile: deploy/Dockerfile.node }
     depends_on:
       bridge: { condition: service_started }
-      ollama: { condition: service_healthy }
+      p2p-ollama: { condition: service_healthy }
     environment:
       P2P_NODE_NAME: docker-live-node
       P2P_NODE_GATEWAY_URL: http://bridge:8090
       P2P_NODE_GATEWAY_ID: p2p-gateway
       P2P_NODE_GATEWAY_PUBKEY_FILE: /pub/gateway_public_key_hex
-      P2P_NODE_OLLAMA_URL: http://ollama:11434
+      P2P_NODE_OLLAMA_URL: http://p2p-ollama:11434
       P2P_NODE_MODELS: ${OLLAMA_MODEL:-llama3.2:1b}
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
     volumes:
@@ -203,10 +234,8 @@ services:
     read_only: true
     tmpfs: ["/tmp"]
     restart: unless-stopped
-    networks: [p2p]
+    networks: [provider_control, provider_backend]
     profiles: [p2p-node]
-
-  p2p-smoke:
     image: p2p-ai/node:dev
     build: { context: ., dockerfile: deploy/Dockerfile.node }
     command: ["python", "smoke.py"]
@@ -222,7 +251,7 @@ services:
     read_only: true
     tmpfs: ["/tmp"]
     restart: "no"
-    networks: [p2p]
+    networks: [app_control]
     profiles: [p2p-test]
 
   web:
@@ -238,7 +267,6 @@ services:
       # SQLite database file on the web_data volume (the app's only datastore).
       DB_PATH: /data/p2p.db
       GATEWAY_URL: http://gateway:8080
-      OLLAMA_URL: http://ollama:11434
       NODE_ENV: production
       # Optional. A Go gateway API key for chat through the gateway (create one with POST /v1/admin/keys).
       # SECURITY: a secret; supply it from the environment or a secrets manager, never this file (CWE-798).
@@ -266,7 +294,7 @@ services:
       retries: 10
       start_period: 30s
     restart: unless-stopped
-    networks: [p2p]
+    networks: [app_control]
 
   p2p-runtime-tests:
     profiles: [test]
@@ -276,7 +304,7 @@ services:
       dockerfile: distributed-ai-model-network/Dockerfile
     command: ["./test_runtime"]
     restart: "no"
-    networks: [p2p]
+    networks: [app_control]
 
   redis:
     image: redis:7-alpine@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f
@@ -290,11 +318,16 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
-    networks: [p2p]
+    networks: [app_control]
 
 networks:
-  p2p:
+  app_control:
     driver: bridge
+  provider_control:
+    driver: bridge
+  provider_backend:
+    driver: bridge
+    internal: true
 
 volumes:
   ollama_data:
@@ -304,4 +337,5 @@ volumes:
   p2p_bridge_key:
   p2p_bridge_pub:
   p2p_node_data:
+  p2p_ollama_data:
   redis_data:
