@@ -181,7 +181,7 @@ def docker_p2p(model: str, keep: bool) -> int:
         if code:
             run(base + ["logs", "--tail=100", "p2p-ollama"], env=env)
             return code
-        code = run(base + ["--profile", "p2p-node", "run", "--rm", "bridge-keygen"], env=env)
+        code = run(base + ["--profile", "p2p-node", "run", "--build", "--rm", "bridge-keygen"], env=env)
         if code:
             return code
         code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "-d", "bridge"], env=env)
