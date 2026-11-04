@@ -46,12 +46,14 @@ services:
     # Supported Go reference gateway (P2P-AI-Gateways/Go). The legacy
     # p2p-ai-model-network/gateway this stack used to build does not compile and
     # is superseded. Same image recipe as the CI-verified deploy/ stack.
-    image: ${P2P_GATEWAY_IMAGE:-p2p-ai/gateway:dev}
-    user: root
+    image: ${P2P_GATEWAY_IMAGE:-p2p-ai/gateway:${GATEWAY_LANG:-go}}
     build:
       context: .
-      dockerfile: deploy/Dockerfile.gateway.fixed
+      dockerfile: deploy/Dockerfile.gateway.${GATEWAY_LANG:-go}
+      args:
+        GATEWAY_LANG: ${GATEWAY_LANG:-go}
     environment:
+      GATEWAY_LANG: ${GATEWAY_LANG:-go}
       GATEWAY_LISTEN: 0.0.0.0:8080
       # SECURITY: secrets are required and have no defaults (CWE-798); the gateway
       # itself rejects an admin key shorter than 16 characters. Generate them with
@@ -106,6 +108,28 @@ services:
       start_period: 10s
     restart: unless-stopped
     networks: [p2p]
+
+
+  node:
+    # Optional P2P node runtime. NATO prompt: selected language is controlled by NODE_LANG.
+    # Native images expose their own CLI smoke command because the full component graph
+    # (bridge plus enclave keys) is exercised by deploy/compose.yml.
+    image: ${P2P_NODE_IMAGE:-p2p-ai/node:${NODE_LANG:-cpp}}
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.node.${NODE_LANG:-cpp}
+      args:
+        NODE_LANG: ${NODE_LANG:-cpp}
+    environment:
+      NODE_LANG: ${NODE_LANG:-cpp}
+    volumes:
+      - node_data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+    restart: "no"
+    networks: [p2p]
+    profiles: [node]
 
   web:
     image: ${P2P_WEB_IMAGE:-p2p-ai/web:dev}
@@ -182,4 +206,5 @@ volumes:
   ollama_data:
   gateway_data:
   web_data:
+  node_data:
   redis_data:

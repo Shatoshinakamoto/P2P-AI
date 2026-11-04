@@ -116,3 +116,17 @@
 ## [2026-11-03] - Fixed
 - Corrected Authorization header in web frontend to include Bearer prefix for gateway requests.
 
+## [2026-11-03] - Language
+
+- Added GATEWAY_LANG variable to docker-compose.yml to enable selecting gateway language implementation (default go).
+
+## [2026-11-03] - Language testing
+
+- Tested Docker images for Go, NodeBridge, Python, Rust, TypeScript gateways.
+- Go and TypeScript images built and passed health check.
+- NodeBridge and Python images started but exited immediately (investigation needed).
+- Rust image build failed (possible network/Cargo issue).
+
+## [2026-11-03] - Language image selection
+- Added `GATEWAY_LANG`/`NODE_LANG` selection to the root stack and per-language gateway/node Dockerfiles.
+- Verified multi-language gateway health and native-node version output.

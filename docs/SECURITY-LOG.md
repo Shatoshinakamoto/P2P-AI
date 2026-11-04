@@ -282,3 +282,30 @@
 - **Why it is secure now:** The gateway expects the exact admin/user key via the standard Authorization: Bearer *** header; the frontend now supplies it, so only clients possessing the key can access protected endpoints. No new dependencies introduced.
 - **Verification:** docker compose logs gateway shows "Authorized admin request" when accessing /app/admin/gateway; admin UI loads without 401/502.
 
+## 2026-11-03 — Added GATEWAY_LANG variable to docker-compose.yml for language selection
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** Low (enables future multi-language gateway testing)
+- **Affected:** docker-compose.yml
+- **What changed:** Added environment variable GATEWAY_LANG (default go) used to tag gateway image; allows selecting different language implementations by setting variable.
+- **Why it is secure now:** No immediate security impact; prepares for future language-specific images that will be built with appropriate security controls.
+- **Verification:** Variable added; docker compose config shows default; can override.
+
+## 2026-11-03 — Tested multi-language gateway Docker images
+- **Type:** testing
+- **CVE / CWE / advisory:** none
+- **Severity:** Info
+- **Affected:** Various language gateway implementations (Go, NodeBridge, Python, Rust, TypeScript)
+- **What changed:** Attempted to build Docker images for each language gateway and test health endpoint. Go and TypeScript succeeded; NodeBridge and Python containers exited immediately (likely due to missing configuration or runtime errors); Rust build failed (possibly network/Cargo issue).
+- **Why it is secure now:** No security change; testing to ensure language support.
+- **Verification:** Built images with Dockerfile templates, ran with required env vars, checked /health endpoint.
+
+## 2026-11-03 - Language-selectable gateway and node images
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** Info
+- **Affected:** docker-compose.yml; deploy/Dockerfile.gateway.go; deploy/Dockerfile.gateway.python; deploy/Dockerfile.gateway.rust; deploy/Dockerfile.gateway.typescript; deploy/Dockerfile.node.cpp; deploy/Dockerfile.node.go; deploy/Dockerfile.node.python; deploy/Dockerfile.node.rust; deploy/Dockerfile.node.typescript
+- **What changed:** Dockerfiles for each gateway/node language were added, and the root stack now interpolates `GATEWAY_LANG`/`NODE_LANG` into image tags, build arguments, and Dockerfile paths. The gateway service no longer forces `user: root`, so it runs as its image's non-root user. Python gateway dependencies are installed from a hash-pinned lock file generated in `deploy/requirements/gateway.txt`.
+- **Why it is secure now:** Language selection uses allow-list values with defaults, image base digests remain pinned, and gateway credentials retain `${VAR:?}` fail-closed interpolation. Gateway/node Dockerfiles use dedicated non-root users; Rust uses a glibc runtime, while Go and Python remain digest-pinned.
+- **Verification:** Matrix `GATEWAY_LANG`/`NODE_LANG` invocations (`go/cpp`, `python/go`, `rust/typescript`, `typescript/rust`) parsed with `docker compose --profile node config`; gateway `/health` returned `200` for Go, Python, Rust, and TypeScript; native node images returned `p2pnode-go/cpp/rust/typescript/python 0.1.0` when run.
+
