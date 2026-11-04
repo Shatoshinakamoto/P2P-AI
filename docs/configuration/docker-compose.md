@@ -58,7 +58,7 @@ One-shot model pull and warmup against the `ollama` service. Same pinned image. 
 | `security_opt` | `no-new-privileges:true` | No setuid escalation (CIS Docker 5.25). |
 | `read_only` / `tmpfs` | `true` / `/tmp` | Immutable root filesystem (CIS Docker 5.12). |
 | `volumes` | `gateway_data:/data` | The only writable path. The image creates `/data` owned by the service user (UID 10001) with mode 0700, and a new named volume copies that. Back it up with the other volumes. `docker compose down -v` deletes it, and with it every gateway API key. |
-| `ports` | `127.0.0.1:${P2P_GATEWAY_HOST_PORT:-8080}:8080` | Loopback only. |
+| `ports` | none | Host access is provided by the fixed-upstream ingress proxy. |
 | `depends_on` | `ollama` healthy in the normal direct-development stack | The P2P launcher starts this service with `--no-deps` in a separate Compose project and uses `p2p-ollama` instead. |
 | `healthcheck` | `wget http://127.0.0.1:8080/health` | |
 
@@ -68,18 +68,30 @@ One-shot model pull and warmup against the `ollama` service. Same pinned image. 
 | `build` | `p2p-ai-model-network/web/Dockerfile` | Digest-pinned Node 22 base, `npm ci` from the lockfile, standalone server without npm or dev dependencies, runs as user `p2p` (CWE-494, CIS Docker 4.1-4.3). |
 | `environment.DB_PATH` | `/data/p2p.db` | SQLite database on the `web_data` volume, the app's only datastore. |
 | `environment.GATEWAY_URL` | `http://gateway:8080` | Gateway mode on. |
-| `environment.OLLAMA_URL` | `http://ollama:11434` | Direct mode and fallbacks. |
+| `environment.OLLAMA_URL` | not set | The web service must use the gateway; no direct Ollama fallback is configured. |
 | `environment.NODE_ENV` | `production` | Turns on `Secure` session cookies. Browsers accept them on `http://127.0.0.1` and `http://localhost`. |
 | `environment.GATEWAY_API_KEY` | `${WEB_GATEWAY_API_KEY:-}` | Optional secret. |
 | `environment.ADMIN_EMAIL`, `ADMIN_PASSWORD` | `${WEB_ADMIN_EMAIL:-}`, `${WEB_ADMIN_PASSWORD:-}` | Optional one-time bootstrap. Registration stays closed because `ALLOW_REGISTRATION` is not set. |
 | `volumes` | `web_data:/data` | Persistent SQLite data. A new named volume copies the image's `/data`, which is owned by `p2p`, so only the service user can write it. Back it up. `docker compose down -v` deletes it. |
 | `cap_drop` | `[ALL]` | No Linux capabilities. |
 | `security_opt` | `no-new-privileges:true` | |
-| `ports` | `127.0.0.1:${P2P_WEB_HOST_PORT:-3000}:3000` | Loopback only. Put an HTTPS reverse proxy in front for other hosts and set `TRUST_PROXY=true` there. |
+| `ports` | none | Host access is provided by the fixed-upstream ingress proxy. |
 | `depends_on` | `gateway` healthy | |
 | `healthcheck` | `node -e fetch('http://127.0.0.1:3000/')` | The image also defines `HEALTHCHECK` on `/api/health`, which checks the database. |
 
 The root filesystem is not read-only yet: Next.js may write its cache under `.next/cache`. TODO(security): test `read_only: true` with a tmpfs for that path.
+
+### `ingress`
+
+| Key | Value | Security note |
+|---|---|---|
+| `build` | `deploy/Dockerfile.ingress` | Small static Go reverse proxy, pinned Go/Alpine build bases, non-root UID 10002. |
+| `upstreams` | fixed `http://gateway:8080` and `http://web:3000` | No client-controlled upstream URL; no generic forward-proxy behavior. |
+| `ports` | loopback host gateway/web ports | The only service publishing host ports; publishes through the non-internal `host_access` network. |
+| `networks` | `app_control`, `host_access` | Can reach only the app-control services; it is not attached to either provider network. |
+| `cap_drop`, `read_only` | all capabilities, read-only | Fixed-upstream proxy with no writable filesystem requirement. |
+
+The ingress service exists because Docker internal-only bridge networks have no external gateway, and Docker Engine/Docker Desktop may not publish host ports for containers attached only to an internal network. Keep gateway/web on the internal network and publish only through ingress. Verify the actual port mapping on each supported Docker Engine/Desktop version. See [Docker's internal network guidance](https://docs.docker.com/compose/how-tos/networking) and [port publishing reference](https://docs.docker.com/engine/network/port-publishing/).
 
 ### `p2p-runtime-tests` (profile `test`)
 Builds `distributed-ai-model-network/Dockerfile` and runs `./test_runtime` once. No ports. Run with `docker compose --profile test run --rm p2p-runtime-tests`.
@@ -155,6 +167,7 @@ The wrapper:
 |---|---|---|
 | p2p-ollama | p2p-node | Real Ollama provider endpoint on provider_backend only; no gateway, bridge or web membership. |
 | p2p-model-init | p2p-node | One-shot model pull/warmup; only this job receives model_egress. |
+| ingress | default | Fixed-upstream Go reverse proxy; sole host-facing service, publishes gateway/web ports on loopback and joins app_control + host_access. |
 | bridge-keygen | p2p-node | Creates the bridge Ed25519 identity; writes private key only to p2p_bridge_key and public key to p2p_bridge_pub. |
 | bridge | p2p-node | NodeBridge; HMAC-authenticated gateway calls, Ed25519-signed commands, private key mounted read-only, joins app_control + provider_control, no host port. Healthy only after a node registers. |
 | p2p-node | p2p-node | Python reference worker; only long-running service on provider_control + provider_backend; connects to bridge and its provider-local Ollama. |
