@@ -14,16 +14,21 @@
 The normal request path we must validate is:
 
 ```text
-User / API client
-      |
-      v
-Fixed-upstream ingress (loopback host entry)
-      |
-      +--------------------------+
-      |                          |
-      v                          v
-Web frontend                 P2P Gateway
-(server-side gateway call)   (direct API client) (authentication, quotas, scheduling, routing, API compatibility)
+Browser
+  |
+  v
+Fixed-upstream ingress :3000
+  |
+  v
+Web frontend ---------------------+
+  |                               |
+  v                               |
+P2P Gateway <---------------------+
+  ^
+  |
+API client -> ingress :8080
+
+P2P Gateway responsibilities: authentication, quotas, scheduling, routing and API compatibility.
       |
       v
 NodeBridge (current protocol adapter; gateway-facing registered endpoint)
