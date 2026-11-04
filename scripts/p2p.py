@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import venv
@@ -24,6 +25,12 @@ def environment() -> dict:
     env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
     env["VIRTUAL_ENV"] = str(VENV)
     return env
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
 
 
 def run(args: list[str], *, env=None, cwd=ROOT):
@@ -152,8 +159,11 @@ def docker_p2p(model: str, keep: bool) -> int:
     # Use only the disposable integration secrets from deploy/.env, never ambient credentials.
     for key in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY"):
         env.pop(key, None)
+    gateway_port, web_port = free_port(), free_port()
     env.update({"GATEWAY_LANG": "go", "GATEWAY_OLLAMA_URL": "",
-                "OLLAMA_MODEL": model, "P2P_NODE_MAX_CPU_UTIL_PCT": "100"})
+                "OLLAMA_MODEL": model, "P2P_NODE_MAX_CPU_UTIL_PCT": "100",
+                "P2P_GATEWAY_HOST_PORT": str(gateway_port), "P2P_WEB_HOST_PORT": str(web_port)})
+    print(f"Isolated P2P Docker test: gateway http://127.0.0.1:{gateway_port}, web http://127.0.0.1:{web_port}", flush=True)
     base = ["docker", "compose", "-p", "p2p-ai-p2p-test", "-f",
             str(ROOT / "docker-compose.yml"), "--env-file", str(env_file)]
     try:
