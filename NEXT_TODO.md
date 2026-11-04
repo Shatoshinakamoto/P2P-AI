@@ -148,8 +148,8 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [ ] Verify both non-streaming and streaming OpenAI-compatible requests; verify Ollama-compatible `/api/chat` and `/api/generate` through the gateway.
 - [ ] Verify response is non-empty, model identity is correct, usage counts are nonzero/consistent, and stream terminates correctly.
 - [ ] Add a test-only node-side inference counter/trace ID (no prompt or secrets in logs) so test evidence proves the node executed the job.
-- [ ] Negative: remove node from service / block bridge-node path; request must fail closed and must not use direct Ollama or simulation.
-- [ ] Negative: stop Ollama while node stays registered; request must fail boundedly and return an appropriate unavailable error.
+- [~] Added a P2P smoke mode that stops the only node, waits for it to be offline, and requires a 5xx inference failure; the Docker runner/CI now run this case. Runtime execution pending.
+- [~] Added a P2P smoke mode that keeps the node online, stops provider-local Ollama and requires a 5xx inference failure; runner/CI restart Ollama and node, recheck isolation, and require inference recovery. Runtime execution pending.
 - [ ] Negative: wrong bridge signature, wrong node public key, expired command, replayed command, invalid digest, unknown model, and offline/stale peer must be rejected.
 - [ ] Test cancellation: cancel client stream, verify gateway cancels job, bridge sends signed `cancel_job`, node releases its slot and Ollama stream stops or is drained safely.
 - [ ] Test restart: restart node, bridge, and gateway independently; verify re-registration, fresh session credentials, stable node identity, no stale jobs, and fail-closed behavior during reconnect.
@@ -417,7 +417,7 @@ All real profiles must:
 - [~] **A1 — Implemented in Compose:** segmented internal networks, separate provider Ollama, fixed-upstream ingress and gateway default-deny Ollama networking. Added a live legacy Ollama canary so probes test that the gateway cannot reach any Ollama service, not merely that one is stopped. Network checks also verify web→gateway, gateway→bridge, node→bridge, no node→gateway bypass, no web↔bridge path, bridge peer registration and host ingress reachability. Docker Desktop host-port publishing and runtime probes remain pending.
 - [~] **A2 — Removed `OLLAMA_URL` from the web container; gateway direct Ollama networking is now disabled by default.** Legacy direct mode requires an explicit Compose overlay. Run fail-closed gateway-mode assertions and registry inspection next.
 - [ ] **A3 — Strengthen P2P smoke instrumentation** with correlation IDs, node execution proof, model digest and bridge/gateway registry assertions.
-- [ ] **A4 — Add negative no-node/no-Ollama tests** proving no direct fallback or simulated success.
+- [~] **A4 — Added negative no-node and no-provider-Ollama smoke cases** that require 5xx rather than a direct fallback, followed by service restart, peer re-registration, network checks and a successful recovery inference. Execute on Docker Desktop/Linux and confirm exact failure taxonomy.
 - [~] **A5 — Web-server P2P smoke added:** authenticated session/CSRF, model listing and `/api/chat` now run through the base-only Compose project, followed by gateway restart and a second network-isolation check. Add Playwright/browser automation, streaming/progress and cross-service correlation IDs.
 - [~] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; random project, disposable secrets, POSIX/Windows ACLs, Docker-assigned ports and scoped volume cleanup are implemented; verify Ctrl-C/termination and both host platforms.
 - [ ] **A7 — Run P2P Docker integration on Windows 11 Docker Desktop and Linux Docker Engine**; record results.
