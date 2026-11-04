@@ -15,6 +15,7 @@ Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
 | `ADMIN_KEY` | *required, â‰¥16 chars* | root admin key (unrestricted, never rate limited/metered-capped) |
 | `ENROLL_TOKEN` | empty (registration disabled) | shared secret nodes present to enroll (â‰¥16 chars) |
 | `OLLAMA_URL` | empty | optional built-in local node (real Ollama) |
+| `P2P_ONLY` | `false` | **Go reference gateway:** when `true`, startup rejects any non-empty `OLLAMA_URL`; no gateway-local Ollama node or direct fallback is permitted. The P2P Docker topology enables this; the legacy direct compatibility overlay explicitly disables it. |
 | `LOCAL_VRAM_GB` | `24` | VRAM advertised for the built-in local node |
 | `CLUSTERS` | `edge:0,mid:16,apex:64` | ordered `name:min_vram_gb` tiers, ascending; **last = apex**. Any count â‰¥1 |
 | `APEX_MIN_VRAM_GB` | unset | overrides the apex tier minimum (e.g. 64â€“96) |
