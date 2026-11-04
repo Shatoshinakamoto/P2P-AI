@@ -197,6 +197,9 @@ def stack(action: str) -> int:
 
 
 def main() -> int:
+    if sys.version_info < (3, 10):
+        print("Python 3.10+ is required. Install it with the platform setup script, then rerun this command.", file=sys.stderr)
+        return 2
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="command", required=True)
     s = sub.add_parser("setup", help="install toolchains and isolated project dependencies")
