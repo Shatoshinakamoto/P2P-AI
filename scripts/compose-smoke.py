@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""compose-smoke.py: end-to-end smoke test of the root docker-compose.yml stack.
+"""compose-smoke.py: end-to-end gateway/web smoke for legacy or P2P Compose topologies.
 
 Purpose
     Tests gateway authentication, API inference, web sessions/CSRF, web-to-gateway inference,
@@ -200,7 +200,7 @@ def compose(args: list[str], compose_file: str | None, compose_env_file: str | N
 
 
 def gateway_chat(gw: Http, key: str, model: str) -> tuple[int, str]:
-    """One non-streaming OpenAI-style chat completion through the legacy direct gateway route: (status, text)."""
+    """One non-streaming OpenAI-style chat completion through the selected gateway route: (status, text)."""
     s, b = gw.call("POST", "/v1/chat/completions", bearer=key, body={
         "model": model, "stream": False, "max_tokens": 16,
         "messages": [{"role": "user", "content": CHAT_PROMPT}]})
@@ -214,7 +214,7 @@ def gateway_chat(gw: Http, key: str, model: str) -> tuple[int, str]:
 
 
 def web_chat(web: Http, model: str, csrf: str | None) -> tuple[int, str, Any]:
-    """One non-streaming chat through the web app's Ollama-compatible /api/chat."""
+    """One non-streaming chat through the web app's Ollama-compatible /api/chat; the selected Compose topology determines whether gateway routing is legacy-direct or P2P-node-backed."""
     headers = {"X-CSRF-Token": csrf} if csrf else {}
     s, b = web.call("POST", "/api/chat", use_cookies=True, headers=headers, body={
         "model": model, "stream": False, "options": {"num_predict": 16},
@@ -283,7 +283,7 @@ def main(argv: list[str]) -> int:
         def model_listed() -> bool:
             st, body = gw.call("GET", "/v1/models", bearer=key)
             return st == 200 and isinstance(body, dict) and any(m.get("id") == a.model for m in body.get("data") or [] if isinstance(m, dict))
-        # The gateway refreshes the static Ollama node's model list every rebalance interval (15 s).
+        # The gateway refreshes its registered peer model list every rebalance interval (15 s).
         r.check(f"gateway lists {a.model}", wait_for(model_listed, a.timeout), "model not listed; was it pulled?")
         s, text = gateway_chat(gw, key, a.model)
         r.check("chat through the gateway (gateway -> Ollama)", s == 200 and text.strip() != "", s)
