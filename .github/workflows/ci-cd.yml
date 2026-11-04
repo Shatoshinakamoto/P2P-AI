@@ -408,9 +408,9 @@ jobs:
     # scripts/dev-stack or `docker compose up`: real Ollama (pinned image) with a small
     # model, the Go gateway and the web app, all built from this commit.
     # scripts/compose-smoke.py checks authentication on both services, chat through the
-    # gateway and through the web, the CSRF and session checks, that gateway API keys
-    # survive a gateway restart, and key revocation (docs/commands/compose-smoke.md).
-    name: Root compose stack smoke (Ollama + gateway + web)
+    # gateway and through the web, CSRF/session checks, gateway key persistence and revocation,
+    # then the real P2P node -> NodeBridge -> gateway -> Ollama Docker path.
+    name: Root compose stack smoke (Ollama + gateway + web + P2P node)
     runs-on: ubuntu-latest
     needs: [go, web, scripts]
     timeout-minutes: 30
@@ -444,6 +444,14 @@ jobs:
         run: docker compose --profile init run --rm ollama-model-init
       - name: Smoke test
         run: python3 -I scripts/compose-smoke.py --model "$OLLAMA_MODEL" --timeout 240
+      - name: Test P2P node through NodeBridge and real Ollama
+        # Disable the gateway's static Ollama fallback for this step. Otherwise a
+        # successful response could bypass the P2P worker and give a false pass.
+        env:
+          GATEWAY_OLLAMA_URL: ""
+        run: |
+          docker compose --profile p2p-node up --build --wait --wait-timeout 300
+          docker compose --profile p2p-node --profile p2p-test run --rm p2p-smoke
       - name: Diagnostics and teardown
         if: always()
         run: |
