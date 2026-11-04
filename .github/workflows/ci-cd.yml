@@ -340,6 +340,9 @@ jobs:
         run: docker compose config --quiet
       - name: Validate isolated P2P Compose profile
         env:
+          GATEWAY_ADMIN_KEY: ci-only-compose-validation
+          GATEWAY_ENROLL_TOKEN: ci-only-compose-validation
+          GATEWAY_SIGNING_KEY: ci-only-compose-validation
           GATEWAY_OLLAMA_URL: ""
         run: docker compose --profile p2p-node config --quiet
       - name: Validate explicit legacy direct-Ollama overlay
@@ -415,7 +418,7 @@ jobs:
 
   compose-smoke:
     # Integration gate for the root docker-compose.yml, the stack developers start with
-    # scripts/dev-stack or `docker compose up`: real Ollama (pinned image) with a small
+    # scripts/dev-stack with the explicit legacy direct-Ollama overlay: real Ollama (pinned image) with a small
     # model, the Go gateway and the web app, all built from this commit.
     # scripts/compose-smoke.py checks authentication on both services, chat through the
     # gateway and through the web, CSRF/session checks, gateway key persistence and revocation,
