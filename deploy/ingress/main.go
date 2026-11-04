@@ -43,6 +43,7 @@ func proxyHandler(rawTarget string) (http.Handler, error) {
 			proto = "https"
 		}
 		director(r)
+		r.Host = originalHost
 		r.Header.Set("X-Forwarded-Host", originalHost)
 		r.Header.Set("X-Forwarded-Proto", proto)
 	}
