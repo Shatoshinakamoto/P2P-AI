@@ -18,6 +18,8 @@
 | `WEB_GATEWAY_API_KEY` | secret string | empty | no | web (`GATEWAY_API_KEY`) | Gateway API key for chat through the gateway. Create one with `POST /v1/admin/keys`. |
 | `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` | string, secret | empty | no | web (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | One-time bootstrap of the first web admin (password at least 12 characters). Ignored once an admin exists. Unset after first start so the password does not stay in the container environment. |
 | `OLLAMA_MODEL` | string | `llama3.2:1b` | no | ollama-model-init | Model pulled by the `init` profile. |
+| `GATEWAY_OLLAMA_URL` | URL or empty | `http://ollama:11434` | no | gateway | Optional static Ollama node. Empty disables it for P2P-only integration tests. |
+| `P2P_NODE_MAX_CPU_UTIL_PCT` | 1–100 | `100` in P2P test profile | no | p2p-node | Worker overload threshold for the CPU-only Docker integration; production nodes should use stricter local policy. |
 | `P2P_GATEWAY_IMAGE`, `P2P_WEB_IMAGE`, `P2P_RUNTIME_TEST_IMAGE` | image reference | `p2p-ai/<name>:dev` | no | gateway, web, p2p-runtime-tests | Image tags to build or pull. CI uses them to publish to GHCR. Pin a digest when pulling a published image. |
 
 `POSTGRES_PASSWORD` is no longer used (2026-11-02). The PostgreSQL service it protected was removed because nothing connected to it.
@@ -29,13 +31,14 @@
 |---|---|---|
 | `image` | `ollama/ollama:0.40.13@sha256:…` | Pinned by digest (CIS Docker 4.2, SLSA). |
 | `environment.OLLAMA_HOST` | `0.0.0.0:11434` | Listens on the private network. Reachable from the host only through the loopback port below. |
+| `environment.OLLAMA_KEEP_ALIVE` | `-1` | Keeps the warmed model resident for the P2P Docker integration. |
 | `environment.OLLAMA_ORIGINS` | `http://localhost:3000,http://localhost:8080` | CORS allow-list for browser calls. Keep it to origins you serve. |
 | `ports` | `127.0.0.1:11434:11434` | Loopback only. Ollama has no authentication: never publish it on `0.0.0.0`. |
 | `volumes` | `ollama_data:/root/.ollama` | Model cache. |
 | `healthcheck` | `ollama list` | |
 
 ### `ollama-model-init` (profile `init`)
-One-shot `ollama pull "$OLLAMA_MODEL"` against the `ollama` service. Same pinned image. Run with `docker compose --profile init run --rm ollama-model-init`.
+One-shot model pull and warmup against the `ollama` service. Same pinned image. Run with `docker compose --profile init run --rm ollama-model-init`.
 
 ### `gateway`
 | Key | Value | Security note |
@@ -43,7 +46,7 @@ One-shot `ollama pull "$OLLAMA_MODEL"` against the `ollama` service. Same pinned
 | `build` | `deploy/Dockerfile.gateway` | Same image recipe as the CI-verified `deploy/` stack (Go gateway, non-root, digest-pinned bases). |
 | `environment.GATEWAY_LISTEN` | `0.0.0.0:8080` | |
 | `environment.GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` | from the environment, required | See the table above. |
-| `environment.GATEWAY_OLLAMA_URL` | `http://ollama:11434` | Registers Ollama as a static node. |
+| `environment.GATEWAY_OLLAMA_URL` | `${GATEWAY_OLLAMA_URL-http://ollama:11434}` | Registers Ollama as a static node by default; an explicit empty value disables it for P2P-only tests. |
 | `environment.GATEWAY_MAX_BODY_BYTES` | `16777216` | 16 MiB request body cap (CWE-770). |
 | `environment.GATEWAY_ALLOW_INSECURE_HTTP` | `true` | **INSECURE, DEV ONLY.** Plain HTTP on the private network. Remove it and set `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (or terminate TLS in front) for anything reachable from other hosts. |
 | `environment.GATEWAY_ALLOW_PRIVATE_NODES` | `true` | Lets nodes register private and loopback endpoints (needed for Ollama on the compose network). Set `false` in production unless nodes are on a private network (SSRF, CWE-918). |
