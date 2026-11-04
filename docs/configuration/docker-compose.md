@@ -88,7 +88,7 @@ The root filesystem is not read-only yet: Next.js may write its cache under `.ne
 | `build` | `deploy/Dockerfile.ingress` | Small static Go reverse proxy, pinned Go/Alpine build bases, non-root UID 10002. |
 | `upstreams` | fixed `http://gateway:8080` and `http://web:3000` | No client-controlled upstream URL; no generic forward-proxy behavior. |
 | `ports` | loopback host gateway/web ports | The only service publishing host ports; publishes through the non-internal `host_access` network. |
-| `networks` | `app_control`, `host_access` | Can reach only the app-control services; it is not attached to either provider network. |
+| `networks` | `web_control`, `host_access` | Can reach web and gateway; it is not attached to gateway_bridge or either provider network. |
 | `cap_drop`, `read_only` | all capabilities, read-only | Fixed-upstream proxy with no writable filesystem requirement. |
 
 The ingress service exists because Docker internal-only bridge networks have no external gateway, and Docker Engine/Docker Desktop may not publish host ports for containers attached only to an internal network. Keep gateway/web on the internal network and publish only through ingress. Verify the actual port mapping on each supported Docker Engine/Desktop version. See [Docker's internal network guidance](https://docs.docker.com/compose/how-tos/networking) and [port publishing reference](https://docs.docker.com/engine/network/port-publishing/).
@@ -172,9 +172,9 @@ The wrapper:
 |---|---|---|
 | p2p-ollama | p2p-node | Real Ollama provider endpoint on provider_backend only; no gateway, bridge or web membership. |
 | p2p-model-init | p2p-node | One-shot model pull/warmup; only this job receives model_egress. |
-| ingress | default | Fixed-upstream Go reverse proxy; sole host-facing service, publishes gateway/web ports on loopback and joins app_control + host_access. |
+| ingress | default | Fixed-upstream Go reverse proxy; sole host-facing service, publishes gateway/web ports on loopback and joins web_control + host_access. |
 | bridge-keygen | p2p-node | Creates the bridge Ed25519 identity; writes private key only to p2p_bridge_key and public key to p2p_bridge_pub. |
-| bridge | p2p-node | NodeBridge; HMAC-authenticated gateway calls, Ed25519-signed commands, private key mounted read-only, joins app_control + provider_control, no host port. Healthy only after a node registers. |
+| bridge | p2p-node | NodeBridge; HMAC-authenticated gateway calls, Ed25519-signed commands, private key mounted read-only, joins gateway_bridge + provider_control, no host port. Health is a liveness check; node registration is asserted separately. |
 | p2p-node | p2p-node | Python reference worker; only long-running service on provider_control + provider_backend; connects to bridge and its provider-local Ollama. |
 | p2p-smoke | p2p-test | One-shot inference check through gateway → bridge → node → provider Ollama. |
 | ingress | default | Fixed-upstream Go reverse proxy; sole host-facing service, publishes gateway/web ports on loopback and joins app_control + host_access. |
