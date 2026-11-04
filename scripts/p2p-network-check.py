@@ -6,6 +6,7 @@ import argparse
 import os
 import subprocess
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -40,6 +41,26 @@ def main() -> int:
         if not running.stdout.strip() or ready is None or ready.returncode != 0:
             print(f"FAIL network isolation preflight: {service} is not running or probe tool is unavailable", file=sys.stderr)
             return 1
+    # Wait for the outbound node hello/auth/capabilities flow to register before
+    # evaluating any network policy assertions. A running container is not proof
+    # that its peer session is established.
+    peer_ready = False
+    for _ in range(60):
+        result = subprocess.run(
+            base + ["exec", "-T", "bridge", "python", "-c",
+                    "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=3)); raise SystemExit(0 if d.get('nodes',0)>0 else 1)"],
+            cwd=ROOT, capture_output=True, text=True)
+        if result.returncode == 0:
+            peer_ready = True
+            break
+        time.sleep(1)
+    print(("PASS " if peer_ready else "FAIL ") + "network readiness: NodeBridge has an online registered peer", flush=True)
+    if not peer_ready:
+        detail = (result.stderr or result.stdout).strip()
+        if detail:
+            print(detail[:500], file=sys.stderr)
+        return 1
+
     probes = [
         ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://p2p-ollama:11434/api/version"], False, "cannot reach provider Ollama"),
         ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://ollama:11434/api/version"], False, "cannot reach legacy direct Ollama"),
@@ -53,7 +74,6 @@ def main() -> int:
         ("p2p-node", ["python", "-c", "import urllib.request; urllib.request.urlopen('http://p2p-ollama:11434/api/version',timeout=3)"], True, "can reach provider Ollama"),
         ("web", ["node", "-e", "fetch('http://gateway:8080/health').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"], True, "can reach gateway"),
         ("gateway", ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://bridge:8090/health"], True, "can reach NodeBridge"),
-        ("bridge", ["python", "-c", "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=3)); raise SystemExit(0 if d.get('nodes',0)>0 else 1)"], True, "has an online registered peer"),
         ("p2p-node", ["python", "-c", "import urllib.request; urllib.request.urlopen('http://bridge:8090/health',timeout=3)"], True, "can reach NodeBridge"),
         ("p2p-node", ["python", "-c", "import urllib.request; urllib.request.urlopen('http://gateway:8080/health',timeout=2)"], False, "cannot bypass NodeBridge to reach gateway"),
         ("web", ["node", "-e", "fetch('http://bridge:8090/health').then(()=>process.exit(0)).catch(()=>process.exit(1))"], False, "cannot reach NodeBridge directly"),
