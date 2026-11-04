@@ -15,7 +15,7 @@ smoke and the P2P-only path.
 
 ## Synopsis
 ```
-COMPOSE_FILE=docker-compose.yml:docker-compose.direct.yml python3 -I scripts/compose-smoke.py [--gateway URL] [--web URL] [--model NAME] [--compose-file FILE] [--compose-env-file FILE] [--timeout SECONDS]
+COMPOSE_FILE=docker-compose.yml:docker-compose.direct.yml python3 -I scripts/compose-smoke.py [--gateway URL] [--web URL] [--model NAME] [--compose-file FILE] [--compose-env-file FILE] [--expect-unavailable] [--timeout SECONDS]
 ```
 Run it from the repository root, against a legacy compatibility stack already started with the explicit overlay, with the model pulled.
 
@@ -44,6 +44,7 @@ It never uses `sudo`.
 | `--model` | name | `$OLLAMA_MODEL`, else `llama3.2:1b` | 1 to 120 characters | A model Ollama has already pulled. It must appear in the gateway's model list. |
 | `--compose-file` | path | Compose's own lookup (`docker-compose.yml` in the current directory) | any compose file | Passed to `docker compose -f` for the recreate and restart steps. |
 | `--compose-env-file` | path | none | private env file | Passed to `docker compose --env-file`; use this for isolated P2P projects with per-run credentials. |
+| `--expect-unavailable` | flag | off | off/on | Negative P2P mode: require gateway API and authenticated web `/api/chat` inference to return HTTP 5xx; metadata/session/CSRF checks still run. |
 | `--timeout` | seconds | `180` | 1 to 3600 | How long to wait for each readiness condition, and the limit for each HTTP request. The first chat loads the model, so allow at least a minute on a CPU-only host. |
 | `-h`, `--help` | | | | Print usage and exit 0. |
 
