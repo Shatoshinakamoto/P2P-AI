@@ -162,14 +162,14 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 ### P0.3 Exercise the real web frontend through the P2P route
 
-- [ ] Ensure web container has `GATEWAY_URL` and a least-privilege gateway API key; no `OLLAMA_URL`.
-- [ ] Run authenticated browser test: login → chat → stream response → inspect progress → usage/job record.
-- [ ] Assert web server calls only gateway; gateway request then reaches bridge/node/Ollama using the same correlation ID.
-- [ ] Test Ollama-compatible frontend route (`/api/chat`) and OpenAI-compatible route where applicable.
+- [~] P2P runner now bootstraps a unique web admin and invokes the shared web smoke against the base-only Compose project; it creates a temporary gateway API key and recreates web with that key. Confirm the key role is least-privilege and verify `GATEWAY_URL`/absence of `OLLAMA_URL` from the built container.
+- [~] P2P runner now executes authenticated web-server HTTP tests for login, session, CSRF, model listing and `/api/chat`, including after a gateway restart. Real browser automation, streaming, progress events and job-record assertions remain open.
+- [~] Docker network probes enforce web→gateway and deny web→bridge/Ollama; the web `/api/chat` smoke now runs in the P2P-only Compose project. Add a shared correlation-ID assertion across web, gateway, bridge, node and Ollama.
+- [~] Shared smoke tests OpenAI-compatible gateway chat and web `/api/chat` in the P2P-only project; execute on Docker and add streamed Ollama-compatible response coverage.
 - [ ] Test missing/invalid gateway key, gateway unavailable, node unavailable and Ollama unavailable. No silent simulation or local-Ollama fallback in P2P deployment mode.
 - [ ] Verify web health does not imply inference health; surface distinct gateway/peer/model readiness.
 - [ ] Verify per-user limits and gateway service-key limits are applied correctly; track the existing single `web-service` key limitation and implement per-user gateway credentials or a carefully scoped service identity.
-- [ ] Add a browser test that confirms the frontend cannot connect to `ollama:11434` directly.
+- [ ] Add a real browser test that confirms the frontend cannot connect to either Ollama service directly.
 
 **Acceptance:** browser chat returns real Ollama tokens only when a live P2P node is registered; taking the node offline makes web chat fail visibly and predictably.
 
@@ -418,7 +418,7 @@ All real profiles must:
 - [~] **A2 — Removed `OLLAMA_URL` from the web container; gateway direct Ollama networking is now disabled by default.** Legacy direct mode requires an explicit Compose overlay. Run fail-closed gateway-mode assertions and registry inspection next.
 - [ ] **A3 — Strengthen P2P smoke instrumentation** with correlation IDs, node execution proof, model digest and bridge/gateway registry assertions.
 - [ ] **A4 — Add negative no-node/no-Ollama tests** proving no direct fallback or simulated success.
-- [ ] **A5 — Add actual web/browser P2P chat smoke through ingress → web → gateway → bridge → node → Ollama** and prove the same request path end-to-end.
+- [~] **A5 — Web-server P2P smoke added:** authenticated session/CSRF, model listing and `/api/chat` now run through the base-only Compose project, followed by gateway restart and a second network-isolation check. Add Playwright/browser automation, streaming/progress and cross-service correlation IDs.
 - [~] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; random project, disposable secrets, POSIX/Windows ACLs, Docker-assigned ports and scoped volume cleanup are implemented; verify Ctrl-C/termination and both host platforms.
 - [ ] **A7 — Run P2P Docker integration on Windows 11 Docker Desktop and Linux Docker Engine**; record results.
 - [ ] **A8 — Obtain the first passing CI Docker P2P integration result** and resolve all failures before marking PR #33 ready.
