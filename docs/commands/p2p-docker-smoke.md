@@ -7,8 +7,7 @@ Exercise the live request path entirely inside Docker:
     Browser/API client → fixed-upstream ingress → web or Go gateway → NodeBridge → P2P-AI Python node → provider-local Ollama container
 
 Unlike deploy/compose.yml, this profile uses the actual Ollama server and a pulled model, not
-the mock Ollama implementation. It disables the gateway's direct/static Ollama node so the smoke
-request must be served by the registered P2P node.
+the mock Ollama implementation. The default gateway has no direct Ollama network membership. The test deliberately starts a separate legacy Ollama canary as well as the provider Ollama, proving that the gateway cannot reach either while the provider node can reach only its own Ollama.
 
 ## Run
 
