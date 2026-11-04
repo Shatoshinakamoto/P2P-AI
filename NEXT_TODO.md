@@ -2,7 +2,7 @@
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
 **Last audited:** 2026-11-04 (PR #34 merged; Compose network-name assertions corrected and unit-tested)
-**Working branch:** `fix/network-name-assertions-2026-11-04` (PR #33 and #34 merged; PR #35 pending CI/runtime validation)
+**Working branch:** `go-reference-hardening-2026-11-04` (Go-first reference sprint; PR #35 network-check fix remains separately pending CI/runtime validation)
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **Truth rule:** a checkbox is complete only when code exists, an automated test covers it, the test was actually run on a named environment, and the result/evidence is recorded in `STATUS.md`. A mock, simulation, compile-only check, host test, or single-machine test must never be described as a real multi-machine/GPU/sharded test. Keep partial work as `[~]`, not `[x]`.
