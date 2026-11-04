@@ -166,7 +166,7 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 - [~] P2P runner now executes authenticated web-server HTTP tests for login, session, CSRF, model listing and `/api/chat`, including after a gateway restart. Real browser automation, streaming, progress events and job-record assertions remain open.
 - [~] Docker network probes enforce web→gateway and deny web→bridge/Ollama; the web `/api/chat` smoke now runs in the P2P-only Compose project. Add a shared correlation-ID assertion across web, gateway, bridge, node and Ollama.
 - [~] Shared smoke tests OpenAI-compatible gateway chat and web `/api/chat` in the P2P-only project; execute on Docker and add streamed Ollama-compatible response coverage.
-- [ ] Test missing/invalid gateway key, gateway unavailable, node unavailable and Ollama unavailable. No silent simulation or local-Ollama fallback in P2P deployment mode.
+- [~] P2P runner now checks node-offline and provider-Ollama-offline failures at both gateway API and authenticated web `/api/chat` layers, including gateway restart persistence. Still add missing/invalid web service key, gateway-down, timeouts, and explicit no-fallback proof for every gateway language.
 - [ ] Verify web health does not imply inference health; surface distinct gateway/peer/model readiness.
 - [ ] Verify per-user limits and gateway service-key limits are applied correctly; track the existing single `web-service` key limitation and implement per-user gateway credentials or a carefully scoped service identity.
 - [ ] Add a real browser test that confirms the frontend cannot connect to either Ollama service directly.
