@@ -34,7 +34,7 @@ services:
       OLLAMA_HOST: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
     entrypoint: ["/bin/sh", "-ec"]
-    command: ["ollama pull \"${OLLAMA_MODEL}\" && ollama run \"${OLLAMA_MODEL}\" \"Reply with exactly: ready\""]
+    command: ["ollama pull \"${OLLAMA_MODEL:-llama3.2:1b}\" && ollama run \"${OLLAMA_MODEL:-llama3.2:1b}\" \"Reply with exactly: ready\""]
     depends_on:
       ollama:
         condition: service_healthy
@@ -62,7 +62,7 @@ services:
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?Set GATEWAY_ADMIN_KEY (>= 16 chars)}
       GATEWAY_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?Set GATEWAY_ENROLL_TOKEN (>= 16 chars)}
       GATEWAY_SIGNING_KEY: ${GATEWAY_SIGNING_KEY:?Set GATEWAY_SIGNING_KEY (>= 16 chars)}
-      # Local Ollama is registered as a static node.
+      # Local Ollama can be registered as a static fallback node; set GATEWAY_OLLAMA_URL empty to test P2P-only routing.
       GATEWAY_OLLAMA_URL: ${GATEWAY_OLLAMA_URL-http://ollama:11434}
       GATEWAY_MAX_BODY_BYTES: "16777216"
       # SECURITY-WARNING: INSECURE - DEV ONLY. Plaintext HTTP on the private compose
