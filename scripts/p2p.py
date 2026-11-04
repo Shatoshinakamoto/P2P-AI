@@ -137,6 +137,41 @@ def docker_node(keep: bool) -> int:
             print("Stack left running. Stop it with: docker compose -f deploy/compose.yml --env-file deploy/.env --profile test down", flush=True)
 
 
+def docker_p2p(model: str, keep: bool) -> int:
+    """Run the real Ollama + Go gateway + NodeBridge + Python node stack in Docker."""
+    py = str(venv_python() if venv_python().exists() else Path(sys.executable))
+    env_file = ROOT / "deploy/.env"
+    if not env_file.exists():
+        code = run([py, "deploy/generate_env.py"], env=environment())
+        if code:
+            return code
+    env = os.environ.copy()
+    # Use only the disposable integration secrets from deploy/.env, never ambient credentials.
+    for key in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY"):
+        env.pop(key, None)
+    env.update({"GATEWAY_LANG": "go", "GATEWAY_OLLAMA_URL": "",
+                "OLLAMA_MODEL": model, "P2P_NODE_MAX_CPU_UTIL_PCT": "100"})
+    base = ["docker", "compose", "-p", "p2p-ai-p2p-test", "-f",
+            str(ROOT / "docker-compose.yml"), "--env-file", str(env_file)]
+    try:
+        code = run(base + ["up", "-d", "ollama"], env=env)
+        if code:
+            return code
+        code = run(base + ["--profile", "init", "run", "--rm", "ollama-model-init"], env=env)
+        if code:
+            return code
+        code = run(base + ["--profile", "p2p-node", "up", "--build", "--wait", "-d"], env=env)
+        if code:
+            return code
+        return run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
+                           "run", "--rm", "p2p-smoke"], env=env)
+    finally:
+        if not keep:
+            run(base + ["down", "--remove-orphans"], env=env)
+        else:
+            print("P2P Docker stack left running. Stop it with: docker compose -p p2p-ai-p2p-test -f docker-compose.yml --env-file deploy/.env --profile p2p-node down", flush=True)
+
+
 def stack(action: str) -> int:
     script = "dev-stack.ps1" if os.name == "nt" else "dev-stack.sh"
     cmd = shell_script(script)
@@ -155,6 +190,9 @@ def main() -> int:
     t.add_argument("--e2e", action="store_true", help="also run the live Ollama node matrix")
     d = sub.add_parser("docker-node", help="run the Docker Go gateway + NodeBridge + Python node smoke stack (mock Ollama)")
     d.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the smoke test")
+    dp = sub.add_parser("docker-p2p", help="run the real Ollama + Go gateway + NodeBridge + Python node Docker integration")
+    dp.add_argument("--model", default="llama3.2:1b")
+    dp.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the smoke test")
     m = sub.add_parser("matrix", help="run live Go gateway x node-language matrix against host Ollama")
     m.add_argument("--gateways", default="go", help="go,python,rust,ts or all")
     m.add_argument("--nodes", default="all", help="python,ts,go,rust,cpp or all")
@@ -174,6 +212,8 @@ def main() -> int:
             return test(a.e2e)
         if a.command == "docker-node":
             return docker_node(a.keep)
+        if a.command == "docker-p2p":
+            return docker_p2p(a.model, a.keep)
         if a.command == "matrix":
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))
             cmd = [py, str(ROOT / "scripts/e2e-matrix.py"), "--gateways", a.gateways,
