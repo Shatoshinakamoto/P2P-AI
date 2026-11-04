@@ -64,15 +64,18 @@ def setup(skip_toolchains: bool) -> int:
             return code
     for folder in ["P2P-AI-Gateways/TypeScript", "P2P-AI-Nodes/TypeScript", "p2p-ai-model-network/web"]:
         print(f"\n==> Installing npm dependencies: {folder}", flush=True)
-        code = run(["npm", "ci"], env=environment(), cwd=ROOT / folder)
+        lock = ROOT / folder / "package-lock.json"
+        npm_args = ["npm", "ci"] if lock.exists() else ["npm", "install", "--no-package-lock"]
+        code = run(npm_args, env=environment(), cwd=ROOT / folder)
         if code:
             return code
-    print("\nSetup complete. Use: python scripts/p2p.py doctor|test|docker-node|matrix|stack-up", flush=True)
+    print("\nSetup complete. Use: python scripts/p2p.py doctor|test|docker-node|docker-p2p|matrix|stack-up", flush=True)
     return doctor()
 
 
 def doctor() -> int:
-    checks = ["git", "go", "rustc", "cargo", "cmake", "ninja", "make", "gcc", "g++", "node", "npm"]
+    checks = ["git", "go", "rustc", "cargo", "cmake", "ninja", "gcc", "g++", "node", "npm"]
+    checks.append("mingw32-make" if os.name == "nt" else "make")
     missing = []
     print("P2P-AI development environment", flush=True)
     py_cmd = shutil.which("python") or shutil.which("python3")
