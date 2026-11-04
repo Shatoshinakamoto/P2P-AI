@@ -43,7 +43,7 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     networks: [direct_ollama, model_egress]
-    profiles: [init, direct-ollama]
+    profiles: [init]
 
   # Isolated provider Ollama for the P2P integration profile. Only p2p-node can reach this network.
   p2p-ollama:
