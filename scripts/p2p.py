@@ -72,9 +72,15 @@ def setup(skip_toolchains: bool) -> int:
 
 
 def doctor() -> int:
-    checks = ["git", "python", "go", "rustc", "cargo", "cmake", "ninja", "make", "gcc", "g++", "node", "npm"]
+    checks = ["git", "go", "rustc", "cargo", "cmake", "ninja", "make", "gcc", "g++", "node", "npm"]
     missing = []
     print("P2P-AI development environment", flush=True)
+    py_cmd = shutil.which("python") or shutil.which("python3")
+    if py_cmd:
+        print(f"OK       python: {py_cmd}")
+    else:
+        print("MISSING  python/python3")
+        missing.append("python3")
     for name in checks:
         path = shutil.which(name)
         if not path:
