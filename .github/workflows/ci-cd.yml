@@ -511,6 +511,21 @@ jobs:
               --model "$OLLAMA_MODEL" --timeout 240
           # The web smoke restarts the gateway; re-prove the peer and network isolation afterward.
           python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
+          # Negative 1: stop the only provider node. Inference must fail closed.
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node stop p2p-node
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm \
+            -e SMOKE_EXPECT_UNAVAILABLE=1 -e SMOKE_EXPECT_NODE_OFFLINE=1 p2p-smoke
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --wait --wait-timeout 90 -d p2p-node
+          python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
+          # Negative 2: keep the node online but stop its provider-local Ollama. No fallback is allowed.
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node stop p2p-ollama
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm \
+            -e SMOKE_EXPECT_UNAVAILABLE=1 p2p-smoke
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --wait --wait-timeout 120 -d p2p-ollama
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node restart p2p-node
+          python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
+          # Recovery: real P2P inference must work again after both services return.
+          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
       - name: Diagnostics and teardown
         if: always()
         run: |
