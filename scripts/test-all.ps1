@@ -3,7 +3,7 @@
 # SECURITY: no network listeners are opened unless -E2e is given; -E2e binds 127.0.0.1 only.
 # The legacy p2p-ai-model-network\gateway is intentionally excluded: it does not compile
 # (superseded by P2P-AI-Gateways\Go); see docs\production-readiness.md.
-param([switch]$E2e)
+param([switch]$E2e, [switch]$AllGateways)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "Machine") +
@@ -43,11 +43,9 @@ Step "Web"            "p2p-ai-model-network\web" {
 Step "Worker Go"     "p2p-ai-model-network\worker" { go vet ./...; if ($LASTEXITCODE -eq 0) { go test ./... } }
 
 if ($E2e) {
-    Write-Host "==> E2E matrix"
-    & powershell -NoProfile -File (Join-Path $PSScriptRoot "e2e-matrix.ps1")
-    if ($LASTEXITCODE -ne 0) { throw "FAILED: e2e matrix" }
-    Write-Host "==> E2E tiers + web live (Playwright)"
-    & powershell -NoProfile -File (Join-Path $PSScriptRoot "e2e-tiers.ps1") -Gateways python,go -Web
-    if ($LASTEXITCODE -ne 0) { throw "FAILED: e2e tiers/web" }
+    Write-Host "==> Live Ollama E2E matrix (NodeBridge + real node -> Ollama)"
+    $gatewaySet = if ($AllGateways) { "all" } else { "go" }
+    & python (Join-Path $PSScriptRoot "e2e-matrix.py") --gateways $gatewaySet --nodes all
+    if ($LASTEXITCODE -ne 0) { throw "FAILED: live Ollama E2E matrix" }
 }
 Write-Host "All component tests passed."
