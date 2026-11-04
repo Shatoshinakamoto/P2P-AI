@@ -106,13 +106,15 @@ Builds `distributed-ai-model-network/Dockerfile` and runs `./test_runtime` once.
 
 ## P2P network isolation (profile `p2p-node`)
 
-The P2P profile uses a different Ollama service (`p2p-ollama`) and three Docker networks:
+The P2P profile uses a different Ollama service (`p2p-ollama`) and five purpose-specific Docker networks:
 
 | Network | Members | Purpose |
 |---|---|---|
 | `app_control` (internal) | web, gateway, bridge, ingress | Web-to-gateway requests and gateway-to-bridge inference relay |
 | `provider_control` (internal) | bridge, p2p-node | Node-initiated peer authentication, heartbeat, commands and result events; no general outbound egress |
 | `provider_backend` (internal) | p2p-node, p2p-ollama, p2p-model-init | Provider-local Ollama inference only |
+| `model_egress` | ollama-model-init, p2p-model-init | Temporary outbound access for model pulls only |
+| `host_access` | ingress | Host-published loopback ports; the only network with a host-facing ingress path |
 
 All three runtime networks (`app_control`, `provider_control`, `provider_backend`) are Docker-internal networks with no general outbound routing. The gateway and web are not members of `provider_control` or `provider_backend`. The bridge is not a member of `provider_backend`. The P2P node is the only long-running service attached to both provider networks. Thus the gateway cannot resolve or connect to the P2P Ollama service, and the bridge cannot access the provider's Ollama API. The one-shot model-init services additionally join `model_egress` so they can download model artifacts; no long-running gateway, web, bridge, node or Ollama service joins that egress network. The `ingress` proxy is the only service on `host_access`, a normal bridge network required for host port publishing. It has fixed upstreams to the web and gateway only; those services themselves remain on the internal app network and have no general egress.
 
