@@ -27,7 +27,9 @@
 
 ## Explicit legacy direct-Ollama overlay
 
-`docker-compose.direct.yml` deliberately attaches the gateway to `direct_ollama`, registers `http://ollama:11434`, and adds the legacy Ollama dependency. Use it only for compatibility tests with `--profile direct-ollama`; never include it in P2P integration or provider deployments. The default root Compose gateway has no direct Ollama network path.\n\n## Services
+`docker-compose.direct.yml` deliberately attaches the gateway to `direct_ollama`, registers `http://ollama:11434`, and adds the legacy Ollama dependency. Use it only for compatibility tests with `--profile direct-ollama`; never include it in P2P integration or provider deployments. The default root Compose gateway has no direct Ollama network path.
+
+## Services
 
 ### `ollama` (profile `direct-ollama`, legacy compatibility only)
 | Key | Value | Security note |
