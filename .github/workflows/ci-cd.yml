@@ -472,60 +472,11 @@ jobs:
         env:
           COMPOSE_FILE: docker-compose.yml:docker-compose.direct.yml
         run: python3 -I scripts/compose-smoke.py --model "$OLLAMA_MODEL" --timeout 240
-      - name: Test P2P node through NodeBridge and real Ollama
-        # Disable the gateway's static Ollama fallback for this step. Otherwise a
-        # successful response could bypass the P2P worker and give a false pass.
-        env:
-          GATEWAY_OLLAMA_URL: ""
-          # The legacy stack already owns the fixed CI ports; let Docker allocate
-          # separate ephemeral ports for this second, isolated P2P project.
-          P2P_GATEWAY_HOST_PORT: ""
-          P2P_WEB_HOST_PORT: ""
-        run: |
-          set -euo pipefail
-          # Give the P2P project credentials distinct from the legacy compatibility project.
-          for name in GATEWAY_ADMIN_KEY GATEWAY_ENROLL_TOKEN GATEWAY_SIGNING_KEY WEB_ADMIN_PASSWORD; do
-            value=$(python3 -I -c 'import secrets; print(secrets.token_urlsafe(32))')
-            echo "::add-mask::$value"
-            export "$name=$value"
-          done
-          WEB_ADMIN_EMAIL="p2p-ci-$(python3 -I -c 'import secrets; print(secrets.token_hex(6))')@example.test"
-          export WEB_ADMIN_EMAIL
-          export GATEWAY_REDIS_URL="" GATEWAY_METRICS_TOKEN="" WEB_GATEWAY_API_KEY=""
-          # Start the legacy Ollama canary in its own network. The P2P gateway must not join that network.
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama up --no-deps --build --wait --wait-timeout 120 -d gateway web ollama p2p-ollama
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node run --rm p2p-model-init
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --wait --wait-timeout 90 -d gateway web
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node run --build --rm bridge-keygen
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build --wait --wait-timeout 30 -d bridge
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --build --wait --wait-timeout 90 -d p2p-node ingress
-          export P2P_GATEWAY_HOST_PORT="$(docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama port ingress 8080 | sed 's/.*://')"
-          export P2P_WEB_HOST_PORT="$(docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama port ingress 3000 | sed 's/.*://')"
-          python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
-          # Exercise web login, session, CSRF and /api/chat through the P2P-only gateway.
-          COMPOSE_PROJECT_NAME=p2p-ai-p2p-ci COMPOSE_FILE=docker-compose.yml \
-            python3 -I scripts/compose-smoke.py \
-              --gateway "http://127.0.0.1:$P2P_GATEWAY_HOST_PORT" \
-              --web "http://127.0.0.1:$P2P_WEB_HOST_PORT" \
-              --model "$OLLAMA_MODEL" --timeout 240
-          # The web smoke restarts the gateway; re-prove the peer and network isolation afterward.
-          python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
-          # Negative 1: stop the only provider node. Inference must fail closed.
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node stop p2p-node
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm \
-            -e SMOKE_EXPECT_UNAVAILABLE=1 -e SMOKE_EXPECT_NODE_OFFLINE=1 p2p-smoke
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --wait --wait-timeout 90 -d p2p-node
-          python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
-          # Negative 2: keep the node online but stop its provider-local Ollama. No fallback is allowed.
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node stop p2p-ollama
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm \
-            -e SMOKE_EXPECT_UNAVAILABLE=1 p2p-smoke
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node up --no-deps --wait --wait-timeout 120 -d p2p-ollama
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node restart p2p-node
-          python3 -I scripts/p2p-network-check.py --project p2p-ai-p2p-ci
-          # Recovery: real P2P inference must work again after both services return.
-          docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
+      - name: Test isolated P2P node relay and fail-closed recovery
+        # Use the same cross-platform runner developers invoke locally. This proves
+        # the runner itself is the CI acceptance path rather than maintaining a
+        # second hand-written sequence that can drift from Windows/Linux workflows.
+        run: python3 -I scripts/p2p.py docker-p2p --model "$OLLAMA_MODEL"
       - name: Diagnostics and teardown
         if: always()
         run: |
