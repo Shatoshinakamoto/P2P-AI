@@ -319,7 +319,7 @@ services:
     read_only: true
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/__ingress_health"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/__ingress_health && wget -q -O /dev/null http://127.0.0.1:3000/__ingress_health"]
       interval: 10s
       timeout: 3s
       retries: 5
