@@ -482,6 +482,16 @@ jobs:
           P2P_GATEWAY_HOST_PORT: ""
           P2P_WEB_HOST_PORT: ""
         run: |
+          set -euo pipefail
+          # Give the P2P project credentials distinct from the legacy compatibility project.
+          for name in GATEWAY_ADMIN_KEY GATEWAY_ENROLL_TOKEN GATEWAY_SIGNING_KEY WEB_ADMIN_PASSWORD; do
+            value=$(python3 -I -c 'import secrets; print(secrets.token_urlsafe(32))')
+            echo "::add-mask::$value"
+            export "$name=$value"
+          done
+          WEB_ADMIN_EMAIL="p2p-ci-$(python3 -I -c 'import secrets; print(secrets.token_hex(6))')@example.test"
+          export WEB_ADMIN_EMAIL
+          export GATEWAY_REDIS_URL="" GATEWAY_METRICS_TOKEN="" WEB_GATEWAY_API_KEY=""
           # Start the legacy Ollama canary in its own network. The P2P gateway must not join that network.
           docker compose -p p2p-ai-p2p-ci --profile p2p-node --profile direct-ollama up --no-deps --build --wait --wait-timeout 120 -d gateway web ollama p2p-ollama
           docker compose -p p2p-ai-p2p-ci --profile p2p-node run --rm p2p-model-init
