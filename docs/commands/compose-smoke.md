@@ -5,7 +5,7 @@ Legacy compatibility smoke for the explicitly opted-in direct-gateway-to-Ollama 
 
 ## Synopsis
 ```
-python3 -I scripts/compose-smoke.py [--gateway URL] [--web URL] [--model NAME] [--compose-file FILE] [--timeout SECONDS]
+COMPOSE_FILE=docker-compose.yml:docker-compose.direct.yml python3 -I scripts/compose-smoke.py [--gateway URL] [--web URL] [--model NAME] [--compose-file FILE] [--timeout SECONDS]
 ```
 Run it from the repository root, against a legacy compatibility stack already started with the explicit overlay, with the model pulled.
 
@@ -14,7 +14,7 @@ Run it from the repository root, against a legacy compatibility stack already st
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up --build --wait
 docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init
-python3 -I scripts/compose-smoke.py --model llama3.2:1b
+COMPOSE_FILE=docker-compose.yml:docker-compose.direct.yml python3 -I scripts/compose-smoke.py --model llama3.2:1b
 ```
 
 ## Privileges
