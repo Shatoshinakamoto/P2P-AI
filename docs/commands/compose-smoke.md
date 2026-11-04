@@ -1,13 +1,21 @@
 # `scripts/compose-smoke.py`
 
 ## Purpose
-End-to-end smoke test of the root `docker-compose.yml` stack: Ollama, the Go gateway and the web app. It proves that the stack a developer starts with `scripts/dev-stack` or `docker compose up` works from end to end, including its security checks, and that gateway API keys survive a gateway restart. CI runs it in the `compose-smoke` job on every pull request and push. Image publishing (`build-images`) waits for it.
+Legacy compatibility smoke for the explicitly opted-in direct-gateway-to-Ollama stack. It uses `docker-compose.direct.yml` and the `direct-ollama` profile to verify the historical gateway/web behavior and gateway state persistence. This is **not** a P2P node relay test and must never be used as evidence that P2P inference works. The canonical P2P route is tested separately by `scripts/p2p.py docker-p2p` and `scripts/p2p-network-check.py`. CI runs both gates.
 
 ## Synopsis
 ```
 python3 -I scripts/compose-smoke.py [--gateway URL] [--web URL] [--model NAME] [--compose-file FILE] [--timeout SECONDS]
 ```
-Run it from the repository root, against a stack that is already up, with the model pulled.
+Run it from the repository root, against a legacy compatibility stack already started with the explicit overlay, with the model pulled.
+
+## Start the legacy compatibility stack
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up --build --wait
+docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init
+python3 -I scripts/compose-smoke.py --model llama3.2:1b
+```
 
 ## Privileges
 Runs as an ordinary user. It needs:
@@ -50,13 +58,13 @@ The script sets `WEB_GATEWAY_API_KEY` only for the `docker compose up` call that
 | 4 | `GET /v1/models` with the new key lists `--model` | waits up to `--timeout`. The gateway refreshes Ollama's model list every 15 s |
 | 5 | `POST /v1/chat/completions` through the gateway | 200 with non-empty text |
 | 5a | Only with `GATEWAY_METRICS_TOKEN`: `/metrics` with the admin key, then with the metrics token | 401, then 200 showing the inference request and neither the user key nor its ID |
-| 6 | `docker compose up -d --wait --no-deps web` with the key | exit 0, then `/api/health` 200 |
+| 6 | `docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d --wait --no-deps web` with the key | exit 0, then `/api/health` 200 |
 | 7 | Web sign-in with the bootstrap admin | 200, session and CSRF cookies set |
 | 8 | Web `/api/models` without a session | 401 |
 | 9 | Web `/api/models` with the session | 200, `source: gateway`, lists the model |
 | 10 | Web `/api/chat` without the `X-CSRF-Token` header | 403 |
 | 11 | Web `/api/chat` with the token (web to gateway to Ollama) | 200 with non-empty text |
-| 12 | `docker compose restart gateway`, then health | exit 0, then 200 |
+| 12 | `docker compose -f docker-compose.yml -f docker-compose.direct.yml restart gateway`, then health | exit 0, then 200 |
 | 13 | The key still works after the restart (`GET /v1/usage`) | 200. This proves `GATEWAY_STATE_FILE` persistence |
 | 14 | Model list and web chat after the restart | as in 4 and 11 |
 | 15 | `DELETE /v1/admin/keys/{id}`, then the key again | 200, then 401 |
