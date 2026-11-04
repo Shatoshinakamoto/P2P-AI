@@ -20,7 +20,8 @@ This is an audit and migration plan. It does not claim that the missing source a
 | Multi-language compute nodes | `P2P-AI-Nodes/` | Keep as the node implementation family. |
 | Web application | `p2p-ai-model-network/web/` | Keep as the frontend; reconcile its path with the documented `web/` convention separately. |
 | C++ distributed runtime | `distributed-ai-model-network/runtime/` | Keep as the native execution/data-plane foundation. |
-| Legacy Go worker policy | `p2p-ai-model-network/worker/` | Treat as a legacy/limited package until its ownership is reconciled with `P2P-AI-Nodes/Go`. |
+| Canonical Go node/worker | `P2P-AI-Nodes/Go/internal/node/` | Confirmed owner for worker lifecycle integration; already contains identity/crypto, policy, Ollama executor, model management, hardware discovery and tests. Extend this package. |
+| Legacy Go worker policy | `p2p-ai-model-network/worker/` | Do not treat as canonical; reconcile or retire after checking references. |
 | Legacy Go gateway | `p2p-ai-model-network/gateway/` | Do not revive; repository traceability identifies it as non-compiling and superseded by `P2P-AI-Gateways/Go`. |
 
 Relevant existing runtime sources include the pipeline/cluster planners, stage protocol, mTLS transport, llama adapter boundary, and runtime tests under `distributed-ai-model-network/runtime/`. These are already in this repository and should be integrated with the gateway/worker path rather than copied into a second runtime tree.
@@ -57,7 +58,7 @@ Do not keep two active Go gateways or two independent worker implementations wit
 
 ### 2. Recover and import Go worker lifecycle code
 
-Import the earlier shard lifecycle, signed assignment verifier, durable lease store, and tests into the canonical worker module. Preserve typed operations only. The worker must independently enforce:
+Extend `P2P-AI-Nodes/Go/internal/node/` with the earlier shard lifecycle, signed assignment verifier, durable lease store, and tests. The current node already has an `Executor` with a cancellation flag, but the inspected implementation does not yet expose the earlier `InferenceContext` / `ContextExecutor` propagation contract. Replace polling-only cancellation with context-driven cancellation through the Ollama/runtime adapter without breaking the current job protocol. Preserve typed operations only. The worker must independently enforce:
 
 - mTLS peer identity and gateway identity binding;
 - signed, expiring assignment and strict target peer/device binding;
@@ -109,6 +110,6 @@ The audited Git tree contains a root-level `.env` entry. Its contents were inten
 
 ## Immediate next implementation slice
 
-Recover the exact prior Go source artifact for the shard lifecycle + signed assignments + durable leases, compare it against the current canonical worker tree, then port only missing code and tests into `P2P-AI-Nodes/Go` (or the confirmed canonical Go worker package). Follow with the Go gateway deployment coordinator integration and a worker-to-worker C++ runtime bridge.
+Recover the exact prior Go source artifact for the shard lifecycle + signed assignments + durable leases, compare it against the confirmed canonical package `P2P-AI-Nodes/Go/internal/node/`, then port only missing code and tests. In the same slice, integrate `InferenceContext` / `ContextExecutor` cancellation semantics into the existing Go executor and backend adapter. Follow with the Go gateway deployment coordinator integration and a worker-to-worker C++ runtime bridge.
 
 This audit intentionally avoids copying old gateway implementations wholesale: the current repository already has a more complete gateway and cross-language node family.
