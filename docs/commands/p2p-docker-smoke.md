@@ -49,9 +49,10 @@ for the temporary secret file still requires a runtime verification.
    public key is mounted into the node.
 5. The Python node initiates its outbound connection to NodeBridge, authenticates, registers, and becomes
    online before network assertions begin.
-6. Gateway, NodeBridge, web, ingress and the node cannot reach the legacy Ollama canary. Gateway, bridge,
+6. Inspect actual Docker network membership and require the exact expected network set for gateway, bridge, web, ingress, node, legacy canary and provider Ollama; any extra network attachment fails the test.
+7. Gateway, NodeBridge, web, ingress and the node cannot reach the legacy Ollama canary. Gateway, bridge,
    web and ingress cannot reach provider Ollama. Only the provider node can reach its provider Ollama.
-7. Web can reach gateway; gateway can reach NodeBridge; node can reach NodeBridge. Node cannot bypass the
+15. Web can reach gateway; gateway can reach NodeBridge; node can reach NodeBridge. Node cannot bypass the
    bridge to reach gateway; web and ingress cannot reach NodeBridge; bridge cannot reach web.
 8. An authenticated OpenAI-compatible chat request travels gateway → NodeBridge → P2P node → provider Ollama
    and returns non-empty content. Unauthenticated requests are rejected. The temporary user API key is
