@@ -9,7 +9,7 @@
 
 Consolidate proven work from the earlier **P2P GPU Network** and **Distributed Inference Architecture** efforts into this repository without duplicating existing implementations, weakening security boundaries, or presenting simulated behavior as distributed inference.
 
-This is an audit and migration plan. It does not claim that the missing source archives have been imported or that a two-machine distributed inference run has passed.
+This is an audit and migration plan. The user supplied two source archives on 2026-11-04; they have been inventoried and their standalone Go packages were tested, but their code has not yet been imported into the canonical current modules. No two-machine distributed inference run has passed.
 
 ## Repository components already present
 
@@ -28,7 +28,7 @@ Relevant existing runtime sources include the pipeline/cluster planners, stage p
 
 ## Earlier implementations to recover and integrate
 
-The following work was implemented and tested in the earlier Go project history. The archived source payloads are not present in the current Git tree as independently addressable source files, so this audit records the intended imports and does not recreate them from memory.
+The following work was implemented in the earlier Go project. The actual source archives are available in this conversation but are not committed to the current Git tree. Their Go packages were extracted and tested in isolation; these results do not validate integration with the current repository.
 
 | Earlier implementation | Evidence/status from prior milestone | Target |
 |---|---|---|
@@ -41,8 +41,19 @@ The following work was implemented and tested in the earlier Go project history.
 | Durable worker leases | Private atomic JSON journal, persistent nonce history/fencing, symlink/permission/corruption checks and fail-closed persistence behavior; Go race/vet/smoke checks passed | Integrate into worker startup before accepting assignments; retain single-process journal limitation until locking/HA is designed. |
 | Durable deployment coordinator | Gateway-side deployment journal, restart fencing and reconciliation primitives | Integrate with the canonical gateway only after authenticated shard RPC exists. |
 | Runtime adapter boundary | Runtime-neutral typed adapter; llama.cpp/GGML first on controlled LAN, vLLM separately for homogeneous GPU-rich clusters | Keep the adapter boundary; no generic command/process execution API. |
+| Ed25519 gateway signing-key store | 2026-11-03 archive: `internal/keys/keystore.go` and tests; atomic 0600 file writes, strict JSON/key-pair validation, symlink/permission rejection, key rotation and public-key export. Standalone `go test ./...` and `go vet ./...` passed here. | Candidate package for the future shard-assignment signing identity. It is not the existing API-key KeyStore and must not replace API-key storage. |
+| mTLS peer identity | 2026-11-02 archive: TLS 1.3 client/server config, verified SPIFFE URI peer identity and role checks; tests included. | Compare with current Go gateway TLS and NodeBridge authentication; adopt only after protocol and identity ownership are decided. |
 
 Historical milestone evidence and design notes are in the project's prior artifact records, including `SIGNED_DEPLOYMENT_ASSIGNMENTS.md`, `WORKER_DURABLE_LEASES.md`, `DISTRIBUTED_LARGE_MODELS.md`, and `RUNTIME_ADAPTER_DECISION.md`. Those records describe tested library components and their limitations; they do not establish end-to-end integration.
+
+
+## Newly supplied source archives (2026-11-04)
+
+- 2026-11-02 peer-identity archive: includes Go worker code (worker and shard lifecycle), gateway deployment coordinator and persistent deployment journal, heterogeneous layer planner, protocol types/protobuf, mTLS/SPIFFE identity helpers, tests, reports and Linux-amd64 build artifacts. The source tree is under the archive's projects/P2P-AI-Gateways/Go path.
+- 2026-11-03 gateway key-store archive: includes internal/keys/keystore.go, keystore_test.go, design notes and a Linux-amd64 static library. The Go package passed go test ./... and go vet ./... when extracted in this session.
+- The 2026-11-02 archived Go project passed go test ./... and go vet ./... when extracted in this session. The race-test attempt was interrupted by the execution time limit; it is not counted as a pass.
+- Do not import the prebuilt Linux-amd64 binaries or static library as source. Rebuild from reviewed source for the target platform.
+- These archived packages use the older module path and gateway/worker interfaces. Import the source selectively into P2P-AI-Nodes/Go and P2P-AI-Gateways/Go only after API adaptation, test migration and protocol-version review. In particular, the archived Ed25519 signing-key store serves assignment signatures; it is distinct from the current gateway API-key hash store and the NodeBridge peer identity.
 
 ## Recommended consolidation order
 
