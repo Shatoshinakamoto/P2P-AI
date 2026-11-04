@@ -18,8 +18,8 @@
 | `WEB_GATEWAY_API_KEY` | secret string | empty | no | web (`GATEWAY_API_KEY`) | Gateway API key for chat through the gateway. Create one with `POST /v1/admin/keys`. |
 | `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` | string, secret | empty | no | web (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | One-time bootstrap of the first web admin (password at least 12 characters). Ignored once an admin exists. Unset after first start so the password does not stay in the container environment. |
 | `OLLAMA_MODEL` | string | `llama3.2:1b` | no | ollama-model-init | Model pulled by the `init` profile. |
-| `GATEWAY_OLLAMA_URL` | URL or empty | `http://ollama:11434` | no | gateway | Optional static Ollama node. Empty disables it for P2P-only integration tests. |
-| `P2P_GATEWAY_HOST_PORT`, `P2P_WEB_HOST_PORT` | TCP ports | `8080`, `3000` | no | gateway, web | Loopback host ports; the docker-p2p runner allocates free ports to avoid colliding with the normal development stack. |
+| `GATEWAY_OLLAMA_URL` | URL or empty | empty in P2P profile | no | gateway | Optional legacy direct Ollama registration. Must be empty in all P2P tests; the gateway is network-isolated from `provider_backend`. |
+| `P2P_GATEWAY_HOST_PORT`, `P2P_WEB_HOST_PORT` | TCP ports | `8080`, `3000` | no | gateway, web | Loopback host ports; the P2P runner allocates free ports to avoid colliding with the normal development stack. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | 1–100 | `100` in P2P test profile | no | p2p-node | Worker overload threshold for the CPU-only Docker integration; production nodes should use stricter local policy. |
 | `P2P_GATEWAY_IMAGE`, `P2P_WEB_IMAGE`, `P2P_RUNTIME_TEST_IMAGE` | image reference | `p2p-ai/<name>:dev` | no | gateway, web, p2p-runtime-tests | Image tags to build or pull. CI uses them to publish to GHCR. Pin a digest when pulling a published image. |
 
@@ -31,10 +31,10 @@
 | Key | Value | Security note |
 |---|---|---|
 | `image` | `ollama/ollama:0.40.13@sha256:…` | Pinned by digest (CIS Docker 4.2, SLSA). |
-| `environment.OLLAMA_HOST` | `0.0.0.0:11434` | Listens on the private network. Reachable from the host only through the loopback port below. |
+| `environment.OLLAMA_HOST` | `0.0.0.0:11434` | Listens on its assigned private network. The P2P provider instance is isolated from gateway/web. |
 | `environment.OLLAMA_KEEP_ALIVE` | `-1` | Keeps the warmed model resident for the P2P Docker integration. |
 | `environment.OLLAMA_ORIGINS` | `http://localhost:3000,http://localhost:8080` | CORS allow-list for browser calls. Keep it to origins you serve. |
-| `ports` | `127.0.0.1:11434:11434` | Loopback only. Ollama has no authentication: never publish it on `0.0.0.0`. |
+| `ports` | none by default | Ollama has no authentication: never publish it on `0.0.0.0`. |
 | `volumes` | `ollama_data:/root/.ollama` | Model cache. |
 | `healthcheck` | `ollama list` | |
 
@@ -91,6 +91,22 @@ Builds `distributed-ai-model-network/Dockerfile` and runs `./test_runtime` once.
 | `command` | `redis-server --appendonly yes` | Durable shared state. |
 | `ports` | none | Reachable only on the private network. It has no password here: add `requirepass` (or ACLs) and TLS before any other host can reach it. |
 | `volumes` | `redis_data:/data` | |
+
+## P2P network isolation (profile `p2p-node`)
+
+The P2P profile uses a different Ollama service (`p2p-ollama`) and three Docker networks:
+
+| Network | Members | Purpose |
+|---|---|---|
+| `app_control` | web, gateway, bridge | Web-to-gateway requests and gateway-to-bridge inference relay |
+| `provider_control` | bridge, p2p-node | Node-initiated peer authentication, heartbeat, commands and result events |
+| `provider_backend` (internal) | p2p-node, p2p-ollama, p2p-model-init | Provider-local Ollama inference only |
+
+The gateway and web are not members of `provider_control` or `provider_backend`. The bridge is not a member of `provider_backend`. The P2P node is the only long-running service attached to both provider networks. Thus the gateway cannot resolve or connect to the P2P Ollama service, and the bridge cannot access the provider's Ollama API.
+
+The normal development `ollama` service remains on `app_control` for the legacy direct-Ollama development workflow. **Do not start that service in the P2P-only test.** The supported launcher explicitly starts `gateway web p2p-ollama`, initializes the P2P model, then starts `bridge p2p-node`; it does not start the normal `ollama` service. Keep `GATEWAY_OLLAMA_URL` empty. The P2P profile removes `OLLAMA_URL` from the web container so browser requests cannot bypass the gateway.
+
+This is a development HTTP topology, not a production WAN security configuration. Use TLS/mTLS and authenticated trust roots across host boundaries.
 
 ## Networks and volumes
 * `p2p`: one bridge network for every service.
