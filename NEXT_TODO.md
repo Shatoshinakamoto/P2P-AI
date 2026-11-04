@@ -86,8 +86,8 @@ Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling
 
 ### 1.2 Known gaps confirmed by source/docs
 
-- [ ] Root Compose puts gateway, bridge, node, Ollama and web on a shared `p2p` network. The gateway can potentially reach Ollama directly at the network layer even when `GATEWAY_OLLAMA_URL` is empty.
-- [ ] Root Compose sets `OLLAMA_URL=http://ollama:11434` in the web container. Gateway mode currently takes precedence in `engine.ts`, but the direct URL is an unnecessary bypass/fallback surface and should be removed from the P2P test/deployment profile.
+- [~] Root Compose now has a P2P-specific `p2p-ollama` service and segmented internal `app_control`, `provider_control`, and `provider_backend` networks. Only the node joins provider backend; bridge joins app + provider control; gateway/web remain on app control. One-shot model-init containers alone receive `model_egress`. The legacy default `ollama` service remains on app_control for the separately documented direct-development stack. Docker execution/network probes have not yet run.
+- [~] Removed `OLLAMA_URL` from the root web service so web gateway mode has no direct Ollama URL available. A runtime/config assertion and browser negative test are still pending.
 - [ ] Current P2P Docker smoke calls the gateway API directly; it does not prove the browser/web chat route reaches the same P2P node.
 - [ ] Current P2P Docker smoke checks online registration and a non-empty completion, but needs stronger attribution, node-offline/no-fallback tests, Ollama-down tests, network-isolation checks, and streaming/cancellation assertions.
 - [ ] Current Docker P2P profile exercises the Python node only. It does not test all five node languages in containers.
@@ -392,8 +392,8 @@ All real profiles must:
 
 ## 9. Active sprint — do these in order
 
-- [ ] **A1 — Fix Docker network segmentation** so gateway/web/bridge cannot reach Ollama; node alone bridges the provider backend and control networks.
-- [ ] **A2 — Remove web's direct Ollama configuration** from the P2P profile and add a fail-closed gateway-mode assertion.
+- [~] **A1 — Implemented in Compose:** segmented internal networks and a separate provider Ollama service. Added `scripts/p2p-network-check.py` to prove gateway/bridge/web cannot reach provider Ollama while node can. Runtime test remains pending.
+- [~] **A2 — Removed `OLLAMA_URL` from the web container** and made P2P launcher set `GATEWAY_OLLAMA_URL` empty. Add and run fail-closed gateway-mode assertions next.
 - [ ] **A3 — Strengthen P2P smoke instrumentation** with correlation IDs, node execution proof, model digest and bridge/gateway registry assertions.
 - [ ] **A4 — Add negative no-node/no-Ollama tests** proving no direct fallback or simulated success.
 - [ ] **A5 — Add actual web/browser P2P chat smoke** and prove the same request path end-to-end.
