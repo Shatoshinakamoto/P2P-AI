@@ -20,9 +20,15 @@ type Running struct {
 
 type Ollama struct{ c *Client }
 
-func NewOllama(base string) (*Ollama, error) {
-	c, err := NewClient(base, TLSConfig{}, 10*time.Minute)
-	return &Ollama{c}, err
+func NewOllama(base string) (*Ollama, error) { return NewOllamaWithTLS(base, TLSConfig{}) }
+
+// NewOllamaWithTLS configures a separate trust policy for the provider-local Ollama endpoint.
+func NewOllamaWithTLS(base string, tlsConfig TLSConfig) (*Ollama, error) {
+	c, err := NewClient(base, tlsConfig, 10*time.Minute)
+	if err != nil {
+		return nil, err
+	}
+	return &Ollama{c}, nil
 }
 
 func asList(v any) []map[string]any {
