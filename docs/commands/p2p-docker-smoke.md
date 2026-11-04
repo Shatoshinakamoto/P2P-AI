@@ -36,6 +36,7 @@ to leave the stack running.
 5. NodeBridge reports the peer online to the gateway.
 6. An authenticated OpenAI-compatible chat request travels gateway → NodeBridge → P2P node → Ollama. Gateway and bridge do not share a network with provider Ollama.
 7. The smoke test requires a non-empty model response and verifies unauthenticated requests are rejected.
+8. The fixed-upstream ingress publishes the web/gateway host ports while remaining unable to resolve or connect to provider Ollama.
 
 This test proves a single-node Docker integration path. It does not prove GPU execution, multi-host
 networking, sharded model execution, or the other four node-language implementations.
