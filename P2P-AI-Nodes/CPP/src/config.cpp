@@ -80,6 +80,7 @@ Config parse_config(const std::string& text) {
       if (x.is_string()) c.allowed_models.push_back(x.get<std::string>());
   }
   c.allow_pull = B(v, "allow_pull", false);
+  c.auto_load = B(v, "auto_load", false);
   c.max_context_tokens = F(v, "max_context_tokens", 8192);
   c.max_gpu_util_pct = F(v, "max_gpu_util_pct", 95);
   c.max_cpu_util_pct = F(v, "max_cpu_util_pct", 95);

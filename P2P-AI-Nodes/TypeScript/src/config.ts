@@ -9,7 +9,7 @@ export const HARD_MAX_MODELS = 2;
 export interface Config {
   node_name: string; gateway_url: string; gateway_id: string; gateway_public_key_hex: string;
   identity_key_file: string; ollama_url: string; mode: string; max_loaded_models: number;
-  allowed_models: string[]; allow_pull: boolean; max_context_tokens: number; max_gpu_util_pct: number;
+  allowed_models: string[]; allow_pull: boolean; auto_load: boolean; max_context_tokens: number; max_gpu_util_pct: number;
   max_cpu_util_pct: number; max_temp_c: number; heartbeat_interval_s: number; rate_limit_per_min: number;
   max_concurrent_jobs: number; compress_min_bytes: number; compress_results: boolean;
   max_decompressed_bytes: number; max_prompt_bytes: number;
@@ -23,7 +23,7 @@ export class ConfigError extends Error {}
 export function defaults(): Config {
   return {
     node_name: "", gateway_url: "", gateway_id: "", gateway_public_key_hex: "", identity_key_file: "node.key",
-    ollama_url: "http://127.0.0.1:11434", mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false,
+    ollama_url: "http://127.0.0.1:11434", mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false, auto_load: false,
     max_context_tokens: 8192, max_gpu_util_pct: 95, max_cpu_util_pct: 95, max_temp_c: 85, heartbeat_interval_s: 5,
     rate_limit_per_min: 60, max_concurrent_jobs: 2, compress_min_bytes: 1024, compress_results: true,
     max_decompressed_bytes: 16 * 1024 * 1024, max_prompt_bytes: 1024 * 1024,
@@ -52,6 +52,8 @@ export function parse(text: string): Config {
   for (const k of ["max_context_tokens", "rate_limit_per_min", "max_concurrent_jobs", "compress_min_bytes", "max_decompressed_bytes", "max_prompt_bytes", "heartbeat_interval_s"])
     if (!(Number(cfg[k]) > 0)) throw new ConfigError(`${k} must be > 0`);
   if (!Array.isArray(cfg.allowed_models)) throw new ConfigError("allowed_models must be a list");
+  // SECURITY: strict type check so a string such as "false" cannot turn the feature on (CWE-20).
+  if (typeof cfg.auto_load !== "boolean") throw new ConfigError("auto_load must be true or false");
   return cfg as Config;
 }
 

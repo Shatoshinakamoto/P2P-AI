@@ -16,6 +16,8 @@ export class Node {
   ident: Identity; ollama: OllamaLike; gw: Http; verifier: EnvelopeVerifier; hw: Hardware; executor: Executor;
   token = ""; registered = false; stopped = false; backoff = 1; private modelLock: Promise<void> = Promise.resolve();
   private httpd?: http.Server; private sleepTimer?: NodeJS.Timeout; private wake?: () => void;
+  /** The running background auto-load, if any (at most one at a time). Tests await it. */
+  autoLoading?: Promise<void>;
   constructor(public cfg: Config, ollama?: OllamaLike) {
     this.ident = Identity.loadOrCreate(cfg.identity_key_file);
     this.ollama = ollama ?? new OllamaClient(cfg.ollama_url);
@@ -161,9 +163,42 @@ export class Node {
     if (l.length > cap) await this.withLock(async () => { for (const m of [...l].sort((a, b) => b.size - a.size).slice(0, l.length - cap)) await this.ollama.unload(m.name); });
   }
 
+  /**
+   * Loads one installed, allowed model when Ollama reports none loaded (config `auto_load`).
+   *
+   * The bridge only routes to models a node reports as loaded (`/api/ps`). After the provider's
+   * Ollama restarts nothing is loaded, so without this the node stays online but unusable.
+   * Candidates are `allowed_models` in order, or the recommended models when that list is empty;
+   * the first one in `/api/tags` is loaded in the background (a CPU load can take minutes), at
+   * most one at a time.
+   *
+   * Security: never pulls and only loads a model the operator both allowed and installed, so a
+   * gateway cannot use it to make the node fetch or run anything new (NIST SP 800-53 CM-7).
+   * Skipped when `max_loaded_models` is 0 so it never fights `reconcile`.
+   * @returns the running load, or undefined when nothing was started.
+   */
+  autoLoad(): Promise<void> | undefined {
+    if (!this.cfg.auto_load || Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS) < 1) return undefined;
+    if (this.autoLoading) return this.autoLoading; // SECURITY: single flight (CWE-400)
+    const run = async () => {
+      if ((await this.loaded()).length) return;
+      let installed: Set<string>;
+      try { installed = new Set((await this.ollama.tags()).map((t: { name: string }) => t.name)); } catch { return; }
+      const candidates = this.cfg.allowed_models.length ? this.cfg.allowed_models : this.recommended();
+      const name = candidates.find((c) => installed.has(c));
+      if (!name) return;
+      // The name comes from the operator's config, not the network, so logging it is safe (CWE-117).
+      try { await this.withLock(() => this.ollama.load(name)); console.error(`auto-loaded ${name}`); }
+      catch { console.error(`auto-load failed: ${name}`); }
+    };
+    this.autoLoading = run().finally(() => { this.autoLoading = undefined; });
+    return this.autoLoading;
+  }
+
   async cycle() {
     if (!this.registered) await this.register();
     await this.reconcile();
+    void this.autoLoad(); // background: never delays the heartbeat
     const resp = await this.authed("/v1/node/heartbeat", { status: await this.workerStatus() });
     for (const env of (resp.commands ?? []).slice(0, 32)) await this.handleEnvelope(env);
   }

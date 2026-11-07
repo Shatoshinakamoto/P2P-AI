@@ -362,6 +362,43 @@ TEST(reconcile_hard_cap) {
   CHECK_EQ(o.loaded_count(), 2u);
 }
 
+// Docker recovery stage: the provider Ollama restarted, nothing is loaded; with auto_load the
+// node loads its allowed, installed model again by itself.
+TEST(auto_load_recovers_after_ollama_restart) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.auto_load = true;
+  c.allowed_models = {"not-installed:1", "llama3.2:3b"};
+  Node n(c);
+  n.cycle();
+  n.wait_jobs();
+  CHECK_EQ(o.loaded_count(), 1u);
+  o.set_loaded({});
+  n.cycle();
+  n.wait_jobs();
+  CHECK_EQ(o.loaded_count(), 1u);
+  std::lock_guard<std::mutex> lk(o.mu);
+  CHECK_EQ(o.loaded[0].name, std::string("llama3.2:3b"));
+}
+
+TEST(auto_load_off_by_default_never_pulls_needs_slot) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  CHECK(!c.auto_load);
+  { Node n(c); n.cycle(); n.wait_jobs(); }
+  CHECK_EQ(o.loaded_count(), 0u);
+  c.auto_load = true; c.allow_pull = true; c.allowed_models = {"evil-model:1"};
+  { Node n(c); n.cycle(); n.wait_jobs(); }
+  CHECK_EQ(o.loaded_count(), 0u);
+  c.allowed_models = {"llama3.2:1b"}; c.max_loaded_models = 0;
+  { Node n(c); n.cycle(); n.wait_jobs(); }
+  CHECK_EQ(o.loaded_count(), 0u);
+  bool threw = false;
+  try { parse_config(R"({"node_name":"t","gateway_url":"http://g","gateway_id":"g","gateway_public_key_hex":")" + g.pubhex() + R"(","auto_load":"yes"})"); }
+  catch (...) { threw = true; }
+  CHECK(threw);
+}
+
 TEST(reregister_after_401) {
   MockGateway g; MockOllama o;
   Node n(make_cfg(g, o));

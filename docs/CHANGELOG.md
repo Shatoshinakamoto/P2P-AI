@@ -1,3 +1,13 @@
+## 2026-11-07 - auto_load in every node language
+
+### Added
+- `auto_load` (default `false`) in the Go, Rust, TypeScript and C++ nodes, matching the Python node: when Ollama has no model loaded, for example after it restarts, the node loads the first allowed model that is already installed, on a background thread, one at a time. It never pulls and is skipped when `max_loaded_models` is 0. The Python node gained the same `max_loaded_models` guard. NODE-SPEC section 10, `P2P-AI-Nodes/docs/FEATURES.md` and `SECURITY.md` updated.
+- Tests per language: recovery after an Ollama restart, off by default, never pulls a model that is not installed, no load without a model slot, non-boolean value rejected.
+
+### Verification
+- Go `go test -race ./...`; Rust `cargo test` (17 integration + 11 unit); TypeScript `npm test` (68 pass, 1 skipped); C++ `p2pnode_tests` 39/39; Python `pytest` 72 passed, 1 skipped.
+- The C++ node was built here with dependency sources fetched through the Go module proxy (json 3.11.3, zlib 1.3.1, Monocypher 4.0.2 by commit) and httplib 0.61.0, because the pinned httplib 0.62.0 download is blocked on this runner. The Docker image still builds with the pinned, hash-checked 0.62.0.
+
 ## 2026-11-07 - Lock down native node enrollment in the Go gateway
 
 ### Security

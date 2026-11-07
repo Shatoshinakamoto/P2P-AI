@@ -44,7 +44,10 @@ pub struct Node {
     verifier: EnvelopeVerifier,
     pub hw: Hardware,
     pub exec: Arc<Executor>,
-    model_lock: Mutex<()>,
+    // Shared with the background auto-load thread.
+    model_lock: Arc<Mutex<()>>,
+    // Set while a background auto-load runs, so each cycle starts at most one.
+    autoload_busy: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
     jobs: Mutex<Vec<JoinHandle<()>>>,
 }
@@ -94,7 +97,8 @@ impl Node {
             gw,
             hw,
             exec,
-            model_lock: Mutex::new(()),
+            model_lock: Arc::new(Mutex::new(())),
+            autoload_busy: Arc::new(AtomicBool::new(false)),
             stop: Arc::new(AtomicBool::new(false)),
             jobs: Mutex::new(vec![]),
         })
@@ -152,7 +156,13 @@ impl Node {
     }
 
     pub fn capabilities(&self) -> Value {
-        let model_names: Vec<String> = self.ollama.tags().unwrap_or_default().into_iter().map(|t| t.name).collect();
+        let model_names: Vec<String> = self
+            .ollama
+            .tags()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
         let mut devices: Vec<Value> = self.hw.gpus.iter().enumerate().map(|(i, g)| {
             let free = if g.free_gb > 0.0 { g.free_gb } else { g.vram_gb };
             json!({"index": i, "vendor": g.vendor, "model": g.model, "vram_total_bytes": (g.vram_gb * GB) as i64,             "vram_free_bytes": (free * GB) as i64, "backend": if g.backend.is_empty() { default_backend(&g.vendor) } else { g.backend.as_str() }, "driver": g.driver})
@@ -402,12 +412,77 @@ impl Node {
         }
     }
 
+    /// Loads one installed, allowed model when Ollama reports none loaded (config `auto_load`).
+    ///
+    /// The bridge only routes to models a node reports as loaded (`/api/ps`). After the
+    /// provider's Ollama restarts nothing is loaded, so without this the node stays online but
+    /// unusable. Candidates are `allowed_models` in order, or the recommended models when that
+    /// list is empty; the first one in `/api/tags` is loaded on a background thread (a CPU load
+    /// can take minutes), at most one at a time.
+    ///
+    /// Security: never pulls and only loads a model the operator both allowed and installed,
+    /// so a gateway cannot use it to make the node fetch or run anything new (NIST SP 800-53
+    /// CM-7). Skipped when `max_loaded_models` is 0 so it never fights `reconcile`.
+    pub fn auto_load(&self) {
+        if !self.cfg.auto_load || self.cfg.max_loaded_models.min(HARD_MAX_MODELS) < 1 {
+            return;
+        }
+        // SECURITY: single-flight guard bounds the work a slow Ollama can cause (CWE-400).
+        if self
+            .autoload_busy
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return;
+        }
+        let pick = || -> Option<String> {
+            if !self.loaded().is_empty() {
+                return None;
+            }
+            let installed: Vec<String> = self
+                .ollama
+                .tags()
+                .ok()?
+                .into_iter()
+                .map(|t| t.name)
+                .collect();
+            let candidates = if self.cfg.allowed_models.is_empty() {
+                self.recommended()
+            } else {
+                self.cfg.allowed_models.clone()
+            };
+            candidates.into_iter().find(|c| installed.contains(c))
+        };
+        let Some(name) = pick() else {
+            self.autoload_busy.store(false, Ordering::SeqCst);
+            return;
+        };
+        let (ollama, lock, busy) = (
+            self.ollama.clone(),
+            self.model_lock.clone(),
+            self.autoload_busy.clone(),
+        );
+        let h = std::thread::spawn(move || {
+            {
+                let _g = lock.lock().unwrap();
+                // The name comes from the operator's config, not from the network (CWE-117).
+                match ollama.load(&name) {
+                    Ok(_) => eprintln!("auto-loaded {name}"),
+                    Err(_) => eprintln!("auto-load failed: {name}"),
+                }
+            }
+            busy.store(false, Ordering::SeqCst);
+        });
+        self.jobs.lock().unwrap().push(h);
+    }
+
     /// One registration-if-needed + reconcile + heartbeat + command round.
     pub fn cycle(&self) -> Result<(), String> {
         if !self.registered() {
             self.register()?;
         }
         self.reconcile();
+        self.auto_load();
         let resp = self
             .gw
             .authed(

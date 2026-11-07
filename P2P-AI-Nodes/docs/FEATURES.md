@@ -20,6 +20,7 @@ Nodes are outbound-only (node-initiated HTTP), so contributors need no open inbo
 - Hard cap of **2 loaded models** (`min(max_loaded_models, 2)`); surplus is unloaded each cycle (largest first).
 - Recommendation from hardware: budget 0.9×largest-GPU VRAM, or 0.5×RAM (≤14B params) on CPU-only; secondary model must be ≤4B params and fit the remaining budget. Example: 4 cores/16 GB/no GPU → `llama3.1:8b` + `llama3.2:3b`.
 - Allowed models come from `allowed_models` (or the default catalog); digests must match Ollama's. `allow_pull` is off by default and a pulled digest must equal the signed one.
+- Optional `auto_load` (off by default, all five nodes): when Ollama has no model loaded, for example after it restarts, the node loads the first allowed model that is already installed, in the background. It never pulls.
 
 ## Resource policy
 Modes `PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED` (origin gating), context-token limit, GPU/CPU/temperature ceilings, `max_concurrent_jobs`, token-bucket `rate_limit_per_min`, loopback-only status.

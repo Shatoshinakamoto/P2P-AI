@@ -39,16 +39,19 @@ type HardwareConfig struct {
 }
 
 type Config struct {
-	NodeName             string         `json:"node_name"`
-	GatewayURL           string         `json:"gateway_url"`
-	GatewayID            string         `json:"gateway_id"`
-	GatewayPublicKeyHex  string         `json:"gateway_public_key_hex"`
-	IdentityKeyFile      string         `json:"identity_key_file"`
-	OllamaURL            string         `json:"ollama_url"`
-	Mode                 string         `json:"mode"`
-	MaxLoadedModels      int            `json:"max_loaded_models"`
-	AllowedModels        []string       `json:"allowed_models"`
-	AllowPull            bool           `json:"allow_pull"`
+	NodeName            string   `json:"node_name"`
+	GatewayURL          string   `json:"gateway_url"`
+	GatewayID           string   `json:"gateway_id"`
+	GatewayPublicKeyHex string   `json:"gateway_public_key_hex"`
+	IdentityKeyFile     string   `json:"identity_key_file"`
+	OllamaURL           string   `json:"ollama_url"`
+	Mode                string   `json:"mode"`
+	MaxLoadedModels     int      `json:"max_loaded_models"`
+	AllowedModels       []string `json:"allowed_models"`
+	AllowPull           bool     `json:"allow_pull"`
+	// AutoLoad re-loads one allowed, already-installed model when Ollama has none loaded
+	// (e.g. after the provider Ollama restarts). Never pulls. Default false.
+	AutoLoad             bool           `json:"auto_load"`
 	MaxContextTokens     int            `json:"max_context_tokens"`
 	MaxGPUUtilPct        float64        `json:"max_gpu_util_pct"`
 	MaxCPUUtilPct        float64        `json:"max_cpu_util_pct"`

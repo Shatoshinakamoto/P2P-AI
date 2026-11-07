@@ -248,7 +248,10 @@ class Node:
         Security: never pulls (no network download, ``allow_pull`` is not consulted) and only
         loads a model the operator already allowed and installed, so a gateway cannot use it to
         make the node fetch or run anything new (deny by default, NIST SP 800-53 CM-7).
+        Skipped when ``max_loaded_models`` is 0, so it never fights ``reconcile``.
         """
+        if min(self.cfg["max_loaded_models"], HARD_MAX_MODELS) < 1:
+            return
         if self._autoload_busy.is_set() or self._loaded():
             return
         try:

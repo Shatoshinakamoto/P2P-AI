@@ -331,6 +331,61 @@ fn setup() -> (MockGateway, MockOllama, Node) {
     (gw, ol, n)
 }
 
+fn clear_loaded(ol: &MockOllama) {
+    ol.st.lock().unwrap().loaded.clear();
+}
+
+/// Docker recovery stage: the provider Ollama restarted, nothing is loaded; with auto_load the
+/// node loads its allowed, installed model again by itself.
+#[test]
+fn auto_load_recovers_after_ollama_restart() {
+    let (gw, ol, _) = setup();
+    let mut c = cfg_json(&gw, &ol);
+    c["auto_load"] = json!(true);
+    c["allowed_models"] = json!(["not-installed:1", "llama3.2:3b"]);
+    let n = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    n.cycle().unwrap();
+    n.wait_jobs();
+    assert_eq!(ol.loaded(), vec!["llama3.2:3b".to_string()]);
+    clear_loaded(&ol);
+    n.cycle().unwrap();
+    n.wait_jobs();
+    assert_eq!(ol.loaded(), vec!["llama3.2:3b".to_string()]);
+}
+
+#[test]
+fn auto_load_off_by_default_and_never_pulls() {
+    let (gw, ol, n) = setup();
+    assert!(!n.cfg.auto_load);
+    n.cycle().unwrap();
+    n.wait_jobs();
+    assert!(ol.loaded().is_empty());
+    let mut c = cfg_json(&gw, &ol);
+    c["auto_load"] = json!(true);
+    c["allow_pull"] = json!(true);
+    c["allowed_models"] = json!(["evil-model:1"]);
+    let n2 = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    n2.cycle().unwrap();
+    n2.wait_jobs();
+    assert!(ol.loaded().is_empty());
+    assert!(!ol.st.lock().unwrap().installed.contains_key("evil-model:1"));
+    c["auto_load"] = json!("yes");
+    assert!(config::parse(&c.to_string()).is_err());
+}
+
+#[test]
+fn auto_load_skipped_without_model_slots() {
+    let (gw, ol, _) = setup();
+    let mut c = cfg_json(&gw, &ol);
+    c["auto_load"] = json!(true);
+    c["max_loaded_models"] = json!(0);
+    c["allowed_models"] = json!(["llama3.2:1b"]);
+    let n = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    n.cycle().unwrap();
+    n.wait_jobs();
+    assert!(ol.loaded().is_empty());
+}
+
 #[test]
 fn register_and_capabilities() {
     let (gw, _ol, n) = setup();

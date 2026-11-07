@@ -2,6 +2,7 @@
 import json
 import pathlib
 import sys
+import time
 
 import pytest
 
@@ -219,6 +220,15 @@ def test_auto_load_off_by_default(env):
     assert n.cfg["auto_load"] is False
     ol.loaded.clear()
     n.cycle()
+    assert not ol.loaded
+
+
+def test_auto_load_skipped_without_model_slots(env):
+    gw, ol, n = env
+    n.cfg.update({"auto_load": True, "max_loaded_models": 0, "allowed_models": ["llama3.2:1b"]})
+    ol.loaded.clear()
+    n.cycle()
+    time.sleep(0.2)  # a wrongly started background load would have finished by now
     assert not ol.loaded
 
 

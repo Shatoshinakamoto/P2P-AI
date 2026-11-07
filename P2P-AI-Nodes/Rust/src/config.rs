@@ -18,6 +18,8 @@ pub struct Config {
     pub max_loaded_models: usize,
     pub allowed_models: Vec<String>,
     pub allow_pull: bool,
+    /// Re-load one allowed, already-installed model when Ollama has none loaded (never pulls).
+    pub auto_load: bool,
     pub max_context_tokens: f64,
     pub max_gpu_util_pct: f64,
     pub max_cpu_util_pct: f64,
@@ -102,6 +104,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
             _ => return Err("allowed_models must be a list".into()),
         },
         allow_pull: b(&v, "allow_pull", false)?,
+        auto_load: b(&v, "auto_load", false)?,
         max_context_tokens: f(&v, "max_context_tokens", 8192.0)?,
         max_gpu_util_pct: f(&v, "max_gpu_util_pct", 95.0)?,
         max_cpu_util_pct: f(&v, "max_cpu_util_pct", 95.0)?,

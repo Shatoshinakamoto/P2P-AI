@@ -1,6 +1,7 @@
 // Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, loopback status server.
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <httplib.h>
 #include "p2p.hpp"
 
@@ -223,10 +224,52 @@ void Node::reconcile() {
   for (size_t i = 0; i < l.size() - cap; i++) try { ollama->unload(l[i].name); } catch (...) {}
 }
 
+// Loads one installed, allowed model when Ollama reports none loaded (config auto_load).
+//
+// The bridge only routes to models a node reports as loaded (/api/ps). After the provider's
+// Ollama restarts nothing is loaded, so without this the node stays online but unusable.
+// Candidates are allowed_models in order, or the recommended models when that list is empty;
+// the first one in /api/tags is loaded on a background thread (a CPU load can take minutes),
+// at most one at a time. The thread is tracked in jobs_, so ~Node joins it.
+//
+// Security: never pulls and only loads a model the operator both allowed and installed, so a
+// gateway cannot use it to make the node fetch or run anything new (NIST SP 800-53 CM-7).
+// Skipped when max_loaded_models is 0 so it never fights reconcile().
+void Node::auto_load() {
+  if (!cfg.auto_load || std::min(cfg.max_loaded_models, HARD_MAX_MODELS) < 1) return;
+  bool expected = false;
+  // SECURITY: single-flight guard bounds the work a slow Ollama can cause (CWE-400).
+  if (!autoload_busy_.compare_exchange_strong(expected, true)) return;
+  std::string name;
+  try {
+    if (loaded().empty()) {
+      std::vector<std::string> installed;
+      for (auto& t : ollama->tags()) installed.push_back(t.name);
+      auto candidates = cfg.allowed_models.empty() ? recommended() : cfg.allowed_models;
+      for (auto& c : candidates)
+        if (std::find(installed.begin(), installed.end(), c) != installed.end()) { name = c; break; }
+    }
+  } catch (...) {
+    name.clear();  // Ollama unreachable: try again on a later cycle
+  }
+  if (name.empty()) { autoload_busy_ = false; return; }
+  std::lock_guard<std::mutex> g(jobs_mu_);
+  jobs_.emplace_back([this, name] {
+    {
+      std::lock_guard<std::mutex> lk(model_mu_);
+      // The name comes from the operator's config, not the network (CWE-117).
+      try { ollama->load(name); std::fprintf(stderr, "auto-loaded %s\n", name.c_str()); }
+      catch (...) { std::fprintf(stderr, "auto-load failed: %s\n", name.c_str()); }
+    }
+    autoload_busy_ = false;
+  });
+}
+
 // One registration-if-needed + reconcile + heartbeat + command round.
 void Node::cycle() {
   if (!registered_) register_node();
   reconcile();
+  auto_load();
   double u, t, fg;
   live_gpu(u, t, fg);
   json status = {{"cpu_util_pct", cpu_util_pct()}, {"gpu_util_pct", u}, {"temperature_c", t}, {"vram_free_bytes", (int64_t)(fg * GB)},
