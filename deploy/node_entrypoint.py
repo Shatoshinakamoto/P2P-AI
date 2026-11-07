@@ -53,6 +53,8 @@ def main() -> int:
         "ollama_url": os.environ.get("P2P_NODE_OLLAMA_URL", "http://mock-ollama:11434"),
         "allowed_models": models,
         "allow_pull": False,
+        # Re-load the allowed, already-installed model after the provider Ollama restarts.
+        "auto_load": True,
         "heartbeat_interval_s": float(os.environ.get("P2P_NODE_HEARTBEAT_S", "1")),
         "status_listen": "127.0.0.1:8081",
         "hardware": {"cpu_cores": 2, "ram_gb": 4, "gpus": []},

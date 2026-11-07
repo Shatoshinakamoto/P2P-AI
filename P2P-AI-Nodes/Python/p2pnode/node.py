@@ -34,6 +34,8 @@ class Node:
         self.model_lock = threading.Lock()
         self.registered = False
         self.backoff = 1.0
+        # Set while a background auto-load is running, so each heartbeat starts at most one.
+        self._autoload_busy = threading.Event()
 
     # ---- gateway session ----
     def _auth_headers(self):
@@ -233,24 +235,51 @@ class Node:
                     self.ollama.unload(m["name"])
 
     def auto_load(self):
-        """Load recommended installed models when none are loaded (optional bootstrap)."""
-        if self._loaded():
+        """Load one installed, allowed model when Ollama has none loaded (config ``auto_load``).
+
+        The bridge only routes to models the node reports as *loaded* (``/api/ps``). After the
+        provider's Ollama restarts nothing is loaded, so without this the node stayed online
+        but unusable ("model not loaded on node", HTTP 503) until someone warmed it by hand.
+
+        Picks the first entry of ``allowed_models`` that is installed (``/api/tags``), or the
+        first installed recommended model when ``allowed_models`` is empty. Runs in a
+        background thread so a slow load never delays heartbeats; at most one runs at a time.
+
+        Security: never pulls (no network download, ``allow_pull`` is not consulted) and only
+        loads a model the operator already allowed and installed, so a gateway cannot use it to
+        make the node fetch or run anything new (deny by default, NIST SP 800-53 CM-7).
+        """
+        if self._autoload_busy.is_set() or self._loaded():
             return
         try:
-            tags = {t["name"]: t for t in self.ollama.tags()}
+            installed = {t["name"] for t in self.ollama.tags()}
         except Exception:
             return
-        allowed = set(self.cfg["allowed_models"])
-        for name in self.recommended():
-            if name in tags and (not allowed or name in allowed):
+        candidates = list(self.cfg["allowed_models"]) or self.recommended()
+        name = next((n for n in candidates if n in installed), None)
+        if not name:
+            return
+        self._autoload_busy.set()
+
+        def work():
+            try:
                 with self.model_lock:
                     self.ollama.load(name)
+                log.info("auto-loaded %s", name)
+            except Exception as e:  # logged, retried on a later heartbeat
+                log.warning("auto-load of %s failed: %s", name, e)
+            finally:
+                self._autoload_busy.clear()
+
+        threading.Thread(target=work, name="auto-load", daemon=True).start()
 
     # ---- loop ----
     def cycle(self):
         if not self.registered:
             self.register()
         self.reconcile()
+        if self.cfg["auto_load"]:
+            self.auto_load()
         resp = self._authed("/v1/node/heartbeat", {"status": self.worker_status()})
         for env in (resp.get("commands") or [])[:32]:
             self.handle_envelope(env)

@@ -108,6 +108,11 @@ heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_byte
 max_decompressed_bytes, max_prompt_bytes, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
 
+`auto_load` (bool, default `false`; Python node only so far): when Ollama reports no loaded model, load the first
+`allowed_models` entry that is already installed (or the first installed recommended model when the list is empty), in
+the background, at most one at a time. It never pulls. Use it on Docker/provider nodes so a node recovers by itself after
+its Ollama restarts; other language ports must add it with a conformance test before claiming parity.
+
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
 

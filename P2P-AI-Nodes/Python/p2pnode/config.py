@@ -9,7 +9,7 @@ HARD_MAX_MODELS = 2
 DEFAULTS = {
     "node_name": "", "gateway_url": "", "gateway_id": "", "gateway_public_key_hex": "",
     "identity_key_file": "node.key", "ollama_url": "http://127.0.0.1:11434", "mode": "PUBLIC",
-    "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "max_context_tokens": 8192,
+    "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "auto_load": False, "max_context_tokens": 8192,
     "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "heartbeat_interval_s": 5.0,
     "rate_limit_per_min": 60, "max_concurrent_jobs": 2, "compress_min_bytes": 1024, "compress_results": True,
     "max_decompressed_bytes": 16 * 1024 * 1024, "max_prompt_bytes": 1024 * 1024,
@@ -46,6 +46,8 @@ def validate(cfg):
         raise ConfigError("heartbeat_interval_s must be > 0")
     if not isinstance(cfg["allowed_models"], list):
         raise ConfigError("allowed_models must be a list")
+    if not isinstance(cfg["auto_load"], bool):
+        raise ConfigError("auto_load must be true or false")
     return cfg
 
 
