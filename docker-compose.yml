@@ -13,7 +13,6 @@ services:
     image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
-      OLLAMA_KEEP_ALIVE: "-1"
       OLLAMA_ORIGINS: http://localhost:3000,http://localhost:8081
     # Host port intentionally omitted to avoid conflict with host Ollama instance; internal network uses service name ollama:11434
     # ports:
@@ -36,7 +35,7 @@ services:
       OLLAMA_HOST: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
     entrypoint: ["/bin/sh", "-ec"]
-    command: ["ollama pull \"${OLLAMA_MODEL:-llama3.2:1b}\" && ollama run \"${OLLAMA_MODEL:-llama3.2:1b}\" \"Reply with exactly: ready\""]
+    command: ["ollama pull \"$${OLLAMA_MODEL}\""]
     depends_on:
       ollama:
         condition: service_healthy
@@ -106,11 +105,16 @@ services:
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?Set GATEWAY_ADMIN_KEY (>= 16 chars)}
       GATEWAY_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?Set GATEWAY_ENROLL_TOKEN (>= 16 chars)}
       GATEWAY_SIGNING_KEY: ${GATEWAY_SIGNING_KEY:?Set GATEWAY_SIGNING_KEY (>= 16 chars)}
+<<<<<<< Updated upstream
       # Default closed: the gateway never connects directly to any Ollama service.
       # Explicit legacy-only opt-in is in docker-compose.direct.yml.
       GATEWAY_OLLAMA_URL: ${GATEWAY_OLLAMA_URL:-}
       # Enforce the P2P data path: static gateway-local Ollama nodes are forbidden.
       GATEWAY_P2P_ONLY: "true"
+=======
+      # Local Ollama is registered as a static node.
+      GATEWAY_OLLAMA_URL: http://ollama:11434
+>>>>>>> Stashed changes
       GATEWAY_MAX_BODY_BYTES: "16777216"
       # SECURITY-WARNING: INSECURE - DEV ONLY. Plaintext HTTP on the private compose
       # network; the host port is bound to loopback below. Use GATEWAY_TLS_CERT /
@@ -143,6 +147,14 @@ services:
     tmpfs: ["/tmp"]
     volumes:
       - gateway_data:/data
+<<<<<<< Updated upstream
+=======
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      ollama:
+        condition: service_healthy
+>>>>>>> Stashed changes
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
       interval: 10s
@@ -165,14 +177,25 @@ services:
         NODE_LANG: ${NODE_LANG:-cpp}
     environment:
       NODE_LANG: ${NODE_LANG:-cpp}
+    # Created by deploy/generate_node_config.py.
+    # Created by deploy/generate_node_config.py.
     volumes:
       - node_data:/data
+      - ./deploy/node-config.json:/data/node.json:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["od -An -tx1 -N32 /dev/urandom | tr -d ' \n\t' > /data/node-identity.key; chmod 0600 /data/node-identity.key; exec /usr/local/bin/p2pnode --config /data/node.json"]
+    depends_on:
+      gateway:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     tmpfs: ["/tmp"]
     restart: "no"
     networks: [web_control]
     profiles: [node]
+<<<<<<< Updated upstream
 
   # Full Docker P2P integration path. Enable with --profile p2p-node.
   # Unlike deploy/compose.yml, this uses the real Ollama service above (not the mock).
@@ -268,6 +291,10 @@ services:
     networks: [web_control]
     profiles: [p2p-test]
 
+=======
+    ports:
+      - "127.0.0.1:${P2P_NODE_STATUS_PORT:-18081}:8081"
+>>>>>>> Stashed changes
   web:
     image: ${P2P_WEB_IMAGE:-p2p-ai/web:dev}
     # SECURITY: built from the repo Dockerfile (digest-pinned base, lockfile-exact `npm ci`, standalone
@@ -296,6 +323,11 @@ services:
     # The image already runs as the unprivileged `p2p` user.
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+<<<<<<< Updated upstream
+=======
+    ports:
+      - "127.0.0.1:3000:3000"
+>>>>>>> Stashed changes
     depends_on:
       gateway:
         condition: service_healthy
@@ -388,8 +420,11 @@ volumes:
   gateway_data:
   web_data:
   node_data:
+<<<<<<< Updated upstream
   p2p_bridge_key:
   p2p_bridge_pub:
   p2p_node_data:
   p2p_ollama_data:
+=======
+>>>>>>> Stashed changes
   redis_data:

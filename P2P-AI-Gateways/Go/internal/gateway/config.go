@@ -23,6 +23,7 @@ type Cluster struct {
 
 // Config holds all gateway settings (GATEWAY_* env vars).
 type Config struct {
+<<<<<<< Updated upstream
 	Listen, AdminKey, EnrollToken, OllamaURL, SigningKey, StateFile, TLSCert, TLSKey string
 	LocalVRAMGB                                                                      float64
 	Clusters                                                                         []Cluster
@@ -38,6 +39,25 @@ type Config struct {
 	AllowInsecureHTTP                                                                bool
 	P2POnly                                                                          bool
 	ModelVRAMGB                                                                      map[string]float64
+=======
+	Listen, GatewayID, AdminKey, EnrollToken, OllamaURL, SigningKey, StateFile, TLSCert, TLSKey string
+	LocalVRAMGB                                                                                 float64
+	Clusters                                                                                    []Cluster
+	DistributedModels                                                                           []string
+	RoutingMode                                                                                 string
+	MaxBodyBytes                                                                                int64
+	IPRateRPS, IPRateBurst, KeyRateRPS, KeyRateBurst                                            float64
+	MaxConcurrentPerKey, MaxConcurrentGlobal, AuthFailLimit                                     int
+	DefaultMonthlyTokens                                                                        int64
+	HeartbeatTimeoutSec, RebalanceIntervalSec, NodeTimeoutSec                                   float64
+	CompressMinBytes, ContextBudgetTokens                                                       int
+	AllowPrivateNodes                                                                           bool
+	AllowInsecureHTTP                                                                           bool
+	MaxAttachmentBytes                                                                          int64
+	AttachmentDir                                                                               string
+	WorkspaceDir                                                                                string
+	ModelVRAMGB                                                                                 map[string]float64
+>>>>>>> Stashed changes
 	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
 	// usage and API keys across replicas; empty = single-replica, in-process state.
 	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
@@ -50,12 +70,13 @@ type Config struct {
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
 func DefaultConfig() Config {
 	return Config{
-		Listen: "127.0.0.1:8080", LocalVRAMGB: 24,
+		Listen: "127.0.0.1:8080", GatewayID: "gw-1", LocalVRAMGB: 24,
 		Clusters:    []Cluster{{"edge", 0}, {"mid", 16}, {"apex", 64}},
 		RoutingMode: "climb", MaxBodyBytes: 4194304, IPRateRPS: 20, IPRateBurst: 40, KeyRateRPS: 5, KeyRateBurst: 10,
 		MaxConcurrentPerKey: 4, MaxConcurrentGlobal: 256, AuthFailLimit: 10, DefaultMonthlyTokens: 1000000,
 		HeartbeatTimeoutSec: 30, RebalanceIntervalSec: 15, NodeTimeoutSec: 300, CompressMinBytes: 1024,
 		ContextBudgetTokens: 32768, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
+		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 	}
 }
 
@@ -121,6 +142,7 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 		return f
 	}
 	c.Listen = g("LISTEN", c.Listen)
+	c.GatewayID = g("ID", c.GatewayID)
 	c.AdminKey, c.EnrollToken, c.SigningKey = g("ADMIN_KEY", ""), g("ENROLL_TOKEN", ""), g("SIGNING_KEY", "")
 	c.OllamaURL = strings.TrimRight(g("OLLAMA_URL", ""), "/")
 	c.LocalVRAMGB = num("LOCAL_VRAM_GB", c.LocalVRAMGB)
@@ -140,6 +162,18 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	}
 	c.RoutingMode = g("ROUTING_MODE", "climb")
 	c.MaxBodyBytes = int64(num("MAX_BODY_BYTES", float64(c.MaxBodyBytes)))
+	c_Attach := strings.TrimSpace(g("ATTACHMENT_DIR", ""))
+	if c_Attach != "" {
+		c.AttachmentDir = c_Attach
+	}
+	cWorkspace := strings.TrimSpace(g("WORKSPACE_DIR", ""))
+	if cWorkspace != "" {
+		c.WorkspaceDir = cWorkspace
+	}
+	ma := int64(num("MAX_ATTACHMENT_BYTES", float64(c.MaxAttachmentBytes)))
+	if ma > 0 {
+		c.MaxAttachmentBytes = ma
+	}
 	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
 	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
 	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
@@ -207,6 +241,10 @@ func (c *Config) Validate() error {
 		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
 			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
 		}
+	case c.MaxAttachmentBytes < 1024:
+		return errors.New("GATEWAY_MAX_ATTACHMENT_BYTES too small")
+	case c.WorkspaceDir == "":
+		return errors.New("GATEWAY_WORKSPACE_DIR required")
 	case !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
 		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
 	}

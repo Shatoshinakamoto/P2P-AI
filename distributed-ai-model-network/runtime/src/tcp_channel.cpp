@@ -223,7 +223,7 @@ Status PlainTcpTransport::send(const uint8_t* data, size_t n, int send_timeout_m
         break;
       }
       const sock_ssize_t rc = ::send(to_sock(sockfd_), reinterpret_cast<const char*>(data + sent),
-                                     static_cast<int>(std::min(n - sent, kMaxIoChunk)), kSendFlags);
+                                            static_cast<int>(std::min<size_t>(n - sent, kSocketSendBuf)), kSendFlags);
       if (rc < 0) {
         if (interrupted() || would_block()) continue;
         result = Err(ErrorCode::InvalidArgument, "send() failed");

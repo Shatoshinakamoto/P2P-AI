@@ -87,6 +87,7 @@ def main() -> int:
     check("request without key rejected (401)", s == 401, s)
     s, _ = call("GET", "/v1/status", "x" * 32)
     check("wrong admin key rejected", s in (401, 403), s)
+<<<<<<< Updated upstream
     uk = ""
     kid = ""
     try:
@@ -109,6 +110,15 @@ def main() -> int:
             check("smoke API key revoked", s == 200, s)
             s, _ = call("GET", "/v1/usage", uk)
             check("revoked smoke key rejected", s == 401, s)
+=======
+    s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke", "monthly_token_cap": 100000})
+    k = js(raw)
+    uk = k.get("key") or k.get("secret") or k.get("api_key") or ""
+    check("admin creates user key", s in (200, 201) and uk, s)
+    s, raw = call("POST", "/v1/chat/completions", uk, body)
+    txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
+    check("chat completion routed gateway->bridge->node->ollama", s == 200 and "hi" in txt, (s, raw))
+>>>>>>> Stashed changes
     print(f"{sum(results)}/{len(results)} checks passed")
     return 0 if all(results) else 1
 

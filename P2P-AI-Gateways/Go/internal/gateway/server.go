@@ -9,8 +9,11 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"embed"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +22,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -58,18 +62,20 @@ func (j *job) pub() Map {
 
 // Gateway is the server.
 type Gateway struct {
-	Cfg      Config
-	Keys     *KeyStore
-	Reg      *Registry
-	ipLimit  Limiter // *RateLimiter, or *SharedLimiter when GATEWAY_REDIS_URL is set
-	keyLimit Limiter
-	shared   *SharedState
-	initErr  error // set when the state file or the configured shared state could not be loaded
-	fails    *AuthFailTracker
-	signKey  []byte
-	mu       sync.Mutex
-	jobs     map[string]*job
-	jobOrder []string
+	Cfg             Config
+	Keys            *KeyStore
+	Reg             *Registry
+	ipLimit         Limiter // *RateLimiter, or *SharedLimiter when GATEWAY_REDIS_URL is set
+	keyLimit        Limiter
+	shared          *SharedState
+	initErr         error // set when the state file or the configured shared state could not be loaded
+	fails           *AuthFailTracker
+	AttachmentStore *AttachmentStore
+	Workspaces      *WorkspaceStore
+	signKey         []byte
+	mu              sync.Mutex
+	jobs            map[string]*job
+	jobOrder        []string
 	// jobPauseUntil (unix nanoseconds) skips shared job-status writes for a few seconds
 	// after one fails, so a Redis outage costs one timeout per window, not three per request.
 	jobPauseUntil atomic.Int64
@@ -86,6 +92,16 @@ type Gateway struct {
 
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics()}
+	if store, err := NewAttachmentStore(cfg.AttachmentDir, 100000); err != nil {
+		g.initErr = fmt.Errorf("attachment store: %w", err)
+	} else {
+		g.AttachmentStore = store
+		if ws, err := NewWorkspaceStore(cfg.WorkspaceDir, 30*24*time.Hour); err != nil {
+			g.initErr = fmt.Errorf("workspace store: %w", err)
+		} else {
+			g.Workspaces = ws
+		}
+	}
 	g.Keys = NewKeyStore(cfg.AdminKey, cfg.DefaultMonthlyTokens, cfg.StateFile)
 	if err := g.Keys.loadErr; err != nil {
 		// SECURITY: fail closed. Starting without the stored keys would lock their owners out
@@ -424,9 +440,11 @@ func (g *Gateway) readBody(w http.ResponseWriter, r *http.Request) (Map, *apiErr
 }
 
 var (
-	nodeIDRe = regexp.MustCompile(`^/v1/nodes/([\w-]+)$`)
-	keyIDRe  = regexp.MustCompile(`^/v1/admin/keys/([\w-]+)$`)
-	jobIDRe  = regexp.MustCompile(`^/v1/jobs/([\w-]+)$`)
+	nodeIDRe          = regexp.MustCompile(`^/v1/nodes/([\w-]+)$`)
+	keyIDRe           = regexp.MustCompile(`^/v1/admin/keys/([\w-]+)$`)
+	jobIDRe           = regexp.MustCompile(`^/v1/jobs/([\w-]+)$`)
+	fileIDPathRe      = regexp.MustCompile(`^/v1/files/[0-9a-f]{32}$`)
+	fileContentPathRe = regexp.MustCompile(`^/v1/files/[0-9a-f]{32}/content$`)
 )
 
 func ok(w http.ResponseWriter, body any) *apiErr { send(w, 200, body, nil); return nil }
@@ -456,6 +474,18 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		w.Header().Set("Content-Type", "application/javascript")
 		send(w, 200, b, nil)
 		return nil
+	case m == "POST" && p == "/v1/node/hello":
+		return g.nodeHello(w, r, ip)
+	case m == "POST" && p == "/v1/node/auth":
+		return g.nodeAuth(w, r, ip)
+	case m == "POST" && p == "/v1/node/capabilities":
+		return g.nodeCapabilities(w, r, ip)
+	case m == "POST" && p == "/v1/node/heartbeat":
+		return g.nodeHeartbeat(w, r, ip)
+	case m == "POST" && p == "/v1/node/events":
+		return g.nodeEvent(w, r, ip)
+	case m == "POST" && p == "/v1/node/command_result":
+		return g.nodeCommandResult(w, r, ip)
 	case m == "POST" && p == "/v1/nodes/register":
 		return g.nodeRegister(w, r, ip)
 	case m == "POST" && p == "/v1/nodes/heartbeat":
@@ -507,6 +537,26 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return sharedUnavailable(err)
 		}
 		return ok(w, Map{"deleted": true})
+	case m == "GET" && p == "/v1/files":
+		return g.files(w, r, ip)
+	case m == "GET" && fileIDPathRe.MatchString(p):
+		return g.files(w, r, ip)
+	case m == "GET" && fileContentPathRe.MatchString(p):
+		return g.files(w, r, ip)
+	case m == "POST" && p == "/v1/files":
+		return g.files(w, r, ip)
+	case m == "DELETE" && fileIDPathRe.MatchString(p):
+		return g.files(w, r, ip)
+
+	case m == "POST" && p == "/v1/workspaces":
+		return g.handleWorkspaces(w, r, ip)
+	case m == "GET" && p == "/v1/workspaces":
+		return g.handleWorkspaces(w, r, ip)
+	case m == "GET" && workspaceIDRe.MatchString(strings.TrimPrefix(p, "/v1/workspaces/")):
+		return g.handleWorkspaces(w, r, ip)
+	case m == "DELETE" && workspaceIDRe.MatchString(strings.TrimPrefix(p, "/v1/workspaces/")):
+		return g.handleWorkspaces(w, r, ip)
+
 	case m == "GET" && p == "/v1/status":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -798,6 +848,10 @@ type Canon struct {
 	Options      Map
 	API          string // openai | ollama | generate
 	IncludeUsage bool
+	Attachments  []string
+	WorkspaceID  string
+	SessionID    string
+	Files        []Map
 }
 
 func toMaps(v any) []Map {
@@ -806,6 +860,61 @@ func toMaps(v any) []Map {
 	for _, x := range l {
 		if m, ok := x.(Map); ok {
 			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func collectFileIDs(c any) ([]string, *apiErr) {
+	ids := []string{}
+	switch v := c.(type) {
+	case nil:
+	case string:
+	case []any:
+		for _, p := range v {
+			if pm, ok := p.(Map); ok && (pm["type"] == "file" || pm["type"] == "input_file") {
+				id := strings.TrimSpace(fmt.Sprint(pm["file_id"]))
+				if id != "" {
+					ids = append(ids, id)
+				}
+			}
+		}
+	default:
+		return nil, newErr(400, "unsupported message content", "invalid_request")
+	}
+	return ids, nil
+}
+
+func textAndFileIDs(c any) (string, []string, *apiErr) {
+	fileIDs, e := collectFileIDs(c)
+	if e != nil {
+		return "", nil, e
+	}
+	switch v := c.(type) {
+	case nil:
+		return "", fileIDs, nil
+	case string:
+		return v, fileIDs, nil
+	case []any:
+		var sb strings.Builder
+		for _, p := range v {
+			if pm, ok := p.(Map); ok && pm["type"] == "text" {
+				s, _ := pm["text"].(string)
+				sb.WriteString(s)
+			}
+		}
+		return sb.String(), fileIDs, nil
+	}
+	return "", nil, newErr(400, "message content must be a string", "invalid_request")
+}
+
+func dedupStrings(in []string) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, s := range in {
+		if s != "" && !seen[s] {
+			seen[s] = true
+			out = append(out, s)
 		}
 	}
 	return out
@@ -858,15 +967,18 @@ func parseOpenAI(b Map) (*Canon, *apiErr) {
 	}
 	idToName := map[string]string{}
 	msgs := []any{}
+	requestAttachments, _ := strList(b["attachments"], 16)
+	attachments := append([]string{}, requestAttachments...)
 	for _, x := range raw {
 		m, ok := x.(Map)
 		if !ok {
 			return nil, newErr(400, "invalid message", "invalid_request")
 		}
-		txt, e := textOf(m["content"])
+		txt, fileAttachments, e := textAndFileIDs(m["content"])
 		if e != nil {
 			return nil, e
 		}
+		attachments = append(attachments, fileAttachments...)
 		out := Map{"role": m["role"], "content": txt}
 		calls := []any{}
 		for _, cx := range toMaps(m["tool_calls"]) {
@@ -914,7 +1026,7 @@ func parseOpenAI(b Map) (*Canon, *apiErr) {
 	if f, ok := mt.(float64); ok && f > 0 && f == math.Trunc(f) {
 		opts["num_predict"] = f
 	}
-	c := &Canon{Model: model, Messages: toMaps(msgs), Tools: toMaps(b["tools"]), Options: opts, API: "openai"}
+	c := &Canon{Model: model, Messages: toMaps(msgs), Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "openai"}
 	c.Stream, _ = b["stream"].(bool)
 	if so, ok := b["stream_options"].(Map); ok {
 		c.IncludeUsage, _ = so["include_usage"].(bool)
@@ -928,6 +1040,7 @@ func parseOllama(b Map, generate bool) (*Canon, *apiErr) {
 		return nil, newErr(400, "model is required", "invalid_request")
 	}
 	var msgs []Map
+	attachments, _ := strList(b["attachments"], 16)
 	if generate {
 		prompt, ok := b["prompt"].(string)
 		if !ok {
@@ -943,6 +1056,8 @@ func parseOllama(b Map, generate bool) (*Canon, *apiErr) {
 		}
 		msgs = toMaps(b["messages"])
 		for _, m := range msgs {
+			_, ids, _ := textAndFileIDs(m["content"])
+			attachments = append(attachments, ids...)
 			for _, c := range toMaps(m["tool_calls"]) {
 				if fn, ok := c["function"].(Map); ok {
 					a, e := parseArgs(fn["arguments"])
@@ -965,7 +1080,7 @@ func parseOllama(b Map, generate bool) (*Canon, *apiErr) {
 			}
 		}
 	}
-	c := &Canon{Model: model, Messages: msgs, Tools: toMaps(b["tools"]), Options: opts, API: "ollama", Stream: true}
+	c := &Canon{Model: model, Messages: msgs, Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "ollama", Stream: true}
 	if generate {
 		c.API = "generate"
 	}
@@ -977,6 +1092,12 @@ func parseOllama(b Map, generate bool) (*Canon, *apiErr) {
 
 func (c *Canon) nodeBody(msgs []Map, stream bool, tools []Map, opts Map) Map {
 	b := Map{"model": c.Model, "messages": msgs, "stream": stream, "options": opts}
+	if len(c.Files) > 0 {
+		b["files"] = c.Files
+	}
+	if c.WorkspaceID != "" {
+		b["workspace_id"] = c.WorkspaceID
+	}
 	if len(tools) > 0 {
 		b["tools"] = tools
 	}
@@ -1397,7 +1518,53 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	}
 	msgs := g.finalMessages(c, notes)
 	g.noteStage(j, "final", 1)
+	if len(c.Attachments) > 0 || c.WorkspaceID != "" {
+		if c.WorkspaceID != "" && !workspaceIDPattern.MatchString(c.WorkspaceID) {
+			return fail(newErr(400, "invalid workspace_id", "invalid_request"))
+		}
+		if g.Workspaces != nil {
+			if c.WorkspaceID == "" {
+				sum := sha256.Sum256([]byte(c.SessionID + "\x00" + key.ID))
+				workspaceID := hex.EncodeToString(sum[:])
+				rec, err := g.Workspaces.Acquire(workspaceID, c.SessionID, "")
+				if err != nil {
+					return fail(newErr(500, "workspace unavailable", "service_unavailable"))
+				}
+				c.WorkspaceID = rec.ID
+			} else {
+				if _, err := g.Workspaces.Get(key.ID, c.WorkspaceID); err != nil {
+					return fail(newErr(404, "workspace not found", "not_found"))
+				}
+			}
+		}
+		nodeFiles := make([]Map, 0, len(c.Attachments))
+		for i, id := range c.Attachments {
+			if i >= 8 {
+				return fail(newErr(400, "too many attachments", "invalid_request"))
+			}
+			path, rec, err := g.AttachmentStore.ContentPath(key.ID, id)
+			if err != nil {
+				return fail(newErr(400, "invalid attachment", "invalid_request"))
+			}
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return fail(newErr(500, "attachment unreadable", "server_error"))
+			}
+			if len(data) > int(g.Cfg.MaxAttachmentBytes) {
+				return fail(newErr(413, "attachment too large", "too_large"))
+			}
+			gz, _ := GzipBody(data, g.Cfg.CompressMinBytes)
+			nodeFiles = append(nodeFiles, Map{
+				"name":         rec.Filename,
+				"gzip_b64":     base64.StdEncoding.EncodeToString(gz),
+				"sha256":       rec.SHA256,
+				"workspace_id": rec.WorkspaceID,
+			})
+		}
+		c.Files = nodeFiles
+	}
 	body := c.nodeBody(msgs, c.Stream, c.Tools, c.Options)
+	w.Header().Set("X-P2P-Workspace-Id", c.WorkspaceID)
 	w.Header().Set("X-P2P-Job-Id", j.ID)
 
 	if !c.Stream {
@@ -1627,6 +1794,7 @@ func (s *streamOut) finish() (int, int) {
 		s.write("data: [DONE]\n\n")
 		return p, k
 	}
+
 	dr := "stop"
 	if d, ok := s.final["done_reason"].(string); ok {
 		dr = d

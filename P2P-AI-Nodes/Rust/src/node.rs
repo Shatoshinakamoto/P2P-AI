@@ -152,6 +152,7 @@ impl Node {
     }
 
     pub fn capabilities(&self) -> Value {
+        let model_names: Vec<String> = self.ollama.tags().unwrap_or_default().into_iter().map(|t| t.name).collect();
         let mut devices: Vec<Value> = self.hw.gpus.iter().enumerate().map(|(i, g)| {
             let free = if g.free_gb > 0.0 { g.free_gb } else { g.vram_gb };
             json!({"index": i, "vendor": g.vendor, "model": g.model, "vram_total_bytes": (g.vram_gb * GB) as i64,             "vram_free_bytes": (free * GB) as i64, "backend": if g.backend.is_empty() { default_backend(&g.vendor) } else { g.backend.as_str() }, "driver": g.driver})
@@ -161,7 +162,7 @@ impl Node {
         }
         json!({"peer_id": self.ident.peer_id, "node_name": self.cfg.node_name, "cpu_cores": self.hw.cpu_cores, "system_ram_bytes": (self.hw.ram_gb * GB) as i64,
             "devices": devices, "max_loaded_models": self.cfg.max_loaded_models.min(HARD_MAX_MODELS), "loaded": Self::loaded_wire(&self.loaded()), "mode": self.cfg.mode,
-            "recommended_models": self.recommended(), "compression": ["gzip"], "version": VERSION})
+            "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"], "version": VERSION})
     }
 
     fn live_gpu(&self) -> (f64, f64, f64) {

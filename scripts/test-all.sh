@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 # Runs the real test command of every maintained component (Linux/macOS).
-# Usage: scripts/test-all.sh [--e2e|--e2e-all]
-# --e2e runs the Go gateway against all node languages; --e2e-all runs all 4 gateways x 5 nodes.
-# SECURITY: strict mode; live tests bind only to 127.0.0.1 and use per-run ephemeral identities.
+# Usage: scripts/test-all.sh [--e2e]
+# SECURITY: strict mode; no listeners opened unless --e2e (needs e2e-matrix.ps1 / PowerShell).
 # The legacy p2p-ai-model-network/gateway is excluded (does not compile; superseded by P2P-AI-Gateways/Go).
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-if [[ -x "$root/.venv/bin/python" ]]; then export PATH="$root/.venv/bin:$PATH"; fi
 
 step() { echo "==> $1"; }
 
@@ -27,14 +25,10 @@ step "Runtime C++";    (cd distributed-ai-model-network && cmake -S . -B build-c
 step "Web";            (cd p2p-ai-model-network/web && npm ci && npm run typecheck && npm run lint && npm test && npm run build)
 step "Worker Go";      (cd p2p-ai-model-network/worker && go vet ./... && go test ./...)
 
-case "${1:-}" in
-  --e2e)
-    step "Live Ollama E2E: Go gateway x all node languages"
-    python3 scripts/e2e-matrix.py --gateways go --nodes all
-    ;;
-  --e2e-all)
-    step "Live Ollama E2E: all gateway languages x all node languages"
-    python3 scripts/e2e-matrix.py --gateways all --nodes all
-    ;;
-esac
+if [[ "${1:-}" == "--e2e" ]]; then
+  step "E2E matrix"
+  pwsh -NoProfile -File scripts/e2e-matrix.ps1
+  step "E2E tiers + web live"
+  pwsh -NoProfile -File scripts/e2e-tiers.ps1 -Gateways python,go -Web
+fi
 echo "All component tests passed."

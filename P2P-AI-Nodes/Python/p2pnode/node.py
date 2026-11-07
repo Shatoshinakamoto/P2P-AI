@@ -78,6 +78,10 @@ class Node:
 
     def capabilities(self):
         loaded = self._loaded()
+        try:
+            model_names = [t.get('name') for t in self.ollama.tags()]
+        except Exception:
+            model_names = []
         devices = [{"index": g.get("index", i), "vendor": g.get("vendor", ""), "model": g.get("model", ""),
                     "vram_total_bytes": int(g.get("vram_gb", 0) * GB),
                     "vram_free_bytes": int(g.get("vram_free_gb", g.get("vram_gb", 0)) * GB),
@@ -90,7 +94,7 @@ class Node:
                 "system_ram_bytes": int(self.hw["ram_gb"] * GB), "devices": devices,
                 "max_loaded_models": min(self.cfg["max_loaded_models"], HARD_MAX_MODELS),
                 "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
-                "mode": self.cfg["mode"], "recommended_models": self.recommended(), "compression": ["gzip"],
+                "mode": self.cfg["mode"], "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"],
                 "version": VERSION}
 
     def recommended(self):

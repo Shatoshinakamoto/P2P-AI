@@ -60,6 +60,7 @@ type Config struct {
 	CompressResults      bool           `json:"compress_results"`
 	MaxDecompressedBytes int            `json:"max_decompressed_bytes"`
 	MaxPromptBytes       int            `json:"max_prompt_bytes"`
+	WorkspaceRoot        string         `json:"workspace_root"`
 	TLS                  TLSConfig      `json:"tls"`
 	OllamaTLS            TLSConfig      `json:"ollama_tls"`
 	StatusListen         string         `json:"status_listen"`
@@ -73,7 +74,7 @@ func Defaults() Config {
 		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", Mode: "PUBLIC", MaxLoadedModels: 2,
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
-		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, StatusListen: "127.0.0.1:8081",
+		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
 	}
 }
 
@@ -143,6 +144,12 @@ func ParseConfig(data []byte) (Config, error) {
 		if v <= 0 {
 			return c, cfgErr("%s must be > 0", k)
 		}
+	}
+	if c.WorkspaceRoot != "" {
+		if !filepath.IsAbs(c.WorkspaceRoot) {
+			return c, cfgErr("workspace_root must be absolute")
+		}
+		c.WorkspaceRoot = filepath.Clean(c.WorkspaceRoot)
 	}
 	return c, nil
 }

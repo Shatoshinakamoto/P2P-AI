@@ -1,4 +1,83 @@
+## 2026-11-04 - Planned peer capability and artifact workflow roadmap
+
+Added roadmap documentation for:
+- Peer programming-language and workspace capability reporting.
+- Rich command execution evidence including exit codes and logs.
+- Language-aware peer routing.
+- Pre-bundled language-specific Docker image planning.
+- Public aggregate gateway networking options.
+
+Security impact: These are planning notes only and do not change runtime behavior. Future capability claims must be advisory-only; runtime authorization and artifact controls must remain server-side.
+
+## 2026-11-04 - Planned peer capability and artifact workflow roadmap
+
+Added planning notes for:
+- Peer programming-language and workspace capability reporting.
+- Rich command execution evidence, including exit codes and logs.
+- Language-aware peer routing.
+- Pre-bundled language-specific Docker images.
+- Public aggregate gateway networking options.
+
+### Security impact
+Planned capabilities are documented as future work. They do not change active runtime behavior. Future capability claims must be treated as advisory-only and runtime authorization must remain server-side.
+
+## 2026-11-04
+### Changed
+- Go gateway chat canonicalization now supports `attachments` and `workspace_id`, with owner-scoped attachment resolution during inference.
+- Workspaces can be resolved or created from session/API-key identity during chat processing.
+
+### Verification
+- `go test ./internal/gateway/` passed.
+- `TestChatWithAttachmentResolves` passed.
+
+## 2026-11-04
+### Added
+- Go gateway workspace metadata API and store: create/resume, list, get, delete by owner and session.
+- Gateway configuration: `GATEWAY_WORKSPACE_DIR`.
+
+### Security
+- Owner-scoped workspace access and short-lived expiring metadata records.
+
+### Verification
+- `go test ./internal/gateway/` passed.
+- `TestWorkspaceLifecycle` passed.
+
+## 2026-11-04
+### Added
+- Go gateway attachment store and `/v1/files` lifecycle API: direct upload, list, metadata read, content download, delete.
+- Gateway configuration: `GATEWAY_ATTACHMENT_DIR` and `GATEWAY_MAX_ATTACHMENT_BYTES`.
+- `internal/gateway/attachments.go`: durable indexed attachment store with ownership, path-safety, SHA-256, and atomic writes.
+- Tests: `TestAttachmentLifecycle`, `TestAttachmentLimits`, `TestAttachmentFilenameSafety`.
+
+### Security
+- Owner-scoped reads/deletes, random storage names, sanitized filenames, bounded uploads, and attachment downloads with `nosniff`.
+
+## 2026-11-04
+### Added
+- Go gateway `/v1/node/{hello,auth,capabilities,heartbeat,events,command_result}` enrollment surface for agent nodes.
+- Go node capability reporting now includes currently pulled Ollama model names, so the scheduler can route to agent nodes.
+
+### Changed
+- Go gateway agent capability handling now records reported model names in the shared registry.
+- Runtime parity changes were also applied to Python, TypeScript, Rust, and C++ node runtimes for `models` capability reporting.
+
+### Verification
+- `go test ./...` (Go node), `go test ./internal/gateway/` (Go gateway), `./scripts/test-all.ps1`, Go-only `e2e-matrix.ps1`, and Go-only `e2e-tiers.ps1 -Web` completed successfully.
+
 # Changelog
+
+## 2026-11-04
+### Added
+- docs/MASTER-TODO.md as the unified implementation and verification checklist.
+- Linked MASTER-TODO.md in docs/README.md.
+
+### Changed
+- Runtime C++ TCP transport now sends in 1 MiB bounded chunks so deadline-based CWE-400 behavior remains enforced on Windows/WinLibs.
+
+### Verification
+- Docker Compose core stack passed and gateway /health reported nodes_online 1.
+- test-all.ps1 passes through all component suites including Node C++ and Runtime C++ (8/8).
+
 
 ## 2026-11-02
 ### Changed

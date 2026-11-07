@@ -81,6 +81,8 @@ void Node::register_node() {
 }
 
 json Node::capabilities() {
+  std::vector<std::string> model_names;
+  try { for (const auto& t : ollama->tags()) model_names.push_back(t.name); } catch (...) {}
   json devices = json::array();
   for (size_t i = 0; i < hw.gpus.size(); i++) {
     auto& g = hw.gpus[i];
@@ -91,7 +93,7 @@ json Node::capabilities() {
   if (devices.empty()) devices.push_back({{"index", 0}, {"vendor", ""}, {"model", "cpu"}, {"vram_total_bytes", 0}, {"vram_free_bytes", 0}, {"backend", "cpu"}, {"driver", ""}});
   return {{"peer_id", ident->peer_id}, {"node_name", cfg.node_name}, {"cpu_cores", hw.cpu_cores}, {"system_ram_bytes", (int64_t)(hw.ram_gb * GB)},
           {"devices", devices}, {"max_loaded_models", std::min(cfg.max_loaded_models, HARD_MAX_MODELS)}, {"loaded", loaded_wire(loaded())},
-          {"mode", cfg.mode}, {"recommended_models", recommended()}, {"compression", json::array({"gzip"})}, {"version", VERSION}};
+          {"mode", cfg.mode}, {"recommended_models", recommended()}, {"models", model_names}, {"compression", json::array({"gzip"})}, {"version", VERSION}};
 }
 
 void Node::live_gpu(double& util, double& temp, double& free_gb) {

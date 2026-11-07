@@ -2,7 +2,7 @@
 
 **Pool GPU and CPU power from many computers to run AI models (Ollama-style) through one secure gateway.**
 
-> **Status: early development, not production ready.** The gateway/API, frontend, node implementations and a host-based real-Ollama gateway × node matrix have recorded local test coverage. That is not proof of production deployment, multi-machine model sharding, GPU execution across peers, or a green cross-platform CI matrix. See [STATUS.md](STATUS.md) for dated evidence and [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) for the requirement-level audit.
+> **Status: early development, not production ready.** Nothing has been compiled or run end to end yet. See [STATUS.md](STATUS.md) and the honest per-requirement audit in [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md).
 
 ## In plain English
 
@@ -50,7 +50,6 @@ Folder convention: `<Project>/<Language>/`. Legacy folders `distributed-ai-model
 | I want to... | Read |
 |---|---|
 | Understand the design | [docs/universal-architecture.md](docs/universal-architecture.md), [docs/architecture.md](docs/architecture.md) |
-| Set up a developer workspace / run tests | [scripts/README.md](scripts/README.md) (`scripts/p2p.py` on Windows; `scripts/p2p.sh` on Linux/macOS) |
 | Run or build something | [docs/tutorials-quickstart.md](docs/tutorials-quickstart.md), [docs/build-matrix.md](docs/build-matrix.md), [BUILD.md](BUILD.md) |
 | Call the API | [docs/protocol-and-api.md](docs/protocol-and-api.md), [docs/network-api.md](docs/network-api.md), [docs/commands.md](docs/commands.md) |
 | Know what is done / missing | [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md), [docs/production-readiness.md](docs/production-readiness.md) |

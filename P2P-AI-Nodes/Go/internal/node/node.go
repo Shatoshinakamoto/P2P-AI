@@ -9,7 +9,10 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -27,6 +30,7 @@ type Node struct {
 	verifier   *EnvelopeVerifier
 	HW         Hardware
 	Exec       *Executor
+	Workspaces *WorkspaceManager
 	token      string
 	mu         sync.Mutex // guards token/registered
 	registered bool
@@ -54,7 +58,15 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := &Node{Cfg: cfg, Ident: id, Ol: ol, gw: gw, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
+	workspaceRoot := cfg.WorkspaceRoot
+	if workspaceRoot == "" {
+		workspaceRoot = filepath.Join(os.TempDir(), "p2pnode-workspaces")
+	}
+	wm, err := NewWorkspaceManager(workspaceRoot, DefaultWorkspaceLimits())
+	if err != nil {
+		return nil, err
+	}
+	n := &Node{Cfg: cfg, Ident: id, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
 	return n, nil
 }
@@ -138,6 +150,10 @@ func (n *Node) Recommended() []string {
 
 func (n *Node) Capabilities() map[string]any {
 	devices := []map[string]any{}
+	recommended := n.Recommended()
+	tags, _ := n.Ol.Tags()
+	modelNames := make([]string, 0, len(tags))
+	for _, t := range tags { modelNames = append(modelNames, t.Name) }
 	for i, g := range n.HW.GPUs {
 		free := g.FreeGB
 		if free == 0 {
@@ -151,7 +167,7 @@ func (n *Node) Capabilities() map[string]any {
 	}
 	return map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
-		"recommended_models": n.Recommended(), "compression": []string{"gzip"}, "version": Version}
+		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version}
 }
 
 func (n *Node) liveGPU() (util, temp, free float64) {
@@ -221,6 +237,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 func (n *Node) HandleCommand(cmd map[string]any) {
 	cid, typ := str(cmd, "command_id"), str(cmd, "type")
 	body := sub(cmd, typ)
+	if strings.HasPrefix(typ, "workspace_") || strings.HasPrefix(typ, "archive_") {
+		n.handleWorkspaceCommand(cid, typ, body)
+		return
+	}
 	op := opNames[typ]
 	digest := ""
 	switch typ {

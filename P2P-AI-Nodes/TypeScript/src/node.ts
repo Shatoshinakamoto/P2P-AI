@@ -52,12 +52,14 @@ export class Node {
   recommended() { return selectModels(this.hw, DEFAULT_CATALOG, this.cfg.max_loaded_models); }
 
   async capabilities() {
+    let modelNames: string[] = [];
+    try { modelNames = (await this.ollama.tags()).map((t: { name: string }) => t.name); } catch { /* ignore */ }
     const devices = this.hw.gpus.map((g, i) => ({ index: g.index ?? i, vendor: g.vendor ?? "", model: g.model ?? "",
       vram_total_bytes: Math.trunc(g.vram_gb * GB), vram_free_bytes: Math.trunc((g.vram_free_gb ?? g.vram_gb) * GB), backend: g.backend || defaultBackend(g.vendor ?? ""), driver: g.driver ?? "" }));
     if (!devices.length) devices.push({ index: 0, vendor: "", model: "cpu", vram_total_bytes: 0, vram_free_bytes: 0, backend: "cpu", driver: "" });
     return { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
       devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), loaded: this.loadedWire(await this.loaded()),
-      mode: this.cfg.mode, recommended_models: this.recommended(), compression: ["gzip"], version: VERSION };
+      mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION };
   }
 
   private liveGpu() { const g = this.hw.gpus.length ? queryGpus() : []; return { util: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), temp: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), free: g.reduce((a, x) => a + (x.vram_free_gb ?? 0), 0) }; }
