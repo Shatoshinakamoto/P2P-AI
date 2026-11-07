@@ -5,7 +5,7 @@
 - **Affected:** `docker-compose.yml` services `p2p-model-init` and `ollama-model-init`.
 - **What changed:** the obvious fix, giving the serving `p2p-ollama` internet access, was rejected because it would give a long-running service egress. Instead the one-shot init job runs a temporary Ollama bound to `127.0.0.1` inside its own container, pulls into the shared model volume over `model_egress`, and stops it before warming up the serving Ollama.
 - **Why it is secure now:** only the short-lived init container has egress; the serving Ollama, gateway, bridge, web and node stay on internal networks (NIST SP 800-53 SC-7, least functionality CM-7).
-- **Verification:** run 2 of `scripts/p2p.py docker-p2p --model llama3.2:1b` on the maintainer's Docker Desktop pulled the model successfully (run 1 failed on DNS); the full result is recorded in the PR.
+- **Verification:** `scripts/p2p.py docker-p2p --model llama3.2:1b` on the maintainer's Docker Desktop: run 1 failed on DNS as described; run 5 passed end to end (201 PASS, 0 FAIL), including every check that the gateway, bridge, web and ingress cannot reach either Ollama.
 
 ## 2026-11-07 — Go node workspace: portable path traversal check, ZIP directory entries, real extracted-size cap
 - **Type:** patch

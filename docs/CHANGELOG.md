@@ -26,6 +26,7 @@
 - `docker compose config -q` passes for the default stack and the `node`, `p2p-node`, `p2p-node`+`p2p-test`, `cache`, `test` profiles, the direct overlay, and `deploy/compose.yml`.
 - Python: `scripts` unittests (3) and `P2P-AI-Nodes/Python` pytest (68 passed, 1 skipped).
 - TypeScript node `npm test` (66 pass), Rust node `cargo test` (25 pass), C++ runtime with GCC 14 (`ctest` 11/11).
+- **Docker, real Ollama, on the maintainer's Windows 11 / Docker Desktop host:** `python scripts/p2p.py docker-p2p --model llama3.2:1b` exit 0, 201 PASS / 0 FAIL (2026-11-07, run 5). Covers model download, 17 network-isolation and 2 ingress checks (run 4 times), real chat gateway → NodeBridge → Python node → provider Ollama, the authenticated web smoke (21/21), both outage stages failing closed, and recovery after the provider Ollama restarts. Runs 1-4 found the init, warm-up, smoke-name and auto-load bugs fixed above.
 - Not run here: the C++ node build (its CMake fetches GitHub release archives, which this runner cannot download) and the Python gateway tests (`aiohttp` not installed). Neither was changed by this repair; the C++ node is built inside `deploy/Dockerfile.node.cpp` on the Docker test run.
 
 ## 2026-11-04 - Planned peer capability and artifact workflow roadmap
