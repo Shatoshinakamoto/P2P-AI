@@ -30,7 +30,9 @@
 - `docker compose config -q` passes for the root file with every profile combination and all five `NODE_LANG` values, the direct overlay, `deploy/compose.yml` (with and without `test`) and `deploy/peer-node/compose.yml` (with and without `init`).
 - The entrypoint, with its container paths mapped to local files, in front of the real Go, Rust, TypeScript, C++ and Python node binaries and the real gateway binary with a mock Ollama: every language attached and answered a chat; the token was absent from the node's environment and config; `/tmp/enroll_token` was 0600; no token, a short token, and TLS settings with an `http://` URL each exited 2. `sh -n` passes.
 - `py_compile` of the changed scripts, the network checker's unit tests (3 pass), and the CI workflow YAML parses.
-- Not yet run: the Docker images and the stack on a Docker host (next step, on the maintainer's machine), a peer node against a remote gateway.
+- Docker on the maintainer's Windows 11 / Docker Desktop: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` passed for all five node images, 189 checks and 0 failures each (python, rust, typescript, cpp on `2d30100`; go on `f8a9305`, after the musl fix below).
+- `deploy/compose.yml` (gateway, one node, mock Ollama, smoke) on the same machine under its own project name, with the host port 8080 left out by a test-only override because the maintainer's own stack uses it: 9/9 smoke checks for each of the five node images.
+- Not yet run: Linux Docker Engine, a peer node against a remote gateway over TLS.
 
 ## 2026-11-07 - Roadmap and to-do list rebuilt from a scan of every Markdown file
 

@@ -51,6 +51,9 @@ Node variables (`P2P_NODE_*`) are read by `deploy/node-native-entrypoint.sh`, do
 - `GATEWAY_ALLOW_PRIVATE_NODES=false`: no HTTP-registered node may point the gateway at a private address (SSRF, CWE-918). Attached nodes are never called back.
 - **INSECURE - DEV ONLY:** plaintext HTTP between containers (`GATEWAY_ALLOW_INSECURE_HTTP=true`), required by the gateway for a non-loopback bind, and the enrollment token passed to the node as an environment value (the entrypoint moves it to an owner-only tmpfs file and removes it from the node's environment, but `docker inspect` still shows it). Use TLS (`P2P-AI-Gateways/docs/TLS.md`) and a token file for anything beyond local development.
 
+## Verification
+On 2026-11-07 this stack passed its smoke (9/9: gateway health, exactly one attached node, model advertised, unauthenticated and wrong-key requests refused, completion routed gateway -> node -> Ollama, key revocation) with each of the five node images on Windows 11 / Docker Desktop. That run used its own project name and left out the `127.0.0.1:8080` host port, which another local stack was using; the smoke reaches the gateway over the Compose network.
+
 ## Limitations / troubleshooting
 - No GPU/CUDA/ROCm, no real model; real Ollama is covered by the root stack (`scripts/p2p.py docker-p2p`).
 - Base images are pinned by digest, and the Python images install only the hash-pinned locks in `deploy/requirements/` (no test packages). CI scans every built image with trivy. See `docs/features/ci-security-scanning.md` and `docs/files/deploy-requirements.md`.

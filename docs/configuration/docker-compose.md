@@ -171,4 +171,4 @@ docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile dire
 * **`P2P_NODE_GATEWAY_PUBKEY_FILE is missing or unreadable`**: the gateway has not written `/pub/gateway_public_key_hex` yet. Start the node only after the gateway is healthy (the `depends_on` does this).
 * **The node is online but chats fail with 503 "model not loaded"**: run `p2p-model-init`; the node re-loads an installed allowed model by itself (`auto_load`).
 
-This Docker stack has been run end to end with the Python node through NodeBridge (2026-11-07, 201/0). The bridge-less layout and the other four node images are tested with real binaries outside Docker; their Docker run is the next gate in [NEXT_TODO.md](../../NEXT_TODO.md).
+This Docker stack has been run end to end with the Python node through NodeBridge (2026-11-07, 201/0) and, in the bridge-less layout described here, with each of the five node images (2026-11-07, 189/0 each, Windows 11 / Docker Desktop). Linux Docker Engine and a multi-host run are the next gates in [NEXT_TODO.md](../../NEXT_TODO.md).
