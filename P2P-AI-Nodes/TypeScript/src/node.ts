@@ -1,7 +1,7 @@
 // Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
 import { randomBytes } from "node:crypto";
 import http from "node:http";
-import { HARD_MAX_MODELS, VERSION, type Config } from "./config.js";
+import { HARD_MAX_MODELS, VERSION, readEnrollToken, type Config } from "./config.js";
 import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
 import { Executor } from "./executor.js";
 import { Http, HttpError } from "./http.js";
@@ -16,10 +16,13 @@ export class Node {
   ident: Identity; ollama: OllamaLike; gw: Http; verifier: EnvelopeVerifier; hw: Hardware; executor: Executor;
   token = ""; registered = false; stopped = false; backoff = 1; private modelLock: Promise<void> = Promise.resolve();
   private httpd?: http.Server; private sleepTimer?: NodeJS.Timeout; private wake?: () => void;
+  /** Gateway enrollment token, sent only on hello (never logged). */
+  private enroll: string;
   /** The running background auto-load, if any (at most one at a time). Tests await it. */
   autoLoading?: Promise<void>;
   constructor(public cfg: Config, ollama?: OllamaLike) {
     this.ident = Identity.loadOrCreate(cfg.identity_key_file);
+    this.enroll = readEnrollToken(cfg.enroll_token_file);
     this.ollama = ollama ?? new OllamaClient(cfg.ollama_url);
     this.gw = new Http(cfg.gateway_url, cfg.tls);
     this.verifier = new EnvelopeVerifier(cfg.gateway_id, Buffer.from(cfg.gateway_public_key_hex, "hex"));
@@ -32,7 +35,8 @@ export class Node {
   async register() {
     const cn = randomBytes(32);
     const hello = await this.gw.json("POST", "/v1/node/hello", { protocol_version: 1, client_nonce_hex: cn.toString("hex"),
-      identity: { peer_id: this.ident.peerId, public_key_hex: this.ident.publicKey.toString("hex"), key_algorithm: "ed25519" } });
+      identity: { peer_id: this.ident.peerId, public_key_hex: this.ident.publicKey.toString("hex"), key_algorithm: "ed25519" } },
+      this.enroll ? { Authorization: "Bearer " + this.enroll } : {});
     if (hello.gateway_id !== this.cfg.gateway_id) throw new Error("gateway identity mismatch"); // SECURITY: CWE-345
     const sn = Buffer.from(hello.server_nonce_hex, "hex");
     const sig = this.ident.sign(authBytes(cn, sn, this.cfg.gateway_id));

@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import crypto, hardware, policy as pol
-from .config import HARD_MAX_MODELS, VERSION
+from .config import HARD_MAX_MODELS, VERSION, read_enroll_token
 from .executor import Executor
 from .httpx import Http, HttpError
 from .models import DEFAULT_CATALOG, select_models
@@ -27,6 +27,8 @@ class Node:
         self.gw = Http(cfg["gateway_url"], cfg["tls"])
         self.verifier = crypto.EnvelopeVerifier(cfg["gateway_id"], bytes.fromhex(cfg["gateway_public_key_hex"]))
         self.token = None
+        # Sent only on hello; never logged (CWE-532).
+        self._enroll_token = read_enroll_token(cfg.get("enroll_token_file", ""))
         self.hw = hardware.detect(cfg["hardware"])
         self.executor = Executor(cfg, self.ollama, self.post_event)
         self.pool = ThreadPoolExecutor(max_workers=cfg["max_concurrent_jobs"])
@@ -46,7 +48,8 @@ class Node:
         hello = self.gw.json("POST", "/v1/node/hello", {
             "protocol_version": 1, "client_nonce_hex": cn.hex(),
             "identity": {"peer_id": self.ident.peer_id, "public_key_hex": self.ident.public_key.hex(),
-                         "key_algorithm": "ed25519"}})
+                         "key_algorithm": "ed25519"}},
+            {"Authorization": "Bearer " + self._enroll_token} if self._enroll_token else None)
         if hello.get("gateway_id") != self.cfg["gateway_id"]:
             raise RuntimeError("gateway identity mismatch")  # SECURITY: refuse unexpected gateway (CWE-345)
         sn = bytes.fromhex(hello["server_nonce_hex"])

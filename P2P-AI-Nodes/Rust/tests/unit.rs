@@ -269,3 +269,35 @@ fn wmi_parse_and_vendor_neutral_helpers() {
     assert_eq!((a[0].backend.as_str(), a[0].vram_gb), ("metal", 12.0));
     assert!(apple_gpu("linux", "x86_64", 16.0).is_empty());
 }
+
+/// enroll_token_file: read from its own file; malformed or missing files fail closed (CWE-798, CWE-113).
+#[test]
+fn enroll_token_file_rules() {
+    let dir = std::env::temp_dir().join(format!("p2pnode-enroll-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let w = |name: &str, s: &str| {
+        let p = dir.join(name);
+        std::fs::write(&p, s).unwrap();
+        p
+    };
+    assert_eq!(
+        config::read_enroll_token(std::path::Path::new("")).unwrap(),
+        ""
+    );
+    assert_eq!(
+        config::read_enroll_token(&w("ok", "  enroll-token-0123456789\n")).unwrap(),
+        "enroll-token-0123456789"
+    );
+    for (n, bad) in [
+        ("short", "short"),
+        ("space", "enroll token 0123456789"),
+        ("nl", "enroll-token-0123\r\nX-Evil: 1"),
+    ] {
+        assert!(
+            config::read_enroll_token(&w(n, bad)).is_err(),
+            "{n} accepted"
+        );
+    }
+    assert!(config::read_enroll_token(&dir.join("missing")).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}

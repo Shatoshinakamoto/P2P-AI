@@ -236,3 +236,37 @@ def test_auto_load_config_must_be_bool():
     with pytest.raises(config.ConfigError):
         config.parse(json.dumps({"node_name": "t", "gateway_url": "http://x", "gateway_id": "g",
                                  "gateway_public_key_hex": "00" * 32, "auto_load": "yes"}))
+
+
+def test_enroll_token_file(tmp_path):
+    """enroll_token_file is read from its own file; malformed or missing files fail closed."""
+    assert config.read_enroll_token("") == ""
+    good = tmp_path / "tok"
+    good.write_text("  enroll-token-0123456789\n", encoding="ascii")
+    assert config.read_enroll_token(str(good)) == "enroll-token-0123456789"
+    for bad in ("short", "enroll token 0123456789", "enroll-token-0123\r\nX-Evil: 1"):
+        p = tmp_path / "bad"
+        p.write_text(bad, encoding="ascii")
+        with pytest.raises(config.ConfigError):
+            config.read_enroll_token(str(p))
+    with pytest.raises(config.ConfigError):
+        config.read_enroll_token(str(tmp_path / "missing"))
+
+
+def test_hello_carries_enroll_token(env, tmp_path):
+    gw, ol, n = env
+    tok = tmp_path / "tok"
+    tok.write_text("enroll-token-0123456789", encoding="ascii")
+    cfg = dict(n.cfg, enroll_token_file=str(tok), identity_key_file=str(tmp_path / "k2"))
+    n2 = Node(cfg, ol)
+    seen = []
+    orig = n2.gw.json
+
+    def spy(method, path, obj=None, headers=None):
+        if path == "/v1/node/hello":
+            seen.append(dict(headers or {}))
+        return orig(method, path, obj, headers)
+
+    n2.gw.json = spy
+    n2.register()
+    assert seen == [{"Authorization": "Bearer enroll-token-0123456789"}]

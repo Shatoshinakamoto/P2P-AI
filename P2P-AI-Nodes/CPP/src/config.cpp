@@ -69,6 +69,7 @@ Config parse_config(const std::string& text) {
   c.gateway_public_key_hex = S(v, "gateway_public_key_hex", "");
   for (auto& ch : c.gateway_public_key_hex) ch = (char)tolower((unsigned char)ch);
   c.identity_key_file = S(v, "identity_key_file", "node.key");
+  c.enroll_token_file = S(v, "enroll_token_file", "");
   c.ollama_url = S(v, "ollama_url", "http://127.0.0.1:11434");
   c.mode = S(v, "mode", "PUBLIC");
   double mlm = F(v, "max_loaded_models", 2);
@@ -131,6 +132,27 @@ Config parse_config(const std::string& text) {
   return c;
 }
 
+// Security: the enrollment token is a secret, so it lives in its own file (e.g. a Docker secret),
+// never in the JSON config (CWE-798). It must be 16-512 visible ASCII characters, which also keeps
+// it out of header injection (CWE-113). Fails closed.
+std::string read_enroll_token(const std::string& path) {
+  if (path.empty()) return "";
+  std::ifstream f(path, std::ios::binary);
+  if (!f) throw runtime_error("cannot read enroll_token_file");
+  std::stringstream ss;
+  ss << f.rdbuf();
+  std::string t = ss.str();
+  auto ws = [](char ch) { return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'; };
+  while (!t.empty() && ws(t.back())) t.pop_back();
+  size_t b = 0;
+  while (b < t.size() && ws(t[b])) b++;
+  t = t.substr(b);
+  bool ok = t.size() >= 16 && t.size() <= 512;
+  for (unsigned char ch : t) ok = ok && ch >= 0x21 && ch <= 0x7e;
+  if (!ok) throw runtime_error("enroll_token_file must contain a 16-512 character token");
+  return t;
+}
+
 Config load_config(const std::string& file) {
   std::string p = file;
   if (p.empty()) {
@@ -150,6 +172,7 @@ Config load_config(const std::string& file) {
     if (!f.empty() && !isabs(f) && dir != std::string::npos) f = p.substr(0, dir + 1) + f;
   };
   resolve(c.identity_key_file);
+  resolve(c.enroll_token_file);
   // TLS files follow the same rule so a config directory can be moved as a unit.
   resolve(c.tls.ca_file);
   resolve(c.tls.client_cert_file);

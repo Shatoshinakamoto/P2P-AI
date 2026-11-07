@@ -6,6 +6,8 @@ package node
 // must never pull, and must be off unless configured (deny by default, NIST SP 800-53 CM-7).
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -80,5 +82,49 @@ func TestAutoLoadConfigParsed(t *testing.T) {
 	if _, err := ParseConfig([]byte(`{"node_name":"n","gateway_url":"http://g","gateway_id":"g",` +
 		`"gateway_public_key_hex":"` + hexStr(make([]byte, 32)) + `","auto_load":"yes"}`)); err == nil {
 		t.Fatal("non-boolean auto_load accepted")
+	}
+}
+
+// enroll_token_file: the gateway enrollment token is read from its own file and sent on hello
+// only. Security: malformed or unreadable files fail closed (CWE-798, CWE-113).
+func TestReadEnrollToken(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, s string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	if tok, err := ReadEnrollToken(""); err != nil || tok != "" {
+		t.Fatalf("empty path = %q %v", tok, err)
+	}
+	if tok, err := ReadEnrollToken(write("ok", "  enroll-token-0123456789\n")); err != nil || tok != "enroll-token-0123456789" {
+		t.Fatalf("valid token = %q %v", tok, err)
+	}
+	for name, content := range map[string]string{"short": "too-short", "space": "enroll token 0123456789",
+		"newline": "enroll-token-0123\r\nX-Evil: 1"} {
+		if _, err := ReadEnrollToken(write(name, content)); err == nil {
+			t.Fatalf("%s token accepted", name)
+		}
+	}
+	if _, err := ReadEnrollToken(filepath.Join(dir, "missing")); err == nil {
+		t.Fatal("missing token file accepted")
+	}
+	_, _, n := setup(t)
+	if n.helloHdr() != nil {
+		t.Fatal("hello header sent without a token")
+	}
+	n.Cfg.EnrollTokenFile = write("bad", "x")
+	if _, err := NewNode(n.Cfg); err == nil {
+		t.Fatal("NewNode accepted a malformed enroll_token_file")
+	}
+	n.Cfg.EnrollTokenFile = write("good", "enroll-token-0123456789")
+	n2, err := NewNode(n.Cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := n2.helloHdr(); h["Authorization"] != "Bearer enroll-token-0123456789" {
+		t.Fatalf("hello header = %v", h)
 	}
 }

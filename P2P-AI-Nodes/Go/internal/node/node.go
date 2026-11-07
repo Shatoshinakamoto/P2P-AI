@@ -34,6 +34,7 @@ type Node struct {
 	Exec       *Executor
 	Workspaces *WorkspaceManager
 	token      string
+	enroll     string     // gateway enrollment token, sent only on hello (never logged)
 	mu         sync.Mutex // guards token/registered
 	registered bool
 	modelMu    sync.Mutex
@@ -47,6 +48,10 @@ type Node struct {
 
 func NewNode(cfg Config) (*Node, error) {
 	id, err := LoadOrCreateIdentity(cfg.IdentityKeyFile)
+	if err != nil {
+		return nil, err
+	}
+	enrollTok, err := ReadEnrollToken(cfg.EnrollTokenFile)
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +75,7 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := &Node{Cfg: cfg, Ident: id, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
+	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
 	return n, nil
 }
@@ -81,6 +86,14 @@ func (n *Node) authHdr() map[string]string {
 	return map[string]string{"Authorization": "Bearer " + n.token}
 }
 
+// helloHdr carries the enrollment token on hello when one is configured.
+func (n *Node) helloHdr() map[string]string {
+	if n.enroll == "" {
+		return nil
+	}
+	return map[string]string{"Authorization": "Bearer " + n.enroll}
+}
+
 func (n *Node) Registered() bool { n.mu.Lock(); defer n.mu.Unlock(); return n.registered }
 
 func (n *Node) Register() error {
@@ -89,7 +102,7 @@ func (n *Node) Register() error {
 		return err
 	}
 	hello, err := n.gw.JSON("POST", "/v1/node/hello", map[string]any{"protocol_version": 1, "client_nonce_hex": hex.EncodeToString(cn),
-		"identity": map[string]any{"peer_id": n.Ident.PeerID, "public_key_hex": hex.EncodeToString(n.Ident.Pub), "key_algorithm": "ed25519"}}, nil)
+		"identity": map[string]any{"peer_id": n.Ident.PeerID, "public_key_hex": hex.EncodeToString(n.Ident.Pub), "key_algorithm": "ed25519"}}, n.helloHdr())
 	if err != nil {
 		return err
 	}

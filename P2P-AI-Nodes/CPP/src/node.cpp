@@ -33,6 +33,7 @@ struct Node::StatusSrv {
 Node::Node(const Config& c)
     : cfg(c), ident(new Identity(Identity::load_or_create(c.identity_key_file))), ollama(std::make_shared<Ollama>(c.ollama_url)),
       gw_(new HttpClient(c.gateway_url, 30, c.tls)), verifier_(c.gateway_id, must_hex(c.gateway_public_key_hex)) {
+  enroll_ = read_enroll_token(cfg.enroll_token_file);  // fail closed on a bad token file
   hw = detect_hardware(cfg);
   exec = std::make_shared<Executor>(cfg, ollama, [this](const std::string& job, const json& ev) { post_event(job, ev); });
 }
@@ -69,7 +70,7 @@ void Node::register_node() {
   auto cn = random_bytes(32);
   json hb = {{"protocol_version", 1}, {"client_nonce_hex", hex_encode(cn)},
              {"identity", {{"peer_id", ident->peer_id}, {"public_key_hex", hex_encode(ident->pub)}, {"key_algorithm", "ed25519"}}}};
-  json hello = gw_->call("POST", "/v1/node/hello", &hb);
+  json hello = gw_->call("POST", "/v1/node/hello", &hb, enroll_);
   if (st(hello, "gateway_id") != cfg.gateway_id) throw std::runtime_error("gateway identity mismatch");  // SECURITY: CWE-345
   std::vector<uint8_t> sn;
   if (!hex_decode(st(hello, "server_nonce_hex"), sn)) throw std::runtime_error("bad server nonce");

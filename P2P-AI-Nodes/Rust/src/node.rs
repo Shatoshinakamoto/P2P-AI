@@ -1,5 +1,5 @@
 //! Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
-use crate::config::{Config, HARD_MAX_MODELS, VERSION};
+use crate::config::{read_enroll_token, Config, HARD_MAX_MODELS, VERSION};
 use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
 use crate::executor::Executor;
 use crate::http::{Client, HttpErr};
@@ -45,6 +45,8 @@ pub struct Node {
     pub hw: Hardware,
     pub exec: Arc<Executor>,
     // Shared with the background auto-load thread.
+    // Gateway enrollment token, sent only on hello (never logged).
+    enroll: String,
     model_lock: Arc<Mutex<()>>,
     // Set while a background auto-load runs, so each cycle starts at most one.
     autoload_busy: Arc<AtomicBool>,
@@ -75,6 +77,7 @@ fn st<'a>(v: &'a Value, k: &str) -> &'a str {
 impl Node {
     pub fn new(cfg: Config) -> Result<Node, String> {
         let ident = Identity::load_or_create(&cfg.identity_key_file)?;
+        let enroll = read_enroll_token(&cfg.enroll_token_file)?;
         let pubkey = hex::decode(&cfg.gateway_public_key_hex).map_err(|e| e.to_string())?;
         let ollama = Arc::new(Ollama::new(&cfg.ollama_url));
         let gw = Arc::new(Gateway {
@@ -97,6 +100,7 @@ impl Node {
             gw,
             hw,
             exec,
+            enroll,
             model_lock: Arc::new(Mutex::new(())),
             autoload_busy: Arc::new(AtomicBool::new(false)),
             stop: Arc::new(AtomicBool::new(false)),
@@ -131,7 +135,8 @@ impl Node {
         let mut cn = [0u8; 32];
         rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut cn);
         let hello = self.gw.client.json("POST", "/v1/node/hello", Some(&json!({"protocol_version": 1, "client_nonce_hex": hex::encode(cn),
-            "identity": {"peer_id": self.ident.peer_id, "public_key_hex": hex::encode(self.ident.public), "key_algorithm": "ed25519"}})), None).map_err(e)?;
+            "identity": {"peer_id": self.ident.peer_id, "public_key_hex": hex::encode(self.ident.public), "key_algorithm": "ed25519"}})),
+            Some(self.enroll.as_str()).filter(|t| !t.is_empty())).map_err(e)?;
         if st(&hello, "gateway_id") != self.cfg.gateway_id {
             return Err("gateway identity mismatch".into()); // SECURITY: CWE-345
         }

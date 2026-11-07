@@ -39,16 +39,18 @@ type HardwareConfig struct {
 }
 
 type Config struct {
-	NodeName            string   `json:"node_name"`
-	GatewayURL          string   `json:"gateway_url"`
-	GatewayID           string   `json:"gateway_id"`
-	GatewayPublicKeyHex string   `json:"gateway_public_key_hex"`
-	IdentityKeyFile     string   `json:"identity_key_file"`
-	OllamaURL           string   `json:"ollama_url"`
-	Mode                string   `json:"mode"`
-	MaxLoadedModels     int      `json:"max_loaded_models"`
-	AllowedModels       []string `json:"allowed_models"`
-	AllowPull           bool     `json:"allow_pull"`
+	NodeName            string `json:"node_name"`
+	GatewayURL          string `json:"gateway_url"`
+	GatewayID           string `json:"gateway_id"`
+	GatewayPublicKeyHex string `json:"gateway_public_key_hex"`
+	IdentityKeyFile     string `json:"identity_key_file"`
+	// EnrollTokenFile names a file holding the gateway enrollment token, sent on hello.
+	EnrollTokenFile string   `json:"enroll_token_file"`
+	OllamaURL       string   `json:"ollama_url"`
+	Mode            string   `json:"mode"`
+	MaxLoadedModels int      `json:"max_loaded_models"`
+	AllowedModels   []string `json:"allowed_models"`
+	AllowPull       bool     `json:"allow_pull"`
 	// AutoLoad re-loads one allowed, already-installed model when Ollama has none loaded
 	// (e.g. after the provider Ollama restarts). Never pulls. Default false.
 	AutoLoad             bool           `json:"auto_load"`
@@ -157,6 +159,29 @@ func ParseConfig(data []byte) (Config, error) {
 	return c, nil
 }
 
+var enrollTokenRe = regexp.MustCompile(`^[\x21-\x7e]{16,512}$`)
+
+// ReadEnrollToken reads the gateway enrollment token from path (config enroll_token_file).
+// It returns "" for an empty path (the gateway needs none, e.g. a local NodeBridge).
+//
+// Security: the token is a secret, so it lives in its own file (e.g. a Docker secret), never
+// in the JSON config (CWE-798). It must be 16-512 visible ASCII characters, which also keeps
+// it out of header injection (CWE-113). Fails closed.
+func ReadEnrollToken(path string) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", cfgErr("cannot read enroll_token_file")
+	}
+	tok := strings.TrimSpace(string(data))
+	if !enrollTokenRe.MatchString(tok) {
+		return "", cfgErr("enroll_token_file must contain a 16-512 character token")
+	}
+	return tok, nil
+}
+
 // LoadConfig reads the file (or $P2P_NODE_CONFIG) and resolves a relative key path next to the config.
 func LoadConfig(file string) (Config, error) {
 	if file == "" {
@@ -177,6 +202,9 @@ func LoadConfig(file string) (Config, error) {
 	baseDir := filepath.Dir(abs)
 	if !filepath.IsAbs(c.IdentityKeyFile) {
 		c.IdentityKeyFile = filepath.Join(baseDir, c.IdentityKeyFile)
+	}
+	if c.EnrollTokenFile != "" && !filepath.IsAbs(c.EnrollTokenFile) {
+		c.EnrollTokenFile = filepath.Join(baseDir, c.EnrollTokenFile)
 	}
 	resolveTLSPaths := func(t *TLSConfig) {
 		for _, p := range []*string{&t.CAFile, &t.ClientCertFile, &t.ClientKeyFile} {

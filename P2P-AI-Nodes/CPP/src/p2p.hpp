@@ -46,6 +46,7 @@ bool tls_supported();  // true when this binary was built with OpenSSL
 
 struct Config {
   std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
+  std::string enroll_token_file;  // file holding the gateway enrollment token (sent on hello); empty = none
   size_t max_loaded_models = 2;
   std::vector<std::string> allowed_models;
   bool allow_pull = false, compress_results = true;
@@ -62,6 +63,8 @@ struct Config {
 };
 Config parse_config(const std::string& text);  // throws std::runtime_error
 Config load_config(const std::string& file);
+// Reads the enrollment token from path ("" when path is empty). Throws on an unreadable or malformed file.
+std::string read_enroll_token(const std::string& path);
 
 // ---- crypto ----
 std::string hex_encode(const uint8_t* d, size_t n);
@@ -285,6 +288,7 @@ class Node {
   EnvelopeVerifier verifier_;
   std::mutex token_mu_, model_mu_, jobs_mu_;
   std::string token_;
+  std::string enroll_;  // enrollment token, sent only on hello (never logged)
   std::atomic<bool> registered_{false}, stop_{false};
   std::atomic<bool> autoload_busy_{false};  // at most one background auto-load
   std::vector<std::thread> jobs_;

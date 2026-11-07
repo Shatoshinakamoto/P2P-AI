@@ -1,3 +1,18 @@
+## 2026-11-07 - Nodes connect straight to the Go gateway (NodeBridge built in)
+
+### Added
+- Go gateway node attachment listener, `GATEWAY_NODE_LISTEN` (for example `0.0.0.0:8090`), in `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`. It does in-process what the separate NodeBridge container did: NODE-SPEC hello/auth/capabilities/heartbeat/events/command_result, Ed25519-signed commands, and chat delivered to the node and streamed back in Ollama form, so routing, failover, metering and the OpenAI/Ollama routes treat an attached node like any other. A node that stops polling is failed over within the heartbeat timeout.
+- `GATEWAY_NODE_KEY_FILE` (the gateway generates its own command-signing key, owner-only), `GATEWAY_NODE_PUBKEY_FILE` (publishes only the public key, for example to a volume nodes mount), `GATEWAY_NODE_ALLOWED_PEERS` (optional identity allow-list) and `GET /v1/node/identity` on the node listener. Documented in `P2P-AI-Gateways/SPEC.md`.
+- Node config `enroll_token_file` in all five nodes: the gateway enrollment token is read from its own file and sent as a bearer token on `hello`. NODE-SPEC section 10.
+
+### Changed
+- `/v1/node/*` is no longer served on the API listener at all (404); `GATEWAY_NATIVE_NODES` and the half-finished native routes in `node_enroll.go` are removed, replaced by the node listener.
+
+### Verification
+- Go gateway `go vet`, `go test -race ./...`: 14 new tests in `node_attach_test.go` (token required and nothing registered without it, bad signature and nonce replay refused, allow-list, bounded pending table, key file 0600 and refused when readable by others, config rules, identity endpoint, a fake node end to end over chat, Ollama streaming and OpenAI routes, rejected job and unloaded model fail closed, offline and silent nodes fail fast). Mutation checks: removing the token check or the signature check fails the tests.
+- Local end to end with real binaries: the gateway binary plus the real Go, Rust, TypeScript, C++ and Python node binaries against a mock Ollama. Every node attached with the token and answered `/api/chat` (JSON and streaming) and `/v1/chat/completions`; a node without the token was refused.
+- Node suites: Go `go test -race`, Rust 17 + 12, TypeScript 69 pass, C++ 40/40, Python 74 passed (each with new `enroll_token_file` tests).
+
 ## 2026-11-07 - auto_load in every node language
 
 ### Added

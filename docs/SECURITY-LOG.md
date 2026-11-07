@@ -1,3 +1,20 @@
+## 2026-11-07 — Node attachment built into the Go gateway
+- **Type:** hardening (replaces the native routes fixed in the entry below)
+- **CVE / CWE / advisory:** CWE-306, CWE-287, CWE-294, CWE-770, CWE-319, CWE-321, CWE-732, CWE-113. No CVE.
+- **Severity:** n/a (new, authenticated feature; off unless `GATEWAY_NODE_LISTEN` is set).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go` (new), `config.go`, `core.go`, `server.go`; `node_enroll.go` removed; node config in all five `P2P-AI-Nodes` implementations.
+- **What changed:**
+  - Node routes live only on a separate listener (`GATEWAY_NODE_LISTEN`), never on the user API port.
+  - `hello` requires the enrollment token (constant-time compare, failures feed the per-IP lockout); nodes read it from `enroll_token_file`, validated as 16-512 visible ASCII characters so it cannot inject headers.
+  - Ed25519 challenge-response with single-use, 60 s nonce pairs; `peer_id` must equal sha256(public key); optional identity allow-list.
+  - Commands are Ed25519-signed envelopes with a 60 s lifetime and random nonce; the signing seed is created 0600 and refused when group/other readable; only the public key is published.
+  - Bounds: 1024 peers (stale ones pruned), 4096 pending hellos, 256 queued commands per node, 4096 events per job (overflow fails the job), 8 MiB results, body cap from `GATEWAY_MAX_BODY_BYTES`, pre-auth per-IP rate limit.
+  - A non-loopback node listener needs TLS unless `GATEWAY_ALLOW_INSECURE_HTTP=true` (INSECURE - DEV ONLY).
+  - Attached nodes are replica-local and never written to Redis.
+- **Why it is secure now:** every path that adds a routable node is authenticated by the operator's enrollment secret and a proven node key (OWASP API2:2023, ASVS V2/V3, NIST SP 800-53 IA-3, AC-3); commands are integrity-protected end to end (SC-8, SI-7); resources are bounded (SC-5); the feature is opt-in (CM-7).
+- **Known remaining risk:** an enrolled node is trusted to report its own hardware, so it can claim a large GPU and attract apex-tier work. Mitigate with `GATEWAY_NODE_ALLOWED_PEERS` and by giving the enrollment token only to operators you trust. `TODO(security)`: per-node approval or hardware attestation.
+- **Verification:** `go test -race ./...` (gateway and nodes); mutation checks on the token and signature checks; local end to end with all five real node binaries, including refusal of a node without the token.
+
 ## 2026-11-07 — Native node enrollment required no credential
 - **Type:** patch
 - **CVE / CWE / advisory:** CWE-306 (missing authentication for a critical function), CWE-863 (incorrect authorization), CWE-770 (allocation without limits). No CVE: project code, never released.

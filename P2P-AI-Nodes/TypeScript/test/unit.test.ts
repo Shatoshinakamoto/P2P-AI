@@ -109,3 +109,16 @@ test("WMI parse (mocked AMD on Windows) + vendor-neutral helpers", () => {
   const a = appleGpu("darwin", "arm64", 16); assert.equal(a[0].backend, "metal"); assert.equal(a[0].vram_gb, 12);
   assert.deepEqual(appleGpu("linux", "x64", 16), []);
 });
+
+test("enroll_token_file is read from its own file and fails closed", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const os = await import("node:os");
+  const { readEnrollToken, ConfigError } = await import("../src/config.js");
+  const dir = mkdtempSync(path.join(os.tmpdir(), "p2pnode-enroll-"));
+  const w = (n: string, s: string) => { const p = path.join(dir, n); writeFileSync(p, s); return p; };
+  assert.equal(readEnrollToken(""), "");
+  assert.equal(readEnrollToken(w("ok", "  enroll-token-0123456789\n")), "enroll-token-0123456789");
+  for (const bad of ["short", "enroll token 0123456789", "enroll-token-0123\r\nX-Evil: 1"])
+    assert.throws(() => readEnrollToken(w("bad", bad)), ConfigError);
+  assert.throws(() => readEnrollToken(path.join(dir, "missing")), ConfigError);
+});
