@@ -37,10 +37,13 @@ type Config struct {
 	AllowPrivateNodes                                                                           bool
 	AllowInsecureHTTP                                                                           bool
 	P2POnly                                                                                     bool
-	MaxAttachmentBytes                                                                          int64
-	AttachmentDir                                                                               string
-	WorkspaceDir                                                                                string
-	ModelVRAMGB                                                                                 map[string]float64
+	// NativeNodes turns on the experimental native NODE-SPEC routes (/v1/node/*). Off by default:
+	// nodes reach the gateway through NodeBridge, which owns the signed-command lifecycle.
+	NativeNodes        bool
+	MaxAttachmentBytes int64
+	AttachmentDir      string
+	WorkspaceDir       string
+	ModelVRAMGB        map[string]float64
 	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
 	// usage and API keys across replicas; empty = single-replica, in-process state.
 	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
@@ -180,6 +183,10 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.P2POnly = true
 	}
+	switch strings.ToLower(g("NATIVE_NODES", "false")) {
+	case "1", "true", "yes", "on":
+		c.NativeNodes = true
+	}
 	if mv := g("MODEL_VRAM_GB", ""); mv != "" {
 		if err := json.Unmarshal([]byte(mv), &c.ModelVRAMGB); err != nil {
 			return c, errors.New("GATEWAY_MODEL_VRAM_GB must be JSON")
@@ -220,16 +227,22 @@ func (c *Config) Validate() error {
 		return errors.New("GATEWAY_MAX_BODY_BYTES too small")
 	case (c.TLSCert == "") != (c.TLSKey == ""):
 		return errors.New("TLS_CERT and TLS_KEY must be set together")
-	case c.TLSCert != "":
-		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
-			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
-		}
 	case c.MaxAttachmentBytes < 1024:
 		return errors.New("GATEWAY_MAX_ATTACHMENT_BYTES too small")
 	case c.WorkspaceDir == "":
 		return errors.New("GATEWAY_WORKSPACE_DIR required")
-	case !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
+	case c.TLSCert == "" && !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
 		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
+	case c.NativeNodes && c.EnrollToken == "":
+		// SECURITY: native enrollment is authenticated by the enrollment token (CWE-306).
+		return errors.New("GATEWAY_NATIVE_NODES requires GATEWAY_ENROLL_TOKEN")
+	}
+	// SECURITY: checked after the switch so that enabling TLS no longer skips the checks above
+	// (previously a passing TLS case ended the switch early).
+	if c.TLSCert != "" {
+		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
+			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
+		}
 	}
 	return c.validateRedis()
 }

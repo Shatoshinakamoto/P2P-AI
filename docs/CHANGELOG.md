@@ -1,3 +1,16 @@
+## 2026-11-07 - Lock down native node enrollment in the Go gateway
+
+### Security
+- The native NODE-SPEC routes `/v1/node/hello`, `/auth`, `/capabilities`, `/heartbeat`, `/events` and `/command_result` (added in `584a8e3`) needed no enrollment token. Any client that could reach the gateway (ingress forwards every path) could register its own key, pass `auth` with its own signature, advertise a GPU and be routed other users' prompts. They are now **off by default** (404, like an unknown route) and only served with the new `GATEWAY_NATIVE_NODES=true`, which also requires `GATEWAY_ENROLL_TOKEN`; `hello` must present that token. Peer ids are validated and the pending-enrollment table is capped at 1024 entries, with unfinished hellos dropped after 2 minutes. See [SECURITY-LOG.md](SECURITY-LOG.md).
+- `Config.Validate`: a valid TLS certificate pair ended the checks early, so with TLS on an empty `GATEWAY_WORKSPACE_DIR` or a tiny `GATEWAY_MAX_ATTACHMENT_BYTES` was accepted. The TLS check now runs after all the others.
+
+### Added
+- `GATEWAY_NATIVE_NODES` (Go gateway, default `false`), documented in `P2P-AI-Gateways/SPEC.md`.
+- Tests in `P2P-AI-Gateways/Go/internal/gateway/node_enroll_test.go`: routes off by default, hello refused without or with a wrong token (and nothing registered), enrollment with the token, full table answers 503, config rejects native nodes without a token, TLS no longer skips later checks.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass. Mutation checks: removing the token check in `nodeHello` fails `TestNativeNodeHelloRequiresEnrollToken`; restoring the early TLS exit fails `TestValidateTLSDoesNotSkipLaterChecks`.
+
 ## 2026-11-07 - Repair main after the conflicted "Push" commit
 
 ### Fixed

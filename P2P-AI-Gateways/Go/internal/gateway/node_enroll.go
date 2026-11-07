@@ -14,6 +14,7 @@ import (
 )
 
 type nodeEnrollment struct {
+	Created      time.Time
 	PeerID       string
 	PublicKey    []byte
 	ClientNonce  []byte
@@ -26,6 +27,27 @@ type nodeEnrollment struct {
 
 var nodeEnrollMu sync.Mutex
 var nodeEnrolled = map[string]*nodeEnrollment{}
+
+// maxNativeEnrollments bounds the enrollment table so hello floods cannot exhaust memory
+// (CWE-770). pendingEnrollTTL drops hellos that never completed auth.
+const (
+	maxNativeEnrollments = 1024
+	pendingEnrollTTL     = 2 * time.Minute
+)
+
+// nowFunc is the clock used for enrollment expiry (a variable so tests can pin it).
+var nowFunc = time.Now
+
+// pruneEnrollmentsLocked removes hellos that never completed auth within pendingEnrollTTL.
+// Caller holds nodeEnrollMu.
+func pruneEnrollmentsLocked() {
+	cutoff := nowFunc().Add(-pendingEnrollTTL)
+	for id, p := range nodeEnrolled {
+		if p == nil || (p.Token == "" && p.Created.Before(cutoff)) {
+			delete(nodeEnrolled, id)
+		}
+	}
+}
 
 func asStr(m Map, k string) string {
 	if m == nil {
@@ -49,7 +71,16 @@ func gatewayOK(w http.ResponseWriter, body any) *apiErr {
 	return nil
 }
 
+// nodeHello starts native NODE-SPEC enrollment.
+//
+// Security: requires the enrollment token, exactly like POST /v1/nodes/register. Without it any
+// client could register its own key, pass auth with its own signature, and be routed user
+// prompts (CWE-306). Peer ids are validated and the pending table is bounded (CWE-770).
 func (g *Gateway) nodeHello(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	if g.Cfg.EnrollToken == "" || !SafeEqual(bearer(r), g.Cfg.EnrollToken) {
+		g.fails.Failure(ip)
+		return newErr(401, "invalid enrollment token", "unauthenticated")
+	}
 	b, err := g.readBody(w, r)
 	if err != nil {
 		return err
@@ -63,6 +94,9 @@ func (g *Gateway) nodeHello(w http.ResponseWriter, r *http.Request, ip string) *
 		return newErr(400, "missing identity", "invalid_request")
 	}
 	peer := asStr(ident, "peer_id")
+	if !nameRe.MatchString(peer) {
+		return newErr(400, "invalid peer id", "invalid_request")
+	}
 	pubHex := asStr(ident, "public_key_hex")
 	pub, e := hex.DecodeString(strings.TrimSpace(pubHex))
 	if e != nil || len(pub) != 32 {
@@ -74,7 +108,13 @@ func (g *Gateway) nodeHello(w http.ResponseWriter, r *http.Request, ip string) *
 	}
 	nodeEnrollMu.Lock()
 	defer nodeEnrollMu.Unlock()
-	nodeEnrolled[peer] = &nodeEnrollment{PeerID: peer, PublicKey: pub, ClientNonce: cn, ServerNonce: sn}
+	pruneEnrollmentsLocked()
+	if _, exists := nodeEnrolled[peer]; !exists && len(nodeEnrolled) >= maxNativeEnrollments {
+		e := newErr(503, "native enrollment table is full", "registry_full")
+		e.retry = 60
+		return e
+	}
+	nodeEnrolled[peer] = &nodeEnrollment{Created: nowFunc(), PeerID: peer, PublicKey: pub, ClientNonce: cn, ServerNonce: sn}
 	return gatewayOK(w, Map{"gateway_id": g.Cfg.GatewayID, "server_nonce_hex": hex.EncodeToString(sn)})
 }
 

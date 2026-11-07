@@ -474,6 +474,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		w.Header().Set("Content-Type", "application/javascript")
 		send(w, 200, b, nil)
 		return nil
+	case m == "POST" && strings.HasPrefix(p, "/v1/node/") && !g.Cfg.NativeNodes:
+		// SECURITY: experimental native enrollment is off unless GATEWAY_NATIVE_NODES=true
+		// (deny by default, NIST AC-3); answer exactly like an unknown route.
+		return newErr(404, "not found", "not_found")
 	case m == "POST" && p == "/v1/node/hello":
 		return g.nodeHello(w, r, ip)
 	case m == "POST" && p == "/v1/node/auth":

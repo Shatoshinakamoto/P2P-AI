@@ -1,3 +1,17 @@
+## 2026-11-07 — Native node enrollment required no credential
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-306 (missing authentication for a critical function), CWE-863 (incorrect authorization), CWE-770 (allocation without limits). No CVE: project code, never released.
+- **Severity:** not scored formally. High in practice for any deployment running `584a8e3` or later: unauthenticated, network-reachable through `ingress`, and the result is that user prompts and replies are routed to an attacker-controlled "node".
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_enroll.go`, `server.go`, `config.go` as committed in `584a8e3`.
+- **What changed:**
+  - `POST /v1/node/*` answers 404 unless `GATEWAY_NATIVE_NODES=true` (deny by default). Startup refuses `GATEWAY_NATIVE_NODES=true` without `GATEWAY_ENROLL_TOKEN`.
+  - `hello` requires the enrollment token as a bearer token, compared in constant time; failures count toward the per-IP auth lockout. This matches `POST /v1/nodes/register`.
+  - Peer ids must match the gateway's name allow-list; the pending table holds at most 1024 entries and drops hellos that did not finish `auth` within 2 minutes (503 `registry_full` with `Retry-After` when full).
+  - Separate fix in the same function family: a valid TLS pair no longer ends `Validate` before the attachment, workspace and native-node checks.
+- **Why it is secure now:** every path that can add a routable node is authenticated by the operator's enrollment secret (OWASP API2:2023 Broken Authentication, ASVS V2/V4, NIST SP 800-53 IA-3 device identification and AC-3 access enforcement); the feature is opt-in (CM-7 least functionality); state is bounded (SC-5).
+- **Known remaining risk:** native mode still marks the node online with the hardware it claims and its heartbeat never returns commands, so it is not a working inference path. NodeBridge remains the supported way to connect nodes. `TODO(security)`: before turning native mode on by default, bind the node's claimed hardware to an attestation or admin approval and reuse `CheckEndpoint` for its endpoint.
+- **Verification:** `go test -race ./...` in `P2P-AI-Gateways/Go` passes with the new `node_enroll_test.go`; the two mutation checks listed in the changelog fail as expected.
+
 ## 2026-11-07 — Model download kept off the serving Ollama's network
 - **Type:** hardening (functional fix that preserves the network design)
 - **CVE / CWE / advisory:** none

@@ -16,6 +16,7 @@ Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
 | `ENROLL_TOKEN` | empty (registration disabled) | shared secret nodes present to enroll (≥16 chars) |
 | `OLLAMA_URL` | empty | optional built-in local node (real Ollama) |
 | `P2P_ONLY` | `false` | **Go reference gateway:** when `true`, startup rejects any non-empty `OLLAMA_URL`; no gateway-local Ollama node or direct fallback is permitted. The P2P Docker topology enables this; the legacy direct compatibility overlay explicitly disables it. |
+| `NATIVE_NODES` | `false` | **Go reference gateway, experimental.** When `true`, serves the native NODE-SPEC routes `/v1/node/hello`, `/auth`, `/capabilities`, `/heartbeat`, `/events`, `/command_result` directly. Requires `ENROLL_TOKEN` (startup fails otherwise) and `hello` must carry it as a bearer token. When `false` those routes answer 404 like any unknown path. Nodes normally reach the gateway through NodeBridge instead, which owns the signed-command lifecycle. |
 | `LOCAL_VRAM_GB` | `24` | VRAM advertised for the built-in local node |
 | `CLUSTERS` | `edge:0,mid:16,apex:64` | ordered `name:min_vram_gb` tiers, ascending; **last = apex**. Any count ≥1 |
 | `APEX_MIN_VRAM_GB` | unset | overrides the apex tier minimum (e.g. 64–96) |
