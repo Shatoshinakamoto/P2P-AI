@@ -20,6 +20,7 @@
 
 ### Fixed
 - `P2P-AI-Gateways/SPEC.md` linked to a `docs/ROADMAP.md` that does not exist.
+- Go node image would not start: Alpine's musl regex refuses repeat bounds above 255, so the entrypoint's token pattern `[!-~]{16,512}` was a "bad regex" and every token was rejected (the node failed closed with exit 2). The pattern is now `[!-~]+` with the 16-512 length checked separately. Found by the Docker run on the maintainer's machine; the Debian and Ubuntu based images were not affected.
 
 ### Removed
 - `deploy/node-config.json`, `deploy/generate_node_config.py` and `deploy/node_entrypoint.py` (the Python-only node config path, replaced by the shared entrypoint).

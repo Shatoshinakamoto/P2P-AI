@@ -38,7 +38,7 @@ The images run it as `ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]` 
 
 ## Security
 
-* Every value is checked against an allow-list with `grep -Eqx` under `LC_ALL=C` before it reaches the JSON file, and values with a newline are refused first, so no value can add JSON keys or shell syntax (CWE-20, CWE-74).
+* Every value is checked against an allow-list with `grep -Eqx` under `LC_ALL=C` before it reaches the JSON file, and values with a newline are refused first, so no value can add JSON keys or shell syntax (CWE-20, CWE-74). Repeat bounds in the patterns stay at or below 255, the POSIX minimum that musl (Alpine, the Go image) enforces; the token's 512-character limit is checked as a length instead.
 * Fails closed: any missing or bad value exits 2 before the node starts; there is no default gateway or token.
 * The command it runs is a fixed word list per language, never taken from input.
 * The token never appears in the config, in logs or in the node's environment (CWE-532, CWE-526). `docker inspect` still shows a token passed as `P2P_NODE_ENROLL_TOKEN`, which is why the file form is preferred outside development.

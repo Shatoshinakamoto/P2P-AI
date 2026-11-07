@@ -107,7 +107,8 @@ check P2P_NODE_OLLAMA_URL "$ollama_url" "$url_re"
 
 pub_file="${P2P_NODE_GATEWAY_PUBKEY_FILE:-}"
 [ -n "$pub_file" ] && [ -r "$pub_file" ] || die "P2P_NODE_GATEWAY_PUBKEY_FILE is missing or unreadable"
-# The key file is written by bridge-keygen; tolerate surrounding whitespace only.
+# The key file is written by the gateway (GATEWAY_NODE_PUBKEY_FILE) or copied from the gateway
+# operator; tolerate surrounding whitespace only.
 pub="$(tr -d ' \t\r\n' < "$pub_file")"
 check "gateway public key" "$pub" '[0-9a-f]{64}'
 
@@ -121,7 +122,12 @@ check P2P_NODE_HEARTBEAT_S "$heartbeat" '[1-9]|[1-9][0-9]|[12][0-9][0-9]|300'
 
 # SECURITY: enrollment token. Value checks match the nodes' own rules (16-512 printable ASCII,
 # no spaces), so a bad token fails here with a clear message instead of a refused hello.
-token_re='[!-~]{16,512}'
+# Every ERE repeat bound in this script stays at or below 255: POSIX only guarantees
+# RE_DUP_MAX 255, and musl (Alpine, the Go image) rejects '{16,512}' as a bad regex, which
+# stopped the Go node from starting. The token's 16-512 length is checked with ${#...} instead.
+token_re='[!-~]+'
+token_min=16
+token_max=512
 path_re='/[A-Za-z0-9._/-]{1,255}'
 if [ -n "${P2P_NODE_ENROLL_TOKEN_FILE:-}" ]; then
     check P2P_NODE_ENROLL_TOKEN_FILE "$P2P_NODE_ENROLL_TOKEN_FILE" "$path_re"
@@ -129,6 +135,11 @@ if [ -n "${P2P_NODE_ENROLL_TOKEN_FILE:-}" ]; then
     token_file="$P2P_NODE_ENROLL_TOKEN_FILE"
 elif [ -n "${P2P_NODE_ENROLL_TOKEN:-}" ]; then
     check P2P_NODE_ENROLL_TOKEN "$P2P_NODE_ENROLL_TOKEN" "$token_re"
+    # SECURITY: length bound (CWE-20). LC_ALL=C and the ASCII-only ERE above make ${#...} a byte count.
+    token_len=${#P2P_NODE_ENROLL_TOKEN}
+    if [ "$token_len" -lt "$token_min" ] || [ "$token_len" -gt "$token_max" ]; then
+        die "P2P_NODE_ENROLL_TOKEN is invalid (needs $token_min-$token_max characters)"
+    fi
     token_file=/tmp/enroll_token
     # SECURITY: owner-only file on tmpfs (never on a volume, gone when the container stops).
     (umask 077 && printf '%s\n' "$P2P_NODE_ENROLL_TOKEN" > "$token_file")
