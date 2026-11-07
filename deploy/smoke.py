@@ -39,6 +39,22 @@ def js(raw):
 results = []
 
 
+LIVE_NODE_NAME = "docker-live-node"
+
+
+def is_live_node(node) -> bool:
+    """True when a gateway node record is the P2P worker started by the p2p-node profile.
+
+    NodeBridge registers each peer as ``<node_name>-<first 6 chars of peer id>`` (bridge.py), so
+    the gateway never sees the bare ``docker-live-node``. Matching the exact prefix plus a
+    6-character hex suffix still rejects a static Ollama node or any other peer (fail closed).
+    """
+    name = str(node.get("name", ""))
+    prefix = LIVE_NODE_NAME + "-"
+    suffix = name[len(prefix):]
+    return name.startswith(prefix) and len(suffix) == 6 and all(c in "0123456789abcdef" for c in suffix)
+
+
 def check(name, ok, detail=""):
     results.append(bool(ok))
     print(("PASS " if ok else "FAIL ") + name + ((" :: " + str(detail)[:160]) if not ok and detail else ""), flush=True)
@@ -61,13 +77,13 @@ def main() -> int:
                 break
             time.sleep(1)
         check("no online P2P node remains after worker stop (no static fallback peer)",
-              not online and all(n.get("name") == "docker-live-node" for n in nodes), raw)
+              not online and all(is_live_node(n) for n in nodes), raw)
     elif EXPECT_UNAVAILABLE:
         s, raw = call("GET", "/v1/status", ADMIN)
         nodes = js(raw).get("nodes", [])
         online = [n for n in nodes if n.get("online")]
         check("only the expected P2P peer is registered during provider outage (no static Ollama peer)",
-              len(nodes) <= 1 and all(n.get("name") == "docker-live-node" for n in nodes), raw)
+              len(nodes) <= 1 and all(is_live_node(n) for n in nodes), raw)
     else:
         for _ in range(60):
             s, raw = call("GET", "/v1/status", ADMIN)
@@ -75,11 +91,11 @@ def main() -> int:
             online = [n for n in nodes if n.get("online")]
             # Exactly one node is expected: the P2P worker registered through NodeBridge.
             # A static Ollama fallback or any extra peer is a test failure.
-            if len(nodes) == 1 and len(online) == 1 and online[0].get("name") == "docker-live-node":
+            if len(nodes) == 1 and len(online) == 1 and is_live_node(online[0]):
                 break
             time.sleep(1)
         check("exactly one online P2P node registered via bridge (no static Ollama node)",
-              len(nodes) == 1 and len(online) == 1 and online[0].get("name") == "docker-live-node", raw)
+              len(nodes) == 1 and len(online) == 1 and is_live_node(online[0]), raw)
         advertised_models = online[0].get("models", []) if online else []
         check("provider node advertises selected model", MODEL in advertised_models, advertised_models)
     body = {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "stream": False}
