@@ -1,0 +1,161 @@
+# deploy/peer-node/compose.yml -- production "peer node": what a compute supplier runs.
+#
+# Purpose: run one P2P node and its own Ollama, and attach the node to a gateway that runs
+# somewhere else (another machine, another network). Nothing else runs here: no gateway, no web.
+#
+#   cd deploy/peer-node
+#   cp .env.example .env                       # then edit it
+#   # put the files the gateway operator gave you in place (see docs/configuration/peer-node-compose.md):
+#   #   gateway/gateway_public_key_hex          the gateway's public node key (not secret)
+#   #   secrets/enroll_token                    the enrollment token (secret, owner-only)
+#   docker compose --profile init run --rm model-init   # download the model once
+#   docker compose up -d --build
+#
+# Trust boundaries: the remote gateway (untrusted network in between, so https is required);
+# the operator's files and .env (trusted configuration); the model download (one-shot job).
+# Security controls:
+#   - The node calls out to the gateway; no port is published on this host (CIS Docker 5.13).
+#   - The enrollment token is a Compose secret read from a file, never an environment value
+#     (CWE-526), and the node sends it only to the https gateway URL (P2P_NODE_REQUIRE_HTTPS=1,
+#     CWE-319). Every job is Ed25519-signed by the gateway and checked against its public key.
+#   - Ollama sits on an internal network that only the node joins; it has no internet route and no
+#     host port (NIST SC-7). Only the one-shot model-init job has egress, to download the model.
+#   - Every container: non-root, all capabilities dropped, no privilege escalation, read-only root
+#     filesystem with tmpfs /tmp (CIS Docker 5.3, 5.12, 5.25).
+#   - The node never downloads models itself (allow_pull false) and serves only P2P_NODE_MODELS.
+# Every setting: docs/configuration/peer-node-compose.md.
+name: p2p-peer-node
+
+services:
+  ollama:
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      # Keep the served model loaded; the node also re-loads it after an Ollama restart (auto_load).
+      OLLAMA_KEEP_ALIVE: "-1"
+      # SECURITY: no browser origins; only the node calls Ollama.
+      OLLAMA_ORIGINS: ""
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped
+    networks: [backend]
+    # NVIDIA GPU (needs the NVIDIA Container Toolkit on the host). Uncomment to give Ollama the GPU.
+    # The node still declares CPU-only hardware to the gateway (see the limitations in the docs page).
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # One-shot model download: `docker compose --profile init run --rm model-init`.
+  # `ollama pull` runs inside the Ollama server, and the serving Ollama has no internet route, so
+  # this job starts its own loopback-only Ollama on the same volume, pulls over `egress`, stops it,
+  # then warms the model up on the serving Ollama.
+  # SECURITY: only this short-lived job has egress (NIST SC-7); the temporary server binds
+  # 127.0.0.1 inside this container only.
+  model-init:
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${P2P_NODE_MODELS:?Set P2P_NODE_MODELS in .env}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/pull-server.log 2>&1 &
+        pid=$$!
+        i=0
+        until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do
+          i=$$((i + 1)); if [ "$$i" -ge 30 ]; then cat /tmp/pull-server.log; exit 1; fi; sleep 1
+        done
+        for m in $$(printf '%s' "$${OLLAMA_MODEL}" | tr ',' ' '); do
+          OLLAMA_HOST=127.0.0.1:11434 ollama pull "$$m"
+        done
+        kill "$$pid"; wait "$$pid" || true
+        first=$$(printf '%s' "$${OLLAMA_MODEL}" | cut -d, -f1)
+        # </dev/null: `ollama run` also reads stdin, which `docker compose run` keeps open.
+        ollama run "$$first" "Reply with exactly: ready" </dev/null
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ollama_data:/root/.ollama
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: "no"
+    networks: [backend, egress]
+    profiles: [init]
+
+  p2p-node:
+    image: ${P2P_NODE_IMAGE:-p2p-ai/node:${NODE_LANG:-go}}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.node.${NODE_LANG:-go}
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      P2P_NODE_NAME: ${P2P_NODE_NAME:?Set P2P_NODE_NAME in .env}
+      # The gateway's node address, for example https://gateway.example.org:8090.
+      P2P_NODE_GATEWAY_URL: ${P2P_GATEWAY_NODE_URL:?Set P2P_GATEWAY_NODE_URL in .env}
+      P2P_NODE_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      P2P_NODE_GATEWAY_PUBKEY_FILE: /gateway/gateway_public_key_hex
+      # SECURITY: the token comes from the Compose secret below, never from .env.
+      P2P_NODE_ENROLL_TOKEN_FILE: /run/secrets/enroll_token
+      # SECURITY: refuse to start with a plain http:// gateway URL (CWE-319).
+      P2P_NODE_REQUIRE_HTTPS: "1"
+      # Optional: CA bundle for a gateway certificate from a private CA (put it in ./gateway/),
+      # and the SHA-256 pin of the gateway's leaf certificate (64 lowercase hex).
+      P2P_NODE_TLS_CA_FILE: ${P2P_NODE_TLS_CA_FILE:-}
+      P2P_NODE_TLS_PIN_SHA256: ${P2P_NODE_TLS_PIN_SHA256:-}
+      P2P_NODE_OLLAMA_URL: http://ollama:11434
+      P2P_NODE_MODELS: ${P2P_NODE_MODELS:?Set P2P_NODE_MODELS in .env}
+      # Refuse new jobs above this host CPU use (percent). The node default is 95.
+      P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-95}
+      P2P_NODE_HEARTBEAT_S: ${P2P_NODE_HEARTBEAT_S:-5}
+    secrets:
+      - enroll_token
+    volumes:
+      # Public files from the gateway operator (public key, optional CA), read-only.
+      - ./gateway:/gateway:ro
+      # The node's own identity key, created owner-only on first start. Back it up: it is the
+      # node's identity, and the gateway's allow-list (if any) names it.
+      - node_data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped
+    # backend: this host's Ollama only. gateway_egress: outbound to the remote gateway.
+    networks: [backend, gateway_egress]
+
+secrets:
+  enroll_token:
+    # SECURITY: keep this file owner-only (chmod 600) and out of version control.
+    file: ./secrets/enroll_token
+
+networks:
+  # Node <-> Ollama. Internal: no route to the host network or the internet.
+  backend:
+    internal: true
+  # Outbound to the remote gateway. Only the node joins it.
+  gateway_egress: {}
+  # Outbound for the one-shot model download only.
+  egress: {}
+
+volumes:
+  ollama_data:
+  node_data:

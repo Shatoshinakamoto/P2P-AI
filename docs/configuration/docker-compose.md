@@ -2,201 +2,173 @@
 
 ## Location, format and loading
 * **File:** `docker-compose.yml` at the repository root. Compose Specification (YAML), project name `p2p-ai`.
-* **Used by:** `scripts/dev-stack.sh` and `scripts/dev-stack.ps1`, developers running `docker compose` directly, and CI. CI validates it (`docker compose config --quiet` in the `scripts` job), starts it and runs [scripts/compose-smoke.py](../commands/compose-smoke.md) against it (`compose-smoke`), and builds the `web` and `p2p-runtime-tests` images from it (`component-stack`, `build-images`).
+* **Used by:** `scripts/p2p.py docker-p2p` (the real-Ollama Docker test, [commands/p2p-docker-smoke.md](../commands/p2p-docker-smoke.md)), `scripts/dev-stack.sh` / `scripts/dev-stack.ps1`, developers running `docker compose` directly, and CI (`docker compose config --quiet` in the `scripts` job, [scripts/compose-smoke.py](../commands/compose-smoke.md) in `compose-smoke`, image builds in `component-stack` and `build-images`).
 * **Precedence:** values written in the file win over image defaults. `${VAR}` references are filled from the shell environment, then from a `.env` file next to the compose file (which must never hold real secrets or be committed). `${VAR:?message}` makes a variable required. `${VAR:-}` makes it optional, defaulting to empty.
 * **Reload:** `docker compose up -d <service>` recreates a service whose configuration changed. Environment changes need a recreate, not a restart.
-* **Purpose:** a **development** stack. Every host port is bound to `127.0.0.1`. See DEPLOYMENT.md for what production needs.
+* **Purpose:** a **development** stack on one machine. Every host port is bound to `127.0.0.1`. For a compute supplier's machine use [peer-node-compose.md](peer-node-compose.md); see [DEPLOYMENT.md](../../DEPLOYMENT.md) for what production needs.
+
+## The layout in one paragraph
+
+`docker compose --profile p2p-node up` runs four long-running services that do the work, **gateway, p2p-node, p2p-ollama and web**, plus `ingress` (the only service that publishes host ports) and a one-shot `p2p-model-init` that downloads the model. There is no bridge container any more (2026-11-07): the Go gateway accepts nodes itself on a second port, 8090 (`GATEWAY_NODE_LISTEN`). On first start the gateway creates its own command-signing key on the `gateway_data` volume and writes **only the public key** to the `gateway_pub` volume. The node mounts that volume read-only at `/keys/gateway_public_key_hex`, calls `http://gateway:8090` with the enrollment token, proves its own identity key, and then polls for jobs. Every job is signed by the gateway and checked by the node before it runs. Only the node can reach Ollama.
+
+```mermaid
+flowchart LR
+  host(("browser / API on 127.0.0.1")) --> ingress
+  ingress -->|web_control| web
+  ingress -->|web_control| gw["gateway :8080 API, :8090 nodes"]
+  web -->|web_control| gw
+  node["p2p-node (NODE_LANG)"] -->|provider_control, calls out to :8090| gw
+  node -->|provider_backend| ollama["p2p-ollama"]
+  gw -. gateway_pub volume, public key only .-> node
+```
+
+PostgreSQL is not part of the stack: the web app keeps its data in SQLite and nothing uses a database server (removed 2026-11-02, NIST CM-7). It would only come back together with a service that uses it.
 
 ## Required and optional variables
 | Variable | Type | Default | Required | Used by | Description and security impact |
 |---|---|---|---|---|---|
-| `GATEWAY_ADMIN_KEY` | secret string | none | yes | gateway | Admin bearer key. At least 16 characters; the gateway refuses shorter keys. Supply from a secrets manager or `scripts/dev-stack` (CWE-798). |
-| `GATEWAY_ENROLL_TOKEN` | secret string | none | yes | gateway | Token nodes present to register. The gateway refuses a token shorter than 16 characters. |
-| `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key the gateway uses to sign the requests it forwards to nodes, so nodes can check they came from this gateway. The gateway enforces no minimum length: use at least 16 random characters. Every replica needs the same value, and nodes must be updated when it rotates. |
-| `GATEWAY_METRICS_TOKEN` | secret string | empty | no | gateway | Bearer token for Prometheus metrics at `http://127.0.0.1:8080/metrics`. Empty turns the endpoint off. At least 16 characters, and different from the admin key and the enrollment token ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
-| `GATEWAY_REDIS_URL` | secret URL | empty | no | gateway | Shared state across gateway replicas. With `--profile cache`: `redis://redis:6379/0`. A URL with a password is a secret. Use `rediss://` (TLS) for any Redis outside this private network. |
+| `GATEWAY_ADMIN_KEY` | secret string | none | yes | gateway, p2p-smoke | Admin bearer key. At least 16 characters; the gateway refuses shorter keys. Supply from a secrets manager or `scripts/dev-stack` (CWE-798). |
+| `GATEWAY_ENROLL_TOKEN` | secret string | none | yes | gateway, p2p-node | Token a node must present to attach (and to register over HTTP). At least 16 characters. The node receives it as `P2P_NODE_ENROLL_TOKEN`; its entrypoint moves it into an owner-only tmpfs file and removes it from the node's environment. |
+| `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key for requests the gateway forwards to HTTP-registered nodes. Not used by attached nodes (their jobs are Ed25519-signed). Use at least 16 random characters. |
+| `GATEWAY_ID` | `[A-Za-z0-9._-]{1,64}` | `p2p-gateway` | no | gateway, p2p-node | Name the gateway puts into every signed node command. The node is configured with the same value and refuses commands for any other gateway. |
+| `GATEWAY_NODE_ALLOWED_PEERS` | comma-separated 40-hex peer ids | empty | no | gateway | Optional allow-list of node identities. Empty: any node with the token may attach. |
+| `GATEWAY_METRICS_TOKEN` | secret string | empty | no | gateway | Bearer token for Prometheus metrics at `/metrics`. Empty turns the endpoint off ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
+| `GATEWAY_REDIS_URL` | secret URL | empty | no | gateway | Shared state across gateway replicas. With `--profile cache`: `redis://redis:6379/0`. A URL with a password is a secret. Attached nodes are not shared through Redis (one replica holds each node). |
 | `WEB_GATEWAY_API_KEY` | secret string | empty | no | web (`GATEWAY_API_KEY`) | Gateway API key for chat through the gateway. Create one with `POST /v1/admin/keys`. |
-| `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` | string, secret | empty | no | web (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | One-time bootstrap of the first web admin (password at least 12 characters). Ignored once an admin exists. Unset after first start so the password does not stay in the container environment. |
-| `OLLAMA_MODEL` | string | `llama3.2:1b` | no | ollama-model-init | Model pulled by the `init` profile. |
-| `GATEWAY_OLLAMA_URL` | URL or empty | empty | no | gateway | Default closed. The gateway has no network membership in either Ollama network. Direct gateway-to-Ollama compatibility is opt-in only through `docker-compose.direct.yml`; never use that overlay for P2P tests. |
-| `P2P_GATEWAY_HOST_PORT`, `P2P_WEB_HOST_PORT` | TCP ports | `8080`, `3000` | no | gateway, web | Loopback host ports; the P2P runner asks Docker for ephemeral ports and discovers the assigned mappings after startup. |
-| `P2P_NODE_MAX_CPU_UTIL_PCT` | 1–100 | `100` in P2P test profile | no | p2p-node | Worker overload threshold for the CPU-only Docker integration; production nodes should use stricter local policy. |
-| `SMOKE_EXPECT_UNAVAILABLE`, `SMOKE_EXPECT_NODE_OFFLINE` | `0` or `1` | `0` | no | p2p-smoke | Test-only negative mode: require inference to fail with 5xx; the second flag waits for the node to be offline. Set only for outage tests. |
-| `GATEWAY_LANG`, `NODE_LANG` | `go`, `python`, `rust`, `typescript` / `cpp`, `go`, `python`, `rust`, `typescript` | `go` / `cpp` | no | gateway / node | Selects `deploy/Dockerfile.gateway.<lang>` and `deploy/Dockerfile.node.<lang>` and the image tag. Only values with a matching Dockerfile work; any other value fails the build (no fallback). |
-| `P2P_NODE_IMAGE` | image reference | `p2p-ai/node:${NODE_LANG}` | no | node | Image tag for the `node` profile. |
-| `P2P_GATEWAY_IMAGE`, `P2P_WEB_IMAGE`, `P2P_RUNTIME_TEST_IMAGE` | image reference | `p2p-ai/<name>:dev` | no | gateway, web, p2p-runtime-tests | Image tags to build or pull. CI uses them to publish to GHCR. Pin a digest when pulling a published image. |
+| `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` | string, secret | empty | no | web (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | One-time bootstrap of the first web admin (password at least 12 characters). Ignored once an admin exists. Unset after first start. |
+| `OLLAMA_MODEL` | Ollama tag | `llama3.2:1b` | no | p2p-model-init, p2p-node, p2p-smoke, ollama-model-init | Model downloaded by the init jobs and the only model the node serves (`P2P_NODE_MODELS`). |
+| `NODE_LANG` | `python`, `go`, `rust`, `typescript`, `cpp` | `python` | no | p2p-node | Selects `deploy/Dockerfile.node.<lang>` and the image tag `p2p-ai/node:<lang>`. Any other value fails the build (no fallback). |
+| `GATEWAY_LANG` | `go` (`python`, `rust`, `typescript` build but have no built-in node port) | `go` | no | gateway | Selects `deploy/Dockerfile.gateway.<lang>`. Only the Go gateway has `GATEWAY_NODE_LISTEN`, so the P2P profile needs `go`. |
+| `GATEWAY_OLLAMA_URL` | URL or empty | empty | no | gateway | Default closed. The gateway has no network membership in either Ollama network. Direct gateway-to-Ollama compatibility is opt-in only through `docker-compose.direct.yml`. |
+| `P2P_GATEWAY_HOST_PORT`, `P2P_WEB_HOST_PORT` | TCP ports | `8080`, `3000` | no | ingress | Loopback host ports. The P2P runner asks Docker for ephemeral ports and discovers the mappings after startup. The node port 8090 is never published. |
+| `P2P_NODE_MAX_CPU_UTIL_PCT` | 1–100 | `100` | no | p2p-node | Node overload threshold. 100 (off) suits a single dev machine that also builds the images; production nodes keep 95 or lower. |
+| `SMOKE_EXPECT_UNAVAILABLE`, `SMOKE_EXPECT_NODE_OFFLINE` | `0` or `1` | `0` | no | p2p-smoke | Test-only negative mode: require inference to fail with 5xx; the second flag waits for the node to be offline. |
+| `P2P_NODE_IMAGE`, `P2P_GATEWAY_IMAGE`, `P2P_WEB_IMAGE`, `P2P_INGRESS_IMAGE`, `P2P_RUNTIME_TEST_IMAGE` | image reference | `p2p-ai/<name>:<tag>` | no | the matching service | Image tags to build or pull. Pin a digest when pulling a published image. |
 
-`POSTGRES_PASSWORD` is no longer used (2026-11-02). The PostgreSQL service it protected was removed because nothing connected to it.
-
-## Explicit legacy direct-Ollama overlay
-
-`docker-compose.direct.yml` deliberately attaches the gateway to `direct_ollama`, registers `http://ollama:11434`, and adds the legacy Ollama dependency. Use it only for compatibility tests with `--profile direct-ollama`; never include it in P2P integration or provider deployments. The default root Compose gateway has no direct Ollama network path.
+`POSTGRES_PASSWORD` is no longer used (2026-11-02).
 
 ## Services
-
-### `ollama` (profile `direct-ollama`, legacy compatibility only)
-| Key | Value | Security note |
-|---|---|---|
-| `image` | `ollama/ollama:0.40.13@sha256:…` | Pinned by digest (CIS Docker 4.2, SLSA). |
-| `environment.OLLAMA_HOST` | `0.0.0.0:11434` | Listens on its assigned private network. Legacy compatibility Ollama on the direct_ollama network. The default gateway is not attached. |
-| `environment.OLLAMA_KEEP_ALIVE` | `-1` | Keeps the warmed model resident for the P2P Docker integration. |
-| `environment.OLLAMA_ORIGINS` | `http://localhost:3000,http://localhost:8080` | CORS allow-list for browser calls. Keep it to origins you serve. |
-| `ports` | none by default | Ollama has no authentication: never publish it on `0.0.0.0`. |
-| `volumes` | `ollama_data:/root/.ollama` | Model cache. |
-| `healthcheck` | `ollama list` | |
-| `profiles` | `direct-ollama` | This is a legacy direct-Ollama canary/provider only. The default gateway is not attached to this network. |
-
-### `ollama-model-init` (profile `init`; pair with `direct-ollama` for the legacy overlay)
-One-shot model pull and warmup against the `ollama` service. Same pinned image. For legacy direct mode run with `docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init`.
 
 ### `gateway`
 | Key | Value | Security note |
 |---|---|---|
-| `build` | `deploy/Dockerfile.gateway` | Same image recipe as the CI-verified `deploy/` stack (Go gateway, non-root, digest-pinned bases). |
-| `environment.GATEWAY_LISTEN` | `0.0.0.0:8080` | |
-| `environment.GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` | from the environment, required | See the table above. |
-| `environment.GATEWAY_OLLAMA_URL` | `${GATEWAY_OLLAMA_URL:-}` | Empty by default. The gateway is not attached to `direct_ollama` or `provider_backend`. |
+| `build` | `deploy/Dockerfile.gateway.${GATEWAY_LANG:-go}` | Static Go binary, digest-pinned bases, UID 10001. The image creates `/data` (0700) and `/pub` (0755) owned by that user, and new named volumes copy that, so no capability is needed. |
+| `environment.GATEWAY_LISTEN` | `0.0.0.0:8080` | API for web, ingress and API clients. |
+| `environment.GATEWAY_NODE_LISTEN` | `0.0.0.0:8090` | Built-in node attachment (NODE-SPEC hello, auth, heartbeat, events, results). On `provider_control` only in practice: ingress forwards to 8080 alone and no host port maps 8090. `/v1/node/*` answers 404 on 8080. |
+| `environment.GATEWAY_NODE_KEY_FILE` | `/data/gateway-node.key` | **Secret.** Ed25519 seed that signs node commands. Created owner-only (0600) on first start; the gateway refuses to start if others can read it (NIST SP 800-57). Lives on `gateway_data`, never on `gateway_pub`. |
+| `environment.GATEWAY_NODE_PUBKEY_FILE` | `/pub/gateway_public_key_hex` | Public key only (64 hex), written atomically at start for nodes to mount. |
+| `environment.GATEWAY_ID`, `GATEWAY_NODE_ALLOWED_PEERS` | see variables | |
+| `environment.GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` | from the environment, required | See the variables table. |
+| `environment.GATEWAY_OLLAMA_URL` / `GATEWAY_P2P_ONLY` | empty / `true` | The gateway refuses to start with an Ollama URL: every answer must come from a node. |
 | `environment.GATEWAY_MAX_BODY_BYTES` | `16777216` | 16 MiB request body cap (CWE-770). |
-| `environment.GATEWAY_ALLOW_INSECURE_HTTP` | `true` | **INSECURE, DEV ONLY.** Plain HTTP on the private network. Remove it and set `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (or terminate TLS in front) for anything reachable from other hosts. |
-| `environment.GATEWAY_ALLOW_PRIVATE_NODES` | `true` | Lets nodes register private and loopback endpoints (needed for Ollama on the compose network). Set `false` in production unless nodes are on a private network (SSRF, CWE-918). |
-| `environment.GATEWAY_REDIS_URL` | `${GATEWAY_REDIS_URL:-}` | Optional shared state. |
-| `environment.GATEWAY_METRICS_TOKEN` | `${GATEWAY_METRICS_TOKEN:-}` | Optional metrics token. See the table above. |
-| `environment.GATEWAY_STATE_FILE` | `/data/gateway-state.json` | Keeps API keys created with `POST /v1/admin/keys` and usage counters across restarts. Only SHA-256 digests of keys are stored, never the keys. The file is written owner-only (0600) and replaced atomically. The gateway refuses to start if the file exists but cannot be read, instead of overwriting it. Before 2026-11-02 this was not set, so every key was lost when the container restarted. |
-| `cap_drop` | `[ALL]` | No Linux capabilities (CIS Docker 5.3). |
-| `security_opt` | `no-new-privileges:true` | No setuid escalation (CIS Docker 5.25). |
-| `read_only` / `tmpfs` | `true` / `/tmp` | Immutable root filesystem (CIS Docker 5.12). |
-| `volumes` | `gateway_data:/data` | The only writable path. The image creates `/data` owned by the service user (UID 10001) with mode 0700, and a new named volume copies that. Back it up with the other volumes. `docker compose down -v` deletes it, and with it every gateway API key. |
-| `ports` | none | Host access is provided by the fixed-upstream ingress proxy. |
-| `depends_on` | `ollama` healthy in the normal direct-development stack | The P2P launcher starts this service with `--no-deps` in a separate Compose project and uses `p2p-ollama` instead. |
-| `healthcheck` | `wget http://127.0.0.1:8080/health` | |
+| `environment.GATEWAY_ALLOW_INSECURE_HTTP` | `true` | **INSECURE, DEV ONLY.** Plain HTTP on internal networks, for both listeners. A gateway that accepts nodes from other machines must set `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (they cover the node port too) and remove this. |
+| `environment.GATEWAY_ALLOW_PRIVATE_NODES` | `false` | No HTTP-registered node may sit on a private address (SSRF guard, CWE-918). Attached nodes are not affected. The direct overlay sets it back to `true` for its static Ollama node. |
+| `environment.GATEWAY_REDIS_URL`, `GATEWAY_METRICS_TOKEN` | optional | See the variables table. |
+| `environment.GATEWAY_STATE_FILE` | `/data/gateway-state.json` | API key digests (never the keys) and usage across restarts, written owner-only and atomically. |
+| `cap_drop` / `security_opt` | `[ALL]` / `no-new-privileges:true` | No Linux capabilities, no privilege escalation (CIS Docker 5.3, 5.25). The `CHOWN`/`SETUID`/`SETGID` capabilities and `read_only: false` that commit `584a8e3` added were removed again on 2026-11-07: the image never needed them. |
+| `read_only` / `tmpfs` | `true` / `/tmp` | Immutable root filesystem (CIS Docker 5.12). Writable: `/data`, `/pub`, `/tmp`. |
+| `volumes` | `gateway_data:/data`, `gateway_pub:/pub` | Back up `gateway_data`: it holds the API keys and the node-signing key. If that key is lost, nodes must be given the new public key. |
+| `networks` | `web_control`, `gateway_bridge`, `provider_control` | `gateway_bridge` now carries only Redis (the name predates the removal of NodeBridge). No Ollama network. |
+| `ports` | none | Host access goes through `ingress`. |
+| `healthcheck` | `wget http://127.0.0.1:8080/health` | The public key is written before the gateway listens, so "healthy" means nodes can start. |
+
+### `p2p-node` (profile `p2p-node`)
+| Key | Value | Security note |
+|---|---|---|
+| `build` | `deploy/Dockerfile.node.${NODE_LANG:-python}` | All five images use [deploy/node-native-entrypoint.sh](../commands/node-entrypoint.md), which validates every `P2P_NODE_*` value with an allow-list and writes `/tmp/node.json` (owner-only). Non-root UID 10001. |
+| `environment.P2P_NODE_GATEWAY_URL` | `http://gateway:8090` | The gateway's node port. |
+| `environment.P2P_NODE_GATEWAY_ID` | `${GATEWAY_ID:-p2p-gateway}` | Must equal the gateway's `GATEWAY_ID`. |
+| `environment.P2P_NODE_GATEWAY_PUBKEY_FILE` | `/keys/gateway_public_key_hex` | From the read-only `gateway_pub` mount. Every command signature is checked against it. |
+| `environment.P2P_NODE_ENROLL_TOKEN` | `${GATEWAY_ENROLL_TOKEN}` | **Secret, DEV ONLY in the environment.** The entrypoint writes it to `/tmp/enroll_token` (0600, tmpfs) and unsets it before the node starts. `docker inspect` still shows container environment, so production nodes use a secret file (`P2P_NODE_ENROLL_TOKEN_FILE`, [peer-node-compose.md](peer-node-compose.md)). |
+| `environment.P2P_NODE_OLLAMA_URL`, `P2P_NODE_MODELS`, `P2P_NODE_NAME` | `http://p2p-ollama:11434`, `${OLLAMA_MODEL}`, `docker-live-node` | The gateway lists the node as `docker-live-node-<6 hex of its peer id>`. |
+| `volumes` | `gateway_pub:/keys:ro`, `p2p_node_data:/data` | Public key read-only; `/data` holds the node's own identity key (owner-only, created on first start). |
+| `cap_drop`, `security_opt`, `read_only`, `tmpfs` | all, no-new-privileges, `true`, `/tmp` | |
+| `networks` | `provider_control`, `provider_backend` | Reaches the gateway's ports and its own Ollama, nothing else. |
+| `depends_on` | `gateway` healthy, `p2p-ollama` healthy | |
+
+### `p2p-ollama` and `p2p-model-init` (profile `p2p-node`)
+`p2p-ollama` is the provider's own Ollama, pinned by digest, on `provider_backend` only, with no capabilities and a read-only root filesystem. `p2p-model-init` is a one-shot job: it starts its own loopback-only Ollama on the shared model volume, pulls `OLLAMA_MODEL` over `model_egress` (the only long-lived services never get egress), stops it, and warms the model up on `p2p-ollama`.
+
+### `p2p-smoke` (profile `p2p-test`)
+One-shot test container from `deploy/Dockerfile.node` (the test-tools image) running [deploy/smoke.py](../commands/p2p-docker-smoke.md): exactly one online node named `docker-live-node-<6 hex>`, the model advertised, 401/403 checks, a real completion through gateway → node → provider Ollama, and key revocation. On `web_control` only. The same image runs the network checker's probes inside the node's network namespace.
 
 ### `web`
 | Key | Value | Security note |
 |---|---|---|
-| `build` | `p2p-ai-model-network/web/Dockerfile` | Digest-pinned Node 22 base, `npm ci` from the lockfile, standalone server without npm or dev dependencies, runs as user `p2p` (CWE-494, CIS Docker 4.1-4.3). |
+| `build` | `p2p-ai-model-network/web/Dockerfile` | Digest-pinned Node base, `npm ci` from the lockfile, standalone server without npm or dev dependencies, runs as user `p2p` (CWE-494, CIS Docker 4.1-4.3). |
 | `environment.DB_PATH` | `/data/p2p.db` | SQLite database on the `web_data` volume, the app's only datastore. |
-| `environment.GATEWAY_URL` | `http://gateway:8080` | Gateway mode on. |
-| `environment.OLLAMA_URL` | not set | The web service must use the gateway; no direct Ollama fallback is configured. |
-| `environment.NODE_ENV` | `production` | Turns on `Secure` session cookies. Browsers accept them on `http://127.0.0.1` and `http://localhost`. |
-| `environment.GATEWAY_API_KEY` | `${WEB_GATEWAY_API_KEY:-}` | Optional secret. |
-| `environment.ADMIN_EMAIL`, `ADMIN_PASSWORD` | `${WEB_ADMIN_EMAIL:-}`, `${WEB_ADMIN_PASSWORD:-}` | Optional one-time bootstrap. Registration stays closed because `ALLOW_REGISTRATION` is not set. |
-| `volumes` | `web_data:/data` | Persistent SQLite data. A new named volume copies the image's `/data`, which is owned by `p2p`, so only the service user can write it. Back it up. `docker compose down -v` deletes it. |
-| `cap_drop` | `[ALL]` | No Linux capabilities. |
-| `security_opt` | `no-new-privileges:true` | |
-| `ports` | none | Host access is provided by the fixed-upstream ingress proxy. |
-| `depends_on` | `gateway` healthy | |
-| `healthcheck` | `node -e fetch('http://127.0.0.1:3000/')` | The image also defines `HEALTHCHECK` on `/api/health`, which checks the database. |
+| `environment.GATEWAY_URL` | `http://gateway:8080` | Gateway mode. `OLLAMA_URL` is not set, so the web app has no route to any Ollama. |
+| `environment.NODE_ENV` | `production` | `Secure` session cookies (browsers accept them on `http://127.0.0.1` and `http://localhost`). |
+| `environment.GATEWAY_API_KEY`, `GATEWAY_ADMIN_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | optional | See the variables table. Registration stays closed. |
+| `volumes` | `web_data:/data` | Back it up. `docker compose down -v` deletes it. |
+| `cap_drop`, `security_opt` | all, no-new-privileges | |
+| `networks` | `web_control` | |
 
-The root filesystem is not read-only yet: Next.js may write its cache under `.next/cache`. TODO(security): test `read_only: true` with a tmpfs for that path.
+The web root filesystem is not read-only yet: Next.js may write its cache under `.next/cache`. TODO(security): test `read_only: true` with a tmpfs for that path.
 
 ### `ingress`
-
 | Key | Value | Security note |
 |---|---|---|
-| `build` | `deploy/Dockerfile.ingress` | Small static Go reverse proxy, pinned Go/Alpine build bases, non-root UID 10002. |
-| `upstreams` | fixed `http://gateway:8080` and `http://web:3000` | No client-controlled upstream URL; no generic forward-proxy behavior. |
-| `ports` | loopback host gateway/web ports | The only service publishing host ports; publishes through the non-internal `host_access` network. |
-| `networks` | `web_control`, `host_access` | Can reach web and gateway; it is not attached to gateway_bridge or either provider network. |
-| `cap_drop`, `read_only` | all capabilities, read-only | Fixed-upstream proxy with no writable filesystem requirement. |
+| `build` | `deploy/Dockerfile.ingress` | Small static Go reverse proxy, non-root UID 10002. |
+| upstreams | fixed `http://gateway:8080` and `http://web:3000` | No client-controlled upstream, no forward-proxy behaviour. The node port is not forwarded. |
+| `ports` | `127.0.0.1:${P2P_GATEWAY_HOST_PORT-8080}:8080`, `127.0.0.1:${P2P_WEB_HOST_PORT-3000}:3000` | The only service publishing host ports. |
+| `networks` | `web_control`, `host_access` | |
 
-The ingress service exists because Docker internal-only bridge networks have no external gateway, and Docker Engine/Docker Desktop may not publish host ports for containers attached only to an internal network. Keep gateway/web on the internal network and publish only through ingress. Verify the actual port mapping on each supported Docker Engine/Desktop version. See [Docker's internal network guidance](https://docs.docker.com/compose/how-tos/networking) and [port publishing reference](https://docs.docker.com/engine/network/port-publishing/).
+Ingress exists because Docker internal-only networks cannot publish host ports reliably (Docker Desktop in particular). Gateway and web stay on internal networks. See [Docker's networking guide](https://docs.docker.com/compose/how-tos/networking/) and [port publishing](https://docs.docker.com/engine/network/port-publishing/).
 
-### `p2p-runtime-tests` (profile `test`)
-Builds `distributed-ai-model-network/Dockerfile` and runs `./test_runtime` once. No ports. Run with `docker compose --profile test run --rm p2p-runtime-tests`.
+### Legacy and optional services
+* `ollama` (profile `direct-ollama`): legacy Ollama on `direct_ollama`. The P2P test starts it on purpose as a **canary**: the network checker proves nothing but its own init job can reach it.
+* `ollama-model-init` (profile `init`): model download for that legacy Ollama, same pull-through-own-server design.
+* `p2p-runtime-tests` (profile `test`): builds `distributed-ai-model-network/Dockerfile` and runs `./test_runtime` once.
+* `redis` (profile `cache`): pinned by digest, on `gateway_bridge` only, no password here: add `requirepass` or ACLs and TLS before any other host can reach it.
 
-### `redis` (profile `cache`)
-| Key | Value | Security note |
-|---|---|---|
-| `image` | `redis:7-alpine@sha256:…` | Pinned by digest. |
-| `command` | `redis-server --appendonly yes` | Durable shared state. |
-| `ports` | none | Reachable only on the private network. It has no password here: add `requirepass` (or ACLs) and TLS before any other host can reach it. |
-| `volumes` | `redis_data:/data` | |
+## Networks
+| Network | Internal | Members | Purpose |
+|---|---|---|---|
+| `web_control` | yes | ingress, web, gateway, p2p-smoke | Browser and API traffic to web and gateway |
+| `provider_control` | yes | gateway, p2p-node | Node calls the gateway's node port (8090) |
+| `provider_backend` | yes | p2p-node, p2p-ollama, p2p-model-init | Provider-local Ollama only |
+| `gateway_bridge` | yes | gateway, redis | Gateway shared state (name kept from the NodeBridge era) |
+| `direct_ollama` | yes | ollama, ollama-model-init (and the gateway only with the direct overlay) | Legacy direct mode and the canary |
+| `model_egress` | no | p2p-model-init, ollama-model-init | One-shot model downloads only |
+| `host_access` | no | ingress | Loopback-published host ports |
 
-## P2P network isolation (profile `p2p-node`)
+What this gives: the gateway and web cannot resolve or reach either Ollama; the node reaches only the gateway and its own Ollama, not web or ingress; nothing long-running has internet egress. The node can technically open the gateway's API port 8080 as well, because both ports are on one container address; that port still needs an API key, and the same API is already reachable through ingress. [scripts/p2p-network-check.py](../commands/p2p-docker-smoke.md) asserts the exact membership above plus 14 route probes and 3 host-port checks.
 
-The P2P profile uses a different Ollama service (`p2p-ollama`) and seven purpose-specific Docker networks:
+## Volumes
+* `gateway_data`: API key digests, usage and the node-signing seed. `gateway_pub`: the public node key (mounted read-only by the node). `p2p_node_data`: the node's identity key. `p2p_ollama_data` / `ollama_data`: model caches. `web_data`: web SQLite database. `redis_data`: Redis append-only file.
+* Removed 2026-11-07 with NodeBridge: `p2p_bridge_key`, `p2p_bridge_pub`, `node_data`. Old copies are left alone by Compose; delete them with `docker volume rm <project>_p2p_bridge_key <project>_p2p_bridge_pub <project>_node_data` once unneeded.
 
-| Network | Members | Purpose |
-|---|---|---|
-| `web_control` (internal) | web, gateway, ingress, p2p-smoke | Browser ingress to web and web-to-gateway requests |
-| `gateway_bridge` (internal) | gateway, bridge, redis | Gateway-to-NodeBridge relay and gateway state cache |
-| `direct_ollama` (internal) | gateway, normal ollama, ollama-model-init | Legacy direct-development route only; not the P2P provider network |
-| `provider_control` (internal) | bridge, p2p-node | Node-initiated peer authentication, heartbeat, commands and result events |
-| `provider_backend` (internal) | p2p-node, p2p-ollama, p2p-model-init | Provider-local Ollama inference only |
-| `model_egress` | ollama-model-init, p2p-model-init | Temporary outbound access for model pulls only |
-| `host_access` | ingress | Host-published loopback ports; the only network with a host-facing ingress path |
+## Examples
 
-
-All five runtime networks (`web_control`, `gateway_bridge`, `direct_ollama`, `provider_control`, `provider_backend`) are Docker-internal networks with no general outbound routing. The gateway and web are not members of `provider_control` or `provider_backend`. Web is not on `gateway_bridge`, and the bridge is not on `web_control` or `provider_backend`. The P2P node is the only long-running service attached to both provider networks. The node cannot directly reach the gateway or web; it communicates through NodeBridge. Thus the gateway cannot resolve or connect to the P2P Ollama service, and the bridge cannot access the provider's Ollama API. The one-shot model-init services additionally join `model_egress` so they can download model artifacts; no long-running gateway, web, bridge, node or Ollama service joins that egress network. The `ingress` proxy is the only service on `host_access`, a normal bridge network required for host port publishing. It has fixed upstreams to the web and gateway only; those services themselves remain on their respective internal networks and have no general egress.
-
-The normal development `ollama` service remains on `direct_ollama` for the legacy direct-Ollama development workflow. **Do not start that service in the P2P-only test.** The supported launcher explicitly starts `gateway web p2p-ollama`, initializes the P2P model, then starts `bridge p2p-node`; it does not start the normal `ollama` service. Keep `GATEWAY_OLLAMA_URL` empty. The P2P profile removes `OLLAMA_URL` from the web container so browser requests cannot bypass the gateway.
-
-This is a development HTTP topology, not a production WAN security configuration. Use TLS/mTLS and authenticated trust roots across host boundaries.
-
-## Networks and volumes
-* `web_control`, `gateway_bridge`, `direct_ollama`, `provider_control`, `provider_backend`: segmented internal runtime networks. `model_egress`: outbound network attached only to one-shot model-init containers. `host_access`: non-internal network used only by the fixed-upstream ingress proxy for loopback-published host ports.
-* `ollama_data` / `p2p_ollama_data`: separate normal-development and P2P-provider model caches. `gateway_data`: gateway API key digests and usage (`GATEWAY_STATE_FILE`). `web_data`: web SQLite database. `redis_data`: Redis append-only file.
-* The old `postgres_data` volume is no longer declared. An existing one from an older checkout is left alone by Compose; delete it with `docker volume rm p2p-ai_postgres_data` once you no longer need it.
-
-## Complete example — legacy direct compatibility only
-This example intentionally opts into the legacy direct gateway-to-Ollama mode. It is not the P2P architecture. For the canonical P2P path, use the `docker-p2p` runner below. All values are placeholders.
+Development stack with the Go node (placeholders; use `scripts/dev-stack` or a secrets manager for real values):
 ```bash
 export GATEWAY_ADMIN_KEY='<48 random hex characters>'
 export GATEWAY_ENROLL_TOKEN='<48 random hex characters>'
 export GATEWAY_SIGNING_KEY='<48 random hex characters>'
-export GATEWAY_REDIS_URL='redis://redis:6379/0'      # with --profile cache; dev network only
-export WEB_GATEWAY_API_KEY='<key from POST /v1/admin/keys>'
-export WEB_ADMIN_EMAIL='admin@example.com'           # first start only
-export WEB_ADMIN_PASSWORD='<a long unique passphrase>' # first start only
-export OLLAMA_MODEL='llama3.2:1b'
-docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile cache up --build --wait
+export NODE_LANG=go OLLAMA_MODEL=llama3.2:1b
+docker compose --profile p2p-node up -d --build --wait gateway web p2p-ollama
+docker compose --profile p2p-node run --rm p2p-model-init
+docker compose --profile p2p-node up -d --build --wait p2p-node ingress
+docker compose --profile p2p-node --profile p2p-test run --rm p2p-smoke
+```
+
+The full isolated test with fresh secrets, ports and volumes, for any node language:
+```bash
+python scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang go
+```
+
+Legacy direct gateway-to-Ollama compatibility (not the P2P architecture):
+```bash
+docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up --build --wait
 docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama --profile init run --rm ollama-model-init
 ```
 
+## Troubleshooting
+* **`node-native-entrypoint: set P2P_NODE_ENROLL_TOKEN_FILE ...`** (exit 2): no token reached the node. Set `GATEWAY_ENROLL_TOKEN`.
+* **Gateway log `node attach: hello refused (bad enrollment token)`**: the node's token differs from the gateway's. Both come from `GATEWAY_ENROLL_TOKEN` here.
+* **Node log about the gateway public key or a bad command signature**: the node has an old key. The key lives on `gateway_data`; if that volume was recreated, restart the node so it reads the new `gateway_pub` file.
+* **`P2P_NODE_GATEWAY_PUBKEY_FILE is missing or unreadable`**: the gateway has not written `/pub/gateway_public_key_hex` yet. Start the node only after the gateway is healthy (the `depends_on` does this).
+* **The node is online but chats fail with 503 "model not loaded"**: run `p2p-model-init`; the node re-loads an installed allowed model by itself (`auto_load`).
 
-## Optional live P2P node profile
-
-The P2P profile is the canonical real-Ollama Docker integration. It runs the gateway with no direct
-Ollama network membership, starts a separate legacy Ollama canary on its own network, and starts the
-provider Ollama on provider_backend. Only the P2P node can reach provider_backend; the gateway,
-NodeBridge, web and ingress must not reach either Ollama service.
-
-Run the supported wrapper:
-
-- Windows 11: `python scripts/p2p.py docker-p2p --model llama3.2:1b`
-- Linux/macOS: `bash scripts/p2p.sh docker-p2p --model llama3.2:1b`
-
-The wrapper:
-1. Creates a unique Compose project and fresh per-run credentials in a private temporary env file.
-2. Starts the gateway, web, legacy Ollama canary and provider Ollama without the direct overlay. Docker allocates ephemeral loopback ingress ports.
-3. Pulls and warms the selected model only on provider-local Ollama.
-4. Creates the bridge signing identity; the bridge retains the private key and the node receives only the public key.
-5. Starts NodeBridge and the provider node, which initiates its outbound NODE-SPEC connection to the bridge.
-6. Runs network probes proving the gateway cannot reach the live legacy Ollama canary or provider Ollama, while the node can reach only its provider Ollama and the bridge.
-7. Sends inference through gateway → NodeBridge → node → provider Ollama. The legacy canary is deliberately running during this test to detect accidental direct-gateway network access.
-8. Removes only the unique test project, its volumes and temporary secret file by default. `--keep` retains the stack and private env file for inspection.
-
-### P2P profile services
-
-| Service | Profile | Purpose / security boundary |
-|---|---|---|
-| ollama | direct-ollama | Legacy Ollama canary on direct_ollama. The P2P gateway is not attached to this network. |
-| p2p-ollama | p2p-node | Real provider Ollama on provider_backend; no gateway, bridge, web or ingress membership. |
-| p2p-model-init | p2p-node | One-shot provider model pull/warmup; only this job receives model_egress. |
-| ingress | default | Fixed-upstream Go reverse proxy; sole host-facing service, publishes gateway/web ports on loopback. |
-| bridge-keygen | p2p-node | Creates bridge Ed25519 identity; private key goes only to p2p_bridge_key, public key to p2p_bridge_pub. |
-| bridge | p2p-node | NodeBridge; gateway_bridge + provider_control only; no provider Ollama access or host port. |
-| p2p-node | p2p-node | Python reference worker; provider_control + provider_backend only; connects to bridge and its own Ollama. |
-| p2p-smoke | p2p-test | One-shot API inference smoke through gateway → bridge → node → provider Ollama. |
-| node | node | Multi-language native node (`NODE_LANG` = `cpp`, `go`, `rust`, `typescript`, `python`), built from `deploy/Dockerfile.node.<lang>`. Reads `deploy/node-config.json` (read-only mount) and enrolls directly with the gateway over `web_control`; reaches only `p2p-ollama` over `provider_backend`. Depends on `gateway` and `p2p-ollama` being healthy. Its identity seed is generated inside the container at each start (owner-only `/data/node-identity.key`). Not yet exercised by the network checker. |
-
-### Gateway default-deny routing
-
-The root gateway defaults GATEWAY_OLLAMA_URL to empty and is not attached to either Ollama network.
-The explicit `docker-compose.direct.yml` overlay is reserved for legacy compatibility tests and must
-never be used by P2P tests or provider deployments. The P2P network checker starts the legacy canary
-intentionally and proves the gateway still cannot reach it.
-
-This Docker profile currently validates the Python node. It does not yet prove the other four node
-images, browser-to-P2P chat, multi-host inference, or sharded model execution. Those are separate
-acceptance gates in [NEXT_TODO.md](../../NEXT_TODO.md).
+This Docker stack has been run end to end with the Python node through NodeBridge (2026-11-07, 201/0). The bridge-less layout and the other four node images are tested with real binaries outside Docker; their Docker run is the next gate in [NEXT_TODO.md](../../NEXT_TODO.md).

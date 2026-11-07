@@ -17,9 +17,12 @@ flowchart LR
 
 ## Single-node provider inference path (v1 — mandatory baseline)
 
-The normal request path is web/API → gateway → NodeBridge → provider P2P node → provider-local Ollama.
-The provider node owns the Ollama connection and initiates its authenticated outbound peer session.
-NodeBridge is the current protocol adapter between NODE-SPEC and the gateway registration/HMAC contract.
+The normal request path is web/API → gateway → provider P2P node → provider-local Ollama.
+The provider node owns the Ollama connection and initiates its authenticated outbound peer session: it
+connects to the gateway's node port (8090), presents the enrollment token, proves its own Ed25519 key, and
+receives jobs the gateway signed with its own Ed25519 key on each heartbeat. The Go gateway does this in
+process (`GATEWAY_NODE_LISTEN`, 2026-11-07). NodeBridge, the earlier separate adapter between NODE-SPEC and the
+gateway registration/HMAC contract, remains only for the Python, TypeScript and Rust gateways.
 The gateway is the control-plane scheduler and API boundary; it must not have direct network access to a
 provider's Ollama service in P2P deployments.
 
@@ -29,10 +32,9 @@ flowchart TD
   I --> W[Web frontend]
   I --> G[P2P gateway API]
   W --> G
-  G --> B[NodeBridge]
-  B --> N[Provider P2P node]
+  N[Provider P2P node] -->|outbound: enroll, heartbeat, results| G
+  G -.->|signed jobs on the heartbeat| N
   N --> O[Provider-local Ollama]
-  O --> N --> B --> G --> W --> C
 ```
 
 Legacy direct gateway-to-Ollama development is available only through the explicit
@@ -51,8 +53,8 @@ evidence for P2P acceptance.
 | Plane | Carries | Transport | Owner |
 |---|---|---|---|
 | Client | prompts, streamed tokens, tool calls | HTTPS JSON/SSE | Gateways |
-| Control | enrol, heartbeat, signed execution plans, model load | Current NodeBridge adapter (NODE-SPEC outbound identity + gateway registration/HMAC); versioned gRPC/Protobuf over mTLS is planned (`control.proto`) | Gateways + Nodes |
-| Data | activations/KV frames | framed binary TCP + mTLS, direct worker-to-worker; never through gateway/web/NodeBridge | Nodes |
+| Control | enrol, heartbeat, signed execution plans, model load | NODE-SPEC over HTTPS, node-initiated, to the gateway's node port (Go gateway built in; NodeBridge for the other gateways); versioned gRPC/Protobuf over mTLS is planned (`control.proto`) | Gateways + Nodes |
+| Data | activations/KV frames | framed binary TCP + mTLS, direct worker-to-worker; never through gateway or web | Nodes |
 
 ## The four original projects
 

@@ -7,7 +7,7 @@ CSRF, web-to-gateway chat, gateway restart persistence and key revocation.
 
 The selected Compose topology determines the route:
 - With the explicit `docker-compose.direct.yml` overlay, it tests legacy direct gateway-to-Ollama compatibility.
-- With the base-only P2P project and an online P2P node, it tests web → gateway → NodeBridge → node → provider Ollama.
+- With the base-only P2P project and an online P2P node, it tests web → gateway → node → provider Ollama (the node attaches to the gateway's node port; NodeBridge was removed from Compose on 2026-11-07).
 
 This script does not prove network isolation by itself. P2P acceptance must also run
 `scripts/p2p-network-check.py` with the live legacy Ollama canary. CI runs both the legacy compatibility

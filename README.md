@@ -22,17 +22,24 @@ The required single-node provider request path is:
 ```mermaid
 flowchart TD
   Client[User / API client] --> Web[Web frontend]
-  Web --> Gateway[P2P-AI Gateway]
-  Gateway --> Bridge[NodeBridge]
-  Bridge --> Node[Provider P2P node]
+  Web --> Gateway[P2P-AI Gateway: API 8080, node port 8090]
+  Node[Provider P2P node] -->|calls out: enroll, heartbeat, results| Gateway
+  Gateway -.->|signed jobs on the heartbeat| Node
   Node --> Ollama[Provider-local Ollama]
-  Ollama --> Node --> Bridge --> Gateway --> Web --> Client
 ```
 
-The gateway has no direct provider-Ollama network route. The node owns the local Ollama connection;
-NodeBridge adapts authenticated gateway requests to the node protocol. The future sharded data plane
-will let assigned worker stages exchange activations directly over authenticated peer links, not
-through the gateway, web frontend or NodeBridge.
+The gateway has no direct provider-Ollama network route. The node owns the local Ollama connection
+and always calls the gateway, never the other way round: it connects to the gateway's node port,
+shows the enrollment token, proves its own key, and runs only jobs the gateway signed with its key.
+So a node's machine opens no port. The Go gateway does this itself since 2026-11-07; the separate
+NodeBridge adapter is kept only for the Python, TypeScript and Rust gateways. A plain-language
+walk-through is in [DEPLOYMENT.md](DEPLOYMENT.md#how-a-node-joins-a-gateway-in-plain-words). The
+future sharded data plane will let assigned worker stages exchange activations directly over
+authenticated peer links, not through the gateway or web frontend.
+
+To offer your own machine's CPU or GPU to someone else's gateway, run only a node and its Ollama:
+[deploy/peer-node/compose.yml](deploy/peer-node/compose.yml), explained in
+[docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md).
 
 ## Projects and languages
 
@@ -65,7 +72,7 @@ ollama pull llama3.2:1b
 cd P2P-AI-Gateways/Go && go build -o gateway ./cmd/gateway/ && ./gateway
 curl http://localhost:8080/api/tags
 ```
-Web frontend: `cd p2p-ai-model-network/web && npm ci && cp .env.example .env && npm run dev` (port 3000). The legacy direct-gateway-to-Ollama compatibility stack is an explicit opt-in: `docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up -d`. The canonical P2P provider path is `python scripts/p2p.py docker-p2p --model llama3.2:1b`; this proves gateway → NodeBridge → P2P node → provider-local Ollama. Details: [P2P Docker smoke guide](docs/commands/p2p-docker-smoke.md) and [build matrix](docs/build-matrix.md).
+Web frontend: `cd p2p-ai-model-network/web && npm ci && cp .env.example .env && npm run dev` (port 3000). The legacy direct-gateway-to-Ollama compatibility stack is an explicit opt-in: `docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up -d`. The canonical P2P provider path is `python scripts/p2p.py docker-p2p --model llama3.2:1b` (add `--node-lang go`, `rust`, `typescript` or `cpp` for the other nodes); this proves gateway → P2P node → provider-local Ollama. Details: [P2P Docker smoke guide](docs/commands/p2p-docker-smoke.md) and [build matrix](docs/build-matrix.md).
 
 ## Key architectural decisions
 

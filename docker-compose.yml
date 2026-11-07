@@ -1,13 +1,17 @@
 name: p2p-ai
 
-# Development stack: gateway/web control plane with isolated provider-only networking for P2P Ollama.
-# In the P2P profile, only the node joins the provider Ollama network; gateway/web/bridge cannot reach it.
+# Development stack: gateway, p2p-node, provider Ollama and web (`docker compose --profile p2p-node up`).
+# The gateway accepts nodes itself on a second port (8090, GATEWAY_NODE_LISTEN); there is no bridge
+# container. The node calls out to the gateway, and only the node joins the provider Ollama network,
+# so the gateway and web cannot reach Ollama. `ingress` is the only service that publishes host ports.
+# A production compute supplier runs only node + Ollama, pointed at a remote gateway:
+# deploy/peer-node/compose.yml.
 # Every published host port is bound to loopback. Reference: docs/configuration/docker-compose.md (every service, variable and security setting).
 # SECURITY: third-party images are pinned by digest (tag kept for readability) so a re-pushed tag cannot change
 # what runs (SLSA, CIS Docker 4.2). Update them as described in docs/features/ci-security-scanning.md.
 # There is no database service: the web app keeps its data in SQLite on the `web_data` volume. A PostgreSQL
 # service used to run here with a required password although nothing connected to it (removed 2026-11-02,
-# NIST CM-7 least functionality).
+# NIST CM-7 least functionality). Add one back only together with a service that uses it.
 services:
   ollama:
     image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
@@ -85,8 +89,7 @@ services:
     tmpfs: ["/tmp"]
     restart: unless-stopped
     networks: [provider_backend]
-    # Shared by the Python P2P integration (p2p-node) and the multi-language node profile (node).
-    profiles: [p2p-node, node]
+    profiles: [p2p-node]
 
   p2p-model-init:
     image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
@@ -139,6 +142,21 @@ services:
     environment:
       GATEWAY_LANG: ${GATEWAY_LANG:-go}
       GATEWAY_LISTEN: 0.0.0.0:8080
+      # Name the gateway signs into every node command; each node is configured with the same value.
+      GATEWAY_ID: ${GATEWAY_ID:-p2p-gateway}
+      # Built-in node attachment (replaces the NodeBridge container). Nodes call this port with the
+      # enrollment token, prove their identity key and then poll for signed jobs.
+      # SECURITY: plaintext on the internal provider_control network only (see ALLOW_INSECURE_HTTP
+      # below). No host port is published for it; a gateway that accepts remote nodes must set
+      # GATEWAY_TLS_CERT/GATEWAY_TLS_KEY, which then cover this listener too.
+      GATEWAY_NODE_LISTEN: 0.0.0.0:8090
+      # SECURITY: the gateway's Ed25519 command-signing seed. Created owner-only (0600) on first start
+      # on the gateway_data volume; the gateway refuses a file others can read (NIST SP 800-57).
+      GATEWAY_NODE_KEY_FILE: /data/gateway-node.key
+      # Public key only, written for nodes to mount read-only (volume gateway_pub, /keys in the node).
+      GATEWAY_NODE_PUBKEY_FILE: /pub/gateway_public_key_hex
+      # Optional allow-list of node peer ids (40 hex, comma-separated). Empty = any node with the token.
+      GATEWAY_NODE_ALLOWED_PEERS: ${GATEWAY_NODE_ALLOWED_PEERS:-}
       # SECURITY: secrets are required and have no defaults (CWE-798); the gateway
       # itself rejects an admin key shorter than 16 characters. Generate them with
       # `python deploy/generate_env.py` or a secrets manager.
@@ -155,7 +173,9 @@ services:
       # network; the host port is bound to loopback below. Use GATEWAY_TLS_CERT /
       # GATEWAY_TLS_KEY (docs/TLS) for anything reachable from other hosts.
       GATEWAY_ALLOW_INSECURE_HTTP: "true"
-      GATEWAY_ALLOW_PRIVATE_NODES: "true"
+      # SECURITY: no HTTP-registered node may sit on a private address (SSRF guard, CWE-918). Nodes in
+      # this stack attach through GATEWAY_NODE_LISTEN instead; the direct overlay turns this back on.
+      GATEWAY_ALLOW_PRIVATE_NODES: "false"
       # Optional shared state for several gateway replicas (rate limits, usage caps, API keys).
       # Empty = single replica. With `--profile cache`: redis://redis:6379/0 (dev network only).
       # SECURITY: a URL with a password is a secret, so pass it via the environment or a secrets
@@ -170,18 +190,16 @@ services:
       # Optional Prometheus metrics at /metrics. Empty = endpoint off (404).
       # SECURITY: secret bearer token (>= 16 chars, not the admin key); only it can read /metrics.
       GATEWAY_METRICS_TOKEN: ${GATEWAY_METRICS_TOKEN:-}
-    # SECURITY: least privilege (CIS Docker 5.x): no capabilities, no privilege
-    # escalation, immutable root filesystem. /data (volume) is the only writable path.
+    # SECURITY: least privilege (CIS Docker 5.3, 5.12, 5.25): no capabilities, no privilege
+    # escalation, immutable root filesystem. The image runs as UID 10001 and its volumes are owned by
+    # it, so no CHOWN/SETUID/SETGID is needed. Writable paths: /data, /pub (volumes) and /tmp.
     cap_drop: [ALL]
-    cap_add:
-      - CHOWN
-      - SETUID
-      - SETGID
     security_opt: ["no-new-privileges:true"]
-    read_only: false
+    read_only: true
     tmpfs: ["/tmp"]
     volumes:
       - gateway_data:/data
+      - gateway_pub:/pub
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
       interval: 10s
@@ -189,115 +207,45 @@ services:
       retries: 10
       start_period: 10s
     restart: unless-stopped
-    networks: [web_control, gateway_bridge]
+    # web_control: web and ingress reach the API. provider_control: nodes reach the node port.
+    # gateway_bridge: Redis only (the name predates the removal of NodeBridge). No Ollama network.
+    networks: [web_control, gateway_bridge, provider_control]
 
-
-  node:
-    # Optional P2P node runtime. NATO prompt: selected language is controlled by NODE_LANG.
-    # Native images expose their own CLI smoke command because the full component graph
-    # (bridge plus enclave keys) is exercised by deploy/compose.yml.
-    image: ${P2P_NODE_IMAGE:-p2p-ai/node:${NODE_LANG:-cpp}}
+  # Provider node. NODE_LANG picks the implementation (python, go, rust, typescript, cpp); every image
+  # runs deploy/node-native-entrypoint.sh, which validates these variables and writes the config.
+  p2p-node:
+    image: ${P2P_NODE_IMAGE:-p2p-ai/node:${NODE_LANG:-python}}
     build:
       context: .
-      dockerfile: deploy/Dockerfile.node.${NODE_LANG:-cpp}
-      args:
-        NODE_LANG: ${NODE_LANG:-cpp}
-    environment:
-      NODE_LANG: ${NODE_LANG:-cpp}
-    # Created by deploy/generate_node_config.py (public key and URLs only; the node's
-    # identity seed is generated inside the container at start and never leaves node_data).
-    volumes:
-      - node_data:/data
-      - ./deploy/node-config.json:/data/node.json:ro
-    entrypoint: ["/bin/sh", "-c"]
-    command: ["od -An -tx1 -N32 /dev/urandom | tr -d ' \n\t' > /data/node-identity.key; chmod 0600 /data/node-identity.key; exec /usr/local/bin/p2pnode --config /data/node.json"]
+      dockerfile: deploy/Dockerfile.node.${NODE_LANG:-python}
     depends_on:
-      gateway:
-        condition: service_healthy
-      # The P2P-only design gives every provider node its own Ollama. The legacy `ollama`
-      # service is only defined under --profile direct-ollama, so depending on it made
-      # `--profile node` fail to load ("depends on undefined service").
-      p2p-ollama:
-        condition: service_healthy
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    tmpfs: ["/tmp"]
-    restart: "no"
-    # SECURITY: web_control reaches the gateway only; provider_backend reaches only the
-    # provider Ollama. Both networks are internal (no host or internet route).
-    networks: [web_control, provider_backend]
-    profiles: [node]
-
-  # Full Docker P2P integration path. Enable with --profile p2p-node.
-  # Unlike deploy/compose.yml, this uses the real Ollama service above (not the mock).
-  bridge-keygen:
-    image: p2p-ai/bridge:dev
-    build: { context: ., dockerfile: deploy/Dockerfile.bridge }
-    command: ["python", "bridge_keygen.py"]
-    environment:
-      BRIDGE_KEY_FILE: /keys/bridge.key
-      PUBKEY_OUT: /pub/gateway_public_key_hex
-    volumes:
-      - p2p_bridge_key:/keys
-      - p2p_bridge_pub:/pub
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    read_only: true
-    tmpfs: ["/tmp"]
-    restart: "no"
-    profiles: [p2p-node]
-
-  bridge:
-    image: p2p-ai/bridge:dev
-    build: { context: ., dockerfile: deploy/Dockerfile.bridge }
-    depends_on:
-      bridge-keygen: { condition: service_completed_successfully }
+      # The gateway writes its public key before it reports healthy.
       gateway: { condition: service_healthy }
-    environment:
-      BRIDGE_LISTEN: 0.0.0.0:8090
-      BRIDGE_GATEWAY_URL: http://gateway:8080
-      BRIDGE_ENDPOINT_BASE: http://bridge:8090
-      BRIDGE_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?Set GATEWAY_ENROLL_TOKEN}
-      BRIDGE_SIGNING_KEY: ${GATEWAY_SIGNING_KEY:?Set GATEWAY_SIGNING_KEY}
-      BRIDGE_KEY_FILE: /keys/bridge.key
-    volumes:
-      - p2p_bridge_key:/keys:ro
-    healthcheck:
-      test: ["CMD", "python", "-c", "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=3)); raise SystemExit(0 if d.get('status')=='ok' else 1)"]
-      interval: 3s
-      timeout: 4s
-      retries: 30
-      start_period: 5s
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    read_only: true
-    tmpfs: ["/tmp"]
-    restart: unless-stopped
-    networks: [gateway_bridge, provider_control]
-    profiles: [p2p-node]
-
-  p2p-node:
-    image: p2p-ai/node:dev
-    build: { context: ., dockerfile: deploy/Dockerfile.node }
-    depends_on:
-      bridge: { condition: service_started }
       p2p-ollama: { condition: service_healthy }
     environment:
       P2P_NODE_NAME: docker-live-node
-      P2P_NODE_GATEWAY_URL: http://bridge:8090
-      P2P_NODE_GATEWAY_ID: p2p-gateway
-      P2P_NODE_GATEWAY_PUBKEY_FILE: /pub/gateway_public_key_hex
+      P2P_NODE_GATEWAY_URL: http://gateway:8090
+      P2P_NODE_GATEWAY_ID: ${GATEWAY_ID:-p2p-gateway}
+      P2P_NODE_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
+      # SECURITY: the enrollment token is a secret. The entrypoint moves it into an owner-only file
+      # on tmpfs and removes it from the node's environment. A production node reads it from a
+      # mounted secret file instead (P2P_NODE_ENROLL_TOKEN_FILE, deploy/peer-node/compose.yml).
+      # SECURITY-WARNING: INSECURE - DEV ONLY. `docker inspect` still shows this value (CWE-526).
+      P2P_NODE_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?Set GATEWAY_ENROLL_TOKEN}
       P2P_NODE_OLLAMA_URL: http://p2p-ollama:11434
       P2P_NODE_MODELS: ${OLLAMA_MODEL:-llama3.2:1b}
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
     volumes:
-      - p2p_bridge_pub:/pub:ro
+      # SECURITY: only the gateway's PUBLIC key is shared, read-only. /data holds the node's own
+      # identity key, created owner-only on first start.
+      - gateway_pub:/keys:ro
       - p2p_node_data:/data
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp"]
     restart: unless-stopped
+    # provider_control reaches the gateway's node port; provider_backend reaches only its Ollama.
     networks: [provider_control, provider_backend]
     profiles: [p2p-node]
 
@@ -307,7 +255,6 @@ services:
     command: ["python", "smoke.py"]
     depends_on:
       p2p-node: { condition: service_started }
-      bridge: { condition: service_healthy }
       gateway: { condition: service_healthy }
     environment:
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?Set GATEWAY_ADMIN_KEY}
@@ -418,12 +365,14 @@ networks:
   web_control:
     driver: bridge
     internal: true
+  # Gateway <-> Redis (cache profile). Kept under its old name; NodeBridge no longer exists here.
   gateway_bridge:
     driver: bridge
     internal: true
   direct_ollama:
     driver: bridge
     internal: true
+  # Nodes <-> the gateway's node port (8090).
   provider_control:
     driver: bridge
     internal: true
@@ -440,10 +389,9 @@ networks:
 volumes:
   ollama_data:
   gateway_data:
+  # The gateway's public node key (written by the gateway, mounted read-only by nodes).
+  gateway_pub:
   web_data:
-  node_data:
-  p2p_bridge_key:
-  p2p_bridge_pub:
   p2p_node_data:
   p2p_ollama_data:
   redis_data:

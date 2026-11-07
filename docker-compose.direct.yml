@@ -8,6 +8,9 @@ services:
       GATEWAY_OLLAMA_URL: http://ollama:11434
       # Explicitly disable P2P-only enforcement for this legacy compatibility profile.
       GATEWAY_P2P_ONLY: "false"
+      # The static Ollama node sits on a private compose address; allow it here only (SSRF guard,
+      # CWE-918, stays on in the P2P stack).
+      GATEWAY_ALLOW_PRIVATE_NODES: "true"
     depends_on:
       ollama:
         condition: service_healthy

@@ -11,7 +11,7 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
   - `test-all` on Windows and Ubuntu;
   - scanning: `security-scans`, `secret-scan`;
   - `scripts` (script and compose validation);
-  - stacks: `component-stack` (the `deploy/` stack: gateway, NodeBridge, node and a mock Ollama) and `compose-smoke` (the root stack: real Ollama, gateway and web, added 2026-11-02, first run pending);
+  - stacks: `component-stack` (the `deploy/` stack: gateway with built-in node attachment, one node and a mock Ollama; NodeBridge until 2026-11-07) and `compose-smoke` (the root stack: real Ollama, gateway and web, added 2026-11-02, first run pending);
   - `build-images` (publishes to GHCR from `main`).
 - **Unit and integration tests:**
   - all 4 gateways;

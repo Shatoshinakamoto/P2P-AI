@@ -28,15 +28,19 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] Go gateway does what NodeBridge did, in process: node listener `GATEWAY_NODE_LISTEN` (8090), Ed25519 command signing with its own key, NODE-SPEC hello/auth/heartbeat/events/results, chat and streaming through attached nodes (`34121eb`; 14 tests in `node_attach_test.go`; local five-language run). (CHANGELOG 2026-11-07)
 - [x] Gateway generates its node-signing key owner-only and publishes only the public key to a file (`GATEWAY_NODE_PUBKEY_FILE`) for nodes to mount. (SPEC.md)
 - [x] Enrollment token required for a node to attach; `enroll_token_file` read by all five nodes. (NODE-SPEC section 10)
-- [ ] Compose: remove `bridge` and `bridge-keygen`; gateway listens on 8080 (API) and 8090 (nodes) and joins the provider control network; key volume mounted read-only in nodes at `/keys/gateway_public_key_hex`; enrollment token as a Compose secret. (maintainer request 2026-11-07)
-- [ ] PostgreSQL as an optional, off-by-default profile only (nothing uses it today). (maintainer request 2026-11-07)
-- [ ] Peer-node Compose file: `p2p-node` + `ollama` only, pointed at a remote gateway URL with its public key and enrollment token, TLS required off loopback. (maintainer request; platform-roadmap section 2)
-- [ ] Node images for every language (`deploy/Dockerfile.node.<lang>`) use one entrypoint that builds the node config from environment variables, including the enrollment token file. (`deploy/node-native-entrypoint.sh`, uncommitted)
-- [ ] Gateway container back to least privilege: no added capabilities, read-only root filesystem, tmpfs. The "Push" commit added `CHOWN/SETUID/SETGID` and `read_only: false`. (CLAUDE.md section 3; docs/configuration/docker-compose.md)
-- [ ] Docker test, network checker and `deploy/smoke.py` reworked for the layout without a bridge; stack e2e check equivalent to the maintainer's local `e2e_check.py`. (maintainer request)
+- [x] Compose: `bridge` and `bridge-keygen` removed from `docker-compose.yml` and `deploy/compose.yml`; gateway listens on 8080 (API) and 8090 (nodes) and joins `provider_control`; the `gateway_pub` volume is mounted read-only in the node at `/keys/gateway_public_key_hex`. The token is a Compose secret file in the peer-node file and an environment value in the dev stacks (moved to a tmpfs file by the entrypoint). Config-validated for every profile and node language. (maintainer request 2026-11-07)
+- [x] PostgreSQL: left out on purpose, because nothing reads it; documented in DEPLOYMENT.md and `docs/configuration/docker-compose.md`. Add it as an off-by-default profile when a feature needs it. (maintainer request 2026-11-07: "ignore the postgres but optionally include it")
+- [x] Peer-node Compose file `deploy/peer-node/compose.yml`: `p2p-node` + `ollama` only, `https://` gateway required, token as a secret file, optional CA and pin. (docs/configuration/peer-node-compose.md)
+- [x] Node images for every language (`deploy/Dockerfile.node.<lang>`) use one entrypoint, `deploy/node-native-entrypoint.sh`, that builds the node config from environment variables, including the enrollment token file. Run in front of the five real node binaries. (docs/commands/node-entrypoint.md)
+- [x] Gateway container back to least privilege: no added capabilities, read-only root filesystem, tmpfs, in both Compose files. (CLAUDE.md section 3; docs/configuration/docker-compose.md)
+- [~] Docker test (`--node-lang`), network checker (sidecar probes) and `deploy/smoke.py` reworked for the layout without a bridge. Docker run pending. (maintainer request)
 - [ ] Docker run with each of the five node languages against real Ollama. (NEXT_TODO 1.2, A9; DEPLOYMENT.md)
-- [ ] Plain-language explanation of how a node finds and joins a gateway in README, DEPLOYMENT.md and `docs/configuration/docker-compose.md`. (maintainer request)
-- [ ] NodeBridge marked legacy, kept only for the Python, TypeScript and Rust gateways; decide whether to port node attachment to them or retire the bridge (ADR). (NEXT_TODO 1.4, 8.1)
+- [ ] Stack e2e check equivalent to the maintainer's local `e2e_check.py` against the Compose stack (the host `matrix` still uses NodeBridge). (maintainer request)
+- [x] Plain-language explanation of how a node finds and joins a gateway: DEPLOYMENT.md "How a node joins a gateway, in plain words", README.md, `docs/configuration/peer-node-compose.md`. (maintainer request)
+- [~] NodeBridge marked legacy, kept only for the Python, TypeScript and Rust gateways (its README says so); the ADR on porting node attachment to them or retiring the bridge is still open. (NEXT_TODO 1.4, 8.1)
+- [ ] Nodes declare their real hardware: the image entrypoint reports a fixed 2 CPU cores, 4 GB and no GPU. (docs/configuration/peer-node-compose.md limitations)
+- [ ] Public gateway: publish the node port 8090 over TLS (certificate, firewall) in a production gateway Compose or ingress; the dev stack keeps it unpublished. (DEPLOYMENT.md production checklist)
+- [ ] Remove or document `deploy/Dockerfile.gateway.fixed` and `deploy/entrypoint.sh` from the "Push" commit: nothing builds or runs them, and the entrypoint changes ownership as root.
 - [ ] Two-host test: node on one machine, gateway on another, over TLS with a real certificate. (NEXT_TODO 0.4, P0.4; production-readiness Transport)
 - [ ] An attached node is held by one gateway replica only (not shared through Redis). Design what happens with several gateway replicas. (new, from the node attachment work)
 - [ ] An enrolled node reports its own hardware and can claim a large GPU. Add per-node admin approval or hardware attestation. `TODO(security)` (docs/SECURITY-LOG.md 2026-11-07)
@@ -193,10 +197,10 @@ Found in the scan. Each one states something the code no longer matches:
 - [ ] `docs/build-matrix.md`: Python node and gateway rows point at old paths and say tests are pending.
 - [ ] `BUILD.md`: the Project A/B checklists refer to the legacy tree.
 - [ ] `docs/architecture.md` "Not Included (TODO)" and `docs/network-api.md` ("429 rate limited (future)"): several items are done.
-- [ ] `P2P-AI-Gateways/SPEC.md`: links to `docs/ROADMAP.md`, which does not exist in that folder.
+- [x] `P2P-AI-Gateways/SPEC.md`: linked to `docs/ROADMAP.md`, which does not exist; now points at the root `docs/platform-roadmap.md` and `docs/MASTER-TODO.md` (2026-11-07).
 - [ ] `p2p-ai-model-network/docs/SECURITY-LOG.md`: still lists the zod 3 risk as open; `web/docs/SECURITY.md` records the upgrade to zod 4.6.7.
 - [ ] `docs/REQUIREMENTS_TRACEABILITY.md` header: says no CI, Linux or Docker run was ever recorded. CI ran green on 2026-11-02 and Docker passed on 2026-11-07.
-- [ ] `README.md`, `DEPLOYMENT.md`, `docs/universal-architecture.md`, `docs/configuration/docker-compose.md`: still describe NodeBridge as the way nodes reach the gateway (part of section 1).
+- [x] `README.md`, `DEPLOYMENT.md`, `docs/universal-architecture.md`, `docs/configuration/docker-compose.md`, `deploy/README.md`, `scripts/README.md`, NEXT_TODO: rewritten for nodes attaching to the gateway directly (2026-11-07). Historical run records in STATUS.md still name NodeBridge, which is correct for those runs.
 
 ## Verification protocol (manual while Actions minutes are unavailable)
 

@@ -1,3 +1,37 @@
+## 2026-11-07 — Development secrets committed in a root `.env`
+- **Type:** patch (secret exposure)
+- **CVE / CWE / advisory:** CWE-540 (sensitive information in source code), CWE-798 (hard-coded credentials). No CVE.
+- **Severity:** not scored. Low in practice while the repository stays private: the values are development secrets for loopback-only stacks. They become a real exposure if the repository or a fork is ever made public, and for anyone who reused the web admin password elsewhere.
+- **Affected:** `.env` at the repository root, added by commit `3a6d2fd` ("Functional Docker Deployments...") and present on `main`. It holds `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` and `WEB_GATEWAY_API_KEY` with random-looking, non-placeholder values. `.gitignore` already ignored `.env`; the file was force-added or added before the rule.
+- **What changed:** the file is no longer tracked (`git rm --cached .env`). Nothing else in the tree matched a secret-file pattern except the Rust gateway's intentional TLS test fixtures.
+- **Not done (needs the maintainer):**
+  - The values stay in git history. Rewriting history needs a force push, which is the maintainer's call; for a private repository rotation is usually enough.
+  - **Rotate them:** run `bash scripts/dev-stack.sh` / `pwsh scripts/dev-stack.ps1` (or `python deploy/generate_env.py` for `deploy/`) to create new values for any stack that used them, create a new web admin password, and revoke the old `WEB_GATEWAY_API_KEY` with `DELETE /v1/admin/keys/{id}`.
+  - After pulling this change, Git deletes a local `.env` that still matches the committed copy; regenerate it as above.
+- **Why it is secure now:** secrets are kept out of version control (NIST SP 800-53 IA-5(7), SC-28; OWASP ASVS V14.3; CLAUDE.md section 3). `.gitignore` keeps it out going forward; the CI `secret-scan` job (gitleaks) checks new commits once Actions minutes are available again.
+- **Verification:** `git ls-files` no longer lists `.env`; `git check-ignore` confirms the rule. Values were inspected only by length and character class, never printed.
+
+## 2026-11-07 — Compose without NodeBridge; gateway least privilege restored
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-250 (execution with unnecessary privileges), CWE-918 (SSRF), CWE-526 and CWE-532 (secrets in environment or logs), CWE-319 (cleartext transmission), CWE-20 and CWE-74 (input validation and injection into the node config). No CVE.
+- **Severity:** not scored. The capability regression affected only development stacks built from the "Push" commit (`3a6d2fd`); nothing was released.
+- **Affected:** `docker-compose.yml`, `docker-compose.direct.yml`, `deploy/compose.yml`, `deploy/Dockerfile.gateway`, `deploy/Dockerfile.gateway.go`, `deploy/Dockerfile.node*`, `deploy/node-native-entrypoint.sh` (new), `deploy/peer-node/` (new), `scripts/p2p.py`, `scripts/p2p-network-check.py`, `deploy/smoke.py`.
+- **What changed:**
+  - The gateway container again drops every capability and runs with a read-only root filesystem in both Compose files. The images create `/data` (0700) and `/pub` (0755) owned by UID 10001, so no `chown` at start and no `CHOWN`, `SETUID` or `SETGID` are needed.
+  - The bridge and its key generator are gone, which removes one network-reachable service and one private key from the stack. The gateway's node-signing key stays on the gateway-only `gateway_data` volume; only the public key is written to `gateway_pub`, which the node mounts read-only.
+  - `GATEWAY_ALLOW_PRIVATE_NODES=false` in both development stacks (the gateway default stays `true` for compatibility). Only the legacy direct overlay turns it back on.
+  - The node image entrypoint checks every `P2P_NODE_*` value against an allow-list under `LC_ALL=C` and refuses newlines before writing the JSON config, so no value can add keys or shell syntax. It fails closed (exit 2) on any missing or bad value, has no default gateway or token, and runs a fixed command per language.
+  - The token never goes into the node config. A token file is preferred; a token given in the environment (development) is written to `/tmp/enroll_token` with mode 0600 on tmpfs and unset before `exec`, so the node process does not inherit it.
+  - The peer-node file sets `P2P_NODE_REQUIRE_HTTPS=1` (any `http://` gateway URL is refused), takes the token as a Compose secret file, keeps Ollama on an internal network with no host port, and gives internet egress only to the one-shot `model-init` job. TLS verification cannot be switched off; a CA file and a pin only narrow trust.
+  - The network checker now proves the node reaches only the gateway's node port and its own Ollama, cannot reach web or resolve ingress, and that web and ingress cannot reach the node. Its probes run in a sidecar with no capabilities, read-only and as UID 10001.
+- **Why it is secure now:** least privilege for containers (NIST SP 800-53 AC-6, CM-7; CIS Docker 5.3, 5.12, 5.25), boundary protection and one fewer service (SC-7), protected key storage with only the public half shared (SC-12, SP 800-57), input validation at the configuration boundary (SI-10, ASVS V5), and transmission confidentiality for nodes off the host (SC-8). These are engineering controls, not a compliance claim.
+- **Accepted risks (development stacks only):**
+  - The enrollment token is passed to the node as `P2P_NODE_ENROLL_TOKEN`, so `docker inspect` on the node container shows it. Marked **INSECURE — DEV ONLY** in the Compose files; the peer-node file uses a secret file.
+  - Plain HTTP between containers (`GATEWAY_ALLOW_INSECURE_HTTP=true`), as before; the node port is not published to the host.
+  - The node shares `provider_control` with the gateway, so it can also open the gateway's API port 8080. That port still requires an API key for every request; the node has none. A separate node-only network for port 8090 would need the gateway to bind each listener to a different interface, tracked in MASTER-TODO.
+- **Known remaining risk:** the entrypoint declares every node as 2 CPU cores, 4 GB and no GPU; the gateway trusts what a node reports (see the node attachment entry below, `TODO(security)`). `deploy/entrypoint.sh` and `deploy/Dockerfile.gateway.fixed` from the "Push" commit change ownership as root; nothing builds or runs them, and their removal is tracked in MASTER-TODO section 1.
+- **Verification:** `docker compose config -q` for every Compose file, profile and node language; the entrypoint run in front of the five real node binaries with the token-handling and fail-closed checks listed in the changelog; `sh -n`; the network checker's unit tests. The Docker run of the images is pending.
+
 ## 2026-11-07 — Node attachment built into the Go gateway
 - **Type:** hardening (replaces the native routes fixed in the entry below)
 - **CVE / CWE / advisory:** CWE-306, CWE-287, CWE-294, CWE-770, CWE-319, CWE-321, CWE-732, CWE-113. No CVE.

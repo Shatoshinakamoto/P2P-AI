@@ -1,0 +1,7 @@
+# Line-ending rules. Git for Windows usually checks text files out with CRLF (core.autocrlf=true).
+# Shell scripts are copied into Linux images and run by /bin/sh (for example
+# deploy/node-native-entrypoint.sh, the entrypoint of every node image); with CRLF the shell
+# reads "\r" as part of each command and the container fails at start. Keep them LF everywhere.
+# SECURITY: a node that cannot start fails closed, but a stray "\r" can also change what a
+# validation pattern matches, so the entrypoint's allow-list checks rely on exact LF input (CWE-20).
+*.sh text eol=lf

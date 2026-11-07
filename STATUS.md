@@ -13,7 +13,8 @@ Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakam
 | `auto_load` in Go, Rust, TypeScript, C++ nodes | UNIT/COMPONENT | cloud runner | per-language test suites | PASS |
 | Go gateway built-in node attachment (`GATEWAY_NODE_LISTEN`) + node `enroll_token_file` | UNIT/COMPONENT + INTEGRATION-LOCAL | cloud runner | `go test -race ./...`; real gateway binary with the five real node binaries and a mock Ollama on loopback | PASS (every language attached; JSON, streaming and OpenAI chat; node without token refused) |
 
-- Not run yet: Docker with the built-in attachment (Compose still starts NodeBridge), Docker with the Go/Rust/TypeScript/C++ node images, Linux Docker Engine, any multi-host run.
+- Compose no longer starts NodeBridge (2026-11-07): the gateway listens on 8080 and 8090, the node mounts the gateway's public key from the `gateway_pub` volume at `/keys`, and all five node images share one entrypoint (`deploy/node-native-entrypoint.sh`). Compose files pass `docker compose config` for every profile and node language; the entrypoint was run in front of the five real node binaries.
+- Not run yet: Docker with the built-in attachment and the five node images (next run on the maintainer's Docker host), Linux Docker Engine, any multi-host run, a peer node against a remote gateway.
 - All 122 Markdown files were scanned for goals; the grouped list is [docs/MASTER-TODO.md](docs/MASTER-TODO.md) and the phases are in [docs/platform-roadmap.md](docs/platform-roadmap.md).
 
 ## 2026-11-04 Go file, agent and Hermes requirements baseline

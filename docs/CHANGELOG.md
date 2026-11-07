@@ -1,3 +1,36 @@
+## 2026-11-07 - Compose without NodeBridge: nodes attach to the gateway, peer-node file
+
+### Added
+- [`deploy/peer-node/compose.yml`](../deploy/peer-node/compose.yml) and `.env.example`: what a compute supplier runs, only `ollama` and `p2p-node`, attached to a gateway on another machine. `https://` is required, the enrollment token is a Compose secret file, optional CA bundle and certificate pin, Ollama on an internal network only the node joins, and a one-shot `model-init` (profile `init`) for downloads. Documented in [configuration/peer-node-compose.md](configuration/peer-node-compose.md).
+- `deploy/node-native-entrypoint.sh`: one entrypoint for all five node images. It turns `P2P_NODE_*` variables into the node config, checks each value against an allow-list, takes the token from a file (`P2P_NODE_ENROLL_TOKEN_FILE`) or, in development, from `P2P_NODE_ENROLL_TOKEN` (moved to an owner-only tmpfs file and removed from the environment), and supports `P2P_NODE_REQUIRE_HTTPS`, `P2P_NODE_TLS_CA_FILE` and `P2P_NODE_TLS_PIN_SHA256`. Documented in [commands/node-entrypoint.md](commands/node-entrypoint.md).
+- `scripts/p2p.py docker-p2p --node-lang {python,go,rust,typescript,cpp}` (default `python`).
+- `.gitattributes`: `*.sh` always checked out with LF, so Git for Windows' CRLF conversion cannot break the node images' shell entrypoint.
+- DEPLOYMENT.md: "How a node joins a gateway, in plain words", a "Run a peer node" section, the node port health checks and node troubleshooting rows.
+
+### Changed
+- Root `docker-compose.yml`: the `bridge` and `bridge-keygen` services and their `p2p_bridge_key`, `p2p_bridge_pub` and `node_data` volumes are gone. The gateway listens on 8080 (API) and 8090 (nodes, not published), joins `provider_control`, keeps its node-signing key on `gateway_data` and writes the public key to the new `gateway_pub` volume. The new `p2p-node` service (profile `p2p-node`, image picked by `NODE_LANG`) mounts `gateway_pub` read-only at `/keys` and connects to `http://gateway:8090`. The development layout is now gateway, p2p-node, provider Ollama, web and the loopback ingress. PostgreSQL stays out because nothing reads it.
+- `deploy/compose.yml` rewritten the same way (gateway, one node, mock Ollama, smoke) and its gateway build context fixed (`..`, not `.`).
+- Gateway container back to least privilege in both Compose files: no added capabilities, read-only root filesystem, tmpfs `/tmp` (the "Push" commit had added `CHOWN`, `SETUID`, `SETGID` and `read_only: false`). `deploy/Dockerfile.gateway(.go)` create `/data` (0700) and `/pub` (0755) owned by the service user, and expose 8080 and 8090.
+- All five `deploy/Dockerfile.node.<lang>` images use the shared entrypoint (`CMD ["run"]`; any other argument goes to the node, for example `--version`). `deploy/Dockerfile.node` is now only the test-tools image (mock Ollama and smoke).
+- `scripts/p2p.py`: no bridge steps; builds the probe image before the network check; waits up to 180 s for the node and ingress.
+- `scripts/p2p-network-check.py`: expects the bridge-less network sets; waits until the gateway's node port reports the node attached; node probes run in a throw-away sidecar in the node's network namespace (no capabilities, read-only, unprivileged), because the Go, Rust and C++ images have no Python; checks node to gateway:8090, node cannot reach web or resolve ingress, web and ingress cannot reach the node, and `/v1/node/identity` answers 404 through the API port.
+- `deploy/smoke.py`: node name from `SMOKE_NODE_NAME` (allow-listed). CI `component-stack` and trivy image list updated.
+- `docker-compose.direct.yml` sets `GATEWAY_ALLOW_PRIVATE_NODES=true` explicitly, because the base file now sets `false`.
+- Docs: README, DEPLOYMENT.md, `deploy/README.md`, [configuration/docker-compose.md](configuration/docker-compose.md) (rewritten), [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md), [commands/compose-smoke.md](commands/compose-smoke.md), [universal-architecture.md](universal-architecture.md), `scripts/README.md`, NEXT_TODO (diagram, 0.6, P0.1, P0.2, principles), [MASTER-TODO.md](MASTER-TODO.md) section 1, STATUS.md and the docs index. The NodeBridge README now says it is kept only for the Python, TypeScript and Rust gateways.
+
+### Fixed
+- `P2P-AI-Gateways/SPEC.md` linked to a `docs/ROADMAP.md` that does not exist.
+
+### Removed
+- `deploy/node-config.json`, `deploy/generate_node_config.py` and `deploy/node_entrypoint.py` (the Python-only node config path, replaced by the shared entrypoint).
+- The root `.env` is no longer tracked. Commit `3a6d2fd` had added it with development secrets; they should be rotated (see SECURITY-LOG, same date).
+
+### Verification
+- `docker compose config -q` passes for the root file with every profile combination and all five `NODE_LANG` values, the direct overlay, `deploy/compose.yml` (with and without `test`) and `deploy/peer-node/compose.yml` (with and without `init`).
+- The entrypoint, with its container paths mapped to local files, in front of the real Go, Rust, TypeScript, C++ and Python node binaries and the real gateway binary with a mock Ollama: every language attached and answered a chat; the token was absent from the node's environment and config; `/tmp/enroll_token` was 0600; no token, a short token, and TLS settings with an `http://` URL each exited 2. `sh -n` passes.
+- `py_compile` of the changed scripts, the network checker's unit tests (3 pass), and the CI workflow YAML parses.
+- Not yet run: the Docker images and the stack on a Docker host (next step, on the maintainer's machine), a peer node against a remote gateway.
+
 ## 2026-11-07 - Roadmap and to-do list rebuilt from a scan of every Markdown file
 
 ### Changed

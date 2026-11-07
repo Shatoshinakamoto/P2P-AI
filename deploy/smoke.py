@@ -1,6 +1,7 @@
-"""Smoke test for the compose stack: gateway + bridge + node + (mock) Ollama, stdlib only.
+"""Smoke test for the compose stacks: gateway (built-in node attachment) + node + (mock) Ollama, stdlib only.
 
-Env: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (required), SMOKE_MODEL (required).
+Env: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (required), SMOKE_MODEL (required),
+SMOKE_NODE_NAME (the node's P2P_NODE_NAME; default docker-live-node, as in the root docker-compose.yml).
 Exit 0 only if every check passes. Secrets are never printed.
 """
 import json
@@ -39,14 +40,20 @@ def js(raw):
 results = []
 
 
-LIVE_NODE_NAME = "docker-live-node"
+# SECURITY: allow-listed characters only, so the value cannot widen the name match below (CWE-20).
+LIVE_NODE_NAME = os.environ.get("SMOKE_NODE_NAME", "docker-live-node")
+if not LIVE_NODE_NAME or len(LIVE_NODE_NAME) > 64 or not all(
+        c.isascii() and (c.isalnum() or c in "._-") for c in LIVE_NODE_NAME):
+    print("SMOKE_NODE_NAME must be 1-64 characters of [A-Za-z0-9._-]", file=sys.stderr)
+    sys.exit(2)
 
 
 def is_live_node(node) -> bool:
-    """True when a gateway node record is the P2P worker started by the p2p-node profile.
+    """True when a gateway node record is the P2P worker started by the compose stack.
 
-    NodeBridge registers each peer as ``<node_name>-<first 6 chars of peer id>`` (bridge.py), so
-    the gateway never sees the bare ``docker-live-node``. Matching the exact prefix plus a
+    The gateway registers each attached node as ``<node_name>-<first 6 hex of peer id>``
+    (node_attach.go, the same scheme NodeBridge used), so it never shows the bare node name.
+    Matching the exact prefix plus a
     6-character hex suffix still rejects a static Ollama node or any other peer (fail closed).
     """
     name = str(node.get("name", ""))
@@ -89,12 +96,12 @@ def main() -> int:
             s, raw = call("GET", "/v1/status", ADMIN)
             nodes = js(raw).get("nodes", [])
             online = [n for n in nodes if n.get("online")]
-            # Exactly one node is expected: the P2P worker registered through NodeBridge.
+            # Exactly one node is expected: the P2P worker attached to the gateway's node port.
             # A static Ollama fallback or any extra peer is a test failure.
             if len(nodes) == 1 and len(online) == 1 and is_live_node(online[0]):
                 break
             time.sleep(1)
-        check("exactly one online P2P node registered via bridge (no static Ollama node)",
+        check("exactly one online P2P node attached to the gateway (no static Ollama node)",
               len(nodes) == 1 and len(online) == 1 and is_live_node(online[0]), raw)
         advertised_models = online[0].get("models", []) if online else []
         check("provider node advertises selected model", MODEL in advertised_models, advertised_models)
@@ -118,7 +125,7 @@ def main() -> int:
                       500 <= s < 600, s)
             else:
                 txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
-                check("non-empty completion routed gateway->bridge->node->ollama", s == 200 and bool(txt.strip()), (s, raw))
+                check("non-empty completion routed gateway->node->ollama", s == 200 and bool(txt.strip()), (s, raw))
     finally:
         if kid:
             s, raw = call("DELETE", f"/v1/admin/keys/{kid}", ADMIN)

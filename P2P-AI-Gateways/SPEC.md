@@ -5,7 +5,10 @@ Wire protocols it must respect (read-only, owned by other projects):
 `distributed-ai-model-network/protocol/protocol-v0.1.md` and `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`.
 Gateway↔node traffic in this version is HTTP (Ollama-native `/api/chat`), authenticated by enrollment
 token + per-node bearer token and signed with an HMAC (see §7). The gRPC/mTLS stream of `control.proto` and
-Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
+Ed25519 execution plans are tracked as follow-ups (see `docs/platform-roadmap.md` and `docs/MASTER-TODO.md`
+in the repository root). The Go reference gateway additionally accepts NODE-SPEC nodes directly
+(`NODE_LISTEN`, below): those nodes connect out to the gateway and receive Ed25519-signed commands, and the gateway
+never calls them.
 
 ## 1. Configuration (environment variables, all prefixed `GATEWAY_`)
 
