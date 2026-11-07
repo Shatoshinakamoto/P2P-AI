@@ -36,7 +36,26 @@ services:
       OLLAMA_HOST: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
     entrypoint: ["/bin/sh", "-ec"]
-    command: ["ollama pull \"${OLLAMA_MODEL:-llama3.2:1b}\" && ollama run \"${OLLAMA_MODEL:-llama3.2:1b}\" \"Reply with exactly: ready\""]
+    # `ollama pull` is executed by the Ollama *server*, and the serving Ollama sits on an
+    # internal network with no DNS or internet route, so pulling through it always failed
+    # ("lookup registry.ollama.ai ... server misbehaving"). Instead this one-shot job starts
+    # its own loopback-only Ollama on the shared model volume, pulls over model_egress,
+    # stops it, then warms the model up on the serving Ollama.
+    # SECURITY: only this short-lived job has internet egress (NIST SC-7); the serving Ollama
+    # stays internal-only. The temporary server binds 127.0.0.1 inside this container only.
+    command:
+      - |
+        OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/pull-server.log 2>&1 &
+        pid=$$!
+        i=0
+        until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do
+          i=$$((i + 1)); if [ "$$i" -ge 30 ]; then cat /tmp/pull-server.log; exit 1; fi; sleep 1
+        done
+        OLLAMA_HOST=127.0.0.1:11434 ollama pull "$${OLLAMA_MODEL}"
+        kill "$$pid"; wait "$$pid" || true
+        # </dev/null: `ollama run` also reads piped stdin, and `docker compose run` keeps stdin
+        # open, so without it the warm-up waited forever.
+        ollama run "$${OLLAMA_MODEL}" "Reply with exactly: ready" </dev/null
     depends_on:
       ollama:
         condition: service_healthy
@@ -75,7 +94,26 @@ services:
       OLLAMA_HOST: http://p2p-ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
     entrypoint: ["/bin/sh", "-ec"]
-    command: ["ollama pull \"${OLLAMA_MODEL:-llama3.2:1b}\" && ollama run \"${OLLAMA_MODEL:-llama3.2:1b}\" \"Reply with exactly: ready\""]
+    # `ollama pull` is executed by the Ollama *server*, and the serving Ollama sits on an
+    # internal network with no DNS or internet route, so pulling through it always failed
+    # ("lookup registry.ollama.ai ... server misbehaving"). Instead this one-shot job starts
+    # its own loopback-only Ollama on the shared model volume, pulls over model_egress,
+    # stops it, then warms the model up on the serving Ollama.
+    # SECURITY: only this short-lived job has internet egress (NIST SC-7); the serving Ollama
+    # stays internal-only. The temporary server binds 127.0.0.1 inside this container only.
+    command:
+      - |
+        OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/pull-server.log 2>&1 &
+        pid=$$!
+        i=0
+        until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do
+          i=$$((i + 1)); if [ "$$i" -ge 30 ]; then cat /tmp/pull-server.log; exit 1; fi; sleep 1
+        done
+        OLLAMA_HOST=127.0.0.1:11434 ollama pull "$${OLLAMA_MODEL}"
+        kill "$$pid"; wait "$$pid" || true
+        # </dev/null: `ollama run` also reads piped stdin, and `docker compose run` keeps stdin
+        # open, so without it the warm-up waited forever.
+        ollama run "$${OLLAMA_MODEL}" "Reply with exactly: ready" </dev/null
     depends_on:
       p2p-ollama:
         condition: service_healthy

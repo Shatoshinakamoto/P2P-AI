@@ -15,6 +15,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [build-matrix.md](build-matrix.md) | Build/run/test per language, env vars, scans |
 | [tutorials-quickstart.md](tutorials-quickstart.md) | Run a gateway/node, join, chat, contribute |
 | [language-roadmap.md](language-roadmap.md) | Which languages and why |
+| [platform-roadmap.md](platform-roadmap.md) | Plan: language-aware peers, 4-container dev stacks, bundled images, gateway of gateways, MCP toolkits |
 | [gui-roadmap.md](gui-roadmap.md) | Nodes and Gateways GUIs |
 | [latency-roadmap.md](latency-roadmap.md) | Latency plan |
 | [production-readiness.md](production-readiness.md) | Launch checklist |

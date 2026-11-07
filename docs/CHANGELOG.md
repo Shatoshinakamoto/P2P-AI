@@ -11,6 +11,10 @@
 - `docs/SECURITY-LOG.md` and `P2P-AI-Gateways/SPEC.md`: repaired double-encoded characters (`â€”` back to `—`, `â†”` to `↔`, `â‰¥` to `≥`).
 - Go node workspace (`P2P-AI-Nodes/Go/internal/node/workspace.go`): backslash paths such as `..\secret` were accepted on Linux (the existing test `TestWorkspaceAcquireAndResolve` failed); ZIP directory entries (`dir/`) were written as empty files, so archives with folder entries failed to extract; the extracted-size cap now counts real decompressed bytes. New tests `TestWorkspaceRejectsPortableTraversal` and `TestWorkspaceExtractZipWithDirectoryEntries`.
 - `gofmt` applied to `p2p_only_test.go`, `node.go`, `workspace.go`.
+- `p2p-model-init` and `ollama-model-init` could never download a model: `ollama pull` is executed by the Ollama server, and the serving Ollama is on an internal network with no DNS or internet (first Docker run on the maintainer's PC: `lookup registry.ollama.ai ... server misbehaving`). Each init job now starts its own loopback-only Ollama on the shared model volume, pulls over `model_egress`, stops it, and warms the model up on the serving Ollama. The warm-up now reads stdin from `/dev/null`: `ollama run` also reads piped stdin and `docker compose run` keeps it open, so the warm-up hung forever (run 2).
+
+### Added
+- [platform-roadmap.md](platform-roadmap.md): plan for language-aware peers, 4-container per-language dev stacks, peer-node / peer-gateway release packaging, bundled developer images, the gateway of gateways (with a scoped federation role instead of admin access) and pre-bundled MCP toolkits.
 
 ### Removed
 - Local build/test captures committed by mistake (`comp-log.txt`, `cpp-build-log.txt`, `gpp-log.txt`, `test-all-output.txt`), which contained local user paths, plus a duplicate root `node-config.json` and tracked `__pycache__/*.pyc` files. `.gitignore` now covers the log captures and the root config.
