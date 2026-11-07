@@ -1,9 +1,26 @@
 # Platform Roadmap: Language-Aware Peers, Bundled Images, Gateway of Gateways, MCP Toolkits
 
 **Status:** plan only. Nothing on this page is implemented unless a phase says so. Added 2026-11-07 from the
-maintainer's product brainstorm. Live task tracking stays in [MASTER-TODO.md](MASTER-TODO.md) (section P5) and
-[../NEXT_TODO.md](../NEXT_TODO.md). Existing groundwork: [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md)
+maintainer's product brainstorm; updated the same day with the gateway-to-node connection decision and a scan of all 122
+Markdown files for goals. Every open goal, with its source, is in [MASTER-TODO.md](MASTER-TODO.md); the detailed test plan
+is [../NEXT_TODO.md](../NEXT_TODO.md). Existing groundwork: [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md)
 (attachments, workspaces, ZIP handling) and [language-roadmap.md](language-roadmap.md) (which languages the gateways and nodes are written in).
+
+## 0. All roadmaps and where goals live
+
+| Document | What it plans | Status (2026-11-07) |
+|---|---|---|
+| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress |
+| [MASTER-TODO.md](MASTER-TODO.md) | Every open goal from every document, grouped, with its source | Refreshed 2026-11-07 |
+| [../NEXT_TODO.md](../NEXT_TODO.md) | Ordered test ladder and release gates G0-G9, Docker profiles, evidence format, non-goals | G0-G3 met on one Windows host for the Python node |
+| [../distributed-ai-model-network/docs/ROADMAP.md](../distributed-ai-model-network/docs/ROADMAP.md) | Sharded runtime milestones M0-M8 (two-GPU pipeline to public network) | M0 done; M1 partly (tail-stage worker, no head driver) |
+| [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) | Files, artifacts, workspaces, agent runs, MCP host, Hermes | Design; workspace and ZIP engine exist in the Go node |
+| [language-roadmap.md](language-roadmap.md) | Which language each part is written in; conformance suite | All 5 nodes and 4 gateways exist; conformance suite open |
+| [latency-roadmap.md](latency-roadmap.md) | Measure first, then streaming, routing, compression, speculative decoding | Stage 0 (measurement) open |
+| [gui-roadmap.md](gui-roadmap.md) | Node and gateway desktop GUIs | Prototypes only |
+
+Gates and phases depend on each other: phase 1 below is NEXT_TODO gate G5 (language matrix), phase 6 needs G9
+(production readiness), and the sharded runtime (M1+) waits for G6 (multi-node scheduling).
 
 ## 1. Overview
 
@@ -57,15 +74,33 @@ Rules:
 - One project per language (`p2p-dev-go`, `p2p-dev-rust`, ...) so several can run side by side with separate volumes and
   networks. Host ports come from Docker (ephemeral, loopback only), like `scripts/p2p.py docker-p2p` already does.
 - The gateway never reaches Ollama directly (P2P-only rule from #36). Only the node can.
-- The current root `docker-compose.yml` adds `ingress`, `bridge` and test helpers for the Python reference path. The
-  4-container layout is a new, simpler file for language testing (proposed `deploy/dev/compose.<lang>.yml` or one file with
-  `NODE_LANG`/`GATEWAY_LANG`); the full stack stays as the integration test.
+- **Decision (maintainer, 2026-11-07): no bridge container.** The Go gateway accepts nodes itself on a second port
+  (`GATEWAY_NODE_LISTEN`, 8090; implemented in `node_attach.go`, commit `34121eb`). It creates its own command-signing
+  key and publishes only the public key into a volume. Nodes mount that volume read-only at
+  `/keys/gateway_public_key_hex` and present an enrollment token. The `bridge` and `bridge-keygen` services leave the
+  root `docker-compose.yml`, so the dev stack is exactly gateway, p2p-node, ollama and web. PostgreSQL is not used by any
+  service and may only come back as an optional, off-by-default profile. NodeBridge stays in the repository for the
+  Python, TypeScript and Rust gateways until they gain the same built-in attachment or the bridge is retired by an ADR.
+
+### How a node joins a gateway (plain language)
+
+1. The gateway starts, makes a signing key it keeps to itself, and writes the matching public key to a shared file.
+2. The node operator gets three things from the gateway operator: the gateway's node address (for example
+   `https://gateway.example.org:8090`), that public key, and an enrollment token.
+3. The node starts, makes its own identity key, and calls the gateway's node address. It shows the token, proves who it is
+   by signing a challenge, and reports its hardware and the models its local Ollama has.
+4. From then on the node keeps asking "any work for me?" at its heartbeat interval (5 seconds by default, 1 second in
+   the Docker images). The gateway answers with signed jobs. The node
+   checks each signature against the public key before it runs anything, sends the job to its own Ollama, and streams the
+   answer back.
+5. Because the node always calls out to the gateway, the node needs no open port, and the gateway never needs to reach
+   the node's Ollama. If the node stops calling, the gateway stops sending it work within the heartbeat timeout.
 
 ### Production packaging: two products
 
 | Product | Containers | Who runs it |
 |---|---|---|
-| **Peer node** | `p2p-node:<lang>[-toolkit-os]` + `ollama` | Anyone contributing compute |
+| **Peer node** | `p2p-node:<lang>[-toolkit-os]` + `ollama`, pointed at a remote gateway URL (TLS) with its public key and an enrollment token | Anyone contributing compute |
 | **Peer gateway** | `p2p-gateway:<lang>` + `p2p-web` | Anyone running a network |
 
 Each product is one Compose file (and later one installer). Because the dev stack already splits along this line, the
@@ -196,14 +231,28 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 
 | Phase | Deliverable | Depends on |
 |---|---|---|
-| 0 (done) | Per-language gateway/node Dockerfiles, `GATEWAY_LANG`/`NODE_LANG`, attachments store, Go workspace + ZIP engine | — |
-| 1 | 4-container dev stack per language; `p2p.py dev up --lang <x>`; Docker test matrix runs all languages | current Docker tests green |
+| 0 (done) | Per-language gateway/node Dockerfiles, `GATEWAY_LANG`/`NODE_LANG`, attachments store, Go workspace + ZIP engine; first real-Ollama Docker run (201/0, Windows); Go gateway built-in node attachment and node enrollment tokens (`34121eb`) | — |
+| 1 | 4-container dev stack (gateway, p2p-node, ollama, web; no bridge); peer-node Compose file for a remote gateway; `p2p.py dev up --lang <x>`; Docker test matrix runs all 5 node languages; Linux run | current Docker tests green |
 | 2 | Capability record v1 in enrollment/heartbeat (all node languages); gateway listing + `requirements` routing | 1 |
 | 3 | Signed job command + sandbox runner + execution evidence; artifact upload and web download button | 2, workspace wiring |
 | 4 | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs | 3 |
 | 5 | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first) | 3, 4 |
 | 6 | Release packaging: peer-node and peer-gateway products, installers | 1–4 |
 | 7 | Federation v1 (opt-in, scoped role) and the operator website | 6 |
+
+Tracks that run beside the phases (details and sources in [MASTER-TODO.md](MASTER-TODO.md)):
+
+| Track | Next milestone | Blocks |
+|---|---|---|
+| Testing (NEXT_TODO G0-G9) | Linux Docker run; streaming, cancellation and negative tests in Docker; browser test | every phase |
+| Gateway API | `/v1/embeddings`, `/api/show`, `/api/ps`, live `/v1/models` catalog for Hermes | phase 3 (agents) |
+| Files and agents | upload sessions, artifact registry, signed workspace commands | phase 3 |
+| Node parity and security | Rust mTLS, C++ Windows TLS and key ACL, Windows CPU use | phase 6 |
+| Operations | structured logs, tracing, backups | phase 6 |
+| Supply chain | cosign checks, licence review, signed images with SBOM | phases 4 and 6 |
+| Sharded runtime (M1-M8) | head-side driver after the plan-signing design; two-machine test | after G6 |
+| Public network | trust domains, Sybil and abuse controls, reputation, accounting | before phase 7 opens to strangers |
+| GUIs and latency | node first-run wizard; latency stage 0 measurements | phase 6 (installers) |
 
 ## 9. How it is secure (summary)
 
@@ -222,3 +271,8 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 - Windows-container sandboxes are out of scope for v1 (Linux images only).
 - Pricing/credits across federated networks are not designed.
 - How long artifacts and workspaces are retained, and who pays for storage, is not decided.
+- An attached node lives on one gateway replica (it is not shared through Redis). With several replicas behind a load
+  balancer, a node's polls must reach the replica that holds it, or the attachment state must be shared. Not designed yet.
+- A node reports its own hardware. Until there is per-node approval or attestation, the enrollment token and
+  `GATEWAY_NODE_ALLOWED_PEERS` are the only controls (`TODO(security)` in SECURITY-LOG, 2026-11-07).
+- Whether the Python, TypeScript and Rust gateways get built-in node attachment or keep NodeBridge needs an ADR.

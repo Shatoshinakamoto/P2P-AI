@@ -54,7 +54,7 @@ Folder convention: `<Project>/<Language>/`. Legacy folders `distributed-ai-model
 | Call the API | [docs/protocol-and-api.md](docs/protocol-and-api.md), [docs/network-api.md](docs/network-api.md), [docs/commands.md](docs/commands.md) |
 | Know what is done / missing | [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md), [docs/production-readiness.md](docs/production-readiness.md) |
 | Security | [docs/security-model.md](docs/security-model.md), [docs/SECURITY.md](docs/SECURITY.md) |
-| Plans | [NEXT_TODO.md](NEXT_TODO.md), [docs/gui-roadmap.md](docs/gui-roadmap.md), [docs/latency-roadmap.md](docs/latency-roadmap.md), [docs/language-roadmap.md](docs/language-roadmap.md) |
+| Plans | [docs/MASTER-TODO.md](docs/MASTER-TODO.md) (every open goal), [docs/platform-roadmap.md](docs/platform-roadmap.md) (phases), [NEXT_TODO.md](NEXT_TODO.md), [docs/gui-roadmap.md](docs/gui-roadmap.md), [docs/latency-roadmap.md](docs/latency-roadmap.md), [docs/language-roadmap.md](docs/language-roadmap.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Full doc index | [docs/README.md](docs/README.md) |
 

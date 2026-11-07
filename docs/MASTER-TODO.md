@@ -1,66 +1,215 @@
-# P2P-AI Master TODO
+# P2P-AI Project To-Do and Goals
 
-Baseline: 2026-11-04.
-- Compose gateway/web/ollama healthy.
-- All gateway and most node tests pass.
-- Node C++ blocked by missing compiler.
-- Docker e2e must become node-first.
+One list of every open goal in the project, collected from all 122 Markdown files in the repository on 2026-11-07
+(root files, `docs/`, `docs/features/`, `docs/commands/`, `docs/configuration/`, `docs/files/`, `P2P-AI-Gateways/`,
+`P2P-AI-Nodes/`, `distributed-ai-model-network/`, `p2p-ai-model-network/`, `deploy/`, `scripts/`). Each item names the
+document it came from, so it can be checked against the detail there. The scan method and the list of source documents are
+at the end ([Scan record](#scan-record)).
 
-## P0
-- [x] Install C/C++ compiler and run Node C++ tests (WinLibs GCC 16.2.0, 25 p2pnode tests passed).
-- [ ] Restore or document CI workflow.
-- [ ] Verify real Ollama with a pulled model.
-- [ ] Keep generated artifacts untracked.
+- **Detailed test plan and release gates:** [../NEXT_TODO.md](../NEXT_TODO.md) (gates G0-G9, test vocabulary, evidence format).
+- **Product roadmap (phases):** [platform-roadmap.md](platform-roadmap.md). Other roadmaps are listed in its section 0.
+- **Requirement status:** [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md). **Release checklist:** [production-readiness.md](production-readiness.md).
 
-## Runtime C++
-- [x] C++ runtime tests pass after WinLibs PATH and 1MB send chunk (8/8, including integration previously failing at TCP CWE-400 deadline).
-Goal chain: node -> Ollama -> gateway -> web.
-- [ ] Add node service to docker-compose.yml using deploy/Dockerfile.node.*.
-- [ ] Generate node configs and identity seeds outside source control.
-- [ ] Pull required model into Ollama before node registration.
-- [ ] Start gateway, then node, then web.
-- [ ] Update compose-smoke.py for node-first e2e.
-- [ ] Verify gateway sees models from node heartbeat, not direct Ollama.
-- [ ] Gate or document gateway->Ollama direct access as fallback-only.
+Legend: `[x]` done, with the evidence named · `[~]` partly done · `[ ]` open. An item is `[x]` only when code exists, a
+test covers it and the test was run on a named machine (the NEXT_TODO truth rule).
 
-## P2 Core functionality
-- [ ] Go gateway missing OpenAI/Ollama endpoints listed in NEXT_TODO.
-- [ ] Per-user key mode for web frontend.
-- [ ] Rust mTLS and shared-state parity.
-- [ ] Python/TS gateway shared state parity.
-- [ ] All nodes against real Ollama.
-- [ ] Windows CPU utilization in Go/Rust/C++.
-- [ ] Node key file ACLs on Windows.
-- [ ] Python node GUI launch.
+## Where we are (2026-11-07)
 
-## P3 Security and release gates
-- [ ] Run gitleaks after each dependency change.
-- [ ] Run CVE/dependency scans after installs.
-- [ ] Pin all new image packages and lock hashes.
-- [ ] Scan release artifacts and document scanner bypasses.
+- `main` (`584a8e3`) does not build: the "Push" commit left conflict markers. [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) repairs it and carries everything below. It is ready to merge (maintainer decision).
+- First passing real-Ollama Docker run: `python scripts/p2p.py docker-p2p --model llama3.2:1b`, 201 PASS / 0 FAIL, on the maintainer's Windows 11 / Docker Desktop host (run 5). Path: gateway → NodeBridge → Python node → provider-local Ollama, with network-isolation, outage and recovery checks and the authenticated web smoke.
+- The Go gateway now accepts nodes directly on its own node port (built-in node attachment, commit `34121eb`). Tested with unit tests and a local run of the real gateway binary with all five real node binaries and a mock Ollama. Not yet run in Docker.
+- GitHub Actions minutes are used up (2026-11-02). Every test run is manual, on the maintainer's machine.
 
-## P4 Distributed model (later)
-- [ ] Head binary / gateway integration for sharded inference.
-- [ ] Two-machine tail-stage / StageHead test.
-- [ ] llama.cpp, CUDA, ROCm, Vulkan, Metal support.
-- [ ] Hardware vectors for node recommendation logic.
-- [ ] Sharded model tests and failure modes.
+## 1. Gateway ↔ node connection and the container layout (maintainer goal, 2026-11-07)
 
-## P5 Planned file, workspace, and peer capability expansion (future)
-- [ ] Signed gateway-to-node workspace/archive command transport.
-- [ ] Generated artifact ZIP discovery, export, and download APIs.
-- [ ] Wire workspace IDs and artifacts to chat, Jobs, SSE events, and Web UI.
-- [ ] Peer-reported capability and language/toolchain discovery with server-side validation.
-- [ ] Rich command execution evidence: exit code, stdout, stderr, generated files, runtime metadata.
-- [ ] Language-aware peer routing without trusting peer self-reported capability.
-- [ ] Pre-bundled language and runtime Docker image variants.
-- [ ] Public aggregate gateway/network and artifact download workflow.
+Goal: in development, only **gateway, p2p-node, ollama and web** containers. In production, a person who supplies compute
+runs only **p2p-node and ollama** and points the node at a gateway somewhere else on the network.
 
-## Verification protocol
-1. Narrowest component tests.
-2. test-all.ps1 affected scope.
-3. Node-first Docker e2e.
-4. Security scans.
-5. Update docs/changelog/security log.
+- [x] Go gateway does what NodeBridge did, in process: node listener `GATEWAY_NODE_LISTEN` (8090), Ed25519 command signing with its own key, NODE-SPEC hello/auth/heartbeat/events/results, chat and streaming through attached nodes (`34121eb`; 14 tests in `node_attach_test.go`; local five-language run). (CHANGELOG 2026-11-07)
+- [x] Gateway generates its node-signing key owner-only and publishes only the public key to a file (`GATEWAY_NODE_PUBKEY_FILE`) for nodes to mount. (SPEC.md)
+- [x] Enrollment token required for a node to attach; `enroll_token_file` read by all five nodes. (NODE-SPEC section 10)
+- [ ] Compose: remove `bridge` and `bridge-keygen`; gateway listens on 8080 (API) and 8090 (nodes) and joins the provider control network; key volume mounted read-only in nodes at `/keys/gateway_public_key_hex`; enrollment token as a Compose secret. (maintainer request 2026-11-07)
+- [ ] PostgreSQL as an optional, off-by-default profile only (nothing uses it today). (maintainer request 2026-11-07)
+- [ ] Peer-node Compose file: `p2p-node` + `ollama` only, pointed at a remote gateway URL with its public key and enrollment token, TLS required off loopback. (maintainer request; platform-roadmap section 2)
+- [ ] Node images for every language (`deploy/Dockerfile.node.<lang>`) use one entrypoint that builds the node config from environment variables, including the enrollment token file. (`deploy/node-native-entrypoint.sh`, uncommitted)
+- [ ] Gateway container back to least privilege: no added capabilities, read-only root filesystem, tmpfs. The "Push" commit added `CHOWN/SETUID/SETGID` and `read_only: false`. (CLAUDE.md section 3; docs/configuration/docker-compose.md)
+- [ ] Docker test, network checker and `deploy/smoke.py` reworked for the layout without a bridge; stack e2e check equivalent to the maintainer's local `e2e_check.py`. (maintainer request)
+- [ ] Docker run with each of the five node languages against real Ollama. (NEXT_TODO 1.2, A9; DEPLOYMENT.md)
+- [ ] Plain-language explanation of how a node finds and joins a gateway in README, DEPLOYMENT.md and `docs/configuration/docker-compose.md`. (maintainer request)
+- [ ] NodeBridge marked legacy, kept only for the Python, TypeScript and Rust gateways; decide whether to port node attachment to them or retire the bridge (ADR). (NEXT_TODO 1.4, 8.1)
+- [ ] Two-host test: node on one machine, gateway on another, over TLS with a real certificate. (NEXT_TODO 0.4, P0.4; production-readiness Transport)
+- [ ] An attached node is held by one gateway replica only (not shared through Redis). Design what happens with several gateway replicas. (new, from the node attachment work)
+- [ ] An enrolled node reports its own hardware and can claim a large GPU. Add per-node admin approval or hardware attestation. `TODO(security)` (docs/SECURITY-LOG.md 2026-11-07)
 
+## 2. Testing and release gates
 
+- [x] C/C++ compiler installed on the maintainer's machine; Node C++ tests pass (WinLibs GCC 16.2.0). (previous MASTER-TODO)
+- [x] Real Ollama with a pulled model, node-first Docker run, gateway sees models only from the node heartbeat, direct Ollama disabled (`GATEWAY_P2P_ONLY`, direct mode only in `docker-compose.direct.yml`): Windows run 5, 201/0. (CHANGELOG 2026-11-07)
+- [x] Generated build and test logs kept out of git (`.gitignore`, removed in `7daf652`). (CHANGELOG 2026-11-07)
+- [~] Node identity seeds created by the node in its own volume; `deploy/node-config.json` still holds a public key from one particular run. (docs/SECURITY-LOG.md 2026-11-07)
+- [ ] Merge PR #37 so `main` builds again. Maintainer's decision.
+- [ ] Write down the manual test procedure that replaces CI while Actions minutes are unavailable; turn CI back on when they return. (previous MASTER-TODO P0)
+- [ ] Same Docker run on Linux Docker Engine, and on a clean checkout on Windows and Linux. (NEXT_TODO P0.4, A7)
+- [ ] Machine-readable test report (JSON or JUnit) with commit, OS, tool versions, model digest and backend. (NEXT_TODO P0.2, P0.4)
+- [ ] Request attribution: one correlation id seen in gateway, node and Ollama for a test request. (NEXT_TODO P0.2, A3)
+- [ ] Streaming, Ollama `/api/generate` and cancellation in the Docker test. (NEXT_TODO P0.2)
+- [ ] Negative tests in Docker: bad signature, wrong key, expired or replayed command, unknown model, stale node. (NEXT_TODO P0.2)
+- [ ] Restart and key-rotation tests for node and gateway. (NEXT_TODO P0.2)
+- [ ] Real browser (Playwright) test through the P2P route, including that the browser cannot reach Ollama. (NEXT_TODO P0.3, A5)
+- [ ] Host matrix: 4 gateways × 5 nodes against real Ollama (last run 2026-11-01, before the P2P-only changes); then the same in Docker. (NEXT_TODO P1.2, A10)
+- [ ] Multi-node test: two or more nodes with different models; scheduler picks the right one and fails over. (NEXT_TODO 0.4, G6)
+- [ ] Runner options `--logs`, `--backend cpu|gpu`, `--no-pull`, `--report`; `doctor` checks; Docker Desktop WSL2 detection. (NEXT_TODO P0.4)
+- [ ] Load, soak (24 h) and chaos tests. (NEXT_TODO section 6; production-readiness)
+- [ ] Fuzz the JSON, frame, GGUF and compression decoders. (NEXT_TODO section 6)
+
+## 3. Gateway API and features
+
+- [ ] Missing API routes: `/v1/embeddings`, `/v1/completions`, `/api/show`, `/api/ps`, `/api/pull` (as an authorized node operation), `/api/embed*`. (REQUIREMENTS R-009, R-020; NEXT_TODO P2)
+- [ ] Live `GET /v1/models` catalog filtered by what the key may use, with stable ids and stale-node expiry; Hermes integration accepted end to end. (NEXT_TODO 0.5; GO_FILE_AGENT_HERMES_API.md)
+- [ ] Prometheus metrics in the Python, TypeScript and Rust gateways (Go only today). (features/gateway-metrics.md)
+- [ ] Redis Sentinel and Cluster URLs. (features/gateway-shared-state.md)
+- [ ] Rust gateway native TLS and header-read timeouts. (P2P-AI-Gateways/docs/SECURITY-LOG.md, LATENCY-SECURITY.md)
+- [ ] Python gateway streams lower-tier progress like the others. (REQUIREMENTS R-015)
+- [ ] ETA accuracy check; quality check of tier output against the original prompt. (REQUIREMENTS R-012, R-015)
+- [ ] Per-peer compression negotiation; zstd and lz4 outside the C++ runtime; adaptive compression. (REQUIREMENTS R-042; features/compression.md)
+- [ ] Separately sandboxed gateway tool executor (design only). (REQUIREMENTS R-023)
+- [ ] Gateway admin GUI: config wizard, cluster map, live job view, presets. (P2P-AI-Gateways/docs/GUI-PLAN.md; gui-roadmap.md)
+
+## 4. Files, workspaces, agents and MCP
+
+From [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16 and [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md):
+
+- [ ] Upload sessions (multipart, resumable), quotas, checksums, quarantine and scanning state, owner and project access control, durable blob storage.
+- [ ] Artifact registry, authenticated downloads with Range, ZIP export, download button in the web app.
+- [ ] Project and session workspaces: manifests, snapshots, node affinity, failover.
+- [ ] Signed gateway-to-node workspace and archive commands; workspace changes during inference.
+- [ ] Durable agent runs: events, cancellation, deadlines, tool approvals, artifact tracking.
+- [ ] Node.js MCP host supervised by Go, fixed tools only; authenticated remote MCP endpoint on the gateway for Hermes.
+- [ ] Text extraction, search, optional malware scanning, retention and deletion.
+
+## 5. Nodes
+
+- [ ] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3)
+- [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md)
+- [ ] C++ node: owner-only ACL on the identity key file on Windows. `TODO(security)` (P2P-AI-Nodes/docs/SECURITY-LOG.md)
+- [ ] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006)
+- [ ] Gateway certificate: backup pin and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
+- [ ] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3)
+- [ ] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3)
+- [ ] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3)
+- [ ] Real GPU tests for AMD, Intel and Apple (mocked today); `amd-smi` and DXGI detection. (NODE-SPEC section 8; REQUIREMENTS R-067)
+- [ ] Node GUI: launch the Tkinter prototype; status dashboard; cross-platform tray app and installers. (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
+- [ ] Installer or one-command setup for compute suppliers. (REQUIREMENTS R-001; platform-roadmap section 5)
+
+## 6. Models and scheduling
+
+From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
+
+- [ ] Model identity by SHA-256 digest; tags are display names only.
+- [ ] Safe model provisioning: allow-listed sources, signed typed "prepare model" command, disk quotas, resumable downloads.
+- [ ] Node states (provisioning, ready, busy, draining, quarantined); per-device free and reserved VRAM, never summed across peers.
+- [ ] Scheduler scoring by fit, free memory, model affinity, measured speed, queue and failure rate, with an explanation of each choice.
+- [ ] Reservations so concurrent requests cannot over-allocate VRAM; unload policy and idle TTL.
+- [ ] Exercise the apex cluster with a real 64 GB+ fleet. (REQUIREMENTS R-005)
+
+## 7. Web app
+
+- [ ] Per-user gateway credentials instead of one shared service key. (production-readiness; NEXT_TODO P0.3)
+- [ ] MFA; written evaluation of Argon2id versus the current scrypt. (production-readiness AuthN/Z; REQUIREMENTS R-054)
+- [ ] CSP without `unsafe-inline` (nonces). (p2p-ai-model-network/docs/WEB_PLATFORM.md)
+- [ ] Read-only root filesystem for the web container (tmpfs for `.next/cache`). `TODO(security)` (configuration/docker-compose.md)
+- [ ] Web health separate from inference health (gateway, peer and model readiness). (NEXT_TODO P0.3)
+- [ ] Guided onboarding page and "how to support the network" page; per-project instructions in chat projects. (REQUIREMENTS R-030, R-031, R-036)
+- [ ] Replace the experimental `node:sqlite`, or record it as an accepted risk. (WEB_PLATFORM.md)
+
+## 8. Operations and observability
+
+- [ ] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
+- [ ] OpenTelemetry tracing from web to gateway to node to Ollama. (NEXT_TODO section 6)
+- [ ] Automated backup and restore of gateway state, node identity and web database (documented, not automated). (production-readiness Ops)
+- [ ] Container checks: seccomp/AppArmor where supported, resource limits on every service. (NEXT_TODO section 6)
+
+## 9. Supply chain and release
+
+- [ ] Verify scanner downloads with cosign and signed checksums (SHA-256 pinned today). `TODO(security)` (features/ci-security-scanning.md; REQUIREMENTS R-056)
+- [ ] Per-dependency licence review from the SBOM; CLA or DCO policy for contributors. (REQUIREMENTS R-017)
+- [ ] Pin or otherwise control OS packages installed in Dockerfiles. (docs/SECURITY-LOG.md accepted risk)
+- [ ] Review unfixed HIGH/CRITICAL image findings that `--ignore-unfixed` lets through. (docs/SECURITY-LOG.md accepted risk)
+- [ ] Signed images (cosign), an SBOM per image, release checksums. (NEXT_TODO section 6; platform-roadmap section 5)
+- [ ] Run gitleaks and dependency scans after each dependency change. (previous MASTER-TODO P3)
+
+## 10. Distributed (sharded) inference
+
+From [../distributed-ai-model-network/docs/TODO.md](../distributed-ai-model-network/docs/TODO.md), its ROADMAP (M1-M8) and NEXT_TODO section 5. Not to start until the P0/P1 gates pass.
+
+- [ ] Head-side driver that runs the first stage and drives the tail-stage worker; needs the gateway plan-signing design first. (REQUIREMENTS R-007, R-050)
+- [ ] Gateway signs execution plans (Ed25519), with leases and a journal; the gateway never carries tensors. (NEXT_TODO P3.2)
+- [ ] Protocol version negotiation (HELLO/CHALLENGE); token streaming and cancellation over the network; error frames on the wire. (runtime TODO; protocol-v0.1.md; REQUIREMENTS R-053)
+- [ ] KV-cache per stage; several sessions per worker. (runtime TODO)
+- [ ] Verify the GGUF loader and stage tensor loading with real model files; digest check on every worker. (runtime TODO; gguf-inference.md)
+- [ ] mTLS on Windows; peer identity from SAN/URI (SPIFFE style) instead of the subject CN. (features/mtls-transport.md)
+- [ ] Two-machine CPU test over a LAN, then two machines with one NVIDIA GPU each. (NEXT_TODO P3.3; runtime TODO definition of done)
+- [ ] GPU backends: CUDA, then ROCm/HIP, Vulkan, Metal; evaluate llama.cpp/ggml kernels. (NEXT_TODO P3.4; REQUIREMENTS R-067)
+- [ ] Later milestones: 3+ stages, tensor parallelism, faster transport (QUIC, RDMA), checkpoints and session migration. (ROADMAP M2-M6)
+- [ ] Runtime threat-model checklist completed (actors, assets, boundaries, controls, accepted risks). (THREAT-MODEL.md)
+
+## 11. Platform roadmap (product)
+
+Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
+
+- [ ] Phase 1: 4-container dev stack per language and a Docker test across all languages (section 1 above).
+- [ ] Phase 2: nodes advertise the languages and toolchains in their sandbox; routing by requirements; probe jobs check the claims.
+- [ ] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download.
+- [ ] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures.
+- [ ] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first).
+- [ ] Phase 6: peer-node and peer-gateway release packages and installers.
+- [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website.
+- [ ] Language plan: shared conformance suite (golden frames, signed plans, API fixtures) that every language must pass. (language-roadmap.md)
+- [ ] Latency stage 0: measure first-token time, tokens/s, per-hop latency and queue wait before tuning. (latency-roadmap.md; REQUIREMENTS R-016)
+- [ ] Clients: CLI, SDKs (Go, then TypeScript and Python). (p2p-ai-model-network/cli, sdk READMEs; commands.md)
+
+## 12. Public network (before strangers can join)
+
+- [ ] Trust domains (private, trusted, public) and a rule that sensitive prompts never go to public nodes. (security-model.md)
+- [ ] Defences against malicious node output (redundant sampling) and against fake identities (Sybil). (security-model.md; THREAT-MODEL.md)
+- [ ] Reputation, quotas and resource accounting; credits or economics if wanted. (ROADMAP M8; BEGINNERS_GUIDE.md)
+- [ ] Abuse policy, contributor consent and incident response. (NEXT_TODO section 6)
+- [ ] Full production-readiness checklist passed. (production-readiness.md)
+
+## 13. Clean-up of legacy code
+
+- [ ] Legacy `p2p-ai-model-network/gateway` does not compile: remove it or keep it clearly excluded. (REQUIREMENTS R-063)
+- [ ] Move the web app, worker and C++ runtime out of the legacy folders (`<Project>/<Language>/` convention). (REQUIREMENTS R-063; README.md)
+- [ ] Project B leftovers: `control.proto` (never linted), uncompiled worker policy and gateway schedulers. Port what is useful into the canonical Go code, then delete. (p2p-ai-model-network/docs/TODO.md)
+- [ ] One copy of the shared ROADMAP and DECISIONS files (today identical copies in both legacy folders). (scan finding)
+
+## 14. Documentation that is out of date
+
+Found in the scan. Each one states something the code no longer matches:
+
+- [ ] `docs/tutorials-quickstart.md`: says the Python node has no real model execution and that `/v1/chat/completions` and tool calls are not implemented. Both exist.
+- [ ] `docs/tutorials.md` Tutorial 6: says the worker daemon is not implemented. Five node implementations exist.
+- [ ] `docs/commands.md`: describes planned `ollama-p2p-gateway` CLI binaries that do not exist; it should describe the real commands or be marked as a design.
+- [ ] `docs/build-matrix.md`: Python node and gateway rows point at old paths and say tests are pending.
+- [ ] `BUILD.md`: the Project A/B checklists refer to the legacy tree.
+- [ ] `docs/architecture.md` "Not Included (TODO)" and `docs/network-api.md` ("429 rate limited (future)"): several items are done.
+- [ ] `P2P-AI-Gateways/SPEC.md`: links to `docs/ROADMAP.md`, which does not exist in that folder.
+- [ ] `p2p-ai-model-network/docs/SECURITY-LOG.md`: still lists the zod 3 risk as open; `web/docs/SECURITY.md` records the upgrade to zod 4.6.7.
+- [ ] `docs/REQUIREMENTS_TRACEABILITY.md` header: says no CI, Linux or Docker run was ever recorded. CI ran green on 2026-11-02 and Docker passed on 2026-11-07.
+- [ ] `README.md`, `DEPLOYMENT.md`, `docs/universal-architecture.md`, `docs/configuration/docker-compose.md`: still describe NodeBridge as the way nodes reach the gateway (part of section 1).
+
+## Verification protocol (manual while Actions minutes are unavailable)
+
+1. Narrowest component tests for what changed (`go test -race`, `cargo test`, `npm test`, `pytest`, CTest).
+2. `scripts/test-all.sh` or `scripts\test-all.ps1` for the affected scope.
+3. Node-first Docker test on the maintainer's machine: `python scripts/p2p.py docker-p2p --model llama3.2:1b`.
+4. Security scans: gitleaks, `govulncheck`, `cargo audit`, `npm audit`, `pip-audit`, `trivy`.
+5. Update CHANGELOG, SECURITY-LOG, STATUS and this file in the same change.
+
+## Scan record
+
+- **Date:** 2026-11-07, branch `claude/project-thread-b9d20m` at `34121eb`.
+- **Files:** all 122 tracked `*.md` files (`git ls-files '*.md'`, 12,198 lines): root 9, `docs/` 46, `P2P-AI-Gateways/` 13, `P2P-AI-Nodes/` 14, `distributed-ai-model-network/` 19, `p2p-ai-model-network/` 19, `deploy/` 1, `scripts/` 1.
+- **Method:** the planning documents were read in full (NEXT_TODO.md, STATUS.md, this file, platform-, GUI-, language- and latency-roadmap, production-readiness, both legacy TODO and ROADMAP files, the traceability matrix). Every other file was searched for unchecked boxes, `TODO` and `TODO(security)`, "planned", "future", "not implemented", "missing", "pending", "deferred", "known risk" and limitations sections, and each hit was read in context. The maintainer's requests from 2026-11-07 were added as section 1.
+- **Left out on purpose:** checklists that are PR templates (CONTRIBUTING.md, BEGINNERS_GUIDE.md reading list) and dated history in CHANGELOG and SECURITY-LOG, except open accepted risks.
+- **Main source documents:** NEXT_TODO.md, STATUS.md, docs/production-readiness.md, docs/REQUIREMENTS_TRACEABILITY.md, docs/platform-roadmap.md, docs/GO_FILE_AGENT_HERMES_API.md, docs/features/*.md, docs/SECURITY-LOG.md, P2P-AI-Nodes/README.md and docs/, P2P-AI-Gateways/SPEC.md and docs/, distributed-ai-model-network/docs/{TODO,ROADMAP,THREAT-MODEL,TEST_RESULTS}.md, p2p-ai-model-network/docs/{TODO,WEB_PLATFORM,SECURITY-LOG}.md.

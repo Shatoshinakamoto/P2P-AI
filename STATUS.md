@@ -2,6 +2,20 @@
 
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
+## 2026-11-07 Main repaired, first passing real-Ollama Docker run, gateway accepts nodes directly
+
+Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) (open). `main` at `584a8e3` does not build until it merges.
+
+| Task | Classification | Host | Command | Result |
+|---|---|---|---|---|
+| Repair conflict markers from `584a8e3` | UNIT | cloud runner (Linux) | `go test -race ./...`, `pytest`, `docker compose config -q` per profile | PASS |
+| Real-Ollama P2P Docker run (gateway → NodeBridge → Python node → provider Ollama, `llama3.2:1b`) | DOCKER-INTEGRATION + SECURITY-NEGATIVE | maintainer's Windows 11, Docker Desktop | `python scripts/p2p.py docker-p2p --model llama3.2:1b` | **PASS, 201 / 0 (run 5)**. Runs 1-4 found the model-init DNS, warm-up hang, smoke node-name and missing auto-load bugs, all fixed |
+| `auto_load` in Go, Rust, TypeScript, C++ nodes | UNIT/COMPONENT | cloud runner | per-language test suites | PASS |
+| Go gateway built-in node attachment (`GATEWAY_NODE_LISTEN`) + node `enroll_token_file` | UNIT/COMPONENT + INTEGRATION-LOCAL | cloud runner | `go test -race ./...`; real gateway binary with the five real node binaries and a mock Ollama on loopback | PASS (every language attached; JSON, streaming and OpenAI chat; node without token refused) |
+
+- Not run yet: Docker with the built-in attachment (Compose still starts NodeBridge), Docker with the Go/Rust/TypeScript/C++ node images, Linux Docker Engine, any multi-host run.
+- All 122 Markdown files were scanned for goals; the grouped list is [docs/MASTER-TODO.md](docs/MASTER-TODO.md) and the phases are in [docs/platform-roadmap.md](docs/platform-roadmap.md).
+
 ## 2026-11-04 Go file, agent and Hermes requirements baseline
 - Added `docs/GO_FILE_AGENT_HERMES_API.md`: full proposed API and acceptance specification for first-class file uploads/downloads, durable artifacts, ZIP processing, persistent project workspaces, agent runs, Node.js MCP tools and Hermes integration.
 - Updated `NEXT_TODO.md` with the Go implementation gates and ordering. The new capabilities are design requirements, not claims of implementation.
@@ -29,7 +43,7 @@
 - Current follow-up: [PR #35](https://github.com/Shatoshinakamoto/P2P-AI/pull/35) fixes a defect in Docker network-name normalization and adds focused unit tests to CI.
 - The network-name fix has source-level coverage only at this point. No Docker Engine run, real Ollama inference, network reachability probe, Windows ACL runtime test, or Linux/Windows acceptance result is claimed. The P2P path remains a release blocker until those runs pass and their logs are recorded.
 
-**Last updated:** 2026-11-04 (PR #34 merged; PR #35 fixes Docker network-name assertions)
+**Last updated:** 2026-11-07 (see the first section). Previous: 2026-11-04 (PR #34 merged; PR #35 fixes Docker network-name assertions)
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
 

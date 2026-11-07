@@ -1,3 +1,11 @@
+## 2026-11-07 - Roadmap and to-do list rebuilt from a scan of every Markdown file
+
+### Changed
+- [MASTER-TODO.md](MASTER-TODO.md) rewritten as one list of every open goal, grouped into 14 areas, each with the document it came from. Built from all 122 tracked `.md` files (planning documents read in full; the rest searched for open boxes, `TODO`, `TODO(security)`, planned/future/missing/pending items and limitations sections). Adds goals that were only in feature pages, security logs or legacy folders (for example Redis Sentinel, backup pins, CSP nonces, web read-only root filesystem, SAN-based runtime identity, Sybil resistance) and a list of out-of-date documents.
+- [platform-roadmap.md](platform-roadmap.md): new section 0 mapping every roadmap and plan document; the 2026-11-07 decision that the Go gateway accepts nodes itself (no bridge container; dev stack gateway, p2p-node, ollama, web; PostgreSQL optional); a plain-language description of how a node joins a gateway; phase 0 and 1 updated; tracks that run beside the phases; new open questions (attached nodes per replica, self-reported hardware, NodeBridge for the other gateways).
+- [../NEXT_TODO.md](../NEXT_TODO.md): header brought to 2026-11-07; new section 0.6 for the connection layout; native NODE-SPEC enrollment and sprint item A7 marked partial with their evidence; A8 marked blocked by the Actions minutes.
+- [../STATUS.md](../STATUS.md), [production-readiness.md](production-readiness.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) (R-053 and header), README and the docs index updated with the 2026-11-07 results.
+
 ## 2026-11-07 - Nodes connect straight to the Go gateway (NodeBridge built in)
 
 ### Added

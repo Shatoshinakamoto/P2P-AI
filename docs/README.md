@@ -20,7 +20,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [latency-roadmap.md](latency-roadmap.md) | Latency plan |
 | [production-readiness.md](production-readiness.md) | Launch checklist |
 | [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) | Every requirement → owner → status → evidence |
-| [MASTER-TODO.md](MASTER-TODO.md) | Unified live implementation and verification checklist |
+| [MASTER-TODO.md](MASTER-TODO.md) | Every open goal in the project, grouped, with the document it came from (scan of all Markdown files, 2026-11-07) |
 
 ## Reference and older docs
 
