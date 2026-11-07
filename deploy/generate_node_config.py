@@ -39,7 +39,7 @@ def main() -> int:
     p.add_argument("--signing-key", default=load_signing_key())
     p.add_argument("--gateway-id", default=os.environ.get("GATEWAY_ID", "gw-1"))
     p.add_argument("--gateway-url", default=os.environ.get("GATEWAY_URL", "http://gateway:8080"))
-    p.add_argument("--ollama-url", default=os.environ.get("OLLAMA_URL", "http://ollama:11434"))
+    p.add_argument("--ollama-url", default=os.environ.get("OLLAMA_URL", "http://p2p-ollama:11434"))
     p.add_argument("--node-name", default=os.environ.get("P2P_NODE_NAME", "compose-node"))
     p.add_argument("--config-out", default=os.environ.get("P2P_NODE_CONFIG", "deploy/node-config.json"))
     p.add_argument("--identity-key-out", default=os.environ.get("P2P_NODE_IDENTITY_KEY", "deploy/node-identity.key"))

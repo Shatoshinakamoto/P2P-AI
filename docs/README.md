@@ -41,11 +41,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/stage-worker-files.md](files/stage-worker-files.md) | Stage worker identity seed, trust file and plan ledger: formats, permissions, rotation |
 | [commands/ci-install-scanners.md](commands/ci-install-scanners.md) | `scripts/ci-install-scanners.sh`: install pinned, hash-verified gitleaks and trivy |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
-<<<<<<< Updated upstream
 | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md) | Real Ollama + Go gateway + NodeBridge + Python node Docker integration test |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Canonical master engineering TODO, ordered test ladder, Docker profiles, release gates and evidence tracking |
-=======
->>>>>>> Stashed changes
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |
 | [files/deploy-requirements.md](files/deploy-requirements.md) | `deploy/requirements/`: hash-pinned Python locks installed into the node and bridge images |
 | [files/web-dockerignore.md](files/web-dockerignore.md) | `p2p-ai-model-network/web/.dockerignore`: what is kept out of the web image build context, and why |

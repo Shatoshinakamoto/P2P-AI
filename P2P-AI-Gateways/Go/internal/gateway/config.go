@@ -23,23 +23,6 @@ type Cluster struct {
 
 // Config holds all gateway settings (GATEWAY_* env vars).
 type Config struct {
-<<<<<<< Updated upstream
-	Listen, AdminKey, EnrollToken, OllamaURL, SigningKey, StateFile, TLSCert, TLSKey string
-	LocalVRAMGB                                                                      float64
-	Clusters                                                                         []Cluster
-	DistributedModels                                                                []string
-	RoutingMode                                                                      string
-	MaxBodyBytes                                                                     int64
-	IPRateRPS, IPRateBurst, KeyRateRPS, KeyRateBurst                                 float64
-	MaxConcurrentPerKey, MaxConcurrentGlobal, AuthFailLimit                          int
-	DefaultMonthlyTokens                                                             int64
-	HeartbeatTimeoutSec, RebalanceIntervalSec, NodeTimeoutSec                        float64
-	CompressMinBytes, ContextBudgetTokens                                            int
-	AllowPrivateNodes                                                                bool
-	AllowInsecureHTTP                                                                bool
-	P2POnly                                                                          bool
-	ModelVRAMGB                                                                      map[string]float64
-=======
 	Listen, GatewayID, AdminKey, EnrollToken, OllamaURL, SigningKey, StateFile, TLSCert, TLSKey string
 	LocalVRAMGB                                                                                 float64
 	Clusters                                                                                    []Cluster
@@ -53,11 +36,11 @@ type Config struct {
 	CompressMinBytes, ContextBudgetTokens                                                       int
 	AllowPrivateNodes                                                                           bool
 	AllowInsecureHTTP                                                                           bool
+	P2POnly                                                                                     bool
 	MaxAttachmentBytes                                                                          int64
 	AttachmentDir                                                                               string
 	WorkspaceDir                                                                                string
 	ModelVRAMGB                                                                                 map[string]float64
->>>>>>> Stashed changes
 	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
 	// usage and API keys across replicas; empty = single-replica, in-process state.
 	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.

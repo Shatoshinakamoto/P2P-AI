@@ -153,7 +153,9 @@ func (n *Node) Capabilities() map[string]any {
 	recommended := n.Recommended()
 	tags, _ := n.Ol.Tags()
 	modelNames := make([]string, 0, len(tags))
-	for _, t := range tags { modelNames = append(modelNames, t.Name) }
+	for _, t := range tags {
+		modelNames = append(modelNames, t.Name)
+	}
 	for i, g := range n.HW.GPUs {
 		free := g.FreeGB
 		if free == 0 {

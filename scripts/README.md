@@ -132,7 +132,6 @@ images to GHCR only after the language, script, Compose, and integration checks
 pass. The previous staging step only printed a deployment message and did not
 deploy; this workflow intentionally publishes validated images without
 claiming a deployment.
-<<<<<<< Updated upstream
 
 
 ## One-command developer workspace (Windows 11, Linux, macOS)
@@ -224,5 +223,3 @@ do not expose an unauthenticated Ollama listener to the public internet.
 
 The cross-language matrix is a single-host integration test: each node process is separate, but all
 services and Ollama are on the same development host. It is not a multi-machine network test.
-=======
->>>>>>> Stashed changes

@@ -1,3 +1,27 @@
+## 2026-11-07 - Repair main after the conflicted "Push" commit
+
+### Fixed
+- Commit `584a8e3` was pushed with unresolved stash-pop conflict markers in 9 files, so the Go gateway did not compile, `.github/workflows/ci-cd.yml` and `docker-compose.yml` did not parse, and `deploy/smoke.py` had a syntax error. All 9 files are resolved:
+  - `P2P-AI-Gateways/Go/internal/gateway/config.go`: the `Config` struct keeps the fields of both sides (`P2POnly` from upstream; `GatewayID`, `MaxAttachmentBytes`, `AttachmentDir`, `WorkspaceDir` from the attachment/workspace work).
+  - `docker-compose.yml`, `.github/workflows/ci-cd.yml`, `deploy/smoke.py`, `docs/configuration/docker-compose.md`, `docs/README.md`, `scripts/README.md`: the P2P-only (#36) side. The other side re-added direct gateway/web host ports (which clash with `ingress`), `GATEWAY_OLLAMA_URL: http://ollama:11434` (forbidden by `GATEWAY_P2P_ONLY`) and an ineffective node status port.
+  - `STATUS.md`: upstream entries plus the handoff-order line.
+  - `docs/features/file-attachments-and-agentic-workspaces.md`: both sides were the same text (one CRLF, one LF); the LF copy is kept.
+- `docker compose --profile node` failed to load ("service node depends on undefined service ollama"). The `node` service now depends on `p2p-ollama` (shared by the `node` and `p2p-node` profiles), joins `provider_backend` to reach it, and `deploy/node-config.json` / `deploy/generate_node_config.py` default to `http://p2p-ollama:11434`.
+- Legacy `ollama` / `ollama-model-init` services: restored `OLLAMA_KEEP_ALIVE: "-1"` and the pull-and-warm-up command from #36, which the conflicted commit had reverted.
+- `docs/SECURITY-LOG.md` and `P2P-AI-Gateways/SPEC.md`: repaired double-encoded characters (`â€”` back to `—`, `â†”` to `↔`, `â‰¥` to `≥`).
+- Go node workspace (`P2P-AI-Nodes/Go/internal/node/workspace.go`): backslash paths such as `..\secret` were accepted on Linux (the existing test `TestWorkspaceAcquireAndResolve` failed); ZIP directory entries (`dir/`) were written as empty files, so archives with folder entries failed to extract; the extracted-size cap now counts real decompressed bytes. New tests `TestWorkspaceRejectsPortableTraversal` and `TestWorkspaceExtractZipWithDirectoryEntries`.
+- `gofmt` applied to `p2p_only_test.go`, `node.go`, `workspace.go`.
+
+### Removed
+- Local build/test captures committed by mistake (`comp-log.txt`, `cpp-build-log.txt`, `gpp-log.txt`, `test-all-output.txt`), which contained local user paths, plus a duplicate root `node-config.json` and tracked `__pycache__/*.pyc` files. `.gitignore` now covers the log captures and the root config.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass for `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`; `gofmt -l` is empty.
+- `docker compose config -q` passes for the default stack and the `node`, `p2p-node`, `p2p-node`+`p2p-test`, `cache`, `test` profiles, the direct overlay, and `deploy/compose.yml`.
+- Python: `scripts` unittests (3) and `P2P-AI-Nodes/Python` pytest (68 passed, 1 skipped).
+- TypeScript node `npm test` (66 pass), Rust node `cargo test` (25 pass), C++ runtime with GCC 14 (`ctest` 11/11).
+- Not run here: the C++ node build (its CMake fetches GitHub release archives, which this runner cannot download) and the Python gateway tests (`aiohttp` not installed). Neither was changed by this repair; the C++ node is built inside `deploy/Dockerfile.node.cpp` on the Docker test run.
+
 ## 2026-11-04 - Planned peer capability and artifact workflow roadmap
 
 Added roadmap documentation for:

@@ -19,8 +19,8 @@ func TestP2POnlyRejectsStaticOllama(t *testing.T) {
 
 func TestP2POnlyEnvironmentFlag(t *testing.T) {
 	values := map[string]string{
-		"GATEWAY_ADMIN_KEY": adminKey,
-		"GATEWAY_P2P_ONLY":  "true",
+		"GATEWAY_ADMIN_KEY":  adminKey,
+		"GATEWAY_P2P_ONLY":   "true",
 		"GATEWAY_OLLAMA_URL": "http://127.0.0.1:11434",
 	}
 	_, err := ConfigFromEnv(func(k string) string { return values[k] })

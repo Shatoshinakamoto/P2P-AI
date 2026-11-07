@@ -1,7 +1,6 @@
 # P2P-AI — Project Status & Handoff Log
 
-<<<<<<< Updated upstream
-# P2P-AI — Project Status & Handoff Log
+**Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
 ## 2026-11-04 Go file, agent and Hermes requirements baseline
 - Added `docs/GO_FILE_AGENT_HERMES_API.md`: full proposed API and acceptance specification for first-class file uploads/downloads, durable artifacts, ZIP processing, persistent project workspaces, agent runs, Node.js MCP tools and Hermes integration.
@@ -57,11 +56,6 @@
 - Added Windows/Linux setup and test documentation. PR #30 (merged) adds the first real P2P Docker smoke to CI. Follow-up PR #31 (merged) adds segmented provider networks and mandatory network-isolation probes. PR #33 tracks gateway default-deny Ollama networking, the live canary, isolated per-run credentials/projects/ephemeral ports, smoke-key cleanup and the authenticated web-server P2P smoke. The new current-repository scripts and Compose profile have **not** yet been executed against Docker or a real Ollama service in this session: the available runner has no Docker executable/daemon and no running Ollama service. No workflow result has been observed yet. Do not mark the new P2P Docker path as passing until the PR check or a local run succeeds.
 - The user supplied two prior source archives. Their standalone Go packages were extracted and tested here: the 2026-11-02 peer-identity/distributed-deployment Go project passed go test ./... and go vet ./...; the 2026-11-03 Ed25519 gateway signing-key-store package passed go test ./... and go vet ./.... A go test -race ./... attempt was interrupted by the execution time limit and is not counted as a pass. These are tests of the archived projects, not the current canonical repository modules.
 
-=======
-**Last updated:** 2026-11-01 (post-PR #6 documentation refresh)
-**Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
-
->>>>>>> Stashed changes
 ## Integration validation (2026-11-01, Windows host) — current truth
 
 Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99 (gnu), MinGW g++ 16.2, CMake/Ninja, Node, Python 3.12, Ollama + `granite4:3b`. No Docker, no CI run on GitHub yet. Reproduce with `scripts\test-all.ps1 [-E2e]`.
