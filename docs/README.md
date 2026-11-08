@@ -45,6 +45,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |
 | [features/fuzz-testing.md](features/fuzz-testing.md) | Fuzz tests: the Go gateway's JSON inputs (chat requests, plan requests, node-port messages, node results, Redis records) and a map to the C++ runtime's fuzz targets |
 | [commands/p2p-stage-head.md](commands/p2p-stage-head.md) | `p2p_stage_head`: run the head stage of a sharded model with a gateway-signed plan against a stage worker over mTLS |
+| [commands/p2p-test-report.md](commands/p2p-test-report.md) | `--report` and `--logs` for the Docker tests: JSON test report (commit, host, Docker, model digest, steps), saved container logs, `doctor` Docker checks |
 | [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md) | `scripts/p2p.py docker-sharded`: gateway-signed plan, head and tail stages in two containers over mTLS, real pinned model |
 | [commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md) | `fuzz_<target>` and `fuzz_<target>_libfuzzer`: the C++ runtime's fuzz targets, every option, exit codes, examples |
 | [commands/p2pmanager.md](commands/p2pmanager.md) | `python -m p2pmanager`: serve the node dashboard; every option, exit code and route |

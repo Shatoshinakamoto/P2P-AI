@@ -42,8 +42,11 @@ From the repository root:
 | `--model` | Ollama tag | `llama3.2:1b` | `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Model downloaded into the provider Ollama and served by the node. Anything else exits 2 before Docker runs. |
 | `--node-lang` | string | `python` | `python`, `go`, `rust`, `typescript`, `cpp` | Node image to build (`deploy/Dockerfile.node.<lang>`). Allow-listed because it becomes part of a Dockerfile path. |
 | `--keep` | flag | off | | Leave the stack, its volumes and the private env file in place for inspection. |
+| `--report` | file path | none | a file in an existing directory, not a symbolic link | Write a JSON test report (commit, host, Docker, model digest, every step), secrets redacted. See [p2p-test-report.md](p2p-test-report.md). |
+| `--logs` | directory path | none | a directory, not a symbolic link | Save every container log of the run to `DIR/<project>.log` before cleanup, secrets redacted, owner-only. See [p2p-test-report.md](p2p-test-report.md). |
 
-Exit code: 0 when every stage passes; otherwise the exit code of the first failing step (2 for a bad option).
+Exit code: 0 when every stage passes; otherwise the exit code of the first failing step (2 for a bad option,
+or for a passing run whose `--report` could not be written).
 
 The runner creates a random Compose project, unique networks/volumes, and fresh per-run gateway credentials
 in a temporary secret file. It asks Docker to allocate ephemeral loopback-only ingress ports and discovers

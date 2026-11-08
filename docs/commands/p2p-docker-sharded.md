@@ -27,8 +27,8 @@ Files:
 
 ## Synopsis
 ```
-python scripts/p2p.py docker-sharded [--keep] [--net-prefix A.B.C]
-bash scripts/p2p.sh docker-sharded [--keep] [--net-prefix A.B.C]     # Linux/macOS wrapper
+python scripts/p2p.py docker-sharded [--keep] [--net-prefix A.B.C] [--report FILE] [--logs DIR]
+bash scripts/p2p.sh docker-sharded [--keep] [--net-prefix A.B.C] [--report FILE] [--logs DIR]     # Linux/macOS wrapper
 ```
 
 ## Privileges
@@ -42,6 +42,8 @@ bash scripts/p2p.sh docker-sharded [--keep] [--net-prefix A.B.C]     # Linux/mac
 |---|---|---|---|---|
 | `--net-prefix` | three IPv4 octets | `10.213.77` | `A.B.C`, each 0-255 | The internal test network is `A.B.C.0/24`. Gateway `.5`, head `.10`, tail `.11`, setup `.20`. Change it only if that range is already used on your host. The value is allow-list checked because it becomes container addresses and the tail certificate's IP SAN (CWE-20). |
 | `--keep` | flag | off | | Leave the containers and the per-run volumes in place for inspection. Those volumes hold test keys and seeds. The runner prints the `down` command to remove them. |
+| `--report` | file path | none | a file in an existing directory, not a symbolic link | Write a JSON test report: commit, host, Docker, the pinned model, every step and the four log checks, with the admin key redacted. See [p2p-test-report.md](p2p-test-report.md). |
+| `--logs` | directory path | none | a directory, not a symbolic link | Save the gateway, head, tail and setup logs to `DIR/<project>.log` before cleanup, owner-only. See [p2p-test-report.md](p2p-test-report.md). |
 | `--help`, `-h` | flag | | | Print usage and exit 0. |
 
 Environment variables read:

@@ -19,7 +19,7 @@ A skipped check is not a pass. A check that could not run is named as "not run" 
 | `typescript`, `web` | `npm ci && npm test` in `P2P-AI-Gateways/TypeScript` and `P2P-AI-Nodes/TypeScript`; in `p2p-ai-model-network/web`: `npm ci --no-fund`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | |
 | `python` | In `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` and `P2P-AI-Gateways/NodeBridge`: install its `requirements.txt`, then `python -m compileall -q .` and its tests | |
 | `test-all` | `bash scripts/test-all.sh` (Linux); `./scripts/test-all.ps1` on the PC (Windows) | |
-| `scripts` | `bash -n scripts/*.sh`; `python3 -I scripts/test_p2p_network_check.py`; `docker compose config --quiet` for the root file (with `--profile p2p-node`, and with the direct overlay), `deploy/compose.yml`, `deploy/peer-node/compose.yml` and `deploy/sharded/compose.yml` | `docker compose config` needs only the client, not a daemon. |
+| `scripts` | `bash -n scripts/*.sh`; `python3 -I scripts/test_p2p_network_check.py`; `python3 -I scripts/test_p2p_runner.py`; `docker compose config --quiet` for the root file (with `--profile p2p-node`, and with the direct overlay), `deploy/compose.yml`, `deploy/peer-node/compose.yml` and `deploy/sharded/compose.yml` | `docker compose config` needs only the client, not a daemon. |
 | `secret-scan` | `gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 .` (pinned 8.30.1, [commands/ci-install-scanners.md](commands/ci-install-scanners.md)); for uncommitted work, `gitleaks dir` on a copy of the changed files | |
 | `security-scans` | `govulncheck ./...`, `cargo audit`, `pip-audit -r requirements.txt`, `npm audit --omit=dev --audit-level=high`, `trivy config --severity HIGH,CRITICAL .` | They need the advisory databases. When the network policy blocks one, say so in the PR. Do not report it as clean. |
 | `component-stack`, `compose-smoke`, `build-images` (with trivy image scans) | The PC suites below | |
@@ -40,6 +40,11 @@ Which suites a change needs:
 * **Suite A**, real Ollama, every node language: `python scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` for `python`, `go`, `rust`, `typescript` and `cpp`, one after another. It uses its own Compose project, secrets and ephemeral ports. See [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
 * **Suite B**, the component stack (`deploy/compose.yml`, mock Ollama): the smoke for each node image, with approval off and with `GATEWAY_NODE_REQUIRE_APPROVAL=true`. On the maintainer's PC the dev stack already holds `127.0.0.1:8080`, so the run uses a Compose override without host ports and runs the smoke inside the network. See [commands/compose-smoke.md](commands/compose-smoke.md).
 * **Suite C**, two-container sharded inference with the real model: `python scripts/p2p.py docker-sharded`. See [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md).
+
+Add `--report <logs folder>\<run>.json --logs <logs folder>\<run>` to every Suite A and Suite C command. The
+report records the commit, whether the checkout was clean, the host, the Docker version and backend, the model
+digest and each step's exit code, with the run's secrets redacted. Quote its `result`, `source.commit` and
+`model.weights_sha256` in the PR. See [commands/p2p-test-report.md](commands/p2p-test-report.md).
 
 ### Rules for every PC run
 These protect the maintainer's own work and data. They are part of each Remote Control request.

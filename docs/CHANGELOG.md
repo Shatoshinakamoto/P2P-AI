@@ -1,3 +1,21 @@
+## 2026-11-08 - Test reports and saved logs for the Docker tests
+
+### Added
+- `scripts/p2p.py docker-node|docker-p2p|docker-sharded --report FILE`: a JSON test report (schema `p2p-ai-test-report/1`). It records the commit, branch and whether the checkout was clean; the host OS and Python; the Docker client, Compose and engine versions with the backend (Docker Desktop WSL 2 or Hyper-V, or Docker Engine); the model with its weights SHA-256 (from Ollama for docker-p2p, the pinned file for docker-sharded); and every command with its exit code and duration. It also lists the sharded test's log checks, the first failed step and whether cleanup worked. The run's secrets and private paths are redacted. Documented in [commands/p2p-test-report.md](commands/p2p-test-report.md).
+- `--logs DIR` on the same commands: every container log of the run is saved to `DIR/<project>.log` before cleanup deletes the containers. Secrets are redacted, the file is owner-only, and the size is capped at 64 MiB.
+- `python scripts/p2p.py doctor` checks that the Docker daemon answers, and shows its version, CPUs, memory and backend, including WSL 2 / Hyper-V detection for Docker Desktop on Windows.
+- `scripts/test_p2p_runner.py`: 20 unit tests (no Docker needed), added to the `scripts` row of the [manual test procedure](manual-test-procedure.md) and to the CI workflow.
+
+### Changed
+- [manual-test-procedure.md](manual-test-procedure.md): Suites A and C are run with `--report` and `--logs`, and the PR quotes the report's result, commit and model digest.
+- [MASTER-TODO.md](MASTER-TODO.md) section 2: machine-readable test report done (JSON); runner options partly done (`--backend gpu` and `--no-pull` open).
+
+### Verification
+- `python3 -I scripts/test_p2p_runner.py`: 20/20. Mutation checks: removing the redaction of steps or of saved logs, the 0600 mode for an existing file, the symbolic-link check, the size caps, the strict `FROM` line match, the control-character filter or the WSL 2 detection, writing the report only on success, asking `docker info` for everything, or letting a pass without a written report exit 0, each makes a test fail (12 of 12).
+- Against a real Docker Engine 29.9.2 daemon in the cloud container: a small Compose project printed a per-run secret. The saved log and the report showed `[redacted]`. The report had the commit, the engine facts (`backend` `docker-engine`) and both steps, with `cleanup_ok: true`.
+- `ruff check --select E,F,W,B,S` on `scripts/p2p.py` and the new test: only S603 (each `subprocess` call takes an argument list from allow-listed values, the intended pattern) and E501 (line length, the file's existing style).
+- Not run here: a full `docker-p2p` or `docker-sharded` with `--report`. The cloud container cannot reach Docker Hub without a mirror, the Ollama registry or Hugging Face. They run on the PC with PR #52's Docker run.
+
 ## 2026-11-08 - Fuzz tests for the Go gateway's untrusted JSON inputs
 
 ### Added

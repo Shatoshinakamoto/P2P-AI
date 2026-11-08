@@ -146,6 +146,7 @@ python scripts/p2p.py test
 python scripts/p2p.py docker-node
 python scripts/p2p.py docker-p2p --model llama3.2:1b # per-run secrets, project and ephemeral ports
 python scripts/p2p.py docker-sharded # two-container sharded inference, real model (docs/commands/p2p-docker-sharded.md)
+python scripts/p2p.py docker-p2p --node-lang go --report go.json --logs logs # JSON report + saved logs (docs/commands/p2p-test-report.md)
 python scripts/p2p.py matrix
 python scripts/p2p.py matrix --gateways all
 python scripts/p2p.py stack-up

@@ -333,6 +333,9 @@ jobs:
         run: python3 -I -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" scripts/*.py
       - name: Test P2P Docker network-name normalization
         run: python3 -I scripts/test_p2p_network_check.py
+      - name: Test the runner's test reports and saved logs
+        # Redaction, owner-only files, symlink refusal and the report's exit-code rule (no daemon needed).
+        run: python3 -I scripts/test_p2p_runner.py
       - name: Validate Compose configuration
         env:
           # Throw-away placeholders: only interpolation is checked, nothing starts.

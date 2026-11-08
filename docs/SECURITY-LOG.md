@@ -1,3 +1,18 @@
+## 2026-11-08 — Test reports and saved logs never carry the run's secrets
+- **Type:** hardening (new output paths designed with their controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-532 (secrets in logs), CWE-200 (exposure), CWE-59 (link following), CWE-276 (default permissions), CWE-117 / CWE-150 (output neutralization), CWE-400 (resource use).
+- **Severity:** not scored (no vulnerability fixed; new files that people are asked to share)
+- **Affected:** `scripts/p2p.py` (`--report`, `--logs`, `doctor`), `scripts/test_p2p_runner.py` (new), `.github/workflows/ci-cd.yml`.
+- **What changed:**
+  - Each run's admin key, enrollment token, signing key and web password are registered with a redactor. They become `[redacted]` in every report step, report value and saved log line. The checkout, home and temp paths and the env file become `<repo>`, `~`, `<tmp>` and `<env-file>`.
+  - Reports and logs are created 0600 (an existing file is set to 0600 before any byte is written), with a private ACL on Windows. `--logs` directories are 0700. A symbolic link at either path is refused, with `O_NOFOLLOW` where the OS has it.
+  - `docker info` is asked only for named fields, never its whole output, which can include proxy and registry settings.
+  - Every copied string is one printable line of bounded length. Reports hold at most 500 steps and logs at most 64 MiB.
+  - A passing test whose report cannot be written exits 2, so a missing report never reads as a pass (fail closed).
+- **Why it is secure now:** shared test evidence holds no credentials or private paths (NIST AU-9, SP 800-53 SI-11), and output files follow least privilege (AC-6). This is not a compliance claim.
+- **Accepted risk:** the redactor knows only the secrets the run created. A container that printed some other secret from the user's environment would not be redacted. The tests pass no such values. Review saved logs, which hold model output and internal addresses, before sharing them.
+- **Verification:** `scripts/test_p2p_runner.py` 20/20, 12 of 12 mutants killed, and one real Docker Engine check (secret redacted in log and report). See docs/CHANGELOG.md 2026-11-08 "Test reports and saved logs for the Docker tests".
+
 ## 2026-11-08 — Fuzz tests for the Go gateway's untrusted inputs; output-token cap missing (open)
 - **Type:** hardening (dynamic testing of parsers of untrusted input). An open risk was found and reported.
 - **CVE / CWE / advisory:** no CVE (project code). The tests check CWE-20, CWE-117, CWE-209, CWE-287, CWE-345, CWE-347, CWE-384, CWE-409 and CWE-918. Open finding: CWE-770 (allocation of resources without limits).

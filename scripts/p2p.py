@@ -1,10 +1,29 @@
 #!/usr/bin/env python3
-"""One cross-platform entry point for P2P-AI setup, tests and local stacks."""
+"""One cross-platform entry point for P2P-AI setup, tests and local stacks.
+
+Commands: setup, doctor, test, docker-node, docker-p2p, docker-sharded, matrix, stack-up and
+stack-down (docs/commands/p2p-docker-smoke.md, docs/commands/p2p-docker-sharded.md,
+docs/commands/p2p-test-report.md).
+
+Inputs: command-line options (allow-listed before use) and the local tool chain (git, docker).
+Outputs: console progress; with --report a JSON test report, with --logs the run's container logs.
+
+Security:
+- Every subprocess is an argument list, never a shell string (CWE-78).
+- Per-run credentials are random (``secrets``), kept in owner-only temp files, and passed to
+  containers through env files, never on a command line (CWE-798, CWE-214).
+- Reports and saved logs are written owner-only, never through a symbolic link, and the run's
+  secrets and private paths are replaced before anything is written (CWE-532, CWE-59, CWE-276).
+- Tool output copied into a report is one printable line of bounded length (CWE-117).
+Standard library only.
+"""
 from __future__ import annotations
 
 import argparse
 import getpass
+import json
 import os
+import platform
 import re
 import secrets
 import shutil
@@ -59,9 +78,319 @@ def compose_host_port(base: list[str], service: str, target_port: int, env: dict
         raise RuntimeError(f"unexpected Compose port mapping for {service}:{target_port}: {mapping!r}") from exc
 
 
+# --- Machine-readable test reports (--report) and saved container logs (--logs) ---------------
+
+# Version of the report's JSON layout. Change it when a field changes meaning or is removed.
+REPORT_SCHEMA = "p2p-ai-test-report/1"
+# SECURITY: bounds on what a report or saved log can hold, so a runaway tool cannot fill the disk
+# through them (CWE-400).
+MAX_REPORT_STEPS = 500
+MAX_LOG_BYTES = 64 << 20
+
+
+def clean_text(value: object, limit: int = 300) -> str:
+    """Return ``value`` as one printable line of at most ``limit`` characters.
+
+    Security: version strings, paths and commands go into a JSON report that people paste into
+    pull requests and that other tools parse. Control characters (newlines, ANSI escapes) become
+    "?" so a crafted value cannot forge lines in a terminal or a log viewer (CWE-117, CWE-150).
+    """
+    text = "".join(ch if ch.isprintable() else "?" for ch in str(value))
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
+class Redactor:
+    """Replace the run's secrets and private paths in text before it is written to a file.
+
+    ``secret(value)`` registers a per-run credential, shown as "[redacted]". ``path(p, label)``
+    registers a local path, shown as ``label``. Longer values are replaced first, so a path inside
+    another registered path keeps its own label.
+
+    Security: reports and saved logs are meant to be shared, so they must never carry the run's
+    admin key, enrollment token, signing key or web password, nor the user's home or temp paths
+    (CWE-532, CWE-200). Values shorter than 8 characters are ignored, so a short common string
+    is never blanked out of the output by accident.
+    """
+
+    def __init__(self) -> None:
+        self._pairs: list[tuple[str, str]] = []
+
+    def _add(self, old: str, new: str) -> None:
+        if len(old) >= 8 and all(old != o for o, _ in self._pairs):
+            self._pairs.append((old, new))
+            self._pairs.sort(key=lambda pair: len(pair[0]), reverse=True)
+
+    def secret(self, value: str) -> None:
+        self._add(value, "[redacted]")
+
+    def path(self, value: "Path | str", label: str) -> None:
+        self._add(str(value), label)
+
+    def __call__(self, text: str) -> str:
+        for old, new in self._pairs:
+            text = text.replace(old, new)
+        return text
+
+
+REDACT = Redactor()
+REDACT.path(ROOT, "<repo>")
+REDACT.path(Path.home(), "~")
+REDACT.path(tempfile.gettempdir(), "<tmp>")
+
+
+def tool_output(args: list[str], *, env=None, timeout: float = 30) -> str | None:
+    """Run a read-only tool and return its stripped standard output, or None if it failed.
+
+    Used for version and status questions (git, docker). Nothing is printed and a failure never
+    stops a test; the report then shows null for that value.
+    """
+    try:
+        result = subprocess.run(args, cwd=ROOT, env=env, capture_output=True, text=True,
+                                encoding="utf-8", errors="replace", timeout=timeout, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def docker_engine_info() -> dict | None:
+    """Return a few facts about the Docker daemon, or None when it cannot be reached.
+
+    Keys: server_version, operating_system, kernel, os_type, architecture, cpus, memory_bytes and
+    backend ("docker-desktop-wsl2", "docker-desktop-hyperv", "docker-desktop" or "docker-engine").
+
+    Security: the format string names each field. ``docker info`` as a whole also prints proxy
+    settings and registry configuration, which can hold credentials; those are never read here
+    (CWE-200, least data).
+    """
+    fmt = "\t".join("{{." + f + "}}" for f in (
+        "ServerVersion", "OperatingSystem", "KernelVersion", "OSType", "Architecture", "NCPU", "MemTotal"))
+    out = tool_output(["docker", "info", "--format", fmt], timeout=20)
+    if not out:
+        return None
+    parts = out.splitlines()[0].split("\t")
+    if len(parts) != 7:
+        return None
+    server, os_name, kernel, os_type, arch, ncpu, mem = (clean_text(p, 120) for p in parts)
+    if "docker desktop" in os_name.lower():
+        # WSL 2 kernels are named like "5.15.153.1-microsoft-standard-WSL2"; the Hyper-V VM and
+        # macOS use a LinuxKit kernel.
+        if "microsoft" in kernel.lower() or "wsl" in kernel.lower():
+            backend = "docker-desktop-wsl2"
+        elif os.name == "nt":
+            backend = "docker-desktop-hyperv"
+        else:
+            backend = "docker-desktop"
+    else:
+        backend = "docker-engine"
+    return {
+        "server_version": server, "operating_system": os_name, "kernel": kernel, "os_type": os_type,
+        "architecture": arch, "cpus": int(ncpu) if ncpu.isdigit() else None,
+        "memory_bytes": int(mem) if mem.isdigit() else None, "backend": backend,
+    }
+
+
+def source_info() -> dict:
+    """Return the checked-out commit, branch and whether tracked files differ from it."""
+    commit = tool_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"])
+    branch = tool_output(["git", "-C", str(ROOT), "rev-parse", "--abbrev-ref", "HEAD"])
+    status = tool_output(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"])
+    return {
+        # SECURITY: only a well-formed object id is kept (SHA-1 or SHA-256 repositories).
+        "commit": commit if commit and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit) else None,
+        "branch": clean_text(branch, 200) if branch else None,
+        "dirty": None if status is None else bool(status),
+    }
+
+
+class RunReport:
+    """Collects one Docker test command's steps, checks and environment for ``--report``.
+
+    ``run()`` adds every command it starts as a step; ``check()`` adds a named pass/fail check
+    that is not a command (the sharded test's log checks); ``fact()`` adds a value such as the
+    model digest. ``phase`` is "test" until the command's cleanup starts, then "cleanup".
+    ``write()`` stores the report as JSON (schema REPORT_SCHEMA, docs/commands/p2p-test-report.md).
+
+    Security: commands pass through REDACT and clean_text before they are stored; the report holds
+    no environment variables, no env-file contents and at most MAX_REPORT_STEPS steps.
+    """
+
+    def __init__(self, command: str, options: dict) -> None:
+        self.command = command
+        self.options = {k: (clean_text(v, 200) if isinstance(v, str) else v) for k, v in options.items()}
+        self.started = time.time()
+        self.steps: list[dict] = []
+        self.checks: list[dict] = []
+        self.facts: dict = {}
+        self.phase = "test"
+        self.dropped_steps = 0
+        self.source = source_info()
+        self.engine = docker_engine_info()
+        self.compose = tool_output(["docker", "compose", "version", "--short"], timeout=20)
+        self.docker_client = tool_output(["docker", "version", "--format", "{{.Client.Version}}"], timeout=20)
+
+    def step(self, args: list, code: int, seconds: float) -> None:
+        if len(self.steps) >= MAX_REPORT_STEPS:
+            self.dropped_steps += 1
+            return
+        self.steps.append({"phase": self.phase, "command": clean_text(REDACT(" ".join(map(str, args))), 600),
+                           "exit_code": code, "seconds": round(seconds, 2)})
+
+    def check(self, name: str, ok: bool) -> None:
+        if len(self.checks) < MAX_REPORT_STEPS:
+            self.checks.append({"name": clean_text(name, 200), "ok": bool(ok)})
+
+    def fact(self, key: str, value) -> None:
+        self.facts[key] = clean_text(REDACT(value), 300) if isinstance(value, str) else value
+
+    def to_dict(self, exit_code: int) -> dict:
+        finished = time.time()
+
+        def stamp(t: float) -> str:
+            return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+        failure = next((s for s in self.steps if s["phase"] == "test" and s["exit_code"] != 0), None)
+        cleanup = [s for s in self.steps if s["phase"] == "cleanup"]
+        return {
+            "schema": REPORT_SCHEMA,
+            "command": self.command,
+            "options": self.options,
+            "result": "pass" if exit_code == 0 else "fail",
+            "exit_code": exit_code,
+            "started_utc": stamp(self.started),
+            "finished_utc": stamp(finished),
+            "duration_seconds": round(finished - self.started, 1),
+            "source": self.source,
+            "host": {
+                "os": clean_text(platform.system(), 60), "os_release": clean_text(platform.release(), 120),
+                "os_version": clean_text(platform.version(), 200), "machine": clean_text(platform.machine(), 60),
+                "python": platform.python_version(),
+            },
+            "tools": {
+                "docker_client": clean_text(self.docker_client, 60) if self.docker_client else None,
+                "docker_compose": clean_text(self.compose, 60) if self.compose else None,
+                "docker_engine": self.engine,
+            },
+            **self.facts,
+            "first_failed_step": failure,
+            "cleanup_ok": all(s["exit_code"] == 0 for s in cleanup) if cleanup else None,
+            "checks": self.checks,
+            "steps": self.steps,
+            "steps_not_recorded": self.dropped_steps,
+        }
+
+    def write(self, path: Path, exit_code: int) -> None:
+        data = json.dumps(self.to_dict(exit_code), indent=2, ensure_ascii=True) + "\n"
+        write_private_file(path, data.encode("ascii"))
+        print(f"Test report written: {path}", flush=True)
+
+
+# The report of the running command, or None when --report was not given.
+REPORT: RunReport | None = None
+
+
+def report_phase(phase: str) -> None:
+    """Mark the following steps as part of ``phase`` ("test" or "cleanup") in the report."""
+    if REPORT is not None:
+        REPORT.phase = phase
+
+
+def check_output_path(path: Path, *, directory: bool) -> Path:
+    """Validate an output path given with --report (a file) or --logs (a directory) before the run.
+
+    The test can take an hour; a bad path must fail at the start, not after the test.
+
+    Security: refuses a symbolic link at the path, so a planted link cannot redirect the write
+    to another file (CWE-59). A --logs directory is created owner-only (0700).
+    """
+    if path.is_symlink():
+        raise RuntimeError(f"refusing an output path that is a symbolic link: {path}")
+    if directory:
+        if path.exists() and not path.is_dir():
+            raise RuntimeError(f"--logs must name a directory: {path}")
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    else:
+        if path.is_dir():
+            raise RuntimeError(f"--report must name a file, not a directory: {path}")
+        if not path.parent.is_dir():
+            raise RuntimeError(f"the directory for --report does not exist: {path.parent}")
+    return path
+
+
+def write_private_file(path: Path, data: bytes) -> None:
+    """Create or replace ``path`` with ``data``, readable and writable only by the invoking user.
+
+    Security: refuses a symbolic link (``O_NOFOLLOW`` where the OS has it, plus a check for
+    Windows) (CWE-59); a new file is created 0600 and an existing one is set to 0600 before any
+    byte is written; on Windows a private ACL is applied first (secure_temp_file) (CWE-276).
+    """
+    if path.is_symlink():
+        raise RuntimeError(f"refusing to write through a symbolic link: {path}")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(path, flags, 0o600), "wb") as fh:
+        if os.name == "nt":
+            secure_temp_file(path)
+        else:
+            os.fchmod(fh.fileno(), 0o600)
+        fh.write(data)
+
+
+def save_logs(base: list[str], env: dict, name: str, logs_dir: Path | None) -> None:
+    """Save every container log of the Compose project in ``base`` to ``<logs_dir>/<name>.log``.
+
+    Called before cleanup removes the containers. A failure only prints a warning; it never
+    changes the test's result. Keeps the last MAX_LOG_BYTES bytes if the logs are larger.
+
+    Security: the run's secrets and private paths are replaced (REDACT) and the file is owner-only
+    (write_private_file). Logs can still hold model output and internal addresses, so review them
+    before sharing (CWE-532).
+    """
+    if logs_dir is None:
+        return
+    try:
+        result = subprocess.run(base + ["logs", "--no-color", "--timestamps"], cwd=ROOT, env=env,
+                                capture_output=True, timeout=180, check=False)
+        data = result.stdout + result.stderr
+        if len(data) > MAX_LOG_BYTES:
+            data = b"[earlier log lines dropped: over the size limit]\n" + data[-MAX_LOG_BYTES:]
+        text = REDACT(data.decode("utf-8", errors="replace"))
+        path = logs_dir / (name + ".log")
+        write_private_file(path, text.encode("utf-8"))
+        print(f"Container logs saved: {path}", flush=True)
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        print(f"WARNING: could not save the container logs: {clean_text(exc)}", file=sys.stderr, flush=True)
+
+
+def ollama_model_facts(base: list[str], env: dict, service: str, model: str) -> dict:
+    """Return the pulled model's identity as reported by the Ollama container ``service``.
+
+    ``weights_sha256`` is the SHA-256 of the GGUF weights blob, read from the FROM line of
+    ``ollama show --modelfile`` (Ollama stores blobs as ``sha256-<hex>``). ``ollama_id`` is the
+    short manifest id from ``ollama list``. Either is None when it cannot be read.
+    """
+    shown = tool_output(base + ["exec", "-T", service, "ollama", "show", "--modelfile", model], env=env, timeout=60)
+    found = re.search(r"^FROM\s+\S*sha256[-:]([0-9a-f]{64})\s*$", shown or "", re.MULTILINE)
+    listed = tool_output(base + ["exec", "-T", service, "ollama", "list"], env=env, timeout=60) or ""
+    ollama_id = None
+    names = {model, model + ":latest"}
+    for line in listed.splitlines()[1:]:
+        cols = line.split()
+        if len(cols) >= 2 and cols[0] in names and re.fullmatch(r"[0-9a-f]{12}", cols[1]):
+            ollama_id = cols[1]
+            break
+    return {"name": model, "weights_sha256": found.group(1) if found else None, "ollama_id": ollama_id}
+
+
 def run(args: list[str], *, env=None, cwd=ROOT):
+    """Print and run one command (argument list, no shell); return its exit code.
+
+    With --report the command, exit code and duration are added to the report.
+    """
     print("\n$ " + " ".join(map(str, args)), flush=True)
-    return subprocess.run(args, cwd=cwd, env=env, check=False).returncode
+    started = time.monotonic()
+    code = subprocess.run(args, cwd=cwd, env=env, check=False).returncode
+    if REPORT is not None:
+        REPORT.step(args, code, time.monotonic() - started)
+    return code
 
 
 def shell_script(name: str) -> list[str]:
@@ -133,6 +462,20 @@ def doctor() -> int:
         result = subprocess.run([docker, "compose", "version"], capture_output=True, text=True)
         print(("OK       Docker Compose: " if result.returncode == 0 else "OPTIONAL  Docker Compose unavailable: ") +
               (result.stdout.strip() or result.stderr.strip()))
+        # The docker-* commands need a running daemon, not only the client.
+        engine = docker_engine_info()
+        if engine is None:
+            print("OPTIONAL  Docker daemon not reachable (start Docker Desktop or the Docker service; "
+                  "needed for the docker-* commands)")
+        else:
+            memory = engine["memory_bytes"]
+            print(f"OK       Docker Engine {engine['server_version']}: {engine['operating_system']}, "
+                  f"backend {engine['backend']}, {engine['cpus']} CPUs, "
+                  + (f"{memory / (1 << 30):.1f} GiB memory" if memory else "memory unknown"))
+            if engine["backend"] == "docker-desktop-hyperv":
+                # Detection only; the Docker tests do not depend on the backend.
+                print("NOTE     Docker Desktop is using the Hyper-V backend, not WSL 2. Docker Desktop's "
+                      "Settings > General switches it.")
     else:
         print("OPTIONAL  Docker not found (needed for docker-node, docker-p2p and stack commands)")
     ollama = shutil.which("ollama")
@@ -157,8 +500,11 @@ def test(e2e: bool) -> int:
 NODE_LANGS = ("python", "go", "rust", "typescript", "cpp")
 
 
-def docker_node(keep: bool) -> int:
-    """Run the fast deploy/compose.yml stack: Go gateway + Python node + test-only mock Ollama."""
+def docker_node(keep: bool, logs_dir: Path | None = None) -> int:
+    """Run the fast deploy/compose.yml stack: Go gateway + Python node + test-only mock Ollama.
+
+    ``logs_dir`` (--logs) receives the stack's container logs before cleanup.
+    """
     py = str(venv_python() if venv_python().exists() else Path(sys.executable))
     env_file = ROOT / "deploy/.env"
     if not env_file.exists():
@@ -172,18 +518,21 @@ def docker_node(keep: bool) -> int:
             return code
         return run(base + ["--profile", "test", "run", "--rm", "smoke"])
     finally:
+        save_logs(base, os.environ.copy(), "docker-node-" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()), logs_dir)
+        report_phase("cleanup")
         if not keep:
             run(base + ["--profile", "test", "down", "--volumes"])
         else:
             print("Stack left running. Stop it with: docker compose -f deploy/compose.yml --env-file deploy/.env --profile test down", flush=True)
 
 
-def docker_p2p(model: str, keep: bool, node_lang: str = "python") -> int:
+def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path | None = None) -> int:
     """Run an isolated real-Ollama P2P path with per-run credentials, volumes and ports.
 
     Path under test: web/API -> gateway (built-in node attachment on :8090) -> p2p-node -> its own
     Ollama. ``node_lang`` picks the node image (deploy/Dockerfile.node.<lang>); it must be one of
-    NODE_LANGS. Returns the first failing step's exit code, 0 when every stage passes.
+    NODE_LANGS. ``logs_dir`` (--logs) receives every container log before cleanup. Returns the
+    first failing step's exit code, 0 when every stage passes.
     """
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}", model):
         print("Invalid model name. Use an Ollama model tag without shell characters.", file=sys.stderr)
@@ -201,6 +550,14 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python") -> int:
     signing_key = secrets.token_urlsafe(32)
     web_admin_email = "p2p-smoke-" + secrets.token_hex(6) + "@example.test"
     web_admin_password = secrets.token_urlsafe(32)
+    # SECURITY: none of these may appear in a report or saved log (CWE-532).
+    for value in (admin_key, enroll_token, signing_key, web_admin_password):
+        REDACT.secret(value)
+    REDACT.path(env_file, "<env-file>")
+    if REPORT is not None:
+        REPORT.fact("project", project)
+        # The Compose files reserve no GPU device, so Ollama runs on the CPU in this test.
+        REPORT.fact("backend", "cpu")
     try:
         # Restrict access before any secret bytes are written (especially important
         # on Windows, where tempfile creation alone does not guarantee a private ACL).
@@ -260,6 +617,8 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python") -> int:
         if code:
             run(base + ["logs", "--tail=100", "p2p-ollama"], env=env)
             return code
+        if REPORT is not None:
+            REPORT.fact("model", ollama_model_facts(base, env, "p2p-ollama", model))
         code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
                            "--wait-timeout", "90", "-d", "gateway", "web"], env=env)
         if code:
@@ -402,6 +761,8 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python") -> int:
                         "ollama", "p2p-ollama", "ingress"], env=env)
         return code
     finally:
+        save_logs(base, env, project, logs_dir)
+        report_phase("cleanup")
         if not keep:
             cleanup_code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
                                        "--profile", "direct-ollama",
@@ -432,6 +793,26 @@ SHARD_COMPOSE = ROOT / "deploy/sharded/compose.yml"
 SHARD_MODEL_VOLUME = "p2p-ai-shard-models"
 
 
+def shard_model_facts() -> dict:
+    """Return the sharded test's pinned model (file name, SHA-256, upstream revision).
+
+    Read from deploy/sharded/shard_e2e.py, the one place the pin is defined; model-init refuses a
+    download whose digest differs, so a passing run used exactly this file.
+    """
+    try:
+        source = (ROOT / "deploy/sharded/shard_e2e.py").read_text(encoding="utf-8")
+    except OSError:
+        source = ""
+
+    def pinned(name: str, pattern: str) -> str | None:
+        m = re.search(r"^" + name + r' = "(' + pattern + r')"', source, re.MULTILINE)
+        return m.group(1) if m else None
+
+    return {"file": pinned("MODEL_FILE", r"[A-Za-z0-9._-]{1,120}"),
+            "weights_sha256": pinned("MODEL_SHA256", r"[0-9a-f]{64}"),
+            "revision": pinned("MODEL_REVISION", r"[0-9a-f]{40}")}
+
+
 def compose_logs(base: list[str], service: str, env: dict) -> str:
     """Return a service's logs as text (empty on error). Used to check the stages' audit lines."""
     r = subprocess.run(base + ["logs", "--no-color", service], cwd=ROOT, env=env,
@@ -439,13 +820,14 @@ def compose_logs(base: list[str], service: str, env: dict) -> str:
     return r.stdout if r.returncode == 0 else ""
 
 
-def docker_sharded(keep: bool, net_prefix: str) -> int:
+def docker_sharded(keep: bool, net_prefix: str, logs_dir: Path | None = None) -> int:
     """Run the two-container sharded inference test with a real model (deploy/sharded/compose.yml).
 
     Path under test: the Go gateway signs execution plans; p2p_stage_head (stage 0) and p2p_stage_worker
     (stage 1) run in separate containers on an internal network and talk over mutual TLS with the pinned
     Qwen2.5-0.5B-Instruct Q4_0 model. ``net_prefix`` is the first three octets of that network's /24.
-    Returns 0 when every step passes, the failing step's exit code otherwise, 2 for bad arguments.
+    ``logs_dir`` (--logs) receives every container log before cleanup. Returns 0 when every step
+    passes, the failing step's exit code otherwise, 2 for bad arguments.
 
     Security: the gateway admin key is random per run and kept in an owner-only temporary env file
     (secure_temp_file) that is deleted after cleanup; every Docker call is an argument list (no shell).
@@ -458,10 +840,18 @@ def docker_sharded(keep: bool, net_prefix: str) -> int:
     project = "p2p-ai-shard-" + secrets.token_hex(6)
     fd, env_name = tempfile.mkstemp(prefix=project + "-", suffix=".env")
     env_file = Path(env_name)
+    admin_key = secrets.token_urlsafe(32)
+    # SECURITY: neither may appear in a report or saved log (CWE-532).
+    REDACT.secret(admin_key)
+    REDACT.path(env_file, "<env-file>")
+    if REPORT is not None:
+        REPORT.fact("project", project)
+        REPORT.fact("backend", "cpu")  # the runtime has CPU stages only so far
+        REPORT.fact("model", shard_model_facts())
     try:
         secure_temp_file(env_file)  # private before any secret is written
         with os.fdopen(fd, "w", encoding="ascii") as secret_file:
-            secret_file.write("SHARD_ADMIN_KEY=" + secrets.token_urlsafe(32) + "\n"
+            secret_file.write("SHARD_ADMIN_KEY=" + admin_key + "\n"
                               "SHARD_NET_PREFIX=" + net_prefix + "\n")
     except Exception:
         try:
@@ -506,6 +896,8 @@ def docker_sharded(keep: bool, net_prefix: str) -> int:
                                     capture_output=True, text=True, check=False).stdout.strip()
             if exited or time.monotonic() > deadline:
                 print("The tail worker did not start listening.", file=sys.stderr, flush=True)
+                if REPORT is not None:
+                    REPORT.check("tail worker started listening", False)
                 run(base + ["logs", "--tail=50", "tail"], env=env)
                 return 1
             time.sleep(3)
@@ -523,6 +915,8 @@ def docker_sharded(keep: bool, net_prefix: str) -> int:
         }
         for name, ok in checks.items():
             print(("PASS " if ok else "FAIL ") + name, flush=True)
+            if REPORT is not None:
+                REPORT.check(name, ok)
         failed = [n for n, ok in checks.items() if not ok]
         if head_code or tests_code or failed:
             run(base + ["logs", "--tail=40", "tail"], env=env)
@@ -532,6 +926,8 @@ def docker_sharded(keep: bool, net_prefix: str) -> int:
         print("SHARDED E2E: PASS", flush=True)
         return 0
     finally:
+        save_logs(base, env, project, logs_dir)
+        report_phase("cleanup")
         down = base + profiles + ["down", "--volumes", "--remove-orphans"]
         if not keep:
             # Removes the project's volumes (keys, plans, ledger); the external model cache stays.
@@ -554,6 +950,44 @@ def stack(action: str) -> int:
     if action == "down":
         cmd.append("down")
     return run(cmd, env=environment())
+
+
+def docker_command(a: argparse.Namespace) -> int:
+    """Run one docker-* command with its optional --report and --logs outputs.
+
+    Both output paths are checked before the test starts. The report is written after cleanup,
+    so it also says whether cleanup worked. If the test passed but the report cannot be written,
+    the exit code is 2: a caller that asked for a report must not take a missing one for a pass.
+    """
+    global REPORT
+    report_path = check_output_path(Path(a.report), directory=False) if a.report else None
+    logs_dir = check_output_path(Path(a.logs), directory=True) if a.logs else None
+    if report_path is not None:
+        options: dict = {"keep": a.keep}
+        if a.command == "docker-p2p":
+            options.update(model=a.model, node_lang=a.node_lang)
+        elif a.command == "docker-sharded":
+            options.update(net_prefix=a.net_prefix)
+        REPORT = RunReport(a.command, options)
+    code = 2  # stays 2 if the test raises; main() then prints the error
+    report_written = True
+    try:
+        if a.command == "docker-node":
+            code = docker_node(a.keep, logs_dir)
+        elif a.command == "docker-p2p":
+            code = docker_p2p(a.model, a.keep, a.node_lang, logs_dir)
+        else:
+            code = docker_sharded(a.keep, a.net_prefix, logs_dir)
+    finally:
+        # Written even when the test raised, so a failed run still leaves its report.
+        if REPORT is not None and report_path is not None:
+            try:
+                REPORT.write(report_path, code)
+            except (OSError, RuntimeError) as exc:
+                print(f"ERROR: could not write the test report: {clean_text(exc)}", file=sys.stderr, flush=True)
+                report_written = False
+            REPORT = None
+    return 2 if code == 0 and not report_written else code
 
 
 def main() -> int:
@@ -579,6 +1013,11 @@ def main() -> int:
     ds.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
     ds.add_argument("--net-prefix", default="10.213.77",
                     help="first three octets of the test network's /24 (default: 10.213.77)")
+    for docker_cmd in (d, dp, ds):
+        docker_cmd.add_argument("--report", metavar="FILE",
+                                help="also write a JSON test report to FILE (docs/commands/p2p-test-report.md)")
+        docker_cmd.add_argument("--logs", metavar="DIR",
+                                help="save all container logs of the run to DIR/<project>.log before cleanup")
     m = sub.add_parser("matrix", help="run live Go gateway x node-language matrix against host Ollama")
     m.add_argument("--gateways", default="go", help="go,python,rust,ts or all")
     m.add_argument("--nodes", default="all", help="python,ts,go,rust,cpp or all")
@@ -594,12 +1033,8 @@ def main() -> int:
             return doctor()
         if a.command == "test":
             return test(a.e2e)
-        if a.command == "docker-node":
-            return docker_node(a.keep)
-        if a.command == "docker-p2p":
-            return docker_p2p(a.model, a.keep, a.node_lang)
-        if a.command == "docker-sharded":
-            return docker_sharded(a.keep, a.net_prefix)
+        if a.command in ("docker-node", "docker-p2p", "docker-sharded"):
+            return docker_command(a)
         if a.command == "matrix":
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))
             cmd = [py, str(ROOT / "scripts/e2e-matrix.py"), "--gateways", a.gateways,
