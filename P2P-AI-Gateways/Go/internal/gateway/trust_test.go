@@ -546,3 +546,46 @@ func TestTrustWorkspaceCopy(t *testing.T) {
 	wantNoEligible(t, ae.call("POST", "/v1/projects/"+pid+"/workspace/sync", owner, nil), "copy after lowering")
 	eq(t, m.count(), 1, "no new copy to the lowered node")
 }
+
+func TestTrustWorkspaceTools(t *testing.T) {
+	// SECURITY: a tool call's arguments go only to a node at or above the caller's level,
+	// checked at every call: a header that raises the level, a node an admin lowered after the
+	// copy was made, and a bad header all stop the call before the node sees it (NIST AC-4).
+	ae := toolsEnv(t, nil) // enrolled nodes are trusted, keys need trusted
+	_, tn := newToolNode(t, ae, toolCaps(false))
+	owner, viewer, pid := copiedProject(t, ae)
+	mustStatus(t, ae.call("POST", toolPath(pid, "list_files"), viewer, Map{}), 200, "trusted node, trusted key")
+	eq(t, tn.count(), 1, "calls")
+
+	// The header raises the level for one call; the node never sees the call.
+	wantNoEligible(t, ae.call("POST", toolPath(pid, "list_files"), viewer, Map{}, "X-P2P-Trust", "private"), "header raised to private")
+	eq(t, ae.call("POST", toolPath(pid, "list_files"), viewer, Map{}, "X-P2P-Trust", "public").status, 200, "header cannot lower")
+	for _, bad := range []string{"secret", "PRIVATE"} {
+		r := ae.call("POST", toolPath(pid, "list_files"), viewer, Map{}, "X-P2P-Trust", bad)
+		eq(t, r.status, 400, "bad header "+bad)
+		if strings.Contains(r.text, bad) {
+			t.Fatalf("bad header echoed: %s", r.text)
+		}
+	}
+	eq(t, tn.count(), 2, "calls after header checks")
+
+	// An admin lowers the node: the copy is still there, but gets no more calls, and the list
+	// stops offering its tools to this caller.
+	nodes := attachedNodes(ae.gw)
+	if len(nodes) != 1 {
+		t.Fatalf("attached nodes: %d", len(nodes))
+	}
+	eq(t, setTrust(ae.env, adminKey, nodes[0].ID, "public").status, 200, "lower")
+	wantNoEligible(t, ae.call("POST", toolPath(pid, "write_file"), owner, Map{"arguments": Map{"path": "b.txt", "text": "x"}}), "write on a lowered node")
+	for _, x := range mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", owner, nil), 200, "list").json["data"].([]any) {
+		if x.(map[string]any)["available"] != false {
+			t.Fatalf("offered by a node below the level: %v", x)
+		}
+	}
+	eq(t, tn.count(), 2, "calls reached the lowered node")
+
+	// Raised again: calls flow.
+	eq(t, setTrust(ae.env, adminKey, nodes[0].ID, "trusted").status, 200, "raise")
+	mustStatus(t, ae.call("POST", toolPath(pid, "list_files"), owner, Map{}), 200, "raised again")
+	eq(t, tn.count(), 3, "calls after raising")
+}

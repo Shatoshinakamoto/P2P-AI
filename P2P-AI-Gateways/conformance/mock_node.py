@@ -11,7 +11,8 @@ outside the machine can reach it.
 
 Routes (Ollama API subset that all four gateways use):
     GET  /api/tags, /api/version, /api/ps
-    POST /api/chat, /api/generate (stream or not), /api/show, /api/embed, /api/embeddings
+    POST /api/chat, /api/generate (stream or not), /api/show (with a modelfile and a license, which gateways must not
+         pass on), /api/embed, /api/embeddings
     GET  /_mock/requests  -- what the gateway sent (headers without credentials), for checks such as "the client's key
                              was never forwarded"
 
@@ -172,7 +173,9 @@ def make_handler(state: MockState, fail_all: bool = False):
                 last["response"] = ""
                 self._stream([{"model": model, "created_at": now, "response": REPLY, "done": False}, last])
             elif self.path == "/api/show":
-                self._send(200, {"details": {"family": "mock", "parameter_size": "1B"}, "model_info": {}})
+                # modelfile and license are here so the suite can check that no gateway passes them on.
+                self._send(200, {"details": {"family": "mock", "parameter_size": "1B"}, "model_info": {},
+                                 "modelfile": "FROM mock", "license": "mock licence text"})
             elif self.path in ("/api/embed", "/api/embeddings"):
                 inp = body.get("input", body.get("prompt", ""))
                 n = len(inp) if isinstance(inp, list) else 1

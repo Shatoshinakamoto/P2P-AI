@@ -1,7 +1,7 @@
 # Gateway API conformance suite
 
-Status (2026-11-08): **built**. 92 cases in four profiles; the Go, Python, TypeScript and Rust gateways all pass 92 of
-92. It is the "API fixtures" part of the shared conformance suite in [language-roadmap.md](../language-roadmap.md)
+Status (2026-11-08): **built**. 118 cases in four profiles; the Go, Python, TypeScript and Rust gateways all pass 118
+of 118. It is the "API fixtures" part of the shared conformance suite in [language-roadmap.md](../language-roadmap.md)
 (MASTER-TODO section 11). Files: `P2P-AI-Gateways/conformance/` (`cases.json`, `run.py`, `mock_node.py`,
 `test_run.py`). Command reference: [commands/gateway-conformance.md](../commands/gateway-conformance.md). Fixture
 format: [files/gateway-conformance-cases.md](../files/gateway-conformance-cases.md).
@@ -45,16 +45,17 @@ flowchart LR
    for later cases.
 4. It stops the gateway and the mocks, then moves to the next profile.
 
-The mock node answers like Ollama with fixed text (`conformance reply`, 7 prompt and 3 completion tokens). The
-message `TOOLCALL` makes it return two tool calls, one the client declared and one it did not. A mock started as
-`broken` answers 500 to every request.
+The mock node answers like Ollama with fixed text (`conformance reply`, 7 prompt and 3 completion tokens), three-number
+vectors for embeddings (4 prompt tokens), and model metadata that includes a modelfile and a license, which no gateway
+may pass on. The message `TOOLCALL` makes it return two tool calls, one the client declared and one it did not. A mock
+started as `broken` answers 500 to every request.
 
 Profiles:
 
 | Profile | Gateway setup | What it covers (cases) |
 |---|---|---|
-| `static` | the gateway's own node (`GATEWAY_OLLAMA_URL` = mock), which is `private`; `GATEWAY_MAX_BODY_BYTES=65536` | health; auth and roles; `x-api-key`; metrics token; model lists; OpenAI and Ollama chat and generate, streaming and not; jobs and who may read them; tool definitions and dropped undeclared tool calls; validation; body limit; monthly quota and usage; key listing without secrets; trust allow-lists and headers; status; unknown routes; key deletion (48) |
-| `registered` | no own node; nodes register over HTTP and start `public` (`GATEWAY_NODE_TRUST=public`) | registration, enrollment token, SSRF guard, heartbeat, node tokens, deregistration; trust levels end to end: no fallback (`no_eligible_node`), header raises but never lowers, lists filtered by level, admin level changes, reset on re-registration, the node never choosing its level (31) |
+| `static` | the gateway's own node (`GATEWAY_OLLAMA_URL` = mock), which is `private`; `GATEWAY_MAX_BODY_BYTES=65536`, `GATEWAY_MAX_OUTPUT_TOKENS=256` | health; auth and roles; `x-api-key`; metrics token; model lists with `ETag` and 304; one model and an unknown one; loaded models; model metadata without modelfile or license; OpenAI and Ollama chat and generate, streaming and not; legacy text completions (default 16 tokens, streaming, `n` and `echo` refused); embeddings in three forms, signed, at most 256 inputs; options type-checked and the output-token cap (also for "no limit"); jobs and who may read them; tool definitions and dropped undeclared tool calls; validation; body limit; monthly quota and usage; key listing without secrets; trust allow-lists and headers; status; unknown routes; key deletion (67) |
+| `registered` | no own node; nodes register over HTTP and start `public` (`GATEWAY_NODE_TRUST=public`) | registration, enrollment token, SSRF guard, heartbeat, node tokens, deregistration; trust levels end to end: no fallback (`no_eligible_node`), header raises but never lowers, lists filtered by level, admin level changes, reset on re-registration, the node never choosing its level; one model, loaded models, metadata, embeddings and completions under the same level rules (38) |
 | `failover` | a `broken` edge node and a good mid node that accepts gzip | climb failover, the serving tier, gzip of node request bodies, 502 when every node fails (8) |
 | `lockout` | `GATEWAY_AUTH_FAIL_LIMIT=3` | failed-auth lockout, even for a valid key afterwards (5) |
 
@@ -80,9 +81,10 @@ Security controls of the gateways that the suite checks on all four:
 | Metrics only with the metrics token, never the admin key | `metrics.*` | NIST AC-6 |
 | Keys never listed in clear | `keys.list-without-secrets` | CWE-200, CWE-312 |
 | Job records only for their owner or an admin, without node names | `jobs.*` | CWE-639, CWE-200 |
-| Node requests signed, client credentials never forwarded | `chat.openai`, `trust.public-key-served` (mock checks) | SPEC section 7; CWE-522 |
+| Node requests signed, client credentials never forwarded | `chat.openai`, `completions.text`, `embeddings.openai`, `trust.public-key-served`, `trust.embeddings-public-key` (mock checks) | SPEC section 7; CWE-522 |
 | Undeclared tool calls dropped; tool definitions validated | `tools.*` | SPEC section 7; OWASP Top 10 for LLM Applications 2025, LLM06 Excessive Agency |
-| Body limit, quotas with `Retry-After` | `validation.body-too-large`, `quota.*` | CWE-770, NIST SC-5 |
+| Body limit, quotas with `Retry-After`, output-token cap, embedding input cap | `validation.body-too-large`, `quota.*`, `limits.*`, `embeddings.too-many-inputs` | CWE-770, CWE-400, NIST SC-5 |
+| Model metadata without the node's modelfile and license | `models.show` | CWE-200 |
 | SSRF guard on node endpoints | `register.metadata-endpoint-refused` | CWE-918 |
 | Enrollment token and node tokens | `register.bad-token`, `auth.user-key-cannot-enroll`, `heartbeat.bad-token`, `deregister.other-node-token` | CWE-306, NIST IA-3 |
 | Trust levels: allow-lists, no fallback, header only raises, node never chooses its level, visibility | `trust.*`, `register.node-cannot-choose-level` | CWE-807, CWE-636, CWE-20, NIST AC-4, SC-24 |
@@ -120,10 +122,9 @@ the suite on all four gateways, and fix the gateways that fail. A case may be li
 
 ## 6. Limitations and known risks
 
-- Only the routes all four gateways have. The Go and Python gateways' newer routes (`/v1/completions`, embeddings,
-  `/api/show`, `/v1/models/{id}`, the catalog extension) are not in the suite yet; PR #71 brings them to TypeScript and
-  Rust, and their cases follow it. Go-only features (node port, approvals, Redis, uploads, projects, plans) are tested
-  by the Go gateway's own tests.
+- Only the routes all four gateways have. Go-only features (node port, approvals, Redis, uploads, projects, workspace
+  copies and tools, plans) are tested by the Go gateway's own tests. `/api/pull` is not in the suite (it needs a
+  registry digest to check against).
 - Not yet covered: `tiered` routing (drafts and synthesis), the distributed cluster, rebalancing, per-key request
   rates, native TLS. Rate limits are set high so the suite measures behaviour, not its own speed.
 - The mock node is not a real model; the real-model runs stay `scripts/e2e-matrix.*` and the Docker runs.

@@ -14,7 +14,7 @@ The language-neutral contract is [`SPEC.md`](SPEC.md). Each implementation is co
 | [`Go/`](Go/README.md) | stdlib | `go test -race ./...` |
 | [`Rust/`](Rust/README.md) | axum/tokio | `cargo test` |
 
-All four must also pass the **conformance suite** in [`conformance/`](conformance/): the same 92 requests against each
+All four must also pass the **conformance suite** in [`conformance/`](conformance/): the same 118 requests against each
 gateway on loopback with a mock node (`python3 conformance/run.py`; see
 [docs/features/gateway-conformance.md](../docs/features/gateway-conformance.md)). A difference between the
 gateways is a failing case, not a footnote.

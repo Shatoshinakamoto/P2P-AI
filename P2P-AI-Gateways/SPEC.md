@@ -177,7 +177,9 @@ than the level the request needs.
   `<prefix>:nodetrust` hash before it applies (503 `service_unavailable` when Redis refuses), and a stored level that is
   not an exact name makes the record invalid. `POST /v1/admin/scheduler/explain` accepts an optional `trust`.
   Embeddings and workspace copies (`POST /v1/projects/{id}/workspace/sync`) use only nodes at or above the key's
-  `min_trust` (503 `no_eligible_node` otherwise).
+  `min_trust` (503 `no_eligible_node` otherwise). A workspace tool call (`POST /v1/projects/{id}/workspace/tools/{tool}`)
+  checks the copy's node against the caller's level (key `min_trust`, raised by `X-P2P-Trust`) on every call, and
+  answers 503 `no_eligible_node` when the node is lower.
 * **Required level.** `POST /v1/admin/keys` accepts `min_trust` (`private|trusted|public`, else 400); keys show
   `min_trust` in `GET /v1/admin/keys`. The request header `X-P2P-Trust: private|trusted|public` raises the level for
   one request and never lowers it below the key's `min_trust`; any other value, or the header twice, is a 400.

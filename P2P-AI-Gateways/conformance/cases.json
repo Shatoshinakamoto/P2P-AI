@@ -7,7 +7,8 @@
    "why": "the gateway's own node (GATEWAY_OLLAMA_URL), which is private",
    "env": {
     "GATEWAY_OLLAMA_URL": "${mock_url.node}",
-    "GATEWAY_MAX_BODY_BYTES": "65536"
+    "GATEWAY_MAX_BODY_BYTES": "65536",
+    "GATEWAY_MAX_OUTPUT_TOKENS": "256"
    }
   },
   "registered": {
@@ -426,6 +427,180 @@
    }
   },
   {
+   "id": "models.etag",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models ETag",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "headers": {
+     "etag": ".{1,200}"
+    }
+   },
+   "save_headers": {
+    "models_etag": "etag"
+   }
+  },
+  {
+   "id": "models.not-modified",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models If-None-Match",
+   "why": "an unchanged catalog answers 304, so clients can poll it cheaply",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${user_key}",
+    "headers": [
+     [
+      "If-None-Match",
+      "${models_etag}"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 304
+   }
+  },
+  {
+   "id": "models.tags-etag",
+   "profile": "static",
+   "spec": "SPEC 3 GET /api/tags ETag",
+   "request": {
+    "method": "GET",
+    "path": "/api/tags",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "headers": {
+     "etag": ".{1,200}"
+    }
+   },
+   "save_headers": {
+    "tags_etag": "etag"
+   }
+  },
+  {
+   "id": "models.tags-not-modified",
+   "profile": "static",
+   "spec": "SPEC 3 GET /api/tags If-None-Match",
+   "request": {
+    "method": "GET",
+    "path": "/api/tags",
+    "key": "${user_key}",
+    "headers": [
+     [
+      "If-None-Match",
+      "${tags_etag}"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 304
+   }
+  },
+  {
+   "id": "models.by-id",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models/{id}",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models/${model}",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "id": "${model}",
+     "object": "model",
+     "owned_by": "p2p-network",
+     "p2p.providers": 1,
+     "p2p.embeddings": true
+    },
+    "types": {
+     "created": "integer",
+     "p2p.clusters": "array",
+     "p2p.digests": "array"
+    }
+   }
+  },
+  {
+   "id": "models.by-id-unknown",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models/{id} (404 when not served)",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models/no-such-model:1b",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 404,
+    "json": {
+     "error.code": "model_not_found"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "models.ps",
+   "profile": "static",
+   "spec": "SPEC 3 GET /api/ps",
+   "request": {
+    "method": "GET",
+    "path": "/api/ps",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "models": 1
+    },
+    "json": {
+     "models.0.name": "${model}",
+     "models.0.model": "${model}",
+     "models.0.size_vram": 0,
+     "models.0.p2p.providers": 1
+    }
+   }
+  },
+  {
+   "id": "models.show",
+   "profile": "static",
+   "spec": "SPEC 3 POST /api/show (modelfile/license never returned)",
+   "why": "the node answers with a modelfile and a license; the gateway passes on only the metadata",
+   "request": {
+    "method": "POST",
+    "path": "/api/show",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "details.family": "mock",
+     "details.parameter_size": "1B",
+     "p2p.providers": 1
+    },
+    "types": {
+     "capabilities": "array",
+     "model_info": "object"
+    },
+    "absent": [
+     "modelfile",
+     "license"
+    ]
+   }
+  },
+  {
    "id": "chat.openai",
    "profile": "static",
    "spec": "SPEC 3 POST /v1/chat/completions; 6 metering; 7 signing",
@@ -694,6 +869,245 @@
    }
   },
   {
+   "id": "completions.text",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/completions (max_tokens default 16); 7 signing",
+   "why": "the legacy text route answers text_completion, and asks the node for 16 tokens when the client names no limit",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "object": "text_completion",
+     "model": "${model}",
+     "choices.0.text": "conformance reply",
+     "choices.0.index": 0,
+     "choices.0.finish_reason": "stop",
+     "usage.prompt_tokens": 7,
+     "usage.completion_tokens": 3,
+     "usage.total_tokens": 10
+    },
+    "types": {
+     "id": "string",
+     "created": "integer"
+    },
+    "headers": {
+     "x-p2p-job-id": "job-[0-9a-f]{8,32}"
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "headers_present": [
+     "x-p2p-gateway",
+     "x-p2p-timestamp",
+     "x-p2p-nonce",
+     "x-p2p-job-id",
+     "x-p2p-signature"
+    ],
+    "headers_absent": [
+     "authorization",
+     "x-api-key"
+    ],
+    "json": {
+     "options.num_predict": 16
+    }
+   }
+  },
+  {
+   "id": "completions.stream",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/completions SSE; 8 status comments",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi",
+     "stream": true
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream.*"
+    },
+    "format": "sse-completion",
+    "content": "conformance reply"
+   }
+  },
+  {
+   "id": "completions.n-refused",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/completions (n>1 refused)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi",
+     "n": 2
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string"
+    }
+   }
+  },
+  {
+   "id": "completions.echo-refused",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/completions (echo refused)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi",
+     "echo": true
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string"
+    }
+   }
+  },
+  {
+   "id": "embeddings.openai",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/embeddings; 6 metering; 7 signing",
+   "why": "one vector per input in order, prompt tokens metered, and the node gets a signed /api/embed without the client's key",
+   "request": {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "input": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "object": "list",
+     "model": "${model}",
+     "data.0.object": "embedding",
+     "data.0.index": 0,
+     "data.1.index": 1,
+     "usage.prompt_tokens": 4,
+     "usage.total_tokens": 4
+    },
+    "len": {
+     "data": 2,
+     "data.0.embedding": 3
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "headers_present": [
+     "x-p2p-gateway",
+     "x-p2p-timestamp",
+     "x-p2p-nonce",
+     "x-p2p-signature"
+    ],
+    "headers_absent": [
+     "authorization",
+     "x-api-key"
+    ],
+    "path": "/api/embed"
+   }
+  },
+  {
+   "id": "embeddings.ollama-embed",
+   "profile": "static",
+   "spec": "SPEC 3 POST /api/embed",
+   "request": {
+    "method": "POST",
+    "path": "/api/embed",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "input": "a"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "model": "${model}",
+     "prompt_eval_count": 4
+    },
+    "len": {
+     "embeddings": 1,
+     "embeddings.0": 3
+    }
+   }
+  },
+  {
+   "id": "embeddings.ollama-legacy",
+   "profile": "static",
+   "spec": "SPEC 3 POST /api/embeddings",
+   "request": {
+    "method": "POST",
+    "path": "/api/embeddings",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "a"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "embedding": 3
+    }
+   }
+  },
+  {
+   "id": "embeddings.too-many-inputs",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/embeddings (at most 256 inputs)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "input": ["a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a"]
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string"
+    }
+   }
+  },
+  {
    "id": "tools.openai-declared-only",
    "profile": "static",
    "spec": "SPEC 7 undeclared tool calls dropped",
@@ -928,6 +1342,107 @@
     "status": 413
    },
    "why": "the profile sets GATEWAY_MAX_BODY_BYTES=65536"
+  },
+  {
+   "id": "validation.bad-temperature",
+   "profile": "static",
+   "spec": "SPEC 1 MAX_OUTPUT_TOKENS (options type- and range-checked)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "temperature": "hot"
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string"
+    }
+   }
+  },
+  {
+   "id": "limits.max-tokens-capped",
+   "profile": "static",
+   "spec": "SPEC 1 MAX_OUTPUT_TOKENS",
+   "why": "a larger max_tokens is lowered to GATEWAY_MAX_OUTPUT_TOKENS (256 in this profile) before it reaches the node",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "max_tokens": 100000
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "json": {
+     "options.num_predict": 256
+    }
+   }
+  },
+  {
+   "id": "limits.num-predict-unlimited-capped",
+   "profile": "static",
+   "spec": "SPEC 1 MAX_OUTPUT_TOKENS (-1 means no limit)",
+   "why": "'no limit' (-1) becomes the gateway's maximum, never an unbounded generation (CWE-400)",
+   "request": {
+    "method": "POST",
+    "path": "/api/chat",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "stream": false,
+     "options": {
+      "num_predict": -1
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "message.content": "conformance reply",
+     "done": true
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "json": {
+     "options.num_predict": 256
+    }
+   }
   },
   {
    "id": "quota.first-request",
@@ -1796,6 +2311,163 @@
     "json": {
      "data.0.id": "${model}"
     }
+   }
+  },
+  {
+   "id": "trust.model-by-id-hidden",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility; 3 GET /v1/models/{id}",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models/${model}",
+    "key": "${trusted_key}"
+   },
+   "expect": {
+    "status": 404,
+    "json": {
+     "error.code": "model_not_found"
+    }
+   }
+  },
+  {
+   "id": "trust.ps-hidden",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility; 3 GET /api/ps",
+   "request": {
+    "method": "GET",
+    "path": "/api/ps",
+    "key": "${trusted_key}"
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "models": 0
+    }
+   }
+  },
+  {
+   "id": "trust.show-hidden",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility; 3 POST /api/show",
+   "request": {
+    "method": "POST",
+    "path": "/api/show",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}"
+    }
+   },
+   "expect": {
+    "status": 404,
+    "types": {
+     "error": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.embeddings-no-eligible",
+   "profile": "registered",
+   "spec": "SPEC 9 no fallback; 3 POST /v1/embeddings",
+   "request": {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "input": "a"
+    }
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_eligible_node"
+    },
+    "types": {
+     "error.message": "string"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   }
+  },
+  {
+   "id": "trust.embed-no-eligible-ollama",
+   "profile": "registered",
+   "spec": "SPEC 9 no fallback; 3 POST /api/embed",
+   "request": {
+    "method": "POST",
+    "path": "/api/embed",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "input": "a"
+    }
+   },
+   "expect": {
+    "status": 503,
+    "types": {
+     "error": "string"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   }
+  },
+  {
+   "id": "trust.completions-no-eligible",
+   "profile": "registered",
+   "spec": "SPEC 9 no fallback; 3 POST /v1/completions",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "a"
+    }
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_eligible_node"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   }
+  },
+  {
+   "id": "trust.embeddings-public-key",
+   "profile": "registered",
+   "spec": "SPEC 9; 3 POST /v1/embeddings; 7 signing",
+   "request": {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "key": "${public_key}",
+    "body": {
+     "model": "${model}",
+     "input": "a"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "data": 1
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "headers_present": [
+     "x-p2p-gateway",
+     "x-p2p-timestamp",
+     "x-p2p-nonce",
+     "x-p2p-signature"
+    ],
+    "headers_absent": [
+     "authorization",
+     "x-api-key"
+    ],
+    "path": "/api/embed"
    }
   },
   {

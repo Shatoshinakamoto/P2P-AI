@@ -65,7 +65,11 @@ flowchart LR
    `"trust"` and lists nodes below it as excluded with the reason (`node trust public is below trusted`).
 6. **Go gateway: project files.** A workspace copy (`POST /v1/projects/{id}/workspace/sync`) sends project files to a
    node, so it uses only nodes at or above the starting key's `min_trust`, and an existing copy on a lower node is not
-   reused; with only lower nodes it answers 503 `no_eligible_node`.
+   reused; with only lower nodes it answers 503 `no_eligible_node`. A workspace tool call
+   (`POST /v1/projects/{id}/workspace/tools/{tool}`) sends the caller's arguments to the copy's node, so every call
+   checks that node against the caller's level (the key's `min_trust`, raised by `X-P2P-Trust`) and answers 503
+   `no_eligible_node` when it is lower, for example after an admin lowered it; the tool list then marks its tools
+   unavailable for that caller.
 
 Code: `TypeScript/src/core.ts` (`Trust`, `parseTrust`, `meetsTrust`, `stricterTrust`, `KeyStore`, `Registry`),
 `TypeScript/src/server.ts` (`plan`, `requiredTrust`, `setNodeTrust`, `infer`); `Rust/src/core.rs` (`Trust`,
@@ -77,7 +81,7 @@ Code: `TypeScript/src/core.ts` (`Trust`, `parseTrust`, `meetsTrust`, `stricterTr
 `setNodeTrust`), `scheduler.go` (`rankLocked`, `Candidates`, `Distributed`, `Explain`), `server.go` (`plan`,
 `infer`), `core.go` (`KeyStore.TrustOf`, `CreateWithTrust`), `shared_registry.go` (`P:nodetrust`,
 `decodeSharedNode`), `node_approval.go` (`trustFor`), `node_workspace.go` (`startSync`, `peerMeets`),
-`api_embeddings.go` and `api_models.go`. Paths are under `P2P-AI-Gateways/`.
+`node_workspace_tools.go` (`runHostTool`, `listWorkspaceTools`), `api_embeddings.go` and `api_models.go`. Paths are under `P2P-AI-Gateways/`.
 
 ## 3. How it is secure
 
@@ -93,6 +97,7 @@ Code: `TypeScript/src/core.ts` (`Trust`, `parseTrust`, `meetsTrust`, `stricterTr
 | A tampered Redis record or approvals file raises a node (Go) | Stored levels are re-checked on every read with the same exact allow-list; a bad level skips the Redis node or refuses the approvals file at start-up. A Go node record built without a level is `public` (the zero value), the lowest | CWE-20, CWE-1188 |
 | Replicas disagree about a node's level (Go, Redis) | An admin change is written to Redis before it applies anywhere; if Redis refuses, nothing changes (503) | NIST SC-24 |
 | Project files reach a lower node through a workspace copy (Go) | The copy uses the same rule as a prompt: only nodes at or above the key's `min_trust` | NIST AC-4 |
+| Tool arguments reach a lower node (Go workspace tools) | Each call checks the copy's node against the caller's level, which may be stricter than the copier's; a node lowered after the copy gets no more calls | NIST AC-4 |
 | Who changed a node's level is unknown | Every change is logged (`node trust changed: node_id=… name=… from=… to=…`) with gateway-validated values only | NIST AU-2, AU-3 |
 | A user learns where their prompt ran | The job record shows the level, not the node | CWE-200 |
 | A non-admin changes levels | `POST /v1/admin/nodes/{id}/trust` needs the admin key (401 without a key, 403 with a user key); failures feed the lockout | NIST AC-3, CWE-307 |
@@ -164,7 +169,7 @@ the header raising but never lowering; a refused unknown or repeated header; mod
 level changes, immediate lowering and reset on re-registration; the static node as `private`; tiered drafts and
 failover never reaching a lower node; the distributed cluster; and state-file loading of old and damaged keys. The Go
 tests also cover embeddings, Redis shared mode (an admin change reaching another replica, a re-registration clearing
-it, a bad stored level skipping the node), approvals with a level, the approvals file, and workspace copies.
+it, a bad stored level skipping the node), approvals with a level, the approvals file, workspace copies and workspace tool calls.
 
 ## 5. Dependencies
 
@@ -204,3 +209,4 @@ None added. The gateways use only what they already had (Node.js standard librar
 | Go: 503 `service_unavailable` from `POST /v1/admin/nodes/{id}/trust` | Redis (`GATEWAY_REDIS_URL`) refused the write | Check Redis; the level did not change anywhere |
 | Go: a Redis node is missing from `GET /v1/status` on every replica | Its stored level or override is not an exact level name (hand-edited Redis) | Delete the bad `<prefix>:nodetrust` entry or let the node register again |
 | Go: workspace copy answers 503 `no_eligible_node` | Only nodes below the key's `min_trust` can hold copies | Raise a node, or copy with a key that may use that level |
+| Go: workspace tool call answers 503 `no_eligible_node` | The copy's node is below the caller's level (lowered by an admin, or the caller needs more than the member who copied) | Raise the node, or copy the project again with the caller's key |

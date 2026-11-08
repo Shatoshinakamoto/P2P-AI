@@ -87,5 +87,6 @@ CARGO_NET_OFFLINE=true python3 P2P-AI-Gateways/conformance/run.py -g rust
 ## `test_run.py`
 
 Unit tests for the runner itself (standard library `unittest`, no gateway started): the fixture allow-list refuses
-broken files, each kind of expectation fails on a wrong answer, a failed "must not echo" check never prints the
-value, stream parsing, and redaction. Run them after changing `run.py`.
+broken files (also misspelt `mock_expect`, `retry`, `mocks` and `format`), each kind of expectation fails on a wrong
+answer, the check on the request a mock received, a failed "must not echo" check never prints the value, chat and
+completion stream parsing, and redaction. Run them after changing `run.py`.

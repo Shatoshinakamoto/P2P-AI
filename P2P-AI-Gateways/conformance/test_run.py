@@ -8,7 +8,8 @@ Security cases covered:
     - the fixture format is an allow-list: unknown keys, duplicate ids and unknown profiles are refused (CWE-20);
     - a failed body_not_contains check never prints the value it found (CWE-532);
     - the redactor hides every secret it was given, longest first, in any text (CWE-532);
-    - an unknown ${variable} is an error, not an empty string (fail closed).
+    - an unknown ${variable} is an error, not an empty string (fail closed);
+    - mock_expect, retry, mocks and format are allow-listed too, so a misspelt check cannot pass silently (CWE-20).
 
 Run: python3 -m unittest P2P-AI-Gateways/conformance/test_run.py   (standard library only)
 """
@@ -59,6 +60,12 @@ class SuiteFile(unittest.TestCase):
         bad.append(("unknown gateway", s))
         s = self.base(); s["profiles"]["p"]["env"] = {"PATH": "/tmp"}; bad.append(("non-GATEWAY env", s))
         s = self.base(); s["version"] = 2; bad.append(("version", s))
+        s = self.base(); s["cases"][0]["mock_expect"] = {"mock": "node", "jsn": {}}; bad.append(("unknown mock_expect key", s))
+        s = self.base(); s["cases"][0]["mock_expect"] = {"mock": "nodee"}; bad.append(("mock_expect names no mock", s))
+        s = self.base(); s["cases"][0]["retry"] = {"attempts": 3, "intervl_s": 1}; bad.append(("unknown retry key", s))
+        s = self.base(); s["cases"][0]["expect"]["format"] = "json-lines"; bad.append(("unknown format", s))
+        s = self.base(); s["profiles"]["p"]["mocks"] = {"node": {"fail-all": True}}; bad.append(("unknown mock key", s))
+        s = self.base(); s["cases"][0]["save"] = {"x": 1}; bad.append(("save value not a path", s))
         for why, obj in bad:
             with self.subTest(why), self.assertRaises(run.SuiteError):
                 run.load_suite(self.write(obj))
@@ -120,6 +127,24 @@ class Checks(unittest.TestCase):
         self.assertTrue(run.parse_ndjson(nd.replace(b'"done":true', b'"done":false'), "message.content")[1])
         exp = {"status": 200, "format": "ndjson", "content": "abc"}
         self.assertTrue(run.check_expect(exp, resp(200, nd), {}))
+
+    def test_completion_stream(self):
+        sse = (b': p2p {"job":"j"}\n\ndata: {"object":"text_completion","choices":[{"text":"a"}]}\n\n'
+               b'data: {"object":"text_completion","choices":[{"text":"b"}]}\n\ndata: [DONE]\n\n')
+        self.assertEqual(run.parse_sse(sse, "completion"), ("ab", []))
+        self.assertTrue(run.parse_sse(sse)[1])  # not chat.completion.chunk objects
+        self.assertTrue(run.check_expect({"status": 200, "format": "sse-completion", "content": "abc"}, resp(200, sse), {}))
+
+    def test_mock_request_json(self):
+        class State:
+            def snapshot(self):
+                return [{"method": "POST", "path": "/api/chat", "headers": {"x-p2p-signature": "<redacted>"},
+                         "body": {"model": "m", "options": {"num_predict": 4096}}}]
+        mocks = {"node": (None, State())}
+        self.assertTrue(run.check_mock({"mock": "node", "json": {"options.num_predict": 256}}, mocks, {}))
+        self.assertTrue(run.check_mock({"mock": "node", "json": {"options.top_k": 1}}, mocks, {}))
+        self.assertEqual(run.check_mock({"mock": "node", "path": "/api/chat", "headers_present": ["x-p2p-signature"],
+                                         "json": {"options.num_predict": 4096, "model": "${model}"}}, mocks, {"model": "m"}), [])
 
     def test_redactor_and_substitute(self):
         red = run.Redactor()

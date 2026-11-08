@@ -8,7 +8,10 @@ design in [features/gateway-conformance.md](../features/gateway-conformance.md).
 carries its own `spec` reference and, where the reason is not obvious, a `why`.
 
 The file was added on 2026-11-08 by the "Finish the Master-TODO" work stream (MASTER-TODO section 11, language plan),
-with 92 cases written from `P2P-AI-Gateways/SPEC.md` and checked against all four gateways.
+with 92 cases written from `P2P-AI-Gateways/SPEC.md` and checked against all four gateways. Later the same day the
+same work stream added 26 cases for the routes PR #71 brought to all four gateways (one model, `ETag`/304, loaded
+models, model metadata, legacy text completions, embeddings, the output-token cap) and for their trust rules: 118
+cases in all.
 
 ## Format
 
@@ -30,8 +33,9 @@ with 92 cases written from `P2P-AI-Gateways/SPEC.md` and checked against all fou
 }
 ```
 
-Every key is on an allow-list; an unknown key, a duplicate id within a profile, an unknown profile or a case without
-`expect.status` stops the run with exit 2.
+Every key is on an allow-list, including those inside `mocks`, `mock_expect` and `retry`; an unknown key, a duplicate id
+within a profile, an unknown profile, a `mock_expect` naming a mock the profile does not start, an unknown `format` or a
+case without `expect.status` stops the run with exit 2.
 
 ### Top level
 
@@ -49,7 +53,7 @@ Every key is on an allow-list; an unknown key, a duplicate id within a profile, 
 |---|---|---|---|
 | `why` | string | none | What the profile is for. |
 | `env` | object of strings | `{}` | Extra `GATEWAY_*` settings (only names matching `GATEWAY_[A-Z0-9_]+`). Values may use `${...}` variables. |
-| `mocks` | object | `{"node": {}}` | Mock nodes to start, by name. `{"fail_all": true}` makes one answer 500 to every request. Each mock's URL is `${mock_url.<name>}`. |
+| `mocks` | object | `{"node": {}}` | Mock nodes to start, by name (`[a-z][a-z0-9-]{0,31}`). The only option is `{"fail_all": true}`, which makes one answer 500 to every request. Each mock's URL is `${mock_url.<name>}`. |
 
 ### Case
 
@@ -63,10 +67,10 @@ Every key is on an allow-list; an unknown key, a duplicate id within a profile, 
 | `skip_reason` | string | with `gateways` | Shown on the SKIP line. |
 | `request` | object | yes | See below. |
 | `expect` | object | yes | See below. |
-| `save` | object | no | `{"variable": "json.path"}`: store values from the answer for later cases. A name ending in `_key` or `_token` is treated as a secret and redacted. |
+| `save` | object | no | `{"variable": "json.path"}`: store values from the answer for later cases, as strings. A name ending in `_key` or `_token` is treated as a secret and redacted. |
 | `save_headers` | object | no | `{"variable": "header-name"}`. |
-| `retry` | object | no | `{"attempts": n, "interval_s": s}`: repeat until the expectations hold (for start-up). |
-| `mock_expect` | object | no | Checks on the newest POST a mock received: `mock` (name), `path`, `headers_present`, `headers_absent` (lower-case names). |
+| `retry` | object | no | `{"attempts": n, "interval_s": s}` (no other keys): repeat until the expectations hold (for start-up). |
+| `mock_expect` | object | no | Checks on the newest POST a mock received: `mock` (name, required, one of the profile's mocks), `path`, `headers_present`, `headers_absent` (lower-case names), `json` (dotted path → value in the request body the node got, compared like `expect.json`; for example `{"options.num_predict": 256}` checks the output-token cap). |
 
 ### Request
 
@@ -96,8 +100,8 @@ name. An unknown variable fails the case (it never becomes an empty string).
 | `headers` | object name → regex | the header exists and fully matches the regular expression. |
 | `headers_absent` | array | none of these headers is present. |
 | `body_contains` / `body_not_contains` | array of strings | the raw body contains / does not contain each string. A failed `body_not_contains` never prints the value. |
-| `format` | `sse`, `ndjson`, `ndjson-generate` | the body is a valid OpenAI SSE stream (chunks, a `: p2p` status comment, ending with `[DONE]`) or Ollama NDJSON ending with `done: true`. |
-| `content` | string | with `format`: the streamed text joined together. |
+| `format` | `sse`, `sse-completion`, `ndjson`, `ndjson-generate` | the body is a valid OpenAI SSE stream (`chat.completion.chunk` objects, or `text_completion` objects for `sse-completion`; a `: p2p` status comment; ending with `[DONE]`) or Ollama NDJSON ending with `done: true`. |
+| `content` | string | with `format`: the streamed text joined together (`choices.0.delta.content`, `choices.0.text`, `message.content` or `response`). |
 
 ## How to add, change or remove a case
 

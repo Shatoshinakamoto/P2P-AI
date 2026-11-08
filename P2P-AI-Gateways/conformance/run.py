@@ -65,6 +65,10 @@ REQUEST_KEYS = {"method", "path", "key", "headers", "body", "body_size"}
 EXPECT_KEYS = {"status", "json", "present", "absent", "types", "len", "ge", "headers", "headers_absent",
                "body_contains", "body_not_contains", "format", "content", "find"}
 PROFILE_KEYS = {"why", "env", "mocks"}
+MOCK_KEYS = {"fail_all"}
+MOCK_EXPECT_KEYS = {"mock", "path", "headers_present", "headers_absent", "json"}
+RETRY_KEYS = {"attempts", "interval_s"}
+FORMATS = {"sse", "sse-completion", "ndjson", "ndjson-generate"}
 
 
 class SuiteError(Exception):
@@ -91,6 +95,14 @@ def load_suite(path: Path) -> dict:
         for k, v in prof.get("env", {}).items():
             if not re.fullmatch(r"GATEWAY_[A-Z0-9_]{1,64}", k) or not isinstance(v, str):
                 raise SuiteError(f"profile {name}: env {k!r} must be a GATEWAY_* string")
+        mocks = prof.get("mocks", {"node": {}})
+        # SECURITY: mocks are allow-listed like everything else, so a typo cannot quietly start a
+        # healthy mock where a broken one was meant (CWE-20).
+        if not isinstance(mocks, dict) or not mocks:
+            raise SuiteError(f"profile {name}: mocks must be a non-empty object")
+        for mname, mopt in mocks.items():
+            if not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", mname) or not isinstance(mopt, dict) or set(mopt) - MOCK_KEYS:
+                raise SuiteError(f"profile {name}: mock {mname!r} has a bad name or unknown keys")
     seen = set()
     for c in cases:
         cid = c.get("id") if isinstance(c, dict) else None
@@ -105,8 +117,23 @@ def load_suite(path: Path) -> dict:
                 raise SuiteError(f"{cid}: unknown {what} keys {sorted(set(obj) - keys) if isinstance(obj, dict) else obj}")
         if c.get("profile") not in profiles:
             raise SuiteError(f"{cid}: unknown profile {c.get('profile')!r}")
+        # SECURITY: the optional blocks are allow-lists too; a misspelt check would otherwise never
+        # run and the case would pass without checking anything (CWE-20).
+        if "mock_expect" in c:
+            me = c["mock_expect"]
+            if not isinstance(me, dict) or set(me) - MOCK_EXPECT_KEYS:
+                raise SuiteError(f"{cid}: unknown mock_expect keys {sorted(set(me) - MOCK_EXPECT_KEYS) if isinstance(me, dict) else me}")
+            if me.get("mock") not in profiles[c["profile"]].get("mocks", {"node": {}}):
+                raise SuiteError(f"{cid}: mock_expect names no mock of profile {c['profile']}")
+        if "retry" in c and (not isinstance(c["retry"], dict) or set(c["retry"]) - RETRY_KEYS):
+            raise SuiteError(f"{cid}: retry takes only {sorted(RETRY_KEYS)}")
+        for blk in ("save", "save_headers"):
+            if blk in c and (not isinstance(c[blk], dict) or not all(isinstance(v, str) for v in c[blk].values())):
+                raise SuiteError(f"{cid}: {blk} must map names to strings")
         if "status" not in c.get("expect", {}):
             raise SuiteError(f"{cid}: expect.status is required")
+        if "format" in c["expect"] and c["expect"]["format"] not in FORMATS:
+            raise SuiteError(f"{cid}: format must be one of {sorted(FORMATS)}")
         for g in c.get("gateways", []):
             if g not in ALL_GATEWAYS:
                 raise SuiteError(f"{cid}: unknown gateway {g!r}")
@@ -224,8 +251,14 @@ def http_call(base_port: int, method: str, path: str, headers: list[tuple[str, s
 
 
 # ------------------------------------------------------------------------------------------------ stream parsing
-def parse_sse(body: bytes) -> tuple[str, list[str]]:
-    """Parse an OpenAI SSE stream. Returns (joined delta content, problems)."""
+def parse_sse(body: bytes, kind: str = "chat") -> tuple[str, list[str]]:
+    """Parse an OpenAI SSE stream. Returns (joined content, problems).
+
+    kind "chat": chat.completion.chunk objects, content from choices.0.delta.content.
+    kind "completion": text_completion objects (legacy /v1/completions), content from choices.0.text.
+    """
+    obj, field = ("chat.completion.chunk", "choices.0.delta.content") if kind == "chat" else \
+        ("text_completion", "choices.0.text")
     problems, content, datas, comments = [], [], [], 0
     for line in body.decode("utf-8", "replace").splitlines():
         if line.startswith(":"):
@@ -242,9 +275,9 @@ def parse_sse(body: bytes) -> tuple[str, list[str]]:
         except ValueError:
             problems.append(f"data line is not JSON: {d[:60]!r}")
             continue
-        if chunk.get("object") != "chat.completion.chunk":
-            problems.append("chunk object is not chat.completion.chunk")
-        piece = dig(chunk, "choices.0.delta.content")
+        if chunk.get("object") != obj:
+            problems.append(f"chunk object is not {obj}")
+        piece = dig(chunk, field)
         if isinstance(piece, str):
             content.append(piece)
     if comments == 0:
@@ -333,16 +366,23 @@ def check_expect(exp: dict, r: Response, variables: dict) -> list[str]:
             out.append("body contains a value it must not echo")  # never print the value itself
     fmt = exp.get("format")
     if fmt:
-        content, problems = (parse_sse(r.body) if fmt == "sse" else
-                             parse_ndjson(r.body, "response" if fmt == "ndjson-generate" else "message.content"))
+        if fmt in ("sse", "sse-completion"):
+            content, problems = parse_sse(r.body, "chat" if fmt == "sse" else "completion")
+        else:
+            content, problems = parse_ndjson(r.body, "response" if fmt == "ndjson-generate" else "message.content")
         out += problems
         if "content" in exp and content != exp["content"]:
             out.append(f"streamed content {content!r}, want {exp['content']!r}")
     return out
 
 
-def check_mock(spec: dict, mocks: dict) -> list[str]:
-    """Check the newest request a mock node received (mock_expect block)."""
+def check_mock(spec: dict, mocks: dict, variables: dict | None = None) -> list[str]:
+    """Check the newest POST a mock node received (mock_expect block); return the differences.
+
+    spec: the case's mock_expect (validated by load_suite). mocks: name -> (server, MockState).
+    variables: for ${...} in the json values. The json check reads the node request's JSON body,
+    for example that the gateway capped options.num_predict before sending it on.
+    """
     state = mocks[spec["mock"]][1]
     reqs = [r for r in state.snapshot() if r["method"] == "POST"]
     if not reqs:
@@ -356,6 +396,11 @@ def check_mock(spec: dict, mocks: dict) -> list[str]:
     for h in spec.get("headers_absent", []):
         if h in last["headers"]:
             out.append(f"node request carries header {h}, must not")
+    body = last.get("body")
+    for path, val in substitute(spec.get("json", {}), variables or {}).items():
+        got = dig(body, path) if isinstance(body, (dict, list)) else _MISSING
+        if got is _MISSING or not same(got, val):
+            out.append(f"node request {path} = {got if got is not _MISSING else '<missing>'!r}, want {val!r}")
     return out
 
 
@@ -483,7 +528,7 @@ def run_case(case: dict, port: int, variables: dict, mocks: dict, redact: Redact
         else:
             problems = check_expect(case["expect"], r, variables)
             if not problems and "mock_expect" in case:
-                problems = check_mock(case["mock_expect"], mocks)
+                problems = check_mock(case["mock_expect"], mocks, variables)
             if not problems:
                 for name, path in case.get("save", {}).items():
                     val = dig(r.json, path)
