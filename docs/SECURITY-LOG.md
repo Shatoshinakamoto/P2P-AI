@@ -1,3 +1,37 @@
+## 2026-11-08 — Fuzz tests for the Go gateway's untrusted inputs; output-token cap missing (open)
+- **Type:** hardening (dynamic testing of parsers of untrusted input). An open risk was found and reported.
+- **CVE / CWE / advisory:** no CVE (project code). The tests check CWE-20, CWE-117, CWE-209, CWE-287, CWE-345, CWE-347, CWE-384, CWE-409 and CWE-918. Open finding: CWE-770 (allocation of resources without limits).
+- **Severity:** not scored (pre-release). Open finding: any holder of a user API key can make a peer node generate tokens until EOS or the gateway's job timeout (`NODE_TIMEOUT_SEC`, 300 s by default) on every request it is allowed to send. The cost is node availability and the node owner's hardware time. Token quotas count the result afterwards.
+- **Affected:** new `P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go` (tests only, no gateway code changed). The finding is in `server.go` (`parseOpenAI`, `parseOllama`), `node_attach.go` (`dispatch`), and the five nodes' Ollama adapters.
+- **What changed:** five Go fuzz tests cover:
+  - client chat and generate bodies;
+  - admin plan requests, with an independent `P2PGPU-PLAN-V1` reference decoder;
+  - every node-port message, against a real attached session;
+  - node job results;
+  - Redis node records.
+
+  Their seed corpora run with every `go test`. See [features/fuzz-testing.md](features/fuzz-testing.md).
+- **Open finding and plan:**
+  - OpenAI `max_tokens` accepts any positive integer.
+  - Ollama `options.num_predict`, `num_ctx`, `top_k`, `seed` and `stop` pass through unchecked, including `num_predict: -1`, which means no limit in Ollama.
+  - The nodes map `max_tokens` to Ollama `num_predict` unchecked.
+  - The gateway-API work is adding `GATEWAY_MAX_OUTPUT_TOKENS` (default and cap) and option ranges in PR #45. The node-hardening work has the node-side cap.
+  - Until both merge, keep `NODE_TIMEOUT_SEC` low and per-key concurrency limits tight on public gateways.
+- **Why it is secure now:** every gateway parser of client, node and Redis input is under dynamic testing with invariant checks (NIST SSDF PW.8, SP 800-53 SA-11(8), SI-10). Not a compliance claim. The resource bound is not fixed yet, so it is not claimed.
+- **Verification:**
+  - `gofmt` and `go vet` are clean, and `go test -race ./...` passes.
+  - Coverage-guided runs, 60 s each with 4 workers, found nothing:
+
+    | Fuzz test | Runs |
+    |---|---|
+    | `FuzzParseChatRequest` | 1,662,790 |
+    | `FuzzPlanRequest` | 1,578,200 |
+    | `FuzzNodeAttachMessages` | 863,246 |
+    | `FuzzDecodeResult` | 1,203,347 |
+    | `FuzzDecodeSharedNode` | 1,622,645 |
+
+  - The seeds reach the success path of every parser (coverage checked: `parseOpenAI` 89%, `parseOllama` 89%, `sign` 79%, `decodeSharedNode` 65%).
+  - `govulncheck` was not run (no vulnerability database access from the sandbox). No module was added.
 ## 2026-11-08 — Fuzzing of the C++ runtime's decoders; GGUF tensor table over-allocation fixed
 - **Type:** patch (GGUF parser) and hardening (fuzz testing of every untrusted-input decoder; a Clang build fix)
 - **CVE / CWE / advisory:** CWE-789 (memory allocation with an excessive size value), CWE-770 (allocation without limits). The fuzz targets also check for CWE-125, CWE-787, CWE-190, CWE-409, CWE-347, CWE-117 and CWE-150. No CVE: this is project code.

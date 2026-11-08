@@ -1,3 +1,31 @@
+## 2026-11-08 - Fuzz tests for the Go gateway's untrusted JSON inputs
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go`: five native Go fuzz tests (`go test -fuzz`):
+  - `FuzzParseChatRequest`: OpenAI and Ollama chat and generate bodies;
+  - `FuzzPlanRequest`: `POST /v1/admin/plans`, with an independent reference decoder of `P2PGPU-PLAN-V1`;
+  - `FuzzNodeAttachMessages`: every node-port endpoint, against a real attached node session;
+  - `FuzzDecodeResult`: node job results, gzip and base64;
+  - `FuzzDecodeSharedNode`: node records read back from Redis.
+
+  Each test checks the parser's promises: fixed printable refusals, allow-listed options, no 500 on the node port, a session that survives every input, the 8 MiB result cap, the result digest, and the SSRF check on Redis records. The seed corpora run with every `go test`. Documented in [features/fuzz-testing.md](features/fuzz-testing.md).
+
+### Changed
+- [manual-test-procedure.md](manual-test-procedure.md): `go test` includes the gateway's fuzz seeds, and a PR that changes a gateway parser gets at least 60 s of `go test -fuzz` per affected test.
+- [MASTER-TODO.md](MASTER-TODO.md) section 2, the docs index and the Go gateway README.
+
+### Security
+- Writing the tests showed that nothing caps how many tokens one request may generate:
+  - an OpenAI `max_tokens` of any positive integer passes;
+  - an Ollama `options.num_predict` of any value passes, including -1 (no limit in Ollama);
+  - the nodes pass `max_tokens` to Ollama unchecked.
+
+  Only the job timeout bounds it. Reported to the gateway-API work, which is adding `GATEWAY_MAX_OUTPUT_TOKENS` and option ranges in PR #45, and to the node-hardening work. See [SECURITY-LOG.md](SECURITY-LOG.md).
+
+### Verification
+- `gofmt` and `go vet` are clean. The seed corpora pass with `go test ./internal/gateway`.
+- Each fuzz test ran for 60 s with 4 workers and found nothing (counts in [SECURITY-LOG.md](SECURITY-LOG.md)).
+
 ## 2026-11-08 - Fuzz targets for the C++ runtime's decoders; GGUF parser over-allocation fixed
 
 ### Added
