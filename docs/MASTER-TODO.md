@@ -207,10 +207,10 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 ## 12. Public network (before strangers can join)
 
-- [ ] Trust domains (private, trusted, public) and a rule that sensitive prompts never go to public nodes. (security-model.md)
-- [ ] Defences against malicious node output (redundant sampling) and against fake identities (Sybil). (security-model.md; THREAT-MODEL.md)
-- [ ] Reputation, quotas and resource accounting; credits or economics if wanted. (ROADMAP M8; BEGINNERS_GUIDE.md)
-- [ ] Abuse policy, contributor consent and incident response. (NEXT_TODO section 6)
+- [~] Trust domains (private, trusted, public) and a rule that sensitive prompts never go to public nodes. Designed 2026-11-08 in [public-network.md](public-network.md) section 2 (node level set only by the operator, required level per key and per request, filter on every stage, no fallback); building it in the four gateways is next. (security-model.md)
+- [~] Defences against malicious node output (redundant sampling) and against fake identities (Sybil). Designed 2026-11-08 in [public-network.md](public-network.md) sections 3 and 5 (known-answer checks, duplicate checks on higher-level nodes, digest checks, enrollment limits, contributor accounts with MFA, slow start); not built. (security-model.md; THREAT-MODEL.md)
+- [~] Reputation, quotas and resource accounting; credits or economics if wanted. Reputation, quarantine and a contribution ledger designed 2026-11-08 in [public-network.md](public-network.md) sections 4 and 6; credits are an open question for the owner. (ROADMAP M8; BEGINNERS_GUIDE.md)
+- [~] Abuse policy, contributor consent and incident response: templates written 2026-11-08 in [policies/](policies/README.md) (acceptable use, contributor terms, incident response). An operator must fill in the contacts and retention periods and have them reviewed before publishing. Recording the accepted terms version in node approvals is still to build. (NEXT_TODO section 6)
 - [ ] Full production-readiness checklist passed. (production-readiness.md)
 
 ## 13. Clean-up of legacy code

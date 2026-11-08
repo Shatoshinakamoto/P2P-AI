@@ -1,3 +1,12 @@
+## 2026-11-08 - Public network design and policy templates
+
+### Added
+- [public-network.md](public-network.md): design for letting strangers run nodes (MASTER-TODO section 12, roadmap M8). It covers trust levels `private`, `trusted` and `public`. A node's level is set only by the operator, and each key and request sets a minimum level. The level is checked on every stage, with no fallback, so sensitive prompts never reach public nodes. It also covers known-answer and duplicate checks for bad output, digest checks, reputation and quarantine, Sybil defences, a contribution ledger, and what is not promised. Not built yet; the gateway work is next.
+- [policies/](policies/README.md): templates for an acceptable use policy, contributor terms (consent) and incident response. They have placeholders for contacts and retention periods and need review before an operator publishes them.
+
+### Changed
+- [security-model.md](security-model.md): the "known vulnerabilities" list described the October code (unsigned web session cookie, fail-open web rate limits, Go gateway without auth or TLS). All three are fixed, checked against the code. The prompt-privacy row now links the design.
+- [MASTER-TODO.md](MASTER-TODO.md) section 12: four items marked partly done (designed or drafted), with links. [architecture.md](architecture.md) and the runtime's THREAT-MODEL link the design from their trust profile tables. Docs index updated.
 ## 2026-11-08 - One-command peer-node setup, public gateway Compose file, optional PostgreSQL
 
 ### Added
