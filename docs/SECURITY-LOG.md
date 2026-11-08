@@ -41,7 +41,7 @@
   - TypeScript `npm test`: 147 pass, 4 skipped (3 Windows-only).
   - Go: `go test -race ./...` ok; `GOOS=windows go vet` and the Windows test build ok; `GOOS=darwin go build` ok.
   - Rust: unit 25, keyfile 6, tls 10, integration 25; clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`.
-  - Pending: the Windows tests on the owner's PC (`go test ./internal/node -run KeyFile`, `cargo test --test keyfile`, `pytest tests/test_keyfile.py`, `npm test`).
+  - Windows 11 on the owner's PC, 2026-11-08, PR #44 head `3ed78e9`: the owner-only ACL, tightening and bad-file tests pass in Go (`TestWindowsKeyFile*`), Rust (`cargo test --test keyfile`: 5 passed, including `windows::*`), Python (`tests/test_keyfile.py` in 314 passed, 4 skipped) and TypeScript (`npm test`: 190 pass, 5 skipped, 0 fail).
 
 ## 2026-11-08 — Nodes: bounded graceful shutdown, bounded retries and jittered reconnect
 - **Type:** hardening
@@ -88,7 +88,7 @@
 - **Why it is secure now:** verification can't be turned off (there is no insecure option), the pin only adds a check, and the node can prove its identity to the gateway (NIST SP 800-53 SC-8, SC-13, IA-3; SP 800-52r2; OWASP ASVS V9.1, V9.2). Engineering controls, not a compliance claim.
 - **Accepted risks:** no CRL or OCSP checking (as in the other nodes; use short-lived certificates or the pin); a single pin with no backup; the ring provider is not FIPS 140-3 validated (use the rustls `aws-lc-rs` FIPS provider or a validated sidecar where FIPS is required).
 - **Dependencies & CVE status:** `rustls` 0.23.46 and `webpki-roots` 1.0.11 were already in the build through ureq and are now direct; `rcgen` 0.14.10 is test-only. `cargo audit` 0.22.2 on 2026-11-08 against RustSec database commit 309392b (2026-11-06, 1422 advisories): no findings in the 139 crates of `Cargo.lock`.
-- **Verification:** `cargo test` (integration `http_client_never_follows_redirects`; tls 10 tests: wrong CA, built-in roots and a correct pin on an untrusted chain fail with `UnknownIssuer`, host mismatch with `certificate not valid for name`, a missing client certificate with `CertificateRequired`, a rogue client CA with `UnknownCA`, a wrong pin with `certificate pin mismatch`), clippy `-D warnings` for Linux and Windows targets.
+- **Verification:** `cargo test` (integration `http_client_never_follows_redirects`; tls 10 tests: wrong CA, built-in roots and a correct pin on an untrusted chain fail with `UnknownIssuer`, host mismatch with `certificate not valid for name`, a missing client certificate with `CertificateRequired`, a rogue client CA with `UnknownCA`, a wrong pin with `certificate pin mismatch`), clippy `-D warnings` for Linux and Windows targets. On Windows 11 (owner's PC, 2026-11-08) the 10 tls tests pass after two test-only fixes: the test server now closes a refused handshake gracefully, so the node reads the `CertificateRequired` alert instead of a TCP reset (os error 10053), and the absolute-path case uses a drive path.
 
 ## 2026-11-08 — Nodes cap generated tokens per job
 - **Type:** hardening

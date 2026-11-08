@@ -132,7 +132,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [x] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3) Done 2026-11-08: rustls, [features/node-gateway-tls.md](features/node-gateway-tls.md).
 - [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md)
 - [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](features/node-windows-hardening.md).
-- [ ] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows. Code and POSIX tests done 2026-11-08 (NODE-SPEC 2.1, [features/node-key-file.md](features/node-key-file.md), PR #44); tick after the Windows tests pass on the PC.
+- [x] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows. Done 2026-11-08 (NODE-SPEC 2.1, [features/node-key-file.md](features/node-key-file.md), PR #44); the Windows tests passed on the owner's Windows 11 PC in all four languages.
 - [x] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006) Done 2026-11-08 in all five nodes: NODE-SPEC 8.1.
 - [ ] Gateway certificate: backup pin and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
 - [x] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 11, [features/node-lifecycle.md](features/node-lifecycle.md).

@@ -1,3 +1,22 @@
+## 2026-11-08 - Nodes: PR #44 run on the owner's Windows PC; three Rust tests made host-independent
+
+### Fixed
+- **Rust tests that failed only on Windows (test code only; the node is unchanged).**
+  - `register_and_capabilities` probed the PC's GPU and got a different model list. The integration tests now set `P2P_NODE_GPU_PROBE=0` once, as the Go, C++ and TypeScript tests and CI already do.
+  - `config_load_resolves_tls_paths_next_to_node_json` used `/abs/c.pem` as an absolute path. It has no drive letter, so it is not absolute on Windows; the test uses `C:\abs\c.pem` there.
+  - `mutual_tls_requires_a_client_certificate` got `WSAECONNABORTED` (os error 10053) instead of the `certificate_required` alert. The test server closed with the client's request unread, so Windows sent a reset. It now shuts down its write side and drains at most 64 KiB before closing.
+
+### Changed
+- MASTER-TODO section 5: the Go, Rust, Python and TypeScript key file item is ticked. `docs/features/node-key-file.md`, `P2P-AI-Nodes/README.md` and the key file and Rust TLS entries in `docs/SECURITY-LOG.md` record the Windows run.
+
+### Verification
+- Owner's PC (Windows 11 build 26300, Docker Desktop 29.9.2 on WSL2), PR #44 head `3ed78e9`:
+  - `p2p.py docker-p2p` with each node image: Python, Go, Rust, TypeScript and C++ all pass, 233 PASS and 0 FAIL each, cleanup ok, source not dirty.
+  - Native Windows tests: Python 314 passed, 4 skipped; TypeScript 190 pass, 5 skipped, 0 fail; Go 84 pass, 1 skip. The Windows key file tests pass in all four languages.
+  - Go: 4 tests fail on Windows (`TestToolHostSupervision`, `TestMCPHostConfig`, `TestWorkspaceDelta`, `TestWorkspaceMaterializeReuseAndSwap`). They fail the same way on main `2feddea` without this PR. They come from the workspace and MCP host work and are reported to that work stream.
+- Rust on the PC at `e400e2a`, without `P2P_NODE_GPU_PROBE`: integration 26, keyfile 5, tls 10, unit 28, all pass. Before the fix, at `3ed78e9`, integration failed 1 (host GPU) and tls failed 2.
+- Rust in the Linux sandbox at `e400e2a`: integration 26, keyfile 6, tls 10 (15 repeated runs, no flakes), unit 27; clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; `cargo fmt --check` clean.
+
 ## 2026-11-08 - Nodes: signed command envelopes parsed the same way in all five nodes (NODE-SPEC 3.1)
 
 ### Fixed

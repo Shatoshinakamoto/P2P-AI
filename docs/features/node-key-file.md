@@ -146,10 +146,11 @@ and Server 2016 and later.
 
 ## 6. Limitations and known risks
 
-- **The Windows code paths were cross-compiled and type-checked in the Linux sandbox, but not run there.** Go
-  `GOOS=windows go vet` and the test build pass, Rust clippy `x86_64-pc-windows-gnu` is clean, and TypeScript `tsc`
-  passes. The Windows tests run on the owner's PC with PR #44's Windows run. The C++ code they copy was tested there
-  before (39/39 MinGW).
+- **The Windows code paths are tested on one Windows 11 machine only.** On 2026-11-08 the owner's PC (Windows 11,
+  build 26300, an ordinary user account) ran the native Windows tests of PR #44 head `3ed78e9`. The three Windows
+  key file tests (owner-only ACL on create, tightening of an inherited or open ACL, refusal of bad files) passed in
+  Go, Rust, Python and TypeScript. The C++ code they copy was tested there before (39/39 MinGW). Domain accounts,
+  Windows Server, ReFS and network drives were not tested.
 - **TypeScript on Windows starts PowerShell once per node start** (about 0.3-1 s). Under AppLocker or PowerShell
   Constrained Language Mode the check may fail, and the node then refuses to start (fail closed). Run the node where
   Windows PowerShell may load `System.Security.AccessControl` types, or use another node language.

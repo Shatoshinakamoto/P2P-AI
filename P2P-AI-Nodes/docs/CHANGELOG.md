@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-08 - Windows PC run of PR #44; Rust tests made host-independent
+
+### Fixed
+- Rust tests only: the integration tests no longer probe the host GPU (`P2P_NODE_GPU_PROBE=0`, as in the other nodes), the TLS path test uses a drive path on Windows, and the mTLS test server closes a refused handshake gracefully so Windows delivers the alert instead of a reset.
+
+### Verification
+- Owner's Windows 11 PC, head `3ed78e9`: `docker-p2p` passes with all five node images (233/0 each). Native Windows: Python 314 passed / 4 skipped, TypeScript 190 pass / 5 skipped, Go 84 pass with 4 failures that main `2feddea` has too (workspace and MCP host tests). Windows key file tests pass in Go, Rust, Python and TypeScript.
+- Rust at `e400e2a` on the PC, without `P2P_NODE_GPU_PROBE`: integration 26, keyfile 5, tls 10, unit 28 pass.
+
 ## 2026-11-08 - Signed envelopes: one parser for all five nodes
 
 ### Fixed
