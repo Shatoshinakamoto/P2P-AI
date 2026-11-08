@@ -14,8 +14,11 @@ async function main(): Promise<number> {
   catch (e) { console.error("config error:", e instanceof ConfigError ? e.message : e); return 2; }
   const node = new Node(cfg);
   if (a.includes("--print-capabilities")) { console.log(JSON.stringify(await node.capabilities(), null, 1)); return 0; }
-  process.on("SIGINT", () => node.shutdown());
-  process.on("SIGTERM", () => node.shutdown());
+  // NODE-SPEC 11: SIGINT and SIGTERM start a graceful shutdown. On Windows Node delivers Ctrl+Break as SIGBREAK and
+  // closing the console window as SIGHUP (SIGHUP is left alone elsewhere, so `nohup` keeps working).
+  const signals: NodeJS.Signals[] = ["SIGINT", "SIGTERM", ...(process.platform === "win32" ? (["SIGBREAK", "SIGHUP"] as NodeJS.Signals[]) : [])];
+  for (const s of signals) process.on(s, () => node.shutdown());
   return node.run(a.includes("--once"));
 }
+// process.exit after run(): jobs abandoned after the grace period must not keep the process alive (NODE-SPEC 11).
 main().then((c) => process.exit(c));

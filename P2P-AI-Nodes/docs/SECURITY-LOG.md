@@ -1,5 +1,13 @@
 # Security log
 
+## 2026-11-08 — Lifecycle: bounded shutdown, retries and reconnect
+- **Type:** hardening. CWE-400, CWE-835, CWE-404, CWE-479, CWE-364.
+  - Every wait and retry is bounded: 3 attempts, a 60 s backoff cap and a 5 s shutdown grace period.
+  - Only network errors, 429 and 5xx are retried.
+  - Running jobs end with `unavailable` on shutdown.
+  - Signal handlers only set a flag.
+  - Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Nodes: bounded graceful shutdown, bounded retries and jittered reconnect").
+
 ## 2026-11-08 — Resource admission: nodes refuse gateway overcommit
 - **Type:** hardening. CWE-770, CWE-400, CWE-807, CWE-1287, CWE-190. `load_model` is refused on a busy machine or when the model can't fit in free RAM plus live free VRAM, and RAM use above `max_ram_util_pct` refuses work; every input comes from the node's own readings. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Nodes refuse gateway overcommit").
 

@@ -2,6 +2,7 @@
 import argparse
 import json
 import logging
+import os
 import signal
 import sys
 
@@ -32,10 +33,19 @@ def main(argv=None):
     if a.print_capabilities:
         print(json.dumps(node.capabilities(), indent=1))
         return 0
-    signal.signal(signal.SIGINT, lambda *_: node.shutdown())
-    if hasattr(signal, "SIGTERM"):
-        signal.signal(signal.SIGTERM, lambda *_: node.shutdown())
-    return node.run(once=a.once)
+    # NODE-SPEC 11: SIGINT and SIGTERM (Windows: Ctrl+C, and Ctrl+Break as SIGBREAK) start a graceful shutdown.
+    # The handler only sets an event, so it is safe whatever the main thread is doing.
+    for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), lambda *_: node.shutdown())
+    code = node.run(once=a.once)
+    if not node.drained:
+        # Jobs still blocked in Ollama after the grace period: exit now instead of joining their threads, so shutdown
+        # stays bounded (NODE-SPEC 11 step 3). Their connections close with the process.
+        logging.shutdown()
+        sys.stdout.flush()
+        os._exit(code)
+    return code
 
 
 if __name__ == "__main__":

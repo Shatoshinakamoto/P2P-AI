@@ -281,13 +281,38 @@ constexpr uint64_t kMaxOutputTokensCap = 1048576;
 // number >= 1. SECURITY: bounds GPU time per job whatever the gateway asks for (CWE-770); strict types (CWE-1287).
 uint64_t output_token_limit(const json& options, uint64_t limit);
 
+// ---- lifecycle (NODE-SPEC section 11, vectors "backoff"; src/lifecycle.cpp) ----
+constexpr double MAX_BACKOFF_S = 60.0;     // longest reconnect backoff
+constexpr int RETRY_ATTEMPTS = 3;          // attempts for a terminal event or command result
+constexpr double RETRY_DELAYS_S[2] = {0.5, 1.0};  // waits before the second and the third attempt
+constexpr double SHUTDOWN_GRACE_S = 5.0;   // how long shutdown waits for running jobs
+// b * (0.5 + r / 2) for r in [0, 1): between half and all of the backoff ("equal jitter").
+double backoff_delay(double backoff_s, double r);
+// min(MAX_BACKOFF_S, 2 * b).
+double next_backoff(double backoff_s);
+// True for 0 (network error), 429 and 500-599.
+bool retryable(int status);
+// backoff_delay with a fresh non-secret random r.
+double jittered(double backoff_s);
+// True for "completed" and "error" events (the only ones that are retried).
+bool is_terminal(const json& ev);
+// Calls send() up to RETRY_ATTEMPTS times while the failure (an HttpErr status, 0 for any other exception) is
+// retryable and stopping() is false; rethrows the last exception. SECURITY: bounded (CWE-400).
+void send_with_retry(const std::function<void()>& send, const std::function<bool()>& stopping);
+
 class Executor {
  public:
   using Emit = std::function<void(const std::string&, const json&)>;
   Executor(const Config& cfg, std::shared_ptr<Ollama> ol, Emit emit);
-  std::string admit(const std::string& id);  // "" = admitted else error code
+  std::string admit(const std::string& id);  // "" = admitted else error code ("unavailable" after shutdown)
   void cancel(const std::string& id);
   bool is_cancelled(const std::string& id);
+  // NODE-SPEC 11 shutdown step 2: refuse new jobs and stop every admitted one with "unavailable".
+  void shutdown();
+  // Waits until no job is active, at most `seconds`; true when idle.
+  bool wait_idle(double seconds);
+  // Why the job was stopped ("cancelled" or "unavailable"), or "" while it may run.
+  std::string stop_code(const std::string& id);
   size_t active_jobs();
   void count(const std::string& k);
   json counters();
@@ -301,7 +326,8 @@ class Executor {
   Emit emit_;
   RateLimiter limiter_;
   std::mutex mu_;
-  std::map<std::string, bool> active_;
+  std::map<std::string, std::string> active_;  // job id -> "" while running, else why it was stopped
+  bool closing_ = false;                       // set by shutdown(); guarded by mu_
   std::map<std::string, uint64_t> counters_;
 };
 
@@ -314,8 +340,13 @@ class Node {
   void register_node();  // throws
   void cycle();          // throws on failure
   int run(bool once);
+  // Asks the node to stop. Only a lock-free atomic store, so it is safe from a signal handler.
   void stop() { stop_ = true; }
   void wait_jobs();
+  // False after a shutdown that had to abandon jobs still waiting for Ollama (NODE-SPEC 11).
+  bool drained() const { return drained_; }
+  // Shutdown grace period in seconds (SHUTDOWN_GRACE_S; tests shorten it).
+  void set_shutdown_grace(double s) { grace_s_ = s; }
   json capabilities();
   json status();
   std::vector<std::string> recommended();
@@ -347,7 +378,10 @@ class Node {
   std::mutex token_mu_, model_mu_, jobs_mu_;
   std::string token_;
   std::string enroll_;  // enrollment token, sent only on hello (never logged)
-  std::atomic<bool> registered_{false}, stop_{false};
+  std::atomic<bool> registered_{false}, stop_{false}, drained_{true};
+  std::atomic<double> grace_s_{SHUTDOWN_GRACE_S};
+  bool drain();        // NODE-SPEC 11 shutdown steps 1-3
+  void stop_status();  // stops and joins the status server; idempotent
   std::atomic<bool> autoload_busy_{false};  // at most one background auto-load
   std::vector<std::thread> jobs_;
   struct StatusSrv;

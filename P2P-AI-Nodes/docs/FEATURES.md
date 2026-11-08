@@ -27,6 +27,9 @@ Modes `PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED` (origin gating), context-toke
 
 Resource admission (NODE-SPEC 4 and 8.2): `load_model` of a model not loaded yet is refused as `overloaded` on a busy machine and as `insufficient_memory` when the model's own Ollama size is bigger than free RAM plus live free CUDA/ROCm VRAM. Every reading comes from the node, never from the gateway. See [../../docs/features/node-resource-admission.md](../../docs/features/node-resource-admission.md).
 
+## Lifecycle
+NODE-SPEC 11, the same in all five nodes: jittered reconnect backoff (1 s doubling to 60 s), at most 3 attempts for terminal job events and command results (0.5 s, then 1 s; only after a network error, 429 or 5xx), cancellation checked before the Ollama call and after every chunk, and a graceful shutdown on SIGINT/SIGTERM (Windows Ctrl+C/Ctrl+Break) that ends running jobs with `unavailable` and exits within 5 s. See [../../docs/features/node-lifecycle.md](../../docs/features/node-lifecycle.md).
+
 ## Compression
 Prompts and files travel as gzip+base64 with a decompression cap (`max_decompressed_bytes`, default 16 MiB) and sha256 verification; results are gzip-compressed above `compress_min_bytes` with `result_sha256`.
 

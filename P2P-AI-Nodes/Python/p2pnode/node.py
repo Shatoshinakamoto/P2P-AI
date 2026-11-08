@@ -1,4 +1,8 @@
-"""Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server."""
+"""Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
+
+Lifecycle (NODE-SPEC section 11): jittered reconnect backoff, bounded retries for terminal events and command results,
+and a bounded graceful shutdown that ends every running job with ``unavailable`` so the gateway can fail over at once.
+"""
 import json
 import logging
 import os
@@ -8,7 +12,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, hardware, policy as pol
+from . import crypto, hardware, lifecycle, policy as pol
 from .config import HARD_MAX_MODELS, VERSION, read_enroll_token
 from .executor import Executor
 from .httpx import Http, HttpError
@@ -36,6 +40,7 @@ class Node:
         self.model_lock = threading.Lock()
         self.registered = False
         self.backoff = 1.0
+        self.drained = True  # False after a shutdown that had to abandon jobs (the CLI then exits at once)
         # Set while a background auto-load is running, so each heartbeat starts at most one.
         self._autoload_busy = threading.Event()
 
@@ -68,9 +73,19 @@ class Node:
                 self.registered = False
             raise
 
+    def _send(self, path, body, retry):
+        """POST an authenticated request; with ``retry`` follow the NODE-SPEC 11 retry rule (bounded, never during
+        shutdown)."""
+        if not retry:
+            return self._authed(path, body)
+        return lifecycle.send_with_retry(lambda: self._authed(path, body),
+                                         lambda e: e.status if isinstance(e, HttpError) else 0, self.stop.is_set)
+
     def post_event(self, job_id, event):
+        # Terminal events are retried: a lost "completed" would leave the user waiting for the job timeout.
+        terminal = isinstance(event, dict) and event.get("type") in lifecycle.TERMINAL_EVENTS
         try:
-            self._authed("/v1/node/events", {"job_id": job_id, "event": event})
+            self._send("/v1/node/events", {"job_id": job_id, "event": event}, terminal)
         except Exception as e:  # event delivery is best effort; terminal state is also visible via heartbeat
             log.warning("event post failed: %s", e)
 
@@ -146,7 +161,7 @@ class Node:
             body["error"] = {"code": code, "message": msg}
         body.update(extra)
         try:
-            self._authed("/v1/node/command_result", body)
+            self._send("/v1/node/command_result", body, True)
         except Exception as e:
             log.warning("command_result failed: %s", e)
 
@@ -204,7 +219,8 @@ class Node:
                 if not job_id or not name:
                     self._result(cid, False, "invalid_argument", "bad job")
                     return
-                err = self.executor.admit(job_id)
+                # NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
+                err = "unavailable" if self.stop.is_set() else self.executor.admit(job_id)
                 if err:
                     self.post_event(job_id, {"type": "error", "error": {"code": err, "message": "busy"}})
                     self._result(cid, False, err, "busy")
@@ -308,15 +324,32 @@ class Node:
                 log.warning("cycle failed: %s", e)
                 if once:
                     return 1
-                self.stop.wait(self.backoff)
-                self.backoff = min(60.0, self.backoff * 2)
+                # NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
+                self.stop.wait(lifecycle.jittered(self.backoff))
+                self.backoff = lifecycle.next_backoff(self.backoff)
                 continue
             self.stop.wait(self.cfg["heartbeat_interval_s"])
+        self.drained = self._drain()
         return 0
 
     def shutdown(self):
+        """Ask the node to stop (safe from a signal handler: it only sets an event). ``run`` then drains."""
         self.stop.set()
-        self.pool.shutdown(wait=False, cancel_futures=True)
+
+    def _drain(self):
+        """NODE-SPEC 11 shutdown steps 1-3: close the status server, stop every job with ``unavailable`` and wait at
+        most ``SHUTDOWN_GRACE_S`` for them to end. Returns True when no job is left running."""
+        httpd = getattr(self, "httpd", None)
+        if httpd is not None:
+            httpd.shutdown()  # waits for serve_forever (at most its 0.5 s poll); run() is never the serving thread
+            httpd.server_close()
+        self.executor.shutdown()
+        idle = self.executor.wait_idle(lifecycle.SHUTDOWN_GRACE_S)
+        self.pool.shutdown(wait=False)
+        if not idle:
+            log.warning("shutdown: %d job(s) still waiting for Ollama, abandoning them", self.executor.active_jobs())
+        log.info("stopped")
+        return idle
 
     # ---- status server ----
     def status(self):

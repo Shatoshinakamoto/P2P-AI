@@ -25,7 +25,7 @@ Ed25519 key; 32-byte seed stored hex in `identity_key_file` (created if absent).
 | 6 | `POST /v1/node/command_result` `{command_id, ok, error?:{code,message}, capabilities?}` | `{}` |
 
 Steps 3-6 send `Authorization: Bearer <session_token>`. HTTP 401 ⇒ node re-runs steps 1-3. Failures ⇒ exponential backoff
-(1 s → 60 s), never crash. Heartbeat interval default 5 s; the heartbeat response is the command channel.
+(1 s → 60 s, with jitter; section 11), never crash. Heartbeat interval default 5 s; the heartbeat response is the command channel.
 
 **Auth signature** over `"P2PNODE-AUTH-V1" ‖ client_nonce ‖ server_nonce ‖ utf8(gateway_id)`.
 The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
@@ -205,3 +205,37 @@ The policy covers `ollama_url` only; `gateway_url` is expected to be remote.
 CLI (all languages): `--config <file>` (or env `P2P_NODE_CONFIG`), `--once` (register + one heartbeat cycle, then exit),
 `--print-capabilities`, `--version`. Exit codes: 0 ok, 1 runtime failure, 2 invalid config/usage.
 `allowed_models` empty ⇒ every model in the built-in catalog is allowed (still digest-checked); non-empty ⇒ only those.
+
+## 11. Lifecycle: reconnect, retry, cancellation, shutdown (vectors `backoff`)
+Every node behaves the same way. SECURITY/availability: CWE-400, CWE-404, NIST SP 800-53 SC-5, SC-24 (fail in a known
+state).
+
+**Reconnect.** A failed cycle (network error, non-2xx answer, bad JSON, gateway identity mismatch) never stops the node.
+It waits `delay = b × (0.5 + r ÷ 2)`, with `r` uniform in [0, 1) from the language's ordinary (non-secret) random
+generator, then tries again. `b` starts at 1 s, becomes `min(60, 2 × b)` after each failure and goes back to 1 s after a
+successful cycle. The jitter spreads the reconnects of many nodes when a gateway restarts. HTTP 401 on any authenticated
+call drops the session; the next cycle registers again (steps 1-3).
+
+**Retry.** Terminal job events (`completed`, `error`) and command results are sent at most 3 times, 0.5 s and then 1 s
+apart. A further attempt is made only after a network error (status 0 in the vectors), 429 or 5xx; any other answer
+(including 401 and 404) ends the attempts. All other events (`token`, `scheduled`, ...) are sent once, because their order
+matters. Nothing is retried once shutdown has begun. A retried event can reach the gateway twice when only the answer was
+lost; the gateway ignores events for a job that has already ended.
+
+**Cancellation.** `cancel_job` ends a running job with `error{code: cancelled, message: "job cancelled"}`. The node checks
+for cancellation before it calls Ollama and after every streamed chunk, and closes the Ollama stream when it stops.
+
+**Shutdown.** SIGINT or SIGTERM starts it; on Windows also Ctrl+C and Ctrl+Break (Go and TypeScript also handle closing
+the console window, because their runtimes deliver it as a signal). In this order:
+1. No further heartbeat is sent, so no new command arrives, and the status server closes. A command still being handled
+   that would start a job is refused with `unavailable`.
+2. Every admitted job is cancelled and ends with `error{code: unavailable, message: "node shutting down"}`, so the
+   gateway can fail over at once instead of waiting for the heartbeat timeout.
+3. The node waits at most 5 s (`shutdown_grace_s`) for its jobs to end, then exits with code 0. A job still waiting
+   for Ollama's first chunk after that is abandoned: its connection closes with the process, and the gateway sees the
+   node stop heartbeating. A background `auto_load` still waiting for Ollama is treated the same way: the node never
+   waits for it past the grace period.
+
+Loaded models stay loaded in Ollama; the next start reconciles them. `--once` keeps its meaning: one cycle, wait for the
+jobs it started, exit 0 or 1. The codes `cancelled` and `unavailable` are lower-case names that the draft proto
+`ErrorCode` does not list yet; gateways treat any `error` event as the end of the job.

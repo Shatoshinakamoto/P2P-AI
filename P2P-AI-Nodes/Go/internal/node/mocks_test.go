@@ -47,6 +47,8 @@ type MockOllama struct {
 	Loaded    map[string]bool
 	Requests  []map[string]any
 	Sizes     map[string]int64 // model name -> /api/tags size in bytes (default 1000)
+	// NODE-SPEC 11 tests: ChunkDelay between /api/generate chunks (a slow model), Hang before any answer at all.
+	ChunkDelay, Hang time.Duration
 }
 
 func NewMockOllama(installed map[string]string) *MockOllama {
@@ -87,6 +89,29 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 				return
 			}
 			words := strings.Split("echo:"+b["prompt"].(string), " ")
+			if delay, hang := m.ChunkDelay, m.Hang; delay > 0 || hang > 0 {
+				// Stream slowly without holding the lock, so /api/ps and other requests still answer.
+				m.mu.Unlock()
+				defer m.mu.Lock() // taken again so the deferred Unlock above stays balanced
+				select {
+				case <-time.After(hang):
+				case <-r.Context().Done():
+					return
+				}
+				fl, _ := w.(http.Flusher)
+				for _, wd := range words {
+					if r.Context().Err() != nil {
+						return // the node closed the stream
+					}
+					writeND(w, map[string]any{"response": wd + " ", "done": false})
+					if fl != nil {
+						fl.Flush()
+					}
+					time.Sleep(delay)
+				}
+				writeND(w, map[string]any{"response": "", "done": true, "eval_count": len(words)})
+				return
+			}
 			for _, wd := range words {
 				writeND(w, map[string]any{"response": wd + " ", "done": false})
 			}
@@ -125,11 +150,15 @@ type MockGateway struct {
 	sn, cn, npub []byte
 	Priv         ed25519.PrivateKey
 	Pub          ed25519.PublicKey
+	// NODE-SPEC 11 retry tests: answer the next N terminal events / command results with FailStatus.
+	FailTerminal, FailResults, FailStatus int
+	TerminalAttempts, ResultAttempts      map[string]int
 }
 
 func NewMockGateway() *MockGateway {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
-	g := &MockGateway{GatewayIDRep: "gw-1", Events: map[string][]map[string]any{}, Results: map[string]map[string]any{}, Priv: priv, Pub: pub}
+	g := &MockGateway{GatewayIDRep: "gw-1", Events: map[string][]map[string]any{}, Results: map[string]map[string]any{}, Priv: priv, Pub: pub,
+		FailStatus: 503, TerminalAttempts: map[string]int{}, ResultAttempts: map[string]int{}}
 	g.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		g.mu.Lock()
 		defer g.mu.Unlock()
@@ -173,10 +202,26 @@ func NewMockGateway() *MockGateway {
 			writeJSON(w, map[string]any{"commands": q})
 		case "/v1/node/events":
 			id := b["job_id"].(string)
-			g.Events[id] = append(g.Events[id], b["event"].(map[string]any))
+			ev := b["event"].(map[string]any)
+			if isTerminal(ev) {
+				g.TerminalAttempts[id]++
+				if g.FailTerminal > 0 {
+					g.FailTerminal--
+					w.WriteHeader(g.FailStatus)
+					return
+				}
+			}
+			g.Events[id] = append(g.Events[id], ev)
 			writeJSON(w, map[string]any{})
 		case "/v1/node/command_result":
-			g.Results[b["command_id"].(string)] = b
+			id := b["command_id"].(string)
+			g.ResultAttempts[id]++
+			if g.FailResults > 0 {
+				g.FailResults--
+				w.WriteHeader(g.FailStatus)
+				return
+			}
+			g.Results[id] = b
 			writeJSON(w, map[string]any{})
 		default:
 			http.NotFound(w, r)

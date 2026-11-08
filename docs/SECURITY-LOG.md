@@ -1,3 +1,28 @@
+## 2026-11-08 — Nodes: bounded graceful shutdown, bounded retries and jittered reconnect
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-835 (loop with unreachable exit condition, avoided), CWE-404 (improper resource shutdown or release), CWE-479 and CWE-364 (signal handler safety).
+- **Severity:** not scored. This is an availability gap, not a confidentiality or integrity gap. On a stop signal, some nodes exited at once and left their jobs open on the gateway until the heartbeat timeout. Others could wait without limit for a job stuck in Ollama. A terminal event lost to a short outage was never sent again. Every node reconnected on the same unjittered schedule after a gateway restart.
+- **Affected:** P2P-AI-Nodes. New files: Python `p2pnode/lifecycle.py`, TypeScript `src/lifecycle.ts`, Go `internal/node/lifecycle.go`, Rust `src/lifecycle.rs`, C++ `src/lifecycle.cpp`. Changed: each node's executor, node and CLI entry point (`__main__.py`, `cli.ts`, `cmd/p2pnode/main.go`, `src/main.rs`, `src/main.cpp`), C++ `p2p.hpp` and `CMakeLists.txt`, and `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`.
+- **What changed:** NODE-SPEC 11.
+  - At most 3 attempts for terminal events and command results, with fixed waits. A retry happens only after a network error, 429 or 5xx; every other 4xx is final, and nothing is retried once shutdown began.
+  - The reconnect backoff is capped at 60 s, with equal jitter.
+  - Cancellation is checked before the Ollama call.
+  - Shutdown: refuse new work, end running jobs with `unavailable`, wait at most 5 s, then exit without joining a stuck thread.
+  - Signal handlers only set an atomic flag or an event.
+- **Why it is secure now:** every wait and retry has a fixed upper bound (NIST SP 800-53 SC-5). The node fails into a known state: every job it can reach ends with a terminal event (SC-24). Requests the gateway refused are not repeated (fail closed). The jitter generator is not a secret source, and keys and nonces still come from the CSPRNG (CWE-338 not applicable). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - On Windows the Node Manager stops a node with `TerminateProcess` (a hard stop). A MASTER-TODO item tracks a graceful stop.
+  - Python, Rust and C++ don't handle a closed console window.
+  - A retried event can reach the gateway twice when only its answer was lost; the gateway ignores events for an ended job.
+  - An abandoned job gets no `unavailable` event, so the gateway fails it over at the heartbeat timeout.
+- **Dependencies & CVE status:** none added or changed (standard library only; Rust's `rand` was already a dependency).
+- **Verification:** the shared `backoff` vectors, `send_with_retry` unit tests and four lifecycle integration tests in every language.
+  - Python: 379 passed, 2 skipped.
+  - TypeScript: 140 pass, 1 skipped.
+  - Go: `-race` ok; Windows vet and darwin build ok.
+  - Rust: unit 25, integration 25, tls 10; clippy `-D warnings` clean for Linux and Windows.
+  - C++: 52/52 without TLS, 58/58 with OpenSSL; MinGW syntax check clean.
+
 ## 2026-11-08 — Nodes refuse gateway overcommit (RAM, memory fit, load on a busy machine)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-400 (uncontrolled resource consumption), CWE-807 (security decision based on untrusted input, avoided: the node uses only its own readings), CWE-1287 and CWE-190 (strict parsing of `/proc/meminfo` and `vm_stat`). No CVE.

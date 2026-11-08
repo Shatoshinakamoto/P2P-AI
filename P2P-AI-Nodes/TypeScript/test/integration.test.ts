@@ -220,6 +220,77 @@ test("run once exit codes", () => env(async (gw, ol, n) => {
   gw.server.close = ((cb?: any) => { cb?.(); return gw.server; }) as any;
 }));
 
+// ---- NODE-SPEC 11: cancellation, shutdown, retry, reconnect ----
+const many = Array(200).fill("w").join(" ");
+
+test("cancel_job ends a running job with cancelled", () => env(async (gw, ol, n) => {
+  ol.loaded.add("llama3.2:1b"); ol.chunkDelay = 0.05;
+  await n.cycle();
+  gw.send(cmd("r", "run_inference", { job_id: "jc", model_digest: D1, prompt: many })); await n.cycle();
+  assert.ok(await waitFor(() => (gw.events.jc ?? []).some((e) => e.type === "token")));
+  gw.send(cmd("c", "cancel_job", { job_id: "jc" })); await n.cycle();
+  assert.ok(await waitFor(() => gw.events.jc.at(-1).type === "error"));
+  assert.deepEqual(gw.events.jc.at(-1).error, { code: "cancelled", message: "job cancelled" });
+}));
+
+test("shutdown ends running jobs with unavailable, stops heartbeats, closes the status server", () => env(async (gw, ol, n) => {
+  ol.loaded.add("llama3.2:1b"); ol.chunkDelay = 0.05;
+  const probe = (await import("node:net")).createServer(); await new Promise<void>((r) => probe.listen(0, "127.0.0.1", r));
+  const port = (probe.address() as any).port; await new Promise((r) => probe.close(r));
+  n.cfg.status_listen = `127.0.0.1:${port}`; n.cfg.heartbeat_interval_s = 0.05;
+  gw.send(cmd("r", "run_inference", { job_id: "js", model_digest: D1, prompt: many }));
+  const done = n.run();
+  assert.ok(await waitFor(() => (gw.events.js ?? []).some((e) => e.type === "token")));
+  const t0 = Date.now(); n.shutdown();
+  assert.equal(await done, 0);
+  assert.ok(Date.now() - t0 < 3000, "stopped at the next chunk, not after the grace period");
+  assert.equal(n.drained, true);
+  assert.deepEqual(gw.events.js.at(-1), { type: "error", error: { code: "unavailable", message: "node shutting down" } });
+  const beats = gw.heartbeats.length; await new Promise((r) => setTimeout(r, 200)); assert.equal(gw.heartbeats.length, beats);
+  const res = await fetch(`http://127.0.0.1:${port}/healthz`).then(() => "open", () => "closed"); assert.equal(res, "closed");
+  gw.send(cmd("late", "run_inference", { job_id: "jl", model_digest: D1, prompt: "x" }));
+  await n.handleEnvelope(gw.queue.pop());
+  assert.equal(gw.results.late.error.code, "unavailable"); assert.equal(gw.events.jl.at(-1).error.code, "unavailable");
+}));
+
+test("shutdown abandons a job still waiting for Ollama after the grace period", () => env(async (gw, ol, n) => {
+  ol.loaded.add("llama3.2:1b"); ol.hang = 3; n.cfg.heartbeat_interval_s = 0.05;
+  const ex: any = n.executor; const orig = ex.waitIdle.bind(ex); ex.waitIdle = () => orig(0.3); // shorter grace for the test
+  gw.send(cmd("r", "run_inference", { job_id: "jh", model_digest: D1, prompt: "x" }));
+  const done = n.run();
+  assert.ok(await waitFor(() => (gw.events.jh ?? []).some((e) => e.type === "scheduled")));
+  const t0 = Date.now(); n.shutdown();
+  assert.equal(await done, 0); assert.ok(Date.now() - t0 < 2000);
+  assert.equal(n.drained, false); assert.equal(n.executor.activeJobs(), 1);
+}));
+
+test("terminal events and command results are retried (bounded; 4xx final)", () => env(async (gw, ol, n) => {
+  const lc = await import("../src/lifecycle.js"); const sleep = lc.timing.sleep; lc.timing.sleep = async () => {};
+  try {
+    ol.loaded.add("llama3.2:1b"); await n.cycle();
+    gw.failTerminal = 1; gw.failResults = 1;
+    gw.send(cmd("r1", "run_inference", { job_id: "j1", model_digest: D1, prompt: "a b" })); await n.cycle();
+    assert.ok(await waitFor(() => (gw.events.j1 ?? []).some((e) => e.type === "completed")));
+    assert.equal(gw.terminalAttempts.j1, 2); assert.equal(gw.resultAttempts.r1, 2);
+    gw.failTerminal = 5; gw.failStatus = 503;
+    gw.send(cmd("r2", "run_inference", { job_id: "j2", model_digest: D1, prompt: "a b" })); await n.cycle();
+    assert.ok(await waitFor(() => gw.terminalAttempts.j2 === 3)); await new Promise((r) => setTimeout(r, 200));
+    assert.equal(gw.terminalAttempts.j2, 3); assert.ok(!gw.events.j2.some((e) => e.type === "completed"));
+    gw.failTerminal = 1; gw.failStatus = 404;
+    gw.send(cmd("r3", "run_inference", { job_id: "j3", model_digest: D1, prompt: "a b" })); await n.cycle();
+    assert.ok(await waitFor(() => gw.terminalAttempts.j3 === 1)); await new Promise((r) => setTimeout(r, 200));
+    assert.equal(gw.terminalAttempts.j3, 1);
+  } finally { lc.timing.sleep = sleep; gw.failTerminal = 0; }
+}));
+
+test("reconnect backoff is jittered and doubles", () => env(async (gw, ol, n) => {
+  await gw.close(); gw.server.close = ((cb?: any) => { cb?.(); return gw.server; }) as any;
+  const waits: number[] = []; const rnd = Math.random; Math.random = () => 0.5;
+  (n as any).sleep = async (s: number) => { waits.push(s); if (waits.length >= 4) n.shutdown(); };
+  try { assert.equal(await n.run(), 0); } finally { Math.random = rnd; }
+  assert.deepEqual(waits, [0.75, 1.5, 3, 6]);
+}));
+
 test("real ollama (opt-in)", { skip: !process.env.P2P_REAL_OLLAMA }, async () => {
   const c = new OllamaClient("http://127.0.0.1:11434");
   assert.ok(await c.alive());

@@ -30,6 +30,7 @@ The skipped/opt-in test is the real-Ollama test (`P2P_REAL_OLLAMA=1`); Ollama wa
 | Tool-call / chat passthrough (Ollama `/api/chat`) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Rate limit + concurrency limit + cancel | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Resource admission: RAM limit, memory fit on load, no load when busy ([NODE-SPEC 4, 8.2](../docs/features/node-resource-admission.md)) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Graceful shutdown, cancellation, bounded retries, jittered reconnect ([NODE-SPEC 11](../docs/features/node-lifecycle.md)) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Loopback status endpoint (`/healthz`, `/status`) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `ollama_url` SSRF policy, checked on every resolved address (NODE-SPEC 10.1) | ✅ | ✅ | ✅ | ✅ | ✅ (local only: no Ollama https) |
 | TLS to gateway (https) | ✅ | ✅ | ✅ | ✅ | ✅ (OpenSSL build; Windows: sidecar) |

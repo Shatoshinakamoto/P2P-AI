@@ -1,8 +1,12 @@
 //! Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
+//! Lifecycle (NODE-SPEC section 11, `crate::lifecycle`): jittered reconnect backoff, bounded retries for terminal
+//! events and command results, and a bounded graceful shutdown that ends every running job with `unavailable` so the
+//! gateway can fail over at once.
 use crate::config::{read_enroll_token, Config, HARD_MAX_MODELS, VERSION};
 use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
 use crate::executor::Executor;
 use crate::http::{Client, HttpErr};
+use crate::lifecycle;
 use crate::models::{
     cpu_util_pct, default_backend, detect, query_gpus, select_models, Hardware, DEFAULT_CATALOG,
 };
@@ -55,6 +59,24 @@ pub struct Node {
     // Last status() snapshot, refreshed every cycle and served by the loopback status server. A snapshot (rather
     // than a live call) means a local client cannot make the node query Ollama on every request.
     status_snap: Arc<Mutex<Value>>,
+    // False after a shutdown that had to abandon jobs still waiting for Ollama (NODE-SPEC 11).
+    drained: AtomicBool,
+    // How long shutdown waits for jobs (lifecycle::SHUTDOWN_GRACE_S; tests shorten it).
+    grace: Mutex<Duration>,
+}
+
+/// Sends a job event, best effort. Terminal events are retried (NODE-SPEC 11): a lost "completed" would leave the
+/// user waiting for the job timeout. Nothing is retried once `stop` is set.
+fn send_event(gw: &Gateway, stop: &AtomicBool, job: &str, ev: Value) {
+    let body = json!({"job_id": job, "event": ev});
+    if lifecycle::is_terminal(&ev) {
+        let _ = lifecycle::send_with_retry(
+            || gw.authed("/v1/node/events", &body),
+            || stop.load(Ordering::SeqCst),
+        );
+    } else {
+        let _ = gw.authed("/v1/node/events", &body);
+    }
 }
 
 fn op_name(t: &str) -> &'static str {
@@ -92,10 +114,9 @@ impl Node {
             registered: AtomicBool::new(false),
         });
         let gw2 = gw.clone();
-        let emit = Box::new(move |job: &str, ev: Value| {
-            let _ = gw2.authed("/v1/node/events", &json!({"job_id": job, "event": ev}));
-            // best effort
-        });
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop2 = stop.clone();
+        let emit = Box::new(move |job: &str, ev: Value| send_event(&gw2, &stop2, job, ev));
         let hw = detect(&cfg);
         let exec = Arc::new(Executor::new(cfg.clone(), ollama.clone(), emit));
         Ok(Node {
@@ -109,9 +130,11 @@ impl Node {
             enroll,
             model_lock: Arc::new(Mutex::new(())),
             autoload_busy: Arc::new(AtomicBool::new(false)),
-            stop: Arc::new(AtomicBool::new(false)),
+            stop,
             jobs: Mutex::new(vec![]),
             status_snap: Arc::new(Mutex::new(json!({}))),
+            drained: AtomicBool::new(true),
+            grace: Mutex::new(Duration::from_secs_f64(lifecycle::SHUTDOWN_GRACE_S)),
         })
     }
 
@@ -119,9 +142,7 @@ impl Node {
         self.gw.registered.load(Ordering::SeqCst)
     }
     fn post_event(&self, job: &str, ev: Value) {
-        let _ = self
-            .gw
-            .authed("/v1/node/events", &json!({"job_id": job, "event": ev}));
+        send_event(&self.gw, &self.stop, job, ev);
     }
     fn loaded(&self) -> Vec<Running> {
         self.ollama.ps().unwrap_or_default()
@@ -257,7 +278,11 @@ impl Node {
         if !ok {
             b["error"] = json!({"code": code, "message": msg});
         }
-        let _ = self.gw.authed("/v1/node/command_result", &b);
+        // Best effort, retried per NODE-SPEC 11.
+        let _ = lifecycle::send_with_retry(
+            || self.gw.authed("/v1/node/command_result", &b),
+            || self.stop.load(Ordering::SeqCst),
+        );
     }
 
     pub fn handle_envelope(&self, env: &Value) {
@@ -383,7 +408,13 @@ impl Node {
                 if job.is_empty() {
                     return self.result(cid, false, "invalid_argument", "bad job", None);
                 }
-                if let Some(code) = self.exec.admit(&job) {
+                // NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
+                let refused = if self.stop.load(Ordering::SeqCst) {
+                    Some("unavailable")
+                } else {
+                    self.exec.admit(&job)
+                };
+                if let Some(code) = refused {
                     self.post_event(
                         &job,
                         json!({"type": "error", "error": {"code": code, "message": "busy"}}),
@@ -561,10 +592,11 @@ impl Node {
                 if once {
                     return 1;
                 }
-                if !self.sleep(backoff) {
-                    return 0;
+                // NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
+                if !self.sleep(lifecycle::jittered(backoff)) {
+                    break;
                 }
-                backoff = (backoff * 2.0).min(60.0);
+                backoff = lifecycle::next_backoff(backoff);
                 continue;
             }
             backoff = 1.0;
@@ -579,7 +611,48 @@ impl Node {
                 break;
             }
         }
+        self.drained.store(self.drain(), Ordering::SeqCst);
         0
+    }
+
+    /// NODE-SPEC 11 shutdown steps 2-3: stop every job with "unavailable" and wait at most the grace period for them
+    /// (and for a background auto-load) to end. The status server thread stops on its own once `stop` is set. True
+    /// when nothing is left running, so the threads can be joined.
+    /// SECURITY: an auto-load still waiting for Ollama counts like a stuck job, so shutdown never waits for it past
+    /// the grace period (CWE-400).
+    fn drain(&self) -> bool {
+        self.exec.shutdown();
+        let grace = *self.grace.lock().unwrap();
+        let end = std::time::Instant::now() + grace;
+        let mut idle = self.exec.wait_idle(grace);
+        while self.autoload_busy.load(Ordering::SeqCst) && std::time::Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        idle = idle && !self.autoload_busy.load(Ordering::SeqCst);
+        if !idle {
+            eprintln!(
+                "shutdown: {} job(s) or an auto-load still waiting for Ollama, abandoning them",
+                self.exec.active_jobs()
+            );
+        } else {
+            self.wait_jobs();
+        }
+        idle
+    }
+
+    /// Asks the node to stop: no further heartbeat; `run` then drains the jobs. Safe from any thread.
+    pub fn shutdown(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the last shutdown ended every job within the grace period.
+    pub fn drained(&self) -> bool {
+        self.drained.load(Ordering::SeqCst)
+    }
+
+    /// Changes the shutdown grace period (tests use a short one).
+    pub fn set_shutdown_grace(&self, d: Duration) {
+        *self.grace.lock().unwrap() = d;
     }
 
     pub fn stop_handle(&self) -> Arc<AtomicBool> {

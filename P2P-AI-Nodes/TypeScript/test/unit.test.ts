@@ -215,3 +215,37 @@ test("config max_output_tokens", () => {
   for (const bad of [0, -1, 1.5, "4096", true, null, 1048577, [4096]])
     assert.throws(() => parse(JSON.stringify({ ...base, max_output_tokens: bad })), ConfigError, String(bad));
 });
+
+// ---- NODE-SPEC 11: lifecycle (vectors "backoff") ----
+import * as lc from "../src/lifecycle.js";
+
+test("backoff vectors: delay, next, retryable, constants", () => {
+  const b = V.backoff;
+  for (const c of b.delay) assert.ok(Math.abs(lc.backoffDelay(c.backoff_s, c.r) - c.delay_s) < 1e-9, JSON.stringify(c));
+  for (const c of b.next) assert.equal(lc.nextBackoff(c.backoff_s), c.next_s);
+  for (const c of b.retry) assert.equal(lc.retryable(c.status), c.retry, String(c.status));
+  assert.equal(lc.ATTEMPTS, b.attempts);
+  assert.deepEqual(lc.RETRY_DELAYS_S, b.retry_delays_s);
+  assert.equal(lc.SHUTDOWN_GRACE_S, b.shutdown_grace_s);
+  for (let i = 0; i < 200; i++) { const d = lc.jittered(60); assert.ok(d >= 30 && d < 60); }
+});
+
+test("sendWithRetry: bounded, 4xx final, never during shutdown", async () => {
+  const sleep = lc.timing.sleep; lc.timing.sleep = async () => {};
+  try {
+    const run = async (statuses: number[], stopping = () => false): Promise<[any, number]> => {
+      let calls = 0;
+      try {
+        const r = await lc.sendWithRetry(async () => { calls++; const s = statuses[calls - 1]; if (s !== undefined) throw Object.assign(new Error(), { status: s }); return "ok"; },
+          (e: any) => e.status, stopping);
+        return [r, calls];
+      } catch (e: any) { return [e.status, calls]; }
+    };
+    assert.deepEqual(await run([503]), ["ok", 2]);
+    assert.deepEqual(await run([0, 429]), ["ok", 3]);
+    assert.deepEqual(await run([503, 503, 503]), [503, 3]);
+    assert.deepEqual(await run([404]), [404, 1]);
+    assert.deepEqual(await run([401]), [401, 1]);
+    assert.deepEqual(await run([503], () => true), [503, 1]);
+  } finally { lc.timing.sleep = sleep; }
+});

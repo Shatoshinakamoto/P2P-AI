@@ -568,3 +568,74 @@ fn config_max_output_tokens() {
         );
     }
 }
+
+// ---- NODE-SPEC 11: lifecycle (vectors "backoff") ----
+#[test]
+fn backoff_vectors() {
+    use p2pnode::lifecycle::*;
+    let v = vectors();
+    let b = &v["backoff"];
+    for c in b["delay"].as_array().unwrap() {
+        let got = backoff_delay(c["backoff_s"].as_f64().unwrap(), c["r"].as_f64().unwrap());
+        assert!((got - c["delay_s"].as_f64().unwrap()).abs() < 1e-9, "{c}");
+    }
+    for c in b["next"].as_array().unwrap() {
+        assert_eq!(
+            next_backoff(c["backoff_s"].as_f64().unwrap()),
+            c["next_s"].as_f64().unwrap()
+        );
+    }
+    for c in b["retry"].as_array().unwrap() {
+        assert_eq!(
+            retryable(c["status"].as_u64().unwrap() as u16),
+            c["retry"].as_bool().unwrap(),
+            "{c}"
+        );
+    }
+    assert_eq!(ATTEMPTS as u64, b["attempts"].as_u64().unwrap());
+    assert_eq!(
+        RETRY_DELAYS_S.to_vec(),
+        b["retry_delays_s"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_f64().unwrap())
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(SHUTDOWN_GRACE_S, b["shutdown_grace_s"].as_f64().unwrap());
+    for _ in 0..200 {
+        let d = jittered(60.0);
+        assert!((30.0..60.0).contains(&d), "{d}");
+    }
+}
+
+#[test]
+fn send_with_retry_is_bounded_and_final_on_4xx() {
+    use p2pnode::http::HttpErr;
+    use p2pnode::lifecycle::send_with_retry;
+    let run = |statuses: &[u16], stopping: bool| -> (u16, usize) {
+        let mut calls = 0;
+        let r = send_with_retry(
+            || {
+                calls += 1;
+                match statuses.get(calls - 1) {
+                    Some(0) => Err(HttpErr::Other("connection refused".into())),
+                    Some(s) => Err(HttpErr::Status(*s)),
+                    None => Ok(()),
+                }
+            },
+            || stopping,
+        );
+        let s = match r {
+            Ok(()) => 200,
+            Err(e) => p2pnode::lifecycle::status_of(&e),
+        };
+        (s, calls)
+    };
+    assert_eq!(run(&[503], false), (200, 2));
+    assert_eq!(run(&[0, 429], false), (200, 3));
+    assert_eq!(run(&[503, 503, 503], false), (503, 3));
+    assert_eq!(run(&[404], false), (404, 1));
+    assert_eq!(run(&[401], false), (401, 1));
+    assert_eq!(run(&[503], true), (503, 1));
+}

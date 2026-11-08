@@ -295,3 +295,61 @@ def test_config_max_output_tokens():
     for bad in (0, -1, 1.5, "4096", True, None, 1048577, [4096]):
         with pytest.raises(config.ConfigError):
             config.parse(_cfg(max_output_tokens=bad))
+
+
+# ---- NODE-SPEC 11: lifecycle (vectors "backoff") ----
+from p2pnode import lifecycle  # noqa: E402
+
+
+@pytest.mark.parametrize("c", V["backoff"]["delay"])
+def test_backoff_delay_vectors(c):
+    assert lifecycle.backoff_delay(c["backoff_s"], c["r"]) == pytest.approx(c["delay_s"], abs=1e-9)
+
+
+@pytest.mark.parametrize("c", V["backoff"]["next"])
+def test_next_backoff_vectors(c):
+    assert lifecycle.next_backoff(c["backoff_s"]) == c["next_s"]
+
+
+@pytest.mark.parametrize("c", V["backoff"]["retry"])
+def test_retryable_vectors(c):
+    assert lifecycle.retryable(c["status"]) is c["retry"]
+
+
+def test_lifecycle_constants_match_vectors():
+    b = V["backoff"]
+    assert lifecycle.ATTEMPTS == b["attempts"]
+    assert list(lifecycle.RETRY_DELAYS_S) == b["retry_delays_s"]
+    assert lifecycle.SHUTDOWN_GRACE_S == b["shutdown_grace_s"]
+    for _ in range(200):  # jitter stays within [b/2, b)
+        assert 30.0 <= lifecycle.jittered(60.0) < 60.0
+
+
+def test_send_with_retry(monkeypatch):
+    monkeypatch.setattr(lifecycle.time, "sleep", lambda s: None)
+
+    class E(Exception):
+        def __init__(self, status):
+            super().__init__(status)
+            self.status = status
+
+    def runner(statuses, stopping=lambda: False):
+        calls = []
+
+        def send():
+            calls.append(1)
+            s = statuses[len(calls) - 1] if len(calls) <= len(statuses) else None
+            if s is not None:
+                raise E(s)
+            return "ok"
+        try:
+            return lifecycle.send_with_retry(send, lambda e: e.status, stopping), len(calls)
+        except E as e:
+            return e.status, len(calls)
+
+    assert runner([503]) == ("ok", 2)            # one retry after 5xx
+    assert runner([0, 429]) == ("ok", 3)         # network error, then 429, then success
+    assert runner([503, 503, 503]) == (503, 3)   # at most 3 attempts
+    assert runner([404]) == (404, 1)             # 4xx is final
+    assert runner([401]) == (401, 1)
+    assert runner([503], stopping=lambda: True) == (503, 1)  # never retried during shutdown

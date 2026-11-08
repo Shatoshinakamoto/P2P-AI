@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-11-08 - Lifecycle: graceful shutdown, cancellation, retry and reconnect
+
+### Added
+- NODE-SPEC 11 in all five nodes:
+  - jittered reconnect backoff (1 s doubling to 60 s);
+  - at most 3 attempts for terminal events and command results (0.5 s, then 1 s; only after a network error, 429 or 5xx; never during shutdown);
+  - cancellation checked before the Ollama call;
+  - a bounded graceful shutdown that ends running jobs with `unavailable` and exits within 5 s.
+- New `backoff` vectors. See [../../docs/features/node-lifecycle.md](../../docs/features/node-lifecycle.md).
+
+### Verification
+- Python: 379 passed, 2 skipped.
+- TypeScript: 140 pass, 1 skipped.
+- Go: `-race` ok; Windows vet and darwin build ok.
+- Rust: unit 25, integration 25, tls 10; clippy clean on both targets.
+- C++: 52/52 and 58/58.
+
 ## 2026-11-08 - Resource admission: refuse gateway overcommit
 
 ### Added

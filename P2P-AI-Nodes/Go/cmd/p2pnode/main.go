@@ -42,6 +42,9 @@ func run() int {
 		fmt.Println(string(b))
 		return 0
 	}
+	// NODE-SPEC 11: SIGINT and SIGTERM start a graceful shutdown. On Windows Go delivers Ctrl+C and Ctrl+Break as
+	// os.Interrupt, and closing the console, logoff and system shutdown as SIGTERM. Run returns after draining the
+	// jobs (at most ShutdownGraceS); os.Exit then ends any job still blocked in Ollama.
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() { <-sig; n.Shutdown() }()

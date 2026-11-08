@@ -67,22 +67,44 @@ std::string Executor::admit(const std::string& id) {
   bool ok;
   {
     std::lock_guard<std::mutex> g(mu_);
-    ok = active_.size() < cfg_.max_concurrent_jobs && !active_.count(id) && limiter_.allow();
-    if (ok) active_[id] = false;
+    if (closing_) {
+      ok = false;
+    } else {
+      ok = active_.size() < cfg_.max_concurrent_jobs && !active_.count(id) && limiter_.allow();
+      if (ok) active_[id] = "";
+    }
   }
-  if (!ok) { count("jobs_rejected"); return "resource_exhausted"; }
+  if (!ok) {
+    count("jobs_rejected");
+    std::lock_guard<std::mutex> g(mu_);
+    return closing_ ? "unavailable" : "resource_exhausted";
+  }
   return "";
 }
 void Executor::cancel(const std::string& id) {
   std::lock_guard<std::mutex> g(mu_);
   auto it = active_.find(id);
-  if (it != active_.end()) it->second = true;
+  if (it != active_.end()) it->second = "cancelled";
 }
-bool Executor::is_cancelled(const std::string& id) {
+void Executor::shutdown() {
+  std::lock_guard<std::mutex> g(mu_);
+  closing_ = true;
+  for (auto& kv : active_) kv.second = "unavailable";
+}
+bool Executor::wait_idle(double seconds) {
+  auto end = clk::now() + std::chrono::duration_cast<clk::duration>(std::chrono::duration<double>(seconds));
+  while (active_jobs() > 0) {
+    if (clk::now() >= end) return false;
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+  return true;
+}
+std::string Executor::stop_code(const std::string& id) {
   std::lock_guard<std::mutex> g(mu_);
   auto it = active_.find(id);
-  return it != active_.end() && it->second;
+  return it != active_.end() ? it->second : std::string();
 }
+bool Executor::is_cancelled(const std::string& id) { return !stop_code(id).empty(); }
 size_t Executor::active_jobs() {
   std::lock_guard<std::mutex> g(mu_);
   return active_.size();
@@ -113,7 +135,13 @@ void Executor::run(const std::string& id, const std::string& model, json body) {
   active_.erase(id);
 }
 
+// Fixed message for each way a running job is stopped (NODE-SPEC 11; no internals, ASVS V7.4).
+static const char* stop_message(const std::string& code) { return code == "unavailable" ? "node shutting down" : "job cancelled"; }
+
 void Executor::run_inner(const std::string& id, const std::string& model, json& body) {
+  // Cancelled or shutting down before it started: never call Ollama (NODE-SPEC 11).
+  std::string early = stop_code(id);
+  if (!early.empty()) return fail(id, early, stop_message(early));
   emit_(id, {{"type", "scheduled"}});
   uint64_t limit = 0;
   try {
@@ -127,7 +155,7 @@ void Executor::run_inner(const std::string& id, const std::string& model, json& 
   std::vector<std::string> pending;
   uint64_t tokens = 0;
   auto last = clk::now();
-  bool cancelled = false;
+  std::string stopped;
   auto flush = [&] {
     std::string j;
     for (auto& p : pending) j += p;
@@ -137,7 +165,8 @@ void Executor::run_inner(const std::string& id, const std::string& model, json& 
   };
   try {
     ol_->stream(model, body, limit, [&](const json& ch) {
-      if (is_cancelled(id)) { cancelled = true; return false; }
+      stopped = stop_code(id);
+      if (!stopped.empty()) return false;
       json msg = ch.contains("message") && ch["message"].is_object() ? ch["message"] : json::object();
       std::string tok = st(ch, "response");
       if (tok.empty()) tok = st(msg, "content");
@@ -156,7 +185,7 @@ void Executor::run_inner(const std::string& id, const std::string& model, json& 
   } catch (...) {
     return fail(id, "internal", "inference backend error");  // SECURITY: no internals leaked
   }
-  if (cancelled) return fail(id, "cancelled", "job cancelled");
+  if (!stopped.empty()) return fail(id, stopped, stop_message(stopped));
   if (!pending.empty()) flush();
   auto raw = bytes(text);
   json ev = {{"type", "completed"}, {"tokens", tokens}, {"result_sha256", sha256_hex(raw)}};

@@ -36,6 +36,9 @@ struct MockOllama : Srv {
   std::vector<Running> loaded;
   std::vector<Tag> tags{{"llama3.2:1b", D1}, {"llama3.2:3b", D2}, {"qwen2.5:7b", D3}};
   std::vector<json> chats, gens;  // gens: /api/generate bodies with a prompt (inference requests)
+  // Lifecycle knobs (NODE-SPEC 11): chunk_delay_ms streams one line at a time with a pause between lines; hang_ms
+  // waits before the first line (a job stuck inside Ollama).
+  std::atomic<int> chunk_delay_ms{0}, hang_ms{0};
   MockOllama() {
     s.Get("/api/tags", [this](const httplib::Request&, httplib::Response& r) {
       json a = json::array();
@@ -70,7 +73,21 @@ struct MockOllama : Srv {
       while (ss >> w) words.push_back(w + " ");
       for (auto& x : words) out += json{{"response", x}, {"done", false}}.dump() + "\n";
       out += json{{"response", ""}, {"done", true}, {"eval_count", words.size()}}.dump() + "\n";
-      r.set_content(out, "application/x-ndjson");
+      int delay = chunk_delay_ms, hang = hang_ms;
+      if (!delay && !hang) return r.set_content(out, "application/x-ndjson");
+      // Slow stream: one chunk per line, so the node sees each token as it is sent and can stop mid-stream.
+      auto lines = std::make_shared<std::vector<std::string>>();
+      std::stringstream ls(out);
+      for (std::string l; std::getline(ls, l);) lines->push_back(l + "\n");
+      r.set_chunked_content_provider("application/x-ndjson", [lines, delay, hang](size_t, httplib::DataSink& sink) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(hang));
+        for (auto& l : *lines) {
+          if (!sink.is_writable() || !sink.write(l.data(), l.size())) return false;  // the node hung up
+          std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+        }
+        sink.done();
+        return true;
+      });
     });
     s.Post("/api/chat", [this](const httplib::Request& q, httplib::Response& r) {
       json b = json::parse(q.body);
@@ -104,6 +121,10 @@ struct MockGateway : Srv {
   std::atomic<int> hellos{0}, heartbeats{0};
   std::atomic<bool> bad_gid{false}, reject_next{false};
   int counter = 0;
+  // Lifecycle knobs (NODE-SPEC 11), guarded by mu: the next fail_terminal terminal events and the next fail_results
+  // command results get fail_status; every attempt is counted per job id / command id.
+  int fail_terminal = 0, fail_results = 0, fail_status = 503;
+  std::map<std::string, int> terminal_attempts, result_attempts;
 
   MockGateway() {
     s.Post("/v1/node/hello", [this](const httplib::Request& q, httplib::Response& r) {
@@ -136,8 +157,28 @@ struct MockGateway : Srv {
       queue.clear();
       return json{{"commands", c}};
     });
-    guarded("/v1/node/events", [this](const json& b) { events.push_back(b); return json::object(); });
-    guarded("/v1/node/command_result", [this](const json& b) { results.push_back(b); return json::object(); });
+    // events and command_result can fail on purpose, so they are written out instead of using guarded().
+    auto failable = [this](const char* path, bool results_path) {
+      s.Post(path, [this, results_path](const httplib::Request& q, httplib::Response& r) {
+        if (reject_next.exchange(false) || q.get_header_value("Authorization") != "Bearer " + token) { r.status = 401; return; }
+        std::lock_guard<std::mutex> g(mu);
+        json b = json::parse(q.body);
+        if (results_path) {
+          result_attempts[st(b, "command_id")]++;
+          if (fail_results > 0) { fail_results--; r.status = fail_status; return; }
+          results.push_back(b);
+        } else {
+          if (is_terminal(b["event"])) {
+            terminal_attempts[st(b, "job_id")]++;
+            if (fail_terminal > 0) { fail_terminal--; r.status = fail_status; return; }
+          }
+          events.push_back(b);
+        }
+        r.set_content("{}", "application/json");
+      });
+    };
+    failable("/v1/node/events", false);
+    failable("/v1/node/command_result", true);
     start();
   }
   std::string pubhex() { return hex_encode(gw.pub); }
@@ -161,6 +202,12 @@ struct MockGateway : Srv {
     for (auto& r : results) if (r["command_id"] == id) return r;
     return json::object();
   }
+  void set_fail(int terminal, int res, int status) {
+    std::lock_guard<std::mutex> g(mu);
+    fail_terminal = terminal; fail_results = res; fail_status = status;
+  }
+  int terminal_count(const std::string& job) { std::lock_guard<std::mutex> g(mu); return terminal_attempts[job]; }
+  int result_count(const std::string& id) { std::lock_guard<std::mutex> g(mu); return result_attempts[id]; }
   std::vector<json> job_events(const std::string& job) {
     std::lock_guard<std::mutex> g(mu);
     std::vector<json> o;
@@ -207,6 +254,45 @@ json run_cmd(const std::string& id, const std::string& job, const std::string& d
 std::string error_code(const json& r) { return r.contains("error") ? st(r["error"], "code") : ""; }
 bool is_ok(const json& r) { return r.contains("ok") && r["ok"] == true; }
 bool has_type(const std::vector<json>& ev, const std::string& t) { for (auto& e : ev) if (st(e, "type") == t) return true; return false; }
+
+// Polls f every 10 ms for at most `seconds`; true once f() is true.
+bool wait_until(const std::function<bool()>& f, double seconds = 5) {
+  auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+  while (!f()) {
+    if (std::chrono::steady_clock::now() >= end) return false;
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  return true;
+}
+json last_event(MockGateway& g, const std::string& job) {
+  auto ev = g.job_events(job);
+  return ev.empty() ? json::object() : ev.back();
+}
+std::string event_code(const json& e) { return e.contains("error") ? st(e["error"], "code") : ""; }
+std::string event_msg(const json& e) { return e.contains("error") ? st(e["error"], "message") : ""; }
+// 200 words: with a 50 ms pause per chunk the job runs for about 10 s unless it is stopped.
+std::string many_words() {
+  std::string w;
+  for (int i = 0; i < 200; i++) w += i ? " w" : "w";
+  return w;
+}
+int free_port() {
+  httplib::Server probe;
+  int port = probe.bind_to_any_port("127.0.0.1");
+  probe.stop();
+  return port;
+}
+// Runs n.run(false) on its own thread. The destructor stops the node and joins, so a failed CHECK never leaves the
+// node running after the mocks are gone.
+struct Runner {
+  Node& n;
+  std::atomic<bool> done{false};
+  std::atomic<int> code{-1};
+  std::thread th;
+  explicit Runner(Node& node) : n(node), th([this] { code = n.run(false); done = true; }) {}
+  ~Runner() { n.stop(); if (th.joinable()) th.join(); }
+  bool wait(double seconds) { return wait_until([this] { return done.load(); }, seconds); }
+};
 }  // namespace
 
 TEST(register_and_capabilities) {
@@ -541,4 +627,118 @@ TEST(real_ollama_opt_in) {
   Ollama ol("http://127.0.0.1:11434");
   CHECK(ol.alive());
   ol.tags();
+}
+
+// ---- lifecycle (NODE-SPEC section 11) ----
+
+// cancel_job stops a running job at its next chunk with error{cancelled, "job cancelled"}.
+TEST(cancel_job_ends_running_job) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1000, 2000}});
+  o.chunk_delay_ms = 50;
+  Node n(make_cfg(g, o));
+  n.cycle();
+  g.push(run_cmd("r", "jc", D1, {{"prompt", many_words()}}));
+  n.cycle();
+  CHECK(wait_until([&] { return has_type(g.job_events("jc"), "token"); }));
+  g.push({{"command_id", "c"}, {"type", "cancel_job"}, {"cancel_job", {{"job_id", "jc"}}}});
+  n.cycle();
+  CHECK(is_ok(g.result("c")));
+  CHECK(wait_until([&] { return st(last_event(g, "jc"), "type") == "error"; }));
+  json e = last_event(g, "jc");
+  CHECK_EQ(event_code(e), "cancelled");
+  CHECK_EQ(event_msg(e), "job cancelled");
+  n.wait_jobs();
+  CHECK_EQ(n.exec->active_jobs(), 0u);
+}
+
+// Shutdown: running jobs end with error{unavailable, "node shutting down"} at their next chunk, run() returns 0
+// quickly, no heartbeat follows, the status server is closed and a late run_inference starts no job.
+TEST(shutdown_ends_running_jobs_with_unavailable) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1000, 2000}});
+  o.chunk_delay_ms = 50;
+  Config c = make_cfg(g, o);
+  int port = free_port();
+  CHECK(port > 0);
+  c.status_listen = "127.0.0.1:" + std::to_string(port);
+  c.heartbeat_interval_s = 0.05;
+  Node n(c);
+  g.push(run_cmd("r", "js", D1, {{"prompt", many_words()}}));
+  auto t0 = std::chrono::steady_clock::now();
+  {
+    Runner run(n);
+    CHECK(wait_until([&] { return has_type(g.job_events("js"), "token"); }));
+    t0 = std::chrono::steady_clock::now();
+    n.stop();
+    CHECK(run.wait(4));
+    CHECK_EQ(run.code.load(), 0);
+  }
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(3));
+  CHECK(n.drained());
+  json e = last_event(g, "js");
+  CHECK_EQ(event_code(e), "unavailable");
+  CHECK_EQ(event_msg(e), "node shutting down");
+  int beats = g.heartbeats.load();
+  std::this_thread::sleep_for(std::chrono::milliseconds(200));
+  CHECK_EQ(g.heartbeats.load(), beats);
+  {
+    httplib::Client cli("127.0.0.1", port);
+    cli.set_connection_timeout(1);
+    CHECK(!cli.Get("/healthz"));  // status server closed
+  }
+  // A command handled after shutdown began starts no job (the node is stopped; cycle() runs one more round).
+  g.push(run_cmd("late", "jl", D1, {{"prompt", "x"}}));
+  n.cycle();
+  CHECK_EQ(error_code(g.result("late")), "unavailable");
+  CHECK_EQ(event_code(last_event(g, "jl")), "unavailable");
+}
+
+// A job stuck waiting for Ollama's first chunk is abandoned after the grace period: run() still returns at once and
+// drained() is false, so the CLI exits without joining it.
+TEST(shutdown_abandons_jobs_stuck_in_ollama) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1000, 2000}});
+  o.hang_ms = 2000;
+  Config c = make_cfg(g, o);
+  c.heartbeat_interval_s = 0.05;
+  Node n(c);
+  n.set_shutdown_grace(0.3);
+  g.push(run_cmd("r", "jh", D1, {{"prompt", "x"}}));
+  Runner run(n);
+  CHECK(wait_until([&] { return has_type(g.job_events("jh"), "scheduled"); }));
+  auto t0 = std::chrono::steady_clock::now();
+  n.stop();
+  CHECK(run.wait(2));
+  CHECK_EQ(run.code.load(), 0);
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(2));
+  CHECK(!n.drained());
+  CHECK_EQ(n.exec->active_jobs(), 1u);
+}
+
+// Terminal events and command results get at most 3 attempts on 5xx; a 404 is final.
+TEST(terminal_events_and_results_are_retried) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1000, 2000}});
+  Node n(make_cfg(g, o));
+  n.cycle();
+  g.set_fail(1, 1, 503);
+  g.push(run_cmd("r1", "j1", D1, {{"prompt", "a b"}}));
+  n.cycle();
+  n.wait_jobs();
+  CHECK(has_type(g.job_events("j1"), "completed"));
+  CHECK_EQ(g.terminal_count("j1"), 2);
+  CHECK_EQ(g.result_count("r1"), 2);
+  g.set_fail(5, 0, 503);
+  g.push(run_cmd("r2", "j2", D1, {{"prompt", "a b"}}));
+  n.cycle();
+  n.wait_jobs();
+  CHECK_EQ(g.terminal_count("j2"), 3);
+  CHECK(!has_type(g.job_events("j2"), "completed"));
+  g.set_fail(1, 0, 404);
+  g.push(run_cmd("r3", "j3", D1, {{"prompt", "a b"}}));
+  n.cycle();
+  n.wait_jobs();
+  CHECK_EQ(g.terminal_count("j3"), 1);
+  g.set_fail(0, 0, 503);
 }

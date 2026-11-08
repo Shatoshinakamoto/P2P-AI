@@ -268,7 +268,7 @@ func TestConcurrencyLimitAndCancel(t *testing.T) {
 		t.Fatal("limit")
 	}
 	n.Exec.Cancel("a")
-	if !n.Exec.isCancelled("a") {
+	if n.Exec.stopCode("a") != "cancelled" {
 		t.Fatal("cancel")
 	}
 }

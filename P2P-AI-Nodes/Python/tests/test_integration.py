@@ -248,6 +248,128 @@ def test_run_once_exit_codes(env, tmp_path):
     assert n2.run(once=True) == 1
 
 
+def _run_in_thread(n):
+    """Start n.run() in a thread; returns (thread, result list) so a test can call shutdown() and join."""
+    import threading
+    out = []
+    t = threading.Thread(target=lambda: out.append(n.run()), daemon=True)
+    t.start()
+    return t, out
+
+
+def test_cancel_job_ends_running_job(env):
+    """NODE-SPEC 11: cancel_job stops a streaming job with error{cancelled}."""
+    gw, ol, n = env
+    ol.loaded.add("llama3.2:1b")
+    ol.chunk_delay = 0.05
+    n.cycle()
+    gw.send(cmd("r", "run_inference", job_id="jc", model_digest=D1, prompt=" ".join(["w"] * 200)))
+    n.cycle()
+    assert wait_for(lambda: any(e["type"] == "token" for e in gw.events.get("jc", [])))
+    gw.send(cmd("c", "cancel_job", job_id="jc"))
+    n.cycle()
+    assert wait_for(lambda: gw.events["jc"][-1]["type"] == "error")
+    assert gw.events["jc"][-1]["error"] == {"code": "cancelled", "message": "job cancelled"}
+
+
+def test_shutdown_ends_running_jobs_with_unavailable(env):
+    """NODE-SPEC 11 shutdown: no more heartbeats, every running job ends with error{unavailable} at once (so the
+    gateway can fail over), run() returns 0 well inside the grace period, and the status server closes."""
+    import socket
+    gw, ol, n = env
+    ol.loaded.add("llama3.2:1b")
+    ol.chunk_delay = 0.05  # 200 words take ~10 s, far longer than the test
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    n.cfg["status_listen"] = "127.0.0.1:%d" % port
+    n.cfg["heartbeat_interval_s"] = 0.05
+    gw.send(cmd("r", "run_inference", job_id="js", model_digest=D1, prompt=" ".join(["w"] * 200)))
+    t, out = _run_in_thread(n)
+    assert wait_for(lambda: any(e["type"] == "token" for e in gw.events.get("js", [])))
+    started = time.monotonic()
+    n.shutdown()
+    t.join(4)
+    assert not t.is_alive() and out == [0]
+    assert time.monotonic() - started < 3  # the job stopped at its next chunk, not after the grace period
+    assert n.drained
+    assert gw.events["js"][-1] == {"type": "error", "error": {"code": "unavailable", "message": "node shutting down"}}
+    beats = len(gw.heartbeats)
+    time.sleep(0.2)
+    assert len(gw.heartbeats) == beats  # no heartbeat after shutdown
+    with pytest.raises(OSError):
+        socket.create_connection(("127.0.0.1", port), timeout=1).close()
+    # A command still being handled after shutdown began starts no job.
+    gw.send(cmd("late", "run_inference", job_id="jl", model_digest=D1, prompt="x"))
+    n.handle_envelope(gw.queue.pop())
+    assert gw.results["late"]["error"]["code"] == "unavailable"
+    assert gw.events["jl"][-1]["error"]["code"] == "unavailable"
+
+
+def test_shutdown_abandons_jobs_stuck_in_ollama(env, monkeypatch):
+    """A job still waiting for Ollama's first chunk after the grace period is abandoned; run() still returns."""
+    from p2pnode import lifecycle
+    gw, ol, n = env
+    monkeypatch.setattr(lifecycle, "SHUTDOWN_GRACE_S", 0.3)
+    ol.loaded.add("llama3.2:1b")
+    ol.hang = 3.0
+    n.cfg["heartbeat_interval_s"] = 0.05
+    gw.send(cmd("r", "run_inference", job_id="jh", model_digest=D1, prompt="x"))
+    t, out = _run_in_thread(n)
+    assert wait_for(lambda: any(e["type"] == "scheduled" for e in gw.events.get("jh", [])))
+    started = time.monotonic()
+    n.shutdown()
+    t.join(3)
+    assert out == [0] and time.monotonic() - started < 2
+    assert n.drained is False
+    assert n.executor.active_jobs() == 1
+
+
+def test_terminal_events_and_results_are_retried(env, monkeypatch):
+    """NODE-SPEC 11 retry: a 5xx on a terminal event or command result is retried (at most 3 attempts); a 4xx is not;
+    token events are never retried."""
+    from p2pnode import lifecycle
+    monkeypatch.setattr(lifecycle.time, "sleep", lambda s: None)
+    gw, ol, n = env
+    ol.loaded.add("llama3.2:1b")
+    n.cycle()
+    gw.fail_terminal, gw.fail_results = 1, 1
+    gw.send(cmd("r1", "run_inference", job_id="j1", model_digest=D1, prompt="a b"))
+    n.cycle()
+    assert wait_for(lambda: any(e["type"] == "completed" for e in gw.events.get("j1", [])))
+    assert gw.terminal_attempts["j1"] == 2 and gw.result_attempts["r1"] == 2
+    gw.fail_terminal, gw.fail_status = 5, 503
+    gw.send(cmd("r2", "run_inference", job_id="j2", model_digest=D1, prompt="a b"))
+    n.cycle()
+    assert wait_for(lambda: gw.terminal_attempts.get("j2") == 3)
+    time.sleep(0.2)
+    assert gw.terminal_attempts["j2"] == 3 and not any(e["type"] == "completed" for e in gw.events["j2"])
+    gw.fail_terminal, gw.fail_status = 1, 404
+    gw.send(cmd("r3", "run_inference", job_id="j3", model_digest=D1, prompt="a b"))
+    n.cycle()
+    assert wait_for(lambda: gw.terminal_attempts.get("j3") == 1)
+    time.sleep(0.2)
+    assert gw.terminal_attempts["j3"] == 1  # a 404 is final
+
+
+def test_reconnect_backoff_is_jittered(env, monkeypatch):
+    """NODE-SPEC 11 reconnect: failed cycles wait b*(0.5+r/2) with b = 1, 2, 4, ... and run() keeps going."""
+    from p2pnode import lifecycle
+    gw, ol, n = env
+    gw.close()  # gateway down: every cycle fails
+    waits = []
+    monkeypatch.setattr(lifecycle.random, "random", lambda: 0.5)
+
+    def fake_wait(s):
+        waits.append(s)
+        if len(waits) >= 4:
+            n.stop.set()
+        return n.stop.is_set()
+    monkeypatch.setattr(n.stop, "wait", fake_wait)
+    assert n.run() == 0
+    assert waits == [0.75, 1.5, 3.0, 6.0]
+
+
 @pytest.mark.skipif(not __import__("os").environ.get("P2P_REAL_OLLAMA"), reason="set P2P_REAL_OLLAMA=1 with Ollama running")
 def test_real_ollama_tags():
     from p2pnode.ollama import OllamaClient

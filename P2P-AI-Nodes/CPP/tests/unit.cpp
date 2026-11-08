@@ -465,3 +465,46 @@ TEST(config_max_output_tokens) {
     if (!threw) throw std::runtime_error("accepted max_output_tokens " + bad);
   }
 }
+
+// NODE-SPEC 11, vectors "backoff": jittered reconnect delay, doubling backoff, the retry rule and the constants.
+TEST(backoff_vectors) {
+  json v = vectors()["backoff"];
+  CHECK(!v["delay"].empty() && !v["retry"].empty());
+  for (auto& c : v["delay"]) CHECK(std::fabs(backoff_delay(c["backoff_s"].get<double>(), c["r"].get<double>()) - c["delay_s"].get<double>()) < 1e-9);
+  for (auto& c : v["next"]) CHECK_EQ(next_backoff(c["backoff_s"].get<double>()), c["next_s"].get<double>());
+  for (auto& c : v["retry"]) CHECK_EQ(retryable(c["status"].get<int>()), c["retry"].get<bool>());
+  CHECK_EQ(RETRY_ATTEMPTS, v["attempts"].get<int>());
+  CHECK(v["retry_delays_s"] == json::array({RETRY_DELAYS_S[0], RETRY_DELAYS_S[1]}));
+  CHECK_EQ(SHUTDOWN_GRACE_S, v["shutdown_grace_s"].get<double>());
+  for (int i = 0; i < 200; i++) {
+    double d = jittered(60);
+    CHECK(d >= 30 && d < 60);
+  }
+  CHECK(is_terminal({{"type", "completed"}}) && is_terminal({{"type", "error"}}));
+  CHECK(!is_terminal({{"type", "token"}}) && !is_terminal({{"type", 1}}) && !is_terminal(json::array()));
+}
+
+// send_with_retry: at most 3 attempts on network errors, 429 and 5xx; any other 4xx is final; nothing is retried
+// once the node is stopping. (Uses the real 0.5 s / 1 s waits.)
+TEST(send_with_retry_is_bounded_and_final_on_4xx) {
+  struct Case { std::vector<int> fails; bool stopping; int status, calls; };
+  const std::vector<Case> cases = {{{503}, false, 200, 2}, {{0, 429}, false, 200, 3}, {{503, 503, 503}, false, 503, 3},
+                                   {{404}, false, 404, 1},  {{401}, false, 401, 1},    {{503}, true, 503, 1}};
+  for (auto& c : cases) {
+    int calls = 0, status = 200;
+    try {
+      send_with_retry([&] {
+        calls++;
+        if (calls <= (int)c.fails.size()) {
+          int s = c.fails[calls - 1];
+          if (s == 0) throw std::runtime_error("connection refused");  // not an HttpErr: counts as a network error
+          throw HttpErr(s, "http status");
+        }
+      }, [&] { return c.stopping; });
+    } catch (const HttpErr& e) {
+      status = e.status;
+    }
+    CHECK_EQ(status, c.status);
+    CHECK_EQ(calls, c.calls);
+  }
+}

@@ -87,17 +87,43 @@ def output_token_limit(options, limit):
     return int(min(value, limit))
 
 
+class _Job:
+    """Cancellation state of one admitted job: ``event`` is set to stop it, ``code`` says why (NODE-SPEC 11)."""
+
+    __slots__ = ("event", "code")
+
+    def __init__(self):
+        self.event = threading.Event()
+        self.code = "cancelled"
+
+    def stop(self, code):
+        self.code = code
+        self.event.set()
+
+    def is_set(self):
+        return self.event.is_set()
+
+
+#: Fixed messages for the two ways a running job is stopped (no internals, ASVS V7.4).
+STOP_MESSAGES = {"cancelled": "job cancelled", "unavailable": "node shutting down"}
+
+
 class Executor:
     def __init__(self, cfg, ollama, emit):
         self.cfg, self.ollama, self.emit = cfg, ollama, emit
         self.limiter = RateLimiter(cfg["rate_limit_per_min"])
         self.active = {}
         self.lock = threading.Lock()
+        self.idle = threading.Condition(self.lock)
+        self.closing = False
         self.counters = {"jobs_ok": 0, "jobs_failed": 0, "jobs_rejected": 0}
 
     def admit(self, job_id):
-        """Return error code or None; registers job as active."""
+        """Return error code or None; registers job as active. After ``shutdown`` every job is refused."""
         with self.lock:
+            if self.closing:
+                self.counters["jobs_rejected"] += 1
+                return "unavailable"
             if len(self.active) >= self.cfg["max_concurrent_jobs"] or job_id in self.active:
                 self.counters["jobs_rejected"] += 1
                 return "resource_exhausted"
@@ -105,14 +131,33 @@ class Executor:
             self.counters["jobs_rejected"] += 1
             return "resource_exhausted"
         with self.lock:
-            self.active[job_id] = threading.Event()
+            self.active[job_id] = _Job()
         return None
 
     def cancel(self, job_id):
         with self.lock:
-            ev = self.active.get(job_id)
-        if ev:
-            ev.set()
+            job = self.active.get(job_id)
+        if job:
+            job.stop("cancelled")
+
+    def shutdown(self):
+        """Refuse new jobs and stop every admitted one with ``unavailable`` (NODE-SPEC 11, shutdown step 2)."""
+        with self.lock:
+            self.closing = True
+            jobs = list(self.active.values())
+        for job in jobs:
+            job.stop("unavailable")
+
+    def wait_idle(self, timeout):
+        """Wait until no job is active, at most ``timeout`` seconds. Returns True when idle."""
+        deadline = time.monotonic() + timeout
+        with self.idle:
+            while self.active:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    return False
+                self.idle.wait(left)
+            return True
 
     def active_jobs(self):
         with self.lock:
@@ -120,8 +165,12 @@ class Executor:
 
     def run(self, job_id, model_name, body):
         """Execute an admitted job; always emits a terminal event and releases the slot."""
-        cancel = self.active.get(job_id) or threading.Event()
+        with self.lock:
+            cancel = self.active.get(job_id) or _Job()
         try:
+            if cancel.is_set():  # cancelled or shutting down before it started: never call Ollama
+                self._fail(job_id, cancel.code, STOP_MESSAGES[cancel.code])
+                return
             self.emit(job_id, {"type": "scheduled"})
             try:
                 body = dict(body, prompt=prepare_prompt(body, self.cfg))
@@ -137,7 +186,7 @@ class Executor:
                 chunks = self.ollama.stream(model_name, body, limit)
                 for chunk in chunks:
                     if cancel.is_set():
-                        self._fail(job_id, "cancelled", "job cancelled")
+                        self._fail(job_id, cancel.code, STOP_MESSAGES[cancel.code])
                         return
                     msg = chunk.get("message") or {}
                     tok = chunk.get("response") or msg.get("content") or ""
@@ -174,8 +223,9 @@ class Executor:
             self.emit(job_id, ev)
             self.counters["jobs_ok"] += 1
         finally:
-            with self.lock:
+            with self.idle:
                 self.active.pop(job_id, None)
+                self.idle.notify_all()
 
     def _fail(self, job_id, code, msg):
         self.counters["jobs_failed"] += 1

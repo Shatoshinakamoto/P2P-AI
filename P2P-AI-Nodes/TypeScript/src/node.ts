@@ -1,9 +1,12 @@
 // Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
+// Lifecycle (NODE-SPEC section 11): jittered reconnect backoff, bounded retries for terminal events and command
+// results, and a bounded graceful shutdown that ends every running job with `unavailable` so the gateway can fail over.
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import { HARD_MAX_MODELS, VERSION, readEnrollToken, type Config } from "./config.js";
 import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
 import { Executor } from "./executor.js";
+import { SHUTDOWN_GRACE_S, TERMINAL_EVENTS, jittered, nextBackoff, sendWithRetry } from "./lifecycle.js";
 import { Http, HttpError } from "./http.js";
 import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, memFreeBytes, queryGpus, ramStatus, selectModels, type Hardware } from "./models.js";
 import { OllamaClient, type OllamaLike } from "./ollama.js";
@@ -15,6 +18,8 @@ const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "U
 export class Node {
   ident: Identity; ollama: OllamaLike; gw: Http; verifier: EnvelopeVerifier; hw: Hardware; executor: Executor;
   token = ""; registered = false; stopped = false; backoff = 1; private modelLock: Promise<void> = Promise.resolve();
+  /** False after a shutdown that had to abandon jobs still waiting for Ollama. */
+  drained = true;
   private httpd?: http.Server; private sleepTimer?: NodeJS.Timeout; private wake?: () => void;
   /** Gateway enrollment token, sent only on hello (never logged). */
   private enroll: string;
@@ -51,7 +56,14 @@ export class Node {
     catch (e) { if (e instanceof HttpError && e.status === 401) this.registered = false; throw e; }
   }
 
-  async postEvent(jobId: string, event: any) { try { await this.authed("/v1/node/events", { job_id: jobId, event }); } catch { /* best effort */ } }
+  /** POST an authenticated request; with retry, follow the NODE-SPEC 11 retry rule (bounded, never during shutdown). */
+  private send(path: string, body: any, retry: boolean) {
+    if (!retry) return this.authed(path, body);
+    return sendWithRetry(() => this.authed(path, body), (e) => (e instanceof HttpError ? e.status : 0), () => this.stopped);
+  }
+
+  // Terminal events are retried: a lost "completed" would leave the user waiting for the job timeout.
+  async postEvent(jobId: string, event: any) { try { await this.send("/v1/node/events", { job_id: jobId, event }, TERMINAL_EVENTS.has(event?.type)); } catch { /* best effort */ } }
 
   private async loaded() { try { return await this.ollama.ps(); } catch { return []; } }
   private loadedWire(l: { digest: string; name: string; vram_bytes: number }[]) { return l.map((m) => ({ digest: m.digest, name: m.name, vram_bytes: m.vram_bytes })); }
@@ -90,7 +102,7 @@ export class Node {
   async result(commandId: string, ok: boolean, code?: string, msg = "", extra: any = {}) {
     const body: any = { command_id: commandId, ok, ...extra };
     if (!ok) body.error = { code, message: msg };
-    try { await this.authed("/v1/node/command_result", body); } catch { /* best effort */ }
+    try { await this.send("/v1/node/command_result", body, true); } catch { /* best effort */ }
   }
 
   async handleEnvelope(env: any) {
@@ -140,7 +152,8 @@ export class Node {
       else if (type === "run_inference") {
         const jobId = String(body.job_id ?? ""); const m = loaded.find((x) => x.digest === digest);
         if (!jobId || !m) return this.result(cid, false, "invalid_argument", "bad job");
-        const err = this.executor.admit(jobId);
+        // NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
+        const err = this.stopped ? "unavailable" : this.executor.admit(jobId);
         if (err) { await this.postEvent(jobId, { type: "error", error: { code: err, message: "busy" } }); return this.result(cid, false, err, "busy"); }
         await this.postEvent(jobId, { type: "queued" });
         void this.executor.run(jobId, m.name, body);
@@ -219,13 +232,27 @@ export class Node {
     if (this.cfg.status_listen) this.startStatus();
     while (!this.stopped) {
       try { await this.cycle(); this.backoff = 1; if (once) return 0; }
-      catch { if (once) return 1; await this.sleep(this.backoff); this.backoff = Math.min(60, this.backoff * 2); continue; }
+      catch {
+        if (once) return 1;
+        // NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
+        await this.sleep(jittered(this.backoff)); this.backoff = nextBackoff(this.backoff); continue;
+      }
       await this.sleep(this.cfg.heartbeat_interval_s);
     }
+    this.drained = await this.drain();
     return 0;
   }
 
+  /** Ask the node to stop: no further heartbeat, the status server closes; run() then drains the jobs. */
   shutdown() { this.stopped = true; clearTimeout(this.sleepTimer); this.wake?.(); this.httpd?.close(); }
+
+  /** NODE-SPEC 11 shutdown steps 2-3: stop every job with unavailable, wait at most SHUTDOWN_GRACE_S. True when idle. */
+  private async drain(): Promise<boolean> {
+    this.executor.shutdown();
+    const idle = await this.executor.waitIdle(SHUTDOWN_GRACE_S);
+    if (!idle) console.error(`shutdown: ${this.executor.activeJobs()} job(s) still waiting for Ollama, abandoning them`);
+    return idle;
+  }
 
   async status() {
     return { peer_id: this.ident.peerId, mode: this.cfg.mode, registered: this.registered, version: VERSION, hardware: this.hw,

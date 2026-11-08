@@ -1,3 +1,32 @@
+## 2026-11-08 - Nodes: graceful shutdown, cancellation, retry and reconnect (NODE-SPEC 11, all five languages)
+
+### Added
+- NODE-SPEC section 11 "Lifecycle". It is the same in the Python, TypeScript, Go, Rust and C++ nodes. Details: [features/node-lifecycle.md](features/node-lifecycle.md).
+  - **Reconnect:** jittered backoff `b × (0.5 + r ÷ 2)`, with `b` from 1 s doubling to 60 s.
+  - **Retry:** terminal job events (`completed`, `error`) and command results get at most 3 attempts, 0.5 s and then 1 s apart. A retry happens only after a network error, 429 or 5xx, and never during shutdown.
+  - **Cancellation:** checked before the Ollama call and after every chunk.
+  - **Shutdown:** on SIGINT or SIGTERM (Windows: Ctrl+C or Ctrl+Break), heartbeats stop, the status server closes and new jobs are refused with `unavailable`. Running jobs end with `error{unavailable, "node shutting down"}`. The node waits at most 5 s, then exits with code 0. A job stuck before Ollama's first chunk is abandoned, not joined.
+- New module per language: `p2pnode/lifecycle.py`, `src/lifecycle.ts`, `internal/node/lifecycle.go`, `src/lifecycle.rs` (with the signal hook: C `signal()` on Unix, `SetConsoleCtrlHandler` on Windows), `src/lifecycle.cpp`.
+- Shared vectors: a new `backoff` key in `spec/vectors.json` with 9 delay, 5 doubling and 16 retry status cases, plus the constants. It was patched in place and the other keys are unchanged. `spec/gen_vectors.py` has the same block.
+- Tests in every language: the `backoff` vectors and `send_with_retry` (bounded, final on 4xx, no retry while stopping). Integration tests with a slow-streaming and a hanging mock Ollama, and a mock gateway that fails on purpose, cover four cases:
+  - `cancel_job` ends a running job with `cancelled`.
+  - Shutdown ends a running job with `unavailable`, sends no further heartbeat, closes the status server and refuses a late `run_inference`.
+  - A job stuck in Ollama is abandoned after the grace period.
+  - Terminal events and results are retried at most 3 times, and a 404 is final.
+
+### Changed
+- Executors keep a stop code per job (`cancelled` or `unavailable`) in place of a cancelled flag.
+- The CLIs install SIGBREAK where the runtime has it (Python, C++; TypeScript also SIGHUP on Windows, for a closed console). When jobs had to be abandoned, they exit at once: Python `os._exit`, Rust `process::exit`, C++ `std::_Exit`.
+- The Rust and C++ nodes also wait at most the grace period for a background `auto_load` before they join its thread.
+- MASTER-TODO section 5 and `NEXT_TODO.md` P1.3: the lifecycle item is done. New MASTER-TODO item: a graceful stop from the Node Manager on Windows (today `TerminateProcess`). `P2P-AI-Nodes/README.md` has a lifecycle row and `P2P-AI-Nodes/docs/FEATURES.md` a Lifecycle section.
+
+### Verification
+- Python `pytest`: 379 passed, 2 skipped.
+- TypeScript `npm test`: 141 tests, 140 pass, 1 skipped.
+- Go: `go test -race ./...` ok; `GOOS=windows go vet` and `GOOS=darwin go build` ok; gofmt clean.
+- Rust `cargo test`: unit 25, integration 25, tls 10. clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`.
+- C++ `p2pnode_tests` (built by hand with g++): 52/52 without TLS and 58/58 with OpenSSL. g++ `-Werror` and MinGW `-fsyntax-only` are clean for the changed files.
+
 ## 2026-11-08 - Nodes: resource admission, refuse gateway overcommit (all five languages)
 
 ### Added

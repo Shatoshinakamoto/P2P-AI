@@ -35,7 +35,7 @@ target_include_directories(monocypher PUBLIC ${monocypher_SOURCE_DIR}/src ${mono
 
 add_library(p2pnode_lib STATIC
   src/config.cpp src/crypto.cpp src/compression.cpp src/policy.cpp src/models.cpp
-  src/http.cpp src/netpolicy.cpp src/ollama.cpp src/executor.cpp src/node.cpp)
+  src/http.cpp src/netpolicy.cpp src/ollama.cpp src/executor.cpp src/lifecycle.cpp src/node.cpp)
 target_include_directories(p2pnode_lib PUBLIC src ${zlib_SOURCE_DIR} ${zlib_BINARY_DIR} ${httplib_SOURCE_DIR})
 target_link_libraries(p2pnode_lib PUBLIC nlohmann_json::nlohmann_json monocypher zlibstatic)
 if(WIN32)

@@ -258,6 +258,18 @@ v["meminfo"] = {
     ],
 }
 
+# NODE-SPEC 11: reconnect backoff with equal jitter and the retry rule for terminal events and command results.
+# delay = backoff * (0.5 + r / 2), r uniform in [0, 1); next = min(60, 2 * backoff). status 0 = network error.
+v["backoff"] = {
+    "delay": [{"backoff_s": b, "r": r, "delay_s": b * (0.5 + r / 2)} for b in (1.0, 2.0, 60.0) for r in (0.0, 0.5, 0.999)],
+    "next": [{"backoff_s": b, "next_s": min(60.0, 2 * b)} for b in (1.0, 2.0, 16.0, 32.0, 60.0)],
+    "retry": [{"status": s, "retry": s == 0 or s == 429 or 500 <= s <= 599}
+              for s in (0, 200, 204, 301, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504, 599)],
+    "attempts": 3,
+    "retry_delays_s": [0.5, 1.0],
+    "shutdown_grace_s": 5.0,
+}
+
 out = pathlib.Path(__file__).with_name("vectors.json")
 out.write_text(json.dumps(v, indent=1) + "\n")
 print("wrote", out, len(v["policy"]), "policy cases")
