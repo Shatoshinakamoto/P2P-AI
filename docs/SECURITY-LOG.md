@@ -1,3 +1,24 @@
+## 2026-11-08 — Go gateway: durable agent runs with a gateway-held tool policy
+- **Type:** hardening (a new feature built with its controls; off by default)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-863 (incorrect authorization), CWE-613 (access kept after revocation), CWE-639 (authorization bypass through a user-controlled key), CWE-20, CWE-22, CWE-400 and CWE-770 (resource exhaustion), CWE-532 (sensitive data in logs), CWE-377, CWE-209, OWASP LLM01 (prompt injection) and LLM06 (excessive agency).
+- **Severity:** not scored (no vulnerability). The feature lets a model call workspace tools on a key's behalf, so its policy is the security boundary.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/agent_runs.go`, `agent_runs_exec.go`, `agent_runs_api.go` (new), `node_workspace_tools.go`, `server.go`, `config.go`, `admin_ui.go`, `metrics.go`; `docker-compose.yml`, `deploy/gateway/compose.yml`, `deploy/gateway/.env.example`.
+- **What changed:**
+  - Tool calls from the model are proposals. The run's tool set is fixed when it starts, from the gateway's own tool table; only the host read tools can be in it, checked at creation and again before every call. Anything else is refused with `policy_denied`, recorded, and told to the model as an error.
+  - Every argument goes through the tool route's checks (object only, canonical workspace path, reserved prefix) before a node sees it; read sizes are lowered for runs.
+  - The key is looked up again, its project role re-checked, and its rate limit and quota applied before every model call and every tool call; a deleted key or removed member stops the run.
+  - Tool results reach the model as JSON with `untrusted: true`, after a gateway system note that names the trust boundary. Clients may send only `system`, `user` and `assistant` messages with string content.
+  - Runs belong to the key that started them; other keys, project members included, get 404 (admins may read and cancel). Ids are 128 random bits.
+  - Caps on active, stored and streamed runs, steps, deadline, tool calls, conversation size and tokens, input, results, answer and events. Starting and cancelling count against the key's rate limit.
+  - Records and event logs are 0600 files in a 0700 folder, replaced atomically or created exclusively; damaged event logs are cut back to the last whole line, and an unreadable record stops the gateway from starting. Prompts, model text, tool arguments and results are never written to disk or logs.
+- **Why it is secure now:** the gateway, not the model, decides what can run (NIST SP 800-53 AC-3, AC-6; OWASP LLM06), access is re-checked during long work, so a revocation takes effect at the next step (AC-3, CWE-613), resource use is bounded (SC-5, OWASP API4), objects are owner-scoped (OWASP API1), audit lines carry metadata only (AU-3, CWE-532), and storage fails closed (SI-7). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The system note reduces prompt injection; it does not prevent it. A steered model can still give a wrong answer within the read-only tool policy.
+  - Runs are local to one gateway replica and do not survive a restart (`gateway_restarted`), by design, so that prompts are never stored.
+  - A cancelled tool call keeps running on its node until its own deadline (at most 30 s).
+- **Dependencies & CVE status:** Go standard library only; no module added or changed. `govulncheck` could not reach `vuln.go.dev` from the cloud session on 2026-11-08; run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date (12 test functions, `-race`, 112 mutants of which 109 fail the tests and 3 are equivalent).
+
 ## 2026-11-08 — Go node image: pinned Node.js runtime without package managers
 - **Type:** hardening (a base image change for a new capability)
 - **CVE / CWE / advisory:** CWE-494 (code from an unpinned source), CWE-1104 (unmaintained third-party components), CWE-250 (unneeded tools in a runtime image). No CVE fixed or introduced.

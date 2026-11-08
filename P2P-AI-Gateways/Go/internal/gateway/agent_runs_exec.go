@@ -18,7 +18,7 @@
 //     model as an error and recorded as tool.failed with policy_denied or
 //     invalid_arguments (NIST AC-3, AC-6, CWE-20, CWE-22, CWE-863, OWASP LLM01, LLM06).
 //   - Re-authorization: each step and each tool call looks the key up again and re-checks the
-//     project role, so a deleted key or a removed member stops the run (NIST AC-3, AC-2(4)).
+//     project role, so a deleted key or a removed member stops the run (NIST AC-3 on every access, CWE-613).
 //   - Limits: steps, deadline, tool calls per step and per run, the context size and the
 //     tool result size fed back to the model, read sizes, the key's rate limit and
 //     concurrency slots, and the gateway's output token cap (CWE-400, CWE-770, OWASP API4).
@@ -207,7 +207,7 @@ func (g *Gateway) agentStop(ctx context.Context, id, code string) {
 // agentAccess looks the run's key up again and re-checks its project access and rate limit.
 //
 // SECURITY: a key deleted, or a member removed, after the run started stops the run at its
-// next step or tool call (NIST AC-3, AC-2(4)); rate limits and quotas apply to every model
+// next step or tool call (NIST AC-3 on every access, CWE-613); rate limits and quotas apply to every model
 // call and tool call of a run, as to a client's own requests (OWASP API4).
 func (g *Gateway) agentAccess(ctx context.Context, run *agentRun) (*APIKey, *Project, *apiErr) {
 	key := g.Keys.lookup(run.KeyID)

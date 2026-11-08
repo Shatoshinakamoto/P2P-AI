@@ -1,3 +1,34 @@
+## 2026-11-08 - Durable agent runs with the read workspace tools in the Go gateway (slice E1)
+
+### Added
+- Go gateway: `/v1/agents/runs` ([features/agent-runs.md](features/agent-runs.md)), off unless `GATEWAY_AGENT_RUNS`. A model works on a project for several steps: the gateway calls the model, runs the workspace tools it asks for on the project's node copy, gives it the results and calls it again, until it answers without a tool call.
+  - Routes: start (`POST /v1/agents/runs`, 202), list (the key's own runs), get (with the answer when completed), events (`…/events`, SSE with `Last-Event-ID` or `after` replay and a keep-alive every 15 s), cancel (`…/cancel`), tool calls and policy (`…/tools`).
+  - States `queued`, `running`, `completed`, `failed` (with a code such as `max_steps`, `tool_call_limit`, `context_limit`, `deadline_exceeded`, `key_revoked`, `access_revoked`, `gateway_restarted`), `cancelled`.
+  - Tools: only the read tools of the `fs-workspace` toolkit (`list_files`, `stat_file`, `read_file`, `search_text`), through the same runner as `POST /v1/projects/{id}/workspace/tools/{tool}`; write tools wait for approvals (slice E2).
+  - Storage: `GATEWAY_WORKSPACE_DIR/agent-runs/` holds one record and one event log per run (owner-only); the prompt and tool results stay in memory. Finished runs are kept 7 days, at most 200 per key.
+  - Limits: 2 active runs per key and 32 per gateway; 1-32 steps (default 8); a 10 s to 1 h deadline (default 10 min); 8 tool calls per step and 64 per run; 256 input messages and 256 KiB; a 2 MiB conversation within `GATEWAY_CONTEXT_BUDGET_TOKENS`; 48 KiB per tool result; a 64 KiB answer; 1024 events per run; 4 event streams per key and 64 per gateway.
+- Compose pass-through of `GATEWAY_AGENT_RUNS` (default `false`) in `docker-compose.yml` and `deploy/gateway/compose.yml`, with a commented example in `deploy/gateway/.env.example`.
+- The admin GUI's configuration wizard lists `GATEWAY_AGENT_RUNS`; `/metrics` counts the routes as the `agents` class.
+- Docs: [features/agent-runs.md](features/agent-runs.md) (new); [configuration/docker-compose.md](configuration/docker-compose.md) and [configuration/gateway-compose.md](configuration/gateway-compose.md) rows; `P2P-AI-Gateways/SPEC.md` (configuration and route rows); the design record (D9 as built, slices E1 and E2); [MASTER-TODO.md](MASTER-TODO.md) section 4; mentions in [features/node-workspace-tools.md](features/node-workspace-tools.md), [features/projects-and-workspaces.md](features/projects-and-workspaces.md) and [features/node-workspace-sync.md](features/node-workspace-sync.md); docs index.
+
+### Changed
+- Go gateway: the workspace tool route and agent runs share one tool runner (`execWorkspaceTool`). The gateway's tool table now carries each tool's description and argument schema, which runs give the model.
+- Go node tests: the tool host, workspace delta and workspace sync tests now run on Windows. The expected tool host environment includes `SystemRoot` there, the config test writes its path as JSON, the hostile-name delta cases skip names the file system cannot hold (they still fail the test on Linux), and the permission-bits check is skipped on Windows.
+
+### Verification
+- `go vet` and `go test ./...` pass for the Go gateway and the Go node; the agent run tests also pass with `-race -count=4`. `GOOS=windows go vet ./...` passes for both modules and the Go node tests build for Windows.
+- 12 agent run test functions cover the end-to-end flow, every request check, the tool policy, every limit, cancellation, the deadline, gateway shutdown, access changes during a run (member removed, key deleted, quota used up, rate limit, busy project), the event stream and replay, restart handling and the stored-run cap.
+- Mutation check: 112 mutants of the new code (limits, policy and access checks, storage, the stream, wiring); 109 fail the tests. The other 3 do not change behaviour (a context check that the next call repeats, and an id pattern check in front of a map lookup that already misses).
+- Docker check on `docker-compose.yml` of this branch, in the cloud test container: the Go gateway and the Go node built from it (every service non-root, read-only root file system, all capabilities dropped, `no-new-privileges`), the node's tool host on the image's Node.js 22.23.4, and a test-only scripted mock model that proposes tool calls:
+  - A run read `README.md` through the real tool host and answered from it in 2 steps with 1 tool call; the model saw the result marked `untrusted` after the gateway's system note. The event stream had the 9 expected events, and `Last-Event-ID: 3` replayed events 4-9 only. `GET …/tools` showed the policy and the call.
+  - The project's viewer got 404 for the owner's run (read and cancel), and could start its own run with a read tool.
+  - A `write_file` proposed by the model was refused (`policy_denied`) and no file was written; `../../etc/passwd` was refused (`invalid_arguments`); a model that never stopped calling tools failed with `max_steps` after 3 steps; a write tool at start got 400 `tool_not_allowed`.
+  - Cancelling a run during a model call made the node close its Ollama stream (the mock counted the stream as aborted).
+  - The run folder and files were `0700`/`0600`, owned by the gateway user; no record or event log held the prompt or the file text, and neither did the gateway or node logs.
+  - The smoke passed 31/31 with agent runs on. A clean gateway restart failed an active run with `gateway_stopping`, and a `SIGKILL` and start failed one with `gateway_restarted`.
+- `govulncheck` could not run (the vulnerability database at `vuln.go.dev` was not reachable from the cloud session); no module dependency was added.
+- Still to run: the Windows node tests natively on the PC (`go test -count=1 -v -run "TestToolHostSupervision|TestMCPHostConfig|TestWorkspaceDelta|TestWorkspaceMaterializeReuseAndSwap" ./internal/node`).
+
 ## 2026-11-08 - Go node image ships Node.js 22, so workspace tools work in the container (slice F3)
 
 ### Changed

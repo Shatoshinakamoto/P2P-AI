@@ -212,6 +212,11 @@ services:
       # The node needs P2P_NODE_MCP_NODE_PATH for tools (docs/features/node-workspace-tools.md).
       GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
       GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
+      # Durable agent runs (/v1/agents/runs; Go gateway only; off by default): a model works on a
+      # project for several steps with the read workspace tools. SECURITY: the run uses its key's own
+      # limits and project role, re-checked at every step; the tool policy, not the model, decides
+      # what runs (NIST AC-3, OWASP LLM06; docs/features/agent-runs.md).
+      GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
       # Log format: "text" (default) or "json" (one JSON object per line, for a log pipeline).
       # The access log writes one line per request with a request id, key id, route, status,
       # job, model and node. SECURITY: never prompts, answers, keys or tokens (CWE-532); keep it

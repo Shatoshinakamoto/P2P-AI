@@ -28,9 +28,10 @@ Changes made by the write tools stay in the node's copy until they are brought b
 
 Project members call the tools through the Go gateway (slice F2, [section 2](#calling-tools-through-the-gateway)):
 `GET /v1/projects/{id}/workspace/tools` lists them and `POST /v1/projects/{id}/workspace/tools/{tool}` runs one on
-the project's node copy. Viewers may run the read tools, editors also the write tools. Not done yet: the Go node
-image with Node.js inside, approvals for write tools (slice E), and the remote MCP endpoint for Hermes and other
-clients (slice G).
+the project's node copy. Viewers may run the read tools, editors also the write tools. The Go node image ships
+Node.js (slice F3, [in a container](#in-a-container)). Agent runs use the read tools through the same runner (slice
+E1, [agent-runs.md](agent-runs.md)). Not done yet: approvals for write tools in agent runs (slice E2), and the
+remote MCP endpoint for Hermes and other clients (slice G).
 
 ## 2. How it works
 
@@ -365,8 +366,8 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - Tools are advertised at registration; a toolkit that stops later is still listed until the node re-registers (calls
   then answer `unavailable`).
 - Search is literal only (no regular expressions) and stops after 5 s or `max_entries` files.
-- There are no approvals for write tools yet (slice E): an editor's key (or a model holding it) can change the copy
-  directly. Nothing reaches the project until an editor runs the delta.
+- There are no approvals for write tools yet (slice E2): an editor's key (or a model holding it) can change the copy
+  directly through these routes. Agent runs cannot use write tools at all for now ([agent-runs.md](agent-runs.md)). Nothing reaches the project until an editor runs the delta.
 - Gateway: commands reach a node with its next heartbeat (`heartbeat_interval_s`, 5 s by default), so a tool call
   takes up to that long more than the tool itself (0.3-0.8 s per call with the 1 s heartbeat of the Docker check).
 - Gateway: viewers read the node copy, which includes editors' uncommitted tool changes.

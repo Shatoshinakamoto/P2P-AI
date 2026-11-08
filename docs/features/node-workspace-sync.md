@@ -380,7 +380,7 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
   copies it started; a node that moves to another replica deletes copies the first one made.
 - **Collect when nothing writes to the copy.** A change made after the node walked the folder is either refused (the
   upload's digest no longer matches, `aborted`) or lost when the new version is copied back after the commit. Agent
-  runs (slice E) will collect at the end of a run. A `workspace_write` to the folder while a copy runs is also lost
+  runs with write tools (slice E2) will collect at the end of a run. A `workspace_write` to the folder while a copy runs is also lost
   when the new tree is swapped in.
 - **Conflicts are resolved by hand.** The merge works per path; two changes to the same file are a conflict, never
   merged line by line.

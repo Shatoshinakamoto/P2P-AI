@@ -66,6 +66,9 @@ services:
       # with the files, and keep approval on (NIST AC-3; docs/features/node-workspace-sync.md).
       GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
       GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
+      # Durable agent runs, off by default. SECURITY: runs use the key's own limits and project role,
+      # re-checked at every step, and only read tools (NIST AC-3; docs/features/agent-runs.md).
+      GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
       # Only attached nodes serve requests; the gateway never calls an Ollama itself.
       GATEWAY_P2P_ONLY: "true"
       # SECURITY: no HTTP-registered node may sit on a private address (SSRF guard, CWE-918).
