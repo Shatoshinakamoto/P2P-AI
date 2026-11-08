@@ -18,6 +18,27 @@
 - Docker (cloud, Docker 29.9.2): `docker-compose.yml` with the Go gateway and the Go node on a Node.js 22 Alpine image pinned by digest, hardening unchanged (user 10001, read-only root, all capabilities dropped, no-new-privileges), with `P2P_NODE_MCP_NODE_PATH` set. The node starts the toolkit (8 tools) and attaches. The toolkit runs as uid 10001 with no effective capabilities, `NoNewPrivs` 1, the environment `LANG` and `TZ` only, and every permission flag. As documented, Docker's default seccomp profile does not allow the network namespace, so `auto` runs without it and logs that. The tool tests and the toolkit tests also pass inside the same image with the same hardening, `--network none` and a `noexec` `/tmp`.
 - `govulncheck` was not run (no access to the vulnerability database from the cloud session); `go.mod` is unchanged (standard library only). Node.js is supplied by the operator; check nodejs.org security releases for the version you install. The toolkit has no npm packages (`package-lock.json` lists none).
 
+## 2026-11-08 - TypeScript and Rust gateways: the same routes; pulls that cannot be checked fail closed
+
+### Added
+- TypeScript gateway (`src/api_routes.ts`, `src/options.ts`) and Rust gateway (`src/server/api_routes.rs`, `src/options.rs`): the live per-key catalog (`/v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, ETag), model allow-lists on keys (`models`), `/v1/completions`, `/v1/embeddings`, `/api/embed`, `/api/embeddings`, `/api/show` and admin `/api/pull` (local Ollama only), with the wire formats, controls and error codes of the Go and Python gateways. `GATEWAY_MAX_OUTPUT_TOKENS` (default 4096) caps every request's output, and generation options are type- and range-checked, as in Go and Python. All four gateways now have these routes ([features/gateway-api-routes.md](features/gateway-api-routes.md) section 2.9 lists the TypeScript and Rust differences).
+- `/api/pull` result `digest_unverified` in all four gateways (see Changed).
+
+### Changed
+- All four gateways: when `/api/pull` asked for a digest and the local Ollama's model list cannot be read afterwards, the pull now fails with `digest_unverified` and the name stays out of routing for every digest until a later pull of it passes. Before, the answer was `unreachable` and the unchecked model was routed by the next refresh. The Go gateway also runs the local pull with a context the admin's disconnect does not cancel; the Rust gateway runs it in its own task.
+- TypeScript and Rust gateways, with the trust levels from #69: the catalog counts only nodes at or above the key's `min_trust` (this replaces #69's simpler model list for `/v1/models` and `/api/tags`), and embeddings go only to nodes at or above the required level (`X-P2P-Trust` can raise it), answering 503 `no_eligible_node` with no fallback, as chat does. `POST /v1/admin/keys` takes `min_trust` and `models` together; `GET /v1/admin/keys` shows both.
+- TypeScript gateway: the local Ollama refresh counts as a heartbeat (it recovers after transient errors), ignores error answers and keeps rejected models out of routing.
+- Rust gateway: the HTTP client no longer follows redirects from nodes or the local Ollama (as the Go gateway); the local Ollama refresh is read through a 4 MiB limit; embedding slots and node in-flight counts are released by drop guards when a client disconnects; a state-file record with the id `admin-root` is ignored. Metrics route classes cover the new routes in both gateways.
+- Docs: `P2P-AI-Gateways/README.md` parity matrix (all yes), `SPEC.md`, the TypeScript and Rust READMEs (route examples; the Rust key example used a wrong field name, `monthly_tokens`, now `monthly_token_cap`), [protocol-and-api.md](protocol-and-api.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) R-009 and R-020, [MASTER-TODO.md](MASTER-TODO.md) section 3.
+
+### Verification
+- TypeScript: `npm test` 43 tests pass (11 in `tests/api_routes.test.ts`, one of them for trust levels). Nine mutation checks each make a test fail (the inference allow-list check, the output cap, the rejected-model filter, the vector validation, the catalog's online/failure filter, the show field filter, the unverified-pull rejection, the catalog's trust filter, the embeddings trust level).
+- Rust: `cargo test` passes (12 new tests in `tests/api_routes.rs`, 8 unit tests of which 5 are new, the 28 e2e tests), `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean. Thirteen mutation checks each make a test fail, including running the pull without its own task (the disconnect test: the digest check must still run and delete the model when the admin's client gives up) and dropping either trust filter.
+- All four suites rerun after replaying the work onto `main` after #45 and #69.
+- Go: `go vet` and `go test -race ./...` pass with the new unverified-pull case; removing the rejection makes it fail. Python: 47 tests pass (1 skipped); removing the rejection makes the new case fail.
+- Docker run on the maintainer's PC (2026-11-08, 18:37 to 18:48 UTC, head 98a7341), `scripts/p2p.py docker-p2p --model llama3.2:1b` with the Python and Go node images: both exit 0, 215 PASS and 0 FAIL each, smoke 22/22, including the route checks (`/api/ps`, `/api/show`, completions through the node, embeddings). This covers the Go and Python gateway changes (`digest_unverified`); afterwards no containers were left and the volume and network lists were unchanged.
+- Not yet run in Docker for the TypeScript and Rust gateways (the PC Docker runs use the Go gateway image).
+
 ## 2026-11-08 - Go gateway and Go node: bring a node copy's changes back as a new project version (slice D2b)
 
 ### Added
@@ -538,6 +559,7 @@
 - `npx vitest run` 51/51, `npx tsc --noEmit`, `npx eslint .`, `npm run build` pass. `npx playwright test` 14/14 against the production build, including the browser UI tests (login, chat with stage progress, admin pages) under the new policy.
 - A headless Chromium walk over `/`, `/login` and all nine `/app` pages, including one chat, logged no CSP violation; an injected `<img onerror>` did not run and logged one.
 - Standalone image run with `--read-only`, the two tmpfs mounts, `--cap-drop ALL` and `no-new-privileges`: login, every page and a chat work, writes to `/app` fail with "Read-only file system", `/data` is writable. With an unreachable `GATEWAY_URL`, `/api/health` stays 200 and `/api/health/inference` returns 503 `gateway: fail`.
+
 ## 2026-11-08 - Signed execution plans and structured logs in the Go gateway; out-of-date docs rewritten
 
 ### Added
