@@ -89,7 +89,7 @@ warning" rule from the threat model: the web app shows the warning when a user a
 
 | Part | Change |
 |---|---|
-| Gateways | `Node.trust`; `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST`; key field `min_trust` (state file and Redis); header `X-P2P-Trust`; filter in routing; error `no_eligible_node`; `POST /v1/admin/nodes/{id}/trust`; `trust` in approvals and in `GET /v1/status`. **Built in TypeScript, Rust and Python (2026-11-08); Go (with approvals and Redis) next**, after the open routing pull requests #47 and #49 |
+| Gateways | `Node.trust`; `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST`; key field `min_trust` (state file and Redis); header `X-P2P-Trust`; filter in routing; error `no_eligible_node`; `POST /v1/admin/nodes/{id}/trust`; `trust` in approvals and in `GET /v1/status`. **Built in TypeScript, Rust and Python (2026-11-08); Go (with approvals and Redis) next**, after the routing pull request #49 (the scheduler, #47, is merged) |
 | Plan signing | a signed plan names only peers whose level meets the plan's required level; the level is written into the plan |
 | Web app | "sensitive" switch per conversation; warning before a public-level key is issued |
 | Nodes | nothing: nodes cannot influence their level |

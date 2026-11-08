@@ -8,6 +8,7 @@ package node
 //	workspace_materialize {workspace_id, project_id, version, files:[{path, sha256, bytes, file_id}],
 //	                       total_bytes, manifest_sha256, grant, origin}
 //	workspace_drop        {workspace_id, origin}
+//	workspace_prune       {keep:[workspace ids], origin}   (workspace_prune.go)
 //
 // It also puts every workspace_* and archive_* command through authorizeWorkspace, which
 // they used to skip.
@@ -142,7 +143,7 @@ func (n *Node) workspaceCaps() map[string]any {
 		return map[string]any{"features": []string{}}
 	}
 	l := n.Workspaces.limits
-	return map[string]any{"features": []string{workspaceSyncFeature}, "max_files": l.MaxEntries,
+	return map[string]any{"features": []string{workspaceSyncFeature, workspacePruneFeature}, "max_files": l.MaxEntries,
 		"max_bytes": l.MaxWorkspaceBytes, "max_file_bytes": l.MaxFileBytes}
 }
 
@@ -176,6 +177,18 @@ func (n *Node) handleWorkspaceFamily(cid, typ string, body map[string]any) {
 			}
 			n.result(cid, true, "", "", res)
 		}()
+	case "workspace_prune":
+		// Synchronous, so it finishes before any later command of the same heartbeat starts.
+		res, err := n.pruneWorkspaces(body)
+		if err != nil {
+			var se *syncErr
+			if !errors.As(err, &se) {
+				se = failSync("internal", "workspace prune failed")
+			}
+			n.result(cid, false, se.code, se.msg, nil)
+			return
+		}
+		n.result(cid, true, "", "", res)
 	case "workspace_drop":
 		if err := n.dropWorkspace(str(body, "workspace_id")); err != nil {
 			var se *syncErr

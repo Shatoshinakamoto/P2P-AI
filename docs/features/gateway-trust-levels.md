@@ -1,7 +1,7 @@
 # Gateway trust levels (`private`, `trusted`, `public`)
 
 Status (2026-11-08): **built in the TypeScript, Rust and Python gateways** (Python since PR #45 merged). The Go
-reference gateway follows once the routing pull requests that are open on the same code (#47, #49) are merged. The design, threat model and the parts that
+reference gateway follows next: the scheduler (#47) is merged, and the peer capability routing pull request (#49) is still open on the same code. The design, threat model and the parts that
 are not built yet (bad-output checks, reputation, quarantine) are in [../public-network.md](../public-network.md).
 
 ## 1. Overview

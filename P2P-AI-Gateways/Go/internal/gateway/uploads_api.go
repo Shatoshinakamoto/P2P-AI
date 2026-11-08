@@ -59,6 +59,9 @@ type uploadState struct {
 	exportSlots chan struct{}
 	exportMu    sync.Mutex
 	exporting   map[string]bool
+	// workers counts the sweep loop and scan workers, so Close can wait until none of them
+	// writes to the stores any more.
+	workers sync.WaitGroup
 }
 
 // initUploads builds the upload manager next to the attachment store and starts the
@@ -98,11 +101,19 @@ func (g *Gateway) initUploads() error {
 		st.scanner = c
 	}
 	g.uploads = st
-	go g.uploadSweepLoop()
+	st.workers.Add(1)
+	go func() {
+		defer st.workers.Done()
+		g.uploadSweepLoop()
+	}()
 	if st.scanner != nil {
 		st.queue = make(chan string, 1024)
 		for i := 0; i < 2; i++ {
-			go g.scanWorker()
+			st.workers.Add(1)
+			go func() {
+				defer st.workers.Done()
+				g.scanWorker()
+			}()
 		}
 		// Files left pending (or failed) before a restart are scanned again.
 		for _, id := range g.AttachmentStore.PendingScans() {
@@ -197,9 +208,21 @@ func (g *Gateway) scanOne(id string) {
 		return // deleted or no longer quarantined
 	}
 	defer f.Close()
-	v, sig, err := g.uploads.scanner.Scan(context.Background(), f)
+	// A scan in progress ends when the gateway stops, so Close does not wait for clamd.
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		select {
+		case <-g.stop:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+	v, sig, err := g.uploads.scanner.Scan(ctx, f)
 	status := ScanError
 	switch {
+	case err != nil && ctx.Err() != nil:
+		return // stopping: the file stays pending and is scanned again at the next start
 	case err != nil:
 		log.Printf("uploads: scan of file %s failed; it stays quarantined", id)
 	case v == uploads.VerdictClean:
