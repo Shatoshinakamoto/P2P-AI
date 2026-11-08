@@ -136,8 +136,12 @@ services:
     # Sandbox runner (deploy/Dockerfile.sandbox, docs/features/sandbox-runner.md). Off unless the
     # "sandbox" profile is on. Test it with NODE_LANG=go, GATEWAY_EXEC=all,
     # P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock and SMOKE_SANDBOX=1.
-    image: p2p-ai/sandbox:dev
-    build: { context: .., dockerfile: deploy/Dockerfile.sandbox }
+    # SANDBOX_TOOLKIT picks the image (docs/features/dev-images.md): empty (default) is the base
+    # runner (deploy/Dockerfile.sandbox: sh, coreutils, Python 3.13); "dev-core-debian12" or
+    # "dev-core-ubi9" adds git, gcc/g++/make, Python with pytest and Node.js with npm
+    # (deploy/Dockerfile.sandbox.<toolkit>). A value with no Dockerfile fails the build.
+    image: p2p-ai/sandbox:${SANDBOX_TOOLKIT:-dev}
+    build: { context: .., dockerfile: "deploy/Dockerfile.sandbox${SANDBOX_TOOLKIT:+.}${SANDBOX_TOOLKIT:-}" }
     profiles: [sandbox]
     depends_on:
       # The runner reads the gateway's public key at start-up.
@@ -197,6 +201,9 @@ services:
       SMOKE_NODE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
       # "1" with the sandbox profile: run the /v1/runs checks.
       SMOKE_SANDBOX: ${SMOKE_SANDBOX:-0}
+      # "1" also runs the dev-core checks (gcc, g++, make, Node.js, pytest, git, and requirements
+      # routing for runs); needs SANDBOX_TOOLKIT=dev-core-*.
+      SMOKE_SANDBOX_DEV_CORE: ${SMOKE_SANDBOX_DEV_CORE:-0}
 
 networks:
   p2p: {}

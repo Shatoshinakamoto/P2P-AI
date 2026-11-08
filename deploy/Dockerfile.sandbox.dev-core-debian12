@@ -1,0 +1,67 @@
+# Sandbox runner image with the dev-core toolkit on Debian 12 (platform roadmap phase 4,
+# docs/features/dev-images.md).
+#
+# The same p2psandbox runner as deploy/Dockerfile.sandbox, plus the tools a coding job needs
+# without network access: git, gcc/g++/make (build-essential), Python 3.13 with pip and pytest,
+# Node.js 22 with npm. Jobs still run with no network, as UID 10002, under every control of the
+# compose `sandbox` service (docs/configuration/deploy-compose.md); this image only adds tools.
+#
+# Inputs and trust: every base image is pinned by digest; Debian packages come from Debian's
+# signed archive (apt checks each .deb against the signed Release/Packages indexes); Python
+# packages are hash-locked (deploy/requirements/sandbox-dev-core.txt). The release pipeline
+# (scripts/release.py) adds the SBOM, the trivy gate and the cosign signature.
+#
+# Build: docker compose -f deploy/compose.yml --profile sandbox build sandbox
+#        with SANDBOX_TOOLKIT=dev-core-debian12, or scripts/release.py build.
+
+# Build stage: the same pinned Go toolchain image as deploy/Dockerfile.sandbox.
+FROM golang:1.27-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# CGO off: a static binary with no dependency on the runtime image's libc.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+
+# Node.js 22 for Debian 12 (bookworm), from the same pinned image as deploy/Dockerfile.node.typescript.
+# Only the node binary and npm are copied; the image's other files never reach the runtime.
+FROM node:22-bookworm-slim@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778449a77b05d3541bea2 AS node
+
+# Runtime: Debian 12 (bookworm) slim with Python 3.13, pinned by digest.
+FROM python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+# git and the C/C++ toolchain from Debian's signed archive. --no-install-recommends keeps the set
+# minimal (CIS Docker 4.3: only needed packages); the package lists are removed afterwards.
+# SECURITY: apt verifies every package against the archive's signed indexes (CWE-494).
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git build-essential \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version && npm --version
+# SECURITY: hash-locked, wheels only: a changed file, an unlisted dependency or a source build
+# fails the image build (CWE-494, CWE-1357, NIST SP 800-218 PW.4.1).
+COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+# SECURITY: the runner and its jobs run as UID 10002, a different user from the node (10001), so a
+# job cannot read the node's identity key or config. Its group is the node's group (10001), which
+# is how the node may connect to the 0660 socket; nothing else is shared (CWE-250).
+RUN groupadd --system --gid 10001 p2p \
+    && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox \
+    && mkdir -p /work /run/p2p-sandbox \
+    && chown 10002:10001 /work /run/p2p-sandbox \
+    && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+# SECURITY: root-owned, read-only for the runner: a job cannot replace the binary or the probe
+# (NIST CM-5).
+COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+# Capability record v1 probe (docs/commands/probe-platform.md), run by the runner at start-up for
+# P2P_SANDBOX_PLATFORM=auto. It reports this image's toolchains, and this tag, to the gateway.
+COPY deploy/probe-platform.sh /app/probe-platform.sh
+ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock \
+    P2P_SANDBOX_WORK_DIR=/work \
+    P2P_SANDBOX_PLATFORM=auto \
+    P2P_SANDBOX_IMAGE_TAG=dev-core-debian12
+USER 10002:10001
+# SECURITY: exec form, so the runner is PID 1 and can kill every leftover job process after each
+# job (it refuses to start otherwise). Do not add an init wrapper (no `init: true`).
+ENTRYPOINT ["/usr/local/bin/p2psandbox"]
