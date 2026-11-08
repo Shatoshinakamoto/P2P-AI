@@ -104,9 +104,10 @@ One-shot test container from `deploy/Dockerfile.node` (the test-tools image) run
 | `environment.GATEWAY_API_KEY`, `GATEWAY_ADMIN_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | optional | See the variables table. Registration stays closed. |
 | `volumes` | `web_data:/data` | Back it up. `docker compose down -v` deletes it. |
 | `cap_drop`, `security_opt` | all, no-new-privileges | |
+| `read_only` | `true` | Read-only root filesystem: the server code cannot be changed at run time (CIS Docker 5.12, NSA/CISA Kubernetes Hardening Guide). Tested 2026-11-08 with the standalone image: login, every page, chat and `/data` writes work. |
+| `tmpfs` | `/tmp` (64 MiB) and `/app/.next/cache` (256 MiB, mode 1777), both `noexec,nosuid,nodev` | The only writable paths besides `web_data`. Size caps bound disk use (CWE-400); `noexec` stops running dropped files. |
+| `healthcheck` | `GET /api/health` | Web liveness only (process + SQLite). Inference readiness is `GET /api/health/inference`, so a gateway outage does not restart web. See [features/health-endpoints.md](../features/health-endpoints.md). |
 | `networks` | `web_control` | |
-
-The web root filesystem is not read-only yet: Next.js may write its cache under `.next/cache`. TODO(security): test `read_only: true` with a tmpfs for that path.
 
 ### `ingress`
 | Key | Value | Security note |

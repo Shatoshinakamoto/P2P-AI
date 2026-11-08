@@ -304,11 +304,21 @@ services:
     # The image already runs as the unprivileged `p2p` user.
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # SECURITY: read-only root filesystem (CIS Docker 5.12, NSA/CISA Kubernetes Hardening Guide): the server
+    # code cannot be modified at run time. The only writable paths are the web_data volume (SQLite) and two
+    # size-capped, noexec tmpfs mounts: /tmp and the Next.js cache directory (.next/cache), which the
+    # standalone server may write to. Docs: docs/configuration/docker-compose.md.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+      - /app/.next/cache:size=256m,noexec,nosuid,nodev,mode=1777
     depends_on:
       gateway:
         condition: service_healthy
+    # Web liveness only (/api/health: process + SQLite). Inference readiness is a separate endpoint
+    # (/api/health/inference) so a gateway or node outage never makes Compose restart a healthy web app.
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok||r.status<500?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 10

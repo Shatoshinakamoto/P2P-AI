@@ -1,3 +1,20 @@
+## 2026-11-08 — Web app: nonce CSP, read-only root filesystem, liveness split from inference health
+- **Type:** hardening (plus one accepted risk)
+- **CVE / CWE / advisory:** CWE-79 (XSS), CWE-693 (protection mechanism failure), CWE-113 (header injection), CWE-807 (untrusted input in a security decision), CWE-1021 (clickjacking), CWE-200 / CWE-209 (information exposure), CWE-400 (resource exhaustion), CWE-732. No CVE.
+- **Severity:** not scored. Closes `SECURITY-WARNING: script-src needs 'unsafe-inline'` in `web/next.config.ts` and the read-only `TODO(security)` in configuration/docker-compose.md.
+- **Affected:** `p2p-ai-model-network/web/src/proxy.ts` (new), `src/lib/csp.ts` (new), `src/lib/readiness.ts` (new), `src/app/api/health/inference/route.ts` (new), `src/app/api/health/route.ts`, `src/app/layout.tsx`, `next.config.ts`; root `docker-compose.yml` (`web`).
+- **What changed:**
+  - Page CSP uses a fresh 128-bit CSPRNG nonce per request with `'strict-dynamic'`; no `'unsafe-inline'`/`'unsafe-eval'` for scripts in production. The proxy overwrites any client-sent `Content-Security-Policy` / `x-nonce` request header. The nonce is format-checked before it goes into the header.
+  - API and asset responses get `default-src 'none'; frame-ancestors 'none'`.
+  - The web container runs with a read-only root filesystem; `/tmp` and `.next/cache` are size-capped `noexec,nosuid,nodev` tmpfs mounts.
+  - Liveness (`/api/health`) no longer depends on anything outside the web container; `/api/health/inference` reports downstream readiness with verdicts only, cached and rate-limited, contacting only operator-configured URLs.
+- **Why it is secure now:** an HTML-injection bug can no longer run script (OWASP ASVS V3.4/V14.4.3, NIST SP 800-53 SI-10); the server code cannot be changed at run time (CIS Docker 5.12, NIST CM-5, SI-7); anonymous health callers learn no topology and cannot amplify load onto the gateway (SC-5, ASVS V14.3). Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - `style-src-attr 'unsafe-inline'`: three React `style` props (progress bars) render as attributes. Attribute styles cannot execute script; residual risk is CSS-only redress. Removal path in features/content-security-policy.md.
+  - No CSP violation reporting endpoint yet (`TODO(security)`).
+  - `npm audit` (2026-11-08) shows 8 moderate findings, all in the dev-only lint chain (`eslint-config-next` → `typescript-eslint` → `minimatch` 7.0.0–11.0.0, GHSA-g3hv-75wg-m249, ReDoS-type DoS via glob patterns). They were present before this change, are not in the runtime image (standalone output, no dev dependencies), and only process the repo's own glob patterns. The only offered fix downgrades `eslint-config-next` to 15.x. `npm audit --omit=dev`: 0 vulnerabilities. Revisit when typescript-eslint updates minimatch.
+- **Verification:** vitest 51/51 (new `csp.test.ts`), Playwright 14/14 against the production build (new CSP and inference-health checks), Chromium CSP-violation walk over all pages (0 violations; injected `onerror` blocked), standalone image under `--read-only` + tmpfs + `--cap-drop ALL` (app works, `/app` not writable), gateway-down case (`/api/health` 200, `/api/health/inference` 503).
+
 ## 2026-11-08 — Node approval and approved hardware limits; root-run entrypoint removed
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-284 (improper access control), CWE-345 (insufficient verification of data authenticity), CWE-732 (incorrect permission assignment), CWE-636 (not failing securely), CWE-807 (untrusted input in a security decision), CWE-770 (allocation without limits), CWE-250 (unnecessary privileges, removed files). No CVE.
