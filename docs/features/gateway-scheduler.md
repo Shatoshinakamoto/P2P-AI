@@ -1,0 +1,223 @@
+# Gateway scheduler: node states, VRAM reservations, scored placement, idle unload
+
+Component: Go gateway (`P2P-AI-Gateways/Go/internal/gateway/scheduler.go`). Added 2026-11-08.
+Covers [MASTER-TODO.md](../MASTER-TODO.md) section 6 items "node states", "per-device free and
+reserved VRAM", "scheduler scoring with an explanation" and "reservations, unload policy and idle TTL"
+(NEXT_TODO section 4).
+
+## 1. Overview
+
+Before this change the gateway picked a node by "smallest tier that fits, then fewest requests in
+flight", and "fits" meant the node's total VRAM was at least the model's estimate. Nothing stopped
+two concurrent requests for two different big models from being sent to the same GPU, a node that
+failed every request came back on its next heartbeat, an operator could not take a node out of
+rotation without removing it, and nobody could see why a node was chosen.
+
+The scheduler now:
+
+- keeps a **memory ledger per node and per GPU** (attached nodes report each GPU; a model must fit
+  on one GPU; capacity is never added up across GPUs or across peers),
+- **reserves** memory for each request at the moment it is sent, atomically, so concurrent requests
+  cannot over-allocate a device,
+- tracks **node states**: `offline`, `quarantined`, `draining`, `provisioning`, `busy`, `ready`,
+- **scores** candidates by model affinity, free memory, queue, measured speed and failure rate, and
+  **explains** every decision (an admin dry-run route, and the explanation stored with each job),
+- applies an **idle-TTL unload policy**: models idle longer than `GATEWAY_MODEL_IDLE_TTL_SEC` are
+  released, and attached nodes get a signed `unload_model` command for them.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  C[chat request] --> P["plan(): Registry.Candidates\nfilter, fit, score, sort"]
+  P --> A["call*(): Registry.Acquire\nre-check state + fit, reserve (one lock)"]
+  A -- refused: filled up since planning --> A2[next candidate]
+  A -- ok --> N[node runs the request]
+  N --> R["Registry.Release\nfree reservation, learn speed / faults"]
+  T[maintain loop, every REBALANCE_INTERVAL_SEC] --> S["Registry.SweepIdle\nidle > TTL: release; attached: signed unload_model"]
+  H[attached node capabilities / heartbeat] --> L["Registry.SetLoaded\nreported models + vram_bytes become residents"]
+```
+
+### 2.1 Devices and residents
+
+| Node type | Devices used for fitting |
+|---|---|
+| Attached NODE-SPEC node with GPUs | one device per `capabilities.devices[]` entry (`vram_total_bytes`), each capped at the approved `max_vram_gb` when approval is on; at most 16 |
+| HTTP-registered node (`/v1/nodes/register`) and the built-in local Ollama | one device of `vram_gb` |
+| CPU node (`kind=cpu`, or an attached node without GPU memory) | one device of 80% of RAM |
+
+A **resident** is a model the gateway believes is in a device's memory: one the node reports as
+loaded (attached nodes: `loaded[]` with `vram_bytes`), or one the gateway sent requests for recently.
+It holds its size (reported `vram_bytes`, else the `ModelVRAMGB` estimate) on exactly one device.
+
+### 2.2 Fitting and reservations
+
+For a request for model *M* needing *G* GB on node *N*:
+
+1. If *M* is resident on *N*, the request shares it (no extra memory; `refs++`).
+2. Otherwise *M* needs a device with `size >= G`. Free memory on a device is its size minus its
+   residents. Idle residents (`refs == 0`) may be evicted, least recently used first, to make room;
+   residents in use are never evicted. When the node reports `max_loaded_models`, an idle resident
+   is evicted first if the node is at its cap.
+3. Among devices that fit, the one needing the fewest evictions wins, then the tightest fit (keeps
+   large GPUs free for large models).
+
+`Registry.Candidates` does this as a dry run for every node. `Registry.Acquire` does it again under
+the registry lock immediately before the request is sent and only then records the reservation, so
+two requests can never both receive the same free memory. If the node filled up between planning
+and sending, `Acquire` refuses and the gateway tries the next candidate without counting a failure.
+If no candidate could be reserved the client gets `503 no_capacity` with `Retry-After`.
+
+### 2.3 Node states
+
+| State | Meaning | Gets new work |
+|---|---|---|
+| `offline` | no heartbeat within `GATEWAY_HEARTBEAT_TIMEOUT_SEC` | no |
+| `quarantined` | 3 failures in a row (a success or a heartbeat resets the count), for `GATEWAY_NODE_QUARANTINE_SEC`; or set by an admin until cleared | no |
+| `draining` | set by an admin; running requests finish | no |
+| `provisioning` | a model load is in progress on the node (set by provisioning code); it still serves its loaded models | yes |
+| `busy` | requests in flight | yes, until `GATEWAY_NODE_MAX_INFLIGHT` |
+| `ready` | online, idle | yes |
+
+A heartbeat does **not** lift an automatic quarantine early (before, a heartbeat reset the failure
+count, so a node that answered heartbeats but failed every request kept getting work). Admin
+overrides are kept by node name, so a drained node stays drained if it re-registers.
+
+### 2.4 Scoring
+
+Tier order comes first, as before: the smallest tier whose nodes can serve the model is tried first
+(`climb`), and `tiered` mode still puts the highest tier last for the final answer. Inside a tier the
+nodes are ordered by score (0-100, higher first; ties by name):
+
+| Component | Weight | Value |
+|---|---|---|
+| `affinity` | 25 | model already resident on the node (no load time, no eviction) |
+| `headroom` | 10 | share of the chosen device still free after placement |
+| `queue` | 30 | `30 / (1 + requests in flight)` |
+| `speed` | 25 | measured tokens/s (EWMA of Ollama `eval_count / eval_duration`) relative to the fastest online node; 12.5 until measured |
+| `health` | 10 | `10 × (1 − failure rate)`, failure rate an EWMA of request outcomes |
+
+Affinity is worth less than an empty queue: a warm node with four requests queued loses to an idle,
+faster node that still has to load the model.
+
+### 2.5 Explanations
+
+- `POST /v1/admin/scheduler/explain` `{"model": "llama3.2:1b"}` returns, without reserving anything,
+  every candidate in routing order with its score breakdown, device, free memory after placement and
+  models it would evict, plus every excluded node with the reason ("node is draining", "model does
+  not fit on any single device", "no device has enough free memory (reserved by running requests)",
+  "model not available on node", ...).
+- `GET /v1/jobs/{id}` with the admin key includes `schedule`: the breakdown for the node that served
+  the job. Job owners do not see it (it names nodes).
+- `GET /v1/status` node entries now carry `state`, `devices[]` (`total_gb`, `reserved_gb`, `free_gb`),
+  `resident_models[]` (`model`, `digest` when reported, `gb`, `device`, `in_use`, `idle_s`,
+  `unloading`), `tokens_per_s`, `failure_rate`, `served`, and `admin_state` / `quarantined_for_s`
+  when set.
+
+### 2.6 Idle TTL and unload policy
+
+Every `GATEWAY_REBALANCE_INTERVAL_SEC` the gateway releases residents that are idle (no request
+using them) for longer than `GATEWAY_MODEL_IDLE_TTL_SEC` (default 900 s; 0 turns the policy off):
+
+- **HTTP nodes and the local Ollama:** the accounting is released. Ollama unloads idle models by
+  itself (its own `keep_alive`, and it evicts idle models when it needs room), and the gateway's
+  eviction rule (2.2) mirrors that.
+- **Attached nodes:** the gateway queues a signed NODE-SPEC `unload_model{digest}` command. The node's
+  last loaded model is always kept, because NODE-SPEC nodes auto-load a model when none is loaded and
+  would only load it again. While an unload is pending the model is not routed to that node. If the
+  node still reports the model after the grace period (twice the heartbeat timeout, at least 10 s)
+  it is treated as loaded again.
+
+## 3. How it is secure
+
+Threat model (STRIDE): the inputs are node reports (untrusted: a node can lie about its GPUs and
+loaded models), admin calls (trusted after authentication), and concurrent client requests (an
+attacker can send many at once).
+
+| Threat | Control | Reference |
+|---|---|---|
+| Concurrent requests over-commit a GPU (denial of service, out-of-memory failures on a provider) | check-and-reserve in one critical section (`Registry.Acquire`), re-checked right before sending; only idle residents can be evicted | CWE-362, CWE-770, NIST SC-5 |
+| A node lies about its GPUs or model sizes | values are clamped (`clampNum`), capped by the operator approval (`max_vram_gb`), at most 16 devices and 16 residents per node; used only for comparisons, never as allocation sizes or unchecked indexes | CWE-20, CWE-345, CWE-129, CWE-400 |
+| Capacity of several peers or GPUs is added up to place a model that fits none of them | a model must fit one device; peers are never summed | CWE-770 |
+| A failing node keeps receiving work | quarantine after 3 failures in a row for a fixed time; heartbeats do not lift it; admin quarantine | NIST SI-17 (fail-safe) |
+| Unauthorised drain/quarantine or topology disclosure | admin key required for the explain and state routes; job explanations shown to admins only | NIST AC-3, AC-6, CWE-200 |
+| Injection through admin input | closed set of states; node names and model names are allow-listed (`nameRe`, `modelNameRe`) | CWE-20, CWE-117 |
+| Forged unload commands | unloads use the existing Ed25519-signed, short-lived, nonce-protected command envelopes; the node's own policy still decides | CWE-345, CWE-294 |
+| Audit | every admin state change is logged (node name and state only) | NIST AU-2, AU-12 |
+| Sensitive data in explanations or logs | explanations hold node names, sizes and scores only; never prompts, tokens or keys | CWE-532 |
+
+These are engineering controls; they do not by themselves make a deployment compliant with any
+standard. Formal compliance requires an assessment.
+
+## 4. How to use it
+
+1. Defaults need no setup. Optional variables (also passed through by the root `docker-compose.yml`):
+
+   | Variable | Type | Default | Allowed | Meaning |
+   |---|---|---|---|---|
+   | `GATEWAY_MODEL_IDLE_TTL_SEC` | seconds | `900` | 0-604800 | release (and on attached nodes unload) a model idle this long; `0` = never |
+   | `GATEWAY_NODE_QUARANTINE_SEC` | seconds | `30` | 1-86400 | how long a node with 3 failures in a row is skipped |
+   | `GATEWAY_NODE_MAX_INFLIGHT` | integer | `0` | 0-100000 | per-node cap on concurrent requests; `0` = no cap (the node's own limits still apply) |
+
+   Out-of-range values stop start-up with a clear error. The admin GUI's config wizard
+   ([gateway-admin-gui.md](gateway-admin-gui.md)) offers the same three settings with the same
+   ranges, under "nodes".
+
+2. See why a node would be chosen:
+
+   ```bash
+   curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
+     -d '{"model":"llama3.2:1b"}' http://127.0.0.1:8080/v1/admin/scheduler/explain
+   ```
+
+3. Drain a node before maintenance, then bring it back:
+
+   ```bash
+   curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
+     -d '{"node":"gpu-box-1a2b3c","state":"draining"}' http://127.0.0.1:8080/v1/admin/nodes/state
+   # ... wait until /v1/status shows inflight 0 for it ...
+   curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
+     -d '{"node":"gpu-box-1a2b3c","state":"ready"}' http://127.0.0.1:8080/v1/admin/nodes/state
+   ```
+
+   `state` is one of `draining`, `quarantined` (no work until cleared) or `ready` (clears both and any
+   automatic quarantine). Unknown node: 404. Anything else: 400.
+
+4. See why a finished job went where it did: `GET /v1/jobs/{id}` with the admin key, field `schedule`.
+
+## 5. Dependencies
+
+None added: Go standard library only (`math`, `regexp`, `sort`, `strings`). No new third-party module,
+so the dependency set and its CVE status are unchanged from the previous release. `govulncheck`
+could not be run in the build sandbox on 2026-11-08 (the proxy refused `vuln.go.dev`, HTTP 403); run
+it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulncheck@latest ./...`.
+
+## 6. Limitations and known risks
+
+- **Per replica.** With `GATEWAY_REDIS_URL` (several gateway replicas) each replica keeps its own
+  ledger, admin overrides and quarantine. Attached nodes are replica-local anyway, so for them the
+  ledger is exact; HTTP-registered nodes shared through Redis can still be over-committed by two
+  replicas at once, and a drain must be sent to every replica. `TODO(security)`: move reservations
+  and admin states to Redis.
+- **Estimates.** Models without a reported size use the tag estimate (`params_b × 0.6 + 1` GB, or
+  `GATEWAY_MODEL_VRAM_GB`). Per-request KV-cache memory is not reserved; concurrent requests for a
+  resident model share its reservation. Leave headroom, or set `GATEWAY_MODEL_VRAM_GB` for big
+  context windows.
+- **Unknown device placement.** A node's `loaded[]` report does not say which GPU holds a model; the
+  gateway books it on the GPU with the most free memory.
+- **HTTP nodes cannot be told to unload.** For them the idle TTL only releases the gateway's
+  accounting; Ollama's own `keep_alive` decides when memory is really freed.
+- **Attached nodes still only serve models they already have loaded.** Loading a model on demand
+  (signed `load_model`, allow-listed sources, digest pinning) is the next step (MASTER-TODO section 6,
+  "safe model provisioning"); `Registry.SetProvisioning` is the hook it will use.
+- The scoring weights are fixed constants; tune them only with measurements from a real fleet.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `503 no capacity for this model` although nodes are online | Run the explain route. Common reasons: every node is `draining`/`quarantined`; the model is larger than any single GPU; running requests hold the memory (wait and retry, `Retry-After: 2`); the node does not list the model. |
+| A node is skipped with `node is quarantined` | It failed 3 requests in a row. Check its logs; it comes back after `GATEWAY_NODE_QUARANTINE_SEC`, or clear it with state `ready`. |
+| A node shows `unloading: true` for long | The node did not apply the `unload_model` (its policy refused it, or it is offline). After the grace period the model is treated as loaded again. |
+| Start-up fails with `GATEWAY_NODE_QUARANTINE_SEC must be 1..86400` (or the other two) | Fix the value; out-of-range scheduler settings are refused on purpose. |
+| The explain route answers 400 `invalid model` | Model names must match `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}`. |
