@@ -37,9 +37,12 @@ type Config struct {
 	DefaultMonthlyTokens                                                                        int64
 	HeartbeatTimeoutSec, RebalanceIntervalSec, NodeTimeoutSec                                   float64
 	CompressMinBytes, ContextBudgetTokens                                                       int
-	AllowPrivateNodes                                                                           bool
-	AllowInsecureHTTP                                                                           bool
-	P2POnly                                                                                     bool
+	// MaxOutputTokens (GATEWAY_MAX_OUTPUT_TOKENS) is the default and the cap for the tokens one
+	// request may generate (options.go capOutput; CWE-770).
+	MaxOutputTokens   int
+	AllowPrivateNodes bool
+	AllowInsecureHTTP bool
+	P2POnly           bool
 	// NodeListen (GATEWAY_NODE_LISTEN, e.g. 0.0.0.0:8090) turns on the node attachment
 	// listener (node_attach.go): NODE-SPEC nodes connect to it directly. Empty = off.
 	// NodeKeyFile (GATEWAY_NODE_KEY_FILE) holds the private Ed25519 seed that signs node
@@ -106,7 +109,7 @@ func DefaultConfig() Config {
 		RoutingMode: "climb", MaxBodyBytes: 4194304, IPRateRPS: 20, IPRateBurst: 40, KeyRateRPS: 5, KeyRateBurst: 10,
 		MaxConcurrentPerKey: 4, MaxConcurrentGlobal: 256, AuthFailLimit: 10, DefaultMonthlyTokens: 1000000,
 		HeartbeatTimeoutSec: 30, RebalanceIntervalSec: 15, NodeTimeoutSec: 300, CompressMinBytes: 1024,
-		ContextBudgetTokens: 32768, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
+		ContextBudgetTokens: 32768, MaxOutputTokens: 4096, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
 		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
@@ -227,6 +230,7 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
 	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
 	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
+	c.MaxOutputTokens = int(num("MAX_OUTPUT_TOKENS", float64(c.MaxOutputTokens)))
 	c.MaxConcurrentGlobal = int(num("MAX_CONCURRENT_GLOBAL", float64(c.MaxConcurrentGlobal)))
 	c.AuthFailLimit = int(num("AUTH_FAIL_LIMIT", float64(c.AuthFailLimit)))
 	c.DefaultMonthlyTokens = int64(num("DEFAULT_MONTHLY_TOKENS", float64(c.DefaultMonthlyTokens)))
@@ -310,6 +314,8 @@ func (c *Config) Validate() error {
 		return errors.New("cluster count must be 1..16")
 	case c.MaxBodyBytes < 1024:
 		return errors.New("GATEWAY_MAX_BODY_BYTES too small")
+	case c.MaxOutputTokens < 1 || c.MaxOutputTokens > 1000000:
+		return errors.New("GATEWAY_MAX_OUTPUT_TOKENS must be 1..1000000")
 	case (c.TLSCert == "") != (c.TLSKey == ""):
 		return errors.New("TLS_CERT and TLS_KEY must be set together")
 	case c.MaxAttachmentBytes < 1024:
