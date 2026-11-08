@@ -317,10 +317,11 @@ Already specified:
 
 Implemented in the Go gateway (2026-11-08, [features/upload-sessions.md](features/upload-sessions.md)):
 - Resumable upload sessions (`/v1/uploads`) with per-part and whole-file SHA-256, per-key and global quotas, a file-type allow-list checked by content sniffing, quarantine with optional clamd scanning, and `GET/HEAD /v1/files/{id}/content` with Range and ETag. Owner = API key; filesystem blobs on one replica.
+- Artifact registry (`/v1/artifacts`, `GET /v1/jobs/{id}/files`) and ZIP exports (`POST /v1/exports`) with a `SHA256SUMS` manifest and export expiry ([features/artifacts-and-exports.md](features/artifacts-and-exports.md)).
 
 Still required (order and decisions: [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md)):
 - Project-level ACLs and durable shared blob storage for several replicas.
-- Artifact registry, authenticated downloads and ZIP export.
+- Artifacts produced by jobs (node result path), share links, project ZIP export.
 - Project/session/workspace lifecycle, snapshots/deltas and failover.
 - Safe archive inspection/extraction and filesystem sandbox.
 - Durable agent run lifecycle, approvals and event replay.
