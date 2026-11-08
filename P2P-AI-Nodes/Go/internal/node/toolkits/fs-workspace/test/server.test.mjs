@@ -10,7 +10,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { after, before, test } from "node:test";
+import { after, before, test as nodeTest } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const kit = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -72,6 +72,9 @@ function start(extra = [], maxOut = "1048576") {
 }
 
 const meta = (id) => ({ "p2p-ai/workspace_id": id });
+// Every test has a deadline, so a server that never answers fails the test instead of
+// hanging the run.
+const test = (name, fn) => nodeTest(name, { timeout: 20000 }, fn);
 
 test("handshake, tools/list, calls and workspace metadata", async () => {
   const c = start();
@@ -85,10 +88,13 @@ test("handshake, tools/list, calls and workspace metadata", async () => {
   assert.equal(ok.result.isError, false);
   assert.equal(ok.result.structuredContent.text, "alpha\n");
   assert.equal(JSON.parse(ok.result.content[0].text).text, "alpha\n");
-  // No workspace, a traversal id, a private id and a linked workspace are all refused.
-  for (const m of [undefined, meta("../ws1"), meta(".hidden"), meta("ws-link"), meta("missing")]) {
-    const r = await c.req("tools/call", { name: "list_files", arguments: {}, _meta: m });
+  // No workspace, a traversal id, a private id and a linked workspace are all refused, each
+  // for its own reason (read_file would succeed through the link if it were followed).
+  for (const [m, code] of [[undefined, "invalid_argument"], [meta("../ws1"), "invalid_argument"], [meta(".hidden"), "invalid_argument"],
+    [meta("ws-link"), "failed_precondition"], [meta("missing"), "not_found"]]) {
+    const r = await c.req("tools/call", { name: "read_file", arguments: { path: "a.txt" }, _meta: m });
     assert.equal(r.result.isError, true);
+    assert.equal(r.result.structuredContent.error.code, code, JSON.stringify(m));
   }
   const unknown = await c.req("tools/call", { name: "exec", arguments: {}, _meta: meta("ws1") });
   assert.equal(unknown.error.code, -32602);
@@ -117,6 +123,8 @@ test("calls before initialize and batches are refused", async () => {
   const c = start();
   const r = await c.req("tools/list", {});
   assert.equal(r.error.code, -32600);
+  const call = await c.req("tools/call", { name: "read_file", arguments: { path: "a.txt" }, _meta: meta("ws1") });
+  assert.equal(call.error.code, -32600);
   const batch = c.nextNull();
   c.send([{ jsonrpc: "2.0", id: 9, method: "ping" }]);
   assert.equal((await batch).error.code, -32600);
