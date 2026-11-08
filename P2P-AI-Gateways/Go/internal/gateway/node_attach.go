@@ -258,6 +258,8 @@ type attachedPeer struct {
 	node      *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
 	// awaitLogged / overClaimLogged keep the approval log lines to one per state change.
 	awaitLogged, overClaimLogged bool
+	// keepSent records that this session got its workspace keep-list (node_workspace_prune.go).
+	keepSent bool
 }
 
 // nodeAttach serves the node attachment protocol for one gateway.
@@ -278,11 +280,16 @@ type nodeAttach struct {
 	probeSem chan struct{}
 	// wsync holds workspace copy grants and state (node_workspace.go).
 	wsync workspaceSyncState
+	// syncPoll is how often a running copy checks that its node is still online. It is
+	// copied from syncPollInterval once, here, so goroutines that outlive a test never read
+	// the package variable while the test restores it.
+	syncPoll time.Duration
 }
 
 func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
 	a := &nodeAttach{g: g, ident: ident, pending: map[string]*attachPending{}, peers: map[string]*attachedPeer{},
-		sessions: map[string]*attachedPeer{}, now: time.Now, probeSem: make(chan struct{}, probeMaxInFlight)}
+		sessions: map[string]*attachedPeer{}, now: time.Now, probeSem: make(chan struct{}, probeMaxInFlight),
+		syncPoll: syncPollInterval}
 	if len(g.Cfg.NodeAllowedPeers) > 0 {
 		a.allowed = map[string]bool{}
 		for _, p := range g.Cfg.NodeAllowedPeers {
@@ -355,6 +362,8 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = a.commandResult(w, r, ip)
 	case m == "GET" && strings.HasPrefix(p, "/v1/node/files/"):
 		e = a.fetchFile(w, r, ip) // workspace copies (node_workspace.go)
+	case m == "POST" && p == "/v1/node/files":
+		e = a.receiveFile(w, r, ip) // changes coming back (node_workspace_delta.go)
 	default:
 		e = newErr(404, "not found", "not_found")
 	}
@@ -608,6 +617,8 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if err := a.syncNode(p, true); err != nil {
 		return newErr(503, "node registry unavailable", "unavailable")
 	}
+	// SECURITY: the node deletes workspace copies this gateway no longer lists (NIST SI-12).
+	a.sendKeepList(p)
 	send(w, 200, Map{}, nil)
 	return nil
 }

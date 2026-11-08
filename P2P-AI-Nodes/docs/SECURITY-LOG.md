@@ -1,5 +1,23 @@
 # Security log
 
+## 2026-11-08 — Go node: workspace_delta
+- **Type:** hardening (new command designed with these controls)
+- **CVE / CWE / advisory:** none (project code); CWE-59 and CWE-367 (links and swapped files in the copy), CWE-22 and CWE-178 (names), CWE-345 (the copy must match the signed version), CWE-400 and CWE-770 (limits), CWE-209 (fixed errors).
+- **Severity:** no CVSS assigned. New capability; the risk it addresses is a tool on the node planting a link in the copy so that a delta would read and send a file from outside it.
+- **Affected:** `Go/internal/node/workspace_delta.go` (new), `Go/internal/node/workspace_sync.go`.
+- **What changed:** the signed, policy-checked `workspace_delta` walks only a `prj-` copy whose manifest names the signed version and digest, under the copy's sync lock; links and special files stop it; each file must be the same inode when opened to hash and to upload; limits from the command are capped by the node's own.
+- **Why it is secure now:** NIST SP 800-53 AC-3 (policy), SI-7 (integrity), SI-10 (input validation), SC-5 (bounded work). Engineering controls, not a compliance claim.
+- **Verification:** `go vet ./...` and `go test -race ./...` in `Go/` (`workspace_delta_test.go`); 16 node mutation checks, all caught; local run and a Docker Compose check against the Go gateway (a link in the copy gave `failed_precondition`). Details in the root `docs/CHANGELOG.md` of the same date.
+
+## 2026-11-08 — Go node: workspace_prune
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (project code); CWE-459 (incomplete cleanup), CWE-22, CWE-362, CWE-770.
+- **Severity:** no CVSS assigned. Copies of deleted or moved projects could stay on a node that was offline at the time.
+- **Affected:** `Go/internal/node/workspace_prune.go` (new), `Go/internal/node/workspace_sync.go`.
+- **What changed:** the signed, policy-checked `workspace_prune` removes `prj-` copies not on the gateway's keep-list; one malformed entry deletes nothing; busy copies are skipped.
+- **Why it is secure now:** NIST SP 800-53 SI-12, SI-10, AC-3. Engineering controls, not a compliance claim.
+- **Verification:** `go test -race ./...` in `Go/` (`workspace_prune_test.go`); mutation checks; local run against the Go gateway. Details in the root `docs/CHANGELOG.md` of the same date.
+
 ## 2026-11-08 — Go node: workspace copies and a policy gate on workspace commands
 - **Type:** hardening (new commands designed with these controls, plus a missing policy check fixed)
 - **CVE / CWE / advisory:** none (project code); CWE-862 (workspace commands skipped policy), CWE-22, CWE-41, CWE-59, CWE-67, CWE-178 (paths), CWE-345 and CWE-354 (integrity), CWE-400 and CWE-770 (limits), CWE-209 (error text).

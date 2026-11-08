@@ -1,7 +1,7 @@
 # Gateway trust levels (`private`, `trusted`, `public`)
 
-Status (2026-11-08): **built in the TypeScript and Rust gateways.** The Go and Python gateways follow once the routing
-pull requests that are open on the same code (#45, #47, #49) are merged. The design, threat model and the parts that
+Status (2026-11-08): **built in the TypeScript, Rust and Python gateways** (Python since PR #45 merged). The Go
+reference gateway follows next: the scheduler (#47) is merged, and the peer capability routing pull request (#49) is still open on the same code. The design, threat model and the parts that
 are not built yet (bad-output checks, reputation, quarantine) are in [../public-network.md](../public-network.md).
 
 ## 1. Overview
@@ -56,7 +56,10 @@ flowchart LR
 Code: `TypeScript/src/core.ts` (`Trust`, `parseTrust`, `meetsTrust`, `stricterTrust`, `KeyStore`, `Registry`),
 `TypeScript/src/server.ts` (`plan`, `requiredTrust`, `setNodeTrust`, `infer`); `Rust/src/core.rs` (`Trust`,
 `ApiKey::trust`, `KeyStore::create_with_trust`, `Registry::set_trust`), `Rust/src/server.rs` (`plan`,
-`required_trust`, `set_node_trust`, `infer`). Paths are under `P2P-AI-Gateways/`.
+`required_trust`, `set_node_trust`, `infer`); `Python/p2p_gateway/core.py` (`TRUST_LEVELS`, `parse_trust`,
+`meets_trust`, `stricter_trust`, `KeyStore`, `Registry`), `Python/p2p_gateway/server.py` (`plan`, `required_trust`,
+`node_set_trust`, `infer`), `Python/p2p_gateway/api_routes.py` (`catalog`, `embeddings`). Paths are under
+`P2P-AI-Gateways/`.
 
 ## 3. How it is secure
 
@@ -126,6 +129,7 @@ curl -s -H "Authorization: Bearer $KEY" -H 'X-P2P-Trust: private' -H 'Content-Ty
 ```bash
 cd P2P-AI-Gateways/TypeScript && npm ci && npm test        # tests named "trust: ..."
 cd P2P-AI-Gateways/Rust && cargo test --test e2e trust      # tests named trust_*
+cd P2P-AI-Gateways/Python && python -m pytest -q tests/test_trust.py
 ```
 
 They cover: the allow-lists and the settings; a public node never serving a `trusted` key (OpenAI and Ollama routes);
@@ -135,13 +139,14 @@ failover never reaching a lower node; the distributed cluster; and state-file lo
 
 ## 5. Dependencies
 
-None added. Both gateways use only what they already had (Node.js standard library; in Rust `serde` and
-`serde_json`, already pinned in `Cargo.lock`).
+None added. The gateways use only what they already had (Node.js standard library; in Rust `serde` and
+`serde_json`, already pinned in `Cargo.lock`; in Python the standard library and `aiohttp`, already pinned in
+`requirements.txt`).
 
 ## 6. Limitations and known risks
 
-- **Only TypeScript and Rust so far.** The Go reference gateway and the Python gateway still route to every node. Do
-  not open a Go or Python gateway to strangers until they have this too.
+- **Not in the Go gateway yet.** The Go reference gateway (the one the Compose stack runs) still routes to every node.
+  Do not open a Go gateway to strangers until it has this too.
 - **Levels live in memory.** An admin promotion is lost when the node registers again or the gateway restarts; the
   node then has `GATEWAY_NODE_TRUST` again. That is the safe direction, but the admin must raise it again.
 - **Names are not identities.** A node that registers with another node's name replaces it (behaviour from before

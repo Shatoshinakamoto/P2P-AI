@@ -80,13 +80,19 @@ func testManifest(files []any) string {
 // materializer is a fake node's handler for workspace commands. It downloads and checks
 // every file, then answers like the Go node (or as reply says).
 type materializer struct {
-	mu    sync.Mutex
-	f     *fakeNode
-	cmds  []Map
-	drops []Map
-	got   map[string]string // path -> content of the last copy
-	reply func(body Map, res Map) Map
-	hold  chan struct{} // when set, the answer waits until it is closed
+	mu     sync.Mutex
+	f      *fakeNode
+	cmds   []Map
+	drops  []Map
+	prunes []Map
+	got    map[string]string // path -> content of the last copy
+	reply  func(body Map, res Map) Map
+	hold   chan struct{} // when set, the answer waits until it is closed
+	// workspace_delta (node_workspace_delta_test.go): got is the node's folder; deltaReply
+	// may change the answer and deltaHold delays it.
+	deltas     []Map
+	deltaReply func(body Map, res Map) Map
+	deltaHold  chan struct{}
 }
 
 func (m *materializer) handle(cmd Map) {
@@ -97,6 +103,13 @@ func (m *materializer) handle(cmd Map) {
 		m.drops = append(m.drops, cmd["workspace_drop"].(Map))
 		m.mu.Unlock()
 		m.f.post("/v1/node/command_result", m.f.token, Map{"command_id": cid, "ok": true})
+	case "workspace_prune":
+		m.mu.Lock()
+		m.prunes = append(m.prunes, cmd["workspace_prune"].(Map))
+		m.mu.Unlock()
+		m.f.post("/v1/node/command_result", m.f.token, Map{"command_id": cid, "ok": true})
+	case "workspace_delta":
+		m.delta(cid, cmd["workspace_delta"].(Map))
 	case "workspace_materialize":
 		body := cmd["workspace_materialize"].(Map)
 		m.mu.Lock()
