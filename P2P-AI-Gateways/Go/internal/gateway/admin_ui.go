@@ -244,6 +244,7 @@ var configSchema = []configSetting{
 	{"ARTIFACT_RETENTION_SEC", "uploads", "integer", "0", fp(0), fp(315360000), nil, "Keep job outputs this long; 0 = until deleted, otherwise at least 3600."},
 	{"WORKSPACE_SYNC", "nodes", "bool", "false", nil, nil, nil, "Let project editors copy a workspace onto an attached node (files leave the gateway). Needs NODE_LISTEN."},
 	{"WORKSPACE_TOOLS", "nodes", "bool", "false", nil, nil, nil, "Let project members run workspace tools on a project's node copy (viewers read, editors write). Needs WORKSPACE_SYNC."},
+	{"AGENT_RUNS", "nodes", "bool", "false", nil, nil, nil, "Durable agent runs (/v1/agents/runs): a model works on a project for several steps. Tools in a run need WORKSPACE_TOOLS."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
 	{"PLAN_KEY_FILE", "nodes", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},

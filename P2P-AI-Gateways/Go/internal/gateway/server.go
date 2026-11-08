@@ -104,7 +104,9 @@ type Gateway struct {
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
-	plans   *planSigner
+	plans *planSigner
+	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
+	agents  *agentStore
 	stop    chan struct{}
 	handler http.Handler
 }
@@ -119,6 +121,9 @@ func New(cfg Config) *Gateway {
 			// SECURITY: fail closed; a corrupt upload index or bad limits must not start a
 			// gateway that silently loses quota reservations (CWE-636).
 			g.initErr = fmt.Errorf("upload sessions: %w", err)
+		} else if err := g.initAgentRuns(); err != nil {
+			// SECURITY: fail closed on an unreadable run store (CWE-636).
+			g.initErr = fmt.Errorf("agent runs: %w", err)
 		}
 		if ws, err := NewWorkspaceStore(cfg.WorkspaceDir, 30*24*time.Hour); err != nil {
 			g.initErr = fmt.Errorf("workspace store: %w", err)
@@ -323,6 +328,12 @@ func (g *Gateway) Close() {
 	case <-g.stop:
 	default:
 		close(g.stop)
+	}
+	if g.agents != nil {
+		// Active runs fail with gateway_stopping; their token use is recorded before the save.
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		g.agents.close(ctx)
+		cancel()
 	}
 	g.Keys.Save()
 	if g.shared != nil {
@@ -699,6 +710,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleExports(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		return g.handleProjects(w, r, ip)
+	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/"):
+		return g.handleAgentRuns(w, r, ip)
 	case isAdminDataRoute(p):
 		return g.handleAdminData(w, r, ip)
 	case m == "POST" && p == "/v1/files":
@@ -1865,6 +1878,20 @@ func (g *Gateway) acquireSlots(key *APIKey) (func(), *apiErr) {
 	return release, nil
 }
 
+// addJob registers a job for GET /v1/jobs/{id} and the admin job list. Only the newest 500
+// jobs are kept (bounded memory, CWE-400).
+func (g *Gateway) addJob(j *job) {
+	g.mu.Lock()
+	g.jobs[j.ID] = j
+	g.jobOrder = append(g.jobOrder, j.ID)
+	for len(g.jobOrder) > 500 {
+		delete(g.jobs, g.jobOrder[0])
+		g.jobOrder = g.jobOrder[1:]
+	}
+	g.mu.Unlock()
+	g.saveJob(j)
+}
+
 func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
 	ri := infoOf(r.Context())
 	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
@@ -1902,15 +1929,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	}
 	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: c.Model, State: "running", Stage: "queued", Started: time.Now()}
 	ri.update(func(x *reqInfo) { x.jobID = j.ID })
-	g.mu.Lock()
-	g.jobs[j.ID] = j
-	g.jobOrder = append(g.jobOrder, j.ID)
-	for len(g.jobOrder) > 500 {
-		delete(g.jobs, g.jobOrder[0])
-		g.jobOrder = g.jobOrder[1:]
-	}
-	g.mu.Unlock()
-	g.saveJob(j)
+	g.addJob(j)
 	pt, ct := 0, 0
 	defer func() { g.Keys.Record(key.ID, pt, ct) }()
 	ctx := r.Context() // cancelled when the client disconnects
