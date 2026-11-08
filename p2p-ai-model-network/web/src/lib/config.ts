@@ -8,6 +8,24 @@ const num = (v: string | undefined, d: number) => {
   return Number.isFinite(n) && n > 0 ? n : d;
 };
 
+/**
+ * Validate the operator's public contact link for the support page (SUPPORT_CONTACT).
+ * @param v raw environment value
+ * @returns the normalized URL when it is `https:` or `mailto:` and at most 300 characters, otherwise "" (no link shown).
+ * Security: only these two schemes reach an href, so a value such as `javascript:` can never become a script URL
+ * (CWE-79, ASVS V5.1.4 / V5.3.5).
+ */
+export function contactLink(v: string | undefined): string {
+  const raw = (v ?? "").trim();
+  if (!raw || raw.length > 300) return "";
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" || u.protocol === "mailto:" ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
 export const config = {
   dbPath: process.env.DB_PATH || "./data/p2p.sqlite",
   ollamaUrl: (process.env.OLLAMA_URL || "").replace(/\/+$/, ""),
@@ -30,5 +48,17 @@ export const config = {
   gatewayKey: process.env.GATEWAY_API_KEY || "",
   gatewayAdminKey: process.env.GATEWAY_ADMIN_KEY || "",
   gatewayRoutingMode: process.env.GATEWAY_ROUTING_MODE || "", // "", "climb" or "tiered" (sent as X-P2P-Mode)
+  // Per-user gateway keys (gateway-credentials.ts): "auto" (default: on when GATEWAY_ADMIN_KEY and WEB_DATA_KEY
+  // are set), "true" (required, fail closed) or "false" (shared GATEWAY_API_KEY). Unknown values mean "true".
+  // SECURITY: a typo must not silently weaken isolation, so anything unrecognised is treated as required.
+  gatewayPerUserKeys: ((v) => (v === "auto" || v === "false" ? v : "true"))((process.env.GATEWAY_PER_USER_KEYS || "auto").trim().toLowerCase()) as "auto" | "true" | "false",
+  // MFA (mfa.ts). MFA_REQUIRE_ADMIN=true: admin-only APIs refuse an admin who has not turned MFA on.
+  // SECURITY: recommended in production (NIST SP 800-53 IA-2(1) for privileged accounts). Off by default so the
+  // bootstrap admin can sign in and enroll first.
+  mfaRequireAdmin: process.env.MFA_REQUIRE_ADMIN === "true",
+  // TOTP HMAC: SHA1 (default; what authenticator apps support everywhere) or SHA256. See totp.ts.
+  mfaAlgorithm: (process.env.MFA_TOTP_ALGORITHM?.toUpperCase() === "SHA256" ? "SHA256" : "SHA1") as "SHA1" | "SHA256",
   simulatePeers: (process.env.SIMULATED_PEERS ?? "true") !== "false",
+  // Public contact for compute suppliers (enrollment tokens, questions), shown on /support. https: or mailto: only.
+  supportContact: contactLink(process.env.SUPPORT_CONTACT),
 };

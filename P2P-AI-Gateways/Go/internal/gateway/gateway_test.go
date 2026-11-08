@@ -140,6 +140,9 @@ func setup(t *testing.T, mod func(*Config)) *env {
 		t.Fatal(err)
 	}
 	gw := New(cfg)
+	// Close the gateway before the temp dir is removed (cleanups run last-registered first),
+	// so background workers (upload sweep, malware scans) stop writing into it first.
+	t.Cleanup(gw.Close)
 	srv := httptest.NewServer(gw.Handler())
 	t.Cleanup(srv.Close)
 	return &env{t, gw, srv}
@@ -406,7 +409,7 @@ func TestAuthHealthRegistration(t *testing.T) {
 	eq(t, e.call("POST", "/v1/nodes/register", "wrong", Map{"name": "n"}).status, 401, "bad enroll")
 	eq(t, e.call("POST", "/v1/nodes/register", enroll, Map{"name": "n", "endpoint": "http://169.254.169.254/"}).status, 400, "ssrf")
 	a := e.call("GET", "/admin", "", nil)
-	if a.status != 200 || !strings.Contains(a.h.Get("Content-Security-Policy"), "default-src 'self'") {
+	if a.status != 200 || !strings.Contains(a.h.Get("Content-Security-Policy"), "default-src 'none'") {
 		t.Fatal("admin page/CSP")
 	}
 }

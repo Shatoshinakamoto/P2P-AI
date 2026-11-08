@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { get, audit } from "@/lib/db";
+import { get, audit, run } from "@/lib/db";
 import { createSession, cookieHeaders } from "@/lib/auth";
-import { verifyPassword, hashPassword } from "@/lib/crypto";
+import { verifyPassword, hashPassword, needsRehash } from "@/lib/crypto";
 import { json, open, readBody, clientIp, assertSameOrigin } from "@/lib/http";
 import { assertNotThrottled, clearKey, recordFailure } from "@/lib/ratelimit";
 import { ApiError } from "@/lib/errors";
+import { createChallenge, mfaEnabled } from "@/lib/mfa";
 
 const schema = z.object({ email: z.string().trim().toLowerCase().email().max(255), password: z.string().min(1).max(256) });
 // SECURITY: unknown users are verified against a real hash so failure timing does not reveal account existence (CWE-208).
@@ -24,6 +25,18 @@ export const POST = open(async (req) => {
     throw new ApiError(401, "Invalid email or password", "bad_credentials");
   }
   clearKey(acct);
+  // Upgrade an old or weaker hash (e.g. scrypt from before 2026-11-08) now that the password is known to be right.
+  // SECURITY: transparent migration to the current KDF (ASVS V2.4, docs/features/password-hashing.md).
+  if (needsRehash(u.password_hash)) {
+    run("UPDATE users SET password_hash=? WHERE id=? AND password_hash=?", hashPassword(body.password), u.id, u.password_hash);
+    audit(u.id, "password_rehashed", "");
+  }
+  if (mfaEnabled(u.id)) {
+    // SECURITY: the password alone does not create a session for an MFA account (NIST SP 800-63B AAL2).
+    // The client must answer the challenge at /api/auth/mfa/verify within 5 minutes.
+    audit(u.id, "login_mfa_challenge", `ip=${clientIp(req)}`);
+    return json({ mfaRequired: true, challenge: createChallenge(u.id) });
+  }
   const { token, csrf } = createSession(u.id);
   audit(u.id, "login");
   return json({ user: { id: u.id, email: body.email, name: u.name, role: u.role }, csrf }, 200, { "Set-Cookie": cookieHeaders(token, csrf) });

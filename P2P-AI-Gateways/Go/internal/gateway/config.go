@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
@@ -75,6 +76,20 @@ type Config struct {
 	// ScanClamdAddr (GATEWAY_SCAN_CLAMD_ADDR, "unix:/path" or "tcp:host:port") turns on
 	// malware scanning: new files stay quarantined until clamd reports them clean.
 	ScanClamdAddr string
+
+	// Retention (admin_data_api.go, docs/features/retention-and-data-deletion.md).
+	// FileRetentionSec (GATEWAY_FILE_RETENTION_SEC) is how long an uploaded file is kept;
+	// ArtifactRetentionSec (GATEWAY_ARTIFACT_RETENTION_SEC) the same for a job output
+	// registered without its own lifetime. 0 keeps them until deleted. Workspace records
+	// follow their project and exports follow ExportTTLSec.
+	FileRetentionSec     float64
+	ArtifactRetentionSec float64
+
+	// WorkspaceSync (GATEWAY_WORKSPACE_SYNC, default false; node_workspace.go,
+	// docs/features/node-workspace-sync.md) lets project editors copy a workspace onto an
+	// attached node. Off by default because the files then leave the gateway.
+	WorkspaceSync bool
+
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
 	// ZIP is kept; ExportMaxFiles (GATEWAY_EXPORT_MAX_FILES, default 1000) caps its entries.
@@ -99,6 +114,12 @@ type Config struct {
 	// if missing, that must differ from GATEWAY_NODE_KEY_FILE (key separation). The plans'
 	// gateway_id is GatewayID. Empty = plan signing is off and its endpoints answer 404.
 	PlanKeyFile string
+	// Scheduler knobs (scheduler.go). ModelIdleTTLSec (GATEWAY_MODEL_IDLE_TTL_SEC, default 900,
+	// 0 = never) unloads models idle that long; NodeQuarantineSec (GATEWAY_NODE_QUARANTINE_SEC,
+	// default 30) is how long a node is skipped after 3 failures in a row; NodeMaxInflight
+	// (GATEWAY_NODE_MAX_INFLIGHT, default 0 = no cap) caps concurrent requests per node.
+	ModelIdleTTLSec, NodeQuarantineSec float64
+	NodeMaxInflight                    int
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -115,6 +136,7 @@ func DefaultConfig() Config {
 		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
+		ModelIdleTTLSec: 900, NodeQuarantineSec: 30,
 	}
 }
 
@@ -164,6 +186,17 @@ func ParseClusters(spec string, apex float64) ([]Cluster, error) {
 
 // ConfigFromEnv reads and validates configuration from a lookup function.
 func ConfigFromEnv(get func(string) string) (Config, error) {
+	c, err := parseEnv(get)
+	if err != nil {
+		return c, err
+	}
+	return c, c.Validate()
+}
+
+// parseEnv reads configuration from a lookup function without running Validate. It does no
+// file or network I/O, so the admin config wizard (admin_ui.go) can reuse it on untrusted
+// proposed settings.
+func parseEnv(get func(string) string) (Config, error) {
 	c := DefaultConfig()
 	g := func(k, d string) string {
 		if v := get("GATEWAY_" + k); v != "" {
@@ -227,6 +260,8 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	c.ScanClamdAddr = strings.TrimSpace(g("SCAN_CLAMD_ADDR", ""))
 	c.ExportTTLSec = num("EXPORT_TTL_SEC", c.ExportTTLSec)
 	c.ExportMaxFiles = int(num("EXPORT_MAX_FILES", float64(c.ExportMaxFiles)))
+	c.FileRetentionSec = num("FILE_RETENTION_SEC", c.FileRetentionSec)
+	c.ArtifactRetentionSec = num("ARTIFACT_RETENTION_SEC", c.ArtifactRetentionSec)
 	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
 	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
 	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
@@ -257,6 +292,10 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	switch strings.ToLower(g("WORKSPACE_SYNC", "false")) {
+	case "1", "true", "yes", "on":
+		c.WorkspaceSync = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
@@ -282,17 +321,34 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	default:
 		return c, errors.New("GATEWAY_ACCESS_LOG must be true or false")
 	}
-	if firstErr != nil {
-		return c, firstErr
-	}
-	return c, c.Validate()
+	c.ModelIdleTTLSec = num("MODEL_IDLE_TTL_SEC", c.ModelIdleTTLSec)
+	c.NodeQuarantineSec = num("NODE_QUARANTINE_SEC", c.NodeQuarantineSec)
+	c.NodeMaxInflight = int(num("NODE_MAX_INFLIGHT", float64(c.NodeMaxInflight)))
+	return c, firstErr
 }
 
 // ConfigFromOS reads os.Getenv.
 func ConfigFromOS() (Config, error) { return ConfigFromEnv(os.Getenv) }
 
-// Validate enforces secure minimums.
+// Validate enforces secure minimums, then checks that the TLS certificate and key load.
 func (c *Config) Validate() error {
+	if err := c.validateRules(); err != nil {
+		return err
+	}
+	// SECURITY: checked after the rules so that enabling TLS never skips them (a passing TLS
+	// case used to end the switch early).
+	if c.TLSCert != "" {
+		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
+			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
+		}
+	}
+	return nil
+}
+
+// validateRules is every Validate rule except loading the TLS files. It does no I/O, so the
+// admin config wizard can run it on proposed settings without letting an admin probe the
+// gateway host's file system (CWE-22, CWE-200).
+func (c *Config) validateRules() error {
 	switch {
 	case len(c.AdminKey) < 16:
 		return errors.New("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")
@@ -324,6 +380,13 @@ func (c *Config) Validate() error {
 		return errors.New("GATEWAY_WORKSPACE_DIR required")
 	case c.uploadLimitsErr() != nil:
 		return c.uploadLimitsErr()
+	// SECURITY: bounded scheduler knobs (CWE-20); a negative or huge value is a typo, not a policy.
+	case c.ModelIdleTTLSec < 0 || c.ModelIdleTTLSec > 7*86400:
+		return errors.New("GATEWAY_MODEL_IDLE_TTL_SEC must be 0..604800")
+	case c.NodeQuarantineSec < 1 || c.NodeQuarantineSec > 86400:
+		return errors.New("GATEWAY_NODE_QUARANTINE_SEC must be 1..86400")
+	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:
+		return errors.New("GATEWAY_NODE_MAX_INFLIGHT must be 0..100000")
 	case c.TLSCert == "" && !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
 		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
 	case c.NodeListen != "" && c.EnrollToken == "":
@@ -351,6 +414,9 @@ func (c *Config) Validate() error {
 	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
 		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")
 	}
+	if c.WorkspaceSync && c.NodeListen == "" {
+		return errors.New("GATEWAY_WORKSPACE_SYNC needs GATEWAY_NODE_LISTEN")
+	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {
 			return errors.New("GATEWAY_NODE_ALLOWED_PEERS must list 40-hex-character peer ids")
@@ -358,13 +424,6 @@ func (c *Config) Validate() error {
 	}
 	if err := validPlanConfig(c); err != nil {
 		return err
-	}
-	// SECURITY: checked after the switch so that enabling TLS no longer skips the checks above
-	// (previously a passing TLS case ended the switch early).
-	if c.TLSCert != "" {
-		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
-			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
-		}
 	}
 	return c.validateRedis()
 }
@@ -438,6 +497,13 @@ func (c *Config) uploadLimitsErr() error {
 	}
 	if c.ExportMaxFiles < 1 || c.ExportMaxFiles > 10000 {
 		return errors.New("GATEWAY_EXPORT_MAX_FILES must be 1..10000")
+	}
+	// Retention is either off (0) or at least an hour, so a typo such as "60" cannot make
+	// every new upload vanish a minute later; ten years at most.
+	for name, v := range map[string]float64{"GATEWAY_FILE_RETENTION_SEC": c.FileRetentionSec, "GATEWAY_ARTIFACT_RETENTION_SEC": c.ArtifactRetentionSec} {
+		if v != 0 && (v < 3600 || v > 315360000 || v != math.Trunc(v)) {
+			return fmt.Errorf("%s must be 0 (keep) or 3600..315360000 whole seconds", name)
+		}
 	}
 	return nil
 }

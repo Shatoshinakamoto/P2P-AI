@@ -13,6 +13,8 @@
 //	GET    /v1/projects/{id}/workspace/files/{path}     entry metadata; ?download=1 content  (viewer)
 //	POST   /v1/projects/{id}/workspace/commit           {base_version, changes[]}            (editor)
 //	         each change: {path, file_id} | {path, copy_from} | {path, delete: true}
+//	POST   /v1/projects/{id}/workspace/sync             copy to a node (node_workspace.go)   (editor)
+//	GET    /v1/projects/{id}/workspace/sync             state of that copy                   (viewer)
 //	POST   /v1/projects/{id}/snapshots                  {label?}                             (editor)
 //	GET    /v1/projects/{id}/snapshots                  list                                 (viewer)
 //	DELETE /v1/projects/{id}/snapshots/{snapshot id}    delete snapshot                      (editor)
@@ -117,6 +119,8 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 		return g.getWorkspaceFile(w, r, k, id, strings.TrimPrefix(sub, "/workspace/files/"))
 	case sub == "/workspace/commit" && m == http.MethodPost:
 		return g.commitWorkspace(w, r, k, id)
+	case sub == "/workspace/sync" && (m == http.MethodPost || m == http.MethodGet):
+		return g.handleWorkspaceSync(w, r, k, id)
 	case sub == "/snapshots" && m == http.MethodPost:
 		return g.createSnapshot(w, r, k, id)
 	case sub == "/snapshots" && m == http.MethodGet:
@@ -294,12 +298,15 @@ func (g *Gateway) deleteProject(w http.ResponseWriter, k *APIKey, id string) *ap
 	if err != nil {
 		return projectErr(err)
 	}
-	// Delete every workspace record of the project (current and snapshot-only ones).
+	// Delete every workspace record of the project (current and snapshot-only ones) in one
+	// pass and one index write.
 	owner := pr.recordOwner()
-	for _, a := range g.AttachmentStore.List(owner) {
-		_ = g.AttachmentStore.Delete(owner, a.ID)
+	n, _, failed := g.AttachmentStore.DeleteOwners(func(o string) bool { return o == owner })
+	if failed > 0 {
+		log.Printf("projects: %d record(s) of deleted project %s could not be removed; an operator purge retries them", failed, id)
 	}
-	log.Printf("projects: key %s deleted project %s", k.ID, id)
+	log.Printf("projects: key %s deleted project %s (%d record(s))", k.ID, id, n)
+	g.forgetProjectSync(id) // and the node's copy, if one was made
 	return ok(w, Map{"id": id, "object": "project.deleted", "deleted": true})
 }
 

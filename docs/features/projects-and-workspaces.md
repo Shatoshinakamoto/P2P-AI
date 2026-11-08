@@ -69,6 +69,7 @@ owner sees the member list.
 | `GET` | `/v1/projects/{id}/workspace/files` | viewer | `?prefix=` (optional, plain string prefix) | 200 list of entries, sorted by path, with `version` |
 | `GET`, `HEAD` | `/v1/projects/{id}/workspace/files/{path}` | viewer | `?download=1` for content | 200 entry metadata; with `download=1` or `HEAD` the content (Range, ETag), same headers as `/v1/files/{id}/content` |
 | `POST` | `/v1/projects/{id}/workspace/commit` | editor | `base_version`, `changes` (1-1000) | 200 `{version, file_count, bytes}` |
+| `POST`, `GET` | `/v1/projects/{id}/workspace/sync` | editor (`POST`), viewer (`GET`) | | Copy the current version to an attached Go node, or its state; off unless `GATEWAY_WORKSPACE_SYNC=true` ([node-workspace-sync.md](node-workspace-sync.md)) |
 | `POST` | `/v1/projects/{id}/snapshots` | editor | `label` (optional, up to 128 bytes) | 201 snapshot |
 | `GET` | `/v1/projects/{id}/snapshots` | viewer | | 200 list, newest first |
 | `DELETE` | `/v1/projects/{id}/snapshots/{snapshot_id}` | editor | | 200 |
@@ -194,15 +195,16 @@ gives the same guarantee for the accepted names. CVE status as in [upload-sessio
   storage first.
 - **Members are API keys**, not web users. The web app uses one service key for everyone until per-user keys exist
   (MASTER-TODO section 7), so it does not use projects yet.
-- **No ownership transfer**. If the owner key is deleted the project cannot be managed or deleted through the API;
-  an admin must remove `<dir>/projects/<id>.json` and the `project:<id>` records. Planned with key lifecycle work.
+- **Ownership transfer is an operator action**. A project's owner cannot hand it over through the project routes;
+  an operator can, with `POST /v1/admin/projects/{id}/owner`, and can list projects whose owner key was deleted and
+  purge them ([retention-and-data-deletion.md](retention-and-data-deletion.md)).
 - **Quota counts copies**: a workspace record counts against the owner's quota even when it is a hard link of an
   upload that also counts. This overstates disk use, never understates it.
 - **Names with combining marks are refused** (for example Devanagari vowel signs). Supporting them needs full Unicode
   normalization; until then use transliterated names.
 - **Large listings**: `GET .../workspace/files` returns every matching entry (up to 10000) in one response; use
   `prefix` to narrow it.
-- **Sessions are records only**; message history, run events and node affinity come with slices D and E.
+- **Sessions are records only**; message history and run events come with slice E. Copying a workspace to a node is slice D1 ([node-workspace-sync.md](node-workspace-sync.md)).
 - **Exports are synchronous**, as for `/v1/exports`. A concurrent snapshot delete can make a running export of that
   snapshot fail with 500; retry.
 

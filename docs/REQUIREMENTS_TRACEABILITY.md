@@ -49,13 +49,13 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 
 | ID | Requirement | Owner | Status | Evidence / gap |
 |---|---|---|---|---|
-| R-030 | ChatGPT/Claude-style chat with projects | W | 🟡 | `web/src/app/api/{chat,conversations,projects}`; Playwright 3/3 (E2E-T `-Web`). No per-project instructions field. |
-| R-031 | Regular users see prompt, projects, how to join | W | 🟡 | `api/join`, peers pages. No guided onboarding page. |
+| R-030 | ChatGPT/Claude-style chat with projects | W | ✅ | `web/src/app/api/{chat,conversations,projects}`; per-project instructions, temperature and output length in the web chat and, since 2026-11-08, on the OpenAI/Ollama APIs via `X-P2P-Project` ([features/project-instructions.md](features/project-instructions.md)); `tests/unit/projects-onboarding.test.ts`, Playwright smoke (2026-11-08). |
+| R-031 | Regular users see prompt, projects, how to join | W | ✅ | `api/join`, peers pages, and the guided Getting started page `/app/welcome` with `GET /api/onboarding` ([features/onboarding.md](features/onboarding.md)); unit and Playwright tests (2026-11-08). |
 | R-032 | Admin unrestricted, users restricted | W/B | ✅ | Roles from DB (`lib/auth.ts`, no email-substring rule); admin unrestricted, users capped. Gateways: admin keys unrestricted, 401/403 checks in E2E-M. Gap: web gateway mode uses a single `web-service` key. |
 | R-033 | Configurable caps using LLM token metrics | W/B | ✅ | Monthly token cap → 429 and daily request cap (`web/src/lib/usage.ts:39-42`); gateway metering + monthly cap → 429 in E2E-M; `/v1/usage`. Token counts come from the node/Ollama counters. |
 | R-034 | Rate limit / flood protection | B/W | ✅ | Per-key rate limit → 429 (E2E-M); per-IP limits, lockout, SSRF guard in gateway core; web `lib/ratelimit.ts` (429 + concurrency cap). Limits are in-memory, single process. |
 | R-035 | API keys | B/W | ✅ | Hash-only keys in gateways (`/v1/admin/keys`), web `api/api-keys`; E2E-M. |
-| R-036 | Demo-site-style project listing / how to support network | W/D | 🟡 | Unverified (demo unreadable); see [tutorials.md](tutorials.md). |
+| R-036 | Demo-site-style project listing / how to support network | W/D | 🟡 | Public `/support` page: hardware per cluster, how to join, contributor protections, the project's parts ([features/support-page.md](features/support-page.md)); Playwright (2026-11-08). Still 🟡 only because the reference demo could not be read, so likeness to it is unverified. |
 
 ## 4. Compression
 

@@ -243,8 +243,9 @@ type attachedPeer struct {
 	tokenHash string
 	caps      Map
 	nodeName  string
-	loaded    map[string]string // model name -> digest, as the node last reported
-	queue     []Map             // signed envelopes waiting for the next heartbeat
+	loaded    map[string]string  // model name -> digest, as the node last reported
+	loadedGB  map[string]float64 // model name -> reported VRAM in GB (scheduler accounting)
+	queue     []Map              // signed envelopes waiting for the next heartbeat
 	results   map[string]chan Map
 	jobs      map[string]*attachJob
 	active    int
@@ -252,6 +253,8 @@ type attachedPeer struct {
 	node      *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
 	// awaitLogged / overClaimLogged keep the approval log lines to one per state change.
 	awaitLogged, overClaimLogged bool
+	// keepSent records that this session got its workspace keep-list (node_workspace_prune.go).
+	keepSent bool
 }
 
 // nodeAttach serves the node attachment protocol for one gateway.
@@ -268,6 +271,8 @@ type nodeAttach struct {
 	approvals *approvalStore
 	now       func() time.Time
 	srv       *http.Server
+	// wsync holds workspace copy grants and state (node_workspace.go).
+	wsync workspaceSyncState
 }
 
 func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
@@ -343,6 +348,8 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = a.events(w, r, ip)
 	case m == "POST" && p == "/v1/node/command_result":
 		e = a.commandResult(w, r, ip)
+	case m == "GET" && strings.HasPrefix(p, "/v1/node/files/"):
+		e = a.fetchFile(w, r, ip) // workspace copies (node_workspace.go)
 	default:
 		e = newErr(404, "not found", "not_found")
 	}
@@ -482,15 +489,81 @@ func setLoaded(p *attachedPeer, v any) {
 		return
 	}
 	m := map[string]string{}
+	gb := map[string]float64{}
 	for _, x := range l {
 		e, _ := x.(Map)
 		name, _ := e["name"].(string)
 		digest, _ := e["digest"].(string)
 		if name != "" && digest != "" && len(m) < 64 {
 			m[name] = strings.ToLower(digest)
+			// SECURITY: clamped node-reported size, used only for accounting (CWE-20).
+			gb[name] = clampNum(e["vram_bytes"], 1<<50) / (1 << 30)
 		}
 	}
-	p.loaded = m
+	p.loaded, p.loadedGB = m, gb
+}
+
+// loadedList is p's loaded models in the scheduler's form. Caller holds a.mu.
+func loadedList(p *attachedPeer) []LoadedModel {
+	out := make([]LoadedModel, 0, len(p.loaded))
+	for name, d := range p.loaded {
+		out = append(out, LoadedModel{Name: name, Digest: d, GB: p.loadedGB[name]})
+	}
+	return out
+}
+
+// devicesOf returns the per-GPU memory sizes (GB) in a capabilities message, each capped at
+// capGB when capGB > 0 (the operator-approved maximum, CWE-345), at most 16 devices (CWE-770).
+func devicesOf(caps Map, capGB float64) []float64 {
+	devs, _ := caps["devices"].([]any)
+	out := []float64{}
+	for _, d := range devs {
+		if len(out) >= 16 {
+			break
+		}
+		dm, _ := d.(Map)
+		gb := math.Round(clampNum(dm["vram_total_bytes"], 1<<50)/(1<<30)*100) / 100
+		if capGB > 0 && gb > capGB {
+			gb = capGB
+		}
+		if gb > 0 {
+			out = append(out, gb)
+		}
+	}
+	return out
+}
+
+// unloadModel sends a signed unload_model command (NODE-SPEC 3.2) for the model the scheduler
+// released on an attached node. Best effort: a full queue or unknown peer just skips it; the
+// node's own policy still decides (it answers not_loaded for a model it does not hold).
+func (a *nodeAttach) unloadModel(peerID, name, digest string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	p := a.peers[peerID]
+	if p == nil {
+		return
+	}
+	if digest == "" {
+		digest = p.loaded[name]
+	}
+	if digest == "" {
+		return
+	}
+	if _, _, ok := a.enqueueLocked(p, "unload_model", Map{"digest": digest}, false); ok {
+		log.Printf("node attach: unloading idle model %s from peer %s", safeModelName(name), peerID)
+	}
+}
+
+// safeModelName strips anything but tag characters before a node-reported name is logged (CWE-117).
+func safeModelName(s string) string {
+	b := []byte{}
+	for i := 0; i < len(s) && len(b) < 100; i++ {
+		c := s[i]
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte("._:/@+-", c) >= 0 {
+			b = append(b, c)
+		}
+	}
+	return string(b)
 }
 
 func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
@@ -513,6 +586,8 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if err := a.syncNode(p, true); err != nil {
 		return newErr(503, "node registry unavailable", "unavailable")
 	}
+	// SECURITY: the node deletes workspace copies this gateway no longer lists (NIST SI-12).
+	a.sendKeepList(p)
 	send(w, 200, Map{}, nil)
 	return nil
 }
@@ -636,7 +711,9 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	}
 	sort.Strings(models)
 	cur, caps, name, peerID := p.node, p.caps, p.nodeName, p.peerID
+	loaded := loadedList(p)
 	a.mu.Unlock()
+	est := func(m string) float64 { return ModelVRAMGB(m, a.g.Cfg.ModelVRAMGB) }
 	if caps == nil {
 		return nil // no capabilities yet: nothing to route to
 	}
@@ -662,7 +739,11 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		present := a.g.Reg.Nodes[cur.ID] == cur
 		a.g.Reg.mu.Unlock()
 		if present {
-			return a.g.Reg.Heartbeat(cur, models)
+			if err := a.g.Reg.Heartbeat(cur, models); err != nil {
+				return err
+			}
+			a.g.Reg.SetLoaded(cur, loaded, est) // per-device accounting (scheduler.go)
+			return nil
 		}
 	}
 	h := claimsOf(caps)
@@ -683,12 +764,19 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	if h.VRAMGB > 0 {
 		kind = "gpu"
 	}
+	capGB := 0.0
+	if a.approvals != nil {
+		capGB = appr.MaxVRAMGB
+	}
+	maxLoaded := int(clampNum(caps["max_loaded_models"], 2)) // NODE-SPEC: at most 2 effective
 	n := &Node{Name: registryName(name, peerID), Kind: kind, VRAMGB: h.VRAMGB, RAMGB: h.RAMGB,
 		CPUCores: h.CPUCores, Endpoint: "node-attach:" + peerID,
-		Models: models, Attached: true, attachPeer: peerID}
+		Models: models, Attached: true, attachPeer: peerID,
+		Devices: devicesOf(caps, capGB), MaxLoaded: maxLoaded}
 	if _, err := a.g.Reg.Register(n); err != nil {
 		return err
 	}
+	a.g.Reg.SetLoaded(n, loaded, est)
 	a.mu.Lock()
 	// Re-check under a.mu: a revoke that ran while registering must not leave the node routed
 	// (revoke removes the approval first, then takes a.mu to unroute).

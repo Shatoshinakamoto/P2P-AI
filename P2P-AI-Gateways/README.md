@@ -35,7 +35,7 @@ The language-neutral contract is [`SPEC.md`](SPEC.md). Each implementation is co
 | Status/progress streaming (`: p2p` SSE comments) | yes | yes | yes | yes |
 | Token metering, monthly quotas, admin unrestricted | yes | yes | yes | yes |
 | Hash-only API keys, per-IP/per-key limits, lockout, SSRF guard | yes | yes | yes | yes |
-| Trust levels (`private`/`trusted`/`public` nodes, key `min_trust`, `X-P2P-Trust`, no fallback; [feature page](../docs/features/gateway-trust-levels.md)) | not yet | yes | not yet | yes |
+| Trust levels (`private`/`trusted`/`public` nodes, key `min_trust`, `X-P2P-Trust`, no fallback; [feature page](../docs/features/gateway-trust-levels.md)) | yes | yes | not yet | yes |
 | Admin GUI `/admin` | yes | yes | yes | yes |
 | Native TLS (TLS 1.2+) | yes | yes | yes | yes |
 | Automated tests | unit + e2e | unit + e2e | unit + e2e | unit + e2e |

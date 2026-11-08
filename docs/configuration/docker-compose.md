@@ -37,9 +37,16 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `GATEWAY_LOG_FORMAT` | `text`, `json` | `text` | no | gateway | `json` writes every gateway log line as one JSON object ([features/gateway-structured-logs.md](../features/gateway-structured-logs.md)). |
 | `GATEWAY_ACCESS_LOG` | `true`, `false` | `true` | no | gateway | One line per request with request id, key id, route, status, job, model and node; never prompts or secrets. Keep it on: it is the audit record (NIST AU-2, AU-12). |
 | `GATEWAY_PLAN_KEY_FILE` | path | empty (off) | no | gateway | Turns on signed execution plans for the distributed runtime ([features/gateway-plan-signing.md](../features/gateway-plan-signing.md)). Use a file on `gateway_data`, for example `/data/gateway-plan.key`. **Secret** key material: created owner-only on first start, refused if others can read it, and it must hold a different key from `GATEWAY_NODE_KEY_FILE` (the gateway refuses to start otherwise). |
+| `GATEWAY_MODEL_IDLE_TTL_SEC` | seconds, 0-604800 | `900` | no | gateway | Release a model idle this long; attached nodes get a signed `unload_model` (their last model is kept). `0` = never ([features/gateway-scheduler.md](../features/gateway-scheduler.md)). |
+| `GATEWAY_NODE_QUARANTINE_SEC` | seconds, 1-86400 | `30` | no | gateway | A node with 3 failures in a row gets no work this long (fail-safe, NIST SI-17). Heartbeats do not end it early. |
+| `GATEWAY_NODE_MAX_INFLIGHT` | integer, 0-100000 | `0` | no | gateway | Per-node cap on concurrent requests (CWE-770). `0` = no cap. |
 | `GATEWAY_METRICS_TOKEN` | secret string | empty | no | gateway | Bearer token for Prometheus metrics at `/metrics`. Empty turns the endpoint off ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
 | `GATEWAY_REDIS_URL` | secret URL | empty | no | gateway | Shared state across gateway replicas. With `--profile cache`: `redis://redis:6379/0`. A URL with a password is a secret. Attached nodes are not shared through Redis (one replica holds each node). |
 | `WEB_GATEWAY_API_KEY` | secret string | empty | no | web (`GATEWAY_API_KEY`) | Gateway API key for chat through the gateway. Create one with `POST /v1/admin/keys`. |
+| `WEB_DATA_KEY` | secret: base64 of 32 random bytes | empty | for per-user gateway keys and MFA | web | Encrypts the secrets the web app stores (per-user gateway keys, MFA seeds) with AES-256-GCM. Generate with `openssl rand -base64 32`; keep in a secrets manager. See [web-env.md](web-env.md). |
+| `WEB_GATEWAY_PER_USER_KEYS` | `auto`, `true`, `false` | `auto` | no | web (`GATEWAY_PER_USER_KEYS`) | `auto`: each web user gets their own gateway key when `WEB_DATA_KEY` is set. `true` (production): required, chat refused otherwise. `false`: shared `WEB_GATEWAY_API_KEY`. [features/per-user-gateway-keys.md](../features/per-user-gateway-keys.md). |
+| `WEB_SUPPORT_CONTACT` | `https:` or `mailto:` URL | empty | no | web (`SUPPORT_CONTACT`) | Operator contact linked from the public `/support` page. Other schemes are ignored. [features/support-page.md](../features/support-page.md). |
+| `WEB_MFA_REQUIRE_ADMIN` | `true`, `false` | `false` | no | web (`MFA_REQUIRE_ADMIN`) | `true`: admin APIs refuse admins without two-factor authentication. Set it after the admins have enrolled. [features/mfa.md](../features/mfa.md). |
 | `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` | string, secret | empty | no | web (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | One-time bootstrap of the first web admin (password at least 12 characters). Ignored once an admin exists. Unset after first start. |
 | `OLLAMA_MODEL` | Ollama tag | `llama3.2:1b` | no | p2p-model-init, p2p-node, p2p-smoke, ollama-model-init | Model downloaded by the init jobs and the only model the node serves (`P2P_NODE_MODELS`). |
 | `NODE_LANG` | `python`, `go`, `rust`, `typescript`, `cpp` | `python` | no | p2p-node | Selects `deploy/Dockerfile.node.<lang>` and the image tag `p2p-ai/node:<lang>`. Any other value fails the build (no fallback). |
@@ -108,11 +115,13 @@ One-shot test container from `deploy/Dockerfile.node` (the test-tools image) run
 | `environment.GATEWAY_URL` | `http://gateway:8080` | Gateway mode. `OLLAMA_URL` is not set, so the web app has no route to any Ollama. |
 | `environment.NODE_ENV` | `production` | `Secure` session cookies (browsers accept them on `http://127.0.0.1` and `http://localhost`). |
 | `environment.GATEWAY_API_KEY`, `GATEWAY_ADMIN_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | optional | See the variables table. Registration stays closed. |
+| `environment.GATEWAY_PER_USER_KEYS`, `WEB_DATA_KEY` | `auto`, empty | Per-user gateway keys and the data key that seals stored secrets. All web variables: [web-env.md](web-env.md). |
 | `volumes` | `web_data:/data` | Back it up. `docker compose down -v` deletes it. |
 | `cap_drop`, `security_opt` | all, no-new-privileges | |
+| `read_only` | `true` | Read-only root filesystem: the server code cannot be changed at run time (CIS Docker 5.12, NSA/CISA Kubernetes Hardening Guide). Tested 2026-11-08 with the standalone image: login, every page, chat and `/data` writes work. |
+| `tmpfs` | `/tmp` (64 MiB) and `/app/.next/cache` (256 MiB, mode 1777), both `noexec,nosuid,nodev` | The only writable paths besides `web_data`. Size caps bound disk use (CWE-400); `noexec` stops running dropped files. |
+| `healthcheck` | `GET /api/health` | Web liveness only (process + SQLite). Inference readiness is `GET /api/health/inference`, so a gateway outage does not restart web. See [features/health-endpoints.md](../features/health-endpoints.md). |
 | `networks` | `web_control` | |
-
-The web root filesystem is not read-only yet: Next.js may write its cache under `.next/cache`. TODO(security): test `read_only: true` with a tmpfs for that path.
 
 ### `ingress`
 | Key | Value | Security note |

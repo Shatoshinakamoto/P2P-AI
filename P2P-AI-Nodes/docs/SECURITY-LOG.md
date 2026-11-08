@@ -1,5 +1,23 @@
 # Security log
 
+## 2026-11-08 — Go node: workspace_prune
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (project code); CWE-459 (incomplete cleanup), CWE-22, CWE-362, CWE-770.
+- **Severity:** no CVSS assigned. Copies of deleted or moved projects could stay on a node that was offline at the time.
+- **Affected:** `Go/internal/node/workspace_prune.go` (new), `Go/internal/node/workspace_sync.go`.
+- **What changed:** the signed, policy-checked `workspace_prune` removes `prj-` copies not on the gateway's keep-list; one malformed entry deletes nothing; busy copies are skipped.
+- **Why it is secure now:** NIST SP 800-53 SI-12, SI-10, AC-3. Engineering controls, not a compliance claim.
+- **Verification:** `go test -race ./...` in `Go/` (`workspace_prune_test.go`); mutation checks; local run against the Go gateway. Details in the root `docs/CHANGELOG.md` of the same date.
+
+## 2026-11-08 — Go node: workspace copies and a policy gate on workspace commands
+- **Type:** hardening (new commands designed with these controls, plus a missing policy check fixed)
+- **CVE / CWE / advisory:** none (project code); CWE-862 (workspace commands skipped policy), CWE-22, CWE-41, CWE-59, CWE-67, CWE-178 (paths), CWE-345 and CWE-354 (integrity), CWE-400 and CWE-770 (limits), CWE-209 (error text).
+- **Severity:** no CVSS assigned. Only the node's trusted gateway can send signed commands, so the policy gap was not reachable by other parties; it ignored the origin rule of `PRIVATE`, `TRUSTED` and `ADMIN_ONLY` nodes for workspace and archive commands.
+- **Affected:** `Go/internal/node/workspace_sync.go` (new), `Go/internal/node/node.go`.
+- **What changed:** policy op `WORKSPACE` for all workspace and archive commands; `workspace_materialize` re-validates the signed file list, downloads only granted files with the session token, reads at most the declared size plus one byte, checks every SHA-256, writes files `O_EXCL` 0600 in a hidden folder and swaps in only a complete tree; `workspace_drop` removes a copy. Errors are fixed codes and messages.
+- **Why it is secure now:** NIST SP 800-53 AC-3 (policy on every command), SI-7 (integrity), SI-10 (input validation), SC-5 (bounded work). Engineering controls, not a compliance claim.
+- **Verification:** `go vet ./...` and `go test -race ./...` in `Go/` (3 new tests in `workspace_sync_test.go`); mutation checks; a local run against the Go gateway. Details in the root `docs/CHANGELOG.md` and `docs/SECURITY-LOG.md` entries of the same date.
+
 ## 2026-11-08 — Node Manager control (start/stop, settings, token)
 - **Type:** hardening (new write paths). CSRF-protected POSTs (exact Origin, JSON only, per-session token), node command fixed at launch (argv, no shell), allow-listed settings checked by the node validator, atomic owner-only writes, token never returned or logged. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Node Manager control").
 

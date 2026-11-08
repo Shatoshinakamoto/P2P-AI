@@ -35,8 +35,9 @@ to your own setup.
 
 ### 4.1 A user API key leaked or is abused
 
-1. Delete the key: `DELETE /v1/admin/keys/{id}` with the admin key. It stops working at once on every replica.
-2. Create a new key for the owner (`POST /v1/admin/keys`); the secret is shown once.
+1. Delete the key: `DELETE /v1/admin/keys/{id}` with the admin key. It stops working at once on every replica. The key's files and projects stay (the response lists them under `data_kept`) until you transfer or purge them ([../features/retention-and-data-deletion.md](../features/retention-and-data-deletion.md)); keep them while you investigate.
+2. Create a new key for the owner (`POST /v1/admin/keys`); the secret is shown once. Give the owner's projects to the
+   new key with `POST /v1/admin/projects/{id}/owner` (list them with `GET /v1/admin/projects?owner=<old key id>`).
 3. Check `GET /v1/admin/usage` for what the key was used for.
 
 ### 4.2 The admin key leaked
