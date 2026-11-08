@@ -1,3 +1,16 @@
+## 2026-11-08 — Scripted, verified backup and restore of stack volumes
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22 / CWE-59 (path traversal and link following on restore), CWE-732 (permissions of backups holding keys), CWE-345 (unverified restore data). No CVE.
+- **Severity:** not scored. Before this change backups were a documented manual step; a lost `gateway_data` volume meant every node had to be re-keyed and every API key re-issued.
+- **Affected:** new `scripts/backup.py`, `scripts/test_backup.py`, `docs/commands/backup.md`; `DEPLOYMENT.md`, `docs/production-readiness.md`.
+- **What changed:** volume backups with checksums and a manifest, owner-only on disk; restores that verify before writing, reject unsafe archive members on the host and again in the helper (Python `tar` extraction filter), never overwrite without `--force`, and keep the services' numeric owners. Helper containers have no network, a read-only root, and only `DAC_READ_SEARCH` (backup) or `CHOWN`/`FOWNER`/`DAC_OVERRIDE` (restore).
+- **Why it is secure now:** NIST SP 800-53 CP-9 (system backup), CP-9(1) (testing, done on Docker Desktop), CP-10 (recovery), SI-7 (integrity checks before restore), AC-3/AC-6 (owner-only files, minimal helper capabilities). Not a compliance claim.
+- **Accepted risks:**
+  - Backups are not encrypted by the script; they hold the gateway signing seed, node keys and password hashes. The docs require encrypted storage (SC-28, CP-9(8)). TODO(security): optional built-in encryption.
+  - SHA256SUMS is not a signature: someone who can rewrite the backup directory can rewrite both. Access control on the storage is the protection.
+  - The restore helper runs as root in its container with three capabilities, limited to the one volume and stdin.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Signed release artifacts, SBOM per image, release-time vulnerability gate
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-345 (insufficient verification of data authenticity), CWE-321/CWE-798 (key handling), CWE-22 (path traversal in checksum files). No CVE.
