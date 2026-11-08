@@ -90,7 +90,7 @@ FILE_RE = re.compile(r"^[A-Za-z0-9_./\\:-]{1,512}$")
 # never used to start anything: config only renders the file.
 PLACEHOLDER_VARS = (
     "GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY",
-    "P2P_NODE_NAME", "P2P_GATEWAY_ID", "P2P_NODE_MODELS",
+    "P2P_NODE_NAME", "P2P_GATEWAY_ID", "P2P_NODE_MODELS", "GATEWAY_ID",
 )
 PLACEHOLDER_URLS = {"P2P_GATEWAY_NODE_URL": "https://gateway.invalid:8090"}
 PLACEHOLDER_VALUE = "placeholder-not-a-secret"

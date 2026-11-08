@@ -5,7 +5,7 @@
 - `P2P_OLLAMA_MEM_GB` (default 8) in the root `docker-compose.yml` and `deploy/peer-node/compose.yml` (and `.env.example`).
 
 ### Changed
-- Every service in `docker-compose.yml`, `deploy/compose.yml` and `deploy/peer-node/compose.yml` has `mem_limit`, `memswap_limit` and `pids_limit`, and a `cpus` limit where a fixed value is safe (table in [configuration/docker-compose.md](configuration/docker-compose.md)).
+- Every service in `docker-compose.yml` (including the optional `postgres`), `deploy/compose.yml`, `deploy/peer-node/compose.yml` and `deploy/gateway/compose.yml` has `mem_limit`, `memswap_limit` and `pids_limit`, and a `cpus` limit where a fixed value is safe (table in [configuration/docker-compose.md](configuration/docker-compose.md); the public gateway in [configuration/gateway-compose.md](configuration/gateway-compose.md)). CI checks all of them, including the peer-node GPU and TLS-test overlays.
 - The node services report `P2P_NODE_RAM_GB` = the Ollama limit by default in the real-Ollama stacks, and 4 in `deploy/compose.yml` (mock Ollama), because their own container is now limited to 512 MiB: reporting that limit made the gateway answer 503 `no_capacity` for a 1b model.
 - The legacy `ollama` and `ollama-model-init` services, `p2p-runtime-tests` and `redis` got `cap_drop: [ALL]` and `no-new-privileges`; `ollama`, `ollama-model-init` and `redis` also a read-only root filesystem. `redis` runs as the image's `redis` user.
 

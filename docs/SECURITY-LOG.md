@@ -2,7 +2,7 @@
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-250 (unnecessary privileges). No CVE.
 - **Severity:** not scored. Before this change one container (for example Ollama with a large model, or a compromised web process) could take all host memory or processes, and four services kept their default capabilities.
-- **Affected:** `docker-compose.yml`, `deploy/compose.yml`, `deploy/peer-node/compose.yml`, `deploy/peer-node/.env.example`; new `scripts/compose-hardening-check.py`, `scripts/test_compose_hardening_check.py`.
+- **Affected:** `docker-compose.yml` (including the optional `postgres`), `deploy/compose.yml`, `deploy/peer-node/compose.yml`, `deploy/peer-node/.env.example`, `deploy/gateway/compose.yml`; new `scripts/compose-hardening-check.py`, `scripts/test_compose_hardening_check.py`.
 - **What changed:** memory (no swap), pids and, where safe, CPU limits on every service; `cap_drop: [ALL]` and `no-new-privileges` on the four services that lacked them; `redis` runs as its unprivileged user with a read-only root; a checker that fails when any service loses these settings or sets `seccomp=unconfined`, and that confirms the kernel's seccomp filter in running containers.
 - **Why it is secure now:** NIST SP 800-53 SC-5 (denial-of-service protection) and SC-6 (resource availability), AC-6 (least privilege), CM-6/CM-7 checked by a script instead of by review alone; CIS Docker Benchmark 5.3, 5.10, 5.12, 5.21, 5.25, 5.28. Not a compliance claim.
 - **Accepted risks:**

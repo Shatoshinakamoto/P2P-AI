@@ -492,6 +492,12 @@ services:
       POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256"
       POSTGRES_HOST_AUTH_METHOD: scram-sha-256
     secrets: [postgres_password]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). The default shared_buffers (128 MB)
+    # and max_connections (100, one process each) fit; raise both together if a service needs more.
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 256
     volumes:
       # PostgreSQL 18 images keep data under /var/lib/postgresql/<major>/docker.
       - postgres_data:/var/lib/postgresql
