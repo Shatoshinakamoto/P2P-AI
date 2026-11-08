@@ -24,4 +24,12 @@ if [[ -f "$web/package.json" ]]; then
   if [[ ! -d "$web/node_modules" ]]; then (cd "$web" && npm install --no-package-lock); fi
   (cd "$web" && npm run lint && npm run typecheck)
 fi
+# Control-plane schema: buf build + buf lint with the CLI version pinned in its package-lock.json.
+# SECURITY: npm ci installs exactly the locked, integrity-checked packages; --ignore-scripts skips package
+# install scripts, which buf does not need (supply chain, NIST SP 800-161, SLSA).
+proto="p2p-ai-model-network/protocol"
+if [[ -f "$proto/package.json" ]]; then
+  echo "==> Protocol lint: $proto"
+  (cd "$proto" && npm ci --ignore-scripts --no-audit --no-fund && npm run lint)
+fi
 echo "Lint checks completed for each implemented source manifest."

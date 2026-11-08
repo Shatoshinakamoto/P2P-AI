@@ -654,6 +654,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.files(w, r, ip)
 	case p == "/v1/uploads" || strings.HasPrefix(p, "/v1/uploads/"):
 		return g.handleUploads(w, r, ip)
+	case p == "/v1/artifacts" || strings.HasPrefix(p, "/v1/artifacts/") || jobFilesPathRe.MatchString(p):
+		return g.handleArtifacts(w, r, ip)
+	case p == "/v1/exports":
+		return g.handleExports(w, r, ip)
 	case m == "POST" && p == "/v1/files":
 		return g.files(w, r, ip)
 	case m == "DELETE" && fileIDPathRe.MatchString(p):

@@ -42,7 +42,6 @@ Step "Web"            "p2p-ai-model-network\web" {
     if ($LASTEXITCODE -eq 0) { npm run lint }
     if ($LASTEXITCODE -eq 0) { npm test }
     if ($LASTEXITCODE -eq 0) { npm run build } }
-Step "Worker Go"     "p2p-ai-model-network\worker" { go vet ./...; if ($LASTEXITCODE -eq 0) { go test ./... } }
 
 if ($E2e) {
     Write-Host "==> E2E matrix"

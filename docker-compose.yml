@@ -9,9 +9,9 @@ name: p2p-ai
 # Every published host port is bound to loopback. Reference: docs/configuration/docker-compose.md (every service, variable and security setting).
 # SECURITY: third-party images are pinned by digest (tag kept for readability) so a re-pushed tag cannot change
 # what runs (SLSA, CIS Docker 4.2). Update them as described in docs/features/ci-security-scanning.md.
-# There is no database service: the web app keeps its data in SQLite on the `web_data` volume. A PostgreSQL
-# service used to run here with a required password although nothing connected to it (removed 2026-11-02,
-# NIST CM-7 least functionality). Add one back only together with a service that uses it.
+# The web app keeps its data in SQLite on the `web_data` volume, and no service reads PostgreSQL today. An
+# optional PostgreSQL is available behind `--profile postgres` (off by default, NIST CM-7 least functionality)
+# for trying a feature that will need it. It starts only when asked for and nothing connects to it yet.
 services:
   ollama:
     image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
@@ -380,6 +380,42 @@ services:
     restart: unless-stopped
     networks: [gateway_bridge]
 
+  # Optional PostgreSQL (`docker compose --profile postgres up -d postgres`). Off by default; nothing in the
+  # stack connects to it yet. Password: a Compose secret file, created with
+  #   python deploy/generate_env.py --postgres     (writes .secrets/postgres_password)
+  # SECURITY: no host port; it sits alone on the internal `database` network (NIST SC-7), so a service that
+  # starts using it must join that network on purpose. Runs as the image's postgres user (UID 70) from the
+  # start, so the entrypoint needs no root, no capabilities and no chown (CIS Docker 5.3, 5.12). The
+  # password comes from a file, never from the environment (CWE-526), and has no default (CWE-798).
+  # SCRAM-SHA-256 password hashing for every connection (NIST IA-5).
+  postgres:
+    image: postgres:18.6-alpine@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395
+    profiles: [postgres]
+    user: "70:70"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-p2p}
+      POSTGRES_DB: ${POSTGRES_DB:-p2p}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256"
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    secrets: [postgres_password]
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/<major>/docker.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # The server writes its socket and lock files under /var/run/postgresql.
+    tmpfs: ["/tmp", "/var/run/postgresql"]
+    restart: unless-stopped
+    networks: [database]
+
 networks:
   web_control:
     driver: bridge
@@ -404,6 +440,16 @@ networks:
   # The sole host-facing network; only the fixed-upstream ingress proxy joins it.
   host_access:
     driver: bridge
+  # Optional PostgreSQL only (postgres profile). Internal; nothing else joins it yet.
+  database:
+    driver: bridge
+    internal: true
+
+secrets:
+  # SECURITY: kept out of version control (.secrets/ is git-ignored) and in an owner-only folder.
+  # Created by `python deploy/generate_env.py --postgres`. Read only when the postgres profile runs.
+  postgres_password:
+    file: ./.secrets/postgres_password
 
 volumes:
   ollama_data:
@@ -414,3 +460,4 @@ volumes:
   p2p_node_data:
   p2p_ollama_data:
   redis_data:
+  postgres_data:

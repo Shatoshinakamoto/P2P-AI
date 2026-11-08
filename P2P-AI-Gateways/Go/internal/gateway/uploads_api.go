@@ -38,6 +38,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads"
@@ -52,6 +53,12 @@ type uploadState struct {
 	policy  *uploads.Policy
 	scanner uploads.Scanner
 	queue   chan string // attachment ids awaiting a scan
+	dir     string      // staging directory (same filesystem as the attachment store)
+	// exportSlots bounds concurrent ZIP exports gateway-wide; exporting marks keys with an
+	// export in progress (one per key). Both guard CPU and disk (CWE-400).
+	exportSlots chan struct{}
+	exportMu    sync.Mutex
+	exporting   map[string]bool
 }
 
 // initUploads builds the upload manager next to the attachment store and starts the
@@ -77,7 +84,7 @@ func (g *Gateway) initUploads() error {
 	if err != nil {
 		return err
 	}
-	st := &uploadState{mgr: mgr, policy: policy}
+	st := &uploadState{mgr: mgr, policy: policy, dir: dir, exportSlots: make(chan struct{}, 2), exporting: map[string]bool{}}
 	if g.Cfg.ScanClamdAddr != "" {
 		c, err := uploads.NewClamd(g.Cfg.ScanClamdAddr, 2*time.Minute)
 		if err != nil {
@@ -111,6 +118,9 @@ func (g *Gateway) uploadSweepLoop() {
 		case <-t.C:
 			if n := g.uploads.mgr.Sweep(); n > 0 {
 				log.Printf("uploads: reclaimed %d expired upload session(s)", n)
+			}
+			if n := g.AttachmentStore.Sweep(time.Now()); n > 0 {
+				log.Printf("uploads: deleted %d expired file(s)", n)
 			}
 		}
 	}

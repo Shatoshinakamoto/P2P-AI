@@ -1,0 +1,27 @@
+# deploy/peer-node/compose.tls-test.yml -- TEST ONLY. Never use it for a real peer node.
+#
+# Purpose: used by scripts/peer-node-tls-test.sh (setup.sh --compose-file compose.tls-test.yml)
+# to run the real peer-node Compose file without a model download: `ollama` becomes the
+# deterministic mock Ollama from the p2p-ai/node:dev test image (deploy/mock_ollama.py, answers
+# "hi there"), and `model-init` does nothing. Everything else (the node image, its entrypoint,
+# https to the gateway, the token secret, the networks and every hardening setting) is unchanged.
+#
+# Security: the mock keeps compose.yml's restrictions (non-root, no capabilities, read-only root,
+# internal network only). It proves the wiring and TLS, not model quality.
+services:
+  ollama:
+    image: ${P2P_TEST_TOOLS_IMAGE:-p2p-ai/node:dev}
+    entrypoint: ["python", "mock_ollama.py"]
+    environment:
+      MOCK_OLLAMA_MODELS: ${P2P_NODE_MODELS}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/version', timeout=3)"]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+      start_period: 2s
+
+  model-init:
+    image: ${P2P_TEST_TOOLS_IMAGE:-p2p-ai/node:dev}
+    entrypoint: ["python", "-c", "print('tls-test: mock Ollama, no model download')"]
+    command: ["--"]

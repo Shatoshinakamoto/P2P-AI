@@ -53,6 +53,18 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Web typecheck failed." }
         } finally { Pop-Location }
     }
+    # Control-plane schema: buf build + buf lint with the pinned CLI. SECURITY: npm ci installs only the locked,
+    # integrity-checked packages and --ignore-scripts skips install scripts (supply chain, NIST SP 800-161).
+    $proto = "p2p-ai-model-network\protocol"
+    if (Test-Path "$proto\package.json") {
+        Push-Location $proto
+        try {
+            npm ci --ignore-scripts --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { throw "npm ci failed in $proto." }
+            npm run lint
+            if ($LASTEXITCODE -ne 0) { throw "Protocol lint failed." }
+        } finally { Pop-Location }
+    }
     Write-Host "Lint checks completed for each implemented source manifest."
 }
 finally { Pop-Location }

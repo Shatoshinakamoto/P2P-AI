@@ -186,7 +186,16 @@ func (g *Gateway) downloadFile(w http.ResponseWriter, r *http.Request, ip string
 	if e != nil {
 		return e
 	}
+	return g.serveAttachment(w, r, k, id, false)
+}
+
+// serveAttachment streams the caller's file id. artifactOnly restricts it to artifacts
+// (job outputs and exports), for the /v1/artifacts routes.
+func (g *Gateway) serveAttachment(w http.ResponseWriter, r *http.Request, k *APIKey, id string, artifactOnly bool) *apiErr {
 	path, rec, err := g.AttachmentStore.ContentPath(k.ID, id)
+	if rec != nil && artifactOnly && !rec.isArtifact() {
+		return newErr(404, "artifact not found", "not_found")
+	}
 	if errors.Is(err, ErrAttachmentNotReady) {
 		return newErr(409, "attachment not available (quarantined or rejected)", "attachment_not_ready")
 	}
@@ -233,7 +242,7 @@ func (g *Gateway) deleteFile(w http.ResponseWriter, r *http.Request, ip string, 
 func attachmentResponse(a *Attachment) Map {
 	cp := *a
 	cp.DiskPath = ""
-	return Map{
+	m := Map{
 		"id":           cp.ID,
 		"object":       "file",
 		"bytes":        cp.Size,
@@ -246,7 +255,15 @@ func attachmentResponse(a *Attachment) Map {
 		"workspace_id": cp.WorkspaceID,
 		"state":        attachmentState(&cp),
 		"scan_status":  attachmentScan(&cp),
+		"source":       attachmentSource(&cp),
 	}
+	if cp.JobID != "" {
+		m["job_id"] = cp.JobID
+	}
+	if cp.ExpiresAtUnix != 0 {
+		m["expires_at"] = cp.ExpiresAtUnix
+	}
+	return m
 }
 
 // attachments.go owns SHA-256 helper.
@@ -265,4 +282,12 @@ func attachmentScan(a *Attachment) string {
 		return ScanNotScanned
 	}
 	return a.ScanStatus
+}
+
+// attachmentSource reports how a record arrived; legacy records were direct uploads.
+func attachmentSource(a *Attachment) string {
+	if a.Source == "" {
+		return "upload"
+	}
+	return a.Source
 }

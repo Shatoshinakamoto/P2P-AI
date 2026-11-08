@@ -1,0 +1,371 @@
+#!/usr/bin/env bash
+# deploy/peer-node/setup.sh -- one-command setup for a compute supplier's peer node.
+#
+# Purpose: turn the three things a gateway operator hands a compute supplier (the gateway's
+# https node address, its public key and an enrollment token) into a running peer node:
+# it checks the host, validates every value, writes deploy/peer-node/.env, gateway/ and
+# secrets/, cross-checks the key against the live gateway, downloads the model once and
+# starts p2p-node + ollama with deploy/peer-node/compose.yml. Windows twin: setup.ps1.
+#
+# Synopsis:
+#   deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
+#       --pubkey <64 hex> --token-file ./enroll_token [--name NAME] [--models LIST] [options]
+#   Full option list: --help, or docs/commands/peer-node-setup.md.
+#
+# Inputs (trust boundaries):
+#   - Command-line options and the token file/prompt: operator input, allow-list validated
+#     with the same rules as deploy/node-native-entrypoint.sh (CWE-20, OWASP ASVS V5.1).
+#   - The gateway's GET /v1/node/identity answer over https: untrusted network data. It is only
+#     compared with the key the operator gave; it never replaces it without the user's yes.
+# Outputs: deploy/peer-node/.env (no secret), gateway/gateway_public_key_hex, gateway/ca.pem
+#   (optional), secrets/enroll_token (owner-only), then the running Compose project.
+#
+# Security:
+#   - The enrollment token is never accepted on the command line (visible in `ps` and shell
+#     history, CWE-214): it comes from a file, stdin, or a hidden prompt, and is written only to
+#     secrets/enroll_token (CWE-522). It is never printed. On the host only the owner can reach
+#     it: secrets/ is 0700 (CWE-732). The file itself is 0644 because Compose bind-mounts it into
+#     the node container, whose user (UID 10001) is not the host owner; a 0600 file would be
+#     unreadable there on Linux. The directory, not the file mode, is the host-side control.
+#   - Only https:// gateway URLs are accepted (CWE-319); curl verifies the certificate against
+#     the system store or the given CA, TLS 1.2 minimum (CWE-295, NIST SP 800-52r2). There is no
+#     option to switch verification off.
+#   - A key fetched from the gateway that differs from the given one aborts the setup: that is
+#     what a man-in-the-middle or a wrong address looks like (CWE-345).
+#   - Files are written to a temporary file in the same directory and renamed, so a half-written
+#     .env or token never exists (CWE-367); existing config is kept unless --force.
+#   - Runs as the invoking user; it needs only permission to use Docker, never sudo/root.
+#   - No `curl | bash`: the script is run from a checked-out copy of the repository.
+# Dependencies: bash 4+, docker with the Compose v2 plugin; curl (optional, for the gateway
+#   check); openssl and sha256sum (optional, for checking --pin against the live certificate).
+set -euo pipefail
+# SECURITY: byte-wise character classes so the allow-lists mean the same thing in every locale.
+export LC_ALL=C
+umask 077
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly here
+
+# Same patterns as deploy/node-native-entrypoint.sh (keep them in step).
+readonly name_re='^[A-Za-z0-9._-]{1,64}$'
+readonly https_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?$'
+readonly hex64_re='^[0-9a-f]{64}$'
+readonly model_re='[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}'
+readonly gpu_re='(nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\.[0-9]{1,2})?'
+readonly token_re='^[!-~]+$'
+
+gateway_url="" gateway_id="" pubkey="" pubkey_file="" token_file="" token_stdin=0
+node_name="" models="llama3.2:1b" lang="go" ca_file="" pin="" gpus="" cpu_cores="" ram_gb=""
+image="" nvidia=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
+
+usage() {
+    cat <<'EOF'
+Usage: deploy/peer-node/setup.sh [options]
+
+Sets up and starts a peer node (p2p-node + ollama) attached to a remote gateway.
+The gateway operator gives you: the node address, the gateway id, the public key, a token.
+
+Required:
+  --gateway-url URL     The gateway's node address, https://host[:port] (http:// is refused)
+  --gateway-id ID       The gateway's id ([A-Za-z0-9._-], max 64)
+  --pubkey HEX          The gateway's public node key (64 hex), or
+  --pubkey-file PATH    a file holding it
+  --token-file PATH     File holding the enrollment token, or
+  --token-stdin         read the token from standard input; without either you are asked
+                        for it (hidden input). The token is never accepted as an argument.
+
+Optional:
+  --name NAME           Node name shown to the operator (default: this host's name)
+  --models LIST         Comma-separated Ollama models to serve (default: llama3.2:1b)
+  --lang LANG           Node implementation: go (default), rust, cpp, typescript, python
+  --image REF           Use this node image instead of building one (pin it by digest)
+  --ca-file PATH        CA bundle (PEM) when the gateway certificate comes from a private CA
+  --pin HEX             SHA-256 of the gateway's leaf certificate (64 hex), checked as well
+  --gpus SPEC           GPUs to report: "none" or vendor:model:vram_gb[,...]
+  --nvidia              Give Ollama the NVIDIA GPU (needs the NVIDIA Container Toolkit)
+  --compose-file FILE   Extra Compose override in this folder, added after compose.yml
+                        (repeatable; used by the TLS attach test to swap in a mock Ollama)
+  --cpu-cores N         CPU cores to report (1-4096); default: detected
+  --ram-gb N            RAM in GiB to report (e.g. 31.5); default: detected
+  --no-gateway-check    Do not contact the gateway before starting
+  --no-start            Write the files only; do not download the model or start
+  --force               Replace an existing .env, key or token
+  -y, --yes             Never prompt (fails instead when something is missing)
+  -h, --help            Show this help
+
+Exit codes: 0 started (or files written with --no-start), 1 usage, 2 invalid value,
+3 host check failed, 4 gateway check failed, 5 docker compose failed.
+EOF
+}
+
+# die CODE MESSAGE -- print to stderr and exit. MESSAGE never contains the token.
+die() { printf 'setup: %s\n' "$2" >&2; exit "$1"; }
+info() { printf '==> %s\n' "$*"; }
+
+# need_arg OPTION VALUE -- every option below takes exactly one value.
+need_arg() { [ "$#" -ge 2 ] && [ -n "$2" ] || die 1 "$1 needs a value (see --help)"; }
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --gateway-url) need_arg "$@"; gateway_url="$2"; shift 2 ;;
+        --gateway-id) need_arg "$@"; gateway_id="$2"; shift 2 ;;
+        --pubkey) need_arg "$@"; pubkey="$2"; shift 2 ;;
+        --pubkey-file) need_arg "$@"; pubkey_file="$2"; shift 2 ;;
+        --token-file) need_arg "$@"; token_file="$2"; shift 2 ;;
+        --token-stdin) token_stdin=1; shift ;;
+        # SECURITY: refuse the token as an argument instead of silently accepting it (CWE-214).
+        --token | --token=*) die 1 "the token is not accepted on the command line; use --token-file or --token-stdin" ;;
+        --name) need_arg "$@"; node_name="$2"; shift 2 ;;
+        --models) need_arg "$@"; models="$2"; shift 2 ;;
+        --lang) need_arg "$@"; lang="$2"; shift 2 ;;
+        --image) need_arg "$@"; image="$2"; shift 2 ;;
+        --ca-file) need_arg "$@"; ca_file="$2"; shift 2 ;;
+        --pin) need_arg "$@"; pin="$2"; shift 2 ;;
+        --gpus) need_arg "$@"; gpus="$2"; shift 2 ;;
+        --nvidia) nvidia=1; shift ;;
+        --compose-file) need_arg "$@"; extra_compose+=("$2"); shift 2 ;;
+        --cpu-cores) need_arg "$@"; cpu_cores="$2"; shift 2 ;;
+        --ram-gb) need_arg "$@"; ram_gb="$2"; shift 2 ;;
+        --no-gateway-check) check_gateway=0; shift ;;
+        --no-start) start=0; shift ;;
+        --force) force=1; shift ;;
+        -y | --yes) assume_yes=1; shift ;;
+        -h | --help) usage; exit 0 ;;
+        *) die 1 "unknown option: $1 (see --help)" ;;
+    esac
+done
+
+# match VALUE ERE -- full-string allow-list match. Values with a newline are refused first,
+# because grep matches line by line (CWE-20).
+match() {
+    case "$1" in *$'\n'* | *$'\r'*) return 1 ;; esac
+    printf '%s' "$1" | grep -Eq -- "$2"
+}
+
+# ask PROMPT -- read one line from the terminal; fails under --yes or without a terminal.
+ask() {
+    [ "$assume_yes" -eq 0 ] && [ -t 0 ] || return 1
+    local reply
+    read -r -p "$1" reply || return 1
+    printf '%s' "$reply"
+}
+
+# write_file PATH MODE CONTENT -- atomic write: temp file in the same directory (created 0600
+# by mktemp and umask 077), content, final mode, then rename, so nobody ever reads a partial
+# file and the mode is right before the name appears (CWE-367).
+write_file() {
+    local dir tmp
+    dir="$(dirname "$1")"
+    tmp="$(mktemp "$dir/.setup.XXXXXX")"
+    printf '%s\n' "$3" > "$tmp"
+    chmod "$2" "$tmp"
+    mv -f "$tmp" "$1"
+}
+
+# Refuse to replace a working setup by accident, before anything is asked or contacted.
+if [ -f "$here/.env" ] && [ "$force" -eq 0 ]; then
+    die 1 "$here/.env exists; rerun with --force to replace it (the node identity key is kept either way)"
+fi
+
+# ---- 1. Host checks.
+info "Checking Docker"
+command -v docker >/dev/null 2>&1 || die 3 "docker is not installed (https://docs.docker.com/engine/install/)"
+docker compose version >/dev/null 2>&1 || die 3 "the Docker Compose v2 plugin is missing ('docker compose version' failed)"
+if [ "$start" -eq 1 ]; then
+    docker info >/dev/null 2>&1 || die 3 "cannot talk to the Docker daemon (is it running, and may this user use it?)"
+fi
+
+# ---- 2. Collect and validate values.
+[ -n "$gateway_url" ] || gateway_url="$(ask 'Gateway node address (https://host:port): ')" || true
+gateway_url="${gateway_url%/}"
+match "$gateway_url" "$https_re" || die 2 "--gateway-url must be https://host[:port] (got an invalid or non-https value)"
+[ -n "$gateway_id" ] || gateway_id="$(ask 'Gateway id: ')" || true
+match "$gateway_id" "$name_re" || die 2 "--gateway-id is missing or invalid ([A-Za-z0-9._-], max 64)"
+
+if [ -n "$pubkey_file" ]; then
+    [ -r "$pubkey_file" ] || die 2 "--pubkey-file is not readable"
+    pubkey="$(tr -d ' \t\r\n' < "$pubkey_file")"
+fi
+[ -n "$pubkey" ] || pubkey="$(ask 'Gateway public key (64 hex): ')" || true
+pubkey="$(printf '%s' "$pubkey" | tr -d ' \t\r\n' | tr 'A-F' 'a-f')"
+match "$pubkey" "$hex64_re" || die 2 "the gateway public key must be 64 hex characters"
+
+if [ -z "$node_name" ]; then
+    # Default: the host name, cut down to the allowed characters.
+    # `|| true` inside: a missing hostname command must not stop the script (set -e, pipefail).
+    node_name="$( (hostname 2>/dev/null || uname -n 2>/dev/null || true) | tr -c 'A-Za-z0-9._-' '-' | cut -c1-64)"
+    node_name="${node_name%-}"
+    [ -n "$node_name" ] || node_name="peer-node"
+fi
+match "$node_name" "$name_re" || die 2 "--name is invalid ([A-Za-z0-9._-], max 64)"
+match "$models" "^$model_re(,$model_re)*$" || die 2 "--models must be comma-separated Ollama tags"
+case "$lang" in go | rust | cpp | typescript | python) ;; *) die 2 "--lang must be go, rust, cpp, typescript or python" ;; esac
+if [ -n "$image" ]; then
+    # registry/name[:tag][@sha256:digest]; no spaces or shell characters (CWE-20).
+    match "$image" '^[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?$' || die 2 "--image is not a valid image reference"
+    case "$image" in *@sha256:*) ;; *) printf 'setup: warning: --image is not pinned by digest; a re-pushed tag could change what runs.\n' >&2 ;; esac
+fi
+
+if [ -n "$pin" ]; then
+    pin="$(printf '%s' "$pin" | tr -d ':' | tr 'A-F' 'a-f')"
+    match "$pin" "$hex64_re" || die 2 "--pin must be 64 hex characters (SHA-256 of the leaf certificate)"
+fi
+if [ -n "$ca_file" ]; then
+    [ -r "$ca_file" ] || die 2 "--ca-file is not readable"
+    grep -q -- '-----BEGIN CERTIFICATE-----' "$ca_file" || die 2 "--ca-file is not a PEM certificate bundle"
+fi
+if [ "$lang" = "rust" ] && [ -n "$ca_file$pin" ]; then
+    die 2 "the Rust node does not support --ca-file or --pin yet; use another --lang"
+fi
+if [ -n "$gpus" ] && [ "$gpus" != "none" ]; then
+    match "$gpus" "^$gpu_re(,$gpu_re)*$" || die 2 "--gpus must be none or vendor:model:vram_gb[,...], e.g. nvidia:RTX 4090:24"
+fi
+if [ -n "$cpu_cores" ]; then
+    match "$cpu_cores" '^[1-9][0-9]{0,3}$' && [ "$cpu_cores" -le 4096 ] || die 2 "--cpu-cores must be 1-4096"
+fi
+if [ -n "$ram_gb" ]; then
+    if ! match "$ram_gb" '^[0-9]{1,6}(\.[0-9]{1,2})?$' || match "$ram_gb" '^0+(\.0+)?$'; then
+        die 2 "--ram-gb must be a number above 0"
+    fi
+fi
+for f in "${extra_compose[@]}"; do
+    # SECURITY: a plain file name inside this folder only (no path, no separator), so .env's
+    # COMPOSE_FILE cannot be pointed elsewhere (CWE-22).
+    match "$f" '^[A-Za-z0-9._-]{1,64}\.ya?ml$' || die 2 "--compose-file must be a .yml file name in $here"
+    [ -r "$here/$f" ] || die 2 "--compose-file $f not found in $here"
+done
+if [ "$nvidia" -eq 1 ] && [ -z "$gpus" ]; then
+    printf 'setup: warning: --nvidia without --gpus: the gateway will see this node as CPU-only.\n' >&2
+fi
+
+# ---- 3. Enrollment token. SECURITY: held in a shell variable only until it is written to the
+# owner-only secret file; never echoed, logged or passed as an argument.
+token=""
+if [ -n "$token_file" ]; then
+    [ -r "$token_file" ] || die 2 "--token-file is not readable"
+    token="$(tr -d '\r\n' < "$token_file")"
+elif [ "$token_stdin" -eq 1 ]; then
+    IFS= read -r token || true
+    token="${token%$'\r'}"
+elif [ -f "$here/secrets/enroll_token" ] && [ "$force" -eq 0 ]; then
+    token="$(tr -d '\r\n' < "$here/secrets/enroll_token")"
+    info "Keeping the existing secrets/enroll_token"
+elif [ "$assume_yes" -eq 0 ] && [ -t 0 ]; then
+    read -r -s -p 'Enrollment token (hidden): ' token || true
+    printf '\n'
+fi
+match "$token" "$token_re" && [ "${#token}" -ge 16 ] && [ "${#token}" -le 512 ] ||
+    die 2 "the enrollment token is missing or invalid (16-512 printable characters, no spaces)"
+
+# ---- 4. Cross-check the key with the live gateway (optional but on by default).
+if [ "$check_gateway" -eq 1 ]; then
+    if ! command -v curl >/dev/null 2>&1; then
+        printf 'setup: warning: curl not found; skipping the gateway check (use --no-gateway-check to silence).\n' >&2
+    else
+        info "Checking the gateway at $gateway_url"
+        curl_args=(--silent --show-error --fail --max-time 15 --proto '=https' --tlsv1.2 --max-filesize 4096)
+        # SECURITY: certificate verification stays on; a private CA is added, never bypassed.
+        [ -n "$ca_file" ] && curl_args+=(--cacert "$ca_file")
+        if ! identity="$(curl "${curl_args[@]}" "$gateway_url/v1/node/identity")"; then
+            die 4 "cannot reach $gateway_url/v1/node/identity over verified https (wrong address, firewall, or certificate not trusted; for a private CA pass --ca-file)"
+        fi
+        # The answer is untrusted: extract only allow-listed values with fixed patterns.
+        live_key="$(printf '%s' "$identity" | grep -Eo '"gateway_public_key_hex"[[:space:]]*:[[:space:]]*"[0-9a-f]{64}"' | grep -Eo '[0-9a-f]{64}' || true)"
+        live_id="$(printf '%s' "$identity" | grep -Eo '"gateway_id"[[:space:]]*:[[:space:]]*"[A-Za-z0-9._-]{1,64}"' | sed -E 's/.*"([^"]*)"$/\1/' || true)"
+        [ -n "$live_key" ] || die 4 "the gateway answered, but not with a valid identity"
+        # SECURITY: a different key means a wrong gateway or someone in the middle (CWE-345).
+        [ "$live_key" = "$pubkey" ] || die 4 "the gateway's public key does not match the one you were given; do not continue, ask the gateway operator"
+        [ "$live_id" = "$gateway_id" ] || die 4 "the gateway reports id '$live_id', not '$gateway_id'"
+        info "Gateway key and id match"
+        if [ -n "$pin" ]; then
+            if command -v openssl >/dev/null 2>&1 && command -v sha256sum >/dev/null 2>&1; then
+                hostport="${gateway_url#https://}"
+                host="${hostport%%:*}"
+                case "$hostport" in *:*) ;; *) hostport="$hostport:443" ;; esac
+                live_pin="$(openssl s_client -connect "$hostport" -servername "$host" </dev/null 2>/dev/null |
+                    openssl x509 -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)"
+                [ "$live_pin" = "$pin" ] || die 4 "the gateway certificate does not match --pin"
+                info "Certificate pin matches"
+            else
+                printf 'setup: warning: openssl/sha256sum not found; the node will check --pin itself.\n' >&2
+            fi
+        fi
+    fi
+fi
+
+# ---- 5. Write the configuration.
+mkdir -p "$here/gateway" "$here/secrets"
+# gateway/ holds public files only and is bind-mounted as a directory, so the container user
+# must be able to list it. SECURITY: secrets/ is owner-only on the host (CWE-732).
+chmod 755 "$here/gateway"
+chmod 700 "$here/secrets"
+write_file "$here/gateway/gateway_public_key_hex" 644 "$pubkey"
+ca_env="# P2P_NODE_TLS_CA_FILE="
+if [ -n "$ca_file" ]; then
+    write_file "$here/gateway/ca.pem" 644 "$(cat "$ca_file")"
+    ca_env="P2P_NODE_TLS_CA_FILE=/gateway/ca.pem"
+fi
+# 0644 inside the 0700 directory: readable by the node container (UID 10001), by nobody else
+# on the host (see the header).
+write_file "$here/secrets/enroll_token" 644 "$token"
+token=""
+
+compose_files="compose.yml"
+[ "$nvidia" -eq 1 ] && compose_files="$compose_files:compose.gpu.yml"
+for f in "${extra_compose[@]}"; do compose_files="$compose_files:$f"; done
+# Values are allow-listed above (no quote, no newline). P2P_NODE_GPUS may hold spaces, so it is
+# single-quoted, which Compose reads literally.
+env_body="# Written by deploy/peer-node/setup.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ). No secret here:
+# the enrollment token is in secrets/enroll_token. Every key: docs/configuration/peer-node-compose.md.
+COMPOSE_FILE=$compose_files
+COMPOSE_PATH_SEPARATOR=:
+NODE_LANG=$lang
+P2P_NODE_IMAGE=${image:-p2p-ai/node:$lang}
+P2P_NODE_NAME=$node_name
+P2P_GATEWAY_NODE_URL=$gateway_url
+P2P_GATEWAY_ID=$gateway_id
+P2P_NODE_MODELS=$models
+$ca_env
+P2P_NODE_TLS_PIN_SHA256=$pin
+P2P_NODE_CPU_CORES=$cpu_cores
+P2P_NODE_RAM_GB=$ram_gb
+P2P_NODE_GPUS='$gpus'"
+# .env is read only by docker compose on the host, so it stays owner-only.
+write_file "$here/.env" 600 "$env_body"
+info "Wrote $here/.env, gateway/ and secrets/enroll_token (secrets/ is owner-only)"
+
+if [ "$start" -eq 0 ]; then
+    build_flag="--build"
+    [ -n "$image" ] && build_flag="--no-build"
+    info "Files written. Start later with: cd $here && docker compose --profile init run --rm model-init && docker compose up -d $build_flag"
+    exit 0
+fi
+
+# ---- 6. Download the model once, then start.
+cd "$here"
+info "Downloading $models (first run only; can take a while)"
+docker compose --profile init run --rm model-init || die 5 "model download failed (see the output above)"
+if [ -n "$image" ]; then
+    info "Starting p2p-node ($image) and ollama"
+    docker compose up -d --no-build || die 5 "docker compose up failed (see the output above)"
+else
+    info "Building and starting p2p-node and ollama"
+    docker compose up -d --build || die 5 "docker compose up failed (see the output above)"
+fi
+
+info "Waiting for the node to start"
+for _ in $(seq 1 30); do
+    state="$(docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk '$1=="p2p-node"{print $2}')"
+    [ "$state" = "running" ] && break
+    sleep 2
+done
+[ "${state:-}" = "running" ] || { docker compose logs --tail 40 p2p-node >&2 || true; die 5 "p2p-node is not running (log above)"; }
+
+cat <<EOF
+
+Peer node "$node_name" is running and connecting to $gateway_url.
+  Logs:   cd $here && docker compose logs -f p2p-node
+  Stop:   cd $here && docker compose down          (keeps models and the node identity)
+Tell the gateway operator your node name. If their gateway requires approval, your node
+gets work once they approve it; they will see it as "$node_name-<6 hex>" in their node list.
+EOF
