@@ -88,7 +88,8 @@ repository root (all Compose files and `scripts/release.py` already build that w
 
 What each Dockerfile installs and why. Requested by the maintainer's production-readiness to-do
 (MASTER-TODO section 9, "Pin or otherwise control OS packages"); all entries were moved to the
-snapshot on 2026-11-08 with `APT_SNAPSHOT=20261107T000000Z`. The exact versions of every installed
+snapshot on 2026-11-08 with `APT_SNAPSHOT=20261107T000000Z` (`deploy/Dockerfile.stage`, added by PR
+#52 the same day, was moved in this PR too). The exact versions of every installed
 package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
 
 | Dockerfile | Stage | Base | Packages | Why |
@@ -101,6 +102,9 @@ package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
 | `deploy/Dockerfile.node.cpp` | runtime | ubuntu:26.04 | `libstdc++6`, `libgcc-s1`, `zlib1g`, `libssl3`, `ca-certificates` | shared libraries of the node binary; CA bundle |
 | `distributed-ai-model-network/Dockerfile` | builder | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | build and CTest (python3 runs the interop test); CA bundle for CMake's hash-checked downloads; not shipped |
 | `distributed-ai-model-network/Dockerfile` | runtime | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime for mTLS; CA bundle |
+| `deploy/Dockerfile.stage` | build | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | builds the runtime with llama.cpp and runs CTest (sharded test images); CA bundle for CMake's hash-checked downloads; not shipped |
+| `deploy/Dockerfile.stage` | stage | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime of the stage binaries; CA bundle |
+| `deploy/Dockerfile.stage` | tools | the `stage` image | `openssl`, `python3` | test-only: `openssl` issues the throw-away test CA, `python3` runs `deploy/sharded/shard_e2e.py` |
 
 Removed on 2026-11-08: `apk add ca-certificates gcompat libgcc` in `deploy/Dockerfile.node.go`. The
 Go node is built with `CGO_ENABLED=0` (a static binary needs no libc compatibility layer), and the
