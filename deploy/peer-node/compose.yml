@@ -3,6 +3,8 @@
 # Purpose: run one P2P node and its own Ollama, and attach the node to a gateway that runs
 # somewhere else (another machine, another network). Nothing else runs here: no gateway, no web.
 #
+#   One command: deploy/peer-node/setup.sh --gateway-url ... (docs/commands/peer-node-setup.md)
+#   or by hand:
 #   cd deploy/peer-node
 #   cp .env.example .env                       # then edit it
 #   # put the files the gateway operator gave you in place (see docs/configuration/peer-node-compose.md):
@@ -49,16 +51,9 @@ services:
     tmpfs: ["/tmp"]
     restart: unless-stopped
     networks: [backend]
-    # NVIDIA GPU (needs the NVIDIA Container Toolkit on the host). Uncomment to give Ollama the GPU,
-    # and declare it to the gateway with P2P_NODE_GPUS in .env: the GPU is given to this container,
-    # so the p2p-node container cannot see it to detect it.
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: 1
-    #           capabilities: [gpu]
+    # NVIDIA GPU: add compose.gpu.yml (`setup.sh --nvidia` does it), and declare the GPU to the
+    # gateway with P2P_NODE_GPUS in .env: the GPU is given to this container, so the p2p-node
+    # container cannot see it to detect it.
 
   # One-shot model download: `docker compose --profile init run --rm model-init`.
   # `ollama pull` runs inside the Ollama server, and the serving Ollama has no internet route, so
@@ -153,7 +148,8 @@ services:
 
 secrets:
   enroll_token:
-    # SECURITY: keep this file owner-only (chmod 600) and out of version control.
+    # SECURITY: out of version control (.gitignore). Keep secrets/ owner-only (chmod 700); the file
+    # itself must be readable by the node container user (UID 10001), see setup.sh.
     file: ./secrets/enroll_token
 
 networks:

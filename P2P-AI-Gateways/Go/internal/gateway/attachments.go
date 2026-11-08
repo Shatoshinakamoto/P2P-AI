@@ -51,9 +51,30 @@ type Attachment struct {
 	// ScanStatus is the malware scan state (ScanNotScanned, ScanPending, ScanClean,
 	// ScanInfected, ScanError).
 	ScanStatus string `json:"scan_status,omitempty"`
-	// Source records how the file arrived: "upload" (POST /v1/files) or "upload_session".
-	Source   string `json:"source,omitempty"`
-	DiskPath string `json:"-"`
+	// Source records how the file arrived: "upload" (POST /v1/files), "upload_session",
+	// "generated" (an artifact a job produced) or "export" (a ZIP built by POST /v1/exports).
+	Source string `json:"source,omitempty"`
+	// JobID links a generated artifact to the job that produced it (GET /v1/jobs/{id}/files).
+	JobID string `json:"job_id,omitempty"`
+	// Provenance of a generated artifact: the node peer id and model that produced it, set by
+	// the gateway from its own job record, never from client input.
+	PeerID  string `json:"peer_id,omitempty"`
+	ModelID string `json:"model_id,omitempty"`
+	// ExpiresAtUnix, when non-zero, is when the record and its content are deleted by Sweep.
+	ExpiresAtUnix int64  `json:"expires_at,omitempty"`
+	DiskPath      string `json:"-"`
+}
+
+// Artifact sources: records with these sources are listed and served by /v1/artifacts.
+const (
+	SourceGenerated = "generated"
+	SourceExport    = "export"
+)
+
+// isArtifact reports whether a record is an artifact (job output or export) rather than an
+// upload.
+func (a *Attachment) isArtifact() bool {
+	return a.Source == SourceGenerated || a.Source == SourceExport
 }
 
 // Attachment availability and scan states (docs/features/upload-sessions.md).
@@ -188,6 +209,8 @@ func (s *AttachmentStore) Add(ownerKeyID, filename, purpose, sessionID, workspac
 type AttachmentMeta struct {
 	Owner, Filename, Purpose, SessionID, WorkspaceID string
 	ContentType, State, ScanStatus, Source           string
+	JobID, PeerID, ModelID                           string
+	ExpiresAtUnix                                    int64
 }
 
 // AddWith stores in-memory data with explicit metadata.
@@ -248,6 +271,9 @@ func (s *AttachmentStore) store(meta AttachmentMeta, size int64, sha string, wri
 	if meta.WorkspaceID != "" && !sessionIDPattern.MatchString(meta.WorkspaceID) {
 		return nil, fmt.Errorf("invalid workspace_id")
 	}
+	if meta.JobID != "" && !sessionIDPattern.MatchString(meta.JobID) {
+		return nil, fmt.Errorf("invalid job_id")
+	}
 	var id [16]byte
 	if _, err := rand.Read(id[:]); err != nil {
 		return nil, fmt.Errorf("generating attachment id: %w", err)
@@ -266,6 +292,10 @@ func (s *AttachmentStore) store(meta AttachmentMeta, size int64, sha string, wri
 		State:         meta.State,
 		ScanStatus:    meta.ScanStatus,
 		Source:        meta.Source,
+		JobID:         meta.JobID,
+		PeerID:        meta.PeerID,
+		ModelID:       meta.ModelID,
+		ExpiresAtUnix: meta.ExpiresAtUnix,
 	}
 	path := filepath.Join(s.root, rec.ID)
 	// SECURITY: ID comes from crypto/rand; it is not user controlled, so the path
@@ -369,9 +399,10 @@ func (s *AttachmentStore) List(ownerKeyID string) []Attachment {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := make([]Attachment, 0)
+	now := time.Now()
 	for _, id := range s.order {
 		rec := s.items[id]
-		if rec == nil || rec.OwnerKeyID != ownerKeyID {
+		if rec == nil || rec.OwnerKeyID != ownerKeyID || rec.expired(now) {
 			continue
 		}
 		cp := *rec
@@ -391,12 +422,58 @@ func (s *AttachmentStore) Get(ownerKeyID, id string) (*Attachment, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rec, ok := s.items[id]
-	if !ok || rec.OwnerKeyID != ownerKeyID {
+	// SECURITY: an expired record is gone for its owner even before Sweep removes it, so
+	// retention is enforced at read time, not only by the background sweep.
+	if !ok || rec.OwnerKeyID != ownerKeyID || rec.expired(time.Now()) {
 		return nil, os.ErrNotExist
 	}
 	cp := *rec
 	cp.DiskPath = ""
 	return &cp, nil
+}
+
+// expired reports whether the record's retention time has passed.
+func (a *Attachment) expired(now time.Time) bool {
+	return a.ExpiresAtUnix != 0 && now.Unix() >= a.ExpiresAtUnix
+}
+
+// ListArtifacts returns the caller's unexpired artifacts, newest first; jobID, when not
+// empty, keeps only that job's artifacts.
+func (s *AttachmentStore) ListArtifacts(ownerKeyID, jobID string) []Attachment {
+	now := time.Now()
+	out := make([]Attachment, 0)
+	for _, a := range s.List(ownerKeyID) {
+		if a.isArtifact() && !a.expired(now) && (jobID == "" || a.JobID == jobID) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// Sweep deletes expired records and their content and returns how many it removed.
+func (s *AttachmentStore) Sweep(now time.Time) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	removed := 0
+	order := s.order[:0]
+	for _, id := range s.order {
+		rec := s.items[id]
+		if rec != nil && rec.expired(now) {
+			if err := os.Remove(filepath.Join(s.root, id)); err != nil && !os.IsNotExist(err) {
+				order = append(order, id) // keep the record; retry next sweep
+				continue
+			}
+			delete(s.items, id)
+			removed++
+			continue
+		}
+		order = append(order, id)
+	}
+	s.order = order
+	if removed > 0 {
+		_ = s.saveLocked()
+	}
+	return removed
 }
 
 // ContentPath returns the content file of the caller's attachment. It returns

@@ -14,6 +14,7 @@ Implementations are intentionally Go-first in `P2P-AI-Gateways/Go` and `P2P-AI-N
 ## 2. Current implementation baseline
 Implemented and tested in Go:
 - Attachment store and lifecycle API under `/v1/files`, with Range/HEAD/ETag downloads.
+- Artifact registry (`/v1/artifacts`, `/v1/jobs/{id}/files`) and ZIP exports (`POST /v1/exports`) ([artifacts-and-exports.md](artifacts-and-exports.md)).
 - Resumable upload sessions under `/v1/uploads` with quotas, SHA-256 checks, a file-type allow-list and optional clamd quarantine ([upload-sessions.md](upload-sessions.md)).
 - Workspace metadata/config API under `/v1/workspaces`.
 - Chat intake accepts `attachments` and passes compressed, hash-protected file payloads to node execution.

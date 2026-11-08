@@ -153,7 +153,7 @@ which never compiled and was removed; see [MASTER-TODO.md](MASTER-TODO.md) secti
 | Plan signing | `P2P-AI-Gateways/Go/internal/gateway/plan_sign.go` | Signed execution plans for the sharded runtime |
 | Metrics, logs, shared state | `metrics.go`, `logging.go`, `shared*.go` | `/metrics`, structured logs, Redis-backed limits and keys |
 | Peer nodes | `P2P-AI-Nodes/<Language>/` | Compute suppliers that register with a gateway and serve models |
-| Worker policy | `p2p-ai-model-network/worker/internal/policy/policy.go` | Digest allowlist, model cap, limits (legacy layout, still tested) |
+| Node policy | `P2P-AI-Nodes/<Language>/` (Go: `internal/node/policy.go`), checked by `P2P-AI-Nodes/spec/vectors.json` | Closed op set, trusted gateways, digest allowlist, model cap, context and load limits, contribution mode |
 | Control proto | `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto` | Draft gRPC+Protobuf control schema (not linted yet) |
 | Web app | `p2p-ai-model-network/web/` | User-facing website and admin pages |
 
@@ -167,6 +167,7 @@ The full list is in [DECISIONS.md](DECISIONS.md) (one copy for the whole reposit
 - **ADR-014:** Ollama-compatible API facade; fork only as last resort
 - **ADR-015:** Compression is optional and configurable, never needed for correctness
 - **ADR-016:** Request and model distribution before distributed model execution
+- **ADR-017:** NodeBridge is retired from deployments; the Go gateway is the only production gateway for node attachment
 
 ### Execution Modes
 
@@ -183,6 +184,9 @@ The full list is in [DECISIONS.md](DECISIONS.md) (one copy for the whole reposit
 | `private` | Peers explicitly controlled by same operator | Sensitive workloads |
 | `trusted` | Operator-defined approved group | Disclosed operators, policy |
 | `public` | Independently operated peers; user opts in with warning | Public compute |
+
+How a node gets its level, how a request sets the level it needs, and the routing rule are designed in
+[public-network.md](public-network.md) (2026-11-08; not built yet).
 
 ## Security Boundaries
 
