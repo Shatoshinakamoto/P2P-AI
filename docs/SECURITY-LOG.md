@@ -1,3 +1,12 @@
+## 2026-11-08 — Legacy worker policy gate removed (one policy implementation per language)
+- **Type:** hardening (attack-surface and drift reduction)
+- **CVE / CWE / advisory:** none. CWE-1041 (redundant code: two copies of a security check that can drift apart).
+- **Severity:** not scored (the legacy module was never deployed)
+- **Affected:** `p2p-ai-model-network/worker/` (deleted), `.github/workflows/ci-cd.yml`, `scripts/test-all.sh`, `scripts/test-all.ps1`, docs.
+- **What changed:** the second Go copy of the node authorization gate (closed operation set, trusted gateways, digest allow-list, model cap, context and load limits) is deleted. The canonical gate is `P2P-AI-Nodes/<Language>/` policy code, checked by the shared vectors in `P2P-AI-Nodes/spec/vectors.json`.
+- **Why it is secure now:** there is one tested definition of what a node may do, shared by all five languages through the same vectors, so a fix cannot land in one copy and miss the other (NIST SSDF PW.4, CM-7 least functionality). ADR-004 and ADR-006 are unchanged. This is not a compliance claim.
+- **Verification (2026-11-08):** each of the 14 legacy test cases was matched to a vector case with the same outcome. `go vet ./...` and `go test ./...` pass in `P2P-AI-Nodes/Go`, and `git grep` finds no import of `github.com/p2p-network-gpu/worker`. `ci-cd.yml` parses as YAML, and `bash -n` passes for the test scripts.
+
 ## 2026-11-08 — Control-plane schema: pinned buf CLI, lint and breaking-change gate
 - **Type:** hardening (supply chain and protocol integrity)
 - **CVE / CWE / advisory:** none. CWE-1287 (improper validation of specified type: a renumbered or retyped field read as another), CWE-829 (untrusted functionality: unpinned tool downloads).
