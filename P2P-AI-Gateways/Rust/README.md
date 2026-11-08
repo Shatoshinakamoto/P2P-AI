@@ -38,12 +38,28 @@ curl -s localhost:8080/health
 curl -s -H "$H" localhost:8080/v1/chat/completions -d '{"model":"granite4:3b","messages":[{"role":"user","content":"hi"}]}'
 curl -N -H "$H" localhost:8080/api/chat -d '{"model":"granite4:3b","messages":[{"role":"user","content":"hi"}]}'
 curl -s -H "$H" localhost:8080/v1/status
-curl -s -H "$H" -X POST localhost:8080/v1/admin/keys -d '{"name":"alice","monthly_tokens":100000}'
+curl -s -H "$H" -X POST localhost:8080/v1/admin/keys -d '{"name":"alice","monthly_token_cap":100000}'
 ```
+
+Model catalog, completions, embeddings, show and pull (same formats as the Go gateway, see
+[`../../docs/features/gateway-api-routes.md`](../../docs/features/gateway-api-routes.md)):
+```bash
+# a key limited to some models (names or prefix*); refused models answer 404
+curl -s -X POST localhost:8080/v1/admin/keys -H "Authorization: Bearer $ADMIN" -d '{"name":"rag","models":["nomic-embed-text","llama3*"]}'
+curl -s localhost:8080/v1/models -H "Authorization: Bearer $KEY"          # live catalog, ETag
+curl -s localhost:8080/v1/completions -H "Authorization: Bearer $KEY" -d '{"model":"granite4:3b","prompt":"Say hi","max_tokens":20}'
+curl -s localhost:8080/v1/embeddings -H "Authorization: Bearer $KEY" -d '{"model":"nomic-embed-text","input":["a","b"]}'
+curl -s localhost:8080/api/show -H "Authorization: Bearer $KEY" -d '{"model":"granite4:3b"}'
+# admin: pull into the gateway's own Ollama (GATEWAY_OLLAMA_URL), digest checked
+curl -s -X POST localhost:8080/api/pull -H "Authorization: Bearer $ADMIN" -d '{"model":"nomic-embed-text","digest":"sha256:<64 hex>","local":true}'
+```
+Generation options are range-checked and the output is capped by `GATEWAY_MAX_OUTPUT_TOKENS` (default 4096).
 
 Admin GUI: `http://localhost:8080/admin`.
 
 ## Security notes
 Keys stored as SHA-256 hashes; constant-time enroll-token compare; per-IP and per-key limits; auth-failure lockout;
-SSRF guard on node endpoints; HMAC-signed node requests; client credentials never forwarded; tools never executed by the gateway.
+SSRF guard on node endpoints; node and Ollama redirects never followed; HMAC-signed node requests; client credentials
+never forwarded; tools never executed by the gateway; per-key model allow-lists (one check, refused = 404); output length
+capped; a pulled local model is routed only after its digest check passes.
 Verify dependencies with `cargo audit`.

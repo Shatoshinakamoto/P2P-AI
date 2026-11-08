@@ -217,7 +217,9 @@ func (g *Gateway) pull(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 		}(i, id)
 	}
 	if local {
-		okRes, code := g.pullLocal(r.Context(), model, digest)
+		// SECURITY: not cancelled when the admin disconnects, so the digest check always runs once Ollama has the
+		// model (CWE-494); pullTimeout still bounds it.
+		okRes, code := g.pullLocal(context.WithoutCancel(r.Context()), model, digest)
 		results = append(results, pullResult{Target: "local", OK: okRes, Error: code})
 	}
 	wg.Wait()
@@ -296,27 +298,32 @@ func (g *Gateway) pullLocal(ctx context.Context, model, digest string) (bool, st
 		return false, "pull_failed"
 	}
 	if digest != "" {
-		resp, err := call("GET", "/api/tags", nil)
-		if err != nil {
-			return false, "unreachable"
-		}
+		// The local Ollama's tags; unreadable when the call fails or the answer is an error, oversized or malformed.
 		var tags struct {
 			Models []struct{ Name, Digest string }
 		}
-		derr := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&tags)
-		resp.Body.Close()
+		readable := false
+		if resp, err := call("GET", "/api/tags", nil); err == nil {
+			derr := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&tags)
+			resp.Body.Close()
+			readable = derr == nil && resp.StatusCode == http.StatusOK
+		}
+		same := func(name string) bool { return name == model || modelBase(name) == modelBase(model) }
 		match := false
 		for _, m := range tags.Models {
-			if (m.Name == model || modelBase(m.Name) == modelBase(model)) && strings.TrimPrefix(m.Digest, "sha256:") == digest {
+			if readable && same(m.Name) && strings.TrimPrefix(m.Digest, "sha256:") == digest {
 				match = true
 			}
 		}
-		if derr != nil || !match {
-			// SECURITY: content that does not match the requested digest is kept out of routing
-			// and removed again (CWE-494). The rejection is recorded first, so the model stays out
-			// of service even when the delete fails.
+		if !match {
+			// SECURITY: content that does not match the requested digest, or whose digest cannot be read back, is
+			// kept out of routing and removed again (CWE-494, fail closed). The rejection is recorded first, so
+			// the model stays out of service even when the delete fails.
+			if !readable {
+				g.rejectLocal(modelBase(model), anyDigest)
+			}
 			for _, m := range tags.Models {
-				if m.Name == model || modelBase(m.Name) == modelBase(model) {
+				if readable && same(m.Name) {
 					g.rejectLocal(m.Name, m.Digest)
 				}
 			}
@@ -326,11 +333,17 @@ func (g *Gateway) pullLocal(ctx context.Context, model, digest string) (bool, st
 				dresp.Body.Close()
 			}
 			g.RefreshLocal() // routing drops the rejected model at once
-			if !removed {
-				log.Printf("pull: SECURITY: model %s failed the digest check and could not be deleted from the local Ollama; it is not routed, remove it by hand", model)
-				return false, "digest_mismatch_not_removed"
+			code := "digest_mismatch"
+			switch {
+			case !readable:
+				code = "digest_unverified"
+			case !removed:
+				code = "digest_mismatch_not_removed"
 			}
-			return false, "digest_mismatch"
+			if !readable || !removed {
+				log.Printf("pull: SECURITY: model %s could not be verified or deleted from the local Ollama (%s); it is not routed, check and remove it by hand", model, code)
+			}
+			return false, code
 		}
 	}
 	g.clearRejectedLocal(model) // the admin pulled this name again and it passed (or no digest was asked)
@@ -349,13 +362,20 @@ func (g *Gateway) rejectLocal(name, digest string) {
 	g.rejectedLocal[name] = strings.TrimPrefix(digest, "sha256:")
 }
 
+// anyDigest is stored for a local model name whose pull could not be checked: every digest of it is rejected
+// until a later pull of that name passes.
+const anyDigest = "*"
+
 // isRejectedLocal reports whether the local Ollama's model name currently has a rejected digest.
-// A different digest (the admin replaced the content) is routed again.
+// A different digest (the admin replaced the content) is routed again, unless the name was rejected with
+// anyDigest (by itself or by its form without ":latest").
 func (g *Gateway) isRejectedLocal(name, digest string) bool {
 	g.rejMu.Lock()
 	defer g.rejMu.Unlock()
-	d, has := g.rejectedLocal[name]
-	return has && d == strings.TrimPrefix(digest, "sha256:")
+	if d, has := g.rejectedLocal[name]; has && (d == anyDigest || d == strings.TrimPrefix(digest, "sha256:")) {
+		return true
+	}
+	return g.rejectedLocal[modelBase(name)] == anyDigest
 }
 
 // clearRejectedLocal forgets rejections for model (and its ":latest" form) after a successful pull.
