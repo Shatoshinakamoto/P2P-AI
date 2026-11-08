@@ -37,6 +37,67 @@
 - **Dependencies:** none added; `go.mod`/`go.sum` unchanged. A live vulnerability check could not run from the cloud session on 2026-11-08: `govulncheck` (built with Go 1.26) was installed but `vuln.go.dev` and `api.osv.dev` answered 403 through the session proxy. To verify: `cd P2P-AI-Gateways/Go && go install golang.org/x/vuln/cmd/govulncheck@latest && govulncheck ./...`.
 - **Verification:** `go vet ./...`, `go test -race ./...` with the 13 new tests in `api_routes_test.go`, and the four mutation checks listed in the changelog. Local run with the real gateway and the real Python node: `deploy/smoke.py` 18/18; `/api/pull` refused by the node with `allow_pull: false` and for a wrong digest, accepted for the signed digest.
 
+## 2026-11-08 — Projects and versioned workspaces with role checks (Go gateway)
+- **Type:** hardening (new feature built with its controls), plus a patch to ZIP export naming
+- **CVE / CWE / advisory:** CWE-639 (object-level authorization), CWE-269 and NIST AC-6 (roles), CWE-22, CWE-41, CWE-67, CWE-73 (paths and device names), CWE-176 and CWE-178 (Unicode and case collisions), CWE-362 (lost updates), CWE-400 and CWE-770 (limits), CWE-636 (fail closed). No CVE.
+- **Severity:** not scored. New routes. The export-naming patch fixes a low-impact defect from 2026-11-08 (slice B): `NUL.tar.gz` was not prefixed and names differing only by `ſ`/`s` or the Kelvin sign were not made unique, so extracting such an export on Windows or macOS could fail or overwrite one entry with another inside the extraction folder. No path could leave the folder.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/projects.go`, `projects_api.go`, `portable_names.go` (new), `artifacts_api.go`, `attachments.go`, `uploads_api.go`, `server.go`, `metrics.go`; tests `gateway_test.go`, `shared_test.go`.
+- **What changed:**
+  - Every project route checks owner or membership (others get 404) and the role under the store lock; only existing user keys can be members.
+  - Workspace records belong to the pseudo-owner `project:<id>`, which no key can hold, so `/v1/files` cannot read or delete them. Commits clone only the caller's own available files.
+  - Paths pass an allow-list grammar, device names are judged as Windows judges them, collisions are found with a fold key that combines lower-casing and Unicode simple folding, and letters with a second canonical spelling are refused, so every manifest can be materialized on Linux, macOS and Windows.
+  - `base_version` optimistic concurrency on commit and restore; restore reads and re-validates its snapshot under the store lock; snapshot files are re-validated on every read; records are deleted only when no manifest or snapshot lists them.
+  - Caps on projects, members, files, snapshots, sessions, changes and string fields; workspace bytes are charged to the project owner's quota with rollback; corrupt project files stop start-up.
+- **Why it is secure now:** OWASP API Security Top 10 2023 API1, API3 (members visible to the owner only) and API4; OWASP ASVS V4.1, V4.2, V12.3; NIST SP 800-53 AC-3, AC-6, SI-7, SI-10, AU-2, AU-3. Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Members are API keys, not web users; the web app does not use projects until per-user keys exist (MASTER-TODO section 7).
+  - No ownership transfer; a deleted owner key leaves a project only an operator can remove.
+  - Names with combining marks are refused rather than normalized (no Unicode normalization tables added).
+  - Per-replica storage, as for uploads.
+- **Dependencies & CVE status:** standard library only; `go.mod` unchanged. Live `govulncheck` not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** `go test -race ./...` with the hostile-input tests and mutation checks listed in the changelog.
+
+## 2026-11-08 — Scripted, verified backup and restore of stack volumes
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22 / CWE-59 (path traversal and link following on restore), CWE-732 (permissions of backups holding keys), CWE-345 (unverified restore data). No CVE.
+- **Severity:** not scored. Before this change backups were a documented manual step; a lost `gateway_data` volume meant every node had to be re-keyed and every API key re-issued.
+- **Affected:** new `scripts/backup.py`, `scripts/test_backup.py`, `docs/commands/backup.md`; `DEPLOYMENT.md`, `docs/production-readiness.md`.
+- **What changed:** volume backups with checksums and a manifest, owner-only on disk; restores that verify before writing, reject unsafe archive members on the host and again in the helper (Python `tar` extraction filter), never overwrite without `--force`, and keep the services' numeric owners. Helper containers have no network, a read-only root, and only `DAC_READ_SEARCH` (backup) or `CHOWN`/`FOWNER`/`DAC_OVERRIDE` (restore).
+- **Why it is secure now:** NIST SP 800-53 CP-9 (system backup), CP-9(1) (testing, done on Docker Desktop), CP-10 (recovery), SI-7 (integrity checks before restore), AC-3/AC-6 (owner-only files, minimal helper capabilities). Not a compliance claim.
+- **Accepted risks:**
+  - Backups are not encrypted by the script; they hold the gateway signing seed, node keys and password hashes. The docs require encrypted storage (SC-28, CP-9(8)). TODO(security): optional built-in encryption.
+  - SHA256SUMS is not a signature: someone who can rewrite the backup directory can rewrite both. Access control on the storage is the protection.
+  - The restore helper runs as root in its container with three capabilities, limited to the one volume and stdin.
+- **Verification:** see the CHANGELOG entry of the same date.
+
+## 2026-11-08 — Signed release artifacts, SBOM per image, release-time vulnerability gate
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-345 (insufficient verification of data authenticity), CWE-321/CWE-798 (key handling), CWE-22 (path traversal in checksum files). No CVE.
+- **Severity:** not scored. Before this change there was no way for a user to check that an image or file came from the maintainer unchanged, and no SBOM shipped with images.
+- **Affected:** new `scripts/release.py`, `scripts/test_release.py`, `docs/commands/release.md`, `docs/features/release-process.md`.
+- **What changed:** releases ship a cosign-signed `SHA256SUMS` over image tarballs, SBOMs (SPDX and CycloneDX), trivy reports and the source archive; published images are signed by digest with an SBOM attestation. The signing key is encrypted, kept outside the repository and its passphrase is read from the environment only. Builds require a clean tree at a matching tag. Tool containers are digest-pinned and run without capabilities, privileges or (except registry access and the trivy database download) network.
+- **Why it is secure now:** NIST SP 800-218 PS.2 (integrity verification for releases), PS.3 (archive and provenance), RV.1 (vulnerability identification); NIST SP 800-53 SI-7 (integrity), CM-2/CM-3, RA-5; NIST SP 800-57 key protection; SLSA build integrity. Not a compliance claim.
+- **Accepted risks:**
+  - Offline signing by default (no Rekor entry): verification trusts the public key alone. Use `--tlog` for public releases.
+  - The maintainer's PC is the build machine and is trusted (no isolated builder, no SLSA provenance yet).
+  - `publish` / `verify --images` not yet run against a real registry.
+  - The tool images themselves were not vulnerability-scanned in this change; their versions are at least two weeks old (cosign built 2026-08-05, syft 2026-10-19) and trivy/gitleaks are the releases CI already pins.
+- **Verification:** see the CHANGELOG entry of the same date (end-to-end run on Docker Desktop, tamper and wrong-key negative tests, unit tests).
+
+## 2026-11-08 — Resource limits on every Compose service; seccomp and hardening checked
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-250 (unnecessary privileges). No CVE.
+- **Severity:** not scored. Before this change one container (for example Ollama with a large model, or a compromised web process) could take all host memory or processes, and four services kept their default capabilities.
+- **Affected:** `docker-compose.yml` (including the optional `postgres`), `deploy/compose.yml`, `deploy/peer-node/compose.yml`, `deploy/peer-node/.env.example`, `deploy/gateway/compose.yml`; new `scripts/compose-hardening-check.py`, `scripts/test_compose_hardening_check.py`.
+- **What changed:** memory (no swap), pids and, where safe, CPU limits on every service; `cap_drop: [ALL]` and `no-new-privileges` on the four services that lacked them; `redis` runs as its unprivileged user with a read-only root; a checker that fails when any service loses these settings or sets `seccomp=unconfined`, and that confirms the kernel's seccomp filter in running containers.
+- **Why it is secure now:** NIST SP 800-53 SC-5 (denial-of-service protection) and SC-6 (resource availability), AC-6 (least privilege), CM-6/CM-7 checked by a script instead of by review alone; CIS Docker Benchmark 5.3, 5.10, 5.12, 5.21, 5.25, 5.28. Not a compliance claim.
+- **Accepted risks:**
+  - No CPU limit on Ollama and the node containers by default: a fixed `cpus` above the host's CPU count stops the container from starting. Memory and pids are limited; operators add `cpus` in an override.
+  - No custom seccomp profile: the Docker default profile is used (it blocks about 44 syscalls, including `mount`, `kexec_load`, `bpf` without capabilities). A tighter per-service profile is a later step.
+  - AppArmor is not available inside Docker Desktop's VM; SELinux labels apply only with Podman or a SELinux-enabled Docker host.
+  - `web` and `p2p-runtime-tests` keep a writable root filesystem (allow-listed in the checker, `TODO(security)` for `web`).
+- **Verification:** see the CHANGELOG entry of the same date (`docker compose config -q`, the checker on all three files and every profile, its 13 unit tests, and the Docker runs on the maintainer's PC).
+
 ## 2026-11-08 — Legacy worker policy gate removed (one policy implementation per language)
 - **Type:** hardening (attack-surface and drift reduction)
 - **CVE / CWE / advisory:** none. CWE-1041 (redundant code: two copies of a security check that can drift apart).
@@ -45,6 +106,15 @@
 - **What changed:** the second Go copy of the node authorization gate (closed operation set, trusted gateways, digest allow-list, model cap, context and load limits) is deleted. The canonical gate is `P2P-AI-Nodes/<Language>/` policy code, checked by the shared vectors in `P2P-AI-Nodes/spec/vectors.json`.
 - **Why it is secure now:** there is one tested definition of what a node may do, shared by all five languages through the same vectors, so a fix cannot land in one copy and miss the other (NIST SSDF PW.4, CM-7 least functionality). ADR-004 and ADR-006 are unchanged. This is not a compliance claim.
 - **Verification (2026-11-08):** each of the 14 legacy test cases was matched to a vector case with the same outcome. `go vet ./...` and `go test ./...` pass in `P2P-AI-Nodes/Go`, and `git grep` finds no import of `github.com/p2p-network-gpu/worker`. `ci-cd.yml` parses as YAML, and `bash -n` passes for the test scripts.
+
+## 2026-11-08 — Trust levels: prompts reach only nodes at the required level (TypeScript and Rust gateways)
+- **Type:** hardening (information-flow control for an open network)
+- **CVE / CWE / advisory:** none. CWE-807 (security decision on an untrusted input), CWE-639 (authorization bypass through a user-controlled key), CWE-636 (not failing securely), CWE-20 (input validation), CWE-200 (exposure of sensitive information).
+- **Severity:** not scored. Before this change every enrolled node could receive any prompt; that was acceptable only while every holder of the enrollment token was trusted.
+- **Affected:** `P2P-AI-Gateways/TypeScript/src/{core,config,server}.ts`, `P2P-AI-Gateways/Rust/src/{core,config,server}.rs`, their tests, `P2P-AI-Gateways/SPEC.md`. The Go and Python gateways are **not changed yet** and still route to every node.
+- **What changed:** nodes have a level set only by the gateway (static node `private`, enrolled nodes `GATEWAY_NODE_TRUST`, or an admin through `POST /v1/admin/nodes/{id}/trust`); `GATEWAY_NODE_TRUST=private` is refused at start-up. Keys have `min_trust` (default `GATEWAY_DEFAULT_MIN_TRUST`), and `X-P2P-Trust` can only raise it. The registry's candidate and distributed lists take the required level as an argument, so the climb order, tiered drafts, failover targets and the distributed cluster all use only nodes at or above it. When none qualifies the gateway answers 503 `no_eligible_node` and never falls back. Unknown header, setting and `min_trust` values are refused; an unknown or missing stored `min_trust` gets the operator's default, never `public`. Level changes are logged. Jobs show the level, not the node.
+- **Why it is secure now:** who may see a prompt is decided by the operator and enforced at one choke point used by every routing stage (NIST AC-4 information flow enforcement, AC-6 least privilege, SC-24 fail in a known state, AU-2/AU-3 audit of privilege changes; OWASP API1/API5 authorization). This is not a compliance claim.
+- **Verification (2026-11-08, cloud Linux container):** TypeScript `npm test`: 32/32 pass (8 new). Rust `cargo test`: 28/28 e2e and 3 unit pass (7 new); `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean. No dependency was added or changed (`package-lock.json` and `Cargo.lock` untouched). `npm audit` in `P2P-AI-Gateways/TypeScript`: 0 vulnerabilities. `cargo audit` is not installed in this container, so the Rust lockfile was not re-scanned; run `cargo audit` in `P2P-AI-Gateways/Rust` to confirm.
 
 ## 2026-11-08 — Control-plane schema: pinned buf CLI, lint and breaking-change gate
 - **Type:** hardening (supply chain and protocol integrity)

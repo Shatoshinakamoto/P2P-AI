@@ -22,7 +22,7 @@ never calls them.
 | `NODE_LISTEN` | empty (off) | **Go reference gateway.** Address of the node attachment listener, for example `0.0.0.0:8090`. NODE-SPEC nodes (any of the five languages) connect here directly: `/v1/node/hello`, `/auth`, `/capabilities`, `/heartbeat`, `/events`, `/command_result`, plus `GET /v1/node/identity` (public key) and `GET /health`. It replaces the separate NodeBridge container. Requires `ENROLL_TOKEN` (nodes send it as a bearer token on `hello`) and `NODE_KEY_FILE`; a non-loopback address needs `TLS_CERT`/`TLS_KEY` or `ALLOW_INSECURE_HTTP=true` (dev only). Must differ from `LISTEN`. The `/v1/node/*` routes are never served on `LISTEN`. Attached nodes are replica-local: with `REDIS_URL` each replica routes only to the nodes attached to it. |
 | `NODE_KEY_FILE` | empty | **Go gateway.** Secret. File with the Ed25519 seed (64 hex) that signs node commands; created owner-only (0600) when missing, refused when group/other readable. Same format as NodeBridge's `BRIDGE_KEY_FILE`, so an existing bridge key can be reused. |
 | `NODE_PUBKEY_FILE` | empty | **Go gateway.** Optional file the gateway writes its public key to at start (for example a volume nodes mount read-only). Public; never contains the seed. |
-| `UPLOAD_DIR`, `UPLOAD_MAX_FILE_BYTES`, `UPLOAD_PART_BYTES`, `UPLOAD_SESSION_TTL_SEC`, `UPLOAD_OWNER_QUOTA_BYTES`, `UPLOAD_STAGING_QUOTA_BYTES`, `UPLOAD_MAX_OPEN_SESSIONS`, `UPLOAD_ALLOWED_EXTENSIONS`, `SCAN_CLAMD_ADDR`, `EXPORT_TTL_SEC`, `EXPORT_MAX_FILES` | see feature pages | **Go gateway.** Resumable upload sessions (`/v1/uploads`), per-key quotas, the file-type allow-list and optional clamd quarantine. Artifacts (`/v1/artifacts`, `/v1/jobs/{id}/files`) and ZIP exports (`POST /v1/exports`). Every key, default and range: [docs/features/upload-sessions.md](../docs/features/upload-sessions.md), [docs/features/artifacts-and-exports.md](../docs/features/artifacts-and-exports.md). |
+| `UPLOAD_DIR`, `UPLOAD_MAX_FILE_BYTES`, `UPLOAD_PART_BYTES`, `UPLOAD_SESSION_TTL_SEC`, `UPLOAD_OWNER_QUOTA_BYTES`, `UPLOAD_STAGING_QUOTA_BYTES`, `UPLOAD_MAX_OPEN_SESSIONS`, `UPLOAD_ALLOWED_EXTENSIONS`, `SCAN_CLAMD_ADDR`, `EXPORT_TTL_SEC`, `EXPORT_MAX_FILES` | see feature pages | **Go gateway.** Resumable upload sessions (`/v1/uploads`), per-key quotas, the file-type allow-list and optional clamd quarantine. Artifacts (`/v1/artifacts`, `/v1/jobs/{id}/files`) and ZIP exports (`POST /v1/exports`). Projects and workspaces (`/v1/projects`) use `WORKSPACE_DIR` and the owner quota. Every key, default and range: [docs/features/upload-sessions.md](../docs/features/upload-sessions.md), [docs/features/artifacts-and-exports.md](../docs/features/artifacts-and-exports.md), [docs/features/projects-and-workspaces.md](../docs/features/projects-and-workspaces.md). |
 | `NODE_ALLOWED_PEERS` | empty | **Go gateway.** Optional comma-separated 40-hex peer ids; when set, only these node identities may attach. |
 | `NODE_REQUIRE_APPROVAL` | `false` | **Go gateway.** When `true`, an attached node gets no work until an admin approves its peer id (`POST /v1/admin/nodes/approve`), and the gateway believes at most the approved VRAM, RAM and CPU cores; higher claims are capped and logged. Needs `NODE_LISTEN`. See `docs/features/node-approval.md` in the repository root. |
 | `NODE_APPROVALS_FILE` | empty | **Go gateway.** JSON file keeping approvals across restarts, written owner-only and atomically. A file that group or others can write, bad JSON, an invalid record or a file over 4 MiB stops start-up. Empty: approvals are in memory only and nodes wait for approval again after a restart. Only valid with `NODE_REQUIRE_APPROVAL=true`. |
@@ -50,7 +50,6 @@ never calls them.
 | `REDIS_URL` | empty | **Go gateway only.** Secret. `redis://` or `rediss://` URL; shares rate limits, monthly usage and API keys across replicas. `rediss://` (TLS) required for non-loopback Redis unless `ALLOW_INSECURE_HTTP=true`. Unreachable at start-up means the gateway exits. |
 | `REDIS_PREFIX` | `p2pgw` | **Go gateway only.** Key namespace, `[A-Za-z0-9_-]{1,32}` |
 | `METRICS_TOKEN` | empty (no `/metrics`) | All four gateways (Python, TypeScript and Rust since 2026-11-08). Secret, at least 16 characters, different from `ADMIN_KEY` and `ENROLL_TOKEN`. Bearer token for `GET /metrics` (Prometheus text format). See docs/features/gateway-metrics.md |
-| `METRICS_TOKEN` | empty (no `/metrics`) | **Go gateway only.** Secret, at least 16 characters, different from `ADMIN_KEY` and `ENROLL_TOKEN`. Bearer token for `GET /metrics` (Prometheus text format). See docs/features/gateway-metrics.md |
 | `LOG_FORMAT` | `text` | **Go gateway.** `text` or `json` (one JSON object per log line). See `docs/features/gateway-structured-logs.md` in the repository root. |
 | `ACCESS_LOG` | `true` | **Go gateway.** One log line per request: request id, method, route class, path (no query), status, duration, client IP, key id, error code, and for inference job id, model, node, tier and attempts. Never bodies, keys or tokens. Successful `/health` and `/metrics` are not logged. Any value other than true/false (1/0, yes/no, on/off) is a config error. |
 | `PLAN_KEY_FILE` | empty (off) | **Go gateway.** Secret. File with a dedicated Ed25519 seed (64 hex) that signs execution plans for the distributed runtime (`POST /v1/admin/plans`); created owner-only (0600) when missing, refused when group/other readable. Must differ from `NODE_KEY_FILE` by path and by key. With it set, `ID` must match `[A-Za-z0-9._:-]{1,128}` because workers pin it. See `docs/features/gateway-plan-signing.md` in the repository root. |
@@ -136,3 +135,31 @@ Gateway→node requests carry `X-P2P-Gateway`, `X-P2P-Timestamp`, `X-P2P-Nonce`,
 ## 8. Streaming status
 OpenAI SSE streams carry comment lines `: p2p {"job":"..","stage":"tier:edge","progress":0.2,"eta_s":3}` (ignored by
 standard clients). `X-P2P-Job-Id` is returned on every inference response; poll `/v1/jobs/{id}`.
+
+## 9. Trust levels
+**TypeScript and Rust gateways since 2026-11-08; Go and Python follow.** Design and threat model:
+[docs/public-network.md](../docs/public-network.md) section 2; how to use it:
+[docs/features/gateway-trust-levels.md](../docs/features/gateway-trust-levels.md).
+
+Levels, in order: `private` > `trusted` > `public`. A node may serve a request only if its level is equal to or higher
+than the level the request needs.
+
+| Setting (`GATEWAY_` prefix) | Default | Meaning |
+|---|---|---|
+| `NODE_TRUST` | `trusted` | level of every node that enrolls with `ENROLL_TOKEN`. `trusted` or `public`; `private` is refused at start-up because the enrollment token is shared |
+| `DEFAULT_MIN_TRUST` | `trusted` | level for the root admin key, for keys created without `min_trust`, and for keys saved before trust levels existed. `private`, `trusted` or `public` |
+
+* **Node level.** The static `OLLAMA_URL` node is `private`. An enrolled node gets `NODE_TRUST`. Any `trust` field a
+  node sends is ignored. `POST /v1/admin/nodes/{id}/trust` (admin) with `{"trust":"private|trusted|public"}` →
+  `{id,name,trust}` sets one node's level (400 for another value, 404 for an unknown node). A node that registers
+  again under the same name starts again at `NODE_TRUST`.
+* **Required level.** `POST /v1/admin/keys` accepts `min_trust` (`private|trusted|public`, else 400); keys show
+  `min_trust` in `GET /v1/admin/keys`. The request header `X-P2P-Trust: private|trusted|public` raises the level for
+  one request and never lowers it below the key's `min_trust`; any other value, or the header twice, is a 400.
+* **Routing.** Every node that sees the request is at or above the required level: the final node, every lower-tier
+  node in `tiered` mode, every failover target and the distributed cluster. When nodes exist for the model but none
+  at the required level, the answer is **503** `no_eligible_node` (`Retry-After: 2`); the gateway never falls back to
+  a lower level. When no node at all can serve the model, the answer stays 503 `no_capacity`.
+* **Visibility.** `GET /v1/models` and `GET /api/tags` list only models that nodes at or above the key's `min_trust`
+  serve. `GET /v1/jobs/{id}` has `trust` (the required level) and never names nodes. `GET /v1/status` has `trust` on
+  every node and `node_trust` and `default_min_trust` under `gateway`.

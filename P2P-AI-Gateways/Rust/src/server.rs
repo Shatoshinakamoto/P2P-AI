@@ -1,7 +1,8 @@
 //! server.rs: HTTP server. OpenAI + Ollama compatible agentic API, node enrollment, tiered routing, admin.
 //! Trust boundaries: clients (API key), nodes (enrolled contributors), operator (admin key).
 //! SECURITY: the gateway never executes tools (CWE-78/94); client credentials are never forwarded to
-//! nodes (CWE-200); lower-tier output is treated as untrusted data (prompt-injection containment).
+//! nodes (CWE-200); lower-tier output is treated as untrusted data (prompt-injection containment); every node that
+//! sees a request is at or above the request's trust level (docs/public-network.md section 2, NIST AC-4).
 
 use std::collections::{HashMap, VecDeque};
 use std::net::SocketAddr;
@@ -48,11 +49,13 @@ fn err_retry(status: u16, msg: &str, code: &str, retry: f64) -> ApiErr {
     }
 }
 
+/// `trust` is the level the request required. The job record never names the nodes that served it.
 #[derive(Default)]
 struct Job {
     id: String,
     owner: String,
     model: String,
+    trust: Trust,
     state: String,
     stage: String,
     tier: String,
@@ -74,7 +77,7 @@ fn r2(f: f64) -> f64 {
 impl Job {
     fn public(&self) -> Value {
         json!({"id": self.id, "state": self.state, "stage": self.stage, "progress": r3(self.progress),
-            "eta_s": r2(self.eta_s), "tier": self.tier, "model": self.model,
+            "eta_s": r2(self.eta_s), "tier": self.tier, "model": self.model, "trust": self.trust.as_str(),
             "bytes_raw": self.bytes_raw, "bytes_sent": self.bytes_sent})
     }
 }
@@ -127,6 +130,8 @@ impl Gateway {
                 vram_gb: cfg.local_vram_gb,
                 endpoint: cfg.ollama_url.clone(),
                 is_static: true,
+                // The operator's own GATEWAY_OLLAMA_URL node is the only node that starts at the private level.
+                trust: Trust::Private,
                 ..Default::default()
             });
         }
@@ -136,7 +141,12 @@ impl Gateway {
             cfg.signing_key.clone().into_bytes()
         };
         Arc::new(Gateway {
-            keys: KeyStore::new(&cfg.admin_key, cfg.default_monthly_tokens, &cfg.state_file),
+            keys: KeyStore::with_min_trust(
+                &cfg.admin_key,
+                cfg.default_monthly_tokens,
+                &cfg.state_file,
+                cfg.default_min_trust,
+            ),
             reg,
             ip_limit: RateLimiter::new(cfg.ip_rate_rps, cfg.ip_rate_burst, clock.clone(), 50_000),
             key_limit: RateLimiter::new(
@@ -272,11 +282,12 @@ impl Gateway {
         }
     }
 
-    fn all_models(&self) -> Vec<String> {
+    /// Models on online nodes a key at `min_trust` may use: a key never sees models only lower-trust nodes serve.
+    fn all_models(&self, min_trust: Trust) -> Vec<String> {
         let g = lock(&self.reg.nodes);
         let mut v: Vec<String> = g
             .values()
-            .filter(|n| self.reg.online(n))
+            .filter(|n| self.reg.online(n) && n.trust.meets(min_trust))
             .flat_map(|n| n.models.clone())
             .collect();
         v.sort();
@@ -290,14 +301,18 @@ impl Gateway {
             let g = lock(&self.reg.nodes);
             let now = (self.reg.clock)();
             g.values()
-                .map(|n| json!({"id": n.id, "name": n.name, "kind": n.kind, "cluster": n.cluster, "vram_gb": n.vram_gb,
+                .map(|n| {
+                    json!({"id": n.id, "name": n.name, "kind": n.kind, "cluster": n.cluster,
+                    "trust": n.trust.as_str(), "vram_gb": n.vram_gb,
                     "online": self.reg.online(n), "inflight": n.inflight,
-                    "last_seen_s": ((now - n.last_seen) * 10.0).round() / 10.0, "models": n.models}))
+                    "last_seen_s": ((now - n.last_seen) * 10.0).round() / 10.0, "models": n.models})
+                })
                 .collect()
         };
         let c = &self.cfg;
         json!({
-            "gateway": {"version": VERSION, "routing_mode": c.routing_mode, "uptime_s": self.started.elapsed().as_secs()},
+            "gateway": {"version": VERSION, "routing_mode": c.routing_mode, "uptime_s": self.started.elapsed().as_secs(),
+                "node_trust": c.node_trust.as_str(), "default_min_trust": c.default_min_trust.as_str()},
             "clusters": self.reg.tiers_status(),
             "distributed": self.reg.distributed_status(),
             "nodes": nodes,
@@ -686,11 +701,22 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
                 }
                 rps = Some(f);
             }
+            // SECURITY: allow-listed level (CWE-20); absent or null takes GATEWAY_DEFAULT_MIN_TRUST.
+            let min_trust = match b.get("min_trust").filter(|v| !v.is_null()) {
+                None => None,
+                Some(v) => Some(v.as_str().and_then(Trust::parse).ok_or_else(|| {
+                    err(
+                        400,
+                        "min_trust must be private, trusted or public",
+                        "invalid_request",
+                    )
+                })?),
+            };
             let name = b.get("name").and_then(|v| v.as_str()).unwrap_or("");
             let role = b.get("role").and_then(|v| v.as_str()).unwrap_or("");
             let (key, secret) = g
                 .keys
-                .create(name, role, cap, rps)
+                .create_with_trust(name, role, cap, rps, min_trust)
                 .map_err(|e| err(400, &e, "invalid_request"))?;
             let mut out = KeyStore::public(&key);
             out["key"] = json!(secret);
@@ -710,16 +736,16 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             return ok(g.keys.report(&k.id));
         }
         ("GET", "/v1/models") => {
-            g.auth(ip, &headers, false)?;
-            let data: Vec<Value> = g.all_models().iter()
+            let k = g.auth(ip, &headers, false)?;
+            let data: Vec<Value> = g.all_models(k.trust()).iter()
                 .map(|id| json!({"id": id, "object": "model", "created": g.started_unix, "owned_by": "p2p-network"}))
                 .collect();
             return ok(json!({"object": "list", "data": data}));
         }
         ("GET", "/api/tags") => {
-            g.auth(ip, &headers, false)?;
+            let k = g.auth(ip, &headers, false)?;
             let ms: Vec<Value> = g
-                .all_models()
+                .all_models(k.trust())
                 .iter()
                 .map(|id| json!({"name": id, "model": id}))
                 .collect();
@@ -741,6 +767,15 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             return infer(g, &headers, k, c).await;
         }
         _ => {}
+    }
+    if m == "POST" {
+        if let Some(id) = p
+            .strip_prefix("/v1/admin/nodes/")
+            .and_then(|s| s.strip_suffix("/trust"))
+            .filter(|s| valid_id(s) && s.len() <= 64)
+        {
+            return set_node_trust(g, &headers, body, ip, id).await;
+        }
     }
     if m == "DELETE" {
         if let Some(id) = p.strip_prefix("/v1/nodes/").filter(|s| valid_id(s)) {
@@ -778,6 +813,46 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
         }
     }
     Err(err(404, "not found", "not_found"))
+}
+
+/// POST /v1/admin/nodes/{id}/trust {trust}: an admin sets one node's level (raise a known contributor, or lower a
+/// node). Caller must hold the admin key. Security: the only way to raise a level (docs/public-network.md 2.2);
+/// allow-listed value (CWE-20); applies to the next routing decision; a re-registration resets the level.
+async fn set_node_trust(
+    g: &Arc<Gateway>,
+    headers: &HeaderMap,
+    body: Body,
+    ip: &str,
+    id: &str,
+) -> Result<Response, ApiErr> {
+    g.auth(ip, headers, true)?;
+    let b = read_body(g, body).await?;
+    let t = b
+        .get("trust")
+        .and_then(|v| v.as_str())
+        .and_then(Trust::parse)
+        .ok_or_else(|| {
+            err(
+                400,
+                "trust must be private, trusted or public",
+                "invalid_request",
+            )
+        })?;
+    let (name, prev) = g
+        .reg
+        .set_trust(id, t)
+        .ok_or_else(|| err(404, "node not found", "not_found"))?;
+    // SECURITY: privilege change audit record (NIST AU-2, AU-3); id and name are gateway-validated, no request text.
+    eprintln!(
+        "node trust changed: node_id={id} name={name:?} from={} to={}",
+        prev.as_str(),
+        t.as_str()
+    );
+    Ok(send_json(
+        200,
+        &json!({"id": id, "name": name, "trust": t.as_str()}),
+        &[],
+    ))
 }
 
 async fn node_register(
@@ -834,6 +909,8 @@ async fn node_register(
             .get("accepts_gzip")
             .and_then(|v| v.as_bool())
             .unwrap_or(false),
+        // SECURITY: the level comes from GATEWAY_NODE_TRUST; any trust value in the body is ignored (CWE-807).
+        trust: g.cfg.node_trust,
         ..Default::default()
     };
     let (n, token) = g.reg.register(node);
@@ -1092,15 +1169,24 @@ fn as_i64(v: Option<&Value>) -> i64 {
 
 // ---------------------------------------------------------------- routing
 
-fn plan(g: &Gateway, c: &Canon, mode: &str, cluster_hdr: &str) -> (Vec<Node>, Vec<Node>) {
+/// Picks the final nodes (in failover order) and the lower-tier draft nodes for one request.
+/// Security: every node returned, finals, drafts and every failover target, is at or above `trust`, so no stage of
+/// the request reaches a lower-trust node (docs/public-network.md 2.4, NIST AC-4).
+fn plan(
+    g: &Gateway,
+    c: &Canon,
+    mode: &str,
+    cluster_hdr: &str,
+    trust: Trust,
+) -> (Vec<Node>, Vec<Node>) {
     let need = model_vram_gb(&c.model, &g.cfg.model_vram_gb);
-    let cands = g.reg.candidates(&c.model, need);
+    let cands = g.reg.candidates(&c.model, need, trust);
     let mut use_dist = cluster_hdr == "distributed" || g.cfg.distributed_models.contains(&c.model);
-    if !use_dist && cands.is_empty() && !g.reg.distributed(&c.model).is_empty() {
+    if !use_dist && cands.is_empty() && !g.reg.distributed(&c.model, trust).is_empty() {
         use_dist = true;
     }
     if use_dist {
-        return (g.reg.distributed(&c.model), vec![]);
+        return (g.reg.distributed(&c.model, trust), vec![]);
     }
     let mut finals = cands.clone();
     let mut pre = vec![];
@@ -1733,6 +1819,31 @@ impl Gateway {
     }
 }
 
+/// The level a request needs: the key's `min_trust`, raised (never lowered) by an `X-P2P-Trust` header.
+/// Security: allow-listed header (CWE-20); an unknown or non-ASCII value is a 400 rather than ignored, so a typo
+/// in a request for `private` never results in `trusted` routing the client did not intend.
+fn required_trust(headers: &HeaderMap, key: &ApiKey) -> Result<Trust, ApiErr> {
+    let bad = || {
+        err(
+            400,
+            "X-P2P-Trust must be private, trusted or public",
+            "invalid_request",
+        )
+    };
+    let mut vals = headers.get_all("x-p2p-trust").iter();
+    let Some(v) = vals.next() else {
+        return Ok(key.trust());
+    };
+    if vals.next().is_some() {
+        return Err(bad()); // two headers: ambiguous, refuse
+    }
+    let s = v.to_str().map_err(|_| bad())?;
+    if s.is_empty() {
+        return Ok(key.trust());
+    }
+    Ok(key.trust().max(Trust::parse(s).ok_or_else(bad)?))
+}
+
 async fn infer(
     g: &Arc<Gateway>,
     headers: &HeaderMap,
@@ -1766,8 +1877,20 @@ async fn infer(
         m @ ("climb" | "tiered") => m.to_string(),
         _ => g.cfg.routing_mode.clone(),
     };
-    let (finals, pre) = plan(g, &c, &mode, &hv("x-p2p-cluster"));
+    let trust = required_trust(headers, &key)?;
+    let cluster = hv("x-p2p-cluster");
+    let (finals, pre) = plan(g, &c, &mode, &cluster, trust);
     if finals.is_empty() {
+        // SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The planner is asked again
+        // without the filter only to pick the error code; that answer is never used for routing.
+        if trust != Trust::Public && !plan(g, &c, &mode, &cluster, Trust::Public).0.is_empty() {
+            return Err(err_retry(
+                503,
+                "no node at the required trust level is available",
+                "no_eligible_node",
+                2.0,
+            ));
+        }
         return Err(err_retry(
             503,
             "no capacity for this model",
@@ -1779,6 +1902,7 @@ async fn infer(
         id: format!("job-{}", rand_hex(8)),
         owner: key.id.clone(),
         model: c.model.clone(),
+        trust,
         state: "running".into(),
         stage: "queued".into(),
         ..Default::default()
