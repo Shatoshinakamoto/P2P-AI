@@ -35,6 +35,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run -
 | `P2P_MODEL` | model tag | `mock-model:1b` | no | mock-ollama, node, smoke | The model the mock serves and the node allows |
 | `P2P_NODE_PLATFORM` | `auto`, `off`, absolute path | `auto` | no | node | Capability record v1 ([features/peer-capabilities.md](../features/peer-capabilities.md)); a routing hint only |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | 1-100 | `100` | no | node | The node's overload threshold. 100 here because image builds share the host; real nodes keep 95 |
+| `P2P_NODE_RAM_GB` | number | `4` | no | node | RAM the node advertises for models. The models run in the mock Ollama, not in the node's 512 MiB container, so the node must not report its own limit (the gateway would then size every model as too big and answer 503). Real stacks report the Ollama host's memory |
 | `P2P_NODE_SANDBOX_SOCKET` | absolute path | empty | no | node | Empty: the node refuses `run_job`. With the `sandbox` profile and `NODE_LANG=go`: `/run/p2p-sandbox/sandbox.sock`. The entrypoint refuses it for other languages |
 | `SMOKE_SANDBOX` | `0`, `1` | `0` | no | smoke | `1` runs the `/v1/runs` checks (needs the three settings above) |
 
@@ -53,6 +54,17 @@ fills with random values. Rotate them if the file is ever shared.
 | `tmpfs` | `/tmp` | Scratch space that never reaches disk |
 | `restart` | `"no"` | A test stack: a crash stays visible |
 | `networks` | `[p2p]` | One private bridge network; only the gateway API port is published, on loopback |
+
+Each service also has its own resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5), checked by
+`scripts/compose-hardening-check.py` ([commands/compose-hardening-check.md](../commands/compose-hardening-check.md)):
+
+| Service | `mem_limit` (= `memswap_limit`) | `cpus` | `pids_limit` |
+|---|---|---|---|
+| `mock-ollama` | 128m | 1 | 64 |
+| `gateway` | 512m | 2 | 256 |
+| `node` | 512m | no cap | 256 |
+| `smoke` | 256m | 1 | 64 |
+| `sandbox` | 1g | 2 | 256 |
 
 ### `gateway`
 
