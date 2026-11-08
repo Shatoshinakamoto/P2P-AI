@@ -8,6 +8,7 @@ Implementation of [`../SPEC.md`](../SPEC.md). Standard library only, plus the of
 go build -o gateway.exe ./cmd/gateway
 go vet ./...
 go test -race ./...             # unit + e2e tests (-race needs a C toolchain; otherwise `go test ./...`)
+go test ./internal/gateway -run '^$' -fuzz '^FuzzNodeAttachMessages$' -fuzztime 60s   # one fuzz test; see docs/features/fuzz-testing.md
 $env:GATEWAY_ADMIN_KEY='change-me-at-least-16-chars'
 $env:GATEWAY_OLLAMA_URL='http://localhost:11434'
 ./gateway.exe

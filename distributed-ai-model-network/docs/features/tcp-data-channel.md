@@ -94,7 +94,7 @@ Worker A                                    Worker B
   **SECURITY-WARNING: INSECURE — DEV ONLY**. The production transport is
   `MtlsTransport` (see mtls-transport.md), a `Transport` subclass.
 - **CWE-287 / peer identity:** `Transport::peer_identity()` returns the
-  authenticated peer (mTLS certificate CN; empty for plaintext), exposed as
+  authenticated peer (the peer id from the mTLS certificate's SPIFFE ID; empty for plaintext), exposed as
   `Channel::transport_peer_identity()`. Protocols may authorize on it only when
   `transport_encrypted()` is true; the stage protocol binds it to the plan.
 - **CWE-294 / replay:** Sequence numbers are enforced by `framing::SequenceGuard`

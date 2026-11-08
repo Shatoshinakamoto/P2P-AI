@@ -361,6 +361,9 @@ jobs:
         run: python3 -I -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" scripts/*.py
       - name: Test P2P Docker network-name normalization
         run: python3 -I scripts/test_p2p_network_check.py
+      - name: Test the runner's test reports and saved logs
+        # Redaction, owner-only files, symlink refusal and the report's exit-code rule (no daemon needed).
+        run: python3 -I scripts/test_p2p_runner.py
       # Every Compose service keeps cap_drop ALL, no-new-privileges, the default seccomp profile,
       # a read-only root and memory/pids limits (CIS Docker 5.x; docs/commands/compose-hardening-check.md).
       # --placeholders: fake values for required secrets; only `docker compose config` runs.
@@ -376,6 +379,9 @@ jobs:
             -f deploy/peer-node/compose.gpu.yml -f deploy/peer-node/compose.tls-test.yml --profile init
           # The public gateway publishes its node port on purpose (remote peer nodes attach to it).
           python3 -I scripts/compose-hardening-check.py --placeholders --allow-public-ports -f deploy/gateway/compose.yml
+          # The two-container sharded inference test (docs/configuration/sharded-compose.md).
+          python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/sharded/compose.yml \
+            --profile init --profile test
       - name: Validate Compose configuration
         env:
           # Throw-away placeholders: only interpolation is checked, nothing starts.

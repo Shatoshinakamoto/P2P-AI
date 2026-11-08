@@ -211,7 +211,7 @@ if(P2PGPU_MTLS)
   list(APPEND P2PGPU_SOURCES runtime/src/mtls_transport.cpp)
   # Tail-stage worker building blocks (StageServer behind MtlsListener). POSIX only, like the listener.
   if(NOT WIN32)
-    list(APPEND P2PGPU_SOURCES runtime/src/stage_worker.cpp)
+    list(APPEND P2PGPU_SOURCES runtime/src/stage_worker.cpp runtime/src/stage_head.cpp)
   endif()
 endif()
 
@@ -381,6 +381,16 @@ if(P2PGPU_MTLS AND NOT WIN32)
   # Invalid arguments are rejected before any network or file access (fail fast, no partial start).
   add_test(NAME stage_worker_usage COMMAND p2p_stage_worker --listen 127.0.0.1:0)
   set_tests_properties(stage_worker_usage PROPERTIES PASS_REGULAR_EXPRESSION "error: --listen: expected IPV4:PORT")
+  # p2p_stage_head: head-side driver that runs stage 0 with a gateway-signed plan (docs/commands/p2p-stage-head.md).
+  # Real compute needs -DP2PGPU_WITH_LLAMA=ON; without it the binary exits 1 at model load with a clear error.
+  add_executable(p2p_stage_head runtime/src/stage_head_main.cpp)
+  target_link_libraries(p2p_stage_head PRIVATE p2pgpu_runtime)
+  p2pgpu_harden(p2p_stage_head)
+  # Invalid arguments are rejected before any network or file access, and a prompt on argv is refused (CWE-214).
+  add_test(NAME stage_head_usage COMMAND p2p_stage_head --connect 127.0.0.1:0)
+  set_tests_properties(stage_head_usage PROPERTIES PASS_REGULAR_EXPRESSION "error: --connect: expected IPV4:PORT")
+  add_test(NAME stage_head_no_argv_prompt COMMAND p2p_stage_head --prompt secret)
+  set_tests_properties(stage_head_no_argv_prompt PROPERTIES PASS_REGULAR_EXPRESSION "error: --prompt: is not supported")
   # --print-public-key end to end: a fixed 0600 seed prints its known public key, and a 0644 seed is refused.
   # The script writes its seed files in the build tree only (never the source tree) and removes them.
   add_test(NAME stage_worker_print_public_key
@@ -392,3 +402,35 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   add_test(NAME interop_python COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/interop_test.py $<TARGET_FILE:interop_tool>)
 endif()
+
+# ---- Fuzz targets (runtime/fuzz) --------------------------------------------------------
+# Every decoder that reads bytes from a peer, a model file or an operator file has a fuzz target. Each target
+# is always built as a regression replay (fuzz_<name>, any compiler) that ctest runs: seeds, truncations,
+# bit flips and fixed-seed random mutations. With -DP2PGPU_FUZZ=ON (Clang only) each target is also built as a
+# coverage-guided libFuzzer binary (fuzz_<name>_libfuzzer); add -fsanitize=address,undefined through
+# CMAKE_CXX_FLAGS for the whole build so the runtime library is instrumented too. See docs/features/fuzzing.md.
+# SECURITY: dynamic testing of every untrusted-input parser (NIST SSDF PW.8, SP 800-53 SA-11(8); CWE-20,
+# CWE-125, CWE-190, CWE-409, CWE-770).
+option(P2PGPU_FUZZ "Also build libFuzzer binaries for the fuzz targets (Clang only)" OFF)
+set(P2PGPU_FUZZ_TARGETS plan frame messages gguf decompress)
+if(P2PGPU_MTLS AND NOT WIN32)
+  # The text target covers the stage binaries' command lines and trust files, which need the mTLS build.
+  list(APPEND P2PGPU_FUZZ_TARGETS text)
+endif()
+if(P2PGPU_FUZZ AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  message(FATAL_ERROR "P2PGPU_FUZZ=ON needs Clang (libFuzzer)")
+endif()
+foreach(_f ${P2PGPU_FUZZ_TARGETS})
+  add_executable(fuzz_${_f} runtime/fuzz/fuzz_${_f}.cpp runtime/fuzz/fuzz_replay_main.cpp)
+  target_link_libraries(fuzz_${_f} PRIVATE p2pgpu_runtime)
+  p2pgpu_harden(fuzz_${_f})
+  add_test(NAME fuzz_${_f} COMMAND fuzz_${_f})
+  set_tests_properties(fuzz_${_f} PROPERTIES TIMEOUT 300 PASS_REGULAR_EXPRESSION "all passed")
+  if(P2PGPU_FUZZ)
+    add_executable(fuzz_${_f}_libfuzzer runtime/fuzz/fuzz_${_f}.cpp)
+    target_link_libraries(fuzz_${_f}_libfuzzer PRIVATE p2pgpu_runtime)
+    p2pgpu_harden(fuzz_${_f}_libfuzzer)
+    target_compile_options(fuzz_${_f}_libfuzzer PRIVATE -fsanitize=fuzzer)
+    target_link_options(fuzz_${_f}_libfuzzer PRIVATE -fsanitize=fuzzer)
+  endif()
+endforeach()

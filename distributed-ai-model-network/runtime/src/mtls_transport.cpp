@@ -7,12 +7,16 @@
 //   - TLS 1.3 only (no TLS 1.2 fallback per PROTOCOL.md §2).
 //   - Mutual authentication: both peers present and verify certificates.
 //   - Certificate chain, expiry, and optional CRL validation.
-//   - Peer identity bound to certificate, verified against expected_peer_id.
+//   - Peer identity bound to certificate: the <id> of its one URI SAN, a SPIFFE ID
+//     spiffe://<trust-domain>/peer/<id> (spiffe_id.hpp), verified against
+//     expected_peer_id and, when set, the trust domain. The CN is ignored
+//     (RFC 9525; CWE-295, CWE-290).
 //   - All OpenSSL errors mapped to explicit Result<> taxonomy.
 //
 // Build: link with -lssl -lcrypto
 // Built via CMake (see BUILD.md).
 #include "p2pgpu/mtls_transport.hpp"
+#include "p2pgpu/spiffe_id.hpp"
 
 #include <openssl/err.h>
 #include <openssl/ssl.h>
@@ -157,6 +161,10 @@ Status MtlsTransport::initialize(const Config& config) {
   // SECURITY: asking for revocation checks without a CRL must fail closed (CWE-299).
   if (config.check_crl && config.crl_path.empty()) {
     return Err(ErrorCode::InvalidArgument, "check_crl requires crl_path");
+  }
+  // SECURITY: a malformed trust domain could never match and would hide a typo (CWE-20).
+  if (!config.trust_domain.empty() && !valid_trust_domain(config.trust_domain)) {
+    return Err(ErrorCode::InvalidArgument, "trust_domain must match [a-z0-9._-]{1,255}");
   }
 
   initialized_ = true;
@@ -534,8 +542,14 @@ Status MtlsTransport::verify_peer_certificate(SSL* ssl) {
                    std::to_string(verify_result));
   }
 
-  // Extract peer identity and check against expected.
-  peer_identity_ = extract_peer_identity(ssl);
+  // SECURITY: the peer id comes from the certificate's SPIFFE ID only; a certificate that has none,
+  // more than one URI SAN, or one outside the configured trust domain is refused (CWE-295, CWE-290).
+  auto id = extract_peer_identity(ssl);
+  if (!id.ok()) {
+    X509_free(cert);
+    return Err(ErrorCode::InvalidArgument, "peer certificate identity: " + id.error().detail);
+  }
+  peer_identity_ = id.value();
   if (!config_.expected_peer_id.empty() &&
       peer_identity_ != config_.expected_peer_id) {
     X509_free(cert);
@@ -548,35 +562,34 @@ Status MtlsTransport::verify_peer_certificate(SSL* ssl) {
   return Ok();
 }
 
-std::string MtlsTransport::extract_peer_identity(SSL* ssl) {
+Result<std::string> MtlsTransport::extract_peer_identity(SSL* ssl) const {
   X509* cert = p2p_peer_cert(ssl);
-  if (!cert) return std::string{};
-
-  // Try to extract a custom identity from a certificate extension (OID-based),
-  // falling back to the certificate subject.
-  // For simplicity, use the subject common name as peer identity.
-  X509_NAME* subject = X509_get_subject_name(cert);
-  if (!subject) {
-    X509_free(cert);
-    return std::string{};
-  }
-
-  int idx = X509_NAME_get_index_by_NID(subject, NID_commonName, -1);
-  std::string identity;
-  if (idx >= 0) {
-    X509_NAME_ENTRY* entry = X509_NAME_get_entry(subject, idx);
-    if (entry) {
-      ASN1_STRING* value = X509_NAME_ENTRY_get_data(entry);
-      if (value) {
-        const char* data = reinterpret_cast<const char*>(ASN1_STRING_get0_data(value));
-        int len = ASN1_STRING_length(value);
-        identity.assign(data, len);
-      }
-    }
-  }
-
+  if (!cert) return Err(ErrorCode::InvalidArgument, "no peer certificate");
+  // SECURITY: crit receives -2 when the certificate carries the SAN extension more than once; such a
+  // certificate is ambiguous and refused (RFC 5280 4.2: an extension appears at most once).
+  int crit = 0;
+  auto* names = static_cast<GENERAL_NAMES*>(X509_get_ext_d2i(cert, NID_subject_alt_name, &crit, nullptr));
   X509_free(cert);
-  return identity;
+  if (!names) {
+    return Err(ErrorCode::InvalidArgument, crit == -2 ? "more than one subjectAltName extension"
+                                                      : "no URI SAN (expected spiffe://<trust-domain>/peer/<id>)");
+  }
+  // Collect every URI SAN. SPIFFE X.509-SVIDs carry exactly one; more would make the identity ambiguous.
+  int uris = 0;
+  std::string uri;
+  const int n = sk_GENERAL_NAME_num(names);
+  for (int i = 0; i < n; ++i) {
+    const GENERAL_NAME* gn = sk_GENERAL_NAME_value(names, i);
+    if (!gn || gn->type != GEN_URI || !gn->d.uniformResourceIdentifier) continue;
+    ++uris;
+    const ASN1_IA5STRING* s = gn->d.uniformResourceIdentifier;
+    // SECURITY: copy by ASN.1 length, so an embedded NUL reaches the parser and is refused (CWE-170).
+    uri.assign(reinterpret_cast<const char*>(ASN1_STRING_get0_data(s)), static_cast<size_t>(ASN1_STRING_length(s)));
+  }
+  GENERAL_NAMES_free(names);
+  if (uris == 0) return Err(ErrorCode::InvalidArgument, "no URI SAN (expected spiffe://<trust-domain>/peer/<id>)");
+  if (uris > 1) return Err(ErrorCode::InvalidArgument, "more than one URI SAN");
+  return parse_spiffe_peer_id(uri, config_.trust_domain);
 }
 
 // ---- Server side ------------------------------------------------------------------
@@ -659,6 +672,9 @@ Status MtlsListener::listen(const MtlsTransport::Config& config, const std::stri
   }
   if (config.check_crl && config.crl_path.empty()) {
     return Err(ErrorCode::InvalidArgument, "check_crl requires crl_path");
+  }
+  if (!config.trust_domain.empty() && !valid_trust_domain(config.trust_domain)) {
+    return Err(ErrorCode::InvalidArgument, "trust_domain must match [a-z0-9._-]{1,255}");
   }
   if (backlog < 1 || backlog > 1024) {
     return Err(ErrorCode::InvalidArgument, "backlog out of range [1,1024]");

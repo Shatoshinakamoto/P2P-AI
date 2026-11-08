@@ -33,6 +33,9 @@ constexpr uint64_t kMaxTensorCount = 1u << 20;
 constexpr uint64_t kMaxKVCount = 1u << 20;
 constexpr uint64_t kMaxArrayLen = 1u << 26;
 constexpr uint32_t kMaxDims = 4;
+// Smallest possible tensor info on disk: name length (u64) + 1 name byte + rank (u32) + one dim (u64) +
+// type (u32) + offset (u64) = 33 bytes. Used to bound the tensor table by the bytes actually left in the file.
+constexpr uint64_t kMinTensorInfoBytes = 8 + 1 + 4 + 8 + 4 + 8;
 constexpr int kMaxArrayDepth = 2;
 
 bool mul_overflow(uint64_t a, uint64_t b, uint64_t& out) {
@@ -310,6 +313,11 @@ Status GGUFFile::parse() {
     if (get_u64(arch + ".feed_forward_length", v)) meta_.feed_forward_length = v;
   }
 
+  // SECURITY: the header's tensor count is untrusted. Refuse a count the rest of the file cannot hold before
+  // reserving for it, so a tiny file cannot make the parser allocate for up to kMaxTensorCount entries (about
+  // 80 MiB) that it will never fill (CWE-770, CWE-789). Found by the fuzz_gguf allocation guard.
+  if (tensor_count > r.remaining() / kMinTensorInfoBytes)
+    return Err(ErrorCode::Truncated, "GGUF tensor count is larger than the file can hold");
   tensors_.reserve(static_cast<size_t>(tensor_count));
   for (uint64_t i = 0; i < tensor_count; ++i) {
     GGUFTensorInfo t;
