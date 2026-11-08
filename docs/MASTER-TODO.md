@@ -68,7 +68,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] Multi-node test: two or more nodes with different models; scheduler picks the right one and fails over. (NEXT_TODO 0.4, G6)
 - [ ] Runner options `--logs`, `--backend cpu|gpu`, `--no-pull`, `--report`; `doctor` checks; Docker Desktop WSL2 detection. (NEXT_TODO P0.4)
 - [ ] Load, soak (24 h) and chaos tests. (NEXT_TODO section 6; production-readiness)
-- [ ] Fuzz the JSON, frame, GGUF and compression decoders. (NEXT_TODO section 6)
+- [~] Fuzz the JSON, frame, GGUF and compression decoders. Done for the C++ runtime on 2026-11-08: six fuzz targets cover plans, frames, message bodies, GGUF, decompression, plan and trust files and command lines, as ctest replays plus libFuzzer with ASan and UBSan ([commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md)). They found a GGUF over-allocation, now fixed. Open: the gateways' and nodes' JSON inputs, and a CI job for libFuzzer once Actions is back. (NEXT_TODO section 6)
 
 ## 3. Gateway API and features
 

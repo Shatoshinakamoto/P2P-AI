@@ -1,3 +1,21 @@
+## 2026-11-08 — Fuzzing of the C++ runtime's decoders; GGUF tensor table over-allocation fixed
+- **Type:** patch (GGUF parser) and hardening (fuzz testing of every untrusted-input decoder; a Clang build fix)
+- **CVE / CWE / advisory:** CWE-789 (memory allocation with an excessive size value), CWE-770 (allocation without limits). The fuzz targets also check for CWE-125, CWE-787, CWE-190, CWE-409, CWE-347, CWE-117 and CWE-150. No CVE: this is project code.
+- **Severity:** not scored (pre-release). A GGUF file of a few hundred bytes made `GGUFFile::parse` reserve up to about 80 MiB before failing, so a peer or a download could spend that much memory per parse with a tiny file. The parse still failed, and nothing was read out of bounds.
+- **Affected:** `distributed-ai-model-network/runtime/src/gguf.cpp` (`GGUFFile::parse`), `runtime/src/gguf_inference.cpp` (Clang build only), plus the new `runtime/fuzz/` and the `CMakeLists.txt` targets.
+- **What changed:**
+  - `GGUFFile::parse` refuses a tensor count that the bytes left in the file cannot hold (at least 33 bytes per tensor entry) before it reserves the tensor table. It returns `Truncated`.
+  - Six fuzz targets cover plans, wire frames, message bodies and checkpoints, GGUF files, compressed payloads, and `plan_b64` and trust files, command lines and output filters. Each checks the decoder's own promises as well as "no crash": canonical re-encoding, bounds, the decompression cap, option ranges and filtered output.
+  - The regression replay runs in every ctest build on any compiler. It aborts on any single allocation over 16 MiB, so memory sized by an unchecked length is a test failure. `-DP2PGPU_FUZZ=ON` builds libFuzzer binaries for runs with AddressSanitizer and UBSan.
+  - `kMaxPromptBytes` moved into the llama.cpp-only block of `gguf_inference.cpp`. Clang builds without llama.cpp failed `-Werror` on it, which would also have broken a macOS (AppleClang) build.
+- **Why it is secure now:** memory use while parsing is bounded by the size of the input (NIST SC-5, SI-10; CWE-789). Every parser of untrusted input is under dynamic testing (NIST SSDF PW.8, SP 800-53 SA-11(8)). Not a compliance claim.
+- **Verification:**
+  - The allocation guard caught the GGUF bug first: a seed with one flipped bit asked for 20,971,680 bytes. With the fix, all six replays pass (GCC 14, `-Werror`), and so does `fuzz_gguf --mutations 20000`.
+  - The new `test_integration` check fails without the fix (254 passed, 1 failed) and passes with it (255/0).
+  - Clang 18 with ASan, UBSan and libFuzzer, `-malloc_limit_mb=16`, 3 minutes per target, found nothing: plan 21.4M runs, frame 83.0M, messages 51.5M, gguf 1.2M, decompress 8.4M, text 2.5M.
+  - The corpora libFuzzer built pass the GCC replay binaries.
+  - A probe build confirmed that every `FUZZ_CHECK` line is reached by the seeds.
+  - The sanitizer runtimes came from Ubuntu's `libclang-rt-18-dev` 1:18.1.3-1ubuntu1, a build-time tool that is never shipped. No live CVE lookup was possible from the development sandbox.
 ## 2026-11-08 — Two-container sharded inference test harness (test tooling)
 - **Type:** hardening (test tooling that exercises the security controls end to end) and accepted risk
 - **CVE / CWE / advisory:** CWE-494 (download of code or data without an integrity check), CWE-319 (cleartext transmission), CWE-732 (permissions on keys), CWE-798 (hard-coded credentials), CWE-78 (OS command injection), CWE-250 (unnecessary privileges), CWE-294 (replay). No CVE.

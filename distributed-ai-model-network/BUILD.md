@@ -32,16 +32,22 @@ All dependencies are fetched by CMake from **pinned release tarballs verified by
 | `test_integration` | GGUF v3 parse/fuzz, GGUF-driven 2-stage CPU pipeline, checkpoint recovery, handshake, adaptive compression, TCP loopback, metrics |
 | `smoke` | in-process 80-layer 2-stage planner + pipeline demo |
 | `interop_tool` | emits/checks canonical frames for the Python reference (`tools/interop_test.py`) |
+| `fuzz_plan`, `fuzz_frame`, `fuzz_messages`, `fuzz_gguf`, `fuzz_decompress`, `fuzz_text` | fuzz targets for every untrusted-input decoder, built as regression replays and run by ctest (`fuzz_text` only with mTLS on POSIX). With `-DP2PGPU_FUZZ=ON` (Clang) also `fuzz_<name>_libfuzzer`. See `docs/features/fuzzing.md` |
 
 ## Build flags and security hardening
 
-`-Wall -Wextra -Wpedantic -Werror -fstack-protector-strong`; on non-Windows additionally `-D_FORTIFY_SOURCE=2` and `-Wl,-z,relro,-z,now`.
-Options: `-DCMAKE_BUILD_TYPE=Debug|Release`. Sanitizers: add `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"` on Linux.
+`-Wall -Wextra -Wpedantic -Werror -fstack-protector-strong`; on non-Windows additionally `-Wl,-z,relro,-z,now`, and
+`-D_FORTIFY_SOURCE=3` in release builds (`Release`, `RelWithDebInfo`, `MinSizeRel`).
+Options: `-DCMAKE_BUILD_TYPE=Debug|Release|RelWithDebInfo`. Sanitizers: add `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"` on Linux.
+`-DP2PGPU_FUZZ=ON` (default `OFF`, Clang only; configure fails with another compiler) also builds the libFuzzer binaries.
+Use it in a separate build directory with `-fsanitize=fuzzer-no-link,address,undefined`; the full command is in
+`docs/features/fuzzing.md`. It changes no production target.
 
 ## Test commands
 
 ```powershell
-ctest --test-dir build --output-on-failure      # all 4 suites
+ctest --test-dir build --output-on-failure      # every suite, including the fuzz replays
+ctest --test-dir build -R '^fuzz_'               # only the fuzz replays (about 2 s)
 .\build\test_runtime.exe ; .\build\test_integration.exe ; .\build\smoke.exe
 ```
 

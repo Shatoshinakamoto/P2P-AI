@@ -5,3 +5,4 @@
 - ../BUILD.md | ../protocol/protocol-v0.2.md (handshake, policy, compression, checkpoint) | ../protocol/examples/frames.txt | ../protocol/examples/plan-v1.txt (gateway-signed plan vector, test-only key) | ../tools/interop_test.py (Python wire reference)
 - features/sharded-inference.md - two-node layer-sharded GGUF MVP (dev-only)
 - features/mtls-transport.md - TLS 1.3 mutual-auth data-plane transport (MtlsTransport client, MtlsListener server), loopback tests
+- features/fuzzing.md - fuzz targets for every untrusted-input decoder (ctest replays on any compiler; libFuzzer + ASan + UBSan with Clang)

@@ -106,6 +106,20 @@ void test_gguf_malicious() {
   auto bad_ver = good; bad_ver[4] = 2;
   expect_fail(bad_ver, "p2p_bad_ver.gguf");
   expect_fail(make_gguf(1ull << 40), "p2p_many_tensors.gguf");
+  // SECURITY: a header that claims the most tensors the cap allows (1 << 20) on a file a few hundred bytes long
+  // must be refused before the parser reserves memory for that many entries (about 80 MiB), not after
+  // (CWE-770, CWE-789; found by the fuzz_gguf allocation guard). The detail pins the early check, because the
+  // later per-tensor reads would also fail with Truncated, just after the allocation.
+  {
+    auto p = write_tmp("p2p_count_vs_size.gguf", make_gguf(1ull << 20));
+    auto g = GGUFFile::open(p);
+    CHECK(g.ok());
+    if (g.ok()) {
+      auto s = g.value().parse();
+      CHECK(!s.ok() && s.error().code == ErrorCode::Truncated &&
+            s.error().detail.find("larger than the file") != std::string::npos);
+    }
+  }
   expect_fail(make_gguf(0, true), "p2p_trunc_data.gguf");
   expect_fail(std::vector<uint8_t>(good.begin(), good.begin() + 40), "p2p_trunc_hdr.gguf");
   // Every prefix of the header region must fail cleanly (no crash / OOB).

@@ -51,7 +51,8 @@
 - [~] Real signatures (Ed25519 via libsodium, written; needs -lsodium linking)
 - [~] Real transport (mTLS via OpenSSL, written; needs -lssl -lcrypto linking)
 - [x] Replay protection for plans (bounded cache), negative test suite
-- [~] Model digest verification of on-disk weights, resource limits/cgroups, fuzzing of decoders (structural validation complete, runtime verification pending)
+- [~] Model digest verification of on-disk weights, resource limits/cgroups (structural validation complete, runtime verification pending)
+- [x] Fuzzing of decoders: fuzz targets for plans, frames, message bodies, GGUF files, decompression, plan_b64 and trust files, and the stage binaries' command lines, run as ctest replays and with libFuzzer + ASan + UBSan (2026-11-08, features/fuzzing.md). It found a GGUF over-allocation, now fixed.
 
 ## Definition of done (first real prototype) -- all still open
 - [ ] 2 machines, 1 GPU each; model too big for either GPU; stages load; activations transfer; KV local;

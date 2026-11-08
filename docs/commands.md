@@ -18,6 +18,7 @@ those binaries exist yet; keep that part as a design reference only.
 | `bash scripts/dev-stack.sh`, `pwsh scripts/dev-stack.ps1` | Legacy direct gateway-to-Ollama stack with generated secrets. | [DEPLOYMENT.md](../DEPLOYMENT.md) |
 | `scripts/ci-install-scanners.sh` | Installs the pinned security scanners used by CI. | [commands/ci-install-scanners.md](commands/ci-install-scanners.md) |
 | `p2p_stage_head` | Head-stage driver of the C++ sharded runtime: runs a gateway-signed plan against a stage worker (not in the gateway's live path yet). | [commands/p2p-stage-head.md](commands/p2p-stage-head.md) |
+| `fuzz_<target>`, `fuzz_<target>_libfuzzer` | Fuzz targets for the C++ runtime's decoders (plans, frames, messages, GGUF, decompression, plan and trust files, command lines). Run by ctest; libFuzzer builds with Clang. Test tools only. | [commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md) |
 | `p2p_stage_worker` | Tail-stage worker of the C++ sharded runtime (not in the gateway's live path yet). | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) |
 
 ---

@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-08 -- GGUF tensor table over-allocation fixed; fuzz targets for every decoder
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none (project code); CWE-789, CWE-770 (fixed); the fuzz targets check CWE-125, CWE-787, CWE-190, CWE-409, CWE-347, CWE-117, CWE-150
+- **Severity:** no CVSS assigned (pre-release). A tiny GGUF file made the parser reserve up to about 80 MiB before it failed (memory exhaustion, availability). Nothing was read out of bounds.
+- **Affected:** runtime/src/gguf.cpp (`GGUFFile::parse`), runtime/src/gguf_inference.cpp (Clang build), runtime/fuzz/ (new), CMakeLists.txt, runtime/tests/test_integration.cpp
+- **What changed:** `parse` refuses a tensor count larger than the rest of the file can hold (at least 33 bytes per entry) before reserving for it. There are six fuzz targets with invariant checks, run as ctest replays with a 16 MiB single-allocation guard and, with Clang, as libFuzzer binaries with ASan and UBSan. See features/fuzzing.md.
+- **Why it is secure now:** allocation while parsing is bounded by the input size (NIST SC-5, SI-10). Every untrusted-input parser is under dynamic testing (SSDF PW.8, SA-11(8)). Not a compliance claim.
+- **Verification:** The allocation guard found the bug (a 20,971,680-byte request from a 354-byte file). The new test_integration check fails without the fix (1 failure) and passes with it (255/0). ctest fuzz_* passes (GCC 14, -Werror). libFuzzer with ASan, UBSan and -malloc_limit_mb=16 ran 3 minutes per target, 168M runs in total, with no findings. Root docs/SECURITY-LOG.md has the per-target counts.
 ## 2026-11-02 -- Tail-stage worker binary; plan ledger no longer fills up
 - **Type:** hardening + patch
 - **CVE / CWE / advisory:** none (project code); CWE-400 (ledger never pruned on a long-running server), CWE-294, CWE-287/CWE-290, CWE-319, CWE-367, CWE-494, CWE-732, CWE-226, CWE-117, CWE-770

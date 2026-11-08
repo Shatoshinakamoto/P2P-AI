@@ -1,3 +1,47 @@
+## 2026-11-08 - Fuzz targets for the C++ runtime's decoders; GGUF parser over-allocation fixed
+
+### Added
+- Six fuzz targets in `distributed-ai-model-network/runtime/fuzz/` cover every C++ decoder that reads bytes from a peer, a model file or an operator file:
+  - `plan`: execution plans;
+  - `frame`: wire frames;
+  - `messages`: activation, handshake, policy and checkpoint bodies;
+  - `gguf`: GGUF model files;
+  - `decompress`: compressed payloads and the compress round trip;
+  - `text` (POSIX, mTLS builds): `plan_b64` and trust files, the command lines of `p2p_stage_head` and `p2p_stage_worker`, and the output filters.
+
+  Each target checks the decoder's promises, not only "no crash". Two ways to run them:
+  - regression replays built with any compiler and run by ctest (`fuzz_*`, about 2 seconds), with a 16 MiB single-allocation guard;
+  - libFuzzer binaries with AddressSanitizer and UBSan, built with `-DP2PGPU_FUZZ=ON` and Clang.
+
+  Documented in [commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md) and the runtime's `docs/features/fuzzing.md`.
+- `test_integration`: a GGUF header that claims 1 << 20 tensors on a small file must be refused before the tensor table is reserved.
+
+### Fixed
+- `GGUFFile::parse` reserved memory for the header's tensor count before comparing it with the file size. A 354-byte file with one flipped bit made it reserve 20 MiB, and the largest allowed count about 80 MiB. It now refuses a count the rest of the file cannot hold. Found by the fuzz replay's allocation guard. See [SECURITY-LOG.md](SECURITY-LOG.md).
+- Clang builds of the runtime without llama.cpp failed `-Werror` on an unused constant in `gguf_inference.cpp`. GCC does not warn about it.
+
+### Changed
+- [manual-test-procedure.md](manual-test-procedure.md): the `cpp` row says ctest includes the fuzz replays. A new row says that a PR changing a C++ decoder gets at least 3 minutes of libFuzzer per changed target.
+- [MASTER-TODO.md](MASTER-TODO.md) section 2: fuzzing is partly done. The C++ runtime is covered; the gateways' and nodes' JSON inputs are still open.
+- The runtime's `BUILD.md` lists the fuzz targets and the `P2PGPU_FUZZ` option, and now gives the right `_FORTIFY_SOURCE` level (3, release builds; it said 2). The runtime's TODO, CHANGELOG, SECURITY-LOG and docs index are updated.
+- [commands.md](commands.md) and the docs index list the fuzz targets.
+
+### Verification
+- GCC 14 with `-Werror`: full build passes, all six `fuzz_*` replays pass, and `test_integration` passes 255/0. The new GGUF check fails without the fix.
+- Clang 18 with ASan, UBSan and libFuzzer, `-malloc_limit_mb=16`, 3 minutes per target, found nothing after the fix:
+
+  | Target | Runs |
+  |---|---|
+  | plan | 21.4M |
+  | frame | 83.0M |
+  | messages | 51.5M |
+  | gguf | 1.2M |
+  | decompress | 8.4M |
+  | text | 2.5M |
+
+  The corpora libFuzzer built also pass the GCC replay binaries.
+- A probe build showed that the seeds reach every invariant check in every target.
+
 ## 2026-11-08 - Head-side driver for two-stage sharded inference (`p2p_stage_head`) and a two-container Docker test
 
 ### Added
