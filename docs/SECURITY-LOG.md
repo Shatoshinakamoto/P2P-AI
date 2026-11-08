@@ -1,3 +1,12 @@
+## 2026-11-08 — Runtime threat model corrected; accepted risks recorded
+- **Type:** accepted risk (documentation of existing residual risks)
+- **CVE / CWE / advisory:** none. CWE-367, CWE-295, CWE-540.
+- **Severity:** not scored
+- **Affected:** `distributed-ai-model-network/docs/THREAT-MODEL.md`
+- **What changed:** removed claims of controls that do not exist (client-edge TLS 1.3, HSM plan keys, tamper-evident logs) and recorded the residual risks: model-file hash-then-reopen, common-name peer identity, logs not tamper-evident, and development secrets that remain in git history from commit 3a6d2fd (treat them as public and rotate them).
+- **Why it is secure now:** the threat model matches the code (NIST SP 800-53 RA-3, PL-2). This is not a compliance claim.
+- **Verification:** claims matched to code and tests; `gitleaks git` (2026-11-08) found only the old `.env` and one documentation placeholder. Details in `distributed-ai-model-network/docs/SECURITY-LOG.md`.
+
 ## 2026-11-08 — Memory and process caps on the sharded inference test
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption).

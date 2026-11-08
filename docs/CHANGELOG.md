@@ -1,3 +1,8 @@
+## 2026-11-08 - Runtime threat model reviewed against the code
+
+### Changed
+- [distributed-ai-model-network/docs/THREAT-MODEL.md](../distributed-ai-model-network/docs/THREAT-MODEL.md): corrected three overclaims (TLS 1.3 at the client edge, an HSM for the plan-signing key, tamper-evident logs), added the on-path and local-user actors and an operator-files boundary, and replaced the unchecked checklist with a dated status, evidence and the open gaps. New Accepted Risks table. [MASTER-TODO.md](MASTER-TODO.md) section 10 item ticked; the runtime TODO's signature, transport and digest entries refreshed.
+
 ## 2026-11-08 - Sharded inference test: memory and process caps
 
 ### Changed

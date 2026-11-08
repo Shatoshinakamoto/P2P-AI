@@ -1,4 +1,13 @@
 # Security Log
+## 2026-11-08 -- Threat model corrected and accepted risks recorded
+- **Type:** accepted risk (documentation of existing residual risks; no code change)
+- **CVE / CWE / advisory:** none. CWE-367 (model file hash then reopen), CWE-295 (common-name identity), CWE-532 / CWE-540 (old development secrets in git history).
+- **Severity:** not scored
+- **Affected:** `docs/THREAT-MODEL.md`, `docs/TODO.md`
+- **What changed:** three claims that overstated the protection were corrected (TLS 1.3 at the client edge, HSM-held plan keys, tamper-evident audit logs). Accepted risks recorded with what limits each: no Byzantine tolerance, worker operators see plaintext, a stolen plan key, the model-file TOCTOU, common-name peer identity, logs that are not tamper-evident, and development secrets in git history (commit 3a6d2fd; rotate them).
+- **Why it is secure now:** readers no longer rely on controls that do not exist (NIST SP 800-218 PO.5, SP 800-53 RA-3, PL-2). This is not a compliance claim.
+- **Verification:** each control in the checklist was matched to code or a test (`stage_worker.cpp` seed and trust-file checks, `mtls_transport.cpp` TLS 1.3 pin, `gguf_inference.cpp` digest check, `plan_sign.go`, `logging.go`, `server.go`). `gitleaks git` on the repository history (2026-11-08): six findings, five in the old root `.env` of 3a6d2fd and one documentation placeholder.
+
 ## 2026-11-08 -- Signed Error frames between head and tail
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (project code); CWE-345 (data authenticity), CWE-209 (error detail to a peer)

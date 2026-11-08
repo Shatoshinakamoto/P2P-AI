@@ -191,7 +191,7 @@ From [../distributed-ai-model-network/docs/TODO.md](../distributed-ai-model-netw
 - [ ] Two-machine CPU test over a LAN, then two machines with one NVIDIA GPU each. (NEXT_TODO P3.3; runtime TODO definition of done)
 - [ ] GPU backends: CUDA, then ROCm/HIP, Vulkan, Metal; evaluate llama.cpp/ggml kernels. (NEXT_TODO P3.4; REQUIREMENTS R-067)
 - [ ] Later milestones: 3+ stages, tensor parallelism, faster transport (QUIC, RDMA), checkpoints and session migration. (ROADMAP M2-M6)
-- [ ] Runtime threat-model checklist completed (actors, assets, boundaries, controls, accepted risks). (THREAT-MODEL.md)
+- [x] Runtime threat-model checklist completed (actors, assets, boundaries, controls, accepted risks). Reviewed 2026-11-08 against the code: three overclaims corrected (TLS 1.3 at the client edge, an HSM for plan keys, tamper-evident logs), each control has its evidence, and the open gaps are listed there (CN instead of SAN identity, no Windows stage build, trust levels not in the Go and Python gateways, CI scans off, logs not tamper-evident, old dev secrets in git history). (distributed-ai-model-network/docs/THREAT-MODEL.md)
 
 ## 11. Platform roadmap (product)
 
