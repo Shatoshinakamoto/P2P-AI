@@ -1,6 +1,7 @@
 """Unit tests driven by the shared cross-language vectors (spec/vectors.json)."""
 import base64
 import json
+import os
 import pathlib
 import sys
 
@@ -195,3 +196,36 @@ def test_connect_checked_refuses_resolved_metadata(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("169.254.169.254", 80))])
     with pytest.raises(netpolicy.PolicyError):
         netpolicy.connect_checked("rebind.example", 80, "http", False, 1)
+
+
+# --- Windows CPU utilisation math (NODE-SPEC 8.1) ---
+@pytest.mark.parametrize("c", V["cpu_util_windows"], ids=lambda c: c["name"])
+def test_cpu_util_windows_vectors(c):
+    t = lambda x: (x["idle"], x["kernel"], x["user"])  # noqa: E731
+    assert abs(hardware.cpu_util_from_times(t(c["prev"]), t(c["cur"])) - c["expect"]) < 1e-9
+
+
+def test_cpu_sampler_keeps_last_and_throttles():
+    seq = iter([(0, 0, 0), (50, 80, 20), (40, 90, 20), (90, 190, 20)])
+    s = hardware.CpuSampler(lambda: next(seq))
+    assert s.pct(0.0) == 0.0
+    assert s.pct(0.1) == 0.0  # too soon: no read
+    assert s.pct(2.0) == 50.0
+    assert s.pct(4.0) == 50.0  # backwards counter keeps last
+    assert s.pct(6.0) == 50.0
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows GetSystemTimes path")
+def test_windows_cpu_util_live():
+    import threading
+    import time
+    hardware.cpu_util_pct()
+    stop = time.monotonic() + 1.5
+    def spin():
+        while time.monotonic() < stop:
+            pass
+    ts = [threading.Thread(target=spin) for _ in range(os.cpu_count() or 1)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    got = hardware.cpu_util_pct()
+    assert 0 < got <= 100

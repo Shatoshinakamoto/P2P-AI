@@ -48,6 +48,18 @@
   - The file-mode check is skipped on Windows (no POSIX mode bits); use an ACL there.
 - **Verification:** `go test -race ./...` with the new tests and the mutation checks listed in the changelog; the entrypoint hardware harness (35 cases); `deploy/smoke.py` against the real gateway and Go node, 11/11 with approval off and 16/16 with approval on; `docker compose config -q` for all three Compose files. Docker on the maintainer's Windows 11 / Docker Desktop (`ca0e152`): the real-Ollama suite 193/0 with each of the five node images, and `deploy/compose.yml` 16/16 with approval on for each image.
 
+## 2026-11-08 — Windows nodes: CPU overload policy works; C++ identity key owner-only ACL
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-732 (key readable by other local accounts), CWE-59 (link following), CWE-367, CWE-226; CWE-770 (overcommit: overload policy never fired on Windows). No CVE.
+- **Severity:** not scored. Closes the `TODO(security)` from the 2026-11-02 "C++ node identity key file permissions" entry (Windows half).
+- **Affected:** C++ `src/crypto.cpp`, `src/models.cpp`, `src/node.cpp`, `src/p2p.hpp`, `CMakeLists.txt`, tests; Go `internal/node/sys_windows.go`, `cpu_sampler.go`; Rust `src/models.rs`, `src/node.rs`; Python `p2pnode/hardware.py`; TypeScript `src/models.ts`; `spec/NODE-SPEC.md`, `spec/vectors.json`.
+- **What changed:**
+  - Windows C++ key: created with `CREATE_NEW` and the protected DACL `D:P(A;;FA;;;<user>)(A;;FA;;;SY)`. Loaded through `FILE_FLAG_OPEN_REPARSE_POINT` and checked on the same handle: regular disk file, ≤ 256 bytes, every allow ACE for the node account, SYSTEM or Administrators. Otherwise it is tightened when this account owns the file, with a warning to rotate the key, or refused. Seed buffers are wiped.
+  - CPU: real Windows utilisation in all five nodes (NODE-SPEC 8.1). Invalid sample pairs never produce a reading.
+- **Why it is secure now:** the signing seed is owner-only from creation on Windows as on POSIX (NIST SP 800-57, AC-6). The local overload policy sees real load, so it can refuse gateway overcommit (SC-5 resource availability).
+- **Verification:** on the owner's Windows 11 PC, C++ `p2pnode_tests.exe` 39/39, including `windows_identity_key_file_owner_only_acl` (no Users/Everyone/Authenticated Users ACE after create), `..._tightened_when_inherited_acl` (an Everyone-readable file is fixed and still loads the same peer id) and `..._rejects_bad_files`. Live CPU readings with every core busy: Go 98.2 %, Rust 100 %, C++ 99.6 %, Python 30.4 %, TypeScript 23.9 %.
+- **Remaining:** Go, Rust, Python and TypeScript key files on Windows still rely on the directory ACL (`TODO(security)`).
+
 ## 2026-11-08 — Node `ollama_url` SSRF policy
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-918 (server-side request forgery), CWE-20 (improper input validation), CWE-367 (check/use race via DNS rebinding), CWE-319 (clear-text transmission). No CVE.

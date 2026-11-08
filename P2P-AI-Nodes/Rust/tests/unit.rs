@@ -360,3 +360,79 @@ fn config_rejects_metadata_ollama_url() {
     .unwrap();
     assert!(c.ollama_allow_remote);
 }
+
+// --- Windows CPU utilisation math (NODE-SPEC 8.1) ---
+#[test]
+fn cpu_util_windows_vectors() {
+    let v = vectors();
+    let t = |x: &Value| CpuTimes {
+        idle: x["idle"].as_u64().unwrap(),
+        kernel: x["kernel"].as_u64().unwrap(),
+        user: x["user"].as_u64().unwrap(),
+    };
+    for c in v["cpu_util_windows"].as_array().unwrap() {
+        let got = cpu_util_from_times(t(&c["prev"]), t(&c["cur"])).unwrap_or(-1.0);
+        assert!(
+            (got - c["expect"].as_f64().unwrap()).abs() < 1e-9,
+            "{}",
+            c["name"]
+        );
+    }
+}
+
+#[test]
+fn cpu_sampler_keeps_last_and_throttles() {
+    use std::time::{Duration, Instant};
+    let mut s = CpuSampler::new();
+    let t0 = Instant::now();
+    let ct = |i, k, u| {
+        Some(CpuTimes {
+            idle: i,
+            kernel: k,
+            user: u,
+        })
+    };
+    assert_eq!(s.pct(t0, || ct(0, 0, 0)), 0.0);
+    assert_eq!(
+        s.pct(t0 + Duration::from_millis(100), || panic!(
+            "must not sample"
+        )),
+        0.0
+    );
+    assert_eq!(s.pct(t0 + Duration::from_secs(2), || ct(50, 80, 20)), 50.0);
+    assert_eq!(s.pct(t0 + Duration::from_secs(4), || ct(40, 90, 20)), 50.0);
+    assert_eq!(s.pct(t0 + Duration::from_secs(6), || ct(90, 190, 20)), 50.0);
+}
+
+/// Live check of the Windows `GetSystemTimes` path: with every core busy the node reports a real value.
+#[cfg(windows)]
+#[test]
+fn windows_cpu_util_live() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let _ = cpu_util_pct();
+    let stop = Arc::new(AtomicBool::new(false));
+    let n = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1);
+    let hs: Vec<_> = (0..n)
+        .map(|_| {
+            let s = stop.clone();
+            std::thread::spawn(move || {
+                let mut x = 0u64;
+                while !s.load(Ordering::Relaxed) {
+                    x = x.wrapping_add(1);
+                }
+                x
+            })
+        })
+        .collect();
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    let got = cpu_util_pct();
+    stop.store(true, Ordering::Relaxed);
+    for h in hs {
+        let _ = h.join();
+    }
+    eprintln!("cpu_util_pct with all cores busy: {got:.1}");
+    assert!(got > 10.0 && got <= 100.0, "cpu_util_pct = {got}");
+}

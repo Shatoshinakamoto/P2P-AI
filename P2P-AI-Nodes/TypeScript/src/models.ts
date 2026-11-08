@@ -122,7 +122,54 @@ export function detect(o: { cpu_cores?: number; ram_gb?: number; gpus?: Gpu[] } 
   return { cpu_cores: o.cpu_cores || os.cpus().length || 1, ram_gb: ram, gpus };
 }
 
+/** Cumulative CPU counters (NODE-SPEC 8.1): kernel includes idle, GetSystemTimes semantics. */
+export interface CpuTimes { idle: number; kernel: number; user: number }
+
+/**
+ * Busy percent between two samples, or -1 when the pair gives no valid reading (no time passed, a counter went
+ * backwards, idle > total). SECURITY: invalid samples never produce a reading, so a counter reset cannot report
+ * a fake 0 % to the overload policy (CWE-20).
+ */
+export function cpuUtilFromTimes(prev: CpuTimes, cur: CpuTimes): number {
+  if (cur.idle < prev.idle || cur.kernel < prev.kernel || cur.user < prev.user) return -1;
+  const idle = cur.idle - prev.idle;
+  const total = cur.kernel - prev.kernel + (cur.user - prev.user);
+  if (total === 0 || idle > total) return -1;
+  return 100 * (1 - idle / total);
+}
+
+/** Keeps the previous sample and the last good reading; samples at most once per second. */
+export class CpuSampler {
+  private prev: CpuTimes | null = null; private at = 0; private last = 0;
+  constructor(private read: () => CpuTimes | null) {}
+  pct(nowMs: number): number {
+    if (this.prev && nowMs - this.at < 1000) return this.last;
+    const t = this.read();
+    if (!t) return this.last;
+    if (this.prev) { const v = cpuUtilFromTimes(this.prev, t); if (v >= 0) this.last = v; }
+    this.prev = t; this.at = nowMs;
+    return this.last;
+  }
+}
+
+/** Sum of os.cpus() times mapped to GetSystemTimes shape (ms units; only ratios matter). */
+export function osCpuTimes(): CpuTimes | null {
+  const cs = os.cpus();
+  if (!cs.length) return null;
+  let idle = 0, kernel = 0, user = 0;
+  for (const c of cs) { idle += c.times.idle; kernel += c.times.sys + c.times.irq + c.times.idle; user += c.times.user + c.times.nice; }
+  return { idle, kernel, user };
+}
+
+const winCpu = process.platform === "win32" ? new CpuSampler(osCpuTimes) : null;
+winCpu?.pct(Date.now()); // first sample at start, so the first heartbeat already has a reading
+
+/**
+ * CPU utilisation (NODE-SPEC 8.1). Windows: os.cpus() deltas (os.loadavg() is always 0 there); elsewhere load
+ * average / cores. 0 means unknown. SECURITY: a real Windows value lets the overload policy refuse work.
+ */
 export function cpuUtilPct(): number {
+  if (winCpu) return winCpu.pct(Date.now());
   const l = os.loadavg()[0];
   return Math.min(100, (l / (os.cpus().length || 1)) * 100);
 }

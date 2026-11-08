@@ -302,6 +302,7 @@ void Node::wait_jobs() {
 
 // Loops until shutdown. With once: 0 after a successful cycle, 1 otherwise.
 int Node::run(bool once) {
+  prime_cpu_util();  // first CPU sample now, so the first heartbeat has a Windows reading (NODE-SPEC 8.1)
   if (!cfg.status_listen.empty()) {
     try { start_status(); } catch (...) { return 1; }
   }

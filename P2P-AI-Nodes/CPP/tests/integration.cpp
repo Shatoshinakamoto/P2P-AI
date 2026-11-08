@@ -170,6 +170,15 @@ struct MockGateway : Srv {
 };
 
 int key_counter = 0;
+// Deterministic hardware: never probe the host's real GPUs (a GPU on the test machine changed the recommended
+// models and failed register_and_capabilities on a Windows PC with a graphics card).
+const bool kNoGpuProbe = [] {
+#ifdef _WIN32
+  return _putenv_s("P2P_NODE_GPU_PROBE", "0") == 0;
+#else
+  return ::setenv("P2P_NODE_GPU_PROBE", "0", 1) == 0;
+#endif
+}();
 Config make_cfg(MockGateway& g, MockOllama& o) {
   Config c = parse_config(R"({"node_name":"t","gateway_url":"http://127.0.0.1:1","gateway_id":"gw-1","gateway_public_key_hex":")" + g.pubhex() + "\"}");
   c.gateway_url = g.url();

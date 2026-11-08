@@ -1,4 +1,9 @@
 // Unit tests driven by the shared cross-language vectors (../spec/vectors.json).
+#include <cmath>
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <thread>
 #include <fstream>
 #include <sstream>
 #include "../src/p2p.hpp"
@@ -275,3 +280,113 @@ TEST(enroll_token_file_rules) {
   try { p2p::read_enroll_token("/nonexistent/p2pnode-enroll-token"); } catch (...) { threw = true; }
   CHECK(threw);
 }
+
+// Windows CPU utilisation math (NODE-SPEC 8.1), shared vectors.
+TEST(cpu_util_windows_vectors) {
+  json v = vectors();
+  for (auto& c : v["cpu_util_windows"]) {
+    auto t = [](const json& x) { return CpuTimes{x["idle"].get<uint64_t>(), x["kernel"].get<uint64_t>(), x["user"].get<uint64_t>()}; };
+    double got = cpu_util_from_times(t(c["prev"]), t(c["cur"]));
+    if (std::abs(got - c["expect"].get<double>()) > 1e-9) throw std::runtime_error("cpu vector failed: " + c["name"].get<std::string>());
+  }
+}
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
+#include <filesystem>
+
+namespace {
+// True when the file's DACL grants access to the well-known "Users" or "Everyone" groups.
+bool readable_by_users(const std::string& p) {
+  PACL dacl = nullptr;
+  PSECURITY_DESCRIPTOR sd = nullptr;
+  if (GetNamedSecurityInfoA(p.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, &dacl, nullptr, &sd) != ERROR_SUCCESS)
+    throw std::runtime_error("GetNamedSecurityInfo failed");
+  bool open = dacl == nullptr;
+  ACL_SIZE_INFORMATION info{};
+  if (dacl && GetAclInformation(dacl, &info, sizeof info, AclSizeInformation))
+    for (DWORD i = 0; i < info.AceCount; ++i) {
+      void* ace = nullptr;
+      if (GetAce(dacl, i, &ace) && static_cast<ACE_HEADER*>(ace)->AceType == ACCESS_ALLOWED_ACE_TYPE) {
+        PSID sid = (PSID)&static_cast<ACCESS_ALLOWED_ACE*>(ace)->SidStart;
+        if (IsWellKnownSid(sid, WinBuiltinUsersSid) || IsWellKnownSid(sid, WinWorldSid) || IsWellKnownSid(sid, WinAuthenticatedUserSid)) open = true;
+      }
+    }
+  LocalFree(sd);
+  return open;
+}
+std::string win_scratch(const char* tag) {
+  auto d = std::filesystem::temp_directory_path() / (std::string("p2pnode-") + tag + "-" + std::to_string(GetCurrentProcessId()));
+  std::filesystem::remove_all(d);
+  std::filesystem::create_directories(d);
+  return d.string();
+}
+}  // namespace
+
+// SECURITY: on Windows the key file is created with a protected owner-only DACL and reloaded unchanged (CWE-732).
+TEST(windows_identity_key_file_owner_only_acl) {
+  const std::string dir = win_scratch("idkey-acl");
+  const std::string path = dir + "\\node.key";
+  Identity a = Identity::load_or_create(path);
+  CHECK(!readable_by_users(path));
+  Identity b = Identity::load_or_create(path);
+  CHECK_EQ(a.peer_id, b.peer_id);
+  std::filesystem::remove_all(dir);
+}
+
+// Upgrade path: a key file written by an older version (inherited ACL, often readable by Users) is tightened.
+TEST(windows_identity_key_file_tightened_when_inherited_acl) {
+  const std::string dir = win_scratch("idkey-acl-up");
+  const std::string path = dir + "\\node.key";
+  { std::ofstream o(path); o << std::string(64, 'a') << "\n"; }
+  // Grant Everyone read so the test does not depend on the temp directory's inherited ACL.
+  PSECURITY_DESCRIPTOR sd = nullptr;
+  CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorA("D:(A;;FR;;;WD)(A;;FA;;;OW)", SDDL_REVISION_1, &sd, nullptr));
+  BOOL present = FALSE, defaulted = FALSE;
+  PACL dacl = nullptr;
+  CHECK(GetSecurityDescriptorDacl(sd, &present, &dacl, &defaulted));
+  CHECK(SetNamedSecurityInfoA(const_cast<char*>(path.c_str()), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, dacl, nullptr) == ERROR_SUCCESS);
+  LocalFree(sd);
+  CHECK(readable_by_users(path));
+  Identity id = Identity::load_or_create(path);
+  CHECK(!readable_by_users(path));
+  CHECK_EQ(id.peer_id, Identity(std::vector<uint8_t>(32, 0xaa)).peer_id);
+  std::filesystem::remove_all(dir);
+}
+
+// Fail closed on a directory, a bad body and an oversized file.
+TEST(windows_identity_key_file_rejects_bad_files) {
+  const std::string dir = win_scratch("idkey-bad");
+  const std::string path = dir + "\\node.key";
+  auto throws = [&](const std::string& p) {
+    try { (void)Identity::load_or_create(p); } catch (const std::runtime_error&) { return true; }
+    return false;
+  };
+  CHECK(throws(dir));
+  { std::ofstream o(path); o << "not hex"; }
+  CHECK(throws(path));
+  { std::ofstream o(path); o << std::string(400, 'a'); }
+  CHECK(throws(path));
+  std::filesystem::remove_all(dir);
+}
+
+// Live check of the Windows GetSystemTimes path: with every core busy the node reports a real value.
+TEST(windows_cpu_util_live) {
+  (void)cpu_util_pct();
+  std::atomic<bool> stop{false};
+  std::vector<std::thread> ts;
+  for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i)
+    ts.emplace_back([&stop] { volatile uint64_t x = 0; while (!stop.load()) x = x + 1; });
+  std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+  double got = cpu_util_pct();
+  stop = true;
+  for (auto& t : ts) t.join();
+  std::printf("cpu_util_pct with all cores busy: %.1f\n", got);
+  CHECK(got > 10.0 && got <= 100.0);
+}
+#endif

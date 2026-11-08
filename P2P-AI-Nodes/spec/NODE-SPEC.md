@@ -97,6 +97,15 @@ backend (cuda|rocm|vulkan|metal|directml|cpu), driver` (`driver` optional, added
 never by vendor. Not implemented: `amd-smi`, DXGI, Intel on Linux (only via `hardware.gpus`). AMD support is verified with mocked
 `rocm-smi`/WMI output only (no AMD hardware available).
 
+### 8.1 CPU utilisation (`cpu_util_pct`; vectors `cpu_util_windows`)
+Reported in every heartbeat and used by the `overloaded` policy check (`max_cpu_util_pct`).
+- Linux/macOS: 1-minute load average ÷ logical cores × 100, capped at 100.
+- Windows (all five nodes): busy percent from two `GetSystemTimes` samples (100 ns ticks; kernel time includes idle
+  time) taken at least 1 s apart: `100 × (1 − Δidle ÷ (Δkernel + Δuser))`. A pair with no elapsed time, a counter that
+  went backwards, or Δidle > Δtotal gives no new reading and the previous value is kept. The node takes the first
+  sample at start; until a second one exists the value is 0 (unknown, never blocks). The TypeScript node gets the same
+  counters from `os.cpus()` (kernel = sys + irq + idle, user = user + nice).
+
 ## 9. Local status server (optional, loopback only)
 `status_listen` (default `127.0.0.1:8081`; empty disables; non-loopback refused): `GET /healthz`, `GET /status`
 (JSON: peer_id, mode, registered, loaded models, hardware, counters). No mutation endpoints.

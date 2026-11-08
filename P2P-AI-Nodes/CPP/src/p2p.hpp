@@ -184,6 +184,13 @@ std::vector<Gpu> query_gpus();
 Hardware detect_hardware(const Config& c);
 double total_ram_gb();
 double cpu_util_pct();
+void prime_cpu_util();  // first CPU sample at start (Windows); no-op elsewhere
+// Windows CPU math (NODE-SPEC 8.1, vectors cpu_util_windows): cumulative 100 ns ticks, kernel includes idle.
+struct CpuTimes {
+  uint64_t idle = 0, kernel = 0, user = 0;
+};
+// Busy percent between two samples, or -1 when the pair gives no valid reading.
+double cpu_util_from_times(const CpuTimes& prev, const CpuTimes& cur);
 
 // ---- http ----
 struct HttpErr : std::runtime_error {

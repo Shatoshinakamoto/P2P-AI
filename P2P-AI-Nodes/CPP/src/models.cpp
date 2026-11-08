@@ -1,5 +1,7 @@
 // Hardware-aware model selection (NODE-SPEC section 5) and hardware detection (section 8).
 #include <algorithm>
+#include <chrono>
+#include <mutex>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -245,10 +247,52 @@ double total_ram_gb() {
 #endif
 }
 
-// CPU utilisation proxy; 0 means unknown (never blocks).
+// SECURITY: invalid samples (no time passed, counters going backwards, idle > total) never produce a reading,
+// so a counter reset cannot report a fake 0 % to the overload policy (CWE-20).
+double cpu_util_from_times(const CpuTimes& p, const CpuTimes& c) {
+  if (c.idle < p.idle || c.kernel < p.kernel || c.user < p.user) return -1;
+  const uint64_t idle = c.idle - p.idle, total = (c.kernel - p.kernel) + (c.user - p.user);
+  if (total == 0 || idle > total) return -1;
+  return 100.0 * (1.0 - (double)idle / (double)total);
+}
+
+#ifdef _WIN32
+namespace {
+bool read_system_times(CpuTimes& t) {
+  FILETIME i{}, k{}, u{};
+  if (!GetSystemTimes(&i, &k, &u)) return false;
+  auto ft = [](const FILETIME& f) { return ((uint64_t)f.dwHighDateTime << 32) | f.dwLowDateTime; };
+  t = CpuTimes{ft(i), ft(k), ft(u)};
+  return true;
+}
+// SECURITY: sampler state is shared by the heartbeat and executor threads; guarded by a mutex (CWE-362).
+std::mutex g_cpu_mu;
+bool g_cpu_have = false;
+CpuTimes g_cpu_prev;
+std::chrono::steady_clock::time_point g_cpu_at;
+double g_cpu_last = 0.0;
+}  // namespace
+#endif
+
+void prime_cpu_util() { (void)cpu_util_pct(); }
+
+// CPU utilisation (NODE-SPEC 8.1). Windows: GetSystemTimes deltas at least 1 s apart, previous value kept on
+// an invalid pair, 0 until the second sample. Elsewhere: load average / cores. 0 means unknown (never blocks).
 double cpu_util_pct() {
 #ifdef _WIN32
-  return 0.0;
+  std::lock_guard<std::mutex> lk(g_cpu_mu);
+  const auto now = std::chrono::steady_clock::now();
+  if (g_cpu_have && now - g_cpu_at < std::chrono::seconds(1)) return g_cpu_last;
+  CpuTimes t;
+  if (!read_system_times(t)) return g_cpu_last;
+  if (g_cpu_have) {
+    const double v = cpu_util_from_times(g_cpu_prev, t);
+    if (v >= 0) g_cpu_last = v;
+  }
+  g_cpu_prev = t;
+  g_cpu_at = now;
+  g_cpu_have = true;
+  return g_cpu_last;
 #else
   std::ifstream f("/proc/loadavg");
   double l;

@@ -99,8 +99,9 @@ From [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16 and [
 
 - [ ] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3)
 - [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md)
-- [ ] C++ node: owner-only ACL on the identity key file on Windows. `TODO(security)` (P2P-AI-Nodes/docs/SECURITY-LOG.md)
-- [ ] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006)
+- [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](features/node-windows-hardening.md).
+- [ ] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows (they rely on the directory ACL). `TODO(security)`
+- [x] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006) Done 2026-11-08 in all five nodes: NODE-SPEC 8.1.
 - [ ] Gateway certificate: backup pin and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
 - [ ] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3)
 - [ ] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3)

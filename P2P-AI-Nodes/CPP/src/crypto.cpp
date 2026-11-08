@@ -1,7 +1,9 @@
 // Crypto: hex/base64, SHA-256, Ed25519 (Monocypher, SHA-512 variant = RFC 8032), signed envelope verification.
 // SECURITY: CWE-345 verify-before-use, CWE-294 replay cache, CWE-330 OS CSPRNG for keys/nonces. The identity key
 // file is created owner-only (0600) with O_EXCL, checked with fstat on load (CWE-732, CWE-367), and the seed
-// and signing key are wiped after use (CWE-226). Windows still relies on the directory ACL (TODO(security)).
+// and signing key are wiped after use (CWE-226). On Windows the file gets a protected owner-only DACL at creation
+// (current user + SYSTEM), reparse points are refused, and on load an unsafe DACL is tightened (if this user owns
+// the file) or refused (NIST SP 800-57, AC-6; CWE-732, CWE-59).
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -10,7 +12,11 @@
 #include "p2p.hpp"
 #ifdef _WIN32
 #include <windows.h>
+#include <aclapi.h>
 #include <bcrypt.h>
+#include <sddl.h>
+#include <cstdio>
+#include <memory>
 #else
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -170,18 +176,91 @@ Identity::Identity(const std::vector<uint8_t>& seed) {
 }
 Identity::~Identity() { crypto_wipe(sk_, sizeof sk_); }  // SECURITY: no signing key left in freed memory (CWE-226)
 
-#ifndef _WIN32
 namespace {
+// Wipes a buffer that held secret material; crypto_wipe is not optimized away (CWE-226, CWE-14).
+void wipe(std::string& s) { if (!s.empty()) crypto_wipe(&s[0], s.size()); }
+void wipe(std::vector<uint8_t>& v) { if (!v.empty()) crypto_wipe(v.data(), v.size()); }
+#ifndef _WIN32
 // Closes a POSIX file descriptor when it goes out of scope.
 struct FdCloser {
   int fd;
   ~FdCloser() { if (fd >= 0) ::close(fd); }
 };
-// Wipes a buffer that held secret material; crypto_wipe is not optimized away (CWE-226, CWE-14).
-void wipe(std::string& s) { if (!s.empty()) crypto_wipe(&s[0], s.size()); }
-void wipe(std::vector<uint8_t>& v) { if (!v.empty()) crypto_wipe(v.data(), v.size()); }
-}  // namespace
+#else
+// ---- Windows identity-key file protection ----
+struct HandleCloser {
+  HANDLE h;
+  ~HandleCloser() { if (h != INVALID_HANDLE_VALUE && h != nullptr) CloseHandle(h); }
+};
+struct LocalFreer {
+  void operator()(void* p) const { if (p) LocalFree(p); }
+};
+
+std::wstring widen(const std::string& u8) {
+  if (u8.empty()) return L"";
+  const int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, u8.data(), (int)u8.size(), nullptr, 0);
+  if (n <= 0) throw std::runtime_error("identity key path is not valid UTF-8");
+  std::wstring w((size_t)n, L'\0');
+  MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, u8.data(), (int)u8.size(), &w[0], n);
+  return w;
+}
+
+// The SID of the account this process runs as (token user), as an owned buffer.
+std::vector<uint8_t> current_user_sid() {
+  HANDLE tok = nullptr;
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok)) throw std::runtime_error("cannot open process token");
+  HandleCloser tc{tok};
+  DWORD len = 0;
+  GetTokenInformation(tok, TokenUser, nullptr, 0, &len);
+  std::vector<uint8_t> buf(len ? len : 1);
+  if (!GetTokenInformation(tok, TokenUser, buf.data(), len, &len)) throw std::runtime_error("cannot read process token user");
+  PSID sid = reinterpret_cast<TOKEN_USER*>(buf.data())->User.Sid;
+  std::vector<uint8_t> out(GetLengthSid(sid));
+  if (!CopySid((DWORD)out.size(), out.data(), sid)) throw std::runtime_error("cannot copy user SID");
+  return out;
+}
+
+bool is_well_known(PSID sid, WELL_KNOWN_SID_TYPE t) { return IsWellKnownSid(sid, t) != FALSE; }
+
+// SECURITY: a protected DACL (no inherited ACEs) granting full control to the current user and SYSTEM only.
+// "P" = protected; FA = file all access. Built from the SID string, so no untrusted input reaches SDDL.
+std::unique_ptr<void, LocalFreer> owner_only_sd(const std::vector<uint8_t>& user) {
+  LPSTR sid_str = nullptr;
+  if (!ConvertSidToStringSidA((PSID)user.data(), &sid_str)) throw std::runtime_error("cannot format user SID");
+  std::unique_ptr<void, LocalFreer> sid_holder(sid_str);
+  const std::string sddl = std::string("D:P(A;;FA;;;") + sid_str + ")(A;;FA;;;SY)";
+  PSECURITY_DESCRIPTOR sd = nullptr;
+  if (!ConvertStringSecurityDescriptorToSecurityDescriptorA(sddl.c_str(), SDDL_REVISION_1, &sd, nullptr))
+    throw std::runtime_error("cannot build owner-only security descriptor");
+  return std::unique_ptr<void, LocalFreer>(sd);
+}
+
+// True when every allow ACE names the current user, SYSTEM or Administrators (the OpenSSH private-key rule).
+// A NULL DACL (everyone full access) or any other allow-type ACE is unsafe. Deny ACEs are always fine.
+bool dacl_is_owner_only(PACL dacl, const std::vector<uint8_t>& user) {
+  if (dacl == nullptr) return false;
+  ACL_SIZE_INFORMATION info{};
+  if (!GetAclInformation(dacl, &info, sizeof info, AclSizeInformation)) return false;
+  for (DWORD i = 0; i < info.AceCount; ++i) {
+    void* ace = nullptr;
+    if (!GetAce(dacl, i, &ace)) return false;
+    const auto* hdr = static_cast<ACE_HEADER*>(ace);
+    if (hdr->AceType == ACCESS_DENIED_ACE_TYPE) continue;
+    if (hdr->AceType != ACCESS_ALLOWED_ACE_TYPE) return false;  // object/callback/conditional ACEs: refuse
+    PSID sid = (PSID)&static_cast<ACCESS_ALLOWED_ACE*>(ace)->SidStart;
+    if (EqualSid(sid, (PSID)user.data()) || is_well_known(sid, WinLocalSystemSid) || is_well_known(sid, WinBuiltinAdministratorsSid))
+      continue;
+    return false;
+  }
+  return true;
+}
+
+// Owner is acceptable when it is this user or Administrators (elevated tokens own new files as Administrators).
+bool owner_is_us(PSID owner, const std::vector<uint8_t>& user) {
+  return owner != nullptr && (EqualSid(owner, (PSID)user.data()) || is_well_known(owner, WinBuiltinAdministratorsSid));
+}
 #endif
+}  // namespace
 
 Identity Identity::load_or_create(const std::string& path) {
 #ifndef _WIN32
@@ -255,24 +334,90 @@ Identity Identity::load_or_create(const std::string& path) {
   wipe(seed);
   return id;
 #else
-  // TODO(security): Windows has no POSIX mode bits; restrict the file with an owner-only ACL. Until then the
-  // operator must keep the key file in a directory only the node's account can read.
-  std::ifstream f(path);
-  if (f) {
-    std::stringstream ss;
-    ss << f.rdbuf();
-    std::string t = ss.str();
-    while (!t.empty() && isspace((unsigned char)t.back())) t.pop_back();
+  // SECURITY: the seed is this node's signing secret (NIST SP 800-57 key protection, CWE-522/CWE-732).
+  const std::wstring wpath = widen(path);
+  const std::vector<uint8_t> user = current_user_sid();
+  // Load: open the path itself, never what a reparse point (symlink/junction) points at (CWE-59), and check the
+  // opened handle, so the checked file is the read file (CWE-367). WRITE_DAC lets us tighten an unsafe ACL.
+  HANDLE h = CreateFileW(wpath.c_str(), GENERIC_READ | READ_CONTROL | WRITE_DAC, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                         FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+  if (h == INVALID_HANDLE_VALUE && GetLastError() == ERROR_ACCESS_DENIED)  // not allowed WRITE_DAC: read-only check
+    h = CreateFileW(wpath.c_str(), GENERIC_READ | READ_CONTROL, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                    FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+  const DWORD open_err = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+  if (h != INVALID_HANDLE_VALUE) {
+    HandleCloser hc{h};
+    BY_HANDLE_FILE_INFORMATION fi{};
+    if (GetFileType(h) != FILE_TYPE_DISK || !GetFileInformationByHandle(h, &fi) ||
+        (fi.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) != 0)
+      throw std::runtime_error("identity key file is not a regular file");
+    if (fi.nFileSizeHigh != 0 || fi.nFileSizeLow > 256) throw std::runtime_error("identity key file too large");
+    PSID owner = nullptr;
+    PACL dacl = nullptr;
+    PSECURITY_DESCRIPTOR sdp = nullptr;
+    if (GetSecurityInfo(h, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, &owner, nullptr, &dacl,
+                        nullptr, &sdp) != ERROR_SUCCESS)
+      throw std::runtime_error("cannot read identity key file permissions");
+    std::unique_ptr<void, LocalFreer> sd_holder(sdp);
+    if (!dacl_is_owner_only(dacl, user)) {
+      // Older versions created the file with inherited ACLs (often readable by Users). Tighten a file this user
+      // owns, so upgrades keep working, and say so; refuse one owned by someone else (deny by default).
+      if (!owner_is_us(owner, user))
+        throw std::runtime_error("identity key file is readable by other accounts and owned by another user (fix its ACL)");
+      auto sd = owner_only_sd(user);
+      BOOL present = FALSE, defaulted = FALSE;
+      PACL new_dacl = nullptr;
+      if (!GetSecurityDescriptorDacl(sd.get(), &present, &new_dacl, &defaulted) ||
+          SetSecurityInfo(h, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, nullptr, nullptr,
+                          new_dacl, nullptr) != ERROR_SUCCESS)
+        throw std::runtime_error("cannot restrict identity key file permissions (set an owner-only ACL)");
+      std::fprintf(stderr,
+                   "warning: identity key file %s was readable by other accounts; its ACL is now owner-only. "
+                   "If other users could read it, rotate the key (this changes the node's peer id).\n",
+                   path.c_str());
+    }
+    std::string t(256, '\0');
+    DWORD got = 0;
+    if (!ReadFile(h, &t[0], (DWORD)t.size(), &got, nullptr)) { wipe(t); throw std::runtime_error("cannot read identity key file"); }
+    size_t len = got;
+    while (len > 0 && isspace(static_cast<unsigned char>(t[len - 1]))) --len;  // trailing newline from editors
+    std::string hexs = t.substr(0, len);
+    wipe(t);
     std::vector<uint8_t> seed;
-    if (!hex_decode(t, seed)) throw std::runtime_error("identity key file is not hex");
-    return Identity(seed);
+    seed.reserve(32);
+    const bool ok = hex_decode(hexs, seed) && seed.size() == 32;
+    wipe(hexs);
+    if (!ok) { wipe(seed); throw std::runtime_error("identity key file must hold 64 hex characters"); }
+    Identity id(seed);
+    wipe(seed);
+    return id;
   }
+  if (open_err != ERROR_FILE_NOT_FOUND) throw std::runtime_error("cannot open identity key file");
+
+  // Create: CREATE_NEW never opens or overwrites anything already at the path (including a planted reparse
+  // point), and the owner-only protected DACL is applied atomically at creation (CWE-59, CWE-367, CWE-732).
+  auto sd = owner_only_sd(user);
+  SECURITY_ATTRIBUTES sa{sizeof(SECURITY_ATTRIBUTES), sd.get(), FALSE};
+  HANDLE w = CreateFileW(wpath.c_str(), GENERIC_WRITE, 0, &sa, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
+  if (w == INVALID_HANDLE_VALUE) throw std::runtime_error("cannot create identity key file");
   auto seed = random_bytes(32);
-  std::ofstream o(path);
-  if (!o) throw std::runtime_error("cannot write identity key");
-  o << hex_encode(seed);
-  o.close();
-  return Identity(seed);
+  std::string hex = hex_encode(seed);
+  hex.push_back('\n');
+  {
+    HandleCloser wc{w};
+    DWORD put = 0;
+    // Durable before use: a node that crashed right after first start must not come back with a new identity.
+    if (!WriteFile(w, hex.data(), (DWORD)hex.size(), &put, nullptr) || put != hex.size() || !FlushFileBuffers(w)) {
+      wipe(seed); wipe(hex);
+      CloseHandle(w); wc.h = INVALID_HANDLE_VALUE;
+      DeleteFileW(wpath.c_str());
+      throw std::runtime_error("cannot write identity key file");
+    }
+  }
+  wipe(hex);
+  Identity id(seed);
+  wipe(seed);
+  return id;
 #endif
 }
 std::vector<uint8_t> Identity::sign(const std::vector<uint8_t>& msg) const {

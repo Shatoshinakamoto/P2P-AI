@@ -156,8 +156,70 @@ def detect(override=None):
             "ram_gb": o.get("ram_gb") or round(_ram_gb(), 2), "gpus": gpus}
 
 
+def cpu_util_from_times(prev, cur):
+    """Busy percent between two ``(idle, kernel, user)`` samples in 100 ns ticks (kernel includes idle).
+
+    NODE-SPEC 8.1, vectors ``cpu_util_windows``. Returns -1 when the pair gives no valid reading (no time passed,
+    a counter went backwards, idle > total). SECURITY: invalid samples never produce a reading, so a counter
+    reset cannot report a fake 0 % to the overload policy (CWE-20).
+    """
+    if cur[0] < prev[0] or cur[1] < prev[1] or cur[2] < prev[2]:
+        return -1
+    idle = cur[0] - prev[0]
+    total = (cur[1] - prev[1]) + (cur[2] - prev[2])
+    if total == 0 or idle > total:
+        return -1
+    return 100.0 * (1.0 - idle / total)
+
+
+class CpuSampler:
+    """Keeps the previous sample and the last good reading; samples at most once per second (thread-safe)."""
+
+    def __init__(self, read):
+        import threading
+        self._read, self._lock = read, threading.Lock()  # SECURITY: shared by heartbeat and job threads (CWE-362)
+        self._prev, self._at, self._last = None, 0.0, 0.0
+
+    def pct(self, now):
+        with self._lock:
+            if self._prev is not None and now - self._at < 1.0:
+                return self._last
+            t = self._read()
+            if t is None:
+                return self._last
+            if self._prev is not None:
+                v = cpu_util_from_times(self._prev, t)
+                if v >= 0:
+                    self._last = v
+            self._prev, self._at = t, now
+            return self._last
+
+
+def _windows_system_times():
+    """kernel32 GetSystemTimes as ``(idle, kernel, user)`` 100 ns ticks, or None on failure."""
+    try:
+        class FT(ctypes.Structure):
+            _fields_ = [("lo", ctypes.c_uint32), ("hi", ctypes.c_uint32)]
+        i, k, u = FT(), FT(), FT()
+        if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(i), ctypes.byref(k), ctypes.byref(u)):
+            return None
+        return tuple((f.hi << 32) | f.lo for f in (i, k, u))
+    except (AttributeError, OSError):
+        return None
+
+
+_WIN_CPU = CpuSampler(_windows_system_times) if os.name == "nt" else None
+
+
 def cpu_util_pct():
+    """CPU utilisation (NODE-SPEC 8.1): Windows GetSystemTimes deltas, else load average / cores; 0 = unknown."""
+    if _WIN_CPU is not None:
+        import time
+        return _WIN_CPU.pct(time.monotonic())
     try:
         return min(100.0, os.getloadavg()[0] / (os.cpu_count() or 1) * 100)
     except (AttributeError, OSError):
         return 0.0
+
+
+cpu_util_pct()  # first sample at import, so the first heartbeat already has a Windows reading

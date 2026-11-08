@@ -46,6 +46,20 @@
 - `docker compose config -q` passes for the root file, `deploy/compose.yml` and `deploy/peer-node/compose.yml`.
 - Docker on the maintainer's Windows 11 / Docker Desktop, commit `ca0e152`: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` passed for all five node images, 193 PASS / 0 FAIL each (189 before, plus the two new smoke checks in both of its normal smoke runs). `deploy/compose.yml` passed for all five images with approval off (11/11 each) and with `GATEWAY_NODE_REQUIRE_APPROVAL=true` (16/16 each: no work before approval, 503, approval with limits, routing with the limits, chat, revoke).
 
+## 2026-11-08 - Windows nodes: real CPU utilisation; owner-only C++ identity key
+
+### Added
+- NODE-SPEC section 8.1 and 8 shared vectors (`spec/vectors.json`, key `cpu_util_windows`). On Windows all five nodes now report real CPU utilisation from two `GetSystemTimes` samples at least 1 s apart (TypeScript: `os.cpus()`), so `max_cpu_util_pct` can refuse work on a busy Windows machine. Before, every node reported 0 on Windows. See [features/node-windows-hardening.md](features/node-windows-hardening.md).
+- C++ node on Windows: the identity key file is created with a protected owner-only DACL (node account + SYSTEM) using `CREATE_NEW`. On load, reparse points are refused, and an unsafe DACL is tightened (if this account owns the file) or refused. The Windows build now links `advapi32`.
+- Windows-only live tests: Go `TestWindowsCPUUtilLive`, Rust `windows_cpu_util_live`, C++ `windows_cpu_util_live` and three `windows_identity_key_file_*` tests; Python and TypeScript Windows branches covered by sampler and vector tests.
+
+### Changed
+- The C++ integration tests set `P2P_NODE_GPU_PROBE=0` themselves. `register_and_capabilities` failed on a Windows PC with a graphics card because the real GPU changed the recommended models.
+
+### Verification
+- Linux: Python 179 passed, 2 skipped; TypeScript 75/0; Go and Rust suites ok; C++ 38/38 (g++, no-TLS build).
+- Windows 11 PC (the owner's), cross-built with MinGW-w64 and Go/Rust cross-compilers. C++ `p2pnode_tests.exe` 39/39, including the ACL tests and the full integration suite. Go `node_test.exe` PASS (all tests). TypeScript `node --test` 75 pass, 0 fail, 1 skipped (unit + integration). Live "every core busy" readings: Go 98.2 %, Rust 100 %, C++ 99.6 %, Python 30.4 %, TypeScript 23.9 %. All were 0 before.
+
 ## 2026-11-08 - `ollama_url` SSRF policy in all five nodes
 
 ### Added

@@ -517,6 +517,8 @@ impl Node {
 
     /// Loops until shutdown. With once: 0 after a successful cycle, 1 otherwise.
     pub fn run(&self, once: bool) -> i32 {
+        // First CPU sample now, so the first heartbeat already reports Windows utilisation (NODE-SPEC 8.1).
+        crate::models::prime_cpu_util();
         if !self.cfg.status_listen.is_empty() && self.start_status().is_err() {
             return 1;
         }

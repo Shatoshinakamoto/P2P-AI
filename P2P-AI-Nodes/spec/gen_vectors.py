@@ -152,6 +152,24 @@ v["ollama_url"] = {
     ],
 }
 
+# Windows CPU utilisation from two GetSystemTimes samples (NODE-SPEC section 8.1). Times are 100 ns ticks;
+# kernel time includes idle time. expect = percent busy, or -1 for "no new reading" (keep the previous value).
+def cu(name, prev, cur, expect):
+    return {"name": name, "prev": dict(zip(("idle", "kernel", "user"), prev)),
+            "cur": dict(zip(("idle", "kernel", "user"), cur)), "expect": expect}
+v["cpu_util_windows"] = [
+    cu("half busy", (0, 0, 0), (50, 80, 20), 50.0),
+    cu("fully busy", (1000, 2000, 500), (1000, 2600, 400 + 500), 100.0),
+    cu("idle", (0, 0, 0), (100, 100, 0), 0.0),
+    cu("quarter busy", (400, 1000, 200), (700, 1300, 300), 25.0),
+    cu("no time passed", (5, 10, 2), (5, 10, 2), -1),
+    cu("counter went backwards", (500, 1000, 100), (400, 1100, 150), -1),
+    cu("idle larger than total", (0, 0, 0), (120, 100, 0), -1),
+    # ~1 year of uptime on 16 cores; stays below 2^53 so JSON doubles are exact in every language.
+    cu("large counters", (2000000000000000, 4000000000000000, 500000000000000),
+       (2000000000750000, 4000000000800000, 500000000200000), 25.0),
+]
+
 out = pathlib.Path(__file__).with_name("vectors.json")
 out.write_text(json.dumps(v, indent=1) + "\n")
 print("wrote", out, len(v["policy"]), "policy cases")

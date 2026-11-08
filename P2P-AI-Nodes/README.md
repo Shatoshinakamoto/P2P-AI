@@ -35,7 +35,7 @@ The skipped/opt-in test is the real-Ollama test (`P2P_REAL_OLLAMA=1`); Ollama wa
 | mTLS / CA file / cert pinning | ✅ | ✅ | ✅ | ❌ (config rejects) | ✅ |
 | Config GUI | tkinter ([`Python/gui`](Python/gui)) | plan | plan | plan | plan |
 
-Known gaps: the Windows (MinGW) C++ build has no TLS and needs a TLS-terminating sidecar for https (commands remain Ed25519-signed regardless); Windows CPU utilization reads 0 in Go, Rust and C++; the C++ node does not set an owner-only ACL on its identity key file on Windows (POSIX builds create it 0600); the Python GUI was syntax-checked but never launched.
+Known gaps: the Windows (MinGW) C++ build has no TLS and needs a TLS-terminating sidecar for https (commands remain Ed25519-signed regardless); on Windows only the C++ node sets an owner-only ACL on its identity key file (the other nodes rely on the directory ACL); the Python GUI was syntax-checked but never launched.
 
 ## Common CLI
 

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { Identity, EnvelopeVerifier, authBytes, envelopeBytes } from "../src/crypto.js";
 import { authorize } from "../src/policy.js";
-import { DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
+import { cpuUtilFromTimes, CpuSampler, DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
 import { preparePrompt, RateLimiter } from "../src/executor.js";
 import { parse, ConfigError } from "../src/config.js";
@@ -152,4 +152,21 @@ test("policy lookup refuses a name that resolves to metadata (DNS rebinding)", a
   t.mock.method(dns, "lookup", (_h: string, _o: any, cb: any) => cb(null, [{ address: "169.254.169.254", family: 4 }, { address: "127.0.0.1", family: 4 }]));
   const addr: any = await new Promise((resolve) => policyLookup("http", false)("mixed.example", {}, (_e: any, a: any) => resolve(a)));
   assert.equal(addr, "127.0.0.1");
+});
+
+// --- Windows CPU utilisation math (NODE-SPEC 8.1) ---
+test("cpu_util_windows vectors", () => {
+  for (const c of V.cpu_util_windows) assert.ok(Math.abs(cpuUtilFromTimes(c.prev, c.cur) - c.expect) < 1e-9, c.name);
+});
+
+test("cpu sampler keeps last value and throttles", () => {
+  const seq = [{ idle: 0, kernel: 0, user: 0 }, { idle: 50, kernel: 80, user: 20 }, { idle: 40, kernel: 90, user: 20 }, { idle: 90, kernel: 190, user: 20 }];
+  let i = 0;
+  const s = new CpuSampler(() => seq[i++]);
+  assert.equal(s.pct(0), 0);
+  assert.equal(s.pct(100), 0);
+  assert.equal(i, 1);
+  assert.equal(s.pct(2000), 50);
+  assert.equal(s.pct(4000), 50);
+  assert.equal(s.pct(6000), 50);
 });

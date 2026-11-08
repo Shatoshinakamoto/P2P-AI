@@ -1854,5 +1854,119 @@
     "expect": "allow"
    }
   ]
- }
+ },
+ "cpu_util_windows": [
+  {
+   "name": "half busy",
+   "prev": {
+    "idle": 0,
+    "kernel": 0,
+    "user": 0
+   },
+   "cur": {
+    "idle": 50,
+    "kernel": 80,
+    "user": 20
+   },
+   "expect": 50.0
+  },
+  {
+   "name": "fully busy",
+   "prev": {
+    "idle": 1000,
+    "kernel": 2000,
+    "user": 500
+   },
+   "cur": {
+    "idle": 1000,
+    "kernel": 2600,
+    "user": 900
+   },
+   "expect": 100.0
+  },
+  {
+   "name": "idle",
+   "prev": {
+    "idle": 0,
+    "kernel": 0,
+    "user": 0
+   },
+   "cur": {
+    "idle": 100,
+    "kernel": 100,
+    "user": 0
+   },
+   "expect": 0.0
+  },
+  {
+   "name": "quarter busy",
+   "prev": {
+    "idle": 400,
+    "kernel": 1000,
+    "user": 200
+   },
+   "cur": {
+    "idle": 700,
+    "kernel": 1300,
+    "user": 300
+   },
+   "expect": 25.0
+  },
+  {
+   "name": "no time passed",
+   "prev": {
+    "idle": 5,
+    "kernel": 10,
+    "user": 2
+   },
+   "cur": {
+    "idle": 5,
+    "kernel": 10,
+    "user": 2
+   },
+   "expect": -1
+  },
+  {
+   "name": "counter went backwards",
+   "prev": {
+    "idle": 500,
+    "kernel": 1000,
+    "user": 100
+   },
+   "cur": {
+    "idle": 400,
+    "kernel": 1100,
+    "user": 150
+   },
+   "expect": -1
+  },
+  {
+   "name": "idle larger than total",
+   "prev": {
+    "idle": 0,
+    "kernel": 0,
+    "user": 0
+   },
+   "cur": {
+    "idle": 120,
+    "kernel": 100,
+    "user": 0
+   },
+   "expect": -1
+  },
+  {
+   "name": "large counters",
+   "prev": {
+    "idle": 2000000000000000,
+    "kernel": 4000000000000000,
+    "user": 500000000000000
+   },
+   "cur": {
+    "idle": 2000000000750000,
+    "kernel": 4000000000800000,
+    "user": 500000000200000
+   },
+   "expect": 25.0
+  }
+ ]
 }
