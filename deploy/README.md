@@ -43,6 +43,7 @@ The gateway API is published on `127.0.0.1:8080` only; use the admin key from `d
 | `P2P_MODEL` | no (`mock-model:1b`) | Model advertised by mock Ollama and served by the node. |
 | `NODE_LANG` | no (`python`) | Node image: `deploy/Dockerfile.node.<lang>`. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | no (`100` here) | See [Node overload threshold](#node-overload-threshold). |
+| `P2P_NODE_RAM_GB` | no (`4` here) | RAM the node advertises for models. The node container itself is limited to 512 MiB, and the gateway sizes a model against 80% of a CPU node's RAM (a 1b model needs 1.6 GB), so the node must not report its own limit. 4 fits the mock's `mock-model:1b`; raise it with `P2P_MODEL` for larger names. |
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | no (`false`) | `true` turns on node approval in the gateway and tells the smoke to test it: the new node must get no work (503), is approved with small limits, must be routed with those limits rather than its claim, answers a chat, and is revoked. Approvals are kept in memory in this stack. See `docs/features/node-approval.md`. |
 
 Node variables (`P2P_NODE_*`) are read by `deploy/node-native-entrypoint.sh`, documented in `docs/commands/node-entrypoint.md`.

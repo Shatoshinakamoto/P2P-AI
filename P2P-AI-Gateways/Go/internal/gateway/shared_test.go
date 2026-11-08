@@ -194,6 +194,8 @@ func TestRedisConfigValidation(t *testing.T) {
 	// Unreachable Redis at start-up: the gateway refuses to serve (no silent per-replica fallback).
 	c := base()
 	c.RedisURL = "redis://127.0.0.1:1"
+	tmp := t.TempDir() // keep the test off the production /data paths
+	c.AttachmentDir, c.WorkspaceDir = filepath.Join(tmp, "attachments"), filepath.Join(tmp, "workspaces")
 	if g := New(c); g.InitErr() == nil {
 		t.Fatal("expected start-up error for unreachable Redis")
 	}

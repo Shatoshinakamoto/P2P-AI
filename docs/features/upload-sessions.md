@@ -205,7 +205,7 @@ operator. CVE status: `govulncheck ./...` result recorded in [../SECURITY-LOG.md
 
 - Single replica: sessions and files live on one gateway's volume (design D1). Behind several replicas, route all
   `/v1/uploads` and `/v1/files` traffic for a key to one replica or use shared storage.
-- Owner is the API key; there are no projects yet (design D2). The web app's shared service key owns all web uploads.
+- Owner is the API key (design D2). Projects share files between keys ([projects-and-workspaces.md](projects-and-workspaces.md)); the web app's shared service key still owns all web uploads.
 - Content sniffing proves the bytes are the right kind (text vs PDF vs image), not that they are well formed or safe
   to parse; parsers on nodes must still treat files as hostile.
 - Without `GATEWAY_SCAN_CLAMD_ADDR`, files are not scanned (`scan_status: not_scanned`). Enable it for untrusted users.
