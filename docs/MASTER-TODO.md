@@ -123,7 +123,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [ ] Signed gateway-to-node workspace and archive commands; workspace changes during inference.
 - [ ] Durable agent runs: events, cancellation, deadlines, tool approvals, artifact tracking.
 - [ ] Node.js MCP host supervised by Go, fixed tools only; authenticated remote MCP endpoint on the gateway for Hermes.
-- [~] Text extraction, search, optional malware scanning, retention and deletion. Optional clamd scanning done (slice A). Open: extraction, search, retention (slice H).
+- [~] Text extraction, search, optional malware scanning, retention and deletion. Optional clamd scanning done (slice A). Retention and deletion done in the Go gateway (slice H1, [features/retention-and-data-deletion.md](features/retention-and-data-deletion.md)): file and job-output retention (off by default), operator summary and purge of a key's data, orphaned-project list and ownership transfer; unit and HTTP tests, mutation checks and a local run (2026-11-08). Open: text extraction and search (slice H2, on the node with slice F).
 
 ## 5. Nodes
 
