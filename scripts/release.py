@@ -1,0 +1,583 @@
+#!/usr/bin/env python3
+"""release.py: build, describe, sign and verify a P2P-AI release (images, SBOMs, checksums).
+
+Purpose
+    Makes a release that someone else can check without trusting the machine that built it:
+      1. build     builds the release images from a clean, tagged checkout, with OCI labels
+                   (version, git revision, source, licence) and a creation time taken from the
+                   commit (SOURCE_DATE_EPOCH), tagged <prefix>-<image>:<version>.
+      2. package   writes dist/<version>/: each image as a `docker save` tarball, an SPDX and a
+                   CycloneDX SBOM per image (syft), the source tree (`git archive`) and
+                   images.txt (image ids).
+      3. publish   (optional) pushes the images to a registry, signs each pushed digest with
+                   cosign and attaches its SPDX SBOM as a signed attestation.
+      3b. scan     scans every saved image with trivy: a JSON report of all findings per image goes
+                   into dist/<version>/scan/ (so users see them), and fixable HIGH/CRITICAL
+                   findings fail the step, the same gate as CI.
+      4. sign      writes SHA256SUMS over every file in dist/<version>/ and signs it with
+                   cosign (SHA256SUMS.sigstore.json). Signing the checksum file signs every
+                   image tarball and SBOM it lists.
+      5. verify    checks the signature on SHA256SUMS with the public key, then every listed
+                   file's SHA-256; with --images also the registry signatures and attestations.
+    plus `keygen`, which creates the cosign key pair once, outside the repository.
+    Runs on Windows, macOS and Linux: the only host tools are git, docker and Python. cosign
+    and syft run as containers pinned by digest, so nothing is downloaded and installed on the
+    host. Docs: docs/commands/release.md; procedure: docs/features/release-process.md.
+
+Inputs and trust boundaries
+    * Arguments (release operator, trusted) and the git checkout (must be clean and at the tag).
+    * COSIGN_PASSWORD (secret, environment only): the passphrase of the encrypted cosign key.
+      It is handed to the cosign container by name (`-e COSIGN_PASSWORD`), so its value never
+      appears in a command line, `docker inspect` output or this script's output (CWE-214, CWE-532).
+    * REGISTRY_USERNAME / REGISTRY_PASSWORD (secret, publish only): written to a private,
+      temporary Docker config that only the cosign container reads, deleted afterwards.
+    * The key directory (default ~/.p2p-ai-release): holds cosign.key (encrypted private key) and
+      cosign.pub. The script refuses a key directory inside the repository (CWE-540).
+    * Tool output (docker, git, cosign, syft) is parsed, never executed.
+    * In `verify`, dist/<version>/ and SHA256SUMS are untrusted until the signature checks;
+      file names in SHA256SUMS are allow-list checked before use (path traversal, CWE-22).
+
+Security controls
+    * SLSA build integrity / NIST SP 800-218 PS.2, PS.3: signed checksums, SBOM per image,
+      provenance labels; release only from a clean tree at a matching tag (CM-2, CM-3).
+    * NIST SP 800-57 / CWE-321, CWE-798: the signing key is encrypted, kept outside the repo and
+      never logged; the passphrase comes from the environment only.
+    * Tool containers are pinned by digest (CWE-494), run with `--cap-drop ALL`,
+      `--security-opt no-new-privileges`, a read-only root, `--network none` whenever they do
+      not need the network, and only the directories they need bind-mounted.
+    * subprocess argument lists only, never a shell (CWE-78); version and image names are
+      allow-list checked before use (CWE-88).
+    * No transparency-log upload by default: a private project's artifact hashes and public key
+      are not published to the public Rekor log. --tlog turns it on for public releases.
+
+Dependencies
+    Python 3.9+ standard library; git; docker (Docker Desktop, Docker Engine, or Podman with a
+    docker-compatible CLI). Tool images: see TOOL_IMAGES below (pinned by digest).
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# SECURITY: tool images pinned by multi-arch index digest (CWE-494, SLSA). Update by looking up
+# the new tag's digest (docs/commands/release.md, "Updating the tool images"), and record the
+# change in docs/SECURITY-LOG.md.
+TOOL_IMAGES = {
+    "cosign": "ghcr.io/sigstore/cosign/cosign:v3.1.3@sha256:9e5c2f2edc34351160407ca3416c61855bdf9403c3c5936e0f0be7fc261611b8",
+    # Same trivy release CI pins by binary hash (scripts/ci-install-scanners.sh).
+    "trivy": "ghcr.io/aquasecurity/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c",
+    "syft": "ghcr.io/anchore/syft:v1.55.0@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a",
+}
+
+# The release images: name -> (build context, Dockerfile), both relative to the repo root.
+IMAGES: dict[str, tuple[str, str]] = {
+    "gateway": (".", "deploy/Dockerfile.gateway.go"),
+    "node-python": (".", "deploy/Dockerfile.node.python"),
+    "node-go": (".", "deploy/Dockerfile.node.go"),
+    "node-rust": (".", "deploy/Dockerfile.node.rust"),
+    "node-typescript": (".", "deploy/Dockerfile.node.typescript"),
+    "node-cpp": (".", "deploy/Dockerfile.node.cpp"),
+    "web": ("p2p-ai-model-network/web", "p2p-ai-model-network/web/Dockerfile"),
+    "ingress": (".", "deploy/Dockerfile.ingress"),
+}
+
+# SECURITY: allow-lists for values that reach docker/git arguments or file names (CWE-88, CWE-22).
+VERSION_RE = re.compile(r"^v(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})(-rc\.[1-9]\d{0,2})?$")
+PREFIX_RE = re.compile(r"^[a-z0-9]([a-z0-9._/-]{0,126}[a-z0-9])?(:[0-9]{1,5})?([a-z0-9._/-]{0,126}[a-z0-9])?$")
+SUMS_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(/[A-Za-z0-9][A-Za-z0-9._-]{0,127}){0,2}$")
+SOURCE_URL = "https://github.com/Shatoshinakamoto/P2P-AI"
+LICENSE = "Apache-2.0"
+SUMS = "SHA256SUMS"
+# cosign v3 signs with a "signing config" by default, which always includes the public Rekor
+# transparency log. Offline (private) signing switches that off and the log upload with it.
+NO_TLOG = ["--use-signing-config=false", "--tlog-upload=false"]
+SUMS_BUNDLE = "SHA256SUMS.sigstore.json"
+
+
+class ReleaseError(Exception):
+    """A step failed; the message is safe to print (no secrets)."""
+
+
+def run(args: list[str], *, env: dict[str, str] | None = None, capture: bool = True,
+        timeout: int = 3600, cwd: Path = ROOT) -> str:
+    """Run a command (argument list, no shell) and return stdout.
+
+    Args:
+        args: program and arguments. Never passed to a shell (CWE-78).
+        env: child environment (default: inherited).
+        capture: capture stdout (True) or let it stream to the console (False, for builds).
+        timeout: seconds before the command is killed (CWE-400).
+        cwd: working directory.
+    Returns:
+        stdout as text ("" when not captured).
+    Raises:
+        ReleaseError: non-zero exit, timeout or missing program. The message names the program
+            and shows the last stderr lines, which come from docker/git/cosign and hold no secrets
+            (passphrases only travel through the environment).
+    """
+    try:
+        proc = subprocess.run(args, cwd=cwd, env=env, timeout=timeout, check=False,
+                              stdout=subprocess.PIPE if capture else None,
+                              stderr=subprocess.PIPE if capture else None)
+    except FileNotFoundError:
+        raise ReleaseError(f"{args[0]} not found on PATH") from None
+    except subprocess.TimeoutExpired:
+        raise ReleaseError(f"{args[0]} {args[1] if len(args) > 1 else ''} timed out") from None
+    if proc.returncode != 0:
+        tail = ""
+        if capture and proc.stderr:
+            tail = "\n".join(proc.stderr.decode("utf-8", "replace").strip().splitlines()[-5:])
+        raise ReleaseError(f"{' '.join(args[:3])} ... exited {proc.returncode}\n{tail}".rstrip())
+    return proc.stdout.decode("utf-8", "replace") if capture and proc.stdout is not None else ""
+
+
+def check_version(version: str) -> str:
+    """Return `version` if it is vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N, else raise."""
+    if not VERSION_RE.fullmatch(version):
+        raise ReleaseError("version must look like v1.2.3 or v1.2.3-rc.1")
+    return version
+
+
+def check_prefix(prefix: str) -> str:
+    """Return the image name prefix (e.g. p2p-ai or ghcr.io/owner/p2p-ai) if valid, else raise."""
+    if not PREFIX_RE.fullmatch(prefix) or ".." in prefix or "//" in prefix:
+        raise ReleaseError("invalid --prefix (lowercase registry/repository path, e.g. ghcr.io/owner/p2p-ai)")
+    return prefix
+
+
+def select_images(names: str | None) -> list[str]:
+    """Parse --images a,b,c against IMAGES (default: all)."""
+    if not names:
+        return list(IMAGES)
+    chosen = [n.strip() for n in names.split(",") if n.strip()]
+    unknown = [n for n in chosen if n not in IMAGES]
+    if unknown or not chosen:
+        raise ReleaseError(f"unknown image(s): {', '.join(unknown) or '(none)'}; known: {', '.join(IMAGES)}")
+    return chosen
+
+
+def image_ref(prefix: str, name: str, version: str) -> str:
+    """The release tag of one image: <prefix>-<name>:<version>."""
+    return f"{prefix}-{name}:{version}"
+
+
+def dist_dir(version: str) -> Path:
+    """dist/<version>/ in the repository (git-ignored)."""
+    return ROOT / "dist" / version
+
+
+def git_state(version: str, allow_dirty: bool) -> tuple[str, int]:
+    """Return (commit, commit time) and enforce a clean tree at the release tag.
+
+    Security:
+        A release must be reproducible from a reviewed commit (NIST CM-2, SSDF PS.3): the tree
+        must be clean and, unless --allow-dirty (for test runs only), HEAD must carry the tag.
+    """
+    commit = run(["git", "rev-parse", "HEAD"]).strip()
+    when = int(run(["git", "log", "-1", "--format=%ct"]).strip())
+    dirty = run(["git", "status", "--porcelain", "--untracked-files=no"]).strip()
+    tags = run(["git", "tag", "--points-at", "HEAD"]).split()
+    if not allow_dirty:
+        if dirty:
+            raise ReleaseError("the working tree has uncommitted changes (commit them, or --allow-dirty for a test run)")
+        if version not in tags:
+            raise ReleaseError(f"HEAD is not tagged {version} (git tag -s {version}), or use --allow-dirty for a test run")
+    elif dirty or version not in tags:
+        print(f"WARNING: test release: tree {'dirty' if dirty else 'clean'}, tag {version} "
+              f"{'present' if version in tags else 'missing'}. Do not publish it.")
+    return commit, when
+
+
+def tool_run(tool: str, args: list[str], mounts: list[tuple[Path, str, bool]], *,
+             network: bool = False, env_names: tuple[str, ...] = (), env_values: dict[str, str] | None = None,
+             child_env: dict[str, str] | None = None, capture: bool = True) -> str:
+    """Run cosign or syft in its pinned container.
+
+    Args:
+        tool: key of TOOL_IMAGES.
+        args: arguments after the image (the tool's own command line).
+        mounts: (host path, container path, read_only) bind mounts.
+        network: give the container network access (registry pushes); default none.
+        env_names: environment variables passed through by name only, so secret values are not
+            in the docker command line or `docker inspect` (CWE-214).
+        env_values: non-secret variables to set.
+        child_env: environment of the docker CLI process (must hold the env_names values).
+        capture: capture stdout.
+    Security:
+        --cap-drop ALL, no-new-privileges, read-only root with a tmpfs HOME, --network none
+        unless needed, and only the given directories mounted (CIS Docker 5.3, 5.12, 5.25, 5.31).
+    """
+    cmd = ["docker", "run", "--rm", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+           "--read-only", "--tmpfs", "/tmp", "-e", "HOME=/tmp", "--pids-limit", "256", "--memory", "2g"]
+    if not network:
+        cmd += ["--network", "none"]
+    if hasattr(os, "getuid"):
+        # POSIX hosts: write output files as the invoking user, not root (CIS Docker 4.1).
+        cmd += ["--user", f"{os.getuid()}:{os.getgid()}"]
+    for host, target, ro in mounts:
+        # --mount handles Windows drive letters (D:\...) that the short -v syntax splits on ':'.
+        spec = f"type=bind,source={host},target={target}" + (",readonly" if ro else "")
+        cmd += ["--mount", spec]
+    for name in env_names:
+        cmd += ["-e", name]
+    for name, value in (env_values or {}).items():
+        cmd += ["-e", f"{name}={value}"]
+    cmd.append(TOOL_IMAGES[tool])
+    return run(cmd + args, env=child_env, capture=capture)
+
+
+def require_password() -> dict[str, str]:
+    """Return an environment that carries COSIGN_PASSWORD, or raise if it is missing or weak.
+
+    Security: at least 16 characters (NIST SP 800-63B length over composition); read from the
+    environment only and never printed.
+    """
+    pw = os.environ.get("COSIGN_PASSWORD", "")
+    if len(pw) < 16:
+        raise ReleaseError("set COSIGN_PASSWORD (at least 16 characters) in the environment")
+    return dict(os.environ)
+
+
+def key_dir(path: str) -> Path:
+    """Resolve the key directory and refuse one inside the repository (CWE-540)."""
+    kd = Path(path).expanduser().resolve()
+    try:
+        kd.relative_to(ROOT)
+    except ValueError:
+        return kd
+    raise ReleaseError("the key directory must be outside the repository")
+
+
+# ---------------------------------------------------------------- subcommands
+
+def cmd_keygen(a: argparse.Namespace) -> None:
+    """Create cosign.key (encrypted with COSIGN_PASSWORD) and cosign.pub in the key directory."""
+    kd = key_dir(a.key_dir)
+    if (kd / "cosign.key").exists():
+        raise ReleaseError(f"{kd / 'cosign.key'} already exists; refusing to overwrite a signing key")
+    kd.mkdir(parents=True, exist_ok=True)
+    if os.name != "nt":
+        os.chmod(kd, 0o700)  # SECURITY: owner-only key directory (NIST SP 800-57, CWE-732).
+    env = require_password()
+    tool_run("cosign", ["generate-key-pair", "--output-key-prefix", "/keys/cosign"],
+             [(kd, "/keys", False)], env_names=("COSIGN_PASSWORD",), child_env=env)
+    if os.name != "nt":
+        os.chmod(kd / "cosign.key", 0o600)
+    else:
+        print("NOTE: on Windows, restrict the key folder to your account (icacls /inheritance:r).")
+    print(f"created {kd / 'cosign.key'} (encrypted) and {kd / 'cosign.pub'}")
+    print("Back up cosign.key and its passphrase separately (password manager or offline media).")
+    print("Publish cosign.pub where users get the release (it is not secret).")
+
+
+def cmd_build(a: argparse.Namespace) -> None:
+    """Build every selected image with OCI provenance labels and the release tag."""
+    version, prefix = check_version(a.version), check_prefix(a.prefix)
+    commit, when = git_state(version, a.allow_dirty)
+    env = dict(os.environ, SOURCE_DATE_EPOCH=str(when))
+    created = run(["git", "log", "-1", "--format=%cI"]).strip()
+    for name in select_images(a.images):
+        context, dockerfile = IMAGES[name]
+        ref = image_ref(prefix, name, version)
+        print(f"==> build {ref}")
+        labels = {
+            "org.opencontainers.image.title": f"p2p-ai-{name}",
+            "org.opencontainers.image.version": version,
+            "org.opencontainers.image.revision": commit,
+            "org.opencontainers.image.source": SOURCE_URL,
+            "org.opencontainers.image.licenses": LICENSE,
+            "org.opencontainers.image.created": created,
+        }
+        cmd = ["docker", "build", "-f", str(ROOT / dockerfile), "-t", ref]
+        for k, v in labels.items():
+            cmd += ["--label", f"{k}={v}"]
+        cmd.append(str(ROOT / context))
+        run(cmd, env=env, capture=False, timeout=7200)
+
+
+def cmd_package(a: argparse.Namespace) -> None:
+    """Write image tarballs, SBOMs, the source archive and images.txt into dist/<version>/."""
+    version, prefix = check_version(a.version), check_prefix(a.prefix)
+    commit, _ = git_state(version, a.allow_dirty)
+    out = dist_dir(version)
+    (out / "images").mkdir(parents=True, exist_ok=True)
+    (out / "sbom").mkdir(parents=True, exist_ok=True)
+    lines = []
+    for name in select_images(a.images):
+        ref = image_ref(prefix, name, version)
+        image_id = run(["docker", "image", "inspect", "--format", "{{.Id}}", ref]).strip()
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", image_id):
+            raise ReleaseError(f"unexpected image id for {ref}")
+        tar = out / "images" / f"{name}.tar"
+        print(f"==> save {ref} -> {tar.relative_to(ROOT)}")
+        run(["docker", "image", "save", "-o", str(tar), ref], timeout=3600)
+        print(f"==> sbom {name}")
+        # SECURITY: syft reads the saved tarball, not the Docker socket, and has no network.
+        tool_run("syft", ["scan", f"docker-archive:/in/{name}.tar", "--quiet",
+                          "-o", f"spdx-json=/out/{name}.spdx.json",
+                          "-o", f"cyclonedx-json=/out/{name}.cdx.json"],
+                 [(out / "images", "/in", True), (out / "sbom", "/out", False)],
+                 env_values={"SYFT_CHECK_FOR_APP_UPDATE": "false"})
+        lines.append(f"{name} {ref} {image_id}")
+    src = out / f"p2p-ai-{version}-src.tar.gz"
+    print(f"==> source archive {src.relative_to(ROOT)}")
+    run(["git", "archive", "--format=tar.gz", f"--prefix=p2p-ai-{version}/", "-o", str(src), commit])
+    (out / "images.txt").write_text(
+        f"# P2P-AI {version}, commit {commit}\n# name tag image-id (config digest)\n" + "\n".join(lines) + "\n",
+        encoding="utf-8", newline="\n")
+    print(f"packaged {len(lines)} image(s) in {out.relative_to(ROOT)}")
+
+
+def cmd_scan(a: argparse.Namespace) -> None:
+    """Scan each saved image tarball with trivy; fail on fixable HIGH/CRITICAL findings.
+
+    Security:
+        NIST RA-5 / SI-2, SSDF RV.1.1: the exact artifacts being released are scanned, not an
+        earlier build. trivy reads the tarball (no Docker socket). It needs the network only to
+        download its vulnerability database, cached in --cache-dir between runs.
+    """
+    version = check_version(a.version)
+    out = dist_dir(version)
+    cache = Path(a.cache_dir).expanduser().resolve()
+    cache.mkdir(parents=True, exist_ok=True)
+    (out / "scan").mkdir(parents=True, exist_ok=True)
+    failed = []
+    for name in select_images(a.images):
+        if not (out / "images" / f"{name}.tar").is_file():
+            raise ReleaseError(f"no images/{name}.tar; run `release.py package` first")
+        mounts = [(out / "images", "/in", True), (out / "scan", "/out", False), (cache, "/cache", False)]
+        base = ["image", "--cache-dir", "/cache", "--scanners", "vuln", "--no-progress", "--input", f"/in/{name}.tar"]
+        print(f"==> scan {name}")
+        # Full report (every severity, fixed or not) for the release and for triage.
+        tool_run("trivy", base + ["--format", "json", "--output", f"/out/{name}.trivy.json"], mounts, network=True)
+        try:
+            # The gate: fixable HIGH/CRITICAL fail, as in CI (accepted-risk policy for unfixed ones in
+            # docs/features/ci-security-scanning.md).
+            tool_run("trivy", base + ["--skip-db-update", "--severity", "HIGH,CRITICAL", "--ignore-unfixed",
+                                      "--exit-code", "1"], mounts, capture=False)
+        except ReleaseError:
+            failed.append(name)
+    if failed:
+        raise ReleaseError(f"fixable HIGH/CRITICAL findings in: {', '.join(failed)} (reports in {out / 'scan'})")
+    print(f"no fixable HIGH/CRITICAL findings; reports in {(out / 'scan').relative_to(ROOT)}")
+
+
+def sha256_file(path: Path) -> str:
+    """Hex SHA-256 of a file, read in 1 MiB chunks."""
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def cmd_sign(a: argparse.Namespace) -> None:
+    """Write SHA256SUMS for every file in dist/<version>/ and sign it with cosign."""
+    version = check_version(a.version)
+    out, kd = dist_dir(version), key_dir(a.key_dir)
+    if not (kd / "cosign.key").is_file():
+        raise ReleaseError(f"no {kd / 'cosign.key'}; run `release.py keygen` first")
+    files = sorted(p for p in out.rglob("*") if p.is_file() and p.name not in (SUMS, SUMS_BUNDLE, "cosign.pub"))
+    if not files:
+        raise ReleaseError(f"nothing to sign in {out}; run `release.py package` first")
+    body = "".join(f"{sha256_file(p)}  {p.relative_to(out).as_posix()}\n" for p in files)
+    (out / SUMS).write_text(body, encoding="utf-8", newline="\n")
+    env = require_password()
+    args = ["sign-blob", "--yes", "--key", "/keys/cosign.key", "--bundle", f"/out/{SUMS_BUNDLE}"]
+    if not a.tlog:
+        args += NO_TLOG
+    tool_run("cosign", args + [f"/out/{SUMS}"], [(kd, "/keys", True), (out, "/out", False)],
+             network=a.tlog, env_names=("COSIGN_PASSWORD",), child_env=env)
+    shutil.copyfile(kd / "cosign.pub", out / "cosign.pub")
+    print(f"signed {len(files)} file(s): {(out / SUMS).relative_to(ROOT)} + {SUMS_BUNDLE}")
+    print("cosign.pub was copied next to them for convenience; users must get the key from a "
+          "separate trusted place, not from the release itself.")
+
+
+def parse_sums(text: str) -> list[tuple[str, str]]:
+    """Parse SHA256SUMS lines (`<64 hex>  <relative path>`), refusing unsafe names (CWE-22)."""
+    entries = []
+    for n, line in enumerate(text.splitlines(), 1):
+        m = re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)
+        if not m or not SUMS_NAME_RE.fullmatch(m.group(2)) or ".." in m.group(2).split("/"):
+            raise ReleaseError(f"{SUMS} line {n} is malformed or names an unsafe path")
+        entries.append((m.group(1), m.group(2)))
+    if not entries:
+        raise ReleaseError(f"{SUMS} is empty")
+    return entries
+
+
+def cmd_verify(a: argparse.Namespace) -> None:
+    """Verify the SHA256SUMS signature with a public key, then every file it lists."""
+    version = check_version(a.version)
+    out = Path(a.dir).resolve() if a.dir else dist_dir(version)
+    pub = Path(a.public_key).expanduser().resolve()
+    if not pub.is_file():
+        raise ReleaseError(f"public key {pub} not found")
+    # SECURITY: the signature is checked before any file named in SHA256SUMS is trusted.
+    args = ["verify-blob", "--key", "/key/cosign.pub", "--bundle", f"/in/{SUMS_BUNDLE}"]
+    if not a.tlog:
+        # The bundle has no transparency-log entry (signed with --tlog-upload=false): trust
+        # rests on the public key alone, which the verifier obtained separately.
+        args += ["--insecure-ignore-tlog=true"]
+    tmp = Path(tempfile.mkdtemp(prefix="p2p-verify-"))
+    try:
+        shutil.copyfile(pub, tmp / "cosign.pub")
+        tool_run("cosign", args + [f"/in/{SUMS}"], [(tmp, "/key", True), (out, "/in", True)], network=a.tlog)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f"PASS signature on {SUMS}")
+    bad = 0
+    for digest, name in parse_sums((out / SUMS).read_text(encoding="utf-8")):
+        path = out / name
+        ok = path.is_file() and sha256_file(path) == digest
+        bad += not ok
+        print(f"{'PASS' if ok else 'FAIL'} {name}")
+    if bad:
+        raise ReleaseError(f"{bad} file(s) do not match {SUMS}")
+    if a.images:
+        verify_images(a, out, pub)
+    print("release verified")
+
+
+def registry_auth_dir(registry: str) -> Path:
+    """Write a private, temporary Docker config with registry credentials for cosign.
+
+    Security: values come from REGISTRY_USERNAME/REGISTRY_PASSWORD (environment only); the file
+    is created owner-only in a fresh mkdtemp directory and the caller deletes it (CWE-312).
+    """
+    user, password = os.environ.get("REGISTRY_USERNAME", ""), os.environ.get("REGISTRY_PASSWORD", "")
+    if not user or not password:
+        raise ReleaseError("set REGISTRY_USERNAME and REGISTRY_PASSWORD (a token with push rights)")
+    d = Path(tempfile.mkdtemp(prefix="p2p-regauth-"))
+    token = base64.b64encode(f"{user}:{password}".encode()).decode()
+    path = d / "config.json"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump({"auths": {registry: {"auth": token}}}, fh)
+    return d
+
+
+def cmd_publish(a: argparse.Namespace) -> None:
+    """Push the images, sign each pushed digest and attach its SPDX SBOM as an attestation."""
+    version, prefix = check_version(a.version), check_prefix(a.prefix)
+    git_state(version, a.allow_dirty)
+    if "/" not in prefix or "." not in prefix.split("/")[0]:
+        raise ReleaseError("--prefix must name a registry for publish, e.g. ghcr.io/owner/p2p-ai")
+    out, kd = dist_dir(version), key_dir(a.key_dir)
+    registry = prefix.split("/")[0]
+    env = require_password()
+    auth = registry_auth_dir(registry)
+    published = []
+    try:
+        for name in select_images(a.images):
+            ref = image_ref(prefix, name, version)
+            print(f"==> push {ref}")
+            run(["docker", "push", ref], capture=False)
+            digests = json.loads(run(["docker", "image", "inspect", "--format", "{{json .RepoDigests}}", ref]))
+            repo = ref.rsplit(":", 1)[0]
+            match = [d for d in digests if d.startswith(repo + "@sha256:")]
+            if not match:
+                raise ReleaseError(f"no registry digest for {ref} after push")
+            pinned = match[0]
+            sign = ["sign", "--yes", "--key", "/keys/cosign.key"] + ([] if a.tlog else NO_TLOG)
+            mounts = [(kd, "/keys", True), (auth, "/auth", True), (out / "sbom", "/sbom", True)]
+            common = dict(network=True, env_names=("COSIGN_PASSWORD",), env_values={"DOCKER_CONFIG": "/auth"},
+                          child_env=env)
+            print(f"==> sign {pinned}")
+            tool_run("cosign", sign + [pinned], mounts, **common)
+            print(f"==> attest SBOM {pinned}")
+            attest = ["attest", "--yes", "--key", "/keys/cosign.key", "--type", "spdxjson",
+                      "--predicate", f"/sbom/{name}.spdx.json"] + ([] if a.tlog else NO_TLOG)
+            tool_run("cosign", attest + [pinned], mounts, **common)
+            published.append(f"{name} {pinned}")
+    finally:
+        shutil.rmtree(auth, ignore_errors=True)
+    (out / "published.txt").write_text("\n".join(published) + "\n", encoding="utf-8", newline="\n")
+    print(f"published {len(published)} image(s); run `release.py sign` again so SHA256SUMS covers published.txt")
+
+
+def verify_images(a: argparse.Namespace, out: Path, pub: Path) -> None:
+    """Verify registry signatures and SBOM attestations for every digest in published.txt."""
+    listing = out / "published.txt"
+    if not listing.is_file():
+        raise ReleaseError("no published.txt in the release (images were not published)")
+    tmp = Path(tempfile.mkdtemp(prefix="p2p-verify-"))
+    try:
+        shutil.copyfile(pub, tmp / "cosign.pub")
+        for line in listing.read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) != 2 or not re.fullmatch(r"[a-z0-9._/:-]{1,255}@sha256:[0-9a-f]{64}", parts[1]):
+                raise ReleaseError("published.txt has a malformed line")
+            extra = [] if a.tlog else ["--insecure-ignore-tlog=true"]
+            tool_run("cosign", ["verify", "--key", "/key/cosign.pub"] + extra + [parts[1]],
+                     [(tmp, "/key", True)], network=True)
+            tool_run("cosign", ["verify-attestation", "--key", "/key/cosign.pub", "--type", "spdxjson"]
+                     + extra + [parts[1]], [(tmp, "/key", True)], network=True)
+            print(f"PASS signature and SBOM attestation {parts[1]}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse arguments and run one subcommand. Exit 0 on success, 1 on failure, 2 on usage."""
+    ap = argparse.ArgumentParser(description="Build, package, sign and verify a P2P-AI release.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def common(p: argparse.ArgumentParser, *, images: bool = True, prefix: bool = True) -> None:
+        p.add_argument("--version", required=True, help="release version, e.g. v1.0.0 or v1.0.0-rc.1")
+        if images:
+            p.add_argument("--images", help=f"comma-separated subset of: {', '.join(IMAGES)} (default: all)")
+        if prefix:
+            p.add_argument("--prefix", default="p2p-ai", help="image name prefix (default p2p-ai)")
+        p.add_argument("--allow-dirty", action="store_true",
+                       help="TEST RUNS ONLY: allow uncommitted changes and a missing tag")
+
+    k = sub.add_parser("keygen", help="create the cosign key pair (once)")
+    k.add_argument("--key-dir", default="~/.p2p-ai-release")
+    b = sub.add_parser("build", help="build the release images")
+    common(b)
+    pk = sub.add_parser("package", help="save images, write SBOMs, source archive, images.txt")
+    common(pk)
+    pb = sub.add_parser("publish", help="push, sign and attest images in a registry")
+    common(pb)
+    pb.add_argument("--key-dir", default="~/.p2p-ai-release")
+    pb.add_argument("--tlog", action="store_true", help="also record signatures in the public Rekor log")
+    sc = sub.add_parser("scan", help="trivy-scan the saved images (fixable HIGH/CRITICAL fail)")
+    sc.add_argument("--version", required=True)
+    sc.add_argument("--images", help=f"comma-separated subset of: {', '.join(IMAGES)} (default: all)")
+    sc.add_argument("--cache-dir", default="~/.cache/p2p-ai-trivy", help="trivy database cache")
+    s = sub.add_parser("sign", help="write and sign SHA256SUMS")
+    s.add_argument("--version", required=True)
+    s.add_argument("--key-dir", default="~/.p2p-ai-release")
+    s.add_argument("--tlog", action="store_true", help="also record the signature in the public Rekor log")
+    v = sub.add_parser("verify", help="verify a release with its public key")
+    v.add_argument("--version", required=True)
+    v.add_argument("--public-key", required=True, help="cosign.pub obtained from a trusted place")
+    v.add_argument("--dir", help="release directory (default dist/<version>)")
+    v.add_argument("--images", action="store_true", help="also verify registry signatures and attestations")
+    v.add_argument("--tlog", action="store_true", help="require transparency-log entries")
+    a = ap.parse_args(argv)
+    handlers = {"keygen": cmd_keygen, "build": cmd_build, "package": cmd_package,
+                "publish": cmd_publish, "scan": cmd_scan, "sign": cmd_sign, "verify": cmd_verify}
+    try:
+        handlers[a.cmd](a)
+    except ReleaseError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

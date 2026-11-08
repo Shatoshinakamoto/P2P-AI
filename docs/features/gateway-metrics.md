@@ -32,7 +32,7 @@ flowchart LR
 |---|---|---|---|
 | `p2p_gateway_http_requests_total` | counter | `route`, `code` | Requests by route class and status class (`2xx` to `5xx`). |
 | `p2p_gateway_http_request_duration_seconds` | histogram | `route` | Request duration, including streamed responses. Buckets: 5 ms, 25 ms, 100 ms, 250 ms, 500 ms, 1, 2.5, 5, 10, 30, 60, 120 and 300 s. |
-| `p2p_gateway_errors_total` | counter | `code` | API errors by code, for example `unauthenticated`, `rate_limit_exceeded`, `concurrency_limit`, `quota_exceeded`, `no_capacity`, `shared_state_unavailable`, `locked_out`. At most 64 distinct codes; any more are counted as `other`. |
+| `p2p_gateway_errors_total` | counter | `code` | API errors by code, for example `unauthenticated`, `rate_limit_exceeded`, `concurrency_limit`, `quota_exceeded`, `no_capacity`, `no_eligible_node` (no node at the required trust level), `shared_state_unavailable`, `locked_out`. At most 64 distinct codes; any more are counted as `other`. |
 | `p2p_gateway_auth_failures_total` | counter | none | Requests with a missing or wrong API key, admin key or metrics token. |
 | `p2p_gateway_inflight_requests` | gauge | none | Inference requests running on this replica. |
 | `p2p_gateway_nodes` | gauge | `state` (`online`, `offline`) | Nodes this replica knows, including the static local Ollama node. |
@@ -43,7 +43,7 @@ flowchart LR
 
 In the Python, TypeScript and Rust gateways `p2p_gateway_shared_state_enabled` is always 0, because they have no Redis support (`GATEWAY_REDIS_URL` is Go only).
 
-Route classes: `inference` (`/v1/chat/completions`, `/api/chat`, `/api/generate`), `models` (`/v1/models`, `/api/tags`, `/api/version`), `admin` (`/v1/admin/*`), `nodes` (`/v1/nodes/*`), `jobs` (`/v1/jobs/*`), `files` (`/v1/files*`, `/v1/uploads*`, `/v1/artifacts*`, `/v1/exports`), `account` (`/v1/usage`, `/v1/status`), `health`, `metrics`, `ui` (`/admin`), `other`.
+Route classes: `inference` (`/v1/chat/completions`, `/api/chat`, `/api/generate`), `models` (`/v1/models`, `/api/tags`, `/api/version`), `admin` (`/v1/admin/*`), `nodes` (`/v1/nodes/*`), `jobs` (`/v1/jobs/*`), `files` (`/v1/files*`, `/v1/uploads*`, `/v1/artifacts*`, `/v1/exports`), `projects` (`/v1/projects*`, `/v1/sessions/*`), `account` (`/v1/usage`, `/v1/status`), `health`, `metrics`, `ui` (`/admin`), `other`.
 
 ## 3. How it is secure
 | Concern | Control | Reference |

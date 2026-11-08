@@ -96,7 +96,7 @@ func (g *Gateway) handleArtifacts(w http.ResponseWriter, r *http.Request, ip str
 	id, download := m[1], m[2] != ""
 	switch {
 	case download && (r.Method == http.MethodGet || r.Method == http.MethodHead):
-		return g.serveAttachment(w, r, k, id, true)
+		return g.serveAttachment(w, r, k.ID, id, true)
 	case !download && r.Method == http.MethodGet:
 		rec, err := g.AttachmentStore.Get(k.ID, id)
 		if err != nil || !rec.isArtifact() {
@@ -194,7 +194,7 @@ func (g *Gateway) registerArtifact(info ArtifactInfo, r io.Reader) (*Attachment,
 	if err != nil {
 		return nil, err
 	}
-	if g.AttachmentStore.UsedBytes(info.Owner)+n > g.Cfg.UploadOwnerQuotaBytes {
+	if g.ownerUsedBytes(info.Owner)+n > g.Cfg.UploadOwnerQuotaBytes {
 		return nil, uploads.ErrQuota
 	}
 	var expires int64
@@ -289,7 +289,17 @@ func (g *Gateway) handleExports(w http.ResponseWriter, r *http.Request, ip strin
 	if total > g.Cfg.UploadMaxFileBytes {
 		return newErr(413, "selected files exceed the export size limit", "too_large")
 	}
-	if g.AttachmentStore.UsedBytes(k.ID)+total > g.Cfg.UploadOwnerQuotaBytes {
+	return g.runExport(w, k, recs, paths, nil, name, total, "")
+}
+
+// runExport checks quota and capacity, builds the ZIP and stores it as an export artifact
+// owned by the caller. names may be nil (flat names from the records). projectID, when set,
+// is recorded in the audit log line.
+func (g *Gateway) runExport(w http.ResponseWriter, k *APIKey, recs []*Attachment, paths, names []string, name string, total int64, projectID string) *apiErr {
+	if total > g.Cfg.UploadMaxFileBytes {
+		return newErr(413, "selected files exceed the export size limit", "too_large")
+	}
+	if g.ownerUsedBytes(k.ID)+total > g.Cfg.UploadOwnerQuotaBytes {
 		e := newErr(429, "upload quota exceeded", "quota_exceeded")
 		e.retry = 60
 		return e
@@ -316,7 +326,7 @@ func (g *Gateway) handleExports(w http.ResponseWriter, r *http.Request, ip strin
 		return e
 	}
 
-	tmpName, size, sum, err := writeExportZip(st.dir, recs, paths)
+	tmpName, size, sum, err := writeExportZip(st.dir, recs, paths, names)
 	if err != nil {
 		if errors.Is(err, errExportIntegrity) {
 			log.Printf("exports: a selected file failed its integrity check; export refused (key %s)", k.ID)
@@ -338,7 +348,11 @@ func (g *Gateway) handleExports(w http.ResponseWriter, r *http.Request, ip strin
 		g.queueScan(rec.ID)
 	}
 	// Audit: who exported how many files (ids only, never names, NIST AU-2/AU-3).
-	log.Printf("exports: key %s exported %d file(s) as artifact %s", k.ID, len(recs), rec.ID)
+	if projectID != "" {
+		log.Printf("exports: key %s exported %d file(s) of project %s as artifact %s", k.ID, len(recs), projectID, rec.ID)
+	} else {
+		log.Printf("exports: key %s exported %d file(s) as artifact %s", k.ID, len(recs), rec.ID)
+	}
 	resp := artifactResponse(rec)
 	resp["entries"] = len(recs)
 	send(w, 201, resp, nil)
@@ -353,8 +367,10 @@ var compressedTypes = map[string]bool{"image/png": true, "image/jpeg": true, "im
 	"image/webp": true, "application/zip": true, "application/pdf": true}
 
 // writeExportZip writes the files into a new ZIP in dir and returns its temp path, size and
-// SHA-256. The caller removes the temp file (or moves it into the store).
-func writeExportZip(dir string, recs []*Attachment, paths []string) (string, int64, string, error) {
+// SHA-256. names gives each entry's name (already validated: relative, "/" separators, no
+// ".."); nil derives flat names from the records (exportEntryNames). The caller removes the
+// temp file (or moves it into the store).
+func writeExportZip(dir string, recs []*Attachment, paths []string, names []string) (string, int64, string, error) {
 	f, err := os.CreateTemp(dir, "export-*.tmp") // 0600
 	if err != nil {
 		return "", 0, "", err
@@ -368,7 +384,19 @@ func writeExportZip(dir string, recs []*Attachment, paths []string) (string, int
 	h := sha256.New()
 	counter := &countWriter{}
 	zw := zip.NewWriter(io.MultiWriter(f, h, counter))
-	names := exportEntryNames(recs)
+	if names == nil {
+		names = exportEntryNames(recs)
+	}
+	manifest := exportManifestName
+	taken := make(map[string]bool, len(names))
+	for _, n := range names {
+		// SECURITY: compared as case-insensitive file systems compare names, so no entry can
+		// overwrite the manifest on extraction (CWE-178).
+		taken[portableFoldKey(n)] = true
+	}
+	for i := 2; taken[portableFoldKey(manifest)]; i++ {
+		manifest = exportManifestName + " (" + strconv.Itoa(i) + ")"
+	}
 	var sums strings.Builder
 	for i, rec := range recs {
 		method := zip.Deflate
@@ -397,7 +425,7 @@ func writeExportZip(dir string, recs []*Attachment, paths []string) (string, int
 		}
 		sums.WriteString(rec.SHA256 + "  " + names[i] + "\n")
 	}
-	mh := &zip.FileHeader{Name: exportManifestName, Method: zip.Deflate, Modified: time.Now().UTC()}
+	mh := &zip.FileHeader{Name: manifest, Method: zip.Deflate, Modified: time.Now().UTC()}
 	mh.SetMode(0o644)
 	mw, err := zw.CreateHeader(mh)
 	if err != nil {
@@ -424,36 +452,38 @@ type countWriter struct{ n int64 }
 
 func (c *countWriter) Write(p []byte) (int, error) { c.n += int64(len(p)); return len(p), nil }
 
-// windowsReserved are device names Windows will not create as files, with any extension.
-var windowsReserved = map[string]bool{"con": true, "prn": true, "aux": true, "nul": true,
-	"com1": true, "com2": true, "com3": true, "com4": true, "com5": true, "com6": true, "com7": true, "com8": true, "com9": true,
-	"lpt1": true, "lpt2": true, "lpt3": true, "lpt4": true, "lpt5": true, "lpt6": true, "lpt7": true, "lpt8": true, "lpt9": true}
-
 // exportEntryNames returns one unique ZIP entry name per record.
 //
 // SECURITY: names are the stored sanitized filenames (letters, digits, space, - _ . ( ),
-// no separators), so no entry can contain a path, ".." or a drive prefix (CWE-22). Names
-// are made unique case-insensitively, so extraction on Windows or macOS cannot overwrite one
-// entry with another, and Windows device names get a "_" prefix. The manifest name is
-// reserved.
+// no separators), so no entry can contain a path, ".." or a drive prefix (CWE-22). Letters
+// with a second canonical spelling are replaced (normalizationAmbiguous), names are made
+// unique under portableFoldKey, so extraction on Windows or macOS cannot overwrite one
+// entry with another (CWE-178), and Windows device names, judged by the text before the
+// first dot as Windows does, get a "_" prefix (CWE-67). The manifest name is reserved.
 func exportEntryNames(recs []*Attachment) []string {
-	used := map[string]bool{strings.ToLower(exportManifestName): true}
+	used := map[string]bool{portableFoldKey(exportManifestName): true}
 	out := make([]string, len(recs))
 	for i, rec := range recs {
-		name := rec.Filename
+		// SECURITY: records stored before this check may still hold ambiguous letters.
+		name := strings.Map(func(r rune) rune {
+			if normalizationAmbiguous(r) {
+				return '_'
+			}
+			return r
+		}, rec.Filename)
 		if name == "" {
 			name = "file"
 		}
+		if isWindowsDeviceName(name) {
+			name = "_" + name
+		}
 		ext := path.Ext(name)
 		base := strings.TrimSuffix(name, ext)
-		if windowsReserved[strings.ToLower(strings.TrimSpace(base))] {
-			base = "_" + base
-		}
 		candidate := base + ext
-		for n := 2; used[strings.ToLower(candidate)]; n++ {
+		for n := 2; used[portableFoldKey(candidate)]; n++ {
 			candidate = base + " (" + strconv.Itoa(n) + ")" + ext
 		}
-		used[strings.ToLower(candidate)] = true
+		used[portableFoldKey(candidate)] = true
 		out[i] = candidate
 	}
 	return out
