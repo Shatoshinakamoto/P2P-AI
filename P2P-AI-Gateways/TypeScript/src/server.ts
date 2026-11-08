@@ -11,10 +11,12 @@ import path from "node:path";
 import { Config, validateConfig } from "./config.js";
 import {
   AuthFailTracker, ApiKey, Json, KeyStore, Node, RateLimiter, Registry, Trust, checkEndpoint, compressMessages, estimateTokens,
-  filterToolCalls, gzipBody, meetsTrust, modelVramGb, parseTrust, safeEqual, signRequest, stricterTrust, validateMessages,
+  filterToolCalls, gzipBody, mayUse, modelVramGb, parseTrust, safeEqual, signRequest, stricterTrust, validateMessages,
   validateTools,
 } from "./core.js";
 import { Metrics, classifyRoute } from "./metrics.js";
+import { completionBody, finishReason, isRejectedLocal, modelNotFound, routeApi } from "./api_routes.js";
+import { OPTION_KEYS, capOutput, checkOptions } from "./options.js";
 
 export const VERSION = "1.0.0";
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets");
@@ -36,8 +38,11 @@ class Job {
   }
 }
 
-type Api = "openai" | "ollama" | "generate";
-interface Canon { model: string; messages: Json[]; tools: Json[] | null; stream: boolean; options: Json; api: Api; includeUsage: boolean; }
+export type Api = "openai" | "ollama" | "generate" | "completions";
+/** Canonical (Ollama-style) request regardless of the client API. */
+export interface Canon { model: string; messages: Json[]; tools: Json[] | null; stream: boolean; options: Json; api: Api; includeUsage: boolean; }
+/** Whether a stream is OpenAI server-sent events (chat or legacy completions) rather than Ollama NDJSON. */
+const isSse = (c: Canon): boolean => c.api === "openai" || c.api === "completions";
 
 function nodeBody(c: Canon, messages?: Json[], stream?: boolean, tools: Json[] | null | "keep" = "keep", options?: Json): Json {
   const b: Json = { model: c.model, messages: messages ?? c.messages, stream: stream ?? c.stream, options: options ?? c.options };
@@ -76,11 +81,21 @@ export function parseOpenAI(body: Json): Canon {
   }
   const err = validateMessages(msgs) ?? validateTools(body.tools);
   if (err) throw new ApiError(400, err, "invalid_request");
+  // SECURITY: generation options are type- and range-checked (options.checkOptions) and the output length is capped in
+  // infer (capOutput); invalid values get 400 (CWE-20, CWE-770)
   const options: Json = {};
-  if (typeof body.temperature === "number") options.temperature = body.temperature;
+  for (const f of ["temperature", "top_p", "seed"]) if (body[f] !== undefined && body[f] !== null) options[f] = body[f];
   const mt = body.max_tokens ?? body.max_completion_tokens;
-  if (Number.isInteger(mt) && mt > 0) options.num_predict = mt;
-  if (typeof body.top_p === "number") options.top_p = body.top_p;
+  if (mt !== undefined && mt !== null) {
+    if (!Number.isInteger(mt) || mt < 1) throw new ApiError(400, "max_tokens must be a positive integer", "invalid_request");
+    options.num_predict = mt;
+  }
+  if (body.stop !== undefined && body.stop !== null) {
+    if (Array.isArray(body.stop) && body.stop.length > 4) throw new ApiError(400, "invalid stop", "invalid_request"); // OpenAI's own limit
+    options.stop = body.stop;
+  }
+  const oe = checkOptions(options);
+  if (oe) throw new ApiError(400, oe, "invalid_request");
   return { model, messages: msgs, tools: body.tools ?? null, stream: !!body.stream, options, api: "openai",
     includeUsage: !!body.stream_options?.include_usage };
 }
@@ -106,7 +121,10 @@ export function parseOllama(body: Json, generate: boolean): Canon {
   if (e2) throw new ApiError(400, e2);
   const o = body.options && typeof body.options === "object" ? body.options : {};
   const options: Json = {};
-  for (const k of ["temperature", "num_predict", "top_p", "top_k", "seed", "stop", "num_ctx"]) if (k in o) options[k] = o[k];
+  // SECURITY: only allow-listed keys are copied, then type- and range-checked; output capped in infer (CWE-20, CWE-770)
+  for (const k of OPTION_KEYS) if (k in o) options[k] = o[k];
+  const oe = checkOptions(options);
+  if (oe) throw new ApiError(400, oe, "invalid_request");
   return { model, messages: msgs, tools: body.tools ?? null, stream: body.stream !== false, options, api: generate ? "generate" : "ollama", includeUsage: false };
 }
 
@@ -116,12 +134,17 @@ const toOpenAICalls = (calls: Json[]): Json[] => calls.map((c, i) => ({
 const nowIso = (): string => new Date().toISOString();
 const msgText = (msgs: Json[]): string => msgs.map((m) => m.content ?? "").join(" ");
 
-interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; }
+export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; }
 
 export class Gateway {
   keys: KeyStore; registry: Registry; ipLimit: RateLimiter; keyLimit: RateLimiter; fails: AuthFailTracker;
   signingKey: Buffer; jobs = new Map<string, Job>(); keyInflight = new Map<string, number>(); globalInflight = 0;
   avgStageS = 2; started = Date.now(); server?: http.Server; timer?: NodeJS.Timeout; metrics = new Metrics();
+  /** Local Ollama model name -> digest that failed a /api/pull digest check (api_routes.ts). refreshLocal keeps that
+   * name out of routing while Ollama still reports that digest, even if the delete failed (CWE-494). */
+  rejectedLocal = new Map<string, string>();
+  /** Set while POST /api/pull runs: one pull at a time (CWE-770). */
+  pulling = false;
   constructor(public cfg: Config) {
     this.keys = new KeyStore(cfg.adminKey, cfg.defaultMonthlyTokens, cfg.stateFile, cfg.defaultMinTrust);
     this.registry = new Registry(cfg.clusters, cfg.heartbeatTimeoutSec);
@@ -190,14 +213,19 @@ export class Gateway {
       if (!n.isStatic) continue;
       try {
         const r = await fetch(n.endpoint + "/api/tags", { signal: AbortSignal.timeout(5000) });
+        if (!r.ok) { await r.arrayBuffer(); continue; } // an error answer is not a heartbeat
         const d: any = await r.json();
-        n.models = (d.models ?? []).filter((m: any) => m?.name).map((m: any) => m.name);
+        // SECURITY: content that failed a pull's digest check is never routed (CWE-494)
+        const models = (d.models ?? []).filter((m: any) => m?.name && !isRejectedLocal(this, String(m.name), String(m.digest ?? ""))).map((m: any) => String(m.name));
+        // A reachable local Ollama counts as a heartbeat, which also clears its failure count, as in the Go gateway.
+        // Without it three transient errors took the local node out of routing for good.
+        this.registry.heartbeat(n, models);
       } catch { /* keep previous */ }
     }
   }
 
   // ---------------------------------------------------------------- plumbing
-  private send(res: http.ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
+  send(res: http.ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
     if (res.headersSent) return;
     const data = typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body);
     res.writeHead(status, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
@@ -257,7 +285,7 @@ export class Gateway {
     return String(req.headers["x-api-key"] ?? "").trim();
   }
 
-  private auth(c: Ctx, admin = false): ApiKey {
+  auth(c: Ctx, admin = false): ApiKey {
     const key = this.keys.authenticate(this.bearer(c.req));
     if (!key) { this.authFailed(c); throw new ApiError(401, "invalid or missing API key", "unauthenticated"); }
     this.fails.success(c.ip);
@@ -265,14 +293,14 @@ export class Gateway {
     return key;
   }
 
-  private enforce(key: ApiKey): void {
+  enforce(key: ApiKey): void {
     if (key.role === "admin") return;
     const [ok, ra] = this.keyLimit.allow(key.id, key.rps ?? undefined, key.rps ? Math.max(1, Math.floor(key.rps * 2)) : undefined);
     if (!ok) throw new ApiError(429, "rate limit exceeded", "rate_limit_exceeded", ra);
     if (key.monthlyCap !== null && this.keys.used(key.id).total_tokens >= key.monthlyCap) throw new ApiError(429, "monthly token quota exceeded", "quota_exceeded", 3600);
   }
 
-  private async body(c: Ctx): Promise<Json> {
+  async body(c: Ctx): Promise<Json> {
     const lim = this.cfg.maxBodyBytes;
     const cl = Number(c.req.headers["content-length"] ?? 0);
     if (cl > lim) throw new ApiError(413, "request too large", "too_large");
@@ -292,6 +320,8 @@ export class Gateway {
   private async route(c: Ctx): Promise<void> {
     const m = c.req.method ?? "GET"; const p = c.url.pathname; const r = this.registry;
     const ok = (b: unknown, s = 200, h: Record<string, string> = {}) => this.send(c.res, s, b, h);
+    // Model catalog, completions, embeddings, show, ps and pull (api_routes.ts).
+    if (await routeApi(this, c)) return;
     if (m === "GET" && p === "/health") return ok({ status: "ok", nodes_online: [...r.nodes.values()].filter((n) => r.online(n)).length });
     if (m === "GET" && p === "/metrics") return this.serveMetrics(c);
     if (m === "GET" && p === "/admin") return this.send(c.res, 200, readFileSync(path.join(ASSETS, "admin.html")),
@@ -315,7 +345,8 @@ export class Gateway {
     if (m === "POST" && p === "/v1/admin/keys") {
       this.auth(c, true); const b = await this.body(c);
       if ((b.monthly_token_cap != null && (!Number.isInteger(b.monthly_token_cap) || b.monthly_token_cap < 0)) || (b.rps != null && typeof b.rps !== "number")) throw new ApiError(400, "invalid cap or rps", "invalid_request");
-      try { const [k, secret] = this.keys.create(String(b.name ?? ""), b.role ?? "user", b.monthly_token_cap, b.rps, b.min_trust);
+      // SECURITY: min_trust and the optional per-key model allow-list are validated in KeyStore.create (CWE-20, OWASP API5)
+      try { const [k, secret] = this.keys.create(String(b.name ?? ""), b.role ?? "user", b.monthly_token_cap, b.rps, b.min_trust, b.models);
         return ok({ ...this.keys.publicKey(k), key: secret }, 201);
       } catch (e: any) { throw new ApiError(400, e.message, "invalid_request"); }
     }
@@ -328,8 +359,6 @@ export class Gateway {
     }
     if (m === "GET" && p === "/v1/admin/usage") { this.auth(c, true); return ok({ usage: [...this.keys.keys.keys()].map((k) => this.keys.report(k)) }); }
     if (m === "GET" && p === "/v1/usage") return ok(this.keys.report(this.auth(c).id));
-    if (m === "GET" && p === "/v1/models") { const k = this.auth(c); return ok({ object: "list", data: this.allModels(k.minTrust).map((id) => ({ id, object: "model", created: Math.floor(this.started / 1000), owned_by: "p2p-network" })) }); }
-    if (m === "GET" && p === "/api/tags") { const k = this.auth(c); return ok({ models: this.allModels(k.minTrust).map((n) => ({ name: n, model: n })) }); }
     if (m === "GET" && p === "/api/version") { this.auth(c); return ok({ version: "0.5.0-p2p-gateway-" + VERSION }); }
     if (m === "GET" && (mm = /^\/v1\/jobs\/([\w-]+)$/.exec(p))) {
       const k = this.auth(c); const j = this.jobs.get(mm[1]);
@@ -342,13 +371,6 @@ export class Gateway {
       return this.infer(c, key, canon);
     }
     throw new ApiError(404, "not found", "not_found");
-  }
-
-  /** Models on online nodes this key may use: a key never sees models that only lower-trust nodes serve. */
-  private allModels(minTrust: Trust): string[] {
-    const s = new Set<string>();
-    for (const n of this.registry.nodes.values()) if (this.registry.online(n) && meetsTrust(n.trust, minTrust)) n.models.forEach((x) => s.add(x));
-    return [...s].sort();
   }
 
   /**
@@ -376,7 +398,7 @@ export class Gateway {
       clusters: r.tiersStatus(), distributed: r.distributedStatus(),
       nodes: [...r.nodes.values()].map((n) => ({ id: n.id, name: n.name, kind: n.kind, cluster: n.cluster, trust: n.trust, vram_gb: n.vramGb,
         online: r.online(n), inflight: n.inflight, last_seen_s: Math.round((r.clock() - n.lastSeen) * 10) / 10, models: n.models })),
-      limits: { max_body_bytes: c.maxBodyBytes, key_rate_rps: c.keyRateRps, ip_rate_rps: c.ipRateRps,
+      limits: { max_body_bytes: c.maxBodyBytes, max_output_tokens: c.maxOutputTokens, key_rate_rps: c.keyRateRps, ip_rate_rps: c.ipRateRps,
         default_monthly_tokens: c.defaultMonthlyTokens, max_concurrent_per_key: c.maxConcurrentPerKey },
     };
   }
@@ -517,7 +539,12 @@ export class Gateway {
   }
 
   // ---------------------------------------------------------------- inference
-  private async infer(c: Ctx, key: ApiKey, canon: Canon): Promise<void> {
+  async infer(c: Ctx, key: ApiKey, canon: Canon): Promise<void> {
+    // SECURITY: the key's model allow-list is checked before any capacity or routing work; a refused model answers
+    // like an unknown one (OWASP API5, CWE-639, CWE-204)
+    if (!mayUse(key, canon.model)) throw modelNotFound();
+    // SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS) (CWE-770, OWASP API4)
+    capOutput(canon.options, this.cfg.maxOutputTokens);
     if (this.globalInflight >= this.cfg.maxConcurrentGlobal) throw new ApiError(503, "gateway busy", "overloaded", 1);
     if (key.role !== "admin" && (this.keyInflight.get(key.id) ?? 0) >= this.cfg.maxConcurrentPerKey) throw new ApiError(429, "too many concurrent requests", "concurrency_limit", 1);
     let mode = String(c.req.headers["x-p2p-mode"] ?? this.cfg.routingMode);
@@ -557,7 +584,7 @@ export class Gateway {
       }
       const gen = this.callStream(finals, body, job, ac.signal);
       const first = await gen.next(); // surfaces capacity/upstream errors as a proper HTTP status
-      c.res.writeHead(200, { "Content-Type": canon.api === "openai" ? "text/event-stream" : "application/x-ndjson", "X-P2P-Job-Id": job.id,
+      c.res.writeHead(200, { "Content-Type": isSse(canon) ? "text/event-stream" : "application/x-ndjson", "X-P2P-Job-Id": job.id,
         "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
       try {
         const [p, k] = await this.streamOut(c, canon, job, gen, first, msgs);
@@ -565,8 +592,8 @@ export class Gateway {
       } catch (e) {
         if (!(e instanceof ApiError)) throw e;
         job.state = "failed"; this.metrics.observeError(e.code);
-        const err = canon.api === "openai" ? { error: { message: e.message, type: e.code } } : { error: e.message };
-        c.res.write((canon.api === "openai" ? "data: " : "") + JSON.stringify(err) + "\n\n");
+        const err = isSse(canon) ? { error: { message: e.message, type: e.code } } : { error: e.message };
+        c.res.write((isSse(canon) ? "data: " : "") + JSON.stringify(err) + "\n\n");
       }
       c.res.end();
     } catch (e) { job.state = "failed"; throw e; }
@@ -580,9 +607,10 @@ export class Gateway {
   /**
    * The level this request needs: the key's min_trust, raised (never lowered) by an `X-P2P-Trust` header.
    * Security: allow-listed header (CWE-20); an unknown value is a 400 rather than silently ignored, so a client
-   * that asked for `private` with a typo does not get `trusted` routing it did not intend.
+   * that asked for `private` with a typo does not get `trusted` routing it did not intend. Not private: the
+   * embeddings route (api_routes.ts) applies the same rule.
    */
-  private requiredTrust(c: Ctx, key: ApiKey): Trust {
+  requiredTrust(c: Ctx, key: ApiKey): Trust {
     const raw = c.req.headers["x-p2p-trust"];
     if (raw === undefined || raw === "") return key.minTrust;
     const t = parseTrust(raw);
@@ -592,6 +620,10 @@ export class Gateway {
 
   private formatFull(c: Ctx, canon: Canon, job: Job, text: string, calls: Json[], r: Json, tp: number, tc: number): void {
     const h = { "X-P2P-Job-Id": job.id };
+    if (canon.api === "completions") {
+      return this.send(c.res, 200, completionBody(canon.model, "cmpl-" + randomBytes(8).toString("hex"), Math.floor(Date.now() / 1000), text,
+        finishReason(r), { prompt_tokens: tp, completion_tokens: tc, total_tokens: tp + tc }), h);
+    }
     if (canon.api === "openai") {
       const msg: Json = { role: "assistant", content: text || null };
       let fr = r.done_reason === "length" ? "length" : "stop";
@@ -610,11 +642,14 @@ export class Gateway {
   }
 
   private async streamOut(c: Ctx, canon: Canon, job: Job, gen: AsyncGenerator<Json>, first: IteratorResult<Json>, msgs: Json[]): Promise<[number, number]> {
-    const oid = "chatcmpl-" + randomBytes(8).toString("hex"); const created = Math.floor(Date.now() / 1000);
+    const oid = (canon.api === "completions" ? "cmpl-" : "chatcmpl-") + randomBytes(8).toString("hex"); const created = Math.floor(Date.now() / 1000);
     const acc: string[] = []; const calls: Json[] = []; let final: Json = {}; let n = 0; const budget = canon.options.num_predict || 512;
     const w = (s: string) => c.res.write(s);
     const oai = (delta: Json, fr: string | null = null) => "data: " + JSON.stringify({ id: oid, object: "chat.completion.chunk", created, model: canon.model, choices: [{ index: 0, delta, finish_reason: fr }] }) + "\n\n";
-    if (canon.api === "openai") { w(this.sseStatus(job)); w(oai({ role: "assistant", content: "" })); }
+    // one legacy text_completion event; fr stays null until the last one
+    const cmpl = (text: string, fr: string | null = null) => "data: " + JSON.stringify(completionBody(canon.model, oid, created, text, fr)) + "\n\n";
+    if (isSse(canon)) w(this.sseStatus(job));
+    if (canon.api === "openai") w(oai({ role: "assistant", content: "" }));
     let it = first;
     while (!it.done) {
       const chunk = it.value; const msg = chunk.message ?? { content: chunk.response ?? "" };
@@ -622,7 +657,7 @@ export class Gateway {
       if (piece) acc.push(piece);
       calls.push(...tc); n++; job.progress = Math.min(0.95, n / budget);
       if (chunk.done) final = chunk;
-      else if (canon.api === "openai") { if (piece) w(oai({ content: piece })); if (n % 16 === 0) w(this.sseStatus(job)); }
+      else if (isSse(canon)) { if (piece) w(canon.api === "openai" ? oai({ content: piece }) : cmpl(piece)); if (n % 16 === 0) w(this.sseStatus(job)); }
       else if (canon.api === "ollama") { const m: Json = { role: "assistant", content: piece }; if (tc.length) m.tool_calls = tc; w(JSON.stringify({ model: canon.model, created_at: nowIso(), message: m, done: false }) + "\n"); }
       else w(JSON.stringify({ model: canon.model, created_at: nowIso(), response: piece, done: false }) + "\n");
       it = await gen.next();
@@ -633,6 +668,10 @@ export class Gateway {
       if (calls.length) w(oai({ tool_calls: toOpenAICalls(calls) }));
       w(oai({}, calls.length ? "tool_calls" : final.done_reason === "length" ? "length" : "stop"));
       if (canon.includeUsage) w("data: " + JSON.stringify({ id: oid, object: "chat.completion.chunk", created, model: canon.model, choices: [], usage: { prompt_tokens: p, completion_tokens: k, total_tokens: p + k } }) + "\n\n");
+      w("data: [DONE]\n\n");
+    } else if (canon.api === "completions") {
+      w(cmpl("", finishReason(final)));
+      if (canon.includeUsage) w("data: " + JSON.stringify({ id: oid, object: "text_completion", created, model: canon.model, choices: [], usage: { prompt_tokens: p, completion_tokens: k, total_tokens: p + k } }) + "\n\n");
       w("data: [DONE]\n\n");
     } else {
       const last: Json = { model: canon.model, created_at: nowIso(), done: true, done_reason: final.done_reason ?? "stop", prompt_eval_count: p, eval_count: k };

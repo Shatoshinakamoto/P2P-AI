@@ -49,8 +49,10 @@ flowchart LR
 4. **No fallback.** When the filtered plan is empty the gateway answers 503. It asks the planner once more without
    the filter, only to choose the error code: `no_eligible_node` if lower-level nodes could have served the model,
    `no_capacity` if nothing could. That second answer is never used for routing.
-5. **Visibility.** `GET /v1/models` and `GET /api/tags` show only models that nodes at or above the key's `min_trust`
-   serve. `GET /v1/jobs/{id}` shows the required level (`trust`) and never names the nodes. `GET /v1/status` (admin)
+5. **Visibility.** `GET /v1/models`, `GET /v1/models/{id}`, `GET /api/tags` and `GET /api/ps` show only models that
+   nodes at or above the key's `min_trust` serve (the live catalog, [gateway-api-routes.md](gateway-api-routes.md)).
+   Embeddings (`/v1/embeddings`, `/api/embed`, `/api/embeddings`) follow the same routing rule as chat: only nodes at
+   or above the required level, else 503 `no_eligible_node`. `GET /v1/jobs/{id}` shows the required level (`trust`) and never names the nodes. `GET /v1/status` (admin)
    shows every node's `trust` and the two settings.
 
 Code: `TypeScript/src/core.ts` (`Trust`, `parseTrust`, `meetsTrust`, `stricterTrust`, `KeyStore`, `Registry`),

@@ -81,8 +81,47 @@ export const meetsTrust = (node: Trust, required: Trust): boolean => trustRank(n
 /** The stricter of two requirements: a request header can only raise a key's requirement, never lower it. */
 export const stricterTrust = (a: Trust, b: Trust): Trust => (trustRank(a) >= trustRank(b) ? a : b);
 
-/** minTrust: the lowest node level this key's requests may use (docs/public-network.md 2.3). */
-export interface ApiKey { id: string; name: string; role: "admin" | "user"; hash: string; monthlyCap: number | null; rps: number | null; minTrust: Trust; }
+/**
+ * An API key (hash only). minTrust: the lowest node level this key's requests may use (docs/public-network.md 2.3).
+ * models: optional model allow-list (see mayUse); undefined/empty = every model.
+ */
+export interface ApiKey { id: string; name: string; role: "admin" | "user"; hash: string; monthlyCap: number | null; rps: number | null; minTrust: Trust; models?: string[]; }
+
+// ---- model allow-lists
+/** Accepted model names: Ollama names (llama3.2:1b, hf.co/org/x:Q4_K_M) without spaces, quotes or control characters. */
+export const MODEL_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$/;
+export const MAX_KEY_MODELS = 64;
+
+/**
+ * Validate a key's model allow-list.
+ * @param models undefined/null (no list) or an array of model names or prefixes ending in "*" ("*" alone allows all)
+ * @returns an error message, or null when valid
+ * Security: entries must match the model-name pattern, so no control characters reach logs or JSON (CWE-20,
+ * CWE-117); at most 64 entries (CWE-770).
+ */
+export function validModelScope(models: unknown): string | null {
+  if (models === undefined || models === null) return null;
+  if (!Array.isArray(models) || models.length > MAX_KEY_MODELS) return "models must be a list of at most 64 model names";
+  for (const m of models) {
+    if (typeof m !== "string" || (m !== "*" && !MODEL_NAME_RE.test(m.endsWith("*") ? m.slice(0, -1) : m))) return "invalid model in models";
+  }
+  return null;
+}
+
+/** Drop a ":latest" tag, which Ollama treats as the same model. */
+export const modelBase = (m: string): string => (m.endsWith(":latest") ? m.slice(0, -7) : m);
+
+/**
+ * Whether key may list and use model.
+ * Security: the single entitlement check for the catalog and every inference route (OWASP API5, CWE-639); deny by
+ * default once a list is set. Admin keys and keys without a list may use every model.
+ */
+export function mayUse(key: ApiKey | undefined, model: string): boolean {
+  if (!key) return false;
+  if (key.role === "admin" || !key.models?.length) return true;
+  const b = modelBase(model);
+  return key.models.some((e) => (e.endsWith("*") ? model.startsWith(e.slice(0, -1)) : modelBase(e) === b));
+}
 interface Usage { prompt_tokens: number; completion_tokens: number; requests: number; }
 
 export class KeyStore {
@@ -95,15 +134,18 @@ export class KeyStore {
     this.load();
   }
   private add(k: ApiKey): void { this.keys.set(k.id, k); this.byHash.set(k.hash, k.id); }
-  create(name: string, role = "user", cap?: number | null, rps?: number | null, minTrust?: unknown): [ApiKey, string] {
+  create(name: string, role = "user", cap?: number | null, rps?: number | null, minTrust?: unknown, models?: unknown): [ApiKey, string] {
     if (role !== "user" && role !== "admin") throw new Error("role must be user or admin");
     if (!/^[\w .@-]{1,64}$/.test(name ?? "")) throw new Error("invalid name");
     // SECURITY: allow-list (CWE-20); an absent value takes the operator's default, never the most permissive level.
     const mt = minTrust === undefined || minTrust === null ? this.defaultMinTrust : parseTrust(minTrust);
     if (!mt) throw new Error("min_trust must be private, trusted or public");
+    const scopeErr = validModelScope(models); // SECURITY: validated model allow-list (CWE-20)
+    if (scopeErr) throw new Error(scopeErr);
     const secret = "p2p-" + randomBytes(32).toString("base64url"); // CSPRNG, 256-bit
     const key: ApiKey = { id: "k" + sha256Hex(secret).slice(0, 10), name, role, hash: sha256Hex(secret),
-      monthlyCap: role === "admin" ? null : (cap ?? this.defaultCap), rps: rps ?? null, minTrust: mt };
+      monthlyCap: role === "admin" ? null : (cap ?? this.defaultCap), rps: rps ?? null, minTrust: mt,
+      ...(Array.isArray(models) && models.length ? { models: [...models] as string[] } : {}) };
     this.add(key); this.dirty = true;
     return [key, secret];
   }
@@ -131,7 +173,10 @@ export class KeyStore {
     return { key_id: id, name: k.name, role: k.role, period: monthKey(), ...u, monthly_cap: cap,
       remaining: cap === null ? null : Math.max(0, cap - u.total_tokens) };
   }
-  publicKey(k: ApiKey): Json { return { id: k.id, name: k.name, role: k.role, monthly_cap: k.monthlyCap, rps: k.rps, min_trust: k.minTrust }; }
+  publicKey(k: ApiKey): Json {
+    return { id: k.id, name: k.name, role: k.role, monthly_cap: k.monthlyCap, rps: k.rps, min_trust: k.minTrust,
+      models: k.models?.length ? [...k.models] : null };
+  }
   save(): void {
     if (!this.stateFile || !this.dirty) return;
     this.dirty = false;
@@ -145,6 +190,9 @@ export class KeyStore {
     if (!this.stateFile || !existsSync(this.stateFile)) return;
     const d = JSON.parse(readFileSync(this.stateFile, "utf8"));
     for (const k of d.keys ?? []) {
+      // SECURITY: a malformed allow-list must not become "every model" (fail closed, CWE-636): the key is skipped,
+      // so it does not authenticate.
+      if (validModelScope(k?.models) !== null) { console.warn(`skipping key ${String(k?.id ?? "?").slice(0, 16)} in state file: invalid model allow-list`); continue; }
       // A key saved before trust levels existed has no minTrust: it gets the operator's default. An unknown value
       // (a hand-edited file) also gets the default, so a bad file can never widen a key to public.
       const stored = parseTrust(k.minTrust);
