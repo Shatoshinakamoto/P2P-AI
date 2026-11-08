@@ -22,7 +22,7 @@ step "Node Python";    (cd P2P-AI-Nodes/Python && python3 -m pytest -q)
 step "Node TS";        (cd P2P-AI-Nodes/TypeScript && npm ci && npm test)
 step "Node C++";       (cd P2P-AI-Nodes/CPP && cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure)
 step "Runtime C++";    (cd distributed-ai-model-network && cmake -S . -B build-ci -G Ninja && cmake --build build-ci && ctest --test-dir build-ci --output-on-failure)
-step "Web";            (cd p2p-ai-model-network/web && npm ci && npm run typecheck && npm run lint && npm test && npm run build)
+step "Web";            (cd P2P-AI-Web/TypeScript && npm ci && npm run typecheck && npm run lint && npm test && npm run build)
 
 if [[ "${1:-}" == "--e2e" ]]; then
   step "E2E matrix"

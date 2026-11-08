@@ -119,7 +119,7 @@ Every option and check: [docs/commands/compose-smoke.md](../docs/commands/compos
 | `distributed-ai-model-network` C++20 | Makefile build, runtime tests, smoke test |
 | `p2p-ai-model-network` Go gateway and worker modules | Each discovered `go.mod` |
 | `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` | Syntax check and pytest when test files exist |
-| `p2p-ai-model-network/web` TypeScript/Next.js | ESLint, typecheck, production build |
+| `P2P-AI-Web/TypeScript` TypeScript/Next.js | ESLint, typecheck, production build |
 | Planned Rust/other language directories | Automatically included once manifests are added |
 
 CI is defined by `.github/workflows/ci-cd.yml`. Integration tests require

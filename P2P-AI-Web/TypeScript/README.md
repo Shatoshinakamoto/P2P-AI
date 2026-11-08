@@ -4,7 +4,7 @@ Next.js 16 (App Router, React 19) application for P2P-AI (Distributed AI Inferen
 
 ## Project structure
 ```
-web/
+P2P-AI-Web/TypeScript/
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx, layout.tsx   # landing and root layout
@@ -31,7 +31,7 @@ Run one instance per database file. SQLite on a local volume does not support se
 ## Getting started (local development)
 Requires Node.js 22.
 ```bash
-cd p2p-ai-model-network/web
+cd P2P-AI-Web/TypeScript
 npm ci                      # exact versions from package-lock.json
 cp .env.example .env        # then edit; never commit .env
 npm run dev                 # http://localhost:3000

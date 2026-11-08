@@ -17,10 +17,10 @@ Inputs to the build are pinned so that a re-tagged or replaced upstream artifact
 | GitHub Actions | full commit SHA (version in a comment) | `.github/workflows/ci-cd.yml` |
 | gitleaks, trivy binaries | exact version and SHA-256 of the release archive | `scripts/ci-install-scanners.sh` |
 | govulncheck, cargo-audit, pip-audit | exact version | `security-scans` job |
-| Base images (python, golang, alpine, ubuntu, node) | `tag@sha256:` digest of the multi-arch index | `deploy/Dockerfile.*`, `distributed-ai-model-network/Dockerfile`, `p2p-ai-model-network/web/Dockerfile` |
+| Base images (python, golang, alpine, ubuntu, node) | `tag@sha256:` digest of the multi-arch index | `deploy/Dockerfile.*`, `distributed-ai-model-network/Dockerfile`, `P2P-AI-Web/TypeScript/Dockerfile` |
 | Compose third-party images (ollama, redis) | `tag@sha256:` digest. Ollama moved from `latest` to `0.40.13`. The unused postgres service was removed on 2026-11-02 | root `docker-compose.yml` |
 | Python packages in the node and bridge images | exact version and SHA-256 per file, installed with `--require-hashes --only-binary=:all:` | `deploy/requirements/*.txt` ([files/deploy-requirements.md](../files/deploy-requirements.md)) |
-| npm packages in the web image | `package-lock.json` versions and integrity hashes (`npm ci`); the runtime stage ships only the traced Next.js standalone server, without npm, corepack or yarn | `p2p-ai-model-network/web/Dockerfile`, `.dockerignore` ([files/web-dockerignore.md](../files/web-dockerignore.md)) |
+| npm packages in the web image | `package-lock.json` versions and integrity hashes (`npm ci`); the runtime stage ships only the traced Next.js standalone server, without npm, corepack or yarn | `P2P-AI-Web/TypeScript/Dockerfile`, `.dockerignore` ([files/web-dockerignore.md](../files/web-dockerignore.md)) |
 
 Dependabot (`.github/dependabot.yml`) proposes monthly grouped updates for Actions, base-image digests and the image Python locks. The compose images in the root `docker-compose.yml` are updated by hand (section 4).
 

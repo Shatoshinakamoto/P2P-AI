@@ -363,7 +363,7 @@ services:
     # used an unpinned base, ignored package-lock.json and shipped dev dependencies plus npm, which
     # failed the trivy image gate (CWE-494, CIS Docker 4.2/4.3). See docs/features/ci-security-scanning.md.
     build:
-      context: ./p2p-ai-model-network/web
+      context: ./P2P-AI-Web/TypeScript
       dockerfile: Dockerfile
     environment:
       # SQLite database file on the web_data volume (the app's only datastore).

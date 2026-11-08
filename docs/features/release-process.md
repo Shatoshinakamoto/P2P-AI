@@ -101,7 +101,7 @@ Dependency audits (each must report no unfixed HIGH or CRITICAL issue in product
 dependencies; record accepted moderate findings):
 
 ```bash
-(cd p2p-ai-model-network/web && npm audit --omit=dev)
+(cd P2P-AI-Web/TypeScript && npm audit --omit=dev)
 (cd P2P-AI-Gateways/TypeScript && npm audit --omit=dev)
 (cd P2P-AI-Nodes/TypeScript && npm audit --omit=dev)
 (cd P2P-AI-Gateways/Go && govulncheck ./...)

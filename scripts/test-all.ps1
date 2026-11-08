@@ -37,7 +37,7 @@ Step "Node C++"       "P2P-AI-Nodes\CPP"       {
 Step "Runtime C++"    "distributed-ai-model-network" {
     cmake -S . -B build-ci -G Ninja; if ($LASTEXITCODE -eq 0) { cmake --build build-ci }
     if ($LASTEXITCODE -eq 0) { ctest --test-dir build-ci --output-on-failure } }
-Step "Web"            "p2p-ai-model-network\web" {
+Step "Web"            "P2P-AI-Web\TypeScript" {
     npm ci; if ($LASTEXITCODE -eq 0) { npm run typecheck }
     if ($LASTEXITCODE -eq 0) { npm run lint }
     if ($LASTEXITCODE -eq 0) { npm test }

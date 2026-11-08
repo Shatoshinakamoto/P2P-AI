@@ -110,7 +110,7 @@ One-shot test container from `deploy/Dockerfile.node` (the test-tools image) run
 ### `web`
 | Key | Value | Security note |
 |---|---|---|
-| `build` | `p2p-ai-model-network/web/Dockerfile` | Digest-pinned Node base, `npm ci` from the lockfile, standalone server without npm or dev dependencies, runs as user `p2p` (CWE-494, CIS Docker 4.1-4.3). |
+| `build` | `P2P-AI-Web/TypeScript/Dockerfile` | Digest-pinned Node base, `npm ci` from the lockfile, standalone server without npm or dev dependencies, runs as user `p2p` (CWE-494, CIS Docker 4.1-4.3). |
 | `environment.DB_PATH` | `/data/p2p.db` | SQLite database on the `web_data` volume, the app's only datastore. |
 | `environment.GATEWAY_URL` | `http://gateway:8080` | Gateway mode. `OLLAMA_URL` is not set, so the web app has no route to any Ollama. |
 | `environment.NODE_ENV` | `production` | `Secure` session cookies (browsers accept them on `http://127.0.0.1` and `http://localhost`). |

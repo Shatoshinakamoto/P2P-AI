@@ -3,7 +3,7 @@
 Maps every requirement from the three design prompts (ChatGPT Next Prompt, Claude's Next Prompt, NemoTron) to its owning project/language, honest status and evidence.
 
 - **Latest audit:** pass 3, 2026-11-01, against `main` @ `4afc793` (merge of PR #6). See [Audit log](#audit-log).
-- **Names:** Project A = **P2P-AI-Nodes** (compute suppliers). Project B = **P2P-AI-Gateways** (control plane). `p2p-ai-model-network/web` = frontend. `distributed-ai-model-network/` = C++ distributed runtime (4th cluster). `p2p-ai-model-network/gateway` was a legacy Go gateway that **never compiled**; it is superseded by `P2P-AI-Gateways/Go` and was removed on 2026-11-08.
+- **Names:** Project A = **P2P-AI-Nodes** (compute suppliers). Project B = **P2P-AI-Gateways** (control plane). `P2P-AI-Web/TypeScript` = frontend. `distributed-ai-model-network/` = C++ distributed runtime (4th cluster). `p2p-ai-model-network/gateway` was a legacy Go gateway that **never compiled**; it is superseded by `P2P-AI-Gateways/Go` and was removed on 2026-11-08.
 - **Status legend:** ✅ implemented and verified by a recorded test/e2e run · 🟡 partial, simulated or only mock-verified · 📄 design/docs only · ⬜ not started · ⛔ deferred by ADR.
 - **What "verified" means:** run on one Windows host (Go 1.27, Rust 1.99, MinGW g++ 16.2, CMake/Ninja, Node, Python 3.12, Ollama + `granite4:3b`) via `scripts\test-all.ps1`, `scripts\e2e-matrix.ps1`, `scripts\e2e-tiers.ps1`. At that audit no GitHub Actions, Linux, Docker or multi-machine run had been recorded. Since then: CI ran green on GitHub on 2026-11-02, and the real-Ollama P2P Docker run passed on the maintainer's Windows 11 / Docker Desktop host on 2026-11-07 (201/0). Still none: Linux Docker, multi-machine. Source of the recorded results: [../STATUS.md](../STATUS.md). Every open goal: [MASTER-TODO.md](MASTER-TODO.md).
 - The reference demo (`distributed-p2p-gpu-network`, Desktop) was not readable by tools; R-036 is traced from prompt text only.
@@ -84,7 +84,7 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 | R-060 | `<Project>/<Language>/` folders | A/B | ✅ | Nodes: CPP, Go, Python, Rust, TypeScript. Gateways: Go, Python, Rust, TypeScript (+ NodeBridge). All build and pass tests (T-GW, T-ND). |
 | R-061 | Pick languages by compatibility | D | ✅ | [language-roadmap.md](language-roadmap.md). |
 | R-062 | Frontend not ported | W | ✅ | Decision recorded. |
-| R-063 | Rename A to P2P-AI-Nodes, B to P2P-AI-Gateways | all | 🟡 | New folders in use. Legacy `p2p-ai-model-network/` and `distributed-ai-model-network/` still hold the web app, worker and C++ runtime; the broken legacy Go `gateway/` was removed 2026-11-08. |
+| R-063 | Rename A to P2P-AI-Nodes, B to P2P-AI-Gateways | all | 🟡 | New folders in use. The broken legacy Go `gateway/` and the legacy `worker/` were removed and the web app moved to `P2P-AI-Web/TypeScript/` (all 2026-11-08). Still in legacy folders: the C++ runtime (`distributed-ai-model-network/`) and `p2p-ai-model-network/{protocol,cli,database}`. |
 | R-064 | Python for Nodes and Gateways | A/B | ✅ | `P2P-AI-Nodes/Python/p2pnode`, `P2P-AI-Gateways/Python/p2p_gateway`; T-ND, T-GW, E2E-M. |
 | R-065 | TypeScript for Nodes and Gateways | A/B | ✅ | `P2P-AI-Nodes/TypeScript`, `P2P-AI-Gateways/TypeScript`; T-ND, T-GW, E2E-M. |
 | R-066 | GUIs for Nodes and Gateways | A/B | 🟡 | Gateways: `/admin` GUI in all 4. Nodes: Node Manager dashboard and tray app for every node language (`P2P-AI-Nodes/Python/p2pmanager`: status, start/stop, settings, enrollment token, log; [features/node-manager.md](features/node-manager.md); T: `tests/test_manager.py`, `tests/test_manager_control.py`, browser run); installers still to do. Tkinter `gui/worker_gui.py` prototype never launched. Plan: [gui-roadmap.md](gui-roadmap.md). |
@@ -108,7 +108,7 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 3. P2P Docker network topology passed its runtime validation on Windows 11 / Docker Desktop on 2026-11-07 with all five node images, including the no-fallback outage tests; Linux Docker Engine, CI, a real browser run and node execution attribution remain open (R-055). Scanner signatures not verified with cosign (R-056); per-dependency licence review and a CLA/DCO policy still open (R-017).
 4. NodeBridge, rate limits and usage state are single-process/in-memory; web gateway mode uses one service key (R-032, R-034).
 5. AMD/Intel/Apple GPU detection mock-only; models must be pre-loaded in Ollama (R-001, R-067).
-6. Legacy folders not migrated (R-063). The broken legacy Go gateway was removed on 2026-11-08.
+6. Legacy folders not fully migrated (R-063): the C++ runtime and the protocol, peer-agent and database folders are still there. The broken legacy Go gateway was removed and the web app moved to `P2P-AI-Web/TypeScript/` on 2026-11-08.
 
 ## Audit log
 
@@ -116,6 +116,6 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 |---|---|---|---|
 | 1 | 2026-10-30 | Authoring branch | Written before any code was compiled. Superseded. |
 | 2 | 2026-10-30 / 2026-11-01 | Sibling worktrees, integration validation | Added tier e2e and web wiring notes; per-requirement table was not yet re-checked. |
-| 3 | 2026-11-01 | `main` @ `4afc793` (PR #6 merged) | Statuses re-derived from code and the recorded runs in STATUS.md. Code checked directly: gateway route tables and tool-call handling (`P2P-AI-Gateways/Go/internal/gateway/server.go`, `Python/p2p_gateway/server.py`), TLS config in gateways/nodes, web auth/crypto/usage/ratelimit (`p2p-ai-model-network/web/src/lib`), node layout and `spec/`, CI workflow jobs, absence of LICENSE/SBOM. Test counts and e2e results are taken from STATUS.md and READMEs; they were **not re-run in this docs-only pass**. Items moved to ✅ only where a recorded test or e2e covers them. |
+| 3 | 2026-11-01 | `main` @ `4afc793` (PR #6 merged) | Statuses re-derived from code and the recorded runs in STATUS.md. Code checked directly: gateway route tables and tool-call handling (`P2P-AI-Gateways/Go/internal/gateway/server.go`, `Python/p2p_gateway/server.py`), TLS config in gateways/nodes, web auth/crypto/usage/ratelimit (`P2P-AI-Web/TypeScript/src/lib`), node layout and `spec/`, CI workflow jobs, absence of LICENSE/SBOM. Test counts and e2e results are taken from STATUS.md and READMEs; they were **not re-run in this docs-only pass**. Items moved to ✅ only where a recorded test or e2e covers them. |
 
 > Release gate 2026-11-01 (main @ 00f7b08): test-all exit 0, Playwright 13/13; R-017 still blocked on owner licence decision ([LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md)); R-055 CI workflow fixed but no green GitHub run recorded; R-056 scan jobs added, unrun on GitHub. Statuses of R-007/R-051/R-067 and TLS-by-language unchanged (not proven).

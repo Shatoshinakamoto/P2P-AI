@@ -13,6 +13,32 @@
 - Mutation checks: 22 of 22 seeded faults make a test fail.
 - Real binaries on loopback: two projects copied to a Go node, gateway restarted, the node reattached and logged `prune removed 2`, the job workspace stayed. Docker check on `docker-compose.yml` (Go gateway and Go node test images from this commit's binaries, hardened as in the repo): the D1 steps all pass again, and the keep-list is sent on each node session.
 
+## 2026-11-08 - Web app moved to `P2P-AI-Web/TypeScript`
+
+### Changed
+- The web app moved from the legacy folder `p2p-ai-model-network/web/` to `P2P-AI-Web/TypeScript/`, following the
+  `<Project>/<Language>/` convention ([MASTER-TODO.md](MASTER-TODO.md) section 13, R-063). The code is unchanged apart
+  from one path in a comment in `src/lib/db.ts`; `git log --follow` keeps each file's history.
+- Every path that pointed at the old folder now points at the new one: the root `docker-compose.yml` build context, the
+  CI web job and its `npm audit` loop, Dependabot's npm directory (so dependency alerts keep covering the web app),
+  `scripts/{build,lint,test}-all.{sh,ps1}`, `scripts/e2e-tiers.ps1`, `scripts/p2p.py`, `scripts/release.py`,
+  `setup-p2p-network.sh`, and the docs that give the path as a location or a link. Older CHANGELOG and SECURITY-LOG
+  entries and the 2026-11 integration audit keep the old path, because they describe the tree as it was then.
+- New `P2P-AI-Web/README.md` (project page, like the gateway and node folders). `p2p-ai-model-network/README.md` and
+  `BUILD.md` now list only what is still there (`protocol/`, `cli/`, `database/`). README, DECISIONS (ADR-012 update),
+  REQUIREMENTS_TRACEABILITY (R-063), production-readiness and MASTER-TODO section 13 say the web app has moved and
+  the C++ runtime has not; that move waits for PR #52, which changes 39 files in `distributed-ai-model-network/`.
+
+### Verification
+- In `P2P-AI-Web/TypeScript`: `npm run lint`, `npm run typecheck`, `npx vitest run` (6 files, 93 tests) and
+  `npm run build` pass.
+- `docker compose -f docker-compose.yml config` (placeholder secrets) resolves the web build context to
+  `P2P-AI-Web/TypeScript`; `scripts/compose-hardening-check.py -f docker-compose.yml --placeholders` 42 passed, 0 failed;
+  `pytest scripts/test_release.py scripts/test_compose_hardening_check.py scripts/test_p2p_network_check.py` 25 passed;
+  `bash -n` on the changed shell scripts and `py_compile` on `p2p.py` and `release.py` pass. The PowerShell scripts were
+  not run (no PowerShell here); their only change is the folder string.
+- A relative-link check over every tracked Markdown file finds no broken links (none before the move either).
+
 ## 2026-11-08 - Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement, idle unload
 
 ### Added

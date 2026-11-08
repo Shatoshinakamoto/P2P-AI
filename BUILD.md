@@ -12,7 +12,7 @@ P2P-AI/
 ├── P2P-AI-Gateways/                # gateways: Go (reference, used in Docker), Python, TypeScript, Rust; NodeBridge (legacy)
 ├── P2P-AI-Nodes/                   # compute-supplier nodes: Python, Go, Rust, TypeScript, C++
 ├── distributed-ai-model-network/   # C++20 sharded-inference runtime (stage worker, mTLS, GGUF)
-├── p2p-ai-model-network/web/       # Next.js web app
+├── P2P-AI-Web/TypeScript/       # Next.js web app
 ├── deploy/                         # Dockerfiles, component Compose stack, peer-node Compose file
 └── scripts/                        # build, lint, test and Docker test runners
 ```
