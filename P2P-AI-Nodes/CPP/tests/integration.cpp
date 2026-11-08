@@ -476,6 +476,30 @@ TEST(status_server_loopback_only) {
   CHECK_EQ(n.run(true), 1);
 }
 
+// GET /status returns the full status (same keys as the other nodes) with hardware.gpus as a list.
+TEST(status_server_full_status_and_gpu_list) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  int port = 0;
+  { httplib::Server probe; port = probe.bind_to_any_port("127.0.0.1"); probe.stop(); }  // find a free loopback port, release it
+  CHECK(port > 0);
+  c.status_listen = "127.0.0.1:" + std::to_string(port);
+  c.hw_gpu_vram_gb = {8};
+  c.hw_gpu_vendors = {"nvidia"};
+  c.hw_gpu_models = {"Test GPU"};
+  Node n(c);
+  CHECK_EQ(n.run(true), 0);
+  httplib::Client cli("127.0.0.1", port);
+  auto r = cli.Get("/status");
+  CHECK(r && r->status == 200);
+  json b = json::parse(r->body);
+  for (const char* k : {"peer_id", "mode", "registered", "version", "hardware", "loaded", "counters", "active_jobs"}) CHECK(b.contains(k));
+  CHECK(b["registered"] == true);
+  CHECK(b["hardware"]["gpus"] == json::array({json{{"vendor", "nvidia"}, {"model", "Test GPU"}, {"vram_gb", 8.0}, {"backend", "cuda"}}}));
+  auto miss = cli.Get("/statusx");
+  CHECK(miss && miss->status == 404);
+}
+
 TEST(real_ollama_opt_in) {
   if (!std::getenv("P2P_REAL_OLLAMA")) return;
   Ollama ol("http://127.0.0.1:11434");

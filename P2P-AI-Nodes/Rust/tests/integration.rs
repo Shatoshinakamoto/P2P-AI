@@ -330,6 +330,61 @@ fn setup() -> (MockGateway, MockOllama, Node) {
     (gw, ol, n)
 }
 
+/// GET /status on the loopback status server returns the full status (the same keys as the other nodes), with
+/// `hardware.gpus` as a list of {vendor, model, vram_gb, backend}; unknown paths are 404.
+#[test]
+fn status_server_full_status_and_gpu_list() {
+    use std::io::{Read, Write};
+    let gw = MockGateway::new();
+    let ol = MockOllama::new(&[("llama3.2:1b", d('1'))]);
+    // Reserve a free loopback port, then let the node bind it.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let mut c = cfg_json(&gw, &ol);
+    c["status_listen"] = json!(format!("127.0.0.1:{port}"));
+    c["hardware"]["gpus"] = json!([{"vendor": "nvidia", "model": "Test GPU", "vram_gb": 8.0}]);
+    let n = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    assert_eq!(n.run(true), 0);
+    let get = |path: &str| -> String {
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        // Two writes on purpose: the server must read the whole request, not just the first segment.
+        s.write_all(format!("GET {path} HTTP/1.1\r\n").as_bytes())
+            .unwrap();
+        s.write_all(b"Host: 127.0.0.1\r\n\r\n").unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        out
+    };
+    let resp = get("/status");
+    let missing = get("/statusx");
+    // Stop only after both requests: once stopped, the listener closes and new connections are reset.
+    n.stop_handle()
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(missing.starts_with("HTTP/1.1 404"), "{missing}");
+    assert!(resp.starts_with("HTTP/1.1 200"), "{resp}");
+    let body: Value = serde_json::from_str(resp.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+    for k in [
+        "peer_id",
+        "mode",
+        "registered",
+        "version",
+        "hardware",
+        "loaded",
+        "counters",
+        "active_jobs",
+    ] {
+        assert!(body.get(k).is_some(), "missing {k}: {body}");
+    }
+    assert_eq!(body["registered"], true);
+    assert_eq!(
+        body["hardware"]["gpus"],
+        json!([{"vendor": "nvidia", "model": "Test GPU", "vram_gb": 8.0, "backend": "cuda"}])
+    );
+}
+
 fn clear_loaded(ol: &MockOllama) {
     ol.st.lock().unwrap().loaded.clear();
 }

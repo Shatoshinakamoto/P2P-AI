@@ -111,6 +111,7 @@ Config parse_config(const std::string& text) {
       for (auto& x : *g) {
         c.hw_gpu_vram_gb.push_back(num(x, "vram_gb"));
         c.hw_gpu_vendors.push_back(x.is_object() && x.contains("vendor") && x["vendor"].is_string() ? x["vendor"].get<std::string>() : "");
+        c.hw_gpu_models.push_back(x.is_object() && x.contains("model") && x["model"].is_string() ? x["model"].get<std::string>() : "");
       }
 
   if (c.node_name.empty() || c.gateway_url.empty() || c.gateway_id.empty()) throw runtime_error("node_name, gateway_url and gateway_id are required");

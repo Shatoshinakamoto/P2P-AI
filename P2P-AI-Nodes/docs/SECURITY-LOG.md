@@ -1,5 +1,8 @@
 # Security log
 
+## 2026-11-08 — Rust and C++ `/status` report the same fields as the other nodes
+- **Type:** accepted risk (information exposure on loopback). CWE-200 considered. The status server stays loopback-only (non-loopback `status_listen` is refused, CWE-668) and read-only. It now also returns hardware (CPU cores, RAM, GPU vendor, model, VRAM, backend), loaded model names and job counters, as the Go, Python and TypeScript nodes already did. A process of another local user could read these, as it can for those three nodes. It never returns key, token or config contents. The Rust server now reads until the end of the request headers with a 1 KiB cap and 2 s timeout (bounded, CWE-400), and serves a snapshot so local requests cannot drive Ollama calls.
+
 ## 2026-11-08 — Output-token cap per job
 - **Type:** hardening. CWE-770, CWE-400, CWE-1287. A missing, zero, negative or huge `max_tokens` no longer leaves generation unbounded: the node caps it with `max_output_tokens`, always sends `num_predict`, refuses bad values and cuts the stream at the cap. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Nodes cap generated tokens per job").
 

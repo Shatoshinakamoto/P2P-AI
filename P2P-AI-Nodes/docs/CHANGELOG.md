@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-11-08 - Rust and C++: full `/status` with a GPU list
+
+### Changed
+- Rust node `GET /status` now returns every NODE-SPEC section 9 key (`peer_id`, `mode`, `registered`, `version`, `loaded`, `hardware`, `counters`, `active_jobs`) instead of only `peer_id`, `mode` and `version`. It serves the snapshot from the last heartbeat cycle, so a local client cannot make the node query Ollama on every request.
+- C++ node `GET /status` now includes `hardware` (it was removed before sending).
+- Rust and C++ report `hardware.gpus` as a list of `{vendor, model, vram_gb, backend}` instead of a count, like the Go, Python and TypeScript nodes. A `hardware.gpus[].model` override in `node.json` is now kept (it was dropped).
+- NODE-SPEC section 9 lists the status keys and the GPU object shape.
+
+### Fixed
+- Rust status server: reads the request until the end of its headers (up to 1 KiB, 2 s timeout). It used to act on whatever arrived in the first TCP segment, so a request split over two segments could get a 404.
+
+### Verification
+- Rust `cargo test` unit 20, integration 19, clippy `-D warnings` clean (Linux and Windows targets); C++ `p2pnode_tests` 42/42 without TLS, 48/48 with OpenSSL.
+
 ## 2026-11-08 - Output-token cap (`max_output_tokens`) in all five nodes
 
 ### Added

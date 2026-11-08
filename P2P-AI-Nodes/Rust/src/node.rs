@@ -52,6 +52,9 @@ pub struct Node {
     autoload_busy: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
     jobs: Mutex<Vec<JoinHandle<()>>>,
+    // Last status() snapshot, refreshed every cycle and served by the loopback status server. A snapshot (rather
+    // than a live call) means a local client cannot make the node query Ollama on every request.
+    status_snap: Arc<Mutex<Value>>,
 }
 
 fn op_name(t: &str) -> &'static str {
@@ -108,6 +111,7 @@ impl Node {
             autoload_busy: Arc::new(AtomicBool::new(false)),
             stop: Arc::new(AtomicBool::new(false)),
             jobs: Mutex::new(vec![]),
+            status_snap: Arc::new(Mutex::new(json!({}))),
         })
     }
 
@@ -519,12 +523,15 @@ impl Node {
     pub fn run(&self, once: bool) -> i32 {
         // First CPU sample now, so the first heartbeat already reports Windows utilisation (NODE-SPEC 8.1).
         crate::models::prime_cpu_util();
+        self.refresh_status();
         if !self.cfg.status_listen.is_empty() && self.start_status().is_err() {
             return 1;
         }
         let mut backoff = 1.0f64;
         while !self.stop.load(Ordering::SeqCst) {
-            if self.cycle().is_err() {
+            let ok = self.cycle().is_ok();
+            self.refresh_status();
+            if !ok {
                 if once {
                     return 1;
                 }
@@ -559,14 +566,28 @@ impl Node {
         });
     }
 
+    /// Node status for the loopback status server and `--once` callers (same keys as the other four nodes).
+    /// `hardware.gpus` lists each GPU's vendor, model, VRAM and backend; nothing secret is included.
     pub fn status(&self) -> Value {
+        let gpus: Vec<Value> = self
+            .hw
+            .gpus
+            .iter()
+            .map(|g| json!({"vendor": g.vendor, "model": g.model, "vram_gb": g.vram_gb, "backend": g.backend}))
+            .collect();
         json!({"peer_id": self.ident.peer_id, "mode": self.cfg.mode, "registered": self.registered(), "version": VERSION,
-            "hardware": {"cpu_cores": self.hw.cpu_cores, "ram_gb": self.hw.ram_gb, "gpus": self.hw.gpus.len()},
+            "hardware": {"cpu_cores": self.hw.cpu_cores, "ram_gb": self.hw.ram_gb, "gpus": gpus},
             "loaded": self.loaded().iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
             "counters": *self.exec.counters.lock().unwrap(), "active_jobs": self.exec.active_jobs()})
     }
 
-    /// Loopback-only status endpoint (GET /healthz, GET /status).
+    /// Stores a fresh `status()` for the status server.
+    fn refresh_status(&self) {
+        let v = self.status();
+        *self.status_snap.lock().unwrap() = v;
+    }
+
+    /// Loopback-only status endpoint (GET /healthz, GET /status). /status serves the snapshot from the last cycle.
     fn start_status(&self) -> Result<(), String> {
         let (host, _) = self
             .cfg
@@ -578,8 +599,7 @@ impl Node {
         }
         let ln = TcpListener::bind(&self.cfg.status_listen).map_err(|e| e.to_string())?;
         let stop = self.stop.clone();
-        let peer = self.ident.peer_id.clone();
-        let mode = self.cfg.mode.clone();
+        let snap = self.status_snap.clone();
         ln.set_nonblocking(true).ok();
         std::thread::spawn(move || {
             while !stop.load(Ordering::SeqCst) {
@@ -587,8 +607,16 @@ impl Node {
                     Ok((mut s, _)) => {
                         let _ = s.set_nonblocking(false);
                         let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+                        // Read until the end of the request headers (a request can arrive in several TCP
+                        // segments), at most 1 KiB, within the 2 s read timeout (bounds slow or huge requests).
                         let mut buf = [0u8; 1024];
-                        let n = s.read(&mut buf).unwrap_or(0);
+                        let mut n = 0;
+                        while n < buf.len() && !buf[..n].windows(4).any(|w| w == b"\r\n\r\n") {
+                            match s.read(&mut buf[n..]) {
+                                Ok(0) | Err(_) => break,
+                                Ok(k) => n += k,
+                            }
+                        }
                         let line = String::from_utf8_lossy(&buf[..n])
                             .lines()
                             .next()
@@ -596,11 +624,8 @@ impl Node {
                             .to_string();
                         let (code, body) = if line.starts_with("GET /healthz") {
                             ("200 OK", json!({"ok": true}))
-                        } else if line.starts_with("GET /status") {
-                            (
-                                "200 OK",
-                                json!({"peer_id": peer, "mode": mode, "version": VERSION}),
-                            )
+                        } else if line.starts_with("GET /status ") || line == "GET /status" {
+                            ("200 OK", snap.lock().unwrap().clone())
                         } else {
                             ("404 Not Found", json!({}))
                         };

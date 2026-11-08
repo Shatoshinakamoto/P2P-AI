@@ -213,6 +213,7 @@ Hardware detect_hardware(const Config& c) {
     for (size_t i = 0; i < c.hw_gpu_vram_gb.size(); i++) {
       Gpu g;
       g.vendor = i < c.hw_gpu_vendors.size() ? c.hw_gpu_vendors[i] : "";
+      g.model = i < c.hw_gpu_models.size() ? c.hw_gpu_models[i] : "";
       g.backend = default_backend(g.vendor);
       g.vram_gb = c.hw_gpu_vram_gb[i]; g.free_gb = g.vram_gb;
       h.gpus.push_back(g);

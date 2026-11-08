@@ -151,10 +151,12 @@ python-xlib).
   `%LOCALAPPDATA%`).
 * **Sign-in link in browser history.** Useless after its first use or after 2 minutes.
 * **Node coverage, checked 2026-11-08** by running each node against the mock gateway and mock Ollama with the
-  manager and a browser: Python, Go and TypeScript show every field. The Rust node's `/status` sends only `peer_id`,
-  `mode` and `version` (being fixed in the node-hardening work), so the page shows "Running (registration not
-  reported)". Rust and C++ send `hardware.gpus` as a count, shown as "N GPU(s); this node does not report GPU
-  details". The C++ node was not run here (its build downloads are blocked in this environment).
+  manager and a browser: Python, Go and TypeScript show every field. Rust and C++ did not at first: the Rust
+  node's `/status` sent only `peer_id`, `mode` and `version`, and C++ left out `hardware` (both sent GPUs as a count
+  at most). Since the 2026-11-08 node-hardening change, both send every NODE-SPEC section 9 key with
+  `hardware.gpus` as a list of `{vendor, model, vram_gb, backend}`; their integration tests check this
+  (`status_server_full_status_and_gpu_list`). The manager still accepts a count, for older nodes. Rust serves the
+  snapshot taken at its last heartbeat cycle; the others answer live.
 * **Status values are the node's own claims** (for example hardware). The gateway decides what it believes; see
   [node-approval.md](node-approval.md).
 * Settings that need care (TLS files, key and token file locations, status address, hardware overrides) are edited in

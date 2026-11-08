@@ -115,7 +115,9 @@ Reported in every heartbeat and used by the `overloaded` policy check (`max_cpu_
 
 ## 9. Local status server (optional, loopback only)
 `status_listen` (default `127.0.0.1:8081`; empty disables; non-loopback refused): `GET /healthz`, `GET /status`
-(JSON: peer_id, mode, registered, loaded models, hardware, counters). No mutation endpoints.
+(JSON: `peer_id`, `mode`, `registered`, `version`, `loaded` (model names), `hardware` {`cpu_cores`, `ram_gb`,
+`gpus`: a list of objects with at least `vendor`, `model`, `vram_gb`}, `counters`, `active_jobs`). Every language
+returns all of these keys. No mutation endpoints; never secrets (no key, token or config file contents).
 
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,

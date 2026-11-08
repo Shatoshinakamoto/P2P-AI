@@ -309,6 +309,7 @@ pub fn detect(c: &Config) -> Hardware {
                 let vendor = c.hw_gpu_vendors.get(i).cloned().unwrap_or_default();
                 Gpu {
                     backend: default_backend(&vendor).into(),
+                    model: c.hw_gpu_models.get(i).cloned().unwrap_or_default(),
                     vendor,
                     vram_gb: *v,
                     free_gb: *v,

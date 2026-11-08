@@ -42,6 +42,8 @@ pub struct Config {
     pub hw_ram_gb: f64,
     pub hw_gpu_vram_gb: Vec<f64>,
     pub hw_gpu_vendors: Vec<String>,
+    /// `hardware.gpus[].model` overrides, same order as `hw_gpu_vram_gb` ("" when not given).
+    pub hw_gpu_models: Vec<String>,
 }
 
 /// Highest accepted `max_output_tokens`: far above any model's context, low enough to stop typos.
@@ -150,6 +152,20 @@ pub fn parse(text: &str) -> Result<Config, String> {
                 a.iter()
                     .map(|g| {
                         g.get("vendor")
+                            .and_then(|x| x.as_str())
+                            .unwrap_or("")
+                            .to_string()
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        hw_gpu_models: hw
+            .get("gpus")
+            .and_then(|g| g.as_array())
+            .map(|a| {
+                a.iter()
+                    .map(|g| {
+                        g.get("model")
                             .and_then(|x| x.as_str())
                             .unwrap_or("")
                             .to_string()

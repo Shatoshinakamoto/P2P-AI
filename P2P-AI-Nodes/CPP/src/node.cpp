@@ -323,11 +323,15 @@ int Node::run(bool once) {
   return 0;
 }
 
+// Node status for the loopback status server (same keys as the other four nodes). hardware.gpus lists each GPU's
+// vendor, model, VRAM and backend; nothing secret is included.
 json Node::status() {
   json l = json::array();
   for (auto& m : loaded()) l.push_back(m.name);
+  json gpus = json::array();
+  for (auto& g : hw.gpus) gpus.push_back({{"vendor", g.vendor}, {"model", g.model}, {"vram_gb", g.vram_gb}, {"backend", g.backend}});
   return {{"peer_id", ident->peer_id}, {"mode", cfg.mode}, {"registered", registered_.load()}, {"version", VERSION},
-          {"hardware", {{"cpu_cores", hw.cpu_cores}, {"ram_gb", hw.ram_gb}, {"gpus", hw.gpus.size()}}}, {"loaded", l},
+          {"hardware", {{"cpu_cores", hw.cpu_cores}, {"ram_gb", hw.ram_gb}, {"gpus", gpus}}}, {"loaded", l},
           {"counters", exec->counters()}, {"active_jobs", exec->active_jobs()}};
 }
 
@@ -340,11 +344,7 @@ void Node::start_status() {
   if (host != "127.0.0.1" && host != "localhost" && host != "::1" && host != "[::1]") throw std::runtime_error("status_listen must be loopback");
   status_.reset(new StatusSrv);
   status_->srv.Get("/healthz", [](const httplib::Request&, httplib::Response& r) { r.set_content("{\"ok\":true}", "application/json"); });
-  status_->srv.Get("/status", [this](const httplib::Request&, httplib::Response& r) {
-    json s = status();
-    s.erase("hardware");
-    r.set_content(dumps(s), "application/json");
-  });
+  status_->srv.Get("/status", [this](const httplib::Request&, httplib::Response& r) { r.set_content(dumps(status()), "application/json"); });
   if (!status_->srv.bind_to_port(host, port)) throw std::runtime_error("cannot bind status port");
   status_->th = std::thread([this] { status_->srv.listen_after_bind(); });
 }

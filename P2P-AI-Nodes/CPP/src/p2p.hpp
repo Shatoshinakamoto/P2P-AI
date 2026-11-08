@@ -80,6 +80,7 @@ struct Config {
   double hw_ram_gb = 0;
   std::vector<double> hw_gpu_vram_gb;
   std::vector<std::string> hw_gpu_vendors;
+  std::vector<std::string> hw_gpu_models;  // hardware.gpus[].model overrides, same order ("" when not given)
   TlsConfig tls;
 };
 Config parse_config(const std::string& text);  // throws std::runtime_error
