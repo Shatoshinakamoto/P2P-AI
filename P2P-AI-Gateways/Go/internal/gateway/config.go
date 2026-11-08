@@ -72,6 +72,16 @@ type Config struct {
 	// if missing, that must differ from GATEWAY_NODE_KEY_FILE (key separation). The plans'
 	// gateway_id is GatewayID. Empty = plan signing is off and its endpoints answer 404.
 	PlanKeyFile string
+	// Exec (GATEWAY_EXEC: "off" default, "admin" or "all") turns on POST /v1/runs (runs.go):
+	// a job runs in the sandbox runner of an attached peer. "off" answers 404. Needs
+	// GATEWAY_NODE_LISTEN. RunMaxRequestBytes (GATEWAY_RUN_MAX_REQUEST_BYTES, 12 MiB) bounds the
+	// request, RunMaxResultBytes (GATEWAY_RUN_MAX_RESULT_BYTES, 24 MiB) bounds a peer's result
+	// for a run it was sent, and RunMaxConcurrent (GATEWAY_RUN_MAX_CONCURRENT, 4) caps runs in
+	// flight, which bounds the memory runs can use.
+	Exec               string
+	RunMaxRequestBytes int64
+	RunMaxResultBytes  int64
+	RunMaxConcurrent   int
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -85,6 +95,7 @@ func DefaultConfig() Config {
 		ContextBudgetTokens: 32768, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
+		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4,
 	}
 }
 
@@ -212,6 +223,10 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
+	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
+	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
+	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))
+	c.RunMaxConcurrent = int(num("RUN_MAX_CONCURRENT", float64(c.RunMaxConcurrent)))
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
@@ -307,6 +322,9 @@ func (c *Config) Validate() error {
 		}
 	}
 	if err := validPlanConfig(c); err != nil {
+		return err
+	}
+	if err := validRunConfig(c); err != nil {
 		return err
 	}
 	// SECURITY: checked after the switch so that enabling TLS no longer skips the checks above

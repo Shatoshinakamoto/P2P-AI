@@ -36,6 +36,12 @@ type Server struct {
 	Verifier *node.EnvelopeVerifier
 	// Platform is the sandbox's capability record v1 (docs/features/peer-capabilities.md), or nil.
 	Platform map[string]any
+	// Network is "none" when the runner checked that its namespace has only loopback, or
+	// "present" when P2P_SANDBOX_ALLOW_NETWORK=1 let it start anyway (INSECURE, DEV ONLY).
+	// SECURITY: reported as-is, so a gateway can refuse a runner whose jobs could reach the
+	// network (gateways only send run_job to "none"). Empty is reported as "present": the
+	// value must be proven, not assumed (fail closed).
+	Network string
 	// AfterJob runs once the job's processes are gone and before the response is written. A
 	// non-nil error means the sandbox can no longer be trusted (for example its socket was
 	// replaced): the response is still sent, then Fatal is called.
@@ -53,7 +59,11 @@ func (s *Server) maxRequestBytes() int64 {
 // Info is the body of GET /v1/sandbox/info.
 func (s *Server) Info() map[string]any {
 	l := s.Runner.Limits
-	return map[string]any{"version": Version, "network": "none",
+	network := s.Network
+	if network != "none" {
+		network = "present"
+	}
+	return map[string]any{"version": Version, "network": network,
 		"limits": map[string]any{"max_wall_s": l.MaxWallS, "max_step_s": l.MaxStepS, "max_steps": l.MaxSteps,
 			"max_output_bytes": l.MaxOutputBytes, "max_files": l.MaxFiles, "max_files_bytes": l.MaxFilesBytes,
 			"max_artifact_bytes": l.MaxArtifact, "max_artifact_files": l.MaxArtifactN},

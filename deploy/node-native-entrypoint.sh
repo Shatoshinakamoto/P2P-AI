@@ -37,6 +37,9 @@
 #   P2P_NODE_PLATFORM             optional capability record v1 (docs/platform-roadmap.md phase 2):
 #                                 "auto" (default) runs /app/probe-platform.sh, "off" sends none,
 #                                 or an absolute path to an operator-written JSON file
+#   P2P_NODE_SANDBOX_SOCKET       optional absolute path of a p2psandbox runner's Unix socket
+#                                 (docs/features/sandbox-runner.md). Unset (default) = run_job
+#                                 commands are refused. Go node only (P2P_NODE_LANG=go).
 # Outputs: /tmp/node.json (owner-only; holds only public values and file paths),
 #   /tmp/platform.json (owner-only, P2P_NODE_PLATFORM=auto only),
 #   /tmp/enroll_token (owner-only, only when P2P_NODE_ENROLL_TOKEN is used), then the node process.
@@ -289,6 +292,17 @@ case "${P2P_NODE_PLATFORM:-auto}" in
         ;;
 esac
 
+# ---- Sandbox runner (docs/features/sandbox-runner.md, platform roadmap phase 3). The node never
+# runs job code itself; with a socket it forwards gateway-signed run_job commands to the runner
+# container. SECURITY: opt-in (NIST CM-7), and refused for node languages that do not forward
+# run_job yet, instead of being silently ignored (fail closed).
+sandbox_line=""
+if [ -n "${P2P_NODE_SANDBOX_SOCKET:-}" ]; then
+    [ "$lang" = "go" ] || die "P2P_NODE_SANDBOX_SOCKET is supported by the Go node only (P2P_NODE_LANG=go)"
+    check P2P_NODE_SANDBOX_SOCKET "$P2P_NODE_SANDBOX_SOCKET" '/[A-Za-z0-9._/-]{1,99}'
+    sandbox_line="  \"sandbox_socket\": \"$P2P_NODE_SANDBOX_SOCKET\","
+fi
+
 cfg=/tmp/node.json
 # SECURITY: owner-only config file (it holds no secret, but nothing else needs to read it).
 umask 077
@@ -310,6 +324,7 @@ umask 077
     if [ -n "$tls_line" ]; then printf '%s\n' "$tls_line"; fi
     if [ -n "$hw_line" ]; then printf '%s\n' "$hw_line"; fi
     if [ -n "$platform_line" ]; then printf '%s\n' "$platform_line"; fi
+    if [ -n "$sandbox_line" ]; then printf '%s\n' "$sandbox_line"; fi
     # SECURITY: the status server stays on loopback inside the container (CWE-668).
     # Last key, so it carries no trailing comma whichever optional lines were written.
     printf '  "status_listen": "127.0.0.1:8081"\n'

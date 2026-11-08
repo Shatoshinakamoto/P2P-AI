@@ -1,0 +1,353 @@
+package gateway
+
+// runs_test.go -- POST /v1/runs (runs.go): strict request validation, peer choice, the
+// re-validation of what a peer returns, the result size bound and the exec modes.
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func sandboxRecord(network string) Map {
+	return Map{"version": "0.1.0", "network": network, "limits": Map{"max_wall_s": 600.0, "max_steps": 16.0},
+		"platform": samplePlatform()}
+}
+
+// sendCapsWith re-sends the fake node's capabilities with extra fields (sandbox, mode, ...).
+func (f *fakeNode) sendCapsWith(extra Map) {
+	f.t.Helper()
+	caps := Map{"peer_id": f.peer, "node_name": "docker-live-node", "cpu_cores": 4, "system_ram_bytes": 16 << 30,
+		"devices": []Map{{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "backend": "cpu"}},
+		"loaded":  []Map{{"name": "m", "digest": strings.Repeat("a", 64), "vram_bytes": 0}}}
+	for k, v := range extra {
+		caps[k] = v
+	}
+	if st, m := f.post("/v1/node/capabilities", f.token, caps); st != 200 {
+		f.t.Fatalf("capabilities = %d %v", st, m)
+	}
+}
+
+func (f *fakeNode) setRunJob(h func(body Map) Map) {
+	f.mu.Lock()
+	f.runJob = h
+	f.mu.Unlock()
+}
+
+func (f *fakeNode) runJobs() []Map {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]Map{}, f.jobs...)
+}
+
+// evidenceFor is what a well-behaved runner returns for body, with zip as the artifact.
+func evidenceFor(body Map, zip []byte, stdout string) Map {
+	n := len(body["steps"].([]any))
+	steps := []any{}
+	for i := 0; i < n; i++ {
+		steps = append(steps, Map{"index": float64(i), "argv": []any{"true"}, "cwd": "", "exit_code": 0.0, "timed_out": false,
+			"duration_ms": 3.0, "stdout": stdout, "stderr": "", "stdout_bytes": float64(len(stdout)), "stderr_bytes": 0.0,
+			"truncated": false, "injected": "<script>"})
+	}
+	ev := Map{"job_id": body["job_id"], "runner_version": "0.1.0", "status": "succeeded",
+		"started_at": "2026-11-08T07:00:00.123Z", "duration_ms": 10.0, "steps": steps, "extra_field": "dropped"}
+	res := Map{"evidence": ev}
+	if zip != nil {
+		sum := sha256.Sum256(zip)
+		ev["artifact"] = Map{"name": "artifact.zip", "bytes": float64(len(zip)), "sha256": hex.EncodeToString(sum[:]),
+			"files": []any{"out/a.txt"}, "skipped": 0.0, "truncated": false}
+		res["artifact_zip_b64"] = base64.StdEncoding.EncodeToString(zip)
+	}
+	return Map{"ok": true, "result": res}
+}
+
+func runBody(extra Map) Map {
+	b := Map{"steps": []any{Map{"argv": []any{"python3", "-c", "print(1)"}}}, "wall_s": 30.0}
+	for k, v := range extra {
+		b[k] = v
+	}
+	return b
+}
+
+func TestRunConfigValidation(t *testing.T) {
+	base := func() Config {
+		c := DefaultConfig()
+		c.AdminKey, c.EnrollToken = adminKey, enroll
+		return c
+	}
+	c := base()
+	if err := c.Validate(); err != nil || c.Exec != "off" {
+		t.Fatalf("default must be valid and off: %v %q", err, c.Exec)
+	}
+	for name, mod := range map[string]func(*Config){
+		"unknown mode":         func(c *Config) { c.Exec = "yes" },
+		"exec without nodes":   func(c *Config) { c.Exec = "all" },
+		"request bound small":  func(c *Config) { c.RunMaxRequestBytes = 1024 },
+		"request bound large":  func(c *Config) { c.RunMaxRequestBytes = 33 << 20 },
+		"result bound small":   func(c *Config) { c.RunMaxResultBytes = 1024 },
+		"result bound large":   func(c *Config) { c.RunMaxResultBytes = 65 << 20 },
+		"no concurrent runs":   func(c *Config) { c.RunMaxConcurrent = 0 },
+		"too many concurrency": func(c *Config) { c.RunMaxConcurrent = 65 },
+	} {
+		c := base()
+		mod(&c)
+		if err := validRunConfig(&c); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	get := func(k string) string {
+		return map[string]string{"GATEWAY_ADMIN_KEY": adminKey, "GATEWAY_EXEC": " Admin "}[k]
+	}
+	if _, err := ConfigFromEnv(get); err == nil || !strings.Contains(err.Error(), "GATEWAY_NODE_LISTEN") {
+		t.Fatalf("GATEWAY_EXEC=admin without node attachment: %v", err)
+	}
+}
+
+func TestParseRunRequestRefusesHostileInput(t *testing.T) {
+	step := func(m Map) Map { return runBody(Map{"steps": []any{m}}) }
+	file := func(m Map) Map { return runBody(Map{"files": []any{m}}) }
+	okFile := Map{"name": "a.py", "gzip_b64": "H4sIAAAAAAAA/wMAAAAAAAAAAAA=", "sha256": strings.Repeat("a", 64)}
+	cases := map[string]Map{
+		"unknown key": runBody(Map{"shell": "rm -rf /"}),
+		"no steps":    runBody(Map{"steps": []any{}}),
+		"too many steps": runBody(Map{"steps": func() []any {
+			l := []any{}
+			for i := 0; i < 17; i++ {
+				l = append(l, Map{"argv": []any{"true"}})
+			}
+			return l
+		}()}),
+		"shell string":         step(Map{"argv": "rm -rf /"}),
+		"NUL in argv":          step(Map{"argv": []any{"echo", "a\x00b"}}),
+		"empty argv0":          step(Map{"argv": []any{""}}),
+		"number in argv":       step(Map{"argv": []any{"echo", 1.0}}),
+		"long argv":            step(Map{"argv": []any{"echo", strings.Repeat("x", 4097)}}),
+		"unknown step key":     step(Map{"argv": []any{"true"}, "user": "root"}),
+		"cwd traversal":        step(Map{"argv": []any{"true"}, "cwd": "../etc"}),
+		"cwd absolute":         step(Map{"argv": []any{"true"}, "cwd": "/etc"}),
+		"cwd backslash":        step(Map{"argv": []any{"true"}, "cwd": "a\\b"}),
+		"cwd newline":          step(Map{"argv": []any{"true"}, "cwd": "a\nb"}),
+		"timeout over wall":    step(Map{"argv": []any{"true"}, "timeout_s": 31.0}),
+		"wall zero":            runBody(Map{"wall_s": 0.0}),
+		"wall too long":        runBody(Map{"wall_s": 3601.0}),
+		"wall fraction":        runBody(Map{"wall_s": 1.5}),
+		"wall string":          runBody(Map{"wall_s": "30"}),
+		"stop not bool":        runBody(Map{"stop_on_failure": "yes"}),
+		"file bad base64":      file(Map{"name": "a", "gzip_b64": "%%%", "sha256": strings.Repeat("a", 64)}),
+		"file bad sha":         file(Map{"name": "a", "gzip_b64": "", "sha256": "ABC"}),
+		"file traversal":       file(Map{"name": "../a", "gzip_b64": "", "sha256": strings.Repeat("a", 64)}),
+		"file extra key":       file(Map{"name": "a", "gzip_b64": "", "sha256": strings.Repeat("a", 64), "mode": "4755"}),
+		"file repeats":         runBody(Map{"files": []any{okFile, okFile}}),
+		"files not a list":     runBody(Map{"files": okFile}),
+		"env loader":           runBody(Map{"env": Map{"LD_PRELOAD": "/tmp/x.so"}}),
+		"env reserved":         runBody(Map{"env": Map{"PATH": "/tmp"}}),
+		"env lowercase":        runBody(Map{"env": Map{"path": "/tmp"}}),
+		"env NUL":              runBody(Map{"env": Map{"A": "x\x00y"}}),
+		"env not string":       runBody(Map{"env": Map{"A": 1.0}}),
+		"collect traversal":    runBody(Map{"collect": []any{"../../etc/passwd"}}),
+		"collect not string":   runBody(Map{"collect": []any{1.0}}),
+		"requirements unknown": runBody(Map{"requirements": Map{"gpu": "any"}}),
+	}
+	for name, b := range cases {
+		if _, e := parseRunRequest(b); e == nil || e.status != 400 {
+			t.Errorf("%s: accepted (%v)", name, e)
+		} else if strings.ContainsAny(e.msg, "\n\x00") || strings.Contains(e.msg, "/tmp") || strings.Contains(e.msg, "etc") {
+			t.Errorf("%s: error echoes input: %q", name, e.msg)
+		}
+	}
+	// A valid request is normalised: paths cleaned, defaults explicit.
+	rr, e := parseRunRequest(runBody(Map{"files": []any{okFile}, "env": Map{"MODE": "test"}, "collect": []any{"out/"},
+		"steps": []any{Map{"argv": []any{"python3", "a.py"}, "cwd": "src/"}}, "requirements": Map{"languages": []any{"python>=3.12"}}}))
+	if e != nil {
+		t.Fatal(e)
+	}
+	st := rr.body["steps"].([]any)[0].(Map)
+	if st["cwd"] != "src" || st["timeout_s"] != 30 || rr.body["collect"].([]any)[0] != "out" || rr.wallS != 30 || rr.req == nil {
+		t.Fatalf("normalised body = %v", rr.body)
+	}
+	if rr, _ := parseRunRequest(Map{"steps": []any{Map{"argv": []any{"true"}}}}); rr.wallS != runDefaultWallS {
+		t.Fatalf("default wall_s = %d", rr.wallS)
+	}
+}
+
+func TestParseSandboxCaps(t *testing.T) {
+	if s, err := parseSandboxCaps(sandboxRecord("none")); err != nil || s.MaxWallS != 600 || s.Platform == nil {
+		t.Fatalf("valid record: %v %+v", err, s)
+	}
+	if s, err := parseSandboxCaps(nil); s != nil || err != nil {
+		t.Fatal("absent record must be nil, nil")
+	}
+	bad := map[string]func(Map){
+		"network present": func(m Map) { m["network"] = "present" },
+		"no network":      func(m Map) { delete(m, "network") },
+		"bad version":     func(m Map) { m["version"] = "1.0\n" },
+		"no limits":       func(m Map) { delete(m, "limits") },
+		"zero wall":       func(m Map) { m["limits"] = Map{"max_wall_s": 0.0, "max_steps": 1.0} },
+		"bad platform":    func(m Map) { m["platform"] = Map{"capabilities_version": 2.0} },
+	}
+	for name, mod := range bad {
+		m := sandboxRecord("none")
+		mod(m)
+		if _, err := parseSandboxCaps(m); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, err := parseSandboxCaps("x"); err == nil {
+		t.Error("non-object accepted")
+	}
+}
+
+func TestParseRunResultRevalidatesPeerAnswer(t *testing.T) {
+	body := Map{"job_id": "run-1", "steps": []any{Map{}}}
+	zip := []byte("PK\x05\x06" + strings.Repeat("\x00", 18))
+	out, e := parseRunResult(evidenceFor(body, zip, "hi\n"), "run-1", 1, 1<<20)
+	if e != nil {
+		t.Fatal(e)
+	}
+	ev := out["evidence"].(Map)
+	if out["verification"] != "self_reported" || ev["extra_field"] != nil || ev["steps"].([]any)[0].(Map)["injected"] != nil {
+		t.Fatalf("unknown peer fields must be dropped: %v", out)
+	}
+	if ev["artifact"].(Map)["bytes"] != int64(len(zip)) || out["artifact_zip_b64"] == "" {
+		t.Fatalf("artifact = %v", ev["artifact"])
+	}
+	mut := func(f func(r Map)) Map { r := evidenceFor(body, zip, "hi\n"); f(r); return r }
+	evOf := func(r Map) Map { return r["result"].(Map)["evidence"].(Map) }
+	step0 := func(r Map) Map { return evOf(r)["steps"].([]any)[0].(Map) }
+	bad := map[string]Map{
+		"other job id":        mut(func(r Map) { evOf(r)["job_id"] = "run-2" }),
+		"bad status":          mut(func(r Map) { evOf(r)["status"] = "pwned" }),
+		"bad started_at":      mut(func(r Map) { evOf(r)["started_at"] = "yesterday" }),
+		"too many steps":      mut(func(r Map) { evOf(r)["steps"] = append(evOf(r)["steps"].([]any), step0(r)) }),
+		"wrong index":         mut(func(r Map) { step0(r)["index"] = 3.0 }),
+		"exit code range":     mut(func(r Map) { step0(r)["exit_code"] = 999.0 }),
+		"stdout too long":     mut(func(r Map) { step0(r)["stdout"] = strings.Repeat("x", runMaxStreamOut+1) }),
+		"stdout not utf8":     mut(func(r Map) { step0(r)["stdout"] = "\xff\xfe" }),
+		"signal injection":    mut(func(r Map) { step0(r)["signal"] = "killed\nFAKE LOG LINE" }),
+		"start_error text":    mut(func(r Map) { step0(r)["start_error"] = "<b>" }),
+		"cwd traversal":       mut(func(r Map) { step0(r)["cwd"] = "../.." }),
+		"sha mismatch":        mut(func(r Map) { evOf(r)["artifact"].(Map)["sha256"] = strings.Repeat("0", 64) }),
+		"size mismatch":       mut(func(r Map) { evOf(r)["artifact"].(Map)["bytes"] = 1.0 }),
+		"over result bound":   mut(func(r Map) { evOf(r)["artifact"].(Map)["bytes"] = float64(2 << 20) }),
+		"file name traversal": mut(func(r Map) { evOf(r)["artifact"].(Map)["files"] = []any{"../x"} }),
+		"zip not described":   mut(func(r Map) { delete(evOf(r), "artifact") }),
+		"no evidence":         Map{"ok": true, "result": Map{}},
+	}
+	for name, r := range bad {
+		if _, e := parseRunResult(r, "run-1", 1, 1<<20); e == nil || e.status != 502 {
+			t.Errorf("%s: accepted (%v)", name, e)
+		}
+	}
+	// Refusals: only allow-listed codes map to a client status; only safe text passes through.
+	refusal := func(code, msg string) *apiErr {
+		_, e := parseRunResult(Map{"ok": false, "error": Map{"code": code, "message": msg}}, "run-1", 1, 1<<20)
+		return e
+	}
+	if e := refusal("invalid_argument", "files[].sha256 does not match"); e.status != 400 || !strings.Contains(e.msg, "sha256") {
+		t.Fatalf("invalid_argument = %v", e)
+	}
+	if e := refusal("invalid_argument", "x\nINJECTED"); e.status != 400 || strings.Contains(e.msg, "INJECTED") {
+		t.Fatalf("unsafe message passed through: %v", e)
+	}
+	if e := refusal("resource_exhausted", "busy"); e.status != 503 {
+		t.Fatalf("busy = %v", e)
+	}
+	if e := refusal("permission_denied", "sandbox_disabled"); e.status != 502 || strings.Contains(e.msg, "sandbox_disabled") {
+		t.Fatalf("other codes = %v", e)
+	}
+}
+
+func TestRunsEndToEnd(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) { c.Exec = "all"; c.MaxBodyBytes = 64 << 10 })
+	f := newFakeNode(t, ae)
+	f.attach(enroll)
+	f.run()
+	defer f.shutdown()
+	k := ae.userKey(-1)
+
+	// No peer has a sandbox yet.
+	r := ae.call("POST", "/v1/runs", k, runBody(nil))
+	eq(t, r.status, 503, r.text)
+	eq(t, ae.call("POST", "/v1/runs", "", runBody(nil)).status, 401, "needs a key")
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(Map{"bogus": 1.0})).status, 400, "strict body")
+
+	// A runner with network is never chosen.
+	f.sendCapsWith(Map{"sandbox": sandboxRecord("present")})
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil)).status, 503, "networked runner refused")
+
+	f.sendCapsWith(Map{"sandbox": sandboxRecord("none"), "mode": "PUBLIC"})
+	zip := []byte("PK\x05\x06" + strings.Repeat("\x00", 18))
+	// The output is larger than GATEWAY_MAX_BODY_BYTES (64 KiB here): the run result bound applies.
+	big := strings.Repeat("y", 100<<10)
+	f.setRunJob(func(b Map) Map { return evidenceFor(b, zip, big) })
+	r = ae.call("POST", "/v1/runs", k, runBody(nil))
+	eq(t, r.status, 200, r.text)
+	eq(t, r.json["status"], "succeeded", "status")
+	eq(t, r.json["verification"], "self_reported", "verification")
+	if r.json["artifact_zip_b64"] != base64.StdEncoding.EncodeToString(zip) || r.json["peer"] == "" {
+		t.Fatalf("run answer = %.300s", r.text)
+	}
+	jobs := f.runJobs()
+	if len(jobs) != 1 || !strings.HasPrefix(jobs[0]["job_id"].(string), "run-") || jobs[0]["origin"] != "public" || jobs[0]["wall_s"] != 30.0 {
+		t.Fatalf("run_job sent = %v", jobs)
+	}
+	// Outside a run the normal body limit applies again.
+	st, _ := f.post("/v1/node/command_result", f.token, Map{"command_id": "x", "ok": true, "pad": big})
+	eq(t, st, 413, "large result without a run")
+
+	// Requirements against the runner's platform record.
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(Map{"requirements": Map{"languages": []any{"python>=3.12"}}})).status, 200, "met")
+	r = ae.call("POST", "/v1/runs", k, runBody(Map{"requirements": Map{"languages": []any{"rust"}}}))
+	eq(t, r.status, 503, r.text)
+	if !strings.Contains(r.text, "rust") {
+		t.Fatalf("503 should name the requirements: %s", r.text)
+	}
+
+	// A peer that answers for another job is refused.
+	f.setRunJob(func(b Map) Map {
+		b2 := Map{"job_id": "run-other", "steps": b["steps"]}
+		return evidenceFor(b2, nil, "")
+	})
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil)).status, 502, "foreign evidence")
+
+	// One run at a time per runner.
+	release := make(chan struct{})
+	var once sync.Once
+	f.setRunJob(func(b Map) Map { <-release; return evidenceFor(b, nil, "") })
+	first := make(chan resp, 1)
+	n0 := len(f.runJobs())
+	go func() { first <- ae.call("POST", "/v1/runs", k, runBody(nil)) }()
+	deadline := time.Now().Add(5 * time.Second)
+	for len(f.runJobs()) <= n0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	r = ae.call("POST", "/v1/runs", k, runBody(nil))
+	once.Do(func() { close(release) })
+	eq(t, r.status, 503, r.text)
+	if !strings.Contains(r.text, "busy") {
+		t.Fatalf("second run: %s", r.text)
+	}
+	eq(t, (<-first).status, 200, "first run")
+
+	// ADMIN_ONLY peers take admin runs only.
+	f.sendCapsWith(Map{"sandbox": sandboxRecord("none"), "mode": "ADMIN_ONLY"})
+	f.setRunJob(func(b Map) Map { return evidenceFor(b, nil, "") })
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil)).status, 503, "user run on ADMIN_ONLY peer")
+	eq(t, ae.call("POST", "/v1/runs", adminKey, runBody(nil)).status, 200, "admin run")
+	if j := f.runJobs(); j[len(j)-1]["origin"] != "admin" {
+		t.Fatalf("admin origin = %v", j[len(j)-1]["origin"])
+	}
+}
+
+func TestRunsExecModes(t *testing.T) {
+	off := setupAttach(t, nil)
+	eq(t, off.call("POST", "/v1/runs", adminKey, runBody(nil)).status, 404, "off by default")
+	adm := setupAttach(t, func(c *Config) { c.Exec = "admin" })
+	k := adm.userKey(-1)
+	eq(t, adm.call("POST", "/v1/runs", k, runBody(nil)).status, 403, "user key in admin mode")
+	eq(t, adm.call("POST", "/v1/runs", adminKey, runBody(nil)).status, 503, "admin key, no peer")
+}

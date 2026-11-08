@@ -84,6 +84,7 @@ type Gateway struct {
 	jobPauseUntil atomic.Int64
 	keyIn         map[string]int
 	globalIn      int
+	runsIn        int          // POST /v1/runs in flight (runs.go), at most Cfg.RunMaxConcurrent
 	metrics       *Metrics     // GET /metrics counters (metrics.go)
 	log           *slog.Logger // access log (logging.go); slog.Default() unless a test sets it
 	avgStageS     float64
@@ -537,7 +538,12 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 }
 
 func (g *Gateway) readBody(w http.ResponseWriter, r *http.Request) (Map, *apiErr) {
-	r.Body = http.MaxBytesReader(w, r.Body, g.Cfg.MaxBodyBytes) // streaming cap (CWE-770)
+	return g.readBodyLimit(w, r, g.Cfg.MaxBodyBytes)
+}
+
+// readBodyLimit reads a JSON object body of at most limit bytes (413 above it).
+func (g *Gateway) readBodyLimit(w http.ResponseWriter, r *http.Request, limit int64) (Map, *apiErr) {
+	r.Body = http.MaxBytesReader(w, r.Body, limit) // streaming cap (CWE-770)
 	b, err := io.ReadAll(r.Body)
 	if err != nil {
 		var mbe *http.MaxBytesError
@@ -660,6 +666,9 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleWorkspaces(w, r, ip)
 	case m == "DELETE" && workspaceIDRe.MatchString(strings.TrimPrefix(p, "/v1/workspaces/")):
 		return g.handleWorkspaces(w, r, ip)
+
+	case m == "POST" && p == "/v1/runs":
+		return g.runs(w, r, ip)
 
 	case m == "GET" && p == "/v1/status":
 		if _, e := g.auth(ip, r, true); e != nil {
@@ -1679,55 +1688,75 @@ func (g *Gateway) finalMessages(c *Canon, notes string) []Map {
 
 // ---------------------------------------------------------------- inference
 
-func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
-	ri := infoOf(r.Context())
-	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
+// acquireSlots reserves a gateway-wide slot and a per-key slot for one request, and with run
+// also a run slot (GATEWAY_RUN_MAX_CONCURRENT). The returned func releases them; call it once.
+//
+// SECURITY: the slots are reserved in the same critical section as the check (CWE-362); the
+// counters used to be raised only after planning, so concurrent requests could all pass the
+// check and exceed the limits. Admin keys skip only the per-key limit.
+func (g *Gateway) acquireSlots(key *APIKey, run bool) (func(), *apiErr) {
 	busy := func(status int, msg, code string) *apiErr {
 		e := newErr(status, msg, code)
 		e.retry = 1
 		return e
 	}
 	g.mu.Lock()
-	if g.globalIn >= g.Cfg.MaxConcurrentGlobal {
+	if g.globalIn >= g.Cfg.MaxConcurrentGlobal || (run && g.runsIn >= g.Cfg.RunMaxConcurrent) {
 		g.mu.Unlock()
-		return busy(503, "gateway busy", "overloaded")
+		return nil, busy(503, "gateway busy", "overloaded")
 	}
 	if key.Role != "admin" && g.keyIn[key.ID] >= g.Cfg.MaxConcurrentPerKey {
 		g.mu.Unlock()
-		return busy(429, "too many concurrent requests", "concurrency_limit")
+		return nil, busy(429, "too many concurrent requests", "concurrency_limit")
 	}
-	// SECURITY: reserve the slots in the same critical section as the check (CWE-362). The
-	// counters used to be raised only after planning, so concurrent requests could all pass
-	// the check and exceed both limits.
 	g.globalIn++
 	g.keyIn[key.ID]++
-	mode := r.Header.Get("X-P2P-Mode")
-	if mode != "climb" && mode != "tiered" {
-		mode = g.Cfg.RoutingMode
+	if run {
+		g.runsIn++
 	}
 	g.mu.Unlock()
 	var lease *Lease
-	defer func() {
+	release := func() {
 		lease.Release()
 		g.mu.Lock()
 		g.globalIn--
+		if run {
+			g.runsIn--
+		}
 		if g.keyIn[key.ID]--; g.keyIn[key.ID] <= 0 {
 			delete(g.keyIn, key.ID) // bounded map: only keys with requests in flight
 		}
 		g.mu.Unlock()
-	}()
+	}
 	// SECURITY: with shared state the per-key limit is deployment-wide: each request holds a
 	// lease in Redis (shared_leases.go), so N replicas no longer allow N times the limit
 	// (CWE-770). If Redis cannot answer, the request is refused (fail closed, CWE-636).
 	if g.shared != nil && key.Role != "admin" {
 		l, ok, err := g.shared.AcquireLease("key", key.ID, g.Cfg.MaxConcurrentPerKey)
 		if err != nil {
-			return sharedUnavailable(err)
+			release()
+			return nil, sharedUnavailable(err)
 		}
 		if !ok {
-			return busy(429, "too many concurrent requests", "concurrency_limit")
+			release()
+			return nil, busy(429, "too many concurrent requests", "concurrency_limit")
 		}
 		lease = l
+	}
+	return release, nil
+}
+
+func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
+	ri := infoOf(r.Context())
+	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
+	release, se := g.acquireSlots(key, false)
+	if se != nil {
+		return se
+	}
+	defer release()
+	mode := r.Header.Get("X-P2P-Mode")
+	if mode != "climb" && mode != "tiered" {
+		mode = g.Cfg.RoutingMode
 	}
 	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"))
 	if len(finals) == 0 && c.Requirements != nil {

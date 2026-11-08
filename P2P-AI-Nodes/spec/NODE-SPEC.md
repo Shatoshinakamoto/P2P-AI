@@ -35,6 +35,10 @@ devices:[{index,vendor,model,vram_total_bytes,vram_free_bytes,backend}], max_loa
 mode, recommended_models:[name], compression:["gzip"]}`.
 Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
+Optional `sandbox` (Go node, when `sandbox_socket` is set and the runner answers): the runner's own
+`GET /v1/sandbox/info` record `{version, network, limits{max_wall_s, max_steps, ...}, platform}`. The Go gateway sends
+`run_job` only to a peer whose record has `network: "none"` (`docs/features/sandbox-runner.md`). The node re-sends its
+capabilities within 30 s when the runner appears or goes away.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 
 ### 3.1 SignedEnvelope
@@ -45,12 +49,26 @@ Verification order (fail closed, each failure is a distinct error): trusted `gat
 → not from future (skew 30 s) → not expired → Ed25519 signature → nonce not replayed (bounded cache, 4096) → policy.
 
 ### 3.2 GatewayCommand
-`{command_id, type, <body>}` where type is one of (closed set — no shell/exec/file operation exists):
+`{command_id, type, <body>}` where type is one of (closed set — the node itself never runs a shell, a program or a
+file operation for a command):
 `load_model{model:{name,digest}}`, `unload_model{digest}`,
 `run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
-messages?, tools?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`.
+messages?, tools?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
+`run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}], env?{}, collect?[],
+stop_on_failure?, origin?}`.
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `origin` ∈ public|owner|trusted|admin (default `public`).
+
+`run_job` (Go node only so far; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
+`sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same
+origin rule as `run_inference` (`DISABLED` ⇒ `disabled`, origin not served ⇒ `origin_denied`), allows one job at a time
+(`resource_exhausted`), and passes the gateway's **SignedEnvelope unchanged** to the p2psandbox runner
+(`POST /v1/sandbox/run {"envelope": …}` on the Unix socket). The runner verifies the envelope again with its own replay
+cache, so neither the node nor a job can make it run anything the gateway did not sign. The node then sends
+`command_result{ok:true, result:{evidence, artifact_zip_b64?}}`, or `ok:false` with one of the codes
+`invalid_argument, permission_denied, unauthenticated, expired, replay, resource_exhausted, internal, unavailable`
+(any other runner code becomes `internal`; the runner's message is kept only up to 200 bytes). The node bounds the
+runner's answer at 96 MiB and waits at most `wall_s` + 30 s.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
@@ -108,7 +126,7 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file, sandbox_socket (Go node only).
 
 `enroll_token_file` (string, default empty; all five nodes): path of a file holding the gateway enrollment token
 (16-512 visible ASCII characters, surrounding whitespace ignored; relative paths resolve next to the config). When set,
@@ -122,6 +140,11 @@ section 3). Relative paths resolve next to the config. When set, the node reads 
 sends the object as `platform` in every capabilities message. The node checks only the shape: a file that is missing,
 larger than 16384 bytes, not a JSON object, or whose `capabilities_version` is not the number 1 is a config error
 (exit 2). Field rules are the gateway's job. The node images write the file with `deploy/probe-platform.sh`.
+
+`sandbox_socket` (string, default empty; Go node only): absolute path, at most 100 bytes, of a p2psandbox runner's Unix
+socket (`docs/features/sandbox-runner.md`, `docs/commands/p2psandbox.md`). Empty ⇒ every `run_job` is refused. A
+relative or longer path is a config error (exit 2). The runner is a separate container with no network; the node only
+connects to the socket.
 
 `auto_load` (bool, default `false`; implemented by all five nodes, each with tests): on each cycle, when Ollama reports
 no loaded model, load the first `allowed_models` entry that is already installed (or the first installed recommended

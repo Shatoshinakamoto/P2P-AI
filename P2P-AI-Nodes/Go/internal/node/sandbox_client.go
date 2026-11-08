@@ -59,6 +59,26 @@ func (n *Node) sandboxInfo() map[string]any {
 	return info
 }
 
+// sandboxRecheck is how often Cycle asks the runner whether it is still there.
+const sandboxRecheck = 30 * time.Second
+
+// refreshSandbox re-sends capabilities when the runner has appeared or gone since they were last
+// sent, so the gateway stops routing runs to a runner that stopped (or starts once it is up,
+// whichever container started first). At most one info request per sandboxRecheck.
+func (n *Node) refreshSandbox() {
+	if n.Cfg.SandboxSocket == "" {
+		return
+	}
+	now := time.Now().UnixNano()
+	if last := n.sandboxCheck.Load(); last != 0 && now-last < int64(sandboxRecheck) {
+		return
+	}
+	n.sandboxCheck.Store(now)
+	if (n.sandboxInfo() != nil) != n.sandboxUp.Load() {
+		_, _ = n.authed("/v1/node/capabilities", n.Capabilities()) // best effort; retried next check
+	}
+}
+
 // handleRunJob applies the node's own policy, then forwards e to the runner in the background.
 func (n *Node) handleRunJob(e *Envelope, cmd map[string]any) {
 	cid := str(cmd, "command_id")

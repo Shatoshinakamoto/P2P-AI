@@ -38,9 +38,13 @@ type Node struct {
 	platform   map[string]any // capability record v1 from platform_file, or nil
 	// sandboxBusy is set while a run_job is forwarded to the sandbox runner (one at a time).
 	sandboxBusy atomic.Bool
-	mu          sync.Mutex // guards token/registered
-	registered  bool
-	modelMu     sync.Mutex
+	// sandboxUp is whether the last capabilities sent carried a sandbox record;
+	// sandboxCheck is when Cycle last asked the runner (unix nanoseconds). See refreshSandbox.
+	sandboxUp    atomic.Bool
+	sandboxCheck atomic.Int64
+	mu           sync.Mutex // guards token/registered
+	registered   bool
+	modelMu      sync.Mutex
 	// autoLoadBusy is set while a background auto-load runs, so each cycle starts at most one.
 	autoLoadBusy atomic.Bool
 	stop         chan struct{}
@@ -198,10 +202,12 @@ func (n *Node) Capabilities() map[string]any {
 		// Routing hint only; the gateway validates every field (NODE-SPEC section 10).
 		caps["platform"] = n.platform
 	}
-	if sb := n.sandboxInfo(); sb != nil {
+	sb := n.sandboxInfo()
+	if sb != nil {
 		// The runner's own limits and platform record: the gateway routes run_job by these.
 		caps["sandbox"] = sb
 	}
+	n.sandboxUp.Store(sb != nil)
 	return caps
 }
 
@@ -503,6 +509,7 @@ func (n *Node) Cycle() error {
 	if err != nil {
 		return err
 	}
+	n.refreshSandbox()
 	cmds, _ := resp["commands"].([]any)
 	if len(cmds) > 32 {
 		cmds = cmds[:32]

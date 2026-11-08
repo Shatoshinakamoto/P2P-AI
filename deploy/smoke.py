@@ -4,18 +4,26 @@ Env: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (required), 
 SMOKE_NODE_NAME (the node's P2P_NODE_NAME; default docker-live-node, as in the root docker-compose.yml),
 SMOKE_NODE_APPROVAL ("true" or "1" when the gateway runs with GATEWAY_NODE_REQUIRE_APPROVAL=true: the
 smoke then checks that the new node gets no work, approves it with small hardware limits, checks that the
-gateway believes only those limits, and revokes the approval at the end).
+gateway believes only those limits, and revokes the approval at the end), SMOKE_SANDBOX ("1" when the stack
+runs the sandbox runner with GATEWAY_EXEC=all: the smoke then runs jobs through POST /v1/runs and checks
+the evidence, the artifact and the isolation: no network, read-only root, not root, timeouts, no leftover
+processes).
 Exit 0 only if every check passes. Secrets are never printed.
 
 Security: this is a test client. It talks only to the gateway named in SMOKE_GATEWAY, sends the admin key
 only as a bearer header, and validates SMOKE_NODE_NAME before using it in a match (CWE-20).
 """
+import base64
+import gzip
+import hashlib
+import io
 import json
 import os
 import sys
 import time
 import urllib.error
 import urllib.request
+import zipfile
 
 G = os.environ.get("SMOKE_GATEWAY", "http://gateway:8080").rstrip("/")
 ADMIN = os.environ.get("GATEWAY_ADMIN_KEY", "")
@@ -23,6 +31,7 @@ MODEL = os.environ.get("SMOKE_MODEL", "")
 EXPECT_UNAVAILABLE = os.environ.get("SMOKE_EXPECT_UNAVAILABLE", "0") == "1"
 EXPECT_NODE_OFFLINE = os.environ.get("SMOKE_EXPECT_NODE_OFFLINE", "0") == "1"
 NODE_APPROVAL = os.environ.get("SMOKE_NODE_APPROVAL", "0").strip().lower() in ("1", "true")
+SANDBOX = os.environ.get("SMOKE_SANDBOX", "0").strip().lower() in ("1", "true")
 # Limits the approval mode grants. They are below what any test host reports for RAM and cores, so
 # the check can see the gateway cap the claim, and RAM x 0.8 still fits a 1b model (1.6 GB estimate).
 APPROVE_RAM_GB = 3
@@ -120,6 +129,63 @@ def check_platform(uk, body):
     check("request with an unknown requirements key is refused (400)", s == 400, (s, raw))
 
 
+def run_job(uk, body, wait_s=0):
+    """POST /v1/runs; with wait_s, retries while no sandbox peer is advertised yet (503)."""
+    for _ in range(max(1, wait_s)):
+        s, raw = call("POST", "/v1/runs", uk, body)
+        if s != 503 or wait_s == 0:
+            break
+        time.sleep(1)
+    return s, js(raw), raw
+
+
+def step(out, i=0):
+    return ((out.get("evidence") or {}).get("steps") or [{}] * (i + 1))[i]
+
+
+def check_runs(uk):
+    """Sandbox runner (docs/features/sandbox-runner.md, platform roadmap phase 3). A job with an
+    input file runs through gateway -> node -> runner, and the evidence and artifact come back.
+    Security checks: the job has no network, cannot write the root filesystem, does not run as
+    root, is stopped at its timeout, leaves no process behind for the next job, and a shell string
+    instead of an argv list is refused (CWE-78)."""
+    src = (b"import pathlib\npathlib.Path('out').mkdir()\npathlib.Path('out/result.txt').write_text('ok')\n"
+           b"print('hello from the sandbox')\n")
+    f = {"name": "job/main.py", "gzip_b64": base64.b64encode(gzip.compress(src)).decode(),
+         "sha256": hashlib.sha256(src).hexdigest()}
+    # The node re-sends its capabilities within 30 s of the runner coming up.
+    s, out, raw = run_job(uk, {"files": [f], "steps": [{"argv": ["python3", "main.py"], "cwd": "job"}],
+                               "collect": ["job/out"], "wall_s": 60}, wait_s=45)
+    st = step(out)
+    check("sandbox run succeeds with its output (200)", s == 200 and out.get("status") == "succeeded"
+          and "hello from the sandbox" in st.get("stdout", "") and out.get("verification") == "self_reported", (s, raw[:400]))
+    art = (out.get("evidence") or {}).get("artifact") or {}
+    try:
+        z = base64.b64decode(out.get("artifact_zip_b64") or "", validate=True)
+        names = zipfile.ZipFile(io.BytesIO(z)).namelist()
+    except (ValueError, zipfile.BadZipFile):
+        z, names = b"", []
+    check("sandbox artifact matches its SHA-256 and holds the collected file",
+          art.get("sha256") == hashlib.sha256(z).hexdigest() and "job/out/result.txt" in names, (art, names))
+    py = lambda code: {"steps": [{"argv": ["python3", "-c", code]}], "wall_s": 30}
+    s, out, raw = run_job(uk, py("import socket; socket.create_connection(('1.1.1.1', 53), timeout=3)"))
+    check("sandbox job has no network", s == 200 and out.get("status") == "failed" and step(out).get("exit_code") != 0, (s, raw[:400]))
+    s, out, raw = run_job(uk, py("open('/usr/local/bin/x', 'w')"))
+    check("sandbox job cannot write the root filesystem", s == 200 and out.get("status") == "failed", (s, raw[:400]))
+    s, out, raw = run_job(uk, py("import os; print(os.getuid(), os.getgid())"))
+    check("sandbox job runs as the sandbox user, not root", s == 200 and step(out).get("stdout", "").split() == ["10002", "10001"], (s, raw[:400]))
+    s, out, raw = run_job(uk, {"steps": [{"argv": ["sleep", "60"], "timeout_s": 2}], "wall_s": 20})
+    check("sandbox step is stopped at its timeout", s == 200 and out.get("status") == "timed_out" and step(out).get("timed_out") is True, (s, raw[:400]))
+    run_job(uk, {"steps": [{"argv": ["sh", "-c", "sleep 300 & echo started"]}], "wall_s": 20})
+    # Matches the NUL-separated cmdline "sleep\0300" of the earlier job, never this check's own
+    # cmdline (which holds the characters backslash, x, 0, 0, not a NUL byte).
+    s, out, raw = run_job(uk, py("import os\nleft = [p for p in os.listdir('/proc') if p.isdigit()"
+                                 " and b'sleep\\x00300' in open('/proc/%s/cmdline' % p, 'rb').read()]\nprint(len(left))"))
+    check("no process of an earlier job is left", s == 200 and step(out).get("stdout", "").strip() == "0", (s, raw[:400]))
+    s, _, raw = run_job(uk, {"steps": [{"argv": "rm -rf /"}]})
+    check("a shell string instead of argv is refused (400)", s == 400, (s, raw[:200]))
+
+
 def main() -> int:
     if not ADMIN or not MODEL:
         print("GATEWAY_ADMIN_KEY and SMOKE_MODEL are required", file=sys.stderr)
@@ -209,6 +275,8 @@ def main() -> int:
                 check("non-empty completion routed gateway->node->ollama", s == 200 and bool(txt.strip()), (s, raw))
                 if not EXPECT_NODE_OFFLINE:
                     check_platform(uk, body)
+                    if SANDBOX:
+                        check_runs(uk)
     finally:
         if kid:
             s, raw = call("DELETE", f"/v1/admin/keys/{kid}", ADMIN)

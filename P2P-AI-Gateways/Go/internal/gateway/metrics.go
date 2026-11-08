@@ -57,6 +57,8 @@ func classifyRoute(p string) string {
 		return "nodes"
 	case strings.HasPrefix(p, "/v1/jobs/"):
 		return "jobs"
+	case p == "/v1/runs":
+		return "runs" // sandbox runs (runs.go); Go gateway only
 	case p == "/v1/usage" || p == "/v1/status":
 		return "account"
 	case p == "/health":

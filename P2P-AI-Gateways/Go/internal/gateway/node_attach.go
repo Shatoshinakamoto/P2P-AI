@@ -243,6 +243,8 @@ type attachedPeer struct {
 	tokenHash string
 	caps      Map
 	platform  *PlatformCaps // validated capability record v1, nil when absent or invalid
+	sandbox   *sandboxCaps  // validated sandbox runner record (runs.go), nil when the node has none
+	runs      int           // run_job commands sent and not yet answered (one at a time per runner)
 	nodeName  string
 	loaded    map[string]string // model name -> digest, as the node last reported
 	queue     []Map             // signed envelopes waiting for the next heartbeat
@@ -512,8 +514,13 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if perr != nil {
 		log.Printf("node attach: peer %s sent an invalid platform record (%s); ignoring it", p.peerID, perr)
 	}
+	// The sandbox record follows the same rule: invalid means "no sandbox", never an error.
+	sb, serr := parseSandboxCaps(b["sandbox"])
+	if serr != nil {
+		log.Printf("node attach: peer %s sent an invalid sandbox record (%s); no runs go to it", p.peerID, serr)
+	}
 	a.mu.Lock()
-	p.caps, p.lastSeen, p.platform = b, a.now(), plat
+	p.caps, p.lastSeen, p.platform, p.sandbox = b, a.now(), plat, sb
 	p.nodeName, _ = b["node_name"].(string)
 	setLoaded(p, b["loaded"])
 	a.mu.Unlock()
@@ -588,7 +595,16 @@ func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip st
 	if e != nil {
 		return e
 	}
-	b, e := a.g.readBody(w, r)
+	// SECURITY: the larger run result bound (evidence plus an archive) applies only to an
+	// authenticated peer that has a run outstanding; every other result keeps the normal body
+	// limit (CWE-770).
+	limit := a.g.Cfg.MaxBodyBytes
+	a.mu.Lock()
+	if p.runs > 0 && a.g.Cfg.RunMaxResultBytes > limit {
+		limit = a.g.Cfg.RunMaxResultBytes
+	}
+	a.mu.Unlock()
+	b, e := a.g.readBodyLimit(w, r, limit)
 	if e != nil {
 		return e
 	}

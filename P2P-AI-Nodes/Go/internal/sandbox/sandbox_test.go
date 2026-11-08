@@ -305,7 +305,8 @@ func post(t *testing.T, url string, env *node.Envelope) (int, map[string]any) {
 func TestServerVerifiesEnvelopes(t *testing.T) {
 	g := newGW()
 	r := newRunner(t)
-	srv := &Server{Runner: r, Verifier: node.NewEnvelopeVerifier(g.id, g.pub), Platform: map[string]any{"capabilities_version": 1.0}}
+	srv := &Server{Runner: r, Verifier: node.NewEnvelopeVerifier(g.id, g.pub), Platform: map[string]any{"capabilities_version": 1.0},
+		Network: "none"}
 	ts := httptest.NewServer(srv)
 	defer ts.Close()
 	job := map[string]any{"command_id": "c1", "type": "run_job", "run_job": map[string]any{
@@ -361,6 +362,12 @@ func TestServerVerifiesEnvelopes(t *testing.T) {
 	res.Body.Close()
 	if info["network"] != "none" || info["platform"] == nil || info["version"] != Version {
 		t.Fatalf("info: %v", info)
+	}
+	// SECURITY: a network state that was not checked is reported as present (fail closed).
+	for _, n := range []string{"", "allowed", "present"} {
+		if got := (&Server{Runner: r, Network: n}).Info()["network"]; got != "present" {
+			t.Fatalf("Network %q reported as %v", n, got)
+		}
 	}
 }
 

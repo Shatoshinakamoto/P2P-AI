@@ -195,11 +195,14 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if err != nil {
 		return die(2, err)
 	}
+	network := "none"
 	if err := sandbox.CheckNoNetwork(); err != nil {
 		if !allowNet {
 			return die(2, err)
 		}
-		// SECURITY-WARNING: INSECURE - DEV ONLY. Jobs can reach the network.
+		// SECURITY-WARNING: INSECURE - DEV ONLY. Jobs can reach the network. The runner says so
+		// in its info record, and gateways refuse to send jobs to it.
+		network = "present"
 		log.Printf("p2psandbox: WARNING: %v; continuing because P2P_SANDBOX_ALLOW_NETWORK=1 (INSECURE, DEV ONLY)", err)
 	}
 	gid := os.Getenv("P2P_SANDBOX_GATEWAY_ID")
@@ -261,7 +264,7 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		// requirements.
 		log.Printf("p2psandbox: %v; serving without a platform record", err)
 	}
-	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat}
+	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat, Network: network}
 	if checkOnly {
 		out, _ := json.MarshalIndent(srv.Info(), "", "  ")
 		fmt.Println(string(out))

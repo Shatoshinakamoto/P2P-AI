@@ -40,7 +40,15 @@ func startRunner(t *testing.T, f *fakeRunner) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	sock := filepath.Join(dir, "s.sock")
+	startRunnerAt(t, f, sock)
+	return sock
+}
+
+// startRunnerAt serves f on sock and returns a func that stops it.
+func startRunnerAt(t *testing.T, f *fakeRunner, sock string) func() {
+	t.Helper()
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
 		t.Fatal(err)
@@ -71,8 +79,9 @@ func startRunner(t *testing.T, f *fakeRunner) string {
 		}
 	})}
 	go func() { _ = srv.Serve(ln) }()
-	t.Cleanup(func() { _ = srv.Close(); _ = os.RemoveAll(dir) })
-	return sock
+	stop := func() { _ = srv.Close(); _ = os.Remove(sock) }
+	t.Cleanup(stop)
+	return stop
 }
 
 func runJob(id, origin string) map[string]any {
@@ -238,5 +247,39 @@ func TestSandboxSocketConfigValidation(t *testing.T) {
 		if _, err := parse(bad); err == nil {
 			t.Fatalf("sandbox_socket %q accepted", bad)
 		}
+	}
+}
+
+func TestSandboxRecordFollowsTheRunner(t *testing.T) {
+	gw, _, n := setup(t)
+	dir, _ := os.MkdirTemp("", "sb")
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	sock := filepath.Join(dir, "s.sock")
+	n.Cfg.SandboxSocket = sock
+	cycle(t, n) // registers before the runner is up: no sandbox record
+	hasSandbox := func() bool {
+		gw.mu.Lock()
+		defer gw.mu.Unlock()
+		_, ok := gw.Caps["sandbox"]
+		return ok
+	}
+	if hasSandbox() {
+		t.Fatal("sandbox advertised before the runner answered")
+	}
+	stop := startRunnerAt(t, &fakeRunner{}, sock)
+	cycle(t, n) // within sandboxRecheck of the last check: nothing is re-sent yet
+	if hasSandbox() {
+		t.Fatal("capabilities re-sent before the recheck interval")
+	}
+	n.sandboxCheck.Store(1) // pretend the last check was long ago
+	cycle(t, n)
+	if !hasSandbox() {
+		t.Fatal("runner came up but capabilities were not re-sent")
+	}
+	stop()
+	n.sandboxCheck.Store(1)
+	cycle(t, n)
+	if hasSandbox() {
+		t.Fatal("runner went away but the gateway still sees a sandbox")
 	}
 }

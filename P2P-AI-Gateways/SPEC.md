@@ -52,6 +52,10 @@ never calls them.
 | `LOG_FORMAT` | `text` | **Go gateway.** `text` or `json` (one JSON object per log line). See `docs/features/gateway-structured-logs.md` in the repository root. |
 | `ACCESS_LOG` | `true` | **Go gateway.** One log line per request: request id, method, route class, path (no query), status, duration, client IP, key id, error code, and for inference job id, model, node, tier and attempts. Never bodies, keys or tokens. Successful `/health` and `/metrics` are not logged. Any value other than true/false (1/0, yes/no, on/off) is a config error. |
 | `PLAN_KEY_FILE` | empty (off) | **Go gateway.** Secret. File with a dedicated Ed25519 seed (64 hex) that signs execution plans for the distributed runtime (`POST /v1/admin/plans`); created owner-only (0600) when missing, refused when group/other readable. Must differ from `NODE_KEY_FILE` by path and by key. With it set, `ID` must match `[A-Za-z0-9._:-]{1,128}` because workers pin it. See `docs/features/gateway-plan-signing.md` in the repository root. |
+| `EXEC` | `off` | **Go gateway.** `off`, `admin` or `all`: who may call `POST /v1/runs` (jobs in an attached peer's sandbox runner, `docs/features/sandbox-runner.md`). `off` answers 404. Anything else needs `NODE_LISTEN` |
+| `RUN_MAX_REQUEST_BYTES` | `12582912` (12 MiB) | **Go gateway.** Body limit of `POST /v1/runs` (65536-33554432; it carries the input files). `MAX_BODY_BYTES` does not apply to this route |
+| `RUN_MAX_RESULT_BYTES` | `25165824` (24 MiB) | **Go gateway.** Largest `command_result` a node may send for a run it was given (1048576-67108864): evidence plus the base64 artifact. Every other node message keeps `MAX_BODY_BYTES` |
+| `RUN_MAX_CONCURRENT` | `4` | **Go gateway.** Runs in flight on this gateway (1-64); each holds its request and result in memory |
 | `TLS_CERT` / `TLS_KEY` | empty | serve HTTPS directly (else terminate TLS at a proxy) |
 | `ALLOW_INSECURE_HTTP` | `false` | development-only override for plaintext on non-loopback binds; loopback HTTP remains available |
 
@@ -89,6 +93,7 @@ node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-nod
 | `GET /v1/peers/capabilities` | key | **Go gateway.** Online routable peers: `{object:"list", capabilities_version:1, data:[{name, kind, cluster, models, platform}]}`; `platform` is the validated capability record v1 with `verification:"self_reported"`, or `null`. No peer ids or hardware (those stay on the admin route) |
 | `POST /v1/chat/completions` | key | OpenAI-compatible, `stream` SSE, `tools`, `tool_calls`, `role:"tool"`. **Go gateway:** optional `requirements` `{languages?:["python>=3.12"], tools?, os?, distro?, arch?, mcp_toolkit?}` (also on `/api/chat`, `/api/generate`) routes only to peers whose record meets all of them; 503 when none does, 400 for an unknown key or bad value |
 | `POST /api/chat` · `POST /api/generate` | key | Ollama-compatible, NDJSON streaming, `tools` |
+| `POST /v1/runs` | key (`EXEC=all`) or admin (`EXEC=admin`); 404 when `EXEC=off` | **Go gateway.** Runs a job in the sandbox runner of one attached peer and waits for it: `{steps:[{argv:[...], cwd?, timeout_s?}], files?:[{name, gzip_b64, sha256}], env?, collect?:[paths], wall_s? (1-3600, default 300), stop_on_failure?, requirements?}`. Unknown fields are refused (400). Answer: `{object:"run", id, status: succeeded\|failed\|timed_out, peer, verification:"self_reported", evidence:{job_id, runner_version, status, started_at, duration_ms, steps:[{index, argv, cwd, exit_code, signal?, timed_out, start_error?, duration_ms, stdout, stderr, stdout_bytes, stderr_bytes, truncated}], artifact?:{name, bytes, sha256, files, skipped, truncated}}, artifact_zip_b64?}`. 503 when no approved peer with a no-network runner meets the request (or all are busy), 502 when the peer's answer does not validate, 504 after `wall_s` + 60 s. See `docs/features/sandbox-runner.md` |
 | `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}` |
 
 Errors: `/v1/*` → `{"error":{"message","type","code"}}`; `/api/*` → `{"error":"msg"}`.
@@ -121,7 +126,9 @@ and failed-auth lockout protect against floods.
 ## 7. Agentic safety
 Tool *definitions* are validated (≤128 tools, name `^[A-Za-z0-9_.-]{1,64}$`, size-bounded) and forwarded to the model.
 Tool calls returned by the model are filtered to declared names and returned to the **client**, which executes
-them and sends `role:"tool"` results back. Gateways and contributor nodes never execute tools.
+them and sends `role:"tool"` results back. Gateways and contributor nodes never execute tools. Code runs only through
+`POST /v1/runs` (Go gateway, off by default), and then only in a peer's separate sandbox runner container with no
+network, never in the gateway or the node process.
 Gateway→node requests carry `X-P2P-Gateway`, `X-P2P-Timestamp`, `X-P2P-Nonce`, `X-P2P-Job-Id`,
 `X-P2P-Signature = hex(HMAC-SHA256(SIGNING_KEY, ts + "." + nonce + "." + sha256hex(uncompressed JSON body)))`; client credentials are never forwarded.
 
