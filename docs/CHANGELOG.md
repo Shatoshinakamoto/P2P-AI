@@ -1,3 +1,14 @@
+## 2026-11-08 - Signed releases: release.py and the manual release procedure
+
+### Added
+- `scripts/release.py` with `keygen`, `build`, `package`, `scan`, `publish`, `sign` and `verify` ([commands/release.md](commands/release.md)). A release is `dist/<version>/`: each image as a `docker save` tarball, an SPDX 2.3 and a CycloneDX SBOM per image (syft), the trivy report per image, the source archive (`git archive`), `images.txt`, and a cosign-signed `SHA256SUMS` over all of it. `publish` pushes the images, signs each registry digest and attaches the SPDX SBOM as a signed attestation. cosign v3.1.3, syft v1.55.0 and trivy 0.76.1 run as digest-pinned containers, so the host needs only Python, git and Docker (Windows included).
+- `scripts/test_release.py` (9 unit tests: version, prefix and SHA256SUMS validation including traversal attempts, key directory inside the repository refused, weak passphrase refused, tool containers offline and hardened, passphrase never on a command line).
+- [features/release-process.md](features/release-process.md): the manual test gates (static/unit, gitleaks, dependency audits, Docker gates for all five node languages, hardening `--running`) and the release steps, for while GitHub Actions minutes are used up.
+
+### Verification
+- Docker Desktop on the maintainer's Windows 11 PC, local unpushed tag `v0.0.0-rc.1`, images `gateway` and `ingress`: build refused without the tag; keygen; keygen refused to overwrite; build; package (2 tarballs, 4 SBOMs, source archive); scan (0 findings in both); sign; verify PASS on all 8 files; verify with a different key fails (invalid signature); verify after changing one byte of `images.txt` fails on that file; verify after restoring it passes. `scripts/test_release.py` 9/9 on the PC and in the sandbox.
+- Not run: `publish` and `verify --images` (no registry account used in testing).
+
 ## 2026-11-08 - Resource limits and a hardening check for every Compose service
 
 ### Added
