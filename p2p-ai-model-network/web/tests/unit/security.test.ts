@@ -3,7 +3,8 @@
 import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { all, db, get, getSettings, now, run, setSetting, uid } from "@/lib/db";
-import { hashPassword, sha256, verifyPassword } from "@/lib/crypto";
+import { scryptSync } from "node:crypto";
+import { hashPassword, needsRehash, passwordScheme, sha256, verifyPassword, type PasswordScheme } from "@/lib/crypto";
 import { SESSION_COOKIE, authenticate, cookieHeaders, createApiKey, createSession, destroySession } from "@/lib/auth";
 import { config } from "@/lib/config";
 import { bootstrapAdmin } from "@/lib/seed";
@@ -46,15 +47,70 @@ beforeEach(() => {
 });
 
 describe("password hashing", () => {
-  it("uses salted scrypt, rejects malformed/forged hashes", () => {
+  it("uses salted argon2id, rejects malformed/forged hashes", () => {
     const p = pw();
     const a = hashPassword(p);
     const b = hashPassword(p);
-    expect(a).toMatch(/^scrypt\$32768\$/);
+    // argon2id on Node >= 24.7 (the image runs Node 26); scrypt N=2^15,r=8,p=3 on older runtimes.
+    expect(a).toMatch(passwordScheme() === "argon2id" ? /^argon2id\$v=19\$m=19456,t=2,p=1\$/ : /^scrypt\$32768,8,3\$/);
     expect(a).not.toBe(b);
     expect(a).not.toContain(p);
     expect(verifyPassword(p, a)).toBe(true);
     for (const bad of ["", "plain", "scrypt$1$2", "md5$1$2$3"]) expect(verifyPassword(p, bad)).toBe(false);
+  });
+});
+
+// A hash in the original format (scrypt N=2^15, r=8, p=1, written before 2026-11-08).
+function originalScrypt(password: string) {
+  const salt = randomBytes(16);
+  const dk = scryptSync(password, salt, 64, { N: 2 ** 15, r: 8, p: 1, maxmem: 128 * 2 ** 15 * 8 * 2 });
+  return ["scrypt", "32768", salt.toString("base64"), dk.toString("base64")].join("$");
+}
+
+describe("password hash migration (docs/features/password-hashing.md)", () => {
+  it("verifies every supported scheme, including the original scrypt format, and flags old ones for rehash", () => {
+    const p = pw();
+    const old = originalScrypt(p);
+    expect(verifyPassword(p, old)).toBe(true);
+    expect(verifyPassword(p + "x", old)).toBe(false);
+    expect(needsRehash(old)).toBe(true);
+    for (const scheme of ["scrypt", "pbkdf2", ...(passwordScheme() === "argon2id" ? ["argon2id"] : [])] as PasswordScheme[]) {
+      const h = hashPassword(p, scheme);
+      expect(verifyPassword(p, h)).toBe(true);
+      expect(verifyPassword("wrong", h)).toBe(false);
+    }
+    expect(needsRehash(hashPassword(p))).toBe(false);
+  });
+
+  it("refuses stored parameters that would cost unbounded memory or are too weak", () => {
+    const p = pw();
+    const salt = Buffer.alloc(16, 1).toString("base64");
+    const hash = Buffer.alloc(32, 2).toString("base64");
+    const bad = [
+      ["scrypt", "1048576,32,1"], // 4 GiB
+      ["scrypt", "1024"], // too weak
+      ["scrypt", "32769"], // not a power of two
+      ["argon2id", "v=19", "m=999999999,t=2,p=1"],
+      ["argon2id", "v=19", "m=19456,t=99,p=1"],
+      ["pbkdf2-sha256", "1000"],
+      ["pbkdf2-sha256", "99999999999"],
+    ].map((parts) => [...parts, salt, hash].join("$"));
+    for (const b of bad) {
+      expect(verifyPassword(p, b)).toBe(false);
+      expect(needsRehash(b)).toBe(true);
+    }
+  });
+
+  it("login upgrades an original-format scrypt hash to the current scheme", async () => {
+    const u = mkUser();
+    const old = originalScrypt(u.password);
+    run("UPDATE users SET password_hash=? WHERE id=?", old, u.id);
+    const r = await login(req("/api/auth/login", { body: { email: u.email, password: u.password } }), none);
+    expect(r.status).toBe(200);
+    const current = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id=?", u.id)!.password_hash;
+    expect(current).not.toBe(old);
+    expect(needsRehash(current)).toBe(false);
+    expect(verifyPassword(u.password, current)).toBe(true);
   });
 });
 
@@ -143,7 +199,7 @@ describe("login", () => {
     for (let i = 0; i < 5; i++) await attempt(v.email, pw());
     expect((await attempt(v.email, v.password)).status).toBe(200);
     for (let i = 0; i < 7; i++) expect((await attempt(v.email, pw())).status).toBe(401); // counter was reset
-  });
+  }, 30_000); // ten password hashes; slower with the scrypt fallback on Node 22
 
   it("blocks cross-origin and malformed-origin login (login CSRF)", async () => {
     const u = mkUser();

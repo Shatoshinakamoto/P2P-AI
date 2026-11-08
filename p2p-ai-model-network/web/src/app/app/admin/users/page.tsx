@@ -7,7 +7,7 @@ import { useMe } from "@/components/session";
 import { Badge, Button, Card, ErrorText, Field, Input } from "@/components/ui";
 import type { LimitsView } from "@/lib/types";
 
-type U = { id: string; email: string; name: string; role: "admin" | "user"; disabled: number; limits: LimitsView };
+type U = { id: string; email: string; name: string; role: "admin" | "user"; disabled: number; limits: LimitsView; mfa: boolean };
 const settingLabels: Record<string, string> = {
   default_monthly_token_cap: "Default monthly token cap (0 = unlimited)",
   default_daily_request_cap: "Default daily request cap (0 = unlimited)",
@@ -50,12 +50,14 @@ export default function UsersPage() {
           <tbody>
             {(users.data?.users ?? []).map((u) => (
               <tr key={u.id} className="border-t border-white/5">
-                <td className="py-2">{u.name}<div className="text-xs text-slate-500">{u.email}</div></td>
+                <td className="py-2">{u.name} {u.mfa ? <Badge tone="green">2FA</Badge> : null}<div className="text-xs text-slate-500">{u.email}</div></td>
                 <td><select aria-label={`Role for ${u.email}`} value={u.role} onChange={(e) => void patch(u.id, { role: e.target.value })} className="rounded border border-white/10 bg-black/40 px-1 py-0.5"><option>user</option><option>admin</option></select></td>
                 <td>{fmt(u.limits.monthlyTokensUsed)} / {u.limits.monthlyTokenCap === null ? "∞" : fmt(u.limits.monthlyTokenCap)}</td>
                 <td><input aria-label={`Token cap for ${u.email}`} type="number" min={0} placeholder="default" className="w-28 rounded border border-white/10 bg-black/40 px-1 py-0.5"
                   onBlur={(e) => { if (e.target.value !== "") void patch(u.id, { monthlyTokenCap: Number(e.target.value) }); }} /></td>
-                <td className="text-right">{u.disabled ? <Badge tone="red">disabled</Badge> : null} <Button variant="ghost" onClick={() => void patch(u.id, { disabled: !u.disabled })}>{u.disabled ? "Enable" : "Disable"}</Button></td>
+                <td className="text-right">{u.disabled ? <Badge tone="red">disabled</Badge> : null}{" "}
+                  {u.mfa && u.id !== me.user.id ? <Button variant="ghost" onClick={() => { if (window.confirm(`Remove two-factor authentication for ${u.email}? They will be signed out and must set it up again.`)) void patch(u.id, { resetMfa: true }); }}>Reset 2FA</Button> : null}{" "}
+                  <Button variant="ghost" onClick={() => void patch(u.id, { disabled: !u.disabled })}>{u.disabled ? "Enable" : "Disable"}</Button></td>
               </tr>
             ))}
           </tbody>

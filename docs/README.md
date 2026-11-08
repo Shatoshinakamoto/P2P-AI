@@ -38,6 +38,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/gateway-shared-state.md](features/gateway-shared-state.md) | Go gateway: Redis-shared rate limits, usage caps and API keys across replicas |
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
 | [features/content-security-policy.md](features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |
+| [features/mfa.md](features/mfa.md) | Web app: two-factor authentication (TOTP, recovery codes, admin policy) |
+| [features/password-hashing.md](features/password-hashing.md) | Web app: Argon2id evaluation, hash migration, FIPS option |
 | [features/per-user-gateway-keys.md](features/per-user-gateway-keys.md) | Web app: one gateway key per web user, encrypted at rest, rotated and revoked |
 | [configuration/web-env.md](configuration/web-env.md) | Web app: every environment variable, defaults and security impact |
 | [features/health-endpoints.md](features/health-endpoints.md) | Web app: `/api/health` liveness versus `/api/health/inference` readiness |

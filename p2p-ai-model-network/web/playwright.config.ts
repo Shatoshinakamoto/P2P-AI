@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { randomBytes } from "node:crypto";
 
 const PORT = 3111;
 const db = join(tmpdir(), `p2p-e2e-${process.pid}.sqlite`);
@@ -23,6 +24,8 @@ export default defineConfig({
     env: {
       DB_PATH: db, ADMIN_EMAIL: "admin@e2e.test", ADMIN_PASSWORD: "e2e-admin-password-123", ALLOW_REGISTRATION: "true",
       COOKIE_SECURE: "false", ENGINE_MODE: "simulated", SIM_SPEED: "50", NODE_NO_WARNINGS: "1",
+      // Throwaway data key for this test run only (MFA seeds); random each run, never a real secret.
+      WEB_DATA_KEY: randomBytes(32).toString("base64"),
       ...(live ? {
         GATEWAY_URL: process.env.E2E_GATEWAY_URL!, GATEWAY_API_KEY: process.env.E2E_GATEWAY_API_KEY ?? "",
         GATEWAY_ADMIN_KEY: process.env.E2E_GATEWAY_ADMIN_KEY ?? "", GATEWAY_ROUTING_MODE: process.env.E2E_ROUTING_MODE ?? "",

@@ -122,12 +122,12 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 ## 7. Web app
 
 - [x] Per-user gateway credentials instead of one shared service key. Done 2026-11-08, features/per-user-gateway-keys.md. (production-readiness; NEXT_TODO P0.3)
-- [ ] MFA; written evaluation of Argon2id versus the current scrypt. (production-readiness AuthN/Z; REQUIREMENTS R-054)
+- [x] MFA; written evaluation of Argon2id versus the current scrypt. Done 2026-11-08: features/mfa.md, features/password-hashing.md (Argon2id now the default). (production-readiness AuthN/Z; REQUIREMENTS R-054)
 - [x] CSP without `unsafe-inline` (nonces). Done 2026-11-08, features/content-security-policy.md. (p2p-ai-model-network/docs/WEB_PLATFORM.md)
 - [x] Read-only root filesystem for the web container (tmpfs for `.next/cache`). Done 2026-11-08 (configuration/docker-compose.md)
 - [x] Web health separate from inference health (gateway, peer and model readiness). Done 2026-11-08, features/health-endpoints.md.
 - [ ] Guided onboarding page and "how to support the network" page; per-project instructions in chat projects. (REQUIREMENTS R-030, R-031, R-036)
-- [ ] Replace the experimental `node:sqlite`, or record it as an accepted risk. (WEB_PLATFORM.md)
+- [x] Replace the experimental `node:sqlite`, or record it as an accepted risk. Done 2026-11-08: kept, ADR-015 in p2p-ai-model-network/docs/DECISIONS.md and SECURITY-LOG. (WEB_PLATFORM.md)
 
 ## 8. Operations and observability
 

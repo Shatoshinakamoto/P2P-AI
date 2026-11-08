@@ -1,3 +1,26 @@
+## 2026-11-08 — Web app: two-factor authentication, Argon2id password hashing
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-308 (single-factor authentication), CWE-307, CWE-294 (replay), CWE-384, CWE-916 (weak password hash parameters: scrypt N=2^15, r=8, p=1 was below the OWASP minimum), CWE-400 (unbounded stored KDF parameters). No CVE.
+- **Severity:** not scored. Closes MASTER-TODO section 7 "MFA; written evaluation of Argon2id versus the current scrypt".
+- **Affected:** `p2p-ai-model-network/web/src/lib/{totp,mfa,crypto,http,config,db}.ts`, `src/app/api/auth/login`, `src/app/api/auth/me`, `src/app/api/auth/mfa/**`, `src/app/api/users/**`, `src/app/login/page.tsx`, `src/app/app/security/page.tsx`, `src/app/app/admin/users/page.tsx`, `src/components/shell.tsx`; `.github/workflows/ci-cd.yml` (web job on Node 26).
+- **What changed:** optional TOTP second factor with sealed seeds, SHA-256-hashed recovery codes and challenges, replay guard, per-user/per-challenge/per-IP limits, password re-check for changes, session-only management, sign-out of other sessions, admin reset and admin policy. New password hashes use Argon2id (m=19 MiB, t=2, p=1); stored parameters are range-checked; old hashes are upgraded at sign-in.
+- **Why it is secure now:** two factors for accounts that opt in, and for all admins with the policy (NIST SP 800-63B AAL2; SP 800-53 IA-2(1), IA-2(2), AC-7, AU-2; ASVS V2.2, V2.5, V2.8, V3.3.3). Password storage now meets the OWASP minimum and ASVS V2.4. These are engineering controls, not a compliance claim.
+- **Accepted risks / conflicts:**
+  - TOTP uses HMAC-SHA-1 by default. The project standard prohibits SHA-1 "for security", but authenticator apps implement HMAC-SHA-1 interoperably. It remains approved for HMAC (NIST SP 800-131A Rev. 2), and SHA-1's collision weakness does not affect HMAC. `MFA_TOTP_ALGORITHM=SHA256` is available. Recorded as a standards conflict, resolved for interoperability.
+  - TOTP is phishable; WebAuthn is a `TODO(security)`. API keys are not asked for a second factor (separate credential).
+  - `MFA_REQUIRE_ADMIN` is off by default, so the bootstrap admin can enroll first. DEPLOYMENT.md says to turn it on.
+  - Argon2id and scrypt are not FIPS-approved; FIPS deployments set `PASSWORD_HASH=pbkdf2`.
+- **Verification:** vitest 79/79 on Node 26 and Node 22; Playwright 15/15 (browser MFA enrollment and code sign-in under the nonce CSP); the mutation checks in the changelog.
+
+## 2026-11-08 — Accepted risk: `node:sqlite` as the web app's datastore driver
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none. CWE-1104 (use of components that are not yet stable) considered.
+- **Severity:** low. The module is part of Node itself, and the image's Node is digest-pinned and patched with Node releases.
+- **Affected:** `p2p-ai-model-network/web/src/lib/db.ts`.
+- **What changed:** nothing in code. Decision ADR-015: keep `node:sqlite` rather than add the native `better-sqlite3` addon or a PostgreSQL service. On Node 26.13.0 (the image) the module prints no experimental warning. Upstream nodejs/node#61262 marks it a release candidate.
+- **Why it is acceptable:** no third-party native code (smaller supply chain, NIST SP 800-161, SA-12), all SQL bound-parameter (CWE-89) behind one module, the CI web job on the same Node major as the image.
+- **Verification:** the module loaded in the web image without a warning (2026-11-08); unit and e2e suites pass on Node 26.13.0.
+
 ## 2026-11-08 — Web app: per-user gateway keys, secrets encrypted at rest
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-639 / OWASP API4:2023 (shared credential, no per-user limits at the gateway), CWE-311 / CWE-312 (secret storage), CWE-613 (key outliving the account), CWE-636 (fail closed), CWE-269, CWE-532. No CVE.

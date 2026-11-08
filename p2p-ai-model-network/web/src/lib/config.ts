@@ -34,5 +34,11 @@ export const config = {
   // are set), "true" (required, fail closed) or "false" (shared GATEWAY_API_KEY). Unknown values mean "true".
   // SECURITY: a typo must not silently weaken isolation, so anything unrecognised is treated as required.
   gatewayPerUserKeys: ((v) => (v === "auto" || v === "false" ? v : "true"))((process.env.GATEWAY_PER_USER_KEYS || "auto").trim().toLowerCase()) as "auto" | "true" | "false",
+  // MFA (mfa.ts). MFA_REQUIRE_ADMIN=true: admin-only APIs refuse an admin who has not turned MFA on.
+  // SECURITY: recommended in production (NIST SP 800-53 IA-2(1) for privileged accounts). Off by default so the
+  // bootstrap admin can sign in and enroll first.
+  mfaRequireAdmin: process.env.MFA_REQUIRE_ADMIN === "true",
+  // TOTP HMAC: SHA1 (default; what authenticator apps support everywhere) or SHA256. See totp.ts.
+  mfaAlgorithm: (process.env.MFA_TOTP_ALGORITHM?.toUpperCase() === "SHA256" ? "SHA256" : "SHA1") as "SHA1" | "SHA256",
   simulatePeers: (process.env.SIMULATED_PEERS ?? "true") !== "false",
 };
