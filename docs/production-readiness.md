@@ -46,7 +46,7 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
 - The runtime has no llama.cpp or GPU backends. AMD, Intel and Apple GPU detection is verified with mocks only (R-067).
 - No load or soak testing, and no tracing. All four gateways publish Prometheus metrics ([features/gateway-metrics.md](features/gateway-metrics.md)).
 - The C++ node uses plain HTTP on Windows, and its identity key file has no owner-only ACL there.
-- The web app, the legacy worker and the C++ runtime are still in the legacy folders (R-063).
+- The web app and the C++ runtime are still in the legacy folders (R-063).
 - The web uses one gateway service key instead of per-user keys, and has no MFA.
 - A node's hardware is a claim. The Go gateway can require admin approval and cap claims at the approved limits (`GATEWAY_NODE_REQUIRE_APPROVAL`, off by default, [features/node-approval.md](features/node-approval.md)); there is no hardware attestation.
 - No Linux Docker run. All five node images were run on Windows 11 / Docker Desktop (2026-11-07).

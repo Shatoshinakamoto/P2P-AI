@@ -12,7 +12,7 @@ removed with the legacy gateway on 2026-11-08. The Ollama-compatible API now liv
 - [ ] pipeline mode: route through Project A's distributed runtime
 
 ## Worker
-- [x] Policy gate (`worker/internal/policy`): closed op set, digest allowlist, model cap, limits -- `go vet`/`go test` pass in test-all and CI
+- [x] Policy gate: closed op set, digest allowlist, model cap, limits. The legacy `worker/internal/policy` copy was removed 2026-11-08; the rules are in every node (`P2P-AI-Nodes`, shared vectors in `spec/vectors.json`)
 - [ ] mTLS identity, signed-envelope verification + replay cache, capability/resource monitor, model manager, Ollama/llama.cpp adapter, job executor
 
 ## Gateway
@@ -29,5 +29,4 @@ in git history at commit `d3d57a6` (the last `main` that still had it).
 - [ ] Threat model, key lifecycle, trust domains, file-chunk/hash cache policy, audit tests, dependency/SBOM scanning in CI
 
 ## Verification debt
-- [x] `go vet`/`go test` for `worker/` run in `scripts/test-all.*` and CI
 - [x] `buf build`/`buf lint` for `control.proto` in `scripts/lint-all.*` and a CI job (2026-11-08)

@@ -31,7 +31,7 @@ jobs:
           # (the legacy p2p-ai-model-network gateway never compiled and was removed on 2026-11-08)
           - P2P-AI-Gateways/Go
           - P2P-AI-Nodes/Go
-          - p2p-ai-model-network/worker
+          # (the legacy p2p-ai-model-network/worker was removed on 2026-11-08; its policy rules are in P2P-AI-Nodes/Go)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -293,7 +293,7 @@ jobs:
         run: |
           for d in P2P-AI-Gateways/TypeScript P2P-AI-Nodes/TypeScript p2p-ai-model-network/web; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
       - name: govulncheck
-        run: for d in P2P-AI-Gateways/Go P2P-AI-Nodes/Go p2p-ai-model-network/worker; do (cd "$d" && "$(go env GOPATH)/bin/govulncheck" ./...); done
+        run: for d in P2P-AI-Gateways/Go P2P-AI-Nodes/Go; do (cd "$d" && "$(go env GOPATH)/bin/govulncheck" ./...); done
       - name: cargo audit
         run: for d in P2P-AI-Gateways/Rust P2P-AI-Nodes/Rust; do (cd "$d" && cargo audit); done
       - name: pip-audit

@@ -1,3 +1,12 @@
+## 2026-11-08 - Legacy worker policy gate removed
+
+### Removed
+- `p2p-ai-model-network/worker/` (Go policy gate, 123 lines plus tests). Every rule it had is in `P2P-AI-Nodes/Go/internal/node/policy.go` and in the shared policy vectors (`P2P-AI-Nodes/spec/vectors.json`, 31 cases) that all five node languages test. The vectors cover each legacy test case (unknown op such as `EXEC_SHELL`, model by name, digest not allow-listed, model cap, not loaded, context too large or negative, overheating, untrusted gateway, disabled) plus the hard 2-model cap, CPU load and contribution modes. Nothing in the repository imported the module.
+
+### Changed
+- CI: the module is out of the Go matrix and the `govulncheck` loop. `scripts/test-all.sh` and `.ps1` have no "Worker Go" step.
+- Docs: `BUILD.md`, `CONTRIBUTING.md`, [architecture.md](architecture.md) (the component row now points at the node policy), [production-readiness.md](production-readiness.md), [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md), the legacy folder's BUILD, README, TODO and memory pages, and [MASTER-TODO.md](MASTER-TODO.md) section 13 (Project B leftovers ticked).
+
 ## 2026-11-08 - control.proto compiles, lints and has a breaking-change check
 
 ### Added
