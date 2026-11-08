@@ -115,9 +115,9 @@ From [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16 and [
 
 Design record and delivery order (slices A-H): [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md).
 
-- [~] Upload sessions (multipart, resumable), quotas, checksums, quarantine and scanning state, owner and project access control, durable blob storage. Done in the Go gateway (slice A, [features/upload-sessions.md](features/upload-sessions.md)): sessions, quotas, SHA-256 per part and file, type allow-list, clamd quarantine, owner checks; unit and HTTP tests plus a local run of the real binary (2026-11-08). Open: project access control (slice C), shared storage for several replicas, a Docker run.
+- [~] Upload sessions (multipart, resumable), quotas, checksums, quarantine and scanning state, owner and project access control, durable blob storage. Done in the Go gateway (slice A, [features/upload-sessions.md](features/upload-sessions.md)): sessions, quotas, SHA-256 per part and file, type allow-list, clamd quarantine, owner checks; unit and HTTP tests plus a local run of the real binary (2026-11-08). Project access control done (slice C, [features/projects-and-workspaces.md](features/projects-and-workspaces.md)). Open: shared storage for several replicas, a Docker run.
 - [~] Artifact registry, authenticated downloads with Range, ZIP export, download button in the web app. Range/HEAD/ETag downloads done (slice A). Artifact registry, `GET /v1/jobs/{id}/files`, ZIP export with `SHA256SUMS` and export expiry done (slice B, [features/artifacts-and-exports.md](features/artifacts-and-exports.md)); unit and HTTP tests, mutation checks and a local run (2026-11-08). Open: web download button (needs per-user web keys, section 7) and jobs that produce artifacts (slice D).
-- [ ] Project and session workspaces: manifests, snapshots, node affinity, failover.
+- [~] Project and session workspaces: manifests, snapshots, node affinity, failover. Projects with owner, editor and viewer roles, versioned manifests with optimistic concurrency, snapshots, restore, project ZIP export and session records done in the Go gateway (slice C, [features/projects-and-workspaces.md](features/projects-and-workspaces.md)); unit and HTTP tests and mutation checks (2026-11-08). Open: node affinity and failover (with signed workspace commands, slice D), session history (slice E).
 - [ ] Signed gateway-to-node workspace and archive commands; workspace changes during inference.
 - [ ] Durable agent runs: events, cancellation, deadlines, tool approvals, artifact tracking.
 - [ ] Node.js MCP host supervised by Go, fixed tools only; authenticated remote MCP endpoint on the gateway for Hermes.
@@ -164,8 +164,8 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 - [~] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. Done for the Go gateway (`GATEWAY_LOG_FORMAT=json`, access log, `X-Request-Id`; features/gateway-structured-logs.md, 2026-11-08). Open: the other gateways, the nodes (log the request id they receive) and the web app. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
 - [ ] OpenTelemetry tracing from web to gateway to node to Ollama. (NEXT_TODO section 6)
-- [ ] Automated backup and restore of gateway state, node identity and web database (documented, not automated). (production-readiness Ops)
-- [ ] Container checks: seccomp/AppArmor where supported, resource limits on every service. (NEXT_TODO section 6)
+- [x] Automated backup and restore of gateway state, node identity and web database. Done 2026-11-08: `scripts/backup.py` ([commands/backup.md](commands/backup.md)), restore tested on Docker Desktop. (production-readiness Ops)
+- [x] Container checks: seccomp/AppArmor where supported, resource limits on every service. Done 2026-11-08: limits on every service of the three Compose files, `scripts/compose-hardening-check.py` (static and running). (NEXT_TODO section 6)
 
 ## 9. Supply chain and release
 
@@ -173,7 +173,9 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 - [ ] Per-dependency licence review from the SBOM; CLA or DCO policy for contributors. (REQUIREMENTS R-017)
 - [ ] Pin or otherwise control OS packages installed in Dockerfiles. (docs/SECURITY-LOG.md accepted risk)
 - [ ] Review unfixed HIGH/CRITICAL image findings that `--ignore-unfixed` lets through. (docs/SECURITY-LOG.md accepted risk)
-- [ ] Signed images (cosign), an SBOM per image, release checksums. (NEXT_TODO section 6; platform-roadmap section 5)
+- [x] Signed images (cosign), an SBOM per image, release checksums. Done 2026-11-08: `scripts/release.py` and [features/release-process.md](features/release-process.md); offline path tested on Docker Desktop. (NEXT_TODO section 6; platform-roadmap section 5)
+- [ ] Run `release.py publish` / `verify --images` against a real registry (GHCR) once, and commit the maintainer's `cosign.pub` as `docs/files/release-signing-key.pub`.
+- [ ] SLSA provenance attestation and multi-arch release images.
 - [ ] Run gitleaks and dependency scans after each dependency change. (previous MASTER-TODO P3)
 
 ## 10. Distributed (sharded) inference
@@ -208,7 +210,7 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 ## 12. Public network (before strangers can join)
 
-- [~] Trust domains (private, trusted, public) and a rule that sensitive prompts never go to public nodes. Designed 2026-11-08 in [public-network.md](public-network.md) section 2 (node level set only by the operator, required level per key and per request, filter on every stage, no fallback); building it in the four gateways is next. (security-model.md)
+- [~] Trust domains (private, trusted, public) and a rule that sensitive prompts never go to public nodes. Designed 2026-11-08 in [public-network.md](public-network.md) section 2 (node level set only by the operator, required level per key and per request, filter on every stage, no fallback). Built in the TypeScript and Rust gateways on 2026-11-08 ([features/gateway-trust-levels.md](features/gateway-trust-levels.md)); Go (with approvals, Redis and plan signing) and Python are next, after the open routing PRs #45, #47 and #49. (security-model.md)
 - [~] Defences against malicious node output (redundant sampling) and against fake identities (Sybil). Designed 2026-11-08 in [public-network.md](public-network.md) sections 3 and 5 (known-answer checks, duplicate checks on higher-level nodes, digest checks, enrollment limits, contributor accounts with MFA, slow start); not built. (security-model.md; THREAT-MODEL.md)
 - [~] Reputation, quotas and resource accounting; credits or economics if wanted. Reputation, quarantine and a contribution ledger designed 2026-11-08 in [public-network.md](public-network.md) sections 4 and 6; credits are an open question for the owner. (ROADMAP M8; BEGINNERS_GUIDE.md)
 - [~] Abuse policy, contributor consent and incident response: templates written 2026-11-08 in [policies/](policies/README.md) (acceptable use, contributor terms, incident response). An operator must fill in the contacts and retention periods and have them reviewed before publishing. Recording the accepted terms version in node approvals is still to build. (NEXT_TODO section 6)

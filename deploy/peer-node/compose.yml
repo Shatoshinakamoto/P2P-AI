@@ -49,6 +49,13 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5): memory and process caps so a runaway
+    # model cannot take the whole host. P2P_OLLAMA_MEM_GB must hold the model plus its context. No CPU
+    # cap by default (a value above the host's CPU count stops the container from starting); add
+    # `cpus:` in an override file if you want one.
+    mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    memswap_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    pids_limit: 1024
     restart: unless-stopped
     networks: [backend]
     # NVIDIA GPU: add compose.gpu.yml (`setup.sh --nvidia` does it), and declare the GPU to the
@@ -91,6 +98,13 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5): memory and process caps so a runaway
+    # model cannot take the whole host. P2P_OLLAMA_MEM_GB must hold the model plus its context. No CPU
+    # cap by default (a value above the host's CPU count stops the container from starting); add
+    # `cpus:` in an override file if you want one.
+    mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    memswap_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    pids_limit: 1024
     restart: "no"
     networks: [backend, egress]
     profiles: [init]
@@ -128,7 +142,9 @@ services:
       # has a GPU. The gateway treats all of it as a claim; with approval on it believes at most
       # what its operator approved.
       P2P_NODE_CPU_CORES: ${P2P_NODE_CPU_CORES:-}
-      P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-}
+      # This container is memory-limited below, so its own cgroup limit is not the model's RAM.
+      # Default: the Ollama container's limit (P2P_OLLAMA_MEM_GB).
+      P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-${P2P_OLLAMA_MEM_GB:-8}}
       P2P_NODE_GPUS: ${P2P_NODE_GPUS:-}
     secrets:
       - enroll_token
@@ -142,6 +158,11 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). The node only relays to Ollama. No CPU
+    # cap, so the node reports the host's CPU count, which is what Ollama can use.
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
     restart: unless-stopped
     # backend: this host's Ollama only. gateway_egress: outbound to the remote gateway.
     networks: [backend, gateway_egress]

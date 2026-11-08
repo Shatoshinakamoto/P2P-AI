@@ -80,7 +80,12 @@ func (g *Gateway) initUploads() error {
 		}
 		dir = abs
 	}
-	mgr, err := uploads.NewManager(dir, g.Cfg.UploadLimits(), policy, g.AttachmentStore.UsedBytes)
+	projects, err := NewProjectStore(filepath.Join(g.Cfg.WorkspaceDir, "projects"))
+	if err != nil {
+		return fmt.Errorf("project store: %w", err)
+	}
+	g.projects = projects
+	mgr, err := uploads.NewManager(dir, g.Cfg.UploadLimits(), policy, g.ownerUsedBytes)
 	if err != nil {
 		return err
 	}
@@ -105,6 +110,23 @@ func (g *Gateway) initUploads() error {
 		}
 	}
 	return nil
+}
+
+// ownerUsedBytes is the storage charged to an API key: its own files plus the workspace
+// files of every project it owns (whoever committed them).
+//
+// SECURITY: project workspaces cannot be used to escape the per-key quota (CWE-770).
+func (g *Gateway) ownerUsedBytes(owner string) int64 {
+	if g.AttachmentStore == nil {
+		return 0
+	}
+	owners := map[string]bool{owner: true}
+	if g.projects != nil {
+		for _, id := range g.projects.OwnerProjects(owner) {
+			owners[projectOwnerPrefix+id] = true
+		}
+	}
+	return g.AttachmentStore.UsedBytesWhere(func(o string) bool { return owners[o] })
 }
 
 // uploadSweepLoop reclaims expired upload sessions once a minute until the gateway stops.

@@ -129,6 +129,10 @@ func setup(t *testing.T, mod func(*Config)) *env {
 	cfg := DefaultConfig()
 	cfg.AdminKey, cfg.EnrollToken, cfg.SigningKey = adminKey, enroll, signKey
 	cfg.IPRateRPS, cfg.IPRateBurst = 1000, 1000
+	// Each test gets its own storage, so tests never share an index file and never write to
+	// the production default /data paths (which also fails for a non-root developer).
+	tmp := t.TempDir()
+	cfg.AttachmentDir, cfg.WorkspaceDir = filepath.Join(tmp, "attachments"), filepath.Join(tmp, "workspaces")
 	if mod != nil {
 		mod(&cfg)
 	}
@@ -332,6 +336,8 @@ func TestNativeTLSNegotiation(t *testing.T) {
 	cfg.AdminKey, cfg.EnrollToken, cfg.SigningKey = adminKey, enroll, signKey
 	cfg.TLSCert = filepath.Join("..", "..", "..", "Rust", "tests", "fixtures", "tls-test-cert.pem")
 	cfg.TLSKey = filepath.Join("..", "..", "..", "Rust", "tests", "fixtures", "tls-test-key.pem")
+	tmp := t.TempDir() // keep the test off the production /data paths
+	cfg.AttachmentDir, cfg.WorkspaceDir = filepath.Join(tmp, "attachments"), filepath.Join(tmp, "workspaces")
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

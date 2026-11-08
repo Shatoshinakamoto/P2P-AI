@@ -121,6 +121,66 @@
 - The Docker test's setup step ran outside Docker against the real gateway binary on loopback addresses: CA, certificates, seeds, trust files and three plans signed by the gateway (3 `plan signed` audit lines). The certificates passed `openssl verify` for server and client use and a TLS 1.3 mutual handshake (`openssl s_server`/`s_client`), and a wrong IP was refused. With those files the head accepted `plan-1` and stopped only at the model load (this build has no llama.cpp), refused the tampered plan (`BadSignature`) and the plan for another model (`ModelNotAllowed`), and the worker accepted its files and flags. `docker compose config` passes.
 - Not run: the Docker test itself, any real GGUF model (`P2PGPU_WITH_LLAMA=ON`) and a run between two machines. The cloud environment cannot download llama.cpp or the model.
 
+## 2026-11-08 - Go gateway: projects, versioned workspaces and snapshots
+
+### Added
+- Projects (`/v1/projects`): an owner plus members with the role `editor` or `viewer`; a key that is not a member gets 404. Documented in [features/projects-and-workspaces.md](features/projects-and-workspaces.md).
+- Versioned workspaces: `POST /v1/projects/{id}/workspace/commit` applies adds (`file_id`), copies or renames (`copy_from`) and deletes together, only on the current `base_version` (409 `version_conflict` otherwise). Files are copied into records owned by the project, which `/v1/files` cannot reach. List and read with `GET /v1/projects/{id}/workspace`, `.../workspace/files` and `.../workspace/files/{path}` (`?download=1` or `HEAD` for content, with Range and ETag).
+- Snapshots (`POST`, `GET .../snapshots`, `DELETE .../snapshots/{id}`), restore (`POST .../restore`, version-checked) and project ZIP exports (`POST .../exports`, current version or a snapshot, workspace paths kept as entry names).
+- Sessions inside a project (`POST`, `GET .../sessions`, `GET /v1/sessions/{id}`); records only until agent runs (slice E).
+- Workspace path rules: relative allow-list grammar; Windows device names refused as Windows judges them (`nul.tar.gz`, `CON .txt`, `COM¹`); no two paths that collide on a case-insensitive file system; no Unicode letters that have a second equivalent spelling.
+- Metrics and access-log route class `projects` for `/v1/projects*` and `/v1/sessions/*`.
+
+### Changed
+- The per-key upload quota also counts the workspace records of projects the key owns (also when an editor commits).
+- ZIP export entry names and the `SHA256SUMS` name are now made unique with the same case folding as workspace paths (catches `ſ`/`s` and the Kelvin sign, which lower-casing missed), and a Windows device name is judged by the text before the first dot (`NUL.tar.gz` was not prefixed before). `COM0`, `LPT0` and `COM¹`-`COM³`, `LPT¹`-`LPT³` were added to the device list.
+- Stored upload filenames replace letters that have a second equivalent spelling (for example the Angstrom sign) with `_`.
+- Gateway tests use a temporary directory for attachments and workspaces; before, tests that did not set them wrote to the production default `/data/...`, which also fails for a developer who is not root.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` (three runs) pass in `P2P-AI-Gateways/Go`, with 11 new tests in `projects_api_test.go`: roles and outsiders, member validation, 40 unsafe paths, case and Unicode collisions, file-versus-directory, stale versions, malformed commits, moves, quarantined sources, owner quota with rollback, snapshot reference counts and the snapshot cap, six kinds of tampered snapshot file, project exports, sessions, project delete, store reload and corrupt project files, portable-name unit cases.
+- Mutation checks: 23 of 25 seeded faults make a test fail. The two that do not are redundant layers: the `..` segment check (the trailing-dot rule also catches it) and the early version check (repeated under the store lock). An earlier survivor, a failed update left half-applied in memory, led to a new assertion; a race between restore and snapshot delete was removed by reading the snapshot under the store lock.
+- The real gateway binary on loopback with the example from the feature page, plus a viewer key: commit, snapshot, member added, rename with `copy_from`, a stale commit (409), a `nul.tar.gz` path (400), viewer download (bytes match), viewer commit (403), snapshot export (ZIP digest matched, `sha256sum -c SHA256SUMS` passed, entry `src/main.go`), restore, outsider (404); project files 0600 in 0700 directories; the gateway restarted on the saved project files.
+
+## 2026-11-08 - Scripted backup and restore of the stack's volumes
+
+### Added
+- `scripts/backup.py` with `list`, `backup`, `verify` and `restore` ([commands/backup.md](commands/backup.md)). One `.tar.gz` per Docker volume (by default every volume of the Compose project except the Ollama model caches), plus `manifest.json` and `SHA256SUMS`, in a new owner-only directory. Restore verifies checksums, manifest and every archive member first, keeps numeric owners and modes (including the volume root), refuses volumes in use and non-empty volumes without `--force`, and creates missing volumes with Compose labels. The volumes are read and written by a short-lived, digest-pinned Python helper container with no network, a read-only root and only the capability each step needs; archives stream through it, so no host tool other than Python and Docker is needed (Windows included).
+- `scripts/test_backup.py` (10 unit tests: pack/unpack round trip, `--clear`, eight hostile archive members rejected by the host check, the helper's own extraction filter refusing `..`, tampered archive, manifest path injection, bad names, locked-down helper command).
+
+### Changed
+- DEPLOYMENT.md production checklist item 8 and [production-readiness.md](production-readiness.md) point to the script.
+
+### Verification
+- Docker Desktop on the maintainer's Windows 11 PC, `deploy/compose.yml` (gateway + Python node + mock Ollama, project `p2p-ai-baktest`): smoke passed; backup refused while the stack ran; backup after `stop` (3 volumes); verify; `down --volumes`; restore into fresh volumes; every file's owner (10001), mode (0700 dirs, 0600 keys, root 0700) and SHA-256 identical before and after; restore refused on non-empty volumes; `--force` restore; stack up again and smoke passed with the same gateway public key; verify of a copy with one changed byte failed (checksum mismatch); backup directory ACL was owner-only. Unit tests 10/10 in the sandbox (Linux); on Windows 9/10 before the mode check was limited to POSIX hosts.
+
+## 2026-11-08 - Signed releases: release.py and the manual release procedure
+
+### Added
+- `scripts/release.py` with `keygen`, `build`, `package`, `scan`, `publish`, `sign` and `verify` ([commands/release.md](commands/release.md)). A release is `dist/<version>/`: each image as a `docker save` tarball, an SPDX 2.3 and a CycloneDX SBOM per image (syft), the trivy report per image, the source archive (`git archive`), `images.txt`, and a cosign-signed `SHA256SUMS` over all of it. `publish` pushes the images, signs each registry digest and attaches the SPDX SBOM as a signed attestation. cosign v3.1.3, syft v1.55.0 and trivy 0.76.1 run as digest-pinned containers, so the host needs only Python, git and Docker (Windows included).
+- `scripts/test_release.py` (9 unit tests: version, prefix and SHA256SUMS validation including traversal attempts, key directory inside the repository refused, weak passphrase refused, tool containers offline and hardened, passphrase never on a command line).
+- [features/release-process.md](features/release-process.md): the manual test gates (static/unit, gitleaks, dependency audits, Docker gates for all five node languages, hardening `--running`) and the release steps, for while GitHub Actions minutes are used up.
+
+### Verification
+- Docker Desktop on the maintainer's Windows 11 PC, local unpushed tag `v0.0.0-rc.1`, images `gateway` and `ingress`: build refused without the tag; keygen; keygen refused to overwrite; build; package (2 tarballs, 4 SBOMs, source archive); scan (0 findings in both); sign; verify PASS on all 8 files; verify with a different key fails (invalid signature); verify after changing one byte of `images.txt` fails on that file; verify after restoring it passes. `scripts/test_release.py` 9/9 on the PC and in the sandbox.
+- Not run: `publish` and `verify --images` (no registry account used in testing).
+
+## 2026-11-08 - Resource limits and a hardening check for every Compose service
+
+### Added
+- `scripts/compose-hardening-check.py` and its unit tests: checks every service of a Compose file for `cap_drop: [ALL]`, `no-new-privileges`, no unconfined seccomp/AppArmor/SELinux option, not privileged, no host namespaces or Docker socket, a read-only root filesystem, memory and pids limits and loopback-only ports. `--running PROJECT` checks the running containers and reads `Seccomp: 2` and `NoNewPrivs: 1` from `/proc/1/status` in each. Documented in [commands/compose-hardening-check.md](commands/compose-hardening-check.md).
+- `P2P_OLLAMA_MEM_GB` (default 8) in the root `docker-compose.yml` and `deploy/peer-node/compose.yml` (and `.env.example`).
+
+### Changed
+- Every service in `docker-compose.yml` (including the optional `postgres`), `deploy/compose.yml`, `deploy/peer-node/compose.yml` and `deploy/gateway/compose.yml` has `mem_limit`, `memswap_limit` and `pids_limit`, and a `cpus` limit where a fixed value is safe (table in [configuration/docker-compose.md](configuration/docker-compose.md); the public gateway in [configuration/gateway-compose.md](configuration/gateway-compose.md)). CI checks all of them, including the peer-node GPU and TLS-test overlays.
+- The node services report `P2P_NODE_RAM_GB` = the Ollama limit by default in the real-Ollama stacks, and 4 in `deploy/compose.yml` (mock Ollama), because their own container is now limited to 512 MiB: reporting that limit made the gateway answer 503 `no_capacity` for a 1b model.
+- The legacy `ollama` and `ollama-model-init` services, `p2p-runtime-tests` and `redis` got `cap_drop: [ALL]` and `no-new-privileges`; `ollama`, `ollama-model-init` and `redis` also a read-only root filesystem. `redis` runs as the image's `redis` user.
+
+### Verification
+- `docker compose config` and the checker on every file and profile: root file with all profiles 166/0, `deploy/compose.yml` 56/0, peer-node 42/0 (also with the GPU and TLS-test overlays), `deploy/gateway/compose.yml` 13/0 with `--allow-public-ports`. Unit tests 13/13.
+- Docker on the maintainer's Windows 11 / Docker Desktop 29.9.2: `scripts/p2p.py docker-p2p --model llama3.2:1b` passed for all five node languages with `--running` on each live stack (`Seccomp: 2` and `NoNewPrivs: 1` in every container). `deploy/compose.yml` with `--running` and `smoke.py` passed for all five node languages with approval off and on (10/10). The first run of that stack failed with 503 `no_capacity` for every image because the node reported its 512 MiB limit as RAM, which is why the stack now sets `P2P_NODE_RAM_GB`.
+- After the rebase onto `main` (b3722e8): static checks, the python deploy stack with approval off and on, and the optional `postgres` (healthy, `--running` 7/0, 512 MiB / 256 pids / 2 CPUs, seccomp active).
+
 ## 2026-11-08 - Legacy worker policy gate removed
 
 ### Removed
@@ -129,6 +189,23 @@
 ### Changed
 - CI: the module is out of the Go matrix and the `govulncheck` loop. `scripts/test-all.sh` and `.ps1` have no "Worker Go" step.
 - Docs: `BUILD.md`, `CONTRIBUTING.md`, [architecture.md](architecture.md) (the component row now points at the node policy), [production-readiness.md](production-readiness.md), [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md), the legacy folder's BUILD, README, TODO and memory pages, and [MASTER-TODO.md](MASTER-TODO.md) section 13 (Project B leftovers ticked).
+
+## 2026-11-08 - Trust levels in the TypeScript and Rust gateways
+
+### Added
+- Trust levels `private` > `trusted` > `public` ([features/gateway-trust-levels.md](features/gateway-trust-levels.md), design in [public-network.md](public-network.md) section 2), in `P2P-AI-Gateways/TypeScript` and `P2P-AI-Gateways/Rust`:
+  - settings `GATEWAY_NODE_TRUST` (`trusted` or `public`, default `trusted`) and `GATEWAY_DEFAULT_MIN_TRUST` (default `trusted`);
+  - the static `GATEWAY_OLLAMA_URL` node is `private`; enrolled nodes get `GATEWAY_NODE_TRUST`; a `trust` field sent by a node is ignored;
+  - `POST /v1/admin/nodes/{id}/trust` (admin) sets one node's level and logs the change;
+  - key field `min_trust` on `POST /v1/admin/keys`, shown in the key list and kept in the state file;
+  - request header `X-P2P-Trust`, which can only raise the key's level;
+  - every routing stage (climb order, tiered drafts, failover, distributed cluster) uses only nodes at or above the required level; otherwise 503 `no_eligible_node`, never a fallback;
+  - `trust` on jobs and on nodes in `GET /v1/status`; model lists show only models the key may use.
+- Tests: 8 TypeScript tests and 7 Rust tests named `trust`.
+
+### Changed
+- [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md): new section 9 (trust levels). The stale second `METRICS_TOKEN` row ("Go gateway only") is removed.
+- [public-network.md](public-network.md) (status, sections 2.2, 2.5, 9 and 12), [MASTER-TODO.md](MASTER-TODO.md) section 12, the TypeScript and Rust gateway READMEs and [features/gateway-metrics.md](features/gateway-metrics.md) (error code list).
 
 ## 2026-11-08 - control.proto compiles, lints and has a breaking-change check
 

@@ -74,7 +74,8 @@ type Gateway struct {
 	fails           *AuthFailTracker
 	AttachmentStore *AttachmentStore
 	Workspaces      *WorkspaceStore
-	uploads         *uploadState // resumable upload sessions and scan queue (uploads_api.go)
+	uploads         *uploadState  // resumable upload sessions and scan queue (uploads_api.go)
+	projects        *ProjectStore // projects, workspace manifests and snapshots (projects.go)
 	signKey         []byte
 	mu              sync.Mutex
 	jobs            map[string]*job
@@ -658,6 +659,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleArtifacts(w, r, ip)
 	case p == "/v1/exports":
 		return g.handleExports(w, r, ip)
+	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
+		return g.handleProjects(w, r, ip)
 	case m == "POST" && p == "/v1/files":
 		return g.files(w, r, ip)
 	case m == "DELETE" && fileIDPathRe.MatchString(p):
