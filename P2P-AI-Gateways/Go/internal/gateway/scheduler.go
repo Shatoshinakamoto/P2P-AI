@@ -29,6 +29,13 @@ package gateway
 //     first, to make room, the way Ollama evicts idle models itself.
 //   - Acquire runs under the registry lock and re-checks the fit, so two concurrent requests
 //     can never both take the last free gigabytes of a device (CWE-362 race, CWE-770).
+//   - Context memory (KV cache): a model's estimate covers GATEWAY_DEFAULT_CONTEXT_TOKENS of
+//     context. A request that asks for a longer context (num_ctx) also reserves the extra KV
+//     cache on the model's device while it runs (KVExtraGB), so a client cannot make a node
+//     allocate more memory than it has by asking for a huge context. Running requests' extra
+//     KV adds up; it is released with the lease. This can over-reserve (Ollama shares one KV
+//     allocation between parallel requests, and a node's report may already include it), but
+//     never under-reserves.
 //
 // Node states (reported in /v1/status and the explain route):
 //
@@ -47,7 +54,8 @@ package gateway
 //
 // Security controls:
 //   - CWE-362 / CWE-770 / NIST SC-5: reservations are taken atomically under r.mu, so concurrent
-//     requests cannot over-allocate a device; GATEWAY_NODE_MAX_INFLIGHT bounds per-node load.
+//     requests cannot over-allocate a device; GATEWAY_NODE_MAX_INFLIGHT bounds per-node load;
+//     a long-context request reserves its extra KV cache too (CWE-400, CWE-770).
 //   - NIST SI-4 / SI-17 (fail-safe): a failing node is quarantined for a fixed time instead of
 //     being retried on every heartbeat; an admin can quarantine or drain a node at once.
 //   - CWE-400: every map here is bounded (residents per node <= maxResidents; admin overrides
@@ -108,6 +116,7 @@ type resident struct {
 	GB       float64 // memory it holds on its device
 	Device   int     // index into Node.Devices (always valid: set by placement)
 	Refs     int     // requests using it right now
+	KVGB     float64 // extra context memory (KV cache) its running long-context requests hold
 	LastUsed float64 // registry clock; idle time is measured from here
 	Reported bool    // the node itself reports it loaded (attached nodes)
 	// unloadingUntil is set when the gateway asked the node to unload the model; until then
@@ -130,12 +139,30 @@ type SchedulerConfig struct {
 	IdleTTLSec    float64 // GATEWAY_MODEL_IDLE_TTL_SEC: unload a model idle this long; 0 = never
 	QuarantineSec float64 // GATEWAY_NODE_QUARANTINE_SEC: how long a failing node is skipped
 	MaxInflight   int     // GATEWAY_NODE_MAX_INFLIGHT: per-node cap on concurrent requests; 0 = none
+	KVRatio       float64 // GATEWAY_KV_CACHE_RATIO: GB per 1,000 extra context tokens per GB of model; 0 = off
+	DefaultCtx    int     // GATEWAY_DEFAULT_CONTEXT_TOKENS: context the model estimates already cover
+}
+
+// KVExtraGB is the context memory (KV cache) a request for ctx tokens of context needs on top
+// of a model estimate of need GB: KVRatio GB per 1,000 tokens above DefaultCtx, per GB of
+// model. 0 when ctx is unset (0) or within the default, or when the ratio is 0 (off).
+//
+// The ratio is a conservative rule of thumb, not a model-specific figure: with the default
+// 0.025, an 8B model (estimate 5.8 GB) gets about 0.15 GB per 1,000 extra tokens, a little
+// above its real fp16 KV cache. ctx is bounded by checkOptions (1..131072, options.go) before
+// it gets here, so the result is bounded too (CWE-190 not reachable).
+func (r *Registry) KVExtraGB(need float64, ctx int) float64 {
+	if r.sched.KVRatio <= 0 || need <= 0 || ctx <= r.sched.DefaultCtx {
+		return 0
+	}
+	return r.sched.KVRatio * need * float64(ctx-r.sched.DefaultCtx) / 1000
 }
 
 // NodeLease is one request's hold on a node. Release it exactly once.
 type NodeLease struct {
 	n        *Node
 	res      *resident // nil for distributed nodes (no per-device accounting)
+	kv       float64   // extra context memory this request holds on res's device
 	start    float64
 	released bool
 	// Why is the explanation of this placement (score breakdown, device, evictions).
@@ -279,18 +306,24 @@ type fit struct {
 	reason   string      // why it does not fit (ok == false)
 }
 
-// fitLocked works out whether model (needing need GB) can run on n now, without changing
-// anything. Caller holds r.mu.
+// fitLocked works out whether model (needing need GB, plus kv GB of extra context memory for
+// this request) can run on n now, without changing anything. Caller holds r.mu.
 //
 // SECURITY: this is the over-allocation guard (CWE-770). Only idle residents (refs == 0) can
-// be evicted, so memory a running request depends on is never promised to another one.
-func (r *Registry) fitLocked(n *Node, model string, need float64, now float64) fit {
+// be evicted, so memory a running request depends on is never promised to another one. A
+// resident model is shared, but a long-context request must still find room for its own KV
+// cache on that model's device (CWE-400).
+func (r *Registry) fitLocked(n *Node, model string, need, kv float64, now float64) fit {
 	if x := n.findResident(model, now); x != nil {
 		devs := n.devices()
 		if x.Device < 0 || x.Device >= len(devs) {
 			x.Device = 0 // device list shrank: account it on device 0 (CWE-129)
 		}
-		return fit{ok: true, resident: x, device: x.Device, total: devs[x.Device], free: devs[x.Device] - r.usedOn(n, x.Device)}
+		free := devs[x.Device] - r.usedOn(n, x.Device)
+		if kv > 0 && free < kv {
+			return fit{reason: "no room on the model's device for the requested context (KV cache)"}
+		}
+		return fit{ok: true, resident: x, device: x.Device, total: devs[x.Device], free: free - kv}
 	}
 	if n.unloading(model, now) {
 		return fit{reason: "model is being unloaded"}
@@ -302,6 +335,12 @@ func (r *Registry) fitLocked(n *Node, model string, need float64, now float64) f
 	}
 	if biggest < need {
 		return fit{reason: "model does not fit on any single device"}
+	}
+	// From here on need is the model plus this request's context memory: both must fit on
+	// one device, next to what running requests already hold there.
+	need += kv
+	if biggest < need {
+		return fit{reason: "model with the requested context does not fit on any single device"}
 	}
 	// Idle residents, least recently used first: the eviction order.
 	idle := []*resident{}
@@ -354,12 +393,13 @@ func (r *Registry) fitLocked(n *Node, model string, need float64, now float64) f
 	return best
 }
 
-// usedOn is the memory residents hold on device d of n. Caller holds r.mu.
+// usedOn is the memory residents hold on device d of n, with the extra context memory of
+// their running requests. Caller holds r.mu.
 func (r *Registry) usedOn(n *Node, d int) float64 {
 	used := 0.0
 	for _, x := range n.sched.residents {
 		if x.Device == d {
-			used += x.GB
+			used += x.GB + x.KVGB
 		}
 	}
 	return used
@@ -439,10 +479,10 @@ func (r *Registry) maxTPSLocked() float64 {
 	return m
 }
 
-// rankLocked filters, fits and scores every non-distributed node for model. The result is
-// ordered by tier (smallest capable tier first, as before) and then by score, highest first.
-// Caller holds r.mu.
-func (r *Registry) rankLocked(model string, need float64) (ranked []scored, excluded []Map) {
+// rankLocked filters, fits and scores every non-distributed node for model (need GB, plus kv
+// GB of extra context memory). The result is ordered by tier (smallest capable tier first, as
+// before) and then by score, highest first. Caller holds r.mu.
+func (r *Registry) rankLocked(model string, need, kv float64) (ranked []scored, excluded []Map) {
 	now := r.clock()
 	order := r.TierIndex()
 	maxTPS := r.maxTPSLocked()
@@ -458,7 +498,7 @@ func (r *Registry) rankLocked(model string, need float64) (ranked []scored, excl
 		reason := r.excludeReason(n, model, now)
 		var f fit
 		if reason == "" {
-			if f = r.fitLocked(n, model, need, now); !f.ok {
+			if f = r.fitLocked(n, model, need, kv, now); !f.ok {
 				reason = f.reason
 			}
 		}
@@ -491,11 +531,18 @@ func (r *Registry) rankLocked(model string, need float64) (ranked []scored, excl
 	return ranked, excluded
 }
 
-// Candidates returns the nodes that can serve model now, best first (tier, then score).
+// Candidates returns the nodes that can serve model now, best first (tier, then score), for
+// a request within the default context.
 func (r *Registry) Candidates(model string, need float64) []*Node {
+	return r.CandidatesKV(model, need, 0)
+}
+
+// CandidatesKV is Candidates for a request that also needs kv GB of extra context memory
+// (KVExtraGB).
+func (r *Registry) CandidatesKV(model string, need, kv float64) []*Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, _ := r.rankLocked(model, need)
+	ranked, _ := r.rankLocked(model, need, kv)
 	out := make([]*Node, 0, len(ranked))
 	for _, s := range ranked {
 		out = append(out, s.n)
@@ -506,9 +553,14 @@ func (r *Registry) Candidates(model string, need float64) []*Node {
 // Explain is the admin view of one scheduling decision: every candidate with its score
 // breakdown, in routing order, and every node that was left out with the reason.
 func (r *Registry) Explain(model string, need float64) Map {
+	return r.ExplainKV(model, need, 0)
+}
+
+// ExplainKV is Explain for a request that also needs kv GB of extra context memory.
+func (r *Registry) ExplainKV(model string, need, kv float64) Map {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, excluded := r.rankLocked(model, need)
+	ranked, excluded := r.rankLocked(model, need, kv)
 	cands := make([]Map, 0, len(ranked))
 	for _, s := range ranked {
 		cands = append(cands, s.why)
@@ -516,7 +568,7 @@ func (r *Registry) Explain(model string, need float64) Map {
 	if excluded == nil {
 		excluded = []Map{}
 	}
-	return Map{"model": model, "need_gb": round2(need), "candidates": cands, "excluded": excluded,
+	return Map{"model": model, "need_gb": round2(need), "context_gb": round2(kv), "candidates": cands, "excluded": excluded,
 		"weights": Map{"affinity": wAffinity, "headroom": wHeadroom, "queue": wQueue, "speed": wSpeed, "health": wHealth},
 		"order":   "tier (smallest capable first), then score (highest first)"}
 }
@@ -543,12 +595,19 @@ func (r *Registry) Distributed(model string) []*Node {
 	return out
 }
 
-// Acquire reserves n for one request of model (need GB). It re-checks state and fit under
-// the lock, so a node that filled up after planning is refused (ok == false) instead of being
-// over-allocated. Evicted idle residents are returned through the unload hook.
-//
-// SECURITY: the check and the reservation happen in one critical section (CWE-362, CWE-770).
+// Acquire reserves n for one request of model (need GB) within the default context.
 func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, bool) {
+	return r.AcquireKV(n, model, need, 0)
+}
+
+// AcquireKV reserves n for one request of model (need GB) that also needs kv GB of extra
+// context memory (KVExtraGB). It re-checks state and fit under the lock, so a node that
+// filled up after planning is refused (ok == false) instead of being over-allocated. Evicted
+// idle residents are returned through the unload hook.
+//
+// SECURITY: the check and the reservation happen in one critical section (CWE-362, CWE-770);
+// the context memory is held on the model's device until Release (CWE-400).
+func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLease, bool) {
 	r.mu.Lock()
 	now := r.clock()
 	if r.excludeReason(n, model, now) != "" {
@@ -560,7 +619,7 @@ func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, boo
 		r.mu.Unlock()
 		return &NodeLease{n: n, start: now, Why: Map{"node": n.Name, "cluster": n.Cluster, "inflight": n.Inflight - 1}}, true
 	}
-	f := r.fitLocked(n, model, need, now)
+	f := r.fitLocked(n, model, need, kv, now)
 	if !f.ok {
 		r.mu.Unlock()
 		return nil, false
@@ -579,6 +638,7 @@ func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, boo
 		}
 	}
 	res.Refs++
+	res.KVGB += kv
 	res.LastUsed = now
 	n.Inflight++
 	hook := r.onUnload
@@ -588,7 +648,7 @@ func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, boo
 			hook(n, x)
 		}
 	}
-	return &NodeLease{n: n, res: res, start: now, Why: why}, true
+	return &NodeLease{n: n, res: res, kv: kv, start: now, Why: why}, true
 }
 
 // Release ends a lease and records what happened. Safe to call once per lease; extra calls
@@ -607,6 +667,12 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 	n.Inflight--
 	if l.res != nil {
 		l.res.Refs--
+		// The request's context memory is free again (never below 0, even if the resident was
+		// re-created by a node report while the request ran).
+		l.res.KVGB = math.Max(0, l.res.KVGB-l.kv)
+		if l.res.Refs <= 0 {
+			l.res.KVGB = 0
+		}
 		l.res.LastUsed = now
 	}
 	if o.Fault {
@@ -838,6 +904,9 @@ func (r *Registry) schedStatusLocked(n *Node) Map {
 			"idle_s": round2(math.Max(0, now-x.LastUsed))}
 		if x.Digest != "" {
 			e["digest"] = x.Digest
+		}
+		if x.KVGB > 0 {
+			e["context_gb"] = round2(x.KVGB) // extra KV cache held by running long-context requests
 		}
 		if x.unloadingUntil > now {
 			e["unloading"] = true

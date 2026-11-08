@@ -349,7 +349,7 @@ func (r *Registry) pickProvisionTarget(model string, need float64, skip func(*No
 		if !n.Attached || n.Cluster == "distributed" || !r.routableLocked(n) || n.sched.provisioning > 0 || skip(n) {
 			continue
 		}
-		f := r.fitLocked(n, model, need, now)
+		f := r.fitLocked(n, model, need, 0, now) // placing a model: no request context yet
 		if !f.ok || f.resident != nil {
 			continue
 		}

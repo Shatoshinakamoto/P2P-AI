@@ -1,3 +1,25 @@
+## 2026-11-09 - Go gateway scheduler: long-context requests reserve their KV-cache memory
+
+### Added
+- A request whose `options.num_ctx` is above `GATEWAY_DEFAULT_CONTEXT_TOKENS` (new, default 4096) now also reserves its extra context memory on the model's device while it runs: `GATEWAY_KV_CACHE_RATIO` (new, default 0.025, `0` = off) GB per 1,000 extra tokens per GB of model estimate. Planning leaves out nodes without room, and the reservation checks again right before sending. Concurrent long-context requests add up, and the memory is freed when each request ends ([features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.7).
+- `POST /v1/admin/scheduler/explain` takes an optional `context_tokens` (1-131072) and returns `context_gb`. `GET /v1/status` shows `context_gb` on resident models that running requests hold extra memory for.
+- Both settings are in the admin GUI's config wizard, the root `docker-compose.yml`, `docs/configuration/docker-compose.md` and `P2P-AI-Gateways/SPEC.md`.
+
+### Changed
+- Requests without `num_ctx`, or with one at or below the default context, reserve exactly what they did before.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `kv_cache_test.go` (7 tests) covers:
+  - the estimate: nothing at or below the default context or with the ratio off, then linear;
+  - a long context refused for a new load and for a resident model, with the explain reason;
+  - concurrent long-context requests filling a device exactly and the memory coming back on release;
+  - placement on the device that has room;
+  - HTTP: `num_ctx` 32k served on a 10 GB node and 128k refused with 503, and `context_tokens` validated on the explain route;
+  - planning and the reservation each applying it on their own;
+  - config ranges, including NaN.
+- Mutation checks: removing any of 10 parts makes a test fail (10 of 10). The parts are the context memory in device usage, the resident check, the new-load check, the release, the reservation, the server's reservation and planning calls, and the ratio validation.
+- Real binaries in the cloud build container, not Docker (first 2026-11-08 with this change on top of `e338169`, again 2026-11-09 on top of main `0f22627`). The Go gateway and Go node were set up as `deploy/compose.yml` with node approval on and the default settings. `deploy/smoke.py` passed 36/36 without and with a model catalog. On the approved 3 GB CPU node, requests without `num_ctx` and with 8192 are served, 131072 gets 503, and the explain route names the requested context. A short request still works afterwards.
+
 ## 2026-11-08 - Go gateway: model lists, embeddings and admin pull follow the scheduler and the model catalog
 
 ### Changed
