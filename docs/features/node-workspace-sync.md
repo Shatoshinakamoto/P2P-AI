@@ -1,12 +1,15 @@
 # Node workspace sync (Go gateway and Go node)
 
 Code: `P2P-AI-Gateways/Go/internal/gateway/node_workspace.go` (sync routes, fetch grants, the node file route),
-`node_workspace_prune.go` (the keep-list), `projects_api.go` and `admin_data_api.go` (drop the node copy when a
+`node_workspace_prune.go` (the keep-list), `node_workspace_delta.go` (bringing changes back: the delta route, the
+node upload route, the checks and the commit), `projects_api.go` and `admin_data_api.go` (drop the node copy when a
 project is deleted), `config.go` (`GATEWAY_WORKSPACE_SYNC`); `P2P-AI-Nodes/Go/internal/node/workspace_sync.go`
 (`workspace_materialize`, `workspace_drop`, the `WORKSPACE` policy gate), `workspace_prune.go` (`workspace_prune`),
-`node.go` (dispatch and capabilities). Tests: `node_workspace_test.go` and `node_workspace_prune_test.go` in the
-gateway, `workspace_sync_test.go` and `workspace_prune_test.go` in the node. Design context:
-[files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decisions D7 and D8, slices D1 and D2a.
+`workspace_delta.go` (`workspace_delta`), `node.go` (dispatch and capabilities). Tests: `node_workspace_test.go`,
+`node_workspace_prune_test.go` and `node_workspace_delta_test.go` in the gateway, `workspace_sync_test.go`,
+`workspace_prune_test.go` and `workspace_delta_test.go` in the node. Design context:
+[files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decisions D7 and D8, slices D1, D2a
+and D2b.
 Builds on [projects-and-workspaces.md](projects-and-workspaces.md) and [node-approval.md](node-approval.md). Wire
 format: [NODE-SPEC section 3.4](../../P2P-AI-Nodes/spec/NODE-SPEC.md).
 
@@ -21,12 +24,15 @@ node that runs the job, so the node needs an exact copy of a given workspace ver
 - The node downloads what it does not already have, checks every byte against the signed list, and swaps the
   complete tree in. A file it already holds with the same digest is reused, so a second copy of a slightly changed
   project moves only the changed files.
+- An editor can bring the copy's changes back: the node uploads new and changed files and reports deleted ones,
+  and the gateway commits them as the next version. A version check makes sure nothing changed on the gateway is
+  overwritten: when both sides changed the same path, nothing is committed.
 - Deleting the project tells the node to delete its copy (`workspace_drop`). A node that was away when that
   happened, or whose project moved to another node, deletes the copy when it next attaches (the keep-list).
 
 It is **off by default** (`GATEWAY_WORKSPACE_SYNC`), because it sends project files to a contributor's machine.
-Nothing uses the copy yet. Slice D2 brings changes made on the node back as a new version, and slice E runs agents on
-the copy.
+Nothing on the node writes into the copy yet: slice E runs agents on it and slice F gives them tools that write into
+it; they bring their changes back with the delta described here.
 
 ## 2. How it works
 
@@ -82,12 +88,66 @@ keep-list is computed under the same lock that starts copies, so a copy being st
 than 10000 ids is not sent. A gateway with `GATEWAY_WORKSPACE_SYNC` off sends an empty list, so turning the feature
 off removes the copies from nodes as they reattach.
 
+### Bringing changes back
+
+```mermaid
+sequenceDiagram
+  participant C as Client (editor key)
+  participant G as Gateway (API port)
+  participant L as Gateway (node port)
+  participant N as Go node
+  C->>G: POST /v1/projects/{id}/workspace/sync/delta
+  G->>G: copy must be ready on a live session; upload grant (random, 15 min), keep only its hash
+  G-->>C: 202 {object: workspace.delta, state: pending, base_version}
+  L-->>N: signed workspace_delta {workspace_id, version, manifest_sha256, grant, limits}
+  N->>N: walk the copy, hash every file, compare with .meta-<id>.json
+  loop each new or changed file
+    N->>L: POST /v1/node/files (session, grant, X-Content-SHA256, X-P2P-Path)
+    L->>L: hash, type allow-list, quota; store with a 1 h expiry
+    L-->>N: 200 {file_id}
+  end
+  N->>L: command_result {changes[path, file_id], deleted[path], manifest_sha256}
+  L->>L: check the answer, wait for the malware scan, commit (version check)
+  L->>N: workspace_materialize of the new version (the node reuses its own files)
+  C->>G: GET /v1/projects/{id}/workspace/sync
+  G-->>C: 200 {..., delta: {state: committed, version, added, modified, deleted}}
+```
+
+1. The project needs a `ready` copy on a node whose session is still the one the copy was made on, and that node
+   must advertise `delta_v1`. One collection runs per project at a time, and no new copy starts while it runs.
+2. The node compares the copy's folder with the manifest it saved when it built the copy. A file that is new, or
+   whose size or SHA-256 differs, is uploaded; a manifest file that is gone is reported deleted. Empty folders are not
+   sent. A link, device or other special entry anywhere in the copy, a name that cannot be sent (control or Windows
+   characters, device names, trailing dots or spaces), two names that differ only in case, or a file that is also a
+   folder ignoring case stops the collection with `failed_precondition`, before anything is uploaded.
+3. Each upload is hashed on the gateway and must match its `X-Content-SHA256` and `Content-Length`; its path must be a
+   valid workspace path; its name and content must pass the upload type allow-list
+   (`GATEWAY_UPLOAD_ALLOWED_EXTENSIONS`, [upload-sessions.md](upload-sessions.md)); and it must fit the project
+   owner's storage quota. A received file is stored for the project with a one-hour expiry until it is committed.
+4. The answer is checked: it must name the copy that was sent (workspace, version, manifest digest); every change
+   must be a file this collection received, under the path it was uploaded with, used once; every deletion a path of
+   the copy; at most 2000 entries; and the copy's manifest with the changes applied must have the tree digest the
+   node reports.
+5. With a malware scanner configured, the commit waits until every received file is released; a file found infected
+   fails the collection (`file_rejected`).
+6. The commit, under the project store lock and with the editor's role checked again:
+   - the project is still at the copy's version: the changes become the next version;
+   - the project has moved on: for each path the node touched, when the gateway already has the node's result there
+     it is skipped, when the path is unchanged since the copy the node's change applies on top of the newer version
+     (`merged: true`), otherwise the path conflicts. One conflicting path means nothing is committed (`state:
+     conflict`, with up to 20 `conflicts`);
+   - nothing left to change: `state: unchanged`, no new version.
+7. After a commit the gateway copies the new version to the node, which builds it from the files it already has (the
+   new and changed files are its own). Received files that were not committed are deleted, and so are the records the
+   new version no longer uses (unless a snapshot keeps them).
+
 ### Gateway routes (API port, `Authorization: Bearer <api key>`)
 
 | Method | Path | Role | Success | Errors |
 |---|---|---|---|---|
 | `POST` | `/v1/projects/{id}/workspace/sync` | editor | 202 copy started (`state: pending`); 200 when the current version is already on a live node (nothing is sent) | 403 viewer, 404 no access, 409 `sync_in_progress`, 413 `too_large` (over 10000 files), 503 `service_unavailable` (feature off), `no_capacity` (no eligible node), `busy` (16 copies running, or the node's command queue is full) |
-| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | 200 state of the last copy | 404 no access, 503 feature off |
+| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | 200 state of the last copy, with `delta` once a collection has run | 404 no access, 503 feature off |
+| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | 202 collection started (`object: workspace.delta`, `state: pending`) | 403 viewer, 404 no access, 409 `no_copy` (no ready copy), `sync_in_progress`, `delta_in_progress`, `copy_stale` (the node left or restarted), `delta_unsupported` (the node does not advertise `delta_v1` or is no longer approved), 429 `quota_exceeded` (the owner's quota is used up), 503 `service_unavailable`, `busy` |
 
 The 200 answer to `POST` needs the same version and manifest, a node that is still online and approved, and the
 same node session the copy was made on. A node that authenticated again may have restarted with an empty folder, so
@@ -118,6 +178,34 @@ State object:
 | `timeout` | No answer within 15 minutes |
 | `gateway_stopping` | The gateway shut down during the copy |
 
+Delta object (`delta` in the `GET` answer, and the `POST …/delta` answer):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `object` | string | `workspace.delta` |
+| `state` | string | `pending`, `committed`, `unchanged`, `conflict` or `failed` |
+| `peer_id` | string | Node that holds the copy |
+| `base_version` | integer | Version of the copy the changes were made on |
+| `version` | integer | Version committed (`committed` only) |
+| `merged` | boolean | The changes were applied on top of a newer version (`committed` only) |
+| `added`, `modified`, `deleted` | integer | Paths the node reported (once not pending) |
+| `bytes` | integer | Bytes received |
+| `conflicts` | list of strings | Up to 20 paths changed on both sides (`conflict` only) |
+| `started_at`, `finished_at` | integer | Unix seconds |
+| `error` | string | Why it failed (table below), or `version_conflict` |
+
+| `error` | Meaning |
+|---|---|
+| Node codes as above, plus `not_found` (no copy on the node) and `failed_precondition` (an entry that cannot be sent) | The node refused or failed |
+| `manifest_mismatch` | The answer names another copy, or its tree digest does not match the changes |
+| `invalid_delta` | The answer names a file that was not received, under another path, twice, deletes a path the copy did not have, or has more than 2000 entries |
+| `invalid_path`, `file_type_not_allowed`, `too_large`, `too_many_changes`, `quota_exceeded` | The gateway refused an upload (its own reason, shown instead of the node's) |
+| `file_rejected`, `scan_timeout` | The malware scanner rejected a file, or did not finish within 15 minutes |
+| `path_conflict` | The result would hold two paths that differ only in case, or a file used as a folder |
+| `project_limit` | The result would have more than 10000 files |
+| `forbidden`, `project_not_found` | The key that started the collection is no longer an editor, or lost access |
+| `node_offline`, `node_restarted`, `timeout`, `gateway_stopping`, `internal` | As for a copy |
+
 ### Node port route (`GATEWAY_NODE_LISTEN`)
 
 `GET /v1/node/files/{file_id}` with `Authorization: Bearer <session token>` and `X-P2P-Grant: <grant>`.
@@ -132,6 +220,24 @@ State object:
 | 429 | The per-IP rate limit (`GATEWAY_IP_RATE_RPS`, `GATEWAY_IP_RATE_BURST`), with `Retry-After` |
 
 The write deadline grows with the file size (60 s plus 1 s per 64 KiB), so large files on slow links finish.
+
+`POST /v1/node/files` (changes coming back) with `Authorization: Bearer <session token>`, `X-P2P-Grant: <upload
+grant>`, `X-Content-SHA256: <64 hex>`, `X-P2P-Path: <percent-encoded workspace path>` and `Content-Length`.
+
+| Answer | When |
+|---|---|
+| 200 `{"file_id": "<32 hex>"}` | Stored for the project (expires in one hour unless committed) |
+| 400 `invalid_request` | Malformed grant or digest header, an invalid path, or a body shorter than its length |
+| 401 | No or unknown session token |
+| 403 `forbidden` | Another node's grant, an ended grant, or more than `2 × 2000 + 16` attempts on one grant |
+| 409 `conflict` | The body does not match its digest (the file changed while it was sent) |
+| 411 `length_required` | No `Content-Length` |
+| 413 `too_large` | More than 2000 files, a file over `GATEWAY_UPLOAD_MAX_FILE_BYTES`, or more bytes than the owner's quota allowed when the collection started |
+| 415 `unsupported_media_type` | The name or content is not on the upload type allow-list |
+| 503 `busy` | The attachment store is full or unavailable; retry |
+| 507 `quota_exceeded` | The owner's quota was used up meanwhile |
+
+The read deadline grows with the file size like the write deadline above.
 
 ### On the node
 
@@ -152,6 +258,13 @@ The write deadline grows with the file size (60 s plus 1 s per 64 KiB), so large
 7. `workspace_prune` checks every `keep` entry (`prj-` and 32 lower-case hex, at most 10000) before it deletes
    anything; one malformed entry refuses the whole command with `invalid_argument` and deletes nothing. It answers
    `{removed, kept, busy}`.
+8. `workspace_delta` takes the copy's sync lock (a second command answers `aborted`), reads `.meta-<id>.json` (at
+   most 32 MiB) and refuses with `aborted` when it does not name exactly the signed version and digest. The walk never
+   follows links: each entry must be a regular file, and it must still be the same file (same inode, size) when it is
+   opened to hash and to upload. The walk uses the node's own limits; `max_changes`, `max_bytes` and
+   `max_file_bytes` come from the command, capped by those limits. Uploads that get 429 or 503 are tried up to 5
+   times. It answers `{workspace_id, version, base_manifest_sha256, manifest_sha256, files, bytes, changes:[{path,
+   file_id}], deleted:[paths]}`; the copy itself is not changed.
 
 ## 3. How it is secure
 
@@ -170,6 +283,13 @@ Threat model (STRIDE) and controls:
 | Information left behind: copies of deleted or moved projects on nodes that were away | Keep-list on every new node session; drop sent to the old node when a project moves; only names workspace sync creates are deleted, a malformed list deletes nothing | NIST SI-12, CWE-459 |
 | Stale state: a copy reported as present after the node lost it | A copy is tied to the node session; a restart makes it `stale` and the next request copies again | NIST SI-7 |
 | Workspace commands bypassing policy | Every `workspace_*` and `archive_*` command now goes through the `WORKSPACE` policy decision (before this change they skipped it) | NIST AC-3 |
+| Tampering: a node writes into another project, or adds files it did not upload | An upload grant names one peer and one project, ends with the collection, caps files, bytes and attempts; the answer may only name files received under that grant, under their upload paths; deletions only of paths in the copy; the tree digest must match | CWE-639, CWE-345, NIST AC-6, SI-7 |
+| Tampering: a changed file is overwritten silently | Commit only on the copy's version, or on paths unchanged since the copy; one conflicting path commits nothing | CWE-362 |
+| Malicious content from a node | Same type allow-list (name and content sniffing) and malware scan as user uploads; committed only once released | NIST SI-3, CWE-434 |
+| Tampering on the node: links in the copy pointing outside it | Links and special files stop the collection; files re-checked to be the same file when opened | CWE-59, CWE-367 |
+| Denial of service: a node fills the gateway's disk | Room reserved per upload against the grant and the owner's quota; 2000 entries per collection; body read up to its declared length | CWE-400, CWE-770 |
+| Information left behind: received files that are never committed | Stored with a one-hour expiry until committed; deleted on any failure, on a conflict, and when the project is deleted | NIST SI-12, CWE-459 |
+| Elevation: an editor demoted while a collection runs | The role is checked again at commit time | NIST AC-3 |
 
 Following these controls does not by itself make a deployment compliant with any standard; that needs an assessment.
 
@@ -209,7 +329,25 @@ curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/s
 # 200 {"state":"ready",…}
 ```
 
-After a new commit, the same `POST` copies the new version; unchanged files are reused (`files_reused`). Deleting the
+After a new commit, the same `POST` copies the new version; unchanged files are reused (`files_reused`).
+
+Bring the copy's changes back:
+
+```bash
+curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/sync/delta"
+# 202 {"object":"workspace.delta","state":"pending","base_version":3,"peer_id":"…",…}
+
+curl -sS -H "Authorization: Bearer $KEY" "$GW/v1/projects/$P/workspace/sync"
+# 200 {"state":"pending",…,"delta":{"state":"committed","version":4,"merged":false,"added":1,"modified":2,"deleted":0,…}}
+# (the copy itself is being moved to version 4; it is "ready" again shortly)
+
+# When someone committed to the same paths meanwhile:
+# "delta":{"state":"conflict","error":"version_conflict","conflicts":["src/main.go"],…}
+```
+
+A conflict leaves the node's copy as it is. To keep the node's version, make the conflicting paths on the gateway
+equal to the copy's version again (for example restore a snapshot of that version, which agent runs will take
+before they start) and collect again; to drop the node's changes, copy the project again. Deleting the
 project (`DELETE /v1/projects/{id}`, or the operator purge in
 [retention-and-data-deletion.md](retention-and-data-deletion.md)) sends `workspace_drop` to the node that holds the
 copy. A node that was offline then deletes it when it next attaches.
@@ -240,8 +378,18 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 - **State is in gateway memory.** A gateway restart forgets copy state, so reattaching nodes delete their copies
   (keep-list) and the next `POST` downloads every file again. With several replicas, each replica knows only the
   copies it started; a node that moves to another replica deletes copies the first one made.
-- **Node changes are not brought back yet.** The copy is meant to be read. A `workspace_write` to the same folder
-  while a copy runs is lost when the new tree is swapped in. Slice D2b adds deltas with version checks.
+- **Collect when nothing writes to the copy.** A change made after the node walked the folder is either refused (the
+  upload's digest no longer matches, `aborted`) or lost when the new version is copied back after the commit. Agent
+  runs (slice E) will collect at the end of a run. A `workspace_write` to the folder while a copy runs is also lost
+  when the new tree is swapped in.
+- **Conflicts are resolved by hand.** The merge works per path; two changes to the same file are a conflict, never
+  merged line by line.
+- **What can come back.** At most 2000 changed plus deleted paths per collection; only names and contents on the
+  upload type allow-list (a file without an allowed extension, such as `Makefile`, stops the collection with
+  `file_type_not_allowed`); no empty folders and no links.
+- **A crash between keeping and committing.** Received files lose their expiry just before the commit, so a gateway
+  crash at that moment can leave unreferenced records (counted in the owner's quota) until an operator purge; it
+  never deletes committed content.
 - **Rate limit.** File fetches share the per-IP rate limit (20 requests per second by default) with heartbeats, so a
   workspace of thousands of small files takes minutes. The node retries on 429.
 - **The node operator can read the files.** That is inherent in running work on someone else's machine: enable this
@@ -264,3 +412,11 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 | Node log `workspace sync: prune removed N copy(ies)` after a gateway restart | Expected: the restarted gateway lists no copies | `POST` again for the projects you need on the node |
 | Gateway log `keep-list for peer … not sent` | More than 10000 copies on one node | Delete unused projects; the node keeps all copies until then |
 | Node log `workspace sync: workspace … copied but its manifest was not saved` | Disk full or read-only `workspace_root` | Free space; the copy itself is in place |
+| 409 `no_copy` or `copy_stale` on `POST …/delta` | No ready copy on a live node session | `POST …/workspace/sync`, make the changes, then collect |
+| 409 `delta_unsupported` | The node that holds the copy is an older Go node or another language | Update the Go node |
+| `delta` `failed`, `not_found` | The node has no copy or no `.meta-…json` for it (deleted by hand) | Copy again |
+| `delta` `failed`, `failed_precondition` | A link, special file or name that cannot be sent in the copy | Remove it on the node; the node log does not name it, so look for links and unusual names under `prj-<id>` |
+| `delta` `failed`, `file_type_not_allowed` | A new or changed file's extension or content is not on the allow-list | Rename or remove it, or extend `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` if the type is safe |
+| `delta` `failed`, `too_large` or `quota_exceeded` | A file over the upload size limit, or the owner's quota | Delete files or raise `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES` |
+| `delta` `failed`, `aborted` | A file changed while it was sent, or the copy was busy | Collect again once nothing writes to it |
+| `delta` `conflict` | Someone committed to the same paths since the copy | See "Bring the copy's changes back" above |

@@ -185,6 +185,26 @@
 - The Docker test's setup step ran outside Docker against the real gateway binary on loopback addresses: CA, certificates, seeds, trust files and three plans signed by the gateway (3 `plan signed` audit lines). The certificates passed `openssl verify` for server and client use and a TLS 1.3 mutual handshake (`openssl s_server`/`s_client`), and a wrong IP was refused. With those files the head accepted `plan-1` and stopped only at the model load (this build has no llama.cpp), refused the tampered plan (`BadSignature`) and the plan for another model (`ModelNotAllowed`), and the worker accepted its files and flags. `docker compose config` passes.
 - Not run: the Docker test itself, any real GGUF model (`P2PGPU_WITH_LLAMA=ON`) and a run between two machines. The cloud environment cannot download llama.cpp or the model.
 
+## 2026-11-08 - Go gateway and Go node: bring a node copy's changes back as a new project version (slice D2b)
+
+### Added
+- `POST /v1/projects/{id}/workspace/sync/delta` (editor): the node that holds the project's ready copy gets a signed `workspace_delta` command, uploads every new or changed file to the new node-port route `POST /v1/node/files` under a per-collection grant, and reports deleted paths and the digest of its whole tree. The gateway checks the answer, waits for the malware scan, and commits the changes as the next version. `GET …/workspace/sync` shows the result under `delta` (`committed`, `unchanged`, `conflict`, `failed`). After a commit the copy is moved to the new version, built from the files the node already has. Guide: [features/node-workspace-sync.md](features/node-workspace-sync.md), section "Bringing changes back"; NODE-SPEC section 3.4 (`workspace_delta`, feature `delta_v1`).
+- Version check per path: when the project moved on since the copy, the node's changes are applied on top only if none of the paths it touched changed on the gateway meanwhile; one path changed on both sides commits nothing (`conflict`, with the paths). Paths where the gateway already has the node's result are skipped.
+- Go node: `workspace_delta` walks the copy without following links, compares it with the manifest it saved when it built the copy, and uploads the changes.
+
+### Changed
+- Go gateway: the copy start was moved into `startSync` and the result wait into `waitResult` (`node_workspace.go`), so a committed delta can refresh the copy; no change in behaviour for `POST …/workspace/sync`. A copy cannot start while a delta of the same project runs (409 `delta_in_progress`).
+- Node error codes shown to users now also include `not_found` and `failed_precondition`.
+- Go gateway: each copy's node-online poll interval is read once when node attachment starts, and copy goroutines are tracked with the upload workers, so `Close` waits for them (they end at once when the gateway stops). Found by the race detector in the new tests.
+- Docs: [features/projects-and-workspaces.md](features/projects-and-workspaces.md) route table, `P2P-AI-Gateways/SPEC.md`, [MASTER-TODO.md](MASTER-TODO.md) section 4, the design record (decision D7 as built, slice D2b done), docs index.
+
+### Verification
+- `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go` (three full runs in a row) and in `P2P-AI-Nodes/Go`; the delta and sync tests also passed 8 repeated race runs (`-count=8`). New tests: `node_workspace_delta_test.go` (gateway: commit, merge, 17 answer checks, upload route, quota, roles, scan, late upload, change cap, project delete) and `workspace_delta_test.go` (node).
+- Mutation checks: 52 seeded faults (36 gateway, 16 node), for example accepting a stale copy, a grant for any peer, no digest or quota check, a missing tree digest, no scan wait, following links, no case check. All 52 are caught by the tests.
+- Local run of the two binaries on loopback: edits in the node's copy committed as version 2 (1 added, 1 modified, 1 deleted) and the copy moved to version 2 with both files reused; a path changed on both sides gave `conflict` with that path and nothing committed; a link in the copy gave `failed_precondition` with nothing uploaded.
+- Docker check on `docker-compose.yml` (Go gateway and Go node as run there: user 10001, read-only root, all capabilities dropped, no-new-privileges; test images from the static binaries, no Ollama): an unchanged copy gave `unchanged`; changes made inside the node container were committed as version 2 and the copy refreshed by itself (0 fetched, 2 reused); a viewer got 403 `forbidden` and an outsider 404; the node upload route without a session gave 401 and the API port 404; a conflict and a link behaved as in the local run; deleting the project removed the node copy and left 2 records; no panics or internal errors in the logs.
+- `govulncheck` was not run (no access to the vulnerability database from the cloud session); neither module's `go.mod` changed (standard library only). Run `govulncheck ./...` in both module folders.
+
 ## 2026-11-08 - Peer capability records and requirements routing (platform roadmap phase 2)
 
 ### Added
