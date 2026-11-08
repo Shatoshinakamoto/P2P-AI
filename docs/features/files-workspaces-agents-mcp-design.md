@@ -121,6 +121,16 @@ search, atomic write, mkdir, move, delete; ZIP tools stay with the Go node's exi
 Because the permission model blocks child processes, `exec-sandbox` and `git` will not run under this launcher: the
 roadmap thread will run them through the sandbox runner as a second toolkit kind behind the same gateway route (F2).
 
+As built (slice F2, 2026-11-08): `GET /v1/projects/{id}/workspace/tools` and
+`POST /v1/projects/{id}/workspace/tools/{tool}` on the Go gateway (off unless `GATEWAY_WORKSPACE_TOOLS`, which needs
+`GATEWAY_WORKSPACE_SYNC`). The gateway keeps its own tool table (name, toolkit, kind, write or read, path
+arguments); the project role is checked against it (viewers read tools, editors write tools), never against what a
+node reports. Each kind has a runner: `host` sends the signed `workspace_tool` to the node holding the project's
+ready copy and waits for its answer; `sandbox` has no runner yet and answers 501 until the sandbox runner registers
+one. One call per project at a time, excluded with copies and deltas of the same project. The node, not the tool
+call, still holds the changes until a delta brings them back. The Hermes MCP endpoint (slice G) will call these
+runners.
+
 ## 3. Delivery order
 
 | Slice | Content | State |
@@ -133,7 +143,8 @@ roadmap thread will run them through the sandbox runner as a second toolkit kind
 | D2b | Deltas from the node committed with version checks (`workspace_delta`, upload route on the node port, per-path merge, conflicts commit nothing) ([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)) | done (Go gateway and Go node) |
 | E | Durable agent runs, events with replay, cancellation, approvals | after D |
 | F1 | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit, signed `workspace_tool` ([node-workspace-tools.md](node-workspace-tools.md)) | done (Go node) |
-| F2 | Gateway route for tool calls on a project's node copy (read tools for viewers, write tools for editors; open to a second "sandbox" toolkit kind), Go node image with a pinned Node.js runtime | next |
+| F2 | Gateway route for tool calls on a project's node copy (read tools for viewers, write tools for editors; open to a second "sandbox" toolkit kind) ([node-workspace-tools.md](node-workspace-tools.md#calling-tools-through-the-gateway)) | done (Go gateway) |
+| F3 | Go node image with a pinned Node.js runtime, so `mcp_host` works in the shipped container | next |
 | G | Remote MCP endpoint on the gateway for Hermes | after E and F |
 | H1 | Retention of uploads and job outputs, operator view and purge of a key's data, orphaned projects, ownership transfer ([retention-and-data-deletion.md](retention-and-data-deletion.md)) | done (gateway) |
 | H2 | Text extraction and search, on the node next to the MCP host | with F |
