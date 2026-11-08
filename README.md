@@ -37,9 +37,13 @@ walk-through is in [DEPLOYMENT.md](DEPLOYMENT.md#how-a-node-joins-a-gateway-in-p
 future sharded data plane will let assigned worker stages exchange activations directly over
 authenticated peer links, not through the gateway or web frontend.
 
-To offer your own machine's CPU or GPU to someone else's gateway, run only a node and its Ollama:
+To offer your own machine's CPU or GPU to someone else's gateway, run only a node and its Ollama,
+with one command: `deploy/peer-node/setup.sh` (Windows: `setup.ps1`), see
+[docs/commands/peer-node-setup.md](docs/commands/peer-node-setup.md). It uses
 [deploy/peer-node/compose.yml](deploy/peer-node/compose.yml), explained in
-[docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md).
+[docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md). The gateway side for
+nodes on other machines is [deploy/gateway/compose.yml](deploy/gateway/compose.yml) (TLS, approval on):
+[docs/configuration/gateway-compose.md](docs/configuration/gateway-compose.md).
 
 ## Projects and languages
 

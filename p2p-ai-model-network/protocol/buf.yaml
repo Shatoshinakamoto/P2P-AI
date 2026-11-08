@@ -1,0 +1,24 @@
+# buf.yaml: configuration for `buf build`, `buf lint` and `buf breaking` on the control-plane schema.
+# Read by the buf CLI (pinned in package.json next to this file). Documented in
+# docs/configuration/protocol-buf-yaml.md. Added 2026-11-08 (MASTER-TODO section 13: control.proto was never linted).
+version: v2
+modules:
+  # The one module: everything under proto/ (today proto/p2p/v1/control.proto). Package p2p.v1 must live in
+  # proto/p2p/v1/, which the STANDARD rules check (PACKAGE_DIRECTORY_MATCH).
+  - path: proto
+lint:
+  use:
+    # STANDARD is buf's recommended rule set: naming, package layout, enum zero values, no field-name clashes.
+    - STANDARD
+  except:
+    # The one bidirectional stream carries union frames named after their direction (WorkerToGateway,
+    # GatewayToWorker). buf wants ConnectRequest / ConnectResponse. Message names never appear on the wire
+    # (binary) or in the JSON mapping NODE-SPEC uses, so this is naming only; the descriptive names are kept.
+    - RPC_REQUEST_STANDARD_NAME
+    - RPC_RESPONSE_STANDARD_NAME
+breaking:
+  use:
+    # FILE: the strictest set. Field numbers, names, types and JSON names must not change, because nodes in five
+    # languages read the JSON mapping of these messages (P2P-AI-Nodes/spec/NODE-SPEC.md). SECURITY: a silent
+    # renumbering could make a receiver read one field as another (CWE-1287 improper validation of specified type).
+    - FILE
