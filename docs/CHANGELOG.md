@@ -15,6 +15,7 @@
 
 ### Verification
 - Docker in the cloud container, Python node, `--no-build`: all five phases passed (34 checks), and nothing was left behind.
+- Natively (real Go gateway, mock and node as processes, same phases and steps): 34/34 with each of the five nodes (Python, Go, Rust, TypeScript, C++).
 - Four mutants each fail the test, each in the phase meant to catch it: the gateway without `GATEWAY_STATE_FILE` (gateway restarted: the old user key gets 401), a gateway that makes a new node key at every start (gateway restarted), a Python node without the signature check (gateway key rotated: the jobs get 200 and reach Ollama), and a Python node that makes a new identity at every start (node restarted).
 - Not yet run: the Go, Rust, TypeScript and C++ node images in Docker, and the PC.
 

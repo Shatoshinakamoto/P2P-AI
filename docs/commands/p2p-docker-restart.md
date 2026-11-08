@@ -120,7 +120,9 @@ python scripts/p2p.py docker-restart --no-build
 * **What it proves.** A node keeps its identity across restarts and gets a new session after a gateway restart (NIST SP 800-53 IA-3, SC-23). A node that was not given the gateway's new key refuses its jobs and runs nothing (SC-23, SI-10; fail closed, CWE-345). A new node key makes a new peer, and the old record stays offline (IA-5 key change). No job crosses a restart (SC-24, fail in a known state). These are engineering checks, not a compliance claim.
 
 ## Verification (2026-11-08)
-* Docker in the cloud container, Python node, `--no-build`: all five phases passed, 34 checks (6, 7, 7, 6 and 8), and cleanup left no containers or volumes. The other four node images have not run it in Docker yet: the cloud container cannot build them offline. They read the gateway key once at start and keep their identity in `/data/node-<lang>.key` the same way (`deploy/node-native-entrypoint.sh`), which the PC run will confirm.
+* Docker in the cloud container, Python node, `--no-build`: all five phases passed, 34 checks (6, 7, 7, 6 and 8), twice, and cleanup left no containers or volumes.
+* Natively, with the same five phases and steps (the real Go gateway with `GATEWAY_STATE_FILE`, the mock and the node as processes; the node's config written from the gateway's key file at each start, as `deploy/node-native-entrypoint.sh` does): 34/34 with each of the five nodes, Python, Go, Rust, TypeScript and C++. The Go and Rust nodes were built from this tree.
+* The other four node images have not run it in Docker yet: the cloud container cannot build them offline.
 * Four mutants each make the test fail, in the phase meant to catch it:
   * the gateway without `GATEWAY_STATE_FILE`: phase `gateway-restarted`, the user key gets 401;
   * a gateway that makes a new node key at every start: phase `gateway-restarted`;
