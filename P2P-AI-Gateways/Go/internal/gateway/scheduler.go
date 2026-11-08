@@ -63,9 +63,10 @@ import (
 	"strings"
 )
 
-// modelNameRe is the allow-list for model names on admin scheduler routes: Ollama tags such as
-// "llama3.2:1b", "org/model:tag" or "model@sha256:<hex>" (CWE-20).
-var modelNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$`)
+// explainModelRe is the allow-list for model names on the admin explain route: Ollama tags such
+// as "llama3.2:1b", "org/model:tag" or "model@sha256:<hex>" (CWE-20). Kept separate from any
+// other model-name pattern so this file does not depend on the API-route files.
+var explainModelRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$`)
 
 // Node states. Strings are part of the admin API (status, explain, state route).
 const (
@@ -161,6 +162,40 @@ func (n *Node) devices() []float64 {
 // modelKey normalises a model tag for name matching ("llama3:latest" == "llama3"), the same
 // equivalence the old CanServe and the attached-node digest lookup use. Case is kept.
 func modelKey(name string) string { return strings.TrimSuffix(name, ":latest") }
+
+// CanServe reports whether n lists model and has one device big enough for need GB. It is a
+// capacity check only (no reservations, no state): routing uses Candidates and Acquire, and
+// this is kept for callers that only need to know if a node could ever run the model.
+func (n *Node) CanServe(model string, need float64) bool {
+	if !n.hasModel(model) {
+		return false
+	}
+	for _, d := range n.devices() {
+		if d >= need {
+			return true
+		}
+	}
+	return false
+}
+
+// AddInflight adjusts n's in-flight count for work that does not reserve model memory (for
+// example a request type that is not a chat model). Chat routing uses Acquire / Release.
+func (r *Registry) AddInflight(n *Node, d int) {
+	r.mu.Lock()
+	n.Inflight = max(0, n.Inflight+d)
+	r.mu.Unlock()
+}
+
+// routableLocked reports whether n can take new work now (online, not quarantined or draining, under
+// GATEWAY_NODE_MAX_INFLIGHT); model catalogs use it so they list what routing would use.
+// Caller holds r.mu.
+func (r *Registry) routableLocked(n *Node) bool {
+	switch r.stateLocked(n, r.clock()) {
+	case StateOffline, StateQuarantined, StateDraining:
+		return false
+	}
+	return r.sched.MaxInflight == 0 || n.Inflight < r.sched.MaxInflight
+}
 
 // hasModel reports whether n lists model (an empty list means "any model": HTTP nodes that
 // did not report their models).

@@ -719,7 +719,7 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		model, _ := b["model"].(string)
 		// SECURITY: allow-list the model name like a chat request does (CWE-20).
-		if !modelNameRe.MatchString(model) {
+		if !explainModelRe.MatchString(model) {
 			return newErr(400, "invalid model", "invalid_request")
 		}
 		return ok(w, g.Reg.Explain(model, ModelVRAMGB(model, g.Cfg.ModelVRAMGB)))

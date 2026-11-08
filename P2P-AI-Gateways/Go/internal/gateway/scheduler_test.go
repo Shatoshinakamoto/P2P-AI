@@ -558,3 +558,27 @@ func TestSchedulerAttachedNodeDevicesAndUnload(t *testing.T) {
 		t.Fatal("model being unloaded is still routed")
 	}
 }
+
+// The compatibility helpers keep their meaning for callers outside the chat path.
+func TestSchedulerCompatHelpers(t *testing.T) {
+	r, _ := testRegistry(t)
+	n := addTestNode(t, r, &Node{Name: "dual", VRAMGB: 8, Devices: []float64{8, 8}, Models: []string{"m:latest"}})
+	if !n.CanServe("m", 6) || n.CanServe("m", 12) || n.CanServe("other", 1) {
+		t.Fatal("CanServe: one device must hold the model, and the node must list it")
+	}
+	r.AddInflight(n, 1)
+	eq(t, r.State(n), StateBusy, "AddInflight counts as busy")
+	r.AddInflight(n, -1)
+	r.AddInflight(n, -1) // never below zero
+	eq(t, n.Inflight, 0, "inflight floor")
+	r.mu.Lock()
+	ok1 := r.routableLocked(n)
+	r.mu.Unlock()
+	r.SetAdminState("dual", StateDraining)
+	r.mu.Lock()
+	ok2 := r.routableLocked(n)
+	r.mu.Unlock()
+	if !ok1 || ok2 {
+		t.Fatal("routableLocked must follow the node state")
+	}
+}
