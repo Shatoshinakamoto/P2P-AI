@@ -93,7 +93,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 
 - [ ] Missing API routes: `/v1/embeddings`, `/v1/completions`, `/api/show`, `/api/ps`, `/api/pull` (as an authorized node operation), `/api/embed*`. (REQUIREMENTS R-009, R-020; NEXT_TODO P2)
 - [ ] Live `GET /v1/models` catalog filtered by what the key may use, with stable ids and stale-node expiry; Hermes integration accepted end to end. (NEXT_TODO 0.5; GO_FILE_AGENT_HERMES_API.md)
-- [ ] Prometheus metrics in the Python, TypeScript and Rust gateways (Go only today), same metric names and labels as Go. (features/gateway-metrics.md)
+- [x] Prometheus metrics in the Python, TypeScript and Rust gateways, same metric names and labels as Go: `GET /metrics` behind `GATEWAY_METRICS_TOKEN` in all four; unit and e2e tests in each language (2026-11-08). (features/gateway-metrics.md)
 - [ ] Redis Sentinel and Cluster URLs. (features/gateway-shared-state.md)
 - [ ] Rust gateway native TLS and header-read timeouts. (P2P-AI-Gateways/docs/SECURITY-LOG.md, LATENCY-SECURITY.md)
 - [ ] Python gateway streams lower-tier progress like the others. (REQUIREMENTS R-015)

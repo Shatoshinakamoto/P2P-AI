@@ -1,3 +1,15 @@
+## 2026-11-08 - Prometheus metrics in the Python, TypeScript and Rust gateways
+
+### Added
+- `GET /metrics` in the Python, TypeScript and Rust gateways, the same as the Go gateway: same metric names, labels, buckets, token rules and 404 when `GATEWAY_METRICS_TOKEN` is empty. One dashboard now works for all four. `go_goroutines` stays Go only; `p2p_gateway_shared_state_enabled` is always 0 outside Go (no Redis). New files `p2p_gateway/metrics.py`, `src/metrics.ts`, `src/metrics.rs`; no new dependencies.
+
+### Changed
+- [features/gateway-metrics.md](features/gateway-metrics.md), `P2P-AI-Gateways/SPEC.md` (the `METRICS_TOKEN` row and a new `GET /metrics` endpoint row), `P2P-AI-Gateways/.env.example`, the Python, TypeScript and Rust READMEs, the docs index and [MASTER-TODO.md](MASTER-TODO.md) section 3.
+- The Rust gateway now sends every response body chunked, because the body is wrapped so a streamed response is counted when it ends. Clients see no other difference; the existing e2e tests pass unchanged.
+
+### Verification
+- Python 35 passed / 1 skipped, TypeScript 24/24, Rust 21/21 e2e plus 3 unit tests, `cargo fmt --check` clean (cloud Linux container, 2026-11-08). Details and mutation checks in [SECURITY-LOG.md](SECURITY-LOG.md).
+
 ## 2026-11-08 - To-do list split into work streams; four more out-of-date docs fixed
 
 ### Changed
