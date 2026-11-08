@@ -365,5 +365,45 @@ class DockerMultiTests(unittest.TestCase):
         self.assertNotIn("GATEWAY_ADMIN_KEY=", joined)
 
 
+
+class DockerNegativeTests(unittest.TestCase):
+    """docker-negative (docs/commands/p2p-docker-negative.md): step order, --no-build, cleanup after a failure."""
+
+    def negative(self, smoke_code=0, **kw):
+        calls = []
+
+        def run(args, env=None, cwd=P2P.ROOT):
+            calls.append(list(args))
+            return smoke_code if "smoke-negative" in args and "run" in args else 0
+
+        with mock.patch.object(P2P, "run", run):
+            code = P2P.docker_negative(False, "python", None, **kw)
+        steps = []
+        for args in calls:
+            tail = args[args.index("--env-file") + 2:]
+            steps.append(" ".join(a for a in tail if a not in ("--profile", "test-negative")))
+        return code, steps, calls
+
+    def test_bad_node_language_is_refused_before_anything_runs(self):
+        with mock.patch.object(P2P, "run") as run:
+            self.assertEqual(P2P.docker_negative(False, "perl", None), 2)
+        run.assert_not_called()
+
+    def test_steps_run_in_order_with_the_negative_overlay(self):
+        code, steps, calls = self.negative()
+        self.assertEqual(code, 0)
+        self.assertEqual(steps, ["config --quiet", "build", "up --no-build --wait --wait-timeout 180 -d",
+                                 "run --rm --no-deps smoke-negative", "down --volumes --remove-orphans"])
+        for args in calls:
+            self.assertIn(str(P2P.ROOT / "deploy/compose.negative.yml"), args)
+            self.assertNotIn("GATEWAY_ENROLL_TOKEN=", " ".join(args))
+
+    def test_a_failing_smoke_is_returned_and_cleanup_still_runs(self):
+        code, steps, _ = self.negative(smoke_code=1, build=False)
+        self.assertEqual(code, 1)
+        self.assertNotIn("build", steps)
+        self.assertEqual(steps[-1], "down --volumes --remove-orphans")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

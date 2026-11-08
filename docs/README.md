@@ -72,6 +72,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-test-report.md](commands/p2p-test-report.md) | `--report` and `--logs` for the Docker tests: JSON test report (commit, host, Docker, model digest, steps), saved container logs, `doctor` Docker checks |
 | [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md) | `scripts/p2p.py docker-sharded`: gateway-signed plan, head and tail stages in two containers over mTLS, real pinned model |
 | [commands/p2p-docker-multi.md](commands/p2p-docker-multi.md) | `scripts/p2p.py docker-multi`: two nodes with their own mock Ollamas; per-model routing, failover, node stop and same-identity restart |
+| [commands/p2p-docker-negative.md](commands/p2p-docker-negative.md) | `scripts/p2p.py docker-negative`: a rogue gateway's forged commands to a real node, rogue-node attacks on the gateway, a stale node |
 | [commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md) | `fuzz_<target>` and `fuzz_<target>_libfuzzer`: the C++ runtime's fuzz targets, every option, exit codes, examples |
 | [commands/p2pmanager.md](commands/p2pmanager.md) | `python -m p2pmanager`: node dashboard and tray app; every option, exit code and route |
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
@@ -79,6 +80,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
 | [configuration/sharded-compose.md](configuration/sharded-compose.md) | `deploy/sharded/compose.yml` and `deploy/Dockerfile.stage`: the two-container sharded inference test harness |
 | [configuration/compose-multi.md](configuration/compose-multi.md) | `deploy/compose.multi.yml`: the two-node test overlay on `deploy/compose.yml`, every key and its security effect |
+| [configuration/compose-negative.md](configuration/compose-negative.md) | `deploy/compose.negative.yml`: the negative test overlay (rogue gateway, node pointed at it, smoke), every key |
 | [commands/peer-node-setup.md](commands/peer-node-setup.md) | `deploy/peer-node/setup.sh` / `setup.ps1`: one-command setup of a peer node; every option, files, exit codes |
 | [configuration/gateway-compose.md](configuration/gateway-compose.md) | `deploy/gateway/compose.yml`: the public gateway peer nodes attach to (TLS on both ports, approval on) |
 | [configuration/protocol-buf-yaml.md](configuration/protocol-buf-yaml.md) | `p2p-ai-model-network/protocol/buf.yaml`: lint and breaking rules for `control.proto`, with the reason for each |

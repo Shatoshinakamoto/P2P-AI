@@ -35,6 +35,7 @@ Which suites a change needs:
 | Gateway (Go), node images, entrypoint, root or `deploy/` Compose files | A, B | A: 193 PASS / 0 FAIL per node language. B: 11/11 with approval off and 16/16 with approval on, per node image. |
 | C++ stage runtime, `p2p_stage_head` / `p2p_stage_worker`, plan format | C | `SHARDED E2E: PASS` (not yet run for the first time). |
 | Gateway scheduler or routing, node attach or identity, `deploy/compose.multi.yml` | D | 9/9, 6/6, 6/6 and 5/5 for the four phases. Mock Ollamas, so it may run in a cloud container; record where. |
+| Node envelope verification or policy, the gateway's node port, `deploy/compose.negative.yml` | E | 35/35 per node language. Mock Ollama, so it may run in a cloud container; record where. |
 | A feature with its own endpoint or file (for example plan signing) | A, B, plus a short scripted check of that feature in the built image | Listed in the PR. |
 | Docs only | none | |
 
@@ -42,8 +43,9 @@ Which suites a change needs:
 * **Suite B**, the component stack (`deploy/compose.yml`, mock Ollama): the smoke for each node image, with approval off and with `GATEWAY_NODE_REQUIRE_APPROVAL=true`. On the maintainer's PC the dev stack already holds `127.0.0.1:8080`, so the run uses a Compose override without host ports and runs the smoke inside the network. See [commands/compose-smoke.md](commands/compose-smoke.md).
 * **Suite C**, two-container sharded inference with the real model: `python scripts/p2p.py docker-sharded`. See [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md).
 * **Suite D**, two nodes with their own mock Ollamas: `python scripts/p2p.py docker-multi`. It needs no host port, so it can run next to the maintainer's dev stack. See [commands/p2p-docker-multi.md](commands/p2p-docker-multi.md).
+* **Suite E**, negative paths: `python scripts/p2p.py docker-negative --node-lang <lang>` for each node language. No host port either. See [commands/p2p-docker-negative.md](commands/p2p-docker-negative.md).
 
-Add `--report <logs folder>\<run>.json --logs <logs folder>\<run>` to every Suite A, C and D command. The
+Add `--report <logs folder>\<run>.json --logs <logs folder>\<run>` to every Suite A, C, D and E command. The
 report records the commit, whether the checkout was clean, the host, the Docker version and backend, the model
 digest and each step's exit code, with the run's secrets redacted. Quote its `result`, `source.commit` and
 `model.weights_sha256` in the PR. See [commands/p2p-test-report.md](commands/p2p-test-report.md).

@@ -1,3 +1,17 @@
+## 2026-11-08 — Negative Docker test: forged commands and rogue nodes are refused end to end
+- **Type:** hardening (test coverage)
+- **CVE / CWE / advisory:** none. CWE-345, CWE-347, CWE-294, CWE-287, CWE-306, CWE-284, CWE-400; OWASP API2:2023.
+- **Severity:** not scored (no defect found; this adds a regression gate)
+- **Affected:** `scripts/p2p.py` (`docker-negative`), `deploy/compose.negative.yml`, `deploy/rogue_gateway.py`, `deploy/smoke_negative.py`, `deploy/Dockerfile.node` (test-tools image only).
+- **What changed:** until now the node's envelope checks and the gateway's node-port checks were tested only as unit tests and shared vectors. A Docker test now proves them on the shipped images, over the real wire.
+  - A test-only rogue gateway, trusted by the node, sends forged, replayed, expired and disallowed commands. The node must refuse each one with the NODE-SPEC code, and the mock Ollama must see only the two valid jobs.
+  - The smoke attacks the real gateway's node port as a rogue node.
+  - A stale node must not hold a user's request beyond the heartbeat timeout.
+
+  The rogue runs only on the test network, keeps both of its keys in memory, writes only the public key, stores the session token as a hash compared in constant time, bounds bodies and stored maps, and logs no request lines. The smoke's enrollment token is visible to `docker inspect` for the run's lifetime; it is random per run (INSECURE — DEV ONLY).
+- **Why it is secure now:** a node image that accepts a forged or replayed command, or a gateway that attaches a node without the enrollment token or key proof, fails the test (NIST SP 800-53 SC-23, SI-10, IA-3, IA-5, AC-3, SC-5 as a test). This is not a compliance claim.
+- **Verification:** natively 35/35 with each of the five nodes; 9 of 9 mutants caught; cloud Docker 35/35 with the Python node; `scripts/test_p2p_runner.py` 27/27; `ruff` (default rules) clean on the new scripts; `gitleaks` 8.30.1 finds no leaks in the changed files. The other four node images in Docker and the PC have not run it yet. Found on the way: the Go node reports an envelope with no `signature_hex` field as `bad_signature` rather than `invalid_argument` (still refused); passed to the node-hardening work.
+
 ## 2026-11-08 — Two-node test asserts fail-closed routing and failover
 - **Type:** hardening (test coverage)
 - **CVE / CWE / advisory:** none. CWE-284 (a model answered by a node that does not offer it), CWE-20, CWE-532; OWASP API8:2023.
