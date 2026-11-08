@@ -45,12 +45,19 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [BEGINNERS_GUIDE.md](BEGINNERS_GUIDE.md), [DISTRIBUTED_MODEL_GUIDE.md](DISTRIBUTED_MODEL_GUIDE.md), [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | Guides |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting |
 | [features/cluster-architecture.md](features/cluster-architecture.md), [features/latency-optimization.md](features/latency-optimization.md) | Feature notes |
-| [features/node-gateway-tls.md](features/node-gateway-tls.md) | C++ node https/mTLS/pin to the gateway |
+| [features/node-gateway-tls.md](features/node-gateway-tls.md) | C++ and Rust node https/mTLS/pin to the gateway |
 | [features/gateway-metrics.md](features/gateway-metrics.md) | All four gateways: Prometheus `/metrics` behind its own token; every metric and label |
 | [features/gateway-shared-state.md](features/gateway-shared-state.md) | Go gateway: Redis-shared rate limits, usage caps and API keys across replicas |
 | [features/gateway-trust-levels.md](features/gateway-trust-levels.md) | TypeScript and Rust gateways: `private`/`trusted`/`public` node levels, key `min_trust`, `X-P2P-Trust`, no fallback to lower levels |
 | [features/gateway-plan-signing.md](features/gateway-plan-signing.md) | Go gateway: signed execution plans for the distributed runtime, the plan key, and the shared Go/C++ test vector |
 | [features/gateway-structured-logs.md](features/gateway-structured-logs.md) | Go gateway: per-request access log, request ids (`X-Request-Id`) and JSON log format |
+| [features/node-output-token-cap.md](features/node-output-token-cap.md) | Nodes: `max_output_tokens` cap on generated tokens per job (NODE-SPEC 7) in all five languages |
+| [features/node-windows-hardening.md](features/node-windows-hardening.md) | Nodes on Windows: real CPU utilisation (NODE-SPEC 8.1) and the C++ owner-only identity key ACL |
+| [features/node-key-file.md](features/node-key-file.md) | Nodes: owner-only identity key file in all five languages (NODE-SPEC 2.1: 0600 or protected DACL at creation, no links, unsafe files tightened or refused) |
+| [features/node-command-envelopes.md](features/node-command-envelopes.md) | Nodes: signed command envelopes parsed the same way in all five languages (NODE-SPEC 3.1: strict fields, overflow-free TTL check, replay cache on the decoded nonce; 42 shared vectors) |
+| [features/node-resource-admission.md](features/node-resource-admission.md) | Nodes: resource admission (RAM use limit, memory fit check on load, no load on a busy machine; NODE-SPEC 4 and 8.2) in all five languages |
+| [features/node-lifecycle.md](features/node-lifecycle.md) | Nodes: graceful shutdown, cancellation, bounded retries and jittered reconnect (NODE-SPEC 11) in all five languages |
+| [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md) | Nodes: `ollama_url` SSRF policy (URL grammar, address classes, `ollama_allow_remote`) in all five languages |
 | [features/node-manager.md](features/node-manager.md) | Node Manager: local dashboard and tray app for any node (status, start/stop, settings, enrollment token, log) |
 | [features/gateway-scheduler.md](features/gateway-scheduler.md) | Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement with explanations, drain/quarantine, idle-TTL unload |
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |

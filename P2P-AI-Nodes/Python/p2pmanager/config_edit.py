@@ -49,6 +49,7 @@ FIELDS = {
     "max_gpu_util_pct": {"type": "number", "min": 1, "max": 100, "label": "Max GPU use %"},
     "max_cpu_util_pct": {"type": "number", "min": 1, "max": 100, "label": "Max CPU use %"},
     "max_temp_c": {"type": "number", "min": 30, "max": 110, "label": "Max GPU temperature °C"},
+    "max_ram_util_pct": {"type": "number", "min": 1, "max": 100, "label": "Max RAM use % (100 = no RAM check)"},
     "rate_limit_per_min": {"type": "int", "min": 1, "max": 10000, "label": "Jobs per minute"},
     "max_concurrent_jobs": {"type": "int", "min": 1, "max": 64, "label": "Jobs at the same time"},
 }

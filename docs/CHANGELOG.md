@@ -38,6 +38,164 @@
 - Nine mutants each fail the test: five in the Python node (no signature check, no replay cache, no expiry check, ignoring the hello's gateway id, no context limit) and four in the gateway (no enrollment token check, peer id not checked, reusable auth nonce, stale node held for the full job timeout).
 - Not yet run: the Go, Rust, TypeScript and C++ node images in Docker, and the PC.
 
+## 2026-11-08 - Nodes: PR #44 run on the owner's Windows PC; three Rust tests made host-independent
+
+### Fixed
+- **Rust tests that failed only on Windows (test code only; the node is unchanged).**
+  - `register_and_capabilities` probed the PC's GPU and got a different model list. The integration tests now set `P2P_NODE_GPU_PROBE=0` once, as the Go, C++ and TypeScript tests and CI already do.
+  - `config_load_resolves_tls_paths_next_to_node_json` used `/abs/c.pem` as an absolute path. It has no drive letter, so it is not absolute on Windows; the test uses `C:\abs\c.pem` there.
+  - `mutual_tls_requires_a_client_certificate` got `WSAECONNABORTED` (os error 10053) instead of the `certificate_required` alert. The test server closed with the client's request unread, so Windows sent a reset. It now shuts down its write side and drains at most 64 KiB before closing.
+
+### Changed
+- MASTER-TODO section 5: the Go, Rust, Python and TypeScript key file item is ticked. `docs/features/node-key-file.md`, `P2P-AI-Nodes/README.md` and the key file and Rust TLS entries in `docs/SECURITY-LOG.md` record the Windows run.
+
+### Verification
+- Owner's PC (Windows 11 build 26300, Docker Desktop 29.9.2 on WSL2), PR #44 head `3ed78e9`:
+  - `p2p.py docker-p2p` with each node image: Python, Go, Rust, TypeScript and C++ all pass, 233 PASS and 0 FAIL each, cleanup ok, source not dirty.
+  - Native Windows tests: Python 314 passed, 4 skipped; TypeScript 190 pass, 5 skipped, 0 fail; Go 84 pass, 1 skip. The Windows key file tests pass in all four languages.
+  - Go: 4 tests fail on Windows (`TestToolHostSupervision`, `TestMCPHostConfig`, `TestWorkspaceDelta`, `TestWorkspaceMaterializeReuseAndSwap`). They fail the same way on main `2feddea` without this PR. They come from the workspace and MCP host work and are reported to that work stream.
+- Rust on the PC at `e400e2a`, without `P2P_NODE_GPU_PROBE`: integration 26, keyfile 5, tls 10, unit 28, all pass. Before the fix, at `3ed78e9`, integration failed 1 (host GPU) and tls failed 2.
+- Rust in the Linux sandbox at `e400e2a`: integration 26, keyfile 6, tls 10 (15 repeated runs, no flakes), unit 27; clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; `cargo fmt --check` clean.
+
+## 2026-11-08 - Nodes: signed command envelopes parsed the same way in all five nodes (NODE-SPEC 3.1)
+
+### Fixed
+- **Replay through re-cased hex (Go, TypeScript, Rust, C++).** The replay cache now keys on the decoded nonce, not on the `nonce_hex` text. Before, the same signed envelope with its nonce hex in upper case was accepted again. Python already keyed on bytes. Details: [features/node-command-envelopes.md](features/node-command-envelopes.md).
+- **TTL difference overflow (Go, Rust, C++).** `expires - issued` is now computed without signed overflow. Before, `issued_at_unix = -2^63` made a debug Rust build panic, and in Go and C++ the wrapped difference passed the TTL check (the signature check still refused a forged envelope).
+- **Go:** a missing or `null` envelope field is `invalid_argument`, as in the other nodes. Before, a missing `signature_hex` was `bad_signature` and a missing `gateway_id` was `untrusted_gateway`. Keys now match exactly, and CR/LF inside `payload_b64` is refused. A refused envelope that fails to decode keeps its `command_id` in the result.
+- **Python and TypeScript:** times must be JSON integers. Before, `"1000"`, `true` and (Python) `1000.5` or (TypeScript) `null` were turned into times. Python refuses spaces inside hex and a non-string `gateway_id`. TypeScript refuses base64 without padding.
+- **Python, TypeScript and C++:** `payload_b64` must be canonical base64 (zero padding bits). **C++:** a time above 2^63 - 1 is `invalid_argument` instead of wrapping.
+
+### Added
+- NODE-SPEC 3.1 lists the parsing rules: required fields under exact keys, strict types and encodings, the overflow-free TTL rule and the replay cache key.
+- Shared vectors: a new `envelope_cases` key in `spec/vectors.json` with 42 cases, including three replay cases. It was patched in place and every other key is unchanged. `spec/gen_vectors.py` has the same block.
+- Tests: the `envelope_cases` vectors in all five nodes. Go also has `TestEnvelopeFieldsRequired` and `TestMalformedEnvelopeRefusedWithItsCommandID`, and the Go mock gateway a `RawQueue` for malformed envelopes.
+- `docs/features/node-command-envelopes.md`; rows in `docs/README.md` and `P2P-AI-Nodes/README.md`; a section in `P2P-AI-Nodes/docs/FEATURES.md`.
+
+### Verification
+- Before the fix, on the code of the previous commit, the 42 shared cases failed: Go 18, Python 10, TypeScript 10, C++ 6 and Rust 4 (two of them overflow panics). Python passed the three replay cases.
+- After the fix:
+  - Python `pytest`: 428 passed, 5 skipped.
+  - TypeScript `npm test`: 193 tests, 189 pass, 4 skipped.
+  - Go: `go test -race ./...` ok; `GOOS=windows go vet` and `GOOS=darwin go build` ok.
+  - Rust `cargo test`: unit 26, keyfile 6, tls 10, integration 25. clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; `cargo fmt --check` clean.
+  - C++ `p2pnode_tests`: 53/53 without TLS, 59/59 with OpenSSL. g++ `-Werror` and MinGW `-fsyntax-only` clean for `crypto.cpp`.
+- Mutation checks: Go tests fail when the missing-field check or the `command_id` echo is removed.
+
+## 2026-11-08 - Nodes: owner-only identity key file in the Go, Rust, Python and TypeScript nodes (NODE-SPEC 2.1)
+
+### Added
+- NODE-SPEC section 2.1 "Identity key file": the C++ node's rules, now followed by all five nodes. Details: [features/node-key-file.md](features/node-key-file.md).
+  - **Create:** POSIX `open(O_CREAT|O_EXCL|O_NOFOLLOW, 0600)` and fsync. Windows `CreateFileW(CREATE_NEW)` with the protected DACL `D:P(A;;FA;;;<user SID>)(A;;FA;;;SY)`, write-through and flush.
+  - **Load:** one fd or handle for every check and the read. POSIX opens with `O_NOFOLLOW|O_NONBLOCK` and needs a regular file. Windows opens with `FILE_FLAG_OPEN_REPARSE_POINT` and refuses directories and reparse points.
+  - **Unsafe permissions:** a group or other bit (POSIX), or an allow ACE for anyone but this user, SYSTEM or Administrators (Windows). The file is tightened with a warning to rotate the key when this account owns it, and refused otherwise.
+  - **Content:** 64 hex characters, trailing whitespace ignored, at most 256 bytes. Any key file error stops the node with exit code 2.
+- New modules: Python `p2pnode/keyfile.py` (`ctypes` on Windows), Go `internal/node/keyfile.go`, `keyfile_unix.go`, `keyfile_windows.go` (`syscall` and `advapi32`), Rust `src/keyfile.rs` (`libc` on Unix, `kernel32` and `advapi32` on Windows), TypeScript `src/keyfile.ts` (on Windows: fixed Windows PowerShell 5.1 scripts with .NET `FileSecurity`, since Node.js has no Win32 security API).
+- Tests that mirror the C++ cases: strict parsing, 0600 under umask 022, tightening of a 0644 file, refusal of a file another user owns (root only), bad contents, a directory, a dangling symlink (the target is never created), a FIFO (never blocks) and a missing parent folder. Windows tests: owner-only ACL after creation, tightening after `icacls /grant *S-1-1-0:R`, and refusal of a directory, bad contents and a symlink. TypeScript also tests the ACL report parser and its fail-closed cases.
+
+### Changed
+- `Identity.load_or_create` (Python), `LoadOrCreateIdentity` (Go), `Identity::load_or_create` (Rust) and `Identity.loadOrCreate` (TypeScript) use the new modules and wipe the seed buffer after use. The Python and TypeScript CLIs print `config error:` and exit 2 on a key file error; Go and Rust print `init error:` and exit 2.
+- Rust: `libc` 0.2.191 is now a direct dependency on Unix. It was already in `Cargo.lock` through `ring` and `getrandom`.
+- MASTER-TODO section 5: the key file item notes that code and POSIX tests are done; it is ticked after the Windows tests pass on the PC. `P2P-AI-Nodes/README.md`, `P2P-AI-Nodes/docs/FEATURES.md`, `docs/production-readiness.md` and `docs/features/node-windows-hardening.md` describe the new rules.
+
+### Verification
+- Python `pytest`: 386 passed, 5 skipped (3 Windows-only, 2 that need real Ollama or Windows). The root-only test ran (the sandbox runs as root).
+- TypeScript `npm test`: 151 tests, 147 pass, 4 skipped (3 Windows-only).
+- Go: `go test -race ./...` ok; `GOOS=windows go vet` and `GOOS=windows go test -c ./internal/node` ok; `GOOS=darwin go build` ok; gofmt clean.
+- Rust `cargo test`: unit 25, keyfile 6, tls 10, integration 25. clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; `cargo fmt --check` clean. `cargo audit --no-fetch` (RustSec database 309392b, 2026-11-06, 1422 advisories): 0 vulnerabilities and 0 warnings in 139 crates.
+- The Windows tests were built but not run in the Linux sandbox. They run on the owner's PC with PR #44's Windows run.
+
+## 2026-11-08 - Nodes: graceful shutdown, cancellation, retry and reconnect (NODE-SPEC 11, all five languages)
+
+### Added
+- NODE-SPEC section 11 "Lifecycle". It is the same in the Python, TypeScript, Go, Rust and C++ nodes. Details: [features/node-lifecycle.md](features/node-lifecycle.md).
+  - **Reconnect:** jittered backoff `b × (0.5 + r ÷ 2)`, with `b` from 1 s doubling to 60 s.
+  - **Retry:** terminal job events (`completed`, `error`) and command results get at most 3 attempts, 0.5 s and then 1 s apart. A retry happens only after a network error, 429 or 5xx, and never during shutdown.
+  - **Cancellation:** checked before the Ollama call and after every chunk.
+  - **Shutdown:** on SIGINT or SIGTERM (Windows: Ctrl+C or Ctrl+Break), heartbeats stop, the status server closes and new jobs are refused with `unavailable`. Running jobs end with `error{unavailable, "node shutting down"}`. The node waits at most 5 s, then exits with code 0. A job stuck before Ollama's first chunk is abandoned, not joined.
+- New module per language: `p2pnode/lifecycle.py`, `src/lifecycle.ts`, `internal/node/lifecycle.go`, `src/lifecycle.rs` (with the signal hook: C `signal()` on Unix, `SetConsoleCtrlHandler` on Windows), `src/lifecycle.cpp`.
+- Shared vectors: a new `backoff` key in `spec/vectors.json` with 9 delay, 5 doubling and 16 retry status cases, plus the constants. It was patched in place and the other keys are unchanged. `spec/gen_vectors.py` has the same block.
+- Tests in every language: the `backoff` vectors and `send_with_retry` (bounded, final on 4xx, no retry while stopping). Integration tests with a slow-streaming and a hanging mock Ollama, and a mock gateway that fails on purpose, cover four cases:
+  - `cancel_job` ends a running job with `cancelled`.
+  - Shutdown ends a running job with `unavailable`, sends no further heartbeat, closes the status server and refuses a late `run_inference`.
+  - A job stuck in Ollama is abandoned after the grace period.
+  - Terminal events and results are retried at most 3 times, and a 404 is final.
+
+### Changed
+- Executors keep a stop code per job (`cancelled` or `unavailable`) in place of a cancelled flag.
+- The CLIs install SIGBREAK where the runtime has it (Python, C++; TypeScript also SIGHUP on Windows, for a closed console). When jobs had to be abandoned, they exit at once: Python `os._exit`, Rust `process::exit`, C++ `std::_Exit`.
+- The Rust and C++ nodes also wait at most the grace period for a background `auto_load` before they join its thread.
+- MASTER-TODO section 5 and `NEXT_TODO.md` P1.3: the lifecycle item is done. New MASTER-TODO item: a graceful stop from the Node Manager on Windows (today `TerminateProcess`). `P2P-AI-Nodes/README.md` has a lifecycle row and `P2P-AI-Nodes/docs/FEATURES.md` a Lifecycle section.
+
+### Verification
+- Python `pytest`: 379 passed, 2 skipped.
+- TypeScript `npm test`: 141 tests, 140 pass, 1 skipped.
+- Go: `go test -race ./...` ok; `GOOS=windows go vet` and `GOOS=darwin go build` ok; gofmt clean.
+- Rust `cargo test`: unit 25, integration 25, tls 10. clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`.
+- C++ `p2pnode_tests` (built by hand with g++): 52/52 without TLS and 58/58 with OpenSSL. g++ `-Werror` and MinGW `-fsyntax-only` are clean for the changed files.
+
+## 2026-11-08 - Nodes: resource admission, refuse gateway overcommit (all five languages)
+
+### Added
+- NODE-SPEC section 4 "Resource admission" and section 8.2 "RAM use". Every node reads its own RAM use and free memory when a command is authorized: `/proc/meminfo` on Linux (strict line grammar, 64 KiB cap), `vm_stat` on macOS, `GlobalMemoryStatusEx` on Windows. Details: [features/node-resource-admission.md](features/node-resource-admission.md).
+- `load_model` is refused with `overloaded` when GPU, CPU or RAM use or GPU temperature is above its limit, and with `insufficient_memory` when the model's size in the node's own Ollama `/api/tags` is bigger than free RAM (capped at `hardware.ram_gb`) plus the live free VRAM of CUDA and ROCm GPUs. Both checks apply only to a model that is not loaded yet. Both reach the gateway as `resource_exhausted`.
+- Config `max_ram_util_pct` (number 1-100, default 95; 100 turns the RAM use check off) in all five nodes, `spec/node.example.json`, the Python Tkinter GUI and the Node Manager settings form (17 editable keys now). Docker: `P2P_NODE_MAX_RAM_UTIL_PCT` in `deploy/node-native-entrypoint.sh`; default 95 in `deploy/peer-node/compose.yml`, 100 in the development stacks (`docker-compose.yml`, `deploy/compose.yml`).
+- Shared vectors (`spec/vectors.json`): 20 new `policy` cases (51 in all) and a new `meminfo` key (13 `/proc/meminfo`, 10 `vm_stat` and 9 reading cases). The vectors were patched in place, not regenerated; every other key is unchanged. `spec/gen_vectors.py` has the same cases.
+- An integration test per language (`resource_admission_refuses_overcommit` and equivalents) against the mock Ollama: a model bigger than the node's memory is refused as `resource_exhausted`, a model that fits loads, and a node with a 1% RAM limit refuses a new load and a job but still accepts a repeated load of a model that is already loaded.
+
+### Changed
+- `run_inference` `overloaded` now also covers RAM use. Node integration tests set `max_ram_util_pct: 100`, as they already do for CPU, so a busy test machine does not trip the policy.
+- `docs/features/node-output-token-cap.md`: corrected the `null` note (Go, Rust and C++ keep the default for a `null` value; Python and TypeScript refuse it).
+- MASTER-TODO section 5 and `NEXT_TODO.md` P1.3: the local policy item is done. `P2P-AI-Nodes/README.md` feature table has a resource admission row.
+
+### Verification
+- Python `pytest` 342 passed / 2 skipped; TypeScript `npm test` 133 pass / 1 skip; Go `go test ./...` ok, `GOOS=windows go vet` and `GOOS=darwin go build` ok; Rust `cargo test` unit 23, integration 21, tls 10, clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; C++ `p2pnode_tests` 46/46 without TLS and 52/52 with OpenSSL (built by hand with g++), MinGW `-fsyntax-only` clean for the changed files.
+
+## 2026-11-08 - Rust node: gateway CA file, client certificate (mTLS) and pin
+
+### Added
+- Rust node `tls{ca_file, client_cert_file, client_key_file, pin_sha256}` (NODE-SPEC section 10), with the same meaning as in the Go, Python, TypeScript and C++ nodes. New module `P2P-AI-Nodes/Rust/src/tls.rs` builds a rustls client config: `ca_file` replaces the Mozilla roots, a client certificate enables mTLS (the key may sit in the certificate file), and the pin is checked after the WebPKI chain and host-name check. Details: [features/node-gateway-tls.md](features/node-gateway-tls.md).
+- `P2P-AI-Nodes/Rust/tests/tls.rs`: 10 tests against a local rustls gateway with a CA and certificates generated per run (`rcgen`, dev only): private CA trusted, built-in roots and a wrong CA refused, host-name mismatch refused, pin match and mismatch, a correct pin on an untrusted chain refused, mTLS required (no certificate, rogue CA, separate and combined key files), bad files, config rules and path resolution.
+
+### Changed
+- The Rust config loader no longer rejects `tls.*`. It refuses non-string values, a malformed pin, a key without a certificate and TLS settings on an `http://` gateway; relative paths resolve next to `node.json`. Unreadable or empty PEM files and a key that does not match its certificate stop the node at start.
+- Rust HTTP clients never follow redirects (`redirects(0)`; ureq followed up to 5 before), and a 3xx answer is an error instead of a response body. New integration test `http_client_never_follows_redirects` (gateway, stream and Ollama clients; the redirect target is never hit).
+- `P2P-AI-Nodes/Rust/Cargo.toml`: `rustls` 0.23 (ring, std, tls12, logging, the features ureq already used) and `webpki-roots` 1 are direct dependencies now; `rcgen` 0.14 is a dev dependency.
+- Docs: the node feature table in `P2P-AI-Nodes/README.md` (Rust mTLS/CA/pin and `/status` rows), `P2P-AI-Nodes/Rust/README.md`, MASTER-TODO section 5, `NEXT_TODO.md`, `STATUS.md` and `REQUIREMENTS_TRACEABILITY.md` (R-010, R-051). The TLS feature page now covers C++ and Rust, and its example `node.json` is valid JSON again.
+
+### Verification
+- Rust `cargo test`: unit 20, integration 20, tls 10, all pass. Mutation checks: allowing redirects or accepting a 3xx makes the redirect test fail. `cargo clippy --all-targets -- -D warnings` clean for Linux and `x86_64-pc-windows-gnu`. `cargo audit` 0.22.2 (RustSec database 2026-11-06, 1422 advisories): no findings in 139 crates.
+
+## 2026-11-08 - Rust and C++ nodes: full `/status` with a GPU list
+
+### Changed
+- Rust node `GET /status` now returns every NODE-SPEC section 9 key (`peer_id`, `mode`, `registered`, `version`, `loaded`, `hardware`, `counters`, `active_jobs`) instead of only `peer_id`, `mode` and `version`. It serves the snapshot from the last heartbeat cycle, so a local client cannot make the node query Ollama on every request.
+- C++ node `GET /status` now includes `hardware` (it was removed before sending).
+- Rust and C++ report `hardware.gpus` as a list of `{vendor, model, vram_gb, backend}` instead of a count, like the Go, Python and TypeScript nodes. A `hardware.gpus[].model` override in `node.json` is now kept (it was dropped).
+- NODE-SPEC section 9 lists the status keys and the GPU object shape.
+
+### Fixed
+- Rust status server: reads the request until the end of its headers (up to 1 KiB, 2 s timeout). It used to act on whatever arrived in the first TCP segment, so a request split over two segments could get a 404.
+
+### Verification
+- Rust `cargo test` unit 20, integration 19, clippy `-D warnings` clean (Linux and Windows targets); C++ `p2pnode_tests` 42/42 without TLS, 48/48 with OpenSSL.
+
+## 2026-11-08 - Nodes: output-token cap (`max_output_tokens`) in all five languages
+
+### Added
+- Config key `max_output_tokens` (whole number 1-1048576, default 4096) in the Python, TypeScript, Go, Rust and C++ nodes, `spec/node.example.json` and the Python Tkinter GUI. NODE-SPEC section 7 "Output-token cap" and 17 shared vectors (`spec/vectors.json`, key `max_tokens`). Details: [features/node-output-token-cap.md](features/node-output-token-cap.md).
+
+### Changed
+- Every node now always sends `num_predict` to Ollama: `min(options.max_tokens, max_output_tokens)`, or `max_output_tokens` when the gateway sends none. Before, a missing or zero `max_tokens` meant no limit at all.
+- `options.max_tokens` that is 0, negative, fractional, a string, a boolean, an array or an object, or an `options` value that is not an object, now fails the job with `invalid_argument` before Ollama is called.
+- Each node stops reading the Ollama stream (and closes it) once the cap is reached, in case the backend ignores `num_predict`. The TypeScript HTTP stream now always destroys its response when the reader stops, and the Python Ollama stream is closed on cancel too.
+
+### Fixed
+- Rust node: `cargo clippy --all-targets -- -D warnings` is clean again on Rust 1.97 (four `map_or` calls, one `sort_by`, `base64_decode` now returns `base64::DecodeError` instead of `()`, one unused test import). It had stopped `scripts/lint-all.sh` before the C++, Python, web and protocol checks.
+
+### Verification
+- Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
+
 ## 2026-11-08 - Two-node Docker test: routing per model, failover, node stop and restart
 
 ### Added
@@ -851,6 +1009,33 @@
 - `deploy/smoke.py` against the real gateway binary and the Go node through the entrypoint: 11/11 with approval off, 16/16 with approval on, and the approvals file was written 0600.
 - `docker compose config -q` passes for the root file, `deploy/compose.yml` and `deploy/peer-node/compose.yml`.
 - Docker on the maintainer's Windows 11 / Docker Desktop, commit `ca0e152`: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` passed for all five node images, 193 PASS / 0 FAIL each (189 before, plus the two new smoke checks in both of its normal smoke runs). `deploy/compose.yml` passed for all five images with approval off (11/11 each) and with `GATEWAY_NODE_REQUIRE_APPROVAL=true` (16/16 each: no work before approval, 503, approval with limits, routing with the limits, chat, revoke).
+
+## 2026-11-08 - Windows nodes: real CPU utilisation; owner-only C++ identity key
+
+### Added
+- NODE-SPEC section 8.1 and 8 shared vectors (`spec/vectors.json`, key `cpu_util_windows`). On Windows all five nodes now report real CPU utilisation from two `GetSystemTimes` samples at least 1 s apart (TypeScript: `os.cpus()`), so `max_cpu_util_pct` can refuse work on a busy Windows machine. Before, every node reported 0 on Windows. See [features/node-windows-hardening.md](features/node-windows-hardening.md).
+- C++ node on Windows: the identity key file is created with a protected owner-only DACL (node account + SYSTEM) using `CREATE_NEW`. On load, reparse points are refused, and an unsafe DACL is tightened (if this account owns the file) or refused. The Windows build now links `advapi32`.
+- Windows-only live tests: Go `TestWindowsCPUUtilLive`, Rust `windows_cpu_util_live`, C++ `windows_cpu_util_live` and three `windows_identity_key_file_*` tests; Python and TypeScript Windows branches covered by sampler and vector tests.
+
+### Changed
+- The C++ integration tests set `P2P_NODE_GPU_PROBE=0` themselves. `register_and_capabilities` failed on a Windows PC with a graphics card because the real GPU changed the recommended models.
+
+### Verification
+- Linux: Python 179 passed, 2 skipped; TypeScript 75/0; Go and Rust suites ok; C++ 38/38 (g++, no-TLS build).
+- Windows 11 PC (the owner's), cross-built with MinGW-w64 and Go/Rust cross-compilers. C++ `p2pnode_tests.exe` 39/39, including the ACL tests and the full integration suite. Go `node_test.exe` PASS (all tests). TypeScript `node --test` 75 pass, 0 fail, 1 skipped (unit + integration). Live "every core busy" readings: Go 98.2 %, Rust 100 %, C++ 99.6 %, Python 30.4 %, TypeScript 23.9 %. All were 0 before.
+
+## 2026-11-08 - `ollama_url` SSRF policy in all five nodes
+
+### Added
+- NODE-SPEC section 10.1 and 94 shared conformance vectors (`spec/vectors.json`, key `ollama_url`): a strict URL grammar checked at start, and a check of every resolved address at connect time. Metadata, link-local, unspecified, multicast and reserved addresses are always refused; loopback and private ranges are allowed; any other (public) address needs the new `ollama_allow_remote: true` **and** `https://`. Implemented in Python (`netpolicy.py`), TypeScript (`netpolicy.ts`), Go (`netpolicy.go`), Rust (`netpolicy.rs`) and C++ (`netpolicy.cpp`), each with vector tests and a DNS-rebinding test. See [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md).
+- Config key `ollama_allow_remote` (bool, default `false`) in all five nodes, `spec/node.example.json` and the Python GUI.
+
+### Changed
+- The Python and TypeScript nodes now validate `ollama_url` at all (before, any string was accepted).
+- C++ `HttpClient` takes an optional address policy; with it, each request resolves the host, picks an allowed address and pins httplib to it with a fresh client (thread-safe).
+
+### Verification
+- Python `pytest` 170 passed (+ ~98 new parametrised cases), TypeScript `npm test` 73/0, Go `go test ./...` ok, Rust `cargo test` ok, C++ `p2pnode_tests` 37/37 without TLS and 43/43 with OpenSSL (built by hand with g++ and the pinned httplib 0.62.0 header, hash checked; CMake FetchContent cannot download in the cloud sandbox).
 
 ## 2026-11-07 - Compose without NodeBridge: nodes attach to the gateway, peer-node file
 

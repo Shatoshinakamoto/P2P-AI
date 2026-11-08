@@ -13,9 +13,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -31,6 +33,12 @@ type Client struct {
 }
 
 func NewClient(base string, t TLSConfig, timeout time.Duration) (*Client, error) {
+	return newClient(base, t, timeout, nil)
+}
+
+// newClient builds the client; control, when non-nil, is installed as the dialer's Control hook so every
+// resolved address is checked right before connect (NODE-SPEC 10.1 ollama_url policy, CWE-918).
+func newClient(base string, t TLSConfig, timeout time.Duration, control func(string, string, syscall.RawConn) error) (*Client, error) {
 	if !strings.HasPrefix(base, "http://") && !strings.HasPrefix(base, "https://") {
 		return nil, errors.New("endpoint URL must use http or https")
 	}
@@ -38,6 +46,11 @@ func NewClient(base string, t TLSConfig, timeout time.Duration) (*Client, error)
 		return nil, err
 	}
 	tr := &http.Transport{}
+	if control != nil {
+		// SECURITY: no proxy (Transport.Proxy stays nil) and a policy-checked dialer for the provider Ollama.
+		d := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: control}
+		tr.DialContext = d.DialContext
+	}
 	if strings.HasPrefix(base, "https://") {
 		cfg := &tls.Config{MinVersion: tls.VersionTLS12} // SECURITY: verification stays on (CWE-295)
 		if t.CAFile != "" {

@@ -47,6 +47,7 @@ type Node struct {
 	once         sync.Once
 	srv          *http.Server
 	wg           sync.WaitGroup
+	drained      atomic.Bool // false after a shutdown that had to abandon jobs (NODE-SPEC 11)
 }
 
 func NewNode(cfg Config) (*Node, error) {
@@ -66,7 +67,7 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	ol, err := NewOllamaWithTLS(cfg.OllamaURL, cfg.OllamaTLS)
+	ol, err := NewOllamaWithPolicy(cfg.OllamaURL, cfg.OllamaTLS, cfg.OllamaAllowRemote)
 	if err != nil {
 		return nil, err
 	}
@@ -157,8 +158,10 @@ func (n *Node) authed(path string, body any) (map[string]any, error) {
 	return r, err
 }
 
+// postEvent sends a job event, best effort. Terminal events are retried: a lost "completed" would leave the user
+// waiting for the job timeout (NODE-SPEC 11).
 func (n *Node) postEvent(jobID string, ev map[string]any) {
-	_, _ = n.authed("/v1/node/events", map[string]any{"job_id": jobID, "event": ev}) // best effort
+	_ = n.send("/v1/node/events", map[string]any{"job_id": jobID, "event": ev}, isTerminal(ev))
 }
 
 func (n *Node) loaded() []Running {
@@ -212,10 +215,17 @@ func (n *Node) Capabilities() map[string]any {
 }
 
 func (n *Node) liveGPU() (util, temp, free float64) {
+	util, temp, free, _ = n.liveGPUs()
+	return
+}
+
+// liveGPUs is liveGPU plus the probed devices (for the free-memory total of the LOAD_MODEL fit check).
+func (n *Node) liveGPUs() (util, temp, free float64, gpus []GPU) {
 	if len(n.HW.GPUs) == 0 {
 		return
 	}
-	for _, g := range QueryGPUs() {
+	gpus = QueryGPUs()
+	for _, g := range gpus {
 		util, temp, free = max(util, g.UtilPct), max(temp, g.TempC), free+g.FreeGB
 	}
 	return
@@ -243,7 +253,8 @@ func (n *Node) policy(extra []string) (Policy, []Tag) {
 	}
 	c := n.Cfg
 	return Policy{Enabled: true, Mode: c.Mode, TrustedGateways: []string{c.GatewayID}, AllowedDigests: digests, MaxLoadedModels: c.MaxLoadedModels,
-		MaxContextTokens: float64(c.MaxContextTokens), MaxGPUUtilPct: c.MaxGPUUtilPct, MaxCPUUtilPct: c.MaxCPUUtilPct, MaxTempC: c.MaxTempC}, tags
+		MaxContextTokens: float64(c.MaxContextTokens), MaxGPUUtilPct: c.MaxGPUUtilPct, MaxCPUUtilPct: c.MaxCPUUtilPct, MaxTempC: c.MaxTempC,
+		MaxRAMUtilPct: c.MaxRAMUtilPct}, tags
 }
 
 func (n *Node) result(id string, ok bool, code, msg string, extra map[string]any) {
@@ -254,7 +265,27 @@ func (n *Node) result(id string, ok bool, code, msg string, extra map[string]any
 	if !ok {
 		body["error"] = map[string]any{"code": code, "message": msg}
 	}
-	_, _ = n.authed("/v1/node/command_result", body) // best effort
+	_ = n.send("/v1/node/command_result", body, true) // best effort, retried per NODE-SPEC 11
+}
+
+// send POSTs an authenticated request; with retry it follows the NODE-SPEC 11 retry rule (bounded, never during
+// shutdown).
+func (n *Node) send(path string, body any, retry bool) error {
+	once := func() error { _, err := n.authed(path, body); return err }
+	if !retry {
+		return once()
+	}
+	return sendWithRetry(once, n.stopping)
+}
+
+// stopping reports whether shutdown has begun.
+func (n *Node) stopping() bool {
+	select {
+	case <-n.stop:
+		return true
+	default:
+		return false
+	}
 }
 
 func (n *Node) HandleEnvelope(e *Envelope) {
@@ -311,14 +342,25 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 	for _, m := range loaded {
 		ld = append(ld, m.Digest)
 	}
-	u, t, _ := n.liveGPU()
+	u, t, _, live := n.liveGPUs()
 	origin := str(body, "origin")
-	verdict := Authorize(pol, PRequest{GatewayID: n.Cfg.GatewayID, Op: op, ModelDigest: digest, ContextTokens: num(sub(body, "options"), "context_tokens"), Origin: origin},
-		PState{Loaded: ld, GPUUtilPct: u, CPUUtilPct: cpuUtilPct(), TempC: t})
+	// SECURITY: resource readings and the model size are the node's own, never the gateway's (NODE-SPEC section 4).
+	ramPct, ramAvail := ramStatus(int64(n.HW.RAMGB * gb))
+	var size int64
+	if typ == "load_model" {
+		for _, tg := range tags {
+			if tg.Digest == digest && tg.Size > 0 {
+				size = tg.Size
+				break
+			}
+		}
+	}
+	verdict := Authorize(pol, PRequest{GatewayID: n.Cfg.GatewayID, Op: op, ModelDigest: digest, ContextTokens: num(sub(body, "options"), "context_tokens"), Origin: origin, ModelSizeBytes: size},
+		PState{Loaded: ld, GPUUtilPct: u, CPUUtilPct: cpuUtilPct(), TempC: t, RAMUtilPct: ramPct, MemFreeBytes: memFreeBytes(ramAvail, int64(n.HW.RAMGB*gb), live)})
 	if verdict != "ok" {
 		code := "permission_denied"
 		switch verdict {
-		case "too_many_models", "overloaded":
+		case "too_many_models", "overloaded", "insufficient_memory":
 			code = "resource_exhausted"
 		case "bad_digest", "unknown_op", "context_too_large":
 			code = "invalid_argument"
@@ -363,7 +405,12 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			n.result(cid, false, "invalid_argument", "bad job", nil)
 			return
 		}
-		if code := n.Exec.Admit(jobID); code != "" {
+		// NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
+		code := "unavailable"
+		if !n.stopping() {
+			code = n.Exec.Admit(jobID)
+		}
+		if code != "" {
 			n.postEvent(jobID, map[string]any{"type": "error", "error": map[string]any{"code": code, "message": "busy"}})
 			n.result(cid, false, code, "busy", nil)
 			return
@@ -513,7 +560,11 @@ func (n *Node) Cycle() error {
 		raw, _ := json.Marshal(c)
 		var e Envelope
 		if json.Unmarshal(raw, &e) != nil {
-			n.result("", false, "unauthenticated", "invalid_argument", nil)
+			// Label the refusal with the command_id when it is a string, as the Python node does; it is only echoed
+			// back to the gateway that sent it.
+			m, _ := c.(map[string]any)
+			cid, _ := m["command_id"].(string)
+			n.result(cid, false, "unauthenticated", "invalid_argument", nil)
 			continue
 		}
 		n.HandleEnvelope(&e)
@@ -521,7 +572,11 @@ func (n *Node) Cycle() error {
 	return nil
 }
 
-func (n *Node) sleep(s float64) bool {
+// sleep waits s seconds; it returns false at once when shutdown begins.
+func (n *Node) sleep(s float64) bool { return nodeSleep(n, s) }
+
+// nodeSleep is the wait used by Run; tests replace it to record the backoff.
+var nodeSleep = func(n *Node, s float64) bool {
 	select {
 	case <-n.stop:
 		return false
@@ -538,20 +593,16 @@ func (n *Node) Run(once bool) int {
 		}
 	}
 	backoff := 1.0
-	for {
-		select {
-		case <-n.stop:
-			return 0
-		default:
-		}
+	for !n.stopping() {
 		if err := n.Cycle(); err != nil {
 			if once {
 				return 1
 			}
-			if !n.sleep(backoff) {
-				return 0
+			// NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
+			if !n.sleep(jittered(backoff)) {
+				break
 			}
-			backoff = min(60, backoff*2)
+			backoff = NextBackoff(backoff)
 			continue
 		}
 		backoff = 1
@@ -560,11 +611,15 @@ func (n *Node) Run(once bool) int {
 			return 0
 		}
 		if !n.sleep(n.Cfg.HeartbeatIntervalS) {
-			return 0
+			break
 		}
 	}
+	n.drained.Store(n.drain())
+	return 0
 }
 
+// Shutdown asks the node to stop: no further heartbeat, and the status server closes. Run then drains the jobs.
+// Safe to call more than once and from a signal goroutine.
 func (n *Node) Shutdown() {
 	n.once.Do(func() {
 		close(n.stop)
@@ -576,6 +631,23 @@ func (n *Node) Shutdown() {
 		}
 	})
 }
+
+// drain is NODE-SPEC 11 shutdown steps 2-3: stop every job with "unavailable" and wait at most ShutdownGraceS for
+// them to end. It reports whether no job is left running.
+func (n *Node) drain() bool {
+	n.Exec.Shutdown()
+	idle := n.Exec.WaitIdle(time.Duration(shutdownGrace * float64(time.Second)))
+	if !idle {
+		fmt.Fprintf(os.Stderr, "shutdown: %d job(s) still waiting for Ollama, abandoning them\n", n.Exec.ActiveJobs())
+	}
+	return idle
+}
+
+// Drained reports whether the last shutdown ended every job within the grace period.
+func (n *Node) Drained() bool { return n.drained.Load() }
+
+// shutdownGrace is ShutdownGraceS; tests shorten it.
+var shutdownGrace = ShutdownGraceS
 
 func (n *Node) Status() map[string]any {
 	names := []string{}

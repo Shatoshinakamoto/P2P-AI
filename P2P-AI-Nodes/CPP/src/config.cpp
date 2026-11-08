@@ -4,6 +4,7 @@
 // assurance); pin_sha256 must be exactly 64 hex chars; a client key needs its certificate.
 #include <fstream>
 #include <sstream>
+#include <cmath>
 #include "p2p.hpp"
 
 namespace p2p {
@@ -72,6 +73,7 @@ Config parse_config(const std::string& text) {
   c.enroll_token_file = S(v, "enroll_token_file", "");
   c.platform_file = S(v, "platform_file", "");
   c.ollama_url = S(v, "ollama_url", "http://127.0.0.1:11434");
+  c.ollama_allow_remote = B(v, "ollama_allow_remote", false);
   c.mode = S(v, "mode", "PUBLIC");
   double mlm = F(v, "max_loaded_models", 2);
   if (mlm < 0) throw runtime_error("max_loaded_models must be >= 0");
@@ -87,6 +89,10 @@ Config parse_config(const std::string& text) {
   c.max_gpu_util_pct = F(v, "max_gpu_util_pct", 95);
   c.max_cpu_util_pct = F(v, "max_cpu_util_pct", 95);
   c.max_temp_c = F(v, "max_temp_c", 85);
+  c.max_ram_util_pct = F(v, "max_ram_util_pct", 95);
+  // SECURITY: 1..100 only; 0 would refuse every load and job, and above 100 would silently disable the RAM check that
+  // refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns it off on purpose.
+  if (!(c.max_ram_util_pct >= 1 && c.max_ram_util_pct <= 100)) throw runtime_error("max_ram_util_pct must be a number from 1 to 100");
   c.heartbeat_interval_s = F(v, "heartbeat_interval_s", 5);
   c.rate_limit_per_min = (uint32_t)F(v, "rate_limit_per_min", 60);
   c.max_concurrent_jobs = (size_t)F(v, "max_concurrent_jobs", 2);
@@ -94,6 +100,14 @@ Config parse_config(const std::string& text) {
   c.compress_results = B(v, "compress_results", true);
   c.max_decompressed_bytes = (size_t)F(v, "max_decompressed_bytes", 16.0 * 1024 * 1024);
   c.max_prompt_bytes = (size_t)F(v, "max_prompt_bytes", 1024.0 * 1024);
+  {
+    // SECURITY: a whole number in range only, so a typo ("4096", true, 0, 1.5) cannot lift or disable the output
+    // cap (CWE-770, CWE-1287). Checked as a double before the cast so 1e30 cannot overflow.
+    double mot = F(v, "max_output_tokens", 4096);
+    if (!(mot >= 1 && mot <= (double)kMaxOutputTokensCap) || std::floor(mot) != mot)
+      throw runtime_error("max_output_tokens must be a whole number from 1 to " + std::to_string(kMaxOutputTokensCap));
+    c.max_output_tokens = (uint64_t)mot;
+  }
   c.status_listen = S(v, "status_listen", "127.0.0.1:8081");
   c.hw_cpu_cores = (size_t)F(hw, "cpu_cores", 0);
   c.hw_ram_gb = F(hw, "ram_gb", 0);
@@ -102,6 +116,7 @@ Config parse_config(const std::string& text) {
       for (auto& x : *g) {
         c.hw_gpu_vram_gb.push_back(num(x, "vram_gb"));
         c.hw_gpu_vendors.push_back(x.is_object() && x.contains("vendor") && x["vendor"].is_string() ? x["vendor"].get<std::string>() : "");
+        c.hw_gpu_models.push_back(x.is_object() && x.contains("model") && x["model"].is_string() ? x["model"].get<std::string>() : "");
       }
 
   if (c.node_name.empty() || c.gateway_url.empty() || c.gateway_id.empty()) throw runtime_error("node_name, gateway_url and gateway_id are required");
@@ -121,6 +136,8 @@ Config parse_config(const std::string& text) {
   if (!c.tls.client_key_file.empty() && c.tls.client_cert_file.empty()) throw runtime_error("tls.client_key_file needs tls.client_cert_file");
   // Ollama is a local loopback service; TLS to it is out of scope (NODE-SPEC).
   if (!plain(c.ollama_url)) throw runtime_error("ollama_url must be http://");
+  // SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
+  check_ollama_url(c.ollama_url, c.ollama_allow_remote);
   std::vector<uint8_t> k;
   if (c.gateway_public_key_hex.size() != 64 || !hex_decode(c.gateway_public_key_hex, k)) throw runtime_error("gateway_public_key_hex must be 64 hex chars");
   if (c.mode != "PUBLIC" && c.mode != "PRIVATE" && c.mode != "TRUSTED" && c.mode != "ADMIN_ONLY" && c.mode != "DISABLED") throw runtime_error("mode invalid");

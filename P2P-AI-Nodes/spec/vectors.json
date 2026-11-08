@@ -40,20 +40,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "HEALTH_CHECK",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -74,20 +78,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "HEALTH_CHECK",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "disabled"
   },
@@ -108,20 +116,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "HEALTH_CHECK",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "disabled"
   },
@@ -142,20 +154,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "evil",
     "op": "HEALTH_CHECK",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "untrusted_gateway"
   },
@@ -176,20 +192,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "EXEC_SHELL",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "unknown_op"
   },
@@ -210,20 +230,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "unknown_op"
   },
@@ -244,20 +268,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "CANCEL_JOB",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -278,20 +306,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -312,20 +344,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "abc",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "bad_digest"
   },
@@ -346,20 +382,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "bad_digest"
   },
@@ -380,20 +420,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "model_not_allowed"
   },
@@ -414,7 +458,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -423,14 +468,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "too_many_models"
   },
@@ -451,7 +499,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -460,14 +509,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -488,7 +540,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -497,14 +550,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "too_many_models"
   },
@@ -525,7 +581,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -533,14 +590,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "too_many_models"
   },
@@ -561,20 +621,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "too_many_models"
   },
@@ -595,7 +659,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -603,14 +668,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "UNLOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -631,20 +699,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "UNLOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "not_loaded"
   },
@@ -665,7 +737,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -673,14 +746,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 4096,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -701,20 +777,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "not_loaded"
   },
@@ -735,7 +815,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -743,14 +824,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 9000,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "context_too_large"
   },
@@ -771,7 +855,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -779,14 +864,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": -1,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "context_too_large"
   },
@@ -807,7 +895,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -815,14 +904,17 @@
     ],
     "gpu_util_pct": 95,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "overloaded"
   },
@@ -843,7 +935,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -851,14 +944,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 95,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "overloaded"
   },
@@ -879,7 +975,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -887,14 +984,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 81
+    "temp_c": 81,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "overloaded"
   },
@@ -915,7 +1015,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -923,14 +1024,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "origin_denied"
   },
@@ -951,7 +1055,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -959,14 +1064,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "owner"
+    "origin": "owner",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -987,7 +1095,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -995,14 +1104,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "trusted"
+    "origin": "trusted",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -1023,7 +1135,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -1031,14 +1144,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "admin"
+    "origin": "admin",
+    "model_size_bytes": 0
    },
    "expect": "origin_denied"
   },
@@ -1059,7 +1175,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -1067,14 +1184,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "admin"
+    "origin": "admin",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -1095,7 +1215,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -1103,16 +1224,794 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "owner"
+    "origin": "owner",
+    "model_size_bytes": 0
    },
    "expect": "origin_denied"
+  },
+  {
+   "name": "load cpu overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load gpu overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 95,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load hot",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 81,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load ram overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 95,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load ram at limit ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 90,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load already loaded skips overload",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load cap before overload",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "too_many_models"
+  },
+  {
+   "name": "load not allowed before overload",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "model_not_allowed"
+  },
+  {
+   "name": "load insufficient memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 4294967296
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "insufficient_memory"
+  },
+  {
+   "name": "load exact fit ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 4294967296
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 4294967296
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load one byte over",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 4294967296
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 4294967297
+   },
+   "expect": "insufficient_memory"
+  },
+  {
+   "name": "load no free memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 0
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 1
+   },
+   "expect": "insufficient_memory"
+  },
+  {
+   "name": "load memory unknown ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": -1
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load size unknown ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 0
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load overload before memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 4294967296
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load already loaded skips memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 1
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "infer ram overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 91,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "infer ram at limit ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 90,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "infer ignores memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 0
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "ram limit 100 never overloads",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 100
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 100,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
   }
  ],
  "default_catalog": [
@@ -1345,6 +2244,1511 @@
   "plain_sha256": "7e12935fa2aa6ed0dd67749ef9b5d4b54fb4207fbada2b821302fbdfe671dbb2",
   "bomb_gzip_b64": "H4sIAAAAAAACCuzBAQEAAACAkP6v7ggKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA24MDEgAAAABB/1/3I1QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALgKZUfPL0BLTAA=",
   "bomb_limit": 1000000
+ },
+ "ollama_url": {
+  "urls": [
+   {
+    "url": "http://127.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://localhost:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://ollama:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://Ollama:11434/",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://p2p_ollama:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://host.docker.internal:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://[::1]:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://10.0.0.5:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://172.18.0.3:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://192.168.1.20",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://[fd12:3456::1]:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "https://ollama.example:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "https://203.0.113.10:11434",
+    "allow_remote": true,
+    "expect": "ok"
+   },
+   {
+    "url": "https://[2001:db8::10]:11434",
+    "allow_remote": true,
+    "expect": "ok"
+   },
+   {
+    "url": "",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "ftp://127.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "file:///etc/passwd",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "HTTP://127.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http:///api",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://169.254.169.254",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "https://169.254.169.254",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[fe80::1]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[fd00:ec2::254]",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[::ffff:169.254.169.254]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[::ffff:a9fe:a9fe]",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "https://[64:ff9b::a9fe:a9fe]",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://0.0.0.0:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[::]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://224.0.0.1",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://255.255.255.255",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "https://100.100.100.200",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "https://168.63.129.16",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://metadata.google.internal",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://metadata.google.internal.",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://METADATA",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://instance-data",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://8.8.8.8:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://203.0.113.10:11434",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://100.64.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://user:pass@127.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:11434/api",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:11434?x=1",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:11434#f",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://2130706433:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://0x7f.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://010.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:0",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:99999",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:11a",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[fe80::1%25eth0]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://exa mple:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://a..b:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://-bad:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1\\@evil:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[::1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[127.0.0.1]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://::1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   }
+  ],
+  "addresses": [
+   {
+    "ip": "127.0.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "127.8.9.10",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "::1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "10.1.2.3",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "172.16.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "172.31.255.255",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "192.168.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "fd12::1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "::ffff:127.0.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "172.32.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "172.15.255.255",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "169.254.169.254",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "169.254.169.254",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "fe80::1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "fd00:ec2::254",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "0.0.0.0",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "0.1.2.3",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "::",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "224.0.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "ff02::1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "240.0.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "255.255.255.255",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "::ffff:169.254.169.254",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "64:ff9b::a9fe:a9fe",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "100.100.100.200",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "168.63.129.16",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "100.64.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "8.8.8.8",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "8.8.8.8",
+    "scheme": "http",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "8.8.8.8",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "allow"
+   },
+   {
+    "ip": "64:ff9b::808:808",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "allow"
+   },
+   {
+    "ip": "2001:4860:4860::8888",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "2001:4860:4860::8888",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "allow"
+   }
+  ]
+ },
+ "cpu_util_windows": [
+  {
+   "name": "half busy",
+   "prev": {
+    "idle": 0,
+    "kernel": 0,
+    "user": 0
+   },
+   "cur": {
+    "idle": 50,
+    "kernel": 80,
+    "user": 20
+   },
+   "expect": 50.0
+  },
+  {
+   "name": "fully busy",
+   "prev": {
+    "idle": 1000,
+    "kernel": 2000,
+    "user": 500
+   },
+   "cur": {
+    "idle": 1000,
+    "kernel": 2600,
+    "user": 900
+   },
+   "expect": 100.0
+  },
+  {
+   "name": "idle",
+   "prev": {
+    "idle": 0,
+    "kernel": 0,
+    "user": 0
+   },
+   "cur": {
+    "idle": 100,
+    "kernel": 100,
+    "user": 0
+   },
+   "expect": 0.0
+  },
+  {
+   "name": "quarter busy",
+   "prev": {
+    "idle": 400,
+    "kernel": 1000,
+    "user": 200
+   },
+   "cur": {
+    "idle": 700,
+    "kernel": 1300,
+    "user": 300
+   },
+   "expect": 25.0
+  },
+  {
+   "name": "no time passed",
+   "prev": {
+    "idle": 5,
+    "kernel": 10,
+    "user": 2
+   },
+   "cur": {
+    "idle": 5,
+    "kernel": 10,
+    "user": 2
+   },
+   "expect": -1
+  },
+  {
+   "name": "counter went backwards",
+   "prev": {
+    "idle": 500,
+    "kernel": 1000,
+    "user": 100
+   },
+   "cur": {
+    "idle": 400,
+    "kernel": 1100,
+    "user": 150
+   },
+   "expect": -1
+  },
+  {
+   "name": "idle larger than total",
+   "prev": {
+    "idle": 0,
+    "kernel": 0,
+    "user": 0
+   },
+   "cur": {
+    "idle": 120,
+    "kernel": 100,
+    "user": 0
+   },
+   "expect": -1
+  },
+  {
+   "name": "large counters",
+   "prev": {
+    "idle": 2000000000000000,
+    "kernel": 4000000000000000,
+    "user": 500000000000000
+   },
+   "cur": {
+    "idle": 2000000000750000,
+    "kernel": 4000000000800000,
+    "user": 500000000200000
+   },
+   "expect": 25.0
+  }
+ ],
+ "max_tokens": [
+  {
+   "name": "absent uses the limit",
+   "options": {},
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "null uses the limit",
+   "options": {
+    "max_tokens": null
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "small value kept",
+   "options": {
+    "max_tokens": 100
+   },
+   "limit": 4096,
+   "expect": 100
+  },
+  {
+   "name": "limit kept",
+   "options": {
+    "max_tokens": 4096
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "above limit clamped",
+   "options": {
+    "max_tokens": 5000
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "huge clamped",
+   "options": {
+    "max_tokens": 1000000000000000.0
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "huge exponent clamped",
+   "options": {
+    "max_tokens": 1e+30
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "integral float accepted",
+   "options": {
+    "max_tokens": 5.0
+   },
+   "limit": 4096,
+   "expect": 5
+  },
+  {
+   "name": "one",
+   "options": {
+    "max_tokens": 1
+   },
+   "limit": 4096,
+   "expect": 1
+  },
+  {
+   "name": "other limit",
+   "options": {
+    "max_tokens": 900
+   },
+   "limit": 512,
+   "expect": 512
+  },
+  {
+   "name": "zero refused",
+   "options": {
+    "max_tokens": 0
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "minus one refused",
+   "options": {
+    "max_tokens": -1
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "fraction refused",
+   "options": {
+    "max_tokens": 5.5
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "string refused",
+   "options": {
+    "max_tokens": "100"
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "bool refused",
+   "options": {
+    "max_tokens": true
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "list refused",
+   "options": {
+    "max_tokens": [
+     1
+    ]
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "object refused",
+   "options": {
+    "max_tokens": {
+     "n": 1
+    }
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  }
+ ],
+ "meminfo": {
+  "linux": [
+   {
+    "name": "normal",
+    "text": "MemTotal:       16314336 kB\nMemFree:         1234567 kB\nMemAvailable:    8157168 kB\nBuffers:          123456 kB\n",
+    "expect": {
+     "total_bytes": 16705880064,
+     "available_bytes": 8352940032
+    }
+   },
+   {
+    "name": "missing MemAvailable",
+    "text": "MemTotal: 1000 kB\nMemFree: 500 kB\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "empty",
+    "text": "",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "not a number",
+    "text": "MemTotal: 1000 kB\nMemAvailable: abc kB\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "negative",
+    "text": "MemTotal: 1000 kB\nMemAvailable: -5 kB\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "no unit",
+    "text": "MemTotal: 1000\nMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "wrong unit",
+    "text": "MemTotal: 1000 MB\nMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "extra field",
+    "text": "MemTotal: 1000 kB x\nMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "16 digits refused",
+    "text": "MemTotal: 1000000000000000 kB\nMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "2^53 or more refused",
+    "text": "MemTotal: 8796093022208 kB\nMemAvailable: 8796093022207 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 9007199254739968
+    }
+   },
+   {
+    "name": "first duplicate wins",
+    "text": "MemTotal: 1000 kB\nMemTotal: 2000 kB\nMemAvailable: 500 kB\nMemAvailable: 9 kB\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "prefix name not matched",
+    "text": "MemTotalX: 1000 kB\nXMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "crlf and tabs",
+    "text": "MemTotal:\t1000 kB\r\nMemAvailable:\t500 kB\r\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": 512000
+    }
+   }
+  ],
+  "vm_stat": [
+   {
+    "name": "normal 16k pages",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": 737280000
+   },
+   {
+    "name": "4k pages",
+    "text": "Mach Virtual Memory Statistics: (page size of 4096 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": 184320000
+   },
+   {
+    "name": "missing speculative",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "missing header",
+    "text": "Pages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "page size zero",
+    "text": "Mach Virtual Memory Statistics: (page size of 0 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "page size too big",
+    "text": "Mach Virtual Memory Statistics: (page size of 2097152 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "not a number",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               1x000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "no trailing dot ok",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               10000\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": 737280000
+   },
+   {
+    "name": "2^53 or more refused",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               999999999999999.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "empty",
+    "text": "",
+    "expect_available_bytes": -1
+   }
+  ],
+  "reading": [
+   {
+    "name": "half used",
+    "total_bytes": 1000,
+    "available_bytes": 500,
+    "expect": {
+     "ram_util_pct": 50.0,
+     "available_bytes": 500
+    }
+   },
+   {
+    "name": "all free",
+    "total_bytes": 1000,
+    "available_bytes": 1000,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": 1000
+    }
+   },
+   {
+    "name": "none free",
+    "total_bytes": 1000,
+    "available_bytes": 0,
+    "expect": {
+     "ram_util_pct": 100.0,
+     "available_bytes": 0
+    }
+   },
+   {
+    "name": "available above total clamped",
+    "total_bytes": 1000,
+    "available_bytes": 4000,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": 1000
+    }
+   },
+   {
+    "name": "total unknown",
+    "total_bytes": -1,
+    "available_bytes": 500,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "total zero",
+    "total_bytes": 0,
+    "available_bytes": 0,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "available unknown",
+    "total_bytes": 1000,
+    "available_bytes": -1,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "real numbers",
+    "total_bytes": 16705880064,
+    "available_bytes": 8352940032,
+    "expect": {
+     "ram_util_pct": 50.0,
+     "available_bytes": 8352940032
+    }
+   },
+   {
+    "name": "third used",
+    "total_bytes": 3000,
+    "available_bytes": 2000,
+    "expect": {
+     "ram_util_pct": 33.333333333333336,
+     "available_bytes": 2000
+    }
+   }
+  ]
+ },
+ "backoff": {
+  "delay": [
+   {
+    "backoff_s": 1.0,
+    "r": 0.0,
+    "delay_s": 0.5
+   },
+   {
+    "backoff_s": 1.0,
+    "r": 0.5,
+    "delay_s": 0.75
+   },
+   {
+    "backoff_s": 1.0,
+    "r": 0.999,
+    "delay_s": 0.9995
+   },
+   {
+    "backoff_s": 2.0,
+    "r": 0.0,
+    "delay_s": 1.0
+   },
+   {
+    "backoff_s": 2.0,
+    "r": 0.5,
+    "delay_s": 1.5
+   },
+   {
+    "backoff_s": 2.0,
+    "r": 0.999,
+    "delay_s": 1.999
+   },
+   {
+    "backoff_s": 60.0,
+    "r": 0.0,
+    "delay_s": 30.0
+   },
+   {
+    "backoff_s": 60.0,
+    "r": 0.5,
+    "delay_s": 45.0
+   },
+   {
+    "backoff_s": 60.0,
+    "r": 0.999,
+    "delay_s": 59.970000000000006
+   }
+  ],
+  "next": [
+   {
+    "backoff_s": 1.0,
+    "next_s": 2.0
+   },
+   {
+    "backoff_s": 2.0,
+    "next_s": 4.0
+   },
+   {
+    "backoff_s": 16.0,
+    "next_s": 32.0
+   },
+   {
+    "backoff_s": 32.0,
+    "next_s": 60.0
+   },
+   {
+    "backoff_s": 60.0,
+    "next_s": 60.0
+   }
+  ],
+  "retry": [
+   {
+    "status": 0,
+    "retry": true
+   },
+   {
+    "status": 200,
+    "retry": false
+   },
+   {
+    "status": 204,
+    "retry": false
+   },
+   {
+    "status": 301,
+    "retry": false
+   },
+   {
+    "status": 400,
+    "retry": false
+   },
+   {
+    "status": 401,
+    "retry": false
+   },
+   {
+    "status": 403,
+    "retry": false
+   },
+   {
+    "status": 404,
+    "retry": false
+   },
+   {
+    "status": 409,
+    "retry": false
+   },
+   {
+    "status": 413,
+    "retry": false
+   },
+   {
+    "status": 429,
+    "retry": true
+   },
+   {
+    "status": 500,
+    "retry": true
+   },
+   {
+    "status": 502,
+    "retry": true
+   },
+   {
+    "status": 503,
+    "retry": true
+   },
+   {
+    "status": 504,
+    "retry": true
+   },
+   {
+    "status": 599,
+    "retry": true
+   }
+  ],
+  "attempts": 3,
+  "retry_delays_s": [
+   0.5,
+   1.0
+  ],
+  "shutdown_grace_s": 5.0
+ },
+ "envelope_cases": {
+  "gateway_public_key_hex": "0bbc346a57667c380120bd9c7fd7e51d2c5fdfea37cd2f5bf405b2c6bf6f2d78",
+  "gateway_id": "gw-1",
+  "now": 1010,
+  "base": {
+   "gateway_id": "gw-1",
+   "issued_at_unix": 1000,
+   "expires_at_unix": 1100,
+   "nonce_hex": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+   "payload_b64": "eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX0=",
+   "signature_hex": "9d49743034cf884be815a74e013d5a0c93dc0ab6293116a466573cf5eb0075a4b2d2d5ca5c79ef803a6d84c5e23ac47e650d5ca305841f47370a31a64b533a02"
+  },
+  "cases": [
+   {
+    "name": "valid",
+    "set": {},
+    "remove": [],
+    "expect": "ok"
+   },
+   {
+    "name": "missing payload_b64",
+    "set": {},
+    "remove": [
+     "payload_b64"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing signature_hex",
+    "set": {},
+    "remove": [
+     "signature_hex"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing gateway_id",
+    "set": {},
+    "remove": [
+     "gateway_id"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing issued_at_unix",
+    "set": {},
+    "remove": [
+     "issued_at_unix"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing expires_at_unix",
+    "set": {},
+    "remove": [
+     "expires_at_unix"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing nonce_hex",
+    "set": {},
+    "remove": [
+     "nonce_hex"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null payload_b64",
+    "set": {
+     "payload_b64": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null signature_hex",
+    "set": {
+     "signature_hex": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null gateway_id",
+    "set": {
+     "gateway_id": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null issued_at_unix",
+    "set": {
+     "issued_at_unix": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null expires_at_unix",
+    "set": {
+     "expires_at_unix": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null nonce_hex",
+    "set": {
+     "nonce_hex": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "key in another case",
+    "set": {
+     "Signature_Hex": "9d49743034cf884be815a74e013d5a0c93dc0ab6293116a466573cf5eb0075a4b2d2d5ca5c79ef803a6d84c5e23ac47e650d5ca305841f47370a31a64b533a02"
+    },
+    "remove": [
+     "signature_hex"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "issued_at_unix as a string",
+    "set": {
+     "issued_at_unix": "1000"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "issued_at_unix with a fraction",
+    "set": {
+     "issued_at_unix": 1000.5
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "issued_at_unix as a boolean",
+    "set": {
+     "issued_at_unix": true
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "expires_at_unix as a string",
+    "set": {
+     "expires_at_unix": "1100"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "expires_at_unix above the signed 64-bit range",
+    "set": {
+     "expires_at_unix": 18446744073709551615
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "gateway_id as a number",
+    "set": {
+     "gateway_id": 7
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "signature_hex as a number",
+    "set": {
+     "signature_hex": 7
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 as a number",
+    "set": {
+     "payload_b64": 7
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "nonce_hex of odd length",
+    "set": {
+     "nonce_hex": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "nonce_hex not hex",
+    "set": {
+     "nonce_hex": "zzb2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "nonce_hex with a space",
+    "set": {
+     "nonce_hex": "a1 b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "signature_hex with a space",
+    "set": {
+     "signature_hex": "9d 49743034cf884be815a74e013d5a0c93dc0ab6293116a466573cf5eb0075a4b2d2d5ca5c79ef803a6d84c5e23ac47e650d5ca305841f47370a31a64b533a02"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 without padding",
+    "set": {
+     "payload_b64": "eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX0"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 with a newline",
+    "set": {
+     "payload_b64": "eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX0=\n"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 with a space",
+    "set": {
+     "payload_b64": " eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX0="
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 with non-zero padding bits",
+    "set": {
+     "payload_b64": "eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX1="
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "other gateway",
+    "set": {
+     "gateway_id": "gw-2"
+    },
+    "remove": [],
+    "expect": "untrusted_gateway"
+   },
+   {
+    "name": "expires equals issued",
+    "set": {
+     "expires_at_unix": 1000
+    },
+    "remove": [],
+    "expect": "ttl_too_long"
+   },
+   {
+    "name": "ttl difference overflows (issued at the 64-bit minimum)",
+    "set": {
+     "issued_at_unix": -9223372036854775808
+    },
+    "remove": [],
+    "expect": "ttl_too_long"
+   },
+   {
+    "name": "ttl difference overflows (expires at the 64-bit maximum)",
+    "set": {
+     "issued_at_unix": -1,
+     "expires_at_unix": 9223372036854775807
+    },
+    "remove": [],
+    "expect": "ttl_too_long"
+   },
+   {
+    "name": "from the future",
+    "set": {
+     "issued_at_unix": 1041,
+     "expires_at_unix": 1100
+    },
+    "remove": [],
+    "expect": "from_future"
+   },
+   {
+    "name": "expired",
+    "set": {
+     "issued_at_unix": 900,
+     "expires_at_unix": 1010
+    },
+    "remove": [],
+    "expect": "expired"
+   },
+   {
+    "name": "empty signature_hex",
+    "set": {
+     "signature_hex": ""
+    },
+    "remove": [],
+    "expect": "bad_signature"
+   },
+   {
+    "name": "nonce shorter than 8 bytes",
+    "set": {
+     "nonce_hex": "a1b2c3d4e5f6a7"
+    },
+    "remove": [],
+    "expect": "bad_signature"
+   },
+   {
+    "name": "upper-case hex is the same envelope",
+    "set": {
+     "nonce_hex": "A1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6",
+     "signature_hex": "9D49743034CF884BE815A74E013D5A0C93DC0AB6293116A466573CF5EB0075A4B2D2D5CA5C79EF803A6D84C5E23AC47E650D5CA305841F47370A31A64B533A02"
+    },
+    "remove": [],
+    "expect": "ok"
+   },
+   {
+    "name": "replay",
+    "set": {},
+    "remove": [],
+    "expect": "replay",
+    "first": {}
+   },
+   {
+    "name": "replay with the nonce hex in upper case",
+    "set": {
+     "nonce_hex": "A1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6"
+    },
+    "remove": [],
+    "expect": "replay",
+    "first": {}
+   },
+   {
+    "name": "replay with the nonce hex in lower case",
+    "set": {},
+    "remove": [],
+    "expect": "replay",
+    "first": {
+     "nonce_hex": "A1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6"
+    }
+   }
+  ]
  },
  "platform_file": [
   {
