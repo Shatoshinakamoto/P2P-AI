@@ -1,0 +1,198 @@
+# P2P-AI — Architecture Decisions
+
+The one list of architecture decision records (ADRs) for the whole repository. Until 2026-11-08 there were two
+copies, `distributed-ai-model-network/docs/DECISIONS.md` and `p2p-ai-model-network/docs/DECISIONS.md`. ADR-001 to
+ADR-010 were the same in both. ADR-011 to ADR-013 had the same numbers but different decisions, and ADR-014 was in
+only one of them. They are merged here:
+
+| Here | Was in `distributed-ai-model-network` | Was in `p2p-ai-model-network` |
+|---|---|---|
+| ADR-001 to ADR-010 | same | same (ADR-009 had the older NVIDIA-only wording) |
+| ADR-011 C++ runtime and data plane first | ADR-011 | part of ADR-011 "Languages chosen per subsystem" |
+| ADR-012 Two projects, languages per subsystem | ADR-012 | ADR-011 and ADR-012, merged |
+| ADR-013 Fail-closed verification until real crypto is wired | ADR-013 | none |
+| ADR-014 Public API is Ollama-compatible | none | ADR-014 |
+| ADR-015 Compression is optional, never needed for correctness | none (cited in code, never written down) | none (cited in code, never written down) |
+| ADR-016 Request and model distribution before distributed execution | none | ADR-013 (renumbered) |
+
+Code comments that cite ADR-012 or ADR-013 (in `distributed-ai-model-network/runtime`) use the numbering of the
+first column, so their meaning did not change. `runtime/include/p2pgpu/compression.hpp` (and the removed legacy
+gateway's compression config) cited an "ADR-015" for optional compression that was in neither file; it is written down
+below with that number, so the comment stays correct. Add new decisions at the end with the next number; do not reuse a
+number. Status changes are dated.
+
+## ADR-001 — Gateway Is Control Plane Only
+
+Status: Accepted
+
+The gateway coordinates peers, scheduling, model placement, sessions, and policy. It must not relay tensor/activation payloads during normal distributed execution.
+
+Reason:
+- avoids gateway bandwidth bottleneck
+- improves scalability
+- separates trust/control from high-volume data
+- permits direct worker-to-worker transport
+
+## ADR-002 — Pipeline Parallelism First
+
+Status: Accepted
+
+The first true distributed execution mode is pipeline parallelism.
+
+Reason:
+- lower communication frequency than tensor parallelism
+- easier to implement
+- better fit for ordinary LANs
+- provides a concrete proof that one model can span multiple machines
+
+Tensor parallelism remains a planned capability.
+
+## ADR-003 — Backend-Neutral Runtime
+
+Status: Accepted
+
+Protocol and runtime abstractions must not depend on Ollama or llama.cpp.
+
+Initial backend may be llama.cpp/GGML.
+
+Reason:
+- allows CUDA, ROCm, CPU, and future accelerators
+- prevents protocol lock-in
+- keeps project differentiator focused on distributed execution
+
+## ADR-004 — No Arbitrary Remote Execution
+
+Status: Accepted
+
+Workers expose typed operations such as model loading, tensor allocation, graph execution, transfer, cancellation, and health reporting. They do not expose shell or arbitrary command execution.
+
+Reason:
+- limits attack surface
+- protects contributor machines
+- makes authorization enforceable
+
+## ADR-005 — Model Identity Uses Cryptographic Digest
+
+Status: Accepted
+
+Human-readable model names are metadata. Cryptographic digests are integrity identifiers.
+
+Reason:
+- prevents silent model substitution
+- enables content-addressed caching
+- supports reproducible execution plans
+
+## ADR-006 — Worker Enforces Local Policy
+
+Status: Accepted
+
+A gateway instruction is not sufficient authorization. The worker independently validates identity, signed plan, model digest, device assignment, session authorization, and local resource policy.
+
+Reason:
+- prevents a compromised gateway from becoming unrestricted root authority over every worker.
+
+## ADR-007 — Initial Failure Recovery Is Abort + Reschedule
+
+Status: Accepted
+
+The first runtime does not attempt transparent mid-generation worker replacement. A failed session is safely terminated and may be rescheduled.
+
+Reason:
+- substantially simpler correctness model
+- checkpointed distributed KV recovery is deferred until the basic runtime is proven.
+
+## ADR-008 — Control/Data Plane Separation
+
+Status: Accepted
+
+Control messages and tensor/activation data use logically separate channels and responsibilities.
+
+Reason:
+- protects tensor throughput from control traffic
+- simplifies observability
+- enables future high-performance transports
+
+## ADR-009 — Initial Hardware Target
+
+Status: Accepted
+
+First physical prototype targets Linux + a GPU (NVIDIA CUDA or AMD ROCm/HIP; Vulkan is the portable path, e.g. AMD on Windows) + two machines + one GPU per machine. The ComputeBackend plan is CPU, CUDA, ROCm/HIP, Vulkan, Metal (`BackendKind`); nothing is vendor-gated. Ollama already supports ROCm/Vulkan.
+
+Reason:
+- reduces platform complexity while proving the distributed architecture.
+
+## ADR-010 — Existing Native Inference Backend First
+
+Status: Accepted
+
+Use an established inference backend for GPU math/model execution rather than initially implementing transformer kernels from scratch.
+
+Reason:
+- distributed runtime is the project's novel component
+- avoids duplicating mature GPU kernel and quantization work
+
+## ADR-011 — C++ Runtime and Data Plane First
+
+Status: Accepted (supersedes the earlier "Java is the primary control/runtime language" working assumption)
+
+The worker/runtime contract for sharded inference is built in C++20 first; the control plane follows once the worker
+contract is known.
+
+Reason:
+- native GPU ecosystems (CUDA, llama.cpp/GGML, NCCL) are C/C++
+- avoids JNI/FFM friction
+
+## ADR-012 — Two Projects, Languages Per Subsystem
+
+Status: Accepted. Layout updated 2026-11-08 (see below).
+
+The work splits into a data plane (the C++ sharded runtime in `distributed-ai-model-network`, and the compute-supplier
+nodes) and a control plane (gateways, web, protocol). Each folder owns its language and toolchain. The execution-plan
+schema is owned by the runtime; the control protocol carries it.
+
+Languages as first chosen: Protobuf for the control protocol; Go for the gateway, worker, CLI and Ollama integration;
+C++ for native inference adapters and the runtime; TypeScript and React for the web app; Python only for tooling and
+benchmarks; Rust only if later justified by tests. Reason: Ollama is Go plus native C/C++, GPU ecosystems are native,
+and a clean Go/C++ boundary is preferred over JNI/FFM.
+
+Update 2026-11-08: the control plane now lives in `P2P-AI-Gateways/` (Go is the reference gateway; Python,
+TypeScript and Rust gateways follow the same `SPEC.md`) and the nodes in `P2P-AI-Nodes/` (Python, Go, Rust,
+TypeScript, C++), following the `<Project>/<Language>/` convention. The web app is still in
+`p2p-ai-model-network/web`; the gateways sign execution plans in the format the C++ runtime verifies.
+
+## ADR-013 — Fail-Closed Verification Until Real Crypto Is Wired
+
+Status: Accepted. Updated 2026-11-08: real crypto is wired.
+
+No hand-rolled cryptography. Until a vetted signature library is wired in, `DenyAllVerifier` rejects every plan, and
+the test-only verifier is labeled INSECURE — DEV ONLY.
+
+Update 2026-11-08: `Ed25519Verifier` (libsodium) verifies execution plans and stage messages, and `MtlsTransport`
+(OpenSSL, TLS 1.3, POSIX only) authenticates and encrypts worker-to-worker traffic. Both are enabled by
+configuration. The stage worker refuses to start without a valid trust file and a pinned key for each trusted
+gateway (exit 2), so it still fails closed. `DenyAllVerifier` and `PlainTcpTransport` remain, the latter labeled
+INSECURE — DEV ONLY.
+
+## ADR-014 — Public API Is Ollama-Compatible; Do Not Fork Ollama Initially
+
+Status: Accepted
+
+Wrap and integrate Ollama first; consider a fork only after the protocol stabilizes. The gateways expose Ollama- and
+OpenAI-compatible APIs.
+
+## ADR-015 — Compression Is Optional and Configurable
+
+Status: Accepted (recorded 2026-11-08; the decision was already cited in `runtime/include/p2pgpu/compression.hpp`)
+
+Compression of prompts, attachments and activations is optional and set by configuration. It must never be needed for
+correctness: the uncompressed path always works, and a peer that does not support a format gets uncompressed data.
+Compressed data is identified by digest, not by name (ADR-005), and decompression is bounded to stop decompression
+bombs (CWE-409, CWE-770). Today the gateways gzip node request bodies above `GATEWAY_COMPRESS_MIN_BYTES` when the node
+accepts gzip, and the C++ runtime ships only the `NoCompression` passthrough ([features/compression.md](features/compression.md)).
+
+## ADR-016 — Build Request and Model Distribution Before Distributed Model Execution
+
+Status: Accepted (was ADR-013 in `p2p-ai-model-network/docs/DECISIONS.md`)
+
+The network must be useful even if cross-machine tensor execution never becomes practical (design PDF section 27):
+routing whole requests to nodes that each run a full model comes first, sharded inference second.

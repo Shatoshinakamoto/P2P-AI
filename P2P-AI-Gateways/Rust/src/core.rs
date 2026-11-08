@@ -51,7 +51,7 @@ pub fn safe_equal(a: &str, b: &str) -> bool {
 
 /// ceil(len/4) token estimate.
 pub fn estimate_tokens(s: &str) -> i64 {
-    ((s.len() + 3) / 4) as i64
+    s.len().div_ceil(4) as i64
 }
 
 fn civil(secs: i64) -> (i64, u32, u32, u32, u32, u32) {
@@ -175,13 +175,16 @@ impl RateLimiter {
     }
 }
 
+/// Per-IP failure timestamps (seconds) and per-IP lockout deadlines, kept under one lock.
+type FailState = (HashMap<String, Vec<f64>>, HashMap<String, f64>);
+
 /// Locks an IP out after repeated auth failures (CWE-307).
 pub struct AuthFailTracker {
     limit: usize,
     window: f64,
     lockout: f64,
     clock: Clock,
-    inner: Mutex<(HashMap<String, Vec<f64>>, HashMap<String, f64>)>,
+    inner: Mutex<FailState>,
 }
 
 impl AuthFailTracker {
@@ -516,7 +519,7 @@ pub fn compress_messages(msgs: &[Value], budget: usize) -> Vec<Value> {
         if let Some(last) = out.last() {
             if last.get("role") == m.get("role")
                 && content_of(last) == content_of(&m)
-                && m.get("tool_calls").map_or(true, |v| v.is_null())
+                && m.get("tool_calls").is_none_or(|v| v.is_null())
             {
                 continue;
             }
@@ -579,8 +582,8 @@ pub fn validate_tools(tools: &Value) -> Option<&'static str> {
             }
         }
         let name = t.pointer("/function/name").and_then(|n| n.as_str());
-        if !t.get("function").map_or(false, |f| f.is_object())
-            || !name.map_or(false, |n| re.is_match(n))
+        if !t.get("function").is_some_and(|f| f.is_object())
+            || !name.is_some_and(|n| re.is_match(n))
         {
             return Some("invalid tool definition");
         }
@@ -626,7 +629,7 @@ pub fn filter_tool_calls(calls: &Value, tools: &[Value]) -> Vec<Value> {
                     c.is_object()
                         && c.pointer("/function/name")
                             .and_then(|n| n.as_str())
-                            .map_or(false, |n| allowed.contains(&n))
+                            .is_some_and(|n| allowed.contains(&n))
                 })
                 .cloned()
                 .collect()

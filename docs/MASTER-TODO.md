@@ -17,10 +17,30 @@ test covers it and the test was run on a named machine (the NEXT_TODO truth rule
 
 - [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) was merged on 2026-11-08: `main` (`72c1954`) builds again and has the bridge-less layout, Docker-verified with all five node languages.
 - Next on top of it (2026-11-08): admin approval of nodes with approved hardware limits, and node images that report their real hardware (PR #38, merged). See section 1.
-- Then (2026-11-08): structured logs and request ids in the Go gateway (section 8), gateway-signed execution plans for the distributed runtime (section 10), and four out-of-date docs rewritten (section 14). PR #39, Docker-verified on the maintainer's PC with all five node images (193/0 each) and the plan-signing checks in the gateway image (8/0).
+- Then (2026-11-08): structured logs and request ids in the Go gateway (section 8), gateway-signed execution plans for the distributed runtime (section 10), and four out-of-date docs rewritten (section 14). PR #39 (merged), Docker-verified on the maintainer's PC with all five node images (193/0 each) and the plan-signing checks in the gateway image (8/0).
 - First passing real-Ollama Docker run: `python scripts/p2p.py docker-p2p --model llama3.2:1b`, 201 PASS / 0 FAIL, on the maintainer's Windows 11 / Docker Desktop host (run 5). Path: gateway → NodeBridge → Python node → provider-local Ollama, with network-isolation, outage and recovery checks and the authenticated web smoke.
 - The Go gateway now accepts nodes directly on its own node port (built-in node attachment, commit `34121eb`). Tested with unit tests, a local run of the real gateway binary with all five real node binaries, and Docker with each of the five node images (189/0 each, 2026-11-07).
 - GitHub Actions minutes are used up (2026-11-02). Every test run is manual, on the maintainer's machine.
+
+## Who is working on what (2026-11-08)
+
+The open items are split into parallel work streams, one per section, so two streams never change the same thing. Each
+stream opens its own small pull requests and ticks its items here when they merge.
+
+| Sections | Work stream |
+|---|---|
+| 1 | Peer-node setup for compute suppliers (public gateway node port over TLS, two-host test, replicas) |
+| 2 and 10 | Production readiness: test gates, the Docker test runs on the maintainer's PC, sharded inference |
+| 3 (API routes, model catalog) | Gateway API routes |
+| 3 (Prometheus metrics in the Python, TypeScript and Rust gateways), 3 and 5 (GUIs), 11, 12, 13, 14 | This to-do list: the items no other stream covers |
+| 4 | File uploads, workspaces and MCP |
+| 5 | Node hardening |
+| 6 | Model scheduling and provisioning |
+| 7 | Web app security |
+| 8 and 9 | Signed production releases, operations |
+
+Big items that need their own stream once they start: the gateway admin GUI (section 3), the node GUI and tray app
+(section 5), and platform phases 2 to 7 (section 11).
 
 ## 1. Gateway ↔ node connection and the container layout (maintainer goal, 2026-11-07)
 
@@ -74,7 +94,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 
 - [ ] Missing API routes: `/v1/embeddings`, `/v1/completions`, `/api/show`, `/api/ps`, `/api/pull` (as an authorized node operation), `/api/embed*`. (REQUIREMENTS R-009, R-020; NEXT_TODO P2)
 - [ ] Live `GET /v1/models` catalog filtered by what the key may use, with stable ids and stale-node expiry; Hermes integration accepted end to end. (NEXT_TODO 0.5; GO_FILE_AGENT_HERMES_API.md)
-- [ ] Prometheus metrics in the Python, TypeScript and Rust gateways (Go only today). (features/gateway-metrics.md)
+- [x] Prometheus metrics in the Python, TypeScript and Rust gateways, same metric names and labels as Go: `GET /metrics` behind `GATEWAY_METRICS_TOKEN` in all four; unit and e2e tests in each language (2026-11-08). (features/gateway-metrics.md)
 - [ ] Redis Sentinel and Cluster URLs. (features/gateway-shared-state.md)
 - [ ] Rust gateway native TLS and header-read timeouts. (P2P-AI-Gateways/docs/SECURITY-LOG.md, LATENCY-SECURITY.md)
 - [ ] Python gateway streams lower-tier progress like the others. (REQUIREMENTS R-015)
@@ -106,7 +126,9 @@ From [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16 and [
 - [ ] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3)
 - [ ] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3)
 - [ ] Real GPU tests for AMD, Intel and Apple (mocked today); `amd-smi` and DXGI detection. (NODE-SPEC section 8; REQUIREMENTS R-067)
-- [ ] Node GUI: launch the Tkinter prototype; status dashboard; cross-platform tray app and installers. (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
+- [x] Node GUI status dashboard: Node Manager, read-only, every node language (2026-11-08, [features/node-manager.md](features/node-manager.md)).
+- [x] Node GUI tray app: start/stop of the node, settings form, enrollment token, log viewer (2026-11-08, [features/node-manager.md](features/node-manager.md)).
+- [ ] Node GUI installers: Windows first (checksums, optional code signing), then macOS/Linux packages; check the tray icon on a real desktop. (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
 - [ ] Installer or one-command setup for compute suppliers. (REQUIREMENTS R-001; platform-roadmap section 5)
 
 ## 6. Models and scheduling
@@ -165,7 +187,7 @@ From [../distributed-ai-model-network/docs/TODO.md](../distributed-ai-model-netw
 
 Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
-- [ ] Phase 1: 4-container dev stack per language and a Docker test across all languages (section 1 above).
+- [x] Phase 1: 4-container dev stack per language and a Docker test across all languages: done in section 1 (189/0, then 193/0, with each of the five node images, 2026-11-07 and 2026-11-08).
 - [ ] Phase 2: nodes advertise the languages and toolchains in their sandbox; routing by requirements; probe jobs check the claims.
 - [ ] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download.
 - [ ] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures.
@@ -186,24 +208,24 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 ## 13. Clean-up of legacy code
 
-- [ ] Legacy `p2p-ai-model-network/gateway` does not compile: remove it or keep it clearly excluded. (REQUIREMENTS R-063)
-- [ ] Move the web app, worker and C++ runtime out of the legacy folders (`<Project>/<Language>/` convention). (REQUIREMENTS R-063; README.md)
-- [ ] Project B leftovers: `control.proto` (never linted), uncompiled worker policy and gateway schedulers. Port what is useful into the canonical Go code, then delete. (p2p-ai-model-network/docs/TODO.md)
-- [ ] One copy of the shared ROADMAP and DECISIONS files (today identical copies in both legacy folders). (scan finding)
+- [x] Legacy `p2p-ai-model-network/gateway` did not compile: removed 2026-11-08, with every doc, script and CI comment that pointed at it. Its scheduler ideas (affinity, caps, eviction) are already items in section 6; the old code is in git history at `d3d57a6`. (REQUIREMENTS R-063)
+- [ ] Move the web app, worker and C++ runtime out of the legacy folders (`<Project>/<Language>/` convention). (REQUIREMENTS R-063; README.md) Not started on 2026-11-08 on purpose: the web app is being changed in another work stream (section 7), and a move now would conflict with it. Do it when that work has merged, in one PR that also updates the Dockerfiles, Compose files, CI paths and `scripts/*-all.*`.
+- [~] Project B leftovers: the gateway schedulers went with the legacy gateway (2026-11-08). Still open: the worker policy gate in `p2p-ai-model-network/worker` compiles and is tested in `test-all` and CI, so it stays until its rules are ported into `P2P-AI-Nodes/Go/internal/node`; `control.proto` is still the schema NODE-SPEC and SPEC refer to and has never been linted. (p2p-ai-model-network/docs/TODO.md)
+- [x] One copy of the shared ROADMAP and DECISIONS files: the two DECISIONS files (whose ADR-011 to ADR-013 disagreed) are merged into [DECISIONS.md](DECISIONS.md) with a renumbering table; the identical ROADMAP copy in `p2p-ai-model-network/docs` is removed and `distributed-ai-model-network/docs/ROADMAP.md` kept (2026-11-08).
 
 ## 14. Documentation that is out of date
 
 Found in the scan. Each one states something the code no longer matches:
 
+- [x] `BUILD.md`: rewritten 2026-11-08 for the current layout (prerequisites, `build-all`/`test-all`, one component, Docker test, checklist).
+- [x] `docs/architecture.md` "Not Included (TODO)" and `docs/network-api.md` ("429 rate limited (future)"): scope lists rewritten against `main`, and 429 described as it works today (2026-11-08).
 - [x] `docs/tutorials-quickstart.md`: rewritten 2026-11-08 (Docker quick test, gateway without Docker, joining as a supplier, web, API, troubleshooting).
 - [x] `docs/tutorials.md` Tutorial 6: rewritten 2026-11-08 with the real peer-node steps.
 - [x] `docs/commands.md`: now starts with the commands that exist today; the planned CLI is marked as a design (2026-11-08).
 - [x] `docs/build-matrix.md`: rewritten 2026-11-08 from every component's README; the made-up gateway variables are gone.
-- [ ] `BUILD.md`: the Project A/B checklists refer to the legacy tree.
-- [ ] `docs/architecture.md` "Not Included (TODO)" and `docs/network-api.md` ("429 rate limited (future)"): several items are done.
 - [x] `P2P-AI-Gateways/SPEC.md`: linked to `docs/ROADMAP.md`, which does not exist; now points at the root `docs/platform-roadmap.md` and `docs/MASTER-TODO.md` (2026-11-07).
-- [ ] `p2p-ai-model-network/docs/SECURITY-LOG.md`: still lists the zod 3 risk as open; `web/docs/SECURITY.md` records the upgrade to zod 4.6.7.
-- [ ] `docs/REQUIREMENTS_TRACEABILITY.md` header: says no CI, Linux or Docker run was ever recorded. CI ran green on 2026-11-02 and Docker passed on 2026-11-07.
+- [x] `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 risk is recorded as closed (`zod ^4.6.7` in `web/package.json`, 2026-11-08).
+- [x] `docs/REQUIREMENTS_TRACEABILITY.md` header: now records the green CI run (2026-11-02) and the Docker pass (2026-11-07); checked 2026-11-08.
 - [x] `README.md`, `DEPLOYMENT.md`, `docs/universal-architecture.md`, `docs/configuration/docker-compose.md`, `deploy/README.md`, `scripts/README.md`, NEXT_TODO: rewritten for nodes attaching to the gateway directly (2026-11-07). Historical run records in STATUS.md still name NodeBridge, which is correct for those runs.
 
 ## Verification protocol (manual while Actions minutes are unavailable)

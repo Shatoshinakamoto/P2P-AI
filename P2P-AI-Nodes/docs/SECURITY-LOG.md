@@ -1,5 +1,11 @@
 # Security log
 
+## 2026-11-08 — Node Manager control (start/stop, settings, token)
+- **Type:** hardening (new write paths). CSRF-protected POSTs (exact Origin, JSON only, per-session token), node command fixed at launch (argv, no shell), allow-listed settings checked by the node validator, atomic owner-only writes, token never returned or logged. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Node Manager control").
+
+## 2026-11-08 — Node Manager dashboard
+- **Type:** hardening (new component). Loopback-only bind, single-use sign-in token, Host check (DNS rebinding), SameSite=Strict HttpOnly cookie, GET-only API, strict CSP, loopback-only status client without redirects and with size/time caps, allow-listed output; key and token files are never read. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Node Manager dashboard").
+
 ## 2026-11-02 — C++ node identity key file permissions
 - **Type:** patch
 - **CVE / CWE / advisory:** none (project code); CWE-732 (key file created world-readable), CWE-59 and CWE-367 (path could be redirected), CWE-226 (seed and signing key left in memory)

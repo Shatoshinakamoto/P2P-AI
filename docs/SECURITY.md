@@ -55,7 +55,7 @@ This project follows these security frameworks by default:
 | Model digest identity | Implemented | SHA-256 digest, not name (ADR-005) |
 | Worker-side authorization | Implemented | Deny-by-default, trusted gateways (ADR-006) |
 | No arbitrary execution | Implemented | Typed operations only (ADR-004) |
-| Fail-closed crypto | Implemented | `DenyAllVerifier` rejects all plans until real crypto wired (ADR-013) |
+| Fail-closed crypto | Implemented | `DenyAllVerifier` rejects every plan (tested); `Ed25519Verifier` checks real signatures, and the stage worker refuses to start without `--trust` and a valid trust file ([ADR-013](DECISIONS.md)) |
 | Error handling | Implemented | Explicit `Result<>`/`Status`, no stack traces leaked |
 | Memory safety | Partial | C++20 with hardened flags; no hand-rolled crypto |
 | mTLS/AEAD transport | Implemented | `MtlsTransport` with OpenSSL TLS 1.3 mutual authentication |
