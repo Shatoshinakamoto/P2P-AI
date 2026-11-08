@@ -83,6 +83,10 @@ class Config:
     allow_insecure_http: bool = False
     # Bearer token for GET /metrics (secret, from a secrets manager). Empty: the endpoint does not exist (404).
     metrics_token: str = ""
+    # GATEWAY_NODE_TRUST: level of every node that enrolls with the shared token (trusted or public, never private).
+    node_trust: str = "trusted"
+    # GATEWAY_DEFAULT_MIN_TRUST: lowest node level a key may use when its admin did not set min_trust.
+    default_min_trust: str = "trusted"
 
     @staticmethod
     def from_env(env: Optional[Mapping[str, str]] = None) -> "Config":
@@ -122,6 +126,9 @@ class Config:
                 tls_key=g("TLS_KEY"),
                 allow_insecure_http=_b(g("ALLOW_INSECURE_HTTP"), False),
                 metrics_token=g("METRICS_TOKEN"),
+                # Checked in validate(); an unknown value stops start-up (fail closed, CWE-20).
+                node_trust=g("NODE_TRUST", "trusted"),
+                default_min_trust=g("DEFAULT_MIN_TRUST", "trusted"),
             )
         except (ValueError, json.JSONDecodeError) as ex:
             raise ConfigError(str(ex)) from ex
@@ -143,6 +150,12 @@ class Config:
             raise ConfigError("GATEWAY_METRICS_TOKEN must differ from GATEWAY_ADMIN_KEY and GATEWAY_ENROLL_TOKEN")
         if self.routing_mode not in ("climb", "tiered"):
             raise ConfigError("GATEWAY_ROUTING_MODE must be climb or tiered")
+        # SECURITY: anyone holding the shared enrollment token would get this level, so it can never be private; an
+        # admin raises single nodes instead (docs/public-network.md 2.2, CWE-807, NIST AC-6).
+        if self.node_trust not in ("trusted", "public"):
+            raise ConfigError("GATEWAY_NODE_TRUST must be trusted or public")
+        if self.default_min_trust not in ("private", "trusted", "public"):
+            raise ConfigError("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public")
         if not (1 <= len(self.clusters) <= 16):
             raise ConfigError("cluster count must be 1..16")
         if self.max_body_bytes < 1024:

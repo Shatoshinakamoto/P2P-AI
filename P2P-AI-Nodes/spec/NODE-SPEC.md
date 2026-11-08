@@ -33,6 +33,8 @@ The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
 **Capabilities** (`mode` ∈ PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED): `{peer_id, node_name, cpu_cores, system_ram_bytes,
 devices:[{index,vendor,model,vram_total_bytes,vram_free_bytes,backend}], max_loaded_models, loaded:[{digest,name,vram_bytes}],
 mode, recommended_models:[name], compression:["gzip"]}`.
+Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
+validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 
 ### 3.1 SignedEnvelope
@@ -169,6 +171,13 @@ status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
 the node sends `Authorization: Bearer <token>` on `hello` only. The Go gateway's node listener requires it; NodeBridge
 ignores it. A missing or malformed file is a config error. The token is a secret: keep it in its own owner-only file
 (for example a Docker secret), never in `node.json`.
+
+`platform_file` (string, default empty; all five nodes, each with tests against the shared `platform_file` vectors):
+path of a JSON file holding the capability record v1 (OS, architecture, toolchains; `docs/platform-roadmap.md`
+section 3). Relative paths resolve next to the config. When set, the node reads at most 16384 bytes at start-up and
+sends the object as `platform` in every capabilities message. The node checks only the shape: a file that is missing,
+larger than 16384 bytes, not a JSON object, or whose `capabilities_version` is not the number 1 is a config error
+(exit 2). Field rules are the gateway's job. The node images write the file with `deploy/probe-platform.sh`.
 
 `auto_load` (bool, default `false`; implemented by all five nodes, each with tests): on each cycle, when Ollama reports
 no loaded model, load the first `allowed_models` entry that is already installed (or the first installed recommended

@@ -201,7 +201,8 @@ From [../distributed-ai-model-network/docs/TODO.md](../distributed-ai-model-netw
 Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 - [x] Phase 1: 4-container dev stack per language and a Docker test across all languages: done in section 1 (189/0, then 193/0, with each of the five node images, 2026-11-07 and 2026-11-08).
-- [ ] Phase 2: nodes advertise the languages and toolchains in their sandbox; routing by requirements; probe jobs check the claims.
+- [x] Phase 2: nodes advertise the languages and toolchains of their image; routing by requirements (2026-11-08, [features/peer-capabilities.md](features/peer-capabilities.md)).
+- [ ] Phase 2 follow-ups: probe jobs that check a claim and raise it above `self_reported` (with phase 4 manifests); a `/v1/models` filter by requirements; records in the Python, TypeScript and Rust gateways.
 - [ ] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download.
 - [ ] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures.
 - [ ] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first).
@@ -213,7 +214,7 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 ## 12. Public network (before strangers can join)
 
-- [~] Trust domains (private, trusted, public) and a rule that sensitive prompts never go to public nodes. Designed 2026-11-08 in [public-network.md](public-network.md) section 2 (node level set only by the operator, required level per key and per request, filter on every stage, no fallback). Built in the TypeScript and Rust gateways on 2026-11-08 ([features/gateway-trust-levels.md](features/gateway-trust-levels.md)); Go (with approvals, Redis and plan signing) and Python are next, after the open routing PRs #45, #47 and #49. (security-model.md)
+- [~] Trust domains (private, trusted, public) and a rule that sensitive prompts never go to public nodes. Designed 2026-11-08 in [public-network.md](public-network.md) section 2 (node level set only by the operator, required level per key and per request, filter on every stage, no fallback). Built in the TypeScript, Rust (PR #69) and Python gateways on 2026-11-08 ([features/gateway-trust-levels.md](features/gateway-trust-levels.md)); the Go gateway (with approvals, Redis and plan signing) is next, after the routing PR #49 (the scheduler, #47, is merged). (security-model.md)
 - [~] Defences against malicious node output (redundant sampling) and against fake identities (Sybil). Designed 2026-11-08 in [public-network.md](public-network.md) sections 3 and 5 (known-answer checks, duplicate checks on higher-level nodes, digest checks, enrollment limits, contributor accounts with MFA, slow start); not built. (security-model.md; THREAT-MODEL.md)
 - [~] Reputation, quotas and resource accounting; credits or economics if wanted. Reputation, quarantine and a contribution ledger designed 2026-11-08 in [public-network.md](public-network.md) sections 4 and 6; credits are an open question for the owner. (ROADMAP M8; BEGINNERS_GUIDE.md)
 - [~] Abuse policy, contributor consent and incident response: templates written 2026-11-08 in [policies/](policies/README.md) (acceptable use, contributor terms, incident response). An operator must fill in the contacts and retention periods and have them reviewed before publishing. Recording the accepted terms version in node approvals is still to build. (NEXT_TODO section 6)

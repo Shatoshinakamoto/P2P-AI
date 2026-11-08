@@ -70,8 +70,8 @@ class Unit(unittest.TestCase):
         d, _ = r.register("d", "distributed", 0, 0, 0, "http://d", [], False)
         self.assertEqual(d.cluster, "distributed")
         self.assertIs(r.by_token(tok), n)
-        self.assertEqual([x.name for x in r.candidates("m:8b", 5)][:1], ["c"] if False else [x.name for x in r.candidates("m:8b", 5)][:1])
-        self.assertEqual(r.candidates("m:8b", 5)[0].cluster, "edge")
+        self.assertEqual([x.name for x in r.candidates("m:8b", 5, "public")][:1], ["c"] if False else [x.name for x in r.candidates("m:8b", 5, "public")][:1])
+        self.assertEqual(r.candidates("m:8b", 5, "public")[0].cluster, "edge")
         n.vram_gb = 70
         self.assertEqual(r.rebalance()[0]["to"], "apex")
 
@@ -79,9 +79,9 @@ class Unit(unittest.TestCase):
         t = [0.0]
         r = Registry([("edge", 0)], 10, lambda: t[0])
         r.register("a", "gpu", 8, 0, 1, "http://x", [], False)
-        self.assertEqual(len(r.candidates("m", 1)), 1)
+        self.assertEqual(len(r.candidates("m", 1, "public")), 1)
         t[0] = 11
-        self.assertEqual(len(r.candidates("m", 1)), 0)
+        self.assertEqual(len(r.candidates("m", 1, "public")), 0)
 
     def test_keys_usage_and_hash_only(self):
         ks = KeyStore(ADMIN, 100)
