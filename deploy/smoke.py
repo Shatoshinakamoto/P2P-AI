@@ -4,7 +4,10 @@ Env: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (required), 
 SMOKE_NODE_NAME (the node's P2P_NODE_NAME; default docker-live-node, as in the root docker-compose.yml),
 SMOKE_NODE_APPROVAL ("true" or "1" when the gateway runs with GATEWAY_NODE_REQUIRE_APPROVAL=true: the
 smoke then checks that the new node gets no work, approves it with small hardware limits, checks that the
-gateway believes only those limits, and revokes the approval at the end).
+gateway believes only those limits, and revokes the approval at the end), SMOKE_SANDBOX ("1" when the stack
+runs the sandbox runner with GATEWAY_EXEC=all: the smoke then runs jobs through POST /v1/runs and checks
+the evidence, the artifact and the isolation: no network, read-only root, not root, timeouts, no leftover
+processes).
 With the node routed it also checks the catalog and API routes (api_route_checks): /v1/models, /api/ps,
 /api/show, /v1/completions, /v1/embeddings, /api/pull refused for a user key, and a model-limited key.
 Exit 0 only if every check passes. Secrets are never printed.
@@ -12,12 +15,17 @@ Exit 0 only if every check passes. Secrets are never printed.
 Security: this is a test client. It talks only to the gateway named in SMOKE_GATEWAY, sends the admin key
 only as a bearer header, and validates SMOKE_NODE_NAME before using it in a match (CWE-20).
 """
+import base64
+import gzip
+import hashlib
+import io
 import json
 import os
 import sys
 import time
 import urllib.error
 import urllib.request
+import zipfile
 
 G = os.environ.get("SMOKE_GATEWAY", "http://gateway:8080").rstrip("/")
 ADMIN = os.environ.get("GATEWAY_ADMIN_KEY", "")
@@ -25,6 +33,7 @@ MODEL = os.environ.get("SMOKE_MODEL", "")
 EXPECT_UNAVAILABLE = os.environ.get("SMOKE_EXPECT_UNAVAILABLE", "0") == "1"
 EXPECT_NODE_OFFLINE = os.environ.get("SMOKE_EXPECT_NODE_OFFLINE", "0") == "1"
 NODE_APPROVAL = os.environ.get("SMOKE_NODE_APPROVAL", "0").strip().lower() in ("1", "true")
+SANDBOX = os.environ.get("SMOKE_SANDBOX", "0").strip().lower() in ("1", "true")
 # Limits the approval mode grants. They are below what any test host reports for RAM and cores, so
 # the check can see the gateway cap the claim, and RAM x 0.8 still fits a 1b model (1.6 GB estimate).
 APPROVE_RAM_GB = 3
@@ -120,6 +129,85 @@ def check_platform(uk, body):
     check("request with unmet requirements is refused (503)", s == 503, (s, raw))
     s, raw = call("POST", "/v1/chat/completions", uk, dict(body, requirements={"language": ["python"]}))
     check("request with an unknown requirements key is refused (400)", s == 400, (s, raw))
+
+
+def run_job(uk, body, wait_s=0):
+    """POST /v1/runs; with wait_s, retries while no sandbox peer is advertised yet (503)."""
+    for _ in range(max(1, wait_s)):
+        s, raw = call("POST", "/v1/runs", uk, body)
+        if s != 503 or wait_s == 0:
+            break
+        time.sleep(1)
+    return s, js(raw), raw
+
+
+def step(out, i=0):
+    """Step i of a run's evidence, or {} when the run has fewer steps (stopped early or refused)."""
+    steps = (out.get("evidence") or {}).get("steps") or []
+    return steps[i] if 0 <= i < len(steps) and isinstance(steps[i], dict) else {}
+
+
+def check_runs(uk):
+    """Sandbox runner (docs/features/sandbox-runner.md, platform roadmap phase 3). A job with an
+    input file runs through gateway -> node -> runner, and the evidence and artifact come back.
+    Security checks: the job has no network, cannot write the root filesystem, does not run as
+    root, is stopped at its timeout, leaves no process behind for the next job, and a shell string
+    instead of an argv list is refused (CWE-78)."""
+    src = (b"import pathlib\npathlib.Path('out').mkdir()\npathlib.Path('out/result.txt').write_text('ok')\n"
+           b"print('hello from the sandbox')\n")
+    f = {"name": "job/main.py", "gzip_b64": base64.b64encode(gzip.compress(src)).decode(),
+         "sha256": hashlib.sha256(src).hexdigest()}
+    # The node re-sends its capabilities within 30 s of the runner coming up.
+    s, out, raw = run_job(uk, {"files": [f], "steps": [{"argv": ["python3", "main.py"], "cwd": "job"}],
+                               "collect": ["job/out"], "wall_s": 60}, wait_s=45)
+    st = step(out)
+    check("sandbox run succeeds with its output (200)", s == 200 and out.get("status") == "succeeded"
+          and "hello from the sandbox" in st.get("stdout", "") and out.get("verification") == "self_reported", (s, raw[:400]))
+    art = (out.get("evidence") or {}).get("artifact") or {}
+    z = b""
+    if art.get("download_path"):
+        # Stored in the artifact registry under this key: download it the way a client would.
+        ds, body = call("GET", art["download_path"], uk)
+        z = body if ds == 200 else b""
+    else:
+        # The registry refused it (store_error) or is off: the archive came back inline.
+        try:
+            z = base64.b64decode(out.get("artifact_zip_b64") or "", validate=True)
+        except ValueError:
+            z = b""
+    try:
+        names = zipfile.ZipFile(io.BytesIO(z)).namelist()
+    except zipfile.BadZipFile:
+        names = []
+    # The per-file list ({path, bytes, sha256}) is what a workspace commit can use directly; the
+    # gateway checked it against the archive, and this checks it against what the job wrote.
+    listed = {e.get("path"): e for e in art.get("files") or [] if isinstance(e, dict)}
+    want = listed.get("job/out/result.txt") or {}
+    check("sandbox artifact matches its SHA-256 and holds the collected file",
+          art.get("sha256") == hashlib.sha256(z).hexdigest() and "job/out/result.txt" in names
+          and want.get("bytes") == 2 and want.get("sha256") == hashlib.sha256(b"ok").hexdigest(), (art, names))
+    py = lambda code: {"steps": [{"argv": ["python3", "-c", code]}], "wall_s": 30}
+    s, out, raw = run_job(uk, py("import socket; socket.create_connection(('1.1.1.1', 53), timeout=3)"))
+    check("sandbox job has no network", s == 200 and out.get("status") == "failed" and step(out).get("exit_code") != 0, (s, raw[:400]))
+    s, out, raw = run_job(uk, py("open('/usr/local/bin/x', 'w')"))
+    check("sandbox job cannot write the root filesystem", s == 200 and out.get("status") == "failed", (s, raw[:400]))
+    s, out, raw = run_job(uk, py("import os; print(os.getuid(), os.getgid())"))
+    check("sandbox job runs as the sandbox user, not root", s == 200 and step(out).get("stdout", "").split() == ["10002", "10001"], (s, raw[:400]))
+    s, out, raw = run_job(uk, {"steps": [{"argv": ["sleep", "60"], "timeout_s": 2}], "wall_s": 20})
+    check("sandbox step is stopped at its timeout", s == 200 and out.get("status") == "timed_out" and step(out).get("timed_out") is True, (s, raw[:400]))
+    run_job(uk, {"steps": [{"argv": ["sh", "-c", "sleep 300 & echo started"]}], "wall_s": 20})
+    # Matches the NUL-separated cmdline "sleep\0300" of the earlier job, never this check's own
+    # cmdline (which holds the characters backslash, x, 0, 0, not a NUL byte).
+    s, out, raw = run_job(uk, py("import os\nleft = [p for p in os.listdir('/proc') if p.isdigit()"
+                                 " and b'sleep\\x00300' in open('/proc/%s/cmdline' % p, 'rb').read()]\nprint(len(left))"))
+    check("no process of an earlier job is left", s == 200 and step(out).get("stdout", "").strip() == "0", (s, raw[:400]))
+    # The workspace must allow exec (Docker mounts a tmpfs noexec unless told otherwise), or a job
+    # could not run a program it built.
+    s, out, raw = run_job(uk, {"steps": [{"argv": ["sh", "-c", "printf '#!/bin/sh\\necho exec ok\\n' > t.sh && chmod 0700 t.sh"]},
+                                         {"argv": ["./t.sh"]}], "wall_s": 20})
+    check("a program written by the job runs from its workspace", s == 200 and step(out, 1).get("stdout", "").strip() == "exec ok", (s, raw[:400]))
+    s, _, raw = run_job(uk, {"steps": [{"argv": "rm -rf /"}]})
+    check("a shell string instead of argv is refused (400)", s == 400, (s, raw[:200]))
 
 
 def api_route_checks(uk):
@@ -247,6 +335,8 @@ def main() -> int:
                 check("non-empty completion routed gateway->node->ollama", s == 200 and bool(txt.strip()), (s, raw))
                 if not EXPECT_NODE_OFFLINE:
                     check_platform(uk, body)
+                    if SANDBOX:
+                        check_runs(uk)
                 api_route_checks(uk)
     finally:
         if kid:

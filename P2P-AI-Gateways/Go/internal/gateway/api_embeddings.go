@@ -157,7 +157,7 @@ func (g *Gateway) embeddings(w http.ResponseWriter, r *http.Request, ip string) 
 	if !k.MayUse(q.Model) {
 		return errModelNotFound()
 	}
-	release, e := g.acquireSlots(k)
+	release, e := g.acquireSlots(k, false)
 	if e != nil {
 		return e
 	}

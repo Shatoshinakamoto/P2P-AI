@@ -101,7 +101,7 @@ python3 -I scripts/compose-hardening-check.py --placeholders -f docker-compose.y
 The two other Compose files:
 
 ```bash
-python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test
+python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test --profile sandbox
 python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml --profile init
 ```
 

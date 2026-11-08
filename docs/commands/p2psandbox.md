@@ -1,0 +1,105 @@
+# `p2psandbox`
+
+The sandbox runner ([features/sandbox-runner.md](../features/sandbox-runner.md)). It runs as PID 1 of its own
+locked-down container (`deploy/Dockerfile.sandbox`) and serves gateway-signed `run_job` commands, forwarded by a Go
+node, on a Unix socket. Source: `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go` (Linux only).
+
+## Synopsis
+
+```
+p2psandbox [--check] [--version]
+```
+
+**Privileges:** a dedicated non-root UID (the image uses 10002, group 10001). It refuses to run as root. It needs no
+Linux capability and no network; run it with `network_mode: none`, `cap_drop: [ALL]`, `no-new-privileges`, a read-only
+root filesystem, Docker's default seccomp profile and cgroup limits, as `deploy/compose.yml`'s `sandbox` service does.
+
+## Flags
+
+| Flag | Argument | Default | What it does |
+|---|---|---|---|
+| `--check` | none | off | Runs every start-up check (OS, UID, PID 1, network, configuration, platform probe), prints the info record (`version`, `network`, `limits`, `platform`) as JSON and exits 0, without opening the socket. Use it to see what the gateway will be told |
+| `--version` | none | off | Prints `p2psandbox <version>` and exits 0 |
+
+There are no other flags. Unknown flags exit 2.
+
+## Environment variables
+
+| Variable | Required | Allowed values | Default | Meaning and security impact |
+|---|---|---|---|---|
+| `P2P_SANDBOX_GATEWAY_ID` | yes | `[A-Za-z0-9._-]{1,64}` | none | The gateway's `GATEWAY_ID`. Envelopes for any other gateway are refused |
+| `P2P_SANDBOX_GATEWAY_PUBKEY_FILE` | yes | file with 64 hex characters | none | The gateway's node-command public key (the same file the node uses, `gateway_public_key_hex`). Public information, mount read-only |
+| `P2P_SANDBOX_SOCKET` | no | absolute path | `/run/p2p-sandbox/sandbox.sock` | Where the socket is created, mode 0660 (owner and group only). A stale socket file there is replaced at start |
+| `P2P_SANDBOX_WORK_DIR` | no | existing directory | `/work` | Root of the per-job workspaces. Use a tmpfs with `nosuid,nodev` and a size limit |
+| `P2P_SANDBOX_PLATFORM` | no | `auto`, `off` or an absolute path | `auto` | Capability record v1 of the runner image. `auto` runs `/app/probe-platform.sh` ([probe-platform.md](probe-platform.md)) with a 30 s limit; a path reads an operator file (at most 16384 bytes, version 1). The gateway matches `requirements` against it |
+| `P2P_SANDBOX_IMAGE_TAG` | no | text | empty | Passed to the probe as the image tag in the record |
+| `P2P_SANDBOX_MAX_WALL_S` | no | 1-3600 | 600 | Longest job and longest step, in seconds |
+| `P2P_SANDBOX_MAX_OUTPUT_BYTES` | no | 1024-1048576 | 131072 | Bytes of stdout and of stderr kept per step (the rest is counted, `truncated: true`) |
+| `P2P_SANDBOX_MAX_FILES_BYTES` | no | 0-67108864 | 8388608 | Decoded input bytes per job (also bounds decompression) |
+| `P2P_SANDBOX_MAX_ARTIFACT_BYTES` | no | 0-67108864 | 8388608 | Content bytes in the output ZIP. Keep it under the gateway's `GATEWAY_RUN_MAX_RESULT_BYTES` |
+| `P2P_SANDBOX_MAX_PROCS` | no | 16-65536 | 256 | `RLIMIT_NPROC` for the runner's UID (counted per UID per host) |
+| `P2P_SANDBOX_MAX_OPEN_FILES` | no | 64-65536 | 1024 | `RLIMIT_NOFILE` |
+| `P2P_SANDBOX_MAX_FILE_BYTES` | no | 1048576-17179869184 | 268435456 | `RLIMIT_FSIZE`: largest file a job may write |
+| `P2P_SANDBOX_ALLOW_NETWORK` | no | `0`, `1` | `0` | **Dangerous.** `1` lets the runner start when its namespace has a network interface. It then reports `network: "present"` and gateways send it no jobs. **INSECURE, DEV ONLY** |
+| `P2P_SANDBOX_REQUIRE_PID1` | no | `0`, `1` | `1` | `0` only for tests outside a container. Not PID 1 means leftover job processes cannot be killed after each job |
+
+## Socket API
+
+| Request | Answer |
+|---|---|
+| `GET /v1/sandbox/info` | `{version, network: "none"\|"present", limits: {max_wall_s, max_step_s, max_steps, max_output_bytes, max_files, max_files_bytes, max_artifact_bytes, max_artifact_files}, platform}` |
+| `POST /v1/sandbox/run` `{"envelope": SignedEnvelope}` | `200 {ok: true, evidence, artifact_zip_b64?}`; `400 invalid_argument` (the message names the field); `403 unauthenticated\|permission_denied\|expired\|replay` (the envelope was refused); `429 resource_exhausted` (a job is running) |
+
+The body is bounded before it is parsed. Error messages are fixed texts that never echo input.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Clean stop (SIGTERM or SIGINT), `--check` passed, or `--version` |
+| 1 | Runtime failure of the socket server |
+| 2 | Invalid configuration or an unsafe environment: not Linux, root, not PID 1, a network interface, a bad variable, a missing key file, a failed operator platform file |
+| 3 | A job replaced the runner's socket. The runner answered the job, then stopped so the container restarts clean |
+
+## Output
+
+Log lines on stderr, UTC timestamps: start-up refusals, `serving on <socket>`, and one line per job with its job id,
+status, duration and step count (`refused: <code>` for a job that could not run). Never argv, environment, file content
+or output.
+
+## Security
+
+- Refuses root (CWE-250) and refuses to start with a network interface other than `lo` (NIST SC-7).
+- Verifies every envelope itself: gateway id, TTL, clock skew, Ed25519 signature, its own replay cache (CWE-345,
+  CWE-294). Only `run_job` is accepted.
+- Applies `RLIMIT_CORE=0`, `NOFILE`, `FSIZE`, `NPROC`, `PR_SET_NO_NEW_PRIVS` and `PR_SET_DUMPABLE=0` before serving;
+  every job process inherits them (CWE-400, CWE-200).
+- One job at a time. After each job, as PID 1, kills and reaps every other process, then checks the socket inode.
+- Never runs a shell for a step; builds the job environment from scratch (CWE-78, CWE-526, CWE-427).
+
+## Examples
+
+```sh
+# What will the gateway be told about this runner?
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox run --rm sandbox --check
+
+# Version only
+docker run --rm --network none p2p-ai/sandbox:dev --version
+
+# Allow longer jobs (the gateway's wall_s limit is 3600)
+P2P_SANDBOX_MAX_WALL_S=1800
+
+# INSECURE, DEV ONLY: start in a container that has a network (the gateway will send it no jobs)
+P2P_SANDBOX_ALLOW_NETWORK=1
+```
+
+## Verification
+
+```sh
+cd P2P-AI-Nodes/Go && go test -race ./internal/sandbox/ ./internal/node/
+```
+
+`internal/sandbox/sandbox_test.go` covers hostile job specs, evidence and artifacts, the clean environment, the
+process-group kill at a timeout, output caps, symlink escapes during collection, artifact limits, envelope checks
+(replay, foreign key, foreign gateway id, tampered payload, other command types), one job at a time, the info record
+and the socket-replacement stop.

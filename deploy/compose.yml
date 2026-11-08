@@ -65,6 +65,9 @@ services:
       GATEWAY_ALLOW_INSECURE_HTTP: "true"
       # SECURITY: no HTTP-registered node may use a private address (SSRF guard, CWE-918).
       GATEWAY_ALLOW_PRIVATE_NODES: "false"
+      # POST /v1/runs (docs/features/sandbox-runner.md): "off" (default) answers 404; "all" lets
+      # any API key run jobs in an attached node's sandbox runner; "admin" only the admin key.
+      GATEWAY_EXEC: ${GATEWAY_EXEC:-off}
     # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5); same values as docker-compose.yml.
     mem_limit: 512m
     memswap_limit: 512m
@@ -88,6 +91,8 @@ services:
       # The gateway writes its public key before it reports healthy.
       gateway: { condition: service_healthy }
       mock-ollama: { condition: service_healthy }
+      # Only with --profile sandbox; otherwise there is no sandbox service and this is skipped.
+      sandbox: { condition: service_healthy, required: false }
     environment:
       P2P_NODE_NAME: compose-node
       P2P_NODE_GATEWAY_URL: http://gateway:8090
@@ -109,6 +114,10 @@ services:
       # and shares the host with its own image builds, so it allows full load.
       # Real nodes keep the fail-closed 95% default.
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
+      # Sandbox runner socket (docs/features/sandbox-runner.md). Empty (default) = the node refuses
+      # every run_job. With --profile sandbox and NODE_LANG=go, set it to
+      # /run/p2p-sandbox/sandbox.sock; the entrypoint refuses it for the other node languages.
+      P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
       # RAM the node advertises for models. Models run in (mock) Ollama, not in this container, so
       # the node must not report its own 512 MiB limit below: the gateway would then size every
       # model as too big (a 1b model needs 1.6 GB, a CPU node offers 80% of its RAM) and answer
@@ -120,7 +129,55 @@ services:
     memswap_limit: 512m
     pids_limit: 256
     # Only the gateway's PUBLIC key is shared with the node (read-only); /data holds the node's own identity key.
-    volumes: [gateway_pub:/keys:ro, node_data:/data]
+    # The sandbox socket directory is read-only for the node: it can connect, not create or remove files.
+    volumes: [gateway_pub:/keys:ro, node_data:/data, sandbox_sock:/run/p2p-sandbox:ro]
+
+  sandbox:
+    # Sandbox runner (deploy/Dockerfile.sandbox, docs/features/sandbox-runner.md). Off unless the
+    # "sandbox" profile is on. Test it with NODE_LANG=go, GATEWAY_EXEC=all,
+    # P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock and SMOKE_SANDBOX=1.
+    image: p2p-ai/sandbox:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.sandbox }
+    profiles: [sandbox]
+    depends_on:
+      # The runner reads the gateway's public key at start-up.
+      gateway: { condition: service_healthy }
+    # SECURITY: no network at all, not even the compose network; the runner also checks that its
+    # namespace has only loopback and refuses to start otherwise (NIST SC-7, CWE-668).
+    network_mode: none
+    # SECURITY: no capabilities, no privilege gain through setuid files, Docker's default seccomp
+    # profile (it is never set to unconfined), immutable root filesystem (CIS Docker 5.3, 5.12, 5.21, 5.25).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # SECURITY: not root, and not the node's UID (10001): a job cannot read the node's key or config.
+    user: "10002:10001"
+    # SECURITY: the runner must be PID 1 to kill leftover job processes after each job.
+    init: false
+    # SECURITY: cgroup limits for everything the jobs start (CWE-400, CWE-770; CIS Docker 5.10, 5.11, 5.28).
+    pids_limit: 256
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 2
+    ulimits: { core: 0 }
+    tmpfs:
+      # Job workspaces. "exec" must be spelled out: Docker mounts a tmpfs noexec unless told
+      # otherwise, and a job could then not run a program it compiled. Still no setuid, no device
+      # files (nosuid, nodev), and the root filesystem stays read-only.
+      - /work:rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,uid=10002,gid=10001,mode=0700
+    environment:
+      P2P_SANDBOX_GATEWAY_ID: p2p-gateway
+      P2P_SANDBOX_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
+    volumes: [gateway_pub:/keys:ro, sandbox_sock:/run/p2p-sandbox]
+    healthcheck:
+      # Healthy once the runner accepts connections on its socket.
+      test: ["CMD", "python3", "-c", "import socket; socket.socket(socket.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+    # Exit 3 means the runner saw its socket replaced by a job; it is not restarted in this test stack.
+    restart: "no"
 
   smoke:
     <<: *hardening
@@ -140,6 +197,8 @@ services:
       SMOKE_NODE_NAME: compose-node
       # Same switch as the gateway's, so the smoke knows which path to test.
       SMOKE_NODE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
+      # "1" with the sandbox profile: run the /v1/runs checks.
+      SMOKE_SANDBOX: ${SMOKE_SANDBOX:-0}
 
 networks:
   p2p: {}
@@ -148,3 +207,8 @@ volumes:
   gateway_pub: {}
   node_data: {}
   gateway_data: {}
+  # The sandbox runner's socket directory. tmpfs, so the socket never touches disk; owned by the
+  # runner (10002) and searchable by the node's group (10001), nobody else (mode 0750).
+  sandbox_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }
