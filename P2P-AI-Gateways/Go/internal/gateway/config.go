@@ -179,6 +179,17 @@ func ParseClusters(spec string, apex float64) ([]Cluster, error) {
 
 // ConfigFromEnv reads and validates configuration from a lookup function.
 func ConfigFromEnv(get func(string) string) (Config, error) {
+	c, err := parseEnv(get)
+	if err != nil {
+		return c, err
+	}
+	return c, c.Validate()
+}
+
+// parseEnv reads configuration from a lookup function without running Validate. It does no
+// file or network I/O, so the admin config wizard (admin_ui.go) can reuse it on untrusted
+// proposed settings.
+func parseEnv(get func(string) string) (Config, error) {
 	c := DefaultConfig()
 	g := func(k, d string) string {
 		if v := get("GATEWAY_" + k); v != "" {
@@ -303,17 +314,31 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	default:
 		return c, errors.New("GATEWAY_ACCESS_LOG must be true or false")
 	}
-	if firstErr != nil {
-		return c, firstErr
-	}
-	return c, c.Validate()
+	return c, firstErr
 }
 
 // ConfigFromOS reads os.Getenv.
 func ConfigFromOS() (Config, error) { return ConfigFromEnv(os.Getenv) }
 
-// Validate enforces secure minimums.
+// Validate enforces secure minimums, then checks that the TLS certificate and key load.
 func (c *Config) Validate() error {
+	if err := c.validateRules(); err != nil {
+		return err
+	}
+	// SECURITY: checked after the rules so that enabling TLS never skips them (a passing TLS
+	// case used to end the switch early).
+	if c.TLSCert != "" {
+		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
+			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
+		}
+	}
+	return nil
+}
+
+// validateRules is every Validate rule except loading the TLS files. It does no I/O, so the
+// admin config wizard can run it on proposed settings without letting an admin probe the
+// gateway host's file system (CWE-22, CWE-200).
+func (c *Config) validateRules() error {
 	switch {
 	case len(c.AdminKey) < 16:
 		return errors.New("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")
@@ -382,13 +407,6 @@ func (c *Config) Validate() error {
 	}
 	if err := validPlanConfig(c); err != nil {
 		return err
-	}
-	// SECURITY: checked after the switch so that enabling TLS no longer skips the checks above
-	// (previously a passing TLS case ended the switch early).
-	if c.TLSCert != "" {
-		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
-			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
-		}
 	}
 	return c.validateRedis()
 }

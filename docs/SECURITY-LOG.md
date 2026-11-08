@@ -1,3 +1,16 @@
+## 2026-11-08 — Gateway admin GUI: deny-by-default admin paths, stricter page
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-862 (missing authorization), CWE-79 (XSS), CWE-1021 (clickjacking), CWE-922 (insecure storage of sensitive information), CWE-22 and CWE-200 (file probing), CWE-532 (secrets in logs or responses). No CVE.
+- **Severity:** not scored. No known exploitable issue was fixed; the old routes each checked the admin key correctly. This removes the chance of a future admin route forgetting its check, and tightens the page.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/admin_ui.go` (new), `server.go`, `config.go`, `assets/admin.{html,js,css}`.
+- **What changed:**
+  - `adminGuard` runs before routing and refuses every `/v1/admin/*`, `/v1/status` and `/api/pull` request without an admin key; each route still checks again. Failed attempts count toward the per-IP lock-out.
+  - The page CSP is `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, plus `X-Frame-Options: DENY`, COOP/CORP `same-origin` and a closed `Permissions-Policy`. No inline code.
+  - The admin key moved from `sessionStorage` to page memory, and is cleared on Disconnect, on 401 and after 15 minutes idle.
+  - The new config validator accepts only known `GATEWAY_*` keys with bounded string values, does no file or network I/O, and never returns submitted values. The page replaces secrets with same-length placeholders before sending them, so generated secrets stay in the browser.
+- **Why it is secure now:** server-side, deny-by-default authorization (NIST SP 800-53 AC-3, AC-6; OWASP API Security Top 10 2023 API5), session limits (AC-11, AC-12; OWASP ASVS V3.3), output encoding and CSP (ASVS V5.3, V14.4), input validation (SI-10). Engineering controls, not a compliance claim.
+- **Accepted risks:** the page itself stays reachable without a key (it holds no data); an admin source-address allow-list is a follow-up. A malicious browser extension can read a typed key.
+- **Verification:** `go test ./...` with `admin_ui_test.go` (401 with no or a bad key and 403 with a user key on 11 admin paths including unknown ones; header and no-inline-code checks; validator rejects unknown keys, non-strings and oversize values, does not echo a secret, does not read `/etc/shadow` given as a TLS path). Headless Chromium against the real binary: no CSP violations on any tab. Docker (maintainer PC, `bac3a59`): docker-p2p 207/0 with the Python and Go nodes, and `deploy/compose.yml` with approval on 23/23, which uses the admin node approval routes through the guard.
 ## 2026-11-08 — Workspace copies to nodes; policy gate on node workspace commands
 - **Type:** hardening (new feature designed with these controls, plus a missing policy check fixed)
 - **CVE / CWE / advisory:** CWE-639 and CWE-613 (fetch grants), CWE-306 (fetch needs the node session), CWE-345 and CWE-354 (integrity of copied files), CWE-22, CWE-41, CWE-59, CWE-67, CWE-178 (paths on the node), CWE-400 and CWE-770 (limits), CWE-209 (error text), CWE-532 (log content), CWE-862 (missing authorization). No CVE.

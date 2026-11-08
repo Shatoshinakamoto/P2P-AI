@@ -74,8 +74,11 @@ model; admin never limited). Listing and every inference route apply the same ch
 | Method & path | Auth | Notes |
 |---|---|---|
 | `GET /health` | none | `{"status":"ok","nodes_online":N}` |
-| `GET /admin`, `/admin/app.js` | none (page asks for key) | minimal config GUI |
+| `GET /admin`, `/admin/app.js`, `/admin/app.css` | none (page asks for key) | operator GUI. **Go gateway:** tabs for overview, cluster map, live jobs, node approvals, keys and a config wizard; strict CSP (`default-src 'none'`) and the key kept in page memory only. See `docs/features/gateway-admin-gui.md` |
 | `GET /metrics` | `METRICS_TOKEN` only (not API keys, not the admin key) | Prometheus text format 0.0.4, same metric names and labels in every gateway; 404 when `METRICS_TOKEN` is empty. See docs/features/gateway-metrics.md |
+| `GET /v1/admin/jobs` | admin | **Go gateway.** Newest 100 jobs on this replica with `owner_key_id` and `age_s` |
+| `GET /v1/admin/config/schema` | admin | **Go gateway.** Every `GATEWAY_*` setting (type, default, range, help) and the presets |
+| `POST /v1/admin/config/validate` | admin | **Go gateway.** `{env:{GATEWAY_X:"v"}}` → `{valid, error?}`; runs the start-up rules without reading files; never echoes values |
 | `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip,accelerator?}` (`accelerator` = optional informational `{vendor,backend,name,driver}`; tiering uses `vram_gb` only, never vendor) → 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
 | `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` → `{ok,cluster}` |
 | `DELETE /v1/nodes/{id}` | node token or admin | deregister |

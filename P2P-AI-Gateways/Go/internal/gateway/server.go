@@ -12,7 +12,6 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/tls"
-	"embed"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -33,8 +32,7 @@ import (
 	"time"
 )
 
-//go:embed assets/admin.html assets/admin.js
-var assets embed.FS
+// The admin page assets are embedded in admin_ui.go.
 
 const Version = "1.0.0"
 
@@ -55,6 +53,7 @@ type job struct {
 	ID, Owner, Model, State, Stage, Tier string
 	Progress, EtaS                       float64
 	BytesRaw, BytesSent                  int
+	Started                              time.Time // for the admin job list (admin_ui.go)
 }
 
 func (j *job) pub() Map {
@@ -583,6 +582,14 @@ func ok(w http.ResponseWriter, body any) *apiErr { send(w, 200, body, nil); retu
 
 func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
 	m, p := r.Method, r.URL.Path
+	// SECURITY: deny by default for every admin path before any route runs (admin_ui.go,
+	// CWE-862, NIST AC-3). Each admin route still checks again below.
+	if e := g.adminGuard(r, ip); e != nil {
+		return e
+	}
+	if handled, e := g.adminUIRoute(w, r, ip); handled {
+		return e
+	}
 	// Catalog, model metadata, completions, embeddings and pull live in their own files
 	// (api_models.go, api_completions.go, api_embeddings.go, api_pull.go).
 	if e, handled := g.routeAPI(w, r, ip); handled {
@@ -601,16 +608,6 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		g.Reg.mu.Unlock()
 		return ok(w, Map{"status": "ok", "nodes_online": n})
-	case m == "GET" && p == "/admin":
-		b, _ := assets.ReadFile("assets/admin.html")
-		w.Header().Set("Content-Type", "text/html")
-		send(w, 200, b, map[string]string{"Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"})
-		return nil
-	case m == "GET" && p == "/admin/app.js":
-		b, _ := assets.ReadFile("assets/admin.js")
-		w.Header().Set("Content-Type", "application/javascript")
-		send(w, 200, b, nil)
-		return nil
 	case m == "POST" && p == "/v1/nodes/register":
 		return g.nodeRegister(w, r, ip)
 	case m == "POST" && p == "/v1/nodes/heartbeat":
@@ -1731,7 +1728,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		e.retry = 2
 		return e
 	}
-	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: c.Model, State: "running", Stage: "queued"}
+	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: c.Model, State: "running", Stage: "queued", Started: time.Now()}
 	ri.update(func(x *reqInfo) { x.jobID = j.ID })
 	g.mu.Lock()
 	g.jobs[j.ID] = j

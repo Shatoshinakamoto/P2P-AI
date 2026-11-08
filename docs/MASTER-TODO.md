@@ -109,7 +109,8 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] ETA accuracy check; quality check of tier output against the original prompt. (REQUIREMENTS R-012, R-015)
 - [ ] Per-peer compression negotiation; zstd and lz4 outside the C++ runtime; adaptive compression. (REQUIREMENTS R-042; features/compression.md)
 - [ ] Separately sandboxed gateway tool executor (design only). (REQUIREMENTS R-023)
-- [ ] Gateway admin GUI: config wizard, cluster map, live job view, presets. (P2P-AI-Gateways/docs/GUI-PLAN.md; gui-roadmap.md)
+- [x] Gateway admin GUI (Go gateway): config wizard, cluster map, live job view, presets, node approval controls; deny-by-default admin guard. (docs/features/gateway-admin-gui.md, 2026-11-08)
+- [ ] Gateway admin GUI follow-ups: same page for the Python, Rust and TypeScript gateways; optional admin source-address allow-list; job list across replicas; usage charts and audit log view (gui-roadmap phase 3). (docs/features/gateway-admin-gui.md section 6)
 
 ## 4. Files, workspaces, agents and MCP
 
