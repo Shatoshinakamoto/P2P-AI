@@ -253,6 +253,8 @@ type attachedPeer struct {
 	node      *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
 	// awaitLogged / overClaimLogged keep the approval log lines to one per state change.
 	awaitLogged, overClaimLogged bool
+	// keepSent records that this session got its workspace keep-list (node_workspace_prune.go).
+	keepSent bool
 }
 
 // nodeAttach serves the node attachment protocol for one gateway.
@@ -584,6 +586,8 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if err := a.syncNode(p, true); err != nil {
 		return newErr(503, "node registry unavailable", "unavailable")
 	}
+	// SECURITY: the node deletes workspace copies this gateway no longer lists (NIST SI-12).
+	a.sendKeepList(p)
 	send(w, 200, Map{}, nil)
 	return nil
 }

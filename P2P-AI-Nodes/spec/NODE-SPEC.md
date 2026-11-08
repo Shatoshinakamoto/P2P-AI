@@ -59,7 +59,7 @@ Not part of the closed set above and not in `spec/vectors.json`: a node that doe
 it and answers these types `unknown_op`, and the gateway sends them only to a node that advertises them. The Go node
 implements `workspace_*` and `archive_*` commands on folders under `workspace_root` (config key, Go only, absolute
 path, default `<temp dir>/p2pnode-workspaces`). Capabilities add
-`workspace:{features:["sync_v1"], max_files, max_bytes, max_file_bytes}`. Every one of these commands goes through
+`workspace:{features:["sync_v1", "prune_v1"], max_files, max_bytes, max_file_bytes}`. Every one of these commands goes through
 policy op `WORKSPACE` (section 4) before it runs.
 
 `workspace_materialize{workspace_id, project_id, version, files:[{path, sha256, bytes, file_id}], total_bytes,
@@ -80,6 +80,13 @@ manifest_sha256, grant, origin}` builds an exact copy of a gateway workspace ver
 - Success result: `{workspace_id, version, files, bytes, fetched, reused, manifest_sha256}`.
 
 `workspace_drop{workspace_id, origin}` deletes the copy and its manifest file; success result `{}`.
+
+`workspace_prune{keep:[workspace_id], origin}` (feature `prune_v1`; the gateway sends it once per node session, after
+capabilities) deletes every copy under `workspace_root` whose id is not in `keep`: the folder `prj-<32 hex>`,
+`.meta-<id>.json` (and its `.tmp-` file) and hidden `.sync-<id>-…`/`.old-<id>-…` folders. Nothing else is a candidate.
+Every `keep` entry must match `prj-[0-9a-f]{32}` and there are at most 10000, else `invalid_argument` and nothing is
+deleted. A copy whose materialize or drop is running is skipped. Runs before the next command of the same heartbeat.
+Success result: `{removed, kept, busy}`.
 
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),

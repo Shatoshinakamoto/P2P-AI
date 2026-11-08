@@ -1,5 +1,14 @@
 # Security log
 
+## 2026-11-08 — Go node: workspace_prune
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (project code); CWE-459 (incomplete cleanup), CWE-22, CWE-362, CWE-770.
+- **Severity:** no CVSS assigned. Copies of deleted or moved projects could stay on a node that was offline at the time.
+- **Affected:** `Go/internal/node/workspace_prune.go` (new), `Go/internal/node/workspace_sync.go`.
+- **What changed:** the signed, policy-checked `workspace_prune` removes `prj-` copies not on the gateway's keep-list; one malformed entry deletes nothing; busy copies are skipped.
+- **Why it is secure now:** NIST SP 800-53 SI-12, SI-10, AC-3. Engineering controls, not a compliance claim.
+- **Verification:** `go test -race ./...` in `Go/` (`workspace_prune_test.go`); mutation checks; local run against the Go gateway. Details in the root `docs/CHANGELOG.md` of the same date.
+
 ## 2026-11-08 — Go node: workspace copies and a policy gate on workspace commands
 - **Type:** hardening (new commands designed with these controls, plus a missing policy check fixed)
 - **CVE / CWE / advisory:** none (project code); CWE-862 (workspace commands skipped policy), CWE-22, CWE-41, CWE-59, CWE-67, CWE-178 (paths), CWE-345 and CWE-354 (integrity), CWE-400 and CWE-770 (limits), CWE-209 (error text).
