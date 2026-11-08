@@ -273,11 +273,15 @@ type nodeAttach struct {
 	srv       *http.Server
 	// wsync holds workspace copy grants and state (node_workspace.go).
 	wsync workspaceSyncState
+	// syncPoll is how often a running copy checks that its node is still online. It is
+	// copied from syncPollInterval once, here, so goroutines that outlive a test never read
+	// the package variable while the test restores it.
+	syncPoll time.Duration
 }
 
 func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
 	a := &nodeAttach{g: g, ident: ident, pending: map[string]*attachPending{}, peers: map[string]*attachedPeer{},
-		sessions: map[string]*attachedPeer{}, now: time.Now}
+		sessions: map[string]*attachedPeer{}, now: time.Now, syncPoll: syncPollInterval}
 	if len(g.Cfg.NodeAllowedPeers) > 0 {
 		a.allowed = map[string]bool{}
 		for _, p := range g.Cfg.NodeAllowedPeers {

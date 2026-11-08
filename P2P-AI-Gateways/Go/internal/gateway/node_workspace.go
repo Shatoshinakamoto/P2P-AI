@@ -385,7 +385,17 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 	a.wsync.mu.Unlock()
 	log.Printf("workspace sync: key %s started copy of project %s version %d (%d file(s), %d byte(s)) on peer %s",
 		keyID, id, pr.Version, len(refs), total, peerID)
-	go a.awaitSync(id, st, peerID, sess, cid, gh, ch, offline)
+	// Tracked like the upload workers (when uploads are on), so Close waits for the
+	// bookkeeping this goroutine does; waitResult returns at once when the gateway stops.
+	if u := a.g.uploads; u != nil {
+		u.workers.Add(1)
+		go func() {
+			defer u.workers.Done()
+			a.awaitSync(id, st, peerID, sess, cid, gh, ch, offline)
+		}()
+	} else {
+		go a.awaitSync(id, st, peerID, sess, cid, gh, ch, offline)
+	}
 	return syncView(id, &c), 202, nil
 }
 
@@ -422,7 +432,7 @@ func (a *nodeAttach) waitResult(ch chan Map, peerID, sess, cid string, offline t
 	var res Map
 	reason := ""
 	deadline := time.NewTimer(syncTimeout)
-	tick := time.NewTicker(syncPollInterval)
+	tick := time.NewTicker(a.syncPoll)
 	defer deadline.Stop()
 	defer tick.Stop()
 wait:
