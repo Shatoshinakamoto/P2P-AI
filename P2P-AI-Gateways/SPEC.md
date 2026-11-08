@@ -48,6 +48,9 @@ never calls them.
 | `REDIS_URL` | empty | **Go gateway only.** Secret. `redis://` or `rediss://` URL; shares rate limits, monthly usage and API keys across replicas. `rediss://` (TLS) required for non-loopback Redis unless `ALLOW_INSECURE_HTTP=true`. Unreachable at start-up means the gateway exits. |
 | `REDIS_PREFIX` | `p2pgw` | **Go gateway only.** Key namespace, `[A-Za-z0-9_-]{1,32}` |
 | `METRICS_TOKEN` | empty (no `/metrics`) | **Go gateway only.** Secret, at least 16 characters, different from `ADMIN_KEY` and `ENROLL_TOKEN`. Bearer token for `GET /metrics` (Prometheus text format). See docs/features/gateway-metrics.md |
+| `LOG_FORMAT` | `text` | **Go gateway.** `text` or `json` (one JSON object per log line). See `docs/features/gateway-structured-logs.md` in the repository root. |
+| `ACCESS_LOG` | `true` | **Go gateway.** One log line per request: request id, method, route class, path (no query), status, duration, client IP, key id, error code, and for inference job id, model, node, tier and attempts. Never bodies, keys or tokens. Successful `/health` and `/metrics` are not logged. Any value other than true/false (1/0, yes/no, on/off) is a config error. |
+| `PLAN_KEY_FILE` | empty (off) | **Go gateway.** Secret. File with a dedicated Ed25519 seed (64 hex) that signs execution plans for the distributed runtime (`POST /v1/admin/plans`); created owner-only (0600) when missing, refused when group/other readable. Must differ from `NODE_KEY_FILE` by path and by key. With it set, `ID` must match `[A-Za-z0-9._:-]{1,128}` because workers pin it. See `docs/features/gateway-plan-signing.md` in the repository root. |
 | `TLS_CERT` / `TLS_KEY` | empty | serve HTTPS directly (else terminate TLS at a proxy) |
 | `ALLOW_INSECURE_HTTP` | `false` | development-only override for plaintext on non-loopback binds; loopback HTTP remains available |
 
@@ -74,6 +77,8 @@ node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-nod
 | `GET /v1/admin/nodes/attached` | admin | **Go gateway.** Nodes on the node port: `peer_id`, `node_name`, `routed`, `claimed` hardware, `approved` and the stored approvals when approval is on. 404 when `NODE_LISTEN` is off |
 | `POST /v1/admin/nodes/approve` | admin | **Go gateway.** `{peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}` → `{approved:{...}}`. A missing limit defaults to the attached node's current claim; a node that is not attached needs all three. 409 when approval is off |
 | `DELETE /v1/admin/nodes/approved/{peer_id}` | admin | **Go gateway.** Revokes; the node leaves routing at once. 404 when there is no approval |
+| `GET /v1/admin/plans/key` | admin | **Go gateway.** `{gateway_id, public_key_hex, trust_line, version, max_ttl_s, default_ttl_s}`: the plan key for stage-worker trust files. 404 when `PLAN_KEY_FILE` is not set |
+| `POST /v1/admin/plans` | admin | **Go gateway.** `{model:{name, digest, layer_count}, stages:[{peer_id, device_index, layer_begin, layer_end}], ttl_s?}` → `{plan:{...}, plan_b64, plan_sha256, gateway_id, gateway_public_key_hex}`. Stages (2-64) must tile `[0, layer_count)`; `ttl_s` 30-3600, default 600; the gateway picks plan id, session id and nonce. `plan_b64` is the C++ `encode_plan` form. 400 with the reason for a bad plan, 404 when off |
 | `POST /v1/admin/rebalance` | admin | `{moved:[{node,from,to}]}` |
 | `POST /v1/admin/keys` · `GET /v1/admin/keys` · `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once |
 | `GET /v1/admin/usage` | admin | per-key usage |
@@ -84,6 +89,7 @@ node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-nod
 | `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}` |
 
 Errors: `/v1/*` → `{"error":{"message","type","code"}}`; `/api/*` → `{"error":"msg"}`.
+**Go gateway:** every response carries `X-Request-Id` (gateway-generated, `req-` + 16 hex); the same id is in the access log and is sent to HTTP nodes. A client's own `X-Request-Id` is never echoed or forwarded; when it matches `[A-Za-z0-9._:-]{1,64}` it is logged as `client_request_id`.
 Statuses: 400 bad request, 401 unauthenticated, 403 forbidden, 404, 413 too large, 429 rate/quota/lockout
 (with `Retry-After`), 502 upstream failure, 503 no capacity.
 

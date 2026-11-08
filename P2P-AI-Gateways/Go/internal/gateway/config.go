@@ -62,6 +62,16 @@ type Config struct {
 	// MetricsToken (GATEWAY_METRICS_TOKEN, secret) is the bearer token for GET /metrics.
 	// Empty = the endpoint does not exist (404).
 	MetricsToken string
+	// LogFormat (GATEWAY_LOG_FORMAT, "text" default or "json") and AccessLog
+	// (GATEWAY_ACCESS_LOG, default true: one line per request with its request id) are
+	// described in logging.go. Neither ever logs prompts, keys or tokens.
+	LogFormat string
+	AccessLog bool
+	// PlanKeyFile (GATEWAY_PLAN_KEY_FILE, optional) turns on signing of execution plans for
+	// the distributed runtime (plan_sign.go). It holds a dedicated Ed25519 seed, created 0600
+	// if missing, that must differ from GATEWAY_NODE_KEY_FILE (key separation). The plans'
+	// gateway_id is GatewayID. Empty = plan signing is off and its endpoints answer 404.
+	PlanKeyFile string
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -74,6 +84,7 @@ func DefaultConfig() Config {
 		HeartbeatTimeoutSec: 30, RebalanceIntervalSec: 15, NodeTimeoutSec: 300, CompressMinBytes: 1024,
 		ContextBudgetTokens: 32768, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
+		LogFormat: "text", AccessLog: true,
 	}
 }
 
@@ -200,6 +211,7 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
@@ -213,6 +225,17 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	c.StateFile, c.TLSCert, c.TLSKey = g("STATE_FILE", ""), g("TLS_CERT", ""), g("TLS_KEY", "")
 	c.RedisURL, c.RedisPrefix = g("REDIS_URL", ""), g("REDIS_PREFIX", "p2pgw")
 	c.MetricsToken = g("METRICS_TOKEN", "")
+	c.LogFormat = strings.ToLower(strings.TrimSpace(g("LOG_FORMAT", "text")))
+	// SECURITY: the access log is an audit record (NIST AU-2), so only an explicit "off" value
+	// disables it; anything unrecognised is a configuration error rather than a silent default.
+	switch strings.ToLower(strings.TrimSpace(g("ACCESS_LOG", "true"))) {
+	case "1", "true", "yes", "on":
+		c.AccessLog = true
+	case "0", "false", "no", "off":
+		c.AccessLog = false
+	default:
+		return c, errors.New("GATEWAY_ACCESS_LOG must be true or false")
+	}
 	if firstErr != nil {
 		return c, firstErr
 	}
@@ -239,6 +262,8 @@ func (c *Config) Validate() error {
 		return errors.New("GATEWAY_P2P_ONLY forbids GATEWAY_OLLAMA_URL; direct Ollama fallback is disabled")
 	case c.RoutingMode != "climb" && c.RoutingMode != "tiered":
 		return errors.New("GATEWAY_ROUTING_MODE must be climb or tiered")
+	case c.LogFormat != "" && validLogFormat(c.LogFormat) != nil:
+		return validLogFormat(c.LogFormat)
 	case len(c.Clusters) < 1 || len(c.Clusters) > 16:
 		return errors.New("cluster count must be 1..16")
 	case c.MaxBodyBytes < 1024:
@@ -280,6 +305,9 @@ func (c *Config) Validate() error {
 		if !peerIDRe.MatchString(p) {
 			return errors.New("GATEWAY_NODE_ALLOWED_PEERS must list 40-hex-character peer ids")
 		}
+	}
+	if err := validPlanConfig(c); err != nil {
+		return err
 	}
 	// SECURITY: checked after the switch so that enabling TLS no longer skips the checks above
 	// (previously a passing TLS case ended the switch early).

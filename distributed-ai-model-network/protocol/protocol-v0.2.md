@@ -1,6 +1,6 @@
 # Protocol v0.2 (wire-compatible with v0.1 framing)
 
-All integers big-endian. Reference implementations: C++ (`runtime/include/p2pgpu/framing.hpp`, `control_plane.hpp`) and Python (`tools/interop_test.py`). Canonical example frames: `protocol/examples/frames.txt` (`type session seq payload_hex frame_hex`).
+All integers big-endian. Reference implementations: C++ (`runtime/include/p2pgpu/framing.hpp`, `control_plane.hpp`) and Python (`tools/interop_test.py`). Canonical example frames: `protocol/examples/frames.txt` (`type session seq payload_hex frame_hex`). A gateway-signed `ExecutionPlan` (`P2PGPU-PLAN-V1`, canonical bytes, signature and `encode_plan` form, signed with a public test-only seed): `protocol/examples/plan-v1.txt`, produced by the Go gateway's tests and checked by `test_runtime`.
 
 ## 1. Frame (32-byte header + payload)
 
