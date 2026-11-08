@@ -154,3 +154,4 @@ docker volume rm p2p-ai-shard-models
 | `FAIL sharded output equals the single-process baseline` | A numerics difference between the stage code and llama.cpp. Report it with both outputs, which the check prints. |
 | `FAIL second use of plan-1 is refused (replay)` | The tail accepted a replayed plan. Treat it as a security bug. |
 | `FAIL the head reports the tail's signed reason (PlanReplay)` | The replay was refused, but the head did not verify the tail's signed Error frame. Check that the head and the tail were built from the same commit (an older tail sends the unsigned form). |
+| A step exits with code 137, or the tail log stops without an error | The container hit its memory cap (`mem_limit` 4g for the model services, 1g for the others; [configuration/sharded-compose.md](../configuration/sharded-compose.md)). Check `docker inspect --format '{{.State.OOMKilled}}'`. Raise the cap in an override file only for a larger model. |

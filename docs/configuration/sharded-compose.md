@@ -45,6 +45,15 @@ Settings common to every service (anchor `x-hardening`):
 | `tmpfs` | `/tmp` | Scratch space in memory. The setup step keeps the CA key here and deletes it. |
 | `restart` | `"no"` | One-shot test run; nothing restarts behind the runner's back. |
 
+Resource caps (anchors `x-limits-small` and `x-limits-model`):
+
+| Anchor | Services | `mem_limit` | `pids_limit` | Security effect |
+|---|---|---|---|---|
+| `x-limits-small` | `model-init`, `gateway`, `shard-init` | `1g` | `256` | A runaway download, signer or setup step cannot take the host's memory or process table (CIS Docker 5.10, 5.28; NIST SC-6; CWE-400). |
+| `x-limits-model` | `tail`, `head-check`, `model-tests` | `4g` | `512` | The same for the model processes. Sized for the pinned 0.5B model (about 430 MB): a stage maps its half plus KV cache and compute buffers, and `head-check` and `model-tests` also run the whole model once for the baseline. 512 leaves room for llama.cpp's one thread per CPU. |
+
+`scripts/compose-hardening-check.py --placeholders -f deploy/sharded/compose.yml --profile init --profile test` checks all of these (84 checks; [../commands/compose-hardening-check.md](../commands/compose-hardening-check.md)). A larger model needs a larger `mem_limit` on the three model services; a container that hits its cap is killed with exit code 137.
+
 Gateway settings in this file: `GATEWAY_LISTEN=0.0.0.0:8080`, `GATEWAY_ID=gw-shard` (the plans' `gateway_id`, which both stages pin with `--trusted-gateway gw-shard`), `GATEWAY_PLAN_KEY_FILE=/data/plan-signing.key`, `GATEWAY_P2P_ONLY=true`, `GATEWAY_LOG_FORMAT=json` and `GATEWAY_ALLOW_INSECURE_HTTP=true`. The last one is **INSECURE — DEV ONLY**: it is acceptable here only because the network is internal and has no published port. Every gateway variable is described in `P2P-AI-Gateways/SPEC.md`.
 
 ## Networks and volumes

@@ -11,7 +11,8 @@
 # Trust boundaries: the `shard` network is internal (no route off the host, no published ports); only
 #   model-init joins the `egress` network, to download the model, and it checks the SHA-256 pin.
 # Security controls: every container runs as UID 10001 with all capabilities dropped, no-new-privileges and
-#   a read-only root filesystem (CIS Docker 5.3, 5.12, 5.25; NIST AC-6, CM-7). Each node's private key,
+#   a read-only root filesystem (CIS Docker 5.3, 5.12, 5.25; NIST AC-6, CM-7), with a memory and process cap
+#   (CIS Docker 5.10, 5.28; CWE-400). Each node's private key,
 #   identity seed and trust file live on that node's own volume, mounted read-only (CWE-732). Plans are
 #   signed by the gateway and checked by both stages (CWE-345); the tail keeps a replay ledger (CWE-294).
 name: p2p-ai-sharded
@@ -25,6 +26,18 @@ x-hardening: &hardening
   restart: "no"
   user: "10001:10001"
 
+# SECURITY: resource caps, so a runaway stage or tool cannot take the host's memory or process table
+# (CIS Docker 5.10 memory, 5.28 PIDs; NIST SC-6; CWE-400). Sized for the pinned 0.5B model (about 430 MB):
+# a stage maps its half of the file plus KV cache and compute buffers; model-tests and head-check also run
+# the whole model once for the baseline. The PIDs cap leaves room for llama.cpp's one thread per CPU.
+x-limits-small: &limits-small
+  mem_limit: 1g
+  pids_limit: 256
+
+x-limits-model: &limits-model
+  mem_limit: 4g
+  pids_limit: 512
+
 x-tools-image: &tools-image
   image: p2p-ai/stage-tools:dev
   build: { context: ../.., dockerfile: deploy/Dockerfile.stage, target: tools }
@@ -32,7 +45,7 @@ x-tools-image: &tools-image
 services:
   # One-shot: download the pinned model into the shared model cache (kept between runs) and check its digest.
   model-init:
-    <<: [*hardening, *tools-image]
+    <<: [*hardening, *tools-image, *limits-small]
     profiles: [init]
     command: ["python3", "/app/shard_e2e.py", "fetch-model"]
     environment:
@@ -43,7 +56,7 @@ services:
 
   # The Go gateway, only for plan signing here (no nodes attach to it).
   gateway:
-    <<: *hardening
+    <<: [*hardening, *limits-small]
     image: p2p-ai/gateway:dev
     build: { context: ../.., dockerfile: deploy/Dockerfile.gateway }
     environment:
@@ -71,7 +84,7 @@ services:
 
   # One-shot: test CA, node certificates and seeds, trust files, and the signed plans.
   shard-init:
-    <<: [*hardening, *tools-image]
+    <<: [*hardening, *tools-image, *limits-small]
     profiles: [init]
     depends_on:
       gateway: { condition: service_healthy }
@@ -89,7 +102,7 @@ services:
 
   # Stage 1 (tail): layers 12-23, output norm, LM head and sampling. Serves sessions until stopped.
   tail:
-    <<: *hardening
+    <<: [*hardening, *limits-model]
     image: p2p-ai/stage:dev
     build: { context: ../.., dockerfile: deploy/Dockerfile.stage, target: stage }
     command:
@@ -131,7 +144,7 @@ services:
 
   # Stage 0 (head) and the checks: generation, baseline, replay, tampered plan, other model, stdin prompt.
   head-check:
-    <<: [*hardening, *tools-image]
+    <<: [*hardening, *tools-image, *limits-model]
     profiles: [test]
     depends_on:
       tail: { condition: service_started }
@@ -147,7 +160,7 @@ services:
 
   # The runtime's own real-model tests (whole-model smoke; in-process two-stage run against the baseline).
   model-tests:
-    <<: [*hardening, *tools-image]
+    <<: [*hardening, *tools-image, *limits-model]
     profiles: [test]
     command: ["python3", "/app/shard_e2e.py", "model-tests"]
     # SECURITY: no network at all; the tests use loopback only.

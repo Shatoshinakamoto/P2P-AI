@@ -1,3 +1,12 @@
+## 2026-11-08 - Sharded inference test: memory and process caps
+
+### Changed
+- `deploy/sharded/compose.yml`: every service now has `mem_limit` and `pids_limit` (1g / 256 for `model-init`, `gateway` and `shard-init`; 4g / 512 for `tail`, `head-check` and `model-tests`). Documented in [configuration/sharded-compose.md](configuration/sharded-compose.md), with an out-of-memory row in [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md).
+- `scripts/compose-hardening-check.py --placeholders` also fills `SHARD_ADMIN_KEY`, and CI checks `deploy/sharded/compose.yml` with the `init` and `test` profiles ([commands/compose-hardening-check.md](commands/compose-hardening-check.md)).
+
+### Verification
+- Before: the hardening check failed 12 of 84 checks on this file (no memory or PIDs cap on any of the six services). After: 84 passed, 0 failed. `docker compose config --quiet` passes and `test_compose_hardening_check.py` passes. The caps have not yet run against the real model; the PC run of PR #52 does that.
+
 ## 2026-11-08 - Distributed inference: the head learns why the tail refused
 
 ### Added

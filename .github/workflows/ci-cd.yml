@@ -376,6 +376,9 @@ jobs:
             -f deploy/peer-node/compose.gpu.yml -f deploy/peer-node/compose.tls-test.yml --profile init
           # The public gateway publishes its node port on purpose (remote peer nodes attach to it).
           python3 -I scripts/compose-hardening-check.py --placeholders --allow-public-ports -f deploy/gateway/compose.yml
+          # The two-container sharded inference test (docs/configuration/sharded-compose.md).
+          python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/sharded/compose.yml \
+            --profile init --profile test
       - name: Validate Compose configuration
         env:
           # Throw-away placeholders: only interpolation is checked, nothing starts.

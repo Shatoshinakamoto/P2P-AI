@@ -1,3 +1,12 @@
+## 2026-11-08 — Memory and process caps on the sharded inference test
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption).
+- **Severity:** not scored (test harness on a developer machine; no vulnerability found)
+- **Affected:** `deploy/sharded/compose.yml`, `scripts/compose-hardening-check.py`, `.github/workflows/ci-cd.yml`.
+- **What changed:** the six services of the two-container sharded test had no memory or PIDs cap, so a runaway stage or a looping tool could take the host's memory or process table. They now have `mem_limit` and `pids_limit`, and CI runs the Compose hardening check on this file too.
+- **Why it is secure now:** each container is bounded (CIS Docker Benchmark 5.10 and 5.28, NIST SP 800-53 SC-6). This is not a compliance claim.
+- **Verification:** `compose-hardening-check.py --placeholders -f deploy/sharded/compose.yml --profile init --profile test`: 12 failures before, 84 passed and 0 failed after.
+
 ## 2026-11-08 — Signed Error frames between the sharded inference stages
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-345 (insufficient verification of data authenticity), CWE-209 (information in error messages).
