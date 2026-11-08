@@ -59,7 +59,7 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	ol, err := NewOllamaWithTLS(cfg.OllamaURL, cfg.OllamaTLS)
+	ol, err := NewOllamaWithPolicy(cfg.OllamaURL, cfg.OllamaTLS, cfg.OllamaAllowRemote)
 	if err != nil {
 		return nil, err
 	}

@@ -23,7 +23,7 @@ class Node:
     def __init__(self, cfg, ollama=None):
         self.cfg = cfg
         self.ident = crypto.Identity.load_or_create(cfg["identity_key_file"])
-        self.ollama = ollama or OllamaClient(cfg["ollama_url"])
+        self.ollama = ollama or OllamaClient(cfg["ollama_url"], allow_remote=cfg["ollama_allow_remote"])
         self.gw = Http(cfg["gateway_url"], cfg["tls"])
         self.verifier = crypto.EnvelopeVerifier(cfg["gateway_id"], bytes.fromhex(cfg["gateway_public_key_hex"]))
         self.token = None

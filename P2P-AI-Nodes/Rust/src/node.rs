@@ -79,7 +79,10 @@ impl Node {
         let ident = Identity::load_or_create(&cfg.identity_key_file)?;
         let enroll = read_enroll_token(&cfg.enroll_token_file)?;
         let pubkey = hex::decode(&cfg.gateway_public_key_hex).map_err(|e| e.to_string())?;
-        let ollama = Arc::new(Ollama::new(&cfg.ollama_url));
+        let ollama = Arc::new(Ollama::with_policy(
+            &cfg.ollama_url,
+            cfg.ollama_allow_remote,
+        ));
         let gw = Arc::new(Gateway {
             client: Client::new(&cfg.gateway_url, Duration::from_secs(30)),
             token: Mutex::new(String::new()),

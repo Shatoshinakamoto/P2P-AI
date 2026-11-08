@@ -44,6 +44,23 @@ struct TlsConfig {
 };
 bool tls_supported();  // true when this binary was built with OpenSSL
 
+// ---- ollama_url policy (NODE-SPEC 10.1, SSRF defence CWE-918; netpolicy.cpp) ----
+struct OllamaUrl {
+  std::string scheme, host;  // host: lower case, no brackets, no trailing dot
+  int port = 0;
+  bool literal = false;      // host is an IP address
+};
+OllamaUrl parse_ollama_url(const std::string& url);                   // grammar only; throws runtime_error
+OllamaUrl check_ollama_url(const std::string& url, bool allow_remote);  // config-time check; throws runtime_error
+std::string classify_address(const std::string& ip);                  // "blocked" | "local" | "remote"
+bool ollama_address_allowed(const std::string& ip, const std::string& scheme, bool allow_remote);
+// Resolves host and returns the first address that passes the policy; throws when none does.
+std::string resolve_allowed(const std::string& host, int port, const std::string& scheme, bool allow_remote);
+// Connect-time policy for an HttpClient (disabled = no address filter, e.g. the remote gateway).
+struct AddrPolicy {
+  bool enabled = false, allow_remote = false;
+};
+
 struct Config {
   std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
   std::string enroll_token_file;  // file holding the gateway enrollment token (sent on hello); empty = none
@@ -52,6 +69,8 @@ struct Config {
   bool allow_pull = false, compress_results = true;
   // Re-load one allowed, already-installed model when Ollama has none loaded (never pulls).
   bool auto_load = false;
+  // Permit a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
+  bool ollama_allow_remote = false;
   double max_context_tokens = 8192, max_gpu_util_pct = 95, max_cpu_util_pct = 95, max_temp_c = 85, heartbeat_interval_s = 5;
   uint32_t rate_limit_per_min = 60;
   size_t max_concurrent_jobs = 2, compress_min_bytes = 1024, max_decompressed_bytes = 16u << 20, max_prompt_bytes = 1u << 20;
@@ -175,7 +194,8 @@ class HttpClient {
  public:
   // base: http://host:port or https://host:port. tls applies to https only.
   // SECURITY: https always verifies chain and hostname; tls.pin_sha256 adds a leaf pin. Throws on bad TLS files.
-  HttpClient(const std::string& base, int timeout_s, const TlsConfig& tls = {});
+  // policy.enabled: every request resolves the host itself and connects only to a policy-allowed address.
+  HttpClient(const std::string& base, int timeout_s, const TlsConfig& tls = {}, AddrPolicy policy = {});
   ~HttpClient();
   json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "");
   // f returns false to stop early.
@@ -196,7 +216,9 @@ struct Running {
 };
 class Ollama {
  public:
-  explicit Ollama(const std::string& base) : c_(base, 600) {}
+  // SECURITY: the provider-Ollama client always applies the NODE-SPEC 10.1 connect-time address policy (CWE-918).
+  explicit Ollama(const std::string& base, bool allow_remote = false)
+      : c_(base, 600, {}, AddrPolicy{true, allow_remote}) { check_ollama_url(base, allow_remote); }
   std::vector<Tag> tags();
   std::vector<Running> ps();
   void load(const std::string& name) { keep(name, -1); }

@@ -299,7 +299,7 @@ Current code has four gateway implementations and five node implementations. Nod
 - [ ] Add consistent graceful shutdown, cancellation, retry/backoff and reconnect behavior across all nodes.
 - [ ] Ensure all nodes enforce max-two-loaded-models locally; test concurrent model load races and reconciliation.
 - [ ] Ensure all nodes enforce CPU/GPU/RAM/VRAM/temperature/queue policy locally; reject gateway overcommit.
-- [ ] Verify local Ollama URL validation prevents unintended remote SSRF or access to host metadata; make local-provider endpoint configurable but policy-controlled.
+- [x] (2026-11-08, NODE-SPEC 10.1) Verify local Ollama URL validation prevents unintended remote SSRF or access to host metadata; make local-provider endpoint configurable but policy-controlled.
 - [ ] Standardize structured, redacted logs and stable health/status schema across languages.
 
 ### P1.4 Protocol ownership and NodeBridge lifecycle

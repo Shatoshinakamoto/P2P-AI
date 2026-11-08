@@ -301,3 +301,62 @@ fn enroll_token_file_rules() {
     assert!(config::read_enroll_token(&dir.join("missing")).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// --- ollama_url policy (NODE-SPEC 10.1, SSRF defence CWE-918) ---
+#[test]
+fn ollama_url_vectors() {
+    let v = vectors();
+    for c in v["ollama_url"]["urls"].as_array().unwrap() {
+        let url = c["url"].as_str().unwrap();
+        let allow = c["allow_remote"].as_bool().unwrap();
+        let ok = p2pnode::netpolicy::check_url(url, allow).is_ok();
+        assert_eq!(ok, c["expect"] == "ok", "{url} allow_remote={allow}");
+    }
+}
+
+#[test]
+fn ollama_address_vectors() {
+    let v = vectors();
+    for c in v["ollama_url"]["addresses"].as_array().unwrap() {
+        let ip: std::net::IpAddr = c["ip"].as_str().unwrap().parse().unwrap();
+        let got = p2pnode::netpolicy::address_allowed(
+            ip,
+            c["scheme"].as_str().unwrap(),
+            c["allow_remote"].as_bool().unwrap(),
+        );
+        assert_eq!(got, c["expect"] == "allow", "{c}");
+    }
+}
+
+#[test]
+fn ollama_resolver_filters_metadata() {
+    use std::net::SocketAddr;
+    let meta: SocketAddr = "169.254.169.254:80".parse().unwrap();
+    let local: SocketAddr = "127.0.0.1:11434".parse().unwrap();
+    assert!(p2pnode::netpolicy::filter_addrs(vec![meta], "http", false).is_err());
+    assert_eq!(
+        p2pnode::netpolicy::filter_addrs(vec![meta, local], "http", false).unwrap(),
+        vec![local]
+    );
+}
+
+#[test]
+fn config_rejects_metadata_ollama_url() {
+    let base = format!(
+        r#"{{"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":"{}""#,
+        "0".repeat(64)
+    );
+    assert!(p2pnode::config::parse(&format!(
+        r#"{base},"ollama_url":"http://169.254.169.254"}}"#
+    ))
+    .is_err());
+    assert!(p2pnode::config::parse(&format!(
+        r#"{base},"ollama_url":"https://8.8.8.8","ollama_allow_remote":"yes"}}"#
+    ))
+    .is_err());
+    let c = p2pnode::config::parse(&format!(
+        r#"{base},"ollama_url":"https://8.8.8.8","ollama_allow_remote":true}}"#
+    ))
+    .unwrap();
+    assert!(c.ollama_allow_remote);
+}

@@ -16,6 +16,8 @@ pub struct Config {
     /// File holding the gateway enrollment token (sent on hello); empty = none.
     pub enroll_token_file: PathBuf,
     pub ollama_url: String,
+    /// Permit a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
+    pub ollama_allow_remote: bool,
     pub mode: String,
     pub max_loaded_models: usize,
     pub allowed_models: Vec<String>,
@@ -96,6 +98,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         identity_key_file: PathBuf::from(s(&v, "identity_key_file", "node.key")?),
         enroll_token_file: PathBuf::from(s(&v, "enroll_token_file", "")?),
         ollama_url: s(&v, "ollama_url", "http://127.0.0.1:11434")?,
+        ollama_allow_remote: b(&v, "ollama_allow_remote", false)?,
         mode: s(&v, "mode", "PUBLIC")?,
         max_loaded_models: f(&v, "max_loaded_models", 2.0)?.max(-1.0) as i64 as usize,
         allowed_models: match get(&v, "allowed_models") {
@@ -152,6 +155,8 @@ pub fn parse(text: &str) -> Result<Config, String> {
     if !(c.gateway_url.starts_with("http://") || c.gateway_url.starts_with("https://")) {
         return Err("gateway_url must be http(s)".into());
     }
+    // SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
+    crate::netpolicy::check_url(&c.ollama_url, c.ollama_allow_remote)?;
     if c.gateway_public_key_hex.len() != 64
         || !c
             .gateway_public_key_hex

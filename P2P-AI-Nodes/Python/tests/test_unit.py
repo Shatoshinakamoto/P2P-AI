@@ -155,3 +155,43 @@ def test_detect_override_infers_backend_from_vendor():
     hw = hardware.detect({"gpus": [{"vendor": "amd", "model": "RX 7900", "vram_gb": 24}], "ram_gb": 32, "cpu_cores": 8})
     assert hw["gpus"][0]["backend"] == "rocm"
 
+
+
+# --- ollama_url policy (NODE-SPEC 10.1, SSRF defence CWE-918) ---
+from p2pnode import netpolicy  # noqa: E402
+
+
+@pytest.mark.parametrize("c", V["ollama_url"]["urls"], ids=lambda c: c["url"] or "<empty>")
+def test_ollama_url_vectors(c):
+    if c["expect"] == "ok":
+        netpolicy.check_url(c["url"], c["allow_remote"])
+    else:
+        with pytest.raises(netpolicy.PolicyError):
+            netpolicy.check_url(c["url"], c["allow_remote"])
+
+
+@pytest.mark.parametrize("c", V["ollama_url"]["addresses"], ids=lambda c: f'{c["ip"]}-{c["scheme"]}-{c["allow_remote"]}')
+def test_ollama_address_vectors(c):
+    assert netpolicy.address_allowed(c["ip"], c["scheme"], c["allow_remote"]) == (c["expect"] == "allow")
+
+
+def _cfg(**kw):
+    base = {"node_name": "n", "gateway_url": "http://127.0.0.1:1", "gateway_id": "g", "gateway_public_key_hex": "0" * 64}
+    base.update(kw)
+    return json.dumps(base)
+
+
+def test_config_rejects_metadata_ollama_url():
+    with pytest.raises(config.ConfigError):
+        config.parse(_cfg(ollama_url="http://169.254.169.254"))
+    with pytest.raises(config.ConfigError):
+        config.parse(_cfg(ollama_url="https://8.8.8.8", ollama_allow_remote="yes"))
+    assert config.parse(_cfg(ollama_url="https://8.8.8.8", ollama_allow_remote=True))["ollama_allow_remote"] is True
+
+
+def test_connect_checked_refuses_resolved_metadata(monkeypatch):
+    # A name that passes the text check but resolves to a blocked address (DNS rebinding) must not be connected to.
+    import socket
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("169.254.169.254", 80))])
+    with pytest.raises(netpolicy.PolicyError):
+        netpolicy.connect_checked("rebind.example", 80, "http", False, 1)

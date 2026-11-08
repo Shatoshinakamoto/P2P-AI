@@ -1,6 +1,7 @@
 // Config (NODE-SPEC section 10): same keys/defaults/validation as every other implementation.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { checkUrl, PolicyError } from "./netpolicy.js";
 
 export const VERSION = "0.1.0";
 export const MODES = ["PUBLIC", "PRIVATE", "TRUSTED", "ADMIN_ONLY", "DISABLED"];
@@ -8,7 +9,7 @@ export const HARD_MAX_MODELS = 2;
 
 export interface Config {
   node_name: string; gateway_url: string; gateway_id: string; gateway_public_key_hex: string;
-  identity_key_file: string; enroll_token_file: string; ollama_url: string; mode: string; max_loaded_models: number;
+  identity_key_file: string; enroll_token_file: string; ollama_url: string; ollama_allow_remote: boolean; mode: string; max_loaded_models: number;
   allowed_models: string[]; allow_pull: boolean; auto_load: boolean; max_context_tokens: number; max_gpu_util_pct: number;
   max_cpu_util_pct: number; max_temp_c: number; heartbeat_interval_s: number; rate_limit_per_min: number;
   max_concurrent_jobs: number; compress_min_bytes: number; compress_results: boolean;
@@ -23,7 +24,7 @@ export class ConfigError extends Error {}
 export function defaults(): Config {
   return {
     node_name: "", gateway_url: "", gateway_id: "", gateway_public_key_hex: "", identity_key_file: "node.key", enroll_token_file: "",
-    ollama_url: "http://127.0.0.1:11434", mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false, auto_load: false,
+    ollama_url: "http://127.0.0.1:11434", ollama_allow_remote: false, mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false, auto_load: false,
     max_context_tokens: 8192, max_gpu_util_pct: 95, max_cpu_util_pct: 95, max_temp_c: 85, heartbeat_interval_s: 5,
     rate_limit_per_min: 60, max_concurrent_jobs: 2, compress_min_bytes: 1024, compress_results: true,
     max_decompressed_bytes: 16 * 1024 * 1024, max_prompt_bytes: 1024 * 1024,
@@ -46,6 +47,9 @@ export function parse(text: string): Config {
   for (const k of ["node_name", "gateway_url", "gateway_id"])
     if (typeof cfg[k] !== "string" || !cfg[k]) throw new ConfigError(`${k} is required`);
   if (!/^https?:\/\//.test(cfg.gateway_url)) throw new ConfigError("gateway_url must be http(s)");
+  if (typeof cfg.ollama_allow_remote !== "boolean") throw new ConfigError("ollama_allow_remote must be true or false");
+  // SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
+  try { checkUrl(cfg.ollama_url, cfg.ollama_allow_remote); } catch (e) { throw new ConfigError(e instanceof PolicyError ? e.message : "ollama_url invalid"); }
   if (!/^[0-9a-f]{64}$/.test(cfg.gateway_public_key_hex)) throw new ConfigError("gateway_public_key_hex must be 64 hex chars");
   if (!MODES.includes(cfg.mode)) throw new ConfigError("mode invalid");
   if (!(Number(cfg.max_loaded_models) >= 0)) throw new ConfigError("max_loaded_models must be >= 0");

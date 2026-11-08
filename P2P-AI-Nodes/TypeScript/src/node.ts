@@ -23,7 +23,7 @@ export class Node {
   constructor(public cfg: Config, ollama?: OllamaLike) {
     this.ident = Identity.loadOrCreate(cfg.identity_key_file);
     this.enroll = readEnrollToken(cfg.enroll_token_file);
-    this.ollama = ollama ?? new OllamaClient(cfg.ollama_url);
+    this.ollama = ollama ?? new OllamaClient(cfg.ollama_url, cfg.ollama_allow_remote);
     this.gw = new Http(cfg.gateway_url, cfg.tls);
     this.verifier = new EnvelopeVerifier(cfg.gateway_id, Buffer.from(cfg.gateway_public_key_hex, "hex"));
     this.hw = detect(cfg.hardware);

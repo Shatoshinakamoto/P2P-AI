@@ -10,6 +10,8 @@ import { DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, 
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
 import { preparePrompt, RateLimiter } from "../src/executor.js";
 import { parse, ConfigError } from "../src/config.js";
+import { checkUrl, addressAllowed, PolicyError, policyLookup } from "../src/netpolicy.js";
+import dns from "node:dns";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const V = JSON.parse(readFileSync(path.resolve(here, "../../../spec/vectors.json"), "utf8"));
@@ -121,4 +123,33 @@ test("enroll_token_file is read from its own file and fails closed", async () =>
   for (const bad of ["short", "enroll token 0123456789", "enroll-token-0123\r\nX-Evil: 1"])
     assert.throws(() => readEnrollToken(w("bad", bad)), ConfigError);
   assert.throws(() => readEnrollToken(path.join(dir, "missing")), ConfigError);
+});
+
+// --- ollama_url policy (NODE-SPEC 10.1, SSRF defence CWE-918) ---
+test("ollama_url vectors", () => {
+  for (const c of V.ollama_url.urls) {
+    if (c.expect === "ok") assert.doesNotThrow(() => checkUrl(c.url, c.allow_remote), c.url);
+    else assert.throws(() => checkUrl(c.url, c.allow_remote), PolicyError, c.url);
+  }
+});
+
+test("ollama address vectors", () => {
+  for (const c of V.ollama_url.addresses)
+    assert.equal(addressAllowed(c.ip, c.scheme, c.allow_remote), c.expect === "allow", `${c.ip} ${c.scheme} ${c.allow_remote}`);
+});
+
+test("config rejects metadata ollama_url and non-boolean ollama_allow_remote", () => {
+  const base = { node_name: "n", gateway_url: "http://127.0.0.1:1", gateway_id: "g", gateway_public_key_hex: "0".repeat(64) };
+  assert.throws(() => parse(JSON.stringify({ ...base, ollama_url: "http://169.254.169.254" })), ConfigError);
+  assert.throws(() => parse(JSON.stringify({ ...base, ollama_url: "https://8.8.8.8", ollama_allow_remote: "yes" })), ConfigError);
+  assert.equal(parse(JSON.stringify({ ...base, ollama_url: "https://8.8.8.8", ollama_allow_remote: true })).ollama_allow_remote, true);
+});
+
+test("policy lookup refuses a name that resolves to metadata (DNS rebinding)", async (t) => {
+  t.mock.method(dns, "lookup", (_h: string, _o: any, cb: any) => cb(null, [{ address: "169.254.169.254", family: 4 }]));
+  const err: any = await new Promise((resolve) => policyLookup("http", false)("rebind.example", { all: true }, (e: any) => resolve(e)));
+  assert.ok(err instanceof PolicyError);
+  t.mock.method(dns, "lookup", (_h: string, _o: any, cb: any) => cb(null, [{ address: "169.254.169.254", family: 4 }, { address: "127.0.0.1", family: 4 }]));
+  const addr: any = await new Promise((resolve) => policyLookup("http", false)("mixed.example", {}, (_e: any, a: any) => resolve(a)));
+  assert.equal(addr, "127.0.0.1");
 });

@@ -25,6 +25,26 @@ impl Client {
         }
     }
 
+    /// Client whose every DNS answer passes the NODE-SPEC 10.1 address policy (provider Ollama only).
+    /// SECURITY: ureq connects only to resolver-returned addresses, so metadata/remote hosts are refused (CWE-918).
+    pub fn new_with_policy(base: &str, timeout: Duration, allow_remote: bool) -> Self {
+        let scheme = if base.starts_with("https://") {
+            "https"
+        } else {
+            "http"
+        };
+        Client {
+            base: base.trim_end_matches('/').to_string(),
+            agent: ureq::AgentBuilder::new()
+                .timeout(timeout)
+                .resolver(crate::netpolicy::PolicyResolver {
+                    scheme,
+                    allow_remote,
+                })
+                .build(),
+        }
+    }
+
     fn call(
         &self,
         method: &str,

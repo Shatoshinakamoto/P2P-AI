@@ -31,7 +31,7 @@ struct Node::StatusSrv {
 };
 
 Node::Node(const Config& c)
-    : cfg(c), ident(new Identity(Identity::load_or_create(c.identity_key_file))), ollama(std::make_shared<Ollama>(c.ollama_url)),
+    : cfg(c), ident(new Identity(Identity::load_or_create(c.identity_key_file))), ollama(std::make_shared<Ollama>(c.ollama_url, c.ollama_allow_remote)),
       gw_(new HttpClient(c.gateway_url, 30, c.tls)), verifier_(c.gateway_id, must_hex(c.gateway_public_key_hex)) {
   enroll_ = read_enroll_token(cfg.enroll_token_file);  // fail closed on a bad token file
   hw = detect_hardware(cfg);

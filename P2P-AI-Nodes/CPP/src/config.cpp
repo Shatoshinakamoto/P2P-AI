@@ -71,6 +71,7 @@ Config parse_config(const std::string& text) {
   c.identity_key_file = S(v, "identity_key_file", "node.key");
   c.enroll_token_file = S(v, "enroll_token_file", "");
   c.ollama_url = S(v, "ollama_url", "http://127.0.0.1:11434");
+  c.ollama_allow_remote = B(v, "ollama_allow_remote", false);
   c.mode = S(v, "mode", "PUBLIC");
   double mlm = F(v, "max_loaded_models", 2);
   if (mlm < 0) throw runtime_error("max_loaded_models must be >= 0");
@@ -120,6 +121,8 @@ Config parse_config(const std::string& text) {
   if (!c.tls.client_key_file.empty() && c.tls.client_cert_file.empty()) throw runtime_error("tls.client_key_file needs tls.client_cert_file");
   // Ollama is a local loopback service; TLS to it is out of scope (NODE-SPEC).
   if (!plain(c.ollama_url)) throw runtime_error("ollama_url must be http://");
+  // SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
+  check_ollama_url(c.ollama_url, c.ollama_allow_remote);
   std::vector<uint8_t> k;
   if (c.gateway_public_key_hex.size() != 64 || !hex_decode(c.gateway_public_key_hex, k)) throw runtime_error("gateway_public_key_hex must be 64 hex chars");
   if (c.mode != "PUBLIC" && c.mode != "PRIVATE" && c.mode != "TRUSTED" && c.mode != "ADMIN_ONLY" && c.mode != "DISABLED") throw runtime_error("mode invalid");

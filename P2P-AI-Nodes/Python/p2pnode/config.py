@@ -2,13 +2,16 @@
 import json
 import os
 
+from . import netpolicy
+
 VERSION = "0.1.0"
 MODES = ("PUBLIC", "PRIVATE", "TRUSTED", "ADMIN_ONLY", "DISABLED")
 HARD_MAX_MODELS = 2
 
 DEFAULTS = {
     "node_name": "", "gateway_url": "", "gateway_id": "", "gateway_public_key_hex": "",
-    "identity_key_file": "node.key", "enroll_token_file": "", "ollama_url": "http://127.0.0.1:11434", "mode": "PUBLIC",
+    "identity_key_file": "node.key", "enroll_token_file": "", "ollama_url": "http://127.0.0.1:11434", "ollama_allow_remote": False,
+    "mode": "PUBLIC",
     "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "auto_load": False, "max_context_tokens": 8192,
     "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "heartbeat_interval_s": 5.0,
     "rate_limit_per_min": 60, "max_concurrent_jobs": 2, "compress_min_bytes": 1024, "compress_results": True,
@@ -32,6 +35,13 @@ def validate(cfg):
             raise ConfigError(f"{k} is required")
     if not cfg["gateway_url"].startswith(("http://", "https://")):
         raise ConfigError("gateway_url must be http(s)")
+    if not isinstance(cfg["ollama_allow_remote"], bool):
+        raise ConfigError("ollama_allow_remote must be true or false")
+    try:
+        # SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
+        netpolicy.check_url(cfg["ollama_url"], cfg["ollama_allow_remote"])
+    except netpolicy.PolicyError as e:
+        raise ConfigError(str(e)) from e
     if not _is_hex(cfg["gateway_public_key_hex"].lower(), 64):
         raise ConfigError("gateway_public_key_hex must be 64 hex chars")
     if cfg["mode"] not in MODES:

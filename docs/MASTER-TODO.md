@@ -103,7 +103,7 @@ From [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16 and [
 - [ ] Gateway certificate: backup pin and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
 - [ ] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3)
 - [ ] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3)
-- [ ] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3)
+- [x] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 10.1, [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md).
 - [ ] Real GPU tests for AMD, Intel and Apple (mocked today); `amd-smi` and DXGI detection. (NODE-SPEC section 8; REQUIREMENTS R-067)
 - [ ] Node GUI: launch the Tkinter prototype; status dashboard; cross-platform tray app and installers. (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
 - [ ] Installer or one-command setup for compute suppliers. (REQUIREMENTS R-001; platform-roadmap section 5)

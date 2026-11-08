@@ -5,6 +5,7 @@ pub mod crypto;
 pub mod executor;
 pub mod http;
 pub mod models;
+pub mod netpolicy;
 pub mod node;
 pub mod ollama;
 pub mod policy;

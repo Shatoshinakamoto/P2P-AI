@@ -1345,5 +1345,514 @@
   "plain_sha256": "7e12935fa2aa6ed0dd67749ef9b5d4b54fb4207fbada2b821302fbdfe671dbb2",
   "bomb_gzip_b64": "H4sIAAAAAAACCuzBAQEAAACAkP6v7ggKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA24MDEgAAAABB/1/3I1QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALgKZUfPL0BLTAA=",
   "bomb_limit": 1000000
+ },
+ "ollama_url": {
+  "urls": [
+   {
+    "url": "http://127.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://localhost:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://ollama:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://Ollama:11434/",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://p2p_ollama:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://host.docker.internal:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://[::1]:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://10.0.0.5:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://172.18.0.3:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://192.168.1.20",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "http://[fd12:3456::1]:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "https://ollama.example:11434",
+    "allow_remote": false,
+    "expect": "ok"
+   },
+   {
+    "url": "https://203.0.113.10:11434",
+    "allow_remote": true,
+    "expect": "ok"
+   },
+   {
+    "url": "https://[2001:db8::10]:11434",
+    "allow_remote": true,
+    "expect": "ok"
+   },
+   {
+    "url": "",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "ftp://127.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "file:///etc/passwd",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "HTTP://127.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http:///api",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://169.254.169.254",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "https://169.254.169.254",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[fe80::1]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[fd00:ec2::254]",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[::ffff:169.254.169.254]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[::ffff:a9fe:a9fe]",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "https://[64:ff9b::a9fe:a9fe]",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://0.0.0.0:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[::]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://224.0.0.1",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://255.255.255.255",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "https://100.100.100.200",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "https://168.63.129.16",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://metadata.google.internal",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://metadata.google.internal.",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://METADATA",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://instance-data",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://8.8.8.8:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://203.0.113.10:11434",
+    "allow_remote": true,
+    "expect": "reject"
+   },
+   {
+    "url": "http://100.64.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://user:pass@127.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:11434/api",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:11434?x=1",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:11434#f",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://2130706433:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://0x7f.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://010.0.0.1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:0",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:99999",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1:11a",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[fe80::1%25eth0]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://exa mple:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://a..b:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://-bad:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://127.0.0.1\\@evil:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[::1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://[127.0.0.1]:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://::1:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   },
+   {
+    "url": "http://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:11434",
+    "allow_remote": false,
+    "expect": "reject"
+   }
+  ],
+  "addresses": [
+   {
+    "ip": "127.0.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "127.8.9.10",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "::1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "10.1.2.3",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "172.16.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "172.31.255.255",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "192.168.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "fd12::1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "::ffff:127.0.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "allow"
+   },
+   {
+    "ip": "172.32.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "172.15.255.255",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "169.254.169.254",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "169.254.169.254",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "fe80::1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "fd00:ec2::254",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "0.0.0.0",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "0.1.2.3",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "::",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "224.0.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "ff02::1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "240.0.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "255.255.255.255",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "::ffff:169.254.169.254",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "64:ff9b::a9fe:a9fe",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "100.100.100.200",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "168.63.129.16",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "100.64.0.1",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "8.8.8.8",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "8.8.8.8",
+    "scheme": "http",
+    "allow_remote": true,
+    "expect": "deny"
+   },
+   {
+    "ip": "8.8.8.8",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "allow"
+   },
+   {
+    "ip": "64:ff9b::808:808",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "allow"
+   },
+   {
+    "ip": "2001:4860:4860::8888",
+    "scheme": "http",
+    "allow_remote": false,
+    "expect": "deny"
+   },
+   {
+    "ip": "2001:4860:4860::8888",
+    "scheme": "https",
+    "allow_remote": true,
+    "expect": "allow"
+   }
+  ]
  }
 }

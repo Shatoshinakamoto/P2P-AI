@@ -105,6 +105,53 @@ v["compression"] = {"plain_utf8": text.decode(), "gzip_b64": base64.b64encode(gz
                     "bomb_gzip_b64": base64.b64encode(gzip.compress(b"\0" * 5_000_000, mtime=0)).decode(),
                     "bomb_limit": 1_000_000}
 
+# ollama_url policy (NODE-SPEC section 10.1; SSRF defence, CWE-918). Config-time check of the URL text, and the
+# connect-time check every resolved address must pass. Expect "ok"/"reject" for URLs, "allow"/"deny" for addresses.
+def ou(url, expect, allow_remote=False):
+    return {"url": url, "allow_remote": allow_remote, "expect": expect}
+def oa(ip, expect, scheme="http", allow_remote=False):
+    return {"ip": ip, "scheme": scheme, "allow_remote": allow_remote, "expect": expect}
+v["ollama_url"] = {
+    "urls": [
+        ou("http://127.0.0.1:11434", "ok"), ou("http://localhost:11434", "ok"), ou("http://ollama:11434", "ok"),
+        ou("http://Ollama:11434/", "ok"), ou("http://p2p_ollama:11434", "ok"), ou("http://host.docker.internal:11434", "ok"),
+        ou("http://[::1]:11434", "ok"), ou("http://10.0.0.5:11434", "ok"), ou("http://172.18.0.3:11434", "ok"),
+        ou("http://192.168.1.20", "ok"), ou("http://[fd12:3456::1]:11434", "ok"), ou("https://ollama.example:11434", "ok"),
+        ou("https://203.0.113.10:11434", "ok", True), ou("https://[2001:db8::10]:11434", "ok", True),
+        ou("", "reject"), ou("ftp://127.0.0.1:11434", "reject"), ou("file:///etc/passwd", "reject"),
+        ou("HTTP://127.0.0.1:11434", "reject"), ou("http://", "reject"), ou("http:///api", "reject"),
+        ou("http://169.254.169.254", "reject"), ou("https://169.254.169.254", "reject", True),
+        ou("http://[fe80::1]:11434", "reject"), ou("http://[fd00:ec2::254]", "reject", True),
+        ou("http://[::ffff:169.254.169.254]:11434", "reject"), ou("http://[::ffff:a9fe:a9fe]", "reject"),
+        ou("https://[64:ff9b::a9fe:a9fe]", "reject", True), ou("http://0.0.0.0:11434", "reject"), ou("http://[::]:11434", "reject"),
+        ou("http://224.0.0.1", "reject"), ou("http://255.255.255.255", "reject"), ou("https://100.100.100.200", "reject", True),
+        ou("https://168.63.129.16", "reject", True), ou("http://metadata.google.internal", "reject"),
+        ou("http://metadata.google.internal.", "reject"), ou("http://METADATA", "reject"), ou("http://instance-data", "reject"),
+        ou("http://8.8.8.8:11434", "reject"), ou("http://203.0.113.10:11434", "reject", True), ou("http://100.64.0.1:11434", "reject"),
+        ou("http://user:pass@127.0.0.1:11434", "reject"), ou("http://127.0.0.1:11434/api", "reject"),
+        ou("http://127.0.0.1:11434?x=1", "reject"), ou("http://127.0.0.1:11434#f", "reject"),
+        ou("http://2130706433:11434", "reject"), ou("http://127.1:11434", "reject"), ou("http://0x7f.0.0.1:11434", "reject"),
+        ou("http://010.0.0.1:11434", "reject"), ou("http://127.0.0.1:0", "reject"), ou("http://127.0.0.1:99999", "reject"),
+        ou("http://127.0.0.1:", "reject"), ou("http://127.0.0.1:11a", "reject"), ou("http://[fe80::1%25eth0]:11434", "reject"),
+        ou("http://exa mple:11434", "reject"), ou("http://a..b:11434", "reject"), ou("http://-bad:11434", "reject"),
+        ou("http://127.0.0.1\\@evil:11434", "reject"), ou("http://[::1:11434", "reject"), ou("http://[127.0.0.1]:11434", "reject"),
+        ou("http://::1:11434", "reject"), ou("http://" + "a" * 64 + ":11434", "reject"),
+    ],
+    "addresses": [
+        oa("127.0.0.1", "allow"), oa("127.8.9.10", "allow"), oa("::1", "allow"), oa("10.1.2.3", "allow"),
+        oa("172.16.0.1", "allow"), oa("172.31.255.255", "allow"), oa("192.168.0.1", "allow"), oa("fd12::1", "allow"),
+        oa("::ffff:127.0.0.1", "allow"), oa("172.32.0.1", "deny"), oa("172.15.255.255", "deny"),
+        oa("169.254.169.254", "deny"), oa("169.254.169.254", "deny", "https", True), oa("fe80::1", "deny"),
+        oa("fd00:ec2::254", "deny", "https", True), oa("0.0.0.0", "deny"), oa("0.1.2.3", "deny"), oa("::", "deny"),
+        oa("224.0.0.1", "deny"), oa("ff02::1", "deny"), oa("240.0.0.1", "deny"), oa("255.255.255.255", "deny"),
+        oa("::ffff:169.254.169.254", "deny", "https", True), oa("64:ff9b::a9fe:a9fe", "deny", "https", True),
+        oa("100.100.100.200", "deny", "https", True), oa("168.63.129.16", "deny", "https", True),
+        oa("100.64.0.1", "deny"), oa("8.8.8.8", "deny"), oa("8.8.8.8", "deny", "http", True),
+        oa("8.8.8.8", "allow", "https", True), oa("64:ff9b::808:808", "allow", "https", True),
+        oa("2001:4860:4860::8888", "deny"), oa("2001:4860:4860::8888", "allow", "https", True),
+    ],
+}
+
 out = pathlib.Path(__file__).with_name("vectors.json")
 out.write_text(json.dumps(v, indent=1) + "\n")
 print("wrote", out, len(v["policy"]), "policy cases")

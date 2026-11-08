@@ -1,5 +1,6 @@
 // Minimal Ollama HTTP client (tags/ps/load/unload/pull/stream).
 import { Http } from "./http.js";
+import { checkUrl, policyLookup } from "./netpolicy.js";
 
 export interface Tag { name: string; digest: string; size: number }
 export interface Running { name: string; digest: string; vram_bytes: number; size: number }
@@ -11,7 +12,12 @@ export interface OllamaLike {
 
 export class OllamaClient implements OllamaLike {
   private h: Http;
-  constructor(base: string) { this.h = new Http(base, undefined, 600000); }
+  /** @param allowRemote config `ollama_allow_remote`; the NODE-SPEC 10.1 policy is always on. */
+  constructor(base: string, allowRemote = false) {
+    // SECURITY: config-time URL check, then a connect-time check of every resolved address (CWE-918).
+    const p = checkUrl(base, allowRemote);
+    this.h = new Http(base, undefined, 600000, policyLookup(p.scheme, allowRemote));
+  }
   async tags(): Promise<Tag[]> {
     const r = await this.h.json("GET", "/api/tags");
     return (r.models ?? []).map((m: any) => ({ name: m.name ?? m.model, digest: String(m.digest ?? "").toLowerCase(), size: m.size ?? 0 }));

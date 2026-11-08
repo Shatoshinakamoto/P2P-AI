@@ -30,6 +30,7 @@ The skipped/opt-in test is the real-Ollama test (`P2P_REAL_OLLAMA=1`); Ollama wa
 | Tool-call / chat passthrough (Ollama `/api/chat`) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Rate limit + concurrency limit + cancel | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Loopback status endpoint (`/healthz`, `/status`) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `ollama_url` SSRF policy, checked on every resolved address (NODE-SPEC 10.1) | ✅ | ✅ | ✅ | ✅ | ✅ (local only: no Ollama https) |
 | TLS to gateway (https) | ✅ | ✅ | ✅ | ✅ (system roots) | ✅ (OpenSSL build; Windows: sidecar) |
 | mTLS / CA file / cert pinning | ✅ | ✅ | ✅ | ❌ (config rejects) | ✅ |
 | Config GUI | tkinter ([`Python/gui`](Python/gui)) | plan | plan | plan | plan |

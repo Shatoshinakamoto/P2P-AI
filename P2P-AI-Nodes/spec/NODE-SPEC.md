@@ -105,7 +105,7 @@ never by vendor. Not implemented: `amd-smi`, DXGI, Intel on Linux (only via `har
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
-max_decompressed_bytes, max_prompt_bytes, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
+max_decompressed_bytes, max_prompt_bytes, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
 
 `enroll_token_file` (string, default empty; all five nodes): path of a file holding the gateway enrollment token
@@ -122,6 +122,34 @@ itself after its Ollama restarts.
 
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
+
+### 10.1 `ollama_url` policy (SSRF defence, CWE-918; vectors `ollama_url`)
+The node only talks to its *own* provider Ollama. `ollama_allow_remote` (bool, default `false`; a non-boolean is a config
+error) is the only switch. Every language implements the same two checks, and both fail closed.
+
+**Config-time check of the URL text** (exit code 2 on failure). The URL is parsed by this rule, not by a URL library,
+so that every language accepts exactly the same strings:
+1. It starts with `http://` or `https://` (lower case).
+2. The rest contains none of `@ ? # % \`, whitespace or control characters (no userinfo, query, fragment, escapes).
+3. Authority = up to the first `/`; the path after it must be empty or `/`.
+4. Host: `[v6]` (must parse as IPv6) or a name/IPv4 without `:`. Optional `:port` = 1-5 digits, 1-65535.
+5. Host is lower-cased and one trailing `.` removed. A host made of digits and dots, or starting with `0x`, must be a
+   strict dotted quad (four decimal octets 0-255, no leading zeros), else rejected (`127.1`, `2130706433`, `0x7f.0.0.1`,
+   `010.0.0.1`). Names: labels of `[a-z0-9_-]`, 1-63 chars, not starting or ending with `-`, total ≤ 253.
+6. Names `metadata`, `metadata.google.internal`, `metadata.goog`, `instance-data`, `instance-data.ec2.internal` are
+   rejected. An IP literal must pass the address check below.
+
+**Connect-time check of every resolved address** (DNS-rebinding safe: the node connects only to addresses that pass,
+and fails the request when none do). IPv4-mapped (`::ffff:0:0/96`) and NAT64 (`64:ff9b::/96`) addresses are checked
+as their embedded IPv4 address. Classes:
+- *blocked, always*: `0.0.0.0/8`, `169.254.0.0/16` (cloud metadata), `224.0.0.0/4`, `240.0.0.0/4`, `100.100.100.200`,
+  `168.63.129.16`, `::`, `fe80::/10`, `ff00::/8`, `fd00:ec2::254`.
+- *local, allowed*: `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `::1`, `fc00::/7` (Docker
+  networks and `host.docker.internal` are in these ranges).
+- *remote*: everything else, including CGNAT `100.64.0.0/10`. Allowed only when `ollama_allow_remote` is `true`
+  **and** the URL is `https://` (prompts never cross the internet in clear text).
+
+The policy covers `ollama_url` only; `gateway_url` is expected to be remote.
 
 CLI (all languages): `--config <file>` (or env `P2P_NODE_CONFIG`), `--once` (register + one heartbeat cycle, then exit),
 `--print-capabilities`, `--version`. Exit codes: 0 ok, 1 runtime failure, 2 invalid config/usage.

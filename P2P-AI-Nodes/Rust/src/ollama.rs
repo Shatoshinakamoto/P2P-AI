@@ -35,9 +35,16 @@ fn digest_of(m: &Value) -> String {
 }
 
 impl Ollama {
+    /// Provider-Ollama client, local addresses only (NODE-SPEC 10.1 with `ollama_allow_remote` = false).
     pub fn new(base: &str) -> Self {
+        Self::with_policy(base, false)
+    }
+
+    /// Provider-Ollama client with the NODE-SPEC 10.1 connect-time address policy.
+    /// The URL text itself is checked in `config::parse` (`netpolicy::check_url`).
+    pub fn with_policy(base: &str, allow_remote: bool) -> Self {
         Ollama {
-            c: Client::new(base, Duration::from_secs(600)),
+            c: Client::new_with_policy(base, Duration::from_secs(600), allow_remote),
         }
     }
     pub fn tags(&self) -> Result<Vec<Tag>, HttpErr> {

@@ -45,12 +45,14 @@ type Config struct {
 	GatewayPublicKeyHex string `json:"gateway_public_key_hex"`
 	IdentityKeyFile     string `json:"identity_key_file"`
 	// EnrollTokenFile names a file holding the gateway enrollment token, sent on hello.
-	EnrollTokenFile string   `json:"enroll_token_file"`
-	OllamaURL       string   `json:"ollama_url"`
-	Mode            string   `json:"mode"`
-	MaxLoadedModels int      `json:"max_loaded_models"`
-	AllowedModels   []string `json:"allowed_models"`
-	AllowPull       bool     `json:"allow_pull"`
+	EnrollTokenFile string `json:"enroll_token_file"`
+	OllamaURL       string `json:"ollama_url"`
+	// OllamaAllowRemote permits a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
+	OllamaAllowRemote bool     `json:"ollama_allow_remote"`
+	Mode              string   `json:"mode"`
+	MaxLoadedModels   int      `json:"max_loaded_models"`
+	AllowedModels     []string `json:"allowed_models"`
+	AllowPull         bool     `json:"allow_pull"`
 	// AutoLoad re-loads one allowed, already-installed model when Ollama has none loaded
 	// (e.g. after the provider Ollama restarts). Never pulls. Default false.
 	AutoLoad             bool           `json:"auto_load"`
@@ -125,6 +127,10 @@ func ParseConfig(data []byte) (Config, error) {
 	}
 	if !strings.HasPrefix(c.OllamaURL, "http://") && !strings.HasPrefix(c.OllamaURL, "https://") {
 		return c, cfgErr("ollama_url must be http(s)")
+	}
+	// SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
+	if _, err := CheckOllamaURL(c.OllamaURL, c.OllamaAllowRemote); err != nil {
+		return c, cfgErr("%v", err)
 	}
 	if err := validateTLSConfig(c.GatewayURL, c.TLS); err != nil {
 		return c, cfgErr("tls: %v", err)

@@ -22,9 +22,20 @@ type Ollama struct{ c *Client }
 
 func NewOllama(base string) (*Ollama, error) { return NewOllamaWithTLS(base, TLSConfig{}) }
 
-// NewOllamaWithTLS configures a separate trust policy for the provider-local Ollama endpoint.
+// NewOllamaWithTLS configures a separate trust policy for the provider-local Ollama endpoint (local only).
 func NewOllamaWithTLS(base string, tlsConfig TLSConfig) (*Ollama, error) {
-	c, err := NewClient(base, tlsConfig, 10*time.Minute)
+	return NewOllamaWithPolicy(base, tlsConfig, false)
+}
+
+// NewOllamaWithPolicy builds the provider-Ollama client with the NODE-SPEC 10.1 address policy.
+// allowRemote is config ollama_allow_remote. SECURITY: the URL is checked here and every resolved address is
+// checked again at connect time, so the node cannot be pointed at metadata or remote hosts (CWE-918).
+func NewOllamaWithPolicy(base string, tlsConfig TLSConfig, allowRemote bool) (*Ollama, error) {
+	p, err := CheckOllamaURL(base, allowRemote)
+	if err != nil {
+		return nil, err
+	}
+	c, err := newClient(base, tlsConfig, 10*time.Minute, policyControl(p.Scheme, allowRemote))
 	if err != nil {
 		return nil, err
 	}

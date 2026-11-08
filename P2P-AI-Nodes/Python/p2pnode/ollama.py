@@ -1,10 +1,14 @@
 """Minimal Ollama HTTP client (tags/ps/load/unload/pull/chat/generate). Talks only to the configured ollama_url."""
+from . import netpolicy
 from .httpx import Http
 
 
 class OllamaClient:
-    def __init__(self, base_url, timeout=600):
-        self.h = Http(base_url, timeout=timeout)
+    def __init__(self, base_url, timeout=600, allow_remote=False):
+        """:param allow_remote: config ``ollama_allow_remote``; the NODE-SPEC 10.1 address policy is always on."""
+        # SECURITY: config-time URL check, then a connect-time check of every resolved address (CWE-918).
+        netpolicy.check_url(base_url, allow_remote)
+        self.h = Http(base_url, timeout=timeout, addr_policy=allow_remote)
 
     def tags(self):
         r = self.h.json("GET", "/api/tags")

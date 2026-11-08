@@ -18,6 +18,15 @@
   - The file-mode check is skipped on Windows (no POSIX mode bits); use an ACL there.
 - **Verification:** `go test -race ./...` with the new tests and the mutation checks listed in the changelog; the entrypoint hardware harness (35 cases); `deploy/smoke.py` against the real gateway and Go node, 11/11 with approval off and 16/16 with approval on; `docker compose config -q` for all three Compose files. Docker on the maintainer's Windows 11 / Docker Desktop (`ca0e152`): the real-Ollama suite 193/0 with each of the five node images, and `deploy/compose.yml` 16/16 with approval on for each image.
 
+## 2026-11-08 — Node `ollama_url` SSRF policy
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-918 (server-side request forgery), CWE-20 (improper input validation), CWE-367 (check/use race via DNS rebinding), CWE-319 (clear-text transmission). No CVE.
+- **Severity:** not scored. Before this change a node config or `P2P_NODE_OLLAMA_URL` value could point any node at cloud metadata, other host services or an internet host, and the node would send prompts there and trust the replies.
+- **Affected:** P2P-AI-Nodes Python (`p2pnode/netpolicy.py`, `httpx.py`, `ollama.py`, `config.py`, `node.py`, GUI), TypeScript (`src/netpolicy.ts`, `http.ts`, `ollama.ts`, `config.ts`, `node.ts`), Go (`internal/node/netpolicy.go`, `httpc.go`, `ollama.go`, `config.go`, `node.go`), Rust (`src/netpolicy.rs`, `http.rs`, `ollama.rs`, `config.rs`, `node.rs`), C++ (`src/netpolicy.cpp`, `http.cpp`, `config.cpp`, `p2p.hpp`, `node.cpp`, `CMakeLists.txt`); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`.
+- **What changed:** NODE-SPEC 10.1. A hand-written URL grammar, identical in all five languages (no userinfo, query, fragment, escapes, paths or ambiguous numeric hosts), refuses bad values at start. Every connection to Ollama resolves the host, checks each address (blocked always: `0.0.0.0/8`, `169.254.0.0/16`, multicast, `240.0.0.0/4`, `100.100.100.200`, `168.63.129.16`, `::`, `fe80::/10`, `ff00::/8`, `fd00:ec2::254`; IPv4-mapped and NAT64 unwrapped) and connects only to an allowed address. Public addresses need `ollama_allow_remote: true` and https.
+- **Why it is secure now:** allow-list by address class at the trust boundary (NIST SP 800-53 SC-7, SI-10; OWASP API7:2023), checked on the address actually used (no rebinding window), failing closed.
+- **Verification:** shared vectors pass in all five languages (Python 170 passed, TypeScript 73/0, Go and Rust suites ok, C++ `p2pnode_tests` 37/37 without TLS, 43/43 with TLS); DNS-rebinding tests in each language with a resolver returning `169.254.169.254`. The five-image Docker run is pending on the owner's PC.
+
 ## 2026-11-07 — Development secrets committed in a root `.env`
 - **Type:** patch (secret exposure)
 - **CVE / CWE / advisory:** CWE-540 (sensitive information in source code), CWE-798 (hard-coded credentials). No CVE.

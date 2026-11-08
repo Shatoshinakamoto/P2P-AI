@@ -5,6 +5,7 @@
   "gateway_public_key_hex": "0000000000000000000000000000000000000000000000000000000000000000",
   "identity_key_file": "node.key",
   "ollama_url": "http://127.0.0.1:11434",
+  "ollama_allow_remote": false,
   "mode": "PUBLIC",
   "max_loaded_models": 2,
   "allowed_models": [],
