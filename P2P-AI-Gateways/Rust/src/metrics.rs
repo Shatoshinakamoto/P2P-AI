@@ -37,12 +37,20 @@ pub const MAX_ERROR_CODES: usize = 64;
 /// SECURITY: the result is a `&'static str` from a fixed set, so a client cannot create label values (CWE-400).
 pub fn classify_route(p: &str) -> &'static str {
     match p {
-        "/v1/chat/completions" | "/api/chat" | "/api/generate" => "inference",
-        "/v1/models" | "/api/tags" | "/api/version" => "models",
+        "/v1/chat/completions"
+        | "/api/chat"
+        | "/api/generate"
+        | "/v1/completions"
+        | "/v1/embeddings"
+        | "/api/embed"
+        | "/api/embeddings" => "inference",
+        "/v1/models" | "/api/tags" | "/api/version" | "/api/ps" | "/api/show" => "models",
         "/v1/usage" | "/v1/status" => "account",
         "/health" => "health",
         "/metrics" => "metrics",
         "/admin" => "ui",
+        "/api/pull" => "admin",
+        _ if p.starts_with("/v1/models/") => "models",
         _ if p.starts_with("/v1/admin/") => "admin",
         _ if p.starts_with("/v1/nodes/") => "nodes",
         _ if p.starts_with("/v1/jobs/") => "jobs",
@@ -269,6 +277,14 @@ mod tests {
             ("/v1/chat/completions", "inference"),
             ("/api/generate", "inference"),
             ("/api/tags", "models"),
+            ("/v1/completions", "inference"),
+            ("/v1/embeddings", "inference"),
+            ("/api/embed", "inference"),
+            ("/api/embeddings", "inference"),
+            ("/api/ps", "models"),
+            ("/api/show", "models"),
+            ("/v1/models/llama3.2:1b", "models"),
+            ("/api/pull", "admin"),
             ("/v1/admin/keys", "admin"),
             ("/v1/nodes/register", "nodes"),
             ("/v1/jobs/job-1", "jobs"),

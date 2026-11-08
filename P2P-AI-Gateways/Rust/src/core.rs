@@ -1,6 +1,7 @@
 //! core.rs: rate limiting, API keys, metering, compression, registry, validation, request signing, trust levels.
 //! Controls: CWE-770 (buckets/caps), CWE-307 (lockout), CWE-918 (SSRF), CWE-208 (constant-time),
-//! CWE-256 (hash-only key storage), NIST SC-5, IA-5, SC-13.
+//! CWE-256 (hash-only key storage), NIST SC-5, IA-5, SC-13; per-key model allow-lists (`may_use`, OWASP API5,
+//! CWE-639) that fail closed when a stored list is malformed (CWE-636).
 //! Trust levels (docs/public-network.md section 2): a node's level is set by the gateway, never by the node
 //! (CWE-807), and routing only uses nodes at or above the level a request needs (NIST AC-4, SC-24 fail closed).
 
@@ -295,6 +296,10 @@ pub struct ApiKey {
     pub rps: Option<f64>,
     #[serde(default, deserialize_with = "lenient_trust")]
     pub min_trust: Option<Trust>,
+    /// Optional model allow-list (see `may_use`): exact names (":latest" optional) or prefixes ending in "*".
+    /// None or empty: every model. Validated by `valid_model_scope` on create and on load.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub models: Option<Vec<String>>,
 }
 
 impl ApiKey {
@@ -303,6 +308,65 @@ impl ApiKey {
     pub fn trust(&self) -> Trust {
         self.min_trust.unwrap_or(Trust::Private)
     }
+}
+
+/// Longest allow-list a key may carry (CWE-770: bounded per-request matching work).
+pub const MAX_KEY_MODELS: usize = 64;
+
+/// Whether s is a model name this gateway accepts: Ollama names, tags and namespaces (`hf.co/org/x:Q4_K_M`), at
+/// most 200 bytes, no spaces or control characters (CWE-20, CWE-117: names are logged).
+pub fn valid_model_name(s: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$").unwrap())
+        .is_match(s)
+}
+
+/// Validate a requested allow-list (JSON from the admin API or the state file).
+/// Returns Ok(None) for absent/null or an empty list (every model), Ok(Some(list)) for a valid list, or Err with a
+/// 400 message. Each entry is "*", a valid model name, or a valid model name followed by "*" (prefix match).
+///
+/// SECURITY: allow-list validation (CWE-20); bounded length (CWE-770).
+pub fn valid_model_scope(v: Option<&Value>) -> Result<Option<Vec<String>>, String> {
+    let l = match v {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::Array(l)) if l.len() <= MAX_KEY_MODELS => l,
+        _ => return Err("models must be a list of at most 64 model names".into()),
+    };
+    let mut out = Vec::with_capacity(l.len());
+    for m in l {
+        let Some(s) = m.as_str() else {
+            return Err("invalid model in models".into());
+        };
+        let core = s.strip_suffix('*').unwrap_or(s);
+        if s != "*" && !valid_model_name(core) {
+            return Err("invalid model in models".into());
+        }
+        out.push(s.to_string());
+    }
+    Ok(if out.is_empty() { None } else { Some(out) })
+}
+
+/// Drop a ":latest" tag, which Ollama treats as the same model.
+pub fn model_base(m: &str) -> &str {
+    m.strip_suffix(":latest").unwrap_or(m)
+}
+
+/// Whether key may list and use model.
+///
+/// SECURITY: the single entitlement check for the catalog and every inference route (OWASP API5, CWE-639); deny
+/// by default once a list is set. Admin keys and keys without a list may use every model.
+pub fn may_use(key: &ApiKey, model: &str) -> bool {
+    if key.role == "admin" {
+        return true;
+    }
+    let Some(list) = key.models.as_ref().filter(|l| !l.is_empty()) else {
+        return true;
+    };
+    let b = model_base(model);
+    list.iter().any(|e| match e.strip_suffix('*') {
+        Some(prefix) => model.starts_with(prefix),
+        None => model_base(e) == b,
+    })
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -315,6 +379,15 @@ pub struct Usage {
 #[derive(Default, Serialize, Deserialize)]
 struct Persisted {
     keys: Vec<ApiKey>,
+    usage: HashMap<String, HashMap<String, Usage>>,
+}
+
+/// The state file as read: keys stay raw JSON so one malformed key is skipped on its own (see `KeyStore::load`).
+#[derive(Default, Deserialize)]
+struct PersistedIn {
+    #[serde(default)]
+    keys: Vec<Value>,
+    #[serde(default)]
     usage: HashMap<String, HashMap<String, Usage>>,
 }
 
@@ -370,6 +443,7 @@ impl KeyStore {
                 monthly_cap: None,
                 rps: None,
                 min_trust: Some(default_min_trust),
+                models: None,
             };
             g.by_hash.insert(root.hash.clone(), root.id.clone());
             g.keys.insert(root.id.clone(), root);
@@ -379,14 +453,16 @@ impl KeyStore {
     }
 
     /// Returns the key record and the secret (shown once). The key gets the default level.
+    /// `models`: the optional allow-list as JSON (absent/null = every model), validated by `valid_model_scope`.
     pub fn create(
         &self,
         name: &str,
         role: &str,
         cap: Option<i64>,
         rps: Option<f64>,
+        models: Option<&Value>,
     ) -> Result<(ApiKey, String), String> {
-        self.create_with_trust(name, role, cap, rps, None)
+        self.create_with_trust(name, role, cap, rps, models, None)
     }
 
     /// Like `create`, with the key's `min_trust`. SECURITY: `None` takes the operator's default, never the most
@@ -397,6 +473,7 @@ impl KeyStore {
         role: &str,
         cap: Option<i64>,
         rps: Option<f64>,
+        models: Option<&Value>,
         min_trust: Option<Trust>,
     ) -> Result<(ApiKey, String), String> {
         let role = if role.is_empty() { "user" } else { role };
@@ -406,6 +483,7 @@ impl KeyStore {
         if !valid_name(name) {
             return Err("invalid name".into());
         }
+        let models = valid_model_scope(models)?; // SECURITY: validated allow-list (CWE-20)
         let mut raw = [0u8; 32];
         rand::rngs::OsRng.fill_bytes(&mut raw);
         let secret = format!(
@@ -425,6 +503,7 @@ impl KeyStore {
             },
             rps,
             min_trust: Some(min_trust.unwrap_or(self.default_min_trust)),
+            models,
         };
         let mut g = lock(&self.inner);
         g.keys.insert(key.id.clone(), key.clone());
@@ -504,7 +583,7 @@ impl KeyStore {
 
     pub fn public(key: &ApiKey) -> Value {
         json!({"id": key.id, "name": key.name, "role": key.role, "monthly_cap": key.monthly_cap, "rps": key.rps,
-            "min_trust": key.trust().as_str()})
+            "min_trust": key.trust().as_str(), "models": key.models.as_ref().filter(|l| !l.is_empty())})
     }
 
     pub fn list(&self) -> Vec<Value> {
@@ -568,11 +647,31 @@ impl KeyStore {
         let Ok(b) = std::fs::read(&self.state_file) else {
             return;
         };
-        let Ok(p) = serde_json::from_slice::<Persisted>(&b) else {
+        let Ok(p) = serde_json::from_slice::<PersistedIn>(&b) else {
             return;
         };
         let mut g = lock(&self.inner);
-        for mut k in p.keys {
+        for raw in p.keys {
+            // SECURITY: a malformed allow-list must not become "every model" (fail closed, CWE-636): the key is
+            // skipped, so it does not authenticate. The id is cut and filtered before it is logged (CWE-117).
+            let parsed = valid_model_scope(raw.get("models"))
+                .ok()
+                .and_then(|_| serde_json::from_value::<ApiKey>(raw.clone()).ok());
+            let Some(mut k) = parsed else {
+                let id: String = raw
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("?")
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric())
+                    .take(16)
+                    .collect();
+                eprintln!("skipping key {id} in state file: invalid record or model allow-list");
+                continue;
+            };
+            if k.id == "admin-root" {
+                continue; // the root key comes from GATEWAY_ADMIN_KEY only
+            }
             // A key saved before trust levels (or with an unknown value) gets the operator's default.
             k.min_trust = Some(k.min_trust.unwrap_or(self.default_min_trust));
             g.by_hash.insert(k.hash.clone(), k.id.clone());
