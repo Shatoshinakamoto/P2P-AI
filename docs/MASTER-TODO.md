@@ -197,7 +197,8 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 - [x] Phase 1: 4-container dev stack per language and a Docker test across all languages: done in section 1 (189/0, then 193/0, with each of the five node images, 2026-11-07 and 2026-11-08).
 - [x] Phase 2: nodes advertise the languages and toolchains of their image; routing by requirements (2026-11-08, [features/peer-capabilities.md](features/peer-capabilities.md)).
 - [ ] Phase 2 follow-ups: probe jobs that check a claim and raise it above `self_reported` (with phase 4 manifests); a `/v1/models` filter by requirements; records in the Python, TypeScript and Rust gateways.
-- [ ] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download.
+- [x] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download through the API (2026-11-08, [features/sandbox-runner.md](features/sandbox-runner.md)).
+- [ ] Phase 3 follow-ups: a download button in the web app; `run_job` in the Python, TypeScript, Rust and C++ nodes and `/v1/runs` in their gateways; cancelling a run; the sandbox service in `deploy/peer-node/compose.yml` and the root `docker-compose.yml`; a separate UID per job (or gVisor) so a job cannot touch the runner.
 - [ ] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures.
 - [ ] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first).
 - [ ] Phase 6: peer-node and peer-gateway release packages and installers.

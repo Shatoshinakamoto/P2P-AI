@@ -1,0 +1,133 @@
+# `deploy/compose.yml` (integration test stack)
+
+## Location, format and loading
+
+* **File:** `deploy/compose.yml`. Compose Specification (YAML), project name `p2p-ai-integration`.
+* **Used by:** `deploy/smoke.py` runs ([commands/compose-smoke.md](../commands/compose-smoke.md)), the Docker test
+  matrix on the maintainer's PC (`run_deploy.py` with an ephemeral-ports override), and developers testing one node
+  language against the Go gateway.
+* **Precedence:** values in the file win over image defaults. `${VAR}` is filled from the shell, then from the file
+  given with `--env-file` (normally `deploy/.env`, written by `python deploy/generate_env.py`; never commit it).
+  `${VAR:?message}` makes a variable required, `${VAR:-x}` gives a default.
+* **Reload:** `docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build <service>` recreates a changed
+  service. Environment changes need a recreate, not a restart.
+* **Purpose:** a **development and integration** stack: Go gateway, one node, a mock Ollama, and optionally the
+  sandbox runner. CPU only. Not a public or volunteer deployment: use
+  [peer-node-compose.md](peer-node-compose.md) for a compute supplier and `deploy/gateway/compose.yml` for a public
+  gateway.
+
+```sh
+python deploy/generate_env.py
+docker compose -f deploy/compose.yml --env-file deploy/.env up --build --wait
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run --rm smoke
+```
+
+## Variables
+
+| Variable | Type | Default | Required | Used by | Description and security impact |
+|---|---|---|---|---|---|
+| `GATEWAY_ADMIN_KEY` | secret string | none | yes | gateway, smoke | Admin bearer key, at least 16 characters (the gateway refuses shorter). From `generate_env.py` or a secrets manager (CWE-798) |
+| `GATEWAY_ENROLL_TOKEN` | secret string | none | yes | gateway, node | Token a node must present to attach. The node's entrypoint moves it to an owner-only tmpfs file. **INSECURE, DEV ONLY:** `docker inspect` shows it in the node's environment (CWE-526); production uses a secret file |
+| `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key for HTTP-registered nodes (not used by attached nodes) |
+| `GATEWAY_NODE_REQUIRE_APPROVAL` | `true`, `false` | `false` | no | gateway, smoke | `true`: the node gets no work until approved; the smoke then tests approval ([features/node-approval.md](../features/node-approval.md)) |
+| `GATEWAY_EXEC` | `off`, `admin`, `all` | `off` | no | gateway | Who may call `POST /v1/runs` ([features/sandbox-runner.md](../features/sandbox-runner.md)). `off` answers 404. Secure value: `off`, or `admin` outside a test |
+| `NODE_LANG` | `python`, `go`, `rust`, `typescript`, `cpp` | `python` | no | node | Which node image to build and run (`deploy/Dockerfile.node.<lang>`). The sandbox needs `go` |
+| `P2P_MODEL` | model tag | `mock-model:1b` | no | mock-ollama, node, smoke | The model the mock serves and the node allows |
+| `P2P_NODE_PLATFORM` | `auto`, `off`, absolute path | `auto` | no | node | Capability record v1 ([features/peer-capabilities.md](../features/peer-capabilities.md)); a routing hint only |
+| `P2P_NODE_MAX_CPU_UTIL_PCT` | 1-100 | `100` | no | node | The node's overload threshold. 100 here because image builds share the host; real nodes keep 95 |
+| `P2P_NODE_SANDBOX_SOCKET` | absolute path | empty | no | node | Empty: the node refuses `run_job`. With the `sandbox` profile and `NODE_LANG=go`: `/run/p2p-sandbox/sandbox.sock`. The entrypoint refuses it for other languages |
+| `SMOKE_SANDBOX` | `0`, `1` | `0` | no | smoke | `1` runs the `/v1/runs` checks (needs the three settings above) |
+
+No value in this file is a real secret: the three required secrets come from `deploy/.env`, which `generate_env.py`
+fills with random values. Rotate them if the file is ever shared.
+
+## Services
+
+### Shared hardening (`x-hardening`, used by `mock-ollama`, `gateway`, `node`, `smoke`)
+
+| Key | Value | Security effect |
+|---|---|---|
+| `cap_drop` | `[ALL]` | No Linux capabilities (CIS Docker 5.3) |
+| `security_opt` | `no-new-privileges:true` | setuid files cannot raise privileges (CIS Docker 5.25) |
+| `read_only` | `true` | Immutable root filesystem (CIS Docker 5.12) |
+| `tmpfs` | `/tmp` | Scratch space that never reaches disk |
+| `restart` | `"no"` | A test stack: a crash stays visible |
+| `networks` | `[p2p]` | One private bridge network; only the gateway API port is published, on loopback |
+
+### `gateway`
+
+Go gateway image (`deploy/Dockerfile.gateway`). Listens on 8080 (API, published as `127.0.0.1:8080`) and 8090 (node
+attachment, not published). Keeps its node-signing key on `gateway_data` and writes only the public key to
+`gateway_pub`. `GATEWAY_P2P_ONLY=true` (it never talks to Ollama itself) and `GATEWAY_ALLOW_PRIVATE_NODES=false`
+(SSRF guard). **INSECURE, DEV ONLY:** `GATEWAY_ALLOW_INSECURE_HTTP=true`, plaintext on the private network; use TLS for
+anything reachable from other hosts. Healthy once `/health` answers.
+
+### `node`
+
+The node of `NODE_LANG`. Waits for a healthy gateway and mock Ollama, and for a healthy `sandbox` when that profile is
+on (`required: false`, so it is skipped otherwise). Volumes: `gateway_pub` read-only at `/keys`, `node_data` at `/data`
+(its identity key), `sandbox_sock` **read-only** at `/run/p2p-sandbox` (it can connect to the socket but cannot create
+or remove files there).
+
+### `mock-ollama`
+
+A test-only Ollama stand-in (`deploy/mock_ollama.py`) that serves `P2P_MODEL`.
+
+### `smoke` (profile `test`)
+
+Runs `deploy/smoke.py` once against the gateway ([commands/compose-smoke.md](../commands/compose-smoke.md)).
+
+### `sandbox` (profile `sandbox`)
+
+The `p2psandbox` runner (`deploy/Dockerfile.sandbox`, [commands/p2psandbox.md](../commands/p2psandbox.md)). Every key
+below is part of the isolation; do not remove any of them.
+
+| Key | Value | Security effect |
+|---|---|---|
+| `network_mode` | `none` | No network interface but loopback; the runner also checks this and refuses to start otherwise (NIST SC-7) |
+| `cap_drop` | `[ALL]` | No capabilities (CIS Docker 5.3) |
+| `security_opt` | `no-new-privileges:true` | No privilege gain through setuid (CIS Docker 5.25). Docker's default seccomp profile stays on: never add `seccomp=unconfined` (CIS Docker 5.21) |
+| `read_only` | `true` | Jobs cannot change the image's files (CIS Docker 5.12) |
+| `user` | `"10002:10001"` | Not root, and not the node's UID 10001; the shared group lets the node use the 0660 socket (CWE-250) |
+| `init` | `false` | The runner must be PID 1 to kill leftover job processes; it refuses to start otherwise |
+| `pids_limit` | `256` | Fork-bomb bound for the whole container (CIS Docker 5.28) |
+| `mem_limit`, `memswap_limit` | `1g` | Memory bound, no extra swap (CIS Docker 5.10) |
+| `cpus` | `2` | CPU bound (CIS Docker 5.11) |
+| `ulimits.core` | `0` | No core dumps (they could hold job data) |
+| `tmpfs /work` | `rw,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700` | Job workspaces in memory, size-bounded; `exec` allowed so compiled programs run |
+| `tmpfs /tmp` | `rw,nosuid,nodev,noexec,size=16m,...,mode=0700` | Small scratch space; jobs use the workspace's own `.tmp` |
+| `environment` | `P2P_SANDBOX_GATEWAY_ID: p2p-gateway`, `P2P_SANDBOX_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex` | The gateway whose signature the runner accepts |
+| `volumes` | `gateway_pub:/keys:ro`, `sandbox_sock:/run/p2p-sandbox` | The public key (read-only) and the socket directory |
+| `healthcheck` | Python connects to the socket every 3 s | Healthy once the runner serves |
+| `restart` | `"no"` | Exit 3 (socket replaced by a job) stays visible in a test run. A production deployment restarts it |
+
+## Networks
+
+`p2p`: one bridge network for `mock-ollama`, `gateway`, `node` and `smoke`. The sandbox is on no network.
+
+## Volumes
+
+| Volume | Holds | Notes |
+|---|---|---|
+| `gateway_data` | The gateway's node-signing key (owner-only) and state | Secret key material: never mount it into another service |
+| `gateway_pub` | `gateway_public_key_hex`, public | Read-only in the node and the sandbox |
+| `node_data` | The node's identity key | Owner-only file inside |
+| `sandbox_sock` | The runner's socket | `driver_opts`: tmpfs, `size=1m,uid=10002,gid=10001,mode=0750`: owned by the runner, searchable by the node's group, nobody else |
+
+## Example: test the sandbox runner
+
+```sh
+export NODE_LANG=go GATEWAY_EXEC=all P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock SMOKE_SANDBOX=1
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox up --build --wait
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile test run --rm smoke
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile test down -v
+```
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `required variable GATEWAY_ADMIN_KEY is missing` | Run `python deploy/generate_env.py` and pass `--env-file deploy/.env` |
+| `sandbox` exits 2 | Read `docker compose logs sandbox`: usually the network check (keep `network_mode: none`) or an `init: true` override |
+| Node exits 2 "supported by the Go node only" | `P2P_NODE_SANDBOX_SOCKET` is set with a `NODE_LANG` other than `go` |
+| Smoke `/v1/runs` checks get 404 | `GATEWAY_EXEC` was not passed to the gateway (export it before `up`) |
