@@ -262,6 +262,7 @@
   - Page CSP uses a fresh 128-bit CSPRNG nonce per request with `'strict-dynamic'`; no `'unsafe-inline'`/`'unsafe-eval'` for scripts in production. The proxy overwrites any client-sent `Content-Security-Policy` / `x-nonce` request header. The nonce is format-checked before it goes into the header.
   - API and asset responses get `default-src 'none'; frame-ancestors 'none'`.
   - The web container runs with a read-only root filesystem; `/tmp` and `.next/cache` are size-capped `noexec,nosuid,nodev` tmpfs mounts.
+  - `scripts/compose-hardening-check.py` no longer allow-lists `web` for a writable root filesystem, so the check fails if `read_only` is dropped again (closes the `TODO(security)` in docs/commands/compose-hardening-check.md).
   - Liveness (`/api/health`) no longer depends on anything outside the web container; `/api/health/inference` reports downstream readiness with verdicts only, cached and rate-limited, contacting only operator-configured URLs.
 - **Why it is secure now:** an HTML-injection bug can no longer run script (OWASP ASVS V3.4/V14.4.3, NIST SP 800-53 SI-10); the server code cannot be changed at run time (CIS Docker 5.12, NIST CM-5, SI-7); anonymous health callers learn no topology and cannot amplify load onto the gateway (SC-5, ASVS V14.3). Engineering controls, not a compliance claim.
 - **Accepted risks:**
