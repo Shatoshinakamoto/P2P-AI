@@ -10,6 +10,6 @@ Distribution levels: (1) request distribution, (2) model-instance distribution -
 Aggregate VRAM is never one pool; UI must say so.
 Status (2026-11-08): the gateway code that was written here (scheduler, cluster scheduler, compression config, Ollama
 facade) never compiled and was removed; the gateways are now `../P2P-AI-Gateways/` (Go reference, Python, TypeScript,
-Rust) and the nodes `../P2P-AI-Nodes/`. Still here: `web/`, the `worker/` policy gate (tested), the draft
-`control.proto`, `cli/peer-agent.mjs` and the future PostgreSQL schema. Decisions: `../docs/DECISIONS.md`.
+Rust) and the nodes `../P2P-AI-Nodes/`. Still here: `web/`, `control.proto` (linted;
+the `worker/` policy gate was removed 2026-11-08, its rules live in the nodes), `cli/peer-agent.mjs` and the future PostgreSQL schema. Decisions: `../docs/DECISIONS.md`.
 Open work: `../docs/MASTER-TODO.md`.

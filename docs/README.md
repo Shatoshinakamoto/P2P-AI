@@ -12,6 +12,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [security-model.md](security-model.md) | Threats, controls, known vulnerabilities |
 | [features/compression.md](features/compression.md) | Compression design, and the gzip the gateways do today |
 | [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md) | Attachment lifecycle, workspace API, and agentic file I/O design |
+| [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md) | Design record and delivery order for uploads, artifacts, workspaces, agent runs and the MCP host |
+| [features/artifacts-and-exports.md](features/artifacts-and-exports.md) | Go gateway: artifact registry, job outputs, ZIP exports with a checksum manifest, export expiry |
+| [features/upload-sessions.md](features/upload-sessions.md) | Go gateway: resumable uploads, quotas, file-type allow-list, clamd quarantine, Range downloads; every setting |
 | [build-matrix.md](build-matrix.md) | Build/run/test per language, env vars, scans |
 | [tutorials-quickstart.md](tutorials-quickstart.md) | Run a gateway/node, join, chat, contribute |
 | [language-roadmap.md](language-roadmap.md) | Which languages and why |
@@ -21,7 +24,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [production-readiness.md](production-readiness.md) | Launch checklist |
 | [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) | Every requirement → owner → status → evidence |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal in the project, grouped, with the document it came from (scan of all Markdown files, 2026-11-07) |
-| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-016 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-017 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
+| [public-network.md](public-network.md) | Design for strangers' nodes: trust levels and the sensitive-prompt rule, bad-output checks, fake identities, reputation, quotas |
+| [policies/README.md](policies/README.md) | Templates: acceptable use, contributor terms, incident response |
 
 ## Reference and older docs
 
@@ -47,10 +52,17 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
+| [commands/peer-node-setup.md](commands/peer-node-setup.md) | `deploy/peer-node/setup.sh` / `setup.ps1`: one-command setup of a peer node; every option, files, exit codes |
+| [configuration/gateway-compose.md](configuration/gateway-compose.md) | `deploy/gateway/compose.yml`: the public gateway peer nodes attach to (TLS on both ports, approval on) |
+| [configuration/protocol-buf-yaml.md](configuration/protocol-buf-yaml.md) | `p2p-ai-model-network/protocol/buf.yaml`: lint and breaking rules for `control.proto`, with the reason for each |
+| [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md) | `scripts/peer-node-tls-test.sh`: public gateway + installer-built peer node over TLS on one Linux host |
+| [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md) | Test plan: node and gateway on two machines over TLS (stages, steps, pass criteria) |
+| [features/gateway-replicas.md](features/gateway-replicas.md) | Design: several Go gateway replicas with attached nodes (options, recommended phases, controls) |
 | [files/requirements-gui.md](files/requirements-gui.md) | Node Manager tray dependencies: pinned, hashed, licences, how to update |
 | [files/stage-worker-files.md](files/stage-worker-files.md) | Stage worker identity seed, trust file and plan ledger: formats, permissions, rotation |
 | [commands/ci-install-scanners.md](commands/ci-install-scanners.md) | `scripts/ci-install-scanners.sh`: install pinned, hash-verified gitleaks and trivy |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
+| [commands/proto-lint.md](commands/proto-lint.md) | `npm run lint` / `npm run breaking` in `p2p-ai-model-network/protocol`: compile, lint and breaking-change check of `control.proto` with the pinned buf CLI |
 | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md) | Real Ollama + Go gateway + node (any of five languages, `--node-lang`) Docker integration test |
 | [commands/node-entrypoint.md](commands/node-entrypoint.md) | `deploy/node-native-entrypoint.sh`: the node images' entrypoint and every `P2P_NODE_*` variable |
 | [commands/probe-platform.md](commands/probe-platform.md) | `deploy/probe-platform.sh`: writes the node image's capability record v1 (OS, architecture, toolchains) |

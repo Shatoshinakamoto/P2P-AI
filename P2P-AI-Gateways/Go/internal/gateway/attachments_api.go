@@ -6,7 +6,7 @@
 package gateway
 
 import (
-	"bufio"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var fileIDRe = regexp.MustCompile(`^[0-9a-f]{32}$`)
@@ -34,7 +35,7 @@ func (g *Gateway) files(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	case r.Method == http.MethodGet && fileIDRe.MatchString(strings.TrimPrefix(r.URL.Path, "/v1/files/")):
 		id := strings.TrimPrefix(r.URL.Path, "/v1/files/")
 		return g.getFile(w, r, ip, id)
-	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/v1/files/") && strings.HasSuffix(r.URL.Path, "/content"):
+	case (r.Method == http.MethodGet || r.Method == http.MethodHead) && strings.HasPrefix(r.URL.Path, "/v1/files/") && strings.HasSuffix(r.URL.Path, "/content"):
 		id := strings.TrimPrefix(r.URL.Path, "/v1/files/")
 		id = strings.TrimSuffix(id, "/content")
 		return g.downloadFile(w, r, ip, id)
@@ -114,9 +115,33 @@ func (g *Gateway) uploadFile(w http.ResponseWriter, r *http.Request, ip string) 
 	if sessionID != "" && !sessionIDPattern.MatchString(sessionID) {
 		return newErr(400, "invalid session_id", "invalid_request")
 	}
-	rec, err := g.AttachmentStore.Add(k.ID, fh.Filename, purpose, sessionID, "", data)
+	name, err := safeAttachmentFilename(fh.Filename)
+	if err != nil {
+		return newErr(400, "invalid filename", "invalid_request")
+	}
+	var mediaType string
+	if g.uploads != nil {
+		// SECURITY: same extension + content-sniffing allow-list as upload sessions (CWE-434).
+		if mediaType, err = g.uploads.policy.Check(name, data); err != nil {
+			return newErr(415, "file type not allowed", "unsupported_media_type")
+		}
+		// SECURITY: simple uploads count against the same per-key storage quota (CWE-770).
+		if g.AttachmentStore.UsedBytes(k.ID)+int64(len(data)) > g.Cfg.UploadOwnerQuotaBytes {
+			e := newErr(429, "upload quota exceeded", "quota_exceeded")
+			e.retry = 60
+			return e
+		}
+	} else {
+		mediaType = http.DetectContentType(data)
+	}
+	state, scan := g.newFileMeta()
+	rec, err := g.AttachmentStore.AddWith(AttachmentMeta{Owner: k.ID, Filename: name, Purpose: purpose,
+		SessionID: sessionID, ContentType: mediaType, State: state, ScanStatus: scan, Source: "upload"}, data)
 	if err != nil {
 		return newErr(400, "unable to store attachment", "invalid_request")
+	}
+	if rec.State == AttachmentQuarantined {
+		g.queueScan(rec.ID)
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
@@ -147,12 +172,33 @@ func (g *Gateway) getFile(w http.ResponseWriter, r *http.Request, ip string, id 
 	return ok(w, attachmentResponse(rec))
 }
 
+// downloadFile serves an attachment's original bytes (GET and HEAD), with Range,
+// If-Range, If-None-Match and If-Modified-Since handled by http.ServeContent.
+//
+// SECURITY:
+//   - Owner check in the store; a foreign id is 404 (CWE-639).
+//   - Quarantined and rejected files are refused with 409 (NIST SI-3).
+//   - Always Content-Disposition: attachment, nosniff, frame-deny and a sandboxing CSP, so
+//     an uploaded file can never run as a page in the gateway's origin (CWE-79).
+//   - The ETag is the content SHA-256, so clients can verify what they resumed.
 func (g *Gateway) downloadFile(w http.ResponseWriter, r *http.Request, ip string, id string) *apiErr {
 	k, e := g.auth(ip, r, false)
 	if e != nil {
 		return e
 	}
+	return g.serveAttachment(w, r, k, id, false)
+}
+
+// serveAttachment streams the caller's file id. artifactOnly restricts it to artifacts
+// (job outputs and exports), for the /v1/artifacts routes.
+func (g *Gateway) serveAttachment(w http.ResponseWriter, r *http.Request, k *APIKey, id string, artifactOnly bool) *apiErr {
 	path, rec, err := g.AttachmentStore.ContentPath(k.ID, id)
+	if rec != nil && artifactOnly && !rec.isArtifact() {
+		return newErr(404, "artifact not found", "not_found")
+	}
+	if errors.Is(err, ErrAttachmentNotReady) {
+		return newErr(409, "attachment not available (quarantined or rejected)", "attachment_not_ready")
+	}
 	if err != nil {
 		return newErr(404, "attachment not found", "not_found")
 	}
@@ -161,24 +207,24 @@ func (g *Gateway) downloadFile(w http.ResponseWriter, r *http.Request, ip string
 		return newErr(404, "attachment not found", "not_found")
 	}
 	defer f.Close()
-	if rec.ContentType != "" {
-		w.Header().Set("Content-Type", rec.ContentType)
-	} else {
-		w.Header().Set("Content-Type", "application/octet-stream")
+	ct := rec.ContentType
+	if ct == "" {
+		ct = "application/octet-stream"
 	}
-	// Uploaded content is always downloaded, never displayed inline, to avoid
-	// HTML/JS content being interpreted by the browser.
-	w.Header().Set("Content-Disposition", contentDisposition(rec.Filename))
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("X-Frame-Options", "DENY")
-	w.WriteHeader(http.StatusOK)
-	_, copyErr := io.Copy(w, bufio.NewReader(f))
-	if copyErr != nil {
-		// The body may already be partially written, so avoid a second write.
-		return nil
+	h := w.Header()
+	h.Set("Content-Type", ct)
+	h.Set("Content-Disposition", contentDisposition(rec.Filename))
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cache-Control", "private, no-store")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	if rec.SHA256 != "" {
+		h.Set("ETag", `"`+rec.SHA256+`"`)
+		h.Set("X-Content-SHA256", rec.SHA256)
 	}
+	// ServeContent writes the status and body itself (200, 206, 304, 412 or 416).
+	http.ServeContent(w, r, "", time.Unix(rec.CreatedAtUnix, 0), f)
 	return nil
 }
 
@@ -196,7 +242,7 @@ func (g *Gateway) deleteFile(w http.ResponseWriter, r *http.Request, ip string, 
 func attachmentResponse(a *Attachment) Map {
 	cp := *a
 	cp.DiskPath = ""
-	return Map{
+	m := Map{
 		"id":           cp.ID,
 		"object":       "file",
 		"bytes":        cp.Size,
@@ -207,7 +253,41 @@ func attachmentResponse(a *Attachment) Map {
 		"sha256":       cp.SHA256,
 		"session_id":   cp.SessionID,
 		"workspace_id": cp.WorkspaceID,
+		"state":        attachmentState(&cp),
+		"scan_status":  attachmentScan(&cp),
+		"source":       attachmentSource(&cp),
 	}
+	if cp.JobID != "" {
+		m["job_id"] = cp.JobID
+	}
+	if cp.ExpiresAtUnix != 0 {
+		m["expires_at"] = cp.ExpiresAtUnix
+	}
+	return m
 }
 
 // attachments.go owns SHA-256 helper.
+
+// attachmentState reports a record's state; legacy records without one are available.
+func attachmentState(a *Attachment) string {
+	if a.State == "" {
+		return AttachmentAvailable
+	}
+	return a.State
+}
+
+// attachmentScan reports a record's scan status; legacy records were never scanned.
+func attachmentScan(a *Attachment) string {
+	if a.ScanStatus == "" {
+		return ScanNotScanned
+	}
+	return a.ScanStatus
+}
+
+// attachmentSource reports how a record arrived; legacy records were direct uploads.
+func attachmentSource(a *Attachment) string {
+	if a.Source == "" {
+		return "upload"
+	}
+	return a.Source
+}

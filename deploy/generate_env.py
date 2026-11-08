@@ -1,19 +1,58 @@
 #!/usr/bin/env python3
 """Generate deploy/.env with fresh random secrets (never reuse across environments).
 
-Usage: python deploy/generate_env.py [--force]
-Writes owner-only (0600) deploy/.env, which is git-ignored. Refuses to overwrite without --force.
+Usage: python deploy/generate_env.py [--force] [--postgres]
+  (no option)  write deploy/.env (owner-only, git-ignored); refuses to overwrite without --force
+  --postgres   only write .secrets/postgres_password at the repository root, the Compose secret
+               of the optional `postgres` profile in docker-compose.yml; refuses to overwrite
+               without --force (a new password does not change an existing database)
 Security: secrets come from the OS CSPRNG (secrets module, CWE-338); nothing is printed.
+The PostgreSQL password file sits in an owner-only folder (0700, CWE-732). The file itself is 0644
+because Compose bind-mounts it into the container, whose postgres user (UID 70) is not the host
+owner; the folder, not the file mode, keeps other host users out.
 """
 import os
 import secrets
 import sys
 
-TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+HERE = os.path.dirname(os.path.abspath(__file__))
+TARGET = os.path.join(HERE, ".env")
+PG_DIR = os.path.join(os.path.dirname(HERE), ".secrets")
+PG_FILE = os.path.join(PG_DIR, "postgres_password")
+
+
+def write_postgres_password(force: bool) -> int:
+    """Create .secrets/postgres_password with a random password.
+
+    Returns 0 on success, 1 when the file exists and force is false.
+    Security: the folder is created owner-only and re-tightened if it already existed; the file
+    is created with O_EXCL unless forced, so an existing file or symlink is never followed (CWE-59).
+    """
+    os.makedirs(PG_DIR, mode=0o700, exist_ok=True)
+    os.chmod(PG_DIR, 0o700)
+    if os.path.lexists(PG_FILE):
+        if not force:
+            print(f"{PG_FILE} exists; pass --force to overwrite", file=sys.stderr)
+            return 1
+        os.remove(PG_FILE)
+    # token_hex: no characters that need quoting in a connection string.
+    fd = os.open(PG_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write(secrets.token_hex(32) + "\n")
+    os.chmod(PG_FILE, 0o644)
+    print("wrote " + PG_FILE)
+    return 0
 
 
 def main() -> int:
-    if os.path.exists(TARGET) and "--force" not in sys.argv[1:]:
+    args = sys.argv[1:]
+    unknown = [a for a in args if a not in ("--force", "--postgres")]
+    if unknown:
+        print("usage: generate_env.py [--force] [--postgres]", file=sys.stderr)
+        return 2
+    if "--postgres" in args:
+        return write_postgres_password("--force" in args)
+    if os.path.exists(TARGET) and "--force" not in args:
         print(f"{TARGET} exists; pass --force to overwrite", file=sys.stderr)
         return 1
     lines = [

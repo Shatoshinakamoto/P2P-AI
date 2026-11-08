@@ -31,7 +31,7 @@ jobs:
           # (the legacy p2p-ai-model-network gateway never compiled and was removed on 2026-11-08)
           - P2P-AI-Gateways/Go
           - P2P-AI-Nodes/Go
-          - p2p-ai-model-network/worker
+          # (the legacy p2p-ai-model-network/worker was removed on 2026-11-08; its policy rules are in P2P-AI-Nodes/Go)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -185,6 +185,31 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  protocol:
+    # control.proto must compile, pass buf lint and not break field numbers or JSON names that NODE-SPEC nodes read.
+    name: Control-plane schema (buf build, lint, breaking)
+    runs-on: ubuntu-latest
+    # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: p2p-ai-model-network/protocol
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history so `buf breaking` can read main from .git.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      # SECURITY: exact versions from package-lock.json with integrity hashes; install scripts are not run.
+      - run: npm ci --ignore-scripts --no-fund
+      - run: npm run lint
+      - name: Breaking-change check against main (pull requests only)
+        if: github.event_name == 'pull_request'
+        run: npm run breaking
+
   test-all:
     # Runs the same entry point developers run locally (scripts/test-all.*) on clean GitHub runners.
     name: scripts/test-all (${{ matrix.os }})
@@ -268,7 +293,7 @@ jobs:
         run: |
           for d in P2P-AI-Gateways/TypeScript P2P-AI-Nodes/TypeScript p2p-ai-model-network/web; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
       - name: govulncheck
-        run: for d in P2P-AI-Gateways/Go P2P-AI-Nodes/Go p2p-ai-model-network/worker; do (cd "$d" && "$(go env GOPATH)/bin/govulncheck" ./...); done
+        run: for d in P2P-AI-Gateways/Go P2P-AI-Nodes/Go; do (cd "$d" && "$(go env GOPATH)/bin/govulncheck" ./...); done
       - name: cargo audit
         run: for d in P2P-AI-Gateways/Rust P2P-AI-Nodes/Rust; do (cd "$d" && cargo audit); done
       - name: pip-audit
