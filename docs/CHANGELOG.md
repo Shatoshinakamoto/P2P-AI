@@ -9,6 +9,11 @@
 - The node services report `P2P_NODE_RAM_GB` = the Ollama limit by default in the real-Ollama stacks, and 4 in `deploy/compose.yml` (mock Ollama), because their own container is now limited to 512 MiB: reporting that limit made the gateway answer 503 `no_capacity` for a 1b model.
 - The legacy `ollama` and `ollama-model-init` services, `p2p-runtime-tests` and `redis` got `cap_drop: [ALL]` and `no-new-privileges`; `ollama`, `ollama-model-init` and `redis` also a read-only root filesystem. `redis` runs as the image's `redis` user.
 
+### Verification
+- `docker compose config` and the checker on every file and profile: root file with all profiles 166/0, `deploy/compose.yml` 56/0, peer-node 42/0 (also with the GPU and TLS-test overlays), `deploy/gateway/compose.yml` 13/0 with `--allow-public-ports`. Unit tests 13/13.
+- Docker on the maintainer's Windows 11 / Docker Desktop 29.9.2: `scripts/p2p.py docker-p2p --model llama3.2:1b` passed for all five node languages with `--running` on each live stack (`Seccomp: 2` and `NoNewPrivs: 1` in every container). `deploy/compose.yml` with `--running` and `smoke.py` passed for all five node languages with approval off and on (10/10). The first run of that stack failed with 503 `no_capacity` for every image because the node reported its 512 MiB limit as RAM, which is why the stack now sets `P2P_NODE_RAM_GB`.
+- After the rebase onto `main` (b3722e8): static checks, the python deploy stack with approval off and on, and the optional `postgres` (healthy, `--running` 7/0, 512 MiB / 256 pids / 2 CPUs, seccomp active).
+
 ## 2026-11-08 - Legacy worker policy gate removed
 
 ### Removed
