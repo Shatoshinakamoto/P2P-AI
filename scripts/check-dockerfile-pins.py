@@ -14,6 +14,9 @@ Purpose
       D6  curl or wget piped into a shell
       D7  a Dockerfile that runs apt-install-pinned.sh without `ARG APT_SNAPSHOT=<YYYYmmddTHHMMSSZ>`
           (a fixed snapshot date; "live" or no default would make the versions float again)
+      D8  dnf / microdnf / yum install of a package without an exact name-version-release, or a
+          dnf update / upgrade / distro-sync (RPM bases such as Red Hat UBI have no public dated
+          archive, so packages are pinned one by one and fixes arrive with a new base digest)
     `--bump-snapshot DATE` rewrites every `ARG APT_SNAPSHOT=` default to DATE (the release step that
     pulls in OS security fixes). Docs: docs/files/os-package-pinning.md, docs/commands/check-dockerfile-pins.md.
 
@@ -52,6 +55,11 @@ DIGEST_RE = re.compile(r"@sha256:[0-9a-f]{64}$")
 SNAPSHOT_RE = re.compile(r"20[0-9]{6}T[0-9]{6}Z")
 ARG_SNAPSHOT_RE = re.compile(r"^(\s*ARG\s+APT_SNAPSHOT)(?:=(\S*))?\s*$", re.IGNORECASE)
 PINNED_SCRIPT = "apt-install-pinned.sh"
+RPM_TOOLS = {"dnf", "dnf5", "microdnf", "yum"}
+RPM_FLOAT = {"update", "upgrade", "upgrade-minimal", "distro-sync"}
+# name-[epoch:]version-release[.arch]: the last two hyphen-separated parts start with a digit, so
+# `curl-7.76.1-29.el9` passes, while `curl` and a name such as `gcc-toolset-13` (one part) do not.
+RPM_NVR_RE = re.compile(r"-[0-9][^-/]*-[0-9][^-/]*$")
 
 
 def logical_lines(text: str) -> list[tuple[int, str]]:
@@ -163,6 +171,18 @@ def check_file(path: Path) -> list[str]:
                         problems.append(f"{rel}:{n}: D4 pip install without --require-hashes")
                 if prog == "npm" and len(words) > 1 and words[1] in ("install", "i", "add"):
                     problems.append(f"{rel}:{n}: D5 npm {words[1]}: use npm ci")
+                if prog in RPM_TOOLS:
+                    # SECURITY: the subcommand is the first known verb, so options before it
+                    # (`dnf -y --setopt x=y install ...`) cannot hide it (CWE-494, NIST CM-2).
+                    verb = next((w for w in words[1:] if w in RPM_FLOAT or w in ("install", "reinstall")), "")
+                    if verb in RPM_FLOAT:
+                        problems.append(f"{rel}:{n}: D8 {prog} {verb} (unpinned package versions; "
+                                        "take fixes by moving the base image digest)")
+                    elif verb:
+                        pkgs = [w for w in words[words.index(verb) + 1:] if not w.startswith("-")]
+                        loose = [p for p in pkgs if not RPM_NVR_RE.search(p)]
+                        if loose:
+                            problems.append(f"{rel}:{n}: D8 {prog} {verb} without name-version-release: {' '.join(loose)}")
     if uses_pinned_script:
         dated = [v for _, v in snapshot_args if v and SNAPSHOT_RE.fullmatch(v)]
         if not dated:

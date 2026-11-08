@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for scripts/check-dockerfile-pins.py (no Docker needed).
 
-Feeds crafted Dockerfiles to the checker: every rule (D1 to D7) must fire on an unpinned
+Feeds crafted Dockerfiles to the checker: every rule (D1 to D8) must fire on an unpinned
 example and stay quiet on the pinned form the repository uses, including the evasions a
 reviewer could miss (a RUN --mount flag in front of apt-get, an image hidden in COPY --from or a
 --mount from=, a stage named like the image it builds from). Also checks --bump-snapshot: it
@@ -88,6 +88,16 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.rules(f"FROM {U}\n{PINNED_RUN}"), ["D7"])
         self.assertEqual(self.rules(f"ARG APT_SNAPSHOT=live\nFROM {U}\nARG APT_SNAPSHOT\n{PINNED_RUN}"), ["D7", "D7"])
         self.assertEqual(self.rules(f"ARG APT_SNAPSHOT\nFROM {U}\n{PINNED_RUN}"), ["D7"])
+
+    def test_d8_rpm_packages_need_name_version_release(self):
+        ubi = f"redhat/ubi9-minimal:9.6{D}"
+        self.assertEqual(self.rules(f"FROM {ubi}\nRUN microdnf install -y --nodocs curl\n"), ["D8"])
+        self.assertEqual(self.rules(f"FROM {ubi}\nRUN microdnf install -y --nodocs curl-7.76.1-29.el9\n"), [])
+        self.assertEqual(self.rules(f"FROM {ubi}\nRUN dnf install -y openssl-1:3.2.2-6.el9.x86_64\n"), [])
+        # A name that ends in a number is not a version; options before the verb do not hide it.
+        self.assertEqual(self.rules(f"FROM {ubi}\nRUN dnf -y --setopt tsflags=nodocs install gcc-toolset-13\n"), ["D8"])
+        self.assertEqual(self.rules(f"FROM {ubi}\nRUN microdnf -y upgrade && microdnf clean all\n"), ["D8"])
+        self.assertEqual(self.rules(f"FROM {ubi}\nRUN /usr/bin/yum update -y\n"), ["D8"])
 
     def test_comments_are_ignored(self):
         self.assertEqual(self.rules(f"# RUN apt-get install x\nFROM {U}\nRUN true \\\n# apt-get install y\n  && true\n"), [])

@@ -22,6 +22,14 @@ Alpine-based images (Go gateway, Go node, ingress, web) install nothing from the
 their Alpine base, pinned by digest, already contains everything they need, including the CA
 bundle. The check rejects any `apk add` without an exact version.
 
+RPM-based images (Red Hat UBI, Fedora, Rocky) have no public dated archive like the two snapshot
+services, so this script does not apply to them. There, each package is pinned on its own with its
+full name-version-release (`microdnf install -y --nodocs curl-7.76.1-29.el9`), and OS security
+fixes arrive by moving the base image digest (Red Hat rebuilds the UBI images with the fixes) and
+then the pinned versions. Check D8 rejects a `dnf`, `microdnf` or `yum` install without a full
+name-version-release, and any `update`, `upgrade` or `distro-sync`, which would float every
+package. No Dockerfile in the repository uses an RPM base yet (2026-11-08).
+
 ## How it works
 
 ```mermaid
@@ -130,6 +138,13 @@ apt source; the script stops if a source is not the snapshot.
 **New Dockerfile:** copy the `ARG` and `RUN --mount` lines from an existing Dockerfile on the same
 base. The check (D2, D7) fails until both are there.
 
+**New RPM-based Dockerfile (UBI):** pin the base by digest and install each package as
+`name-version-release` (look it up with `microdnf repoquery <name>` or `dnf list --showduplicates
+<name>` in the same base image). To take fixes, move the base digest, then the versions to the ones
+the new base offers; check D8 fails on an unversioned package or an `upgrade`. Red Hat keeps older
+builds in the UBI repositories only for a while, so a rebuild of an old commit can fail when a
+pinned version is gone (fails closed); the release images are the record in that case.
+
 **Emergency rebuild without the snapshot service:** `docker build --build-arg APT_SNAPSHOT=live ...`
 uses today's live archive and prints a warning. **SECURITY-WARNING:** the versions are then not
 pinned or reproducible; use it only to ship an urgent fix while the snapshot service is down, never
@@ -145,6 +160,9 @@ commit `live` (check D7 fails on it), and rebuild with a dated snapshot afterwar
 * **Dropping the CA mount** on an Ubuntu base: the script stops with
   `Ubuntu snapshots need HTTPS: COPY a CA bundle to /tmp/apt-bootstrap-ca.crt`. Never "fix" this
   by turning off TLS verification.
+* **`microdnf upgrade` in a UBI Dockerfile** (the usual advice for "get the fixes") makes every
+  build pick up whatever the repository has that day. Caught by check D8; move the base digest
+  instead.
 * **Pointing the CA mount at an unpinned image** would let a re-pushed tag change which CAs are
   trusted for that step. Check D1 rejects it.
 

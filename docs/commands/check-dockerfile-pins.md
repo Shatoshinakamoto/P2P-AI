@@ -43,6 +43,7 @@ An ordinary user. It reads Dockerfiles as text and never runs Docker or anything
 | D5 | `npm install`, `npm i`, `npm add` | `npm ci` (installs `package-lock.json` with its integrity hashes) | CWE-494 |
 | D6 | `curl` or `wget` piped into `sh`, `bash`, `zsh` or `dash` | Download, verify a pinned hash, then run | CWE-494 |
 | D7 | a Dockerfile that runs `apt-install-pinned.sh` without a top-level `ARG APT_SNAPSHOT=<date>`, or any `ARG APT_SNAPSHOT=` default that is not a fixed date (for example `live`) | `ARG APT_SNAPSHOT=20261107T000000Z` before the first `FROM`, `ARG APT_SNAPSHOT` in each stage | NIST CM-2 |
+| D8 | `dnf`, `dnf5`, `microdnf` or `yum` `install`/`reinstall` of a package without its full name-version-release (`curl-7.76.1-29.el9`; a name ending in a number such as `gcc-toolset-13` is not a version), or any `update`, `upgrade`, `upgrade-minimal` or `distro-sync`; options before the verb do not hide it | Pin each package's name-version-release; take fixes by moving the base image digest (see the pinning page) | CWE-494; NIST CM-2; CIS Docker 4.7 |
 
 Comment lines, including comments inside a continued `RUN`, are ignored. The parser is a
 line-based check, not a shell: it splits a `RUN` on `&&`, `||`, `;` and `|`. A command hidden in a
@@ -79,7 +80,7 @@ It reads no environment variables.
 * `--bump-snapshot` accepts only the fixed date format and writes only inside the repository.
 * The unit tests (`scripts/test_check_dockerfile_pins.py`) include the evasions a reviewer could
   miss: an `apt-get` behind a `RUN --mount` flag, an image in `COPY --from` or `--mount from=`, and
-  `FROM ubuntu AS ubuntu`.
+  `FROM ubuntu AS ubuntu`, and a `dnf -y --setopt ... install` with options before the verb.
 
 ## Examples
 
@@ -116,6 +117,10 @@ python -I scripts\check-dockerfile-pins.py --bump-snapshot 20261201T000000Z
   bind-mounted script call shown in [files/os-package-pinning.md](../files/os-package-pinning.md).
 * `D7 ... needs ARG APT_SNAPSHOT=<YYYYmmddTHHMMSSZ>`: add the `ARG` before the first `FROM` and
   `ARG APT_SNAPSHOT` (no value) inside each stage that uses it.
+* `D8 microdnf install without name-version-release: curl`: replace `curl` with the exact build
+  the base offers, from `microdnf repoquery curl` in that base image (for example
+  `curl-7.76.1-29.el9`).
+* `D8 microdnf upgrade`: remove it; move the `FROM` digest to a newer base instead.
 * `D1 COPY --from alpine:3.24 has no @sha256: digest`: copy the digest from another Dockerfile that
   already pins the same image, or from `docker buildx imagetools inspect <image:tag>` (the index
   digest, so it works on every architecture).
