@@ -1,6 +1,6 @@
 # Test plan: peer node and gateway on two machines over TLS
 
-* **Status:** stage 1 passed (2026-11-08); stages 2 and 3 to run.
+* **Status:** stage 1 passed (2026-11-08); stages 2 and 3 pending, run manually by the maintainer on their own machines (decided 2026-11-08). Nobody else needs to wait on them.
 * **Sources:** NEXT_TODO 0.4 / P0.4, `docs/production-readiness.md` (Transport), `docs/MASTER-TODO.md` section 1 ("Two-host test").
 
 ## Goal

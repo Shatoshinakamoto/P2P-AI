@@ -1,3 +1,8 @@
+## 2026-11-08 - Manual tests for peer-node setup recorded as pending
+
+### Changed
+- [MASTER-TODO.md](MASTER-TODO.md) section 1: the two-host TLS test (stages 2 and 3), the TLS test with Dockerfile-built images and the full Windows `setup.ps1` start are marked "pending, the maintainer runs it manually", each with a link to the steps and to where the result is recorded. [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md) and [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md) say the same.
+
 ## 2026-11-08 - Public network design and policy templates
 
 ### Added
