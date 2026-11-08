@@ -201,7 +201,7 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 - [ ] Phase 2 follow-ups: probe jobs that check a claim and raise it above `self_reported` (with phase 4 manifests); a `/v1/models` filter by requirements; records in the Python, TypeScript and Rust gateways.
 - [x] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download through the API (2026-11-08, [features/sandbox-runner.md](features/sandbox-runner.md)).
 - [ ] Phase 3 follow-ups: a download button in the web app; `run_job` in the Python, TypeScript, Rust and C++ nodes and `/v1/runs` in their gateways; cancelling a run; the sandbox service in `deploy/peer-node/compose.yml` and the root `docker-compose.yml`; a separate UID per job (or gVisor) so a job cannot touch the runner.
-- [ ] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures.
+- [~] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures. `dev-core` images for Debian 12 and UBI 9 written 2026-11-08 and added to the release images ([features/dev-images.md](features/dev-images.md)); still to do: build both unmodified on the PC, probe jobs, the `dev-web`, `dev-systems` and `dev-data` presets.
 - [ ] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first).
 - [ ] Phase 6: peer-node and peer-gateway release packages and installers.
 - [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website.

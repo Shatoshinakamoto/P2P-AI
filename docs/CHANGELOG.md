@@ -1,3 +1,22 @@
+## 2026-11-08 - dev-core sandbox images for Debian 12 and UBI 9 (platform roadmap phase 4, part 1)
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-core-debian12` and `deploy/Dockerfile.sandbox.dev-core-ubi9`: the sandbox runner with git, gcc/g++/make, Python (3.13 on Debian, 3.12 on UBI) with pip and pytest, and Node.js 22 with npm, so jobs can build and test code with no network. Base images pinned by digest; Debian and UBI packages from their signed archives; Node.js is the binary from the pinned official image. Each image reports its toolchains and tag in its capability record, and the gateway routes runs by them. Documented in [features/dev-images.md](features/dev-images.md).
+- `deploy/requirements/sandbox-dev-core.in` and `.txt`: pytest 9.2.0 and its four dependencies, exact versions with SHA-256 hashes ([files/deploy-requirements.md](files/deploy-requirements.md)).
+- `deploy/compose.yml`: `SANDBOX_TOOLKIT` picks the runner image for the `sandbox` service (empty: base; `dev-core-debian12`; `dev-core-ubi9`).
+- `deploy/smoke.py`: `SMOKE_SANDBOX_DEV_CORE=1` builds C and C++ through make and runs them, runs Node.js, pytest and git in one job, and checks that a run needing a toolchain no runner has gets 503.
+- `scripts/release.py`: `sandbox`, `sandbox-dev-core-debian12` and `sandbox-dev-core-ubi9` are release images, so each gets SPDX and CycloneDX SBOMs, the trivy gate and a cosign signature ([commands/release.md](commands/release.md)).
+
+### Changed
+- CI `pip-audit` also checks `deploy/requirements/sandbox-dev-core.txt`.
+- `deploy/smoke.py`: `step()` returns an empty step instead of failing when a run has fewer steps.
+- Docs: [configuration/deploy-compose.md](configuration/deploy-compose.md), [features/sandbox-runner.md](features/sandbox-runner.md), [platform-roadmap.md](platform-roadmap.md) phase 4, [MASTER-TODO.md](MASTER-TODO.md) section 11 and the docs index.
+
+### Verification
+- `pip-audit --require-hashes` on the new lock: no known vulnerabilities (2026-11-08). `pip download --require-hashes` resolves it for Python 3.12 and 3.13. `scripts/test_release.py`: 9 passed.
+- Docker in the cloud Linux container (2026-11-08): `deb.debian.org` and Red Hat's registry and RPM repositories are blocked there. Debian: the stack ran with a stand-in for the apt step (`python:3.13-bookworm`, the same Debian 12 and Python 3.13 with git and build-essential already installed) and the rest of the Dockerfile unchanged. `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `SANDBOX_TOOLKIT=dev-core-debian12`, `SMOKE_SANDBOX=1`, `SMOKE_SANDBOX_DEV_CORE=1`: smoke 30/30; `compose-hardening-check.py --running` passes. The runner's record lists Python 3.13.18 (pip, pytest), Node.js 22.23.4 (npm, npx), gcc and g++ 12.2.0 (make), Debian 12. UBI: everything but the RPM, Python and pip steps was built and started (`--check`: no network, RHEL 9.8, Node.js 22.23.4, tag `dev-core-ubi9`).
+- Docker on the maintainer's PC: pending (both Dockerfiles unmodified, with the same smoke).
+
 ## 2026-11-08 - Sandbox runner and `POST /v1/runs` (platform roadmap phase 3)
 
 ### Added

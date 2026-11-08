@@ -235,6 +235,8 @@ Any other field is a `400`.
   the content itself is whatever the job wrote. Treat it like any download from an untrusted source.
 - **No download button in the web app yet.** The archive is downloadable through the API
   (`GET /v1/artifacts/{id}/download`); the web UI part belongs to the web app's work stream.
+- **The base image has few tools** (sh, coreutils, Python 3.13). The dev-core images add git, gcc/g++/make, pytest and
+  Node.js ([dev-images.md](dev-images.md)).
 - **Not in the production Compose files yet.** `deploy/peer-node/compose.yml` and the root `docker-compose.yml` have no
   `sandbox` service; adding it there is a follow-up with the peer-node thread.
 
