@@ -1,3 +1,22 @@
+## 2026-11-08 - Two-node Docker test: routing per model, failover, node stop and restart
+
+### Added
+- `scripts/p2p.py docker-multi [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`: two nodes attach to the Go gateway, each with its own mock Ollama. Node A serves model A; node B serves models A and B. The runner checks four phases and changes the stack in between: both nodes up; node B's Ollama stopped; node B stopped; node B started again. See [commands/p2p-docker-multi.md](commands/p2p-docker-multi.md).
+- `deploy/compose.multi.yml`, the overlay that adds `mock-ollama-b`, `node-b` and `smoke-multi`, with no host port for the gateway ([configuration/compose-multi.md](configuration/compose-multi.md)).
+- `deploy/smoke_multi.py`, the phase checks. A model must be answered only by a node that offers it, failover must use node A when node B's Ollama is down, model B must fail closed, a stopped node must leave routing, and node B must come back under the same name with no extra node record.
+- `deploy/mock_ollama.py` (test only): per-model generation counts on `GET /mock/stats`, so the smoke can tell which node served a request; `MOCK_OLLAMA_PORT` for native runs of two mocks.
+- `scripts/test_p2p_runner.py`: four tests of the runner (phase order, the peer suffix hand-over, cleanup after a bad `PEER_B` line, `--no-build` and no secret on a command line).
+- Suite D in [manual-test-procedure.md](manual-test-procedure.md).
+
+### Changed
+- `deploy/mock_ollama.py` gives each model its own stand-in digest (the SHA-256 of its name) instead of one shared digest. The node picks a model by digest, so with one shared digest a node could run the wrong model for a signed job and a test would not see it.
+- `deploy/Dockerfile.node` copies `deploy/smoke_multi.py` into the test-tools image.
+
+### Verification
+- Natively, with the Go gateway on `main` `35fa921` (the PR #47 scheduler), two Python nodes and two mocks: 26/26. The gateway log shows the failover (`node_attempts=2`).
+- Four mutants each fail the test: no failover after a 5xx, a node that always counts as online, a scheduler that gives every node every model, and node B back with a new identity key. Five runner mutants each fail the runner tests.
+- Docker in the cloud container, Python nodes, images built offline from the same Dockerfiles and pinned base digests: all four phases pass (9/9, 6/6, 6/6, 5/5), and cleanup left no containers, volumes or env file. Not yet run: the other node languages and the PC.
+
 ## 2026-11-08 - Docker smoke test: streaming, /api/generate and dropped streams
 
 ### Added

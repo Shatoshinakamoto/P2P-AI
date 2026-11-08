@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """One cross-platform entry point for P2P-AI setup, tests and local stacks.
 
-Commands: setup, doctor, test, docker-node, docker-p2p, docker-sharded, matrix, stack-up and
-stack-down (docs/commands/p2p-docker-smoke.md, docs/commands/p2p-docker-sharded.md,
-docs/commands/p2p-test-report.md).
+Commands: setup, doctor, test, docker-node, docker-p2p, docker-multi, docker-sharded, matrix,
+stack-up and stack-down (docs/commands/p2p-docker-smoke.md, docs/commands/p2p-docker-multi.md,
+docs/commands/p2p-docker-sharded.md, docs/commands/p2p-test-report.md).
 
 Inputs: command-line options (allow-listed before use) and the local tool chain (git, docker).
 Outputs: console progress; with --report a JSON test report, with --logs the run's container logs.
@@ -526,6 +526,156 @@ def docker_node(keep: bool, logs_dir: Path | None = None) -> int:
             print("Stack left running. Stop it with: docker compose -f deploy/compose.yml --env-file deploy/.env --profile test down", flush=True)
 
 
+MULTI_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deploy/compose.multi.yml")]
+# The phases of deploy/smoke_multi.py, in the order docker_multi runs them.
+MULTI_PHASES = ("both", "b-ollama-down", "b-node-down", "b-back")
+
+
+def run_capture(args: list[str], *, env=None, cwd=ROOT) -> tuple[int, list[str]]:
+    """Like run(), but also return the command's output lines (printed as they arrive).
+
+    Used where a later step needs a value the command prints (the multi-node smoke's PEER_B line).
+    Output is bounded to the last 2000 lines kept in memory.
+    """
+    print("\n$ " + " ".join(map(str, args)), flush=True)
+    started = time.monotonic()
+    lines: list[str] = []
+    with subprocess.Popen(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, encoding="utf-8", errors="replace") as proc:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+            lines.append(line.rstrip("\n"))
+            del lines[:-2000]
+        code = proc.wait()
+    if REPORT is not None:
+        REPORT.step(args, code, time.monotonic() - started)
+    return code, lines
+
+
+def docker_multi(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
+                 build: bool = True) -> int:
+    """Run the multi-node test: two nodes, each with its own mock Ollama (docs/commands/p2p-docker-multi.md).
+
+    deploy/compose.yml + deploy/compose.multi.yml: node A serves model A, node B serves models A and B.
+    deploy/smoke_multi.py runs once per phase while this function changes the stack in between:
+    both nodes up; node B's Ollama stopped; node B stopped; node B started again. ``node_lang``
+    picks the image of both nodes (NODE_LANGS). ``build`` False uses the p2p-ai/* images already on
+    the host (--no-build). Returns the first failing step's exit code, 0 when every phase passes.
+
+    Security: per-run project name, secrets and env file (owner-only, removed after a clean
+    teardown, never printed); ambient credentials and Compose overrides are removed from the
+    environment; the gateway publishes no host port (compose.multi.yml), so the run cannot touch a
+    stack already on the host; node B's peer id from the first phase is checked against an
+    allow-list before it is passed on (CWE-20).
+    """
+    # SECURITY: allow-list; the value becomes part of an image tag and a Dockerfile path (CWE-22, CWE-73).
+    if node_lang not in NODE_LANGS:
+        print("Invalid node language. Use one of: " + ", ".join(NODE_LANGS), file=sys.stderr)
+        return 2
+    project = "p2p-ai-multi-" + secrets.token_hex(6)
+    fd, env_name = tempfile.mkstemp(prefix=project + "-", suffix=".env")
+    env_file = Path(env_name)
+    secrets_ = {k: secrets.token_urlsafe(32) for k in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY")}
+    # SECURITY: none of these may appear in a report or saved log (CWE-532).
+    for value in secrets_.values():
+        REDACT.secret(value)
+    REDACT.path(env_file, "<env-file>")
+    if REPORT is not None:
+        REPORT.fact("project", project)
+        REPORT.fact("backend", "mock")
+    try:
+        # SECURITY: private before any secret byte is written (Windows needs an explicit ACL).
+        secure_temp_file(env_file)
+        with os.fdopen(fd, "w", encoding="ascii") as secret_file:
+            secret_file.write("".join(f"{k}={v}\n" for k, v in secrets_.items()))
+    except Exception:
+        try:
+            env_file.unlink(missing_ok=True)
+        finally:
+            raise
+
+    env = os.environ.copy()
+    # SECURITY: ambient credentials, model names and Compose overrides must not change this run.
+    for key in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY", "GATEWAY_NODE_REQUIRE_APPROVAL",
+                "NODE_LANG", "P2P_MODEL", "P2P_MODEL_B", "P2P_NODE_RAM_GB", "P2P_NODE_MAX_CPU_UTIL_PCT",
+                "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_ENV_FILES", "COMPOSE_PROJECT_NAME"):
+        env.pop(key, None)
+    env.update({"NODE_LANG": node_lang, "GATEWAY_NODE_REQUIRE_APPROVAL": "false"})
+    print(f"Isolated multi-node Docker project: {project} (node language: {node_lang})", flush=True)
+
+    base = ["docker", "compose", "-p", project, *MULTI_COMPOSE, "--env-file", str(env_file)]
+    smoke = base + ["--profile", "test-multi", "run", "--rm", "--no-deps"]
+    services = ["gateway", "mock-ollama", "mock-ollama-b", "node", "node-b", "smoke-multi"]
+    try:
+        code = run(base + ["--profile", "test-multi", "config", "--quiet"], env=env)
+        if code:
+            return code
+        if build:
+            code = run(base + ["--profile", "test-multi", "build"], env=env)
+            if code:
+                return code
+        code = run(base + ["up", "--no-build", "--wait", "--wait-timeout", "180", "-d"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100"] + services[:-1], env=env)
+            return code
+
+        def phase(name: str, extra: list[str] | None = None) -> tuple[int, list[str]]:
+            report_phase("test")
+            got = run_capture(smoke + ["-e", "SMOKE_PHASE=" + name] + (extra or []) + ["smoke-multi"], env=env)
+            if got[0]:
+                run(base + ["logs", "--tail=60"] + services[:-1], env=env)
+            return got
+
+        code, lines = phase("both")
+        if code:
+            return code
+        # SECURITY: only exactly 6 lowercase hex characters are passed on (CWE-20).
+        peers = [m.group(1) for m in (re.fullmatch(r"PEER_B=([0-9a-f]{6})", ln.strip()) for ln in lines) if m]
+        if not peers:
+            print("ERROR: the first phase did not print node B's PEER_B line", file=sys.stderr, flush=True)
+            return 1
+        # Node B's provider goes away; node B stays attached.
+        code = run(base + ["stop", "mock-ollama-b"], env=env)
+        if code:
+            return code
+        code, _ = phase("b-ollama-down")
+        if code:
+            return code
+        code = run(base + ["up", "--no-build", "--no-deps", "--wait", "--wait-timeout", "90", "-d", "mock-ollama-b"], env=env)
+        if code:
+            return code
+        # Node B itself goes away.
+        code = run(base + ["stop", "node-b"], env=env)
+        if code:
+            return code
+        code, _ = phase("b-node-down")
+        if code:
+            return code
+        # Node B comes back with the identity key on its volume.
+        code = run(base + ["up", "--no-build", "--no-deps", "--wait", "--wait-timeout", "90", "-d", "node-b"], env=env)
+        if code:
+            return code
+        code, _ = phase("b-back", ["-e", "SMOKE_PEER_B=" + peers[-1]])
+        return code
+    finally:
+        save_logs(base, env, project, logs_dir)
+        report_phase("cleanup")
+        down = base + ["--profile", "test-multi", "down", "--volumes", "--remove-orphans"]
+        if not keep:
+            if run(down, env=env) == 0:
+                env_file.unlink(missing_ok=True)
+            else:
+                # Keep the only credentials that can tear the project down, and say how.
+                print("WARNING: Docker cleanup failed; private env file retained:", file=sys.stderr, flush=True)
+                print(" ".join(map(str, down)), file=sys.stderr, flush=True)
+        else:
+            print("Multi-node stack left running. Credentials are in the private temp env file:", flush=True)
+            print(str(env_file), flush=True)
+            print("Stop it with:", flush=True)
+            print(" ".join(map(str, down)), flush=True)
+
+
 def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path | None = None) -> int:
     """Run an isolated real-Ollama P2P path with per-run credentials, volumes and ports.
 
@@ -966,6 +1116,8 @@ def docker_command(a: argparse.Namespace) -> int:
         options: dict = {"keep": a.keep}
         if a.command == "docker-p2p":
             options.update(model=a.model, node_lang=a.node_lang)
+        elif a.command == "docker-multi":
+            options.update(node_lang=a.node_lang, build=not a.no_build)
         elif a.command == "docker-sharded":
             options.update(net_prefix=a.net_prefix)
         REPORT = RunReport(a.command, options)
@@ -976,6 +1128,8 @@ def docker_command(a: argparse.Namespace) -> int:
             code = docker_node(a.keep, logs_dir)
         elif a.command == "docker-p2p":
             code = docker_p2p(a.model, a.keep, a.node_lang, logs_dir)
+        elif a.command == "docker-multi":
+            code = docker_multi(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         else:
             code = docker_sharded(a.keep, a.net_prefix, logs_dir)
     finally:
@@ -1008,12 +1162,19 @@ def main() -> int:
     dp.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the smoke test")
     dp.add_argument("--node-lang", default="python", choices=NODE_LANGS,
                     help="node implementation to run (default: python)")
+    dm = sub.add_parser("docker-multi",
+                        help="run the two-node Docker test (mock Ollama): routing per model, failover, restart")
+    dm.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
+    dm.add_argument("--node-lang", default="python", choices=NODE_LANGS,
+                    help="node implementation of both nodes (default: python)")
+    dm.add_argument("--no-build", action="store_true",
+                    help="use the p2p-ai/* images already on this host instead of building them")
     ds = sub.add_parser("docker-sharded",
                         help="run the two-container sharded inference test (gateway-signed plan, real model, mTLS)")
     ds.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
     ds.add_argument("--net-prefix", default="10.213.77",
                     help="first three octets of the test network's /24 (default: 10.213.77)")
-    for docker_cmd in (d, dp, ds):
+    for docker_cmd in (d, dp, dm, ds):
         docker_cmd.add_argument("--report", metavar="FILE",
                                 help="also write a JSON test report to FILE (docs/commands/p2p-test-report.md)")
         docker_cmd.add_argument("--logs", metavar="DIR",
@@ -1033,7 +1194,7 @@ def main() -> int:
             return doctor()
         if a.command == "test":
             return test(a.e2e)
-        if a.command in ("docker-node", "docker-p2p", "docker-sharded"):
+        if a.command in ("docker-node", "docker-p2p", "docker-multi", "docker-sharded"):
             return docker_command(a)
         if a.command == "matrix":
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))

@@ -122,6 +122,7 @@ key's slot, a gateway that does not send `cancel_job` to the node, a Python node
 |---|---|
 | python scripts/p2p.py docker-node | Fast CPU-only Docker component integration (deploy/compose.yml) using test mock Ollama |
 | python scripts/p2p.py docker-p2p [--node-lang L] | Real provider Ollama + Go gateway + node of language L with network-isolation canary |
+| python scripts/p2p.py docker-multi [--node-lang L] | Two nodes with their own mock Ollamas: per-model routing, failover, node stop and restart ([p2p-docker-multi.md](p2p-docker-multi.md)) |
 | python scripts/p2p.py matrix | Host Ollama + Go gateway + Python/TypeScript/Go/Rust/C++ nodes |
 | python scripts/p2p.py matrix --gateways all | Full four-gateway × five-node host matrix |
 

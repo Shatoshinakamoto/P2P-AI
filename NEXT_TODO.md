@@ -122,7 +122,7 @@ Full requirements and proposed API inventory: `docs/GO_FILE_AGENT_HERMES_API.md`
 - [ ] `go test -race ./...`, `go vet ./...`, static/security scans and reproducible builds for both canonical Go modules.
 - [ ] Real Ollama integration: Go gateway → secured bridge/native peer protocol → Go node → provider-local Ollama; verify unique correlation ID and node/provider-side execution evidence.
 - [ ] Negative tests: gateway cannot reach provider Ollama; node-offline and Ollama-offline fail closed; no static/local fallback; redirects, invalid certificates and untrusted gateway identities are rejected.
-- [ ] Multi-node tests: at least two independent Go nodes with different capabilities/models; scheduler chooses the eligible node, handles overload/offline transitions, and never treats aggregate VRAM as one device.
+- [~] Multi-node tests: at least two independent Go nodes with different capabilities/models; scheduler chooses the eligible node, handles overload/offline transitions, and never treats aggregate VRAM as one device. 2026-11-08: `scripts/p2p.py docker-multi` covers eligible-node choice, Ollama-down failover, node offline and same-identity restart with two nodes (Python nodes in Docker; `--node-lang go` selects Go nodes). Open: a Go-node Docker run, overload, and the VRAM rule ([docs/commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)).
 - [ ] Docker acceptance on Linux Docker Engine and Windows 11 Docker Desktop, followed by a two-host LAN acceptance run. Preserve sanitized logs, OS/toolchain, commit SHA, model digest and backend.
 - [ ] Update the requirements traceability matrix and production-readiness checklist with source/test/evidence references. Only then start parity sprints for Python, TypeScript, Rust and C++.
 

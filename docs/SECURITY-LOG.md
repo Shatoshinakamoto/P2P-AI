@@ -1,3 +1,18 @@
+## 2026-11-08 — Two-node test asserts fail-closed routing and failover
+- **Type:** hardening (test coverage)
+- **CVE / CWE / advisory:** none. CWE-284 (a model answered by a node that does not offer it), CWE-20, CWE-532; OWASP API8:2023.
+- **Severity:** not scored (no defect found; this adds a regression gate)
+- **Affected:** `scripts/p2p.py` (`docker-multi`), `deploy/compose.multi.yml`, `deploy/smoke_multi.py`, `deploy/mock_ollama.py` (test only), `deploy/Dockerfile.node`.
+- **What changed:** a two-node Docker test now checks routing end to end, from the mocks' own counters rather than the gateway's answer:
+  - a model is never served by a node that does not offer it, even when the only node that does is broken (fail closed);
+  - the gateway fails over when one node's Ollama fails;
+  - a stopped node leaves routing;
+  - a restarted node keeps its identity.
+
+  The mock now gives each model a distinct digest, so a node that resolved a job to the wrong model would be caught. The overlay publishes no host port. The runner uses per-run secrets in an owner-only env file, redacts them from reports and logs, removes ambient credentials and Compose overrides from the environment, and passes on node B's peer suffix only if it is exactly 6 lowercase hex characters.
+- **Why it is secure now:** a release that routes a model to an ineligible node, or that keeps routing to a stopped node, fails the test (NIST SP 800-53 SC-7, SI-10 as a test). This is not a compliance claim.
+- **Verification:** natively 26/26 against the real gateway on `35fa921`; 4 of 4 gateway and harness mutants and 5 of 5 runner mutants caught; `scripts/test_p2p_runner.py` 24/24; Docker in the cloud container with Python nodes, all four phases pass and cleanup left nothing behind. `ruff` adds one finding to the changed files, `BLE001` on an `except` that deletes the env file and re-raises (the same pattern as `docker-p2p`, kept on purpose so no secret file is left behind); `gitleaks` 8.30.1 finds no leaks in the changed files.
+
 ## 2026-11-08 — Smoke test proves dropped streams free their capacity
 - **Type:** hardening (test coverage)
 - **CVE / CWE / advisory:** none. CWE-400, CWE-770; OWASP API4:2023.

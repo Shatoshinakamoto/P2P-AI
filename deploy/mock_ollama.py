@@ -6,14 +6,16 @@ Reuses the node test mock (tests/mocks.py). It answers /api/chat with "hi there"
 Slow-stream mode (added 2026-11-08 for the smoke's cancellation check): a chat or generate request whose
 text contains SLOW_MARKER streams SLOW_CHUNKS small chunks SLOW_DELAY_S apart (about 20 s) instead of
 answering at once, so a client that goes away does so while the node is still reading. The mock counts
-the slow streams it started and the ones whose reader closed the connection early, and reports both on
-GET /mock/stats. The smoke reads that to prove the node closed its Ollama request after the gateway
-cancelled the job.
+the slow streams it started and the ones whose reader closed the connection early, and the generations
+it served per installed model, and reports them on GET /mock/stats. The smoke reads that to prove the
+node closed its Ollama request after the gateway cancelled the job; the multi-node smoke
+(deploy/smoke_multi.py) reads the generation counts to tell which node served a request.
 
 Inputs: HTTP requests from the node on the private compose network (port 11434, never published).
 Security: test-only, no secrets, no file or shell access. Request bodies are bounded by the shared
 handler's Content-Length read; the slow stream is bounded in time and stops at the first failed write.
 """
+import hashlib
 import json
 import os
 import sys
@@ -30,13 +32,18 @@ SLOW_DELAY_S = 0.05
 
 class Mock:
     def __init__(self, models):
-        self.installed = {m: "d" * 64 for m in models}
+        # A distinct stand-in digest per model, as real Ollama has: the node resolves a signed job to a
+        # model by digest, so one shared digest would let it run any installed model for any job.
+        self.installed = {m: hashlib.sha256(m.encode()).hexdigest() for m in models}
         self.loaded = set(models)  # the node advertises only loaded models
         self.requests = []
         self.pull_digest = "e" * 64
         self.lock = threading.Lock()
         self.slow_started = 0
         self.slow_aborted = 0
+        # Generations served per installed model, so a multi-node test can tell which provider (and so
+        # which node) served a request. Keys are only the installed names, so the map cannot grow.
+        self.generations = {m: 0 for m in models}
 
 
 class ComposeOllamaHandler(OllamaHandler):
@@ -50,10 +57,11 @@ class ComposeOllamaHandler(OllamaHandler):
 
     def do_GET(self):
         if self.path == "/mock/stats":
-            # SECURITY: two counters only (no prompts, no secrets); the port is never published.
+            # SECURITY: counters only (no prompts, no secrets); the port is never published.
             s = self.server.owner
             with s.lock:
-                return self.reply({"slow_started": s.slow_started, "slow_aborted": s.slow_aborted})
+                return self.reply({"slow_started": s.slow_started, "slow_aborted": s.slow_aborted,
+                                   "generations": dict(s.generations)})
         return super().do_GET()
 
     def do_POST(self):
@@ -63,6 +71,12 @@ class ComposeOllamaHandler(OllamaHandler):
             text = " ".join(str(m.get("content", "")) for m in b.get("messages") or [] if isinstance(m, dict))
         elif self.path == "/api/generate":
             text = str(b.get("prompt", ""))
+        # A request with text is a generation; an empty /api/generate is the node loading or unloading.
+        if text:
+            s = self.server.owner
+            with s.lock:
+                if b.get("model") in s.generations:
+                    s.generations[b["model"]] += 1
         if SLOW_MARKER in text:
             return self.slow_stream(self.path == "/api/chat")
         return super().do_POST()
@@ -100,7 +114,13 @@ def main() -> int:
     if not models:
         print("MOCK_OLLAMA_MODELS is required", file=sys.stderr)
         return 2
-    srv = ThreadingHTTPServer(("0.0.0.0", 11434), ComposeOllamaHandler)  # container-internal network only; port not published
+    # MOCK_OLLAMA_PORT lets a native test run two mocks on one host; Compose uses the default.
+    port_text = os.environ.get("MOCK_OLLAMA_PORT", "11434")
+    if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:
+        print("MOCK_OLLAMA_PORT must be 1-65535", file=sys.stderr)
+        return 2
+    # SECURITY: container-internal network only; compose never publishes this port.
+    srv = ThreadingHTTPServer(("0.0.0.0", int(port_text)), ComposeOllamaHandler)
     srv.daemon_threads = True
     srv.owner = Mock(models)
     srv.serve_forever()

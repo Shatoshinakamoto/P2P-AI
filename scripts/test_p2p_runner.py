@@ -299,5 +299,71 @@ class DockerCommandTests(unittest.TestCase):
             self.assertEqual(json.loads(report.read_text(encoding="ascii"))["exit_code"], 7)
 
 
+class DockerMultiTests(unittest.TestCase):
+    """docker-multi (docs/commands/p2p-docker-multi.md): phase order, PEER_B hand-over, cleanup."""
+
+    def fake_run(self, first_phase_lines):
+        calls = []
+
+        def run(args, env=None, cwd=P2P.ROOT):
+            calls.append(("run", list(args)))
+            return 0
+
+        def run_capture(args, env=None, cwd=P2P.ROOT):
+            calls.append(("phase", list(args)))
+            return 0, (first_phase_lines if len([c for c in calls if c[0] == "phase"]) == 1 else [])
+
+        return calls, run, run_capture
+
+    def multi(self, lines, **kw):
+        calls, run, run_capture = self.fake_run(lines)
+        with mock.patch.object(P2P, "run", run), mock.patch.object(P2P, "run_capture", run_capture):
+            code = P2P.docker_multi(False, "python", None, **kw)
+        return code, calls
+
+    @staticmethod
+    def step(call):
+        kind, args = call
+        if kind == "phase":
+            phase = next(a.split("=", 1)[1] for a in args if a.startswith("SMOKE_PHASE="))
+            peer = next((a for a in args if a.startswith("SMOKE_PEER_B=")), "")
+            return ("phase " + phase + (" " + peer if peer else "")).strip()
+        tail = args[args.index("--env-file") + 2:]
+        return " ".join(a for a in tail if a not in ("--profile", "test-multi"))
+
+    def test_bad_node_language_is_refused_before_anything_runs(self):
+        with mock.patch.object(P2P, "run") as run:
+            self.assertEqual(P2P.docker_multi(False, "perl", None), 2)
+        run.assert_not_called()
+
+    def test_phases_run_in_order_and_the_peer_id_is_passed_on(self):
+        code, calls = self.multi(["multi-node smoke, phase both", "PEER_B=abc123"])
+        self.assertEqual(code, 0)
+        steps = [self.step(c) for c in calls]
+        self.assertEqual(steps[:3], ["config --quiet", "build", "up --no-build --wait --wait-timeout 180 -d"])
+        self.assertEqual(steps[3:], [
+            "phase both", "stop mock-ollama-b", "phase b-ollama-down",
+            "up --no-build --no-deps --wait --wait-timeout 90 -d mock-ollama-b", "stop node-b", "phase b-node-down",
+            "up --no-build --no-deps --wait --wait-timeout 90 -d node-b", "phase b-back SMOKE_PEER_B=abc123",
+            "down --volumes --remove-orphans"])
+        # Every smoke run is --no-deps, so it cannot restart the node a phase stopped.
+        for kind, args in calls:
+            if kind == "phase":
+                self.assertIn("--no-deps", args)
+
+    def test_a_malformed_peer_line_stops_the_test_but_not_the_cleanup(self):
+        code, calls = self.multi(["PEER_B=ABC123", "PEER_B=abc12$", "PEER_B=abc1234"])
+        self.assertEqual(code, 1)
+        steps = [self.step(c) for c in calls]
+        self.assertEqual(steps[-2:], ["phase both", "down --volumes --remove-orphans"])
+
+    def test_no_build_skips_the_build_and_secrets_stay_off_command_lines(self):
+        code, calls = self.multi(["PEER_B=abc123"], build=False)
+        self.assertEqual(code, 0)
+        self.assertNotIn("build", [self.step(c) for c in calls])
+        joined = " ".join(" ".join(args) for _, args in calls)
+        self.assertNotIn("GATEWAY_ADMIN_KEY=", joined)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
