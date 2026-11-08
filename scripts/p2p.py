@@ -542,7 +542,9 @@ def run_capture(args: list[str], *, env=None, cwd=ROOT) -> tuple[int, list[str]]
     lines: list[str] = []
     with subprocess.Popen(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as proc:
-        assert proc.stdout is not None
+        # stdout=PIPE always gives a pipe; an explicit check (not assert) also holds under python -O.
+        if proc.stdout is None:
+            raise RuntimeError("no output pipe from " + str(args[0]))
         for line in proc.stdout:
             print(line, end="", flush=True)
             lines.append(line.rstrip("\n"))
