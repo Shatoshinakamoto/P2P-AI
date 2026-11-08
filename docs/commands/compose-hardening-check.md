@@ -68,8 +68,12 @@ Running mode, for each container: `CapDrop` contains `ALL`, not privileged, no u
 | List | Entry | Why | Added |
 |---|---|---|---|
 | `CAP_ALLOWLIST` | (empty) | No service needs a capability | 2026-11-08, this thread's PR |
-| `READ_WRITE_ALLOWLIST` | `web` | Next.js writes its cache under the app directory. `TODO(security)`: try `read_only` with a tmpfs for `.next/cache` | 2026-11-08 |
 | `READ_WRITE_ALLOWLIST` | `p2p-runtime-tests` | The C++ test binary may write scratch files next to itself (test profile only) | 2026-11-08 |
+
+Removed: `READ_WRITE_ALLOWLIST` `web` (added and removed 2026-11-08). The web app now runs with
+`read_only: true` and size-capped `noexec` tmpfs mounts for `/tmp` and `/app/.next/cache`
+([configuration/docker-compose.md](../configuration/docker-compose.md)), so the check enforces a
+read-only root filesystem for it like for every other service.
 
 Adding an entry needs a reason here and a `docs/SECURITY-LOG.md` entry, reviewed like any other
 security change (NIST CM-3).
