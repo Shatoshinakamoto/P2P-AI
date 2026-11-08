@@ -1,280 +1,113 @@
-# Build Instructions — P2P Network GPU Workspace
+# Build Instructions — P2P-AI
 
-This document explains how to build, test, and run both projects in the P2P Network GPU workspace.
+How to build and test the parts of P2P-AI that are in use today. The exact commands for each component are in
+[docs/build-matrix.md](docs/build-matrix.md); this page is the overview and the order to run them in.
+
+(This page was rewritten on 2026-11-08. The old version described the "Project A / Project B" layout of October 2026,
+a Go gateway in `p2p-ai-model-network/gateway` that no longer compiles and a web app that was not yet in the repository.)
 
 ```
 P2P-AI/
-├── P2P-AI-Nodes/                   # Project A — data plane (C++20, Python, ...)
-├── P2P-AI-Gateways/                # Project B — control plane (Go, Python, ...)
-├── distributed-ai-model-network/   # legacy Project A code (migrating)
-└── p2p-ai-model-network/           # legacy Project B code + web/ (migrating)
+├── P2P-AI-Gateways/                # gateways: Go (reference, used in Docker), Python, TypeScript, Rust; NodeBridge (legacy)
+├── P2P-AI-Nodes/                   # compute-supplier nodes: Python, Go, Rust, TypeScript, C++
+├── distributed-ai-model-network/   # C++20 sharded-inference runtime (stage worker, mTLS, GGUF)
+├── p2p-ai-model-network/web/       # Next.js web app
+├── deploy/                         # Dockerfiles, component Compose stack, peer-node Compose file
+└── scripts/                        # build, lint, test and Docker test runners
 ```
 
-Per-language commands for every component: [docs/build-matrix.md](docs/build-matrix.md).
+Not built any more: `p2p-ai-model-network/gateway` (legacy Go gateway, does not compile, excluded from
+`scripts/test-all.*` and CI). The legacy worker in `p2p-ai-model-network/worker` is still unit-tested by `test-all`. Both
+are due for removal or porting, see [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 13.
 
 ---
 
 ## Prerequisites
 
-| Tool | Project A (C++) | Project B (Go) | Notes |
-|------|----------------|----------------|-------|
-| C++ compiler (g++ >= 12) | Required | — | For Project A runtime |
-| Make | Required | — | For Project A build |
-| Go >= 1.22 | — | Required | For Project B gateway/worker |
-| protoc / buf | — | Recommended | For compiling `control.proto` |
-| Node.js >= 20 | — | Recommended | For the Next.js web frontend |
-| Ollama | Optional | Optional | For the `LocalOllama` adapter |
-| NVIDIA CUDA toolkit | Optional | — | For real GPU inference (future) |
+Install only what you need for the part you build. `scripts/setup-toolchains.sh` (Linux/macOS) and
+`scripts\setup-toolchains.ps1` (Windows) check and install them.
 
-> **Note:** `g++`/`make` and `go`/`protoc` are not installed on this authoring machine. All C++ and Go code is written and reviewable but has not been compiled here. Build and test on a Linux machine with the above toolchain.
+| Tool | Needed for |
+|---|---|
+| Go (module versions in each `go.mod`) | Go gateway, Go node |
+| Rust (cargo) | Rust gateway, Rust node |
+| Python 3.12+ | Python gateway, Python node, NodeBridge, test runners |
+| Node.js 22+ | TypeScript gateway and node (20+), web app (22+, for `node:sqlite`) |
+| CMake, Ninja, g++ 12+ (OpenSSL 3 for TLS on Linux) | C++ node, distributed runtime |
+| Docker + Compose v2 | The full stack and the real-Ollama Docker test |
+| Ollama | Only for running a node natively; the Docker stack brings its own |
 
----
-
-## Project A — `distributed-ai-model-network` (C++20 Runtime)
-
-### Build
-
-```bash
-cd distributed-ai-model-network
-
-# Build test binary and smoke demo
-make all
-
-# Build only the test binary
-make test_runtime
-
-# Build only the smoke demo
-make smoke
-```
-
-### Test
-
-```bash
-# Run the full 66-check test suite (framing, tensors, plan authorization,
-# planner, session, pipeline)
-make test
-
-# Run the smoke demo (80-layer model split across two 24 GiB devices,
-# two-stage pipeline output == single-backend output)
-make smoke
-```
-
-### Clean
-
-```bash
-make clean
-```
-
-### Makefile Targets
-
-| Target | Description |
-|--------|-------------|
-| `all` | Build both `test_runtime` and `smoke` |
-| `test_runtime` | Build the unit + security test binary |
-| `smoke` | Build the in-process 2-stage pipeline smoke demo |
-| `test` | Build and run `test_runtime` |
-| `smoke` | Build and run `smoke` |
-| `clean` | Remove the `build/` directory |
-
-### Hardened Compiler Flags
-
-The Makefile uses security-hardened flags per CLAUDE.md:
-
-```
--std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror
--fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE
--pie -Wl,-z,relro,-z,now
-```
-
-### Expected Test Results (v0.1.0)
-
-- `make test`: PASS — 66 checks (framing, tensors, plan authorization
-  including tamper/replay/expiry/allowlist, planner, session, pipeline)
-- `make smoke`: PASS — 80-layer plan splits 0..39 / 40..79 across two
-  24 GiB devices; two-stage output == single-backend output
-- ASan + UBSan build: clean
-
-### Scope Note
-
-The v0.1.0 runtime is **header-only** and **in-process only**. It does not yet include:
-- TCP sockets / encrypted transport
-- Real llama.cpp / CUDA backend
-- Real model execution
-- Benchmarks
-
-See `distributed-ai-model-network/docs/TODO.md` for the remaining work.
+C++ dependencies are downloaded by CMake as SHA-256-pinned tarballs. GPU toolkits (CUDA and others) are not used yet.
 
 ---
 
-## Project B — `p2p-ai-model-network` (Go Control Plane)
-
-### Build
+## Build and test everything
 
 ```bash
-cd p2p-ai-model-network
-
-# Build the gateway server
-cd gateway
-go build -o ../../bin/gateway ./cmd/gateway
-
-# Vet all Go code
-go vet ./gateway/... ./worker/...
-
-# Run tests (requires Go toolchain)
-go test ./gateway/... ./worker/...
+scripts/build-all.sh        # Windows: scripts\build-all.ps1
+scripts/lint-all.sh         # Windows: scripts\lint-all.ps1
+scripts/test-all.sh         # Windows: scripts\test-all.ps1
 ```
 
-### Format
+`test-all` runs every component's unit tests: the four gateways, NodeBridge, the five nodes, the C++ runtime, the web app
+and the legacy worker. Flags
+and environment variables: [scripts/README.md](scripts/README.md).
+
+## Build one component
+
+Change into the component's folder and use the commands in [docs/build-matrix.md](docs/build-matrix.md). Examples:
 
 ```bash
-cd p2p-ai-model-network/gateway
-gofmt -l .     # Check formatting
-gofmt -w .     # Fix formatting
+# Go gateway (the one the Docker stack runs)
+cd P2P-AI-Gateways/Go && go vet ./... && go test -race ./... && go build -o gateway ./cmd/gateway
+
+# Python node
+cd P2P-AI-Nodes/Python && python -m pip install -r requirements.txt && python -m pytest tests
+
+# C++ distributed runtime (CMake; the old Makefile still builds the header-only tests)
+cd distributed-ai-model-network && cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
-### Protocol Compilation
-
-The control plane uses Protobuf. To compile `control.proto`:
+## Run the full stack with real Ollama (Docker)
 
 ```bash
-cd p2p-ai-model-network/protocol
-
-# Install buf (recommended)
-# Then:
-buf generate
-
-# Or with protoc:
-protoc --go_out=. --go_opt=paths=source_relative \
-  proto/p2p/v1/control.proto
+python scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python   # or go, rust, typescript, cpp
 ```
 
-> **Note:** `protoc` and `buf` are not available in the authoring sandbox.
-> The `.proto` file is drafted but not compiled here.
-
-### Go Module Layout
-
-| Module | Path | Purpose |
-|--------|------|---------|
-| `github.com/p2p-network-gpu/gateway` | `gateway/` | Gateway server, scheduler, Ollama API |
-| `github.com/p2p-network-gpu/worker` | `worker/` | Worker daemon, policy gate |
-
-### Expected Test Results
-
-Go code has been written but **not compiled** in the authoring sandbox
-(no Go toolchain available). Run `go vet` and `go test` on a machine with
-Go >= 1.22 installed.
+This builds the gateway, node, Ollama and web containers, pulls the model into the node's own Ollama and runs the
+end-to-end checks. Setup, ports and the production layout: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 
-## Project B Web Frontend (Next.js)
+## Verification checklist
 
-The Next.js 16 frontend is in `distributed-p2p-gpu-network.zip` (extracted
-to `C:\Users\john1\AppData\Local\Temp\dist-net-inspect\`). It has not yet
-been brought into the workspace.
+Before calling a build good (manual while GitHub Actions minutes are unavailable; see
+[docs/MASTER-TODO.md](docs/MASTER-TODO.md), "Verification protocol"):
 
-To integrate:
-
-```bash
-cd p2p-ai-model-network
-mkdir -p web
-# Copy contents of dist-net-inspect/ into web/
-cd web
-npm install
-npm run dev
-```
-
----
-
-## Running the Gateway (Project B)
-
-Once built, start the gateway with a local Ollama instance:
-
-```bash
-# Terminal 1: Start Ollama (if not already running)
-ollama serve
-
-# Terminal 2: Pull a model
-ollama pull llama3.1:8b
-
-# Terminal 3: Start the P2P gateway
-./bin/gateway --listen 127.0.0.1:8080 --ollama-url http://127.0.0.1:11434
-```
-
-### Gateway Flags
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--listen` | `127.0.0.1:8080` | HTTP listen address |
-| `--ollama-url` | `http://127.0.0.1:11434` | Local Ollama instance base URL |
-| `--max-request-bytes` | `16777216` (16 MiB) | Max request body bytes |
-| `--stream-timeout` | `5m` | Streaming request timeout |
-
-### Test the Gateway
-
-```bash
-# List available models
-curl http://127.0.0.1:8080/api/tags
-
-# Send a chat request (non-streaming)
-curl -X POST http://127.0.0.1:8080/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "llama3.1:8b",
-    "messages": [{"role": "user", "content": "Hello, P2P network!"}],
-    "stream": false
-  }'
-
-# Send a chat request (streaming SSE)
-curl -N -X POST http://127.0.0.1:8080/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "llama3.1:8b",
-    "messages": [{"role": "user", "content": "Explain distributed GPU networks"}],
-    "stream": true
-  }'
-
-# Send a generate request
-curl -X POST http://127.0.0.1:8080/api/generate \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "llama3.1:8b",
-    "prompt": "What is P2P GPU computing?",
-    "stream": false
-  }'
-```
-
----
-
-## Verification Checklist
-
-Before declaring a build successful:
-
-- [ ] Project A: `make test` passes (66 checks)
-- [ ] Project A: `make smoke` passes
-- [ ] Project B: `go vet ./...` passes on gateway and worker
-- [ ] Project B: `go test ./...` passes
-- [ ] Project B: Gateway starts and `/api/tags` returns models
-- [ ] Project B: Gateway `/api/chat` returns a response from local Ollama
+- [ ] `scripts/test-all.sh` (or `.ps1`) passes for the components you changed.
+- [ ] `scripts/lint-all.sh` (or `.ps1`) is clean.
+- [ ] The Docker test passes: `python scripts/p2p.py docker-p2p --model llama3.2:1b`.
+- [ ] Security scans pass ([docs/build-matrix.md](docs/build-matrix.md), "Security scans").
 
 ---
 
 ## Troubleshooting
 
-| Issue | Likely Cause | Fix |
-|-------|-------------|-----|
-| `g++: command not found` | g++ not installed | Install g++ >= 12 (e.g., `sudo apt install g++`) |
-| `go: command not found` | Go not installed | Install Go >= 1.22 from https://go.dev |
-| `make test` fails | Compilation error | Check error output; all code is header-only C++20 |
-| `go build` fails | Module path mismatch | Ensure `go.mod` module path matches import paths |
-| Gateway returns 503 | No adapter can serve model | Start Ollama and pull the requested model |
-| Gateway returns 404 | Model not in catalog | Pull model in Ollama; gateway refreshes on `/api/tags` |
+| Issue | Likely cause | Fix |
+|---|---|---|
+| `go test -race` fails with "cgo" or "C compiler" | `-race` needs a C toolchain | Install gcc (on Windows, WinLibs/MinGW) or run without `-race` locally |
+| CMake configure fails downloading a dependency | No network, or a proxy blocks GitHub archive URLs | Run on a machine with network access; the hashes are pinned, so a mirror must serve the same files |
+| C++ node builds without TLS on Windows | No OpenSSL in MinGW | Known limitation, see [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 5 |
+| Go gateway stops with `startup error: attachment store` | Default folders are `/data/...` (container layout) | Set `GATEWAY_ATTACHMENT_DIR` and `GATEWAY_WORKSPACE_DIR` to writable folders |
+| Web app fails on `node:sqlite` | Node.js older than 22 | Install Node.js 22 or newer |
 
 ---
 
-## Security Build Notes
+## Security build notes
 
-- All C++ code compiles with `-Werror` — warnings are treated as errors
-- Stack protector, FORTIFY_SOURCE, PIE, and full RELRO are enabled
-- No exceptions are used on trust boundaries; `Result<>`/`Status` for explicit error handling
-- Go code uses the standard library only for crypto-adjacent operations; no hand-rolled crypto
-- Real mTLS/AEAD transport is TODO — `PlainTcpTransport` is DEV ONLY
+- C++ is built with `-Wall -Wextra -Werror`, `-fstack-protector-strong`, `-D_FORTIFY_SOURCE=3`, PIE and full RELRO
+  (CLAUDE.md section 3).
+- C++ dependency tarballs are pinned by SHA-256, so a changed download fails the build (SLSA, NIST SP 800-161).
+- Go, Rust, Python and Node dependencies are pinned through `go.sum`, `Cargo.lock`, `requirements.txt` and
+  `package-lock.json`. Scan them with the commands in [docs/build-matrix.md](docs/build-matrix.md).
+- No component rolls its own cryptography: Go uses the standard library, the C++ code uses OpenSSL and libsodium.

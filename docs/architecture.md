@@ -192,25 +192,31 @@ Gateway streams response to Client
 - **A generic GPU-call interceptor is not realistic.** Use explicit backend stage boundaries.
 - **Forking Ollama is a last resort.** Start with the API facade.
 
-## Project Scope (Current v0.1.0)
+## Project Scope (checked against `main`, 2026-11-08)
+
+The v0.1.0 lists that stood here (October 2026) were out of date. What exists now, and what is still open, is tracked
+item by item in [MASTER-TODO.md](MASTER-TODO.md); this is the short version.
 
 ### Included
 
-- C++20 runtime: framing, activation encoding, execution plan, worker authorization, pipeline planner, session state machine, stage runner, GGUF parser, llama adapter, TCP channel
-- Go control plane: Ollama-compatible API, scheduler, worker policy, control proto schema
-- 66-check C++ test suite (passing)
-- Build instructions, API reference, network API docs, tutorials, contributing guide
+- Gateways in Go (reference, used by the Docker stack), Python, TypeScript and Rust: Ollama- and OpenAI-compatible API,
+  per-key rate limits and quotas (HTTP 429 with `Retry-After`), node registry with heartbeats, tiers. The Go gateway also
+  accepts nodes directly on its node port, signs node commands with Ed25519 and can require admin approval of nodes.
+- Compute-supplier nodes in Python, Go, Rust, TypeScript and C++ that verify signed commands and run them on their own
+  local Ollama.
+- C++20 distributed runtime: framing, activation encoding, signed execution plans verified with Ed25519 (libsodium),
+  planner, session state machine, GGUF parser, mTLS transport (TLS 1.3, POSIX only) and the tail-stage worker
+  `p2p_stage_worker`.
+- Next.js web app with accounts, CSRF protection, RBAC and rate limits.
+- Docker stacks (development, component test, peer node) and a real-Ollama Docker test for all five node languages.
 
-### Not Included (TODO)
+### Not included yet
 
-- mTLS/AEAD transport (PlainTcpTransport is DEV ONLY)
-- Real Ed25519 signatures (DenyAllVerifier is fail-closed)
-- GPU ComputeBackends: CUDA (NVIDIA), ROCm/HIP (AMD), Vulkan (portable, AMD on Windows), Metal (Apple)
-- Real model execution (llama.cpp with the above backends; Ollama already supports ROCm/Vulkan today)
-- Worker registry, peer auth, heartbeat/topology
-- map_reduce/pipeline orchestration across workers
-- React admin UI, CLI, SDKs
-- Go code compilation (no toolchain in authoring sandbox)
+- Head-side driver for sharded inference across machines, and a two-machine test (MASTER-TODO section 10).
+- GPU compute backends in the distributed runtime: CUDA, ROCm/HIP, Vulkan, Metal. Nodes use Ollama's own GPU support.
+- mTLS in the distributed runtime on Windows; TLS in the C++ node on Windows.
+- Admin GUI for the gateway, node GUI or tray app, CLI and SDKs (MASTER-TODO sections 3, 5 and 11).
+- Public-network defences: trust domains, reputation, Sybil resistance (MASTER-TODO section 12).
 
 ## Non-Goals (Early Milestones)
 

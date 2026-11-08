@@ -1,3 +1,14 @@
+## 2026-11-08 - To-do list split into work streams; four more out-of-date docs fixed
+
+### Changed
+- [MASTER-TODO.md](MASTER-TODO.md): new "Who is working on what" table that gives every section one work stream; platform phase 1 ticked (done in section 1); section 14 items for `BUILD.md`, `architecture.md`, `network-api.md`, the legacy security log and the traceability header ticked.
+- `BUILD.md` rewritten for the current layout. It described the October 2026 "Project A / B" tree, a Go gateway that no longer compiles and a web app that was not yet in the repository.
+- [architecture.md](architecture.md): the v0.1.0 "Included / Not included (TODO)" lists replaced with what `main` has today.
+- [network-api.md](network-api.md): HTTP 429 described as implemented (rate, quota, concurrency and lockout limits, `Retry-After`), not "future".
+
+### Fixed
+- `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 accepted risk (GHSA-mrhx-c7xc-m3w5) is recorded as closed; the web app already uses zod 4.6.7.
+
 ## 2026-11-08 - Node approval in the Go gateway; node images report their real hardware
 
 ### Added
