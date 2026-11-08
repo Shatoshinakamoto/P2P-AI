@@ -31,7 +31,7 @@ Controls: Argon2id password hashing (old scrypt hashes upgraded at sign-in, docs
 check on cookie mutations (CWE-352); zod validation and body-size limit (CWE-20); role checks server-side on every
 route (CWE-862, IDOR tests); per-IP/user rate limits (CWE-770); CSP, HSTS, X-Frame-Options, nosniff, Referrer/Permissions
 policy (OWASP headers); audit log (NIST AU). Behind a proxy set `TRUST_PROXY=true`, otherwise all clients share one IP bucket.
-CSP: per-request nonces, no `unsafe-inline` scripts (docs/features/content-security-policy.md). Health: `/api/health` (liveness) and `/api/health/inference` (readiness). `node:sqlite`: kept as an accepted risk (ADR-015).
+CSP: per-request nonces, no `unsafe-inline` scripts (docs/features/content-security-policy.md). Health: `/api/health` (liveness) and `/api/health/inference` (readiness). `node:sqlite`: kept as an accepted risk (ADR-017 in docs/DECISIONS.md).
 Compliance requires formal assessment; this is not a certification.
 
 ## 6. Tests

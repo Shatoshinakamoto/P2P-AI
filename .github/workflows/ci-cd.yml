@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         module:
-          # legacy p2p-ai-model-network/gateway excluded: does not compile (superseded by P2P-AI-Gateways/Go)
+          # (the legacy p2p-ai-model-network gateway never compiled and was removed on 2026-11-08)
           - P2P-AI-Gateways/Go
           - P2P-AI-Nodes/Go
           - p2p-ai-model-network/worker
@@ -361,7 +361,7 @@ jobs:
     # Integration gate: the deploy/ stack (supported Go gateway with built-in node
     # attachment + Python node + test-only mock Ollama) built from source and smoke-tested.
     # It replaced the root-compose "integration" job, which built the legacy
-    # p2p-ai-model-network/gateway that does not compile.
+    # p2p-ai-model-network gateway (never compiled; removed 2026-11-08).
     name: Gateway + node compose smoke
     runs-on: ubuntu-latest
     # SECURITY/cost: stop a hung job well before GitHub's 360-minute default (NIST SC-5, CWE-400).

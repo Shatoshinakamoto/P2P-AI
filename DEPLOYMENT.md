@@ -150,7 +150,7 @@ The peer node refuses any `http://` gateway address and reads the token from a C
 | Nodes | per language | [P2P-AI-Nodes/README.md](P2P-AI-Nodes/README.md), [docs/tutorials-quickstart.md](docs/tutorials-quickstart.md) |
 | C++ runtime and stage worker | `cmake -S distributed-ai-model-network -B build && cmake --build build && ctest --test-dir build` | [distributed-ai-model-network/BUILD.md](distributed-ai-model-network/BUILD.md) |
 
-The legacy `p2p-ai-model-network/gateway` does not compile and is not supported.
+The legacy Go gateway that used to be in `p2p-ai-model-network/gateway` never compiled and was removed on 2026-11-08.
 
 ## Configuration
 

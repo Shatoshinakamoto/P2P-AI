@@ -100,12 +100,14 @@ For a 100 KB prompt with attachments:
 - `CompressionAlgorithm` — swap-in interface for zstd/lz4/toon
 - `CompressionConfig` — gateway-configurable limits
 
-### Go (Project B)
+### Go gateway (`P2P-AI-Gateways/Go`)
 
-- `gateway/internal/compression/config.go` — Compression configuration
-- `Algorithm` type with `zstd-json-binary`, `toon-compact`, `lz4-msgpack`, `none`
-- `Config.Validate()` — configuration validation
-- `SavingsPercent()` — calculate bandwidth savings
+- `GzipBody()` in `internal/gateway/core.go` gzips a request body sent to a node when the body is at least
+  `GATEWAY_COMPRESS_MIN_BYTES` (default 1024) and the node said it accepts gzip (`AcceptsGzip` at registration).
+- The other gateway languages follow the same rule ([SPEC.md](../../P2P-AI-Gateways/SPEC.md)).
+- The `zstd-json-binary`, `toon-compact` and `lz4-msgpack` formats above are not implemented in any gateway. Their
+  only Go code was a configuration type in the legacy `p2p-ai-model-network/gateway`, which never compiled and was
+  removed on 2026-11-08.
 
 ## Future Work
 

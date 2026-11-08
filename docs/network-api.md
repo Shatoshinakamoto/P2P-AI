@@ -175,6 +175,6 @@ All API errors return a JSON body:
 | 400 | Invalid request body or missing required fields |
 | 404 | Model not found / not available on any peer |
 | 413 | Request body too large (> 16 MiB) |
-| 429 | Rate limited (future) |
+| 429 | Rate limited: per-key request or token rate, monthly token quota, too many concurrent requests, or too many failed logins. A `Retry-After` header (seconds) is sent when the gateway knows when to retry. |
 | 503 | No inference backend available |
 | 504 | Inference timed out |
