@@ -9,6 +9,8 @@ package node
 //	                       total_bytes, manifest_sha256, grant, origin}
 //	workspace_drop        {workspace_id, origin}
 //	workspace_prune       {keep:[workspace ids], origin}   (workspace_prune.go)
+//	workspace_delta       {workspace_id, version, manifest_sha256, grant, limits, origin}
+//	                      (workspace_delta.go: send the copy's changes back)
 //
 // It also puts every workspace_* and archive_* command through authorizeWorkspace, which
 // they used to skip.
@@ -97,7 +99,7 @@ type syncFile struct {
 }
 
 // syncMeta is what the node remembers about a materialized workspace
-// (<root>/.meta-<workspace id>.json), for the delta command of slice D2.
+// (<root>/.meta-<workspace id>.json); workspace_delta compares the folder with it.
 type syncMeta struct {
 	WorkspaceID string     `json:"workspace_id"`
 	ProjectID   string     `json:"project_id"`
@@ -143,7 +145,7 @@ func (n *Node) workspaceCaps() map[string]any {
 		return map[string]any{"features": []string{}}
 	}
 	l := n.Workspaces.limits
-	return map[string]any{"features": []string{workspaceSyncFeature, workspacePruneFeature}, "max_files": l.MaxEntries,
+	return map[string]any{"features": []string{workspaceSyncFeature, workspacePruneFeature, workspaceDeltaFeature}, "max_files": l.MaxEntries,
 		"max_bytes": l.MaxWorkspaceBytes, "max_file_bytes": l.MaxFileBytes}
 }
 
@@ -171,6 +173,22 @@ func (n *Node) handleWorkspaceFamily(cid, typ string, body map[string]any) {
 				var se *syncErr
 				if !errors.As(err, &se) {
 					se = failSync("internal", "workspace copy failed")
+				}
+				n.result(cid, false, se.code, se.msg, nil)
+				return
+			}
+			n.result(cid, true, "", "", res)
+		}()
+	case "workspace_delta":
+		// Hashing and uploads can take minutes: run outside the heartbeat loop.
+		n.wg.Add(1)
+		go func() {
+			defer n.wg.Done()
+			res, err := n.collectDelta(body)
+			if err != nil {
+				var se *syncErr
+				if !errors.As(err, &se) {
+					se = failSync("internal", "workspace delta failed")
 				}
 				n.result(cid, false, se.code, se.msg, nil)
 				return
