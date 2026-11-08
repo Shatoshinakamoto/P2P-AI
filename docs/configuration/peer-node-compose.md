@@ -53,13 +53,25 @@ Following these controls does not make a deployment compliant with any standard 
 
 ## How to use it
 
+### One command (recommended)
+
+```bash
+deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey <64 hex from the operator> --token-file ~/Downloads/enroll_token
+```
+
+On Windows: `.\deploy\peer-node\setup.ps1 -GatewayUrl ... -GatewayId ... -PubKey ... -TokenFile ...`. The script checks Docker, validates every value, checks the key against the live gateway over verified https, writes the files below with the right permissions, downloads the model and starts both containers. Every option: [commands/peer-node-setup.md](../commands/peer-node-setup.md).
+
+### By hand
+
 ```bash
 cd deploy/peer-node
 cp .env.example .env            # edit NODE_LANG, P2P_NODE_NAME, P2P_GATEWAY_NODE_URL, P2P_GATEWAY_ID, P2P_NODE_MODELS
 mkdir -p gateway secrets
+chmod 700 secrets               # SECURITY: only you can open this folder
 cp /path/from/operator/gateway_public_key_hex gateway/
 printf '%s\n' '<token from the gateway operator>' > secrets/enroll_token
-chmod 600 secrets/enroll_token
+chmod 644 secrets/enroll_token  # the node container (UID 10001) must read it; the 0700 folder keeps others out
 docker compose --profile init run --rm model-init     # download the models once
 docker compose up -d --build
 docker compose logs -f p2p-node                       # "starting go node my-peer-node", then heartbeats
@@ -76,7 +88,9 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `deploy/peer-node/.env` | no | Settings below. Ignored by git. |
 | `deploy/peer-node/gateway/gateway_public_key_hex` | no | The gateway's public node key, 64 hex. Mounted read-only at `/gateway`. |
 | `deploy/peer-node/gateway/ca.pem` | no | Optional CA bundle when the gateway certificate comes from a private CA. |
-| `deploy/peer-node/secrets/enroll_token` | **yes** | The enrollment token, 16-512 printable characters. Keep it `chmod 600`. Ignored by git. |
+| `deploy/peer-node/secrets/enroll_token` | **yes** | The enrollment token, 16-512 printable characters. Ignored by git. Keep the `secrets/` folder `chmod 700` (Windows: an ACL for your user only, which `setup.ps1` sets). The file itself must be readable by the node container's user, UID 10001, because Compose bind-mounts it: a `chmod 600` file owned by you is unreadable there on Linux, and the node exits with `P2P_NODE_ENROLL_TOKEN_FILE is unreadable`. |
+| `deploy/peer-node/compose.gpu.yml` | no | Optional override that gives Ollama the NVIDIA GPU (`setup.sh --nvidia`, or `COMPOSE_FILE=compose.yml:compose.gpu.yml`). |
+| `deploy/peer-node/compose.tls-test.yml` | no | **Test only**: swaps Ollama for the mock, used by `scripts/peer-node-tls-test.sh`. Never use it for a real node. |
 
 ## Configuration keys (`.env`)
 
@@ -96,6 +110,7 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_NODE_GPUS` | list | empty (the node probes, and usually finds nothing in a container) | `none`, or `vendor:model:vram_gb[,...]`, vendor `nvidia`, `amd`, `intel`, `apple` or `other` | no | The GPUs Ollama has, for example `nvidia:RTX 4090:24`. Needed when you give Ollama the GPU (the `deploy` block), because the node container cannot see it. The gateway tiers nodes by VRAM, so an honest value matters; a gateway with approval on believes at most what its operator approved. |
 | `P2P_NODE_PLATFORM` | string | `auto` | `auto`, `off`, or an absolute path to a JSON file mounted into the container | no | The capability record v1 sent to the gateway (OS, architecture, toolchains). `auto` probes the image ([commands/probe-platform.md](../commands/probe-platform.md)); a path sends your own record ([features/peer-capabilities.md](../features/peer-capabilities.md)). Security: a routing hint only; the gateway allow-lists every field, labels it `self_reported`, and grants nothing because of it. |
 | `P2P_NODE_IMAGE` | image | `p2p-ai/node:<NODE_LANG>` | image reference | no | Use a published image instead of building; pin it by digest. |
+| `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` | Compose | `compose.yml` | file names in this folder, `:`-separated | no | Read by Compose itself. `setup.sh` writes `compose.yml`, plus `compose.gpu.yml` with `--nvidia`. Every file listed changes what runs, so list only files you reviewed. |
 
 Fixed in the Compose file (not settable): `P2P_NODE_REQUIRE_HTTPS=1`, `P2P_NODE_ENROLL_TOKEN_FILE=/run/secrets/enroll_token`, `P2P_NODE_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex`, `P2P_NODE_OLLAMA_URL=http://ollama:11434`. The entrypoint and every value check are described in [commands/node-entrypoint.md](../commands/node-entrypoint.md).
 
@@ -121,12 +136,12 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 * **GPU needs declaring.** The node reports its CPU cores and RAM (cgroup limit, else detected) but cannot see a GPU that belongs to the `ollama` container. Set `P2P_NODE_GPUS`, or the gateway schedules the node as CPU-only. Until 2026-11-08 every node reported a fixed 2 cores, 4 GB and no GPU.
 * Hardware is a claim. A gateway with `GATEWAY_NODE_REQUIRE_APPROVAL=true` caps it at what its operator approved; without approval it believes the node. Hardware attestation is still on the roadmap.
 * An attached node is held by one gateway replica. Several gateway replicas behind one address are not supported for nodes yet.
-* Not yet run against a remote gateway over a real network; the same path is tested on one machine.
+* Not yet run against a gateway on another machine over a real network. The same files pass the one-host TLS test, where the node reaches a TLS gateway only through a published port ([commands/peer-node-tls-test.md](../commands/peer-node-tls-test.md), 2026-11-08); the two-machine run is planned in [testing/two-host-tls-test-plan.md](../testing/two-host-tls-test-plan.md).
 
 ## Troubleshooting
 
 * **`P2P_NODE_GATEWAY_URL must be https://`**: use the https address of the gateway's node port.
-* **`P2P_NODE_ENROLL_TOKEN_FILE is unreadable`** or **`secret enroll_token: file not found`**: create `secrets/enroll_token`.
+* **`P2P_NODE_ENROLL_TOKEN_FILE is unreadable`** or **`secret enroll_token: file not found`**: create `secrets/enroll_token`. If it exists, it is probably `chmod 600`: make it 0644 and the folder 0700 (see Files).
 * **Gateway log `hello refused (bad enrollment token)`**: the token differs from the gateway's; ask the operator.
 * **TLS errors in the node log**: wrong CA or pin, or the gateway certificate does not name the host in `P2P_GATEWAY_NODE_URL`. Never work around it by switching to `http://`.
 * **`model not loaded on node`**: run `docker compose --profile init run --rm model-init`.

@@ -15,6 +15,101 @@
 - `deploy/node-native-entrypoint.sh` run by hand with the Python node: `platform_file` written into `node.json`, which stays valid JSON; an unreadable or invalid `P2P_NODE_PLATFORM` exits 2. `docker compose config` passes for all three Compose files.
 - Docker on the maintainer's PC: pending.
 
+## 2026-11-08 - Legacy worker policy gate removed
+
+### Removed
+- `p2p-ai-model-network/worker/` (Go policy gate, 123 lines plus tests). Every rule it had is in `P2P-AI-Nodes/Go/internal/node/policy.go` and in the shared policy vectors (`P2P-AI-Nodes/spec/vectors.json`, 31 cases) that all five node languages test. The vectors cover each legacy test case (unknown op such as `EXEC_SHELL`, model by name, digest not allow-listed, model cap, not loaded, context too large or negative, overheating, untrusted gateway, disabled) plus the hard 2-model cap, CPU load and contribution modes. Nothing in the repository imported the module.
+
+### Changed
+- CI: the module is out of the Go matrix and the `govulncheck` loop. `scripts/test-all.sh` and `.ps1` have no "Worker Go" step.
+- Docs: `BUILD.md`, `CONTRIBUTING.md`, [architecture.md](architecture.md) (the component row now points at the node policy), [production-readiness.md](production-readiness.md), [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md), the legacy folder's BUILD, README, TODO and memory pages, and [MASTER-TODO.md](MASTER-TODO.md) section 13 (Project B leftovers ticked).
+
+## 2026-11-08 - control.proto compiles, lints and has a breaking-change check
+
+### Added
+- `p2p-ai-model-network/protocol/buf.yaml`: STANDARD lint rules with two naming exceptions, and FILE breaking-change rules ([configuration/protocol-buf-yaml.md](configuration/protocol-buf-yaml.md)).
+- `p2p-ai-model-network/protocol/package.json` and `package-lock.json`: the buf CLI 1.74.0, pinned exactly with integrity hashes, and the scripts `build`, `lint` and `breaking` ([commands/proto-lint.md](commands/proto-lint.md)).
+- CI job `protocol`: `npm ci --ignore-scripts`, `npm run lint`, and `npm run breaking` on pull requests. `scripts/lint-all.sh` and `.ps1` run the lint too. Dependabot proposes buf updates monthly.
+
+### Changed
+- `control.proto`: the gRPC service is renamed from `Gateway` to `GatewayService` (buf rule SERVICE_SUFFIX). Nothing implements the service yet; message names, field numbers and JSON names are unchanged. Its status comment now says it compiles and lints. That rename is the only difference `buf breaking` reports against the old `main`.
+- `p2p-ai-model-network/BUILD.md`, its README and TODO, [api-reference.md](api-reference.md) and [MASTER-TODO.md](MASTER-TODO.md) section 13 updated.
+
+### Verification
+- `npm run lint`: clean (exit 0). With the two exceptions removed, buf reports exactly those two rules plus nothing else (exit 100). `buf breaking` against `origin/main` reports only the service rename. `npm audit`: 0 vulnerabilities (2026-11-08).
+## 2026-11-08 - Manual tests for peer-node setup recorded as pending
+
+### Changed
+- [MASTER-TODO.md](MASTER-TODO.md) section 1: the two-host TLS test (stages 2 and 3), the TLS test with Dockerfile-built images and the full Windows `setup.ps1` start are marked "pending, the maintainer runs it manually", each with a link to the steps and to where the result is recorded. [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md) and [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md) say the same.
+
+## 2026-11-08 - Public network design and policy templates
+
+### Added
+- [public-network.md](public-network.md): design for letting strangers run nodes (MASTER-TODO section 12, roadmap M8). It covers trust levels `private`, `trusted` and `public`. A node's level is set only by the operator, and each key and request sets a minimum level. The level is checked on every stage, with no fallback, so sensitive prompts never reach public nodes. It also covers known-answer and duplicate checks for bad output, digest checks, reputation and quarantine, Sybil defences, a contribution ledger, and what is not promised. Not built yet; the gateway work is next.
+- [policies/](policies/README.md): templates for an acceptable use policy, contributor terms (consent) and incident response. They have placeholders for contacts and retention periods and need review before an operator publishes them.
+
+### Changed
+- [security-model.md](security-model.md): the "known vulnerabilities" list described the October code (unsigned web session cookie, fail-open web rate limits, Go gateway without auth or TLS). All three are fixed, checked against the code. The prompt-privacy row now links the design.
+- [MASTER-TODO.md](MASTER-TODO.md) section 12: four items marked partly done (designed or drafted), with links. [architecture.md](architecture.md) and the runtime's THREAT-MODEL link the design from their trust profile tables. Docs index updated.
+## 2026-11-08 - One-command peer-node setup, public gateway Compose file, optional PostgreSQL
+
+### Added
+- `deploy/peer-node/setup.sh` (Linux, macOS) and `deploy/peer-node/setup.ps1` (Windows, PowerShell 5.1 and 7): one command turns the gateway operator's address, gateway id, public key and enrollment token into a running peer node. They check Docker, validate every value with the entrypoint's allow-lists, take the token only from a file, stdin or a hidden prompt (never an argument), check the key and id against the live gateway's `GET /v1/node/identity` over verified https (optional certificate pin), write `.env`, `gateway/` and `secrets/` with safe permissions, download the model and start the node. Options for a GPU (`--nvidia`, `--gpus`), private CA, published image and automation (`-y`, `--token-stdin`). Documented in [commands/peer-node-setup.md](commands/peer-node-setup.md).
+- `deploy/peer-node/compose.gpu.yml`: optional override that gives Ollama the NVIDIA GPU (replaces the commented-out block in `compose.yml`).
+- `deploy/gateway/compose.yml` and `.env.example`: the public gateway that peer nodes on other machines attach to. Go gateway only, TLS on the API and the node port (no `GATEWAY_ALLOW_INSECURE_HTTP`), node approval on by default with an approvals file, node port published, API on loopback by default, JSON logs and the access log on (`GATEWAY_LOG_FORMAT`, `GATEWAY_ACCESS_LOG` from #39), least-privilege container. Documented in [configuration/gateway-compose.md](configuration/gateway-compose.md).
+- `scripts/peer-node-tls-test.sh` and `deploy/peer-node/compose.tls-test.yml` (test only): runs the public gateway file and an installer-built peer node as two separate Compose projects on one Linux host, over TLS with a test CA and pin, then `deploy/smoke.py` over https with approval on. Documented in [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md).
+- Optional PostgreSQL in the root `docker-compose.yml`, profile `postgres`, off by default: digest-pinned `postgres:18.6-alpine`, runs as UID 70 with no capabilities and a read-only root, password from a Compose secret file, SCRAM-SHA-256 for every login, alone on an internal `database` network with no host port. `python deploy/generate_env.py --postgres` creates the secret. Nothing connects to it yet.
+- Docs: [DECISIONS.md](DECISIONS.md) ADR-017 (NodeBridge: retire from deployments, port, or keep), [features/gateway-replicas.md](features/gateway-replicas.md) (design for several gateway replicas with attached nodes), [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md).
+
+### Changed
+- `docs/configuration/peer-node-compose.md`, DEPLOYMENT.md ("Run a peer node" now one command; new "Run a public gateway"), README.md, `deploy/README.md`, [configuration/docker-compose.md](configuration/docker-compose.md) (PostgreSQL profile), the NodeBridge README (links the ADR), the docs index and [MASTER-TODO.md](MASTER-TODO.md) section 1.
+- `deploy/generate_env.py` takes `--postgres`.
+- `.gitignore`: `deploy/gateway/tls/` and `/.secrets/`.
+
+### Fixed
+- The peer-node docs told suppliers to `chmod 600 secrets/enroll_token`. Compose bind-mounts that file into the node container, which runs as UID 10001, so on Linux the node could not read it and exited (`P2P_NODE_ENROLL_TOKEN_FILE is unreadable`). Reproduced with a Compose secret and a UID 10001 container. The folder is now 0700 and the file 0644 (the installers do this; Windows uses a user-only ACL). Docker Desktop was not affected, which is why the Windows runs passed.
+
+### Verification
+- `shellcheck` 0.11.0 clean for both new shell scripts.
+- `scripts/peer-node-tls-test.sh --no-build` on Linux Docker Engine 29.9.2 (cloud test container): **ALL PASS**, 13 checks plus `deploy/smoke.py` 16/16 over https with approval on. The gateway and Go node binaries were built from this commit and copied onto the Dockerfiles' pinned `alpine:3.24` base with the real entrypoint, because image builds could not download packages there; a run with the Dockerfile-built images is still to do.
+- The Go gateway with `GATEWAY_TLS_CERT`/`KEY` serves TLS 1.2 and 1.3 and refuses TLS 1.1 on both ports (`openssl s_client`).
+- `setup.ps1` on the maintainer's Windows 11, Windows PowerShell 5.1 and PowerShell 7: 15/15 checks each against an https stand-in with a test CA (refusals, valid run, file encoding, ACL, `docker compose config` on the written `.env`). No containers were started in that run.
+- PostgreSQL profile on Linux Docker Engine: healthy, `uid=70`, read-only root, `CapDrop [ALL]`, no published port; logins without a password or with a wrong one refused, with the secret accepted. `docker compose config -q` passes with and without the profile (the secret file is needed only when the profile runs).
+
+## 2026-11-08 - Go gateway: artifact registry and ZIP exports
+
+### Added
+- Artifact routes: `GET /v1/artifacts` (optional `?job_id=`), `GET /v1/artifacts/{id}`, `GET/HEAD /v1/artifacts/{id}/download` (Range, ETag), `DELETE /v1/artifacts/{id}`, and `GET /v1/jobs/{job_id}/files`. Artifacts are store records with `source` `generated` (job output, with `job_id`, `peer_id`, `model_id`) or `export`. Documented in [features/artifacts-and-exports.md](features/artifacts-and-exports.md).
+- `POST /v1/exports`: builds a ZIP from your own available files, with a `SHA256SUMS` manifest, unique entry names (case-insensitive), Windows device names prefixed, and every file re-hashed against its stored SHA-256. At most one export per key and two at a time per gateway.
+- Gateway function `registerArtifact` for job outputs (type allow-list, size cap, quota, quarantine), for the node result path and the sandbox runner to call.
+- File records can expire (`expires_at`); expired records are hidden at once and deleted by the minute sweep. Exports expire after `GATEWAY_EXPORT_TTL_SEC` (default 7 days). New `GATEWAY_EXPORT_MAX_FILES` (default 1000).
+- File objects now include `source` (and `job_id`, `expires_at` when set).
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass, with 7 new tests in `artifacts_api_test.go` (ZIP contents and names, cross-key and non-artifact ids, refusals and limits, tampered stored file, quarantined input, capacity, registration and job listing, expiry and sweep, config). Mutation checks: removing the name de-duplication, the device-name prefix, the artifact-only check, the integrity check, the expiry check at read time or the export slot each makes a test fail (the slot mutation hangs the test).
+- The real gateway binary on loopback with the example from the feature page: two uploads exported, ZIP digest matched the artifact's `sha256`, and `sha256sum -c SHA256SUMS` passed after unzipping.
+
+## 2026-11-08 - Go gateway: resumable upload sessions, quarantine and Range downloads
+
+### Added
+- Go gateway upload sessions (`/v1/uploads`): create with name, size and SHA-256; upload fixed-size parts in any order with a SHA-256 header each (`PUT /v1/uploads/{id}/parts/{n}`); inspect (`GET`), complete (`POST .../complete`, idempotent) and abort (`DELETE`). Default limits: 1 GiB per file, 8 MiB parts, 24 h session lifetime, 10 GiB per key (stored plus pending), 20 GiB of pending uploads in total, 8 open sessions per key. New package `internal/uploads` (standard library only). Documented in [features/upload-sessions.md](features/upload-sessions.md).
+- File-type allow-list for both upload routes: each allowed extension must match what content sniffing finds; HTML, SVG and XML are not accepted. `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` can narrow the list.
+- Quarantine with optional ClamAV scanning (`GATEWAY_SCAN_CLAMD_ADDR`): files stay `quarantined` until clamd reports them clean; infected files become `rejected` and their bytes are deleted.
+- File records report `state` and `scan_status`.
+- Settings `GATEWAY_UPLOAD_DIR`, `GATEWAY_UPLOAD_MAX_FILE_BYTES`, `GATEWAY_UPLOAD_PART_BYTES`, `GATEWAY_UPLOAD_SESSION_TTL_SEC`, `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES`, `GATEWAY_UPLOAD_STAGING_QUOTA_BYTES`, `GATEWAY_UPLOAD_MAX_OPEN_SESSIONS`, `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS`, `GATEWAY_SCAN_CLAMD_ADDR`, all validated at start (also listed in `P2P-AI-Gateways/SPEC.md`).
+- Design record for MASTER-TODO section 4 with the delivery order of the remaining slices (artifacts and ZIP export, projects and snapshots, signed workspace commands, agent runs, the Node.js MCP host, the remote MCP endpoint, extraction and retention): [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md).
+
+### Changed
+- `GET /v1/files/{id}/content` now also answers `HEAD` and supports `Range`, `If-Range`, `If-None-Match` and `If-Modified-Since` (the ETag is the file's SHA-256), and sends `Content-Security-Policy: default-src 'none'; sandbox`.
+- `POST /v1/files` checks the file type (415 when not allowed) and counts against the per-key upload quota.
+- Metrics and access-log route class `files` for `/v1/files*` and `/v1/uploads*` (was `other`); [features/gateway-metrics.md](features/gateway-metrics.md) updated.
+- A quarantined or rejected file is refused for download and in chat `attachments` with 409 `attachment_not_ready`.
+- Docs: [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16, [MASTER-TODO.md](MASTER-TODO.md) section 4, [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md) and the docs index.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass, including 11 new manager, policy and clamd tests and 6 new HTTP tests (cross-key access, wrong part sizes and digests, conflicting retries, disguised binaries and HTML, quotas, Range/HEAD/304/416, clean, infected and unreachable scanner, chat with a rejected file, config validation).
+- The real gateway binary on loopback with the curl example from the feature page: a 3.3 MiB PDF in four 1 MiB parts, completed, then downloaded in two pieces with `Range` / `curl -C -`; the SHA-256 matched and the files were 0600 in 0700 directories.
+
 ## 2026-11-08 - Node Manager: tray icon, start/stop, settings, enrollment token, node log
 
 ### Added

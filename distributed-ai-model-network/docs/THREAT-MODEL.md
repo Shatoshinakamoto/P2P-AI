@@ -56,6 +56,9 @@
 | **trusted** | Operator-defined approved group with disclosed operators | Disclosed operators and policy |
 | **public** | Independently operated peers; user explicitly opts in | Warning that assigned peers can inspect inputs/state |
 
+The gateway-side design (how levels are assigned and enforced on every stage) is in
+[../../docs/public-network.md](../../docs/public-network.md).
+
 ## What Is NOT Provided
 
 - Confidential execution (encryption in transit only, not from worker)

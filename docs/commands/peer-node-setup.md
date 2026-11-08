@@ -1,0 +1,168 @@
+# `deploy/peer-node/setup.sh` and `setup.ps1`: one-command peer-node setup
+
+## Purpose
+
+A compute supplier gets three things from a gateway operator: the gateway's **node address** (`https://host:8090`), the gateway's **public key** (64 hex characters, not secret) and an **enrollment token** (secret). These scripts turn them into a running peer node in one command: `p2p-node` and `ollama` from [`deploy/peer-node/compose.yml`](../configuration/peer-node-compose.md), attached to that remote gateway.
+
+What a run does, in order:
+
+1. Refuses to replace an existing `.env` (unless `--force`).
+2. Checks that Docker and the Compose v2 plugin work.
+3. Validates every value with the same allow-lists as the node image entrypoint ([node-entrypoint.md](node-entrypoint.md)).
+4. Reads the token from a file, standard input or a hidden prompt.
+5. Fetches `GET /v1/node/identity` from the gateway over verified https and checks that the gateway id and public key match what the operator gave. With `--pin` it also checks the certificate's SHA-256.
+6. Writes `.env` (no secret), `gateway/gateway_public_key_hex`, `gateway/ca.pem` (optional) and `secrets/enroll_token`.
+7. Downloads the models once (`model-init`), starts the two containers, and waits for `p2p-node` to run.
+
+`setup.sh` is for Linux and macOS (bash). `setup.ps1` is the Windows version for Docker Desktop (Windows PowerShell 5.1 or PowerShell 7). Both take the same options and behave the same way.
+
+## Synopsis
+
+```bash
+deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey <64 hex> --token-file ~/Downloads/enroll_token [--name NAME] [--models LIST] [options]
+```
+
+```powershell
+.\deploy\peer-node\setup.ps1 -GatewayUrl https://gw.example.org:8090 -GatewayId p2p-gateway `
+    -PubKey <64 hex> -TokenFile $HOME\Downloads\enroll_token [-Name NAME] [-Models LIST] [options]
+```
+
+Run it from a checked-out copy of the repository. There is deliberately no `curl | bash` installer (CLAUDE.md section 3): you can read the script before you run it.
+
+## Privileges
+
+Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker, or Docker Desktop). It never uses `sudo` or Administrator rights and never changes system settings.
+
+## Options
+
+| `setup.sh` | `setup.ps1` | Argument | Default | Allowed values | What it does |
+|---|---|---|---|---|---|
+| `--gateway-url` | `-GatewayUrl` | URL | asked | `https://host[:port]` | The gateway's node address. `http://` is refused (exit 2). |
+| `--gateway-id` | `-GatewayId` | text | asked | `[A-Za-z0-9._-]{1,64}` | The gateway's `GATEWAY_ID`. Must match what the gateway reports. |
+| `--pubkey` | `-PubKey` | hex | asked | 64 hex (any case, spaces ignored) | The gateway's public node key. |
+| `--pubkey-file` | `-PubKeyFile` | path | none | readable file | Reads the key from a file instead. |
+| `--token-file` | `-TokenFile` | path | none | readable file | File holding the enrollment token (16-512 printable characters, no spaces). |
+| `--token-stdin` | `-TokenStdin` | flag | off | | Reads the token from standard input, for example from a secrets manager: `vault kv get -field=token ... \| setup.sh --token-stdin ...`. |
+| `--token` | `-Token` | | | | **Refused** (exit 1). A token on the command line shows up in process lists and shell history (CWE-214). |
+| `--name` | `-Name` | text | host name | `[A-Za-z0-9._-]{1,64}` | Node name the operator sees (`<name>-<6 hex of the peer id>`). |
+| `--models` | `-Models` | list | `llama3.2:1b` | comma-separated Ollama tags | Models this node serves; `model-init` downloads them. |
+| `--lang` | `-Lang` | name | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node implementation (`deploy/Dockerfile.node.<lang>`). |
+| `--image` | `-Image` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published node image instead of building. Warns when it is not pinned by digest. |
+| `--ca-file` | `-CaFile` | path | system trust store | PEM bundle | CA for a gateway certificate from a private CA. Copied to `gateway/ca.pem`. |
+| `--pin` | `-Pin` | hex | none | 64 hex (colons allowed) | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. |
+| `--gpus` | `-Gpus` | list | detected (usually none in a container) | `none` or `vendor:model:vram_gb[,...]` | GPUs reported to the gateway, for example `nvidia:RTX 4090:24`. |
+| `--nvidia` | `-Nvidia` | flag | off | | Adds `compose.gpu.yml`, which gives Ollama the NVIDIA GPU. Needs the NVIDIA Container Toolkit (Linux) or Docker Desktop GPU support (WSL 2). Use it with `--gpus`. |
+| `--cpu-cores` | `-CpuCores` | integer | detected | 1-4096 | CPU cores reported to the gateway. |
+| `--ram-gb` | `-RamGb` | number | detected | above 0, 2 decimals | RAM in GiB reported to the gateway. |
+| `--compose-file` | `-ComposeFile` | file name | none | `*.yml` in `deploy/peer-node/`, no path | Extra Compose override, added to `COMPOSE_FILE` (repeatable). Used by the TLS attach test. |
+| `--no-gateway-check` | `-NoGatewayCheck` | flag | off | | Skips step 5. Use it only when the gateway is not reachable yet; the node still verifies the certificate and every signed job. |
+| `--no-start` | `-NoStart` | flag | off | | Writes the files and stops before step 7. |
+| `--force` | `-Force` | flag | off | | Replaces `.env`, the key file and the token. The node's identity key (in the `node_data` volume) is always kept. |
+| `-y`, `--yes` | `-Yes` | flag | off | | Never prompts; a missing value is an error. For automation. |
+| `-h`, `--help` | `Get-Help .\setup.ps1 -Full` | | | | Usage. |
+
+### Security of each option
+
+* `--no-gateway-check` removes the early check that you were given the real gateway's key. The node still refuses jobs not signed by the key in `gateway/gateway_public_key_hex`, so a wrong key fails closed (no work), but you lose the clear early error.
+* `--ca-file` trusts that CA for this gateway connection. Use the CA the operator gave you, never one from an untrusted source.
+* `--image` without a digest can change under you when the tag is re-pushed.
+* `--compose-file` changes what runs. The script accepts only a plain file name inside `deploy/peer-node/` (CWE-22). Do not add overrides you did not review; the shipped `compose.tls-test.yml` is for tests only.
+* There is **no option to switch TLS verification off**.
+
+## Files written
+
+| Path | Mode (Linux/macOS) | Windows | Secret | Content |
+|---|---|---|---|---|
+| `deploy/peer-node/.env` | 0600 | inherited | no | Settings, see [peer-node-compose.md](../configuration/peer-node-compose.md). `COMPOSE_FILE` lists the Compose files. |
+| `deploy/peer-node/gateway/` | 0755 | inherited | no | Public files, mounted read-only at `/gateway`. |
+| `gateway/gateway_public_key_hex` | 0644 | inherited | no | The gateway's public key. |
+| `gateway/ca.pem` | 0644 | inherited | no | With `--ca-file` only. |
+| `deploy/peer-node/secrets/` | **0700** | **ACL: current user only, no inheritance** | | Keeps other host users away from the token. |
+| `secrets/enroll_token` | 0644 inside the 0700 folder | inside the protected folder | **yes** | The token and a newline. UTF-8 without BOM. |
+
+Why the token file is 0644: Compose bind-mounts it into the node container, which runs as UID 10001. On Linux a 0600 file owned by your user is unreadable there. The 0700 folder is what keeps other host users out, the same pattern Kubernetes uses for mounted secrets. All files are written to a temporary file and renamed, so a half-written file never appears.
+
+## Environment variables
+
+None are read for settings. `LC_ALL=C` is set inside `setup.sh` so the allow-lists match bytes. Docker's own variables (`DOCKER_HOST`, `DOCKER_CONTEXT`) apply as usual.
+
+## Exit codes and output
+
+| Code | Meaning |
+|---|---|
+| 0 | Node started (or files written with `--no-start`) |
+| 1 | Usage: unknown option, token on the command line, existing `.env` without `--force` |
+| 2 | Invalid value |
+| 3 | Host check failed: Docker or Compose missing, daemon not reachable, TLS check not available |
+| 4 | Gateway check failed: unreachable, certificate not trusted or wrong host name, key, id or pin mismatch |
+| 5 | `docker compose` failed, or `p2p-node` did not start (its last 40 log lines are printed) |
+
+Progress lines start with `==>`; errors and warnings start with `setup:` on standard error. The token is never printed.
+
+## Examples
+
+Basic, a gateway with a public (Let's Encrypt or similar) certificate:
+
+```bash
+deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token
+```
+
+A GPU machine, a private CA and a pin:
+
+```bash
+deploy/peer-node/setup.sh --gateway-url https://gw.lab.internal:8090 --gateway-id lab-gw \
+    --pubkey-file ~/gw/gateway_public_key_hex --token-file ~/gw/enroll_token \
+    --ca-file ~/gw/ca.pem --pin 5a02...5632 \
+    --nvidia --gpus "nvidia:RTX 4090:24" --models llama3.2:3b,qwen2.5:7b --name rig-01
+```
+
+Automation, token from a secrets manager, published image:
+
+```bash
+vault kv get -field=enroll_token secret/p2p/gw | deploy/peer-node/setup.sh -y --token-stdin \
+    --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway --pubkey "$GW_PUBKEY" \
+    --image ghcr.io/example/p2p-node-go@sha256:<digest>
+```
+
+Windows:
+
+```powershell
+.\deploy\peer-node\setup.ps1 -GatewayUrl https://gw.example.org:8090 -GatewayId p2p-gateway `
+    -PubKey 3f1c...9a2e -TokenFile $HOME\Downloads\enroll_token -Nvidia -Gpus "nvidia:RTX 4090:24"
+```
+
+If PowerShell refuses to run the script because of the execution policy, run it for this one call only: `powershell -ExecutionPolicy Bypass -File .\deploy\peer-node\setup.ps1 ...`. Do not change the machine-wide policy.
+
+After the first run, day-to-day commands are plain Compose: `cd deploy/peer-node && docker compose logs -f p2p-node`, `docker compose down`, `docker compose up -d`.
+
+## How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Token seen in `ps`, shell history or logs | No token argument; file, stdin or hidden prompt; never printed | CWE-214, CWE-532 |
+| Token read by other users of the host | `secrets/` is 0700 (Linux, macOS) or a user-only ACL (Windows) | CWE-732, NIST AC-6 |
+| Wrong gateway or a man in the middle | https only, certificate verified (system store or the given CA, host name always checked), live key and id compared with the operator's values, optional pin | CWE-319, CWE-295, CWE-345, NIST SC-8 |
+| Injection into `.env` or the node config | Every value allow-listed; no quotes, newlines or shell characters can pass | CWE-20, CWE-74 |
+| Override file pointing outside the folder | Plain file names only | CWE-22 |
+| Half-written files | Temporary file plus rename | CWE-367 |
+| Running more than needed | Normal user; Compose file keeps every container non-root, without capabilities, read-only | NIST AC-6, CIS Docker 5.x |
+
+TLS 1.2 is the minimum for the check: `curl --tlsv1.2` in `setup.sh`, `SslProtocols.Tls12` (plus 1.3 on PowerShell 7) in `setup.ps1`. Following these controls does not by itself make a deployment compliant with any standard.
+
+## Verification (2026-11-08)
+
+* `shellcheck` 0.11.0: clean.
+* `scripts/peer-node-tls-test.sh` on Linux Docker Engine 29.9.2 runs `setup.sh` against the real gateway Compose file with TLS: refuses `http://`, a wrong key, a wrong pin and a token argument; sets up and starts the node; `secrets/` is 0700 and the token is not in `.env`. See [peer-node-tls-test.md](peer-node-tls-test.md).
+* `setup.ps1` on Windows 11, in Windows PowerShell 5.1 and PowerShell 7, against an https stand-in for the identity endpoint with a test CA: 15/15 checks each (http, token argument, bad GPU value and override path refused; unknown CA, host name mismatch, wrong key, wrong id and wrong pin refused; valid run writes the files; existing `.env` kept; token UTF-8 without BOM with LF; `secrets` ACL has one rule and no inheritance; token not in `.env`; `docker compose config` reads the written `.env` with the GPU override). The full start on Windows (model download and containers) was not run in this test.
+
+## Troubleshooting
+
+* **`cannot reach .../v1/node/identity over verified https`**: wrong address or port, a firewall, or a certificate your system does not trust. For a private CA pass `--ca-file`. Never switch to `http://`.
+* **`the gateway's public key does not match`**: stop and ask the operator. Either you have an old key (the gateway's key changed) or you are not talking to the real gateway.
+* **`the gateway reports id 'X', not 'Y'`**: use the id the gateway reports, after checking it with the operator.
+* **`.env exists; rerun with --force`**: you already set up this folder. `--force` keeps the node identity.
+* **`the Rust node does not support --ca-file or --pin yet`**: use `--lang go` (default) or another language.
+* **Exit 5 and `model download failed`**: the machine cannot reach the Ollama registry, or the model name is wrong.
+* **Windows: `cannot prepare the TLS check`**: the PowerShell runtime could not compile the small TLS helper. Update to .NET Framework 4.7.1+ or use PowerShell 7, or as a last resort pass `-NoGatewayCheck`.

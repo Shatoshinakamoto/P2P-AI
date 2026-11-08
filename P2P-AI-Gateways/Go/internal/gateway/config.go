@@ -13,6 +13,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads"
 )
 
 // Cluster is one routing tier.
@@ -53,8 +56,29 @@ type Config struct {
 	NodeApprovalsFile   string
 	MaxAttachmentBytes  int64
 	AttachmentDir       string
-	WorkspaceDir        string
-	ModelVRAMGB         map[string]float64
+	// Upload sessions (uploads_api.go, docs/features/upload-sessions.md). UploadDir
+	// (GATEWAY_UPLOAD_DIR, default <AttachmentDir>/staging) must be on the same filesystem as
+	// AttachmentDir. Byte sizes and counts are bounded in Validate (CWE-770).
+	UploadDir               string
+	UploadMaxFileBytes      int64   // GATEWAY_UPLOAD_MAX_FILE_BYTES, default 1 GiB
+	UploadPartBytes         int64   // GATEWAY_UPLOAD_PART_BYTES, default 8 MiB (64 KiB..64 MiB)
+	UploadSessionTTLSec     float64 // GATEWAY_UPLOAD_SESSION_TTL_SEC, default 86400
+	UploadOwnerQuotaBytes   int64   // GATEWAY_UPLOAD_OWNER_QUOTA_BYTES, default 10 GiB (stored + staged)
+	UploadStagingQuotaBytes int64   // GATEWAY_UPLOAD_STAGING_QUOTA_BYTES, default 20 GiB (all open sessions)
+	UploadMaxOpenSessions   int     // GATEWAY_UPLOAD_MAX_OPEN_SESSIONS, default 8 per key
+	// UploadAllowedExtensions (GATEWAY_UPLOAD_ALLOWED_EXTENSIONS, comma list) narrows the
+	// built-in type allow-list (internal/uploads/policy.go); empty = every built-in type.
+	UploadAllowedExtensions []string
+	// ScanClamdAddr (GATEWAY_SCAN_CLAMD_ADDR, "unix:/path" or "tcp:host:port") turns on
+	// malware scanning: new files stay quarantined until clamd reports them clean.
+	ScanClamdAddr string
+	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
+	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
+	// ZIP is kept; ExportMaxFiles (GATEWAY_EXPORT_MAX_FILES, default 1000) caps its entries.
+	ExportTTLSec   float64
+	ExportMaxFiles int
+	WorkspaceDir   string
+	ModelVRAMGB    map[string]float64
 	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
 	// usage and API keys across replicas; empty = single-replica, in-process state.
 	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
@@ -95,6 +119,9 @@ func DefaultConfig() Config {
 		ContextBudgetTokens: 32768, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
+		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
+		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
+		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4,
 	}
 }
@@ -193,6 +220,21 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	if ma > 0 {
 		c.MaxAttachmentBytes = ma
 	}
+	c.UploadDir = strings.TrimSpace(g("UPLOAD_DIR", ""))
+	c.UploadMaxFileBytes = int64(num("UPLOAD_MAX_FILE_BYTES", float64(c.UploadMaxFileBytes)))
+	c.UploadPartBytes = int64(num("UPLOAD_PART_BYTES", float64(c.UploadPartBytes)))
+	c.UploadSessionTTLSec = num("UPLOAD_SESSION_TTL_SEC", c.UploadSessionTTLSec)
+	c.UploadOwnerQuotaBytes = int64(num("UPLOAD_OWNER_QUOTA_BYTES", float64(c.UploadOwnerQuotaBytes)))
+	c.UploadStagingQuotaBytes = int64(num("UPLOAD_STAGING_QUOTA_BYTES", float64(c.UploadStagingQuotaBytes)))
+	c.UploadMaxOpenSessions = int(num("UPLOAD_MAX_OPEN_SESSIONS", float64(c.UploadMaxOpenSessions)))
+	for _, e := range strings.Split(g("UPLOAD_ALLOWED_EXTENSIONS", ""), ",") {
+		if e = strings.TrimSpace(e); e != "" {
+			c.UploadAllowedExtensions = append(c.UploadAllowedExtensions, e)
+		}
+	}
+	c.ScanClamdAddr = strings.TrimSpace(g("SCAN_CLAMD_ADDR", ""))
+	c.ExportTTLSec = num("EXPORT_TTL_SEC", c.ExportTTLSec)
+	c.ExportMaxFiles = int(num("EXPORT_MAX_FILES", float64(c.ExportMaxFiles)))
 	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
 	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
 	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
@@ -289,6 +331,8 @@ func (c *Config) Validate() error {
 		return errors.New("GATEWAY_MAX_ATTACHMENT_BYTES too small")
 	case c.WorkspaceDir == "":
 		return errors.New("GATEWAY_WORKSPACE_DIR required")
+	case c.uploadLimitsErr() != nil:
+		return c.uploadLimitsErr()
 	case c.TLSCert == "" && !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
 		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
 	case c.NodeListen != "" && c.EnrollToken == "":
@@ -373,4 +417,39 @@ func isLoopbackListen(listen string) bool {
 	}
 	ip := net.ParseIP(strings.Trim(host, "[]"))
 	return ip != nil && ip.IsLoopback()
+}
+
+// UploadLimits converts the GATEWAY_UPLOAD_* settings into upload manager limits.
+func (c *Config) UploadLimits() uploads.Limits {
+	l := uploads.DefaultLimits()
+	l.MaxFileBytes, l.PartBytes = c.UploadMaxFileBytes, c.UploadPartBytes
+	l.SessionTTL = time.Duration(c.UploadSessionTTLSec * float64(time.Second))
+	l.OwnerQuotaBytes, l.StagingQuotaBytes = c.UploadOwnerQuotaBytes, c.UploadStagingQuotaBytes
+	l.MaxOpenPerOwner = c.UploadMaxOpenSessions
+	return l
+}
+
+// uploadLimitsErr validates the upload settings so a bad value stops start-up instead of
+// silently disabling uploads (fail closed). It also checks the extension list and clamd
+// address syntax.
+func (c *Config) uploadLimitsErr() error {
+	if err := c.UploadLimits().Validate(); err != nil {
+		return fmt.Errorf("GATEWAY_UPLOAD_*: %w", err)
+	}
+	if _, err := uploads.NewPolicy(c.UploadAllowedExtensions); err != nil {
+		return fmt.Errorf("GATEWAY_UPLOAD_ALLOWED_EXTENSIONS: %w", err)
+	}
+	if c.ScanClamdAddr != "" {
+		if _, err := uploads.NewClamd(c.ScanClamdAddr, 0); err != nil {
+			return fmt.Errorf("GATEWAY_SCAN_CLAMD_ADDR: %w", err)
+		}
+	}
+	// SECURITY: exports are derived copies that consume storage; they must expire (CWE-770).
+	if c.ExportTTLSec < 60 || c.ExportTTLSec > 30*86400 {
+		return errors.New("GATEWAY_EXPORT_TTL_SEC must be 60..2592000")
+	}
+	if c.ExportMaxFiles < 1 || c.ExportMaxFiles > 10000 {
+		return errors.New("GATEWAY_EXPORT_MAX_FILES must be 1..10000")
+	}
+	return nil
 }

@@ -1,7 +1,7 @@
 # Project B -- TODO   ([ ] not started, [~] partial, [x] done)
 
 ## Protocol
-- [~] control.proto v0.1 drafted (identity, capabilities, typed commands, signed envelope, job events); needs protoc/buf lint + review
+- [x] control.proto v0.1 (identity, capabilities, typed commands, signed envelope, job events) compiles and passes `buf lint`; `buf breaking` guards field numbers and JSON names (2026-11-08). Service renamed `GatewayService`.
 - [ ] Version negotiation, plan wire format shared with Project A, resource-policy schema, examples
 
 ## Ollama Integration (ADR-014: wrap, don't fork)
@@ -12,7 +12,7 @@ removed with the legacy gateway on 2026-11-08. The Ollama-compatible API now liv
 - [ ] pipeline mode: route through Project A's distributed runtime
 
 ## Worker
-- [x] Policy gate (`worker/internal/policy`): closed op set, digest allowlist, model cap, limits -- `go vet`/`go test` pass in test-all and CI
+- [x] Policy gate: closed op set, digest allowlist, model cap, limits. The legacy `worker/internal/policy` copy was removed 2026-11-08; the rules are in every node (`P2P-AI-Nodes`, shared vectors in `spec/vectors.json`)
 - [ ] mTLS identity, signed-envelope verification + replay cache, capability/resource monitor, model manager, Ollama/llama.cpp adapter, job executor
 
 ## Gateway
@@ -29,5 +29,4 @@ in git history at commit `d3d57a6` (the last `main` that still had it).
 - [ ] Threat model, key lifecycle, trust domains, file-chunk/hash cache policy, audit tests, dependency/SBOM scanning in CI
 
 ## Verification debt
-- [x] `go vet`/`go test` for `worker/` run in `scripts/test-all.*` and CI
-- [ ] `protoc`/`buf lint` for `control.proto`
+- [x] `buf build`/`buf lint` for `control.proto` in `scripts/lint-all.*` and a CI job (2026-11-08)
