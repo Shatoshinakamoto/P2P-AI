@@ -8,6 +8,7 @@
 
 ### Changed
 - `p2p_stage_worker` uses the shared parsers from `cli_args.hpp` instead of its own copies. No change in what it accepts.
+- [manual-test-procedure.md](manual-test-procedure.md): how every PR is tested while GitHub Actions is off. It maps each CI job to the command to run in the development session, lists the Docker suites on the maintainer's PC per kind of change with today's expected counts, sets the rules for those runs (own test folder, the maintainer's checkout and running stack untouched, no GitHub actions, no secrets in reports), explains the bundle transfer with its SHA-256 and `git bundle verify` checks, and the one-at-a-time queue and where results are recorded.
 - `scripts/p2p.py` has the new `docker-sharded` command; [../scripts/README.md](../scripts/README.md) and [../deploy/README.md](../deploy/README.md) list it.
 - Docs: [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) and [features/gateway-plan-signing.md](features/gateway-plan-signing.md) (how a signed plan reaches the head), [commands.md](commands.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) (R-007), [production-readiness.md](production-readiness.md), [MASTER-TODO.md](MASTER-TODO.md) (head driver in progress: built and tested with mock stages, not yet run with a real model on two machines), the runtime's TODO, CHANGELOG and sharded-inference page, and the docs index.
 

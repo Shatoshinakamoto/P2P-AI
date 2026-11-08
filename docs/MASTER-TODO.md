@@ -56,7 +56,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] Generated build and test logs kept out of git (`.gitignore`, removed in `7daf652`). (CHANGELOG 2026-11-07)
 - [x] PR #37 merged 2026-11-08 (`main` at `72c1954`), so `main` builds again. (maintainer)
 - [~] Node identity seeds created by the node in its own volume; `deploy/node-config.json` still holds a public key from one particular run. (docs/SECURITY-LOG.md 2026-11-07)
-- [ ] Write down the manual test procedure that replaces CI while Actions minutes are unavailable; turn CI back on when they return. (previous MASTER-TODO P0)
+- [~] Write down the manual test procedure that replaces CI while Actions minutes are unavailable; turn CI back on when they return. Written 2026-11-08: [manual-test-procedure.md](manual-test-procedure.md) (CI job to command map, PC suites, run rules, bundle transfer, one-at-a-time queue). Open: turn CI back on when minutes return. (previous MASTER-TODO P0)
 - [ ] Same Docker run on Linux Docker Engine, and on a clean checkout on Windows and Linux. (NEXT_TODO P0.4, A7)
 - [ ] Machine-readable test report (JSON or JUnit) with commit, OS, tool versions, model digest and backend. (NEXT_TODO P0.2, P0.4)
 - [~] Request attribution: one correlation id seen in gateway, node and Ollama for a test request. The Go gateway logs a request id and the job id and sends the id to HTTP nodes (2026-11-08); nodes do not log it yet. (NEXT_TODO P0.2, A3)

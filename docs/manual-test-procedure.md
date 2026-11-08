@@ -1,0 +1,88 @@
+# Manual test procedure (while CI is off)
+
+## Why this page exists
+GitHub Actions minutes for this repository ran out on 2026-11-02. Until they come back, nothing runs `.github/workflows/ci-cd.yml` automatically. This page is the procedure that replaces it. Every pull request is checked in two places, and the results are written into the PR and the docs before the PR is called ready.
+
+1. **The development session**, a cloud container with Go, a C++ toolchain, Python, Node and the pinned scanners. It runs the fast checks, the same commands as the CI jobs listed below. It has no Docker daemon and cannot download models.
+2. **The maintainer's PC** (Windows 11, Docker Desktop). It runs every Docker suite. Development sessions reach it through Remote Control, in a separate test folder. Those runs are queued one at a time.
+
+A skipped check is not a pass. A check that could not run is named as "not run" in the PR, the CHANGELOG and the SECURITY-LOG.
+
+## Fast checks (development session)
+
+| CI job | Manual equivalent | Notes |
+|---|---|---|
+| `go` | In each of `P2P-AI-Gateways/Go`, `P2P-AI-Nodes/Go` and `p2p-ai-model-network/worker`: `test -z "$(gofmt -l .)"`, `go vet ./...`, `go test -race ./...`, `go build ./...` | Go 1.27. |
+| `cpp` | `cmake -S distributed-ai-model-network -B build-rt -G Ninja && cmake --build build-rt && ctest --test-dir build-rt --output-on-failure`, then the same for `P2P-AI-Nodes/CPP` | `P2PGPU_WERROR=ON` (the default). Real llama.cpp compute (`-DP2PGPU_WITH_LLAMA=ON`) needs a download, so it runs on the PC in `deploy/Dockerfile.stage`. |
+| `rust` | For every `Cargo.toml`: `cargo fmt --all -- --check`, `cargo clippy --all-targets` (findings are warnings for now), `cargo test --all-targets`, `cargo build --all-targets` | |
+| `typescript`, `web` | `npm ci && npm test` in `P2P-AI-Gateways/TypeScript` and `P2P-AI-Nodes/TypeScript`; in `p2p-ai-model-network/web`: `npm ci --no-fund`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | |
+| `python` | In `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` and `P2P-AI-Gateways/NodeBridge`: install its `requirements.txt`, then `python -m compileall -q .` and its tests | |
+| `test-all` | `bash scripts/test-all.sh` (Linux); `./scripts/test-all.ps1` on the PC (Windows) | |
+| `scripts` | `bash -n scripts/*.sh`; `python3 -I scripts/test_p2p_network_check.py`; `docker compose config --quiet` for the root file (with `--profile p2p-node`, and with the direct overlay), `deploy/compose.yml`, `deploy/peer-node/compose.yml` and `deploy/sharded/compose.yml` | `docker compose config` needs only the client, not a daemon. |
+| `secret-scan` | `gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 .` (pinned 8.30.1, [commands/ci-install-scanners.md](commands/ci-install-scanners.md)); for uncommitted work, `gitleaks dir` on a copy of the changed files | |
+| `security-scans` | `govulncheck ./...`, `cargo audit`, `pip-audit -r requirements.txt`, `npm audit --omit=dev --audit-level=high`, `trivy config --severity HIGH,CRITICAL .` | They need the advisory databases. When the network policy blocks one, say so in the PR. Do not report it as clean. |
+| `component-stack`, `compose-smoke`, `build-images` (with trivy image scans) | The PC suites below | |
+
+Also run, for any change to Markdown, the relative-link check used in this project: every relative link must point to an existing file. For a security-relevant change, mutate the check (remove or weaken it) and confirm a test fails. Record the mutants that survive and why.
+
+## Docker suites (maintainer's PC)
+
+Which suites a change needs:
+
+| Change touches | Suites | Expected today |
+|---|---|---|
+| Gateway (Go), node images, entrypoint, root or `deploy/` Compose files | A, B | A: 193 PASS / 0 FAIL per node language. B: 11/11 with approval off and 16/16 with approval on, per node image. |
+| C++ stage runtime, `p2p_stage_head` / `p2p_stage_worker`, plan format | C | `SHARDED E2E: PASS` (not yet run for the first time). |
+| A feature with its own endpoint or file (for example plan signing) | A, B, plus a short scripted check of that feature in the built image | Listed in the PR. |
+| Docs only | none | |
+
+* **Suite A**, real Ollama, every node language: `python scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` for `python`, `go`, `rust`, `typescript` and `cpp`, one after another. It uses its own Compose project, secrets and ephemeral ports. See [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
+* **Suite B**, the component stack (`deploy/compose.yml`, mock Ollama): the smoke for each node image, with approval off and with `GATEWAY_NODE_REQUIRE_APPROVAL=true`. On the maintainer's PC the dev stack already holds `127.0.0.1:8080`, so the run uses a Compose override without host ports and runs the smoke inside the network. See [commands/compose-smoke.md](commands/compose-smoke.md).
+* **Suite C**, two-container sharded inference with the real model: `python scripts/p2p.py docker-sharded`. See [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md).
+
+### Rules for every PC run
+These protect the maintainer's own work and data. They are part of each Remote Control request.
+* Work only in the separate test folder (on the maintainer's PC `D:\p2p-ai-ci`: the clone in `repo`, logs in `logs`). Never change the maintainer's own checkout or run git commands in it.
+* Never stop, restart or rebuild the maintainer's running Compose project (`p2p-ai`, ports 8080 and 3000). Remove only containers, networks and volumes that the run created.
+* No GitHub actions from the PC: no commit, push, merge or comment.
+* Never print or save a secret (admin keys, tokens, seeds). Summaries and logs are redacted.
+* One run at a time. Docker Desktop, CPU and disk are shared, and two suites at once would make timings and failures meaningless.
+
+### Getting the commit onto the PC
+The PC's test clone has no GitHub credentials, so the commit arrives as a git bundle:
+1. The development session creates the bundle (`git bundle create <file> <base>..<branch>`) in the project's files and gives its size and SHA-256.
+2. The maintainer saves it into the test folder.
+3. The PC run checks it before anything else:
+   * the SHA-256 matches (otherwise the bundle is refused);
+   * `git bundle verify` passes;
+   * `git fetch <bundle> <branch>:bundle/<name>` succeeds;
+   * `git checkout --detach <commit>`, and `git rev-parse HEAD` must start with the expected commit.
+
+If the maintainer signs the PC's git in to GitHub, fetching the branch from GitHub replaces the bundle.
+
+### The queue
+* The development session for distributed inference and the testing gates keeps the queue. Other sessions send it their requests.
+* A request names:
+  * the PR and commit;
+  * the suites, and any extra feature check written as exact steps with expected results;
+  * the bundle's file name and SHA-256.
+* Requests run in the order they arrive. A request for a commit that has since been replaced is dropped and has to be asked for again.
+* The PC run writes `logs/pr<N>-summary.txt` plus one log per suite and language. It reports:
+  * the commit tested;
+  * the counts per suite and language;
+  * for each failure, the check name and the last 30 log lines, redacted.
+
+## Recording results
+For every run, record the following:
+* **The PR body:** a Verification section with the counts and the commit.
+* **`docs/CHANGELOG.md`:** the Verification list of the entry.
+* **`docs/SECURITY-LOG.md`:** the Verification line, when the change is security-relevant.
+* **The command or feature page:** when the run changes what it can claim.
+
+Use the evidence fields of `NEXT_TODO.md` section 10: task, commit, test classification, host OS, Docker version, gateway and node language, model and digest, backend, command, result, counts and known limitations. Keep old results dated. Never move a result to a newer commit it did not run on.
+
+## When CI comes back
+1. Run the workflow once with `workflow_dispatch` on `main` and compare it with the latest manual results.
+2. Fix any difference before trusting either one.
+3. Turn the required status checks back on in the branch protection settings.
+4. Keep this page as the procedure for the Docker suites that CI does not run (A with real Ollama, C with the real model).
