@@ -153,7 +153,7 @@ OpenAI SSE streams carry comment lines `: p2p {"job":"..","stage":"tier:edge","p
 standard clients). `X-P2P-Job-Id` is returned on every inference response; poll `/v1/jobs/{id}`.
 
 ## 9. Trust levels
-**TypeScript and Rust gateways since 2026-11-08; Go and Python follow.** Design and threat model:
+**TypeScript, Rust and Python gateways since 2026-11-08; Go follows.** Design and threat model:
 [docs/public-network.md](../docs/public-network.md) section 2; how to use it:
 [docs/features/gateway-trust-levels.md](../docs/features/gateway-trust-levels.md).
 

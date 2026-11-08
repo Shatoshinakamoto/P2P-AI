@@ -17,6 +17,21 @@
 - Docker in the cloud Linux container again on b85f9c1 (main 5d59aee merged in): `deploy/compose.yml` with the mock Ollama for all five node images, approval off 22/22 and on 27/27 each; `compose-hardening-check.py --running` passes.
 - Docker on the maintainer's PC 2026-11-08 (b85f9c1, `docker-p2p --model llama3.2:1b`, Windows Docker Desktop): python, go, typescript, rust and cpp node images 215 PASS / 0 FAIL each (smoke 22/22). Every run removed its own Compose project.
 
+## 2026-11-08 - Go gateway and Go node: nodes delete workspace copies the gateway no longer lists (slice D2a)
+
+### Added
+- Keep-list: each time a Go node starts a session, the gateway sends it a signed `workspace_prune` command listing the workspace copies it sent to that node. The node deletes every other copy that workspace sync made (`prj-<id>` folders, their manifests and leftovers), never other workspaces, and skips a copy that is being built. This removes copies of projects deleted while the node was away, copies of projects that moved to another node, and copies from before a gateway restart. Node capability feature `prune_v1`; NODE-SPEC section 3.4. Guide: [features/node-workspace-sync.md](features/node-workspace-sync.md), section "Keep-list".
+- When a project's copy moves to another node, the gateway sends `workspace_drop` to the node that held it, if that node is still attached.
+- Gateway helpers `grantFiles` and `revokeGrant` (`node_workspace.go`), so other signed commands that carry file references (planned: job inputs) use the same per-command fetch grants.
+
+### Fixed
+- Go gateway: `Close` now waits (up to 5 s) for the upload sweep and malware-scan workers, and a scan in progress is cancelled on shutdown without recording a result (the file stays pending and is scanned at the next start). Before, a worker could still write into the data directory after shutdown. Gateway tests now close each test gateway before its temporary directory is removed; this ends an intermittent `TempDir RemoveAll cleanup: directory not empty` failure (about 1 in 7 full runs), reported by the admin GUI thread.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go` (new `node_workspace_prune_test.go`: keep-list contents, once per session, only for `prune_v1` nodes, oversized list not sent, drop on move and none for a node that keeps the project, grant helpers incl. another peer, another owner, revoked and expired grants; new `gateway_close_test.go`) and in `P2P-AI-Nodes/Go` (new `workspace_prune_test.go`: removal in every form, kept copies, job and wrongly named folders untouched, busy copy skipped, eight malformed lists deleting nothing, policy gate). The full gateway suite passed 12 runs in a row.
+- Mutation checks: 22 of 22 seeded faults make a test fail.
+- Real binaries on loopback: two projects copied to a Go node, gateway restarted, the node reattached and logged `prune removed 2`, the job workspace stayed. Docker check on `docker-compose.yml` (Go gateway and Go node test images from this commit's binaries, hardened as in the repo): the D1 steps all pass again, and the keep-list is sent on each node session.
+
 ## 2026-11-08 - Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement, idle unload
 
 ### Added
@@ -60,6 +75,19 @@
 - Docker on the maintainer's Windows 11 / Docker Desktop, commit `bac3a59` (on main `a88c23c`): `scripts/p2p.py docker-p2p --model llama3.2:1b` 207 PASS / 0 FAIL with the Python node and 207 PASS / 0 FAIL with the Go node; `deploy/compose.yml` with the Go node and approval on 23/23. Cleanup checked.
 - Docker in a cloud container, same commit: `deploy/compose.yml` with the Python node, approval off 18/18 and approval on 23/23 (images built through the sandbox proxy with harness-only Dockerfile copies; the Go node image needs Alpine packages the sandbox cannot reach, so it ran on the PC).
 - Rebased onto main `62ffe2e` before merging (#68, #72; the wizard schema gained `GATEWAY_WORKSPACE_SYNC`); Go tests pass again on the merged code.
+
+## 2026-11-08 - Trust levels in the Python gateway
+
+### Added
+- `P2P-AI-Gateways/Python` now has the trust levels the TypeScript and Rust gateways got in PR #69 ([features/gateway-trust-levels.md](features/gateway-trust-levels.md)): `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST`, the private static node, `POST /v1/admin/nodes/{id}/trust`, key `min_trust` (state file too), the `X-P2P-Trust` header, the filter on every routing stage, 503 `no_eligible_node`, `trust` on jobs and in `GET /v1/status`. The live catalog (`/v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, `/api/show`) lists only models that nodes at or above the key's level serve, and embeddings follow the chat routing rule.
+- `P2P-AI-Gateways/Python/tests/test_trust.py`: 8 tests.
+
+### Fixed
+- Python gateway: the maintenance loop iterated over the live node table while it waited on the local Ollama, so a node that registered at that moment raised `RuntimeError: dictionary changed size during iteration` and that pass skipped the rebalance and the key save. It now iterates over a snapshot.
+
+### Changed
+- [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) section 9, [public-network.md](public-network.md), [MASTER-TODO.md](MASTER-TODO.md) section 12, the gateway README parity matrix, the Python README and `.env.example`: Python is listed as done; only the Go gateway remains.
+
 ## 2026-11-08 - Go gateway and Go node: copy a project workspace to a node (slice D1)
 
 ### Added

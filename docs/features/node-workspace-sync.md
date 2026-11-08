@@ -1,11 +1,12 @@
 # Node workspace sync (Go gateway and Go node)
 
 Code: `P2P-AI-Gateways/Go/internal/gateway/node_workspace.go` (sync routes, fetch grants, the node file route),
-`projects_api.go` and `admin_data_api.go` (drop the node copy when a project is deleted), `config.go`
-(`GATEWAY_WORKSPACE_SYNC`); `P2P-AI-Nodes/Go/internal/node/workspace_sync.go` (`workspace_materialize`,
-`workspace_drop`, the `WORKSPACE` policy gate), `node.go` (dispatch and capabilities). Tests:
-`node_workspace_test.go` in the gateway, `workspace_sync_test.go` in the node. Design context:
-[files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decisions D7 and D8, slice D1.
+`node_workspace_prune.go` (the keep-list), `projects_api.go` and `admin_data_api.go` (drop the node copy when a
+project is deleted), `config.go` (`GATEWAY_WORKSPACE_SYNC`); `P2P-AI-Nodes/Go/internal/node/workspace_sync.go`
+(`workspace_materialize`, `workspace_drop`, the `WORKSPACE` policy gate), `workspace_prune.go` (`workspace_prune`),
+`node.go` (dispatch and capabilities). Tests: `node_workspace_test.go` and `node_workspace_prune_test.go` in the
+gateway, `workspace_sync_test.go` and `workspace_prune_test.go` in the node. Design context:
+[files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decisions D7 and D8, slices D1 and D2a.
 Builds on [projects-and-workspaces.md](projects-and-workspaces.md) and [node-approval.md](node-approval.md). Wire
 format: [NODE-SPEC section 3.4](../../P2P-AI-Nodes/spec/NODE-SPEC.md).
 
@@ -20,7 +21,8 @@ node that runs the job, so the node needs an exact copy of a given workspace ver
 - The node downloads what it does not already have, checks every byte against the signed list, and swaps the
   complete tree in. A file it already holds with the same digest is reused, so a second copy of a slightly changed
   project moves only the changed files.
-- Deleting the project tells the node to delete its copy (`workspace_drop`).
+- Deleting the project tells the node to delete its copy (`workspace_drop`). A node that was away when that
+  happened, or whose project moved to another node, deletes the copy when it next attaches (the keep-list).
 
 It is **off by default** (`GATEWAY_WORKSPACE_SYNC`), because it sends project files to a contributor's machine.
 Nothing uses the copy yet. Slice D2 brings changes made on the node back as a new version, and slice E runs agents on
@@ -57,12 +59,28 @@ A node is eligible when all of these hold:
 - it is attached on the node port and has sent capabilities;
 - it is approved, when node approval is on (`GATEWAY_NODE_REQUIRE_APPROVAL`);
 - its last heartbeat is within `GATEWAY_HEARTBEAT_TIMEOUT_SEC`;
-- it advertises `"workspace": {"features": ["sync_v1"], ...}` (today only the Go node does);
+- it advertises `"workspace": {"features": ["sync_v1", ...], ...}` (today only the Go node does);
 - the project fits the limits it advertises: file count (`max_files`), total size (`max_bytes`) and largest file
   (`max_file_bytes`).
 
 The node that holds the previous copy is preferred, so unchanged files are reused. Otherwise the gateway takes the
-eligible node with the fewest running jobs (ties by peer id).
+eligible node with the fewest running jobs (ties by peer id). When the copy moves to another node, the gateway also
+sends `workspace_drop` to the node that held it, if that node is still attached.
+
+### Keep-list
+
+Each time a node starts a session and sends its capabilities, a node that advertises `prune_v1` gets one signed
+`workspace_prune {keep: [...]}` command. `keep` lists every copy this gateway has sent to that node, in any state.
+The node deletes every other copy that workspace sync made: folders named `prj-<32 hex>`, their `.meta-…json` files
+and hidden `.sync-`/`.old-` leftovers. It never touches other folders under `workspace_root`, such as job
+workspaces, and it skips a copy that is being built or dropped at that moment.
+
+This covers what `workspace_drop` cannot reach: a node that was offline when its project was deleted, a node that
+held a copy before the project moved, and copies from before a gateway restart (the gateway's copy state is in
+memory, so after a restart the list is empty and nodes delete their copies; the next `POST` copies again). The
+keep-list is computed under the same lock that starts copies, so a copy being started is always on it. A list longer
+than 10000 ids is not sent. A gateway with `GATEWAY_WORKSPACE_SYNC` off sends an empty list, so turning the feature
+off removes the copies from nodes as they reattach.
 
 ### Gateway routes (API port, `Authorization: Bearer <api key>`)
 
@@ -131,6 +149,9 @@ The write deadline grows with the file size (60 s plus 1 s per 64 KiB), so large
    On any error the old copy stays as it was and the hidden folder is removed. The node also writes
    `.meta-<workspace id>.json` (version, manifest, file list) for slice D2.
 6. One materialize or drop runs per workspace at a time; a second one answers `aborted`.
+7. `workspace_prune` checks every `keep` entry (`prj-` and 32 lower-case hex, at most 10000) before it deletes
+   anything; one malformed entry refuses the whole command with `invalid_argument` and deletes nothing. It answers
+   `{removed, kept, busy}`.
 
 ## 3. How it is secure
 
@@ -146,6 +167,7 @@ Threat model (STRIDE) and controls:
 | Denial of service | Per-node limits checked on both sides; reads capped at the declared size plus one byte; at most 10000 files per command, 16 copies per gateway, one per project; fetches per grant capped; per-IP rate limit | CWE-400, CWE-770, NIST SC-5 |
 | Repudiation | Starts, results and refused fetches are logged with key id, project id, peer id and counts, never file names or contents | NIST AU-2, AU-3, CWE-532 |
 | Information disclosure through errors | Node error text is dropped; users see only codes from a fixed list | CWE-209 |
+| Information left behind: copies of deleted or moved projects on nodes that were away | Keep-list on every new node session; drop sent to the old node when a project moves; only names workspace sync creates are deleted, a malformed list deletes nothing | NIST SI-12, CWE-459 |
 | Stale state: a copy reported as present after the node lost it | A copy is tied to the node session; a restart makes it `stale` and the next request copies again | NIST SI-7 |
 | Workspace commands bypassing policy | Every `workspace_*` and `archive_*` command now goes through the `WORKSPACE` policy decision (before this change they skipped it) | NIST AC-3 |
 
@@ -190,14 +212,16 @@ curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/s
 After a new commit, the same `POST` copies the new version; unchanged files are reused (`files_reused`). Deleting the
 project (`DELETE /v1/projects/{id}`, or the operator purge in
 [retention-and-data-deletion.md](retention-and-data-deletion.md)) sends `workspace_drop` to the node that holds the
-copy.
+copy. A node that was offline then deletes it when it next attaches.
 
 ### Local check with the real binaries
 
 The gateway with `GATEWAY_NODE_LISTEN=127.0.0.1:18190`, `GATEWAY_WORKSPACE_SYNC=true`, `GATEWAY_ENROLL_TOKEN`,
 `GATEWAY_NODE_KEY_FILE` and `GATEWAY_NODE_PUBKEY_FILE`, and a Go node whose `node.json` has `gateway_url`
 `http://127.0.0.1:18190`, `gateway_public_key_hex` from the pubkey file, `enroll_token_file` and `workspace_root`.
-Then the commands above; the node's copy is at `<workspace_root>/prj-<project id>/` with files in mode 0600.
+Then the commands above; the node's copy is at `<workspace_root>/prj-<project id>/` with files in mode 0600. To see
+the keep-list, copy two projects, restart the gateway with the same `GATEWAY_STATE_FILE` and node key file, and watch
+the node log `workspace sync: prune removed 2 copy(ies)` once it reattaches.
 
 ## 5. Dependencies
 
@@ -209,15 +233,15 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 ## 6. Limitations and known risks
 
 - **Go node only.** The Python, Rust, TypeScript and C++ nodes do not advertise `sync_v1`, so they are never chosen.
-- **Copies left on absent nodes.** `workspace_drop` goes only to the node that holds the last copy, and only while it
-  is attached. A node that is offline when the project is deleted, or that held an older copy before the project
-  moved to another node, keeps those files. Slice D2 adds a keep-list on attach. Until then, a node operator can
-  delete `prj-*` folders and `.meta-*.json` files under `workspace_root` at any time; the gateway copies again when
-  needed.
-- **State is in gateway memory.** A gateway restart forgets copy state; the next `POST` copies again (the node reuses
-  what it has). With several replicas, each replica knows only the copies it started, and only its own nodes.
+- **Copies on nodes that stay attached.** A node that stays attached but stops being eligible (for example its
+  approval is revoked) keeps its copy until the project moves to another node or it starts a new session. A node
+  operator can delete `prj-*` folders and `.meta-*.json` files under `workspace_root` at any time; the gateway copies
+  again when needed.
+- **State is in gateway memory.** A gateway restart forgets copy state, so reattaching nodes delete their copies
+  (keep-list) and the next `POST` downloads every file again. With several replicas, each replica knows only the
+  copies it started; a node that moves to another replica deletes copies the first one made.
 - **Node changes are not brought back yet.** The copy is meant to be read. A `workspace_write` to the same folder
-  while a copy runs is lost when the new tree is swapped in. Slice D2 adds deltas with version checks.
+  while a copy runs is lost when the new tree is swapped in. Slice D2b adds deltas with version checks.
 - **Rate limit.** File fetches share the per-IP rate limit (20 requests per second by default) with heartbeats, so a
   workspace of thousands of small files takes minutes. The node retries on 429.
 - **The node operator can read the files.** That is inherent in running work on someone else's machine: enable this
@@ -237,4 +261,6 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 | `failed`, `resource_exhausted` | The project is larger than the node allows | Use a node with larger limits |
 | `failed`, `unavailable` | The node could not reach the gateway's node port, or its session expired | Check connectivity; retry |
 | `stale`, `node_restarted` | The node restarted after the copy | `POST` again |
+| Node log `workspace sync: prune removed N copy(ies)` after a gateway restart | Expected: the restarted gateway lists no copies | `POST` again for the projects you need on the node |
+| Gateway log `keep-list for peer … not sent` | More than 10000 copies on one node | Delete unused projects; the node keeps all copies until then |
 | Node log `workspace sync: workspace … copied but its manifest was not saved` | Disk full or read-only `workspace_root` | Free space; the copy itself is in place |
