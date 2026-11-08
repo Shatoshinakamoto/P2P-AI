@@ -148,9 +148,9 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 - [ ] Model identity by SHA-256 digest; tags are display names only.
 - [ ] Safe model provisioning: allow-listed sources, signed typed "prepare model" command, disk quotas, resumable downloads.
-- [ ] Node states (provisioning, ready, busy, draining, quarantined); per-device free and reserved VRAM, never summed across peers.
-- [ ] Scheduler scoring by fit, free memory, model affinity, measured speed, queue and failure rate, with an explanation of each choice.
-- [ ] Reservations so concurrent requests cannot over-allocate VRAM; unload policy and idle TTL.
+- [x] Node states (provisioning, ready, busy, draining, quarantined); per-device free and reserved VRAM, never summed across peers. Go gateway `scheduler.go`, unit and HTTP tests 2026-11-08 ([features/gateway-scheduler.md](features/gateway-scheduler.md)); Docker run on the maintainer's PC 2026-11-08 (`1613a25` on main `0980834`): `docker-p2p --model llama3.2:1b` with the python and go node images 207/0 each, `deploy/compose.yml` with the Go node and node approval on 23/23. Still per replica with Redis; the Python, TypeScript and Rust gateways keep their simpler picker.
+- [x] Scheduler scoring by fit, free memory, model affinity, measured speed, queue and failure rate, with an explanation of each choice. Same change (Go gateway): `POST /v1/admin/scheduler/explain`, `schedule` on admin job reads; same Docker run.
+- [~] Reservations so concurrent requests cannot over-allocate VRAM; unload policy and idle TTL. Same change (`GATEWAY_MODEL_IDLE_TTL_SEC`, signed `unload_model` to attached nodes); same Docker run. Open: reservations shared across replicas, KV-cache memory per request.
 - [ ] Exercise the apex cluster with a real 64 GB+ fleet. (REQUIREMENTS R-005)
 
 ## 7. Web app
