@@ -1,3 +1,20 @@
+## 2026-11-08 - Trust levels in the TypeScript and Rust gateways
+
+### Added
+- Trust levels `private` > `trusted` > `public` ([features/gateway-trust-levels.md](features/gateway-trust-levels.md), design in [public-network.md](public-network.md) section 2), in `P2P-AI-Gateways/TypeScript` and `P2P-AI-Gateways/Rust`:
+  - settings `GATEWAY_NODE_TRUST` (`trusted` or `public`, default `trusted`) and `GATEWAY_DEFAULT_MIN_TRUST` (default `trusted`);
+  - the static `GATEWAY_OLLAMA_URL` node is `private`; enrolled nodes get `GATEWAY_NODE_TRUST`; a `trust` field sent by a node is ignored;
+  - `POST /v1/admin/nodes/{id}/trust` (admin) sets one node's level and logs the change;
+  - key field `min_trust` on `POST /v1/admin/keys`, shown in the key list and kept in the state file;
+  - request header `X-P2P-Trust`, which can only raise the key's level;
+  - every routing stage (climb order, tiered drafts, failover, distributed cluster) uses only nodes at or above the required level; otherwise 503 `no_eligible_node`, never a fallback;
+  - `trust` on jobs and on nodes in `GET /v1/status`; model lists show only models the key may use.
+- Tests: 8 TypeScript tests and 7 Rust tests named `trust`.
+
+### Changed
+- [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md): new section 9 (trust levels). The stale second `METRICS_TOKEN` row ("Go gateway only") is removed.
+- [public-network.md](public-network.md) (status, sections 2.2, 2.5, 9 and 12), [MASTER-TODO.md](MASTER-TODO.md) section 12, the TypeScript and Rust gateway READMEs and [features/gateway-metrics.md](features/gateway-metrics.md) (error code list).
+
 ## 2026-11-08 - Legacy worker policy gate removed
 
 ### Removed
