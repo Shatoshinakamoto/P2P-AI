@@ -104,10 +104,12 @@ class Rules(unittest.TestCase):
 
     def test_bump_snapshot(self):
         p = self.dir / "Dockerfile"
-        p.write_text(f"ARG APT_SNAPSHOT=20261107T000000Z\r\nFROM {U}\r\nARG APT_SNAPSHOT\r\n{PINNED_RUN}")
+        # Bytes in and out (not Path.read_text(newline=), which needs Python 3.13, and not text mode,
+        # which would turn \n into \r\n on Windows): the test sees exactly what bump() wrote.
+        p.write_bytes(f"ARG APT_SNAPSHOT=20261107T000000Z\r\nFROM {U}\r\nARG APT_SNAPSHOT\r\n{PINNED_RUN}".encode())
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(C.main(["--bump-snapshot", "20261201T000000Z", str(p)]), 0)
-        text = p.read_text(newline="")
+        text = p.read_bytes().decode()
         self.assertIn("ARG APT_SNAPSHOT=20261201T000000Z\r\n", text)
         self.assertIn("ARG APT_SNAPSHOT\r\n", text)            # stage re-declaration left alone
         self.assertNotIn("20261107T000000Z", text)
