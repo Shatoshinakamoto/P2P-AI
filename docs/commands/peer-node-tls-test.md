@@ -66,7 +66,7 @@ scripts/peer-node-tls-test.sh --lang python --keep
 |---|---|---|---|
 | 2026-11-08 | Linux, Docker Engine 29.9.2, Compose v5.6.1 (cloud test container) | Gateway and Go node binaries built from this commit and copied onto the same pinned `alpine:3.24` base as `deploy/Dockerfile.gateway.go` and `Dockerfile.node.go`, with the real entrypoint; the image build itself could not download packages in that container. Tools image: `python:3.13-slim` with `smoke.py` and a standard-library copy of the mock Ollama. | **ALL PASS**: 13 checks plus smoke 16/16 |
 
-A run with the images built by the Dockerfiles (`scripts/peer-node-tls-test.sh` without `--no-build`) on a Linux machine with normal network access is still to do.
+A run with the images built by the Dockerfiles (`scripts/peer-node-tls-test.sh` without `--no-build`) on a Linux machine with normal network access is pending: the maintainer runs it manually (decided 2026-11-08) and adds a row to this table.
 
 ## Troubleshooting
 
