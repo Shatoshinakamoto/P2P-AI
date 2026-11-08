@@ -81,7 +81,7 @@ Not part of the closed set above and not in `spec/vectors.json`: a node that doe
 it and answers these types `unknown_op`, and the gateway sends them only to a node that advertises them. The Go node
 implements `workspace_*` and `archive_*` commands on folders under `workspace_root` (config key, Go only, absolute
 path, default `<temp dir>/p2pnode-workspaces`). Capabilities add
-`workspace:{features:["sync_v1", "prune_v1"], max_files, max_bytes, max_file_bytes}`. Every one of these commands goes through
+`workspace:{features:["sync_v1", "prune_v1", "delta_v1"], max_files, max_bytes, max_file_bytes}`. Every one of these commands goes through
 policy op `WORKSPACE` (section 4) before it runs.
 
 `workspace_materialize{workspace_id, project_id, version, files:[{path, sha256, bytes, file_id}], total_bytes,
@@ -109,6 +109,27 @@ capabilities) deletes every copy under `workspace_root` whose id is not in `keep
 Every `keep` entry must match `prj-[0-9a-f]{32}` and there are at most 10000, else `invalid_argument` and nothing is
 deleted. A copy whose materialize or drop is running is skipped. Runs before the next command of the same heartbeat.
 Success result: `{removed, kept, busy}`.
+
+`workspace_delta{workspace_id, project_id, version, manifest_sha256, grant, max_changes, max_bytes, max_file_bytes,
+origin}` (feature `delta_v1`) sends the changes made to a copy back to the gateway; the copy itself is not changed:
+- Refused with `invalid_argument` unless `workspace_id` matches `prj-[0-9a-f]{32}`, `grant` and `manifest_sha256` are
+  64 lower-case hex, `version` is a whole number and the three limits are positive whole numbers (each capped by the
+  node's own limits); with `aborted` when the copy's materialize, drop or delta is running, or when its
+  `.meta-<id>.json` does not hold exactly `version` and `manifest_sha256`; with `not_found` when there is no copy.
+- The copy is walked without following links. Any entry that is not a folder or a regular file, any path that would
+  be refused by `workspace_materialize`, two names that differ only in case, or a file that is also a folder ignoring
+  case ⇒ `failed_precondition`, before anything is sent. A file must still be the same file (same inode and size)
+  when it is opened, else `aborted`. More files or bytes than the node's limits ⇒ `resource_exhausted`.
+- A file is a change when its path is not in the manifest or its size or SHA-256 differs; a manifest path that is gone
+  is deleted. More than `max_changes` changes plus deletions, a changed file over `max_file_bytes`, or changes over
+  `max_bytes` in total ⇒ `resource_exhausted`.
+- Each change is sent with `POST /v1/node/files`, headers `Authorization: Bearer <session_token>`, `X-P2P-Grant:
+  <grant>`, `X-Content-SHA256: <sha256>`, `X-P2P-Path: <path, percent-encoded>`, `Content-Length: <bytes>`; the answer
+  is `200 {file_id}` (32 lower-case hex). 429/503 are retried as for downloads; 401 ⇒ `unavailable` and the node
+  re-registers; 403 ⇒ `permission_denied`; 409 ⇒ `aborted`; 413/507 ⇒ `resource_exhausted`; 415 ⇒
+  `failed_precondition`; 400 ⇒ `invalid_argument`; other ⇒ `unavailable`.
+- Success result: `{workspace_id, version, base_manifest_sha256, manifest_sha256, files, bytes, changes:[{path,
+  file_id}], deleted:[path]}`, where `manifest_sha256` is the digest (as above) of the whole tree that was walked.
 
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
