@@ -11,7 +11,7 @@
 - **Why it is secure now:** a model's identity is its pinned digest on every path that offers, routes or provisions it (ADR-005; NIST SI-7). Lists and routing cannot disagree, so clients are not offered models the gateway would refuse. Failing nodes leave every list (NIST SI-17). These are engineering controls, not a compliance claim.
 - **Accepted risks:** digests are still what nodes report. A node that lies about its digest can serve other content, so node approval decides which nodes are trusted (unchanged).
 - **Dependencies:** none added (Go standard library only).
-- **Verification:** `go vet ./...` and `go test -race ./...` pass. The 3 new tests in `catalog_routes_test.go` and 8 mutation checks are listed in the changelog. Docker run on the maintainer's PC: pending.
+- **Verification:** `go vet ./...` and `go test -race ./...` pass. The 3 new tests in `catalog_routes_test.go` and 8 mutation checks are listed in the changelog. Real binaries in the cloud build container, not Docker, 2026-11-08 (code `88a787f` on main `0793f93`): the Go gateway and Go node built from that commit and the mock Ollama, set up as `deploy/compose.yml` with node approval on, `deploy/smoke.py` 23/23; with a catalog pinning the model, smoke 23/23 plus 11 catalog checks; with a pin the node does not hold (tag swap), the model is not listed and chat gets 503. No secret in any log. Docker run on the maintainer's PC (`docker-p2p`, Python node): pending.
 
 ## 2026-11-08 — Model identity by digest and allow-listed, signed provisioning (Go gateway)
 - **Type:** hardening and accepted risk
@@ -25,7 +25,7 @@
   - HTTP-registered nodes cannot report digests, so under a catalog they serve no catalog model (fails safe).
   - Disk quotas and download resumption are node-side; the gateway only asks.
   - `/v1/models` and the Python, TypeScript and Rust gateways do not apply the catalog yet.
-- **Verification:** `go test -race ./...` passes, including 8 new tests (19 hostile catalogs refused, world-writable file refused, tag swap excluded on the local Ollama and on attached nodes, dispatch re-check, signed `load_model` verified like a node does, back-off after a refusal); 3 mutation checks caught. No dependency added; `govulncheck` blocked in the sandbox (HTTP 403 from `vuln.go.dev`). Docker run pending.
+- **Verification:** `go test -race ./...` passes, including 8 new tests (19 hostile catalogs refused, world-writable file refused, tag swap excluded on the local Ollama and on attached nodes, dispatch re-check, signed `load_model` verified like a node does, back-off after a refusal); 3 mutation checks caught. No dependency added; `govulncheck` blocked in the sandbox (HTTP 403 from `vuln.go.dev`). Covered by the real-binary run in the entry above; Docker run pending.
 
 ## 2026-11-08 — Workspace copies removed from nodes that were away; clean gateway shutdown
 - **Type:** hardening
