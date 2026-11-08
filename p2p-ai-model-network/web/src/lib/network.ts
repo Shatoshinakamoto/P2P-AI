@@ -33,6 +33,16 @@ export const peerSpec = (p: PeerRow): PeerSpec => ({ kind: p.kind, vramGb: p.vra
 export const modelSpec = (m: ModelRow): ModelSpec => ({ id: m.id, tag: m.tag, name: m.name, paramsB: m.params_b, vramGb: m.vram_gb, ramGb: m.ram_gb, tier: m.tier });
 
 export const listClusters = () => all<ClusterRow>("SELECT * FROM clusters ORDER BY rank");
+
+/**
+ * Plain-language minimum hardware for one cluster, for the public landing and support pages (R-036),
+ * e.g. "16 GB graphics memory or more". Uses only catalog columns, never peer data.
+ */
+export function hardwareLine(c: { min_vram_gb: number; min_ram_gb: number }): string {
+  const parts = [c.min_vram_gb > 0 ? `${c.min_vram_gb} GB graphics memory or more` : "No graphics card needed"];
+  if (c.min_ram_gb > 0) parts.push(`${c.min_ram_gb} GB RAM or more`);
+  return parts.join(", ");
+}
 export const listModels = () => all<ModelRow>("SELECT * FROM models ORDER BY params_b");
 
 export function peerStatus(p: PeerRow, timeoutMs?: number): PeerStatus {

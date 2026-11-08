@@ -4,7 +4,7 @@ import { all, get, run, uid, now } from "@/lib/db";
 import { authed, readBody } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
 import { startRun } from "@/lib/completion";
-import type { ProjectRow } from "@/lib/projects";
+import { applyProject, type ProjectRow } from "@/lib/projects";
 import type { ChatMessage, StreamEvent } from "@/lib/types";
 
 const schema = z.object({
@@ -29,12 +29,12 @@ export const POST = authed(async (req, ctx) => {
   const history = convId
     ? all<{ role: "user" | "assistant"; content: string }>("SELECT role,content FROM messages WHERE conversation_id=? AND role IN ('user','assistant') ORDER BY created_at, rowid", convId).slice(-30)
     : [];
-  const messages: ChatMessage[] = [];
-  if (project?.instructions) messages.push({ role: "system", content: project.instructions });
-  messages.push(...history, { role: "user", content: b.prompt });
+  const messages: ChatMessage[] = [...history, { role: "user", content: b.prompt }];
 
   // Admission (rate limit, quota, capacity) happens here so failures are proper HTTP errors, not mid-stream.
-  const stream = startRun(ctx, { model: b.model, messages, temperature: project?.temperature, maxTokens: project?.max_output_tokens }, { projectId, source: "web" });
+  // applyProject puts the project's instructions first and fills in its temperature and output length (same rules as
+  // the compatible APIs, src/lib/projects.ts).
+  const stream = startRun(ctx, applyProject(project, { model: b.model, messages }), { projectId, source: "web" });
 
   if (!convId) {
     convId = uid();

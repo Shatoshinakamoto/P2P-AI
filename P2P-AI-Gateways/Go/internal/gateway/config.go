@@ -85,6 +85,11 @@ type Config struct {
 	FileRetentionSec     float64
 	ArtifactRetentionSec float64
 
+	// WorkspaceSync (GATEWAY_WORKSPACE_SYNC, default false; node_workspace.go,
+	// docs/features/node-workspace-sync.md) lets project editors copy a workspace onto an
+	// attached node. Off by default because the files then leave the gateway.
+	WorkspaceSync bool
+
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
 	// ZIP is kept; ExportMaxFiles (GATEWAY_EXPORT_MAX_FILES, default 1000) caps its entries.
@@ -185,6 +190,17 @@ func ParseClusters(spec string, apex float64) ([]Cluster, error) {
 
 // ConfigFromEnv reads and validates configuration from a lookup function.
 func ConfigFromEnv(get func(string) string) (Config, error) {
+	c, err := parseEnv(get)
+	if err != nil {
+		return c, err
+	}
+	return c, c.Validate()
+}
+
+// parseEnv reads configuration from a lookup function without running Validate. It does no
+// file or network I/O, so the admin config wizard (admin_ui.go) can reuse it on untrusted
+// proposed settings.
+func parseEnv(get func(string) string) (Config, error) {
 	c := DefaultConfig()
 	g := func(k, d string) string {
 		if v := get("GATEWAY_" + k); v != "" {
@@ -280,6 +296,10 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	switch strings.ToLower(g("WORKSPACE_SYNC", "false")) {
+	case "1", "true", "yes", "on":
+		c.WorkspaceSync = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
@@ -309,17 +329,31 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	default:
 		return c, errors.New("GATEWAY_ACCESS_LOG must be true or false")
 	}
-	if firstErr != nil {
-		return c, firstErr
-	}
-	return c, c.Validate()
+	return c, firstErr
 }
 
 // ConfigFromOS reads os.Getenv.
 func ConfigFromOS() (Config, error) { return ConfigFromEnv(os.Getenv) }
 
-// Validate enforces secure minimums.
+// Validate enforces secure minimums, then checks that the TLS certificate and key load.
 func (c *Config) Validate() error {
+	if err := c.validateRules(); err != nil {
+		return err
+	}
+	// SECURITY: checked after the rules so that enabling TLS never skips them (a passing TLS
+	// case used to end the switch early).
+	if c.TLSCert != "" {
+		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
+			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
+		}
+	}
+	return nil
+}
+
+// validateRules is every Validate rule except loading the TLS files. It does no I/O, so the
+// admin config wizard can run it on proposed settings without letting an admin probe the
+// gateway host's file system (CWE-22, CWE-200).
+func (c *Config) validateRules() error {
 	switch {
 	case len(c.AdminKey) < 16:
 		return errors.New("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")
@@ -378,6 +412,9 @@ func (c *Config) Validate() error {
 	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
 		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")
 	}
+	if c.WorkspaceSync && c.NodeListen == "" {
+		return errors.New("GATEWAY_WORKSPACE_SYNC needs GATEWAY_NODE_LISTEN")
+	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {
 			return errors.New("GATEWAY_NODE_ALLOWED_PEERS must list 40-hex-character peer ids")
@@ -388,13 +425,6 @@ func (c *Config) Validate() error {
 	}
 	if err := validRunConfig(c); err != nil {
 		return err
-	}
-	// SECURITY: checked after the switch so that enabling TLS no longer skips the checks above
-	// (previously a passing TLS case ended the switch early).
-	if c.TLSCert != "" {
-		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
-			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
-		}
 	}
 	return c.validateRedis()
 }

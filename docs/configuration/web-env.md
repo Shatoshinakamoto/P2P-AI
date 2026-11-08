@@ -38,6 +38,7 @@ In the root `docker-compose.yml` some variables are renamed with a `WEB_` prefix
 | `MFA_REQUIRE_ADMIN` | bool | `false` | exactly `true` enables | no | Admin-only APIs refuse admins without MFA ([features/mfa.md](../features/mfa.md)). | **`true` in production** once the admins have enrolled (NIST IA-2(1)). | `WEB_MFA_REQUIRE_ADMIN` |
 | `MFA_TOTP_ALGORITHM` | enum | `SHA1` | `SHA1`, `SHA256` | no | HMAC for new TOTP enrollments. | `SHA1` for app compatibility (HMAC-SHA-1 is still approved for HMAC, SP 800-131A); `SHA256` only if all users' apps support it. | not passed |
 | `PASSWORD_HASH` | enum | `argon2id` (Node >= 24.7), else `scrypt` | `argon2id`, `scrypt`, `pbkdf2` | no | Scheme for new password hashes; old hashes are upgraded at sign-in ([features/password-hashing.md](../features/password-hashing.md)). | `argon2id`; `pbkdf2` (PBKDF2-HMAC-SHA256, 600 000 iterations) on FIPS 140-3 systems. | not passed |
+| `SUPPORT_CONTACT` | URL | empty | `https:` or `mailto:`, at most 300 characters; anything else is ignored | no | Operator contact linked from the public `/support` page ([features/support-page.md](../features/support-page.md)). | Not a secret; it is public. The scheme allow-list keeps `javascript:` and similar out of the link (CWE-79). Use a role address, not a person's private email. | `WEB_SUPPORT_CONTACT` |
 | `NEXT_OUTPUT_STANDALONE` | `1` | unset | `1` | build time only | Emit `.next/standalone` (the Dockerfile sets it). | Smaller runtime with no dev dependencies (CIS Docker 4.3). | n/a |
 | `PORT`, `HOSTNAME` | | `3000`, `0.0.0.0` in the image | | no | Listen address of the standalone server. | Inside the container only; Compose publishes nothing for web except via ingress. | n/a |
 
@@ -53,6 +54,7 @@ GATEWAY_URL=https://gateway.internal.example:8443
 GATEWAY_ADMIN_KEY=<from secrets manager>
 GATEWAY_PER_USER_KEYS=true            # every user gets their own gateway key; refuse chat otherwise
 MFA_REQUIRE_ADMIN=true                # after the admins have turned on two-factor authentication
+SUPPORT_CONTACT=mailto:operators@example.org   # public, shown on /support
 WEB_DATA_KEY_FILE=/run/secrets/web_data_key   # file holds `openssl rand -base64 32` output
 # Sessions and proxy
 COOKIE_SECURE=true

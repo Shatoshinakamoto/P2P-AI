@@ -75,7 +75,7 @@ type Artifact struct {
 	Name      string         `json:"name"`
 	Bytes     int64          `json:"bytes"`
 	SHA256    string         `json:"sha256"`
-	Files     []ArtifactFile `json:"files"` // sorted by path, one entry per zip member
+	Files     []ArtifactFile `json:"files"`   // sorted by path, one entry per zip member
 	Skipped   int            `json:"skipped"` // symlinks, devices, missing paths, or over the limits
 	Truncated bool           `json:"truncated"`
 	Zip       []byte         `json:"-"`

@@ -271,6 +271,8 @@ type nodeAttach struct {
 	approvals *approvalStore
 	now       func() time.Time
 	srv       *http.Server
+	// wsync holds workspace copy grants and state (node_workspace.go).
+	wsync workspaceSyncState
 }
 
 func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
@@ -346,6 +348,8 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = a.events(w, r, ip)
 	case m == "POST" && p == "/v1/node/command_result":
 		e = a.commandResult(w, r, ip)
+	case m == "GET" && strings.HasPrefix(p, "/v1/node/files/"):
+		e = a.fetchFile(w, r, ip) // workspace copies (node_workspace.go)
 	default:
 		e = newErr(404, "not found", "not_found")
 	}

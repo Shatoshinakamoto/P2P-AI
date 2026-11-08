@@ -380,6 +380,9 @@ services:
       # SECURITY: true = admin APIs refuse any admin without two-factor authentication (NIST IA-2(1)). Turn on
       # after the admins have enrolled on the Security page (needs WEB_DATA_KEY). Docs: docs/features/mfa.md.
       MFA_REQUIRE_ADMIN: ${WEB_MFA_REQUIRE_ADMIN:-false}
+      # Optional public contact for compute suppliers, linked from /support. Only https: or mailto: values are
+      # shown (others are ignored, CWE-79). Not a secret. Docs: docs/features/support-page.md.
+      SUPPORT_CONTACT: ${WEB_SUPPORT_CONTACT:-}
       # Optional one-time bootstrap of the first admin (12+ characters). The app ignores them once an admin
       # exists; unset them after the first start. Registration stays closed (ALLOW_REGISTRATION unset).
       ADMIN_EMAIL: ${WEB_ADMIN_EMAIL:-}
