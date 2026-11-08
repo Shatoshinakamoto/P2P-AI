@@ -38,7 +38,7 @@
 ### Verification
 - `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass, with 13 new tests in `api_routes_test.go` (catalog filtering and allow-lists, allow-list validation and fail-closed loading, stale and failing nodes, ETag, attached-node digests, `/api/show` field filtering, completions non-stream, stream and refusals, embeddings formats, metering, failover and validation, attached-only 503, local and attached pull, digest mismatch, one pull at a time). Mutation checks: removing the inference allow-list check, the catalog's online/failure filter, the vector validation or the single-pull guard each makes a test fail.
 - Local run (cloud session, 2026-11-08): the real gateway binary, the real Python node and `deploy/mock_ollama.py`. `deploy/smoke.py` 18/18 (the seven new checks included). `/api/pull` against the real node: an already installed model loads (digest taken from the catalog); with `allow_pull: false` a new model is refused (`permission_denied`); with `allow_pull: true` a wrong digest is refused (`invalid_argument`) and the right one is pulled and appears in `/v1/models` at once.
-- Not yet run in Docker with the five node images or a real embedding model.
+- Docker run on the maintainer's PC (2026-11-08, 12:22 to 12:33 UTC, head 61b1f59), `scripts/p2p.py docker-p2p --model llama3.2:1b` with the Python and Go node images: both exit 0, 179 checks passed and 0 failed each, including the seven new smoke checks (live catalog, `/api/ps`, `/api/show`, completions through the node, embeddings 503 for attached-only models, user key refused on `/api/pull`, model-limited key). Not yet run with a real embedding model.
 
 ## 2026-11-08 - Legacy worker policy gate removed
 
