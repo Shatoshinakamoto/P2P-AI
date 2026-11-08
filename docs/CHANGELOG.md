@@ -8,7 +8,8 @@
 
 ### Verification
 - The real Go gateway, mock Ollama and each node run natively in the cloud container: 28/28 with the Python, Go, Rust and TypeScript nodes, 33/33 with node approval on. Without `SMOKE_MOCK_OLLAMA_URL` the mock check is an INFO line (27/27).
-- Four mutants each make the smoke fail: a gateway that never frees a key's slot, a gateway that sends no `cancel_job`, a Python node that ignores `cancel_job`, and a gateway that leaves out `data: [DONE]`. The C++ node and the Docker runs (mock stack and real model) have not run yet.
+- Four mutants each make the smoke fail: a gateway that never frees a key's slot, a gateway that sends no `cancel_job`, a Python node that ignores `cancel_job`, and a gateway that leaves out `data: [DONE]`.
+- Docker in the cloud container (`c5efb5f`, images built offline from the same Dockerfiles with the same pinned base digests and hash-pinned wheels): `deploy/compose.yml` with the Python node, 28/28 with approval off and 33/33 with approval on; cleanup left no containers or volumes. The C++ node and the real-model Docker run on the PC have not run yet.
 
 ## 2026-11-08 - Distributed inference: node identity from a SPIFFE ID in the certificate
 
