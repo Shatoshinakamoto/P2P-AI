@@ -20,6 +20,7 @@
 - The entrypoint's hardware section: 35 cases with fake cgroup files, operator values, GPU lists and injection attempts, each producing valid JSON or exit 2. `sh -n` passes. The five-language local run (real gateway, real node binaries, mock Ollama) passes again.
 - `deploy/smoke.py` against the real gateway binary and the Go node through the entrypoint: 11/11 with approval off, 16/16 with approval on, and the approvals file was written 0600.
 - `docker compose config -q` passes for the root file, `deploy/compose.yml` and `deploy/peer-node/compose.yml`.
+- Docker on the maintainer's Windows 11 / Docker Desktop, commit `ca0e152`: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` passed for all five node images, 193 PASS / 0 FAIL each (189 before, plus the two new smoke checks in both of its normal smoke runs). `deploy/compose.yml` passed for all five images with approval off (11/11 each) and with `GATEWAY_NODE_REQUIRE_APPROVAL=true` (16/16 each: no work before approval, 503, approval with limits, routing with the limits, chat, revoke).
 
 ## 2026-11-07 - Compose without NodeBridge: nodes attach to the gateway, peer-node file
 

@@ -16,7 +16,7 @@
   - Approval is not attestation: the limits are the operator's judgment, and a node can still claim less than its limit or lie about its models.
   - Approvals are per gateway replica.
   - The file-mode check is skipped on Windows (no POSIX mode bits); use an ACL there.
-- **Verification:** `go test -race ./...` with the new tests and the mutation checks listed in the changelog; the entrypoint hardware harness (35 cases); `deploy/smoke.py` against the real gateway and Go node, 11/11 with approval off and 16/16 with approval on; `docker compose config -q` for all three Compose files.
+- **Verification:** `go test -race ./...` with the new tests and the mutation checks listed in the changelog; the entrypoint hardware harness (35 cases); `deploy/smoke.py` against the real gateway and Go node, 11/11 with approval off and 16/16 with approval on; `docker compose config -q` for all three Compose files. Docker on the maintainer's Windows 11 / Docker Desktop (`ca0e152`): the real-Ollama suite 193/0 with each of the five node images, and `deploy/compose.yml` 16/16 with approval on for each image.
 
 ## 2026-11-07 — Development secrets committed in a root `.env`
 - **Type:** patch (secret exposure)

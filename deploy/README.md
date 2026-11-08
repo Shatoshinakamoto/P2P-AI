@@ -56,6 +56,8 @@ Node variables (`P2P_NODE_*`) are read by `deploy/node-native-entrypoint.sh`, do
 ## Verification
 On 2026-11-07 this stack passed its smoke (9/9: gateway health, exactly one attached node, model advertised, unauthenticated and wrong-key requests refused, completion routed gateway -> node -> Ollama, key revocation) with each of the five node images on Windows 11 / Docker Desktop. That run used its own project name and left out the `127.0.0.1:8080` host port, which another local stack was using; the smoke reaches the gateway over the Compose network.
 
+On 2026-11-08 (commit `ca0e152`, same machine and method) the smoke, now with the hardware check, passed 11/11 with each of the five node images, and 16/16 with each image when `GATEWAY_NODE_REQUIRE_APPROVAL=true` (the node gets no work before approval, is approved with small limits, is routed with those limits instead of its claim, answers a chat, and leaves routing when the approval is revoked).
+
 ## Limitations / troubleshooting
 - No GPU/CUDA/ROCm, no real model; real Ollama is covered by the root stack (`scripts/p2p.py docker-p2p`).
 - Base images are pinned by digest, and the Python images install only the hash-pinned locks in `deploy/requirements/` (no test packages). CI scans every built image with trivy. See `docs/features/ci-security-scanning.md` and `docs/files/deploy-requirements.md`.
