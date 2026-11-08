@@ -1,3 +1,70 @@
+## 2026-11-08 — Legacy worker policy gate removed (one policy implementation per language)
+- **Type:** hardening (attack-surface and drift reduction)
+- **CVE / CWE / advisory:** none. CWE-1041 (redundant code: two copies of a security check that can drift apart).
+- **Severity:** not scored (the legacy module was never deployed)
+- **Affected:** `p2p-ai-model-network/worker/` (deleted), `.github/workflows/ci-cd.yml`, `scripts/test-all.sh`, `scripts/test-all.ps1`, docs.
+- **What changed:** the second Go copy of the node authorization gate (closed operation set, trusted gateways, digest allow-list, model cap, context and load limits) is deleted. The canonical gate is `P2P-AI-Nodes/<Language>/` policy code, checked by the shared vectors in `P2P-AI-Nodes/spec/vectors.json`.
+- **Why it is secure now:** there is one tested definition of what a node may do, shared by all five languages through the same vectors, so a fix cannot land in one copy and miss the other (NIST SSDF PW.4, CM-7 least functionality). ADR-004 and ADR-006 are unchanged. This is not a compliance claim.
+- **Verification (2026-11-08):** each of the 14 legacy test cases was matched to a vector case with the same outcome. `go vet ./...` and `go test ./...` pass in `P2P-AI-Nodes/Go`, and `git grep` finds no import of `github.com/p2p-network-gpu/worker`. `ci-cd.yml` parses as YAML, and `bash -n` passes for the test scripts.
+
+## 2026-11-08 — Control-plane schema: pinned buf CLI, lint and breaking-change gate
+- **Type:** hardening (supply chain and protocol integrity)
+- **CVE / CWE / advisory:** none. CWE-1287 (improper validation of specified type: a renumbered or retyped field read as another), CWE-829 (untrusted functionality: unpinned tool downloads).
+- **Severity:** not scored (developer tooling; no runtime change)
+- **Affected:** `p2p-ai-model-network/protocol/{buf.yaml, package.json, package-lock.json, proto/p2p/v1/control.proto}`, `.github/workflows/ci-cd.yml` (new `protocol` job), `.github/dependabot.yml`, `scripts/lint-all.sh`, `scripts/lint-all.ps1`.
+- **What changed:** `control.proto` had never been compiled or linted. It now builds and passes `buf lint`, and `buf breaking` (FILE rules) fails a pull request that renumbers, retypes or renames fields, messages, enums or services, or changes JSON names, which five node languages read. The buf CLI is pinned to 1.74.0 with integrity hashes and installed with `npm ci --ignore-scripts`, so no package install script runs. Dependabot proposes updates.
+- **Why it is secure now:** a schema change that could make one side misread a field is caught before merge (NIST SSDF PW.7 code review support, SI-10 input validation at the design level). Tools come from a locked, integrity-checked source (SLSA, NIST SP 800-161, SSDF PO.3). This is not a compliance claim.
+- **Verification (2026-11-08, cloud Linux container):** `npm ci --ignore-scripts && npm run lint` exit 0; with the lint exceptions removed buf exits 100 on exactly the two excepted rules; `buf breaking` against `origin/main` reports only the intended service rename (exit 100). `npm audit`: 0 vulnerabilities. OSV.dev could not be reached from this machine (proxy 403), so that lookup is still to run (`osv-scanner --lockfile=p2p-ai-model-network/protocol/package-lock.json`). `bash -n scripts/lint-all.sh` passes; `ci-cd.yml` and `dependabot.yml` parse as YAML.
+
+## 2026-11-08 — Peer-node installer, public gateway with TLS, node token permissions, optional PostgreSQL
+- **Type:** hardening, patch (token file permissions), accepted risk (gateway secrets in environment)
+- **CVE / CWE / advisory:** CWE-214 (sensitive data in process arguments), CWE-319 (cleartext transmission), CWE-295 (certificate validation), CWE-345 (data authenticity), CWE-732 (permission assignment), CWE-22 (path traversal), CWE-20/CWE-74 (input validation, injection), CWE-526 (secrets in environment), CWE-798 (hard-coded credentials), CWE-250 (unnecessary privileges). No CVE.
+- **Severity:** not scored. The permission bug was an availability problem (the node did not start on Linux when the docs were followed), not an exposure.
+- **Affected:** `deploy/peer-node/setup.sh`, `setup.ps1`, `compose.gpu.yml`, `compose.tls-test.yml` (new); `deploy/peer-node/compose.yml`; `deploy/gateway/compose.yml`, `.env.example` (new); `scripts/peer-node-tls-test.sh` (new); `docker-compose.yml` (postgres profile); `deploy/generate_env.py`; `.gitignore`; docs.
+- **What changed:**
+  - Installers: the enrollment token is never accepted as an argument (`--token` is refused) and never printed; it comes from a file, stdin or a hidden prompt. Every value is allow-listed before it reaches `.env`. Only `https://` gateway URLs; the key and id are checked against the live gateway over verified TLS 1.2+, with the host name always checked and an optional leaf pin; there is no switch to turn verification off. Override files are plain names inside the folder only. Files are written atomically. On Windows the token is written UTF-8 without BOM and its folder gets an ACL for the current user only, without inheritance.
+  - Token permissions: the folder `secrets/` is 0700 and the file 0644, replacing the documented `chmod 600` that the node container (UID 10001) could not read through the bind mount.
+  - Public gateway file: TLS on both listeners, no insecure-HTTP flag (the gateway then refuses a plaintext non-loopback listener), approval on by default, API on loopback by default, least-privilege container (no capabilities, read-only root, non-root).
+  - Optional PostgreSQL: off unless the profile is named, non-root from the start (no `gosu`, no capabilities), read-only root, password from a secret file with no default, SCRAM-SHA-256 for local and network logins, internal network with no other member and no host port.
+- **Why it is secure now:** transport protection and certificate validation for node traffic between machines (NIST SP 800-53 SC-8, SC-23; SP 800-52r2), identification of the gateway before trusting it (IA-3, SI-7), least privilege and least functionality (AC-6, CM-7; CIS Docker 5.3, 5.12, 5.25), protection of secrets at rest on the host (SC-28, AC-3), input validation (SI-10; OWASP ASVS V5.1). Engineering controls only; formal compliance needs an assessment.
+- **Accepted risks:**
+  - The gateway reads its admin key, enrollment token and signing key from environment variables, so `docker inspect` shows them to Docker users on the gateway host (CWE-526). Mitigation: restrict Docker access. `TODO(security)`: `*_FILE` variants in the gateway.
+  - The token file is world-readable inside its 0700 folder; a process running as another user that can already get into the folder (root) can read it, as it could any file.
+  - `setup.sh` checks a `--pin` with `openssl s_client` only when `openssl` and `sha256sum` exist; otherwise only the node checks it.
+  - One gateway replica for the node port; see `docs/features/gateway-replicas.md`.
+- **Verification:** `scripts/peer-node-tls-test.sh` ALL PASS on Linux Docker Engine (13 checks, including refusal of http, a wrong key, a wrong pin, a token argument and a wrong token, plus smoke 16/16 over https); TLS 1.1 refused by the gateway on both ports; `setup.ps1` 15/15 on Windows PowerShell 5.1 and 7; the permission bug reproduced (UID 10001 container cannot read a 0600 Compose secret) and the fix confirmed; PostgreSQL logins without or with a wrong password refused. `shellcheck` clean. No new third-party code dependencies; new image `postgres:18.6-alpine` pinned by index digest `sha256:123b1799...7395` (from Docker Hub, 2026-11-08), scanned with trivy 2026-11-08 (`--severity HIGH,CRITICAL --ignore-unfixed`): the Alpine packages and PostgreSQL have no findings; all 26 findings (1 critical, 25 high) are in the Go standard library v1.24.6 compiled into `/usr/local/bin/gosu`. **Accepted risk:** the profile runs as UID 70 from the start, so the entrypoint never executes `gosu` (it is only used to drop root); it is reachable only to someone who can already run commands in the container. Revisit when the upstream image rebuilds `gosu`, or build a derived image without it once PostgreSQL is actually used.
+
+## 2026-11-08 — Artifact registry and ZIP exports (Go gateway)
+- **Type:** hardening (new feature built with its controls)
+- **CVE / CWE / advisory:** CWE-22 and CWE-59 (zip-slip on extraction), CWE-552 (files exposed through archives), CWE-639 (object-level authorization), CWE-400 and CWE-770 (resource limits), NIST SI-7 (integrity). No CVE.
+- **Severity:** not scored; new routes.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/artifacts_api.go` (new), `attachments.go`, `attachments_api.go`, `config.go`, `server.go`, `metrics.go`, `uploads_api.go`.
+- **What changed:** artifacts and exports use the store's owner checks; ZIP entries come only from the caller's available records (no filesystem walk), carry sanitized names without separators, are unique ignoring case, never directories or links, and Windows device names are prefixed; every entry is re-hashed and must match the stored SHA-256; a `SHA256SUMS` manifest is included; entry, size, quota and concurrency limits apply; exports expire and the sweep deletes expired content; read paths treat an expired record as missing. Generated artifacts go through the same type allow-list, quota and quarantine as uploads, and their provenance is set by gateway code only.
+- **Why it is secure now:** OWASP API Security Top 10 2023 API1 and API4, OWASP ASVS V12.1, V12.3 and V12.5, NIST SP 800-53 AC-3, SC-5, SI-3, SI-7, AU-2. Engineering controls, not a compliance claim.
+- **Accepted risks:** exports are built synchronously in the request; generated artifacts never expire unless a TTL is given (retention is slice H); no share links; per-replica storage as for uploads.
+- **Dependencies & CVE status:** standard library only (`archive/zip`); `go.mod` unchanged. Live `govulncheck` not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** `go test -race ./...` with the new tests and mutation checks listed in the changelog; local run of the real binary with `sha256sum -c` on the exported manifest.
+
+## 2026-11-08 — Upload sessions with quotas, type allow-list and quarantine (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-434 (unrestricted upload of dangerous file types), CWE-400 and CWE-770 (resource exhaustion), CWE-79 (stored XSS via served uploads), CWE-639 (object-level authorization), CWE-22 (path traversal), CWE-345/NIST SI-7 (integrity), CWE-636 (fail closed). No CVE.
+- **Severity:** not scored. Before this change `POST /v1/files` stored any file type for any key with no quota beyond the 8 MiB request cap, so one key could fill the gateway's disk with repeated uploads and store HTML or executables; downloads were already attachment-only with `nosniff`.
+- **Affected:** `P2P-AI-Gateways/Go/internal/uploads/` (new), `internal/gateway/uploads_api.go` (new), `attachments.go`, `attachments_api.go`, `config.go`, `server.go`.
+- **What changed:**
+  - New upload sessions with a server-chosen part size, exact part lengths, `MaxBytesReader` caps, required SHA-256 per part and per file, a part-count cap, per-key quotas covering stored and pending bytes, a gateway-wide staging quota, an open-session cap and a 24 h session lifetime. Parts are written to private temp files and only renamed into place after their digest matches; a different digest for a stored part is refused.
+  - Both upload routes check an extension allow-list against content sniffing; active content types (HTML, SVG, XML) are not in the table and configuration can only narrow it.
+  - Optional clamd scanning: files are quarantined until a clean verdict; scanner errors keep them quarantined and they are scanned again at the next start; infected bytes are deleted; quarantined and rejected files are never served or sent to a node.
+  - Downloads add a sandboxing CSP, HEAD and Range support; the ETag is the content SHA-256.
+  - Corrupt upload index or invalid limits stop start-up; orphaned staging data is removed at start.
+- **Why it is secure now:** OWASP API Security Top 10 2023 API1 (object-level checks) and API4 (resource limits), OWASP ASVS V12.1 and V12.5 (file upload and download), NIST SP 800-53 AC-3, SC-5, SI-3, SI-7, SI-10, AU-2. These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Scanning is off unless `GATEWAY_SCAN_CLAMD_ADDR` is set; files then report `scan_status: not_scanned`. Recommended on for any deployment with untrusted users.
+  - Part uploads are not charged to the per-key request rate limit (a 1 GiB file is 128 requests); they are bounded by the session layout and the per-IP limiter.
+  - Sessions and files are per replica; the owner is the API key, so the web app's shared service key owns all web uploads until per-user keys exist (MASTER-TODO section 7).
+  - Content sniffing does not prove a file is well formed; node-side parsers must still treat files as hostile.
+- **Dependencies & CVE status:** no new third-party module (standard library only); `go.mod` unchanged. A live `govulncheck` run was not possible from the cloud session (vuln.go.dev and api.osv.dev blocked by its network policy). Run `govulncheck ./...` in `P2P-AI-Gateways/Go` to verify.
+- **Verification:** `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`, with the new hostile-input tests listed in the changelog; the real binary on loopback passed the documented curl upload, resumed Range download and digest check.
+
 ## 2026-11-08 — Node Manager control: start/stop, settings and token over a CSRF-protected API
 - **Type:** hardening (new write paths designed with their controls)
 - **CVE / CWE / advisory:** none. Controls for CWE-352, CWE-78, CWE-77, CWE-426, CWE-915, CWE-20, CWE-1287, CWE-367, CWE-732, CWE-59, CWE-113, CWE-798, CWE-522, CWE-532, CWE-922, CWE-79, CWE-117, CWE-400, CWE-770, CWE-444, CWE-494.
@@ -62,7 +129,7 @@
 - **CVE / CWE / advisory:** none. CWE-1104 (use of components that are not yet stable) considered.
 - **Severity:** low. The module is part of Node itself, and the image's Node is digest-pinned and patched with Node releases.
 - **Affected:** `p2p-ai-model-network/web/src/lib/db.ts`.
-- **What changed:** nothing in code. Decision ADR-017 ([DECISIONS.md](DECISIONS.md)): keep `node:sqlite` rather than add the native `better-sqlite3` addon or a PostgreSQL service. On Node 26.13.0 (the image) the module prints no experimental warning. Upstream nodejs/node#61262 marks it a release candidate.
+- **What changed:** nothing in code. Decision ADR-018 ([DECISIONS.md](DECISIONS.md)): keep `node:sqlite` rather than add the native `better-sqlite3` addon or a PostgreSQL service. On Node 26.13.0 (the image) the module prints no experimental warning. Upstream nodejs/node#61262 marks it a release candidate.
 - **Why it is acceptable:** no third-party native code (smaller supply chain, NIST SP 800-161, SA-12), all SQL bound-parameter (CWE-89) behind one module, the CI web job on the same Node major as the image.
 - **Verification:** the module loaded in the web image without a warning (2026-11-08); unit and e2e suites pass on Node 26.13.0.
 

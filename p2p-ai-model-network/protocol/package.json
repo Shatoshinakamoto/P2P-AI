@@ -1,0 +1,14 @@
+{
+  "name": "p2p-ai-protocol-tools",
+  "private": true,
+  "description": "Pinned buf CLI for building, linting and breaking-change checks of control.proto. See docs/commands/proto-lint.md.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "buf build",
+    "lint": "buf build && buf lint",
+    "breaking": "buf breaking --against ../../.git#ref=origin/main,subdir=p2p-ai-model-network/protocol"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "1.74.0"
+  }
+}

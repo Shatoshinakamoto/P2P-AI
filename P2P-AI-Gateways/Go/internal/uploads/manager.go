@@ -1,0 +1,773 @@
+// manager.go implements resumable upload sessions: create, put part, inspect, complete,
+// abort and expiry cleanup (docs/GO_FILE_AGENT_HERMES_API.md section 4).
+//
+// Data flow: the gateway authenticates the caller and passes its owner id. Create reserves
+// quota and fixes the part layout. Each PutPart streams one bounded chunk to an owner-only
+// file named only by server-chosen numbers, hashing it on the fly. Complete concatenates
+// the parts, verifies total size and SHA-256, checks the type policy and hands the
+// assembled file to a Finalizer (the gateway's attachment store), which takes ownership.
+//
+// Trust boundaries: every argument except the owner id comes from the client and is
+// validated here. The owner id is trusted (it comes from API-key authentication).
+//
+// SECURITY controls:
+//   - Session ids are 128-bit crypto/rand hex and the only path component taken from a
+//     request; part files are named from integers. Client filenames are metadata only
+//     (CWE-22, NIST AC-3).
+//   - Object-level authorization on every call: another owner's session is reported as
+//     not found, indistinguishable from a missing one (BOLA/IDOR, CWE-639, OWASP API1).
+//   - Fixed part size chosen by the server, a part-count cap, a per-file cap, per-owner
+//     and global byte quotas, a per-owner open-session cap and a session TTL bound disk
+//     use and abandoned data (CWE-400, CWE-770, NIST SC-5).
+//   - Bodies are streamed with a hard byte limit; nothing is buffered whole in RAM.
+//   - Per-part SHA-256 (required) and whole-file SHA-256 (required) detect truncation and
+//     corruption; a retried part with the same digest is idempotent, a different digest is
+//     a conflict and never overwrites (integrity, NIST SI-7).
+//   - Files and directories are created 0600/0700; the index is written atomically.
+//
+// Dependencies: Go standard library only.
+package uploads
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"sync"
+	"time"
+)
+
+// Errors returned by the manager. The gateway maps each one to a fixed HTTP status and a
+// fixed message, so no internal detail (paths, OS errors) reaches the client.
+var (
+	ErrNotFound   = errors.New("upload session not found")
+	ErrInvalid    = errors.New("invalid upload request")
+	ErrTooLarge   = errors.New("upload too large")
+	ErrQuota      = errors.New("upload quota exceeded")
+	ErrConflict   = errors.New("upload conflict")
+	ErrIncomplete = errors.New("upload incomplete")
+	ErrChecksum   = errors.New("upload checksum mismatch")
+	ErrType       = errors.New("file type not allowed")
+	ErrBusy       = errors.New("upload session busy")
+)
+
+// State is an upload session's lifecycle state.
+type State string
+
+const (
+	StateOpen       State = "open"       // accepting parts
+	StateCompleting State = "completing" // being assembled and verified; no writes
+	StateCompleted  State = "completed"  // finalized; FileID is set; kept until expiry for idempotent completion
+	StateFailed     State = "failed"     // verification failed; parts discarded; kept until expiry so the client sees why
+)
+
+// Limits bounds every session. Zero values are replaced by the defaults in Normalize.
+type Limits struct {
+	MaxFileBytes      int64         // largest file one session may declare
+	PartBytes         int64         // fixed size of every part except the last
+	MaxParts          int           // upper bound on parts per session
+	SessionTTL        time.Duration // time from creation until an unfinished session is reclaimed
+	OwnerQuotaBytes   int64         // stored bytes (from UsedBytes) plus open-session reservations, per owner
+	StagingQuotaBytes int64         // sum of declared sizes of all open sessions, all owners
+	MaxOpenPerOwner   int           // concurrent open sessions per owner
+	MaxSessions       int           // total sessions tracked (any state)
+}
+
+// DefaultLimits are the documented defaults (docs/features/upload-sessions.md).
+func DefaultLimits() Limits {
+	return Limits{
+		MaxFileBytes:      1 << 30, // 1 GiB
+		PartBytes:         8 << 20, // 8 MiB
+		MaxParts:          10000,   // S3-compatible ceiling
+		SessionTTL:        24 * time.Hour,
+		OwnerQuotaBytes:   10 << 30, // 10 GiB
+		StagingQuotaBytes: 20 << 30, // 20 GiB
+		MaxOpenPerOwner:   8,
+		MaxSessions:       10000,
+	}
+}
+
+// Validate refuses limits that would make the manager unsafe or unusable.
+func (l Limits) Validate() error {
+	switch {
+	case l.PartBytes < 64<<10 || l.PartBytes > 64<<20:
+		return errors.New("part size must be between 64 KiB and 64 MiB")
+	case l.MaxFileBytes < 1:
+		return errors.New("max file size must be positive")
+	case l.MaxParts < 1 || l.MaxParts > 10000:
+		return errors.New("max parts must be 1..10000")
+	case (l.MaxFileBytes+l.PartBytes-1)/l.PartBytes > int64(l.MaxParts):
+		return errors.New("max file size needs more parts than allowed; raise the part size")
+	case l.SessionTTL < time.Minute || l.SessionTTL > 7*24*time.Hour:
+		return errors.New("session TTL must be 1 minute..7 days")
+	case l.OwnerQuotaBytes < l.MaxFileBytes:
+		return errors.New("owner quota must be at least the max file size")
+	case l.StagingQuotaBytes < l.MaxFileBytes:
+		return errors.New("staging quota must be at least the max file size")
+	case l.MaxOpenPerOwner < 1 || l.MaxSessions < 1:
+		return errors.New("session caps must be positive")
+	}
+	return nil
+}
+
+// Part is one received chunk.
+type Part struct {
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+}
+
+// Session is one upload session. Exported fields are persisted in the index; the
+// gateway builds client responses from them explicitly (never by marshalling Session).
+type Session struct {
+	ID        string        `json:"id"`
+	OwnerID   string        `json:"owner_id"`
+	Filename  string        `json:"filename"`
+	Purpose   string        `json:"purpose"`
+	SessionID string        `json:"session_id,omitempty"` // optional chat session the file belongs to
+	Size      int64         `json:"size"`
+	SHA256    string        `json:"sha256"`
+	PartSize  int64         `json:"part_size"`
+	PartCount int           `json:"part_count"`
+	Parts     map[int]*Part `json:"parts"`
+	State     State         `json:"state"`
+	Error     string        `json:"error,omitempty"` // fixed, client-safe reason for StateFailed
+	FileID    string        `json:"file_id,omitempty"`
+	CreatedAt int64         `json:"created_at"`
+	ExpiresAt int64         `json:"expires_at"`
+	inflight  int           // part writes in progress (not persisted)
+}
+
+// ExpectedPartSize returns the exact byte length part n (1-based) must have.
+func (s *Session) ExpectedPartSize(n int) int64 {
+	if n < s.PartCount {
+		return s.PartSize
+	}
+	return s.Size - int64(s.PartCount-1)*s.PartSize
+}
+
+// clone copies a session so callers never share mutable state with the manager.
+func (s *Session) clone() *Session {
+	cp := *s
+	cp.Parts = make(map[int]*Part, len(s.Parts))
+	for n, p := range s.Parts {
+		pc := *p
+		cp.Parts[n] = &pc
+	}
+	return &cp
+}
+
+// ReceivedBytes is the total size of the parts received so far.
+func (s *Session) ReceivedBytes() int64 {
+	var n int64
+	for _, p := range s.Parts {
+		n += p.Size
+	}
+	return n
+}
+
+// CreateRequest is the validated input for Create. The caller sanitizes Filename.
+type CreateRequest struct {
+	OwnerID   string
+	Filename  string
+	Purpose   string
+	SessionID string
+	Size      int64
+	SHA256    string // lowercase hex, required
+}
+
+// Assembled is the verified file handed to a Finalizer.
+type Assembled struct {
+	Path      string // owner-only file inside the manager root; the Finalizer must move or copy it
+	Size      int64
+	SHA256    string
+	MediaType string
+	Session   *Session // copy of the session (owner, filename, purpose)
+}
+
+// Finalizer stores an assembled file and returns its durable file id. It must move the
+// file out of Assembled.Path (rename) or copy it; the manager deletes whatever remains.
+type Finalizer func(a Assembled) (fileID string, err error)
+
+// Manager owns all upload sessions under one root directory.
+type Manager struct {
+	root      string
+	index     string
+	limits    Limits
+	policy    *Policy
+	usedBytes func(owner string) int64 // stored bytes per owner (from the attachment store)
+	now       func() time.Time
+	mu        sync.Mutex
+	sessions  map[string]*Session
+}
+
+var (
+	idPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
+	hexSHA256 = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
+
+// ValidID reports whether s has the shape of a session id (used by the router).
+func ValidID(s string) bool { return idPattern.MatchString(s) }
+
+// ValidSHA256 reports whether s is a lowercase hex SHA-256 digest.
+func ValidSHA256(s string) bool { return hexSHA256.MatchString(s) }
+
+// NewManager prepares root (0700), loads the durable index and removes orphaned data.
+//
+// Parameters: root — directory owned by the gateway, on the same filesystem as the
+// attachment store so finalization is a rename; limits — validated here; policy — the
+// file-type allow-list; usedBytes — stored bytes per owner, may be nil.
+//
+// SECURITY: fails closed on an unreadable or corrupt index rather than starting empty and
+// losing track of reserved quota or staged data (CWE-636).
+func NewManager(root string, limits Limits, policy *Policy, usedBytes func(string) int64) (*Manager, error) {
+	if err := limits.Validate(); err != nil {
+		return nil, err
+	}
+	if policy == nil {
+		return nil, errors.New("upload policy required")
+	}
+	root = filepath.Clean(root)
+	if root == "" || root == "." || !filepath.IsAbs(root) {
+		return nil, errors.New("upload root must be an absolute path")
+	}
+	// SECURITY: owner-only directory; staged data is user content (NIST AC-3, CWE-276).
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return nil, fmt.Errorf("creating upload root: %w", err)
+	}
+	if usedBytes == nil {
+		usedBytes = func(string) int64 { return 0 }
+	}
+	m := &Manager{root: root, index: filepath.Join(root, "sessions.json"), limits: limits, policy: policy,
+		usedBytes: usedBytes, now: time.Now, sessions: map[string]*Session{}}
+	if err := m.load(); err != nil {
+		return nil, err
+	}
+	m.removeOrphans()
+	return m, nil
+}
+
+// Limits returns the effective limits (for client responses and capabilities).
+func (m *Manager) Limits() Limits { return m.limits }
+
+// Policy returns the file-type policy.
+func (m *Manager) Policy() *Policy { return m.policy }
+
+func (m *Manager) load() error {
+	data, err := os.ReadFile(m.index)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("reading upload index: %w", err)
+	}
+	var list []*Session
+	if err := json.Unmarshal(data, &list); err != nil {
+		return fmt.Errorf("invalid upload index: %w", err)
+	}
+	for _, s := range list {
+		// SECURITY: the index is re-validated on load; a tampered id could otherwise
+		// become a path component (CWE-22).
+		if s == nil || !idPattern.MatchString(s.ID) || s.PartCount < 1 || s.PartSize < 1 {
+			continue
+		}
+		if s.Parts == nil {
+			s.Parts = map[int]*Part{}
+		}
+		if s.State == StateCompleting {
+			// The gateway stopped mid-completion; the parts are intact, so let the client retry.
+			s.State = StateOpen
+		}
+		m.sessions[s.ID] = s
+	}
+	return nil
+}
+
+// saveLocked writes the index atomically (temp file + rename), owner-only.
+func (m *Manager) saveLocked() error {
+	list := make([]*Session, 0, len(m.sessions))
+	for _, s := range m.sessions {
+		list = append(list, s)
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].ID < list[j].ID })
+	data, err := json.Marshal(list)
+	if err != nil {
+		return fmt.Errorf("encoding upload index: %w", err)
+	}
+	tmp := m.index + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return fmt.Errorf("writing upload index: %w", err)
+	}
+	if err := os.Rename(tmp, m.index); err != nil {
+		_ = os.Remove(tmp)
+		return fmt.Errorf("replacing upload index: %w", err)
+	}
+	return nil
+}
+
+// removeOrphans deletes staging directories and assembly files that no session owns
+// (left by a crash). Only names that match the id pattern are touched.
+func (m *Manager) removeOrphans() {
+	entries, err := os.ReadDir(m.root)
+	if err != nil {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, e := range entries {
+		name := e.Name()
+		id := name
+		if ext := filepath.Ext(name); ext == ".assemble" {
+			id = name[:len(name)-len(ext)]
+			// An assembly file never survives a restart: completion restarts from parts.
+			if idPattern.MatchString(id) {
+				_ = os.Remove(filepath.Join(m.root, name))
+			}
+			continue
+		}
+		if !idPattern.MatchString(id) {
+			continue
+		}
+		if s, ok := m.sessions[id]; !ok || s.State != StateOpen {
+			_ = os.RemoveAll(filepath.Join(m.root, id))
+		}
+	}
+}
+
+// sessionDir returns the staging directory of a validated session id.
+func (m *Manager) sessionDir(id string) string { return filepath.Join(m.root, id) }
+
+// partPath returns the file for part n of session id; both are validated by the caller.
+func (m *Manager) partPath(id string, n int) string {
+	return filepath.Join(m.sessionDir(id), strconv.Itoa(n)+".part")
+}
+
+// getOwnedLocked returns the caller's session or ErrNotFound.
+//
+// SECURITY: an id owned by someone else yields the same error as a missing id, so the
+// API cannot be used to probe other owners' sessions (CWE-639, CWE-204).
+func (m *Manager) getOwnedLocked(owner, id string) (*Session, error) {
+	if !idPattern.MatchString(id) {
+		return nil, ErrNotFound
+	}
+	s, ok := m.sessions[id]
+	if !ok || s.OwnerID != owner || m.now().Unix() >= s.ExpiresAt {
+		return nil, ErrNotFound
+	}
+	return s, nil
+}
+
+// Create opens a session after validating the request and reserving quota.
+//
+// Returns a copy of the new session, or ErrInvalid, ErrTooLarge, ErrType, ErrQuota.
+func (m *Manager) Create(req CreateRequest) (*Session, error) {
+	if req.OwnerID == "" || req.Filename == "" {
+		return nil, ErrInvalid
+	}
+	if req.Size < 1 {
+		return nil, fmt.Errorf("%w: size must be at least 1 byte", ErrInvalid)
+	}
+	if req.Size > m.limits.MaxFileBytes {
+		return nil, ErrTooLarge
+	}
+	if !hexSHA256.MatchString(req.SHA256) {
+		return nil, fmt.Errorf("%w: sha256 must be 64 lowercase hex characters", ErrInvalid)
+	}
+	// SECURITY: refuse a disallowed extension before any bytes are accepted; the content
+	// is checked again by sniffing at completion (CWE-434).
+	if !m.policy.AllowsName(req.Filename) {
+		return nil, fmt.Errorf("%w: extension not allowed", ErrType)
+	}
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return nil, fmt.Errorf("generating upload id: %w", err)
+	}
+	now := m.now()
+	parts := int((req.Size + m.limits.PartBytes - 1) / m.limits.PartBytes)
+	s := &Session{
+		ID: hex.EncodeToString(raw[:]), OwnerID: req.OwnerID, Filename: req.Filename, Purpose: req.Purpose,
+		SessionID: req.SessionID, Size: req.Size, SHA256: req.SHA256, PartSize: m.limits.PartBytes,
+		PartCount: parts, Parts: map[int]*Part{}, State: StateOpen,
+		CreatedAt: now.Unix(), ExpiresAt: now.Add(m.limits.SessionTTL).Unix(),
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.sweepLocked(now)
+	if len(m.sessions) >= m.limits.MaxSessions {
+		return nil, ErrQuota
+	}
+	var ownerOpen int
+	var ownerStaged, globalStaged int64
+	for _, o := range m.sessions {
+		if o.State != StateOpen && o.State != StateCompleting {
+			continue
+		}
+		globalStaged += o.Size
+		if o.OwnerID == req.OwnerID {
+			ownerOpen++
+			ownerStaged += o.Size
+		}
+	}
+	// SECURITY: quota covers stored files plus every byte this owner may still upload, so
+	// parallel sessions cannot overshoot it (CWE-770).
+	switch {
+	case ownerOpen >= m.limits.MaxOpenPerOwner:
+		return nil, fmt.Errorf("%w: too many open upload sessions", ErrQuota)
+	case m.usedBytes(req.OwnerID)+ownerStaged+req.Size > m.limits.OwnerQuotaBytes:
+		return nil, fmt.Errorf("%w: storage quota", ErrQuota)
+	case globalStaged+req.Size > m.limits.StagingQuotaBytes:
+		return nil, fmt.Errorf("%w: gateway staging space", ErrQuota)
+	}
+	if err := os.Mkdir(m.sessionDir(s.ID), 0o700); err != nil {
+		return nil, fmt.Errorf("creating upload directory: %w", err)
+	}
+	m.sessions[s.ID] = s
+	if err := m.saveLocked(); err != nil {
+		delete(m.sessions, s.ID)
+		_ = os.RemoveAll(m.sessionDir(s.ID))
+		return nil, err
+	}
+	return s.clone(), nil
+}
+
+// Get returns a copy of the caller's session.
+func (m *Manager) Get(owner, id string) (*Session, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s, err := m.getOwnedLocked(owner, id)
+	if err != nil {
+		return nil, err
+	}
+	return s.clone(), nil
+}
+
+// PutPart streams part n of the caller's session from body.
+//
+// Parameters: n — 1-based part number; body — the raw bytes (the caller also bounds the
+// HTTP body); sha — required lowercase hex SHA-256 of the part.
+// Returns a copy of the session, or ErrNotFound, ErrInvalid, ErrConflict, ErrChecksum,
+// ErrTooLarge, ErrIncomplete (short body).
+//
+// SECURITY: reads at most the expected part size plus one byte, so an oversized body is
+// detected without storing it (CWE-400). The part is written to a private temp file and
+// only renamed into place after its digest is verified; an existing part with a different
+// digest is never overwritten (CWE-367 is avoided by the rename-under-lock check).
+func (m *Manager) PutPart(owner, id string, n int, body io.Reader, sha string) (*Session, error) {
+	if !hexSHA256.MatchString(sha) {
+		return nil, fmt.Errorf("%w: part sha256 required", ErrInvalid)
+	}
+	m.mu.Lock()
+	s, err := m.getOwnedLocked(owner, id)
+	if err != nil {
+		m.mu.Unlock()
+		return nil, err
+	}
+	if n < 1 || n > s.PartCount {
+		m.mu.Unlock()
+		return nil, fmt.Errorf("%w: part number out of range", ErrInvalid)
+	}
+	if s.State != StateOpen {
+		m.mu.Unlock()
+		return nil, fmt.Errorf("%w: session is %s", ErrConflict, s.State)
+	}
+	if p, ok := s.Parts[n]; ok {
+		m.mu.Unlock()
+		if p.SHA256 == sha {
+			// Idempotent retry: the body is not needed, the stored part already matches.
+			return m.Get(owner, id)
+		}
+		return nil, fmt.Errorf("%w: part already received with a different digest", ErrConflict)
+	}
+	want := s.ExpectedPartSize(n)
+	s.inflight++
+	dir := m.sessionDir(id)
+	m.mu.Unlock()
+
+	release := func() {
+		m.mu.Lock()
+		s.inflight--
+		m.mu.Unlock()
+	}
+	tmp, err := os.CreateTemp(dir, "tmp-*")
+	if err != nil {
+		release()
+		return nil, fmt.Errorf("creating part file: %w", err)
+	}
+	tmpName := tmp.Name()
+	cleanup := func() { _ = tmp.Close(); _ = os.Remove(tmpName) }
+	h := sha256.New()
+	written, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(body, want+1))
+	if err != nil {
+		cleanup()
+		release()
+		return nil, fmt.Errorf("%w: reading part body", ErrIncomplete)
+	}
+	switch {
+	case written > want:
+		cleanup()
+		release()
+		return nil, ErrTooLarge
+	case written < want:
+		cleanup()
+		release()
+		return nil, fmt.Errorf("%w: part %d must be exactly %d bytes", ErrIncomplete, n, want)
+	}
+	if got := hex.EncodeToString(h.Sum(nil)); got != sha {
+		cleanup()
+		release()
+		return nil, ErrChecksum
+	}
+	if err := tmp.Sync(); err != nil {
+		cleanup()
+		release()
+		return nil, fmt.Errorf("syncing part: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		release()
+		return nil, fmt.Errorf("closing part: %w", err)
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s.inflight--
+	// Re-check under the lock: the session may have been aborted or expired, or a
+	// concurrent request may have stored the same part while this one was streaming.
+	if cur, ok := m.sessions[id]; !ok || cur != s || s.State != StateOpen {
+		_ = os.Remove(tmpName)
+		return nil, ErrNotFound
+	}
+	if p, ok := s.Parts[n]; ok {
+		_ = os.Remove(tmpName)
+		if p.SHA256 == sha {
+			return s.clone(), nil
+		}
+		return nil, fmt.Errorf("%w: part already received with a different digest", ErrConflict)
+	}
+	if err := os.Rename(tmpName, m.partPath(id, n)); err != nil {
+		_ = os.Remove(tmpName)
+		return nil, fmt.Errorf("storing part: %w", err)
+	}
+	s.Parts[n] = &Part{Size: written, SHA256: sha}
+	if err := m.saveLocked(); err != nil {
+		delete(s.Parts, n)
+		_ = os.Remove(m.partPath(id, n))
+		return nil, err
+	}
+	return s.clone(), nil
+}
+
+// Complete assembles and verifies the caller's session and finalizes it.
+//
+// Idempotent: completing an already completed session returns it again (same FileID).
+// Returns a copy of the session, or ErrNotFound, ErrBusy, ErrIncomplete, ErrChecksum,
+// ErrType, ErrConflict. On ErrChecksum or ErrType the session becomes StateFailed and
+// its parts are discarded (the client must start a new session).
+//
+// SECURITY: the whole-file digest is computed from the bytes actually read back from
+// disk, not from the per-part claims (NIST SI-7); the type policy sniffs the assembled
+// content (CWE-434).
+func (m *Manager) Complete(owner, id string, finalize Finalizer) (*Session, error) {
+	m.mu.Lock()
+	s, err := m.getOwnedLocked(owner, id)
+	if err != nil {
+		m.mu.Unlock()
+		return nil, err
+	}
+	switch s.State {
+	case StateCompleted:
+		cp := s.clone()
+		m.mu.Unlock()
+		return cp, nil
+	case StateFailed:
+		m.mu.Unlock()
+		return nil, fmt.Errorf("%w: %s", ErrConflict, s.Error)
+	case StateCompleting:
+		m.mu.Unlock()
+		return nil, ErrBusy
+	}
+	if s.inflight > 0 {
+		m.mu.Unlock()
+		return nil, ErrBusy
+	}
+	if len(s.Parts) != s.PartCount {
+		m.mu.Unlock()
+		return nil, fmt.Errorf("%w: %d of %d parts received", ErrIncomplete, len(s.Parts), s.PartCount)
+	}
+	s.State = StateCompleting
+	snapshot := s.clone()
+	m.mu.Unlock()
+
+	fileID, ferr := m.assemble(snapshot, finalize)
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if cur, ok := m.sessions[id]; !ok || cur != s {
+		// Swept or aborted while completing: whatever was finalized belongs to the store now.
+		return nil, ErrNotFound
+	}
+	switch {
+	case ferr == nil:
+		s.State, s.FileID = StateCompleted, fileID
+		_ = os.RemoveAll(m.sessionDir(id))
+		s.Parts = map[int]*Part{}
+	case errors.Is(ferr, ErrChecksum) || errors.Is(ferr, ErrType):
+		s.State = StateFailed
+		// SECURITY: a fixed, client-safe reason; the detailed error is not stored.
+		if errors.Is(ferr, ErrChecksum) {
+			s.Error = "sha256 of the assembled file does not match"
+		} else {
+			s.Error = "file type not allowed"
+		}
+		_ = os.RemoveAll(m.sessionDir(id))
+		s.Parts = map[int]*Part{}
+	default:
+		// Transient (disk or store) failure: parts are intact, allow a retry.
+		s.State = StateOpen
+	}
+	if err := m.saveLocked(); err != nil && ferr == nil {
+		return nil, err
+	}
+	if ferr != nil {
+		return nil, ferr
+	}
+	return s.clone(), nil
+}
+
+// assemble concatenates parts into <root>/<id>.assemble, verifies size, digest and type,
+// then calls finalize. The assembly file is always removed afterwards.
+func (m *Manager) assemble(s *Session, finalize Finalizer) (string, error) {
+	out := filepath.Join(m.root, s.ID+".assemble")
+	f, err := os.OpenFile(out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return "", fmt.Errorf("creating assembly file: %w", err)
+	}
+	defer os.Remove(out) // no-op once the finalizer has renamed it
+	h := sha256.New()
+	head := make([]byte, 0, 512)
+	var total int64
+	for n := 1; n <= s.PartCount; n++ {
+		pf, err := os.Open(m.partPath(s.ID, n))
+		if err != nil {
+			f.Close()
+			return "", fmt.Errorf("opening part: %w", err)
+		}
+		// SECURITY: copy at most the expected size; a part file that grew on disk cannot
+		// inflate the result (CWE-400).
+		want := s.ExpectedPartSize(n)
+		buf := make([]byte, 64<<10)
+		var copied int64
+		for copied < want {
+			chunk := buf
+			if rem := want - copied; rem < int64(len(chunk)) {
+				chunk = chunk[:rem]
+			}
+			k, rerr := pf.Read(chunk)
+			if k > 0 {
+				if len(head) < cap(head) {
+					head = append(head, chunk[:min(k, cap(head)-len(head))]...)
+				}
+				if _, werr := f.Write(chunk[:k]); werr != nil {
+					pf.Close()
+					f.Close()
+					return "", fmt.Errorf("writing assembly: %w", werr)
+				}
+				h.Write(chunk[:k])
+				copied += int64(k)
+			}
+			if rerr == io.EOF {
+				break
+			}
+			if rerr != nil {
+				pf.Close()
+				f.Close()
+				return "", fmt.Errorf("reading part: %w", rerr)
+			}
+		}
+		pf.Close()
+		total += copied
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return "", fmt.Errorf("syncing assembly: %w", err)
+	}
+	if err := f.Close(); err != nil {
+		return "", fmt.Errorf("closing assembly: %w", err)
+	}
+	digest := hex.EncodeToString(h.Sum(nil))
+	if total != s.Size || digest != s.SHA256 {
+		return "", ErrChecksum
+	}
+	mediaType, err := m.policy.Check(s.Filename, head)
+	if err != nil {
+		return "", err
+	}
+	fileID, err := finalize(Assembled{Path: out, Size: total, SHA256: digest, MediaType: mediaType, Session: s})
+	if err != nil {
+		return "", err
+	}
+	return fileID, nil
+}
+
+// Abort deletes the caller's session and its staged parts. A completed session is only
+// forgotten; its finalized file is not affected.
+func (m *Manager) Abort(owner, id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s, err := m.getOwnedLocked(owner, id)
+	if err != nil {
+		return err
+	}
+	if s.State == StateCompleting || s.inflight > 0 {
+		return ErrBusy
+	}
+	delete(m.sessions, id)
+	_ = os.RemoveAll(m.sessionDir(id))
+	return m.saveLocked()
+}
+
+// Sweep reclaims expired sessions. Call it periodically.
+func (m *Manager) Sweep() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := m.sweepLocked(m.now())
+	if n > 0 {
+		_ = m.saveLocked()
+	}
+	return n
+}
+
+// sweepLocked removes expired sessions that are not busy and returns how many it removed.
+func (m *Manager) sweepLocked(now time.Time) int {
+	removed := 0
+	for id, s := range m.sessions {
+		if now.Unix() < s.ExpiresAt || s.State == StateCompleting || s.inflight > 0 {
+			continue
+		}
+		delete(m.sessions, id)
+		_ = os.RemoveAll(m.sessionDir(id))
+		removed++
+	}
+	return removed
+}
+
+// StagedBytes reports the bytes received (on disk) across open sessions, for metrics.
+func (m *Manager) StagedBytes() int64 {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var n int64
+	for _, s := range m.sessions {
+		if s.State == StateOpen || s.State == StateCompleting {
+			n += s.ReceivedBytes()
+		}
+	}
+	return n
+}

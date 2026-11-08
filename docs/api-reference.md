@@ -152,7 +152,7 @@ Defined in `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`.
 
 **Service:** `Gateway`
 
-**RPC:** `Connect(stream WorkerToGateway) returns (stream GatewayToWorker)`
+**RPC:** `GatewayService.Connect(stream WorkerToGateway) returns (stream GatewayToWorker)` (service renamed from `Gateway` on 2026-11-08; not implemented yet)
 
 A single bidirectional streaming RPC over mTLS. Workers register, send
 heartbeats, receive signed commands, and report job events.
