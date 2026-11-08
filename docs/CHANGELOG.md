@@ -330,6 +330,7 @@
 - `next.config.ts` no longer sets the page CSP; it keeps the shared headers and sets the deny-all CSP for `/api/*` and `/_next/static/*`.
 - `GET /api/health` is web liveness only (process + SQLite), returns `component: "web"`, and returns 503 instead of 500 when the database throws.
 - Root `docker-compose.yml` `web`: `read_only: true`, tmpfs for `/tmp` (64 MiB) and `/app/.next/cache` (256 MiB), both `noexec,nosuid,nodev`; the health check probes `/api/health` instead of `/`.
+- `scripts/compose-hardening-check.py`: `web` removed from `READ_WRITE_ALLOWLIST`; the check now requires its read-only root filesystem ([commands/compose-hardening-check.md](commands/compose-hardening-check.md)).
 - Docs: [configuration/docker-compose.md](configuration/docker-compose.md) (web table, the read-only `TODO(security)` closed), [MASTER-TODO.md](MASTER-TODO.md) section 7 (three items ticked), `p2p-ai-model-network/docs/WEB_PLATFORM.md`, docs index.
 
 ### Verification

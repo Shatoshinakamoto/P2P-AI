@@ -85,7 +85,9 @@ class ServiceChecks(unittest.TestCase):
     def test_read_write_allowlist(self):
         svc = {**GOOD, "read_only": False}
         self.assertEqual(len(failures(svc, name="gateway")), 1)
-        self.assertEqual(failures(svc, name="web"), [])
+        # The web app runs read-only now, so it is no longer allow-listed.
+        self.assertEqual(len(failures(svc, name="web")), 1)
+        self.assertEqual(failures(svc, name="p2p-runtime-tests"), [])
 
 
 class Parsing(unittest.TestCase):
