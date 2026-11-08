@@ -19,7 +19,8 @@ export const toolDefSchema = z.object({
 });
 
 const toolCallSchema = z.object({
-  id: z.string().max(64).default(() => `call_${Math.random().toString(36).slice(2, 10)}`),
+  // Tool-call ids are not secrets, but a CSPRNG id avoids collisions and the Math.random ban (CLAUDE.md, CWE-338).
+  id: z.string().max(64).default(() => `call_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`),
   type: z.literal("function").default("function"),
   function: z.object({ name: z.string(), arguments: z.union([z.string(), z.record(z.string(), z.unknown())]) }),
 });

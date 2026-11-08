@@ -25,8 +25,12 @@ export const PATCH = authed<{ id: string }>(async (req, ctx, { id }) => {
   return json({ ok: true });
 });
 
+// Deleting a project keeps its chats (they move to "Chats"), as the Projects page promises. Without the UPDATE,
+// ON DELETE CASCADE on conversations.project_id would silently delete them (with foreign_keys = ON).
 export const DELETE = authed<{ id: string }>(async (_req, ctx, { id }) => {
   own(id, ctx.id);
-  run("DELETE FROM projects WHERE id=?", id);
+  // SECURITY: both statements are scoped to the owner's rows (CWE-639).
+  run("UPDATE conversations SET project_id=NULL WHERE project_id=? AND user_id=?", id, ctx.id);
+  run("DELETE FROM projects WHERE id=? AND owner_id=?", id, ctx.id);
   return json({ ok: true });
 });

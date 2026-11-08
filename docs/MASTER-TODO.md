@@ -159,7 +159,7 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 - [x] CSP without `unsafe-inline` (nonces). Done 2026-11-08, features/content-security-policy.md. (p2p-ai-model-network/docs/WEB_PLATFORM.md)
 - [x] Read-only root filesystem for the web container (tmpfs for `.next/cache`). Done 2026-11-08 (configuration/docker-compose.md)
 - [x] Web health separate from inference health (gateway, peer and model readiness). Done 2026-11-08, features/health-endpoints.md.
-- [ ] Guided onboarding page and "how to support the network" page; per-project instructions in chat projects. (REQUIREMENTS R-030, R-031, R-036)
+- [x] Guided onboarding page and "how to support the network" page; per-project instructions in chat projects. (REQUIREMENTS R-030, R-031, R-036) Done 2026-11-08: `/app/welcome`, public `/support`, `X-P2P-Project` on the compatible APIs ([features/onboarding.md](features/onboarding.md), [features/support-page.md](features/support-page.md), [features/project-instructions.md](features/project-instructions.md)).
 - [x] Replace the experimental `node:sqlite`, or record it as an accepted risk. Done 2026-11-08: kept, ADR-018 in [DECISIONS.md](DECISIONS.md) and SECURITY-LOG. (WEB_PLATFORM.md)
 
 ## 8. Operations and observability

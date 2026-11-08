@@ -5,7 +5,10 @@ Location: `p2p-ai-model-network/web` (Next 16, React 19, Tailwind 4, `node:sqlit
 ## 1. Overview
 ChatGPT/Claude/Grok-style chat with per-project chats and settings, stage/ETA streaming, an admin console
 (4 clusters, peers, model slots, users, usage, audit) and a regular-user view (chat, projects, join-the-network,
-usage, API keys). OpenAI- and Ollama-compatible APIs for agents; tool calls are returned to the client, never executed server-side.
+usage, API keys, Getting started). OpenAI- and Ollama-compatible APIs for agents; tool calls are returned to the client, never executed server-side.
+API clients can apply a project's instructions with the `X-P2P-Project` header (docs/features/project-instructions.md).
+Public pages: `/` and `/support` (how to contribute compute, docs/features/support-page.md); new accounts start on `/app/welcome`
+(docs/features/onboarding.md).
 
 ## 2. Quick start (non-experts)
 1. `cd p2p-ai-model-network/web && npm install`
@@ -35,7 +38,7 @@ CSP: per-request nonces, no `unsafe-inline` scripts (docs/features/content-secur
 Compliance requires formal assessment; this is not a certification.
 
 ## 6. Tests
-`npm run typecheck`, `npm run lint`, `npm run build`, `npm test` (11 unit), `npm run test:e2e` (13 Playwright; run `npx playwright install chromium` once and build first).
+`npm run typecheck`, `npm run lint`, `npm run build`, `npm test` (93 unit), `npm run test:e2e` (16 Playwright; run `npx playwright install chromium` once and build first).
 
 ## 7. Troubleshooting
 - 429 on login in tests/proxies: set `TRUST_PROXY` or wait a minute.

@@ -35,6 +35,8 @@ test("browser chat goes through the gateway tiers with stage/ETA progress and co
   await page.getByLabel("Email").fill(`l${uniq()}@e2e.test`);
   await page.getByLabel("Password").fill("browser-password-123");
   await page.getByRole("button", { name: "Register" }).click();
+  await expect(page).toHaveURL(/\/app\/welcome$/); // new accounts start on Getting started (R-031)
+  await page.getByRole("link", { name: "Chat", exact: true }).click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByLabel("Model")).toContainText(MODEL, { timeout: 20_000 });
   await page.getByLabel("Message").fill("Reply with exactly one short sentence about the ocean.");
