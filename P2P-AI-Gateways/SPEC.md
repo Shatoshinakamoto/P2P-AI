@@ -49,7 +49,6 @@ never calls them.
 | `REDIS_URL` | empty | **Go gateway only.** Secret. `redis://` or `rediss://` URL; shares rate limits, monthly usage and API keys across replicas. `rediss://` (TLS) required for non-loopback Redis unless `ALLOW_INSECURE_HTTP=true`. Unreachable at start-up means the gateway exits. |
 | `REDIS_PREFIX` | `p2pgw` | **Go gateway only.** Key namespace, `[A-Za-z0-9_-]{1,32}` |
 | `METRICS_TOKEN` | empty (no `/metrics`) | All four gateways (Python, TypeScript and Rust since 2026-11-08). Secret, at least 16 characters, different from `ADMIN_KEY` and `ENROLL_TOKEN`. Bearer token for `GET /metrics` (Prometheus text format). See docs/features/gateway-metrics.md |
-| `METRICS_TOKEN` | empty (no `/metrics`) | **Go gateway only.** Secret, at least 16 characters, different from `ADMIN_KEY` and `ENROLL_TOKEN`. Bearer token for `GET /metrics` (Prometheus text format). See docs/features/gateway-metrics.md |
 | `LOG_FORMAT` | `text` | **Go gateway.** `text` or `json` (one JSON object per log line). See `docs/features/gateway-structured-logs.md` in the repository root. |
 | `ACCESS_LOG` | `true` | **Go gateway.** One log line per request: request id, method, route class, path (no query), status, duration, client IP, key id, error code, and for inference job id, model, node, tier and attempts. Never bodies, keys or tokens. Successful `/health` and `/metrics` are not logged. Any value other than true/false (1/0, yes/no, on/off) is a config error. |
 | `PLAN_KEY_FILE` | empty (off) | **Go gateway.** Secret. File with a dedicated Ed25519 seed (64 hex) that signs execution plans for the distributed runtime (`POST /v1/admin/plans`); created owner-only (0600) when missing, refused when group/other readable. Must differ from `NODE_KEY_FILE` by path and by key. With it set, `ID` must match `[A-Za-z0-9._:-]{1,128}` because workers pin it. See `docs/features/gateway-plan-signing.md` in the repository root. |
@@ -128,3 +127,31 @@ Gateway→node requests carry `X-P2P-Gateway`, `X-P2P-Timestamp`, `X-P2P-Nonce`,
 ## 8. Streaming status
 OpenAI SSE streams carry comment lines `: p2p {"job":"..","stage":"tier:edge","progress":0.2,"eta_s":3}` (ignored by
 standard clients). `X-P2P-Job-Id` is returned on every inference response; poll `/v1/jobs/{id}`.
+
+## 9. Trust levels
+**TypeScript and Rust gateways since 2026-11-08; Go and Python follow.** Design and threat model:
+[docs/public-network.md](../docs/public-network.md) section 2; how to use it:
+[docs/features/gateway-trust-levels.md](../docs/features/gateway-trust-levels.md).
+
+Levels, in order: `private` > `trusted` > `public`. A node may serve a request only if its level is equal to or higher
+than the level the request needs.
+
+| Setting (`GATEWAY_` prefix) | Default | Meaning |
+|---|---|---|
+| `NODE_TRUST` | `trusted` | level of every node that enrolls with `ENROLL_TOKEN`. `trusted` or `public`; `private` is refused at start-up because the enrollment token is shared |
+| `DEFAULT_MIN_TRUST` | `trusted` | level for the root admin key, for keys created without `min_trust`, and for keys saved before trust levels existed. `private`, `trusted` or `public` |
+
+* **Node level.** The static `OLLAMA_URL` node is `private`. An enrolled node gets `NODE_TRUST`. Any `trust` field a
+  node sends is ignored. `POST /v1/admin/nodes/{id}/trust` (admin) with `{"trust":"private|trusted|public"}` →
+  `{id,name,trust}` sets one node's level (400 for another value, 404 for an unknown node). A node that registers
+  again under the same name starts again at `NODE_TRUST`.
+* **Required level.** `POST /v1/admin/keys` accepts `min_trust` (`private|trusted|public`, else 400); keys show
+  `min_trust` in `GET /v1/admin/keys`. The request header `X-P2P-Trust: private|trusted|public` raises the level for
+  one request and never lowers it below the key's `min_trust`; any other value, or the header twice, is a 400.
+* **Routing.** Every node that sees the request is at or above the required level: the final node, every lower-tier
+  node in `tiered` mode, every failover target and the distributed cluster. When nodes exist for the model but none
+  at the required level, the answer is **503** `no_eligible_node` (`Retry-After: 2`); the gateway never falls back to
+  a lower level. When no node at all can serve the model, the answer stays 503 `no_capacity`.
+* **Visibility.** `GET /v1/models` and `GET /api/tags` list only models that nodes at or above the key's `min_trust`
+  serve. `GET /v1/jobs/{id}` has `trust` (the required level) and never names nodes. `GET /v1/status` has `trust` on
+  every node and `node_trust` and `default_min_trust` under `gateway`.
