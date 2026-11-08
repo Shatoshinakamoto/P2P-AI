@@ -59,13 +59,19 @@ import (
 	"time"
 )
 
+// maxDeltaChanges bounds the changed plus deleted paths of one collection, which also keeps
+// the node's answer well under the default request body limit (a variable so tests can
+// lower it).
+var maxDeltaChanges = 2000
+
+// deltaAfterStore, when set (tests only), runs after an upload is stored and before it is
+// registered with its grant.
+var deltaAfterStore func()
+
 const (
 	// workspaceDeltaFeature is the capability a node advertises when it understands
 	// workspace_delta.
 	workspaceDeltaFeature = "delta_v1"
-	// maxDeltaChanges bounds the changed plus deleted paths of one collection, which also
-	// keeps the node's answer well under the default request body limit.
-	maxDeltaChanges = 2000
 	// maxDeltaConflictPaths bounds the conflicting paths a delta state lists.
 	maxDeltaConflictPaths = 20
 	// deltaRecordTTL is how long a received file lives unless it is committed.
@@ -345,6 +351,9 @@ func (a *nodeAttach) receiveFile(w http.ResponseWriter, r *http.Request, ip stri
 		_ = g.AttachmentStore.Delete(owner, rec.ID)
 		release("quota_exceeded")
 		return newErr(507, "storage quota exceeded", "quota_exceeded")
+	}
+	if deltaAfterStore != nil {
+		deltaAfterStore()
 	}
 	a.wsync.mu.Lock()
 	if a.wsync.uploads[gh] != gr {

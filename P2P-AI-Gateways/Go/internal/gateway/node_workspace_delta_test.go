@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -274,10 +275,18 @@ func TestWorkspaceDeltaMerge(t *testing.T) {
 	// The gateway moves on (version 2) while the node changes another file.
 	d2 := simpleUpload(t, ae.env, owner, "d.txt", []byte("DELTA\n"))
 	mustStatus(t, commitTo(ae.env, owner, pid, 1, Map{"path": "c/d.txt", "file_id": d2}), 200, "commit v2")
-	m.setTree(func(tree map[string]string) { tree["a.txt"] = "ALPHA\n" })
+	// The node also wrote what the gateway already has in c/d.txt: that path is skipped.
+	m.setTree(func(tree map[string]string) {
+		tree["a.txt"] = "ALPHA\n"
+		tree["c/d.txt"] = "DELTA\n"
+	})
 	mustStatus(t, ae.call("POST", "/v1/projects/"+pid+"/workspace/sync/delta", owner, nil), 202, "delta")
 	if d := waitDelta(t, ae, owner, pid); d["state"] != "committed" || d["version"] != float64(3) || d["merged"] != true || d["base_version"] != float64(1) {
 		t.Fatalf("merge: %v", d)
+	}
+	// The skipped upload is not kept: a.txt (node), b.txt, c/d.txt (gateway).
+	if n := projectRecords(ae, pid); n != 3 {
+		t.Fatalf("records after merge: %d", n)
 	}
 	files, _ := workspaceOf(t, ae, owner, pid)
 	if files["a.txt"] != "ALPHA\n" || files["c/d.txt"] != "DELTA\n" || files["b.txt"] != "beta\n" {
@@ -437,6 +446,18 @@ func TestWorkspaceDeltaUploadRoute(t *testing.T) {
 	if n := projectRecords(ae, pid); n != 3 {
 		t.Fatalf("refused uploads stored %d record(s)", n-3)
 	}
+	// An expired grant is refused even while its collection still runs.
+	ae.gw.attach.wsync.mu.Lock()
+	gr := ae.gw.attach.wsync.uploads[sha256Hex([]byte(grant))]
+	until := gr.expires
+	gr.expires = time.Now().Add(-time.Second)
+	ae.gw.attach.wsync.mu.Unlock()
+	if st, _ := f.upload(f.token, grant, "a.txt", data, ""); st != 403 {
+		t.Errorf("expired grant: %d", st)
+	}
+	ae.gw.attach.wsync.mu.Lock()
+	gr.expires = until
+	ae.gw.attach.wsync.mu.Unlock()
 	// A good upload is stored for the project, from this peer, with an expiry.
 	st, ans := f.upload(f.token, grant, "extra.txt", data, "")
 	if st != 200 {
@@ -665,5 +686,126 @@ func TestWorkspaceDeltaScan(t *testing.T) {
 	}
 	if files, _ := workspaceOf(t, ae, owner, pid); files["a.txt"] != "clean\n" {
 		t.Fatalf("clean file: %v", files)
+	}
+}
+
+// TestWorkspaceDeltaLateUpload: a file that arrives after its collection ended (or its
+// project was deleted) while it was being stored is deleted, not kept.
+func TestWorkspaceDeltaLateUpload(t *testing.T) {
+	var target atomic.Pointer[nodeAttach]
+	var armed atomic.Bool
+	old := deltaAfterStore
+	deltaAfterStore = func() {
+		if a := target.Load(); a != nil && armed.Load() {
+			a.wsync.mu.Lock()
+			for h := range a.wsync.uploads {
+				delete(a.wsync.uploads, h) // the collection ends right now
+			}
+			a.wsync.mu.Unlock()
+		}
+	}
+	t.Cleanup(func() { deltaAfterStore = old })
+	ae := syncEnv(t, nil)
+	target.Store(ae.gw.attach)
+	owner, _, pid, f, m := deltaProject(t, ae)
+	hold := make(chan struct{})
+	m.mu.Lock()
+	m.deltaHold = hold
+	m.mu.Unlock()
+	mustStatus(t, ae.call("POST", "/v1/projects/"+pid+"/workspace/sync/delta", owner, nil), 202, "delta")
+	var grant string
+	for end := time.Now().Add(5 * time.Second); grant == "" && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		m.mu.Lock()
+		if len(m.deltas) > 0 {
+			grant = m.deltas[0]["grant"].(string)
+		}
+		m.mu.Unlock()
+	}
+	armed.Store(true)
+	if st, _ := f.upload(f.token, grant, "late.txt", []byte("late\n"), ""); st != 403 {
+		t.Fatalf("late upload: %d", st)
+	}
+	armed.Store(false)
+	if n := projectRecords(ae, pid); n != 3 {
+		t.Fatalf("late upload kept: %d record(s)", n)
+	}
+	close(hold)
+	waitDelta(t, ae, owner, pid)
+}
+
+// TestWorkspaceDeltaChangeCap: an answer with more changed plus deleted paths than one
+// collection allows is refused, even when every entry is valid.
+func TestWorkspaceDeltaChangeCap(t *testing.T) {
+	old := maxDeltaChanges
+	maxDeltaChanges = 3
+	t.Cleanup(func() { maxDeltaChanges = old })
+	ae := syncEnv(t, nil)
+	owner, _, pid, _, m := deltaProject(t, ae)
+	m.setTree(func(tree map[string]string) {
+		tree["a.txt"] = "ALPHA\n"
+		tree["x.txt"] = "x\n"
+		delete(tree, "b.txt")
+		delete(tree, "c/d.txt")
+	})
+	mustStatus(t, ae.call("POST", "/v1/projects/"+pid+"/workspace/sync/delta", owner, nil), 202, "delta")
+	if d := waitDelta(t, ae, owner, pid); d["state"] != "failed" || d["error"] != "invalid_delta" {
+		t.Fatalf("over the cap: %v", d)
+	}
+	if n := projectRecords(ae, pid); n != 3 {
+		t.Fatalf("records: %d", n)
+	}
+}
+
+// gateScanner holds the scan of content containing "HOLD" until release is closed, and
+// passes everything else at once.
+type gateScanner struct{ release chan struct{} }
+
+func (g gateScanner) Scan(ctx context.Context, r io.Reader) (uploads.Verdict, string, error) {
+	b, err := io.ReadAll(r)
+	if err != nil {
+		return "", "", err
+	}
+	if bytes.Contains(b, []byte("HOLD")) {
+		select {
+		case <-g.release:
+		case <-ctx.Done():
+			return "", "", ctx.Err()
+		}
+	}
+	return uploads.VerdictClean, "", nil
+}
+
+// TestWorkspaceDeltaWaitsForScan: nothing is committed while a received file is still
+// quarantined.
+func TestWorkspaceDeltaWaitsForScan(t *testing.T) {
+	old := deltaScanPoll
+	deltaScanPoll = 20 * time.Millisecond
+	t.Cleanup(func() { deltaScanPoll = old })
+	ae := syncEnv(t, func(c *Config) { c.ScanClamdAddr = "tcp:127.0.0.1:1" })
+	gate := gateScanner{release: make(chan struct{})}
+	ae.gw.uploads.scanner = gate // before any upload
+	owner, _, pid, _, m := deltaProject(t, ae)
+	m.setTree(func(tree map[string]string) { tree["a.txt"] = "HOLD me\n" })
+	mustStatus(t, ae.call("POST", "/v1/projects/"+pid+"/workspace/sync/delta", owner, nil), 202, "delta")
+	// The node answers at once; the commit still waits for the scan.
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		m.mu.Lock()
+		n := len(m.deltas)
+		m.mu.Unlock()
+		if n > 0 {
+			break
+		}
+	}
+	time.Sleep(300 * time.Millisecond)
+	r := mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/sync", owner, nil), 200, "state")
+	if d := r.json["delta"].(Map); d["state"] != "pending" {
+		t.Fatalf("committed before the scan: %v", d)
+	}
+	if _, ver := workspaceOf(t, ae, owner, pid); ver != 1 {
+		t.Fatalf("version before the scan: %v", ver)
+	}
+	close(gate.release)
+	if d := waitDelta(t, ae, owner, pid); d["state"] != "committed" {
+		t.Fatalf("after the scan: %v", d)
 	}
 }
