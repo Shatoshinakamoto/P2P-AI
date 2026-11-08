@@ -40,6 +40,30 @@
 - Docker in the cloud Linux container, commit 08d17ea (2026-11-08, Docker 29.9.2): `deploy/compose.yml` with the mock Ollama for all five node images, approval off (smoke 15/15 each) and on (20/20 each), including the four capability checks. Images were built from the repository's Dockerfiles with the same pinned base-image digests pulled from `mirror.gcr.io` and with dependencies supplied offline (Go modules, hash-pinned wheels, the npm cache and vendored crates from the lockfiles; the C++ build used host-assembled FetchContent sources and the system zlib; `apk`/`apt` lines that only add CA certificates were left out or run through the session proxy). `deploy/probe-platform.sh` gives a valid v1 record in every image with no network and a read-only root. `scripts/compose-hardening-check.py --running` passes. The PR records which parts ran there.
 - Docker on the maintainer's PC: the real-model `docker-p2p` run for the five node images, pending.
 
+## 2026-11-08 - Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement, idle unload
+
+### Added
+- Go gateway scheduler (`P2P-AI-Gateways/Go/internal/gateway/scheduler.go`), documented in [features/gateway-scheduler.md](features/gateway-scheduler.md):
+  - Memory ledger per node and per GPU. Attached nodes are fitted per reported GPU (capped at the approved `max_vram_gb`); a model must fit on one GPU; capacity is never added up across GPUs or peers. Loaded models reported by attached nodes (with `vram_bytes`) are booked as residents.
+  - Atomic reservations: memory is reserved under the registry lock right before a request is sent, and re-checked, so concurrent requests cannot over-allocate a GPU. Requests for a resident model share it; idle models are evicted least recently used first; a node's `max_loaded_models` is respected.
+  - Node states `offline`, `quarantined`, `draining`, `provisioning`, `busy`, `ready`, shown in `GET /v1/status` together with per-device `total_gb` / `reserved_gb` / `free_gb`, resident models, measured tokens/s and failure rate.
+  - Scoring inside a tier by model affinity, free memory, queue, measured speed (Ollama `eval_count` / `eval_duration`) and failure rate. `POST /v1/admin/scheduler/explain` shows every candidate's breakdown and every excluded node's reason; admin reads of `GET /v1/jobs/{id}` include `schedule` for the node that served the job.
+  - `POST /v1/admin/nodes/state` (admin): drain, quarantine or clear a node by name; kept across re-registration.
+  - Idle-TTL unload policy: `GATEWAY_MODEL_IDLE_TTL_SEC` (default 900, 0 = off). Attached nodes get a signed `unload_model` for idle models, except their last loaded one.
+  - `GATEWAY_NODE_QUARANTINE_SEC` (default 30) and `GATEWAY_NODE_MAX_INFLIGHT` (default 0 = no cap). All three are range-checked at start-up and passed through by the root `docker-compose.yml`.
+
+### Changed
+- A node with 3 request failures in a row is now quarantined for `GATEWAY_NODE_QUARANTINE_SEC`; before, its next heartbeat put it straight back into routing. A success also resets the failure count now.
+- Candidate order inside a tier is the scheduler score instead of "fewest requests in flight"; tier order (`climb`, `tiered`) is unchanged. In `tiered` mode the final-stage sort keeps the score order inside a tier.
+- `Node.CanServe` now checks one device (not the node total) and `Registry.AddInflight` is kept for request types that do not reserve model memory, so callers outside the chat path keep working.
+- When every candidate is full at the moment of sending (reservations taken by concurrent requests), the answer is `503 no_capacity` with `Retry-After` instead of sending the request anyway.
+- Docs: `P2P-AI-Gateways/SPEC.md` (variables, endpoints, routing), [configuration/docker-compose.md](configuration/docker-compose.md), [MASTER-TODO.md](MASTER-TODO.md) section 6 (three items `[~]` until the Docker run), docs index.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass. New `scheduler_test.go` (16 tests): 50 concurrent reservations for different models on one 10 GB GPU, only one succeeds; two 8 GB GPUs refuse a 13 GB model; sharing, LRU eviction and the loaded-model cap; quarantine (heartbeat does not lift it, expiry, admin clear); drain survives re-registration; `GATEWAY_NODE_MAX_INFLIGHT`; score order and explanation fields; idle TTL on HTTP and attached nodes (last model kept, unloading model not routed, failed unload recovers); speed EWMA; device clamping; config ranges; the admin routes (auth, validation, job explanation admin-only, status fields, 503 when nothing is routable); and an attached node with two GPUs that receives a correctly signed `unload_model` by digest.
+- The admin GUI's config wizard (`configSchema` in `admin_ui.go`) lists the three new settings with the same ranges as `Config.Validate`; `TestConfigSchemaMatchesConfig` passes.
+- Docker run on the maintainer's PC 2026-11-08 (`1613a25` on main `0980834`): `docker-p2p --model llama3.2:1b` with the python and go node images 207/0 each, `deploy/compose.yml` with the Go node and node approval on 23/23. No containers, volumes or networks were left behind.
+
 ## 2026-11-08 - Gateway admin GUI: cluster map, live jobs, node approvals, config wizard
 
 ### Added
