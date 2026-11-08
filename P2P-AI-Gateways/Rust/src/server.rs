@@ -3,9 +3,15 @@
 //! SECURITY: the gateway never executes tools (CWE-78/94); client credentials are never forwarded to
 //! nodes (CWE-200); lower-tier output is treated as untrusted data (prompt-injection containment); every node that
 //! sees a request is at or above the request's trust level (docs/public-network.md section 2, NIST AC-4).
+//! SECURITY: every inference API checks the key's model allow-list (`may_use`, OWASP API5) and bounds the output
+//! length (`options::cap_output`, GATEWAY_MAX_OUTPUT_TOKENS, CWE-770); node HTTP calls never follow redirects
+//! (CWE-918). The catalog, completions, embeddings, show, ps and pull routes are in server/api_routes.rs.
+
+mod api_routes;
 
 use std::collections::{HashMap, VecDeque};
 use std::net::SocketAddr;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -20,6 +26,7 @@ use tokio::sync::{mpsc, watch};
 use crate::config::Config;
 use crate::core::*;
 use crate::metrics::{classify_route, Gauges, Metrics};
+use crate::options::{cap_output, check_options, OPTION_KEYS};
 
 pub const VERSION: &str = "1.0.0";
 const ADMIN_HTML: &str = include_str!("../assets/admin.html");
@@ -107,6 +114,12 @@ pub struct Gateway {
     stop: watch::Sender<bool>,
     /// Operational counters for GET /metrics (see metrics.rs).
     pub metrics: Metrics,
+    /// Local Ollama model name -> digest that failed a /api/pull digest check (api_routes.rs; "*" = every digest,
+    /// when the check could not run). refresh_local keeps such a model out of routing while Ollama still reports
+    /// that digest, even if the delete failed (CWE-494).
+    rejected_local: Mutex<HashMap<String, String>>,
+    /// Set while POST /api/pull runs: one pull at a time (CWE-770).
+    pulling: AtomicBool,
 }
 
 impl Gateway {
@@ -116,6 +129,8 @@ impl Gateway {
             .pool_max_idle_per_host(32)
             .pool_idle_timeout(Duration::from_secs(90))
             .connect_timeout(Duration::from_secs(10))
+            // SECURITY: never follow a node's or Ollama's redirect (SSRF defence, CWE-918; as the Go gateway)
+            .redirect(reqwest::redirect::Policy::none())
             .build()
             .expect("http client");
         let reg = Registry::new(
@@ -164,6 +179,8 @@ impl Gateway {
             started_unix: unix_now(),
             stop: watch::channel(false).0,
             metrics: Metrics::default(),
+            rejected_local: Mutex::new(HashMap::new()),
+            pulling: AtomicBool::new(false),
             cfg,
         })
     }
@@ -249,6 +266,10 @@ impl Gateway {
     }
 
     /// Updates the static local-Ollama node's model list.
+    ///
+    /// A reachable local Ollama counts as a heartbeat, which also clears its failure count, as in the Go gateway.
+    /// SECURITY: the answer is read through a size limit (CWE-400); an error answer is not a heartbeat; a model
+    /// that failed a pull's digest check is never routed (CWE-494).
     pub async fn refresh_local(&self) {
         let statics: Vec<Node> = lock(&self.reg.nodes)
             .values()
@@ -265,34 +286,33 @@ impl Gateway {
             else {
                 continue;
             };
-            let Ok(d) = resp.json::<Value>().await else {
+            if resp.status().as_u16() != 200 {
+                continue;
+            }
+            let Some(d) = read_limited(resp, 4 << 20)
+                .await
+                .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            else {
                 continue;
             };
-            let names: Vec<String> = d["models"]
-                .as_array()
-                .map(|l| {
-                    l.iter()
-                        .filter_map(|m| m["name"].as_str())
-                        .filter(|s| !s.is_empty())
-                        .map(String::from)
-                        .collect()
-                })
-                .unwrap_or_default();
+            let names: Vec<String> = {
+                let rej = lock(&self.rejected_local);
+                d["models"]
+                    .as_array()
+                    .map(|l| {
+                        l.iter()
+                            .filter_map(|m| {
+                                let name = m["name"].as_str().filter(|s| !s.is_empty())?;
+                                let digest = m["digest"].as_str().unwrap_or("");
+                                (!api_routes::is_rejected_local(&rej, name, digest))
+                                    .then(|| name.to_string())
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            };
             self.reg.heartbeat(&n.id, Some(names));
         }
-    }
-
-    /// Models on online nodes a key at `min_trust` may use: a key never sees models only lower-trust nodes serve.
-    fn all_models(&self, min_trust: Trust) -> Vec<String> {
-        let g = lock(&self.reg.nodes);
-        let mut v: Vec<String> = g
-            .values()
-            .filter(|n| self.reg.online(n) && n.trust.meets(min_trust))
-            .flat_map(|n| n.models.clone())
-            .collect();
-        v.sort();
-        v.dedup();
-        v
     }
 
     /// Admin status document.
@@ -316,7 +336,7 @@ impl Gateway {
             "clusters": self.reg.tiers_status(),
             "distributed": self.reg.distributed_status(),
             "nodes": nodes,
-            "limits": {"max_body_bytes": c.max_body_bytes, "key_rate_rps": c.key_rate_rps, "ip_rate_rps": c.ip_rate_rps,
+            "limits": {"max_body_bytes": c.max_body_bytes, "max_output_tokens": c.max_output_tokens, "key_rate_rps": c.key_rate_rps, "ip_rate_rps": c.ip_rate_rps,
                 "default_monthly_tokens": c.default_monthly_tokens, "max_concurrent_per_key": c.max_concurrent_per_key},
         })
     }
@@ -714,9 +734,10 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             };
             let name = b.get("name").and_then(|v| v.as_str()).unwrap_or("");
             let role = b.get("role").and_then(|v| v.as_str()).unwrap_or("");
+            // SECURITY: optional per-key model allow-list, validated in KeyStore::create (CWE-20, OWASP API5)
             let (key, secret) = g
                 .keys
-                .create_with_trust(name, role, cap, rps, min_trust)
+                .create_with_trust(name, role, cap, rps, b.get("models"), min_trust)
                 .map_err(|e| err(400, &e, "invalid_request"))?;
             let mut out = KeyStore::public(&key);
             out["key"] = json!(secret);
@@ -735,21 +756,20 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             let k = g.auth(ip, &headers, false)?;
             return ok(g.keys.report(&k.id));
         }
-        ("GET", "/v1/models") => {
-            let k = g.auth(ip, &headers, false)?;
-            let data: Vec<Value> = g.all_models(k.trust()).iter()
-                .map(|id| json!({"id": id, "object": "model", "created": g.started_unix, "owned_by": "p2p-network"}))
-                .collect();
-            return ok(json!({"object": "list", "data": data}));
+        // Model catalog, show, completions, embeddings and pull (server/api_routes.rs).
+        ("GET", "/v1/models") => return api_routes::list_openai(g, ip, &headers),
+        ("GET", "/api/tags") => return api_routes::list_tags(g, ip, &headers),
+        ("GET", "/api/ps") => return api_routes::list_ps(g, ip, &headers),
+        ("POST", "/api/show") => return api_routes::show(g, ip, &headers, body).await,
+        ("POST", "/v1/embeddings" | "/api/embed" | "/api/embeddings") => {
+            return api_routes::embeddings(g, ip, &headers, p, body).await
         }
-        ("GET", "/api/tags") => {
+        ("POST", "/api/pull") => return api_routes::pull(g, ip, &headers, body).await,
+        ("POST", "/v1/completions") => {
             let k = g.auth(ip, &headers, false)?;
-            let ms: Vec<Value> = g
-                .all_models(k.trust())
-                .iter()
-                .map(|id| json!({"name": id, "model": id}))
-                .collect();
-            return ok(json!({"models": ms}));
+            g.enforce(&k)?;
+            let b = read_body(g, body).await?;
+            return infer(g, &headers, k, api_routes::parse_completion(&b)?).await;
         }
         ("GET", "/api/version") => {
             g.auth(ip, &headers, false)?;
@@ -800,6 +820,9 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
         }
     }
     if m == "GET" {
+        if let Some(id) = p.strip_prefix("/v1/models/") {
+            return api_routes::get_openai(g, ip, &headers, id);
+        }
         if let Some(id) = p.strip_prefix("/v1/jobs/").filter(|s| valid_id(s)) {
             let k = g.auth(ip, &headers, false)?;
             let j = lock(&g.state).jobs.get(id).cloned();
@@ -929,6 +952,15 @@ enum Api {
     OpenAi,
     Ollama,
     Generate,
+    /// Legacy OpenAI text completion (POST /v1/completions): server-sent events like OpenAi, text_completion objects.
+    Completions,
+}
+
+impl Api {
+    /// Whether a stream is OpenAI server-sent events (chat or legacy completions) rather than Ollama NDJSON.
+    fn sse(self) -> bool {
+        matches!(self, Api::OpenAi | Api::Completions)
+    }
 }
 
 struct Canon {
@@ -1042,21 +1074,37 @@ fn parse_openai(b: &Value) -> Result<Canon, ApiErr> {
     if let Some(s) = validate_tools(&tools) {
         return Err(err(400, s, "invalid_request"));
     }
+    // SECURITY: generation options are type- and range-checked (options::check_options) and the output length is
+    // capped in infer (cap_output); invalid values get 400 instead of being dropped or forwarded (CWE-20, CWE-770)
     let mut opts = Map::new();
-    for k in ["temperature", "top_p"] {
-        if let Some(f) = b.get(k).and_then(|v| v.as_f64()) {
-            opts.insert(k.into(), json!(f));
+    for k in ["temperature", "top_p", "seed"] {
+        if let Some(v) = b.get(k).filter(|v| !v.is_null()) {
+            opts.insert(k.into(), v.clone());
         }
     }
-    let mt = if b.get("max_tokens").is_some() {
-        b.get("max_tokens")
-    } else {
-        b.get("max_completion_tokens")
+    let mt = match b.get("max_tokens").filter(|v| !v.is_null()) {
+        Some(v) => Some(v),
+        None => b.get("max_completion_tokens").filter(|v| !v.is_null()),
     };
-    if let Some(f) = mt.and_then(|v| v.as_f64()) {
-        if f > 0.0 && f == f.trunc() {
-            opts.insert("num_predict".into(), json!(f));
+    if let Some(v) = mt {
+        let f = v.as_f64().unwrap_or(0.0);
+        if f < 1.0 || f.fract() != 0.0 {
+            return Err(err(
+                400,
+                "max_tokens must be a positive integer",
+                "invalid_request",
+            ));
         }
+        opts.insert("num_predict".into(), v.clone());
+    }
+    if let Some(v) = b.get("stop").filter(|v| !v.is_null()) {
+        if v.as_array().is_some_and(|l| l.len() > 4) {
+            return Err(err(400, "invalid stop", "invalid_request")); // OpenAI's own limit
+        }
+        opts.insert("stop".into(), v.clone());
+    }
+    if let Some(e) = check_options(&mut opts) {
+        return Err(err(400, &e, "invalid_request"));
     }
     Ok(Canon {
         model,
@@ -1105,21 +1153,18 @@ fn parse_ollama(b: &Value, generate: bool) -> Result<Canon, ApiErr> {
     if let Some(s) = validate_tools(&tools) {
         return Err(err(400, s, "invalid_request"));
     }
+    // SECURITY: only allow-listed keys are copied, then type- and range-checked; output capped in infer
+    // (CWE-20, CWE-770)
     let mut opts = Map::new();
     if let Some(o) = b.get("options").and_then(|o| o.as_object()) {
-        for k in [
-            "temperature",
-            "num_predict",
-            "top_p",
-            "top_k",
-            "seed",
-            "stop",
-            "num_ctx",
-        ] {
+        for k in OPTION_KEYS {
             if let Some(v) = o.get(k) {
                 opts.insert(k.into(), v.clone());
             }
         }
+    }
+    if let Some(e) = check_options(&mut opts) {
+        return Err(err(400, &e, "invalid_request"));
     }
     Ok(Canon {
         model,
@@ -1251,6 +1296,12 @@ impl StreamOut {
         format!("data: {b}\n\n")
     }
 
+    /// One legacy text_completion event; fr stays null until the last one.
+    fn cmpl(&self, text: &str, fr: Value) -> String {
+        let b = api_routes::completion_body(&self.model, &self.oid, self.created, text, fr, None);
+        format!("data: {b}\n\n")
+    }
+
     fn status(&self) -> String {
         let j = lock(&self.job);
         let b = json!({"job": j.id, "stage": j.stage, "progress": r3(j.progress), "eta_s": r2(j.eta_s)});
@@ -1259,8 +1310,10 @@ impl StreamOut {
 
     async fn begin(&mut self) -> Result<(), ()> {
         self.started = true;
-        if self.api == Api::OpenAi {
+        if self.api.sse() {
             self.write(self.status()).await?;
+        }
+        if self.api == Api::OpenAi {
             self.write(self.oai(json!({"role": "assistant", "content": ""}), Value::Null))
                 .await?;
         }
@@ -1304,6 +1357,14 @@ impl StreamOut {
                     self.write(self.status()).await?;
                 }
             }
+            Api::Completions => {
+                if !piece.is_empty() {
+                    self.write(self.cmpl(&piece, Value::Null)).await?;
+                }
+                if self.n.is_multiple_of(16) {
+                    self.write(self.status()).await?;
+                }
+            }
             Api::Ollama => {
                 let mut m = json!({"role": "assistant", "content": piece});
                 if !tc.is_empty() {
@@ -1322,7 +1383,7 @@ impl StreamOut {
     }
 
     async fn error_event(&self, e: &ApiErr) {
-        let s = if self.api == Api::OpenAi {
+        let s = if self.api.sse() {
             format!(
                 "data: {}\n\n",
                 json!({"error": {"message": e.msg, "type": e.code}})
@@ -1341,6 +1402,17 @@ impl StreamOut {
         }
         if k == 0 {
             k = estimate_tokens(&self.acc);
+        }
+        if self.api == Api::Completions {
+            let fr = api_routes::finish_reason(&self.final_);
+            let _ = self.write(self.cmpl("", json!(fr))).await;
+            if self.include_usage {
+                let b = json!({"id": self.oid, "object": "text_completion", "created": self.created, "model": self.model,
+                    "choices": [], "usage": {"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}});
+                let _ = self.write(format!("data: {b}\n\n")).await;
+            }
+            let _ = self.write("data: [DONE]\n\n".to_string()).await;
+            return (p, k);
         }
         if self.api == Api::OpenAi {
             let mut fr =
@@ -1670,6 +1742,18 @@ impl Gateway {
         tp: i64,
         tc: i64,
     ) -> Value {
+        if c.api == Api::Completions {
+            return api_routes::completion_body(
+                &c.model,
+                &format!("cmpl-{}", rand_hex(8)),
+                unix_now(),
+                text,
+                json!(api_routes::finish_reason(r)),
+                Some(
+                    json!({"prompt_tokens": tp, "completion_tokens": tc, "total_tokens": tp + tc}),
+                ),
+            );
+        }
         if c.api == Api::OpenAi {
             let mut msg = json!({"role": "assistant", "content": if text.is_empty() { Value::Null } else { json!(text) }});
             let mut fr = if r.get("done_reason").and_then(|d| d.as_str()) == Some("length") {
@@ -1782,7 +1866,15 @@ impl Gateway {
             include_usage: c.include_usage,
             tools: c.tools.clone(),
             job: j.clone(),
-            oid: format!("chatcmpl-{}", rand_hex(8)),
+            oid: format!(
+                "{}-{}",
+                if c.api == Api::Completions {
+                    "cmpl"
+                } else {
+                    "chatcmpl"
+                },
+                rand_hex(8)
+            ),
             created: unix_now(),
             msgs: msgs.clone(),
             started: false,
@@ -1848,8 +1940,17 @@ async fn infer(
     g: &Arc<Gateway>,
     headers: &HeaderMap,
     key: ApiKey,
-    c: Canon,
+    mut c: Canon,
 ) -> Result<Response, ApiErr> {
+    // SECURITY: the key's model allow-list is checked before any capacity or routing work; a refused model answers
+    // like an unknown one (OWASP API5, CWE-639, CWE-204)
+    if !may_use(&key, &c.model) {
+        return Err(api_routes::model_not_found());
+    }
+    // SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS) (CWE-770, OWASP API4)
+    if let Value::Object(o) = &mut c.options {
+        cap_output(o, g.cfg.max_output_tokens);
+    }
     let hv = |k: &str| {
         headers
             .get(k)
@@ -1959,7 +2060,7 @@ async fn infer(
                         )
                     })
                 });
-            let ctype = if api == Api::OpenAi {
+            let ctype = if api.sse() {
                 "text/event-stream"
             } else {
                 "application/x-ndjson"
