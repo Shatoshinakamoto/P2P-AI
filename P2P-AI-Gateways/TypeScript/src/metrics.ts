@@ -22,8 +22,8 @@ export const DURATION_BUCKETS: readonly number[] = [0.005, 0.025, 0.1, 0.25, 0.5
 /** Cap on distinct error-code label values (CWE-400). */
 export const MAX_ERROR_CODES = 64;
 
-const INFERENCE = new Set(["/v1/chat/completions", "/api/chat", "/api/generate"]);
-const MODELS = new Set(["/v1/models", "/api/tags", "/api/version"]);
+const INFERENCE = new Set(["/v1/chat/completions", "/api/chat", "/api/generate", "/v1/completions", "/v1/embeddings", "/api/embed", "/api/embeddings"]);
+const MODELS = new Set(["/v1/models", "/api/tags", "/api/version", "/api/ps", "/api/show"]);
 
 /**
  * Map a request path to a fixed route class used as a label value.
@@ -33,8 +33,8 @@ const MODELS = new Set(["/v1/models", "/api/tags", "/api/version"]);
  */
 export function classifyRoute(p: string): string {
   if (INFERENCE.has(p)) return "inference";
-  if (MODELS.has(p)) return "models";
-  if (p.startsWith("/v1/admin/")) return "admin";
+  if (MODELS.has(p) || p.startsWith("/v1/models/")) return "models";
+  if (p === "/api/pull" || p.startsWith("/v1/admin/")) return "admin";
   if (p.startsWith("/v1/nodes/")) return "nodes";
   if (p.startsWith("/v1/jobs/")) return "jobs";
   if (p === "/v1/usage" || p === "/v1/status") return "account";
