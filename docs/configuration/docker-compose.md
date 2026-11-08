@@ -110,7 +110,7 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 `p2p-ollama` is the provider's own Ollama, pinned by digest, on `provider_backend` only, with no capabilities and a read-only root filesystem. `p2p-model-init` is a one-shot job: it starts its own loopback-only Ollama on the shared model volume, pulls `OLLAMA_MODEL` over `model_egress` (the only long-lived services never get egress), stops it, and warms the model up on `p2p-ollama`.
 
 ### `p2p-smoke` (profile `p2p-test`)
-One-shot test container from `deploy/Dockerfile.node` (the test-tools image) running [deploy/smoke.py](../commands/p2p-docker-smoke.md): exactly one online node named `docker-live-node-<6 hex>`, the model advertised, 401/403 checks, a real completion through gateway → node → provider Ollama, and key revocation. On `web_control` only. The same image runs the network checker's probes inside the node's network namespace.
+One-shot test container from `deploy/Dockerfile.node` (the test-tools image) running [deploy/smoke.py](../commands/p2p-docker-smoke.md): exactly one online node named `docker-live-node-<6 hex>`, the model advertised, 401/403 checks, a real completion through gateway → node → provider Ollama, the API routes, streamed answers of all four inference APIs, streams dropped by the client freeing their slots, and key revocation. On `web_control` only. The same image runs the network checker's probes inside the node's network namespace.
 
 ### `web`
 | Key | Value | Security note |

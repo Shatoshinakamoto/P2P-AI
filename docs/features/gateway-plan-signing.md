@@ -9,14 +9,14 @@ Until 2026-11-08 nothing could produce such a plan outside the C++ tests, which 
 * `GET /v1/admin/plans/key` returns the public key and a ready trust-file line for the workers.
 * The plan key is a separate Ed25519 key (`GATEWAY_PLAN_KEY_FILE`), never the node-command key.
 
-It is off unless `GATEWAY_PLAN_KEY_FILE` is set. What is still missing: the head-side driver that takes a plan and runs the first stage, and the gateway choosing stages itself when it routes to the distributed tier (section 6).
+It is off unless `GATEWAY_PLAN_KEY_FILE` is set. The head node runs a plan with [`p2p_stage_head`](../commands/p2p-stage-head.md). What is still missing: the gateway choosing stages and starting the head itself when it routes to the distributed tier (section 6).
 
 ## 2. How it works
 ```mermaid
 sequenceDiagram
   participant A as Admin (API port)
   participant G as Go gateway
-  participant H as Head node (to-do: driver)
+  participant H as Head node (p2p_stage_head)
   participant W as Stage worker (C++)
   A->>G: GET /v1/admin/plans/key
   G-->>A: gateway_id, public_key_hex, trust_line
@@ -88,15 +88,15 @@ Ed25519 is approved in FIPS 186-5. In Go's FIPS 140-3 mode (`GODEBUG=fips140=on`
           "ttl_s":600}' \
      https://gateway.example.org/v1/admin/plans
    ```
-   Each `peer_id` must be the worker's `--peer-id` (and the CN of its TLS certificate). The digest must be the worker's `--model-sha256`.
-4. Hand `plan_b64` to the head node. The head-side driver that consumes it is still to do; today the C++ tests and `smoke_two_stage` build plans in-process. A plan can be used once and only until `expires_at_s`.
+   Each `peer_id` must be the worker's `--peer-id` (and the `<id>` of the SPIFFE ID `spiffe://<trust-domain>/peer/<id>` in its TLS certificate, so `[A-Za-z0-9._-]` only for stage nodes). The digest must be the worker's `--model-sha256`.
+4. Save `plan_b64` to a file on the head node (`jq -r .plan_b64`) and run [`p2p_stage_head`](../commands/p2p-stage-head.md) with it. A plan can be used once and only until `expires_at_s`.
 5. Check compatibility yourself: `go test ./internal/gateway -run TestPlan` (in `P2P-AI-Gateways/Go`) and `ctest --test-dir build -R runtime_unit` (in `distributed-ai-model-network`). On 2026-11-08 the vector was also re-encoded from its fields by an independent Python script and its signature verified with the `cryptography` package, and a plan signed by the real gateway binary was decoded, verified and authorized by `test_runtime` (point `P2PGPU_PLAN_VECTOR` at a file in the vector's format to check your own plan). In Docker (Windows 11 / Docker Desktop, `15c7d60`) the gateway image created the key file with mode 600, signed a valid plan, refused a plan with a layer gap (400) and a request without the admin key (401), and wrote only valid JSON log lines without the admin key.
 
 ## 5. Dependencies
 Go standard library only (`crypto/ed25519`, `crypto/rand`, `crypto/sha256`, `encoding/binary`, `encoding/json`). No new third-party package. The C++ side uses the libsodium already pinned in its CMake build (1.0.20). `govulncheck` was not run in this session.
 
 ## 6. Limitations and known risks
-* **No head driver yet.** The gateway signs plans, but nothing in the live request path uses them: chat requests to the "distributed" tier still go to Ollama-backed nodes. The next step is the head-side driver (MASTER-TODO section 10), then letting the gateway choose stages itself from attached, approved nodes.
+* **Not in the live path yet.** An operator signs a plan and runs `p2p_stage_head`; chat requests to the "distributed" tier still go to Ollama-backed nodes. The next step is letting the gateway choose stages from attached, approved nodes and start the head (MASTER-TODO section 10).
 * **Peers are what the admin says.** The gateway does not check that the named peers exist, are approved, or have the device and memory for their layers. A wrong plan fails at the worker (`NotAssigned`, `DeviceInvalid`) or is slow; it cannot make a worker run another model or another layer range than the plan says.
 * **One key per gateway, no rotation endpoint.** To rotate, stop the gateway, replace the file, start it, and update every worker's trust file. Plans signed with the old key then fail with `BadSignature`. Revoking a single plan before it expires is not possible; keep `ttl_s` short.
 * **Per replica.** Each gateway replica has its own key file unless they share it. Workers can trust several gateway ids.
