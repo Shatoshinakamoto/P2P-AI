@@ -1,7 +1,9 @@
-"""Core building blocks: rate limiting, API keys, metering, compression, node registry, validation.
+"""Core building blocks: rate limiting, API keys, metering, compression, node registry, validation, trust levels.
 
 Security controls: CWE-770 (resource exhaustion -> token buckets, caps), CWE-307 (auth lockout),
 CWE-918 (SSRF -> endpoint validation), CWE-208 (constant-time compares), ASVS V2/V4/V11, NIST SC-5, IA-5.
+Trust levels (docs/features/gateway-trust-levels.md): a node's level is set by the gateway, never by the node
+(CWE-807), and routing only uses nodes at or above the level a request needs (NIST AC-4, SC-24 fail closed).
 Pure stdlib; no I/O except optional state file persistence.
 """
 from __future__ import annotations
@@ -110,6 +112,26 @@ def sha256_hex(b: bytes | str) -> str:
     return hashlib.sha256(b.encode() if isinstance(b, str) else b).hexdigest()
 
 
+# ---------------------------------------------------------------- trust levels
+# Who may see a request: "private" (operator only) > "trusted" (approved contributors) > "public" (anyone).
+TRUST_LEVELS = ("public", "trusted", "private")  # ascending order of trust
+
+
+def parse_trust(v: Any) -> Optional[str]:
+    """Allow-list parse (CWE-20): the level, or None for anything else (no case folding or trimming)."""
+    return v if isinstance(v, str) and v in TRUST_LEVELS else None
+
+
+def meets_trust(node: str, required: str) -> bool:
+    """True when a node at level `node` may serve a request that needs `required`. Unknown levels never match."""
+    return node in TRUST_LEVELS and required in TRUST_LEVELS and TRUST_LEVELS.index(node) >= TRUST_LEVELS.index(required)
+
+
+def stricter_trust(a: str, b: str) -> str:
+    """The stricter of two requirements: a request header can only raise a key's level, never lower it."""
+    return a if TRUST_LEVELS.index(a) >= TRUST_LEVELS.index(b) else b
+
+
 @dataclass
 class ApiKey:
     id: str
@@ -121,6 +143,9 @@ class ApiKey:
     created: float = field(default_factory=time.time)
     # Model allow-list (see may_use): None or empty means every model. Admin keys are never limited.
     models: Optional[List[str]] = None
+    # Lowest node level this key's requests may use (docs/public-network.md 2.3). KeyStore always sets it; the
+    # default is the strictest level so a key built without one fails closed.
+    min_trust: str = "private"
 
 
 # ---------------------------------------------------------------- model allow-lists
@@ -174,15 +199,18 @@ def may_use(key: Optional["ApiKey"], model: str) -> bool:
 class KeyStore:
     """API keys (hash-only) + per-month usage. Thread-safe; optional JSON persistence."""
 
-    def __init__(self, admin_key: str, default_cap: int, state_file: str = ""):
+    def __init__(self, admin_key: str, default_cap: int, state_file: str = "", default_min_trust: str = "trusted"):
+        """default_min_trust: GATEWAY_DEFAULT_MIN_TRUST, used for the root admin key, new keys without min_trust and
+        stored keys written before trust levels existed."""
         self._lock = threading.Lock()
         self.default_cap = default_cap
         self.state_file = state_file
+        self.default_min_trust = default_min_trust
         self.keys: Dict[str, ApiKey] = {}
         self.by_hash: Dict[str, str] = {}
         self.usage: Dict[str, Dict[str, Dict[str, int]]] = {}  # id -> month -> counters
         self.dirty = False
-        self._add(ApiKey("admin-root", "root", "admin", sha256_hex(admin_key)))
+        self._add(ApiKey("admin-root", "root", "admin", sha256_hex(admin_key), min_trust=default_min_trust))
         self._load()
 
     def _add(self, k: ApiKey) -> None:
@@ -190,7 +218,7 @@ class KeyStore:
         self.by_hash[k.hash] = k.id
 
     def create(self, name: str, role: str = "user", cap: Optional[int] = None, rps: Optional[float] = None,
-               models: Optional[List[str]] = None) -> Tuple[ApiKey, str]:
+               models: Optional[List[str]] = None, min_trust: Any = None) -> Tuple[ApiKey, str]:
         if role not in ("user", "admin"):
             raise ValueError("role must be user or admin")
         if not re.fullmatch(r"[\w .@-]{1,64}", name or ""):
@@ -198,10 +226,14 @@ class KeyStore:
         err = valid_model_scope(models)  # SECURITY: validated allow-list (CWE-20)
         if err:
             raise ValueError(err)
+        # SECURITY: allow-listed level (CWE-20); absent takes the operator's default, never the most permissive level.
+        mt = self.default_min_trust if min_trust is None else parse_trust(min_trust)
+        if mt is None:
+            raise ValueError("min_trust must be private, trusted or public")
         secret = "p2p-" + secrets.token_urlsafe(32)  # SECURITY: CSPRNG, 256-bit (NIST SP 800-63B)
         key = ApiKey("k" + sha256_hex(secret)[:10], name, role, sha256_hex(secret),
                      None if role == "admin" else (cap if cap is not None else self.default_cap), rps,
-                     models=list(models) if models else None)
+                     models=list(models) if models else None, min_trust=mt)
         with self._lock:
             self._add(key)
             self.dirty = True
@@ -242,7 +274,7 @@ class KeyStore:
 
     def public(self, k: ApiKey) -> Dict[str, Any]:
         return {"id": k.id, "name": k.name, "role": k.role, "monthly_cap": k.monthly_cap, "rps": k.rps,
-                "models": list(k.models) if k.models else None}
+                "models": list(k.models) if k.models else None, "min_trust": k.min_trust}
 
     def save(self) -> None:
         if not self.state_file or not self.dirty:
@@ -269,6 +301,9 @@ class KeyStore:
                 logging.getLogger("p2p-gateway").warning("skipping key %s in state file: invalid model allow-list",
                                                           str(k.get("id", "?"))[:16])
                 continue
+            # A key saved before trust levels (no min_trust) or with an unknown value (a hand-edited file) gets the
+            # operator's default, so a bad file can never widen a key to public.
+            k = {**k, "min_trust": parse_trust(k.get("min_trust")) or self.default_min_trust}
             self._add(ApiKey(**k))
         self.usage = data.get("usage", {})
 
@@ -404,6 +439,9 @@ class Node:
     inflight: int = 0
     failures: int = 0
     static: bool = False
+    # Set by the gateway (static node = private, enrolled = GATEWAY_NODE_TRUST, or an admin), never by the node.
+    # The default is the lowest level, so a node built without one can never serve more than public requests.
+    trust: str = "public"
 
     def can_serve(self, model: str, need_gb: float) -> bool:
         if self.models and model not in self.models and f"{model}:latest" not in self.models:
@@ -434,10 +472,15 @@ class Registry:
         return best
 
     def register(self, name: str, kind: str, vram: float, ram: float, cores: int, endpoint: str, models: List[str],
-                 gzip_ok: bool, static: bool = False) -> Tuple[Node, str]:
+                 gzip_ok: bool, static: bool = False, trust: str = "public") -> Tuple[Node, str]:
+        """Add or replace a node by name; return it and its secret token.
+
+        trust comes from the caller (gateway config or the static-node rule), never from the node's request, and a
+        re-registration starts again at that level, so an admin promotion never outlives the record.
+        """
         token = secrets.token_hex(32)
         n = Node(secrets.token_hex(8), name, kind, vram, ram, cores, endpoint, models, gzip_ok, sha256_hex(token),
-                 last_seen=self.clock(), static=static)
+                 last_seen=self.clock(), static=static, trust=trust)
         n.cluster = self.assign(n)
         with self._lock:
             for oid in [i for i, o in self.nodes.items() if o.name == name]:
@@ -473,15 +516,21 @@ class Registry:
                 self.nodes.pop(n.id, None)
         return moved
 
-    def candidates(self, model: str, need_gb: float, cluster: Optional[str] = None) -> List[Node]:
+    def candidates(self, model: str, need_gb: float, min_trust: str, cluster: Optional[str] = None) -> List[Node]:
+        """Online normal-cluster nodes that can serve the model at or above min_trust, by (tier, inflight).
+
+        Security: min_trust is a required argument so no caller can forget the trust filter (NIST AC-4).
+        """
         order = {n: i for i, n in enumerate(self.tier_names)}
         out = [n for n in self.nodes.values() if self.online(n) and n.failures < 3 and n.cluster != "distributed"
-               and (cluster is None or n.cluster == cluster) and n.can_serve(model, need_gb)]
+               and (cluster is None or n.cluster == cluster) and meets_trust(n.trust, min_trust)
+               and n.can_serve(model, need_gb)]
         return sorted(out, key=lambda n: (order.get(n.cluster, 99), n.inflight))
 
-    def distributed(self, model: str) -> List[Node]:
+    def distributed(self, model: str, min_trust: str) -> List[Node]:
+        """Online distributed-cluster nodes for the model at or above min_trust (same rule as candidates)."""
         out = [n for n in self.nodes.values() if self.online(n) and n.cluster == "distributed" and n.failures < 3
-               and (not n.models or model in n.models)]
+               and meets_trust(n.trust, min_trust) and (not n.models or model in n.models)]
         return sorted(out, key=lambda n: n.inflight)
 
     def tiers_status(self) -> List[Dict[str, Any]]:

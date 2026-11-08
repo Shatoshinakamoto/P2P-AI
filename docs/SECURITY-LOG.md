@@ -66,6 +66,23 @@
   - `govulncheck` could not reach vuln.go.dev from the cloud container (403), and Trivy was not run (no Docker daemon there). No new third-party module or base image was added: the runner image reuses the digest-pinned `golang:1.27-alpine` and `python:3.13-slim` images of the node images.
 - **Verification (2026-11-08, cloud Linux container):** `go vet` and `go test -race` pass for the Go gateway and the Go node, including the hostile-input, envelope, timeout, symlink, limit, archive-listing (14 hostile archives and file lists) and fail-closed tests listed in the changelog; the entrypoint refusals were checked by hand; `docker compose config` passes with and without the `sandbox` profile. In Docker in the same container (pinned base images from a mirror, dependencies supplied offline): the sandbox smoke passes 24/24 (no network, read-only root, UID 10002, timeout kill, no leftover process, a program the job writes runs from its workspace, shell string refused), the runner exits 2 when started with a network interface, and `scripts/compose-hardening-check.py --running` confirms seccomp filter mode and `no_new_privs` inside the sandbox container. Still to run: the same smoke on the maintainer's PC with the unmodified Dockerfiles, `govulncheck ./...` in both Go modules, and `trivy image p2p-ai/sandbox:dev`.
 
+## 2026-11-08 — Changes from node copies come back only checked, scanned and without silent overwrite
+- **Type:** hardening (new feature designed with these controls)
+- **CVE / CWE / advisory:** CWE-639 (a node writing into another project), CWE-345 (an answer naming files it did not send), CWE-362 (lost updates), CWE-434 (dangerous file types), CWE-59 and CWE-367 (links in the copy), CWE-400 and CWE-770 (disk exhaustion), CWE-459 (received files left behind), CWE-209. No CVE.
+- **Severity:** not scored. New capability: a node is an untrusted contributor's machine, and this is the first path by which it can write into a project.
+- **Affected:** Go gateway `node_workspace_delta.go` (new), `node_workspace.go`, `node_attach.go`, `projects_api.go`; Go node `workspace_delta.go` (new), `workspace_sync.go`.
+- **What changed:**
+  - Uploads need the node's session and a random upload grant (only its hash is stored) that names one peer and one project, ends with the collection, and caps files (2000), bytes (the owner's remaining quota), file size and attempts.
+  - Every upload is hashed and must match its declared digest and length; paths are validated; name and content must pass the upload type allow-list; the owner's quota is checked after storing.
+  - The node's answer may only name files received under that grant, under their upload paths, delete only paths of the copy, and must reproduce the tree digest.
+  - Files are committed only after the malware scanner released them; until then they carry a one-hour expiry and are deleted on any failure, on a conflict and when the project is deleted.
+  - The commit re-checks the editor role and applies only on the copy's version, or on paths unchanged since the copy.
+  - The node never follows links in the copy and re-checks each file's identity when it opens it.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (scoped, per-collection authorization), SI-7 (integrity end to end), SI-3 (malware scan before use), SI-10 (validation of the untrusted answer), SC-5 (bounded work), SI-12 (no lasting leftovers). Engineering controls, not a compliance claim.
+- **Accepted risks:** a gateway crash between clearing the expiry and the commit can leave unreferenced records until an operator purge (never a loss of committed content); conflicts are per path and resolved by hand; a change made while the node uploads is refused or overwritten by the refresh, so collections should run when nothing writes to the copy (agent runs will do so at the end of a run).
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Peer capability records: validated routing hints, never permissions
 - **Type:** hardening (new security-relevant feature)
 - **CVE / CWE / advisory:** CWE-20 (input validation), CWE-345 (unverified claims), CWE-770 (resource limits), CWE-79 / CWE-117 (HTML and log injection), CWE-1333 (ReDoS), CWE-426 (untrusted search path), CWE-94 (code injection through a sourced file), CWE-200 (information exposure). No CVE.
@@ -82,6 +99,17 @@
   - Records are self-reported. A dishonest node can claim toolchains it lacks and so receive requests that ask for them; it gains no access, and the request fails on it. `TODO(security)`: probe jobs and signed image manifests (platform roadmap phase 4) to verify claims.
   - Any API key can see which node names offer which toolchains and models. This is the same class of information as `/v1/models`; run the gateway privately if node names themselves are sensitive.
 - **Verification:** Go gateway tests with hostile records (HTML, newline, shell text in versions, oversized lists, bad digest) and hostile requirements (unknown key, injection text, oversized list); every node's tests run the shared `platform_file` vectors (oversized, non-object, wrong version, string version, invalid JSON); the probe's output is checked by a gateway test; entrypoint refusal of an unreadable or invalid path checked by hand. Docker run on the maintainer's PC pending.
+
+## 2026-11-08 — Workspace copies removed from nodes that were away; clean gateway shutdown
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-362 (a copy being started is never pruned), CWE-22 (only names workspace sync creates are candidates), CWE-770 (bounded list). No CVE.
+- **Severity:** not scored. Before this change (slice D1, released the same day), a node that was offline when its project was deleted, or that held a copy before the project moved, kept those files on the contributor's machine indefinitely.
+- **Affected:** Go gateway `node_workspace_prune.go` (new), `node_workspace.go`, `node_attach.go`, `uploads_api.go`, `server.go`; Go node `workspace_prune.go` (new), `workspace_sync.go`.
+- **What changed:** a signed keep-list on every node session, computed under the lock that starts copies; drop sent to a project's previous node; the node validates the whole list before deleting anything and only deletes `prj-` copies; gateway shutdown waits for background workers so nothing writes after `Close`.
+- **Why it is secure now:** NIST SP 800-53 SI-12 (information retention and disposal), AC-3 (command still policy-checked on the node), SI-10 (list validation). Engineering controls, not a compliance claim.
+- **Accepted risks:** a node that stays attached but is no longer eligible keeps its copy until the project moves or it reconnects; a gateway restart makes nodes delete all copies (they are caches and are copied again on request).
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
 
 ## 2026-11-08 — Gateway scheduler: atomic VRAM reservations, quarantine, admin drain
 - **Type:** hardening and accepted risk
@@ -116,6 +144,16 @@
 - **Why it is secure now:** server-side, deny-by-default authorization (NIST SP 800-53 AC-3, AC-6; OWASP API Security Top 10 2023 API5), session limits (AC-11, AC-12; OWASP ASVS V3.3), output encoding and CSP (ASVS V5.3, V14.4), input validation (SI-10). Engineering controls, not a compliance claim.
 - **Accepted risks:** the page itself stays reachable without a key (it holds no data); an admin source-address allow-list is a follow-up. A malicious browser extension can read a typed key.
 - **Verification:** `go test ./...` with `admin_ui_test.go` (401 with no or a bad key and 403 with a user key on 11 admin paths including unknown ones; header and no-inline-code checks; validator rejects unknown keys, non-strings and oversize values, does not echo a secret, does not read `/etc/shadow` given as a TLS path). Headless Chromium against the real binary: no CSP violations on any tab. Docker (maintainer PC, `bac3a59`): docker-p2p 207/0 with the Python and Go nodes, and `deploy/compose.yml` with approval on 23/23, which uses the admin node approval routes through the guard.
+
+## 2026-11-08 — Trust levels in the Python gateway
+- **Type:** hardening (information-flow control for an open network), patch (maintenance-loop race)
+- **CVE / CWE / advisory:** none. CWE-807, CWE-639, CWE-636, CWE-20, CWE-200 (as for the TypeScript and Rust gateways); CWE-362 (concurrent modification of the node table).
+- **Severity:** not scored. Before this change every enrolled node could receive any prompt from the Python gateway. The race only skipped one maintenance pass.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/{core,config,server,api_routes}.py`, `tests/test_trust.py`, `tests/test_gateway.py` (registry calls now pass a level). The Go gateway is **not changed yet** and still routes to every node.
+- **What changed:** the same rules as the TypeScript and Rust gateways: node levels come only from the gateway (static node `private`, enrolled nodes `GATEWAY_NODE_TRUST`, which may not be `private`, or an admin); `min_trust` per key, raised but never lowered by `X-P2P-Trust`; `Registry.candidates` and `Registry.distributed` require the level, so chat, tiered drafts, failover, the distributed cluster and embeddings stay at or above it; no fallback (503 `no_eligible_node`); unknown values refused; a missing or unknown stored `min_trust` gets the operator's default. The catalog counts only nodes at or above the key's level. `refresh_local` iterates over a snapshot of the node table.
+- **Why it is secure now:** one choke point in the registry for every routing stage (NIST AC-4, AC-6, SC-24; AU-2/AU-3 for level changes; OWASP API1/API5). This is not a compliance claim.
+- **Verification (2026-11-08, cloud Linux container, Python 3.13):** `python -m pytest -q` in `P2P-AI-Gateways/Python`: 54 passed, 1 skipped (the live-Ollama test); `python -m compileall -q P2P-AI-Gateways/Python` clean. No dependency changed (`requirements.txt` untouched). `pip-audit` is not installed in this container; run `pip-audit -r P2P-AI-Gateways/Python/requirements.txt` to confirm.
+
 ## 2026-11-08 — Workspace copies to nodes; policy gate on node workspace commands
 - **Type:** hardening (new feature designed with these controls, plus a missing policy check fixed)
 - **CVE / CWE / advisory:** CWE-639 and CWE-613 (fetch grants), CWE-306 (fetch needs the node session), CWE-345 and CWE-354 (integrity of copied files), CWE-22, CWE-41, CWE-59, CWE-67, CWE-178 (paths on the node), CWE-400 and CWE-770 (limits), CWE-209 (error text), CWE-532 (log content), CWE-862 (missing authorization). No CVE.

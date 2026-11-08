@@ -2,7 +2,7 @@
 
 Trust boundaries: clients (untrusted, API key), nodes (untrusted contributors, enrolled), operator (admin key).
 Controls: per-IP/per-key rate limits, quotas, body caps, SSRF checks, signed node requests, tool-call filtering,
-no tool execution anywhere (CWE-78/94). See ../../SPEC.md.
+no tool execution anywhere (CWE-78/94), trust-level routing (docs/features/gateway-trust-levels.md). See ../../SPEC.md.
 """
 from __future__ import annotations
 
@@ -27,7 +27,8 @@ from .config import Config
 from .metrics import Metrics, classify_route
 from .options import OPTION_KEYS, cap_output, check_options
 from .core import (AuthFailTracker, KeyStore, RateLimiter, Registry, check_endpoint, compress_messages, estimate_tokens,
-                   filter_tool_calls, gzip_body, may_use, model_vram_gb, sign_request, validate_messages, validate_tools)
+                   filter_tool_calls, gzip_body, may_use, model_vram_gb, parse_trust, sign_request, stricter_trust,
+                   validate_messages, validate_tools)
 
 VERSION = "1.0.0"
 log = logging.getLogger("p2p-gateway")
@@ -41,16 +42,18 @@ class ApiError(Exception):
 
 
 class Job:
-    def __init__(self, owner: str, model: str):
+    """trust: the level the request required. The job record never names the nodes that served it."""
+
+    def __init__(self, owner: str, model: str, trust: str = "private"):
         self.id = "job-" + secrets.token_hex(8)
-        self.owner, self.model = owner, model
+        self.owner, self.model, self.trust = owner, model, trust
         self.state, self.stage, self.progress, self.eta_s, self.tier = "queued", "queued", 0.0, 0.0, ""
         self.bytes_raw = self.bytes_sent = 0
         self.started = time.monotonic()
 
     def public(self) -> Dict[str, Any]:
         return {"id": self.id, "state": self.state, "stage": self.stage, "progress": round(self.progress, 3),
-                "eta_s": round(self.eta_s, 2), "tier": self.tier, "model": self.model,
+                "eta_s": round(self.eta_s, 2), "tier": self.tier, "model": self.model, "trust": self.trust,
                 "bytes_raw": self.bytes_raw, "bytes_sent": self.bytes_sent}
 
 
@@ -189,7 +192,7 @@ class Gateway(ApiRoutesMixin):
 
     def __init__(self, cfg: Config):
         self.cfg = cfg
-        self.keys = KeyStore(cfg.admin_key, cfg.default_monthly_tokens, cfg.state_file)
+        self.keys = KeyStore(cfg.admin_key, cfg.default_monthly_tokens, cfg.state_file, cfg.default_min_trust)
         self.registry = Registry(cfg.clusters, cfg.heartbeat_timeout_sec)
         self.ip_limit = RateLimiter(cfg.ip_rate_rps, cfg.ip_rate_burst)
         self.key_limit = RateLimiter(cfg.key_rate_rps, cfg.key_rate_burst)
@@ -206,7 +209,9 @@ class Gateway(ApiRoutesMixin):
         # keeps that name out of routing while Ollama still reports that digest, even if the delete failed (CWE-494).
         self.rejected_local: Dict[str, str] = {}
         if cfg.ollama_url:
-            self.registry.register("local-ollama", "gpu", cfg.local_vram_gb, 0, 0, cfg.ollama_url, [], False, static=True)
+            # The operator's own GATEWAY_OLLAMA_URL node is the only node that starts at the private level.
+            self.registry.register("local-ollama", "gpu", cfg.local_vram_gb, 0, 0, cfg.ollama_url, [], False, static=True,
+                                   trust="private")
 
     # ------------------------------------------------------------ plumbing
     def app(self) -> web.Application:
@@ -225,6 +230,7 @@ class Gateway(ApiRoutesMixin):
         r.add_get("/v1/admin/keys", self.key_list)
         r.add_delete("/v1/admin/keys/{id}", self.key_delete)
         r.add_get("/v1/admin/usage", self.admin_usage)
+        r.add_post("/v1/admin/nodes/{id}/trust", self.node_set_trust)
         r.add_get("/v1/usage", self.usage)
         self.add_api_routes(r)  # /v1/models, /api/tags, /api/ps, /api/show, /v1/completions, embeddings, /api/pull
         r.add_get("/api/version", self.version)
@@ -259,7 +265,9 @@ class Gateway(ApiRoutesMixin):
             await asyncio.sleep(self.cfg.rebalance_interval_sec)
 
     async def refresh_local(self) -> None:
-        for n in self.registry.nodes.values():
+        # A snapshot: a node may register while this loop waits on the network, which changed the dict mid-iteration
+        # (RuntimeError) and skipped the rest of the maintenance pass (rebalance, key save).
+        for n in [x for x in self.registry.nodes.values() if x.static]:
             if n.static and self.session:
                 try:
                     async with self.session.get(n.endpoint + "/api/tags", timeout=aiohttp.ClientTimeout(total=5)) as r:
@@ -408,7 +416,9 @@ class Gateway(ApiRoutesMixin):
             if (cap is not None and (not isinstance(cap, int) or cap < 0)) or (rps is not None and not isinstance(rps, (int, float))):
                 raise ValueError("invalid cap or rps")
             # SECURITY: optional per-key model allow-list, validated in KeyStore.create (CWE-20, OWASP API5)
-            k, secret = self.keys.create(str(b.get("name", "")), b.get("role", "user"), cap, rps, b.get("models"))
+            # SECURITY: min_trust is allow-listed in KeyStore.create; absent takes GATEWAY_DEFAULT_MIN_TRUST (CWE-20)
+            k, secret = self.keys.create(str(b.get("name", "")), b.get("role", "user"), cap, rps, b.get("models"),
+                                         b.get("min_trust"))
         except ValueError as e:
             raise ApiError(400, str(e), "invalid_request")
         return web.json_response({**self.keys.public(k), "key": secret}, status=201)
@@ -426,12 +436,13 @@ class Gateway(ApiRoutesMixin):
     async def status(self, request):
         self.auth(request, admin=True)
         r = self.registry
-        nodes = [{"id": n.id, "name": n.name, "kind": n.kind, "cluster": n.cluster, "vram_gb": n.vram_gb,
+        nodes = [{"id": n.id, "name": n.name, "kind": n.kind, "cluster": n.cluster, "trust": n.trust, "vram_gb": n.vram_gb,
                   "online": r.online(n), "inflight": n.inflight, "last_seen_s": round(r.clock() - n.last_seen, 1),
                   "models": n.models} for n in r.nodes.values()]
         c = self.cfg
         return web.json_response({
-            "gateway": {"version": VERSION, "routing_mode": c.routing_mode, "uptime_s": int(time.time() - self.started)},
+            "gateway": {"version": VERSION, "routing_mode": c.routing_mode, "uptime_s": int(time.time() - self.started),
+                        "node_trust": c.node_trust, "default_min_trust": c.default_min_trust},
             "clusters": r.tiers_status(), "distributed": r.distributed_status(), "nodes": nodes,
             "limits": {"max_body_bytes": c.max_body_bytes, "max_output_tokens": c.max_output_tokens, "key_rate_rps": c.key_rate_rps, "ip_rate_rps": c.ip_rate_rps,
                        "default_monthly_tokens": c.default_monthly_tokens, "max_concurrent_per_key": c.max_concurrent_per_key}})
@@ -439,6 +450,25 @@ class Gateway(ApiRoutesMixin):
     async def rebalance(self, request):
         self.auth(request, admin=True)
         return web.json_response({"moved": self.registry.rebalance()})
+
+    async def node_set_trust(self, request):
+        """POST /v1/admin/nodes/{id}/trust {trust}: an admin sets one node's level (raise or lower).
+
+        Caller must hold the admin key. Security: the only way to raise a level (docs/public-network.md 2.2);
+        allow-listed value (CWE-20); applies to the next routing decision; a re-registration resets the level.
+        """
+        self.auth(request, admin=True)
+        b = await self.json_body(request)
+        t = parse_trust(b.get("trust"))
+        if t is None:
+            raise ApiError(400, "trust must be private, trusted or public", "invalid_request")
+        n = self.registry.nodes.get(request.match_info["id"])
+        if n is None:
+            raise ApiError(404, "node not found", "not_found")
+        prev, n.trust = n.trust, t
+        # SECURITY: privilege change audit record (NIST AU-2, AU-3); id and name are gateway-validated, no request text.
+        log.info("node trust changed: node_id=%s name=%r from=%s to=%s", n.id, n.name, prev, t)
+        return web.json_response({"id": n.id, "name": n.name, "trust": n.trust})
 
     async def job_get(self, request):
         key = self.auth(request)
@@ -478,7 +508,9 @@ class Gateway(ApiRoutesMixin):
         err = check_endpoint(ep, self.cfg.allow_private_nodes) if isinstance(ep, str) else "endpoint required"
         if err:
             raise ApiError(400, err, "invalid_request")
-        n, token = self.registry.register(name, kind, vram, ram, cores, ep.rstrip("/"), models, bool(b.get("accepts_gzip")))
+        # SECURITY: the level comes from GATEWAY_NODE_TRUST; any trust value in the body is ignored (CWE-807, CWE-639).
+        n, token = self.registry.register(name, kind, vram, ram, cores, ep.rstrip("/"), models, bool(b.get("accepts_gzip")),
+                                          trust=self.cfg.node_trust)
         log.info("node enrolled name=%s cluster=%s", name, n.cluster)
         return web.json_response({"node_id": n.id, "node_token": token, "cluster": n.cluster,
                                   "heartbeat_interval_sec": max(1, self.cfg.heartbeat_timeout_sec // 3)}, status=201)
@@ -504,15 +536,20 @@ class Gateway(ApiRoutesMixin):
         return web.json_response({"deleted": True})
 
     # ------------------------------------------------------------ routing
-    def plan(self, c: Canon, mode: str, cluster_hdr: str) -> Tuple[List, List]:
+    def plan(self, c: Canon, mode: str, cluster_hdr: str, trust: str) -> Tuple[List, List]:
+        """Pick the final nodes (in failover order) and the lower-tier draft nodes for one request.
+
+        Security: every node returned, finals, drafts and every failover target, is at or above `trust`, so no stage
+        of the request reaches a lower-trust node (docs/public-network.md 2.4, NIST AC-4).
+        """
         need = model_vram_gb(c.model, self.cfg.model_vram_gb)
         reg = self.registry
-        cands = reg.candidates(c.model, need)
+        cands = reg.candidates(c.model, need, trust)
         use_dist = cluster_hdr == "distributed" or c.model in self.cfg.distributed_models
-        if not use_dist and not cands and reg.distributed(c.model):
+        if not use_dist and not cands and reg.distributed(c.model, trust):
             use_dist = True  # model larger than any single node: use the distributed-model network
         if use_dist:
-            return reg.distributed(c.model), []
+            return reg.distributed(c.model, trust), []
         pre: List = []
         finals = cands
         if mode == "tiered" and cands:
@@ -641,6 +678,20 @@ class Gateway(ApiRoutesMixin):
         self.enforce(key)
         return key, await self.json_body(request)
 
+    def required_trust(self, request: web.Request, key) -> str:
+        """The level this request needs: the key's min_trust, raised (never lowered) by an X-P2P-Trust header.
+
+        Security: allow-listed header (CWE-20); an unknown value, or the header sent twice, is a 400 rather than
+        ignored, so a typo in a request for "private" never results in routing the client did not intend.
+        """
+        vals = request.headers.getall("X-P2P-Trust", [])
+        if not vals or vals == [""]:
+            return key.min_trust
+        t = parse_trust(vals[0]) if len(vals) == 1 else None
+        if t is None:
+            raise ApiError(400, "X-P2P-Trust must be private, trusted or public", "invalid_request")
+        return stricter_trust(key.min_trust, t)
+
     async def infer(self, request: web.Request, key, c: Canon) -> web.StreamResponse:
         # SECURITY: the key's model allow-list is checked before any capacity or routing work; a refused model answers
         # like an unknown one (OWASP API5, CWE-639, CWE-204)
@@ -655,10 +706,16 @@ class Gateway(ApiRoutesMixin):
         mode = request.headers.get("X-P2P-Mode", self.cfg.routing_mode)
         if mode not in ("climb", "tiered"):
             mode = self.cfg.routing_mode
-        finals, pre = self.plan(c, mode, request.headers.get("X-P2P-Cluster", ""))
+        trust = self.required_trust(request, key)
+        cluster = request.headers.get("X-P2P-Cluster", "")
+        finals, pre = self.plan(c, mode, cluster, trust)
         if not finals:
+            # SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The planner is asked again
+            # without the filter only to pick the error code; that answer is never used for routing.
+            if trust != "public" and self.plan(c, mode, cluster, "public")[0]:
+                raise ApiError(503, "no node at the required trust level is available", "no_eligible_node", 2)
             raise ApiError(503, "no capacity for this model", "no_capacity", 2)
-        job = Job(key.id, c.model)
+        job = Job(key.id, c.model, trust)
         self.jobs[job.id] = job
         while len(self.jobs) > 500:
             self.jobs.popitem(last=False)
