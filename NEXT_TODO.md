@@ -214,13 +214,13 @@ Development stack: **gateway, p2p-node, ollama, web** only (PostgreSQL optional 
 - [ ] Start the P2P node; verify it can reach its local Ollama and bridge, completes Ed25519 hello/auth, publishes capabilities and model digest, and stays online for several heartbeat intervals.
 - [~] Smoke now requires exactly one online node named docker-live-node and verifies that it advertises the selected model; extend status assertions to model digest, capacity and bridge endpoint, then execute in Docker.
 - [ ] Submit a unique request nonce/marker through gateway; assert the bridge audit/job record, node job event/counter and Ollama request attribution all match the same request/job correlation ID.
-- [ ] Verify both non-streaming and streaming OpenAI-compatible requests; verify Ollama-compatible `/api/chat` and `/api/generate` through the gateway.
+- [~] Verify both non-streaming and streaming OpenAI-compatible requests; verify Ollama-compatible `/api/chat` and `/api/generate` through the gateway. In `deploy/smoke.py` since 2026-11-08 (`stream_checks`); the Docker run is pending.
 - [ ] Verify response is non-empty, model identity is correct, usage counts are nonzero/consistent, and stream terminates correctly.
 - [ ] Add a test-only node-side inference counter/trace ID (no prompt or secrets in logs) so test evidence proves the node executed the job.
 - [~] Added a P2P smoke mode that stops the only node, waits for it to be offline, and requires a 5xx inference failure; the Docker runner/CI now run this case. Runtime execution pending.
 - [~] Added a P2P smoke mode that keeps the node online, stops provider-local Ollama and requires a 5xx inference failure; runner/CI restart Ollama and node, recheck isolation, and require inference recovery. Runtime execution pending.
 - [ ] Negative: wrong bridge signature, wrong node public key, expired command, replayed command, invalid digest, unknown model, and offline/stale peer must be rejected.
-- [ ] Test cancellation: cancel client stream, verify gateway cancels job, bridge sends signed `cancel_job`, node releases its slot and Ollama stream stops or is drained safely.
+- [~] Test cancellation: cancel client stream, verify gateway cancels job, bridge sends signed `cancel_job`, node releases its slot and Ollama stream stops or is drained safely. In `deploy/smoke.py` since 2026-11-08 (`cancellation_checks`; the gateway sends `cancel_job` itself, there is no bridge): the key's and the node's slots come back at once, and on the mock stack the node closes its Ollama request. The Docker run is pending.
 - [ ] Test restart: restart node, bridge, and gateway independently; verify re-registration, fresh session credentials, stable node identity, no stale jobs, and fail-closed behavior during reconnect.
 - [ ] Test bridge key rotation and node key rotation; verify old identity cannot impersonate the new one.
 - [ ] Test resource pressure: CPU/memory limits, worker queue saturation, max active jobs, timeout, request/body limits and graceful shutdown.

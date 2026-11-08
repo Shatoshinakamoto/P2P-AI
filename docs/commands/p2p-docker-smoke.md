@@ -81,6 +81,18 @@ for the temporary secret file still requires a runtime verification.
    text through the node, `/v1/embeddings` returns vectors or the clear 503 for attached-only models,
    a user key gets 403 on `/api/pull`, and a key limited to another model neither lists nor calls it
    (404). See [features/gateway-api-routes.md](../features/gateway-api-routes.md).
+   Streaming (added 2026-11-08, `stream_checks`): `/v1/chat/completions` with `stream: true` must answer
+   `text/event-stream` with text chunks, a `finish_reason` of `stop` or `length`, the usage chunk that
+   `stream_options.include_usage` asks for, and `data: [DONE]` last; `/v1/completions` the same without the
+   usage chunk; `/api/chat` and `/api/generate` must stream `application/x-ndjson` whose last object has
+   `done: true` and no error; `/api/generate` must also answer without streaming.
+   Cancellation (added 2026-11-08, `cancellation_checks`): the smoke reads the per-key concurrency limit
+   from `/v1/status` (`limits.max_concurrent_per_key`, 4 by default), then opens that many streams plus two,
+   one after another, and drops each TCP connection after its first text chunk. Every stream must get a slot
+   within 8 s, so a stream the client dropped must have freed both the key's gateway slot (otherwise 429
+   `concurrency_limit`) and the node's job slot (otherwise 503 from the node). The node's in-flight count in
+   `/v1/status` must return to 0, and a normal request must then complete. With the real model these are
+   ordinary generations capped at 256 tokens; the runner prints an INFO line with the time taken.
 10. The fixed-upstream ingress exposes only loopback host ports for gateway and web, and the node protocol is
     not reachable through it (`/v1/node/identity` on the API port answers 404).
 11. The existing gateway/web smoke runs against the same base-only Compose project: web admin login, session cookies, CSRF rejection, model listing, web `/api/chat` through the P2P node, gateway restart persistence, post-restart web chat, and temporary key revocation.
@@ -89,7 +101,20 @@ for the temporary secret file still requires a runtime verification.
 14. Stop the only P2P node; the gateway must return 5xx rather than falling back to either Ollama or a simulated response. Restore the node and verify peer/network recovery.
 15. Keep the node online but stop provider Ollama; inference must again fail with 5xx. Restore Ollama and the node, recheck isolation and require a successful recovery inference.
 
-The web smoke uses the actual web server's authenticated HTTP/session/CSRF API. Negative outage checks currently accept the 5xx class; stable error-code assertions and a real browser UI test remain open. Streaming/cancellation, per-request node execution attribution, GPU inference, multi-host operation, and sharded model execution remain separate gates. Those are separate acceptance gates in NEXT_TODO.md.
+The web smoke uses the actual web server's authenticated HTTP/session/CSRF API. Negative outage checks currently accept the 5xx class; stable error-code assertions and a real browser UI test remain open. Cancellation reaching the provider's Ollama is proved only on the mock stack (`deploy/compose.yml`, below); per-request node execution attribution, GPU inference, multi-host operation, and sharded model execution remain separate gates. Those are separate acceptance gates in NEXT_TODO.md.
+
+### Cancellation on the mock stack
+
+`deploy/compose.yml` runs the same `deploy/smoke.py` against the test-only mock Ollama
+(`deploy/mock_ollama.py`). There the smoke also sets `SMOKE_MOCK_OLLAMA_URL=http://mock-ollama:11434`:
+the cancellation streams carry the text `[mock-slow-stream]`, which makes the mock stream 400 small chunks
+50 ms apart (about 20 s) instead of answering at once. Because the generation would still be running,
+an 8 s wait for each next slot cannot pass unless cancellation works end to end. The mock counts the slow
+streams it started and the ones whose reader closed the connection early (`GET /mock/stats`, private
+compose network only), and the smoke requires the two counts to be equal: the node closed its Ollama
+request for every stream the client dropped. Mutation checks (2026-11-08): a gateway that never frees a
+key's slot, a gateway that does not send `cancel_job` to the node, a Python node that ignores
+`cancel_job`, and a gateway that leaves out `data: [DONE]` each make the smoke fail.
 
 ## Related tests
 

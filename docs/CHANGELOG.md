@@ -1,3 +1,15 @@
+## 2026-11-08 - Docker smoke test: streaming, /api/generate and dropped streams
+
+### Added
+- `deploy/smoke.py` checks streamed answers: OpenAI SSE for `/v1/chat/completions` (text, `finish_reason`, the `include_usage` chunk, `data: [DONE]` last) and `/v1/completions`, Ollama NDJSON for `/api/chat` and `/api/generate` (last object `done: true`), and `/api/generate` without streaming.
+- `deploy/smoke.py` checks cancellation: it opens the per-key concurrency limit plus two streams one after another and drops each after its first text chunk. Each must get a slot within 8 s, the node's in-flight count must return to 0, and a normal request must then complete.
+- `deploy/mock_ollama.py` (test only): a slow-stream mode for requests containing `[mock-slow-stream]` (about 20 s), and `GET /mock/stats` with the slow streams started and closed early. `deploy/compose.yml` passes `SMOKE_MOCK_OLLAMA_URL` to the smoke, which then also requires the node to have closed its Ollama request for every dropped stream.
+- See [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
+
+### Verification
+- The real Go gateway, mock Ollama and each node run natively in the cloud container: 28/28 with the Python, Go, Rust and TypeScript nodes, 33/33 with node approval on. Without `SMOKE_MOCK_OLLAMA_URL` the mock check is an INFO line (27/27).
+- Four mutants each make the smoke fail: a gateway that never frees a key's slot, a gateway that sends no `cancel_job`, a Python node that ignores `cancel_job`, and a gateway that leaves out `data: [DONE]`. The C++ node and the Docker runs (mock stack and real model) have not run yet.
+
 ## 2026-11-08 - Distributed inference: node identity from a SPIFFE ID in the certificate
 
 ### Changed

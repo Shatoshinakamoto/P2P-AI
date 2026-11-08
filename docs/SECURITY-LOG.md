@@ -1,3 +1,12 @@
+## 2026-11-08 — Smoke test proves dropped streams free their capacity
+- **Type:** hardening (test coverage)
+- **CVE / CWE / advisory:** none. CWE-400, CWE-770; OWASP API4:2023.
+- **Severity:** not scored (no defect found; this adds a regression gate)
+- **Affected:** `deploy/smoke.py`, `deploy/mock_ollama.py` (test only), `deploy/compose.yml` (smoke environment).
+- **What changed:** the integration smoke now drops streams mid-answer and requires the key's gateway slot, the node's job slot and (on the mock stack) the node's Ollama request to be released at once. Before, nothing end to end showed that a client that goes away stops holding capacity, so a regression would let a few dropped requests deny service to a key or a node. The smoke's new HTTP client verifies https with the default trust store, bounds every streamed read (4 MiB, 60 s per read) and validates `SMOKE_GATEWAY` and `SMOKE_MOCK_OLLAMA_URL` as http(s) URLs. The mock's counters carry no secret and are served only on the private compose network.
+- **Why it is secure now:** a release that leaks slots on cancellation fails the smoke (NIST SP 800-53 SC-5, SI-6 as a test). This is not a compliance claim.
+- **Verification:** natively against the real gateway: 28/28 with the Python, Go, Rust and TypeScript nodes, 33/33 with approval on; 4 of 4 mutants caught (slot leak, no `cancel_job`, node ignoring `cancel_job`, missing `[DONE]`). Docker runs pending.
+
 ## 2026-11-08 — Node identity from the certificate's SPIFFE ID instead of its common name
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-295, CWE-290, CWE-170.

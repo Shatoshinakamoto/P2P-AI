@@ -85,7 +85,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] Same Docker run on Linux Docker Engine, and on a clean checkout on Windows and Linux. (NEXT_TODO P0.4, A7)
 - [x] Machine-readable test report (JSON or JUnit) with commit, OS, tool versions, model digest and backend. Done 2026-11-08 as JSON for `docker-node`, `docker-p2p` and `docker-sharded` (`--report`, [commands/p2p-test-report.md](commands/p2p-test-report.md)); JUnit can be added when CI returns. (NEXT_TODO P0.2, P0.4)
 - [~] Request attribution: one correlation id seen in gateway, node and Ollama for a test request. The Go gateway logs a request id and the job id and sends the id to HTTP nodes (2026-11-08); nodes do not log it yet. (NEXT_TODO P0.2, A3)
-- [ ] Streaming, Ollama `/api/generate` and cancellation in the Docker test. (NEXT_TODO P0.2)
+- [~] Streaming, Ollama `/api/generate` and cancellation in the Docker test. (NEXT_TODO P0.2) Added to `deploy/smoke.py` 2026-11-08: SSE and NDJSON streams of all four inference APIs, and dropped streams freeing the key's and the node's slots, proved against the mock's slow stream; 28/28 natively with the real gateway and the Python, Go, Rust and TypeScript nodes. Open: the Docker runs ([commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md)).
 - [ ] Negative tests in Docker: bad signature, wrong key, expired or replayed command, unknown model, stale node. (NEXT_TODO P0.2)
 - [ ] Restart and key-rotation tests for node and gateway. (NEXT_TODO P0.2)
 - [ ] Real browser (Playwright) test through the P2P route, including that the browser cannot reach Ollama. (NEXT_TODO P0.3, A5)
