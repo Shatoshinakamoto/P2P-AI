@@ -159,7 +159,9 @@ standard. Formal compliance requires an assessment.
    | `GATEWAY_NODE_QUARANTINE_SEC` | seconds | `30` | 1-86400 | how long a node with 3 failures in a row is skipped |
    | `GATEWAY_NODE_MAX_INFLIGHT` | integer | `0` | 0-100000 | per-node cap on concurrent requests; `0` = no cap (the node's own limits still apply) |
 
-   Out-of-range values stop start-up with a clear error.
+   Out-of-range values stop start-up with a clear error. The admin GUI's config wizard
+   ([gateway-admin-gui.md](gateway-admin-gui.md)) offers the same three settings with the same
+   ranges, under "nodes".
 
 2. See why a node would be chosen:
 
