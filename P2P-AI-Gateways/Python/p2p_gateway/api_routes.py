@@ -41,7 +41,8 @@ import aiohttp
 from aiohttp import web
 
 from .options import check_options
-from .core import MODEL_NAME_RE, estimate_tokens, gzip_body, may_use, model_base, model_vram_gb, sign_request, validate_messages
+from .core import (MODEL_NAME_RE, estimate_tokens, gzip_body, may_use, meets_trust, model_base, model_vram_gb, sign_request,
+                   validate_messages)
 
 log = logging.getLogger("p2p-gateway")
 
@@ -240,11 +241,15 @@ class ApiRoutesMixin:
         """Models that an online node with fewer than 3 failures and enough memory serves now, filtered by key.
 
         A node past its heartbeat timeout drops out at once (stale-node expiry), as routing stops using it.
+        Security: only nodes at or above the key's min_trust count, so a key never sees a model that only lower-trust
+        nodes serve (gateway-trust-levels.md, NIST AC-4); then the key's model allow-list (may_use, OWASP API5).
         """
         agg: Dict[str, Dict[str, Any]] = {}
         for n in list(self.registry.nodes.values()):
             if not self.registry.online(n) or n.failures >= 3:
                 continue
+            if key is not None and not meets_trust(n.trust, key.min_trust):
+                continue  # SECURITY: trust filter, the same rule as routing
             for m in n.models:
                 if n.cluster != "distributed" and not n.can_serve(m, model_vram_gb(m, self.cfg.model_vram_gb)):
                     continue
@@ -350,8 +355,14 @@ class ApiRoutesMixin:
             raise ApiError(503, "gateway busy", "overloaded", 1)
         if key.role != "admin" and self.key_inflight.get(key.id, 0) >= self.cfg.max_concurrent_per_key:
             raise ApiError(429, "too many concurrent requests", "concurrency_limit", 1)
-        cands = self.registry.candidates(q["model"], model_vram_gb(q["model"], self.cfg.model_vram_gb))
+        # SECURITY: embeddings carry the client's text too, so they follow the chat trust rule: nodes at or above the
+        # required level only, no fallback to a lower level (NIST AC-4, SC-24).
+        trust = self.required_trust(request, key)
+        need = model_vram_gb(q["model"], self.cfg.model_vram_gb)
+        cands = self.registry.candidates(q["model"], need, trust)
         if not cands:
+            if trust != "public" and self.registry.candidates(q["model"], need, "public"):
+                raise ApiError(503, "no node at the required trust level is available", "no_eligible_node", 2)
             raise ApiError(503, "no capacity for this model", "no_capacity", 2)
         self.global_inflight += 1
         self.key_inflight[key.id] = self.key_inflight.get(key.id, 0) + 1

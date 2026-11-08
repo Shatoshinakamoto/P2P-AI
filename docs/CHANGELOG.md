@@ -244,6 +244,18 @@
 - Docker in a cloud container, same commit: `deploy/compose.yml` with the Python node, approval off 18/18 and approval on 23/23 (images built through the sandbox proxy with harness-only Dockerfile copies; the Go node image needs Alpine packages the sandbox cannot reach, so it ran on the PC).
 - Rebased onto main `62ffe2e` before merging (#68, #72; the wizard schema gained `GATEWAY_WORKSPACE_SYNC`); Go tests pass again on the merged code.
 
+## 2026-11-08 - Trust levels in the Python gateway
+
+### Added
+- `P2P-AI-Gateways/Python` now has the trust levels the TypeScript and Rust gateways got in PR #69 ([features/gateway-trust-levels.md](features/gateway-trust-levels.md)): `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST`, the private static node, `POST /v1/admin/nodes/{id}/trust`, key `min_trust` (state file too), the `X-P2P-Trust` header, the filter on every routing stage, 503 `no_eligible_node`, `trust` on jobs and in `GET /v1/status`. The live catalog (`/v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, `/api/show`) lists only models that nodes at or above the key's level serve, and embeddings follow the chat routing rule.
+- `P2P-AI-Gateways/Python/tests/test_trust.py`: 8 tests.
+
+### Fixed
+- Python gateway: the maintenance loop iterated over the live node table while it waited on the local Ollama, so a node that registered at that moment raised `RuntimeError: dictionary changed size during iteration` and that pass skipped the rebalance and the key save. It now iterates over a snapshot.
+
+### Changed
+- [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) section 9, [public-network.md](public-network.md), [MASTER-TODO.md](MASTER-TODO.md) section 12, the gateway README parity matrix, the Python README and `.env.example`: Python is listed as done; only the Go gateway remains.
+
 ## 2026-11-08 - Go gateway and Go node: copy a project workspace to a node (slice D1)
 
 ### Added
