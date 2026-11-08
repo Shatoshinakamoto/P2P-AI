@@ -68,6 +68,10 @@ services:
       GATEWAY_STATE_FILE: /data/gateway-state.json
       # Optional Prometheus /metrics behind its own token (>= 16 chars, not the admin key).
       GATEWAY_METRICS_TOKEN: ${GATEWAY_METRICS_TOKEN:-}
+      # JSON log lines for a log collector, and one access-log line per request with its request
+      # id (NIST AU-3, AU-12). Prompts, tokens and keys are never logged.
+      GATEWAY_LOG_FORMAT: ${GATEWAY_LOG_FORMAT:-json}
+      GATEWAY_ACCESS_LOG: ${GATEWAY_ACCESS_LOG:-true}
     ports:
       # API: loopback unless the operator opens it (a reverse proxy usually sits in front).
       - "${GATEWAY_API_BIND:-127.0.0.1}:${GATEWAY_API_PORT:-8080}:8080"

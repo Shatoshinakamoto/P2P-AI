@@ -93,6 +93,8 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | boolean | `true` | `true`, `false` | no | Keep `true` when nodes belong to other people. |
 | `GATEWAY_NODE_ALLOWED_PEERS` | list | empty | 40-hex peer ids, comma-separated | no | Optional allow-list on top of approval. |
 | `GATEWAY_METRICS_TOKEN` | **secret** | empty | 16+ characters, not the admin key | no | Turns on `/metrics` behind this token ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
+| `GATEWAY_LOG_FORMAT` | string | `json` | `json`, `text` | no | Log line format. JSON suits a log collector (NIST AU-3). |
+| `GATEWAY_ACCESS_LOG` | boolean | `true` | `true`, `false` | no | One line per request with method, path, status, duration and request id (`X-Request-Id`). Keep it on for audit (AU-12). |
 | `GATEWAY_API_BIND` | IP | `127.0.0.1` | an address of this host | no | Where the API is published. Open it (`0.0.0.0`) only behind a firewall or reverse proxy. |
 | `GATEWAY_API_PORT` | port | `8080` | 1-65535 | no | Host port for the API. |
 | `GATEWAY_NODE_BIND` | IP | `0.0.0.0` | an address of this host | no | Where the node port is published. Narrow it to one interface where you can. |
