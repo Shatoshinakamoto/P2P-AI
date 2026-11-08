@@ -954,10 +954,11 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		// Capability record v1 listing (docs/platform-roadmap.md section 3). Any API key may
 		// read it: it shows what a request can ask for, like /v1/models. Peer ids, endpoints and
 		// hardware stay admin-only (/v1/admin/nodes/attached).
-		if _, e := g.auth(ip, r, false); e != nil {
+		k, e := g.auth(ip, r, false)
+		if e != nil {
 			return e
 		}
-		return ok(w, g.peerCapabilities())
+		return ok(w, g.peerCapabilities(k))
 	case m == "GET" && p == "/api/version":
 		if _, e := g.auth(ip, r, false); e != nil {
 			return e
@@ -1046,14 +1047,31 @@ func strList(v any, max int) ([]string, bool) {
 
 // peerCapabilities lists the online, routable nodes with their capability record v1.
 // Nodes without a record are listed with "platform": null so clients can see they exist.
-func (g *Gateway) peerCapabilities() Map {
+//
+// Security: the same node and model rules as the model lists (api_models.go catalog), so
+// this listing never shows what routing would refuse. Offline, quarantined and drained
+// nodes are left out (scheduler.go inServiceLocked; NIST SI-17), and under
+// GATEWAY_MODEL_CATALOG_FILE a node lists only catalog models it holds with the pinned
+// digest (models_catalog.go catalogReasonLocked; CWE-345, ADR-005). A key limited to some
+// models sees only those, as in GET /v1/models (MayUse; CWE-639, CWE-204).
+func (g *Gateway) peerCapabilities(k *APIKey) Map {
 	g.Reg.mu.Lock()
 	data := []Map{}
+	now := g.Reg.clock()
 	for _, n := range g.Reg.Nodes {
-		if !g.Reg.online(n) || n.Failures >= 3 {
+		// SECURITY: scheduler node state, not the old "fewer than three failures" rule,
+		// which no longer quarantines a node.
+		if !g.Reg.inServiceLocked(n, now) {
 			continue
 		}
-		models := append([]string{}, n.Models...)
+		models := []string{}
+		for _, m := range n.Models {
+			// SECURITY: under the catalog, unlisted models and other digests are not offered;
+			// a model-limited key sees only the models it may use.
+			if k.MayUse(m) && g.Reg.catalogReasonLocked(n, m) == "" {
+				models = append(models, m)
+			}
+		}
 		var plat any
 		if n.Platform != nil {
 			plat = n.Platform

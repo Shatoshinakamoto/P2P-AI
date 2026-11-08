@@ -6,6 +6,7 @@
 - Admin `POST /api/pull` with a catalog: only catalog models (404 otherwise), and the pinned digest is always the one signed. A request without `digest` uses the pin, and a different `digest` gets 400.
 - Admin `POST /api/pull` to attached peers marks each peer `provisioning` while it loads. A success counts as settling for automatic provisioning, and it clears an earlier refusal by that node for that digest.
 - Automatic provisioning now sends `load_model` through the same helper as `/api/pull` (`nodeAttach.loadModel`). The duplicate helper was removed.
+- `GET /v1/peers/capabilities` (from #49, merged into this branch with main `d7350fc`) follows the same rules: quarantined and drained peers are left out, under a catalog a peer lists only catalog models it holds with the pinned digest, and a model-limited key sees only its models. It used the old "fewer than three failures" rule, which no longer quarantines a node ([features/peer-capabilities.md](features/peer-capabilities.md)).
 
 ### Verification
 - `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `catalog_routes_test.go` (3 tests) covers:
@@ -13,6 +14,7 @@
   - lists, `/api/show`, `/api/tags` and embeddings under a catalog, including an HTTP node that reports no digest and a swapped local digest;
   - pull under a catalog: unlisted model, a digest other than the pin, the pin used when none is given, `provisioning` during the load, settling afterwards, and the cleared refusal.
 - `TestModelCatalogStaleNodeExpiry` now quarantines the node with three real failures.
+- `TestModelListFollowsNodeState` and `TestModelListUnderCatalog` also check `GET /v1/peers/capabilities`; removing any of its three new filters (node state, catalog, key allow-list) makes them fail (3 of 3 mutation checks).
 - Mutation checks: removing the catalog filter, the node-state filter, the embeddings catalog check, either pull catalog check, the provisioning mark or the settling note makes a test fail (8 of 8).
 - Real binaries in the cloud build container, not Docker, 2026-11-08 (code `88a787f` on main `0793f93`). The Go gateway and the Go node were built from that commit; the mock Ollama of `deploy/mock_ollama.py` ran on loopback. Settings as in `deploy/compose.yml` with `GATEWAY_NODE_REQUIRE_APPROVAL=true`:
   - no catalog: `deploy/smoke.py` 23/23;

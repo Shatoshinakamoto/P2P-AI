@@ -2,9 +2,9 @@
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-345 (insufficient verification of data authenticity), CWE-204 (observable response discrepancy), CWE-770 (duplicate downloads). NIST SI-17 (fail-safe). No CVE.
 - **Severity:** not scored. Before this change, with a catalog set, `/v1/models` and `/api/show` could still list models that routing refuses: models not in the catalog, or held with another digest. An admin `/api/pull` could sign a digest that a node reported instead of the operator's pin. Quarantined and drained nodes stayed listed.
-- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/api_models.go` (`catalog`), `api_embeddings.go`, `api_pull.go` (`pull`), `models_catalog.go` (`provision`, `noteAdminLoad`, `attachedNode`), `scheduler.go` (`inServiceLocked`).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/api_models.go` (`catalog`), `api_embeddings.go`, `api_pull.go` (`pull`), `models_catalog.go` (`provision`, `noteAdminLoad`, `attachedNode`), `scheduler.go` (`inServiceLocked`), `server.go` (`peerCapabilities`).
 - **What changed:**
-  - The model lists use the scheduler's node state and the catalog check that routing uses.
+  - The model lists use the scheduler's node state and the catalog check that routing uses. So does `GET /v1/peers/capabilities`, which arrived from main with the old failure-count rule and showed every model to every key; it now applies the key's model allow-list too (CWE-639).
   - Embeddings refuse models outside the catalog with the same 404 as an unknown model.
   - `/api/pull` under a catalog accepts only listed models and always signs the pinned digest.
   - Admin loads mark the node `provisioning` and settle the model, so automatic provisioning does not start a second download.

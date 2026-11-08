@@ -7,6 +7,7 @@ package gateway
 // Security properties checked:
 //   - NIST SI-17: a quarantined or drained node leaves the model list at once, the same moment
 //     routing stops using it; a node that is only busy stays listed.
+//     GET /v1/peers/capabilities follows the same node states, catalog and key allow-list rules.
 //   - CWE-494 / CWE-345: under GATEWAY_MODEL_CATALOG_FILE the list, /api/show and embeddings
 //     only offer allow-listed models that a node holds with the pinned digest; others are 404.
 //   - CWE-494 / CWE-829: an admin pull under a catalog is limited to allow-listed models and
@@ -20,6 +21,22 @@ import (
 	"time"
 )
 
+// peerModels returns GET /v1/peers/capabilities as "name=model,model" entries joined by ";".
+func peerModels(t *testing.T, e *env, key string) string {
+	t.Helper()
+	r := e.call("GET", "/v1/peers/capabilities", key, nil)
+	eq(t, r.status, 200, r.text)
+	var out []string
+	for _, d := range r.json["data"].([]any) {
+		var ms []string
+		for _, m := range d.(Map)["models"].([]any) {
+			ms = append(ms, modelBase(m.(string)))
+		}
+		out = append(out, d.(Map)["name"].(string)+"="+strings.Join(ms, ","))
+	}
+	return strings.Join(out, ";")
+}
+
 // A node leaves the model list when the scheduler takes it out of service, and comes back when
 // an admin clears it. Busy nodes at GATEWAY_NODE_MAX_INFLIGHT stay listed.
 func TestModelListFollowsNodeState(t *testing.T) {
@@ -28,6 +45,9 @@ func TestModelListFollowsNodeState(t *testing.T) {
 	user := e.userKey(-1)
 	listed := func() string { return strings.Join(modelIDs(e.call("GET", "/v1/models", user, nil)), ",") }
 	eq(t, listed(), "m", "in service")
+	if !strings.HasSuffix(peerModels(t, e, user), "=m") {
+		t.Fatalf("capability listing in service: %s", peerModels(t, e, user))
+	}
 	var n *Node
 	e.gw.Reg.mu.Lock()
 	for _, x := range e.gw.Reg.Nodes {
@@ -45,6 +65,7 @@ func TestModelListFollowsNodeState(t *testing.T) {
 
 	eq(t, e.call("POST", "/v1/admin/nodes/state", adminKey, Map{"node": "n1", "state": StateDraining}).status, 200, "drain")
 	eq(t, listed(), "", "drained node leaves the list")
+	eq(t, peerModels(t, e, user), "", "drained node leaves the capability listing")
 	eq(t, e.call("POST", "/v1/admin/nodes/state", adminKey, Map{"node": "n1", "state": StateReady}).status, 200, "clear")
 	eq(t, listed(), "m", "cleared node is back")
 
@@ -53,6 +74,7 @@ func TestModelListFollowsNodeState(t *testing.T) {
 	}
 	eq(t, e.gw.Reg.State(n), StateQuarantined, "quarantined")
 	eq(t, listed(), "", "quarantined node leaves the list")
+	eq(t, peerModels(t, e, user), "", "quarantined node leaves the capability listing")
 	eq(t, e.call("GET", "/v1/models/m", user, nil).status, 404, "and its model id")
 }
 
@@ -82,6 +104,22 @@ func TestModelListUnderCatalog(t *testing.T) {
 	tags := e.call("GET", "/api/tags", user, nil).json["models"].([]any)
 	eq(t, len(tags), 1, "/api/tags follows the catalog")
 	eq(t, e.call("POST", "/v1/embeddings", user, Map{"model": "free", "input": "x"}).status, 404, "embeddings: unlisted model")
+	// The capability listing offers the same models: the local Ollama only m, the HTTP node none.
+	caps := peerModels(t, e, user)
+	for _, entry := range strings.Split(caps, ";") {
+		if ms := entry[strings.Index(entry, "=")+1:]; ms != "" && ms != "m" {
+			t.Fatalf("capability listing offers models outside the catalog: %s", caps)
+		}
+	}
+	if !strings.Contains(caps, "=m") {
+		t.Fatalf("capability listing lost the catalog model: %s", caps)
+	}
+	// A key limited to other models does not see m there either (same rule as /v1/models).
+	scoped := e.call("POST", "/v1/admin/keys", adminKey, Map{"name": "scoped", "models": []string{"not-m"}})
+	eq(t, scoped.status, 201, "create the model-limited key")
+	if c := peerModels(t, e, scoped.json["key"].(string)); strings.Contains(c, "=m") {
+		t.Fatalf("model-limited key sees other models in the capability listing: %s", c)
+	}
 	if st := e.call("POST", "/v1/embeddings", user, Map{"model": "m", "input": "x"}).status; st == 404 {
 		t.Fatalf("embeddings: a listed model must not be 404")
 	}
