@@ -1,3 +1,23 @@
+## 2026-11-08 - Restart and key-rotation Docker test
+
+### Added
+- `scripts/p2p.py docker-restart [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`, with `deploy/compose.restart.yml` and `deploy/smoke_restart.py`. See [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md) and [configuration/compose-restart.md](configuration/compose-restart.md). The smoke runs once per phase and the runner changes the stack in between:
+  - **Gateway restarted** with its volumes: the node attaches again under the same name (same identity, new session), the gateway's node key is unchanged, and a user key created before the restart still works.
+  - **Gateway key rotated** (its node-signing seed deleted): the node, which still trusts the old key, refuses every job of the new gateway; requests get 5xx and nothing reaches its Ollama.
+  - **Node restarted:** it reads the new gateway key, keeps its identity and serves again.
+  - **Node key rotated** (its identity seed deleted): it is a new peer with another name, the old record goes offline and stays offline, and the new peer serves.
+  - In every phase after the first, the mock Ollama's generation count must not have moved while the stack was changed, so no job is replayed across a restart.
+- Suite F in [manual-test-procedure.md](manual-test-procedure.md); five runner tests in `scripts/test_p2p_runner.py`.
+
+### Changed
+- `deploy/Dockerfile.node` (test-tools image): copies `deploy/smoke_restart.py`.
+- NEXT_TODO P0.2 restart and key-rotation items and MASTER-TODO section 2 "Restart and key-rotation tests" are now in progress ([~]).
+
+### Verification
+- Docker in the cloud container, Python node, `--no-build`: all five phases passed (34 checks), and nothing was left behind.
+- Four mutants each fail the test, each in the phase meant to catch it: the gateway without `GATEWAY_STATE_FILE` (gateway restarted: the old user key gets 401), a gateway that makes a new node key at every start (gateway restarted), a Python node without the signature check (gateway key rotated: the jobs get 200 and reach Ollama), and a Python node that makes a new identity at every start (node restarted).
+- Not yet run: the Go, Rust, TypeScript and C++ node images in Docker, and the PC.
+
 ## 2026-11-08 - Negative Docker test: forged commands, rogue nodes and a stale node
 
 ### Added

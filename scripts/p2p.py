@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """One cross-platform entry point for P2P-AI setup, tests and local stacks.
 
-Commands: setup, doctor, test, docker-node, docker-p2p, docker-multi, docker-negative, docker-sharded, matrix,
-stack-up and stack-down (docs/commands/p2p-docker-smoke.md, docs/commands/p2p-docker-multi.md,
-docs/commands/p2p-docker-negative.md,
+Commands: setup, doctor, test, docker-node, docker-p2p, docker-multi, docker-negative, docker-restart,
+docker-sharded, matrix, stack-up and stack-down (docs/commands/p2p-docker-smoke.md,
+docs/commands/p2p-docker-multi.md, docs/commands/p2p-docker-negative.md, docs/commands/p2p-docker-restart.md,
 docs/commands/p2p-docker-sharded.md, docs/commands/p2p-test-report.md).
 
 Inputs: command-line options (allow-listed before use) and the local tool chain (git, docker).
@@ -531,6 +531,9 @@ MULTI_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deplo
 # The phases of deploy/smoke_multi.py, in the order docker_multi runs them.
 MULTI_PHASES = ("both", "b-ollama-down", "b-node-down", "b-back")
 NEGATIVE_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deploy/compose.negative.yml")]
+RESTART_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deploy/compose.restart.yml")]
+# The gateway's node-signing key on its volume, as the keytool service mounts it (deploy/compose.restart.yml).
+RESTART_GATEWAY_KEY = "/gw/gateway-node.key"
 # Variables that must not reach an isolated test project from the caller's environment.
 ISOLATED_ENV_DROP = ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY", "GATEWAY_NODE_REQUIRE_APPROVAL",
                      "NODE_LANG", "P2P_MODEL", "P2P_MODEL_B", "P2P_NODE_RAM_GB", "P2P_NODE_MAX_CPU_UTIL_PCT",
@@ -746,6 +749,93 @@ def docker_negative(keep: bool, node_lang: str = "python", logs_dir: Path | None
         return code
     finally:
         isolated_teardown(base, env, project, env_file, "test-negative", logs_dir, keep, "Negative-test stack")
+
+
+def docker_restart(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
+                   build: bool = True) -> int:
+    """Run the restart and key-rotation test (docs/commands/p2p-docker-restart.md).
+
+    deploy/compose.yml + deploy/compose.restart.yml: one gateway (API keys kept in GATEWAY_STATE_FILE), one
+    node of language ``node_lang`` and its mock Ollama. deploy/smoke_restart.py runs once per phase while
+    this function changes the stack in between:
+
+      before               nothing changed yet; prints the node's PEER= suffix
+      gateway-restarted    gateway stopped and started with its volumes
+      gateway-key-rotated  gateway stopped, its node-signing key deleted, gateway started (new key)
+      node-restarted       node stopped and started (reads the new gateway key, keeps its identity)
+      node-key-rotated     node stopped, its identity key deleted, node started (new peer)
+
+    ``build`` False uses the p2p-ai/* images already on the host (--no-build). Returns the first failing
+    step's exit code, 0 when every phase passes.
+
+    Security: as docker_multi (isolated_project, isolated_teardown); no host port is published. The key
+    files the keytool removes are fixed paths, the node's built from the allow-listed language
+    (CWE-22, CWE-73); the peer suffix from the first phase is allow-list checked before it is passed on
+    (CWE-20). A missing key file fails the step (``rm`` without -f), so a rotation is never assumed.
+    """
+    # SECURITY: allow-list; the value becomes part of an image tag, a Dockerfile path and a key path (CWE-22, CWE-73).
+    if node_lang not in NODE_LANGS:
+        print("Invalid node language. Use one of: " + ", ".join(NODE_LANGS), file=sys.stderr)
+        return 2
+    project, env_file, env = isolated_project("p2p-ai-restart-", node_lang)
+    print(f"Isolated restart-test Docker project: {project} (node language: {node_lang})", flush=True)
+    base = ["docker", "compose", "-p", project, *RESTART_COMPOSE, "--env-file", str(env_file)]
+    # --no-deps: a one-shot container must never start or recreate a service this test stopped on purpose.
+    tool = base + ["--profile", "test-restart", "run", "--rm", "--no-deps"]
+    services = ["gateway", "mock-ollama", "node"]
+    node_key = f"/node/node-{node_lang}.key"
+    try:
+        code = run(base + ["--profile", "test-restart", "config", "--quiet"], env=env)
+        if code:
+            return code
+        if build:
+            code = run(base + ["--profile", "test-restart", "build"], env=env)
+            if code:
+                return code
+        code = run(base + ["up", "--no-build", "--wait", "--wait-timeout", "180", "-d"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100"] + services, env=env)
+            return code
+
+        def phase(name: str, peer: str = "") -> tuple[int, list[str]]:
+            report_phase("test")
+            extra = ["-e", "SMOKE_PEER=" + peer] if peer else []
+            got = run_capture(tool + ["-e", "SMOKE_PHASE=" + name] + extra + ["smoke-restart"], env=env)
+            if got[0]:
+                run(base + ["logs", "--tail=80"] + services, env=env)
+            return got
+
+        def restart(service: str, key_file: str = "") -> int:
+            """Stop ``service``, optionally delete one of its key files, and start it again."""
+            # `stop` sends SIGTERM: the gateway saves its state file before it exits.
+            step = run(base + ["stop", service], env=env)
+            if step == 0 and key_file:
+                step = run(tool + ["keytool", key_file], env=env)
+            if step == 0:
+                step = run(base + ["up", "--no-build", "--no-deps", "--wait", "--wait-timeout", "90", "-d", service],
+                           env=env)
+            return step
+
+        code, lines = phase("before")
+        if code:
+            return code
+        # SECURITY: only exactly 6 lowercase hex characters are passed on (CWE-20).
+        peers = [m.group(1) for m in (re.fullmatch(r"PEER=([0-9a-f]{6})", ln.strip()) for ln in lines) if m]
+        if not peers:
+            print("ERROR: the first phase did not print the node's PEER line", file=sys.stderr, flush=True)
+            return 1
+        steps = (("gateway", "", "gateway-restarted"), ("gateway", RESTART_GATEWAY_KEY, "gateway-key-rotated"),
+                 ("node", "", "node-restarted"), ("node", node_key, "node-key-rotated"))
+        for service, key_file, name in steps:
+            code = restart(service, key_file)
+            if code:
+                return code
+            code, _ = phase(name, peers[-1])
+            if code:
+                return code
+        return 0
+    finally:
+        isolated_teardown(base, env, project, env_file, "test-restart", logs_dir, keep, "Restart-test stack")
 
 
 def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path | None = None) -> int:
@@ -1188,7 +1278,7 @@ def docker_command(a: argparse.Namespace) -> int:
         options: dict = {"keep": a.keep}
         if a.command == "docker-p2p":
             options.update(model=a.model, node_lang=a.node_lang)
-        elif a.command in ("docker-multi", "docker-negative"):
+        elif a.command in ("docker-multi", "docker-negative", "docker-restart"):
             options.update(node_lang=a.node_lang, build=not a.no_build)
         elif a.command == "docker-sharded":
             options.update(net_prefix=a.net_prefix)
@@ -1204,6 +1294,8 @@ def docker_command(a: argparse.Namespace) -> int:
             code = docker_multi(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         elif a.command == "docker-negative":
             code = docker_negative(a.keep, a.node_lang, logs_dir, build=not a.no_build)
+        elif a.command == "docker-restart":
+            code = docker_restart(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         else:
             code = docker_sharded(a.keep, a.net_prefix, logs_dir)
     finally:
@@ -1250,12 +1342,19 @@ def main() -> int:
                     help="node implementation under test (default: python)")
     dn.add_argument("--no-build", action="store_true",
                     help="use the p2p-ai/* images already on this host instead of building them")
+    dr = sub.add_parser("docker-restart",
+                        help="run the restart and key-rotation Docker test (mock Ollama): gateway and node restarts, new keys")
+    dr.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
+    dr.add_argument("--node-lang", default="python", choices=NODE_LANGS,
+                    help="node implementation under test (default: python)")
+    dr.add_argument("--no-build", action="store_true",
+                    help="use the p2p-ai/* images already on this host instead of building them")
     ds = sub.add_parser("docker-sharded",
                         help="run the two-container sharded inference test (gateway-signed plan, real model, mTLS)")
     ds.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
     ds.add_argument("--net-prefix", default="10.213.77",
                     help="first three octets of the test network's /24 (default: 10.213.77)")
-    for docker_cmd in (d, dp, dm, dn, ds):
+    for docker_cmd in (d, dp, dm, dn, dr, ds):
         docker_cmd.add_argument("--report", metavar="FILE",
                                 help="also write a JSON test report to FILE (docs/commands/p2p-test-report.md)")
         docker_cmd.add_argument("--logs", metavar="DIR",
@@ -1275,7 +1374,7 @@ def main() -> int:
             return doctor()
         if a.command == "test":
             return test(a.e2e)
-        if a.command in ("docker-node", "docker-p2p", "docker-multi", "docker-negative", "docker-sharded"):
+        if a.command in ("docker-node", "docker-p2p", "docker-multi", "docker-negative", "docker-restart", "docker-sharded"):
             return docker_command(a)
         if a.command == "matrix":
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))

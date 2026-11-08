@@ -405,5 +405,80 @@ class DockerNegativeTests(unittest.TestCase):
         self.assertEqual(steps[-1], "down --volumes --remove-orphans")
 
 
+class DockerRestartTests(unittest.TestCase):
+    """docker-restart (docs/commands/p2p-docker-restart.md): phase order, key deletion, PEER hand-over, cleanup."""
+
+    def restart(self, lines, node_lang="python", fail_step="", **kw):
+        """Run docker_restart with run/run_capture faked; ``fail_step`` makes the first matching step fail."""
+        calls = []
+
+        def run(args, env=None, cwd=P2P.ROOT):
+            calls.append(("run", list(args)))
+            return 1 if fail_step and fail_step in " ".join(map(str, args)) else 0
+
+        def run_capture(args, env=None, cwd=P2P.ROOT):
+            calls.append(("phase", list(args)))
+            return 0, (lines if len([c for c in calls if c[0] == "phase"]) == 1 else [])
+
+        with mock.patch.object(P2P, "run", run), mock.patch.object(P2P, "run_capture", run_capture):
+            code = P2P.docker_restart(False, node_lang, None, **kw)
+        return code, [self.step(c) for c in calls], calls
+
+    @staticmethod
+    def step(call):
+        kind, args = call
+        if kind == "phase":
+            phase = next(a.split("=", 1)[1] for a in args if a.startswith("SMOKE_PHASE="))
+            peer = next((a for a in args if a.startswith("SMOKE_PEER=")), "")
+            return ("phase " + phase + (" " + peer if peer else "")).strip()
+        tail = args[args.index("--env-file") + 2:]
+        return " ".join(a for a in tail if a not in ("--profile", "test-restart"))
+
+    def test_bad_node_language_is_refused_before_anything_runs(self):
+        with mock.patch.object(P2P, "run") as run:
+            self.assertEqual(P2P.docker_restart(False, "../perl", None), 2)
+        run.assert_not_called()
+
+    def test_phases_run_in_order_keys_are_deleted_and_the_peer_is_passed_on(self):
+        code, steps, calls = self.restart(["restart smoke, phase before", "PEER=abc123"], node_lang="rust")
+        self.assertEqual(code, 0)
+        up = "up --no-build --no-deps --wait --wait-timeout 90 -d "
+        self.assertEqual(steps, [
+            "config --quiet", "build", "up --no-build --wait --wait-timeout 180 -d",
+            "phase before",
+            "stop gateway", up + "gateway", "phase gateway-restarted SMOKE_PEER=abc123",
+            "stop gateway", "run --rm --no-deps keytool /gw/gateway-node.key", up + "gateway",
+            "phase gateway-key-rotated SMOKE_PEER=abc123",
+            "stop node", up + "node", "phase node-restarted SMOKE_PEER=abc123",
+            "stop node", "run --rm --no-deps keytool /node/node-rust.key", up + "node",
+            "phase node-key-rotated SMOKE_PEER=abc123",
+            "down --volumes --remove-orphans"])
+        for kind, args in calls:
+            self.assertIn(str(P2P.ROOT / "deploy/compose.restart.yml"), args)
+            # Every one-shot container is --no-deps, so it cannot restart a service a step stopped.
+            if kind == "phase" or "keytool" in args:
+                self.assertIn("--no-deps", args)
+
+    def test_a_malformed_peer_line_stops_the_test_but_not_the_cleanup(self):
+        code, steps, _ = self.restart(["PEER=ABC123", "PEER=abc12$", "PEER=abc1234", "PEER_B=abc123"])
+        self.assertEqual(code, 1)
+        self.assertEqual(steps[-2:], ["phase before", "down --volumes --remove-orphans"])
+
+    def test_a_missing_key_file_stops_the_test_before_the_gateway_starts_again(self):
+        code, steps, _ = self.restart(["PEER=abc123"], fail_step="keytool /gw/gateway-node.key")
+        self.assertEqual(code, 1)
+        self.assertEqual(steps[-3:], ["stop gateway", "run --rm --no-deps keytool /gw/gateway-node.key",
+                                      "down --volumes --remove-orphans"])
+        self.assertNotIn("phase gateway-key-rotated SMOKE_PEER=abc123", steps)
+
+    def test_no_build_skips_the_build_and_secrets_stay_off_command_lines(self):
+        code, steps, calls = self.restart(["PEER=abc123"], build=False)
+        self.assertEqual(code, 0)
+        self.assertNotIn("build", steps)
+        joined = " ".join(" ".join(map(str, args)) for _, args in calls)
+        for name in ("GATEWAY_ADMIN_KEY=", "GATEWAY_ENROLL_TOKEN=", "GATEWAY_SIGNING_KEY="):
+            self.assertNotIn(name, joined)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

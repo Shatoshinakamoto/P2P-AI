@@ -1,3 +1,19 @@
+## 2026-11-08 — Restart and key-rotation test: a node refuses a gateway key it was not given
+- **Type:** hardening (test coverage)
+- **CVE / CWE / advisory:** none. CWE-345, CWE-347, CWE-294, CWE-324 (key rotation), CWE-59, CWE-732, CWE-532; OWASP API2:2023.
+- **Severity:** not scored (no defect found; this adds a regression gate)
+- **Affected:** `scripts/p2p.py` (`docker-restart`), `deploy/compose.restart.yml`, `deploy/smoke_restart.py`, `deploy/Dockerfile.node` (test-tools image only).
+- **What changed:** restarts and key changes were not tested anywhere. A Docker test now restarts the gateway and the node separately and gives each a new key:
+  - after a gateway restart the node keeps its identity and gets a new session, and API keys survive (`GATEWAY_STATE_FILE`);
+  - after a new gateway key the node refuses every job until it is given the new key and restarted, and nothing reaches its Ollama (fail closed);
+  - after a new node key the node is a new peer and the old record never comes back online;
+  - no job runs while the stack is changed, so nothing is replayed across a restart.
+
+  The test's keytool runs `rm --` on one fixed path per step (no shell, no `-f`, so a missing file fails), as user 10001 with no environment and only the two key volumes. The smoke keeps the test user key only in a 0600 file on a per-run volume, written through a new temporary file and an atomic rename, and revokes it in the last phase. Plain HTTP on the test network only (INSECURE — DEV ONLY).
+- **Why it is secure now:** a gateway that loses its keys or its node key at a restart, a node that trusts a key it was not given, a node that loses its identity at a restart, or a gateway that replays a job after a restart fails the test (NIST SP 800-53 IA-3, IA-5, SC-23, SC-24, SI-10 as a test). This is not a compliance claim.
+- **Accepted risk (documented):** a gateway key rotation stops every node until each is given the new key and restarted; nodes read the key only at start. This is the intended fail-closed behaviour; [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md) "Limitations" says so.
+- **Verification:** cloud Docker, Python node: 34/34 over five phases; 4 of 4 mutants caught (API keys not kept, new gateway key at every start, no signature check in the node, new node identity at every start); `scripts/test_p2p_runner.py` 32/32; `ruff` (default rules) clean on the new script; `gitleaks` 8.30.1 finds no leaks in the changed files. The other four node images in Docker and the PC have not run it yet.
+
 ## 2026-11-08 — Negative Docker test: forged commands and rogue nodes are refused end to end
 - **Type:** hardening (test coverage)
 - **CVE / CWE / advisory:** none. CWE-345, CWE-347, CWE-294, CWE-287, CWE-306, CWE-284, CWE-400; OWASP API2:2023.
