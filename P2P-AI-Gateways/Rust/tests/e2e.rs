@@ -851,7 +851,7 @@ fn keystore_hash_only_and_persistence() {
     std::fs::create_dir_all(&dir).unwrap();
     let f = dir.join("state.json").to_string_lossy().to_string();
     let ks = KeyStore::new(ADMIN, 100, &f);
-    let (k, secret) = ks.create("u", "user", None, None).unwrap();
+    let (k, secret) = ks.create("u", "user", None, None, None).unwrap();
     ks.record(&k.id, 3, 4);
     ks.save();
     let disk = std::fs::read_to_string(&f).unwrap();
@@ -1465,7 +1465,7 @@ fn trust_min_trust_persists_and_old_keys_get_default() {
     let f = dir.join("state.json").to_string_lossy().to_string();
     let a = KeyStore::with_min_trust(ADMIN, 100, &f, Trust::Trusted);
     let (k, _) = a
-        .create_with_trust("p", "user", None, None, Some(Trust::Public))
+        .create_with_trust("p", "user", None, None, None, Some(Trust::Public))
         .unwrap();
     a.save();
     let disk: Value = serde_json::from_str(&std::fs::read_to_string(&f).unwrap()).unwrap();

@@ -102,7 +102,8 @@ Not part of the closed set above and not in `spec/vectors.json`: a node that doe
 it and answers these types `unknown_op`, and the gateway sends them only to a node that advertises them. The Go node
 implements `workspace_*` and `archive_*` commands on folders under `workspace_root` (config key, Go only, absolute
 path, default `<temp dir>/p2pnode-workspaces`). Capabilities add
-`workspace:{features:["sync_v1", "prune_v1", "delta_v1"], max_files, max_bytes, max_file_bytes}`. Every one of these commands goes through
+`workspace:{features:["sync_v1", "prune_v1", "delta_v1"], max_files, max_bytes, max_file_bytes}`, plus `"tools_v1"` and a
+`tools` object while the workspace toolkit runs (`workspace_tool` below). Every one of these commands goes through
 policy op `WORKSPACE` (section 4) before it runs.
 
 `workspace_materialize{workspace_id, project_id, version, files:[{path, sha256, bytes, file_id}], total_bytes,
@@ -151,6 +152,24 @@ origin}` (feature `delta_v1`) sends the changes made to a copy back to the gatew
   `failed_precondition`; 400 ⇒ `invalid_argument`; other ⇒ `unavailable`.
 - Success result: `{workspace_id, version, base_manifest_sha256, manifest_sha256, files, bytes, changes:[{path,
   file_id}], deleted:[path]}`, where `manifest_sha256` is the digest (as above) of the whole tree that was walked.
+
+`workspace_tool{workspace_id, tool, arguments, timeout_ms?, origin}` (feature `tools_v1`; Go config block `mcp_host`,
+off by default) runs one tool of the node's built-in MCP toolkit in one workspace folder. While the toolkit runs,
+capabilities add `workspace.tools:{toolkit, version, manifest_sha256, read_only, network_isolated, tools:[{name,
+write}]}` (write tools are left out when `read_only`). The toolkit is `fs-workspace` 1.0.0: `list_files`, `stat_file`,
+`read_file`, `search_text` (read-only) and `write_file`, `make_directory`, `move_path`, `delete_path`; argument schemas
+are the MCP `inputSchema` of each tool (guide `docs/features/node-workspace-tools.md`).
+- Refused with `invalid_argument` unless `workspace_id` matches `[A-Za-z0-9][A-Za-z0-9._-]{0,79}` and does not start
+  with `.`, `tool` is in the pinned manifest, `arguments` is an object, and every path argument is a canonical portable
+  path as for `workspace_materialize` (or `""` where the tool means the workspace itself) not using the reserved prefix
+  `.p2p-tmp-`; `resource_exhausted` when `arguments` encode to more than 4 MiB; `permission_denied` for a write tool on a
+  read-only node; `not_found` when the folder does not exist or is a link; `unavailable` when the toolkit is not running
+  or the workspace's materialize, drop, delta or another tool call is running.
+- The deadline is `timeout_ms` (at least 1000) capped by `mcp_host.call_timeout_s`; when it passes the node sends MCP
+  `notifications/cancelled` and answers `deadline_exceeded`.
+- Success result: `{workspace_id, tool, is_error, untrusted: true, structured | text}`. A tool that ran and failed is
+  `ok: true` with `is_error: true` and `structured.error{code, message}`. `untrusted` means the result is data for the
+  model, never instructions.
 
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
@@ -205,7 +224,9 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file, sandbox_socket (Go node only).
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. Go node only: workspace_root (section 3.4), sandbox_socket,
+mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
+`workspace_tool`; guide `docs/features/node-workspace-tools.md`).
 
 `enroll_token_file` (string, default empty; all five nodes): path of a file holding the gateway enrollment token
 (16-512 visible ASCII characters, surrounding whitespace ignored; relative paths resolve next to the config). When set,

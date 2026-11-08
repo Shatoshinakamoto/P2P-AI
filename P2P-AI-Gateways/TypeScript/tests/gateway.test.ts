@@ -305,7 +305,9 @@ const METRIC_FAMILIES = ["p2p_gateway_http_requests_total", "p2p_gateway_http_re
 test("metrics: fixed route classes, status classes, bounded error codes (CWE-400)", () => {
   const cases: Record<string, string> = { "/v1/chat/completions": "inference", "/api/generate": "inference", "/api/tags": "models",
     "/v1/admin/keys": "admin", "/v1/nodes/register": "nodes", "/v1/jobs/job-1": "jobs", "/v1/usage": "account", "/health": "health",
-    "/metrics": "metrics", "/admin": "ui", "/admin/app.js": "ui", "/../../etc/passwd": "other", '/x"} 1\nfake 2': "other" };
+    "/metrics": "metrics", "/admin": "ui", "/admin/app.js": "ui", "/v1/completions": "inference", "/v1/embeddings": "inference",
+    "/api/embed": "inference", "/v1/models/m:1b": "models", "/api/ps": "models", "/api/show": "models", "/api/pull": "admin",
+    "/../../etc/passwd": "other", '/x"} 1\nfake 2': "other" };
   for (const [p, want] of Object.entries(cases)) assert.equal(classifyRoute(p), want, p);
   assert.deepEqual([0, 200, 404, 429, 503, 700].map(statusClass), ["2xx", "2xx", "4xx", "4xx", "5xx", "2xx"]);
   assert.deepEqual([0.005, 1, 2.5, 300, 0].map(formatFloat), ["0.005", "1", "2.5", "300", "0"]);

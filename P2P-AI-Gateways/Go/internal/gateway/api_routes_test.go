@@ -49,6 +49,7 @@ type ollamaMock struct {
 	deletes    int
 	pullDigest string // digest /api/tags reports for a pulled model
 	deleteCode int    // non-zero: /api/delete answers this status
+	tagsCode   int    // non-zero: /api/tags answers this status
 }
 
 func newOllamaMock(t *testing.T, models ...string) *ollamaMock {
@@ -65,6 +66,10 @@ func newOllamaMock(t *testing.T, models ...string) *ollamaMock {
 		enc := json.NewEncoder(w)
 		switch r.URL.Path {
 		case "/api/tags":
+			if o.tagsCode != 0 {
+				w.WriteHeader(o.tagsCode)
+				return
+			}
 			enc.Encode(Map{"models": o.tags})
 		case "/api/show":
 			enc.Encode(Map{"modelfile": "FROM /root/.ollama/models/blobs/secret-path", "license": "big license",
@@ -495,10 +500,20 @@ func TestPullLocal(t *testing.T) {
 	eq(t, strings.Join(modelIDs(e.call("GET", "/v1/models", user, nil)), ","), "fresh", "undeleted model not routed")
 	e.gw.RefreshLocal()
 	eq(t, strings.Join(modelIDs(e.call("GET", "/v1/models", user, nil)), ","), "fresh", "still not routed after a refresh")
-	// The admin pulls the right content under that name: it is routed again.
+	// SECURITY: a pull whose digest cannot be read back is treated as failed, not trusted (CWE-494).
 	o.mu.Lock()
 	o.pullDigest = d
+	o.tagsCode = 500
 	o.mu.Unlock()
+	r = e.call("POST", "/api/pull", adminKey, Map{"model": "unv", "digest": d, "local": true})
+	eq(t, r.status, 502, "unverifiable pull fails")
+	eq(t, r.json["results"].([]any)[0].(Map)["error"], "digest_unverified", "unverified reported")
+	o.mu.Lock()
+	o.tagsCode = 0
+	o.mu.Unlock()
+	e.gw.RefreshLocal()
+	eq(t, strings.Join(modelIDs(e.call("GET", "/v1/models", user, nil)), ","), "fresh", "unverified model not routed")
+	// The admin pulls the right content under that name: it is routed again.
 	eq(t, e.call("POST", "/api/pull", adminKey, Map{"model": "third", "digest": d, "local": true}).status, 200, "good pull")
 	eq(t, strings.Join(modelIDs(e.call("GET", "/v1/models", user, nil)), ","), "fresh,third", "verified model routed")
 
