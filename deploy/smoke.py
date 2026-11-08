@@ -8,6 +8,8 @@ gateway believes only those limits, and revokes the approval at the end), SMOKE_
 runs the sandbox runner with GATEWAY_EXEC=all: the smoke then runs jobs through POST /v1/runs and checks
 the evidence, the artifact and the isolation: no network, read-only root, not root, timeouts, no leftover
 processes).
+With the node routed it also checks the catalog and API routes (api_route_checks): /v1/models, /api/ps,
+/api/show, /v1/completions, /v1/embeddings, /api/pull refused for a user key, and a model-limited key.
 Exit 0 only if every check passes. Secrets are never printed.
 
 Security: this is a test client. It talks only to the gateway named in SMOKE_GATEWAY, sends the admin key
@@ -208,6 +210,42 @@ def check_runs(uk):
     check("a shell string instead of argv is refused (400)", s == 400, (s, raw[:200]))
 
 
+def api_route_checks(uk):
+    """Checks for the Go gateway's catalog and API routes (docs/features/gateway-api-routes.md).
+
+    Runs with the smoke user key while the node is routed. Security: also checks that a key limited
+    to another model neither lists nor calls MODEL (same 404 as an unknown model, CWE-639) and that
+    a user key cannot pull (admin only, NIST AC-6). The limited key is revoked at the end.
+    """
+    s, raw = call("GET", "/v1/models", uk)
+    ids = [m.get("id") for m in js(raw).get("data", [])]
+    check("live /v1/models lists the routed model", s == 200 and MODEL in ids, (s, ids))
+    s, raw = call("GET", "/api/ps", uk)
+    check("/api/ps lists the routed model", s == 200 and MODEL in [m.get("name") for m in js(raw).get("models", [])], (s, raw))
+    s, raw = call("POST", "/api/show", uk, {"model": MODEL})
+    check("/api/show answers without the modelfile", s == 200 and "modelfile" not in js(raw), (s, raw))
+    s, raw = call("POST", "/v1/completions", uk, {"model": MODEL, "prompt": "Say hello.", "max_tokens": 16})
+    txt = ((js(raw).get("choices") or [{}])[0]).get("text", "")
+    check("/v1/completions returns text through the node", s == 200 and bool(txt.strip()), (s, raw))
+    s, raw = call("POST", "/v1/embeddings", uk, {"model": MODEL, "input": "hello"})
+    # Attached nodes have no embedding command yet: a clear 503, or vectors if an HTTP node serves it.
+    check("/v1/embeddings answers vectors or a clear 503 for attached-only models",
+          (s == 200 and js(raw).get("data")) or (s == 503 and b"offers embeddings" in raw), (s, raw))
+    s, _ = call("POST", "/api/pull", uk, {"model": MODEL, "local": True})
+    check("user key cannot pull (403)", s == 403, s)
+    s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke-scoped", "models": ["not-" + MODEL]})
+    sk, skid = js(raw).get("key", ""), js(raw).get("id", "")
+    try:
+        s1, raw1 = call("GET", "/v1/models", sk)
+        s2, _ = call("POST", "/v1/chat/completions", sk,
+                     {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "stream": False})
+        check("key limited to another model neither lists nor calls it (404)",
+              s1 == 200 and js(raw1).get("data") == [] and s2 == 404, (s1, s2))
+    finally:
+        if skid:
+            call("DELETE", f"/v1/admin/keys/{skid}", ADMIN)
+
+
 def main() -> int:
     if not ADMIN or not MODEL:
         print("GATEWAY_ADMIN_KEY and SMOKE_MODEL are required", file=sys.stderr)
@@ -299,6 +337,7 @@ def main() -> int:
                     check_platform(uk, body)
                     if SANDBOX:
                         check_runs(uk)
+                api_route_checks(uk)
     finally:
         if kid:
             s, raw = call("DELETE", f"/v1/admin/keys/{kid}", ADMIN)

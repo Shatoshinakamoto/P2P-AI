@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -524,6 +525,54 @@ func (s *AttachmentStore) Sweep(now time.Time) int {
 		_ = s.saveLocked()
 	}
 	return removed
+}
+
+// OwnerStats counts the records of owner and their bytes (expired ones included until the
+// sweep removes them, as for quotas).
+func (s *AttachmentStore) OwnerStats(owner string) (count int, bytes int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, rec := range s.items {
+		if rec.OwnerKeyID == owner {
+			count++
+			bytes += rec.Size
+		}
+	}
+	return count, bytes
+}
+
+// DeleteOwners deletes, in one pass and one index write, every record whose owner matches
+// match. A record whose content cannot be removed is kept and counted in failed, so a
+// later call can retry it; nothing is reported deleted that is still on disk.
+//
+// SECURITY: content files are removed, not only index entries (data minimization; NIST
+// MP-6 intent for logical deletion). Used for project deletion and operator purges.
+func (s *AttachmentStore) DeleteOwners(match func(owner string) bool) (deleted int, bytes int64, failed int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	order := s.order[:0]
+	for _, id := range s.order {
+		rec := s.items[id]
+		if rec == nil || !match(rec.OwnerKeyID) {
+			order = append(order, id)
+			continue
+		}
+		if err := os.Remove(filepath.Join(s.root, id)); err != nil && !os.IsNotExist(err) {
+			order = append(order, id)
+			failed++
+			continue
+		}
+		delete(s.items, id)
+		deleted++
+		bytes += rec.Size
+	}
+	s.order = order
+	if deleted > 0 {
+		if err := s.saveLocked(); err != nil {
+			log.Printf("attachments: index save after bulk delete failed: %v", err)
+		}
+	}
+	return deleted, bytes, failed
 }
 
 // ContentPath returns the content file of the caller's attachment. It returns

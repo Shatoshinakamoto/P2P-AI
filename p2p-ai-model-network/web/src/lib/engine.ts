@@ -27,6 +27,9 @@ export type RunInput = {
   temperature?: number;
   maxTokens?: number;
   signal?: AbortSignal;
+  // Authenticated web user the run is for (completion.ts). Gateway mode uses it to pick the user's own
+  // gateway key (gateway-credentials.ts). Never taken from request bodies.
+  userId?: string;
 };
 
 type PeerView = ReturnType<typeof listPeers>[number];

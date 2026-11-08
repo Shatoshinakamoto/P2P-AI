@@ -1,4 +1,5 @@
 import { test, expect, request as pwRequest, type APIRequestContext } from "@playwright/test";
+import { base32Decode, totp } from "../../src/lib/totp";
 
 const BASE = "http://127.0.0.1:3111";
 const ADMIN = { email: "admin@e2e.test", password: "e2e-admin-password-123" };
@@ -23,8 +24,44 @@ test.describe("security & access control", () => {
     expect(h["x-powered-by"]).toBeUndefined();
   });
 
+  test("pages get a fresh nonce CSP without unsafe-inline scripts; APIs get deny-all", async ({ request, page }) => {
+    // SECURITY regression test for the nonce CSP (CWE-79): see docs/features/content-security-policy.md.
+    const scriptSrc = (csp: string) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("script-src ")) ?? "";
+    const a = (await request.get("/login")).headers()["content-security-policy"];
+    const b = (await request.get("/login")).headers()["content-security-policy"];
+    expect(scriptSrc(a)).toMatch(/'nonce-[A-Za-z0-9+/]{22}==' 'strict-dynamic'/);
+    expect(scriptSrc(a)).not.toContain("unsafe-inline");
+    expect(scriptSrc(a)).not.toContain("unsafe-eval");
+    expect(a).not.toBe(b); // a new nonce per request
+    expect((await request.get("/api/health")).headers()["content-security-policy"]).toContain("default-src 'none'");
+    // A client cannot choose its own nonce: a spoofed request header is overwritten.
+    const spoofed = (await request.get("/login", { headers: { "content-security-policy": "script-src 'unsafe-inline'", "x-nonce": "AAAAAAAAAAAAAAAAAAAAAA==" } })).headers()["content-security-policy"];
+    expect(spoofed).not.toContain("AAAAAAAAAAAAAAAAAAAAAA==");
+    // The page still works under the policy, and an injected inline event handler (classic XSS payload) is blocked.
+    const violations: string[] = [];
+    page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+    await page.goto("/login");
+    await expect(page.locator("input[type=email]")).toBeVisible();
+    expect(violations).toEqual([]);
+    const ran = await page.evaluate(async () => {
+      (window as unknown as { __xss: number }).__xss = 0;
+      const d = document.createElement("div");
+      d.innerHTML = '<img src="x" onerror="window.__xss=1">';
+      document.body.appendChild(d);
+      await new Promise((r) => setTimeout(r, 300));
+      return (window as unknown as { __xss: number }).__xss;
+    });
+    expect(ran).toBe(0);
+  });
+
   test("anonymous API access is rejected; health is public", async ({ request }) => {
     expect((await request.get("/api/health")).status()).toBe(200);
+    // Inference readiness is its own endpoint and discloses verdicts only (no hosts, keys or node names).
+    const inf = await request.get("/api/health/inference");
+    expect(inf.status()).toBe(200);
+    const body = await inf.json();
+    expect(body).toMatchObject({ status: "ready", mode: "built-in", checks: { peers: "ok", models: "ok", engine: "ok" } });
+    expect(JSON.stringify(body)).not.toMatch(/https?:|127\.0\.0\.1|key/i);
     expect((await request.get("/api/projects")).status()).toBe(401);
     expect((await request.post("/api/v1/chat/completions", { data: {} })).status()).toBe(401);
   });
@@ -170,6 +207,48 @@ test.describe("browser UI", () => {
 
     await page.goto("/app/admin");
     await expect(page).toHaveURL(/\/app$/);
+  });
+
+  test("two-factor authentication: enroll on the Security page, then sign in with a code", async ({ page }) => {
+    // SECURITY regression test for MFA (docs/features/mfa.md): the password alone is not enough afterwards.
+    const violations: string[] = [];
+    page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+    const email = `m${uniq()}@e2e.test`;
+    const password = "mfa-browser-password-123";
+    await page.goto("/login");
+    await page.getByRole("button", { name: /Create an account/ }).click();
+    await page.getByLabel("Name").fill("MFA User");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+
+    await page.getByRole("link", { name: "Security" }).click();
+    await page.getByLabel("Your password").fill(password);
+    await page.getByRole("button", { name: "Set up" }).click();
+    const secret = base32Decode((await page.getByTestId("mfa-secret").innerText()).replace(/\s/g, ""));
+    await page.getByLabel("6-digit code from the app").fill(totp(secret));
+    await page.getByRole("button", { name: "Turn on" }).click();
+    await expect(page.getByTestId("recovery-codes")).toBeVisible();
+    const recovery = (await page.getByTestId("recovery-codes").locator("li").allInnerTexts())[0];
+    expect(recovery).toMatch(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/);
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
+    await page.goto("/app"); // no session yet: still sent to sign-in
+    await expect(page).toHaveURL(/\/login/);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByLabel("Code").fill(recovery); // the enrollment code's time step is used, so use a recovery code
+    await page.getByRole("button", { name: "Verify" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("link", { name: "Security" })).toBeVisible();
+    expect(violations).toEqual([]);
   });
 
   test("admin sees clusters, peers and users", async ({ page }) => {

@@ -136,7 +136,9 @@ func (g *Gateway) uploadFile(w http.ResponseWriter, r *http.Request, ip string) 
 	}
 	state, scan := g.newFileMeta()
 	rec, err := g.AttachmentStore.AddWith(AttachmentMeta{Owner: k.ID, Filename: name, Purpose: purpose,
-		SessionID: sessionID, ContentType: mediaType, State: state, ScanStatus: scan, Source: "upload"}, data)
+		SessionID: sessionID, ContentType: mediaType, State: state, ScanStatus: scan, Source: "upload",
+		// SECURITY: uploads expire under the configured retention (data minimization).
+		ExpiresAtUnix: retentionExpiry(g.Cfg.FileRetentionSec)}, data)
 	if err != nil {
 		return newErr(400, "unable to store attachment", "invalid_request")
 	}

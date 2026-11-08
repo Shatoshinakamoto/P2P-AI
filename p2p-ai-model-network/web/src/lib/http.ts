@@ -7,6 +7,7 @@ import { authenticate, requireRole, type AuthContext } from "./auth";
 import { config } from "./config";
 import { safeEqual } from "./crypto";
 import { rateLimit } from "./ratelimit";
+import { mfaEnabled } from "./mfa";
 import type { Role } from "./types";
 
 export function json(data: unknown, status = 200, headers: Record<string, string | string[]> = {}) {
@@ -71,6 +72,11 @@ export function authed<P = Record<string, never>>(handler: (req: Request, ctx: A
   return async (req: Request, route: Ctx<P>): Promise<Response> => {
     try {
       const ctx = requireRole(authenticate(req), opts.role);
+      // SECURITY: with MFA_REQUIRE_ADMIN=true, privileged APIs need an admin who has turned MFA on
+      // (NIST SP 800-53 IA-2(1); ASVS V2.2). Checked on every request, also for admin API keys.
+      if (opts.role === "admin" && config.mfaRequireAdmin && !mfaEnabled(ctx.id)) {
+        throw new ApiError(403, "Turn on two-factor authentication to use admin features", "mfa_required");
+      }
       assertCsrf(req, ctx);
       rateLimit(`api:${ctx.id}`, opts.limit?.perMin ?? 240, 60_000);
       return await handler(req, ctx, await route.params);
