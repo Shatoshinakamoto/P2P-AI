@@ -67,7 +67,7 @@ Artifacts are records in the same store with `source=generated` and provenance (
 model digest). Nodes return artifacts through the existing signed result path as hash-verified uploads, bounded by
 the same quotas. `GET /v1/jobs/{id}/files`, `GET /v1/artifacts/{id}` and `GET/HEAD /v1/artifacts/{id}/download`
 reuse the hardened download (Range, ETag, attachment disposition, sandbox CSP). `POST /v1/exports` (selected file
-ids; `POST /v1/projects/{id}/exports` follows with projects in slice C) builds a ZIP on the gateway with `archive/zip`: entries come from file records, never from filesystem walks, so
+ids; `POST /v1/projects/{id}/exports` for a project's workspace or snapshot) builds a ZIP on the gateway with `archive/zip`: entries come from file records, never from filesystem walks, so
 symlinks and host paths cannot enter, and entry count and total size are capped. The web app gets a download
 button that streams through its own server route (the browser never holds a gateway key).
 
@@ -110,9 +110,9 @@ never exposed to MCP clients directly.
 
 | Slice | Content | State |
 |---|---|---|
-| A | Upload sessions, quotas, part and file digests, type allow-list, quarantine with optional clamd, Range/HEAD/ETag downloads | done in this PR ([upload-sessions.md](upload-sessions.md)) |
-| B | Artifact registry, job artifact listing, ZIP export with checksum manifest, export expiry ([artifacts-and-exports.md](artifacts-and-exports.md)) | done (web download button moved after per-user web keys) |
-| C | Projects, manifests, snapshots, restore, project ACLs | after B |
+| A | Upload sessions, quotas, part and file digests, type allow-list, quarantine with optional clamd, Range/HEAD/ETag downloads | done, PR #48 ([upload-sessions.md](upload-sessions.md)) |
+| B | Artifact registry, job artifact listing, ZIP export with checksum manifest, export expiry ([artifacts-and-exports.md](artifacts-and-exports.md)) | done, PR #57 (web download button moved after per-user web keys) |
+| C | Projects, manifests, snapshots, restore, project ACLs, project export, session records ([projects-and-workspaces.md](projects-and-workspaces.md)) | done |
 | D | Signed workspace and archive commands to the Go node; deltas committed with version checks | after C |
 | E | Durable agent runs, events with replay, cancellation, approvals | after D |
 | F | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit | after D |

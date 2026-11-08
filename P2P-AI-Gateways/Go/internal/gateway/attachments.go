@@ -326,6 +326,43 @@ func (s *AttachmentStore) store(meta AttachmentMeta, size int64, sha string, wri
 	return &cp, nil
 }
 
+// CloneFor creates a new record for meta.Owner with the same content as the caller's
+// available file srcID (used to place a user's file into a project workspace). The content
+// is hard-linked when the filesystem allows it, otherwise copied; either way the new record
+// is independent: deleting the source does not affect it.
+//
+// SECURITY: the source goes through the normal owner and availability checks, so only the
+// caller's own, released content can be placed into a project (CWE-639, NIST SI-3).
+func (s *AttachmentStore) CloneFor(srcOwner, srcID string, meta AttachmentMeta) (*Attachment, error) {
+	src, rec, err := s.ContentPath(srcOwner, srcID)
+	if err != nil {
+		return nil, err
+	}
+	meta.ContentType, meta.State, meta.ScanStatus = rec.ContentType, attachmentState(rec), attachmentScan(rec)
+	if meta.Filename == "" {
+		meta.Filename = rec.Filename
+	}
+	return s.store(meta, rec.Size, rec.SHA256, func(dst string) error {
+		if err := os.Link(src, dst); err == nil {
+			return nil
+		}
+		in, err := os.Open(src)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(out, in); err != nil {
+			out.Close()
+			return err
+		}
+		return out.Close()
+	})
+}
+
 // UsedBytes returns the stored bytes owned by ownerKeyID (for upload quotas). Rejected
 // files still count until deleted, so an owner cannot exceed quota by uploading malware.
 func (s *AttachmentStore) UsedBytes(ownerKeyID string) int64 {
@@ -334,6 +371,19 @@ func (s *AttachmentStore) UsedBytes(ownerKeyID string) int64 {
 	var n int64
 	for _, rec := range s.items {
 		if rec.OwnerKeyID == ownerKeyID {
+			n += rec.Size
+		}
+	}
+	return n
+}
+
+// UsedBytesWhere sums the sizes of records whose owner matches keep, in one pass.
+func (s *AttachmentStore) UsedBytesWhere(keep func(owner string) bool) int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var n int64
+	for _, rec := range s.items {
+		if keep(rec.OwnerKeyID) {
 			n += rec.Size
 		}
 	}
@@ -522,7 +572,9 @@ func safeAttachmentFilename(raw string) (string, error) {
 	}
 	var b strings.Builder
 	for _, r := range raw {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == ' ' || r == '-' || r == '_' || r == '.' || r == '(' || r == ')' {
+		// SECURITY: letters with a second canonical spelling are replaced, so stored names
+		// have one spelling and later ZIP entry names cannot collide on macOS (CWE-176).
+		if (unicode.IsLetter(r) && !normalizationAmbiguous(r)) || unicode.IsDigit(r) || r == ' ' || r == '-' || r == '_' || r == '.' || r == '(' || r == ')' {
 			b.WriteRune(r)
 		} else {
 			b.WriteRune('_')

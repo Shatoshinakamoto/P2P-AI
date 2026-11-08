@@ -14,6 +14,7 @@ x-hardening: &hardening
   security_opt: ["no-new-privileges:true"]
   read_only: true
   tmpfs: ["/tmp"]
+  # The Docker default seccomp profile applies: no service sets seccomp=unconfined (CIS Docker 5.21).
   restart: "no"
   networks: [p2p]
 
@@ -25,6 +26,11 @@ services:
     command: ["python", "mock_ollama.py"]
     environment:
       MOCK_OLLAMA_MODELS: ${P2P_MODEL:-mock-model:1b}
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5) for the tiny test-only mock.
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/version', timeout=3)"]
       interval: 3s
@@ -62,6 +68,11 @@ services:
       # POST /v1/runs (docs/features/sandbox-runner.md): "off" (default) answers 404; "all" lets
       # any API key run jobs in an attached node's sandbox runner; "admin" only the admin key.
       GATEWAY_EXEC: ${GATEWAY_EXEC:-off}
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5); same values as docker-compose.yml.
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 256
     volumes:
       - gateway_data:/data
       - gateway_pub:/pub
@@ -107,6 +118,16 @@ services:
       # every run_job. With --profile sandbox and NODE_LANG=go, set it to
       # /run/p2p-sandbox/sandbox.sock; the entrypoint refuses it for the other node languages.
       P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
+      # RAM the node advertises for models. Models run in (mock) Ollama, not in this container, so
+      # the node must not report its own 512 MiB limit below: the gateway would then size every
+      # model as too big (a 1b model needs 1.6 GB, a CPU node offers 80% of its RAM) and answer
+      # 503 no_capacity. 4 GiB fits the mock's 1b model. Real stacks report the Ollama host's memory
+      # (docker-compose.yml and deploy/peer-node: P2P_OLLAMA_MEM_GB).
+      P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-4}
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). No CPU cap, as in docker-compose.yml.
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
     # Only the gateway's PUBLIC key is shared with the node (read-only); /data holds the node's own identity key.
     # The sandbox socket directory is read-only for the node: it can connect, not create or remove files.
     volumes: [gateway_pub:/keys:ro, node_data:/data, sandbox_sock:/run/p2p-sandbox:ro]
@@ -163,6 +184,11 @@ services:
     depends_on:
       node: { condition: service_started }
     command: ["python", "smoke.py"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28): a one-shot HTTP test client.
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
     environment:
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?run python deploy/generate_env.py}
       SMOKE_MODEL: ${P2P_MODEL:-mock-model:1b}
