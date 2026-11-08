@@ -70,6 +70,18 @@ CREATE INDEX IF NOT EXISTS idx_usage_user ON usage_events(user_id, created_at);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit_log (
   id TEXT PRIMARY KEY, at INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, detail TEXT);
+-- Per-user gateway keys (gateway-credentials.ts). secret_enc is AES-256-GCM sealed (secretbox.ts), never plaintext.
+-- cap_at_issue: the monthly cap the key was issued with (NULL = gateway default); a change triggers rotation.
+CREATE TABLE IF NOT EXISTS gateway_credentials (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, key_id TEXT NOT NULL UNIQUE,
+  secret_enc TEXT NOT NULL, cap_at_issue INTEGER, created_at INTEGER NOT NULL);
+-- Keys still to delete on the gateway. Filled by the trigger below, emptied by processRevocations().
+CREATE TABLE IF NOT EXISTS gateway_key_revocations (
+  key_id TEXT PRIMARY KEY, user_id TEXT, queued_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, last_attempt_at INTEGER);
+-- SECURITY: every way a credential row disappears (rotation, disable, user delete via cascade) queues the
+-- gateway-side revocation, so no code path can drop a live key and forget it (CWE-459, NIST AC-2(3)).
+CREATE TRIGGER IF NOT EXISTS gateway_credentials_revoke AFTER DELETE ON gateway_credentials
+  BEGIN INSERT OR IGNORE INTO gateway_key_revocations(key_id,user_id,queued_at) VALUES (OLD.key_id, OLD.user_id, CAST(unixepoch('subsec')*1000 AS INTEGER)); END;
 `;
 
 export const DEFAULT_SETTINGS: Record<string, string> = {

@@ -1,3 +1,14 @@
+## 2026-11-08 — Web app: per-user gateway keys, secrets encrypted at rest
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-639 / OWASP API4:2023 (shared credential, no per-user limits at the gateway), CWE-311 / CWE-312 (secret storage), CWE-613 (key outliving the account), CWE-636 (fail closed), CWE-269, CWE-532. No CVE.
+- **Severity:** not scored. Closes "Per-user gateway credentials instead of one shared service key" (MASTER-TODO section 7, NEXT_TODO P0.3).
+- **Affected:** `p2p-ai-model-network/web/src/lib/gateway-credentials.ts` (new), `src/lib/secretbox.ts` (new), `src/lib/gateway.ts`, `src/lib/db.ts`, `src/lib/config.ts`, `src/lib/engine.ts`, `src/lib/completion.ts`, `src/lib/readiness.ts`, `src/app/api/users/route.ts`, `src/app/api/users/[id]/route.ts`; root `docker-compose.yml` (`web`).
+- **What changed:** each web user gets their own role-`user` gateway key with their own cap. Keys are sealed with AES-256-GCM (random 96-bit IV, AAD = user id, key fingerprint) using a data key from `WEB_DATA_KEY`/`WEB_DATA_KEY_FILE`. They are rotated on cap change, replaced once on 401/403, and revoked at once in the web app on disable; the gateway-side delete is queued by a trigger and retried. Required mode (`GATEWAY_PER_USER_KEYS=true`, also for unknown values) refuses chat instead of falling back to the shared key. Audit records carry key ids only.
+- **Why it is secure now:** gateway-side least privilege, separation and accountability per user (NIST SP 800-53 AC-6, AU-3, AU-10, IA-4; OWASP API4:2023), confidentiality of stored secrets (SC-28, SC-13 with an approved algorithm from Node's OpenSSL), and account-disable reaching the gateway (AC-2(3)). Engineering controls, not a compliance claim.
+- **Accepted risks:** the web app still holds the gateway admin key (as before) to issue keys; `TODO(security)`: a gateway role limited to managing `user` keys. Rotation starts a new gateway-side monthly count (the web cap still applies). Default mode is `auto` for compatibility with the development stacks; DEPLOYMENT.md says to use `true`.
+- **Dependencies:** none added. `npm audit --omit=dev`: 0 vulnerabilities (2026-11-08).
+- **Verification:** vitest 64/64 including 13 new cases and the mutation checks in the changelog; a run against the real Go gateway binary (issue, authenticate, disable/delete, re-issue after gateway state loss).
+
 ## 2026-11-08 — Web app: nonce CSP, read-only root filesystem, liveness split from inference health
 - **Type:** hardening (plus one accepted risk)
 - **CVE / CWE / advisory:** CWE-79 (XSS), CWE-693 (protection mechanism failure), CWE-113 (header injection), CWE-807 (untrusted input in a security decision), CWE-1021 (clickjacking), CWE-200 / CWE-209 (information exposure), CWE-400 (resource exhaustion), CWE-732. No CVE.
