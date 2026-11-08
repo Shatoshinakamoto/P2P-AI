@@ -37,9 +37,12 @@ Optional `platform`: the capability record v1 read from `platform_file` (section
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 Optional `sandbox` (Go node, when `sandbox_socket` is set and the runner answers): the runner's own
 `GET /v1/sandbox/info` record `{version, network, limits{max_wall_s, max_steps, ...}, features, platform}`, to which the
-node adds `node_features` (what the node itself handles: `["inputs_v1"]` for inputs by reference). The Go gateway sends
-`run_job` only to a peer whose record has `network: "none"`, and a `run_job` with `inputs` only when both `features` and
-`node_features` list `inputs_v1` (`docs/features/sandbox-runner.md`). The node re-sends its capabilities within 30 s
+node adds `node_features` (what the node itself handles: `inputs_v1` for inputs by reference, `workspace_v1` for
+snapshots of a project copy when its workspace manager is on). The Go gateway sends
+`run_job` only to a peer whose record has `network: "none"`, a `run_job` with `inputs` only when both `features` and
+`node_features` list `inputs_v1` (`docs/features/sandbox-runner.md`), and one with `workspace` only when both list
+`workspace_v1` and `limits.max_workspace_files` and `limits.max_workspace_bytes` are at least 1
+(`docs/features/sandbox-workspace-tools.md`). The node re-sends its capabilities within 30 s
 when the runner appears or goes away.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 
@@ -84,6 +87,22 @@ A download refused (403), gone (404/409) or not matching its digest is `aborted`
 granted`; any other failure is `unavailable` / `run inputs could not be downloaded`. The temporary folder is removed
 after the job. The runner checks each entry against the signed `inputs` (count, order, exact size, SHA-256) and writes
 them with `files`; both share one count, byte budget and path namespace, and `path` must be canonical.
+
+Workspace snapshots (`workspace: {workspace_id, max_files, max_bytes}`, Go node and runner 0.3.0+, for the gateway's
+sandbox workspace tools): the steps run on a copy of the project copy `workspace_id` that this node holds (section 3.4).
+The node checks the field (`workspace_id` a workspace-sync copy id, `prj-` and 32 hex; `max_files` 1-65536 and
+`max_bytes` 1-268435456, whole numbers; otherwise `invalid_argument`). Without a workspace manager it answers
+`failed_precondition`. It then takes the copy's workspace lock (busy: `aborted` / `workspace is busy`), lists every
+regular file of the copy (a missing copy is `not_found`; a link, special file or name the runner refuses is
+`failed_precondition`; more files or bytes than signed is `resource_exhausted`), re-opens each as the file it listed and
+checks it still has the listed size and SHA-256 (`aborted` if not), releases the lock, and sends the files as
+`workspace_files` (`[{path, data}]`, `data` standard base64, in path order; an empty copy is `[]`) next to the unchanged
+envelope. The copy itself is never written: changes the steps make stay in the sandbox. The runner refuses a signed
+`workspace` without `workspace_files`, and `workspace_files` without a signed `workspace`; it checks the count and
+decoded size against the signed bounds and its own `P2P_SANDBOX_MAX_WORKSPACE_FILES` / `_BYTES`, canonical paths, no
+repeats and no path that is also a folder of another one (against `files` and `inputs` too), and reports
+`evidence.workspace: {workspace_id, files, bytes, manifest_sha256}` (the workspace-sync manifest digest of what it
+received). Snapshot content cannot be checked against a signed hash (the node holds the copy); it is self-reported.
 
 `cancel_run{job_id}` (Go node only so far): the gateway sends it when it stops waiting for a `run_job` (client gone,
 timeout, peer offline). Without `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node

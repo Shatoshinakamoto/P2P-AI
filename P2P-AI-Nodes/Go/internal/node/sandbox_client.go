@@ -141,6 +141,17 @@ func (n *Node) handleRunJob(e *Envelope, cmd map[string]any) {
 		n.result(cid, false, "invalid_argument", err.msg, nil)
 		return
 	}
+	// A snapshot of a project copy (sandbox workspace tools, sandbox_workspace.go).
+	ws, err := parseRunWorkspace(body)
+	if err != nil {
+		n.result(cid, false, err.code, err.msg, nil)
+		return
+	}
+	if ws != nil && n.Workspaces == nil {
+		// SECURITY: no copies without workspace sync; refused before the runner is busied (AC-3).
+		n.result(cid, false, "failed_precondition", "workspace sync is off on this node", nil)
+		return
+	}
 	if !n.sandboxBusy.CompareAndSwap(false, true) {
 		n.result(cid, false, "resource_exhausted", "sandbox busy", nil)
 		return
@@ -153,7 +164,7 @@ func (n *Node) handleRunJob(e *Envelope, cmd map[string]any) {
 	go func() {
 		defer n.wg.Done()
 		defer n.sandboxBusy.Store(false)
-		n.forwardRunJob(cid, e, inputs, grant, time.Duration(wall+30)*time.Second)
+		n.forwardRunJob(cid, e, inputs, grant, ws, time.Duration(wall+30)*time.Second)
 	}()
 }
 
@@ -232,7 +243,7 @@ func (n *Node) fetchRunInputs(inputs []syncFile, grant string) ([]string, *syncE
 	return data, nil
 }
 
-func (n *Node) forwardRunJob(cid string, e *Envelope, inputs []syncFile, grant string, timeout time.Duration) {
+func (n *Node) forwardRunJob(cid string, e *Envelope, inputs []syncFile, grant string, ws *runWorkspace, timeout time.Duration) {
 	msg := map[string]any{"envelope": e}
 	if len(inputs) > 0 {
 		data, ferr := n.fetchRunInputs(inputs, grant)
@@ -241,6 +252,16 @@ func (n *Node) forwardRunJob(cid string, e *Envelope, inputs []syncFile, grant s
 			return
 		}
 		msg["input_data"] = data
+	}
+	if ws != nil {
+		// The copy is read (under its lock) just before the job is sent; the lock is not held
+		// while the job runs, because the runner has its own copy of the files by then.
+		files, serr := n.snapshotWorkspace(ws)
+		if serr != nil {
+			n.result(cid, false, serr.code, serr.msg, nil)
+			return
+		}
+		msg["workspace_files"] = files
 	}
 	req, _ := json.Marshal(msg)
 	res, err := n.sandboxHTTP(timeout).Post("http://sandbox/v1/sandbox/run", "application/json", bytes.NewReader(req))

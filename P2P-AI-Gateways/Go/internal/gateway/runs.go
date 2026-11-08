@@ -109,8 +109,14 @@ type sandboxCaps struct {
 	MaxFilesBytes int64 // decoded input bytes per job
 	// Inputs is true when the runner (features) and the node (node_features) both handle
 	// inputs by reference ("inputs_v1"); jobs with inputs go only to such peers.
-	Inputs   bool
-	Platform *PlatformCaps
+	Inputs bool
+	// Workspace is true when both also handle snapshots of a project copy ("workspace_v1",
+	// sandbox workspace tools, node_workspace_sandbox.go), within the runner's snapshot limits.
+	Workspace         bool
+	MaxStepS          int
+	MaxWorkspaceFiles int
+	MaxWorkspaceBytes int64
+	Platform          *PlatformCaps
 }
 
 // listHas reports whether v is a list of strings that contains want.
@@ -151,6 +157,16 @@ func parseSandboxCaps(v any) (*sandboxCaps, error) {
 	if s.MaxWallS < 1 || s.MaxSteps < 1 {
 		return nil, errors.New("sandbox.limits are invalid")
 	}
+	// An absent max_step_s (a runner before 0.3.0 always reported it) means the wall clock.
+	if s.MaxStepS = int(clampNum(lim["max_step_s"], float64(s.MaxWallS))); s.MaxStepS < 1 {
+		s.MaxStepS = s.MaxWallS
+	}
+	// SECURITY: node data, clamped to the node's own ceilings (sandbox_workspace.go); a runner
+	// with snapshots off (limits 0) is treated as not offering them (CWE-20).
+	s.MaxWorkspaceFiles = int(clampNum(lim["max_workspace_files"], runMaxWorkspaceFiles))
+	s.MaxWorkspaceBytes = int64(clampNum(lim["max_workspace_bytes"], runMaxWorkspaceBytes))
+	s.Workspace = listHas(m["features"], "workspace_v1") && listHas(m["node_features"], "workspace_v1") &&
+		s.MaxWorkspaceFiles >= 1 && s.MaxWorkspaceBytes >= 1
 	if pv, has := m["platform"]; has && pv != nil {
 		p, err := ParsePlatform(pv)
 		if err != nil {

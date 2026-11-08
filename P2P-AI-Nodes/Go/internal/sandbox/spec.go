@@ -20,6 +20,11 @@
 //   - CWE-345: each file's SHA-256 is checked against the value in the signed command, for
 //     inline files and for inputs by reference (whose content the node downloads and supplies
 //     next to the envelope, SupplyInputs) alike.
+//   - Workspace snapshots (SupplyWorkspace, platform roadmap phase 5): the signed command names
+//     the node's project copy and bounds its size; the node sends the copy's content. That
+//     content is the node's own (it holds the copy), so it is bounded and path-checked here and
+//     its manifest is recomputed and reported, but it cannot be checked against a signed hash
+//     (docs/features/sandbox-workspace-tools.md, "How it is secure").
 //
 // Dependencies: Go standard library only.
 package sandbox
@@ -35,6 +40,7 @@ import (
 	"io"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -52,6 +58,11 @@ type Limits struct {
 	MaxArtifact    int64 // bytes of the output zip
 	MaxArtifactN   int   // files in the output zip
 	MaxEnv         int   // extra environment variables
+	// Workspace snapshots (run_job.workspace): files and decoded bytes of one snapshot. They
+	// have their own budget, apart from files and inputs, because a project copy (with a .git
+	// folder, say) holds many more files than a run's inputs. 0 turns snapshots off.
+	MaxWorkspaceFiles int
+	MaxWorkspaceBytes int64
 }
 
 // DefaultLimits are sized so that a job's evidence fits the gateway's default node result limit
@@ -59,7 +70,7 @@ type Limits struct {
 func DefaultLimits() Limits {
 	return Limits{MaxSteps: 16, MaxArgs: 64, MaxArgBytes: 4096, MaxFiles: 256, MaxFilesBytes: 8 << 20,
 		MaxWallS: 600, MaxStepS: 600, MaxOutputBytes: 128 << 10, MaxCollect: 32, MaxArtifact: 8 << 20,
-		MaxArtifactN: 1024, MaxEnv: 32}
+		MaxArtifactN: 1024, MaxEnv: 32, MaxWorkspaceFiles: 4096, MaxWorkspaceBytes: 32 << 20}
 }
 
 // File is one input file to place in the workspace before the first step.
@@ -76,6 +87,33 @@ type InputRef struct {
 	SHA256 string
 	Bytes  int64
 	FileID string
+}
+
+// WorkspaceRef is the signed "workspace" field of a run_job: run the steps on a snapshot of the
+// project copy the node holds under ID (a workspace-sync copy, "prj-" and 32 hex), with at most
+// MaxFiles files and MaxBytes decoded bytes. The node reads the copy and sends it next to the
+// envelope; SupplyWorkspace checks it.
+type WorkspaceRef struct {
+	ID       string
+	MaxFiles int
+	MaxBytes int64
+}
+
+// WorkspaceFile is one file of a workspace snapshot as the node sends it.
+type WorkspaceFile struct {
+	Path string `json:"path"`
+	Data string `json:"data"` // standard base64 of the content
+}
+
+// WorkspaceSnapshot describes the snapshot the runner received, for the evidence. Manifest is
+// the workspace-sync manifest digest (SHA-256 over path, SHA-256 and decimal size of every file
+// in path order, each followed by a newline), so the gateway can compare it with the version it
+// copied to the node.
+type WorkspaceSnapshot struct {
+	ID       string `json:"workspace_id"`
+	Files    int    `json:"files"`
+	Bytes    int64  `json:"bytes"`
+	Manifest string `json:"manifest_sha256"`
 }
 
 // Step is one command. Argv[0] is looked up on the sandbox's fixed PATH; no shell is involved.
@@ -95,6 +133,8 @@ type Job struct {
 	Collect       []string
 	WallS         int
 	StopOnFailure bool
+	Workspace     *WorkspaceRef      // signed; nil for a job without a workspace snapshot
+	Snapshot      *WorkspaceSnapshot // set by SupplyWorkspace
 }
 
 var (
@@ -105,6 +145,8 @@ var (
 	componentRe = regexp.MustCompile(`^[A-Za-z0-9 ._+@=,#%~()\[\]{}-]{1,255}$`)
 	sha256Re    = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	fileIDRe    = regexp.MustCompile(`^[0-9a-f]{32}$`)
+	// The node's workspace-sync copy ids (P2P-AI-Nodes/Go/internal/node/workspace_prune.go).
+	workspaceIDRe = regexp.MustCompile(`^prj-[0-9a-f]{32}$`)
 )
 
 // Environment names a job may not set: the runner fixes them, or they change how every binary
@@ -393,5 +435,105 @@ func ParseJob(body map[string]any, lim Limits) (*Job, error) {
 			j.Collect = append(j.Collect, c)
 		}
 	}
+	// Workspace snapshot (phase 5 sandbox tools).
+	if v, ok := body["workspace"]; ok && v != nil {
+		m, isMap := v.(map[string]any)
+		if !isMap {
+			return nil, invalid("workspace must be an object")
+		}
+		// SECURITY: an operator can turn snapshots off (P2P_SANDBOX_MAX_WORKSPACE_FILES=0);
+		// a job that asks for one is then refused, never run without it (fail closed).
+		if lim.MaxWorkspaceFiles < 1 || lim.MaxWorkspaceBytes < 1 {
+			return nil, invalid("workspace snapshots are off on this runner")
+		}
+		w := &WorkspaceRef{}
+		w.ID, _ = m["workspace_id"].(string)
+		if !workspaceIDRe.MatchString(w.ID) {
+			return nil, invalid("workspace.workspace_id is invalid")
+		}
+		if w.MaxFiles, err = intIn(m, "max_files", lim.MaxWorkspaceFiles, 1, lim.MaxWorkspaceFiles); err != nil {
+			return nil, err
+		}
+		mb, err := intIn(m, "max_bytes", int(lim.MaxWorkspaceBytes), 1, int(lim.MaxWorkspaceBytes))
+		if err != nil {
+			return nil, err
+		}
+		w.MaxBytes = int64(mb)
+		j.Workspace = w
+	}
 	return j, nil
+}
+
+// SupplyWorkspace adds the snapshot the node sent for j.Workspace to j.Files and records it in
+// j.Snapshot. It must run after SupplyInputs, so the snapshot's paths are checked against every
+// file and input too. files may be empty (an empty copy) but the caller must refuse a job whose
+// signed workspace came without any workspace_files field.
+//
+// SECURITY: the node holds the copy, so its content cannot be checked against a signed hash;
+// what is checked is everything the signed command bounds: the count and decoded size (before
+// decoding, CWE-770, CWE-409), canonical paths (CWE-22), no repeats and no file that is also a
+// folder of another one, against inline files and inputs too, so a snapshot can never replace a
+// signed input (CWE-345). The manifest is recomputed from the bytes received and reported, so
+// what ran is on record (NIST AU-10 style evidence, labelled self-reported by the gateway).
+func (j *Job) SupplyWorkspace(files []WorkspaceFile) error {
+	if j.Workspace == nil {
+		return invalid("workspace content without a signed workspace")
+	}
+	if len(files) > j.Workspace.MaxFiles {
+		return invalid("the workspace has more files than the signed limit")
+	}
+	all := make(map[string]bool, len(j.Files)+len(j.Inputs)+len(files))
+	for _, f := range j.Files {
+		all[f.Path] = true
+	}
+	for _, r := range j.Inputs {
+		all[r.Path] = true
+	}
+	type entry struct {
+		path, sum string
+		data      []byte
+	}
+	entries := make([]entry, 0, len(files))
+	var total int64
+	for _, f := range files {
+		clean, err := CleanRel(f.Path)
+		if err != nil || clean == "" || clean != f.Path {
+			return invalid("workspace_files[].path is invalid")
+		}
+		if all[clean] {
+			return invalid("workspace_files[].path repeats a file, an input or itself")
+		}
+		// SECURITY: the size is bounded before the content is decoded (CWE-770).
+		if int64(base64.StdEncoding.DecodedLen(len(f.Data))) > j.Workspace.MaxBytes-total+3 {
+			return invalid("the workspace is larger than the signed limit")
+		}
+		b, err := base64.StdEncoding.Strict().DecodeString(f.Data)
+		if err != nil {
+			return invalid("workspace content is not valid base64")
+		}
+		if total += int64(len(b)); total > j.Workspace.MaxBytes {
+			return invalid("the workspace is larger than the signed limit")
+		}
+		all[clean] = true
+		sum := sha256.Sum256(b)
+		entries = append(entries, entry{path: clean, sum: hex.EncodeToString(sum[:]), data: b})
+	}
+	// SECURITY: no path may be a folder of another path (for example "a" and "a/b"), so one file
+	// cannot stand where the runner must create a folder (CWE-22). Linear in total path bytes.
+	for p := range all {
+		for i := 0; i < len(p); i++ {
+			if p[i] == '/' && all[p[:i]] {
+				return invalid("workspace_files[].path is both a file and a directory")
+			}
+		}
+	}
+	sort.Slice(entries, func(a, b int) bool { return entries[a].path < entries[b].path })
+	h := sha256.New()
+	for _, e := range entries {
+		io.WriteString(h, e.path+"\n"+e.sum+"\n"+strconv.Itoa(len(e.data))+"\n")
+		j.Files = append(j.Files, File{Path: e.path, Data: e.data})
+	}
+	sort.Slice(j.Files, func(a, b int) bool { return j.Files[a].Path < j.Files[b].Path })
+	j.Snapshot = &WorkspaceSnapshot{ID: j.Workspace.ID, Files: len(entries), Bytes: total, Manifest: hex.EncodeToString(h.Sum(nil))}
+	return nil
 }

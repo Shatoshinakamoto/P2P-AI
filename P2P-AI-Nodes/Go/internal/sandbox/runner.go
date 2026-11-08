@@ -38,7 +38,7 @@ import (
 )
 
 // Version is the runner version reported in evidence and info.
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 // DefaultPath is the fixed PATH job steps run with (argv[0] is looked up here).
 const DefaultPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -90,6 +90,9 @@ type Evidence struct {
 	DurationMS    int64        `json:"duration_ms"`
 	Steps         []StepResult `json:"steps"`
 	Artifact      *Artifact    `json:"artifact,omitempty"`
+	// Workspace describes the project-copy snapshot the steps ran on (run_job.workspace), as
+	// the runner received it; nil for a job without one.
+	Workspace *WorkspaceSnapshot `json:"workspace,omitempty"`
 }
 
 // Runner runs jobs. The zero value is not usable; use NewRunner.
@@ -235,7 +238,7 @@ func (r *Runner) wasCancelled() bool {
 func (r *Runner) Run(ctx context.Context, job *Job) (*Evidence, error) {
 	start := time.Now()
 	ev := &Evidence{JobID: job.JobID, RunnerVersion: Version, Status: "succeeded",
-		StartedAt: start.UTC().Format(time.RFC3339), Steps: []StepResult{}}
+		StartedAt: start.UTC().Format(time.RFC3339), Steps: []StepResult{}, Workspace: job.Snapshot}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(job.WallS)*time.Second)
 	defer cancel()
 	r.mu.Lock()

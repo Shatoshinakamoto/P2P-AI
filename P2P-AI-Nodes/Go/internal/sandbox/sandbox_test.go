@@ -655,8 +655,171 @@ func TestServerSuppliesInputs(t *testing.T) {
 	if st, _ = send(job("s4"), []string{b64(content)}); st != 400 {
 		t.Fatalf("content without inputs: %d", st)
 	}
-	// Info lists the feature.
-	if f, _ := srv.Info()["features"].([]string); len(f) != 1 || f[0] != "inputs_v1" {
+	// Info lists the features.
+	if f, _ := srv.Info()["features"].([]string); len(f) != 2 || f[0] != "inputs_v1" || f[1] != "workspace_v1" {
 		t.Fatalf("features = %v", srv.Info()["features"])
+	}
+}
+
+// wsFile is one workspace_files entry.
+func wsFile(path string, content []byte) WorkspaceFile {
+	return WorkspaceFile{Path: path, Data: b64(content)}
+}
+
+// wsBody is a run_job body with a signed workspace of at most maxFiles files and maxBytes bytes.
+func wsBody(id string, maxFiles, maxBytes float64, argv ...string) map[string]any {
+	return map[string]any{"job_id": id, "steps": steps(argv), "workspace": map[string]any{
+		"workspace_id": "prj-" + strings.Repeat("a", 32), "max_files": maxFiles, "max_bytes": maxBytes}}
+}
+
+// TestWorkspaceSnapshot covers run_job.workspace (phase 5 sandbox tools): the signed bounds,
+// the snapshot checks, the manifest in the evidence, and a run on the snapshot.
+func TestWorkspaceSnapshot(t *testing.T) {
+	lim := DefaultLimits()
+	src, readme := []byte("print('hi')\n"), []byte("# notes\n")
+	j := mustJob(t, wsBody("ws1", 8, 1024, "cat", "src/main.py"), lim)
+	if j.Workspace == nil || j.Workspace.MaxFiles != 8 || j.Workspace.MaxBytes != 1024 {
+		t.Fatalf("workspace = %+v", j.Workspace)
+	}
+	if err := j.SupplyWorkspace([]WorkspaceFile{wsFile("src/main.py", src), wsFile("README.md", readme)}); err != nil {
+		t.Fatal(err)
+	}
+	// The manifest uses the workspace-sync formula: path, sha256, size, newline-separated, in path order.
+	want := sha256.Sum256([]byte("README.md\n" + sum(readme) + "\n8\nsrc/main.py\n" + sum(src) + "\n12\n"))
+	if s := j.Snapshot; s == nil || s.Files != 2 || s.Bytes != 20 || s.Manifest != hex.EncodeToString(want[:]) || s.ID != "prj-"+strings.Repeat("a", 32) {
+		t.Fatalf("snapshot = %+v", j.Snapshot)
+	}
+	ev, err := newRunner(t).Run(context.Background(), j)
+	if err != nil || ev.Status != "succeeded" || ev.Steps[0].Stdout != string(src) || ev.Workspace != j.Snapshot {
+		t.Fatalf("run: %v %+v", err, ev)
+	}
+	// An empty copy is a valid snapshot.
+	je := mustJob(t, wsBody("ws2", 8, 1024, "true"), lim)
+	if err := je.SupplyWorkspace([]WorkspaceFile{}); err != nil || je.Snapshot.Files != 0 {
+		t.Fatalf("empty snapshot: %v %+v", err, je.Snapshot)
+	}
+	// Signed bounds and the operator's switch.
+	off := lim
+	off.MaxWorkspaceFiles = 0
+	for name, c := range map[string]struct {
+		body map[string]any
+		lim  Limits
+	}{
+		"not an object": {map[string]any{"job_id": "x", "steps": steps([]string{"true"}), "workspace": "prj"}, lim},
+		"bad id": {func() map[string]any {
+			b := wsBody("x", 1, 1, "true")
+			b["workspace"].(map[string]any)["workspace_id"] = "../etc"
+			return b
+		}(), lim},
+		"node folder id": {func() map[string]any {
+			b := wsBody("x", 1, 1, "true")
+			b["workspace"].(map[string]any)["workspace_id"] = ".meta"
+			return b
+		}(), lim},
+		"too many files": {wsBody("x", float64(lim.MaxWorkspaceFiles+1), 1, "true"), lim},
+		"too many bytes": {wsBody("x", 1, float64(lim.MaxWorkspaceBytes+1), "true"), lim},
+		"zero files":     {wsBody("x", 0, 1, "true"), lim},
+		"fraction":       {wsBody("x", 1.5, 1, "true"), lim},
+		"snapshots off":  {wsBody("x", 1, 1, "true"), off},
+	} {
+		if _, err := ParseJob(c.body, c.lim); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// Hostile snapshots: each is refused and nothing is added to the job's files.
+	big := bytes.Repeat([]byte("x"), 600)
+	for name, files := range map[string][]WorkspaceFile{
+		"over the count":     {wsFile("a", src), wsFile("b", src), wsFile("c", src)},
+		"over the bytes":     {wsFile("a", big), wsFile("b", big)},
+		"one over the bytes": {wsFile("a", bytes.Repeat([]byte("x"), 1025))},
+		"absolute":           {wsFile("/etc/passwd", src)},
+		"traversal":          {wsFile("../x", src)},
+		"not canonical":      {wsFile("src//main.py", src)},
+		"trailing slash":     {wsFile("src/", src)},
+		"empty path":         {wsFile("", src)},
+		"dot":                {wsFile("./x", src)},
+		"non-ASCII":          {wsFile("caf\u00e9.txt", src)},
+		"backslash":          {wsFile("a\\b", src)},
+		"repeats":            {wsFile("a", src), wsFile("a", readme)},
+		"file and folder":    {wsFile("a", src), wsFile("a/b", readme)},
+		"folder then file":   {wsFile("a/b/c", src), wsFile("a/b", readme)},
+		"not base64":         {{Path: "a", Data: "%%%"}},
+		"padded wrong":       {{Path: "a", Data: strings.TrimRight(b64([]byte("ab")), "=")}},
+	} {
+		jb := mustJob(t, wsBody("x", 2, 1024, "true"), lim)
+		if err := jb.SupplyWorkspace(files); err == nil || !strings.Contains(err.Error(), "invalid run_job") || len(jb.Files) != 0 || jb.Snapshot != nil {
+			t.Errorf("%s: %v (files %d)", name, err, len(jb.Files))
+		}
+	}
+	// A snapshot can never replace or nest under a signed input or inline file (CWE-345).
+	in := []byte("signed\n")
+	for name, p := range map[string]string{"same path as a file": "inline.txt", "same path as an input": "in/a.txt",
+		"under a file": "inline.txt/x", "folder of an input": "in/a.txt/y", "parent of an input": "in"} {
+		b := wsBody("x", 4, 1024, "true")
+		b["files"] = []any{file(t, "inline.txt", in)}
+		b["inputs"] = []any{ref("in/a.txt", in)}
+		b["input_grant"] = strings.Repeat("a", 64)
+		jb := mustJob(t, b, lim)
+		if err := jb.SupplyInputs([]string{b64(in)}); err != nil {
+			t.Fatal(err)
+		}
+		if err := jb.SupplyWorkspace([]WorkspaceFile{wsFile(p, src)}); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// Content for a job that signed no workspace.
+	plain := mustJob(t, map[string]any{"job_id": "x", "steps": steps([]string{"true"})}, lim)
+	if err := plain.SupplyWorkspace([]WorkspaceFile{wsFile("a", src)}); err == nil {
+		t.Error("snapshot without a signed workspace accepted")
+	}
+}
+
+// TestServerWorkspaceSnapshot checks the socket API: a signed workspace needs its snapshot, and
+// a snapshot needs a signed workspace.
+func TestServerWorkspaceSnapshot(t *testing.T) {
+	g := newGW()
+	srv := &Server{Runner: newRunner(t), Verifier: node.NewEnvelopeVerifier(g.id, g.pub), Network: "none"}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	content := []byte("from the copy\n")
+	job := func(id string, withWS bool) *node.Envelope {
+		b := map[string]any{"job_id": "run-" + id, "steps": steps([]string{"cat", "notes.txt"})}
+		if withWS {
+			b = wsBody("run-"+id, 4, 4096, "cat", "notes.txt")
+		}
+		return g.envelope(map[string]any{"command_id": id, "type": "run_job", "run_job": b}, g.id)
+	}
+	send := func(env *node.Envelope, files any) (int, map[string]any) {
+		req := map[string]any{"envelope": env}
+		if files != nil {
+			req["workspace_files"] = files
+		}
+		b, _ := json.Marshal(req)
+		res, err := http.Post(ts.URL+"/v1/sandbox/run", "application/json", bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var m map[string]any
+		_ = json.NewDecoder(res.Body).Decode(&m)
+		return res.StatusCode, m
+	}
+	st, m := send(job("w1", true), []WorkspaceFile{wsFile("notes.txt", content)})
+	ev, _ := m["evidence"].(map[string]any)
+	ws, _ := ev["workspace"].(map[string]any)
+	if st != 200 || ev["steps"].([]any)[0].(map[string]any)["stdout"] != string(content) || ws["files"] != 1.0 || ws["bytes"] != float64(len(content)) {
+		t.Fatalf("with a snapshot: %d %v", st, m)
+	}
+	if st, m = send(job("w2", true), nil); st != 400 {
+		t.Fatalf("signed workspace without a snapshot: %d %v", st, m)
+	}
+	if st, m = send(job("w3", false), []WorkspaceFile{wsFile("notes.txt", content)}); st != 400 {
+		t.Fatalf("snapshot without a signed workspace: %d %v", st, m)
+	}
+	if st, m = send(job("w4", true), []WorkspaceFile{}); st != 200 || m["evidence"].(map[string]any)["status"] != "failed" {
+		t.Fatalf("empty snapshot (cat finds nothing): %d %v", st, m)
+	}
+	if l, _ := srv.Info()["limits"].(map[string]any); l["max_workspace_files"] != 4096 || l["max_workspace_bytes"] != int64(32<<20) {
+		t.Fatalf("limits = %v", srv.Info()["limits"])
 	}
 }

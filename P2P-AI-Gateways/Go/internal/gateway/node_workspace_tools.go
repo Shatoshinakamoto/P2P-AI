@@ -13,8 +13,9 @@
 // arguments, and runs the call with the runner of the tool's kind:
 //   - kind "host": the node's supervised MCP host (slice F1). The gateway sends the node a
 //     signed workspace_tool command and waits for its answer;
-//   - kind "sandbox": reserved for the sandbox runner (platform roadmap phase 3, for
-//     exec-sandbox and git). No runner is registered yet, so such tools are refused.
+//   - kind "sandbox": the node's sandbox runner (platform roadmap phase 5, toolkits exec-sandbox
+//     and git, node_workspace_sandbox.go): the gateway signs a run_job on a snapshot of the
+//     copy; the steps run without network and their changes are discarded with the sandbox.
 //
 // Changes a write tool makes stay on the node until an editor brings them back with
 // POST .../workspace/sync/delta (node_workspace_delta.go), which commits a new version.
@@ -67,7 +68,7 @@ const (
 	workspaceToolsFeature = "tools_v1"
 	// toolKindHost tools run in the node's supervised MCP host (workspace_tool command).
 	toolKindHost = "host"
-	// toolKindSandbox tools will run through the sandbox runner (no runner yet).
+	// toolKindSandbox tools run through the sandbox runner (node_workspace_sandbox.go).
 	toolKindSandbox = "sandbox"
 	// maxToolArgBytes caps the encoded arguments of one call (a 1 MiB write_file fits).
 	maxToolArgBytes = 2 << 20
@@ -101,6 +102,9 @@ type workspaceTool struct {
 	Toolkit string // toolkit that provides it, e.g. "fs-workspace"
 	Kind    string // toolKindHost or toolKindSandbox: which runner runs it
 	Write   bool   // changes the workspace: needs the editor role
+	// Exec runs code (in the sandbox runner): needs the editor role, and GATEWAY_EXEC must let
+	// the caller's key run code (all, or admin for an admin key).
+	Exec bool
 	// PathArgs names the arguments holding workspace-relative paths; RootOK those that may
 	// be "" (the workspace itself).
 	PathArgs []string
@@ -112,6 +116,7 @@ type toolCall struct {
 	ctx     context.Context // ends when the client goes away
 	pr      *Project
 	keyID   string
+	key     *APIKey // the caller's key (role and concurrency slots for sandbox tools)
 	tool    workspaceTool
 	args    Map
 	timeout time.Duration
@@ -122,10 +127,10 @@ type toolRunner func(a *nodeAttach, c *toolCall) (Map, *apiErr)
 
 var (
 	// workspaceTools is the tool table (name -> tool). Tools of a new kind are added here
-	// together with a runner in toolRunners.
+	// together with a runner in toolRunners (the sandbox tools are added by
+	// node_workspace_sandbox.go's init).
 	workspaceTools = builtinWorkspaceTools()
-	// toolRunners maps a tool kind to its runner. "sandbox" has none yet: its tools are
-	// refused with 501 until the sandbox runner registers one.
+	// toolRunners maps a tool kind to its runner. A kind without one is refused with 501.
 	toolRunners = map[string]toolRunner{toolKindHost: runHostTool}
 )
 
@@ -160,13 +165,24 @@ func (g *Gateway) toolsEnabled() *apiErr {
 }
 
 // nodeToolNames reads the tool names a peer offers (capabilities.workspace.tools.tools),
-// keeping only names in the gateway's table. Caller holds a.mu.
+// keeping only names in the gateway's table, plus every sandbox tool when the peer's runner
+// and node take workspace snapshots. Caller holds a.mu.
 //
 // SECURITY: capabilities are node data: only known names are kept and the list is bounded;
 // the write flag a node reports is ignored (the gateway's table decides) (CWE-20).
 func nodeToolNames(p *attachedPeer) map[string]bool {
 	out := map[string]bool{}
-	if p == nil || !hasWorkspaceFeature(p, workspaceToolsFeature) {
+	if p == nil {
+		return out
+	}
+	if p.sandbox != nil && p.sandbox.Workspace {
+		for name, t := range workspaceTools {
+			if t.Kind == toolKindSandbox {
+				out[name] = true
+			}
+		}
+	}
+	if !hasWorkspaceFeature(p, workspaceToolsFeature) {
 		return out
 	}
 	ws, _ := p.caps["workspace"].(Map)
@@ -224,11 +240,15 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 	for _, n := range names {
 		t := workspaceTools[n]
 		access, need := "read", roleViewer
-		if t.Write {
+		switch {
+		case t.Exec:
+			access, need = "exec", roleEditor
+		case t.Write:
 			access, need = "write", roleEditor
 		}
+		allowed := roleAtLeast(role, need) && (!t.Exec || g.execAllowed(k))
 		data = append(data, Map{"name": n, "toolkit": t.Toolkit, "kind": t.Kind, "access": access,
-			"available": offered[n] && toolRunners[t.Kind] != nil, "allowed": roleAtLeast(role, need)})
+			"available": offered[n] && toolRunners[t.Kind] != nil, "allowed": allowed})
 	}
 	out["data"] = data
 	return ok(w, out)
@@ -247,13 +267,17 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	if err != nil {
 		return projectErr(err)
 	}
-	// SECURITY: the tool's access comes from the gateway's table (AC-3, AC-6).
+	// SECURITY: the tool's access comes from the gateway's table (AC-3, AC-6). Running code
+	// needs the editor role and the operator's GATEWAY_EXEC for this key, as POST /v1/runs does.
 	need := roleViewer
-	if t.Write {
+	if t.Write || t.Exec {
 		need = roleEditor
 	}
 	if !roleAtLeast(role, need) {
 		return projectErr(errForbiddenRole)
+	}
+	if t.Exec && !g.execAllowed(k) {
+		return newErr(403, "this gateway does not run code for this key (GATEWAY_EXEC)", "exec_not_allowed")
 	}
 	body, e := g.readBody(w, r)
 	if e != nil {
@@ -268,7 +292,7 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 		return newErr(501, "tools of this kind cannot run on this gateway yet", "not_implemented")
 	}
 	start := time.Now()
-	res, e := run(g.attach, &toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, tool: t, args: args, timeout: timeout})
+	res, e := run(g.attach, &toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, key: k, tool: t, args: args, timeout: timeout})
 	ms := time.Since(start).Milliseconds()
 	switch {
 	case e != nil:

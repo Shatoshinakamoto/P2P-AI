@@ -31,6 +31,7 @@ type fakeRunner struct {
 	cancels   []map[string]any // envelopes posted to /v1/sandbox/cancel
 	cancelAns func(w http.ResponseWriter)
 	inputs    [][]any // input_data of each run request (nil when absent)
+	workspace []any   // workspace_files of each run request (nil when absent)
 }
 
 func (f *fakeRunner) got() []map[string]any {
@@ -71,6 +72,7 @@ func startRunnerAt(t *testing.T, f *fakeRunner, sock string) func() {
 			f.envelopes = append(f.envelopes, env)
 			in, _ := body["input_data"].([]any)
 			f.inputs = append(f.inputs, in)
+			f.workspace = append(f.workspace, body["workspace_files"])
 			rel := f.release
 			f.mu.Unlock()
 			if rel != nil {
@@ -395,8 +397,9 @@ func TestRunJobInputsAreDownloadedAndSupplied(t *testing.T) {
 	gw.Grant, gw.Files = testGrant, map[string][]byte{}
 	gw.mu.Unlock()
 	cycle(t, n)
-	// The node tells the gateway it handles inputs by reference.
-	if nf, _ := sub(gw.Caps, "sandbox")["node_features"].([]any); len(nf) != 1 || nf[0] != runInputsFeature {
+	// The node tells the gateway it handles inputs by reference (and workspace snapshots, since
+	// its workspace manager is on: sandbox_workspace_test.go).
+	if nf, _ := sub(gw.Caps, "sandbox")["node_features"].([]any); len(nf) != 2 || nf[0] != runInputsFeature {
 		t.Fatalf("node_features = %v", sub(gw.Caps, "sandbox")["node_features"])
 	}
 	a := serve(gw, "data/a.csv", "a,b\n1,2\n")

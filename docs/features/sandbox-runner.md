@@ -116,6 +116,14 @@ archive) without sending them again: `"inputs": [{"name": "data/in.csv", "file_i
 
 The answer lists the inputs (`inputs: [{name, file_id, sha256, bytes}]`) from the gateway's own records.
 
+### Workspace snapshots
+
+`POST /v1/runs` does not take them; the gateway's sandbox workspace tools do (`run_command`, `run_tests`, `git_status`,
+`git_diff`, `git_log` on a project's node copy). Their signed `run_job` carries `workspace: {workspace_id, max_files,
+max_bytes}`; the node holding that copy sends its files as `workspace_files`, and the runner (0.3.0+, feature
+`workspace_v1`) writes them into the job's workspace and reports `evidence.workspace` (count, bytes, manifest digest).
+See [sandbox-workspace-tools.md](sandbox-workspace-tools.md).
+
 ### Peer choice
 
 The gateway sends a run only to an attached peer that is approved and routed (with `GATEWAY_NODE_REQUIRE_APPROVAL`),
@@ -134,7 +142,7 @@ matches no requirements ([probe-jobs.md](probe-jobs.md)). Runs without `requirem
 ```json
 {"object": "run", "id": "run-3f2a9c1e5b7d4a60", "status": "succeeded", "peer": "compose-node-1a2b3c",
  "verification": "self_reported",
- "evidence": {"job_id": "run-3f2a9c1e5b7d4a60", "runner_version": "0.2.0", "status": "succeeded",
+ "evidence": {"job_id": "run-3f2a9c1e5b7d4a60", "runner_version": "0.3.0", "status": "succeeded",
    "started_at": "2026-11-08T12:00:00.123Z", "duration_ms": 812,
    "steps": [{"index": 0, "argv": ["python3", "main.py"], "cwd": "", "exit_code": 0, "timed_out": false,
      "duration_ms": 640, "stdout": "hello\n", "stderr": "", "stdout_bytes": 6, "stderr_bytes": 0, "truncated": false}],
