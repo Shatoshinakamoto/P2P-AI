@@ -30,5 +30,9 @@ export const config = {
   gatewayKey: process.env.GATEWAY_API_KEY || "",
   gatewayAdminKey: process.env.GATEWAY_ADMIN_KEY || "",
   gatewayRoutingMode: process.env.GATEWAY_ROUTING_MODE || "", // "", "climb" or "tiered" (sent as X-P2P-Mode)
+  // Per-user gateway keys (gateway-credentials.ts): "auto" (default: on when GATEWAY_ADMIN_KEY and WEB_DATA_KEY
+  // are set), "true" (required, fail closed) or "false" (shared GATEWAY_API_KEY). Unknown values mean "true".
+  // SECURITY: a typo must not silently weaken isolation, so anything unrecognised is treated as required.
+  gatewayPerUserKeys: ((v) => (v === "auto" || v === "false" ? v : "true"))((process.env.GATEWAY_PER_USER_KEYS || "auto").trim().toLowerCase()) as "auto" | "true" | "false",
   simulatePeers: (process.env.SIMULATED_PEERS ?? "true") !== "false",
 };

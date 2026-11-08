@@ -51,6 +51,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-manager.md](features/node-manager.md) | Node Manager: local dashboard and tray app for any node (status, start/stop, settings, enrollment token, log) |
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
 | [features/content-security-policy.md](features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |
+| [features/per-user-gateway-keys.md](features/per-user-gateway-keys.md) | Web app: one gateway key per web user, encrypted at rest, rotated and revoked |
+| [configuration/web-env.md](configuration/web-env.md) | Web app: every environment variable, defaults and security impact |
 | [features/health-endpoints.md](features/health-endpoints.md) | Web app: `/api/health` liveness versus `/api/health/inference` readiness |
 | [features/gateway-api-routes.md](features/gateway-api-routes.md) | Go gateway: live per-key model catalog and allow-lists, `/v1/completions`, embeddings, `/api/show`, `/api/ps`, admin `/api/pull` |
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |

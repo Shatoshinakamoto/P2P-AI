@@ -312,6 +312,27 @@
 ### Fixed
 - `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 accepted risk (GHSA-mrhx-c7xc-m3w5) is recorded as closed; the web app already uses zod 4.6.7.
 
+## 2026-11-08 - Web app: per-user gateway keys
+
+### Added
+- Per-user gateway keys (`web/src/lib/gateway-credentials.ts`): in gateway mode each web user chats with their own gateway key, issued through `POST /v1/admin/keys` (role `user`, the user's monthly cap) on their first chat, rotated when their cap changes, replaced once when the gateway rejects it, and deleted on the gateway when the user is disabled (queued by a database trigger and retried). `GATEWAY_PER_USER_KEYS` (`auto` default, `true`, `false`). Documented in [features/per-user-gateway-keys.md](features/per-user-gateway-keys.md).
+- Encryption at rest for stored secrets (`web/src/lib/secretbox.ts`): AES-256-GCM with a random IV, bound to the row, with a key fingerprint. Key from `WEB_DATA_KEY` or `WEB_DATA_KEY_FILE`.
+- Tables `gateway_credentials` and `gateway_key_revocations`, trigger `gateway_credentials_revoke` (created on start; existing databases get them automatically).
+- `GET /api/users` shows each user's gateway key id (`gatewayKey`), never the secret.
+- [configuration/web-env.md](configuration/web-env.md): every web app environment variable with its default, allowed values and security impact.
+- Tests: `tests/unit/gateway-credentials.test.ts` (13 cases against an in-process fake gateway).
+
+### Changed
+- Root `docker-compose.yml` `web` passes `GATEWAY_PER_USER_KEYS` (`WEB_GATEWAY_PER_USER_KEYS`, default `auto`) and `WEB_DATA_KEY`. Without `WEB_DATA_KEY` nothing changes (shared key, as before), so `scripts/compose-smoke.py` and `scripts/p2p.py docker-p2p` behave as before.
+- Job statistics after a gateway chat are read with the key that ran the job (the gateway shows a job only to its owner). Read-only calls use the admin key when no service key is set.
+- DEPLOYMENT.md production checklist: new item 6 (per-user gateway keys), data-key backup note, web read-only root filesystem, monitoring of `/api/health/inference`.
+- Docs: [configuration/docker-compose.md](configuration/docker-compose.md), `web/.env.example`, [MASTER-TODO.md](MASTER-TODO.md) section 7, docs index.
+
+### Verification
+- `npx vitest run` 64/64, `tsc --noEmit`, `eslint .`, `next build`, Playwright 14/14.
+- Mutation checks: using the shared key in per-user mode, not deleting the row on disable, not rotating on a cap change, issuing `admin` keys, not dropping a rejected key, and removing the burst de-duplication each make a test fail.
+- Against the real Go gateway binary (built from this tree) and the production web build: two users each got their own `web-user-<id>` key with role `user` and the 200000 default cap. The gateway authenticated each key (it answered 503 "no capacity", since no node was attached, rather than 401). Disabling one user removed its key from `GET /v1/admin/keys`, and the audit log showed `gateway_key_issued`, `gateway_key_revoked` and `gateway_key_deleted`. After a gateway restart with no state file, the next chat re-issued the key by itself.
+
 ## 2026-11-08 - Web app: nonce CSP, read-only container, separate inference health
 
 ### Added

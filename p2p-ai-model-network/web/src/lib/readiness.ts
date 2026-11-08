@@ -34,7 +34,7 @@ let inflight: Promise<Readiness> | null = null;
 
 /**
  * Gateway mode: gateway reachable, at least one node online, at least one model routable.
- * SECURITY: /health on the gateway needs no credentials; /v1/models uses the server-side service key only.
+ * SECURITY: /health on the gateway needs no credentials; /v1/models uses a server-side key only.
  */
 async function gatewayChecks(): Promise<Record<string, Verdict>> {
   const checks: Record<string, Verdict> = { gateway: "fail", nodes: "unknown", models: "unknown" };
@@ -48,7 +48,8 @@ async function gatewayChecks(): Promise<Record<string, Verdict>> {
   } catch {
     // SECURITY: the error text (it can include the internal URL) is deliberately not returned (CWE-209).
   }
-  if (checks.gateway === "ok" && config.gatewayKey) {
+  // The model list uses the service key, or the admin key when per-user keys replaced the service key.
+  if (checks.gateway === "ok" && (config.gatewayKey || config.gatewayAdminKey)) {
     try {
       checks.models = (await gatewayModels()).length > 0 ? "ok" : "fail";
     } catch {

@@ -38,7 +38,8 @@ export function startRun(ctx: AuthContext, input: RunInput, meta: RunMeta): Asyn
     let out = "";
     const t0 = Date.now();
     try {
-      for await (const ev of runPipeline(input)) {
+      // SECURITY: the user id comes from the authenticated context, never from the request (CWE-639).
+      for await (const ev of runPipeline({ ...input, userId: ctx.id })) {
         if (ev.type === "token") out += ev.text;
         if (ev.type === "done") {
           recordUsage({ userId: ctx.id, projectId: meta.projectId, apiKeyId: ctx.apiKeyId, model: input.model, usage: ev.stats.usage, durationMs: ev.stats.durationMs, source: meta.source });

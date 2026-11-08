@@ -154,7 +154,7 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 ## 7. Web app
 
-- [ ] Per-user gateway credentials instead of one shared service key. (production-readiness; NEXT_TODO P0.3)
+- [x] Per-user gateway credentials instead of one shared service key. Done 2026-11-08, features/per-user-gateway-keys.md. (production-readiness; NEXT_TODO P0.3)
 - [ ] MFA; written evaluation of Argon2id versus the current scrypt. (production-readiness AuthN/Z; REQUIREMENTS R-054)
 - [x] CSP without `unsafe-inline` (nonces). Done 2026-11-08, features/content-security-policy.md. (p2p-ai-model-network/docs/WEB_PLATFORM.md)
 - [x] Read-only root filesystem for the web container (tmpfs for `.next/cache`). Done 2026-11-08 (configuration/docker-compose.md)

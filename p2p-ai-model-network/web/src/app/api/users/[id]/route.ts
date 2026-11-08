@@ -2,6 +2,7 @@ import { z } from "zod";
 import { audit, get, run } from "@/lib/db";
 import { authed, json, readBody } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
+import { revokeUserGatewayKey } from "@/lib/gateway-credentials";
 
 // null = use the admin default; a number overrides it for this user.
 const cap = z.number().int().min(0).max(1e12).nullable().optional();
@@ -15,7 +16,12 @@ export const PATCH = authed<{ id: string }>(async (req, ctx, { id }) => {
   if (b.role) run("UPDATE users SET role=? WHERE id=?", b.role, id);
   if (b.disabled !== undefined) {
     run("UPDATE users SET disabled=? WHERE id=?", b.disabled ? 1 : 0, id);
-    if (b.disabled) run("DELETE FROM sessions WHERE user_id=?", id);
+    if (b.disabled) {
+      run("DELETE FROM sessions WHERE user_id=?", id);
+      // SECURITY: a disabled user's gateway key stops working at once in the web app and is deleted on the
+      // gateway (retried until it succeeds), so it cannot be used directly either (NIST AC-2(3), CWE-613).
+      await revokeUserGatewayKey(id, ctx.id);
+    }
   }
   if (b.monthlyTokenCap !== undefined) run("UPDATE users SET monthly_token_cap=? WHERE id=?", b.monthlyTokenCap, id);
   if (b.dailyRequestCap !== undefined) run("UPDATE users SET daily_request_cap=? WHERE id=?", b.dailyRequestCap, id);
