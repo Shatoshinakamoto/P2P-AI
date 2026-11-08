@@ -39,6 +39,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/gateway-plan-signing.md](features/gateway-plan-signing.md) | Go gateway: signed execution plans for the distributed runtime, the plan key, and the shared Go/C++ test vector |
 | [features/gateway-structured-logs.md](features/gateway-structured-logs.md) | Go gateway: per-request access log, request ids (`X-Request-Id`) and JSON log format |
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
+| [features/peer-capabilities.md](features/peer-capabilities.md) | Go gateway + all nodes: capability record v1 (OS, toolchains), `GET /v1/peers/capabilities`, and `requirements` routing |
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
@@ -48,6 +49,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
 | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md) | Real Ollama + Go gateway + node (any of five languages, `--node-lang`) Docker integration test |
 | [commands/node-entrypoint.md](commands/node-entrypoint.md) | `deploy/node-native-entrypoint.sh`: the node images' entrypoint and every `P2P_NODE_*` variable |
+| [commands/probe-platform.md](commands/probe-platform.md) | `deploy/probe-platform.sh`: writes the node image's capability record v1 (OS, architecture, toolchains) |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Canonical master engineering TODO, ordered test ladder, Docker profiles, release gates and evidence tracking |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |
 | [files/deploy-requirements.md](files/deploy-requirements.md) | `deploy/requirements/`: hash-pinned Python locks installed into the node and bridge images |

@@ -1,3 +1,20 @@
+## 2026-11-08 — Peer capability records: validated routing hints, never permissions
+- **Type:** hardening (new security-relevant feature)
+- **CVE / CWE / advisory:** CWE-20 (input validation), CWE-345 (unverified claims), CWE-770 (resource limits), CWE-79 / CWE-117 (HTML and log injection), CWE-1333 (ReDoS), CWE-426 (untrusted search path), CWE-94 (code injection through a sourced file), CWE-200 (information exposure). No CVE.
+- **Severity:** not scored. New, additive data path; with no `platform_file` and no `requirements`, behaviour is unchanged.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/platform_caps.go` (new), `node_attach.go`, `core.go`, `server.go`; the five nodes' config and capabilities code; `deploy/probe-platform.sh` (new), `deploy/node-native-entrypoint.sh`, the five `deploy/Dockerfile.node.*`, three Compose files, `deploy/smoke.py`.
+- **What changed:**
+  - Nodes send an optional capability record. Each node reads at most 16384 bytes and refuses anything that is not a v1 JSON object (fail closed at start-up).
+  - The gateway allow-lists every field of the record with anchored RE2 patterns, bounds every list, drops an invalid record whole, logs only the name of the bad field, and labels every record `self_reported`; a node cannot set that label.
+  - Requirements in a chat request use a strict schema (unknown keys refused) and bounded lists. Matching happens before tier planning; no match is a 503, never a fallback to another peer; a node without a record never matches (deny by default).
+  - The listing for ordinary keys has no peer ids, hardware or endpoints; those stay admin-only.
+  - The probe runs a fixed tool list through a fixed `PATH`, with a 5 s limit per tool, parses `/etc/os-release` instead of sourcing it, and prints only values that match the gateway's patterns.
+- **Why it is secure now:** untrusted claims cross the trust boundary only as validated, inert text (ASVS V5.1, NIST SI-10), and they influence routing only, never authorization (NIST AC-3, deny by default); resource use is bounded (NIST SC-5). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Records are self-reported. A dishonest node can claim toolchains it lacks and so receive requests that ask for them; it gains no access, and the request fails on it. `TODO(security)`: probe jobs and signed image manifests (platform roadmap phase 4) to verify claims.
+  - Any API key can see which node names offer which toolchains and models. This is the same class of information as `/v1/models`; run the gateway privately if node names themselves are sensitive.
+- **Verification:** Go gateway tests with hostile records (HTML, newline, shell text in versions, oversized lists, bad digest) and hostile requirements (unknown key, injection text, oversized list); every node's tests run the shared `platform_file` vectors (oversized, non-object, wrong version, string version, invalid JSON); the probe's output is checked by a gateway test; entrypoint refusal of an unreadable or invalid path checked by hand. Docker run on the maintainer's PC pending.
+
 ## 2026-11-08 — Gateway-signed execution plans; separate plan key
 - **Type:** hardening (new security-relevant feature) and accepted risk
 - **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity), CWE-347 (improper verification of a cryptographic signature), CWE-294 (replay), CWE-20 (input validation), CWE-306 (missing authentication), CWE-321 / CWE-732 (key protection), CWE-367 (check-then-use race on the key file). No CVE.

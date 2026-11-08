@@ -639,3 +639,24 @@ fn real_ollama_opt_in() {
         assert_eq!(t.digest.len(), 64);
     }
 }
+
+/// platform_file is sent as "platform" in capabilities; a bad file stops Node::new (fail closed).
+#[test]
+fn platform_file_in_capabilities() {
+    let (gw, ol, n) = setup();
+    assert!(n.capabilities().get("platform").is_none());
+    let dir = std::env::temp_dir().join(format!("p2pnode-plat-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let pf = dir.join("platform.json");
+    std::fs::write(
+        &pf,
+        r#"{"capabilities_version": 1, "os": {"family": "linux", "arch": "amd64"}}"#,
+    )
+    .unwrap();
+    let mut c = cfg_json(&gw, &ol);
+    c["platform_file"] = json!(pf.to_str().unwrap());
+    let n2 = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    assert_eq!(n2.capabilities()["platform"]["os"]["family"], "linux");
+    std::fs::write(&pf, r#"{"capabilities_version": 2}"#).unwrap();
+    assert!(Node::new(config::parse(&c.to_string()).unwrap()).is_err());
+}

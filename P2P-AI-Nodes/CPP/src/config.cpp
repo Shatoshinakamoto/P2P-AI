@@ -70,6 +70,7 @@ Config parse_config(const std::string& text) {
   for (auto& ch : c.gateway_public_key_hex) ch = (char)tolower((unsigned char)ch);
   c.identity_key_file = S(v, "identity_key_file", "node.key");
   c.enroll_token_file = S(v, "enroll_token_file", "");
+  c.platform_file = S(v, "platform_file", "");
   c.ollama_url = S(v, "ollama_url", "http://127.0.0.1:11434");
   c.mode = S(v, "mode", "PUBLIC");
   double mlm = F(v, "max_loaded_models", 2);
@@ -153,6 +154,29 @@ std::string read_enroll_token(const std::string& path) {
   return t;
 }
 
+// Capability record v1 (NODE-SPEC section 10). Only the shape is checked here: an object whose
+// capabilities_version is 1. The gateway validates every field, because the record is a routing
+// hint it does not trust. Security: at most MAX_PLATFORM_BYTES are read (CWE-770) and every
+// problem throws, so the node fails closed at start-up (CWE-20).
+json read_platform(const std::string& path) {
+  if (path.empty()) return nullptr;
+  std::ifstream f(path, std::ios::binary);
+  if (!f) throw runtime_error("cannot read platform_file");
+  // SECURITY: read one byte past the limit so an oversized file is detected without reading all
+  // of it into memory (CWE-770).
+  std::string data(MAX_PLATFORM_BYTES + 1, '\0');
+  f.read(&data[0], static_cast<std::streamsize>(data.size()));
+  data.resize(static_cast<size_t>(f.gcount()));
+  if (data.size() > MAX_PLATFORM_BYTES) throw runtime_error("platform_file is larger than 16384 bytes");
+  // parse(..., nullptr, false) returns a discarded value instead of throwing on bad JSON.
+  json rec = json::parse(data, nullptr, false);
+  if (rec.is_discarded() || !rec.is_object()) throw runtime_error("platform_file must hold a JSON object");
+  auto it = rec.find("capabilities_version");
+  if (it == rec.end() || !it->is_number() || it->get<double>() != 1.0)
+    throw runtime_error("platform_file capabilities_version must be 1");
+  return rec;
+}
+
 Config load_config(const std::string& file) {
   std::string p = file;
   if (p.empty()) {
@@ -173,6 +197,7 @@ Config load_config(const std::string& file) {
   };
   resolve(c.identity_key_file);
   resolve(c.enroll_token_file);
+  resolve(c.platform_file);
   // TLS files follow the same rule so a config directory can be moved as a unit.
   resolve(c.tls.ca_file);
   resolve(c.tls.client_cert_file);

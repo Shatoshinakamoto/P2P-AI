@@ -84,7 +84,8 @@ node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-nod
 | `GET /v1/admin/usage` | admin | per-key usage |
 | `GET /v1/usage` | any key | own usage + cap/remaining |
 | `GET /v1/models` · `GET /api/tags` · `GET /api/version` | key | OpenAI / Ollama model lists |
-| `POST /v1/chat/completions` | key | OpenAI-compatible, `stream` SSE, `tools`, `tool_calls`, `role:"tool"` |
+| `GET /v1/peers/capabilities` | key | **Go gateway.** Online routable peers: `{object:"list", capabilities_version:1, data:[{name, kind, cluster, models, platform}]}`; `platform` is the validated capability record v1 with `verification:"self_reported"`, or `null`. No peer ids or hardware (those stay on the admin route) |
+| `POST /v1/chat/completions` | key | OpenAI-compatible, `stream` SSE, `tools`, `tool_calls`, `role:"tool"`. **Go gateway:** optional `requirements` `{languages?:["python>=3.12"], tools?, os?, distro?, arch?, mcp_toolkit?}` (also on `/api/chat`, `/api/generate`) routes only to peers whose record meets all of them; 503 when none does, 400 for an unknown key or bad value |
 | `POST /api/chat` · `POST /api/generate` | key | Ollama-compatible, NDJSON streaming, `tools` |
 | `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}` |
 

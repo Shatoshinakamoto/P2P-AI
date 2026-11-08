@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -805,6 +806,14 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			data = append(data, Map{"id": id, "object": "model", "created": g.started.Unix(), "owned_by": "p2p-network"})
 		}
 		return ok(w, Map{"object": "list", "data": data})
+	case m == "GET" && p == "/v1/peers/capabilities":
+		// Capability record v1 listing (docs/platform-roadmap.md section 3). Any API key may
+		// read it: it shows what a request can ask for, like /v1/models. Peer ids, endpoints and
+		// hardware stay admin-only (/v1/admin/nodes/attached).
+		if _, e := g.auth(ip, r, false); e != nil {
+			return e
+		}
+		return ok(w, g.peerCapabilities())
 	case m == "GET" && p == "/api/tags":
 		if _, e := g.auth(ip, r, false); e != nil {
 			return e
@@ -867,6 +876,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if e != nil {
 			return e
 		}
+		// SECURITY: strict, bounded schema (CWE-20); routing hint only, never a permission.
+		if c.Requirements, e = ParseRequirements(b["requirements"]); e != nil {
+			return e
+		}
 		return g.infer(w, r, k, c)
 	}
 	return newErr(404, "not found", "not_found")
@@ -886,6 +899,27 @@ func strList(v any, max int) ([]string, bool) {
 		out = append(out, s)
 	}
 	return out, true
+}
+
+// peerCapabilities lists the online, routable nodes with their capability record v1.
+// Nodes without a record are listed with "platform": null so clients can see they exist.
+func (g *Gateway) peerCapabilities() Map {
+	g.Reg.mu.Lock()
+	data := []Map{}
+	for _, n := range g.Reg.Nodes {
+		if !g.Reg.online(n) || n.Failures >= 3 {
+			continue
+		}
+		models := append([]string{}, n.Models...)
+		var plat any
+		if n.Platform != nil {
+			plat = n.Platform
+		}
+		data = append(data, Map{"name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "models": models, "platform": plat})
+	}
+	g.Reg.mu.Unlock()
+	sort.Slice(data, func(i, j int) bool { return data[i]["name"].(string) < data[j]["name"].(string) })
+	return Map{"object": "list", "capabilities_version": platformVersion, "data": data}
 }
 
 func (g *Gateway) allModels() []string {
@@ -1020,6 +1054,9 @@ type Canon struct {
 	WorkspaceID  string
 	SessionID    string
 	Files        []Map
+	// Requirements limits routing to peers whose capability record v1 meets it
+	// (platform_caps.go); nil when the request has none.
+	Requirements *Requirements
 }
 
 func toMaps(v any) []Map {
@@ -1304,18 +1341,34 @@ func asInt(v any) int {
 
 // ---------------------------------------------------------------- routing
 
+// meetsAll keeps the nodes of ns whose platform record meets req (all of them when req is nil).
+func meetsAll(ns []*Node, req *Requirements) []*Node {
+	if req == nil {
+		return ns
+	}
+	out := ns[:0:0]
+	for _, n := range ns {
+		if req.Meets(n.Platform) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 func (g *Gateway) plan(c *Canon, mode, clusterHdr string) (finals, pre []*Node) {
 	need := ModelVRAMGB(c.Model, g.Cfg.ModelVRAMGB)
-	cands := g.Reg.Candidates(c.Model, need)
+	// Requirements filter before tier planning, so every stage of a tiered request (pre and
+	// final) runs on a peer that meets them.
+	cands := meetsAll(g.Reg.Candidates(c.Model, need), c.Requirements)
 	useDist := clusterHdr == "distributed"
 	for _, m := range g.Cfg.DistributedModels {
 		useDist = useDist || m == c.Model
 	}
-	if !useDist && len(cands) == 0 && len(g.Reg.Distributed(c.Model)) > 0 {
+	if !useDist && len(cands) == 0 && len(meetsAll(g.Reg.Distributed(c.Model), c.Requirements)) > 0 {
 		useDist = true
 	}
 	if useDist {
-		return g.Reg.Distributed(c.Model), nil
+		return meetsAll(g.Reg.Distributed(c.Model), c.Requirements), nil
 	}
 	finals = cands
 	if mode == "tiered" && len(cands) > 0 {
@@ -1677,6 +1730,12 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		lease = l
 	}
 	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"))
+	if len(finals) == 0 && c.Requirements != nil {
+		// Requirements are allow-listed text (platform_caps.go), safe to echo (CWE-79/117).
+		e := newErr(503, "no peer meets the requirements ("+c.Requirements.Describe()+") for this model", "no_capacity")
+		e.retry = 2
+		return e
+	}
 	if len(finals) == 0 {
 		e := newErr(503, "no capacity for this model", "no_capacity")
 		e.retry = 2

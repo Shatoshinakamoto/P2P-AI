@@ -34,8 +34,9 @@ type Node struct {
 	Exec       *Executor
 	Workspaces *WorkspaceManager
 	token      string
-	enroll     string     // gateway enrollment token, sent only on hello (never logged)
-	mu         sync.Mutex // guards token/registered
+	enroll     string         // gateway enrollment token, sent only on hello (never logged)
+	platform   map[string]any // capability record v1 from platform_file, or nil
+	mu         sync.Mutex     // guards token/registered
 	registered bool
 	modelMu    sync.Mutex
 	// autoLoadBusy is set while a background auto-load runs, so each cycle starts at most one.
@@ -52,6 +53,10 @@ func NewNode(cfg Config) (*Node, error) {
 		return nil, err
 	}
 	enrollTok, err := ReadEnrollToken(cfg.EnrollTokenFile)
+	if err != nil {
+		return nil, err
+	}
+	platform, err := ReadPlatform(cfg.PlatformFile)
 	if err != nil {
 		return nil, err
 	}
@@ -75,7 +80,7 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
+	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, platform: platform, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
 	return n, nil
 }
@@ -184,9 +189,14 @@ func (n *Node) Capabilities() map[string]any {
 	if len(devices) == 0 {
 		devices = append(devices, map[string]any{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu", "driver": ""})
 	}
-	return map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
+	caps := map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
 		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version}
+	if n.platform != nil {
+		// Routing hint only; the gateway validates every field (NODE-SPEC section 10).
+		caps["platform"] = n.platform
+	}
+	return caps
 }
 
 func (n *Node) liveGPU() (util, temp, free float64) {
