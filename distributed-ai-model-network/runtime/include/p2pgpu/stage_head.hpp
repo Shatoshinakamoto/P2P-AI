@@ -1,0 +1,101 @@
+// stage_head.hpp -- head-side driver for two-stage sharded inference: StageHead over mTLS with a
+// gateway-signed plan.
+//
+// Purpose: the building blocks of the `p2p_stage_head` binary (runtime/src/stage_head_main.cpp). The head node
+//   holds the FIRST layers of a model. Given an execution plan signed by a gateway (the Go gateway's
+//   POST /v1/admin/plans answer, field plan_b64), it checks the plan itself, loads only its own layers, dials the
+//   tail-stage worker (`p2p_stage_worker`) over mutually authenticated TLS 1.3, and runs greedy generation:
+//   prompt tokens through its layers, activations to the tail, one sampled token back per step
+//   (stage_protocol.hpp). Kept as a library so parsing, plan loading and the session are unit-tested
+//   (runtime/tests/test_mtls.cpp) without a model.
+//
+// Inputs and trust boundaries:
+//   * Plan file: untrusted bytes until decoded (bounded, canonical-only) and authorized: signer pinned in the
+//     trust file and named with --trusted-gateway, signature, lifetime, model digest == --model-sha256, this node
+//     is stage 0 of exactly two stages, device 0. The tail re-checks all of it and keeps the replay ledger.
+//   * Network: the tail is untrusted until the mTLS handshake proves a certificate from --ca whose CN equals the
+//     plan's stage-1 peer id; every frame it sends must carry that peer's Ed25519 signature (trust file).
+//   * Prompt: user content read from a file or stdin, never from the command line (process listings, CWE-214),
+//     never logged. Output tokens come from the model's vocabulary (untrusted GGUF data) and are filtered before
+//     they reach a terminal (CWE-150).
+//   * Command line and files: operator input, validated by allow-list before use; the identity seed must be
+//     owner-only (same loader as the worker).
+//
+// Security controls: CWE-345/CWE-347 (plan verified before any network or model work), CWE-294 (the plan is
+//   single-use at the tail; the head never retries a plan), CWE-287/CWE-295/CWE-290 (mTLS, CN bound to the plan),
+//   CWE-319 (no plaintext mode), CWE-400/CWE-770 (connect, send and receive deadlines; size caps on the plan file,
+//   prompt and generation), CWE-117 (peer ids sanitized before logging), CWE-532 (no prompt or output in logs),
+//   NIST SP 800-53 SC-8, SC-13, IA-3, AC-3. This is not a compliance claim.
+//
+// Dependencies: OpenSSL (mtls_transport), libsodium (Ed25519 and strict base64 decoding). POSIX only, like the
+//   listener and the worker.
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "ed25519_verifier.hpp"
+#include "execution_plan.hpp"
+#include "result.hpp"
+#include "stage_protocol.hpp"
+
+namespace p2pgpu {
+
+// Everything the head binary is configured with. Defaults are the secure choices.
+struct StageHeadOptions {
+  std::string connect_host;  // IPv4 literal of the tail worker
+  uint16_t connect_port = 0;
+  std::string ca_path, cert_path, key_path, crl_path;  // TLS: this head's certificate (CN = --peer-id)
+  std::string peer_id;                 // this node's plan peer id (stage 0)
+  std::string identity_seed_path;      // Ed25519 seed, 64 hex, mode 0600 or stricter (secret)
+  std::string trust_path;              // gateway keys and the tail's key ("<signer_id> <hex>" lines)
+  std::set<std::string> trusted_gateways;  // gateway ids whose plans this head accepts (at least one)
+  std::string plan_path;               // base64 of the encoded plan (plan_b64), at most kMaxPlanFileBytes
+  std::string model_path;
+  std::string model_sha256;            // lowercase hex; must equal the plan's model digest
+  std::string prompt_path;             // file with the prompt, or "-" for stdin
+  uint32_t max_new_tokens = 64;        // 1-4096
+  uint32_t n_ctx = 512;                // 16-32768
+  int32_t threads = 0;                 // 0 = hardware concurrency
+  int connect_timeout_ms = 5000;       // TCP connect + TLS handshake
+  int recv_timeout_ms = 30000;         // per frame from the tail (prefill of a long prompt takes time)
+  int send_timeout_ms = kDefaultSendTimeoutMs;
+};
+
+constexpr size_t kMaxPlanFileBytes = 32 * 1024;     // base64 of a 16 KiB plan plus line breaks
+constexpr size_t kMaxPromptBytes = 1024 * 1024;     // 1 MiB of prompt text
+
+// Parses `--flag value` arguments (see docs/commands/p2p-stage-head.md). Returns InvalidArgument naming the
+// offending flag; never echoes file contents.
+Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& args);
+
+// Decodes plan_b64 text: strict standard base64 (RFC 4648, padding required, whitespace between characters
+// allowed), then decode_plan (bounded, canonical encodings only). No signature check here.
+Result<ExecutionPlan> decode_plan_b64(const std::string& text);
+
+// Reads and decodes a plan file (regular file, at most kMaxPlanFileBytes).
+Result<ExecutionPlan> load_plan_file(const std::string& path);
+
+// The head's own authorization of a plan before it loads anything or dials the tail: authorize_plan with this
+// node's policy (peer id, one device, the pinned model digest, the trusted gateways), plus: exactly two
+// stages, this node is stage 0, the tail's key is in the trust store. Returns this node's assignment.
+Result<StageAssignment> authorize_head_plan(const ExecutionPlan& plan, const StageHeadOptions& o,
+                                            const Ed25519Verifier& verifier, int64_t now_s);
+
+// Reads the prompt (file or "-" for stdin), at most kMaxPromptBytes, non-empty. Contents are never logged.
+Result<std::string> read_prompt(const std::string& path);
+
+// Makes model output safe for a terminal: drops C0 control characters except newline and tab, and DEL
+// (escape sequences cannot reach the terminal, CWE-150). Bytes >= 0x80 (UTF-8) pass unchanged.
+std::string sanitize_model_output(const std::string& s);
+
+// One session: dials the tail over mTLS (CN must equal stages[1].peer_id), then StageHead::generate.
+// `compute` must hold exactly the plan's stage-0 layers. The plan must already be authorized.
+Result<StageGeneration> run_stage_head_session(const StageHeadOptions& o, const ExecutionPlan& plan,
+                                               const NodeIdentity& identity, const Ed25519Verifier& verifier,
+                                               StageCompute* compute, const std::vector<int32_t>& prompt,
+                                               const std::function<bool(int32_t)>& is_eos);
+
+}  // namespace p2pgpu

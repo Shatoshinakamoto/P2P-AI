@@ -211,7 +211,7 @@ if(P2PGPU_MTLS)
   list(APPEND P2PGPU_SOURCES runtime/src/mtls_transport.cpp)
   # Tail-stage worker building blocks (StageServer behind MtlsListener). POSIX only, like the listener.
   if(NOT WIN32)
-    list(APPEND P2PGPU_SOURCES runtime/src/stage_worker.cpp)
+    list(APPEND P2PGPU_SOURCES runtime/src/stage_worker.cpp runtime/src/stage_head.cpp)
   endif()
 endif()
 
@@ -381,6 +381,16 @@ if(P2PGPU_MTLS AND NOT WIN32)
   # Invalid arguments are rejected before any network or file access (fail fast, no partial start).
   add_test(NAME stage_worker_usage COMMAND p2p_stage_worker --listen 127.0.0.1:0)
   set_tests_properties(stage_worker_usage PROPERTIES PASS_REGULAR_EXPRESSION "error: --listen: expected IPV4:PORT")
+  # p2p_stage_head: head-side driver that runs stage 0 with a gateway-signed plan (docs/commands/p2p-stage-head.md).
+  # Real compute needs -DP2PGPU_WITH_LLAMA=ON; without it the binary exits 1 at model load with a clear error.
+  add_executable(p2p_stage_head runtime/src/stage_head_main.cpp)
+  target_link_libraries(p2p_stage_head PRIVATE p2pgpu_runtime)
+  p2pgpu_harden(p2p_stage_head)
+  # Invalid arguments are rejected before any network or file access, and a prompt on argv is refused (CWE-214).
+  add_test(NAME stage_head_usage COMMAND p2p_stage_head --connect 127.0.0.1:0)
+  set_tests_properties(stage_head_usage PROPERTIES PASS_REGULAR_EXPRESSION "error: --connect: expected IPV4:PORT")
+  add_test(NAME stage_head_no_argv_prompt COMMAND p2p_stage_head --prompt secret)
+  set_tests_properties(stage_head_no_argv_prompt PROPERTIES PASS_REGULAR_EXPRESSION "error: --prompt: is not supported")
   # --print-public-key end to end: a fixed 0600 seed prints its known public key, and a 0644 seed is refused.
   # The script writes its seed files in the build tree only (never the source tree) and removes them.
   add_test(NAME stage_worker_print_public_key

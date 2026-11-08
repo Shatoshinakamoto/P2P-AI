@@ -30,7 +30,7 @@
 - [ ] Local KV-cache ownership per stage
 - [ ] Token streaming, cancellation over network
 - [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
-- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`, 2026-11-08); the head-side binary is still to do
+- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Open: a real-model run on two machines, and the gateway calling it for the distributed tier
 - [ ] Several concurrent sessions per worker (today one at a time; run more processes)
 
 ## Native backend

@@ -1,3 +1,24 @@
+## 2026-11-08 — Head-side driver (`p2p_stage_head`) checks the signed plan before any work
+- **Type:** hardening (new security-relevant component) and accepted risk
+- **CVE / CWE / advisory:** CWE-345 and CWE-347 (data authenticity, signature verification), CWE-294 (replay), CWE-287, CWE-290 and CWE-295 (peer authentication, certificate checks), CWE-319 (cleartext transmission), CWE-214 (secret visible in the process list), CWE-150 (terminal escape sequences in output), CWE-400 and CWE-770 (resource limits and deadlines), CWE-117 and CWE-532 (log injection, sensitive data in logs), CWE-20 (input validation), CWE-367 (file opened twice). No CVE.
+- **Severity:** not scored. New binary; nothing existing changes behaviour. The worker only swaps its own parsers for the shared `cli_args.hpp` copies.
+- **Affected:** `distributed-ai-model-network/runtime/include/p2pgpu/stage_head.hpp`, `runtime/src/stage_head.cpp`, `runtime/src/stage_head_main.cpp`, `runtime/include/p2pgpu/cli_args.hpp` (new); `runtime/src/stage_worker.cpp`, `runtime/tests/test_mtls.cpp`, `CMakeLists.txt`.
+- **What changed:**
+  - The head authorizes the plan itself before it loads the model or touches the network: a gateway key pinned in the trust file and named with `--trusted-gateway`, the Ed25519 signature, lifetime and clock skew, the model digest equal to `--model-sha256`, this node as stage 0 of exactly two stages on device 0, a tail different from the head, and the tail's key in the trust file. A refused plan is exit 2.
+  - The plan file is decoded strictly: at most 32 KiB, a regular file checked on the open handle, standard base64 with padding and nothing after the plan, then the bounded, canonical-only `decode_plan`.
+  - The model file is hashed and must match the pinned digest before ggml parses it; the tokenizer is loaded only after that check.
+  - The tail is reached only over mutual TLS 1.3. Its certificate must chain to `--ca` and its CN must be the plan's stage-1 peer id; every frame it sends must carry that peer's Ed25519 signature. There is no plaintext mode. Connect, send and receive have deadlines, and the number of new tokens is capped (1-4096).
+  - The prompt is read from a file or stdin (at most 1 MiB; a named file must be a regular file, so a FIFO is refused instead of blocking) and never from the command line; `--prompt` is refused without echoing its value. The prompt and the output are never logged.
+  - Model output is untrusted: C0 control characters other than newline and tab, and DEL, are removed before it is printed. Peer ids are sanitized before they reach a log line.
+  - The head keeps no replay ledger and never retries a plan; the tail's ledger refuses a second use.
+- **Why it is secure now:** only plans from a pinned gateway, for this node and this model, start any work (NIST SP 800-53 AC-3, SI-7; CWE-345); peers are mutually authenticated and the channel is encrypted and integrity-protected (IA-3, SC-8, SC-13, SC-23); inputs are allow-list checked and bounded (SI-10, SC-5); secrets and user content stay out of logs and process listings (CWE-532, CWE-214); output to a terminal is neutralised (SI-15). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The tail's tokens are trusted: a tail that holds a valid certificate and key can return wrong tokens. Signatures prove which peer sent a frame, not that its compute is correct.
+  - The model path is opened twice (layers with the digest check, then the tokenizer). A local attacker who can write the model directory could swap the file between the two opens. Keep the model directory writable only by its owner (marked `SECURITY-WARNING` in the code).
+  - Two stages, IPv4, CPU and greedy decoding only. The gateway does not call the head yet: an operator signs a plan and runs the head.
+  - The end-to-end test runs both stages on one host with mock compute. It has not run with a real model or between two machines.
+- **Verification:** `ctest` 13/13 and `test_mtls` 218/0 (g++ 14, `P2PGPU_WERROR=ON`), with five new cases and two new command-line tests. Mutation checks: removing the stage-0 check, the tail-key check, the head-equals-tail check, the `--prompt` refusal, the control-character filter or the end-of-input check of the base64 decoder makes a test fail.
+
 ## 2026-11-08 — Gateway-signed execution plans; separate plan key
 - **Type:** hardening (new security-relevant feature) and accepted risk
 - **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity), CWE-347 (improper verification of a cryptographic signature), CWE-294 (replay), CWE-20 (input validation), CWE-306 (missing authentication), CWE-321 / CWE-732 (key protection), CWE-367 (check-then-use race on the key file). No CVE.

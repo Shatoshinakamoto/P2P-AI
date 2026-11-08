@@ -1,0 +1,147 @@
+# `p2p_stage_head`
+
+## Purpose
+Runs the **head stage** of a two-node layer-sharded model: the first layers of a pinned GGUF file on this machine, the rest on a [`p2p_stage_worker`](p2p-stage-worker.md) tail. It takes an execution plan signed by a gateway (the `plan_b64` value from the Go gateway's `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](../features/gateway-plan-signing.md)), checks the plan itself, loads only its own layers and the tokenizer, connects to the tail over mutually authenticated TLS 1.3, generates greedily, and prints the text. This is the head-side driver of distributed inference (REQUIREMENTS R-007). The protocol is described in [`sharded-inference.md`](../../distributed-ai-model-network/docs/features/sharded-inference.md).
+
+One run serves one prompt with one plan. Plans are single-use: the tail refuses a plan it has already served, so sign a new plan for every run.
+
+## Synopsis
+```
+p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]
+               --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
+               --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|-
+               [--max-new-tokens N] [--n-ctx N] [--threads N]
+               [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]
+p2p_stage_head --help
+```
+
+## Build
+Built with the worker when OpenSSL is found on a POSIX host (`P2PGPU_ENABLE_MTLS=ON`, the default). Real compute needs `-DP2PGPU_WITH_LLAMA=ON`; without it the binary still builds and exits 1 with `built without llama.cpp/ggml` when it tries to load the model.
+```
+cmake -S distributed-ai-model-network -B build -DP2PGPU_WITH_LLAMA=ON
+cmake --build build --target p2p_stage_head p2p_stage_worker
+```
+
+## Privileges
+Run it as an **unprivileged** user. It needs read access to the TLS files, the identity seed (mode 0600 or stricter, owned by that user), the trust file, the plan file, the prompt file and the model. It opens one outgoing TCP connection and listens on nothing.
+
+## Options
+Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown flags, a flag without a value and stray arguments are usage errors (exit 2). There is no plaintext mode and no way to turn off certificate verification (CWE-319, CWE-295).
+
+| Flag | Type | Default | Allowed values | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `--connect` | `IPV4:PORT` | none | IPv4 literal, port 1-65535 | yes | The tail worker's address. Hostnames are not supported; the tail's certificate must have a SAN for this IP. |
+| `--ca` | path | none | PEM file | yes | Cluster CA. Only a tail with a certificate from this CA is accepted (CWE-295). |
+| `--cert` | path | none | PEM file | yes | This node's certificate. Its CN must equal `--peer-id`, because the tail checks it against the plan's stage 0 (CWE-290). |
+| `--key` | path | none | PEM private key | yes | Private key for `--cert`. Secret: keep it 0600. |
+| `--crl` | path | empty (off) | PEM CRL | no | Turns revocation checking on for the tail's certificate (CWE-299). |
+| `--peer-id` | string | none | `[A-Za-z0-9._:-]{1,128}` | yes | This node's id in plans. The plan must name it as stage 0. |
+| `--identity-seed` | path | none | 64 hex characters, mode 0600 | yes | This node's Ed25519 signing key seed; it signs every frame sent to the tail. Secret. Same checks as the worker's ([stage-worker-files.md](../files/stage-worker-files.md#identity-seed)). |
+| `--trust` | path | none | trust file | yes | Pinned keys: the gateways that sign plans and the **tail** (its frames are verified with its key). Format: [stage-worker-files.md](../files/stage-worker-files.md#trust-file). |
+| `--trusted-gateway` | string, repeatable | none | `[A-Za-z0-9._:-]{1,128}`, must have a key in `--trust` | yes | Gateways whose plans this head accepts (deny by default, NIST AC-3). |
+| `--plan` | path | none | regular file, at most 32 KiB | yes | The plan as standard base64 (the gateway's `plan_b64` value). Line breaks are allowed; anything else, or the whole JSON answer, is refused. Plans are public, so the file needs no special mode. |
+| `--model` | path | none | GGUF file (Qwen2) | yes | Model file. Only the plan's stage-0 layers are loaded, plus the tokenizer vocabulary. |
+| `--model-sha256` | hex | none | 64 hex characters | yes | SHA-256 of the model file. The plan must name this digest, and the file is hashed and must match before anything parses it (CWE-494). |
+| `--prompt-file` | path or `-` | none | regular file or stdin, 1 byte to 1 MiB | yes | The prompt. `-` reads stdin. The prompt is never logged. |
+| `--prompt` | | | | | Refused on purpose: a prompt on the command line is visible to every local user in the process list (CWE-214). |
+| `--max-new-tokens` | integer | 64 | 1-4096 | no | Most tokens to generate. Generation also stops at the model's end-of-generation token. |
+| `--n-ctx` | integer | 512 | 16-32768 | no | Context length for this stage's KV cache. The tail's `--n-ctx` must be at least prompt plus generated tokens too. |
+| `--threads` | integer | 0 | 0-1024 | no | Compute threads; 0 uses every hardware thread. |
+| `--connect-timeout-ms` | integer | 5000 | 100-60000 | no | Deadline for the TCP connect and TLS handshake (CWE-400). |
+| `--recv-timeout-ms` | integer | 30000 | 100-600000 | no | Deadline for each frame from the tail. Raise it for long prompts on slow tails. |
+| `--send-timeout-ms` | integer | 10000 | 100-600000 | no | Deadline for each frame sent to the tail. |
+| `--help`, `-h` | | | | | Print usage and exit 0. |
+
+## What is checked, in order
+1. Flags (exit 2 on any problem).
+2. The identity seed and the trust file; every `--trusted-gateway` must have a key.
+3. The plan: strict base64, then the bounded, canonical-only plan decoder.
+4. The head's own authorization of the plan, before the model is loaded or the network is touched: a trusted gateway signed it (pinned key), its lifetime is at most 3600 s and it has not expired (30 s clock skew), its model digest equals `--model-sha256`, it has exactly two stages, this node is stage 0 on device 0, the tail is a different peer, and the trust file has the tail's key.
+5. The prompt (size bounds).
+6. The model: hashed against `--model-sha256`, validated, and only stage 0's layers loaded; then the tokenizer; the model's layer count must equal the plan's.
+7. The connection: mTLS, and the tail's certificate CN must equal the plan's stage-1 peer id. Every frame from the tail must be signed by that peer's key.
+
+## Environment variables
+None are read.
+
+## Exit codes
+| Code | Meaning |
+|---|---|
+| 0 | Text generated, or `--help`. |
+| 1 | Runtime error: the model or tokenizer failed to load (wrong file, built without llama.cpp), the connection failed, or the session failed (for example the tail refused the plan as already used and closed the connection). |
+| 2 | Usage, configuration or plan error: bad flags, unusable seed or trust file, the plan was refused (with its error code), an empty or oversized prompt, or a model whose layer count differs from the plan. |
+
+## Output
+stdout carries only the generated text and a final newline. Model output is untrusted data, so control characters other than newline and tab are removed before it reaches a terminal (CWE-150). stderr carries status lines, with peer ids sanitized (CWE-117) and never the prompt or the output:
+```
+stage head: plan_id=11052569314641901747 session_id=11287785560969723344 layers=0:12 tail=node-b prompt_tokens=9
+stage head: done tokens=42 hit_eos=true remote_steps=51
+```
+Errors are one line, for example `error: plan refused [PlanExpired]: ...` or `error: session failed [...]: ...`. The protocol has no error frames yet, so when the tail refuses a session the head only sees the connection close; the reason is in the tail's log (`event=session_rejected ... code=PlanReplay`).
+
+## Examples
+Sign a plan on the gateway and keep only its `plan_b64` value:
+```bash
+curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
+  -d '{"model":{"name":"qwen2.5:0.5b","digest":"7671c0c3...daf6ed","layer_count":24},
+       "stages":[{"peer_id":"node-a","device_index":0,"layer_begin":0,"layer_end":12},
+                 {"peer_id":"node-b","device_index":0,"layer_begin":12,"layer_end":24}]}' \
+  https://gateway.example.org/v1/admin/plans | jq -r .plan_b64 > /run/p2p/plan.b64
+```
+
+Run the head against the tail at 10.0.0.12:
+```bash
+printf 'Explain layer sharding in one sentence.' > /run/p2p/prompt.txt
+p2p_stage_head --connect 10.0.0.12:7443 \
+  --ca /etc/p2p/ca.pem --cert /etc/p2p/node-a.pem --key /etc/p2p/node-a.key \
+  --peer-id node-a --identity-seed /etc/p2p/node-a.seed --trust /etc/p2p/trust.txt \
+  --trusted-gateway gw-1 --plan /run/p2p/plan.b64 \
+  --model /models/qwen2.5-0.5b.gguf --model-sha256 7671c0c3...daf6ed \
+  --prompt-file /run/p2p/prompt.txt --max-new-tokens 64
+```
+
+A long prompt from stdin, with more room and a CRL:
+```bash
+cat question.txt | p2p_stage_head ... --crl /etc/p2p/ca.crl --prompt-file - \
+  --n-ctx 4096 --max-new-tokens 512 --recv-timeout-ms 120000
+```
+
+The trust file of the head names the gateway and the tail (the worker's own trust file names the gateway and this head):
+```
+# gw-1: production gateway plan key (GET /v1/admin/plans/key), added 2026-11-08
+gw-1    07266d3dad0a9edbd3cb4c9adee3dedffb67e51d30983508c2c5dd88a9ebeabf
+# node-b: tail worker, key from p2p_stage_worker --print-public-key, added 2026-11-08
+node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
+```
+(The keys above are examples.)
+
+## Security notes
+* **Authorization before work:** the plan is verified against pinned keys and checked for this node, this model and its lifetime before the model file is parsed or the network is used (CWE-345, CWE-347, NIST AC-3).
+* **Authentication:** mTLS with the tail's certificate CN bound to the plan, and every protocol frame signed both ways (CWE-287, CWE-290, NIST IA-3, SC-8).
+* **Replay:** plans are single-use at the tail (its ledger); the head never retries a plan (CWE-294).
+* **Prompt confidentiality:** the prompt never appears on the command line or in logs (CWE-214, CWE-532). It does travel to the tail as activations, inside TLS. The tail sees enough to reconstruct the generated text; join only tails you trust.
+* **Bounds:** plan file 32 KiB, prompt 1 MiB, at most 4096 new tokens, deadlines on connect, send and receive (CWE-400, CWE-770).
+* **Not a compliance claim.** Formal compliance needs an assessment.
+
+## Limitations
+* POSIX only, IPv4 only, two stages, Qwen2 GGUF, CPU only, greedy decoding.
+* The whole output is printed at the end (no token streaming yet).
+* The tail's output is trusted: a malicious tail can return wrong tokens.
+* The model path is opened twice (layers, then tokenizer); keep the model directory writable only by its owner.
+* Not yet called by the gateway: today an operator signs a plan and runs the head. Wiring it into routing for the "distributed" tier is the next step (MASTER-TODO section 10).
+* Has not run between two machines yet; the end-to-end test runs head and worker on one host over loopback mTLS.
+
+## Troubleshooting
+| Message | Cause and fix |
+|---|---|
+| `error: --prompt: is not supported ...` | Put the prompt in a file and use `--prompt-file`, or pipe it with `--prompt-file -`. |
+| `error: plan refused [InvalidPlan]: plan is not valid base64 ...` | The file must hold only the `plan_b64` value (`jq -r .plan_b64`), not the JSON answer. |
+| `error: plan refused [UntrustedSigner]` | The plan's gateway id is not a `--trusted-gateway`, or the trust file has no key for the tail. |
+| `error: plan refused [BadSignature]` | The trust file has another key for that gateway id. Compare with `GET /v1/admin/plans/key`. |
+| `error: plan refused [PlanExpired]` or `[PlanTtlTooLong]` | Sign a new plan; keep `ttl_s` at most 3600. |
+| `error: plan refused [ModelNotAllowed]` | The plan's model digest is not `--model-sha256`. |
+| `error: plan refused [NotAssigned]` | The plan does not make `--peer-id` stage 0, or it is not a two-stage plan. |
+| `error: plan refused [DeviceInvalid]` | The plan gives this node a device index other than 0. |
+| `error: session failed [...]` after the plan was sent | The tail refused the session. Its log names the reason: `PlanReplay` (already used, sign a new plan), `NotAssigned` (this head's certificate CN is not the plan's stage 0), `ModelNotAllowed`, `BadSignature` (the tail pins another gateway key). |
+| `error: session failed [...]` while connecting | The tail's certificate CN is not the plan's stage-1 peer, the CA differs, the SAN does not cover the IP, or the tail is down. |
+| `error: model load failed [InvalidTransition]: built without llama.cpp/ggml` | Rebuild with `-DP2PGPU_WITH_LLAMA=ON`. |

@@ -1,5 +1,10 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-08, head-side driver)
+- `p2p_stage_head`: runs the head stage of a two-stage sharded model with a gateway-signed plan (`plan_b64` from the Go gateway). It checks the plan itself before loading anything (pinned gateway key, lifetime, model digest, this node is stage 0 of two, the tail's key is pinned), loads only its stage-0 layers and the tokenizer, connects to `p2p_stage_worker` over mTLS (the tail's CN must be the plan's stage-1 peer) and prints the generated text. The prompt comes from a file or stdin, never argv; model output is filtered of terminal control characters. Docs: root `docs/commands/p2p-stage-head.md`.
+- Library pieces in `stage_head.hpp`: `parse_stage_head_args`, `decode_plan_b64`, `load_plan_file`, `authorize_head_plan`, `read_prompt`, `sanitize_model_output`, `run_stage_head_session`.
+- `cli_args.hpp`: the strict value parsers, now shared by the worker and the head (no behaviour change for the worker).
+- Tests: `mtls_loopback` cases 21-25 (head argument parsing, `plan_b64` decoding, head plan authorization, prompt bounds and output filter, head session against `run_stage_worker` with replay and wrong-tail refusals); ctest `stage_head_usage` and `stage_head_no_argv_prompt`.
 ### Added (2026-11-08, gateway-signed plan vector)
 - `protocol/examples/plan-v1.txt`: an `ExecutionPlan` signed by the Go gateway's plan signer with a public test-only seed. `test_runtime` decodes it with `decode_plan`, verifies it with `Ed25519Verifier`, authorizes it for both stages with `authorize_plan` (and checks replay, expiry, a wrong key and an untrusted gateway), and checks that every single-bit change of the encoded plan is refused. It looks for the file in `$P2PGPU_PLAN_VECTOR`, the source tree (`P2PGPU_PLAN_VECTOR_SRC`, set by CMake) and `./protocol/examples` (the runtime image). Gateway side: root `docs/features/gateway-plan-signing.md`.
 ### Fixed (2026-11-02, GCC 14+ build)
