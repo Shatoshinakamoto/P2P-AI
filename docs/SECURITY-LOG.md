@@ -1,3 +1,13 @@
+## 2026-11-08 — Node Manager dashboard: loopback-only, one-time sign-in, read-only
+- **Type:** hardening (new component designed with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-668, CWE-306, CWE-350, CWE-352, CWE-79, CWE-918, CWE-601, CWE-400, CWE-200, CWE-22, CWE-209, CWE-117, CWE-532, CWE-208, CWE-330.
+- **Severity:** not scored (no vulnerability fixed; new local attack surface).
+- **Affected:** `P2P-AI-Nodes/Python/p2pmanager/` (new), `P2P-AI-Nodes/Python/tests/test_manager.py` (new).
+- **What changed:** a local HTTP dashboard for node operators. It binds only loopback (non-loopback refused; `SO_EXCLUSIVEADDRUSE` on Windows); every route but `/login` needs a session obtained from a single-use, 2-minute, 256-bit token shown only to the launching user; exact `Host` check against DNS rebinding; `HttpOnly; SameSite=Strict` cookie; GET-only API; strict CSP and `textContent` rendering; the node status client accepts only loopback addresses, never follows redirects, times out after 2 s, caps bodies at 256 KiB and keeps an allow-list of fields; `node.json` is shown through an allow-list and key, token and TLS file contents are never read; sign-in success/failure and refused requests are logged without tokens.
+- **Why it is secure now:** a local web UI is a common way for other local users and for web pages in the same browser to reach a service; these controls follow OWASP ASVS V3 (sessions), V5 (validation), V13/V14 (API and headers), NIST AC-3, IA-2, SC-7 and AU-2.
+- **Verification:** `test_manager.py` 34/34 (malicious-input cases listed in docs/CHANGELOG.md); full Python node suite 108 passed, 1 skipped; `bandit -q -r p2pmanager` no findings; Playwright browser check against a real Python node (403 on a reused link, no console or CSP errors).
+- **Accepted risk:** programs running as the same OS user can read the printed sign-in link or the browser's cookie; that user can already read the node's identity key, so no new exposure. The link remains in browser history but is single-use. Traffic is plain HTTP on loopback only.
+
 ## 2026-11-08 — Legacy gateway removed (unmaintained code and an unpinned Dockerfile)
 - **Type:** hardening (attack-surface reduction; closes part of the 2026-11-03 accepted risk on unpinned Dockerfiles)
 - **CVE / CWE / advisory:** none. CWE-1104 (use of unmaintained third-party or legacy components), CWE-1357 (reliance on insufficiently trustworthy component).
