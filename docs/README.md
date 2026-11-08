@@ -43,6 +43,12 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
+| [commands/peer-node-setup.md](commands/peer-node-setup.md) | `deploy/peer-node/setup.sh` / `setup.ps1`: one-command setup of a peer node; every option, files, exit codes |
+| [configuration/gateway-compose.md](configuration/gateway-compose.md) | `deploy/gateway/compose.yml`: the public gateway peer nodes attach to (TLS on both ports, approval on) |
+| [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md) | `scripts/peer-node-tls-test.sh`: public gateway + installer-built peer node over TLS on one Linux host |
+| [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md) | Test plan: node and gateway on two machines over TLS (stages, steps, pass criteria) |
+| [features/gateway-replicas.md](features/gateway-replicas.md) | Design: several Go gateway replicas with attached nodes (options, recommended phases, controls) |
+| [adr/0001-nodebridge-lifecycle.md](adr/0001-nodebridge-lifecycle.md) | ADR-0001: NodeBridge lifecycle (retire from deployments, port, or keep) |
 | [files/stage-worker-files.md](files/stage-worker-files.md) | Stage worker identity seed, trust file and plan ledger: formats, permissions, rotation |
 | [commands/ci-install-scanners.md](commands/ci-install-scanners.md) | `scripts/ci-install-scanners.sh`: install pinned, hash-verified gitleaks and trivy |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |

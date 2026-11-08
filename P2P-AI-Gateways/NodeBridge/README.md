@@ -3,8 +3,8 @@
 > **Legacy adapter (2026-11-07).** The Go gateway now accepts NODE-SPEC nodes itself on its node port
 > (`GATEWAY_NODE_LISTEN`, see `P2P-AI-Gateways/SPEC.md` and `docs/configuration/docker-compose.md`), and no
 > Compose file in this repository starts NodeBridge any more. NodeBridge stays for the Python, TypeScript and
-> Rust gateways, which do not have built-in node attachment yet. Whether to port it to them or retire the
-> bridge is an open decision (`docs/MASTER-TODO.md` section 1). The key format is shared: an existing
+> Rust gateways, which do not have built-in node attachment yet. Whether to port node attachment to them or retire the
+> bridge is decided in [`docs/adr/0001-nodebridge-lifecycle.md`](../../docs/adr/0001-nodebridge-lifecycle.md). The key format is shared: an existing
 > `BRIDGE_KEY_FILE` can be reused as the Go gateway's `GATEWAY_NODE_KEY_FILE`.
 
 Translates between NODE-SPEC nodes (`P2P-AI-Nodes/spec/NODE-SPEC.md`: outbound-only `/v1/node/{hello,auth,capabilities,heartbeat,events,command_result}`, Ed25519-signed commands) and the gateway contract (`P2P-AI-Gateways/SPEC.md`: `/v1/nodes/register|heartbeat`, gateway calls `<endpoint>/api/chat` with HMAC).
