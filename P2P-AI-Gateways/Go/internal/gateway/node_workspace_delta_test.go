@@ -809,3 +809,35 @@ func TestWorkspaceDeltaWaitsForScan(t *testing.T) {
 		t.Fatalf("after the scan: %v", d)
 	}
 }
+
+// TestWorkspaceDeltaForgetDeletesUploads: forgetting a project's sync state (as project
+// deletion does, after deleting its records) also deletes files its running collection
+// stored in between.
+func TestWorkspaceDeltaForgetDeletesUploads(t *testing.T) {
+	ae := syncEnv(t, nil)
+	owner, _, pid, f, m := deltaProject(t, ae)
+	hold := make(chan struct{})
+	m.mu.Lock()
+	m.deltaHold = hold
+	m.mu.Unlock()
+	mustStatus(t, ae.call("POST", "/v1/projects/"+pid+"/workspace/sync/delta", owner, nil), 202, "delta")
+	var grant string
+	for end := time.Now().Add(5 * time.Second); grant == "" && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		m.mu.Lock()
+		if len(m.deltas) > 0 {
+			grant = m.deltas[0]["grant"].(string)
+		}
+		m.mu.Unlock()
+	}
+	if st, _ := f.upload(f.token, grant, "one.txt", []byte("1\n"), ""); st != 200 {
+		t.Fatalf("upload: %d", st)
+	}
+	if n := projectRecords(ae, pid); n != 4 {
+		t.Fatalf("records before: %d", n)
+	}
+	ae.gw.forgetProjectSync(pid)
+	if n := projectRecords(ae, pid); n != 3 {
+		t.Fatalf("records after forget: %d (the upload must be gone)", n)
+	}
+	close(hold)
+}
