@@ -167,6 +167,7 @@ The full list is in [DECISIONS.md](DECISIONS.md) (one copy for the whole reposit
 - **ADR-014:** Ollama-compatible API facade; fork only as last resort
 - **ADR-015:** Compression is optional and configurable, never needed for correctness
 - **ADR-016:** Request and model distribution before distributed model execution
+- **ADR-017:** NodeBridge is retired from deployments; the Go gateway is the only production gateway for node attachment
 
 ### Execution Modes
 

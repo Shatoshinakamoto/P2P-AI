@@ -5,7 +5,9 @@ with its built-in node attachment, one P2P node (`P2P-AI-Nodes/<language>`, pick
 **test-only mock Ollama** (reuses `P2P-AI-Nodes/Python/tests/mocks.py`). It is *not* a public/volunteer-network deployment
 and has **no GPU support**: the node advertises CPU only, and the mock proves API wiring, not model quality or hardware
 inference. For the real-Ollama stack see the root `docker-compose.yml` and `docs/configuration/docker-compose.md`; for a
-machine that only supplies compute to a remote gateway see `deploy/peer-node/` and `docs/configuration/peer-node-compose.md`.
+machine that only supplies compute to a remote gateway see `deploy/peer-node/` (one command: `deploy/peer-node/setup.sh`,
+`docs/commands/peer-node-setup.md`) and `docs/configuration/peer-node-compose.md`; for the gateway those nodes attach to see
+`deploy/gateway/compose.yml` and `docs/configuration/gateway-compose.md`.
 
 ```mermaid
 flowchart LR

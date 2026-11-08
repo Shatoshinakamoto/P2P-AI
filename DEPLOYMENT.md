@@ -9,7 +9,7 @@ How to run P2P-AI (Distributed AI Inference Network) with Docker Compose for dev
 ## Contents
 1. [Components](#components)
 2. [Quick start (Docker Compose)](#quick-start-docker-compose)
-3. [Run a peer node](#run-a-peer-node)
+3. [Run a peer node](#run-a-peer-node) and [a public gateway](#run-a-public-gateway)
 4. [Running without Docker](#running-without-docker)
 5. [Configuration](#configuration)
 6. [Production checklist](#production-checklist)
@@ -44,7 +44,7 @@ flowchart LR
 | Stage worker | `distributed-ai-model-network` (`p2p_stage_worker`) | operator's choice | Tail stage of two-node sharded inference over mTLS. See [docs/commands/p2p-stage-worker.md](docs/commands/p2p-stage-worker.md). |
 | Runtime tests | `distributed-ai-model-network/Dockerfile` | none | One-shot C++ runtime test image (`--profile test`). |
 
-There is no PostgreSQL service. The web app has always used SQLite; an unused PostgreSQL container with a required password was removed on 2026-11-02. Nothing in the stack reads PostgreSQL, so it stays out until a feature needs it.
+PostgreSQL is optional and off by default: `docker compose --profile postgres up -d postgres` after `python deploy/generate_env.py --postgres`. The web app uses SQLite and nothing in the stack reads PostgreSQL yet, so it never starts unless you ask for it. See [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md#postgres-profile-postgres-optional-off-by-default).
 
 ### How a node joins a gateway, in plain words
 Think of the gateway as a dispatch office and each node as a driver with their own truck (their own Ollama).
@@ -129,16 +129,25 @@ For a full end-to-end check (authentication, chat through the gateway and the we
 ## Run a peer node
 A peer node is how someone offers their machine's CPU or GPU to a gateway that runs elsewhere. It runs only two containers, `ollama` and `p2p-node`, from [`deploy/peer-node/compose.yml`](deploy/peer-node/compose.yml). No gateway, web or database runs on that machine, and no port is opened on it.
 
-The gateway operator hands out three things: the node address (`https://<host>:8090`), the public key file `gateway_public_key_hex` (not secret) and an enrollment token (secret). Then:
+The gateway operator hands out four things: the node address (`https://<host>:8090`), the gateway id, the public key (64 hex, not secret) and an enrollment token (secret). Then one command sets up and starts the node:
 ```bash
-cd deploy/peer-node
-cp .env.example .env                       # set NODE_LANG, P2P_NODE_NAME, P2P_GATEWAY_NODE_URL, P2P_GATEWAY_ID, P2P_NODE_MODELS
-mkdir -p gateway secrets && cp /path/from/operator/gateway_public_key_hex gateway/
-printf '%s\n' '<token>' > secrets/enroll_token && chmod 600 secrets/enroll_token
-docker compose --profile init run --rm model-init
-docker compose up -d --build
+deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey <64 hex> --token-file ~/Downloads/enroll_token          # Windows: deploy\peer-node\setup.ps1
 ```
-The peer node refuses any `http://` gateway address and reads the token from a Compose secret file, not the environment. On the gateway side the node port must be served over TLS (`GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY`) and published to the networks the nodes come from; the development compose file does neither. Full reference: [docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md).
+It checks Docker, validates every value, checks the key against the live gateway over verified https, writes `.env`, `gateway/` and `secrets/` with safe permissions, downloads the model and starts both containers. Options (GPU, private CA, certificate pin, published image): [docs/commands/peer-node-setup.md](docs/commands/peer-node-setup.md). Doing the same by hand: [docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md).
+
+The peer node refuses any `http://` gateway address and reads the token from a Compose secret file, not the environment.
+
+## Run a public gateway
+The gateway that peer nodes attach to needs TLS on its node port and the port published to the networks the nodes come from; the development compose file does neither. [`deploy/gateway/compose.yml`](deploy/gateway/compose.yml) runs the Go gateway alone with TLS on both ports, node approval on, the node port published and the API on loopback:
+```bash
+cd deploy/gateway && cp .env.example .env && chmod 600 .env    # fill in GATEWAY_ID and three secrets
+mkdir -p tls && cp fullchain.pem tls/gateway.crt && cp privkey.pem tls/gateway.key
+sudo chown 10001:10001 tls/gateway.key && chmod 600 tls/gateway.key
+docker compose up -d --build --wait
+docker compose exec gateway cat /pub/gateway_public_key_hex    # the public key for node owners
+```
+Reference: [docs/configuration/gateway-compose.md](docs/configuration/gateway-compose.md). Run one replica for the node port ([docs/features/gateway-replicas.md](docs/features/gateway-replicas.md)). Both files together pass the one-host TLS test, `scripts/peer-node-tls-test.sh` ([docs/commands/peer-node-tls-test.md](docs/commands/peer-node-tls-test.md)); the run on two machines is planned in [docs/testing/two-host-tls-test-plan.md](docs/testing/two-host-tls-test-plan.md).
 
 ## Running without Docker
 
@@ -154,7 +163,7 @@ The legacy Go gateway that used to be in `p2p-ai-model-network/gateway` never co
 
 ## Configuration
 
-* **Compose file:** every service, variable and security setting is documented in [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md). The peer-node file: [docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md). The node image entrypoint and its `P2P_NODE_*` variables: [docs/commands/node-entrypoint.md](docs/commands/node-entrypoint.md).
+* **Compose file:** every service, variable and security setting is documented in [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md). The peer-node file: [docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md) and its installer [docs/commands/peer-node-setup.md](docs/commands/peer-node-setup.md). The public gateway file: [docs/configuration/gateway-compose.md](docs/configuration/gateway-compose.md). The node image entrypoint and its `P2P_NODE_*` variables: [docs/commands/node-entrypoint.md](docs/commands/node-entrypoint.md).
 * **Gateway:** `GATEWAY_*` variables, listed in [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md) and `P2P-AI-Gateways/.env.example`. Native TLS: [P2P-AI-Gateways/docs/TLS.md](P2P-AI-Gateways/docs/TLS.md). Shared state: [docs/features/gateway-shared-state.md](docs/features/gateway-shared-state.md).
 * **Web front-end** (read in `p2p-ai-model-network/web/src/lib/config.ts`):
 
@@ -210,7 +219,7 @@ The gateway writes one access line per request with a request id that it also re
 ## Scaling
 * **Gateway:** run several replicas behind a load balancer with `GATEWAY_REDIS_URL` set. Rate limits, usage, API keys, the node registry, job status and per-key concurrency limits are shared. The global concurrency limit (`GATEWAY_MAX_CONCURRENT_GLOBAL`) stays per replica, because it protects each replica's own resources.
 * **Web front-end:** one instance. SQLite on a local volume does not support several writers on different hosts.
-* **Compute:** add nodes: another `p2p-node` service, or a [peer node](#run-a-peer-node) on another machine. An attached node is held by the one gateway replica it connected to; several replicas behind one node address are not supported yet. Sharded inference across two machines uses the C++ runtime and `p2p_stage_worker`. It is not yet wired into the gateway's live path (NEXT_TODO.md P1).
+* **Compute:** add nodes: another `p2p-node` service, or a [peer node](#run-a-peer-node) on another machine. An attached node is held by the one gateway replica it connected to; several replicas behind one node address are not supported yet (design: [docs/features/gateway-replicas.md](docs/features/gateway-replicas.md)). Sharded inference across two machines uses the C++ runtime and `p2p_stage_worker`. It is not yet wired into the gateway's live path (NEXT_TODO.md P1).
 
 ## Troubleshooting
 

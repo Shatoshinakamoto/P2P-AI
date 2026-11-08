@@ -51,7 +51,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] Gateway generates its node-signing key owner-only and publishes only the public key to a file (`GATEWAY_NODE_PUBKEY_FILE`) for nodes to mount. (SPEC.md)
 - [x] Enrollment token required for a node to attach; `enroll_token_file` read by all five nodes. (NODE-SPEC section 10)
 - [x] Compose: `bridge` and `bridge-keygen` removed from `docker-compose.yml` and `deploy/compose.yml`; gateway listens on 8080 (API) and 8090 (nodes) and joins `provider_control`; the `gateway_pub` volume is mounted read-only in the node at `/keys/gateway_public_key_hex`. The token is a Compose secret file in the peer-node file and an environment value in the dev stacks (moved to a tmpfs file by the entrypoint). Config-validated for every profile and node language. (maintainer request 2026-11-07)
-- [x] PostgreSQL: left out on purpose, because nothing reads it; documented in DEPLOYMENT.md and `docs/configuration/docker-compose.md`. Add it as an off-by-default profile when a feature needs it. (maintainer request 2026-11-07: "ignore the postgres but optionally include it")
+- [x] PostgreSQL as an optional, off-by-default profile (`--profile postgres`): non-root, no capabilities, read-only root, password from a secret file (`python deploy/generate_env.py --postgres`), SCRAM-SHA-256, internal network only. Nothing connects to it yet. Verified on Linux Docker Engine 2026-11-08. (maintainer request 2026-11-07: "ignore the postgres but optionally include it"; docs/configuration/docker-compose.md)
 - [x] Peer-node Compose file `deploy/peer-node/compose.yml`: `p2p-node` + `ollama` only, `https://` gateway required, token as a secret file, optional CA and pin. (docs/configuration/peer-node-compose.md)
 - [x] Node images for every language (`deploy/Dockerfile.node.<lang>`) use one entrypoint, `deploy/node-native-entrypoint.sh`, that builds the node config from environment variables, including the enrollment token file. Run in front of the five real node binaries. (docs/commands/node-entrypoint.md)
 - [x] Gateway container back to least privilege: no added capabilities, read-only root filesystem, tmpfs, in both Compose files. (CLAUDE.md section 3; docs/configuration/docker-compose.md)
@@ -59,15 +59,20 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] Docker run with each of the five node languages against real Ollama: 189 PASS / 0 FAIL for each of the Python, Go, Rust, TypeScript and C++ nodes (python, rust, typescript, cpp on `2d30100`; go on `f8a9305` after the musl regex fix), Windows 11 / Docker Desktop. Linux Docker Engine still open (section 2). (NEXT_TODO 0.6, A7, A9; STATUS.md)
 - [ ] Stack e2e check equivalent to the maintainer's local `e2e_check.py` against the Compose stack (the host `matrix` still uses NodeBridge). (maintainer request)
 - [x] Plain-language explanation of how a node finds and joins a gateway: DEPLOYMENT.md "How a node joins a gateway, in plain words", README.md, `docs/configuration/peer-node-compose.md`. (maintainer request)
-- [~] NodeBridge marked legacy, kept only for the Python, TypeScript and Rust gateways (its README says so); the ADR on porting node attachment to them or retiring the bridge is still open. (NEXT_TODO 1.4, 8.1)
+- [x] NodeBridge marked legacy, kept only for the Python, TypeScript and Rust gateways (its README says so). ADR written: ADR-017 in [DECISIONS.md](DECISIONS.md), option A accepted by default 2026-11-08 (no answer within 5 minutes): retired from deployments, frozen and test-only, deleted once the other gateways attach natively or the host matrix stops needing it. The maintainer can still pick another option. (NEXT_TODO 1.4, 8.1)
 - [x] Nodes declare their real hardware: the image entrypoint reports the container's cgroup CPU and memory limits (else the node detects them) and takes `P2P_NODE_CPU_CORES`, `P2P_NODE_RAM_GB` and `P2P_NODE_GPUS`; the fixed 2 cores / 4 GB / no GPU is gone. Docker run with all five images, 193/0 each. (docs/commands/node-entrypoint.md, 2026-11-08)
-- [ ] Public gateway: publish the node port 8090 over TLS (certificate, firewall) in a production gateway Compose or ingress; the dev stack keeps it unpublished. (DEPLOYMENT.md production checklist)
+- [x] Public gateway Compose file `deploy/gateway/compose.yml`: TLS on the API and the node port, node port published, API on loopback, approval on by default, least privilege. Passes the one-host TLS test. (DEPLOYMENT.md production checklist; docs/configuration/gateway-compose.md, 2026-11-08)
+- [ ] Gateway secrets as files (`GATEWAY_*_FILE`), so `deploy/gateway/compose.yml` can use Compose secrets instead of environment values. `TODO(security)` (docs/SECURITY-LOG.md 2026-11-08)
+- [x] One-command setup for compute suppliers: `deploy/peer-node/setup.sh` and `setup.ps1` (validate, check the gateway key over TLS, write files with safe permissions, download the model, start). (docs/commands/peer-node-setup.md, 2026-11-08)
 - [x] Removed `deploy/Dockerfile.gateway.fixed` and `deploy/entrypoint.sh` from the "Push" commit: nothing built or ran them, and the entrypoint changed ownership as root. (2026-11-08)
-- [ ] Two-host test: node on one machine, gateway on another, over TLS with a real certificate. (NEXT_TODO 0.4, P0.4; production-readiness Transport)
-- [ ] An attached node is held by one gateway replica only (not shared through Redis). Design what happens with several gateway replicas. (new, from the node attachment work)
+- [~] Two-host test: node on one machine, gateway on another, over TLS with a real certificate. Plan: [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md). Stage 1 (one Linux host, separate Compose projects, test CA and pin, `scripts/peer-node-tls-test.sh`) passed 2026-11-08; stages 2 (LAN, private CA) and 3 (two networks, public CA) to run. (NEXT_TODO 0.4, P0.4; production-readiness Transport)
+- [ ] `scripts/peer-node-tls-test.sh` with the Dockerfile-built images on a Linux machine with normal network access (the 2026-11-08 run used binaries copied onto the same base images). (docs/commands/peer-node-tls-test.md)
+- [ ] Windows: a full `setup.ps1` start on Docker Desktop against a real gateway (the 2026-11-08 run checked everything up to writing the files and `docker compose config`). (docs/commands/peer-node-setup.md)
+- [x] Design for several gateway replicas with attached nodes: [features/gateway-replicas.md](features/gateway-replicas.md). Phase 0 (one replica for the node port) is the supported setup. (2026-11-08)
+- [ ] Replicas phase 2: pending hellos, sessions, command queues and job events in Redis, so any replica serves any node (design section 3).
 - [x] Per-node admin approval with approved hardware limits in the Go gateway: `GATEWAY_NODE_REQUIRE_APPROVAL`, `GATEWAY_NODE_APPROVALS_FILE`, `/v1/admin/nodes/{attached,approve,approved/{peer_id}}`. `deploy/compose.yml` smoke with approval on, 16/16 with each of the five node images on Windows Docker Desktop. (docs/features/node-approval.md, 2026-11-08)
 - [ ] Hardware attestation (signed GPU reports or similar), so approved limits are not only an operator's judgment. (docs/features/node-approval.md limitations)
-- [ ] Share node approvals across gateway replicas (with the replica-local attachment item above). (docs/features/node-approval.md limitations)
+- [ ] Replicas phase 1: share node approvals across gateway replicas (Redis) and one command-signing key for all replicas with a start-up check. (docs/features/node-approval.md limitations; features/gateway-replicas.md section 3)
 
 ## 2. Testing and release gates
 
@@ -131,7 +136,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [x] Node GUI status dashboard: Node Manager, read-only, every node language (2026-11-08, [features/node-manager.md](features/node-manager.md)).
 - [x] Node GUI tray app: start/stop of the node, settings form, enrollment token, log viewer (2026-11-08, [features/node-manager.md](features/node-manager.md)).
 - [ ] Node GUI installers: Windows first (checksums, optional code signing), then macOS/Linux packages; check the tray icon on a real desktop. (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
-- [ ] Installer or one-command setup for compute suppliers. (REQUIREMENTS R-001; platform-roadmap section 5)
+- [x] Installer or one-command setup for compute suppliers: `deploy/peer-node/setup.sh` / `setup.ps1` (2026-11-08). Packaged installers (tray app, signed release packages) stay with the node GUI item above and platform phase 6. (REQUIREMENTS R-001; platform-roadmap section 5; docs/commands/peer-node-setup.md)
 
 ## 6. Models and scheduling
 
@@ -214,6 +219,7 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 - [ ] Move the web app, worker and C++ runtime out of the legacy folders (`<Project>/<Language>/` convention). (REQUIREMENTS R-063; README.md) Not started on 2026-11-08 on purpose: the web app is being changed in another work stream (section 7), and a move now would conflict with it. Do it when that work has merged, in one PR that also updates the Dockerfiles, Compose files, CI paths and `scripts/*-all.*`.
 - [~] Project B leftovers: the gateway schedulers went with the legacy gateway (2026-11-08). Still open: the worker policy gate in `p2p-ai-model-network/worker` compiles and is tested in `test-all` and CI, so it stays until its rules are ported into `P2P-AI-Nodes/Go/internal/node`; `control.proto` is still the schema NODE-SPEC and SPEC refer to and has never been linted. (p2p-ai-model-network/docs/TODO.md)
 - [x] One copy of the shared ROADMAP and DECISIONS files: the two DECISIONS files (whose ADR-011 to ADR-013 disagreed) are merged into [DECISIONS.md](DECISIONS.md) with a renumbering table; the identical ROADMAP copy in `p2p-ai-model-network/docs` is removed and `distributed-ai-model-network/docs/ROADMAP.md` kept (2026-11-08).
+- [ ] Delete `P2P-AI-Gateways/NodeBridge` once no test needs it: the Python, TypeScript and Rust gateways attach nodes natively, or the host matrix stops sending node traffic through them. (DECISIONS.md ADR-017)
 
 ## 14. Documentation that is out of date
 

@@ -1,0 +1,20 @@
+# deploy/peer-node/compose.gpu.yml -- optional override: give this host's NVIDIA GPU to Ollama.
+#
+# Purpose: add the GPU reservation to the `ollama` service of compose.yml without editing it.
+# Used by `setup.sh --nvidia` (it sets COMPOSE_FILE=compose.yml:compose.gpu.yml in .env), or by
+# hand: docker compose -f compose.yml -f compose.gpu.yml up -d
+# Needs the NVIDIA driver and the NVIDIA Container Toolkit on the host.
+#
+# Security: only the `ollama` container gets the device; it keeps every restriction from
+# compose.yml (non-root, no capabilities, read-only root, internal network). The p2p-node
+# container gets no device, so declare the GPU to the gateway with P2P_NODE_GPUS in .env; the
+# gateway treats that as a claim and caps it at what its operator approved (CWE-345).
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

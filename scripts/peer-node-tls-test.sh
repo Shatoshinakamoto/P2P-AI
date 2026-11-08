@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# scripts/peer-node-tls-test.sh -- end-to-end test of a remote peer node attaching over TLS.
+#
+# Purpose: run the two production Compose files the way two machines would, on one Linux Docker
+# host: the public gateway (deploy/gateway/compose.yml, TLS on both ports, approval on) and a
+# peer node set up by the one-command installer (deploy/peer-node/setup.sh). The node reaches
+# the gateway only through a published port on the host's Docker bridge address, like a remote
+# host would, and verifies the gateway certificate against a test CA and a pin. Then
+# deploy/smoke.py runs against the gateway API over https (approval, limits, chat, auth checks).
+# It is the one-machine stage of docs/testing/two-host-tls-test-plan.md.
+#
+# Synopsis: scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG]
+#   --no-build   use the existing images p2p-ai/gateway:go, p2p-ai/node:<lang>, p2p-ai/node:dev
+#   --keep       leave both Compose projects and the temp dir running for inspection
+#   --lang LANG  node implementation (default go)
+# Needs: Linux Docker Engine with Compose v2, openssl, curl. Runs as a user that may use Docker.
+# Exit: 0 all checks passed, 1 a check failed, 2 usage, 3 missing tool.
+#
+# Security:
+#   - Test material only: a throwaway CA and key pair and random secrets in a mktemp -d folder
+#     (0700), removed at exit; nothing is written into the repository (CWE-798, CWE-552).
+#   - TLS verification is never turned off: curl, setup.sh, the node and smoke.py all verify the
+#     gateway certificate against the test CA (CWE-295).
+#   - The mock Ollama (compose.tls-test.yml) is test only; ports are published on the Docker
+#     bridge address, not on every interface.
+# shellcheck disable=SC2015 # pass/fail always return 0, so "A && pass || fail" is if-then-else here
+set -euo pipefail
+export LC_ALL=C
+umask 077
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build=1 keep=0 lang=go
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --no-build) build=0; shift ;;
+        --keep) keep=1; shift ;;
+        --lang) [ "$#" -ge 2 ] || exit 2; lang="$2"; shift 2 ;;
+        -h | --help) sed -n '2,25p' "$0"; exit 0 ;;
+        *) echo "unknown option $1" >&2; exit 2 ;;
+    esac
+done
+case "$lang" in go | rust | cpp | typescript | python) ;; *) echo "--lang: go, rust, cpp, typescript or python" >&2; exit 2 ;; esac
+for t in docker openssl curl; do command -v "$t" >/dev/null || { echo "missing tool: $t" >&2; exit 3; }; done
+
+work="$(mktemp -d)"
+gw_project="p2p-tls-test-gw"
+pn_dir="$work/peer-node"
+fails=0
+
+cleanup() {
+    if [ "$keep" -eq 1 ]; then
+        echo "kept: $work (gateway project $gw_project, peer node in $pn_dir)"
+        return
+    fi
+    (cd "$pn_dir" 2>/dev/null && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
+    docker compose -p "$gw_project" -f "$repo/deploy/gateway/compose.yml" --env-file "$work/gw.env" \
+        down -v --remove-orphans >/dev/null 2>&1 || true
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+pass() { printf 'PASS %s\n' "$1"; }
+fail() { printf 'FAIL %s\n' "$1"; fails=$((fails + 1)); }
+expect_exit() { # expect_exit CODE NAME CMD... -- the command must exit with CODE
+    local want="$1" name="$2" got=0
+    shift 2
+    "$@" >"$work/last.log" 2>&1 || got=$?
+    if [ "$got" -eq "$want" ]; then pass "$name"; else fail "$name (exit $got, want $want)"; sed 's/^/    /' "$work/last.log"; fi
+}
+rand() { openssl rand -hex 24; }
+
+# The host's address on the default Docker bridge: reachable from the host and from containers
+# on other networks, through the published port, the way a remote gateway address is.
+host_ip="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+[[ "$host_ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "cannot find the Docker bridge address" >&2; exit 3; }
+api_port=18080 node_port=18090
+gw_url="https://$host_ip:$node_port"
+
+echo "== images"
+if [ "$build" -eq 1 ]; then
+    docker build -q -f "$repo/deploy/Dockerfile.gateway.go" -t p2p-ai/gateway:go "$repo" >/dev/null
+    docker build -q -f "$repo/deploy/Dockerfile.node.$lang" -t "p2p-ai/node:$lang" "$repo" >/dev/null
+    docker build -q -f "$repo/deploy/Dockerfile.node" -t p2p-ai/node:dev "$repo" >/dev/null
+fi
+
+echo "== test CA and gateway certificate for $host_ip"
+mkdir -p "$work/tls"
+# Extensions a strict verifier (Python 3.13 VERIFY_X509_STRICT, RFC 5280) requires: a critical
+# CA basic constraint and key usage on the CA; key usage, server auth and a key id on the leaf.
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj "/CN=p2p-tls-test-ca" \
+    -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" \
+    -keyout "$work/ca.key" -out "$work/ca.pem" 2>/dev/null
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=p2p-tls-test-gateway" \
+    -keyout "$work/tls/gateway.key" -out "$work/gw.csr" 2>/dev/null
+printf '%s\n' "subjectAltName=IP:$host_ip" "basicConstraints=critical,CA:FALSE" \
+    "keyUsage=critical,digitalSignature" "extendedKeyUsage=serverAuth" \
+    "subjectKeyIdentifier=hash" "authorityKeyIdentifier=keyid" > "$work/ext"
+openssl x509 -req -in "$work/gw.csr" -CA "$work/ca.pem" -CAkey "$work/ca.key" -CAcreateserial -days 1 \
+    -extfile "$work/ext" -out "$work/tls/gateway.crt" 2>/dev/null
+pin="$(openssl x509 -in "$work/tls/gateway.crt" -outform DER | sha256sum | cut -d' ' -f1)"
+# The gateway runs as UID 10001 and must read its key through the bind mount. The folder stays
+# 0700 on the host; the files are readable inside it (same pattern as the peer-node secret).
+chmod 755 "$work/tls"
+chmod 644 "$work/tls/gateway.key" "$work/tls/gateway.crt" "$work/ca.pem"
+chmod 711 "$work"
+
+admin_key="$(rand)" enroll="$(rand)"
+cat > "$work/gw.env" <<EOF
+GATEWAY_ID=tls-test-gateway
+GATEWAY_ADMIN_KEY=$admin_key
+GATEWAY_ENROLL_TOKEN=$enroll
+GATEWAY_SIGNING_KEY=$(rand)
+GATEWAY_TLS_DIR=$work/tls
+GATEWAY_API_BIND=$host_ip
+GATEWAY_API_PORT=$api_port
+GATEWAY_NODE_BIND=$host_ip
+GATEWAY_NODE_PORT=$node_port
+EOF
+
+echo "== public gateway (deploy/gateway/compose.yml)"
+docker compose -p "$gw_project" -f "$repo/deploy/gateway/compose.yml" --env-file "$work/gw.env" up -d --no-build --wait
+identity=""
+for _ in $(seq 1 30); do
+    identity="$(curl -sS --fail --cacert "$work/ca.pem" "$gw_url/v1/node/identity" 2>/dev/null)" && break
+    sleep 1
+done
+[ -n "$identity" ] && pass "gateway node port answers over verified https" || fail "gateway node port over https"
+code="$(curl -s -o /dev/null -w '%{http_code}' "http://$host_ip:$node_port/v1/node/identity" || true)"
+[ "$code" != "200" ] && pass "gateway node port refuses plain http (got $code)" || fail "node port served plain http"
+code="$(curl -s -o /dev/null -w '%{http_code}' "https://$host_ip:$node_port/v1/node/identity" || true)"
+[ "$code" = "000" ] && pass "unknown CA is rejected by the client" || fail "client accepted an unknown CA"
+# Out-of-band key, the way an operator hands it over.
+pubkey="$(docker compose -p "$gw_project" -f "$repo/deploy/gateway/compose.yml" --env-file "$work/gw.env" \
+    exec -T gateway cat /pub/gateway_public_key_hex | tr -d '\r\n')"
+[[ "$pubkey" =~ ^[0-9a-f]{64}$ ]] && pass "gateway published its public key" || fail "gateway public key"
+
+echo "== peer node through setup.sh"
+cp -r "$repo/deploy/peer-node" "$pn_dir"
+rm -rf "$pn_dir/.env" "$pn_dir/secrets" "$pn_dir/gateway"
+printf '%s\n' "$enroll" > "$work/token"
+common=(--gateway-url "$gw_url" --gateway-id tls-test-gateway --token-file "$work/token"
+    --ca-file "$work/ca.pem" --name tls-test-node --models mock-model:1b --image "p2p-ai/node:$lang"
+    --compose-file compose.tls-test.yml -y)
+expect_exit 2 "setup refuses an http:// gateway" \
+    "$pn_dir/setup.sh" "${common[@]}" --gateway-url "http://$host_ip:$node_port" --pubkey "$pubkey" --no-start
+expect_exit 4 "setup refuses a public key the gateway does not have" \
+    "$pn_dir/setup.sh" "${common[@]}" --pubkey "$(printf '0%.0s' $(seq 64))" --no-start
+expect_exit 4 "setup refuses a wrong certificate pin" \
+    "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --pin "$(printf 'f%.0s' $(seq 64))" --no-start
+expect_exit 1 "setup refuses the token as an argument" \
+    "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --token "$enroll"
+expect_exit 0 "setup.sh sets up and starts the peer node" \
+    "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --pin "$pin"
+[ "$(stat -c %a "$pn_dir/secrets")" = "700" ] && pass "secrets/ is owner-only" || fail "secrets/ mode"
+grep -q "$enroll" "$pn_dir/.env" && fail "token leaked into .env" || pass "token is not in .env"
+(cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q '^p2p-node running' &&
+    pass "p2p-node is running" || fail "p2p-node not running"
+
+echo "== smoke over https (approval on)"
+# smoke.py uses Python's default TLS context, which honours SSL_CERT_FILE: the test CA, verified.
+if docker run --rm --network host --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+    -v "$work/ca.pem:/ca.pem:ro" -e SSL_CERT_FILE=/ca.pem \
+    -e SMOKE_GATEWAY="https://$host_ip:$api_port" -e GATEWAY_ADMIN_KEY="$admin_key" \
+    -e SMOKE_MODEL=mock-model:1b -e SMOKE_NODE_NAME=tls-test-node -e SMOKE_NODE_APPROVAL=true \
+    p2p-ai/node:dev python smoke.py > "$work/smoke.log" 2>&1; then
+    pass "smoke.py over https: $(grep -c '^PASS' "$work/smoke.log") checks"
+else
+    fail "smoke.py over https"
+fi
+sed 's/^/    /' "$work/smoke.log"
+
+echo "== wrong token is refused"
+(cd "$pn_dir" && docker compose stop p2p-node >/dev/null 2>&1)
+printf '%s\n' "wrong-token-$(rand)" > "$pn_dir/secrets/enroll_token"
+(cd "$pn_dir" && docker compose up -d --no-build p2p-node >/dev/null 2>&1)
+sleep 8
+docker compose -p "$gw_project" -f "$repo/deploy/gateway/compose.yml" --env-file "$work/gw.env" logs gateway 2>&1 |
+    grep -q 'hello refused (bad enrollment token)' && pass "gateway refuses a node with the wrong token" ||
+    fail "no refusal logged for the wrong token"
+
+echo
+if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
+[ "$fails" -eq 0 ]

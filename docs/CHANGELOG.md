@@ -1,3 +1,28 @@
+## 2026-11-08 - One-command peer-node setup, public gateway Compose file, optional PostgreSQL
+
+### Added
+- `deploy/peer-node/setup.sh` (Linux, macOS) and `deploy/peer-node/setup.ps1` (Windows, PowerShell 5.1 and 7): one command turns the gateway operator's address, gateway id, public key and enrollment token into a running peer node. They check Docker, validate every value with the entrypoint's allow-lists, take the token only from a file, stdin or a hidden prompt (never an argument), check the key and id against the live gateway's `GET /v1/node/identity` over verified https (optional certificate pin), write `.env`, `gateway/` and `secrets/` with safe permissions, download the model and start the node. Options for a GPU (`--nvidia`, `--gpus`), private CA, published image and automation (`-y`, `--token-stdin`). Documented in [commands/peer-node-setup.md](commands/peer-node-setup.md).
+- `deploy/peer-node/compose.gpu.yml`: optional override that gives Ollama the NVIDIA GPU (replaces the commented-out block in `compose.yml`).
+- `deploy/gateway/compose.yml` and `.env.example`: the public gateway that peer nodes on other machines attach to. Go gateway only, TLS on the API and the node port (no `GATEWAY_ALLOW_INSECURE_HTTP`), node approval on by default with an approvals file, node port published, API on loopback by default, JSON logs and the access log on (`GATEWAY_LOG_FORMAT`, `GATEWAY_ACCESS_LOG` from #39), least-privilege container. Documented in [configuration/gateway-compose.md](configuration/gateway-compose.md).
+- `scripts/peer-node-tls-test.sh` and `deploy/peer-node/compose.tls-test.yml` (test only): runs the public gateway file and an installer-built peer node as two separate Compose projects on one Linux host, over TLS with a test CA and pin, then `deploy/smoke.py` over https with approval on. Documented in [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md).
+- Optional PostgreSQL in the root `docker-compose.yml`, profile `postgres`, off by default: digest-pinned `postgres:18.6-alpine`, runs as UID 70 with no capabilities and a read-only root, password from a Compose secret file, SCRAM-SHA-256 for every login, alone on an internal `database` network with no host port. `python deploy/generate_env.py --postgres` creates the secret. Nothing connects to it yet.
+- Docs: [DECISIONS.md](DECISIONS.md) ADR-017 (NodeBridge: retire from deployments, port, or keep), [features/gateway-replicas.md](features/gateway-replicas.md) (design for several gateway replicas with attached nodes), [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md).
+
+### Changed
+- `docs/configuration/peer-node-compose.md`, DEPLOYMENT.md ("Run a peer node" now one command; new "Run a public gateway"), README.md, `deploy/README.md`, [configuration/docker-compose.md](configuration/docker-compose.md) (PostgreSQL profile), the NodeBridge README (links the ADR), the docs index and [MASTER-TODO.md](MASTER-TODO.md) section 1.
+- `deploy/generate_env.py` takes `--postgres`.
+- `.gitignore`: `deploy/gateway/tls/` and `/.secrets/`.
+
+### Fixed
+- The peer-node docs told suppliers to `chmod 600 secrets/enroll_token`. Compose bind-mounts that file into the node container, which runs as UID 10001, so on Linux the node could not read it and exited (`P2P_NODE_ENROLL_TOKEN_FILE is unreadable`). Reproduced with a Compose secret and a UID 10001 container. The folder is now 0700 and the file 0644 (the installers do this; Windows uses a user-only ACL). Docker Desktop was not affected, which is why the Windows runs passed.
+
+### Verification
+- `shellcheck` 0.11.0 clean for both new shell scripts.
+- `scripts/peer-node-tls-test.sh --no-build` on Linux Docker Engine 29.9.2 (cloud test container): **ALL PASS**, 13 checks plus `deploy/smoke.py` 16/16 over https with approval on. The gateway and Go node binaries were built from this commit and copied onto the Dockerfiles' pinned `alpine:3.24` base with the real entrypoint, because image builds could not download packages there; a run with the Dockerfile-built images is still to do.
+- The Go gateway with `GATEWAY_TLS_CERT`/`KEY` serves TLS 1.2 and 1.3 and refuses TLS 1.1 on both ports (`openssl s_client`).
+- `setup.ps1` on the maintainer's Windows 11, Windows PowerShell 5.1 and PowerShell 7: 15/15 checks each against an https stand-in with a test CA (refusals, valid run, file encoding, ACL, `docker compose config` on the written `.env`). No containers were started in that run.
+- PostgreSQL profile on Linux Docker Engine: healthy, `uid=70`, read-only root, `CapDrop [ALL]`, no published port; logins without a password or with a wrong one refused, with the secret accepted. `docker compose config -q` passes with and without the profile (the secret file is needed only when the profile runs).
+
 ## 2026-11-08 - Go gateway: artifact registry and ZIP exports
 
 ### Added
