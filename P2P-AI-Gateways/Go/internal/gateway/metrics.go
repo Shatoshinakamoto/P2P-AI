@@ -47,10 +47,14 @@ const maxErrorCodes = 64
 // classifyRoute maps a request path to a fixed route class used as a label value.
 func classifyRoute(p string) string {
 	switch {
-	case p == "/v1/chat/completions" || p == "/api/chat" || p == "/api/generate":
+	case p == "/v1/chat/completions" || p == "/api/chat" || p == "/api/generate" || p == "/v1/completions" ||
+		p == "/v1/embeddings" || p == "/api/embed" || p == "/api/embeddings":
 		return "inference"
-	case p == "/v1/models" || p == "/api/tags" || p == "/api/version":
+	case p == "/v1/models" || strings.HasPrefix(p, "/v1/models/") || p == "/api/tags" || p == "/api/version" ||
+		p == "/api/ps" || p == "/api/show":
 		return "models"
+	case p == "/api/pull":
+		return "admin"
 	case strings.HasPrefix(p, "/v1/admin/"):
 		return "admin"
 	case strings.HasPrefix(p, "/v1/nodes/"):
