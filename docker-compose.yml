@@ -316,6 +316,10 @@ services:
       P2P_NODE_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?Set GATEWAY_ENROLL_TOKEN}
       P2P_NODE_OLLAMA_URL: http://p2p-ollama:11434
       P2P_NODE_MODELS: ${OLLAMA_MODEL:-llama3.2:1b}
+      # Capability record v1 sent to the gateway (docs/platform-roadmap.md phase 2): "auto" probes
+      # the image's toolchains, "off" sends none, or a path to an operator-written JSON file. A
+      # routing hint only: it grants no access.
+      P2P_NODE_PLATFORM: ${P2P_NODE_PLATFORM:-auto}
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
       # The node container is memory-limited below, so the entrypoint would report that small cgroup
       # limit as the node's RAM. The model runs in p2p-ollama, so report its limit instead.

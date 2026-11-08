@@ -860,8 +860,12 @@ type Node struct {
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.
-	Attached           bool
-	attachPeer         string
+	Attached   bool
+	attachPeer string
+	// Platform is the node's validated capability record v1 (platform_caps.go), or nil. It is
+	// a routing hint only (docs/platform-roadmap.md section 3). Set once when the entry is
+	// built and never mutated afterwards, so readers need no lock.
+	Platform           *PlatformCaps
 	LastSeen           float64
 	Inflight, Failures int
 	// seenAt is the newest heartbeat time this replica knows, on the Redis clock (unix

@@ -27,6 +27,40 @@
   - `/v1/models` and the Python, TypeScript and Rust gateways do not apply the catalog yet.
 - **Verification:** `go test -race ./...` passes, including 8 new tests (19 hostile catalogs refused, world-writable file refused, tag swap excluded on the local Ollama and on attached nodes, dispatch re-check, signed `load_model` verified like a node does, back-off after a refusal); 3 mutation checks caught. No dependency added; `govulncheck` blocked in the sandbox (HTTP 403 from `vuln.go.dev`). Covered by the real-binary run in the entry above; Docker run pending.
 
+## 2026-11-08 — Changes from node copies come back only checked, scanned and without silent overwrite
+- **Type:** hardening (new feature designed with these controls)
+- **CVE / CWE / advisory:** CWE-639 (a node writing into another project), CWE-345 (an answer naming files it did not send), CWE-362 (lost updates), CWE-434 (dangerous file types), CWE-59 and CWE-367 (links in the copy), CWE-400 and CWE-770 (disk exhaustion), CWE-459 (received files left behind), CWE-209. No CVE.
+- **Severity:** not scored. New capability: a node is an untrusted contributor's machine, and this is the first path by which it can write into a project.
+- **Affected:** Go gateway `node_workspace_delta.go` (new), `node_workspace.go`, `node_attach.go`, `projects_api.go`; Go node `workspace_delta.go` (new), `workspace_sync.go`.
+- **What changed:**
+  - Uploads need the node's session and a random upload grant (only its hash is stored) that names one peer and one project, ends with the collection, and caps files (2000), bytes (the owner's remaining quota), file size and attempts.
+  - Every upload is hashed and must match its declared digest and length; paths are validated; name and content must pass the upload type allow-list; the owner's quota is checked after storing.
+  - The node's answer may only name files received under that grant, under their upload paths, delete only paths of the copy, and must reproduce the tree digest.
+  - Files are committed only after the malware scanner released them; until then they carry a one-hour expiry and are deleted on any failure, on a conflict and when the project is deleted.
+  - The commit re-checks the editor role and applies only on the copy's version, or on paths unchanged since the copy.
+  - The node never follows links in the copy and re-checks each file's identity when it opens it.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (scoped, per-collection authorization), SI-7 (integrity end to end), SI-3 (malware scan before use), SI-10 (validation of the untrusted answer), SC-5 (bounded work), SI-12 (no lasting leftovers). Engineering controls, not a compliance claim.
+- **Accepted risks:** a gateway crash between clearing the expiry and the commit can leave unreferenced records until an operator purge (never a loss of committed content); conflicts are per path and resolved by hand; a change made while the node uploads is refused or overwritten by the refresh, so collections should run when nothing writes to the copy (agent runs will do so at the end of a run).
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
+## 2026-11-08 — Peer capability records: validated routing hints, never permissions
+- **Type:** hardening (new security-relevant feature)
+- **CVE / CWE / advisory:** CWE-20 (input validation), CWE-345 (unverified claims), CWE-770 (resource limits), CWE-79 / CWE-117 (HTML and log injection), CWE-1333 (ReDoS), CWE-426 (untrusted search path), CWE-94 (code injection through a sourced file), CWE-200 (information exposure). No CVE.
+- **Severity:** not scored. New, additive data path; with no `platform_file` and no `requirements`, behaviour is unchanged.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/platform_caps.go` (new), `node_attach.go`, `core.go`, `server.go`; the five nodes' config and capabilities code; `deploy/probe-platform.sh` (new), `deploy/node-native-entrypoint.sh`, the five `deploy/Dockerfile.node.*`, three Compose files, `deploy/smoke.py`.
+- **What changed:**
+  - Nodes send an optional capability record. Each node reads at most 16384 bytes and refuses anything that is not a v1 JSON object (fail closed at start-up).
+  - The gateway allow-lists every field of the record with anchored RE2 patterns, bounds every list, drops an invalid record whole, logs only the name of the bad field, and labels every record `self_reported`; a node cannot set that label.
+  - Requirements in a chat request use a strict schema (unknown keys refused) and bounded lists. Matching happens before tier planning; no match is a 503, never a fallback to another peer; a node without a record never matches (deny by default).
+  - The listing for ordinary keys has no peer ids, hardware or endpoints; those stay admin-only.
+  - The probe runs a fixed tool list through a fixed `PATH`, with a 5 s limit per tool, parses `/etc/os-release` instead of sourcing it, and prints only values that match the gateway's patterns.
+- **Why it is secure now:** untrusted claims cross the trust boundary only as validated, inert text (ASVS V5.1, NIST SI-10), and they influence routing only, never authorization (NIST AC-3, deny by default); resource use is bounded (NIST SC-5). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Records are self-reported. A dishonest node can claim toolchains it lacks and so receive requests that ask for them; it gains no access, and the request fails on it. `TODO(security)`: probe jobs and signed image manifests (platform roadmap phase 4) to verify claims.
+  - Any API key can see which node names offer which toolchains and models. This is the same class of information as `/v1/models`; run the gateway privately if node names themselves are sensitive.
+- **Verification:** Go gateway tests with hostile records (HTML, newline, shell text in versions, oversized lists, bad digest) and hostile requirements (unknown key, injection text, oversized list); every node's tests run the shared `platform_file` vectors (oversized, non-object, wrong version, string version, invalid JSON); the probe's output is checked by a gateway test; entrypoint refusal of an unreadable or invalid path checked by hand. Docker run on the maintainer's PC pending.
+
 ## 2026-11-08 — Workspace copies removed from nodes that were away; clean gateway shutdown
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-362 (a copy being started is never pruned), CWE-22 (only names workspace sync creates are candidates), CWE-770 (bounded list). No CVE.

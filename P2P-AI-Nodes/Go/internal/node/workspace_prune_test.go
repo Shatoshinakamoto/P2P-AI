@@ -15,7 +15,7 @@ import (
 
 func TestWorkspacePrune(t *testing.T) {
 	gw, n, root := setupSync(t, "")
-	if feats := gw.Caps["workspace"].(map[string]any)["features"].([]any); len(feats) != 2 || feats[1] != workspacePruneFeature {
+	if feats := gw.Caps["workspace"].(map[string]any)["features"].([]any); len(feats) != 3 || feats[1] != workspacePruneFeature {
 		t.Fatalf("features: %v", feats)
 	}
 	keepID, goneID, busyID := "prj-"+strings.Repeat("aa", 16), "prj-"+strings.Repeat("bb", 16), "prj-"+strings.Repeat("cc", 16)
