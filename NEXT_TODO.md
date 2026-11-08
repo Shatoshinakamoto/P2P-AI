@@ -178,7 +178,7 @@ Development stack: **gateway, p2p-node, ollama, web** only (PostgreSQL optional 
 - [ ] The C++ distributed runtime is not wired to the live gateway/node job lifecycle. The tail-stage worker exists; a head-side driver/gateway plan issuer is missing.
 - [ ] Current real sharded design is a limited two-stage Qwen2 CPU prototype, greedy decoding, not production, not multi-machine verified, not GPU-enabled and not connected to gateway/web.
 - [ ] The runtime's llama.cpp integration/backend flags exist in CMake, but this is not proof that the sharded stage executor uses llama.cpp or has working CUDA/ROCm/Vulkan/Metal stage execution.
-- [ ] TLS/mTLS parity remains incomplete: Rust node rejects custom CA/client-cert/pin settings; C++ Windows TLS and Windows key ACL are gaps; NodeBridge transport is HTTP; WAN certificates and cross-platform mTLS are not yet proven.
+- [ ] TLS/mTLS parity remains incomplete: Rust node CA/client-cert/pin done 2026-11-08 (rustls); C++ Windows TLS and Windows key ACL are gaps; NodeBridge transport is HTTP; WAN certificates and cross-platform mTLS are not yet proven.
 - [ ] Windows CPU utilization: fixed 2026-11-08 (NODE-SPEC 8.1). Still open: real GPU vendor paths beyond mocked detection need hardware tests.
 - [ ] The legacy web/runtime folders remain in use. Migration/naming cleanup is secondary to proving functionality.
 
@@ -291,7 +291,7 @@ Current code has four gateway implementations and five node implementations. Nod
 
 ### P1.3 Close known language-specific security/functionality gaps
 
-- [ ] Rust node: implement or formally defer CA-file, client certificate/mTLS and SPKI pin support; update NODE-SPEC capability reporting and conformance tests.
+- [x] Rust node: implement or formally defer CA-file, client certificate/mTLS and SPKI pin support; update NODE-SPEC capability reporting and conformance tests. Done 2026-11-08: implemented with rustls (leaf-certificate pin, as in the other nodes), `tests/tls.rs`.
 - [ ] C++ node: complete TLS for Windows/MinGW (or ship a separately hardened TLS sidecar with a documented trust boundary); test cert verification and pinning.
 - [x] (2026-11-08) C++ node: owner-only identity key permissions/ACL on Windows; reject reparse-point/symlink attacks and unsafe ACLs.
 - [x] (2026-11-08, NODE-SPEC 8.1) Go/Rust/C++ nodes: implement correct Windows CPU utilization instead of reporting zero; add Windows tests.

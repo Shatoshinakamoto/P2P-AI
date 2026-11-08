@@ -87,7 +87,7 @@ impl Node {
             cfg.ollama_allow_remote,
         ));
         let gw = Arc::new(Gateway {
-            client: Client::new(&cfg.gateway_url, Duration::from_secs(30)),
+            client: Client::new_gateway(&cfg.gateway_url, Duration::from_secs(30), &cfg.tls)?,
             token: Mutex::new(String::new()),
             registered: AtomicBool::new(false),
         });

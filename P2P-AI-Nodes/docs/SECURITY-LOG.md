@@ -1,5 +1,8 @@
 # Security log
 
+## 2026-11-08 — Rust node gateway TLS: CA file, client certificate and pin
+- **Type:** hardening. CWE-295, CWE-297, CWE-287, CWE-208, CWE-601. The Rust node now trusts a private gateway CA, presents a client certificate (mTLS) and checks a leaf pin in addition to the WebPKI chain; there is no option that disables verification, and bad TLS files stop the node at start. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Rust node verifies the gateway with a CA file, pin and client certificate").
+
 ## 2026-11-08 — Rust and C++ `/status` report the same fields as the other nodes
 - **Type:** accepted risk (information exposure on loopback). CWE-200 considered. The status server stays loopback-only (non-loopback `status_listen` is refused, CWE-668) and read-only. It now also returns hardware (CPU cores, RAM, GPU vendor, model, VRAM, backend), loaded model names and job counters, as the Go, Python and TypeScript nodes already did. A process of another local user could read these, as it can for those three nodes. It never returns key, token or config contents. The Rust server now reads until the end of the request headers with a 1 KiB cap and 2 s timeout (bounded, CWE-400), and serves a snapshot so local requests cannot drive Ollama calls.
 

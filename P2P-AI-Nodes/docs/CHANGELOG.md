@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-08 - Rust: gateway CA file, client certificate (mTLS) and pin
+
+### Added
+- Rust `tls{ca_file, client_cert_file, client_key_file, pin_sha256}` with the same meaning as the other nodes (`src/tls.rs`, rustls). `tests/tls.rs`: 10 tests against a local rustls gateway with certificates generated per run. See [../../docs/features/node-gateway-tls.md](../../docs/features/node-gateway-tls.md).
+
+### Changed
+- The Rust config loader accepts `tls.*` (it rejected it) and validates it as the Go node does. Rust HTTP clients never follow redirects, and a 3xx is an error.
+
+### Verification
+- Rust `cargo test` unit 20, integration 20, tls 10; clippy `-D warnings` clean (Linux and Windows targets); `cargo audit` no findings.
+
 ## 2026-11-08 - Rust and C++: full `/status` with a GPU list
 
 ### Changed

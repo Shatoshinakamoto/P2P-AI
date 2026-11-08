@@ -9,3 +9,4 @@ pub mod netpolicy;
 pub mod node;
 pub mod ollama;
 pub mod policy;
+pub mod tls;

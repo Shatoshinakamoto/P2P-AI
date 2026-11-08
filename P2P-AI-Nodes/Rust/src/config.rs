@@ -44,6 +44,8 @@ pub struct Config {
     pub hw_gpu_vendors: Vec<String>,
     /// `hardware.gpus[].model` overrides, same order as `hw_gpu_vram_gb` ("" when not given).
     pub hw_gpu_models: Vec<String>,
+    /// Gateway TLS settings (`tls{ca_file, client_cert_file, client_key_file, pin_sha256}`); see `crate::tls`.
+    pub tls: crate::tls::TlsSettings,
 }
 
 /// Highest accepted `max_output_tokens`: far above any model's context, low enough to stop typos.
@@ -86,28 +88,35 @@ fn b(v: &Value, k: &str, d: bool) -> Result<bool, String> {
     }
 }
 
-/// Parses and validates a config. SECURITY: TLS pin / client-cert / CA settings are not supported by
-/// this build; they are rejected (fail closed) rather than silently ignored.
+/// Reads the `tls` block. SECURITY: every value must be a string; the pin is normalised and checked here, so a
+/// typo fails at start instead of silently disabling pinning (fail closed, CWE-1287).
+fn tls_settings(v: &Value) -> Result<crate::tls::TlsSettings, String> {
+    let t = match get(v, "tls") {
+        None => return Ok(Default::default()),
+        Some(t) if t.is_object() => t,
+        Some(_) => return Err("tls must be an object".into()),
+    };
+    Ok(crate::tls::TlsSettings {
+        ca_file: PathBuf::from(s(t, "ca_file", "").map_err(|e| format!("tls.{e}"))?),
+        client_cert_file: PathBuf::from(
+            s(t, "client_cert_file", "").map_err(|e| format!("tls.{e}"))?,
+        ),
+        client_key_file: PathBuf::from(
+            s(t, "client_key_file", "").map_err(|e| format!("tls.{e}"))?,
+        ),
+        pin_sha256: crate::tls::normalize_pin(
+            &s(t, "pin_sha256", "").map_err(|e| format!("tls.{e}"))?,
+        )?,
+    })
+}
+
+/// Parses and validates a config. TLS settings are validated here; their files are read when the node starts.
 pub fn parse(text: &str) -> Result<Config, String> {
     let v: Value = serde_json::from_str(text).map_err(|_| "invalid json".to_string())?;
     if !v.is_object() {
         return Err("config must be an object".into());
     }
-    if let Some(t) = get(&v, "tls") {
-        for k in [
-            "ca_file",
-            "client_cert_file",
-            "client_key_file",
-            "pin_sha256",
-        ] {
-            if t.get(k)
-                .and_then(|x| x.as_str())
-                .is_some_and(|x| !x.is_empty())
-            {
-                return Err(format!("tls.{k} is not supported by the Rust build (see README); use the Go/Python/TypeScript node or a TLS sidecar"));
-            }
-        }
-    }
+    let tls = tls_settings(&v)?;
     let hw = get(&v, "hardware").cloned().unwrap_or(json!({}));
     let c = Config {
         node_name: s(&v, "node_name", "")?,
@@ -159,6 +168,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
                     .collect()
             })
             .unwrap_or_default(),
+        tls,
         hw_gpu_models: hw
             .get("gpus")
             .and_then(|g| g.as_array())
@@ -188,6 +198,15 @@ pub fn parse(text: &str) -> Result<Config, String> {
     }
     if !(c.gateway_url.starts_with("http://") || c.gateway_url.starts_with("https://")) {
         return Err("gateway_url must be http(s)".into());
+    }
+    // SECURITY: TLS settings on a plain-HTTP gateway would be silently ignored; refuse instead (fail closed).
+    if c.tls.any() && !c.gateway_url.starts_with("https://") {
+        return Err("tls.* is set but gateway_url is not https://".into());
+    }
+    if !c.tls.client_key_file.as_os_str().is_empty()
+        && c.tls.client_cert_file.as_os_str().is_empty()
+    {
+        return Err("tls.client_key_file needs tls.client_cert_file".into());
     }
     // SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
     crate::netpolicy::check_url(&c.ollama_url, c.ollama_allow_remote)?;
@@ -266,5 +285,12 @@ pub fn load(file: Option<&str>) -> Result<Config, String> {
             .unwrap_or_default();
         c.enroll_token_file = base.join(&c.enroll_token_file);
     }
+    // TLS files resolve next to node.json, like the identity key.
+    let base = Path::new(&p)
+        .canonicalize()
+        .ok()
+        .and_then(|x| x.parent().map(|y| y.to_path_buf()))
+        .unwrap_or_default();
+    c.tls.resolve_relative(&base);
     Ok(c)
 }

@@ -124,7 +124,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 
 ## 5. Nodes
 
-- [ ] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3)
+- [x] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3) Done 2026-11-08: rustls, [features/node-gateway-tls.md](features/node-gateway-tls.md).
 - [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md)
 - [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](features/node-windows-hardening.md).
 - [ ] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows (they rely on the directory ACL). `TODO(security)`

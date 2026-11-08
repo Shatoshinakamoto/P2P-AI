@@ -1,5 +1,6 @@
 //! HTTP client (ureq/rustls): size-capped responses (CWE-770) and NDJSON streaming.
-//! SECURITY: certificate verification is always on for https; mTLS/pinning are not available in this build.
+//! SECURITY: certificate verification is always on for https. The gateway client can add a CA file, a client
+//! certificate (mTLS) and a leaf pin (`crate::tls`). Redirects are never followed (CWE-601).
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Read};
 use std::time::Duration;
@@ -21,8 +22,32 @@ impl Client {
     pub fn new(base: &str, timeout: Duration) -> Self {
         Client {
             base: base.trim_end_matches('/').to_string(),
-            agent: ureq::AgentBuilder::new().timeout(timeout).build(),
+            agent: ureq::AgentBuilder::new()
+                .timeout(timeout)
+                .redirects(0)
+                .build(),
         }
+    }
+
+    /// Gateway client with the `tls{...}` settings. With none set it behaves like `new` (built-in roots).
+    /// Errors when a TLS file cannot be read or the pin is malformed (the node then refuses to start).
+    pub fn new_gateway(
+        base: &str,
+        timeout: Duration,
+        tls: &crate::tls::TlsSettings,
+    ) -> Result<Self, String> {
+        if !tls.any() {
+            return Ok(Self::new(base, timeout));
+        }
+        let cfg = crate::tls::client_config(tls)?;
+        Ok(Client {
+            base: base.trim_end_matches('/').to_string(),
+            agent: ureq::AgentBuilder::new()
+                .timeout(timeout)
+                .redirects(0)
+                .tls_config(cfg)
+                .build(),
+        })
     }
 
     /// Client whose every DNS answer passes the NODE-SPEC 10.1 address policy (provider Ollama only).
@@ -37,6 +62,7 @@ impl Client {
             base: base.trim_end_matches('/').to_string(),
             agent: ureq::AgentBuilder::new()
                 .timeout(timeout)
+                .redirects(0)
                 .resolver(crate::netpolicy::PolicyResolver {
                     scheme,
                     allow_remote,
@@ -62,10 +88,16 @@ impl Client {
             Some(b) => r.send_json(b),
             None => r.call(),
         };
-        res.map_err(|e| match e {
+        let res = res.map_err(|e| match e {
             ureq::Error::Status(c, _) => HttpErr::Status(c),
             ureq::Error::Transport(t) => HttpErr::Other(t.to_string()),
-        })
+        })?;
+        // SECURITY: with redirects(0) ureq hands back a 3xx as a normal response. Treat it as an error, so a
+        // redirect body is never read as a gateway or Ollama answer and the target is never followed (CWE-601).
+        if (300..400).contains(&res.status()) {
+            return Err(HttpErr::Status(res.status()));
+        }
+        Ok(res)
     }
 
     pub fn json(

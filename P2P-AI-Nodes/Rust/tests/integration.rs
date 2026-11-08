@@ -743,3 +743,52 @@ fn real_ollama_opt_in() {
         assert_eq!(t.digest.len(), 64);
     }
 }
+
+#[test]
+fn http_client_never_follows_redirects() {
+    // SECURITY: a 3xx from the gateway or Ollama is an error and the Location is never fetched, so signed requests
+    // and prompts can't be bounced to another host (CWE-601). The target counts how often it is hit.
+    use p2pnode::http::{Client, HttpErr};
+    let hits = Arc::new(Mutex::new(0u32));
+    let target = Server::http("127.0.0.1:0").unwrap();
+    let target_url = format!("http://{}", target.server_addr().to_ip().unwrap());
+    let h2 = hits.clone();
+    std::thread::spawn(move || {
+        for req in target.incoming_requests() {
+            *h2.lock().unwrap() += 1;
+            reply(req, 200, r#"{"ok":true}"#.into());
+        }
+    });
+    let redir = Server::http("127.0.0.1:0").unwrap();
+    let redir_url = format!("http://{}", redir.server_addr().to_ip().unwrap());
+    std::thread::spawn(move || {
+        for req in redir.incoming_requests() {
+            let loc = Header::from_bytes("Location", format!("{target_url}/stolen")).unwrap();
+            let _ = req.respond(
+                Response::from_string("")
+                    .with_status_code(302)
+                    .with_header(loc),
+            );
+        }
+    });
+    let c = Client::new(&redir_url, Duration::from_secs(5));
+    assert!(matches!(
+        c.json(
+            "POST",
+            "/v1/nodes/register",
+            Some(&json!({"a": 1})),
+            Some("tok")
+        ),
+        Err(HttpErr::Status(302))
+    ));
+    assert!(matches!(
+        c.stream("POST", "/api/generate", Some(&json!({})), |_| true),
+        Err(HttpErr::Status(302))
+    ));
+    let p = Client::new_with_policy(&redir_url, Duration::from_secs(5), false);
+    assert!(matches!(
+        p.json("GET", "/api/tags", None, None),
+        Err(HttpErr::Status(302))
+    ));
+    assert_eq!(*hits.lock().unwrap(), 0);
+}

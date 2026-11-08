@@ -1,3 +1,14 @@
+## 2026-11-08 — Rust node verifies the gateway with a CA file, pin and client certificate
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-295 (improper certificate validation), CWE-297 (host mismatch), CWE-287 and NIST IA-3 (device authentication), CWE-208 (timing), CWE-601 (redirects). No CVE.
+- **Severity:** not scored. Before this change the Rust node could only trust the public Mozilla roots and refused `tls.*`, so a private gateway CA, mTLS or a pin needed a sidecar, and an operator who wanted a pin had none.
+- **Affected:** `P2P-AI-Nodes/Rust/src/tls.rs` (new), `src/config.rs`, `src/http.rs`, `src/node.rs`, `src/lib.rs`, `Cargo.toml`, `Cargo.lock`, `tests/tls.rs` (new).
+- **What changed:** the gateway client uses a rustls config built from `tls{...}`: CA file or Mozilla roots, TLS 1.3 and 1.2 only, optional client certificate, and an optional SHA-256 leaf pin checked in constant time after the full WebPKI chain, date and host-name check. Config errors and unusable files stop the node at start. Redirects are no longer followed by any Rust client, and a 3xx answer is an error.
+- **Why it is secure now:** verification can't be turned off (there is no insecure option), the pin only adds a check, and the node can prove its identity to the gateway (NIST SP 800-53 SC-8, SC-13, IA-3; SP 800-52r2; OWASP ASVS V9.1, V9.2). Engineering controls, not a compliance claim.
+- **Accepted risks:** no CRL or OCSP checking (as in the other nodes; use short-lived certificates or the pin); a single pin with no backup; the ring provider is not FIPS 140-3 validated (use the rustls `aws-lc-rs` FIPS provider or a validated sidecar where FIPS is required).
+- **Dependencies & CVE status:** `rustls` 0.23.46 and `webpki-roots` 1.0.11 were already in the build through ureq and are now direct; `rcgen` 0.14.10 is test-only. `cargo audit` 0.22.2 on 2026-11-08 against RustSec database commit 309392b (2026-11-06, 1422 advisories): no findings in the 139 crates of `Cargo.lock`.
+- **Verification:** `cargo test` (integration `http_client_never_follows_redirects`; tls 10 tests: wrong CA, built-in roots and a correct pin on an untrusted chain fail with `UnknownIssuer`, host mismatch with `certificate not valid for name`, a missing client certificate with `CertificateRequired`, a rogue client CA with `UnknownCA`, a wrong pin with `certificate pin mismatch`), clippy `-D warnings` for Linux and Windows targets.
+
 ## 2026-11-08 — Nodes cap generated tokens per job
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-400 (uncontrolled resource consumption), CWE-1287 (improper validation of specified type of input). No CVE.

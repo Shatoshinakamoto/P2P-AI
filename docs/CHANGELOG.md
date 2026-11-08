@@ -1,3 +1,18 @@
+## 2026-11-08 - Rust node: gateway CA file, client certificate (mTLS) and pin
+
+### Added
+- Rust node `tls{ca_file, client_cert_file, client_key_file, pin_sha256}` (NODE-SPEC section 10), with the same meaning as in the Go, Python, TypeScript and C++ nodes. New module `P2P-AI-Nodes/Rust/src/tls.rs` builds a rustls client config: `ca_file` replaces the Mozilla roots, a client certificate enables mTLS (the key may sit in the certificate file), and the pin is checked after the WebPKI chain and host-name check. Details: [features/node-gateway-tls.md](features/node-gateway-tls.md).
+- `P2P-AI-Nodes/Rust/tests/tls.rs`: 10 tests against a local rustls gateway with a CA and certificates generated per run (`rcgen`, dev only): private CA trusted, built-in roots and a wrong CA refused, host-name mismatch refused, pin match and mismatch, a correct pin on an untrusted chain refused, mTLS required (no certificate, rogue CA, separate and combined key files), bad files, config rules and path resolution.
+
+### Changed
+- The Rust config loader no longer rejects `tls.*`. It refuses non-string values, a malformed pin, a key without a certificate and TLS settings on an `http://` gateway; relative paths resolve next to `node.json`. Unreadable or empty PEM files and a key that does not match its certificate stop the node at start.
+- Rust HTTP clients never follow redirects (`redirects(0)`; ureq followed up to 5 before), and a 3xx answer is an error instead of a response body. New integration test `http_client_never_follows_redirects` (gateway, stream and Ollama clients; the redirect target is never hit).
+- `P2P-AI-Nodes/Rust/Cargo.toml`: `rustls` 0.23 (ring, std, tls12, logging, the features ureq already used) and `webpki-roots` 1 are direct dependencies now; `rcgen` 0.14 is a dev dependency.
+- Docs: the node feature table in `P2P-AI-Nodes/README.md` (Rust mTLS/CA/pin and `/status` rows), `P2P-AI-Nodes/Rust/README.md`, MASTER-TODO section 5, `NEXT_TODO.md`, `STATUS.md` and `REQUIREMENTS_TRACEABILITY.md` (R-010, R-051). The TLS feature page now covers C++ and Rust, and its example `node.json` is valid JSON again.
+
+### Verification
+- Rust `cargo test`: unit 20, integration 20, tls 10, all pass. Mutation checks: allowing redirects or accepting a 3xx makes the redirect test fail. `cargo clippy --all-targets -- -D warnings` clean for Linux and `x86_64-pc-windows-gnu`. `cargo audit` 0.22.2 (RustSec database 2026-11-06, 1422 advisories): no findings in 139 crates.
+
 ## 2026-11-08 - Rust and C++ nodes: full `/status` with a GPU list
 
 ### Changed
