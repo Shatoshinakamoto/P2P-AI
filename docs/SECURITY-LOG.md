@@ -1,3 +1,12 @@
+## 2026-11-08 — Web app: owner-checked project selection on the APIs; public support page without live data
+- **Type:** hardening (plus one data-loss fix)
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through a user-controlled key), CWE-204 (response discrepancy), CWE-20, CWE-200, CWE-79, CWE-338. No CVE.
+- **Severity:** not scored (new features designed with these controls; the project-delete bug lost the user's own data only).
+- **Affected:** `p2p-ai-model-network/web`: `src/lib/projects.ts`, the compatible-API routes, `src/app/api/projects/[id]/route.ts`, `src/lib/onboarding.ts`, `src/app/api/onboarding/route.ts`, `src/app/support/page.tsx`, `src/lib/config.ts`, `src/lib/compat.ts`.
+- **What changed:** API clients can name a project (`X-P2P-Project` or `p2p_project`). The id must be a UUID and the project must belong to the caller; another user's project answers exactly like an unknown id (404, same body), so ids cannot be probed. `GET /api/onboarding` returns only booleans for the caller's own rows. The public `/support` page shows only the cluster catalog and fixed text: no counts, peers, addresses or users. Its optional `SUPPORT_CONTACT` link is limited to `https:` and `mailto:`. Deleting a project no longer cascades to its chats. Default tool-call ids use a CSPRNG.
+- **Why it is secure now:** object-level authorization on every project lookup (OWASP API1:2023, ASVS V4.2.1); data minimization for the progress API and the public page (OWASP API3:2023, NIST SP 800-53 AC-3); allow-listed URL schemes in operator-set links (ASVS V5.1.4). Accepted limit: project instructions are a prompt, not a security boundary (OWASP LLM01:2025), and they are visible to the machine that answers.
+- **Verification:** `tests/unit/projects-onboarding.test.ts` (14 cases incl. BOLA, equal 404 bodies, malformed ids, header/body conflict, unsafe link schemes); Playwright 16/16 incl. the public page with no CSP violations and no live data; 6/6 mutants caught.
+
 ## 2026-11-08 — Legacy worker policy gate removed (one policy implementation per language)
 - **Type:** hardening (attack-surface and drift reduction)
 - **CVE / CWE / advisory:** none. CWE-1041 (redundant code: two copies of a security check that can drift apart).
