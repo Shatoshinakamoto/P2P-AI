@@ -23,6 +23,27 @@
 - `setup.ps1` on the maintainer's Windows 11, Windows PowerShell 5.1 and PowerShell 7: 15/15 checks each against an https stand-in with a test CA (refusals, valid run, file encoding, ACL, `docker compose config` on the written `.env`). No containers were started in that run.
 - PostgreSQL profile on Linux Docker Engine: healthy, `uid=70`, read-only root, `CapDrop [ALL]`, no published port; logins without a password or with a wrong one refused, with the secret accepted. `docker compose config -q` passes with and without the profile (the secret file is needed only when the profile runs).
 
+## 2026-11-08 - Go gateway: resumable upload sessions, quarantine and Range downloads
+
+### Added
+- Go gateway upload sessions (`/v1/uploads`): create with name, size and SHA-256; upload fixed-size parts in any order with a SHA-256 header each (`PUT /v1/uploads/{id}/parts/{n}`); inspect (`GET`), complete (`POST .../complete`, idempotent) and abort (`DELETE`). Default limits: 1 GiB per file, 8 MiB parts, 24 h session lifetime, 10 GiB per key (stored plus pending), 20 GiB of pending uploads in total, 8 open sessions per key. New package `internal/uploads` (standard library only). Documented in [features/upload-sessions.md](features/upload-sessions.md).
+- File-type allow-list for both upload routes: each allowed extension must match what content sniffing finds; HTML, SVG and XML are not accepted. `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` can narrow the list.
+- Quarantine with optional ClamAV scanning (`GATEWAY_SCAN_CLAMD_ADDR`): files stay `quarantined` until clamd reports them clean; infected files become `rejected` and their bytes are deleted.
+- File records report `state` and `scan_status`.
+- Settings `GATEWAY_UPLOAD_DIR`, `GATEWAY_UPLOAD_MAX_FILE_BYTES`, `GATEWAY_UPLOAD_PART_BYTES`, `GATEWAY_UPLOAD_SESSION_TTL_SEC`, `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES`, `GATEWAY_UPLOAD_STAGING_QUOTA_BYTES`, `GATEWAY_UPLOAD_MAX_OPEN_SESSIONS`, `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS`, `GATEWAY_SCAN_CLAMD_ADDR`, all validated at start (also listed in `P2P-AI-Gateways/SPEC.md`).
+- Design record for MASTER-TODO section 4 with the delivery order of the remaining slices (artifacts and ZIP export, projects and snapshots, signed workspace commands, agent runs, the Node.js MCP host, the remote MCP endpoint, extraction and retention): [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md).
+
+### Changed
+- `GET /v1/files/{id}/content` now also answers `HEAD` and supports `Range`, `If-Range`, `If-None-Match` and `If-Modified-Since` (the ETag is the file's SHA-256), and sends `Content-Security-Policy: default-src 'none'; sandbox`.
+- `POST /v1/files` checks the file type (415 when not allowed) and counts against the per-key upload quota.
+- Metrics and access-log route class `files` for `/v1/files*` and `/v1/uploads*` (was `other`); [features/gateway-metrics.md](features/gateway-metrics.md) updated.
+- A quarantined or rejected file is refused for download and in chat `attachments` with 409 `attachment_not_ready`.
+- Docs: [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16, [MASTER-TODO.md](MASTER-TODO.md) section 4, [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md) and the docs index.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass, including 11 new manager, policy and clamd tests and 6 new HTTP tests (cross-key access, wrong part sizes and digests, conflicting retries, disguised binaries and HTML, quotas, Range/HEAD/304/416, clean, infected and unreachable scanner, chat with a rejected file, config validation).
+- The real gateway binary on loopback with the curl example from the feature page: a 3.3 MiB PDF in four 1 MiB parts, completed, then downloaded in two pieces with `Range` / `curl -C -`; the SHA-256 matched and the files were 0600 in 0700 directories.
+
 ## 2026-11-08 - Node Manager: tray icon, start/stop, settings, enrollment token, node log
 
 ### Added

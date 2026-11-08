@@ -112,13 +112,15 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 
 From [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16 and [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md):
 
-- [ ] Upload sessions (multipart, resumable), quotas, checksums, quarantine and scanning state, owner and project access control, durable blob storage.
-- [ ] Artifact registry, authenticated downloads with Range, ZIP export, download button in the web app.
+Design record and delivery order (slices A-H): [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md).
+
+- [~] Upload sessions (multipart, resumable), quotas, checksums, quarantine and scanning state, owner and project access control, durable blob storage. Done in the Go gateway (slice A, [features/upload-sessions.md](features/upload-sessions.md)): sessions, quotas, SHA-256 per part and file, type allow-list, clamd quarantine, owner checks; unit and HTTP tests plus a local run of the real binary (2026-11-08). Open: project access control (slice C), shared storage for several replicas, a Docker run.
+- [~] Artifact registry, authenticated downloads with Range, ZIP export, download button in the web app. Range/HEAD/ETag downloads done (slice A). Open: artifact registry, ZIP export, web button (slice B).
 - [ ] Project and session workspaces: manifests, snapshots, node affinity, failover.
 - [ ] Signed gateway-to-node workspace and archive commands; workspace changes during inference.
 - [ ] Durable agent runs: events, cancellation, deadlines, tool approvals, artifact tracking.
 - [ ] Node.js MCP host supervised by Go, fixed tools only; authenticated remote MCP endpoint on the gateway for Hermes.
-- [ ] Text extraction, search, optional malware scanning, retention and deletion.
+- [~] Text extraction, search, optional malware scanning, retention and deletion. Optional clamd scanning done (slice A). Open: extraction, search, retention (slice H).
 
 ## 5. Nodes
 

@@ -15,6 +15,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -43,7 +44,41 @@ type Attachment struct {
 	Size          int64  `json:"bytes"`
 	SHA256        string `json:"sha256"`
 	CreatedAtUnix int64  `json:"created_at"`
-	DiskPath      string `json:"-"`
+	// State is the availability state (AttachmentAvailable, AttachmentQuarantined,
+	// AttachmentRejected). Empty in records written before upload sessions existed, which
+	// are treated as available (they predate scanning and were stored only after upload).
+	State string `json:"state,omitempty"`
+	// ScanStatus is the malware scan state (ScanNotScanned, ScanPending, ScanClean,
+	// ScanInfected, ScanError).
+	ScanStatus string `json:"scan_status,omitempty"`
+	// Source records how the file arrived: "upload" (POST /v1/files) or "upload_session".
+	Source   string `json:"source,omitempty"`
+	DiskPath string `json:"-"`
+}
+
+// Attachment availability and scan states (docs/features/upload-sessions.md).
+const (
+	AttachmentAvailable   = "available"
+	AttachmentQuarantined = "quarantined"
+	AttachmentRejected    = "rejected"
+
+	ScanNotScanned = "not_scanned" // no scanner is configured
+	ScanPending    = "pending"
+	ScanClean      = "clean"
+	ScanInfected   = "infected"
+	ScanError      = "error" // the scanner failed; the file stays quarantined and is retried
+)
+
+// ErrAttachmentNotReady is returned when content is requested for a file that is still
+// quarantined or was rejected by the scanner.
+var ErrAttachmentNotReady = errors.New("attachment not available")
+
+// available reports whether content may be served or sent to a node.
+//
+// SECURITY: only an explicit available state (or a legacy record without a state) is
+// released; quarantined and rejected files fail closed (NIST SI-3, CWE-636).
+func (a *Attachment) available() bool {
+	return a.State == "" || a.State == AttachmentAvailable
 }
 
 // AttachmentStore stores attachment bytes and metadata durably under one root.
@@ -140,24 +175,77 @@ func (s *AttachmentStore) snapshot() []*Attachment {
 }
 
 // Add stores data and returns durable metadata. The caller must already have
-// enforced authorization and size limits.
+// enforced authorization and size limits. The record is available immediately and marked
+// not scanned; use AddWith to set the type, state and source explicitly.
 func (s *AttachmentStore) Add(ownerKeyID, filename, purpose, sessionID, workspaceID string, data []byte) (*Attachment, error) {
+	return s.AddWith(AttachmentMeta{Owner: ownerKeyID, Filename: filename, Purpose: purpose, SessionID: sessionID,
+		WorkspaceID: workspaceID, ContentType: http.DetectContentType(data), State: AttachmentAvailable,
+		ScanStatus: ScanNotScanned, Source: "upload"}, data)
+}
+
+// AttachmentMeta is the metadata for a new attachment. The store fills id, size, digest
+// and creation time itself.
+type AttachmentMeta struct {
+	Owner, Filename, Purpose, SessionID, WorkspaceID string
+	ContentType, State, ScanStatus, Source           string
+}
+
+// AddWith stores in-memory data with explicit metadata.
+func (s *AttachmentStore) AddWith(meta AttachmentMeta, data []byte) (*Attachment, error) {
+	return s.store(meta, int64(len(data)), sha256HexBytes(data), func(dst string) error {
+		return os.WriteFile(dst, data, 0o600)
+	})
+}
+
+// AddFile takes ownership of a verified file at src (an upload session's assembled file)
+// and records it. size and sha256 must already be verified by the caller.
+//
+// SECURITY: src is moved with rename inside the gateway's data volume, so the bytes that
+// were hashed are the bytes stored; a cross-device fallback copies with owner-only
+// permissions and removes src.
+func (s *AttachmentStore) AddFile(meta AttachmentMeta, src string, size int64, sha string) (*Attachment, error) {
+	return s.store(meta, size, sha, func(dst string) error {
+		if err := os.Rename(src, dst); err == nil {
+			return nil
+		}
+		in, err := os.Open(src)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(out, in); err != nil {
+			out.Close()
+			return err
+		}
+		if err := out.Close(); err != nil {
+			return err
+		}
+		return os.Remove(src)
+	})
+}
+
+// store validates meta, writes the content with write(tmpPath) and commits the index.
+func (s *AttachmentStore) store(meta AttachmentMeta, size int64, sha string, write func(dst string) error) (*Attachment, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.order) >= s.maxN {
 		return nil, fmt.Errorf("attachment store is full")
 	}
-	name, err := safeAttachmentFilename(filename)
+	name, err := safeAttachmentFilename(meta.Filename)
 	if err != nil {
 		return nil, err
 	}
-	if !validAttachmentPurpose(purpose) {
+	if !validAttachmentPurpose(meta.Purpose) {
 		return nil, fmt.Errorf("invalid purpose")
 	}
-	if sessionID != "" && !sessionIDPattern.MatchString(sessionID) {
+	if meta.SessionID != "" && !sessionIDPattern.MatchString(meta.SessionID) {
 		return nil, fmt.Errorf("invalid session_id")
 	}
-	if workspaceID != "" && !sessionIDPattern.MatchString(workspaceID) {
+	if meta.WorkspaceID != "" && !sessionIDPattern.MatchString(meta.WorkspaceID) {
 		return nil, fmt.Errorf("invalid workspace_id")
 	}
 	var id [16]byte
@@ -166,15 +254,18 @@ func (s *AttachmentStore) Add(ownerKeyID, filename, purpose, sessionID, workspac
 	}
 	rec := &Attachment{
 		ID:            hex.EncodeToString(id[:]),
-		OwnerKeyID:    ownerKeyID,
+		OwnerKeyID:    meta.Owner,
 		Filename:      name,
-		Purpose:       purpose,
-		SessionID:     sessionID,
-		WorkspaceID:   workspaceID,
-		ContentType:   http.DetectContentType(data),
-		Size:          int64(len(data)),
-		SHA256:        sha256HexBytes(data),
+		Purpose:       meta.Purpose,
+		SessionID:     meta.SessionID,
+		WorkspaceID:   meta.WorkspaceID,
+		ContentType:   meta.ContentType,
+		Size:          size,
+		SHA256:        sha,
 		CreatedAtUnix: time.Now().Unix(),
+		State:         meta.State,
+		ScanStatus:    meta.ScanStatus,
+		Source:        meta.Source,
 	}
 	path := filepath.Join(s.root, rec.ID)
 	// SECURITY: ID comes from crypto/rand; it is not user controlled, so the path
@@ -184,7 +275,8 @@ func (s *AttachmentStore) Add(ownerKeyID, filename, purpose, sessionID, workspac
 		return nil, fmt.Errorf("invalid attachment id")
 	}
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+	if err := write(tmp); err != nil {
+		_ = os.Remove(tmp)
 		return nil, fmt.Errorf("writing attachment content: %w", err)
 	}
 	if err := os.Rename(tmp, path); err != nil {
@@ -200,7 +292,77 @@ func (s *AttachmentStore) Add(ownerKeyID, filename, purpose, sessionID, workspac
 		s.order = s.order[:len(s.order)-1]
 		return nil, err
 	}
-	return rec, nil
+	cp := *rec
+	return &cp, nil
+}
+
+// UsedBytes returns the stored bytes owned by ownerKeyID (for upload quotas). Rejected
+// files still count until deleted, so an owner cannot exceed quota by uploading malware.
+func (s *AttachmentStore) UsedBytes(ownerKeyID string) int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var n int64
+	for _, rec := range s.items {
+		if rec.OwnerKeyID == ownerKeyID {
+			n += rec.Size
+		}
+	}
+	return n
+}
+
+// PendingScans lists ids of quarantined files whose scan is pending or failed, so they
+// can be queued (again) after a restart.
+func (s *AttachmentStore) PendingScans() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []string
+	for _, id := range s.order {
+		if rec := s.items[id]; rec != nil && rec.State == AttachmentQuarantined && (rec.ScanStatus == ScanPending || rec.ScanStatus == ScanError) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// OpenForScan opens a quarantined file's content for the scanner (no owner check: the
+// scanner is gateway-internal). The caller closes the file.
+func (s *AttachmentStore) OpenForScan(id string) (*os.File, error) {
+	if !attachmentIDPattern.MatchString(id) {
+		return nil, os.ErrNotExist
+	}
+	s.mu.Lock()
+	rec, ok := s.items[id]
+	s.mu.Unlock()
+	if !ok || rec.State != AttachmentQuarantined {
+		return nil, os.ErrNotExist
+	}
+	return os.Open(filepath.Join(s.root, id))
+}
+
+// SetScanResult records a scan outcome. Clean releases the file; infected rejects it and
+// deletes its content (metadata is kept for the owner and the audit trail); an error
+// keeps it quarantined. A file deleted meanwhile is ignored.
+//
+// SECURITY: infected content is removed from disk at once so no later code path can
+// serve it (NIST SI-3).
+func (s *AttachmentStore) SetScanResult(id, status string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, ok := s.items[id]
+	if !ok || rec.State != AttachmentQuarantined {
+		return nil
+	}
+	rec.ScanStatus = status
+	switch status {
+	case ScanClean:
+		rec.State = AttachmentAvailable
+	case ScanInfected:
+		rec.State = AttachmentRejected
+		if err := os.Remove(filepath.Join(s.root, id)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return s.saveLocked()
 }
 
 func (s *AttachmentStore) List(ownerKeyID string) []Attachment {
@@ -237,10 +399,16 @@ func (s *AttachmentStore) Get(ownerKeyID, id string) (*Attachment, error) {
 	return &cp, nil
 }
 
+// ContentPath returns the content file of the caller's attachment. It returns
+// os.ErrNotExist for a missing or foreign id and ErrAttachmentNotReady for a file that is
+// quarantined or rejected.
 func (s *AttachmentStore) ContentPath(ownerKeyID, id string) (string, *Attachment, error) {
 	rec, err := s.Get(ownerKeyID, id)
 	if err != nil {
 		return "", nil, err
+	}
+	if !rec.available() {
+		return "", rec, ErrAttachmentNotReady
 	}
 	return filepath.Join(s.root, id), rec, nil
 }
@@ -252,7 +420,7 @@ func (s *AttachmentStore) Delete(ownerKeyID, id string) error {
 	if !ok || rec.OwnerKeyID != ownerKeyID {
 		return os.ErrNotExist
 	}
-	if err := os.Remove(rec.DiskPath); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(filepath.Join(s.root, id)); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	delete(s.items, id)

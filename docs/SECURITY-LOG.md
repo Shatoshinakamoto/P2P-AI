@@ -16,6 +16,26 @@
   - One gateway replica for the node port; see `docs/features/gateway-replicas.md`.
 - **Verification:** `scripts/peer-node-tls-test.sh` ALL PASS on Linux Docker Engine (13 checks, including refusal of http, a wrong key, a wrong pin, a token argument and a wrong token, plus smoke 16/16 over https); TLS 1.1 refused by the gateway on both ports; `setup.ps1` 15/15 on Windows PowerShell 5.1 and 7; the permission bug reproduced (UID 10001 container cannot read a 0600 Compose secret) and the fix confirmed; PostgreSQL logins without or with a wrong password refused. `shellcheck` clean. No new third-party code dependencies; new image `postgres:18.6-alpine` pinned by index digest `sha256:123b1799...7395` (from Docker Hub, 2026-11-08), scanned with trivy 2026-11-08 (`--severity HIGH,CRITICAL --ignore-unfixed`): the Alpine packages and PostgreSQL have no findings; all 26 findings (1 critical, 25 high) are in the Go standard library v1.24.6 compiled into `/usr/local/bin/gosu`. **Accepted risk:** the profile runs as UID 70 from the start, so the entrypoint never executes `gosu` (it is only used to drop root); it is reachable only to someone who can already run commands in the container. Revisit when the upstream image rebuilds `gosu`, or build a derived image without it once PostgreSQL is actually used.
 
+## 2026-11-08 — Upload sessions with quotas, type allow-list and quarantine (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-434 (unrestricted upload of dangerous file types), CWE-400 and CWE-770 (resource exhaustion), CWE-79 (stored XSS via served uploads), CWE-639 (object-level authorization), CWE-22 (path traversal), CWE-345/NIST SI-7 (integrity), CWE-636 (fail closed). No CVE.
+- **Severity:** not scored. Before this change `POST /v1/files` stored any file type for any key with no quota beyond the 8 MiB request cap, so one key could fill the gateway's disk with repeated uploads and store HTML or executables; downloads were already attachment-only with `nosniff`.
+- **Affected:** `P2P-AI-Gateways/Go/internal/uploads/` (new), `internal/gateway/uploads_api.go` (new), `attachments.go`, `attachments_api.go`, `config.go`, `server.go`.
+- **What changed:**
+  - New upload sessions with a server-chosen part size, exact part lengths, `MaxBytesReader` caps, required SHA-256 per part and per file, a part-count cap, per-key quotas covering stored and pending bytes, a gateway-wide staging quota, an open-session cap and a 24 h session lifetime. Parts are written to private temp files and only renamed into place after their digest matches; a different digest for a stored part is refused.
+  - Both upload routes check an extension allow-list against content sniffing; active content types (HTML, SVG, XML) are not in the table and configuration can only narrow it.
+  - Optional clamd scanning: files are quarantined until a clean verdict; scanner errors keep them quarantined and they are scanned again at the next start; infected bytes are deleted; quarantined and rejected files are never served or sent to a node.
+  - Downloads add a sandboxing CSP, HEAD and Range support; the ETag is the content SHA-256.
+  - Corrupt upload index or invalid limits stop start-up; orphaned staging data is removed at start.
+- **Why it is secure now:** OWASP API Security Top 10 2023 API1 (object-level checks) and API4 (resource limits), OWASP ASVS V12.1 and V12.5 (file upload and download), NIST SP 800-53 AC-3, SC-5, SI-3, SI-7, SI-10, AU-2. These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Scanning is off unless `GATEWAY_SCAN_CLAMD_ADDR` is set; files then report `scan_status: not_scanned`. Recommended on for any deployment with untrusted users.
+  - Part uploads are not charged to the per-key request rate limit (a 1 GiB file is 128 requests); they are bounded by the session layout and the per-IP limiter.
+  - Sessions and files are per replica; the owner is the API key, so the web app's shared service key owns all web uploads until per-user keys exist (MASTER-TODO section 7).
+  - Content sniffing does not prove a file is well formed; node-side parsers must still treat files as hostile.
+- **Dependencies & CVE status:** no new third-party module (standard library only); `go.mod` unchanged. A live `govulncheck` run was not possible from the cloud session (vuln.go.dev and api.osv.dev blocked by its network policy). Run `govulncheck ./...` in `P2P-AI-Gateways/Go` to verify.
+- **Verification:** `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`, with the new hostile-input tests listed in the changelog; the real binary on loopback passed the documented curl upload, resumed Range download and digest check.
+
 ## 2026-11-08 — Node Manager control: start/stop, settings and token over a CSRF-protected API
 - **Type:** hardening (new write paths designed with their controls)
 - **CVE / CWE / advisory:** none. Controls for CWE-352, CWE-78, CWE-77, CWE-426, CWE-915, CWE-20, CWE-1287, CWE-367, CWE-732, CWE-59, CWE-113, CWE-798, CWE-522, CWE-532, CWE-922, CWE-79, CWE-117, CWE-400, CWE-770, CWE-444, CWE-494.
