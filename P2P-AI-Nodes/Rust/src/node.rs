@@ -1,8 +1,12 @@
 //! Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
+//! Lifecycle (NODE-SPEC section 11, `crate::lifecycle`): jittered reconnect backoff, bounded retries for terminal
+//! events and command results, and a bounded graceful shutdown that ends every running job with `unavailable` so the
+//! gateway can fail over at once.
 use crate::config::{read_enroll_token, read_platform, Config, HARD_MAX_MODELS, VERSION};
 use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
 use crate::executor::Executor;
 use crate::http::{Client, HttpErr};
+use crate::lifecycle;
 use crate::models::{
     cpu_util_pct, default_backend, detect, query_gpus, select_models, Hardware, DEFAULT_CATALOG,
 };
@@ -54,6 +58,27 @@ pub struct Node {
     autoload_busy: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
     jobs: Mutex<Vec<JoinHandle<()>>>,
+    // Last status() snapshot, refreshed every cycle and served by the loopback status server. A snapshot (rather
+    // than a live call) means a local client cannot make the node query Ollama on every request.
+    status_snap: Arc<Mutex<Value>>,
+    // False after a shutdown that had to abandon jobs still waiting for Ollama (NODE-SPEC 11).
+    drained: AtomicBool,
+    // How long shutdown waits for jobs (lifecycle::SHUTDOWN_GRACE_S; tests shorten it).
+    grace: Mutex<Duration>,
+}
+
+/// Sends a job event, best effort. Terminal events are retried (NODE-SPEC 11): a lost "completed" would leave the
+/// user waiting for the job timeout. Nothing is retried once `stop` is set.
+fn send_event(gw: &Gateway, stop: &AtomicBool, job: &str, ev: Value) {
+    let body = json!({"job_id": job, "event": ev});
+    if lifecycle::is_terminal(&ev) {
+        let _ = lifecycle::send_with_retry(
+            || gw.authed("/v1/node/events", &body),
+            || stop.load(Ordering::SeqCst),
+        );
+    } else {
+        let _ = gw.authed("/v1/node/events", &body);
+    }
 }
 
 fn op_name(t: &str) -> &'static str {
@@ -82,17 +107,19 @@ impl Node {
         let enroll = read_enroll_token(&cfg.enroll_token_file)?;
         let platform = read_platform(&cfg.platform_file)?;
         let pubkey = hex::decode(&cfg.gateway_public_key_hex).map_err(|e| e.to_string())?;
-        let ollama = Arc::new(Ollama::new(&cfg.ollama_url));
+        let ollama = Arc::new(Ollama::with_policy(
+            &cfg.ollama_url,
+            cfg.ollama_allow_remote,
+        ));
         let gw = Arc::new(Gateway {
-            client: Client::new(&cfg.gateway_url, Duration::from_secs(30)),
+            client: Client::new_gateway(&cfg.gateway_url, Duration::from_secs(30), &cfg.tls)?,
             token: Mutex::new(String::new()),
             registered: AtomicBool::new(false),
         });
         let gw2 = gw.clone();
-        let emit = Box::new(move |job: &str, ev: Value| {
-            let _ = gw2.authed("/v1/node/events", &json!({"job_id": job, "event": ev}));
-            // best effort
-        });
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop2 = stop.clone();
+        let emit = Box::new(move |job: &str, ev: Value| send_event(&gw2, &stop2, job, ev));
         let hw = detect(&cfg);
         let exec = Arc::new(Executor::new(cfg.clone(), ollama.clone(), emit));
         Ok(Node {
@@ -107,8 +134,11 @@ impl Node {
             platform,
             model_lock: Arc::new(Mutex::new(())),
             autoload_busy: Arc::new(AtomicBool::new(false)),
-            stop: Arc::new(AtomicBool::new(false)),
+            stop,
             jobs: Mutex::new(vec![]),
+            status_snap: Arc::new(Mutex::new(json!({}))),
+            drained: AtomicBool::new(true),
+            grace: Mutex::new(Duration::from_secs_f64(lifecycle::SHUTDOWN_GRACE_S)),
         })
     }
 
@@ -116,9 +146,7 @@ impl Node {
         self.gw.registered.load(Ordering::SeqCst)
     }
     fn post_event(&self, job: &str, ev: Value) {
-        let _ = self
-            .gw
-            .authed("/v1/node/events", &json!({"job_id": job, "event": ev}));
+        send_event(&self.gw, &self.stop, job, ev);
     }
     fn loaded(&self) -> Vec<Running> {
         self.ollama.ps().unwrap_or_default()
@@ -189,16 +217,24 @@ impl Node {
     }
 
     fn live_gpu(&self) -> (f64, f64, f64) {
+        let (u, t, f, _) = self.live_gpus();
+        (u, t, f)
+    }
+
+    /// `live_gpu` plus the probed devices (for the free-memory total of the LOAD_MODEL fit check).
+    fn live_gpus(&self) -> (f64, f64, f64, Vec<crate::models::Gpu>) {
         if self.hw.gpus.is_empty() {
-            return (0.0, 0.0, 0.0);
+            return (0.0, 0.0, 0.0, vec![]);
         }
-        query_gpus().iter().fold((0.0, 0.0, 0.0), |a, g| {
+        let g = query_gpus();
+        let (u, t, f) = g.iter().fold((0.0, 0.0, 0.0), |a, g| {
             (
                 f64::max(a.0, g.util_pct),
                 f64::max(a.1, g.temp_c),
                 a.2 + g.free_gb,
             )
-        })
+        });
+        (u, t, f, g)
     }
 
     fn worker_status(&self) -> Value {
@@ -236,6 +272,7 @@ impl Node {
                 max_gpu_util_pct: c.max_gpu_util_pct,
                 max_cpu_util_pct: c.max_cpu_util_pct,
                 max_temp_c: c.max_temp_c,
+                max_ram_util_pct: c.max_ram_util_pct,
             },
             tags,
         )
@@ -249,7 +286,11 @@ impl Node {
         if !ok {
             b["error"] = json!({"code": code, "message": msg});
         }
-        let _ = self.gw.authed("/v1/node/command_result", &b);
+        // Best effort, retried per NODE-SPEC 11.
+        let _ = lifecycle::send_with_retry(
+            || self.gw.authed("/v1/node/command_result", &b),
+            || self.stop.load(Ordering::SeqCst),
+        );
     }
 
     pub fn handle_envelope(&self, env: &Value) {
@@ -296,7 +337,17 @@ impl Node {
         }
         let (pol, tags) = self.policy(extra);
         let loaded = self.loaded();
-        let (u, t, _) = self.live_gpu();
+        let (u, t, _, live) = self.live_gpus();
+        // SECURITY: resource readings and the model size are the node's own, never the gateway's (NODE-SPEC 4).
+        let (ram_pct, ram_avail) = crate::mem::ram_status((self.hw.ram_gb * GB) as i64);
+        let size = if typ == "load_model" {
+            tags.iter()
+                .find(|t| t.digest == digest)
+                .map(|t| t.size)
+                .unwrap_or(0)
+        } else {
+            0
+        };
         let verdict = authorize(
             &pol,
             &PRequest {
@@ -305,17 +356,24 @@ impl Node {
                 model_digest: digest.clone(),
                 context_tokens: body["options"]["context_tokens"].as_f64().unwrap_or(0.0),
                 origin: st(&body, "origin").into(),
+                model_size_bytes: size,
             },
             &PState {
                 loaded: loaded.iter().map(|m| m.digest.clone()).collect(),
                 gpu_util_pct: u,
                 cpu_util_pct: cpu_util_pct(),
                 temp_c: t,
+                ram_util_pct: ram_pct,
+                mem_free_bytes: crate::mem::mem_free_bytes(
+                    ram_avail,
+                    (self.hw.ram_gb * GB) as i64,
+                    &live,
+                ),
             },
         );
         if verdict != "ok" {
             let code = match verdict {
-                "too_many_models" | "overloaded" => "resource_exhausted",
+                "too_many_models" | "overloaded" | "insufficient_memory" => "resource_exhausted",
                 "bad_digest" | "unknown_op" | "context_too_large" => "invalid_argument",
                 _ => "permission_denied",
             };
@@ -358,7 +416,13 @@ impl Node {
                 if job.is_empty() {
                     return self.result(cid, false, "invalid_argument", "bad job", None);
                 }
-                if let Some(code) = self.exec.admit(&job) {
+                // NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
+                let refused = if self.stop.load(Ordering::SeqCst) {
+                    Some("unavailable")
+                } else {
+                    self.exec.admit(&job)
+                };
+                if let Some(code) = refused {
                     self.post_event(
                         &job,
                         json!({"type": "error", "error": {"code": code, "message": "busy"}}),
@@ -417,7 +481,7 @@ impl Node {
         let cap = self.cfg.max_loaded_models.min(HARD_MAX_MODELS);
         let mut l = self.loaded();
         if l.len() > cap {
-            l.sort_by(|a, b| b.size.cmp(&a.size));
+            l.sort_by_key(|m| std::cmp::Reverse(m.size)); // largest first
             let _g = self.model_lock.lock().unwrap();
             for m in &l[..l.len() - cap] {
                 let _ = self.ollama.unload(&m.name);
@@ -522,19 +586,25 @@ impl Node {
 
     /// Loops until shutdown. With once: 0 after a successful cycle, 1 otherwise.
     pub fn run(&self, once: bool) -> i32 {
+        // First CPU sample now, so the first heartbeat already reports Windows utilisation (NODE-SPEC 8.1).
+        crate::models::prime_cpu_util();
+        self.refresh_status();
         if !self.cfg.status_listen.is_empty() && self.start_status().is_err() {
             return 1;
         }
         let mut backoff = 1.0f64;
         while !self.stop.load(Ordering::SeqCst) {
-            if self.cycle().is_err() {
+            let ok = self.cycle().is_ok();
+            self.refresh_status();
+            if !ok {
                 if once {
                     return 1;
                 }
-                if !self.sleep(backoff) {
-                    return 0;
+                // NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
+                if !self.sleep(lifecycle::jittered(backoff)) {
+                    break;
                 }
-                backoff = (backoff * 2.0).min(60.0);
+                backoff = lifecycle::next_backoff(backoff);
                 continue;
             }
             backoff = 1.0;
@@ -549,7 +619,48 @@ impl Node {
                 break;
             }
         }
+        self.drained.store(self.drain(), Ordering::SeqCst);
         0
+    }
+
+    /// NODE-SPEC 11 shutdown steps 2-3: stop every job with "unavailable" and wait at most the grace period for them
+    /// (and for a background auto-load) to end. The status server thread stops on its own once `stop` is set. True
+    /// when nothing is left running, so the threads can be joined.
+    /// SECURITY: an auto-load still waiting for Ollama counts like a stuck job, so shutdown never waits for it past
+    /// the grace period (CWE-400).
+    fn drain(&self) -> bool {
+        self.exec.shutdown();
+        let grace = *self.grace.lock().unwrap();
+        let end = std::time::Instant::now() + grace;
+        let mut idle = self.exec.wait_idle(grace);
+        while self.autoload_busy.load(Ordering::SeqCst) && std::time::Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        idle = idle && !self.autoload_busy.load(Ordering::SeqCst);
+        if !idle {
+            eprintln!(
+                "shutdown: {} job(s) or an auto-load still waiting for Ollama, abandoning them",
+                self.exec.active_jobs()
+            );
+        } else {
+            self.wait_jobs();
+        }
+        idle
+    }
+
+    /// Asks the node to stop: no further heartbeat; `run` then drains the jobs. Safe from any thread.
+    pub fn shutdown(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the last shutdown ended every job within the grace period.
+    pub fn drained(&self) -> bool {
+        self.drained.load(Ordering::SeqCst)
+    }
+
+    /// Changes the shutdown grace period (tests use a short one).
+    pub fn set_shutdown_grace(&self, d: Duration) {
+        *self.grace.lock().unwrap() = d;
     }
 
     pub fn stop_handle(&self) -> Arc<AtomicBool> {
@@ -562,14 +673,28 @@ impl Node {
         });
     }
 
+    /// Node status for the loopback status server and `--once` callers (same keys as the other four nodes).
+    /// `hardware.gpus` lists each GPU's vendor, model, VRAM and backend; nothing secret is included.
     pub fn status(&self) -> Value {
+        let gpus: Vec<Value> = self
+            .hw
+            .gpus
+            .iter()
+            .map(|g| json!({"vendor": g.vendor, "model": g.model, "vram_gb": g.vram_gb, "backend": g.backend}))
+            .collect();
         json!({"peer_id": self.ident.peer_id, "mode": self.cfg.mode, "registered": self.registered(), "version": VERSION,
-            "hardware": {"cpu_cores": self.hw.cpu_cores, "ram_gb": self.hw.ram_gb, "gpus": self.hw.gpus.len()},
+            "hardware": {"cpu_cores": self.hw.cpu_cores, "ram_gb": self.hw.ram_gb, "gpus": gpus},
             "loaded": self.loaded().iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
             "counters": *self.exec.counters.lock().unwrap(), "active_jobs": self.exec.active_jobs()})
     }
 
-    /// Loopback-only status endpoint (GET /healthz, GET /status).
+    /// Stores a fresh `status()` for the status server.
+    fn refresh_status(&self) {
+        let v = self.status();
+        *self.status_snap.lock().unwrap() = v;
+    }
+
+    /// Loopback-only status endpoint (GET /healthz, GET /status). /status serves the snapshot from the last cycle.
     fn start_status(&self) -> Result<(), String> {
         let (host, _) = self
             .cfg
@@ -581,8 +706,7 @@ impl Node {
         }
         let ln = TcpListener::bind(&self.cfg.status_listen).map_err(|e| e.to_string())?;
         let stop = self.stop.clone();
-        let peer = self.ident.peer_id.clone();
-        let mode = self.cfg.mode.clone();
+        let snap = self.status_snap.clone();
         ln.set_nonblocking(true).ok();
         std::thread::spawn(move || {
             while !stop.load(Ordering::SeqCst) {
@@ -590,8 +714,16 @@ impl Node {
                     Ok((mut s, _)) => {
                         let _ = s.set_nonblocking(false);
                         let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+                        // Read until the end of the request headers (a request can arrive in several TCP
+                        // segments), at most 1 KiB, within the 2 s read timeout (bounds slow or huge requests).
                         let mut buf = [0u8; 1024];
-                        let n = s.read(&mut buf).unwrap_or(0);
+                        let mut n = 0;
+                        while n < buf.len() && !buf[..n].windows(4).any(|w| w == b"\r\n\r\n") {
+                            match s.read(&mut buf[n..]) {
+                                Ok(0) | Err(_) => break,
+                                Ok(k) => n += k,
+                            }
+                        }
                         let line = String::from_utf8_lossy(&buf[..n])
                             .lines()
                             .next()
@@ -599,11 +731,8 @@ impl Node {
                             .to_string();
                         let (code, body) = if line.starts_with("GET /healthz") {
                             ("200 OK", json!({"ok": true}))
-                        } else if line.starts_with("GET /status") {
-                            (
-                                "200 OK",
-                                json!({"peer_id": peer, "mode": mode, "version": VERSION}),
-                            )
+                        } else if line.starts_with("GET /status ") || line == "GET /status" {
+                            ("200 OK", snap.lock().unwrap().clone())
                         } else {
                             ("404 Not Found", json!({}))
                         };

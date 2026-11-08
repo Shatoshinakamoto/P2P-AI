@@ -45,7 +45,7 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
 - Sharded inference is not bridged into the live request path (R-007), and there is no 2-machine test.
 - The runtime has no llama.cpp or GPU backends. AMD, Intel and Apple GPU detection is verified with mocks only (R-067).
 - No load or soak testing, and no tracing. All four gateways publish Prometheus metrics ([features/gateway-metrics.md](features/gateway-metrics.md)).
-- The C++ node uses plain HTTP on Windows, and its identity key file has no owner-only ACL there.
+- The C++ node uses plain HTTP on Windows (use a TLS sidecar). Every node now creates its identity key file owner-only (NODE-SPEC 2.1, [features/node-key-file.md](features/node-key-file.md)); the Windows paths of the Go, Rust, Python and TypeScript nodes still need their run on a Windows PC.
 - The web app and the C++ runtime are still in the legacy folders (R-063).
 - The web uses one gateway service key instead of per-user keys, and has no MFA.
 - A node's hardware is a claim. The Go gateway can require admin approval and cap claims at the approved limits (`GATEWAY_NODE_REQUIRE_APPROVAL`, off by default, [features/node-approval.md](features/node-approval.md)); there is no hardware attestation.

@@ -1,4 +1,8 @@
 //! Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC 3.2, 3.3, 6, 7).
+//!
+//! Security controls: job admission limits (token bucket, concurrency), prompt size caps, and the output-token cap
+//! (`output_token_limit`; NODE-SPEC 7, vectors `max_tokens`), which bounds how long one job can hold the GPU no
+//! matter what the gateway asks for (CWE-770, NIST SP 800-53 SC-6).
 use crate::compression::{compress_b64, decompress_b64};
 use crate::config::Config;
 use crate::crypto::sha256_hex;
@@ -42,6 +46,35 @@ impl RateLimiter {
 }
 
 /// Decompresses prompt + files (hash-verified, size-capped) into one prompt string.
+/// Number of tokens a job may generate (NODE-SPEC 7, vectors `max_tokens`).
+///
+/// `options` is the run_inference `options` value (`Value::Null` when absent); `limit` is config
+/// `max_output_tokens`. Returns `limit` when `options.max_tokens` is absent or null, else `min(max_tokens, limit)`.
+/// Errors (reported as `invalid_argument`) when `options` is not an object or `max_tokens` is not a whole number >= 1.
+///
+/// SECURITY: the gateway (and the client behind it) chooses max_tokens; the node caps it with its own limit so a
+/// huge or negative value (Ollama treats -1 as "no limit") cannot keep the GPU busy forever (CWE-770). Strict types:
+/// `true`, `"100"` and `5.5` are refused rather than coerced (CWE-1287). Compared as f64 so 1e30 cannot overflow.
+pub fn output_token_limit(options: &Value, limit: u64) -> Result<u64, String> {
+    let m = match options {
+        Value::Null => return Ok(limit),
+        Value::Object(m) => m,
+        _ => return Err("options must be an object".into()),
+    };
+    let v = match m.get("max_tokens") {
+        None | Some(Value::Null) => return Ok(limit),
+        Some(v) => v,
+    };
+    let n = match v.as_f64() {
+        Some(n) if n.is_finite() && n.fract() == 0.0 => n,
+        _ => return Err("options.max_tokens must be a whole number".into()),
+    };
+    if n < 1.0 {
+        return Err("options.max_tokens must be at least 1".into());
+    }
+    Ok(if n >= limit as f64 { limit } else { n as u64 })
+}
+
 pub fn prepare_prompt(body: &Value, max_dec: usize, max_prompt: usize) -> Result<String, String> {
     let mut out = body["prompt"].as_str().unwrap_or("").to_string();
     if let Some(z) = body["prompt_gzip_b64"].as_str().filter(|z| !z.is_empty()) {
@@ -65,7 +98,7 @@ pub fn prepare_prompt(body: &Value, max_dec: usize, max_prompt: usize) -> Result
     if out.len() > max_prompt {
         return Err("prompt too large".into());
     }
-    if body["messages"].as_array().map_or(true, |m| m.is_empty()) && out.trim().is_empty() {
+    if body["messages"].as_array().is_none_or(|m| m.is_empty()) && out.trim().is_empty() {
         return Err("empty prompt".into());
     }
     Ok(out)
@@ -73,12 +106,24 @@ pub fn prepare_prompt(body: &Value, max_dec: usize, max_prompt: usize) -> Result
 
 pub type Emit = Box<dyn Fn(&str, Value) + Send + Sync>;
 
+/// Fixed message for each way a running job is stopped (NODE-SPEC 11; no internals, ASVS V7.4).
+fn stop_message(code: &str) -> &'static str {
+    if code == "unavailable" {
+        "node shutting down"
+    } else {
+        "job cancelled"
+    }
+}
+
 pub struct Executor {
     cfg: Config,
     ollama: std::sync::Arc<Ollama>,
     emit: Emit,
     pub limiter: RateLimiter,
-    active: Mutex<HashMap<String, bool>>,
+    /// Admitted jobs: None while running, Some(code) once stopped ("cancelled" or "unavailable").
+    active: Mutex<HashMap<String, Option<&'static str>>>,
+    /// Set by `shutdown`: every new job is refused.
+    closing: std::sync::atomic::AtomicBool,
     pub counters: Mutex<HashMap<&'static str, u64>>,
 }
 
@@ -92,6 +137,7 @@ impl Executor {
             emit,
             limiter,
             active: Mutex::new(HashMap::new()),
+            closing: std::sync::atomic::AtomicBool::new(false),
             counters: Mutex::new(counters),
         }
     }
@@ -101,29 +147,51 @@ impl Executor {
     pub fn set_max_concurrent(&mut self, n: usize) {
         self.cfg.max_concurrent_jobs = n;
     }
-    /// Returns None when admitted, else the error code.
+    /// Returns None when admitted, else the error code ("unavailable" after `shutdown`).
     pub fn admit(&self, id: &str) -> Option<&'static str> {
+        if self.closing.load(std::sync::atomic::Ordering::SeqCst) {
+            self.count("jobs_rejected");
+            return Some("unavailable");
+        }
         let mut a = self.active.lock().unwrap();
         if a.len() >= self.cfg.max_concurrent_jobs || a.contains_key(id) || !self.limiter.allow() {
             drop(a);
             self.count("jobs_rejected");
             return Some("resource_exhausted");
         }
-        a.insert(id.to_string(), false);
+        a.insert(id.to_string(), None);
         None
     }
     pub fn cancel(&self, id: &str) {
         if let Some(c) = self.active.lock().unwrap().get_mut(id) {
-            *c = true;
+            *c = Some("cancelled");
         }
     }
+    /// NODE-SPEC 11 shutdown step 2: refuse new jobs and stop every admitted one with "unavailable".
+    pub fn shutdown(&self) {
+        self.closing
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        for c in self.active.lock().unwrap().values_mut() {
+            *c = Some("unavailable");
+        }
+    }
+    /// Waits until no job is active, at most `d`; true when idle.
+    pub fn wait_idle(&self, d: Duration) -> bool {
+        let end = Instant::now() + d;
+        while self.active_jobs() > 0 {
+            if Instant::now() >= end {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        true
+    }
+    /// Why the job was stopped ("cancelled" or "unavailable"), or None while it may run.
+    pub fn stop_code(&self, id: &str) -> Option<&'static str> {
+        self.active.lock().unwrap().get(id).copied().flatten()
+    }
     pub fn is_cancelled(&self, id: &str) -> bool {
-        self.active
-            .lock()
-            .unwrap()
-            .get(id)
-            .copied()
-            .unwrap_or(false)
+        self.stop_code(id).is_some()
     }
     pub fn active_jobs(&self) -> usize {
         self.active.lock().unwrap().len()
@@ -143,6 +211,10 @@ impl Executor {
     }
 
     fn run_inner(&self, id: &str, model: &str, body: &mut Value) {
+        // Cancelled or shutting down before it started: never call Ollama (NODE-SPEC 11).
+        if let Some(c) = self.stop_code(id) {
+            return self.fail(id, c, stop_message(c));
+        }
         (self.emit)(id, json!({"type": "scheduled"}));
         match prepare_prompt(
             body,
@@ -152,14 +224,19 @@ impl Executor {
             Ok(p) => body["prompt"] = Value::String(p),
             Err(e) => return self.fail(id, "invalid_argument", &e),
         }
+        // SECURITY: checked before Ollama is called; the result is always sent as num_predict (CWE-770).
+        let limit = match output_token_limit(&body["options"], self.cfg.max_output_tokens) {
+            Ok(n) => n,
+            Err(e) => return self.fail(id, "invalid_argument", &e),
+        };
         let mut text = String::new();
         let mut pending: Vec<String> = vec![];
         let mut tokens = 0u64;
         let mut last = Instant::now();
-        let mut cancelled = false;
-        let r = self.ollama.stream(model, body, |ch| {
-            if self.is_cancelled(id) {
-                cancelled = true;
+        let mut stopped: Option<&'static str> = None;
+        let r = self.ollama.stream(model, body, limit, |ch| {
+            if let Some(c) = self.stop_code(id) {
+                stopped = Some(c);
                 return false;
             }
             let msg = &ch["message"];
@@ -191,10 +268,11 @@ impl Executor {
                 }
                 return false;
             }
-            true
+            // SECURITY: the backend ignored num_predict; stop reading (the response is dropped) so the cap holds.
+            tokens < limit
         });
-        if cancelled {
-            return self.fail(id, "cancelled", "job cancelled");
+        if let Some(c) = stopped {
+            return self.fail(id, c, stop_message(c));
         }
         if r.is_err() {
             return self.fail(id, "internal", "inference backend error"); // SECURITY: no internals leaked

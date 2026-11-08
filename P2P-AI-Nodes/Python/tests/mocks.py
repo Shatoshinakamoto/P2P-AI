@@ -40,20 +40,25 @@ class _H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
-    def ndjson(self, objs):
+    def ndjson(self, objs, delay=0.0):
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson")
         self.end_headers()
-        for o in objs:
-            self.wfile.write(json.dumps(o).encode() + b"\n")
-            self.wfile.flush()
+        try:
+            for o in objs:
+                self.wfile.write(json.dumps(o).encode() + b"\n")
+                self.wfile.flush()
+                if delay:
+                    time.sleep(delay)  # a slow model, so a job is still running when the test acts
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the node stopped reading early (output-token cap); that is the behaviour under test
 
 
 class OllamaHandler(_H):
     def do_GET(self):
         s = self.server.owner
         if self.path == "/api/tags":
-            self.reply({"models": [{"name": n, "digest": d, "size": 1000} for n, d in s.installed.items()]})
+            self.reply({"models": [{"name": n, "digest": d, "size": s.sizes.get(n, 1000)} for n, d in s.installed.items()]})
         elif self.path == "/api/ps":
             self.reply({"models": [{"name": n, "digest": s.installed[n], "size": 1000, "size_vram": 500} for n in s.loaded]})
         elif self.path == "/api/version":
@@ -71,8 +76,11 @@ class OllamaHandler(_H):
                 else:
                     s.loaded.add(b["model"])
                 return self.reply({"done": True})
+            if s.hang:
+                time.sleep(s.hang)  # Ollama still loading the model: no chunk at all for a while
             words = ("echo:" + b["prompt"]).split(" ")
-            return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words)}])
+            return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words)}],
+                               s.chunk_delay)
         if self.path == "/api/chat":
             if b.get("tools"):
                 return self.ndjson([{"message": {"role": "assistant", "content": "", "tool_calls": [
@@ -92,6 +100,9 @@ class MockOllama(_Srv):
         self.loaded = set()
         self.requests = []
         self.pull_digest = "e" * 64
+        self.sizes = {}  # model name -> /api/tags size in bytes (default 1000)
+        self.chunk_delay = 0.0  # seconds between /api/generate chunks
+        self.hang = 0.0  # seconds before /api/generate answers at all
         super().__init__(OllamaHandler)
 
 
@@ -121,9 +132,20 @@ class GatewayHandler(_H):
             cmds, g.queue = g.queue, []
             return self.reply({"commands": cmds})
         if p == "/v1/node/events":
-            g.events.setdefault(b["job_id"], []).append(b["event"])
+            ev = b["event"]
+            if ev.get("type") in ("completed", "error"):
+                g.terminal_attempts.setdefault(b["job_id"], 0)
+                g.terminal_attempts[b["job_id"]] += 1
+                if g.fail_terminal > 0:
+                    g.fail_terminal -= 1
+                    return self.reply({}, g.fail_status)
+            g.events.setdefault(b["job_id"], []).append(ev)
             return self.reply({})
         if p == "/v1/node/command_result":
+            g.result_attempts[b["command_id"]] = g.result_attempts.get(b["command_id"], 0) + 1
+            if g.fail_results > 0:
+                g.fail_results -= 1
+                return self.reply({}, g.fail_status)
             g.results[b["command_id"]] = b
             return self.reply({})
         self.reply({}, 404)
@@ -139,6 +161,9 @@ class MockGateway(_Srv):
         self.queue, self.heartbeats, self.events, self.results = [], [], {}, {}
         self.capabilities = None
         self.auth_ok = None
+        # NODE-SPEC 11 retry tests: answer the next N terminal events / command results with fail_status.
+        self.fail_terminal, self.fail_results, self.fail_status = 0, 0, 503
+        self.terminal_attempts, self.result_attempts = {}, {}
         super().__init__(GatewayHandler)
 
     def envelope(self, cmd, issued=None, expires=None, key=None, nonce=None, gateway_id=None):

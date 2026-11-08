@@ -7,6 +7,8 @@ use std::time::Duration;
 pub struct Tag {
     pub name: String,
     pub digest: String,
+    /// `size` from /api/tags in bytes; 0 when missing or not a positive whole number.
+    pub size: i64,
 }
 #[derive(Clone, Debug)]
 pub struct Running {
@@ -35,9 +37,16 @@ fn digest_of(m: &Value) -> String {
 }
 
 impl Ollama {
+    /// Provider-Ollama client, local addresses only (NODE-SPEC 10.1 with `ollama_allow_remote` = false).
     pub fn new(base: &str) -> Self {
+        Self::with_policy(base, false)
+    }
+
+    /// Provider-Ollama client with the NODE-SPEC 10.1 connect-time address policy.
+    /// The URL text itself is checked in `config::parse` (`netpolicy::check_url`).
+    pub fn with_policy(base: &str, allow_remote: bool) -> Self {
         Ollama {
-            c: Client::new(base, Duration::from_secs(600)),
+            c: Client::new_with_policy(base, Duration::from_secs(600), allow_remote),
         }
     }
     pub fn tags(&self) -> Result<Vec<Tag>, HttpErr> {
@@ -49,6 +58,7 @@ impl Ollama {
                     .map(|m| Tag {
                         name: name_of(m),
                         digest: digest_of(m),
+                        size: m["size"].as_i64().filter(|s| *s > 0).unwrap_or(0),
                     })
                     .collect()
             })
@@ -101,17 +111,19 @@ impl Ollama {
     }
 
     /// Maps a run_inference body to /api/chat (messages/tools) or /api/generate; f is called per chunk.
+    ///
+    /// `num_predict` is the output-token cap from `executor::output_token_limit` (>= 1). It is always sent, because
+    /// Ollama's own default is to generate until the model stops (CWE-770). `f` returning false stops reading.
     pub fn stream(
         &self,
         name: &str,
         cmd: &Value,
+        num_predict: u64,
         f: impl FnMut(Value) -> bool,
     ) -> Result<(), HttpErr> {
         let o = &cmd["options"];
         let mut options = serde_json::Map::new();
-        if let Some(v) = o["max_tokens"].as_f64().filter(|v| *v != 0.0) {
-            options.insert("num_predict".into(), json!(v as i64));
-        }
+        options.insert("num_predict".into(), json!(num_predict));
         if let Some(v) = o["temperature"].as_f64() {
             options.insert("temperature".into(), json!(v));
         }

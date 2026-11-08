@@ -19,13 +19,22 @@ export class Srv {
 }
 const reply = (res: http.ServerResponse, o: any, code = 200) => { const s = JSON.stringify(o); res.writeHead(code, { "Content-Type": "application/json" }); res.end(s); };
 const nd = (res: http.ServerResponse, objs: any[]) => { res.writeHead(200, { "Content-Type": "application/x-ndjson" }); res.end(objs.map((o) => JSON.stringify(o) + "\n").join("")); };
+/** NDJSON with a pause after every line (a slow model), stopping when the client goes away. */
+const ndSlow = async (res: http.ServerResponse, objs: any[], delayS: number) => {
+  res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+  for (const o of objs) { if (res.destroyed || res.writableEnded) return; res.write(JSON.stringify(o) + "\n"); await new Promise((r) => setTimeout(r, delayS * 1000)); }
+  res.end();
+};
 
 export class MockOllama extends Srv {
   loaded = new Set<string>(); requests: [string, any][] = [];
+  sizes: Record<string, number> = {}; // model name -> /api/tags size in bytes (default 1000)
+  chunkDelay = 0; // seconds between /api/generate chunks
+  hang = 0; // seconds before /api/generate answers at all
   constructor(public installed: Record<string, string>) {
     super((req, res, b) => {
       if (req.method === "GET") {
-        if (req.url === "/api/tags") return reply(res, { models: Object.entries(this.installed).map(([name, digest]) => ({ name, digest, size: 1000 })) });
+        if (req.url === "/api/tags") return reply(res, { models: Object.entries(this.installed).map(([name, digest]) => ({ name, digest, size: this.sizes[name] ?? 1000 })) });
         if (req.url === "/api/ps") return reply(res, { models: [...this.loaded].map((n) => ({ name: n, digest: this.installed[n], size: 1000, size_vram: 500 })) });
         if (req.url === "/api/version") return reply(res, { version: "mock" });
         return reply(res, {}, 404);
@@ -34,7 +43,9 @@ export class MockOllama extends Srv {
       if (req.url === "/api/generate") {
         if (b.prompt === "") { if (b.keep_alive === 0) this.loaded.delete(b.model); else this.loaded.add(b.model); return reply(res, { done: true }); }
         const words = ("echo:" + b.prompt).split(" ");
-        return nd(res, [...words.map((w: string) => ({ response: w + " ", done: false })), { response: "", done: true, eval_count: words.length }]);
+        const objs = [...words.map((w: string) => ({ response: w + " ", done: false })), { response: "", done: true, eval_count: words.length }];
+        if (this.hang || this.chunkDelay) { void (async () => { if (this.hang) await new Promise((r) => setTimeout(r, this.hang * 1000)); if (!res.destroyed) await ndSlow(res, objs, this.chunkDelay); })(); return; }
+        return nd(res, objs);
       }
       if (req.url === "/api/chat") {
         if (b.tools) return nd(res, [{ message: { role: "assistant", content: "", tool_calls: [{ function: { name: b.tools[0].function.name, arguments: { x: 1 } } }] }, done: false }, { done: true, eval_count: 1 }]);
@@ -49,6 +60,8 @@ export class MockOllama extends Srv {
 export class MockGateway extends Srv {
   gatewayIdReply = "gw-1"; token: string | null = null; queue: any[] = []; heartbeats: any[] = []; events: Record<string, any[]> = {};
   results: Record<string, any> = {}; capabilities: any = null; authOk: boolean | null = null;
+  // NODE-SPEC 11 retry tests: answer the next N terminal events / command results with failStatus.
+  failTerminal = 0; failResults = 0; failStatus = 503; terminalAttempts: Record<string, number> = {}; resultAttempts: Record<string, number> = {};
   private sn = Buffer.alloc(0); private cn = Buffer.alloc(0); private nodePub = Buffer.alloc(0);
   key; pub: Buffer; gatewayId = "gw-1";
   constructor() {
@@ -63,8 +76,18 @@ export class MockGateway extends Srv {
       if (req.headers.authorization !== "Bearer " + this.token) return reply(res, {}, 401);
       if (p === "/v1/node/capabilities") { this.capabilities = b; return reply(res, {}); }
       if (p === "/v1/node/heartbeat") { this.heartbeats.push(b); const c = this.queue; this.queue = []; return reply(res, { commands: c }); }
-      if (p === "/v1/node/events") { (this.events[b.job_id] ??= []).push(b.event); return reply(res, {}); }
-      if (p === "/v1/node/command_result") { this.results[b.command_id] = b; return reply(res, {}); }
+      if (p === "/v1/node/events") {
+        if (b.event?.type === "completed" || b.event?.type === "error") {
+          this.terminalAttempts[b.job_id] = (this.terminalAttempts[b.job_id] ?? 0) + 1;
+          if (this.failTerminal > 0) { this.failTerminal--; return reply(res, {}, this.failStatus); }
+        }
+        (this.events[b.job_id] ??= []).push(b.event); return reply(res, {});
+      }
+      if (p === "/v1/node/command_result") {
+        this.resultAttempts[b.command_id] = (this.resultAttempts[b.command_id] ?? 0) + 1;
+        if (this.failResults > 0) { this.failResults--; return reply(res, {}, this.failStatus); }
+        this.results[b.command_id] = b; return reply(res, {});
+      }
       reply(res, {}, 404);
     });
     const kp = generateKeyPairSync("ed25519");
