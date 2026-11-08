@@ -734,6 +734,51 @@ func (m *Manager) Abort(owner, id string) error {
 	return m.saveLocked()
 }
 
+// OwnerUsage reports how many sessions an owner has (in any state, as an operator purge
+// would remove them) and how many bytes its open and completing sessions reserve against
+// the quota. Completed and failed sessions hold no staged bytes, as in Create.
+func (m *Manager) OwnerUsage(owner string) (sessions int, reserved int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, s := range m.sessions {
+		if s.OwnerID != owner {
+			continue
+		}
+		sessions++
+		if s.State == StateOpen || s.State == StateCompleting {
+			reserved += s.Size
+		}
+	}
+	return sessions, reserved
+}
+
+// PurgeOwner aborts every session of owner and deletes its staged parts. Sessions that are
+// completing or receiving a part right now are left alone and reported as busy; they
+// expire with their session lifetime, or a later purge removes them.
+//
+// SECURITY: used when an operator deletes a key's data (data minimization); staged bytes
+// are removed from disk, not only from the index.
+func (m *Manager) PurgeOwner(owner string) (removed, busy int, err error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for id, s := range m.sessions {
+		if s.OwnerID != owner {
+			continue
+		}
+		if s.State == StateCompleting || s.inflight > 0 {
+			busy++
+			continue
+		}
+		delete(m.sessions, id)
+		_ = os.RemoveAll(m.sessionDir(id))
+		removed++
+	}
+	if removed > 0 {
+		err = m.saveLocked()
+	}
+	return removed, busy, err
+}
+
 // Sweep reclaims expired sessions. Call it periodically.
 func (m *Manager) Sweep() int {
 	m.mu.Lock()
