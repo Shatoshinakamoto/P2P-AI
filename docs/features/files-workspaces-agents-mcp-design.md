@@ -114,7 +114,8 @@ never exposed to MCP clients directly.
 | B | Artifact registry, job artifact listing, ZIP export with checksum manifest, export expiry ([artifacts-and-exports.md](artifacts-and-exports.md)) | done, PR #57 (web download button moved after per-user web keys) |
 | C | Projects, manifests, snapshots, restore, project ACLs, project export, session records ([projects-and-workspaces.md](projects-and-workspaces.md)) | done, PR #67 |
 | D1 | Signed `workspace_materialize` / `workspace_drop` to the Go node, fetch grants, digest checks, policy gate on node workspace commands ([node-workspace-sync.md](node-workspace-sync.md)) | done (Go gateway and Go node) |
-| D2 | Deltas from the node committed with version checks; keep-list on attach so nodes delete copies the gateway no longer lists | after D1 |
+| D2a | Keep-list on every node session (`workspace_prune`), drop on move, grant helpers for other commands ([node-workspace-sync.md](node-workspace-sync.md)) | done (Go gateway and Go node) |
+| D2b | Deltas from the node committed with version checks | after D2a |
 | E | Durable agent runs, events with replay, cancellation, approvals | after D |
 | F | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit | after D |
 | G | Remote MCP endpoint on the gateway for Hermes | after E and F |

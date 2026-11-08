@@ -868,25 +868,13 @@ type Node struct {
 	// seconds). Shared mode only: when a sync shows it moved forward, some replica took a
 	// heartbeat, which resets Failures exactly as a local heartbeat does.
 	seenAt float64
-}
-
-func (n *Node) CanServe(model string, need float64) bool {
-	if len(n.Models) > 0 {
-		found := false
-		for _, m := range n.Models {
-			if m == model || m == model+":latest" {
-				found = true
-			}
-		}
-		if !found {
-			return false
-		}
-	}
-	cap := n.VRAMGB
-	if n.Kind == "cpu" {
-		cap = n.RAMGB * 0.8
-	}
-	return cap >= need
+	// Devices are the per-GPU memory sizes in GB (attached nodes report each GPU; empty means
+	// one device of VRAMGB). MaxLoaded is the node's own cap on loaded models (0 = none
+	// reported). Both feed the per-device accounting in scheduler.go.
+	Devices   []float64
+	MaxLoaded int
+	// sched is the scheduler's per-node state (residents, quarantine, speed); guarded by Registry.mu.
+	sched nodeSched
 }
 
 // Registry holds the nodes this replica can route to. Single replica: it is the whole
@@ -908,10 +896,17 @@ type Registry struct {
 	// gen counts local membership changes. Sync drops a snapshot taken before a change
 	// so it cannot undo a registration or removal that happened while it was in flight.
 	gen uint64
+	// sched holds the scheduling knobs; admin holds operator state overrides by node name
+	// (draining, quarantined); onUnload is called (without the lock) for every model the
+	// scheduler releases, so the gateway can tell an attached node to unload it. See scheduler.go.
+	sched    SchedulerConfig
+	admin    map[string]string
+	onUnload func(n *Node, m resident)
 }
 
 func NewRegistry(cl []Cluster, timeout float64, clock Clock) *Registry {
-	return &Registry{Nodes: map[string]*Node{}, Clusters: cl, timeout: timeout, clock: clock, maxShared: maxSharedNodes}
+	return &Registry{Nodes: map[string]*Node{}, Clusters: cl, timeout: timeout, clock: clock, maxShared: maxSharedNodes,
+		sched: SchedulerConfig{QuarantineSec: 30}, admin: map[string]string{}}
 }
 
 // AttachShared switches the registry to Redis-backed, replica-shared mode and loads the
@@ -1155,9 +1150,6 @@ func (r *Registry) online(n *Node) bool { return n.IsStatic || r.clock()-n.LastS
 
 func (r *Registry) Online(n *Node) bool { r.mu.Lock(); defer r.mu.Unlock(); return r.online(n) }
 
-func (r *Registry) AddInflight(n *Node, d int) { r.mu.Lock(); n.Inflight += d; r.mu.Unlock() }
-func (r *Registry) AddFailure(n *Node)         { r.mu.Lock(); n.Failures++; r.mu.Unlock() }
-
 // Rebalance re-evaluates cluster membership and prunes long-dead nodes (no heartbeat for
 // ten heartbeat timeouts). In shared mode the prune also runs in Redis, on the Redis
 // clock, so a dead node disappears from every replica; any replica may run it (idempotent).
@@ -1184,42 +1176,6 @@ func (r *Registry) Rebalance() []Map {
 		}
 	}
 	return moved
-}
-
-func (r *Registry) Candidates(model string, need float64) []*Node {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	order := r.TierIndex()
-	out := []*Node{}
-	for _, n := range r.Nodes {
-		if r.online(n) && n.Failures < 3 && n.Cluster != "distributed" && n.CanServe(model, need) {
-			out = append(out, n)
-		}
-	}
-	sort.SliceStable(out, func(i, j int) bool {
-		if order[out[i].Cluster] != order[out[j].Cluster] {
-			return order[out[i].Cluster] < order[out[j].Cluster]
-		}
-		return out[i].Inflight < out[j].Inflight
-	})
-	return out
-}
-
-func (r *Registry) Distributed(model string) []*Node {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	out := []*Node{}
-	for _, n := range r.Nodes {
-		ok := len(n.Models) == 0
-		for _, m := range n.Models {
-			ok = ok || m == model
-		}
-		if r.online(n) && n.Cluster == "distributed" && n.Failures < 3 && ok {
-			out = append(out, n)
-		}
-	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Inflight < out[j].Inflight })
-	return out
 }
 
 func (r *Registry) TiersStatus() []Map {
