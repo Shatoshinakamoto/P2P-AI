@@ -12,7 +12,7 @@
 
 ### Verification
 - TypeScript: `npm test` 34 tests pass (10 in `tests/api_routes.test.ts`). Seven mutation checks each make a test fail (the inference allow-list check, the output cap, the rejected-model filter, the vector validation, the catalog's online/failure filter, the show field filter, the unverified-pull rejection).
-- Rust: `cargo test` passes (11 new tests in `tests/api_routes.rs`, 8 unit tests, 21 e2e, 3 others), `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean. Eleven mutation checks each make a test fail, including running the pull without its own task (the disconnect test: the digest check must still run and delete the model when the admin's client gives up).
+- Rust: `cargo test` passes (11 new tests in `tests/api_routes.rs`, 8 unit tests of which 5 are new, the 21 existing e2e tests), `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean. Eleven mutation checks each make a test fail, including running the pull without its own task (the disconnect test: the digest check must still run and delete the model when the admin's client gives up).
 - Go: `go vet` and `go test -race ./...` pass with the new unverified-pull case; removing the rejection makes it fail. Python: 47 tests pass (1 skipped); removing the rejection makes the new case fail.
 - Not yet run in Docker for the TypeScript and Rust gateways (the PC Docker runs use the Go gateway image).
 
