@@ -71,8 +71,6 @@ const (
 	toolKindSandbox = "sandbox"
 	// maxToolArgBytes caps the encoded arguments of one call (a 1 MiB write_file fits).
 	maxToolArgBytes = 2 << 20
-	// maxConcurrentToolCalls bounds the calls a gateway waits on at once.
-	maxConcurrentToolCalls = 32
 	// defaultToolTimeout, minToolTimeout and maxToolTimeout bound a call's deadline. The
 	// node lowers it further to its own mcp_host.call_timeout_s.
 	defaultToolTimeout = 30 * time.Second
@@ -87,6 +85,13 @@ const (
 // toolResultMargin is added to a call's deadline for the command to reach the node and its
 // answer to come back (a variable so tests can shorten it).
 var toolResultMargin = 5 * time.Second
+
+// maxConcurrentToolCalls bounds the calls a gateway waits on at once, across all projects
+// (a variable so tests can lower it).
+//
+// SECURITY: each running call holds a goroutine and a result channel; the cap keeps a flood
+// of calls on many projects from exhausting the gateway (CWE-400, NIST SC-5).
+var maxConcurrentToolCalls = 32
 
 var toolNameRe = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 
@@ -386,7 +391,9 @@ func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	p := a.peers[st.PeerID]
 	if p == nil || !a.approved(p.peerID) || !hasWorkspaceFeature(p, workspaceToolsFeature) {
 		a.mu.Unlock()
-		return fail(newErr(409, "the node that holds the copy does not run workspace tools", "tools_unsupported"))
+		// SECURITY: a node whose approval was removed keeps its session and its copy, but
+		// gets no more calls (AC-3).
+		return fail(newErr(409, "the node that holds the copy is not approved or does not run workspace tools", "tools_unsupported"))
 	}
 	if !nodeToolNames(p)[c.tool.Name] {
 		// For example a write tool on a node that runs its tools read-only.

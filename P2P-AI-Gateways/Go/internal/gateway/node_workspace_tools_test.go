@@ -3,13 +3,16 @@
 // failure cases: viewers running write tools, outsiders, the feature off or misconfigured;
 // unknown tools, unknown fields, malformed or oversized arguments, traversal and reserved
 // paths, out-of-range deadlines; no copy, a node without tools, a read-only node, a node
-// that claims a write tool is a read tool; concurrent calls and calls racing a copy or a
-// delta; node answers that fail, carry unknown codes, name another workspace or tool, drop
-// the untrusted mark or carry no content; a node that never answers or leaves; and a tool
-// kind without a runner.
+// that claims a write tool is a read tool or pads its tool list; concurrent calls, the
+// gateway-wide cap, and calls racing a copy or a delta; node answers that fail, carry
+// unknown codes, name another workspace or tool, drop the untrusted mark or carry no
+// content; a node that never answers, leaves, restarts or loses its approval; a client
+// that hangs up; and a tool kind without a runner.
 package gateway
 
 import (
+	"context"
+	"net/http"
 	"strings"
 	"sync"
 	"testing"
@@ -386,6 +389,24 @@ func TestWorkspaceToolsNodeCapabilities(t *testing.T) {
 	if ln.count() != 1 {
 		t.Fatalf("calls on the lying node: %d", ln.count())
 	}
+
+	// SECURITY: only the first maxNodeTools entries of a node's list count (CWE-400).
+	padded := toolCaps(false)
+	pad := make([]any, 0, maxNodeTools+1)
+	for i := 0; i < maxNodeTools; i++ {
+		pad = append(pad, Map{"name": "list_files", "write": false})
+	}
+	padded["workspace"].(Map)["tools"].(Map)["tools"] = append(pad, Map{"name": "read_file", "write": false})
+	pe := toolsEnv(t, nil)
+	_, pn := newToolNode(t, pe, padded)
+	owner, _, pid = copiedProject(t, pe)
+	if r := mustStatus(t, pe.call("POST", toolPath(pid, "read_file"), owner, Map{"arguments": Map{"path": "a.txt"}}), 409, "tool past the cap"); errCode(r) != "tool_unavailable" {
+		t.Fatalf("tool past the cap: %s", r.text)
+	}
+	mustStatus(t, pe.call("POST", toolPath(pid, "list_files"), owner, Map{}), 200, "tool within the cap")
+	if pn.count() != 1 {
+		t.Fatalf("calls on the padded node: %d", pn.count())
+	}
 }
 
 func TestWorkspaceToolsNodeAnswers(t *testing.T) {
@@ -505,4 +526,122 @@ func TestWorkspaceToolsKinds(t *testing.T) {
 	if len(builtinWorkspaceTools()) != len(want) {
 		t.Fatal("the gateway's table has tools the node does not")
 	}
+}
+
+func TestWorkspaceToolsNodeRestart(t *testing.T) {
+	// A node that restarted may have lost the copy (its workspace folder may be a tmpfs):
+	// the call is refused before anything reaches the new node process, and works again
+	// once the project is copied to it.
+	ae := toolsEnv(t, nil)
+	f, tn := newToolNode(t, ae, toolCaps(false))
+	owner, _, pid := copiedProject(t, ae)
+	n := &fakeNode{t: t, url: f.url, gwPub: f.gwPub, gwID: f.gwID, priv: f.priv, pub: f.pub, peer: f.peer,
+		reply: f.reply, stop: make(chan struct{}), done: make(chan struct{})}
+	tn2 := &toolNode{m: &materializer{f: n}}
+	n.extraCaps, n.onCmd = f.extraCaps, tn2.handle
+	n.attach(enroll)
+	n.run()
+	t.Cleanup(n.shutdown)
+	if r := mustStatus(t, ae.call("POST", toolPath(pid, "list_files"), owner, Map{}), 409, "restarted node"); errCode(r) != "copy_stale" {
+		t.Fatalf("restarted node: %s", r.text)
+	}
+	if tn.count() != 0 || tn2.count() != 0 {
+		t.Fatalf("calls sent: old process %d, new process %d", tn.count(), tn2.count())
+	}
+	// The list does not offer the tools of a copy that may be gone.
+	l := mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", owner, nil), 200, "list after restart")
+	if l.json["copy"] != false {
+		t.Fatalf("list after restart: %s", l.text)
+	}
+	for _, x := range l.json["data"].([]any) {
+		if x.(map[string]any)["available"] != false {
+			t.Fatalf("offered after restart: %v", x)
+		}
+	}
+	mustStatus(t, ae.call("POST", "/v1/projects/"+pid+"/workspace/sync", owner, nil), 202, "copy again")
+	if st := waitSync(t, ae, owner, pid); st["state"] != "ready" {
+		t.Fatalf("copy again: %v", st)
+	}
+	mustStatus(t, ae.call("POST", toolPath(pid, "list_files"), owner, Map{}), 200, "after the new copy")
+	if tn2.count() != 1 {
+		t.Fatalf("calls on the new process: %d", tn2.count())
+	}
+}
+
+func TestWorkspaceToolsGlobalCap(t *testing.T) {
+	// The gateway-wide cap on running calls holds across projects.
+	old := maxConcurrentToolCalls
+	maxConcurrentToolCalls = 1
+	t.Cleanup(func() { maxConcurrentToolCalls = old })
+	ae := toolsEnv(t, nil)
+	_, tn := newToolNode(t, ae, toolCaps(false))
+	owner1, _, p1 := copiedProject(t, ae)
+	owner2, _, p2 := copiedProject(t, ae)
+	hold := make(chan struct{})
+	tn.set(nil, hold)
+	first := make(chan resp, 1)
+	go func() { first <- ae.call("POST", toolPath(p1, "list_files"), owner1, Map{}) }()
+	waitFor(t, func() bool { return tn.count() == 1 }, "first call sent")
+	if r := mustStatus(t, ae.call("POST", toolPath(p2, "list_files"), owner2, Map{}), 503, "over the cap"); errCode(r) != "busy" || r.h.Get("Retry-After") == "" {
+		t.Fatalf("over the cap: %s", r.text)
+	}
+	if tn.count() != 1 {
+		t.Fatalf("a call over the cap reached the node: %d", tn.count())
+	}
+	close(hold)
+	if r := <-first; r.status != 200 {
+		t.Fatalf("held call: %d %s", r.status, r.text)
+	}
+	tn.set(nil, nil)
+	mustStatus(t, ae.call("POST", toolPath(p2, "list_files"), owner2, Map{}), 200, "under the cap again")
+}
+
+func TestWorkspaceToolsRevokedNode(t *testing.T) {
+	// SECURITY: a node whose approval an operator removes gets no more tool calls, though it
+	// still holds the copy and keeps polling (AC-3, AC-2(3)).
+	ae := toolsEnv(t, approvalOn(""))
+	f, tn := newToolNode(t, ae, toolCaps(false))
+	mustStatus(t, ae.call("POST", "/v1/admin/nodes/approve", adminKey, Map{"peer_id": f.peer}), 200, "approve")
+	owner, _, pid := copiedProject(t, ae)
+	mustStatus(t, ae.call("POST", toolPath(pid, "list_files"), owner, Map{}), 200, "approved node")
+	mustStatus(t, ae.call("DELETE", "/v1/admin/nodes/approved/"+f.peer, adminKey, nil), 200, "revoke")
+	if r := mustStatus(t, ae.call("POST", toolPath(pid, "list_files"), owner, Map{}), 409, "revoked node"); errCode(r) != "tools_unsupported" {
+		t.Fatalf("revoked node: %s", r.text)
+	}
+	for _, x := range mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", owner, nil), 200, "list").json["data"].([]any) {
+		if x.(map[string]any)["available"] != false {
+			t.Fatalf("offered by a revoked node: %v", x)
+		}
+	}
+	if tn.count() != 1 {
+		t.Fatalf("calls on the revoked node: %d", tn.count())
+	}
+}
+
+func TestWorkspaceToolsClientGone(t *testing.T) {
+	// A client that hangs up frees the project's slot at once, not at the call's deadline;
+	// the node's late answer is dropped.
+	ae := toolsEnv(t, nil)
+	_, tn := newToolNode(t, ae, toolCaps(false))
+	owner, _, pid := copiedProject(t, ae)
+	hold := make(chan struct{})
+	defer close(hold)
+	tn.set(nil, hold)
+	ctx, cancel := context.WithCancel(context.Background())
+	req, _ := http.NewRequestWithContext(ctx, "POST", ae.srv.URL+toolPath(pid, "list_files"), strings.NewReader("{}"))
+	req.Header.Set("Authorization", "Bearer "+owner)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if r, err := http.DefaultClient.Do(req); err == nil {
+			r.Body.Close()
+		}
+	}()
+	waitFor(t, func() bool { return tn.count() == 1 }, "call sent")
+	cancel()
+	<-done
+	tn.set(nil, nil)
+	waitFor(t, func() bool {
+		return ae.call("POST", toolPath(pid, "list_files"), owner, Map{}).status == 200
+	}, "slot freed after the client left")
 }

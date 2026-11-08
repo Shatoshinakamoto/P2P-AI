@@ -171,7 +171,7 @@ Errors (fixed codes, never node text):
 | 403 | `forbidden` | A viewer runs a write tool |
 | 404 | `not_found`, `unknown_tool` | No such project for this key; a tool the gateway does not know |
 | 409 | `no_copy`, `sync_in_progress`, `delta_in_progress`, `tool_in_progress`, `copy_stale` | No ready copy; a copy, a delta or another call of this project is running (`Retry-After` on `tool_in_progress`); the node left or restarted |
-| 409 | `tools_unsupported`, `tool_unavailable` | The copy's node runs no tool host, or does not offer this tool (for example a write tool on a read-only node) |
+| 409 | `tools_unsupported`, `tool_unavailable` | The copy's node runs no tool host or is no longer approved, or does not offer this tool (for example a write tool on a read-only node) |
 | 413 | `too_large` | `arguments` over 2 MiB encoded |
 | 501 | `not_implemented` | A tool kind without a runner (`sandbox` today) |
 | 503 | `service_unavailable`, `busy`, `unavailable` | Tools off; 32 calls already running or the node's queue full; the node's tool host is down (`Retry-After`) |
@@ -385,7 +385,7 @@ A live CVE lookup for the Node.js runtime was not performed from the cloud sessi
 | Gateway answers 503 `service_unavailable` on `…/workspace/tools` | Set `GATEWAY_WORKSPACE_TOOLS=true` (and `GATEWAY_WORKSPACE_SYNC=true`). |
 | Gateway exits: `GATEWAY_WORKSPACE_TOOLS needs GATEWAY_WORKSPACE_SYNC` | Turn sync on too, or tools off. |
 | 409 `no_copy` or `copy_stale` | Copy the project to a node first (`POST …/workspace/sync`), again after the node restarted. |
-| 409 `tools_unsupported` | The node holding the copy has no `mcp_host` (or it failed at start); check its log for `workspace tools:` lines. |
+| 409 `tools_unsupported` | The node holding the copy has no `mcp_host` (or it failed at start; check its log for `workspace tools:` lines), or an operator removed its approval (`GET /v1/admin/nodes/attached`). |
 | 409 `tool_unavailable` for a write tool | The node runs `read_only`; use another node or turn `read_only` off there. |
 | 409 `tool_in_progress` | One call per project at a time; retry after `Retry-After`. |
 | 504 `timeout` | The node did not answer within `timeout_ms` plus its heartbeat allowance; check that it is online and its tool host is up. |
