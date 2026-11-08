@@ -742,3 +742,26 @@ TEST(terminal_events_and_results_are_retried) {
   CHECK_EQ(g.terminal_count("j3"), 1);
   g.set_fail(0, 0, 503);
 }
+
+// platform_file is sent as "platform" in capabilities; a bad file stops the node (fail closed).
+TEST(platform_file_in_capabilities) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  {
+    Node n(c);
+    n.cycle();
+    CHECK(!g.caps.back().contains("platform"));
+  }
+  std::string pf = (std::filesystem::temp_directory_path() / "p2pnode-it-platform.json").string();
+  std::ofstream(pf, std::ios::binary) << R"({"capabilities_version": 1, "os": {"family": "linux", "arch": "amd64"}})";
+  c.platform_file = pf;
+  {
+    Node n(c);
+    n.cycle();
+    CHECK(g.caps.back()["platform"]["os"]["family"] == "linux");
+  }
+  std::ofstream(pf, std::ios::binary | std::ios::trunc) << R"({"capabilities_version": 2})";
+  bool threw = false;
+  try { Node n(c); } catch (...) { threw = true; }
+  CHECK(threw);
+}

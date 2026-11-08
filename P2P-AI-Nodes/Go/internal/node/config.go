@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -46,7 +47,10 @@ type Config struct {
 	IdentityKeyFile     string `json:"identity_key_file"`
 	// EnrollTokenFile names a file holding the gateway enrollment token, sent on hello.
 	EnrollTokenFile string `json:"enroll_token_file"`
-	OllamaURL       string `json:"ollama_url"`
+	// PlatformFile names a JSON file holding the capability record v1 (NODE-SPEC section 10,
+	// docs/platform-roadmap.md section 3). Sent as "platform" in capabilities. Optional.
+	PlatformFile string `json:"platform_file"`
+	OllamaURL    string `json:"ollama_url"`
 	// OllamaAllowRemote permits a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
 	OllamaAllowRemote bool     `json:"ollama_allow_remote"`
 	Mode              string   `json:"mode"`
@@ -200,6 +204,44 @@ func ReadEnrollToken(path string) (string, error) {
 	return tok, nil
 }
 
+// MaxPlatformBytes bounds the platform_file (NODE-SPEC section 10).
+const MaxPlatformBytes = 16384
+
+// ReadPlatform reads the capability record v1 from path (config platform_file). It returns nil
+// for an empty path.
+//
+// Security: the record is a routing hint the gateway re-validates field by field; the node
+// only checks its shape. The size bound stops a huge file from being read into memory and sent
+// on every capabilities call (CWE-770). Fails closed: a missing, oversized or malformed file is
+// a config error, so the operator sees the mistake at start-up.
+func ReadPlatform(path string) (map[string]any, error) {
+	if path == "" {
+		return nil, nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, cfgErr("cannot read platform_file")
+	}
+	defer f.Close()
+	// SECURITY: read at most one byte more than allowed, so an oversized file is detected
+	// without reading all of it (CWE-770).
+	data, err := io.ReadAll(io.LimitReader(f, MaxPlatformBytes+1))
+	if err != nil {
+		return nil, cfgErr("cannot read platform_file")
+	}
+	if len(data) > MaxPlatformBytes {
+		return nil, cfgErr("platform_file is larger than 16384 bytes")
+	}
+	var rec map[string]any
+	if json.Unmarshal(data, &rec) != nil || rec == nil {
+		return nil, cfgErr("platform_file must hold a JSON object")
+	}
+	if v, ok := rec["capabilities_version"].(float64); !ok || v != 1 {
+		return nil, cfgErr("platform_file capabilities_version must be 1")
+	}
+	return rec, nil
+}
+
 // LoadConfig reads the file (or $P2P_NODE_CONFIG) and resolves a relative key path next to the config.
 func LoadConfig(file string) (Config, error) {
 	if file == "" {
@@ -223,6 +265,9 @@ func LoadConfig(file string) (Config, error) {
 	}
 	if c.EnrollTokenFile != "" && !filepath.IsAbs(c.EnrollTokenFile) {
 		c.EnrollTokenFile = filepath.Join(baseDir, c.EnrollTokenFile)
+	}
+	if c.PlatformFile != "" && !filepath.IsAbs(c.PlatformFile) {
+		c.PlatformFile = filepath.Join(baseDir, c.PlatformFile)
 	}
 	resolveTLSPaths := func(t *TLSConfig) {
 		for _, p := range []*string{&t.CAFile, &t.ClientCertFile, &t.ClientKeyFile} {

@@ -64,6 +64,7 @@ struct AddrPolicy {
 struct Config {
   std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
   std::string enroll_token_file;  // file holding the gateway enrollment token (sent on hello); empty = none
+  std::string platform_file;      // JSON file holding the capability record v1 (NODE-SPEC section 10); empty = none
   size_t max_loaded_models = 2;
   std::vector<std::string> allowed_models;
   bool allow_pull = false, compress_results = true;
@@ -88,6 +89,11 @@ Config parse_config(const std::string& text);  // throws std::runtime_error
 Config load_config(const std::string& file);
 // Reads the enrollment token from path ("" when path is empty). Throws on an unreadable or malformed file.
 std::string read_enroll_token(const std::string& path);
+// Upper bound on the size of platform_file (NODE-SPEC section 10).
+constexpr size_t MAX_PLATFORM_BYTES = 16384;
+// Reads the capability record v1 from path (null when path is empty). Throws on an unreadable,
+// oversized or malformed file, or one whose capabilities_version is not 1.
+json read_platform(const std::string& path);
 
 // ---- crypto ----
 std::string hex_encode(const uint8_t* d, size_t n);
@@ -378,6 +384,7 @@ class Node {
   std::mutex token_mu_, model_mu_, jobs_mu_;
   std::string token_;
   std::string enroll_;  // enrollment token, sent only on hello (never logged)
+  json platform_;       // capability record v1 from platform_file (routing hint), or null
   std::atomic<bool> registered_{false}, stop_{false}, drained_{true};
   std::atomic<double> grace_s_{SHUTDOWN_GRACE_S};
   bool drain();        // NODE-SPEC 11 shutdown steps 1-3

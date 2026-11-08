@@ -12,8 +12,8 @@ MAX_OUTPUT_TOKENS_CAP = 1048576
 
 DEFAULTS = {
     "node_name": "", "gateway_url": "", "gateway_id": "", "gateway_public_key_hex": "",
-    "identity_key_file": "node.key", "enroll_token_file": "", "ollama_url": "http://127.0.0.1:11434", "ollama_allow_remote": False,
-    "mode": "PUBLIC",
+    "identity_key_file": "node.key", "enroll_token_file": "", "platform_file": "", "ollama_url": "http://127.0.0.1:11434",
+    "ollama_allow_remote": False, "mode": "PUBLIC",
     "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "auto_load": False, "max_context_tokens": 8192,
     "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "max_ram_util_pct": 95.0,
     "heartbeat_interval_s": 5.0,
@@ -75,7 +75,45 @@ def validate(cfg):
         raise ConfigError("auto_load must be true or false")
     if not isinstance(cfg["enroll_token_file"], str):
         raise ConfigError("enroll_token_file must be a string")
+    if not isinstance(cfg["platform_file"], str):
+        raise ConfigError("platform_file must be a string")
     return cfg
+
+
+MAX_PLATFORM_BYTES = 16384
+
+
+def read_platform(path):
+    """Read the capability record v1 from ``path`` (config ``platform_file``, NODE-SPEC section 10).
+
+    Returns None when ``path`` is empty, else the decoded JSON object, sent as ``platform`` in
+    capabilities. Only the shape is checked here (an object whose ``capabilities_version`` is 1);
+    the gateway validates every field, because the record is a routing hint it does not trust.
+    Security: the read is bounded to 16384 bytes (CWE-770) and any problem is a config error, so the
+    node fails closed at start-up (CWE-20).
+    """
+    if not path:
+        return None
+    try:
+        with open(path, "rb") as f:
+            # SECURITY: read one byte past the limit so an oversized file is detected without
+            # reading all of it into memory (CWE-770).
+            data = f.read(MAX_PLATFORM_BYTES + 1)
+    except OSError as e:
+        raise ConfigError("cannot read platform_file") from e
+    if len(data) > MAX_PLATFORM_BYTES:
+        raise ConfigError("platform_file is larger than 16384 bytes")
+    try:
+        rec = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ConfigError("platform_file must hold a JSON object") from e
+    if not isinstance(rec, dict):
+        raise ConfigError("platform_file must hold a JSON object")
+    ver = rec.get("capabilities_version")
+    # bool is a subclass of int in Python: true must not pass as version 1.
+    if isinstance(ver, bool) or not isinstance(ver, (int, float)) or ver != 1:
+        raise ConfigError("platform_file capabilities_version must be 1")
+    return rec
 
 
 def read_enroll_token(path):
@@ -129,4 +167,6 @@ def load(path):
         cfg["identity_key_file"] = os.path.join(base, cfg["identity_key_file"])
     if cfg["enroll_token_file"] and not os.path.isabs(cfg["enroll_token_file"]):
         cfg["enroll_token_file"] = os.path.join(base, cfg["enroll_token_file"])
+    if cfg["platform_file"] and not os.path.isabs(cfg["platform_file"]):
+        cfg["platform_file"] = os.path.join(base, cfg["platform_file"])
     return cfg

@@ -5,12 +5,15 @@ package node
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -165,6 +168,13 @@ type MockGateway struct {
 	// the extra bytes the node accepted before it stopped reading.
 	Oversize int
 	Written  int
+	// Changes coming back (workspace_delta_test.go): Uploads holds each received file by
+	// the id it was given, UploadPaths its decoded X-P2P-Path; UploadStatus holds statuses
+	// to answer first, one per upload.
+	Uploads      map[string][]byte
+	UploadPaths  map[string]string
+	UploadStatus []int
+	UploadTries  int
 }
 
 func NewMockGateway() *MockGateway {
@@ -174,6 +184,10 @@ func NewMockGateway() *MockGateway {
 	g.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		g.mu.Lock()
 		defer g.mu.Unlock()
+		if r.URL.Path == "/v1/node/files" && r.Method == http.MethodPost {
+			g.receive(w, r)
+			return
+		}
 		b := readBody(r)
 		switch r.URL.Path {
 		case "/v1/node/hello":
@@ -269,6 +283,45 @@ func NewMockGateway() *MockGateway {
 		}
 	}))
 	return g
+}
+
+// receive is the mock of POST /v1/node/files: it checks the session, the grant, the length
+// and the digest like the gateway does. Caller holds g.mu.
+func (g *MockGateway) receive(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("Authorization") != "Bearer "+g.token {
+		w.WriteHeader(401)
+		return
+	}
+	g.UploadTries++
+	if len(g.UploadStatus) > 0 {
+		st := g.UploadStatus[0]
+		g.UploadStatus = g.UploadStatus[1:]
+		w.Header().Set("Retry-After", "1")
+		w.WriteHeader(st)
+		return
+	}
+	if r.Header.Get("X-P2P-Grant") != g.Grant || r.ContentLength < 0 {
+		w.WriteHeader(403)
+		return
+	}
+	data, err := io.ReadAll(io.LimitReader(r.Body, r.ContentLength+1))
+	sum := sha256.Sum256(data)
+	if err != nil || int64(len(data)) != r.ContentLength || hex.EncodeToString(sum[:]) != r.Header.Get("X-Content-SHA256") {
+		w.WriteHeader(409)
+		return
+	}
+	p, err := url.PathUnescape(r.Header.Get("X-P2P-Path"))
+	if err != nil {
+		w.WriteHeader(400)
+		return
+	}
+	if g.Uploads == nil {
+		g.Uploads, g.UploadPaths = map[string][]byte{}, map[string]string{}
+	}
+	idSum := sha256.Sum256(append([]byte(p+"\x00"), data...))
+	id := hex.EncodeToString(idSum[:16])
+	g.Uploads[id], g.UploadPaths[id] = data, p
+	writeJSON(w, map[string]any{"file_id": id})
 }
 
 type EnvOpts struct {

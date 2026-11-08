@@ -7,7 +7,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -464,5 +466,59 @@ func TestConfigMaxOutputTokens(t *testing.T) {
 		if _, err := ParseConfig([]byte(base + `,"max_output_tokens":` + bad + `}`)); err == nil {
 			t.Errorf("max_output_tokens %s accepted", bad)
 		}
+	}
+}
+
+// platform_file vectors (NODE-SPEC section 10): every node accepts and refuses the same files.
+// Security: oversized and malformed records fail closed at start-up (CWE-20, CWE-770), and a
+// valid record is sent as "platform" in capabilities.
+func TestPlatformFileVectors(t *testing.T) {
+	b, err := os.ReadFile("../../../spec/vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		PlatformFile []struct {
+			Name    string `json:"name"`
+			Content string `json:"content"`
+			OK      bool   `json:"ok"`
+		} `json:"platform_file"`
+	}
+	if err := json.Unmarshal(b, &v); err != nil || len(v.PlatformFile) == 0 {
+		t.Fatalf("platform_file vectors missing: %v", err)
+	}
+	dir := t.TempDir()
+	for i, c := range v.PlatformFile {
+		p := filepath.Join(dir, fmt.Sprintf("p%d.json", i))
+		if err := os.WriteFile(p, []byte(c.Content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		rec, err := ReadPlatform(p)
+		if (err == nil) != c.OK || (c.OK && rec == nil) {
+			t.Errorf("%s: ok=%v err=%v", c.Name, c.OK, err)
+		}
+	}
+	if rec, err := ReadPlatform(""); rec != nil || err != nil {
+		t.Fatal("empty platform_file must mean no record")
+	}
+	if _, err := ReadPlatform(filepath.Join(dir, "missing")); err == nil {
+		t.Fatal("missing platform_file accepted")
+	}
+	_, _, n := setup(t)
+	if _, ok := n.Capabilities()["platform"]; ok {
+		t.Fatal("platform sent without platform_file")
+	}
+	n.Cfg.PlatformFile = filepath.Join(dir, "p0.json")
+	n2, err := NewNode(n.Cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plat, ok := n2.Capabilities()["platform"].(map[string]any)
+	if !ok || plat["capabilities_version"] != 1.0 {
+		t.Fatalf("platform not in capabilities: %v", n2.Capabilities()["platform"])
+	}
+	n.Cfg.PlatformFile = filepath.Join(dir, "p2.json") // version 2
+	if _, err := NewNode(n.Cfg); err == nil {
+		t.Fatal("NewNode accepted a bad platform_file")
 	}
 }

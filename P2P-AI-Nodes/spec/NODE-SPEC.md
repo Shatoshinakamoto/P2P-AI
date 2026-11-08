@@ -52,6 +52,8 @@ The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
 **Capabilities** (`mode` ∈ PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED): `{peer_id, node_name, cpu_cores, system_ram_bytes,
 devices:[{index,vendor,model,vram_total_bytes,vram_free_bytes,backend}], max_loaded_models, loaded:[{digest,name,vram_bytes}],
 mode, recommended_models:[name], compression:["gzip"]}`.
+Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
+validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 
 ### 3.1 SignedEnvelope
@@ -94,7 +96,7 @@ Not part of the closed set above and not in `spec/vectors.json`: a node that doe
 it and answers these types `unknown_op`, and the gateway sends them only to a node that advertises them. The Go node
 implements `workspace_*` and `archive_*` commands on folders under `workspace_root` (config key, Go only, absolute
 path, default `<temp dir>/p2pnode-workspaces`). Capabilities add
-`workspace:{features:["sync_v1", "prune_v1"], max_files, max_bytes, max_file_bytes}`. Every one of these commands goes through
+`workspace:{features:["sync_v1", "prune_v1", "delta_v1"], max_files, max_bytes, max_file_bytes}`. Every one of these commands goes through
 policy op `WORKSPACE` (section 4) before it runs.
 
 `workspace_materialize{workspace_id, project_id, version, files:[{path, sha256, bytes, file_id}], total_bytes,
@@ -122,6 +124,27 @@ capabilities) deletes every copy under `workspace_root` whose id is not in `keep
 Every `keep` entry must match `prj-[0-9a-f]{32}` and there are at most 10000, else `invalid_argument` and nothing is
 deleted. A copy whose materialize or drop is running is skipped. Runs before the next command of the same heartbeat.
 Success result: `{removed, kept, busy}`.
+
+`workspace_delta{workspace_id, project_id, version, manifest_sha256, grant, max_changes, max_bytes, max_file_bytes,
+origin}` (feature `delta_v1`) sends the changes made to a copy back to the gateway; the copy itself is not changed:
+- Refused with `invalid_argument` unless `workspace_id` matches `prj-[0-9a-f]{32}`, `grant` and `manifest_sha256` are
+  64 lower-case hex, `version` is a whole number and the three limits are positive whole numbers (each capped by the
+  node's own limits); with `aborted` when the copy's materialize, drop or delta is running, or when its
+  `.meta-<id>.json` does not hold exactly `version` and `manifest_sha256`; with `not_found` when there is no copy.
+- The copy is walked without following links. Any entry that is not a folder or a regular file, any path that would
+  be refused by `workspace_materialize`, two names that differ only in case, or a file that is also a folder ignoring
+  case ⇒ `failed_precondition`, before anything is sent. A file must still be the same file (same inode and size)
+  when it is opened, else `aborted`. More files or bytes than the node's limits ⇒ `resource_exhausted`.
+- A file is a change when its path is not in the manifest or its size or SHA-256 differs; a manifest path that is gone
+  is deleted. More than `max_changes` changes plus deletions, a changed file over `max_file_bytes`, or changes over
+  `max_bytes` in total ⇒ `resource_exhausted`.
+- Each change is sent with `POST /v1/node/files`, headers `Authorization: Bearer <session_token>`, `X-P2P-Grant:
+  <grant>`, `X-Content-SHA256: <sha256>`, `X-P2P-Path: <path, percent-encoded>`, `Content-Length: <bytes>`; the answer
+  is `200 {file_id}` (32 lower-case hex). 429/503 are retried as for downloads; 401 ⇒ `unavailable` and the node
+  re-registers; 403 ⇒ `permission_denied`; 409 ⇒ `aborted`; 413/507 ⇒ `resource_exhausted`; 415 ⇒
+  `failed_precondition`; 400 ⇒ `invalid_argument`; other ⇒ `unavailable`.
+- Success result: `{workspace_id, version, base_manifest_sha256, manifest_sha256, files, bytes, changes:[{path,
+  file_id}], deleted:[path]}`, where `manifest_sha256` is the digest (as above) of the whole tree that was walked.
 
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
@@ -234,6 +257,13 @@ status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
 the node sends `Authorization: Bearer <token>` on `hello` only. The Go gateway's node listener requires it; NodeBridge
 ignores it. A missing or malformed file is a config error. The token is a secret: keep it in its own owner-only file
 (for example a Docker secret), never in `node.json`.
+
+`platform_file` (string, default empty; all five nodes, each with tests against the shared `platform_file` vectors):
+path of a JSON file holding the capability record v1 (OS, architecture, toolchains; `docs/platform-roadmap.md`
+section 3). Relative paths resolve next to the config. When set, the node reads at most 16384 bytes at start-up and
+sends the object as `platform` in every capabilities message. The node checks only the shape: a file that is missing,
+larger than 16384 bytes, not a JSON object, or whose `capabilities_version` is not the number 1 is a config error
+(exit 2). Field rules are the gateway's job. The node images write the file with `deploy/probe-platform.sh`.
 
 `auto_load` (bool, default `false`; implemented by all five nodes, each with tests): on each cycle, when Ollama reports
 no loaded model, load the first `allowed_models` entry that is already installed (or the first installed recommended

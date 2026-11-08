@@ -17,7 +17,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/artifacts-and-exports.md](features/artifacts-and-exports.md) | Go gateway: artifact registry, job outputs, ZIP exports with a checksum manifest, export expiry |
 | [features/projects-and-workspaces.md](features/projects-and-workspaces.md) | Go gateway: projects with roles, versioned workspaces, snapshots, restore, project exports, sessions |
 | [features/retention-and-data-deletion.md](features/retention-and-data-deletion.md) | Go gateway: file and job-output retention, an operator view and purge of a key's data, orphaned projects, project ownership transfer |
-| [features/node-workspace-sync.md](features/node-workspace-sync.md) | Go gateway and Go node: copy a project's workspace version to an attached node with signed commands, fetch grants and digest checks; policy gate on node workspace commands |
+| [features/node-workspace-sync.md](features/node-workspace-sync.md) | Go gateway and Go node: copy a project's workspace version to an attached node with signed commands, fetch grants and digest checks, delete copies the gateway no longer lists, and bring the node's changes back as a new version with version checks; policy gate on node workspace commands |
 | [features/upload-sessions.md](features/upload-sessions.md) | Go gateway: resumable uploads, quotas, file-type allow-list, clamd quarantine, Range downloads; every setting |
 | [build-matrix.md](build-matrix.md) | Build/run/test per language, env vars, scans |
 | [tutorials-quickstart.md](tutorials-quickstart.md) | Run a gateway/node, join, chat, contribute |
@@ -59,6 +59,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-manager.md](features/node-manager.md) | Node Manager: local dashboard and tray app for any node (status, start/stop, settings, enrollment token, log) |
 | [features/gateway-scheduler.md](features/gateway-scheduler.md) | Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement with explanations, drain/quarantine, idle-TTL unload |
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
+| [features/peer-capabilities.md](features/peer-capabilities.md) | Go gateway + all nodes: capability record v1 (OS, toolchains), `GET /v1/peers/capabilities`, and `requirements` routing |
 | [features/content-security-policy.md](features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |
 | [features/mfa.md](features/mfa.md) | Web app: two-factor authentication (TOTP, recovery codes, admin policy) |
 | [features/password-hashing.md](features/password-hashing.md) | Web app: Argon2id evaluation, hash migration, FIPS option |
@@ -91,6 +92,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/proto-lint.md](commands/proto-lint.md) | `npm run lint` / `npm run breaking` in `p2p-ai-model-network/protocol`: compile, lint and breaking-change check of `control.proto` with the pinned buf CLI |
 | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md) | Real Ollama + Go gateway + node (any of five languages, `--node-lang`) Docker integration test |
 | [commands/node-entrypoint.md](commands/node-entrypoint.md) | `deploy/node-native-entrypoint.sh`: the node images' entrypoint and every `P2P_NODE_*` variable |
+| [commands/probe-platform.md](commands/probe-platform.md) | `deploy/probe-platform.sh`: writes the node image's capability record v1 (OS, architecture, toolchains) |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Canonical master engineering TODO, ordered test ladder, Docker profiles, release gates and evidence tracking |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |
 | [files/deploy-requirements.md](files/deploy-requirements.md) | `deploy/requirements/`: hash-pinned Python locks installed into the node and bridge images |

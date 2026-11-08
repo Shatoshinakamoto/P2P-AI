@@ -77,7 +77,10 @@ The gateway is authoritative: a project has a manifest (path to file id and dige
 snapshots stored as blobs. A job gets a signed, expiring workspace command naming the manifest version and the
 file ids it may read. The node materializes them into a fresh job directory using its existing safe path code and
 returns a delta; the gateway commits the delta only if the base version still matches (optimistic locking, no
-silent overwrite). Node loss means the run resumes from the last committed version on another eligible node.
+silent overwrite). As built in slice D2b, "matches" is judged per path: when the project has moved on, the delta is
+applied on top of the newer version only if none of the paths it touches changed since the copy; one path changed
+on both sides commits nothing and is reported as a conflict. Node loss means the run resumes from the last
+committed version on another eligible node.
 Node affinity (prefer the node that already has the snapshot cached) is a scheduler hint, not a requirement.
 
 ### D8. Signed gateway-to-node commands
@@ -115,7 +118,7 @@ never exposed to MCP clients directly.
 | C | Projects, manifests, snapshots, restore, project ACLs, project export, session records ([projects-and-workspaces.md](projects-and-workspaces.md)) | done, PR #67 |
 | D1 | Signed `workspace_materialize` / `workspace_drop` to the Go node, fetch grants, digest checks, policy gate on node workspace commands ([node-workspace-sync.md](node-workspace-sync.md)) | done (Go gateway and Go node) |
 | D2a | Keep-list on every node session (`workspace_prune`), drop on move, grant helpers for other commands ([node-workspace-sync.md](node-workspace-sync.md)) | done (Go gateway and Go node) |
-| D2b | Deltas from the node committed with version checks | after D2a |
+| D2b | Deltas from the node committed with version checks (`workspace_delta`, upload route on the node port, per-path merge, conflicts commit nothing) ([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)) | done (Go gateway and Go node) |
 | E | Durable agent runs, events with replay, cancellation, approvals | after D |
 | F | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit | after D |
 | G | Remote MCP endpoint on the gateway for Hermes | after E and F |

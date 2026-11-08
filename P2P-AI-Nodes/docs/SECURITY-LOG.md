@@ -55,6 +55,16 @@
 - **What changed:** NODE-SPEC 10.1. A hand-written URL grammar, identical in all five languages (no userinfo, query, fragment, escapes, paths or ambiguous numeric hosts), refuses bad values at start. Every connection to Ollama resolves the host, checks each address (blocked always: `0.0.0.0/8`, `169.254.0.0/16`, multicast, `240.0.0.0/4`, `100.100.100.200`, `168.63.129.16`, `::`, `fe80::/10`, `ff00::/8`, `fd00:ec2::254`; IPv4-mapped and NAT64 unwrapped) and connects only to an allowed address. Public addresses need `ollama_allow_remote: true` and https.
 - **Why it is secure now:** allow-list by address class at the trust boundary (NIST SP 800-53 SC-7, SI-10; OWASP API7:2023), checked on the address actually used (no rebinding window), failing closed.
 - **Verification:** shared vectors pass in all five languages (Python 170 passed, TypeScript 73/0, Go and Rust suites ok, C++ `p2pnode_tests` 37/37 without TLS, 43/43 with TLS); DNS-rebinding tests in each language with a resolver returning `169.254.169.254`. The five-image Docker run is pending on the owner's PC.
+
+## 2026-11-08 — Go node: workspace_delta
+- **Type:** hardening (new command designed with these controls)
+- **CVE / CWE / advisory:** none (project code); CWE-59 and CWE-367 (links and swapped files in the copy), CWE-22 and CWE-178 (names), CWE-345 (the copy must match the signed version), CWE-400 and CWE-770 (limits), CWE-209 (fixed errors).
+- **Severity:** no CVSS assigned. New capability; the risk it addresses is a tool on the node planting a link in the copy so that a delta would read and send a file from outside it.
+- **Affected:** `Go/internal/node/workspace_delta.go` (new), `Go/internal/node/workspace_sync.go`.
+- **What changed:** the signed, policy-checked `workspace_delta` walks only a `prj-` copy whose manifest names the signed version and digest, under the copy's sync lock; links and special files stop it; each file must be the same inode when opened to hash and to upload; limits from the command are capped by the node's own.
+- **Why it is secure now:** NIST SP 800-53 AC-3 (policy), SI-7 (integrity), SI-10 (input validation), SC-5 (bounded work). Engineering controls, not a compliance claim.
+- **Verification:** `go vet ./...` and `go test -race ./...` in `Go/` (`workspace_delta_test.go`); 16 node mutation checks, all caught; local run and a Docker Compose check against the Go gateway (a link in the copy gave `failed_precondition`). Details in the root `docs/CHANGELOG.md` of the same date.
+
 ## 2026-11-08 — Go node: workspace_prune
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (project code); CWE-459 (incomplete cleanup), CWE-22, CWE-362, CWE-770.

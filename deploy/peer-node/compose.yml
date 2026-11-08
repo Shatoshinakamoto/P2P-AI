@@ -148,6 +148,10 @@ services:
       # Default: the Ollama container's limit (P2P_OLLAMA_MEM_GB).
       P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-${P2P_OLLAMA_MEM_GB:-8}}
       P2P_NODE_GPUS: ${P2P_NODE_GPUS:-}
+      # Capability record v1 sent to the gateway (docs/platform-roadmap.md phase 2): "auto" probes
+      # the image's toolchains, "off" sends none, or a path to an operator-written JSON file. A
+      # routing hint only: it grants no access.
+      P2P_NODE_PLATFORM: ${P2P_NODE_PLATFORM:-auto}
     secrets:
       - enroll_token
     volumes:

@@ -2,7 +2,7 @@
 //! Lifecycle (NODE-SPEC section 11, `crate::lifecycle`): jittered reconnect backoff, bounded retries for terminal
 //! events and command results, and a bounded graceful shutdown that ends every running job with `unavailable` so the
 //! gateway can fail over at once.
-use crate::config::{read_enroll_token, Config, HARD_MAX_MODELS, VERSION};
+use crate::config::{read_enroll_token, read_platform, Config, HARD_MAX_MODELS, VERSION};
 use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
 use crate::executor::Executor;
 use crate::http::{Client, HttpErr};
@@ -51,6 +51,8 @@ pub struct Node {
     // Shared with the background auto-load thread.
     // Gateway enrollment token, sent only on hello (never logged).
     enroll: String,
+    // Capability record v1 from platform_file (routing hint; the gateway validates it).
+    platform: Option<Value>,
     model_lock: Arc<Mutex<()>>,
     // Set while a background auto-load runs, so each cycle starts at most one.
     autoload_busy: Arc<AtomicBool>,
@@ -103,6 +105,7 @@ impl Node {
     pub fn new(cfg: Config) -> Result<Node, String> {
         let ident = Identity::load_or_create(&cfg.identity_key_file)?;
         let enroll = read_enroll_token(&cfg.enroll_token_file)?;
+        let platform = read_platform(&cfg.platform_file)?;
         let pubkey = hex::decode(&cfg.gateway_public_key_hex).map_err(|e| e.to_string())?;
         let ollama = Arc::new(Ollama::with_policy(
             &cfg.ollama_url,
@@ -128,6 +131,7 @@ impl Node {
             hw,
             exec,
             enroll,
+            platform,
             model_lock: Arc::new(Mutex::new(())),
             autoload_busy: Arc::new(AtomicBool::new(false)),
             stop,
@@ -203,9 +207,13 @@ impl Node {
         if devices.is_empty() {
             devices.push(json!({"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu", "driver": ""}));
         }
-        json!({"peer_id": self.ident.peer_id, "node_name": self.cfg.node_name, "cpu_cores": self.hw.cpu_cores, "system_ram_bytes": (self.hw.ram_gb * GB) as i64,
+        let mut caps = json!({"peer_id": self.ident.peer_id, "node_name": self.cfg.node_name, "cpu_cores": self.hw.cpu_cores, "system_ram_bytes": (self.hw.ram_gb * GB) as i64,
             "devices": devices, "max_loaded_models": self.cfg.max_loaded_models.min(HARD_MAX_MODELS), "loaded": Self::loaded_wire(&self.loaded()), "mode": self.cfg.mode,
-            "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"], "version": VERSION})
+            "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"], "version": VERSION});
+        if let Some(p) = &self.platform {
+            caps["platform"] = p.clone();
+        }
+        caps
     }
 
     fn live_gpu(&self) -> (f64, f64, f64) {

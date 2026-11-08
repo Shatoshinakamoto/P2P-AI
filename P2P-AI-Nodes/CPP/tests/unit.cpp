@@ -536,3 +536,24 @@ TEST(send_with_retry_is_bounded_and_final_on_4xx) {
     CHECK_EQ(calls, c.calls);
   }
 }
+
+// platform_file (NODE-SPEC section 10): every node accepts and refuses the same files.
+// Security: oversized and malformed records fail closed at start-up (CWE-20, CWE-770).
+TEST(platform_file_vectors) {
+  json v = vectors();
+  CHECK(v.contains("platform_file") && !v["platform_file"].empty());
+  int i = 0;
+  for (const auto& c : v["platform_file"]) {
+    std::string p = (std::filesystem::temp_directory_path() / ("p2pnode-platform-" + std::to_string(i++) + ".json")).string();
+    std::ofstream(p, std::ios::binary) << c["content"].get<std::string>();
+    bool threw = false;
+    json rec;
+    try { rec = p2p::read_platform(p); } catch (...) { threw = true; }
+    if (c["ok"].get<bool>()) CHECK(!threw && rec.is_object());
+    else CHECK(threw);
+  }
+  CHECK(p2p::read_platform("").is_null());
+  bool threw = false;
+  try { p2p::read_platform("/nonexistent/p2pnode-platform.json"); } catch (...) { threw = true; }
+  CHECK(threw);
+}

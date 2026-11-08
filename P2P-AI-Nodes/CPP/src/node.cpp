@@ -38,6 +38,7 @@ Node::Node(const Config& c)
     : cfg(c), ident(new Identity(Identity::load_or_create(c.identity_key_file))), ollama(std::make_shared<Ollama>(c.ollama_url, c.ollama_allow_remote)),
       gw_(new HttpClient(c.gateway_url, 30, c.tls)), verifier_(c.gateway_id, must_hex(c.gateway_public_key_hex)) {
   enroll_ = read_enroll_token(cfg.enroll_token_file);  // fail closed on a bad token file
+  platform_ = read_platform(cfg.platform_file);        // fail closed on a bad platform file
   hw = detect_hardware(cfg);
   exec = std::make_shared<Executor>(cfg, ollama, [this](const std::string& job, const json& ev) { post_event(job, ev); });
 }
@@ -111,9 +112,11 @@ json Node::capabilities() {
                        {"vram_free_bytes", (int64_t)(fr * GB)}, {"backend", g.backend.empty() ? default_backend(g.vendor) : g.backend}, {"driver", g.driver}});
   }
   if (devices.empty()) devices.push_back({{"index", 0}, {"vendor", ""}, {"model", "cpu"}, {"vram_total_bytes", 0}, {"vram_free_bytes", 0}, {"backend", "cpu"}, {"driver", ""}});
-  return {{"peer_id", ident->peer_id}, {"node_name", cfg.node_name}, {"cpu_cores", hw.cpu_cores}, {"system_ram_bytes", (int64_t)(hw.ram_gb * GB)},
+  json caps = {{"peer_id", ident->peer_id}, {"node_name", cfg.node_name}, {"cpu_cores", hw.cpu_cores}, {"system_ram_bytes", (int64_t)(hw.ram_gb * GB)},
           {"devices", devices}, {"max_loaded_models", std::min(cfg.max_loaded_models, HARD_MAX_MODELS)}, {"loaded", loaded_wire(loaded())},
           {"mode", cfg.mode}, {"recommended_models", recommended()}, {"models", model_names}, {"compression", json::array({"gzip"})}, {"version", VERSION}};
+  if (!platform_.is_null()) caps["platform"] = platform_;  // routing hint; the gateway validates it
+  return caps;
 }
 
 void Node::live_gpu(double& util, double& temp, double& free_gb, std::vector<Gpu>* live) {

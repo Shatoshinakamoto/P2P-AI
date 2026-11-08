@@ -1,5 +1,5 @@
 // Config (NODE-SPEC section 10): same keys/defaults/validation as every other implementation.
-import { readFileSync } from "node:fs";
+import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 import path from "node:path";
 import { checkUrl, PolicyError } from "./netpolicy.js";
 
@@ -11,7 +11,7 @@ export const MAX_OUTPUT_TOKENS_CAP = 1048576;
 
 export interface Config {
   node_name: string; gateway_url: string; gateway_id: string; gateway_public_key_hex: string;
-  identity_key_file: string; enroll_token_file: string; ollama_url: string; ollama_allow_remote: boolean; mode: string; max_loaded_models: number;
+  identity_key_file: string; enroll_token_file: string; platform_file: string; ollama_url: string; ollama_allow_remote: boolean; mode: string; max_loaded_models: number;
   allowed_models: string[]; allow_pull: boolean; auto_load: boolean; max_context_tokens: number; max_gpu_util_pct: number;
   max_cpu_util_pct: number; max_temp_c: number; max_ram_util_pct: number; heartbeat_interval_s: number; rate_limit_per_min: number;
   max_concurrent_jobs: number; compress_min_bytes: number; compress_results: boolean;
@@ -25,7 +25,7 @@ export class ConfigError extends Error {}
 
 export function defaults(): Config {
   return {
-    node_name: "", gateway_url: "", gateway_id: "", gateway_public_key_hex: "", identity_key_file: "node.key", enroll_token_file: "",
+    node_name: "", gateway_url: "", gateway_id: "", gateway_public_key_hex: "", identity_key_file: "node.key", enroll_token_file: "", platform_file: "",
     ollama_url: "http://127.0.0.1:11434", ollama_allow_remote: false, mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false, auto_load: false,
     max_context_tokens: 8192, max_gpu_util_pct: 95, max_cpu_util_pct: 95, max_temp_c: 85, max_ram_util_pct: 95, heartbeat_interval_s: 5,
     rate_limit_per_min: 60, max_concurrent_jobs: 2, compress_min_bytes: 1024, compress_results: true,
@@ -68,6 +68,7 @@ export function parse(text: string): Config {
   // SECURITY: strict type check so a string such as "false" cannot turn the feature on (CWE-20).
   if (typeof cfg.auto_load !== "boolean") throw new ConfigError("auto_load must be true or false");
   if (typeof cfg.enroll_token_file !== "string") throw new ConfigError("enroll_token_file must be a string");
+  if (typeof cfg.platform_file !== "string") throw new ConfigError("platform_file must be a string");
   return cfg as Config;
 }
 
@@ -79,6 +80,7 @@ export function load(file: string | undefined): Config {
   const cfg = parse(text);
   if (!path.isAbsolute(cfg.identity_key_file)) cfg.identity_key_file = path.join(path.dirname(path.resolve(p)), cfg.identity_key_file);
   if (cfg.enroll_token_file && !path.isAbsolute(cfg.enroll_token_file)) cfg.enroll_token_file = path.join(path.dirname(path.resolve(p)), cfg.enroll_token_file);
+  if (cfg.platform_file && !path.isAbsolute(cfg.platform_file)) cfg.platform_file = path.join(path.dirname(path.resolve(p)), cfg.platform_file);
   return cfg;
 }
 
@@ -94,4 +96,35 @@ export function readEnrollToken(file: string): string {
   try { tok = readFileSync(file, "utf8").trim(); } catch { throw new ConfigError("cannot read enroll_token_file"); }
   if (!/^[\x21-\x7e]{16,512}$/.test(tok)) throw new ConfigError("enroll_token_file must contain a 16-512 character token");
   return tok;
+}
+
+export const MAX_PLATFORM_BYTES = 16384;
+
+/**
+ * Reads the capability record v1 from `file` (config `platform_file`, NODE-SPEC section 10);
+ * undefined when `file` is empty. The record is sent as `platform` in capabilities.
+ * Only its shape is checked here (a JSON object whose `capabilities_version` is 1): it is a
+ * routing hint the gateway validates field by field.
+ * Security: at most 16384 bytes are read (CWE-770); any problem is a config error, so the node
+ * fails closed at start-up (CWE-20).
+ */
+export function readPlatform(file: string): Record<string, unknown> | undefined {
+  if (!file) return undefined;
+  let data: Buffer;
+  try {
+    // SECURITY: read one byte past the limit so an oversized file is detected without reading
+    // all of it into memory (CWE-770).
+    const fd = openSync(file, "r");
+    try {
+      const buf = Buffer.alloc(MAX_PLATFORM_BYTES + 1);
+      const n = readSync(fd, buf, 0, buf.length, 0);
+      data = buf.subarray(0, n);
+    } finally { closeSync(fd); }
+  } catch { throw new ConfigError("cannot read platform_file"); }
+  if (data.length > MAX_PLATFORM_BYTES) throw new ConfigError("platform_file is larger than 16384 bytes");
+  let rec: unknown;
+  try { rec = JSON.parse(data.toString("utf8")); } catch { throw new ConfigError("platform_file must hold a JSON object"); }
+  if (rec === null || typeof rec !== "object" || Array.isArray(rec)) throw new ConfigError("platform_file must hold a JSON object");
+  if ((rec as Record<string, unknown>).capabilities_version !== 1) throw new ConfigError("platform_file capabilities_version must be 1");
+  return rec as Record<string, unknown>;
 }

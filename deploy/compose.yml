@@ -99,6 +99,10 @@ services:
       P2P_NODE_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?run python deploy/generate_env.py}
       P2P_NODE_OLLAMA_URL: http://mock-ollama:11434
       P2P_NODE_MODELS: ${P2P_MODEL:-mock-model:1b}
+      # Capability record v1 sent to the gateway (docs/platform-roadmap.md phase 2): "auto" probes
+      # the image's toolchains, "off" sends none, or a path to an operator-written JSON file. A
+      # routing hint only: it grants no access.
+      P2P_NODE_PLATFORM: ${P2P_NODE_PLATFORM:-auto}
       # The node samples host load as 1-minute loadavg / CPU count. Right after
       # `up --build` a CI runner sits near 100%, so the default 95% overload
       # policy refused the smoke job (node -> 503). This stack is CPU/mock only
