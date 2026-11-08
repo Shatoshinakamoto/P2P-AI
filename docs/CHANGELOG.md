@@ -1,3 +1,190 @@
+## 2026-11-08 - Two-node Docker test: routing per model, failover, node stop and restart
+
+### Added
+- `scripts/p2p.py docker-multi [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`: two nodes attach to the Go gateway, each with its own mock Ollama. Node A serves model A; node B serves models A and B. The runner checks four phases and changes the stack in between: both nodes up; node B's Ollama stopped; node B stopped; node B started again. See [commands/p2p-docker-multi.md](commands/p2p-docker-multi.md).
+- `deploy/compose.multi.yml`, the overlay that adds `mock-ollama-b`, `node-b` and `smoke-multi`, with no host port for the gateway ([configuration/compose-multi.md](configuration/compose-multi.md)).
+- `deploy/smoke_multi.py`, the phase checks. A model must be answered only by a node that offers it, failover must use node A when node B's Ollama is down, model B must fail closed, a stopped node must leave routing, and node B must come back under the same name with no extra node record.
+- `deploy/mock_ollama.py` (test only): per-model generation counts on `GET /mock/stats`, so the smoke can tell which node served a request; `MOCK_OLLAMA_PORT` for native runs of two mocks.
+- `scripts/test_p2p_runner.py`: four tests of the runner (phase order, the peer suffix hand-over, cleanup after a bad `PEER_B` line, `--no-build` and no secret on a command line).
+- Suite D in [manual-test-procedure.md](manual-test-procedure.md).
+
+### Changed
+- `deploy/mock_ollama.py` gives each model its own stand-in digest (the SHA-256 of its name) instead of one shared digest. The node picks a model by digest, so with one shared digest a node could run the wrong model for a signed job and a test would not see it.
+- `deploy/Dockerfile.node` copies `deploy/smoke_multi.py` into the test-tools image.
+
+### Verification
+- Natively, with the Go gateway on `main` `35fa921` (the PR #47 scheduler), two Python nodes and two mocks: 26/26. The gateway log shows the failover (`node_attempts=2`).
+- Four mutants each fail the test: no failover after a 5xx, a node that always counts as online, a scheduler that gives every node every model, and node B back with a new identity key. Five runner mutants each fail the runner tests.
+- Docker in the cloud container, Python nodes, images built offline from the same Dockerfiles and pinned base digests: all four phases pass (9/9, 6/6, 6/6, 5/5), and cleanup left no containers, volumes or env file. Not yet run: the other node languages and the PC.
+
+## 2026-11-08 - Docker smoke test: streaming, /api/generate and dropped streams
+
+### Added
+- `deploy/smoke.py` checks streamed answers: OpenAI SSE for `/v1/chat/completions` (text, `finish_reason`, the `include_usage` chunk, `data: [DONE]` last) and `/v1/completions`, Ollama NDJSON for `/api/chat` and `/api/generate` (last object `done: true`), and `/api/generate` without streaming.
+- `deploy/smoke.py` checks cancellation: it opens the per-key concurrency limit plus two streams one after another and drops each after its first text chunk. Each must get a slot within 8 s, the node's in-flight count must return to 0, and a normal request must then complete.
+- `deploy/mock_ollama.py` (test only): a slow-stream mode for requests containing `[mock-slow-stream]` (about 20 s), and `GET /mock/stats` with the slow streams started and closed early. `deploy/compose.yml` passes `SMOKE_MOCK_OLLAMA_URL` to the smoke, which then also requires the node to have closed its Ollama request for every dropped stream.
+- See [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
+
+### Verification
+- The real Go gateway, mock Ollama and each node run natively in the cloud container: 28/28 with the Python, Go, Rust and TypeScript nodes, 33/33 with node approval on. Without `SMOKE_MOCK_OLLAMA_URL` the mock check is an INFO line (27/27).
+- Four mutants each make the smoke fail: a gateway that never frees a key's slot, a gateway that sends no `cancel_job`, a Python node that ignores `cancel_job`, and a gateway that leaves out `data: [DONE]`.
+- Docker in the cloud container (`c5efb5f`, images built offline from the same Dockerfiles with the same pinned base digests and hash-pinned wheels): `deploy/compose.yml` with the Python node, 28/28 with approval off and 33/33 with approval on; cleanup left no containers or volumes. The C++ node and the real-model Docker run on the PC have not run yet.
+
+## 2026-11-08 - Distributed inference: node identity from a SPIFFE ID in the certificate
+
+### Changed
+- **Breaking for node certificates.** The stage-to-stage mTLS transport now takes a node's id from its certificate's one URI SAN, a SPIFFE ID `spiffe://<trust-domain>/peer/<node id>`, instead of the subject common name. Certificates with the id in the CN only are refused and must be reissued. `p2p_stage_worker` and `p2p_stage_head` take a new optional `--trust-domain`, and their `--peer-id` no longer allows `:`. See [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md), [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/mtls-transport.md` (certificate requirements and an OpenSSL example).
+- `scripts/p2p.py docker-sharded`: node certificates carry `spiffe://p2p-ai-shard.test/peer/<id>` and both stages pin that trust domain.
+
+### Verification
+- `test_mtls` 284/0, `ctest` 19/19, `fuzz_text` with a new SPIFFE case (4.1M libFuzzer runs, no finding), 11 of 11 mutants caught. The Docker test with the real model has not run with this change yet.
+
+## 2026-11-08 - Gateway fuzz test checks the generation option ranges
+
+### Changed
+- `FuzzParseChatRequest` (`P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go`) now checks every accepted generation option against the ranges PR #45 introduced, written out in the test rather than calling `checkOptions`. It also checks that `capOutput` always leaves `num_predict` between 1 and the cap. OpenAI requests may now carry `seed` and `stop`, as #45 allows. Nine new seeds: two at the edges of the ranges, and seven bodies that are each just outside one bound. See [features/fuzz-testing.md](features/fuzz-testing.md).
+
+### Verification
+- `go vet` clean, and `go test` passes. A 60 s `-fuzz` run made 1.66M runs with no finding.
+- Ten mutants each make the test fail: the temperature, `top_p`, `top_k`, `num_ctx` and seed bounds, `num_predict` 0, the stop count, the OpenAI stop limit, OpenAI `max_tokens` -1, and a cap that does not lower large values. With one combined out-of-range seed, eight of those mutants had survived.
+
+## 2026-11-08 - Runtime threat model reviewed against the code
+
+### Changed
+- [distributed-ai-model-network/docs/THREAT-MODEL.md](../distributed-ai-model-network/docs/THREAT-MODEL.md): corrected three overclaims (TLS 1.3 at the client edge, an HSM for the plan-signing key, tamper-evident logs), added the on-path and local-user actors and an operator-files boundary, and replaced the unchecked checklist with a dated status, evidence and the open gaps. New Accepted Risks table. [MASTER-TODO.md](MASTER-TODO.md) section 10 item ticked; the runtime TODO's signature, transport and digest entries refreshed.
+
+## 2026-11-08 - Sharded inference test: memory and process caps
+
+### Changed
+- `deploy/sharded/compose.yml`: every service now has `mem_limit` and `pids_limit` (1g / 256 for `model-init`, `gateway` and `shard-init`; 4g / 512 for `tail`, `head-check` and `model-tests`). Documented in [configuration/sharded-compose.md](configuration/sharded-compose.md), with an out-of-memory row in [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md).
+- `scripts/compose-hardening-check.py --placeholders` also fills `SHARD_ADMIN_KEY`, and CI checks `deploy/sharded/compose.yml` with the `init` and `test` profiles ([commands/compose-hardening-check.md](commands/compose-hardening-check.md)).
+
+### Verification
+- Before: the hardening check failed 12 of 84 checks on this file (no memory or PIDs cap on any of the six services). After: 84 passed, 0 failed. `docker compose config --quiet` passes and `test_compose_hardening_check.py` passes. The caps have not yet run against the real model; the PC run of PR #52 does that.
+
+## 2026-11-08 - Distributed inference: the head learns why the tail refused
+
+### Added
+- Signed Error frames in the head/tail stage protocol ([protocol-v0.2.md](../distributed-ai-model-network/protocol/protocol-v0.2.md) section 7). Once the tail has verified the head's signed Open, it signs its refusal code for that session, sequence and plan. `p2p_stage_head` then prints the reason, for example `session failed [PlanReplay]`, instead of only "tail rejected session". Forged, replayed or unsigned Error frames still end the session but are reported as `InvalidTransition`. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/sharded-inference.md`.
+
+### Changed
+- `scripts/p2p.py docker-sharded` (`deploy/sharded/shard_e2e.py`): the replay step also checks that the head names `PlanReplay`.
+- [MASTER-TODO.md](MASTER-TODO.md) section 10: error frames on the wire done; version negotiation, streaming and cancellation from the caller still open.
+
+### Verification
+- C++ runtime (GCC 14, `-Werror`, no llama.cpp): ctest 19/19; `test_sharded` 99/0 with new cases for signed refusals (replay, expiry, TTL, model, layer split, context cap), eight forged Error frames and the unsigned answer to an unauthenticated Open. 5 of 5 mutants of the new checks are caught.
+- Not run here: the Docker test with the real model. It runs on the PC with PR #52.
+
+## 2026-11-08 - Test reports and saved logs for the Docker tests
+
+### Added
+- `scripts/p2p.py docker-node|docker-p2p|docker-sharded --report FILE`: a JSON test report (schema `p2p-ai-test-report/1`). It records the commit, branch and whether the checkout was clean; the host OS and Python; the Docker client, Compose and engine versions with the backend (Docker Desktop WSL 2 or Hyper-V, or Docker Engine); the model with its weights SHA-256 (from Ollama for docker-p2p, the pinned file for docker-sharded); and every command with its exit code and duration. It also lists the sharded test's log checks, the first failed step and whether cleanup worked. The run's secrets and private paths are redacted. Documented in [commands/p2p-test-report.md](commands/p2p-test-report.md).
+- `--logs DIR` on the same commands: every container log of the run is saved to `DIR/<project>.log` before cleanup deletes the containers. Secrets are redacted, the file is owner-only, and the size is capped at 64 MiB.
+- `python scripts/p2p.py doctor` checks that the Docker daemon answers, and shows its version, CPUs, memory and backend, including WSL 2 / Hyper-V detection for Docker Desktop on Windows.
+- `scripts/test_p2p_runner.py`: 20 unit tests (no Docker needed), added to the `scripts` row of the [manual test procedure](manual-test-procedure.md) and to the CI workflow.
+
+### Changed
+- [manual-test-procedure.md](manual-test-procedure.md): Suites A and C are run with `--report` and `--logs`, and the PR quotes the report's result, commit and model digest.
+- [MASTER-TODO.md](MASTER-TODO.md) section 2: machine-readable test report done (JSON); runner options partly done (`--backend gpu` and `--no-pull` open).
+
+### Verification
+- `python3 -I scripts/test_p2p_runner.py`: 20/20. Mutation checks: removing the redaction of steps or of saved logs, the 0600 mode for an existing file, the symbolic-link check, the size caps, the strict `FROM` line match, the control-character filter or the WSL 2 detection, writing the report only on success, asking `docker info` for everything, or letting a pass without a written report exit 0, each makes a test fail (12 of 12).
+- Against a real Docker Engine 29.9.2 daemon in the cloud container: a small Compose project printed a per-run secret. The saved log and the report showed `[redacted]`. The report had the commit, the engine facts (`backend` `docker-engine`) and both steps, with `cleanup_ok: true`.
+- `ruff check --select E,F,W,B,S` on `scripts/p2p.py` and the new test: only S603 (each `subprocess` call takes an argument list from allow-listed values, the intended pattern) and E501 (line length, the file's existing style).
+- Not run here: a full `docker-p2p` or `docker-sharded` with `--report`. The cloud container cannot reach Docker Hub without a mirror, the Ollama registry or Hugging Face. They run on the PC with PR #52's Docker run.
+
+## 2026-11-08 - Fuzz tests for the Go gateway's untrusted JSON inputs
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go`: five native Go fuzz tests (`go test -fuzz`):
+  - `FuzzParseChatRequest`: OpenAI and Ollama chat and generate bodies;
+  - `FuzzPlanRequest`: `POST /v1/admin/plans`, with an independent reference decoder of `P2PGPU-PLAN-V1`;
+  - `FuzzNodeAttachMessages`: every node-port endpoint, against a real attached node session;
+  - `FuzzDecodeResult`: node job results, gzip and base64;
+  - `FuzzDecodeSharedNode`: node records read back from Redis.
+
+  Each test checks the parser's promises: fixed printable refusals, allow-listed options, no 500 on the node port, a session that survives every input, the 8 MiB result cap, the result digest, and the SSRF check on Redis records. The seed corpora run with every `go test`. Documented in [features/fuzz-testing.md](features/fuzz-testing.md).
+
+### Changed
+- [manual-test-procedure.md](manual-test-procedure.md): `go test` includes the gateway's fuzz seeds, and a PR that changes a gateway parser gets at least 60 s of `go test -fuzz` per affected test.
+- [MASTER-TODO.md](MASTER-TODO.md) section 2, the docs index and the Go gateway README.
+
+### Security
+- Writing the tests showed that nothing caps how many tokens one request may generate:
+  - an OpenAI `max_tokens` of any positive integer passes;
+  - an Ollama `options.num_predict` of any value passes, including -1 (no limit in Ollama);
+  - the nodes pass `max_tokens` to Ollama unchecked.
+
+  Only the job timeout bounds it. Reported to the gateway-API work, which is adding `GATEWAY_MAX_OUTPUT_TOKENS` and option ranges in PR #45, and to the node-hardening work. See [SECURITY-LOG.md](SECURITY-LOG.md).
+
+### Verification
+- `gofmt` and `go vet` are clean. The seed corpora pass with `go test ./internal/gateway`.
+- Each fuzz test ran for 60 s with 4 workers and found nothing (counts in [SECURITY-LOG.md](SECURITY-LOG.md)).
+
+## 2026-11-08 - Fuzz targets for the C++ runtime's decoders; GGUF parser over-allocation fixed
+
+### Added
+- Six fuzz targets in `distributed-ai-model-network/runtime/fuzz/` cover every C++ decoder that reads bytes from a peer, a model file or an operator file:
+  - `plan`: execution plans;
+  - `frame`: wire frames;
+  - `messages`: activation, handshake, policy and checkpoint bodies;
+  - `gguf`: GGUF model files;
+  - `decompress`: compressed payloads and the compress round trip;
+  - `text` (POSIX, mTLS builds): `plan_b64` and trust files, the command lines of `p2p_stage_head` and `p2p_stage_worker`, and the output filters.
+
+  Each target checks the decoder's promises, not only "no crash". Two ways to run them:
+  - regression replays built with any compiler and run by ctest (`fuzz_*`, about 2 seconds), with a 16 MiB single-allocation guard;
+  - libFuzzer binaries with AddressSanitizer and UBSan, built with `-DP2PGPU_FUZZ=ON` and Clang.
+
+  Documented in [commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md) and the runtime's `docs/features/fuzzing.md`.
+- `test_integration`: a GGUF header that claims 1 << 20 tensors on a small file must be refused before the tensor table is reserved.
+
+### Fixed
+- `GGUFFile::parse` reserved memory for the header's tensor count before comparing it with the file size. A 354-byte file with one flipped bit made it reserve 20 MiB, and the largest allowed count about 80 MiB. It now refuses a count the rest of the file cannot hold. Found by the fuzz replay's allocation guard. See [SECURITY-LOG.md](SECURITY-LOG.md).
+- Clang builds of the runtime without llama.cpp failed `-Werror` on an unused constant in `gguf_inference.cpp`. GCC does not warn about it.
+
+### Changed
+- [manual-test-procedure.md](manual-test-procedure.md): the `cpp` row says ctest includes the fuzz replays. A new row says that a PR changing a C++ decoder gets at least 3 minutes of libFuzzer per changed target.
+- [MASTER-TODO.md](MASTER-TODO.md) section 2: fuzzing is partly done. The C++ runtime is covered; the gateways' and nodes' JSON inputs are still open.
+- The runtime's `BUILD.md` lists the fuzz targets and the `P2PGPU_FUZZ` option, and now gives the right `_FORTIFY_SOURCE` level (3, release builds; it said 2). The runtime's TODO, CHANGELOG, SECURITY-LOG and docs index are updated.
+- [commands.md](commands.md) and the docs index list the fuzz targets.
+
+### Verification
+- GCC 14 with `-Werror`: full build passes, all six `fuzz_*` replays pass, and `test_integration` passes 255/0. The new GGUF check fails without the fix.
+- Clang 18 with ASan, UBSan and libFuzzer, `-malloc_limit_mb=16`, 3 minutes per target, found nothing after the fix:
+
+  | Target | Runs |
+  |---|---|
+  | plan | 21.4M |
+  | frame | 83.0M |
+  | messages | 51.5M |
+  | gguf | 1.2M |
+  | decompress | 8.4M |
+  | text | 2.5M |
+
+  The corpora libFuzzer built also pass the GCC replay binaries.
+- A probe build showed that the seeds reach every invariant check in every target.
+
+## 2026-11-08 - Head-side driver for two-stage sharded inference (`p2p_stage_head`) and a two-container Docker test
+
+### Added
+- `p2p_stage_head` (C++ runtime): the head-side driver of distributed inference (REQUIREMENTS R-007). It takes the plan the Go gateway signed (`plan_b64` from `POST /v1/admin/plans`, saved to a file) and checks it itself before it loads anything or opens a connection: the signer is pinned in the trust file and named with `--trusted-gateway`, the signature, lifetime and clock skew, the model digest equals `--model-sha256`, this node is stage 0 of exactly two stages on device 0, and the tail's key is pinned. It then loads only its stage-0 layers of the pinned GGUF file and the tokenizer, connects to the tail `p2p_stage_worker` over mutual TLS 1.3 (the tail's certificate CN must be the plan's stage-1 peer id), generates greedily and prints the text. The prompt comes from a file or stdin, never the command line. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the "Head driver" section of the runtime's `docs/features/sharded-inference.md`.
+- Library pieces in `runtime/include/p2pgpu/stage_head.hpp` (argument parsing, strict `plan_b64` decoding, plan file loading, head authorization, prompt reading, output filter, one session), so they are unit-tested without a model.
+- `runtime/include/p2pgpu/cli_args.hpp`: the strict value parsers (numbers, ids, digests, IPv4 address and port), now shared by the worker and the head so both accept exactly the same formats.
+- Two-container sharded inference test with the real model: `python scripts/p2p.py docker-sharded` ([commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md)), `deploy/sharded/compose.yml` and `deploy/Dockerfile.stage` ([configuration/sharded-compose.md](configuration/sharded-compose.md)), `deploy/sharded/shard_e2e.py`. The Go gateway signs the plans; the head and the tail run in separate containers on an internal network over mTLS with per-run certificates, seeds and trust files; the pinned Qwen2.5-0.5B-Instruct Q4_0 model is downloaded once and checked by SHA-256. It checks the generated text against single-process llama.cpp, replay refusal at the tail, the head's refusal of a tampered plan and of a plan for another model, a prompt on stdin, the runtime's own real-model tests, and the tail's and gateway's audit lines. Not run yet (see Verification).
+
+### Changed
+- `p2p_stage_worker` uses the shared parsers from `cli_args.hpp` instead of its own copies. No change in what it accepts.
+- [manual-test-procedure.md](manual-test-procedure.md): how every PR is tested while GitHub Actions is off. It maps each CI job to the command to run in the development session, lists the Docker suites on the maintainer's PC per kind of change with today's expected counts, sets the rules for those runs (own test folder, the maintainer's checkout and running stack untouched, no GitHub actions, no secrets in reports), explains the bundle transfer with its SHA-256 and `git bundle verify` checks, and the one-at-a-time queue and where results are recorded.
+- `scripts/p2p.py` has the new `docker-sharded` command; [../scripts/README.md](../scripts/README.md) and [../deploy/README.md](../deploy/README.md) list it.
+- Docs: [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) and [features/gateway-plan-signing.md](features/gateway-plan-signing.md) (how a signed plan reaches the head), [commands.md](commands.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) (R-007), [production-readiness.md](production-readiness.md), [MASTER-TODO.md](MASTER-TODO.md) (head driver in progress: built and tested with mock stages, not yet run with a real model on two machines), the runtime's TODO, CHANGELOG and sharded-inference page, and the docs index.
+
+### Verification
+- C++ runtime (g++ 14, libsodium 1.0.20, OpenSSL, `P2PGPU_WERROR=ON`, `P2PGPU_WITH_LLAMA=OFF`): full build passes, `ctest` 13/13 (new: `stage_head_usage`, `stage_head_no_argv_prompt`). `test_mtls` 218/0 with five new cases: argument parsing (every required flag, ranges, ids, `--prompt` refused without echoing it), `plan_b64` decoding (line breaks accepted; bad characters, truncation, data or junk after the plan, oversized or empty input, the whole JSON answer instead of the value, a directory and a missing file refused), the head's plan authorization (the tail's stage, an unknown peer, an untrusted gateway, another model, expired, wrong key, tampered, wrong device, head equal to tail, tail key missing), prompt bounds (empty, oversized, a directory, a FIFO) and the output filter, and a full head session over loopback mTLS against `run_stage_worker` with mock stages, including a refused second use of the same plan and a refused plan that names another tail than the one whose certificate answers.
+- Mutation checks on the head's checks: removing the stage-0 check, the tail-key check, the head-equals-tail check, the refusal of `--prompt`, the control-character filter, or the end-of-input check in the `plan_b64` decoder makes a test fail. The stage-0 and end-of-input mutants first survived; the tests now check the refusal reason and junk after a valid plan.
+- The Docker test's setup step ran outside Docker against the real gateway binary on loopback addresses: CA, certificates, seeds, trust files and three plans signed by the gateway (3 `plan signed` audit lines). The certificates passed `openssl verify` for server and client use and a TLS 1.3 mutual handshake (`openssl s_server`/`s_client`), and a wrong IP was refused. With those files the head accepted `plan-1` and stopped only at the model load (this build has no llama.cpp), refused the tampered plan (`BadSignature`) and the plan for another model (`ModelNotAllowed`), and the worker accepted its files and flags. `docker compose config` passes.
+- Not run: the Docker test itself, any real GGUF model (`P2PGPU_WITH_LLAMA=ON`) and a run between two machines. The cloud environment cannot download llama.cpp or the model.
+
 ## 2026-11-08 - Go gateway: run workspace tools on a project's node copy (slice F2)
 
 ### Added

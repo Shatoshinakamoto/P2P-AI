@@ -38,7 +38,7 @@ uses `sudo` and never changes a container.
 | `-f`, `--file` | path | `docker-compose.yml` | `[A-Za-z0-9_./\:-]`, up to 512 characters, not starting with `-` | Compose file. Repeat it for overlays, in the same order as for `docker compose`. |
 | `--profile` | name | none | `[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}` | Include the services of this profile. Repeat it to check every profile. |
 | `--env-file` | path | Compose default (`.env` next to the first file) | same as `-f` | Env file for interpolation. |
-| `--placeholders` | none | off | | Gives the variables the Compose files require (`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_ID`, `P2P_NODE_NAME`, `P2P_GATEWAY_ID`, `P2P_NODE_MODELS`, `P2P_GATEWAY_NODE_URL`) the fake value `placeholder-not-a-secret` (or `https://gateway.invalid:8090`) when they are unset. Use it to check a file without real secrets. Variables that are already set are left alone. Static mode only. |
+| `--placeholders` | none | off | | Gives the variables the Compose files require (`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_ID`, `P2P_NODE_NAME`, `P2P_GATEWAY_ID`, `P2P_NODE_MODELS`, `P2P_GATEWAY_NODE_URL`, and `SHARD_ADMIN_KEY` for the sharded test) the fake value `placeholder-not-a-secret` (or `https://gateway.invalid:8090`) when they are unset. Use it to check a file without real secrets. Variables that are already set are left alone. Static mode only. |
 | `--allow-public-ports` | none | off | | Accept published ports on all interfaces. **Security:** only for a host where a firewall or load balancer controls access; every file in this repository binds loopback only. |
 | `--running` | Compose project name | none | `[a-z0-9][a-z0-9_-]{0,62}` | Check the running containers of this project instead of a file. |
 
@@ -98,11 +98,12 @@ python3 -I scripts/compose-hardening-check.py --placeholders -f docker-compose.y
   --profile p2p-node --profile p2p-test --profile test --profile cache --profile direct-ollama --profile init
 ```
 
-The two other Compose files:
+The other Compose files:
 
 ```bash
 python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test
 python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml --profile init
+python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/sharded/compose.yml --profile init --profile test
 ```
 
 A running stack (the project name is the `name:` in the file, or what `docker compose ls` shows):
