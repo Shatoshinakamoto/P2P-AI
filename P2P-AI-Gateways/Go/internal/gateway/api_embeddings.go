@@ -152,6 +152,8 @@ func (g *Gateway) embeddings(w http.ResponseWriter, r *http.Request, ip string) 
 	if e != nil {
 		return e
 	}
+	// The access log (logging.go) names the model, never the input text (CWE-532).
+	infoOf(r.Context()).update(func(x *reqInfo) { x.model = cutModel(q.Model) })
 	if !k.MayUse(q.Model) {
 		return errModelNotFound()
 	}
@@ -249,6 +251,8 @@ func (g *Gateway) callEmbed(ctx context.Context, nodes []*Node, body Map, want i
 // embedOnce makes one signed /api/embed call. On failure it returns the HTTP status (0 for a
 // transport or decode error) and an error whose text is safe to show the client.
 func (g *Gateway) embedOnce(ctx context.Context, n *Node, raw []byte, want int) ([][]float64, int, int, error) {
+	// The access log names the last node tried and how many attempts there were.
+	infoOf(ctx).update(func(x *reqInfo) { x.node, x.tier, x.nodeAttempts = n.Name, n.Cluster, x.nodeAttempts+1 })
 	data, gz := raw, false
 	if n.AcceptsGzip {
 		data, gz = GzipBody(raw, g.Cfg.CompressMinBytes)
@@ -266,6 +270,9 @@ func (g *Gateway) embedOnce(ctx context.Context, n *Node, raw []byte, want int) 
 	}
 	if gz {
 		req.Header.Set("Content-Encoding", "gzip")
+	}
+	if id := requestID(ctx); id != "" {
+		req.Header.Set("X-Request-Id", id) // gateway-generated, so safe to forward (CWE-113)
 	}
 	resp, err := g.client.Do(req)
 	if err != nil {
