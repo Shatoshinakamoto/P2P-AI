@@ -1,3 +1,15 @@
+## 2026-11-08 - Scripted backup and restore of the stack's volumes
+
+### Added
+- `scripts/backup.py` with `list`, `backup`, `verify` and `restore` ([commands/backup.md](commands/backup.md)). One `.tar.gz` per Docker volume (by default every volume of the Compose project except the Ollama model caches), plus `manifest.json` and `SHA256SUMS`, in a new owner-only directory. Restore verifies checksums, manifest and every archive member first, keeps numeric owners and modes (including the volume root), refuses volumes in use and non-empty volumes without `--force`, and creates missing volumes with Compose labels. The volumes are read and written by a short-lived, digest-pinned Python helper container with no network, a read-only root and only the capability each step needs; archives stream through it, so no host tool other than Python and Docker is needed (Windows included).
+- `scripts/test_backup.py` (10 unit tests: pack/unpack round trip, `--clear`, eight hostile archive members rejected by the host check, the helper's own extraction filter refusing `..`, tampered archive, manifest path injection, bad names, locked-down helper command).
+
+### Changed
+- DEPLOYMENT.md production checklist item 8 and [production-readiness.md](production-readiness.md) point to the script.
+
+### Verification
+- Docker Desktop on the maintainer's Windows 11 PC, `deploy/compose.yml` (gateway + Python node + mock Ollama, project `p2p-ai-baktest`): smoke passed; backup refused while the stack ran; backup after `stop` (3 volumes); verify; `down --volumes`; restore into fresh volumes; every file's owner (10001), mode (0700 dirs, 0600 keys, root 0700) and SHA-256 identical before and after; restore refused on non-empty volumes; `--force` restore; stack up again and smoke passed with the same gateway public key; verify of a copy with one changed byte failed (checksum mismatch); backup directory ACL was owner-only. Unit tests 10/10 in the sandbox (Linux); on Windows 9/10 before the mode check was limited to POSIX hosts.
+
 ## 2026-11-08 - Signed releases: release.py and the manual release procedure
 
 ### Added

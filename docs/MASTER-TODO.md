@@ -163,7 +163,7 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 - [~] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. Done for the Go gateway (`GATEWAY_LOG_FORMAT=json`, access log, `X-Request-Id`; features/gateway-structured-logs.md, 2026-11-08). Open: the other gateways, the nodes (log the request id they receive) and the web app. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
 - [ ] OpenTelemetry tracing from web to gateway to node to Ollama. (NEXT_TODO section 6)
-- [ ] Automated backup and restore of gateway state, node identity and web database (documented, not automated). (production-readiness Ops)
+- [x] Automated backup and restore of gateway state, node identity and web database. Done 2026-11-08: `scripts/backup.py` ([commands/backup.md](commands/backup.md)), restore tested on Docker Desktop. (production-readiness Ops)
 - [x] Container checks: seccomp/AppArmor where supported, resource limits on every service. Done 2026-11-08: limits on every service of the three Compose files, `scripts/compose-hardening-check.py` (static and running). (NEXT_TODO section 6)
 
 ## 9. Supply chain and release
