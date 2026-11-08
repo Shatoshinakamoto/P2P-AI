@@ -93,6 +93,8 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_SIGNING_KEY` | **secret** | none | 16+ characters | yes | HMAC key for HTTP-registered nodes (not used by attached nodes). |
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | boolean | `true` | `true`, `false` | no | Keep `true` when nodes belong to other people. |
 | `GATEWAY_NODE_ALLOWED_PEERS` | list | empty | 40-hex peer ids, comma-separated | no | Optional allow-list on top of approval. |
+| `GATEWAY_WORKSPACE_SYNC` | boolean | `false` | `true`, `false` | no | Lets project editors copy a project's files to an attached, approved Go node ([features/node-workspace-sync.md](../features/node-workspace-sync.md)). Security: that node can read every file in the copy; turn it on only for nodes you trust with the files, and keep approval on. |
+| `GATEWAY_WORKSPACE_TOOLS` | boolean | `false` | `true`, `false` | no | Lets project members run workspace tools on the node copy (viewers read tools, editors write tools; [features/node-workspace-tools.md](../features/node-workspace-tools.md#calling-tools-through-the-gateway)). Needs `GATEWAY_WORKSPACE_SYNC`, and a node with `P2P_NODE_MCP_NODE_PATH` set. |
 | `GATEWAY_METRICS_TOKEN` | **secret** | empty | 16+ characters, not the admin key | no | Turns on `/metrics` behind this token ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
 | `GATEWAY_LOG_FORMAT` | string | `json` | `json`, `text` | no | Log line format. JSON suits a log collector (NIST AU-3). |
 | `GATEWAY_ACCESS_LOG` | boolean | `true` | `true`, `false` | no | One line per request with method, path, status, duration and request id (`X-Request-Id`). Keep it on for audit (AU-12). |

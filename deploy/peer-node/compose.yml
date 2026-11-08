@@ -150,6 +150,15 @@ services:
       # the image's toolchains, "off" sends none, or a path to an operator-written JSON file. A
       # routing hint only: it grants no access.
       P2P_NODE_PLATFORM: ${P2P_NODE_PLATFORM:-auto}
+      # Workspace tools for the gateway's projects (Go node only; off when empty). Set
+      # P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node, the Node.js 22 runtime in the Go node image, to let
+      # the gateway run file tools on project copies it sent this node; P2P_NODE_MCP_READ_ONLY=1
+      # offers only the read tools.
+      # SECURITY: the gateway's project members then read (and editors change) those copies here.
+      # The tools stay confined to the node's workspace folder under Node.js's permission model, and
+      # only commands signed by your gateway run them (docs/features/node-workspace-tools.md).
+      P2P_NODE_MCP_NODE_PATH: ${P2P_NODE_MCP_NODE_PATH:-}
+      P2P_NODE_MCP_READ_ONLY: ${P2P_NODE_MCP_READ_ONLY:-}
     secrets:
       - enroll_token
     volumes:

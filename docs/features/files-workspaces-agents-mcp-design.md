@@ -131,6 +131,13 @@ one. One call per project at a time, excluded with copies and deltas of the same
 call, still holds the changes until a delta brings them back. The Hermes MCP endpoint (slice G) will call these
 runners.
 
+As built (slice F3, 2026-11-08): `deploy/Dockerfile.node.go` copies the static Go node onto the official
+`node:22-alpine` image (Node.js 22.23.4, Alpine 3.24.4), pinned by digest, with npm, npx, corepack, yarn, the
+base image's entrypoint script and its `node` account removed. One image serves both cases: the tool host stays off
+until `P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node`. The Compose files pass `P2P_NODE_MCP_NODE_PATH`,
+`P2P_NODE_MCP_READ_ONLY`, `GATEWAY_WORKSPACE_SYNC` and `GATEWAY_WORKSPACE_TOOLS` through from `.env`. The image
+grows from about 30 MB to about 250 MB, and its capability record now lists the Node.js runtime.
+
 ## 3. Delivery order
 
 | Slice | Content | State |
@@ -144,7 +151,7 @@ runners.
 | E | Durable agent runs, events with replay, cancellation, approvals | after D |
 | F1 | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit, signed `workspace_tool` ([node-workspace-tools.md](node-workspace-tools.md)) | done (Go node) |
 | F2 | Gateway route for tool calls on a project's node copy (read tools for viewers, write tools for editors; open to a second "sandbox" toolkit kind) ([node-workspace-tools.md](node-workspace-tools.md#calling-tools-through-the-gateway)) | done (Go gateway) |
-| F3 | Go node image with a pinned Node.js runtime, so `mcp_host` works in the shipped container | next |
+| F3 | Go node image with a pinned Node.js runtime, so `mcp_host` works in the shipped container; Compose pass-through of the tool settings ([node-workspace-tools.md](node-workspace-tools.md#in-a-container)) | done |
 | G | Remote MCP endpoint on the gateway for Hermes | after E and F |
 | H1 | Retention of uploads and job outputs, operator view and purge of a key's data, orphaned projects, ownership transfer ([retention-and-data-deletion.md](retention-and-data-deletion.md)) | done (gateway) |
 | H2 | Text extraction and search, on the node next to the MCP host | with F |

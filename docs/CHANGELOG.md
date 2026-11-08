@@ -1,3 +1,23 @@
+## 2026-11-08 - Go node image ships Node.js 22, so workspace tools work in the container (slice F3)
+
+### Changed
+- `deploy/Dockerfile.node.go`: the runtime stage is now the official `node:22-alpine` image (Node.js 22.23.4 on Alpine 3.24.4), pinned by digest, instead of `alpine:3.24`. npm, npx, corepack, yarn, the base image's entrypoint script and its unused `node` account are removed. The build installs no packages; the `gcompat` layer is gone because the node binary is static. The image grows from about 30 MB to about 250 MB. Workspace tools stay off until `P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node`.
+- The Go node's capability record (`P2P_NODE_PLATFORM=auto`) now lists the Node.js runtime (`javascript`, `node`, 22.23.4), without npm.
+
+### Added
+- Compose pass-through from `.env`, all off by default: `P2P_NODE_MCP_NODE_PATH` and `P2P_NODE_MCP_READ_ONLY` on the node in `docker-compose.yml` and `deploy/peer-node/compose.yml`; `GATEWAY_WORKSPACE_SYNC` and `GATEWAY_WORKSPACE_TOOLS` on the gateway in `docker-compose.yml` and `deploy/gateway/compose.yml`. Commented examples are in `deploy/peer-node/.env.example` and `deploy/gateway/.env.example`.
+- Docs: [configuration/docker-compose.md](configuration/docker-compose.md), [configuration/peer-node-compose.md](configuration/peer-node-compose.md) and [configuration/gateway-compose.md](configuration/gateway-compose.md) rows; [features/node-workspace-tools.md](features/node-workspace-tools.md#in-a-container) (container setup, dependencies); [commands/node-entrypoint.md](commands/node-entrypoint.md); the design record (F3 as built); [MASTER-TODO.md](MASTER-TODO.md) section 4.
+
+### Verification
+- The image was built from `deploy/Dockerfile.node.go` itself, offline in the cloud test container, with only the two `FROM` lines pointed at the registry mirror (same digests). It runs as 10001, has Node.js v22.23.4, and has no npm, npx, corepack, yarn, `node_modules` or `node` account.
+- Docker check on `docker-compose.yml` with this image, the Go gateway of main and a test-only mock Ollama (all containers non-root, read-only root file system, all capabilities dropped, `no-new-privileges`):
+  - Defaults: the smoke passed 22/22 through the Go node. Only `p2pnode` ran in the node container, and the log had no tool host line.
+  - With the four settings set in `.env`, the tool host started on the image's Node.js (`fs-workspace 1.0.0 ready (Node.js v22.23.4, 8 tools ...)`), running as uid 10001 under `--permission`. A viewer read; a viewer's write got 403; an editor wrote; `../../etc/passwd` got 400. The delta committed the change as version 2, and the smoke passed 22/22 again.
+  - With `P2P_NODE_MCP_READ_ONLY=1`, the list showed the four write tools as not available, an editor's write got 409 `tool_unavailable`, and reads worked.
+- `scripts/compose-hardening-check.py --placeholders` passed for `docker-compose.yml` (98/0), `deploy/peer-node/compose.yml` (28/0) and `deploy/gateway/compose.yml` (13/0); `scripts/test_compose_hardening_check.py` and `scripts/test_release.py` pass.
+- CVE check, 2026-11-08: Node.js 22.23.4 is the newest 22.x release (a security release of 2026-10-20, per `nodejs.org/dist/index.json`). All 52 entries for 22.x in the Node.js security working group's core vulnerability index are patched in it. The Alpine packages were not checked live (the Alpine security database was not reachable from the cloud session); run `trivy image p2p-ai/node:go`.
+- Still to run: `python scripts/p2p.py docker-p2p --node-lang go` on the PC with a real model.
+
 ## 2026-11-08 - Go gateway: run workspace tools on a project's node copy (slice F2)
 
 ### Added

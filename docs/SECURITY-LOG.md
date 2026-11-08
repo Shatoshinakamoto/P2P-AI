@@ -1,3 +1,26 @@
+## 2026-11-08 — Go node image: pinned Node.js runtime without package managers
+- **Type:** hardening (a base image change for a new capability)
+- **CVE / CWE / advisory:** CWE-494 (code from an unpinned source), CWE-1104 (unmaintained third-party components), CWE-250 (unneeded tools in a runtime image). No CVE fixed or introduced.
+- **Severity:** not scored. The image gains a language runtime that runs only when an operator turns on workspace tools.
+- **Affected:** `deploy/Dockerfile.node.go` (runtime stage), `docker-compose.yml`, `deploy/peer-node/compose.yml`, `deploy/gateway/compose.yml`, both `.env.example` files.
+- **What changed:**
+  - The runtime stage moved from `alpine:3.24` to the official `node:22-alpine` image, pinned by digest (`sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202`, Node.js 22.23.4, Alpine 3.24.4).
+  - npm, npx, corepack, yarn and their bundled modules are deleted, so nothing in the container can install packages and their known CVEs no longer apply. The base image's entrypoint script and `node` account (uid 1000) are deleted too. The node still runs as 10001 with no home or login.
+  - No `apk add` at build time, and no `gcompat` (the node binary is static).
+  - The tool host stays off by default. The new Compose variables are empty or `false` unless set in `.env`.
+- **Why it is secure now:**
+  - SLSA and NIST SP 800-161: a digest-pinned upstream image.
+  - NIST CM-7 and CIS Docker 4.3: least functionality, no package managers.
+  - CIS Docker 4.1: a non-root user and no unused accounts.
+  - CISA Secure by Design: off by default.
+  These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The deleted files still exist in the base image's lower layer (a later layer hides them, it does not shrink the image). They cannot be reached from the running container.
+  - The image is about 220 MB larger, mostly the Node.js binary.
+  - A new Node.js security release needs a digest update here; watch nodejs.org security releases.
+- **Dependencies & CVE status:** Node.js 22.23.4 is the newest 22.x release as of 2026-11-08 (a security release). All 52 core vulnerability entries for 22.x in the Node.js security working group index are patched in it, checked live 2026-11-08. The Alpine 3.24.4 packages (musl 1.2.6-r3, busybox 1.37.0-r31, libssl3/libcrypto3 3.5.9-r0, zlib 1.3.2-r1, libstdc++ 15.2.0-r5 and others) were not checked live, because the Alpine security database was not reachable. Run `trivy image p2p-ai/node:go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Workspace tool calls through the gateway follow the project role, never the node
 - **Type:** hardening (a new route designed with these controls)
 - **CVE / CWE / advisory:** CWE-862 and CWE-863 (missing or wrong authorization), CWE-20 and CWE-22 (hostile arguments and paths), CWE-362 (calls racing copies and deltas), CWE-400 and CWE-770 (exhaustion), CWE-209 and CWE-532 (errors and logs), OWASP LLM01 (tool output marked untrusted). No CVE.
