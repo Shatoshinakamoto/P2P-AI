@@ -165,8 +165,10 @@ services:
     cpus: 2
     ulimits: { core: 0 }
     tmpfs:
-      # Job workspaces. exec is allowed so compiled programs can run; no setuid, no device files.
-      - /work:rw,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700
+      # Job workspaces. "exec" must be spelled out: Docker mounts a tmpfs noexec unless told
+      # otherwise, and a job could then not run a program it compiled. Still no setuid, no device
+      # files (nosuid, nodev), and the root filesystem stays read-only.
+      - /work:rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700
       - /tmp:rw,nosuid,nodev,noexec,size=16m,uid=10002,gid=10001,mode=0700
     environment:
       P2P_SANDBOX_GATEWAY_ID: p2p-gateway

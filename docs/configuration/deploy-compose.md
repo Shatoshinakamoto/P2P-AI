@@ -94,7 +94,7 @@ below is part of the isolation; do not remove any of them.
 | `mem_limit`, `memswap_limit` | `1g` | Memory bound, no extra swap (CIS Docker 5.10) |
 | `cpus` | `2` | CPU bound (CIS Docker 5.11) |
 | `ulimits.core` | `0` | No core dumps (they could hold job data) |
-| `tmpfs /work` | `rw,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700` | Job workspaces in memory, size-bounded; `exec` allowed so compiled programs run |
+| `tmpfs /work` | `rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700` | Job workspaces in memory, size-bounded. `exec` is written out because Docker mounts a tmpfs `noexec` by default, which would stop a job from running a program it compiled. `nosuid` and `nodev` stay |
 | `tmpfs /tmp` | `rw,nosuid,nodev,noexec,size=16m,...,mode=0700` | Small scratch space; jobs use the workspace's own `.tmp` |
 | `environment` | `P2P_SANDBOX_GATEWAY_ID: p2p-gateway`, `P2P_SANDBOX_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex` | The gateway whose signature the runner accepts |
 | `volumes` | `gateway_pub:/keys:ro`, `sandbox_sock:/run/p2p-sandbox` | The public key (read-only) and the socket directory |
