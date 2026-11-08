@@ -89,8 +89,10 @@ type fakeNode struct {
 	// a sandbox.
 	runJob func(body Map) Map
 	jobs   []Map // run_job bodies received
-	stop   chan struct{}
-	done   chan struct{}
+	// runCancels are the cancel_run bodies received (runs_test.go).
+	runCancels []Map
+	stop       chan struct{}
+	done       chan struct{}
 	// extraCaps are added to the capabilities; onCmd handles command types exec does not
 	// (node_workspace_test.go).
 	extraCaps Map
@@ -201,7 +203,7 @@ func (f *fakeNode) run() {
 
 func (f *fakeNode) exec(cmd Map) {
 	cid := cmd["command_id"].(string)
-	if f.onCmd != nil && cmd["type"] != "run_inference" && cmd["type"] != "load_model" && cmd["type"] != "cancel_job" {
+	if f.onCmd != nil && cmd["type"] != "run_inference" && cmd["type"] != "load_model" && cmd["type"] != "cancel_job" && cmd["type"] != "cancel_run" {
 		f.onCmd(cmd)
 		return
 	}
@@ -222,6 +224,11 @@ func (f *fakeNode) exec(cmd Map) {
 		f.cancels++
 		f.mu.Unlock()
 		f.post("/v1/node/command_result", f.token, Map{"command_id": cid, "ok": true})
+	case "cancel_run":
+		f.mu.Lock()
+		f.runCancels = append(f.runCancels, cmd["cancel_run"].(Map))
+		f.mu.Unlock()
+		f.post("/v1/node/command_result", f.token, Map{"command_id": cid, "ok": true, "result": Map{"cancelled": true}})
 	case "run_job":
 		body := cmd["run_job"].(Map)
 		f.mu.Lock()

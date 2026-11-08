@@ -81,7 +81,10 @@ sequenceDiagram
    Runs **without** requirements are not affected by the probe state.
 5. **Retries.** If the runner is busy, its queue is full, it goes offline or the probe times out, the gateway tries
    again every 2 s for up to 5 minutes, and then marks the probe `failed`. A `refused` or `invalid_result` answer is
-   not retried. The node re-sends its capabilities when its runner comes back, and that starts a new probe.
+   not retried. The node re-sends its capabilities when its runner comes back, and that starts a new probe. A probe
+   that times out, whose peer goes offline, or that is no longer wanted is withdrawn from the peer's queue or
+   cancelled on the runner (`cancel_run`, [sandbox-runner.md](sandbox-runner.md#cancel)), so a retry finds the runner
+   free.
 6. **Listing.** `GET /v1/peers/capabilities` adds a `sandbox` object to each peer. It is shown only to a key that may
    start runs: any key with `GATEWAY_EXEC=all`, and only the admin key with `GATEWAY_EXEC=admin`.
 

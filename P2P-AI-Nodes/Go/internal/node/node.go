@@ -273,9 +273,14 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		n.result(e.CommandID, false, wire, code, nil)
 		return
 	}
-	if str(cmd, "type") == "run_job" {
+	switch str(cmd, "type") {
+	case "run_job":
 		// Forwarded with the original signed envelope so the runner can verify it itself.
 		n.handleRunJob(e, cmd)
+		return
+	case "cancel_run":
+		// Also forwarded unchanged: the runner checks the gateway's signature and the job id.
+		n.handleCancelRun(e, cmd)
 		return
 	}
 	n.HandleCommand(cmd)

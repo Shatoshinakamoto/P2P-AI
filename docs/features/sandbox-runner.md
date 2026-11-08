@@ -45,6 +45,10 @@ sequenceDiagram
   G->>G: rebuild the evidence from allow-listed fields, check job id, size and SHA-256
   G->>G: store the archive in the artifact registry (owner = the caller's key)
   G-->>C: {object: "run", status, evidence, artifact: {id, download_path, ...}}
+  Note over C,R: If the client leaves, the wait times out or the peer goes offline
+  G->>N: signed cancel_run {job_id} (or the queued run_job is withdrawn)
+  N->>R: POST /v1/sandbox/cancel {"envelope": unchanged}
+  R->>R: verify again, stop the job with that id (status "cancelled")
 ```
 
 ### Components
@@ -72,9 +76,23 @@ sequenceDiagram
    so nothing from one job survives into the next.
 5. **Collect.** Paths in `collect` are walked without following symlinks; only regular files go into the ZIP, up to
    8 MiB and 1024 files. Symlinks, devices and anything over the limits are counted in `skipped`.
-6. **Evidence.** `{job_id, runner_version, status: succeeded|failed|timed_out, started_at, duration_ms, steps[...],
+6. **Evidence.** `{job_id, runner_version, status: succeeded|failed|timed_out|cancelled, started_at, duration_ms, steps[...],
    artifact?}`; each step has `argv, cwd, exit_code, signal, timed_out, start_error, duration_ms, stdout, stderr,
    stdout_bytes, stderr_bytes, truncated`.
+
+### Cancel
+
+The gateway stops a job it no longer waits for: the client closed the request (499), the wait passed `wall_s` + 60 s
+(504), the peer went offline (502), or a probe job timed out or was dropped ([probe-jobs.md](probe-jobs.md)).
+
+- If the signed `run_job` is still in the peer's queue, the gateway removes it, so it is never delivered.
+- Otherwise it queues a signed `cancel_run {job_id}`. The node passes the envelope unchanged to
+  `POST /v1/sandbox/cancel`; the runner verifies it (signature, replay cache) and stops the job with that id. Every
+  step's process group is killed, the remaining steps are skipped, the workspace is cleaned up as after any job, and
+  the evidence says `cancelled`.
+- A cancel can overtake its job (the node forwards both at once). The runner remembers a cancel for a job that is not
+  running for 2 minutes (at most 64 ids), so that job then does not run at all.
+- Best effort: the gateway does not wait for the answer. A job that cannot be reached still ends by its own wall clock.
 
 ### Peer choice
 
@@ -139,7 +157,9 @@ persist, and a dishonest peer that fakes results.
 |---|---|---|
 | The job reaches the network (exfiltration, attacks on the LAN, SSRF) | `network_mode: none` in Compose; the runner checks `/sys/class/net` has only `lo` and refuses to start otherwise; the gateway refuses a runner whose record is not `network: "none"` | NIST SC-7, CWE-918 |
 | The job escapes to the host or the node | Separate container; read-only root; `cap_drop: ALL`; `no-new-privileges`; Docker's default seccomp profile (never unconfined); non-root UID 10002, a different user from the node (10001); `PR_SET_NO_NEW_PRIVS`; tmpfs `nosuid,nodev` | CIS Docker 5.3, 5.12, 5.21, 5.25; CWE-250; NSA/CISA Kubernetes Hardening |
-| A compromised node or a job runs code the gateway did not sign | The runner verifies the gateway's Ed25519 envelope itself (gateway id, TTL, skew, signature) with its own replay cache; only `run_job` is accepted | CWE-345, CWE-294, NIST SC-8(1) |
+| A compromised node or a job runs code the gateway did not sign | The runner verifies the gateway's Ed25519 envelope itself (gateway id, TTL, skew, signature) with its own replay cache; `/v1/sandbox/run` accepts only `run_job` | CWE-345, CWE-294, NIST SC-8(1) |
+| A node or a job stops someone else's job | `/v1/sandbox/cancel` accepts only a gateway-signed `cancel_run`, once (replay cache), and stops only the job id it names; the gateway only names its own job ids | CWE-284, CWE-345, CWE-294 |
+| Abandoned jobs keep a volunteer's machine busy | The gateway withdraws or cancels every run and probe it stops waiting for; the runner stops it at once | CWE-400, NIST SC-5 |
 | The job leaves a process behind to watch or tamper with the next job | Each step has its own process group, killed at its timeout; after the job the runner (PID 1) kills every other process and reaps them; it refuses to start when it is not PID 1 | CWE-668, CWE-404 |
 | The job replaces the runner's socket to intercept the node | After each job the runner checks the socket inode; if it changed it answers, then exits with code 3 so the container restarts clean | CWE-693 |
 | The job reads the runner's memory (the current envelope) through `ptrace` or `/proc` | `PR_SET_DUMPABLE=0` on the runner; the job only has the runner's UID, not `CAP_SYS_PTRACE` | CWE-200 |
@@ -230,8 +250,9 @@ Any other field is a `400`.
 - **Go node only.** The Python, TypeScript, Rust and C++ nodes refuse `run_job` (`permission_denied`), and the entrypoint
   refuses `P2P_NODE_SANDBOX_SOCKET` for them.
 - **Go gateway only.** The Python, TypeScript and Rust gateways have no `/v1/runs`.
-- **No cancel.** If the client disconnects or the gateway times out, the job still runs to its own wall clock on the
-  peer. The peer's run slot is freed at the gateway at that point; a new run sent there meanwhile gets `503` busy.
+- **Cancel is best effort.** The gateway frees the peer's run slot when it gives up and sends `cancel_run` at the
+  next heartbeat. Until the runner has stopped the job, a new run sent there gets `503` busy. A cancel that cannot be
+  delivered (peer offline for more than the envelope's 60 s) does nothing; the job then ends by its own wall clock.
 - **Envelopes are not bound to one peer.** As for every node command, a signed `run_job` names the gateway, not the
   peer. Each node only receives its own commands, and the runner's replay cache allows each envelope once.
 - **`RLIMIT_NPROC` counts per UID per host.** Several sandbox containers on one host share the count of UID 10002.

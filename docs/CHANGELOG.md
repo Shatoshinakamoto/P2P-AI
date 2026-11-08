@@ -1,3 +1,19 @@
+## 2026-11-08 - Cancel sandbox runs the gateway no longer waits for (platform roadmap phase 3 follow-up)
+
+### Added
+- NODE-SPEC command `cancel_run{job_id}`. The Go gateway sends it, signed, when it stops waiting for a run: the client closed the request (499), the wait timed out (504) or the peer went offline (502); also when a probe job times out or is dropped. When the `run_job` is still in the peer's queue it is withdrawn instead and never delivered.
+- Go node: forwards `cancel_run` unchanged to the runner in every mode (`sandbox_client.go`); without a sandbox socket it answers `permission_denied` / `sandbox_disabled`. The answer is `{cancelled: bool}`; runner refusals keep a known code and a fixed message.
+- p2psandbox: `POST /v1/sandbox/cancel` (body at most 64 KiB). It verifies the gateway's envelope like `/run` (signature, replay cache), accepts only `cancel_run` and stops the job with that id: every step's process group is killed, the remaining steps are skipped and the evidence says `cancelled`. A cancel for a job that is not running is remembered for 2 minutes (at most 64 ids), so a `run_job` that arrives after its cancel does not run.
+
+### Changed
+- Evidence and the `POST /v1/runs` answer can have `status: "cancelled"` (only after a gateway cancel).
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) (new "Cancel" section, threat table, the "No cancel" limitation replaced), [features/probe-jobs.md](features/probe-jobs.md) (retries), [commands/p2psandbox.md](commands/p2psandbox.md), `P2P-AI-Nodes/spec/NODE-SPEC.md` section 3.2, `P2P-AI-Gateways/SPEC.md`.
+
+### Verification
+- Runner: `go test -race ./internal/sandbox/` with new `TestServerCancel` (a signed cancel stops a `sleep 30` job within seconds with status `cancelled` and skips the next step; a cancel for another id, a foreign key, a `run_job` sent to `/cancel`, a bad id and a replayed cancel are refused or do nothing; a cancel that overtakes its job stops it before any step; the next job runs normally) and `TestEarlyCancelBounds`.
+- Node: `go test -race ./...` with `TestCancelRunForwardsSignedEnvelope` (unchanged envelope, works in `DISABLED` mode), `TestCancelRunRefusedWithoutSandbox` and `TestCancelRunRunnerRefusalFailsClosed` (no runner text in the result).
+- Gateway: `go test -race ./...` with `TestRunsCancelAbandonedJob` (the client leaves after 1 s: one `cancel_run` naming exactly that job id, the run slot is freed; a queued `run_job` is withdrawn and never reaches the node).
+
 ## 2026-11-08 - Toolchain probe jobs for sandbox runners (platform roadmap phase 4, part 2)
 
 ### Added

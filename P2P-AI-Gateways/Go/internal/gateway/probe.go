@@ -447,14 +447,19 @@ func (a *nodeAttach) probeOnce(peerID string, pr *runProbe) (steps []any, plan *
 			steps, _ = ev["steps"].([]any)
 			return steps, plan, "", false
 		case <-deadline.C:
+			a.abandonRun(peerID, cid, jobID) // stop it on the runner, so a retry finds it free
 			return nil, plan, "timeout", true
 		case <-tick.C:
 			if !a.alive(peerID, offline) {
+				a.abandonRun(peerID, cid, jobID)
 				return nil, plan, "offline", true
 			}
 			a.mu.Lock()
 			cur := a.peers[peerID]
 			wanted := cur != nil && cur.probe == pr
+			if !wanted {
+				a.abandonRunLocked(peerID, cid, jobID)
+			}
 			a.mu.Unlock()
 			if !wanted {
 				return nil, nil, "", false

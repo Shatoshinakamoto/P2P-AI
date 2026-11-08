@@ -55,7 +55,7 @@ file operation for a command):
 `run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
 messages?, tools?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}], env?{}, collect?[],
-stop_on_failure?, origin?}`.
+stop_on_failure?, origin?}`, `cancel_run{job_id}`.
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `origin` ∈ public|owner|trusted|admin (default `public`).
 
@@ -71,6 +71,14 @@ by path; the gateway checks each one against the archive), or `ok:false` with on
 `invalid_argument, permission_denied, unauthenticated, expired, replay, resource_exhausted, internal, unavailable`
 (any other runner code becomes `internal`; the runner's message is kept only up to 200 bytes). The node bounds the
 runner's answer at 96 MiB and waits at most `wall_s` + 30 s.
+
+`cancel_run{job_id}` (Go node only so far): the gateway sends it when it stops waiting for a `run_job` (client gone,
+timeout, peer offline). Without `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node
+passes the **SignedEnvelope unchanged** to `POST /v1/sandbox/cancel` on the runner's socket in every `mode` (stopping a
+job never starts work), and answers `command_result{ok:true, result:{cancelled: bool}}` (`false` when that job is not
+running; the runner then remembers the id for 2 minutes, so a `run_job` that arrives later does not run), or `ok:false`
+with one of the codes above and the fixed message `sandbox refused the cancel`. The job's own `command_result` then
+carries `evidence.status: "cancelled"`.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,

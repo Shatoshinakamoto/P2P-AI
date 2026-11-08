@@ -153,8 +153,8 @@ def check_runs(uk):
     """Sandbox runner (docs/features/sandbox-runner.md, platform roadmap phase 3). A job with an
     input file runs through gateway -> node -> runner, and the evidence and artifact come back.
     Security checks: the job has no network, cannot write the root filesystem, does not run as
-    root, is stopped at its timeout, leaves no process behind for the next job, and a shell string
-    instead of an argv list is refused (CWE-78)."""
+    root, is stopped at its timeout, leaves no process behind for the next job, a shell string
+    instead of an argv list is refused (CWE-78), and a run whose client left is cancelled."""
     src = (b"import pathlib\npathlib.Path('out').mkdir()\npathlib.Path('out/result.txt').write_text('ok')\n"
            b"print('hello from the sandbox')\n")
     f = {"name": "job/main.py", "gzip_b64": base64.b64encode(gzip.compress(src)).decode(),
@@ -210,6 +210,27 @@ def check_runs(uk):
     check("a program written by the job runs from its workspace", s == 200 and step(out, 1).get("stdout", "").strip() == "exec ok", (s, raw[:400]))
     s, _, raw = run_job(uk, {"steps": [{"argv": "rm -rf /"}]})
     check("a shell string instead of argv is refused (400)", s == 400, (s, raw[:200]))
+    # Cancel (sandbox-runner.md "Cancel"): a client that gives up stops the job on the runner too.
+    # Without the gateway's signed cancel_run the runner would stay busy for the whole 120 s and
+    # every run in the next 30 s would get 503 busy. SECURITY: abandoned work does not keep a
+    # volunteer's machine busy (CWE-400).
+    t0 = time.monotonic()
+    req = urllib.request.Request(G + "/v1/runs", method="POST",
+                                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + uk},
+                                 data=json.dumps({"steps": [{"argv": ["sleep", "120"]}], "wall_s": 150}).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=3) as r:
+            r.read()
+    except (urllib.error.URLError, OSError):
+        pass  # the client leaves after 3 s, as intended
+    s, out, raw = 0, {}, b""
+    for _ in range(30):
+        s, out, raw = run_job(uk, {"steps": [{"argv": ["true"]}], "wall_s": 10})
+        if s != 503:
+            break
+        time.sleep(1)
+    check("a run whose client left is cancelled on the runner (the next run gets it within 30 s)",
+          s == 200 and out.get("status") == "succeeded" and time.monotonic() - t0 < 60, (s, raw[:300]))
 
 
 def check_probe(uk):
