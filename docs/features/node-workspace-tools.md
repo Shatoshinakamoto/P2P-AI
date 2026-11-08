@@ -72,8 +72,9 @@ with the environment `LANG=C.UTF-8 TZ=UTC` and nothing else (on Windows also `Sy
 also gets `Pdeathsig` (it dies with the node) and, with `network_isolation` `auto` or `required`, new user and network
 namespaces: it sees only a loopback interface that is down.
 
-While it runs, the supervisor pings it every 30 seconds. When it exits or stops answering, calls in flight fail with
-`unavailable` and it is restarted after 1 s, doubling up to 60 s (back to 1 s after a run longer than a minute). Five
+While it runs, the supervisor pings it every 30 seconds; a ping not answered within 5 seconds counts as a hang. When
+it exits or stops answering, calls in flight fail with `unavailable`, the node stops advertising `tools_v1` at once,
+and it is restarted after 1 s, doubling up to 60 s (back to 1 s after a run longer than a minute). Five
 restarts within ten minutes stop the supervisor; tools then stay off until the node restarts. Three calls in a row
 that time out also restart it. Calls wait for one of `max_concurrent` slots until their deadline.
 
@@ -140,7 +141,7 @@ token, other workspaces and the contributor's machine must stay out of reach, an
 | Unwanted changes | Write tools refused on a read-only node (by the node and by the toolkit); `expected_sha256` and `must_not_exist` for optimistic checks; case-only name clashes refused | NIST AC-3, CWE-362 |
 | Disk, memory and time exhaustion | Per-write 1 MiB and `max_file_bytes`, workspace `max_workspace_bytes` and `max_entries`, read 256 KiB, list and search caps, 5 s search budget, recursive delete counted first, V8 heap 256 MB, message and result caps, concurrency cap, deadlines | CWE-400, CWE-770 |
 | ReDoS | Search is literal text only | CWE-1333 |
-| A toolkit that misbehaves | Oversized lines, non-text content, too many content blocks and requests from the toolkit (sampling, roots, elicitation) are refused; a stuck write, a crash or three timeouts restart it; a crash loop turns tools off; the node itself never stops | CWE-703, CWE-754 |
+| A toolkit that misbehaves | Oversized lines, non-text content, too many content blocks and requests from the toolkit (sampling, roots, elicitation) are refused; a stuck write, an unanswered ping, a crash or three timeouts restart it; a crash loop turns tools off; the node itself never stops | CWE-703, CWE-754 |
 | Prompt injection through file content | Results are marked `untrusted: true` and carried as data | OWASP LLM01 |
 | Information leaks in errors and logs | Fixed error codes and messages, workspace-relative paths only; logs hold tool name, workspace id, outcome and duration; the toolkit's stderr is stripped of control characters, cut to 200 bytes and limited to 20 lines a minute | CWE-209, CWE-117, CWE-532 |
 
