@@ -1,8 +1,8 @@
 # Runs the real test command of every maintained component (Windows).
 # Usage: scripts\test-all.ps1 [-E2e]   (-E2e also runs the gateway x node matrix; needs Ollama + a pulled model)
 # SECURITY: no network listeners are opened unless -E2e is given; -E2e binds 127.0.0.1 only.
-# The legacy p2p-ai-model-network\gateway is intentionally excluded: it does not compile
-# (superseded by P2P-AI-Gateways\Go); see docs\production-readiness.md.
+# The legacy p2p-ai-model-network gateway (never compiled) was removed on 2026-11-08;
+# P2P-AI-Gateways\Go replaces it.
 param([switch]$E2e)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot

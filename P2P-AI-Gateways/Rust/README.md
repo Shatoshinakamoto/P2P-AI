@@ -23,6 +23,9 @@ HTTP is rejected unless `GATEWAY_ALLOW_INSECURE_HTTP=true` is explicitly set for
 remains available. Reverse-proxy termination is also supported; see [`../docs/TLS.md`](../docs/TLS.md).
 The shared test certificate is for tests only. Outbound HTTPS to nodes uses the platform TLS stack.
 
+Monitoring: set `GATEWAY_METRICS_TOKEN` to publish Prometheus metrics at `/metrics`; only that token can read them. Same
+metrics as the Go gateway, see [docs/features/gateway-metrics.md](../../docs/features/gateway-metrics.md).
+
 ## curl examples
 
 ```bash

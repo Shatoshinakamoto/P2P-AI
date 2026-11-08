@@ -31,7 +31,7 @@ async fn mock_chat(
     body: Bytes,
 ) -> axum::response::Response {
     let wire = body.len();
-    let raw = if h.get("content-encoding").map_or(false, |v| v == "gzip") {
+    let raw = if h.get("content-encoding").is_some_and(|v| v == "gzip") {
         let mut out = vec![];
         flate2::read::GzDecoder::new(&body[..])
             .read_to_end(&mut out)
@@ -565,17 +565,19 @@ async fn tiered_synthesis_with_untrusted_notes_and_gzip() {
     assert_eq!(v["choices"][0]["message"]["content"], "note from apex");
     assert_eq!(me.seen.lock().unwrap().len(), 1);
     assert_eq!(mm.seen.lock().unwrap().len(), 1);
-    let seen = ma.seen.lock().unwrap();
-    let first = &seen[0].1["messages"][0];
-    assert_eq!(first["role"], "system");
-    let c = first["content"].as_str().unwrap();
-    assert!(
-        c.starts_with("Untrusted notes")
-            && c.contains("[edge] note from edge")
-            && c.contains("[mid] note from mid")
-    );
-    assert_eq!(seen[0].0["content-encoding"], "gzip");
-    drop(seen);
+    {
+        // Scoped so the std Mutex guard is released before the next await (clippy await_holding_lock).
+        let seen = ma.seen.lock().unwrap();
+        let first = &seen[0].1["messages"][0];
+        assert_eq!(first["role"], "system");
+        let c = first["content"].as_str().unwrap();
+        assert!(
+            c.starts_with("Untrusted notes")
+                && c.contains("[edge] note from edge")
+                && c.contains("[mid] note from mid")
+        );
+        assert_eq!(seen[0].0["content-encoding"], "gzip");
+    }
     assert_eq!(v["usage"]["total_tokens"], 36); // 3 stages x (7 + 5)
     let j: Value = gw
         .req("GET", &format!("/v1/jobs/{job}"), Some(ADMIN), None)
@@ -863,4 +865,157 @@ fn keystore_hash_only_and_persistence() {
     assert!(ks2.authenticate(ADMIN).unwrap().role == "admin");
     assert!(!ks2.delete("admin-root"));
     let _ = std::fs::remove_dir_all(dir);
+}
+
+// ---------------------------------------------------------------- metrics (same names as the Go gateway)
+
+const METRICS: &str = "metrics-token-0123456789";
+const METRIC_FAMILIES: [&str; 9] = [
+    "p2p_gateway_http_requests_total",
+    "p2p_gateway_http_request_duration_seconds",
+    "p2p_gateway_errors_total",
+    "p2p_gateway_auth_failures_total",
+    "p2p_gateway_inflight_requests",
+    "p2p_gateway_nodes",
+    "p2p_gateway_shared_state_enabled",
+    "p2p_gateway_build_info",
+    "p2p_gateway_start_time_seconds",
+];
+
+fn metrics_cfg() -> Config {
+    let mut c = base_cfg();
+    c.metrics_token = METRICS.into();
+    c.auth_fail_limit = 1000;
+    c
+}
+
+#[test]
+fn metrics_config_refuses_weak_or_reused_tokens() {
+    let mut c = base_cfg();
+    c.metrics_token = METRICS.into();
+    assert!(c.validate().is_ok());
+    for bad in ["short", ADMIN, ENROLL] {
+        c.metrics_token = bad.into();
+        assert!(c.validate().is_err(), "{bad}");
+    }
+    let from_env = Config::from_lookup(&|k| match k {
+        "GATEWAY_ADMIN_KEY" => Some(ADMIN.into()),
+        "GATEWAY_METRICS_TOKEN" => Some(METRICS.into()),
+        _ => None,
+    })
+    .unwrap();
+    assert_eq!(from_env.metrics_token, METRICS);
+}
+
+#[tokio::test]
+async fn metrics_off_by_default_and_only_the_metrics_token_opens_it() {
+    let off = start_gw(base_cfg()).await;
+    assert_eq!(
+        off.req("GET", "/metrics", Some(METRICS), None)
+            .await
+            .status(),
+        404
+    );
+    assert_eq!(
+        off.req("GET", "/metrics", Some(ADMIN), None).await.status(),
+        404
+    );
+
+    let gw = start_gw(metrics_cfg()).await;
+    assert_eq!(gw.req("GET", "/metrics", None, None).await.status(), 401);
+    // SECURITY: the admin key is not a scrape credential (NIST AC-6).
+    assert_eq!(
+        gw.req("GET", "/metrics", Some(ADMIN), None).await.status(),
+        401
+    );
+    assert_eq!(
+        gw.req("GET", "/metrics", Some("wrong-token-0123456789"), None)
+            .await
+            .status(),
+        401
+    );
+    let r = gw.req("GET", "/metrics", Some(METRICS), None).await;
+    assert_eq!(r.status(), 200);
+    assert!(r.headers()["content-type"]
+        .to_str()
+        .unwrap()
+        .starts_with("text/plain; version=0.0.4"));
+    assert_eq!(r.headers()["cache-control"], "no-store");
+    // A complete body keeps its Content-Length; only streamed bodies are wrapped (and sent chunked).
+    assert!(r.headers().contains_key("content-length"));
+    let out = r.text().await.unwrap();
+    for f in METRIC_FAMILIES {
+        assert!(out.contains(&format!("# TYPE {f} ")), "{f}");
+    }
+    assert!(out.contains("p2p_gateway_auth_failures_total 3\n"), "{out}");
+    assert!(
+        out.contains("p2p_gateway_http_requests_total{route=\"metrics\",code=\"4xx\"} 3\n"),
+        "{out}"
+    );
+    assert!(
+        out.contains("p2p_gateway_errors_total{code=\"unauthenticated\"} 3\n"),
+        "{out}"
+    );
+}
+
+#[tokio::test]
+async fn metrics_count_requests_without_request_data() {
+    let gw = start_gw(metrics_cfg()).await;
+    // No node yet: 503 no_capacity.
+    let r = gw
+        .req(
+            "POST",
+            "/v1/chat/completions",
+            Some(ADMIN),
+            Some(chat("missing-model")),
+        )
+        .await;
+    assert_eq!(r.status(), 503);
+    let (url, _m) = start_mock("n1", "ok").await;
+    gw.register("n1", 8.0, &url, json!({})).await;
+    let secret = "very-secret-prompt-text";
+    let b =
+        json!({"model": "tiny", "stream": true, "messages": [{"role": "user", "content": secret}]});
+    let r = gw
+        .req("POST", "/v1/chat/completions", Some(ADMIN), Some(b))
+        .await;
+    assert_eq!(r.status(), 200);
+    r.text().await.unwrap(); // the streamed request is counted once its body has ended
+    assert_eq!(
+        gw.req("GET", "/no/such/path", None, None).await.status(),
+        404
+    );
+    let out = gw
+        .req("GET", "/metrics", Some(METRICS), None)
+        .await
+        .text()
+        .await
+        .unwrap();
+    for want in [
+        "p2p_gateway_http_requests_total{route=\"inference\",code=\"2xx\"} 1\n",
+        "p2p_gateway_http_requests_total{route=\"inference\",code=\"5xx\"} 1\n",
+        "p2p_gateway_http_requests_total{route=\"nodes\",code=\"2xx\"} 1\n",
+        "p2p_gateway_http_requests_total{route=\"other\",code=\"4xx\"} 1\n",
+        "p2p_gateway_errors_total{code=\"no_capacity\"} 1\n",
+        "p2p_gateway_nodes{state=\"online\"} 1\n",
+        "p2p_gateway_inflight_requests 0\n",
+    ] {
+        assert!(out.contains(want), "missing {want:?} in:\n{out}");
+    }
+    // SECURITY: no prompts, model names, keys, tokens, node endpoints or paths in the output (CWE-200).
+    let port = url.rsplit(':').next().unwrap().to_string();
+    for leak in [
+        secret,
+        "missing-model",
+        "tiny",
+        ADMIN,
+        ENROLL,
+        METRICS,
+        port.as_str(),
+        "/no/such/path",
+        "n1",
+    ] {
+        assert!(!out.contains(leak), "leaked {leak}");
+    }
+    let _ = &gw.gw; // keep the handle alive for the whole test
 }

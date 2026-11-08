@@ -130,9 +130,9 @@ services:
     profiles: [p2p-node]
 
   gateway:
-    # Supported Go reference gateway (P2P-AI-Gateways/Go). The legacy
-    # p2p-ai-model-network/gateway this stack used to build does not compile and
-    # is superseded. Same image recipe as the CI-verified deploy/ stack.
+    # Supported Go reference gateway (P2P-AI-Gateways/Go). The legacy gateway this
+    # stack used to build never compiled and was removed on 2026-11-08.
+    # Same image recipe as the CI-verified deploy/ stack.
     image: ${P2P_GATEWAY_IMAGE:-p2p-ai/gateway:${GATEWAY_LANG:-go}}
     build:
       context: .

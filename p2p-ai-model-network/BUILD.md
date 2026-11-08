@@ -1,183 +1,72 @@
-# Build Instructions — Project B (p2p-ai-model-network)
+# Build Instructions — p2p-ai-model-network (legacy folder)
 
-**Languages:** Go (gateway, worker, CLI), Protobuf (protocol), TypeScript (web)
-**Build system:** Go modules + `go build`
-**Target:** Linux, macOS, Windows (Go cross-compilation)
+(Rewritten on 2026-11-08. The old page described building a Go gateway in `gateway/` that never compiled. That gateway
+was removed; the supported gateways are in [`../P2P-AI-Gateways/`](../P2P-AI-Gateways/README.md). The build steps for
+the whole repository are in the root [BUILD.md](../BUILD.md) and [docs/build-matrix.md](../docs/build-matrix.md).)
+
+This folder still holds a few parts that have not moved to the `<Project>/<Language>/` layout yet
+([docs/MASTER-TODO.md](../docs/MASTER-TODO.md) section 13):
+
+| Folder | What it is | How to build or test it |
+|---|---|---|
+| `web/` | Next.js web app (users, API keys, chat through the gateway, admin pages) | see below and [web/README.md](web/README.md) |
+| `worker/` | Go worker policy gate (digest allowlist, model cap, limits). The canonical node code is in `../P2P-AI-Nodes/` | `cd worker && go vet ./... && go test ./...` |
+| `protocol/` | Draft control-plane schema `proto/p2p/v1/control.proto` | not compiled or linted yet (see below) |
+| `cli/` | `peer-agent.mjs`, the heartbeat agent the web app's "join" page tells suppliers to run | `node cli/peer-agent.mjs --gateway <url> --token <token>` (Node.js 18+, no dependencies) |
+| `database/` | `schema.sql`, the PostgreSQL schema the web app may use in future (it uses SQLite today) | not run by any test |
+| `adapters/`, `sdk/` | placeholders, nothing built | — |
 
 ---
 
 ## Prerequisites
 
-| Tool | Version | Purpose |
+| Tool | Version | Used for |
 |------|---------|---------|
-| Go | >= 1.22 | Compiler, test runner |
-| protoc / buf | Recommended | Compile `control.proto` |
-| Node.js | >= 20 | Web frontend (optional) |
-| npm | >= 10 | Web frontend packages (optional) |
-
-> **Note:** `go`/`protoc` are not installed on this authoring machine. All Go code is
-> written and reviewable but has not been compiled here.
+| Node.js | 22 or newer (`node:sqlite`) | `web/` |
+| npm | comes with Node.js | `web/` dependencies, installed with `npm ci` from the lockfile |
+| Go | 1.22 or newer | `worker/` |
+| buf or protoc | latest | only if you work on `control.proto` |
 
 ---
 
-## Build
+## Web app
 
 ```bash
-cd p2p-ai-model-network
-
-# Build the gateway server
-cd gateway
-go build -o ../../bin/gateway ./cmd/gateway
-
-# Build the worker daemon (when implemented)
-cd ../worker
-go build -o ../../bin/worker ./cmd/worker
-
-# Vet all Go code
-go vet ./gateway/... ./worker/...
-
-# Format all Go code
-gofmt -l .     # Check
-gofmt -w .     # Fix
+cd p2p-ai-model-network/web
+npm ci                   # exact versions from package-lock.json (integrity-checked)
+cp .env.example .env     # then set the secrets it lists; never commit .env
+npm run dev              # http://localhost:3000
+npm run lint
+npm run typecheck
+npm test                 # vitest unit and security tests
+npm run build            # production build
 ```
 
-### Build Artifacts
+Container build, settings and security notes: [web/README.md](web/README.md).
 
-| Binary | Path | Purpose |
-|--------|------|---------|
-| `gateway` | `bin/gateway` | Gateway server (Ollama-compatible API) |
-| `worker` | `bin/worker` | Worker daemon (planned) |
-
----
-
-## Test
+## Worker policy gate
 
 ```bash
-cd p2p-ai-model-network
-
-# Run all tests
-go test ./gateway/... ./worker/...
-
-# Run with verbose output
-go test -v ./gateway/internal/ollama/...
-
-# Run tests with race detector
-go test -race ./gateway/... ./worker/...
+cd p2p-ai-model-network/worker
+gofmt -l .               # prints nothing when the code is formatted
+go vet ./...
+go test ./...
 ```
 
-### Test Coverage
+`scripts/test-all.sh` and CI run the same `go vet` and `go test`. The module is `github.com/p2p-network-gpu/worker`
+(`worker/go.mod`) and has no third-party dependencies.
 
-| Package | Tests | Status |
-|---------|-------|--------|
-| `gateway/internal/ollama` | `handler_test.go` | Written, not compiled |
-| `gateway/internal/scheduler` | `scheduler_test.go` | Written, not compiled |
-| `worker/internal/policy` | `policy_test.go` | Written, not compiled |
+## Control-plane schema
 
----
-
-## Protocol Compilation
-
-The control plane uses Protobuf. To compile `control.proto`:
+`protocol/proto/p2p/v1/control.proto` is a draft. Nothing generates code from it yet and it has never been linted. To
+check it on your machine:
 
 ```bash
 cd p2p-ai-model-network/protocol
-
-# Using buf (recommended)
-buf generate
-
-# Using protoc directly
-protoc --go_out=. --go_opt=paths=source_relative \
-  proto/p2p/v1/control.proto
+buf lint                 # needs a buf.yaml; there is none in the repository yet
+# or
+protoc --go_out=. --go_opt=paths=source_relative proto/p2p/v1/control.proto
 ```
-
-This generates Go code under `gen/p2p/v1/`.
-
-> **Note:** `protoc` and `buf` are not available in the authoring sandbox.
-> The `.proto` file is drafted but not compiled here.
-
----
-
-## Go Module Layout
-
-| Module | go.mod Path | Purpose |
-|--------|-------------|---------|
-| `github.com/p2p-network-gpu/gateway` | `gateway/go.mod` | Gateway server, scheduler, Ollama API |
-| `github.com/p2p-network-gpu/worker` | `worker/go.mod` | Worker daemon, policy gate |
-
-### Import Path Example
-
-```go
-import "github.com/p2p-network-gpu/gateway/internal/ollama"
-```
-
----
-
-## Web Frontend (Next.js 16)
-
-The frontend is in `distributed-p2p-gpu-network.zip` (extracted to temp).
-It has not yet been brought into the workspace.
-
-```bash
-cd p2p-ai-model-network
-mkdir -p web
-# Copy contents from dist-net-inspect/ into web/
-cd web
-npm install
-npm run dev      # Start dev server on http://localhost:3000
-npm run build    # Production build
-npm run lint     # ESLint
-npm run typecheck # TypeScript check
-```
-
----
-
-## Running the Gateway
-
-```bash
-# Terminal 1: Start Ollama
-ollama serve
-
-# Terminal 2: Pull a model
-ollama pull llama3.1:8b
-
-# Terminal 3: Start the gateway
-./bin/gateway --listen 127.0.0.1:8080 --ollama-url http://127.0.0.1:11434
-```
-
-### Gateway Flags
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--listen` | `127.0.0.1:8080` | HTTP listen address |
-| `--ollama-url` | `http://127.0.0.1:11434` | Local Ollama base URL |
-| `--max-request-bytes` | `16777216` | Max request body (16 MiB) |
-| `--stream-timeout` | `5m` | Streaming timeout |
-
-### Test Endpoints
-
-```bash
-# List models
-curl http://localhost:8080/api/tags
-
-# Chat (non-streaming)
-curl -X POST http://localhost:8080/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"model":"llama3.1:8b","messages":[{"role":"user","content":"Hi"}],"stream":false}'
-
-# Chat (streaming SSE)
-curl -N -X POST http://localhost:8080/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"model":"llama3.1:8b","messages":[{"role":"user","content":"Hi"}],"stream":true}'
-```
-
----
-
-## Adding a New Go Package
-
-1. Create the directory under `gateway/internal/` or `worker/internal/`
-2. Add `package <name>` at the top of each `.go` file
-3. Add `_test.go` files for unit tests
-4. Run `go vet ./...` and `go test ./...`
 
 ---
 
@@ -185,8 +74,14 @@ curl -N -X POST http://localhost:8080/api/chat \
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| `go: command not found` | Go not installed | Install from https://go.dev |
-| `go build` fails | Module path mismatch | Verify `go.mod` module matches imports |
-| `go test` fails | Test compilation error | Check error output; fix imports/types |
-| Gateway returns 503 | No adapter serves model | Start Ollama; pull the requested model |
-| Gateway returns 404 | Model not in catalog | Pull model in Ollama; call `/api/tags` to refresh |
+| `go: command not found` | Go not installed | Install Go 1.22 or newer from https://go.dev |
+| Web app fails on `node:sqlite` | Node.js older than 22 | Install Node.js 22 or newer |
+| `npm ci` fails | lockfile and `package.json` disagree | Do not hand-edit `package-lock.json`; run `npm install` in a branch and review the diff |
+| Looking for `p2p-ai-model-network/gateway` | removed on 2026-11-08 | Use `P2P-AI-Gateways/Go` (`go run ./cmd/gateway`) |
+
+## Security build notes
+
+- `npm ci` installs only what the lockfile pins, with integrity hashes (SLSA, NIST SP 800-161).
+- The web Dockerfile runs as a non-root user and removes package managers from the runtime image (see
+  [web/README.md](web/README.md)).
+- Keep `.env` out of git; the root `.gitignore` already ignores it.

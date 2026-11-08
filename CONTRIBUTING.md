@@ -38,9 +38,10 @@ Read these in order:
 
 1. `AI_INSTRUCTIONS.md` — engineering rules and role
 2. `PROJECT_MEMORY.md` (each project) — durable facts and status
-3. `DECISIONS.md` — architecture decisions (ADRs)
-4. `ROADMAP.md` — milestones and deliverables
-5. `TODO.md` — implementation progress
+3. `docs/DECISIONS.md` — architecture decisions (ADRs), one copy for the whole repository
+4. `docs/MASTER-TODO.md` — everything still to do, with who is working on what;
+   `distributed-ai-model-network/docs/ROADMAP.md` — milestones of the sharded runtime
+5. `TODO.md` (each project) — implementation progress
 6. `STATUS.md` — current status and handoff log
 
 ### 2. Set Up Your Environment
@@ -53,15 +54,17 @@ cd distributed-ai-model-network
 make test smoke
 ```
 
-**Project B (Go Control Plane):**
+**Gateways (Go reference gateway):**
 ```bash
-cd p2p-ai-model-network/gateway
+cd P2P-AI-Gateways/Go
 go vet ./... && go test ./...
 ```
 
+To build and test everything at once, run `scripts/test-all.sh` (or `scripts/test-all.ps1` on Windows).
+
 ### 3. Pick an Issue
 
-Look at `TODO.md` in either project for items marked `[ ]` (not started).
+Look at `docs/MASTER-TODO.md` for items marked `[ ]` (not started), or `TODO.md` in a project.
 Comment on the issue to claim it before starting work.
 
 ---
@@ -76,9 +79,10 @@ Comment on the issue to claim it before starting work.
 4. Run `make test smoke`
 5. Update `docs/TODO.md`, `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md`
 
-### For Project B (Go)
+### For the gateways and the Go worker
 
-1. Make changes to `gateway/internal/`, `worker/internal/`, etc.
+1. Make changes to `P2P-AI-Gateways/Go/internal/gateway/` or `p2p-ai-model-network/worker/internal/`
+   (a gateway API change goes into all four gateway languages; see `P2P-AI-Gateways/SPEC.md`)
 2. Add `_test.go` files alongside your package
 3. Run `gofmt -l .`, `go vet ./...`, `go test ./...`
 4. Update `docs/TODO.md`, `docs/CHANGELOG.md`
