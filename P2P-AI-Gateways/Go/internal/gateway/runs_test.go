@@ -1,8 +1,8 @@
 package gateway
 
 // runs_test.go -- POST /v1/runs (runs.go): strict request validation, peer choice, the
-// re-validation of what a peer returns, the result size bound, the exec modes, and cancelling a
-// job the gateway no longer waits for.
+// re-validation of what a peer returns, the result size bound, the exec modes, cancelling a
+// job the gateway no longer waits for, and inputs by reference (records, grant, revocation).
 
 import (
 	"archive/zip"
@@ -282,6 +282,195 @@ func TestParseSandboxCaps(t *testing.T) {
 	if _, err := parseSandboxCaps("x"); err == nil {
 		t.Error("non-object accepted")
 	}
+	// Inputs by reference need the feature on both sides (runner and node).
+	for _, c := range []struct {
+		runner, node []any
+		want         bool
+	}{{nil, nil, false}, {[]any{"inputs_v1"}, nil, false}, {nil, []any{"inputs_v1"}, false},
+		{[]any{"inputs_v1"}, []any{"inputs_v1"}, true}, {[]any{"other"}, []any{"inputs_v1"}, false}} {
+		m := sandboxRecord("none")
+		if c.runner != nil {
+			m["features"] = c.runner
+		}
+		if c.node != nil {
+			m["node_features"] = c.node
+		}
+		if s, err := parseSandboxCaps(m); err != nil || s.Inputs != c.want {
+			t.Errorf("features %v / %v: inputs = %v, want %v", c.runner, c.node, s != nil && s.Inputs, c.want)
+		}
+	}
+	// Limits are clamped to the gateway's own ceilings.
+	m := sandboxRecord("none")
+	m["limits"] = Map{"max_wall_s": 600.0, "max_steps": 16.0, "max_files": 1e9, "max_files_bytes": 1e12}
+	if s, _ := parseSandboxCaps(m); s.MaxFiles != runMaxFiles || s.MaxFilesBytes != runMaxUnzipBytes {
+		t.Errorf("limits not clamped: %+v", s)
+	}
+}
+
+// inputsRecord is a sandbox record whose node and runner handle inputs by reference.
+func inputsRecord(maxFilesBytes float64) Map {
+	m := sandboxRecord("none")
+	m["features"], m["node_features"] = []any{"inputs_v1"}, []any{"inputs_v1"}
+	m["limits"] = Map{"max_wall_s": 600.0, "max_steps": 16.0, "max_files": 256.0, "max_files_bytes": maxFilesBytes}
+	return m
+}
+
+func TestParseRunRequestInputs(t *testing.T) {
+	id := strings.Repeat("a", 32)
+	rr, e := parseRunRequest(runBody(Map{"inputs": []any{Map{"name": "data/in.csv", "file_id": id}}}))
+	if e != nil || len(rr.inputs) != 1 || rr.inputs[0] != (runInput{"data/in.csv", id}) || rr.nFiles != 1 {
+		t.Fatalf("valid inputs: %v %+v", e, rr)
+	}
+	// The client never supplies size or digest; nothing reaches the body before resolveRunInputs.
+	if _, has := rr.body["inputs"]; has {
+		t.Fatal("inputs must not be in the body before they are resolved")
+	}
+	file := Map{"name": "a.txt", "gzip_b64": "", "sha256": strings.Repeat("0", 64)}
+	bad := map[string]any{
+		"not a list":      "x",
+		"not an object":   []any{"x"},
+		"extra field":     []any{Map{"name": "a", "file_id": id, "sha256": strings.Repeat("0", 64)}},
+		"missing file_id": []any{Map{"name": "a"}},
+		"short file_id":   []any{Map{"name": "a", "file_id": "abc"}},
+		"upper file_id":   []any{Map{"name": "a", "file_id": strings.Repeat("A", 32)}},
+		"traversal":       []any{Map{"name": "../a", "file_id": id}},
+		"absolute":        []any{Map{"name": "/etc/passwd", "file_id": id}},
+		"empty name":      []any{Map{"name": "", "file_id": id}},
+		"repeat":          []any{Map{"name": "a", "file_id": id}, Map{"name": "a", "file_id": id}},
+		"too many": func() []any {
+			l := []any{}
+			for i := 0; i <= runMaxFiles; i++ {
+				l = append(l, Map{"name": "f" + strings.Repeat("x", i%5) + string(rune('a'+i%26)), "file_id": id})
+			}
+			return l
+		}(),
+	}
+	for name, v := range bad {
+		if _, e := parseRunRequest(runBody(Map{"inputs": v})); e == nil || e.status != 400 {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// An input may not reuse an inline file's name.
+	if _, e := parseRunRequest(runBody(Map{"files": []any{file}, "inputs": []any{Map{"name": "a.txt", "file_id": id}}})); e == nil {
+		t.Error("input repeating a file name accepted")
+	}
+}
+
+func TestRunsInputsByReference(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) {
+		c.Exec, c.MaxBodyBytes, c.AttachmentDir = "all", 64<<10, t.TempDir()
+		c.KeyRateRPS, c.KeyRateBurst = 1000, 1000
+		c.RunProbe = "off"
+	})
+	f := newFakeNode(t, ae)
+	f.attach(enroll)
+	f.run()
+	defer f.shutdown()
+	k := ae.userKey(-1)
+	content := []byte("a,b\n1,2\n")
+	fid := simpleUpload(t, ae.env, k, "data.csv", content)
+	sum := sha256.Sum256(content)
+	in := Map{"inputs": []any{Map{"name": "data/in.csv", "file_id": fid}}}
+
+	// A peer whose node or runner does not handle inputs by reference is never chosen.
+	f.sendCapsWith(Map{"sandbox": sandboxRecord("none"), "mode": "PUBLIC"})
+	r := ae.call("POST", "/v1/runs", k, runBody(in))
+	eq(t, r.status, 503, r.text)
+	if !strings.Contains(r.text, "inputs by reference") {
+		t.Fatalf("503 should say why: %s", r.text)
+	}
+	// Nor one whose runner's input budget is too small.
+	f.sendCapsWith(Map{"sandbox": inputsRecord(float64(len(content) - 1)), "mode": "PUBLIC"})
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(in)).status, 503, "budget too small")
+	if n := len(f.runJobs()); n != 0 {
+		t.Fatalf("%d jobs sent to unsuitable peers", n)
+	}
+
+	f.sendCapsWith(Map{"sandbox": inputsRecord(8 << 20), "mode": "PUBLIC"})
+	var mu sync.Mutex
+	var got []byte
+	var grant string
+	var gotStatus int
+	f.setRunJob(func(b Map) Map {
+		g, _ := b["input_grant"].(string)
+		// The node downloads the input with the grant from the signed command.
+		st, data := f.get("/v1/node/files/"+fid, f.token, g)
+		// Without the grant, or with another file id, the download is refused.
+		noGrant, _ := f.get("/v1/node/files/"+fid, f.token, "")
+		mu.Lock()
+		grant, got, gotStatus = g, data, st
+		if noGrant != 404 {
+			gotStatus = -noGrant
+		}
+		mu.Unlock()
+		return evidenceFor(b, nil, "")
+	})
+	r = ae.call("POST", "/v1/runs", k, runBody(in))
+	eq(t, r.status, 200, r.text)
+	mu.Lock()
+	eq(t, gotStatus, 200, "node download during the run")
+	eq(t, string(got), string(content), "downloaded content")
+	g := grant
+	mu.Unlock()
+	jobs := f.runJobs()
+	refs, _ := jobs[len(jobs)-1]["inputs"].([]any)
+	want := Map{"path": "data/in.csv", "sha256": hex.EncodeToString(sum[:]), "bytes": float64(len(content)), "file_id": fid}
+	if len(refs) != 1 || !mapsEqual(refs[0].(Map), want) || !grantTokenRe.MatchString(g) {
+		t.Fatalf("signed inputs = %v, grant %q", refs, g)
+	}
+	// The answer lists the inputs from the gateway's records.
+	if l, _ := r.json["inputs"].([]any); len(l) != 1 || l[0].(Map)["sha256"] != want["sha256"] || l[0].(Map)["name"] != "data/in.csv" {
+		t.Fatalf("answer inputs = %v", r.json["inputs"])
+	}
+	// A node that could not download an input (the record changed) gives a 409 with a fixed text.
+	f.setRunJob(func(b Map) Map {
+		return Map{"ok": false, "error": Map{"code": "aborted", "message": "<b>peer text</b>"}}
+	})
+	r2 := ae.call("POST", "/v1/runs", k, runBody(in))
+	eq(t, r2.status, 409, r2.text)
+	if strings.Contains(r2.text, "peer text") {
+		t.Fatal("peer text passed through")
+	}
+	// The grant ends with the run.
+	if st, _ := f.get("/v1/node/files/"+fid, f.token, g); st != 403 {
+		t.Fatalf("grant still valid after the run: %d", st)
+	}
+
+	// Another key's record is "not found", and nothing is sent to a peer.
+	other := ae.userKey(-1)
+	ofid := simpleUpload(t, ae.env, other, "x.txt", []byte("secret"))
+	n := len(f.runJobs())
+	r = ae.call("POST", "/v1/runs", k, runBody(Map{"inputs": []any{Map{"name": "x.txt", "file_id": ofid}}}))
+	eq(t, r.status, 404, r.text)
+	if strings.Contains(r.text, ofid) {
+		t.Fatal("the error must not echo the id")
+	}
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(Map{"inputs": []any{Map{"name": "y", "file_id": strings.Repeat("0", 32)}}})).status, 404, "unknown id")
+	// A quarantined record is refused.
+	store := ae.gw.AttachmentStore
+	store.mu.Lock()
+	store.items[fid].State = AttachmentQuarantined
+	store.mu.Unlock()
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(in)).status, 409, "quarantined input")
+	store.mu.Lock()
+	store.items[fid].State = AttachmentAvailable
+	store.mu.Unlock()
+	if len(f.runJobs()) != n {
+		t.Fatal("a refused run reached the peer")
+	}
+}
+
+// mapsEqual compares two flat JSON objects.
+func mapsEqual(a, b Map) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	return true
 }
 
 func TestParseRunResultRevalidatesPeerAnswer(t *testing.T) {

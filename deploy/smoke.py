@@ -7,7 +7,8 @@ smoke then checks that the new node gets no work, approves it with small hardwar
 gateway believes only those limits, and revokes the approval at the end), SMOKE_SANDBOX ("1" when the stack
 runs the sandbox runner with GATEWAY_EXEC=all: the smoke then runs jobs through POST /v1/runs and checks
 the evidence, the artifact and the isolation: no network, read-only root, not root, timeouts, no leftover
-processes), SMOKE_SANDBOX_DEV_CORE ("1" with a dev-core sandbox image: also builds C and C++ with make, runs
+processes, and inputs by reference: an uploaded file used by a run without being sent again),
+SMOKE_SANDBOX_DEV_CORE ("1" with a dev-core sandbox image: also builds C and C++ with make, runs
 Node.js, pytest and git in a job, and checks that runs route by the runner's toolchains).
 With the node routed it also checks the catalog and API routes (api_route_checks): /v1/models, /api/ps,
 /api/show, /v1/completions, /v1/embeddings, /api/pull refused for a user key, and a model-limited key.
@@ -133,6 +134,23 @@ def check_platform(uk, body):
     check("request with an unknown requirements key is refused (400)", s == 400, (s, raw))
 
 
+def upload(uk, name, content):
+    """POST /v1/files (multipart, one part "file"); returns (status, record). The boundary is
+    random and checked against the content, so the body cannot be cut short (CWE-20)."""
+    boundary = "smoke" + os.urandom(12).hex()
+    if boundary.encode() in content:
+        return 0, {}
+    body = (b"--" + boundary.encode() + b"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + name.encode()
+            + b"\"\r\nContent-Type: application/octet-stream\r\n\r\n" + content + b"\r\n--" + boundary.encode() + b"--\r\n")
+    req = urllib.request.Request(G + "/v1/files", method="POST", data=body,
+                                 headers={"Authorization": "Bearer " + uk, "Content-Type": "multipart/form-data; boundary=" + boundary})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, js(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, js(e.read())
+
+
 def run_job(uk, body, wait_s=0):
     """POST /v1/runs; with wait_s, retries while no sandbox peer is advertised yet (503)."""
     for _ in range(max(1, wait_s)):
@@ -210,6 +228,27 @@ def check_runs(uk):
     check("a program written by the job runs from its workspace", s == 200 and step(out, 1).get("stdout", "").strip() == "exec ok", (s, raw[:400]))
     s, _, raw = run_job(uk, {"steps": [{"argv": "rm -rf /"}]})
     check("a shell string instead of argv is refused (400)", s == 400, (s, raw[:200]))
+    # Inputs by reference (sandbox-runner.md "Inputs by reference"): an uploaded file reaches the job
+    # without being sent again. The node downloads it with the run's grant; the runner checks its
+    # SHA-256 against the signed command. SECURITY: another key's file id is "not found" (CWE-639).
+    data = b"name,value\nalpha,1\n" + os.urandom(8).hex().encode() + b"\n"
+    us, rec = upload(uk, "table.csv", data)
+    fid = rec.get("id") or ""
+    s, out, raw = run_job(uk, {"inputs": [{"name": "in/table.csv", "file_id": fid}],
+                               "steps": [{"argv": ["sha256sum", "in/table.csv"]}], "wall_s": 30})
+    listed = (out.get("inputs") or [{}])[0]
+    check("a run uses an uploaded file by reference (inputs, 200)",
+          us == 201 and s == 200 and out.get("status") == "succeeded"
+          and step(out).get("stdout", "").split()[:1] == [hashlib.sha256(data).hexdigest()]
+          and listed.get("sha256") == hashlib.sha256(data).hexdigest(), (us, s, raw[:400]))
+    _, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke-other"})
+    ok_key, ok_id = js(raw).get("key", ""), js(raw).get("id", "")
+    try:
+        s, _, raw = run_job(ok_key, {"inputs": [{"name": "x.csv", "file_id": fid}], "steps": [{"argv": ["true"]}]}) if ok_key else (0, {}, b"")
+        check("another key cannot use that file as an input (404)", s == 404, (s, raw[:200]))
+    finally:
+        if ok_id:
+            call("DELETE", f"/v1/admin/keys/{ok_id}", ADMIN)
     # Cancel (sandbox-runner.md "Cancel"): a client that gives up stops the job on the runner too.
     # Without the gateway's signed cancel_run the runner would stay busy for the whole 120 s and
     # every run in the next 30 s would get 503 busy. SECURITY: abandoned work does not keep a
