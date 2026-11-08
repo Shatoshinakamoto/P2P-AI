@@ -72,8 +72,13 @@ type Config struct {
 	// ScanClamdAddr (GATEWAY_SCAN_CLAMD_ADDR, "unix:/path" or "tcp:host:port") turns on
 	// malware scanning: new files stay quarantined until clamd reports them clean.
 	ScanClamdAddr string
-	WorkspaceDir  string
-	ModelVRAMGB   map[string]float64
+	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
+	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
+	// ZIP is kept; ExportMaxFiles (GATEWAY_EXPORT_MAX_FILES, default 1000) caps its entries.
+	ExportTTLSec   float64
+	ExportMaxFiles int
+	WorkspaceDir   string
+	ModelVRAMGB    map[string]float64
 	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
 	// usage and API keys across replicas; empty = single-replica, in-process state.
 	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
@@ -106,6 +111,7 @@ func DefaultConfig() Config {
 		LogFormat: "text", AccessLog: true,
 		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
+		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 	}
 }
 
@@ -216,6 +222,8 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 		}
 	}
 	c.ScanClamdAddr = strings.TrimSpace(g("SCAN_CLAMD_ADDR", ""))
+	c.ExportTTLSec = num("EXPORT_TTL_SEC", c.ExportTTLSec)
+	c.ExportMaxFiles = int(num("EXPORT_MAX_FILES", float64(c.ExportMaxFiles)))
 	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
 	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
 	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
@@ -417,6 +425,13 @@ func (c *Config) uploadLimitsErr() error {
 		if _, err := uploads.NewClamd(c.ScanClamdAddr, 0); err != nil {
 			return fmt.Errorf("GATEWAY_SCAN_CLAMD_ADDR: %w", err)
 		}
+	}
+	// SECURITY: exports are derived copies that consume storage; they must expire (CWE-770).
+	if c.ExportTTLSec < 60 || c.ExportTTLSec > 30*86400 {
+		return errors.New("GATEWAY_EXPORT_TTL_SEC must be 60..2592000")
+	}
+	if c.ExportMaxFiles < 1 || c.ExportMaxFiles > 10000 {
+		return errors.New("GATEWAY_EXPORT_MAX_FILES must be 1..10000")
 	}
 	return nil
 }
