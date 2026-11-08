@@ -51,6 +51,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/peer-capabilities.md](features/peer-capabilities.md) | Go gateway + all nodes: capability record v1 (OS, toolchains), `GET /v1/peers/capabilities`, and `requirements` routing |
 | [features/sandbox-runner.md](features/sandbox-runner.md) | Go gateway `POST /v1/runs` + Go node + `p2psandbox`: run commands on a peer with no network, full execution evidence, archive in the artifact registry |
 | [features/dev-images.md](features/dev-images.md) | dev-core sandbox images (Debian 12, UBI 9): git, gcc/g++/make, Python with pytest, Node.js for jobs; release SBOM and signing |
+| [features/probe-jobs.md](features/probe-jobs.md) | Go gateway: toolchain probe jobs check a runner's claimed toolchains before runs with requirements go to it (`GATEWAY_RUN_PROBE`) |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
 | [configuration/deploy-compose.md](configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |

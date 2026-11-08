@@ -31,6 +31,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run -
 | `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key for HTTP-registered nodes (not used by attached nodes) |
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | `true`, `false` | `false` | no | gateway, smoke | `true`: the node gets no work until approved; the smoke then tests approval ([features/node-approval.md](../features/node-approval.md)) |
 | `GATEWAY_EXEC` | `off`, `admin`, `all` | `off` | no | gateway | Who may call `POST /v1/runs` ([features/sandbox-runner.md](../features/sandbox-runner.md)). `off` answers 404. Secure value: `off`, or `admin` outside a test |
+| `GATEWAY_RUN_PROBE` | `on`, `off` | `on` | no | gateway | With runs on, probe each runner's claimed toolchains and match run `requirements` only on what the probe confirmed ([features/probe-jobs.md](../features/probe-jobs.md)). `off` matches the self-reported record. Secure value: `on` (CWE-345) |
 | `NODE_LANG` | `python`, `go`, `rust`, `typescript`, `cpp` | `python` | no | node | Which node image to build and run (`deploy/Dockerfile.node.<lang>`). The sandbox needs `go` |
 | `P2P_MODEL` | model tag | `mock-model:1b` | no | mock-ollama, node, smoke | The model the mock serves and the node allows |
 | `P2P_NODE_PLATFORM` | `auto`, `off`, absolute path | `auto` | no | node | Capability record v1 ([features/peer-capabilities.md](../features/peer-capabilities.md)); a routing hint only |

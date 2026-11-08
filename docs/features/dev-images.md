@@ -1,7 +1,8 @@
 # Developer sandbox images (dev-core)
 
 Platform roadmap phase 4 ([platform-roadmap.md](../platform-roadmap.md) sections 5 and 8). Status on 2026-11-08: the
-Debian 12 and UBI 9 `dev-core` images are written and in the release image list; probe jobs are not built yet.
+Debian 12 and UBI 9 `dev-core` images are written and in the release image list; the gateway probes each runner's
+claimed toolchains before routing runs with requirements to it ([probe-jobs.md](probe-jobs.md)).
 
 ## 1. Overview
 
@@ -37,10 +38,12 @@ flowchart LR
    the image and writes a capability record v1 ([peer-capabilities.md](peer-capabilities.md)) with the image tag
    (`P2P_SANDBOX_IMAGE_TAG`, set in each Dockerfile).
 2. The node sends that record to the gateway inside its `sandbox` record.
-3. A run may carry `requirements`, for example
+3. The gateway sends the runner a probe job (`python3 --version`, `node --version`, `gcc --version`, `command -v make`
+   and so on) and keeps the part of the record the output confirms ([probe-jobs.md](probe-jobs.md)).
+4. A run may carry `requirements`, for example
    `{"languages": ["python>=3.12", "javascript>=22"], "tools": ["pytest", "make"]}`. The gateway sends the run only to
-   a runner whose record meets them; otherwise it answers 503 and names the requirements.
-4. The job runs in the workspace (`/work`, a tmpfs mounted `exec,nosuid,nodev`) with the image's tools on its fixed
+   a runner whose confirmed record meets them; otherwise it answers 503 and names the requirements.
+5. The job runs in the workspace (`/work`, a tmpfs mounted `exec,nosuid,nodev`) with the image's tools on its fixed
    `PATH`.
 
 Files:
@@ -67,7 +70,8 @@ rlimits and cgroup limits ([sandbox-runner.md](sandbox-runner.md) section 3).
 | A user cannot tell what is in an image | `scripts/release.py package` writes an SPDX and a CycloneDX SBOM per image; `publish` signs each pushed digest with cosign and attaches the SBOM as a signed attestation | NIST SP 800-161, CISA SBOM, SLSA provenance |
 | More tools mean more ways to attack the host | The tools run inside the same container limits. A compiler or interpreter does not give a capability or a network: the controls are in the kernel and Docker settings, not in the absence of tools | CIS Docker 5.x, NIST SC-39 |
 | A job writes a setuid program and runs it | The workspace is `nosuid`, and `no-new-privileges` is set | CWE-250, CIS Docker 5.25 |
-| A dishonest peer claims the toolkit but runs something else | The record stays `self_reported`; evidence shows what ran. Probe jobs (phase 4, not built) and signed images will raise this | CWE-345 |
+| A runner's record claims toolchains its jobs cannot use | The gateway's probe job checks the record, and runs with requirements match only what it confirmed ([probe-jobs.md](probe-jobs.md)) | CWE-345, NIST AC-3 |
+| A dishonest peer claims the toolkit but runs something else | A dishonest peer can fake the probe too, so the confirmed view is labelled `probed`, not verified; evidence shows what ran. Signed images will raise this | CWE-345 |
 
 These are engineering controls, not a compliance claim; formal compliance needs an assessment.
 
@@ -129,7 +133,8 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
   (snapshot.debian.org) would make the Debian build reproducible; not done yet.
 - **Node.js on UBI is the upstream binary, not Red Hat's RPM.** It is the same digest-pinned binary as on Debian. The
   UBI `nodejs` module streams would give Red Hat's build and errata.
-- **No probe jobs yet.** The toolkit claim is self-reported (see section 3).
+- **The probe catches stale records, not lies.** A dishonest peer can fake its probe answer ([probe-jobs.md](probe-jobs.md)
+  section 6); signed image manifests are not built yet.
 - **Images are larger** (the toolchains). They are opt-in; the base runner stays the default.
 - **Only x86-64 has been built so far.** The bases also exist for arm64.
 

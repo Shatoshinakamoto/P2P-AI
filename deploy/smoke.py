@@ -210,6 +210,25 @@ def check_runs(uk):
     check("a shell string instead of argv is refused (400)", s == 400, (s, raw[:200]))
 
 
+def check_probe(uk):
+    """Toolchain probe (docs/features/probe-jobs.md, platform roadmap phase 4). The gateway ran
+    its own fixed probe job on the runner and confirmed the runner's record. Security: runs with
+    requirements are matched only against what the probe confirmed (CWE-345), and the listing
+    labels it "probed", never "verified"."""
+    st = {}
+    for _ in range(60):
+        s, raw = call("GET", "/v1/peers/capabilities", uk)
+        data = js(raw).get("data") or []
+        sb = (data[0].get("sandbox") if data and isinstance(data[0], dict) else None) or {}
+        st = sb.get("probe") or {}
+        if st.get("state") in ("passed", "partial", "failed", "off"):
+            break
+        time.sleep(1)
+    check("gateway probe confirmed the runner's toolchains (passed, labelled probed)",
+          st.get("state") == "passed" and st.get("os_confirmed") is True
+          and (st.get("platform") or {}).get("verification") == "probed", st)
+
+
 def check_dev_core(uk):
     """dev-core sandbox image (docs/features/dev-images.md, platform roadmap phase 4). Runs route
     by the runner's own capability record, and the toolchains it reports really work offline:
@@ -332,6 +351,7 @@ def main() -> int:
                     check_platform(uk, body)
                     if SANDBOX:
                         check_runs(uk)
+                        check_probe(uk)
                         if SANDBOX_DEV_CORE:
                             check_dev_core(uk)
     finally:

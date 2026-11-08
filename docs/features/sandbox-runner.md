@@ -84,6 +84,10 @@ record reports `network: "none"`, whose runner limits cover `wall_s` and the num
 record meets `requirements` ([peer-capabilities.md](peer-capabilities.md)), and that has no run in progress. Among those
 it takes the least busy. There is no fallback: no match is a `503`.
 
+With `GATEWAY_RUN_PROBE=on` (the default), `requirements` are matched only against what the gateway's own toolchain
+probe of that runner confirmed, not against the record as written; a runner whose probe is still pending or failed
+matches no requirements ([probe-jobs.md](probe-jobs.md)). Runs without `requirements` are not affected.
+
 ### Answer
 
 ```json
@@ -121,7 +125,7 @@ says why (`quota`, `too_large`, `type`, `unavailable`).
 | 413 | Body over `GATEWAY_RUN_MAX_REQUEST_BYTES` |
 | 429 | Per-key rate or concurrency limit |
 | 502 | The peer refused the job for another reason, went offline, or its answer did not validate |
-| 503 | No peer meets the request, all matching peers are busy, or `GATEWAY_RUN_MAX_CONCURRENT` runs are in flight |
+| 503 | No peer meets the request, all matching peers are busy, the runners that claim the requirements are still being probed, or `GATEWAY_RUN_MAX_CONCURRENT` runs are in flight |
 | 504 | No answer within `wall_s` + 60 s |
 
 ## 3. How it is secure
@@ -246,7 +250,8 @@ Any other field is a `400`.
 |---|---|
 | `POST /v1/runs` answers 404 | `GATEWAY_EXEC` is `off` (the default). Set `admin` or `all`; it needs `GATEWAY_NODE_LISTEN` |
 | 503 "no sandbox peer is available" | No attached peer advertises a runner. Check the node has `P2P_NODE_SANDBOX_SOCKET`, the runner is healthy, and wait up to 30 s (the node re-sends its capabilities when the runner appears). The gateway logs `sent an invalid sandbox record` when the record was refused, for example `network is not none` |
-| 503 with the requirements in the message | The runner's platform record does not meet them; see `GET /v1/peers/capabilities` and the runner's `p2psandbox --check` output |
+| 503 with the requirements in the message | The runner's platform record does not meet them, or its toolchain probe did not confirm them; see `sandbox.probe` in `GET /v1/peers/capabilities` ([probe-jobs.md](probe-jobs.md)) and the runner's `p2psandbox --check` output |
+| 503 "still being probed" | The runner just started and its toolchain probe is in flight; retry after `Retry-After` |
 | 503 "every matching sandbox peer is busy" | Each runner takes one job at a time; retry after `Retry-After` |
 | Runner exits 2 at start | Read its log line: running as root, not PID 1 (remove `init: true`), network present (use `network_mode: none`), or a missing gateway key file |
 | Runner exits 3 | A job replaced its socket. The container must be restarted; investigate the job that ran last |

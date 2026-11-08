@@ -68,6 +68,10 @@ services:
       # POST /v1/runs (docs/features/sandbox-runner.md): "off" (default) answers 404; "all" lets
       # any API key run jobs in an attached node's sandbox runner; "admin" only the admin key.
       GATEWAY_EXEC: ${GATEWAY_EXEC:-off}
+      # SECURITY: with runs on, the gateway probes each runner's claimed toolchains with its own
+      # fixed job and routes runs with requirements only on what the probe confirmed
+      # (docs/features/probe-jobs.md). "off" routes on the self-reported record (CWE-345).
+      GATEWAY_RUN_PROBE: ${GATEWAY_RUN_PROBE:-on}
     # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5); same values as docker-compose.yml.
     mem_limit: 512m
     memswap_limit: 512m

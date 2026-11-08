@@ -348,7 +348,7 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string) (peerID, 
 	}
 	sort.Strings(ids)
 	var best *attachedPeer
-	busy := false
+	busy, waiting := false, false
 	for _, id := range ids {
 		p := a.peers[id]
 		// SECURITY: only approved, routed (p.node != nil), live peers with a no-network runner
@@ -356,7 +356,13 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string) (peerID, 
 		if p.node == nil || p.sandbox == nil || a.now().Sub(p.lastSeen) > offline || !peerServesOrigin(p.caps, origin) {
 			continue
 		}
-		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps || (rr.req != nil && !rr.req.Meets(p.sandbox.Platform)) {
+		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps {
+			continue
+		}
+		// SECURITY: with probing on, requirements match only what the runner's toolchain probe
+		// confirmed (probe.go); a runner not probed yet matches none (deny by default, CWE-345).
+		if plat, wait := a.routingPlatform(p, rr.req); rr.req != nil && !rr.req.Meets(plat) {
+			waiting = waiting || wait
 			continue
 		}
 		if p.runs > 0 {
@@ -372,6 +378,8 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string) (peerID, 
 		switch {
 		case busy:
 			err = newErr(503, "every matching sandbox peer is busy", "no_capacity")
+		case waiting:
+			err = newErr(503, "the sandbox peers that claim the requirements ("+rr.req.Describe()+") are still being probed", "no_capacity")
 		case rr.req != nil:
 			err = newErr(503, "no sandbox peer meets the requirements ("+rr.req.Describe()+")", "no_capacity")
 		default:
@@ -756,6 +764,9 @@ func validRunConfig(c *Config) error {
 	}
 	if c.RunMaxConcurrent < 1 || c.RunMaxConcurrent > 64 {
 		return errors.New("GATEWAY_RUN_MAX_CONCURRENT must be 1-64")
+	}
+	if c.RunProbe != "on" && c.RunProbe != "off" {
+		return errors.New("GATEWAY_RUN_PROBE must be on or off")
 	}
 	return nil
 }

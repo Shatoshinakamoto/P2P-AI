@@ -1,3 +1,16 @@
+## 2026-11-08 — Toolchain probe jobs: runs with requirements use only what the gateway checked
+- **Type:** hardening, and accepted risk
+- **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity), CWE-78 (OS command injection, prevented), CWE-770 (resource allocation without limits, prevented). No CVE.
+- **Severity:** not scored. Before this change a runner's toolchain record was used for routing exactly as the peer wrote it; a stale or wrong record sent runs to a runner that could not do them. No access was ever granted by a record.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/probe.go`, `probe_test.go` (new), `runs.go`, `node_attach.go`, `server.go`, `config.go`, `runs_test.go`; `deploy/compose.yml`, `deploy/smoke.py`, `P2P-AI-Gateways/.env.example`.
+- **What changed:** the gateway sends each routed runner a probe job of fixed commands when its record is new or changed, keeps the part of the record the output confirms, and matches run requirements only against that part (`GATEWAY_RUN_PROBE=on`, the default). Tool names reach the probe only as positional arguments to a fixed script. The answer is re-validated like any run, may use only the normal body limit, and at most 8 probes run at once; busy runners are retried for at most 5 minutes. Unapproved peers are not probed. The sandbox part of `GET /v1/peers/capabilities` is shown only to keys that may start runs. A run's slot now survives a node's re-authentication.
+- **Why it is secure now:** deny by default for requirement routing (NIST AC-3, CWE-345); fixed commands with no shell parsing of record data (CWE-78); bounded answers, concurrency and retries (CWE-400, CWE-770); no work before approval (AC-3); least information in the listing (AC-6); one log line per probe without output (AU-2, AU-3, CWE-532, CWE-117).
+- **Accepted risks:**
+  - A dishonest peer can fake its probe answer. The probe catches stale and misconfigured records, not malicious ones; the level is `probed`, not verified. `TODO(security)`: signed toolchain manifests for official images (roadmap section 3, item 2).
+  - Distro and OS version are not probed; they are kept as claimed when the OS family and architecture match.
+  - The node's own platform record (chat requirements) is not probed: only a sandbox runner can run the probe.
+- **Verification (2026-11-08, cloud Linux container):** `go vet ./...` and `go test -race ./...` pass, with 6 new probe tests (hostile answers, approval, access, size bound, off). Cloud Docker stack with the Go node: base runner 25/25 and dev-core Debian 12 stand-in 31/31, probe `passed` in both. `govulncheck` was not run (vuln.go.dev is blocked in the container); no dependency was added.
+
 ## 2026-11-08 — dev-core sandbox images: tools from pinned, signed or hash-locked sources
 - **Type:** hardening (supply chain) and accepted risk
 - **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-1357 (reliance on insufficiently trustworthy components), CWE-250 (unnecessary privileges). No CVE.

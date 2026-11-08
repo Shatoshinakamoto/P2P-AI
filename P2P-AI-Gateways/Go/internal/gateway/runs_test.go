@@ -383,6 +383,8 @@ func TestRunsEndToEnd(t *testing.T) {
 	ae := setupAttach(t, func(c *Config) {
 		c.Exec, c.MaxBodyBytes, c.AttachmentDir = "all", 64<<10, t.TempDir()
 		c.KeyRateRPS, c.KeyRateBurst = 1000, 1000 // this test makes more calls than the default burst
+		// Requirements match the self-reported record here; probe_test.go covers probing.
+		c.RunProbe = "off"
 	})
 	f := newFakeNode(t, ae)
 	f.attach(enroll)

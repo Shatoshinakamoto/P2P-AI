@@ -1,7 +1,8 @@
 # Peer capability records and requirements routing
 
 **Status:** implemented 2026-11-08 (platform roadmap phase 2, [platform-roadmap.md](../platform-roadmap.md) section 3).
-Go gateway and all five nodes. Probe jobs that check a claim are not built yet (see Limitations).
+Go gateway and all five nodes. Probe jobs check a sandbox runner's record before runs with requirements go to it
+([probe-jobs.md](probe-jobs.md)); the node's own record stays self-reported (see Limitations).
 
 ## 1. Overview
 
@@ -169,7 +170,10 @@ CVE check: not applicable (nothing added or upgraded), 2026-11-08.
 
 ## 6. Limitations and known risks
 
-- **Self-reported only.** No probe job checks a claim yet, and image digests are not checked against signed manifests.
+- **Self-reported only, except for sandbox runs.** A sandbox runner's record is checked by a probe job before runs
+  with requirements go to it ([probe-jobs.md](probe-jobs.md)), and those runs match only what the probe confirmed. The
+  node's own record (used for chat requirements) is not probed, and image digests are not checked against signed
+  manifests.
   Both are phase 4 (MASTER-TODO section 11). Until then, treat the record as a hint.
 - **Node image, not a sandbox.** The record describes the node's own image. Code does not run there: the sandbox runner
   (phase 3) will have its own record. Today the Python image reports Python, the TypeScript image reports Node.js, and
