@@ -350,6 +350,8 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = a.commandResult(w, r, ip)
 	case m == "GET" && strings.HasPrefix(p, "/v1/node/files/"):
 		e = a.fetchFile(w, r, ip) // workspace copies (node_workspace.go)
+	case m == "POST" && p == "/v1/node/files":
+		e = a.receiveFile(w, r, ip) // changes coming back (node_workspace_delta.go)
 	default:
 		e = newErr(404, "not found", "not_found")
 	}
