@@ -8,6 +8,7 @@
 - The seven `apt-get` steps in `deploy/Dockerfile.gateway.{python,rust,typescript}`, `deploy/Dockerfile.node.{rust,cpp}` (build and runtime) and `distributed-ai-model-network/Dockerfile` (builder and runtime) use the script with `ARG APT_SNAPSHOT=20261107T000000Z`. Ubuntu builds bind-mount the CA bundle of the digest-pinned `alpine:3.24` image for that step, because the Ubuntu snapshot service is HTTPS-only and the Ubuntu base has no CA certificates.
 - `deploy/Dockerfile.node.go` no longer runs `apk add ca-certificates gcompat libgcc`: the node binary is static (`CGO_ENABLED=0`) and the Alpine base already has the CA bundle.
 - [features/ci-security-scanning.md](features/ci-security-scanning.md): the limitation about unpinned OS packages now describes the snapshot and when to move it.
+- [features/release-process.md](features/release-process.md): moving the snapshot date is step 4 of "Before testing", and the pin check and the two Compose files added since are in the G0 gates.
 - [MASTER-TODO.md](MASTER-TODO.md) section 9: "Pin or otherwise control OS packages" ticked.
 
 ### Removed

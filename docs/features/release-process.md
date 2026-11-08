@@ -60,6 +60,11 @@ but a separate clone keeps your `.env` and volumes out of it).
 2. `git grep -nE '^(<<<<<<< |=======$|>>>>>>> )'` prints nothing (no merge markers).
 3. Pick the version (`vMAJOR.MINOR.PATCH`, or `-rc.N` for a candidate) and write its
    `docs/CHANGELOG.md` section.
+4. Move the OS package snapshot to a recent date, so the images get the distributions' security
+   fixes, and commit it through a PR like any change
+   ([files/os-package-pinning.md](../files/os-package-pinning.md)):
+   `python3 -I scripts/check-dockerfile-pins.py --bump-snapshot <YYYYmmdd>T000000Z`.
+   The scan in 4.5 shows whether the date was recent enough.
 
 ### 4.2 G0: static and unit gates (what CI's `lint`, `component-*` and `security` jobs did)
 
@@ -68,10 +73,14 @@ python3 scripts/p2p.py test                      # every component's unit tests 
 python3 -I scripts/test_compose_hardening_check.py
 python3 -I scripts/test_release.py
 python3 -I scripts/test_p2p_network_check.py
+python3 -I scripts/test_check_dockerfile_pins.py
+python3 -I scripts/check-dockerfile-pins.py      # digests, snapshot-pinned OS packages, hashed locks
 python3 -I scripts/compose-hardening-check.py --placeholders -f docker-compose.yml \
-  --profile p2p-node --profile p2p-test --profile test --profile cache --profile direct-ollama --profile init
+  --profile p2p-node --profile p2p-test --profile test --profile cache --profile direct-ollama --profile init \
+  --profile postgres
 python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test
 python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml --profile init
+python3 -I scripts/compose-hardening-check.py --placeholders --allow-public-ports -f deploy/gateway/compose.yml
 ```
 
 ### 4.3 Secret and dependency scans
