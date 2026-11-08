@@ -1,3 +1,18 @@
+## 2026-11-08 - OS packages pinned to a dated archive snapshot
+
+### Added
+- `deploy/apt-install-pinned.sh`: installs Debian and Ubuntu packages from `snapshot.debian.org` / `snapshot.ubuntu.com` at the `APT_SNAPSHOT` date, verifies them with the distribution keyring as usual, records every installed package in `/usr/share/p2p-ai/apt-packages.txt` and restores the base image's apt configuration. Documented in [files/os-package-pinning.md](files/os-package-pinning.md).
+- `scripts/check-dockerfile-pins.py` and its 11 unit tests, run in the CI `security-scans` job: fails on an image without a digest (`FROM`, `COPY --from`, `RUN --mount from=`), apt outside the script, `apk add` without versions, pip without hashes, `npm install`, `curl | sh` and a missing snapshot date. `--bump-snapshot` moves the date in every Dockerfile. Documented in [commands/check-dockerfile-pins.md](commands/check-dockerfile-pins.md).
+
+### Changed
+- The seven `apt-get` steps in `deploy/Dockerfile.gateway.{python,rust,typescript}`, `deploy/Dockerfile.node.{rust,cpp}` (build and runtime) and `distributed-ai-model-network/Dockerfile` (builder and runtime) use the script with `ARG APT_SNAPSHOT=20261107T000000Z`. Ubuntu builds bind-mount the CA bundle of the digest-pinned `alpine:3.24` image for that step, because the Ubuntu snapshot service is HTTPS-only and the Ubuntu base has no CA certificates.
+- `deploy/Dockerfile.node.go` no longer runs `apk add ca-certificates gcompat libgcc`: the node binary is static (`CGO_ENABLED=0`) and the Alpine base already has the CA bundle.
+- [features/ci-security-scanning.md](features/ci-security-scanning.md): the limitation about unpinned OS packages now describes the snapshot and when to move it.
+- [MASTER-TODO.md](MASTER-TODO.md) section 9: "Pin or otherwise control OS packages" ticked.
+
+### Removed
+- The `p2p-ai-model-network/gateway/Dockerfile` exception in the checker (that Dockerfile was deleted with the legacy gateway).
+
 ## 2026-11-08 - Nodes: PR #44 run on the owner's Windows PC; three Rust tests made host-independent
 
 ### Fixed

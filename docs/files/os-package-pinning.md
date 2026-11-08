@@ -1,0 +1,179 @@
+# OS package pinning (`deploy/apt-install-pinned.sh`, `ARG APT_SNAPSHOT`)
+
+## What it is
+
+Every Debian or Ubuntu package that a Dockerfile in this repository installs comes from the
+distribution's archive **as it was at one fixed date**, the `APT_SNAPSHOT` build argument. The same
+Dockerfile and the same date always install the same package versions, so an image can be rebuilt
+and checked, and a package update only reaches the images through a reviewed change of the date
+(SLSA build reproducibility, NIST SP 800-53 CM-2 baseline configuration, NIST SP 800-218 PS.3,
+CWE-494). Before 2026-11-08 the Dockerfiles ran `apt-get install` against the live archive, so
+two builds of the same commit could differ; that was an accepted risk in
+[SECURITY-LOG.md](../SECURITY-LOG.md) (2026-11-02).
+
+| Part | Where | Read by |
+|---|---|---|
+| The installer | `deploy/apt-install-pinned.sh` | every Dockerfile that installs Debian/Ubuntu packages, at build time (bind-mounted, never copied into an image) |
+| The date | `ARG APT_SNAPSHOT=<YYYYmmddTHHMMSSZ>` before the first `FROM` of each such Dockerfile, plus `ARG APT_SNAPSHOT` in each stage that uses it | `docker build`, `docker compose build`, `scripts/release.py build` |
+| The check | `scripts/check-dockerfile-pins.py` ([commands/check-dockerfile-pins.md](../commands/check-dockerfile-pins.md)) | CI (`security-scans` job), maintainers, the release procedure |
+| The record | `/usr/share/p2p-ai/apt-packages.txt` inside each image (`<package> <version>` per line, every installed package) | people and scanners checking an image; trivy and syft also read the dpkg database |
+
+Alpine-based images (Go gateway, Go node, ingress, web) install nothing from the package index:
+their Alpine base, pinned by digest, already contains everything they need, including the CA
+bundle. The check rejects any `apk add` without an exact version.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Dockerfile: ARG APT_SNAPSHOT] --> B[RUN --mount script and CA bundle]
+  B --> C[rewrite apt sources to snapshot.debian.org / snapshot.ubuntu.com at that date]
+  C --> D[apt-get update: InRelease signature checked with the base image's keyring]
+  D --> E[apt-get install --no-install-recommends: package hashes checked]
+  E --> F[write /usr/share/p2p-ai/apt-packages.txt]
+  F --> G[restore the base image's sources and apt settings, remove apt lists]
+```
+
+1. The Dockerfile bind-mounts the installer for one `RUN` step (BuildKit `RUN --mount`), so the
+   script is not left in an image layer.
+2. The script checks `APT_SNAPSHOT` (`20YYmmddTHHMMSSZ` or `live`) and every package name against
+   allow-lists, then reads `/etc/os-release`.
+3. Debian (`python:3.13-slim` = trixie, `node:22-bookworm-slim` = bookworm): the `URIs:` lines of
+   `/etc/apt/sources.list.d/debian.sources` become
+   `http://snapshot.debian.org/archive/debian/<date>/` and `.../debian-security/<date>/`.
+   Ubuntu (`ubuntu:26.04`): they become `https://snapshot.ubuntu.com/ubuntu/<date>/`. The script
+   refuses to continue if any `URIs:` line still points somewhere else.
+4. `apt-get update` and `apt-get install -y --no-install-recommends <packages>` run against the
+   snapshot. apt verifies the `InRelease` signature with the distribution keyring of the
+   digest-pinned base image, and every index and package against the hashes in it.
+5. The package list is written, the apt lists are deleted, and the original sources file and apt
+   settings are put back, so the image carries no snapshot or `Valid-Until` setting.
+
+The Dockerfile form (Ubuntu, which also needs the CA mount):
+
+```dockerfile
+ARG APT_SNAPSHOT=20261107T000000Z
+FROM ubuntu:26.04@sha256:<digest>
+ARG APT_SNAPSHOT
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:<digest>,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh ca-certificates
+```
+
+Debian images use the same `RUN` without the second `--mount`. The build context must be the
+repository root (all Compose files and `scripts/release.py` already build that way).
+
+## How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| A rebuild silently picks up different (or malicious, if a mirror is compromised) package versions | Fixed snapshot date in the reviewed Dockerfile; the check fails on any other apt path | SLSA, NIST CM-2, CM-14, CIS Docker 4.7, CWE-494 |
+| Tampered packages or metadata in transit or on the snapshot server | apt's signature check (`InRelease`, distribution keyring from the digest-pinned base) and per-file hashes; nothing disables them | NIST SI-7, CWE-345, CWE-494 |
+| Debian over plain HTTP | Same as the base images' own `deb.debian.org` sources: integrity comes from the signatures above, not from the transport. Contents of a public archive are not secret | NIST SC-8 (integrity via signatures) |
+| Ubuntu: no CA certificates in the base, so HTTPS cannot be verified | The CA bundle of the digest-pinned `alpine:3.24` image is bind-mounted for that step and given to apt with `Acquire::https::CAInfo`. TLS verification stays on; without the bundle the script stops instead of falling back | NIST SC-8, SC-23; CWE-295 avoided |
+| Replay of old metadata | **SECURITY-WARNING:** `Acquire::Check-Valid-Until "false"` during the install, because a snapshot's Release files are older than their `Valid-Until` by design. The date is chosen on purpose and fixed in the Dockerfile, the signature check stays on, and the setting is removed before the step ends. A stale date is caught by the trivy release gate | NIST SI-2, RA-5 |
+| A stale date leaves known vulnerabilities in | The date is bumped at every release (`--bump-snapshot`), and `scripts/release.py scan` and the CI image scan fail on fixable HIGH/CRITICAL findings, which forces a bump | NIST SI-2, SSDF RV.1 |
+| Injection through the date or package names | Allow-lists in the script (`20[0-9]{6}T[0-9]{6}Z`, Debian package-name syntax) and in `--bump-snapshot`; the script never `eval`s | CWE-78, CWE-88 |
+| Extra software in the image | `--no-install-recommends`, apt lists removed; the Go node installs nothing | NIST CM-7, CIS Docker 4.3 |
+
+## Entries
+
+What each Dockerfile installs and why. Requested by the maintainer's production-readiness to-do
+(MASTER-TODO section 9, "Pin or otherwise control OS packages"); all entries were moved to the
+snapshot on 2026-11-08 with `APT_SNAPSHOT=20261107T000000Z`. The exact versions of every installed
+package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
+
+| Dockerfile | Stage | Base | Packages | Why |
+|---|---|---|---|---|
+| `deploy/Dockerfile.gateway.python` | runtime | python:3.13-slim (Debian trixie) | `wget`, `ca-certificates` | `wget` is the Compose health check; CA bundle for outgoing TLS |
+| `deploy/Dockerfile.gateway.rust` | runtime | ubuntu:26.04 | `wget`, `ca-certificates` | the health check; CA bundle for outgoing TLS |
+| `deploy/Dockerfile.gateway.typescript` | runtime | node:22-bookworm-slim (Debian bookworm) | `wget` | the health check |
+| `deploy/Dockerfile.node.rust` | runtime | ubuntu:26.04 | `ca-certificates` | CA bundle for the node's TLS to the gateway |
+| `deploy/Dockerfile.node.cpp` | build | ubuntu:26.04 | `cmake`, `ninja-build`, `g++`, `ca-certificates`, `libssl-dev` | compiler and OpenSSL headers; build stage only, not shipped |
+| `deploy/Dockerfile.node.cpp` | runtime | ubuntu:26.04 | `libstdc++6`, `libgcc-s1`, `zlib1g`, `libssl3`, `ca-certificates` | shared libraries of the node binary; CA bundle |
+| `distributed-ai-model-network/Dockerfile` | builder | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | build and CTest (python3 runs the interop test); CA bundle for CMake's hash-checked downloads; not shipped |
+| `distributed-ai-model-network/Dockerfile` | runtime | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime for mTLS; CA bundle |
+
+Removed on 2026-11-08: `apk add ca-certificates gcompat libgcc` in `deploy/Dockerfile.node.go`. The
+Go node is built with `CGO_ENABLED=0` (a static binary needs no libc compatibility layer), and the
+Alpine base already has `ca-certificates-bundle`.
+
+The bootstrap CA image is `alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a`,
+the same digest the Go gateway, Go node and ingress images use. Only its
+`/etc/ssl/certs/ca-certificates.crt` is mounted, read-only, for the install step.
+
+Exceptions (`EXCEPTIONS` in `scripts/check-dockerfile-pins.py`): none. The last one, the legacy
+`p2p-ai-model-network/gateway/Dockerfile`, was deleted with that gateway on 2026-11-08.
+
+## How to change it
+
+Who approves: a maintainer reviews every change to this page, the script, an `ARG APT_SNAPSHOT`
+line or a package list, like any Dockerfile change. A new package needs a reason in the table above.
+
+**Move the date (at every release, and whenever a scan reports a fixable OS finding):**
+
+1. Pick a recent UTC time, normally the start of the current or previous day, for example
+   `20261201T000000Z`. Both snapshot services keep past states of the archive, so the same date
+   keeps working for later rebuilds.
+2. `python3 -I scripts/check-dockerfile-pins.py --bump-snapshot 20261201T000000Z`
+3. Rebuild and scan: `scripts/release.py build`, `package` and `scan` (or `docker compose build`
+   and the trivy commands in [features/ci-security-scanning.md](../features/ci-security-scanning.md)),
+   then run the Docker tests in [features/release-process.md](../features/release-process.md).
+4. Commit the date change with the scan result in the CHANGELOG and SECURITY-LOG.
+
+**Add a package:** add it to the script call in the Dockerfile (`sh /tmp/apt-install-pinned.sh
+pkg1 pkg2`), add a row to the table above with the reason and date, and rebuild. Do not add a second
+apt source; the script stops if a source is not the snapshot.
+
+**Remove a package:** delete it from the call and its row here.
+
+**New Dockerfile:** copy the `ARG` and `RUN --mount` lines from an existing Dockerfile on the same
+base. The check (D2, D7) fails until both are there.
+
+**Emergency rebuild without the snapshot service:** `docker build --build-arg APT_SNAPSHOT=live ...`
+uses today's live archive and prints a warning. **SECURITY-WARNING:** the versions are then not
+pinned or reproducible; use it only to ship an urgent fix while the snapshot service is down, never
+commit `live` (check D7 fails on it), and rebuild with a dated snapshot afterwards.
+
+## Risks of misconfiguring it
+
+* **An old date** keeps old packages with known vulnerabilities. The release scan fails on fixable
+  HIGH/CRITICAL findings; do not skip the bump.
+* **`live` or no `ARG`**: builds float with the archive again. Caught by check D7.
+* **Copying the installer with `COPY` instead of the bind mount** leaves it in a layer (harmless
+  but untidy); a `COPY` of the CA bundle would leave a second, unmanaged CA bundle in `/tmp`.
+* **Dropping the CA mount** on an Ubuntu base: the script stops with
+  `Ubuntu snapshots need HTTPS: COPY a CA bundle to /tmp/apt-bootstrap-ca.crt`. Never "fix" this
+  by turning off TLS verification.
+* **Pointing the CA mount at an unpinned image** would let a re-pushed tag change which CAs are
+  trusted for that step. Check D1 rejects it.
+
+## Limitations
+
+* Needs BuildKit (`RUN --mount`): the default in Docker Engine 23+, Docker Desktop and
+  `docker compose`. Podman/Buildah also support `RUN --mount` (check your version). The legacy
+  builder (`DOCKER_BUILDKIT=0`) cannot build these Dockerfiles.
+* Ubuntu on arm64 uses `ports.ubuntu.com`, which the script does not rewrite: it stops with
+  `could not point ... at the snapshot` (fails closed). The released images are amd64 today
+  (multi-arch is a MASTER-TODO item). Debian snapshots cover every architecture.
+* Packages that come with a base image are pinned by the base image digest, not by this snapshot;
+  they change only when Dependabot proposes a new digest.
+* A build needs the snapshot service. If it is down, the build fails (closed); retry later or use
+  the emergency `live` build above.
+* Language package managers (pip, npm, cargo, Go modules) are pinned by their own locks, not by
+  this page: [files/deploy-requirements.md](deploy-requirements.md), `package-lock.json`,
+  `Cargo.lock`, `go.sum`.
+
+## Troubleshooting
+
+* `apt-install-pinned: APT_SNAPSHOT must be YYYYmmddTHHMMSSZ or live`: the `ARG` is missing from
+  the stage (add `ARG APT_SNAPSHOT` after its `FROM`) or has a typo.
+* `Ubuntu snapshots need HTTPS: COPY a CA bundle to /tmp/apt-bootstrap-ca.crt`: add the second
+  `--mount` shown above.
+* `Release file ... is not valid yet`: the date is in the future, or the build machine's clock is
+  wrong.
+* `404 Not Found` or `Unable to locate package`: the package did not exist in the archive at that
+  date (new package, or the date is before it was published). Move the date forward.
+* `SSL connection failed: certificate verify failed`: the CA mount points at the wrong file or the
+  bundle is empty.
+* `the --mount option requires BuildKit`: enable BuildKit (`DOCKER_BUILDKIT=1`) or use Docker 23+.

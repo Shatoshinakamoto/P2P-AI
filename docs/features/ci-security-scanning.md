@@ -97,8 +97,8 @@ Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 * The scanner hashes were copied from each release's own checksums file, so they prove the archive has not changed since 2026-11-02 (trust on first use). They do not prove who built it. TODO(security): verify trivy's cosign signature and gitleaks' signed checksums as well.
 * The trivy vulnerability database is fetched at run time and is not pinned. A database outage or rate limit makes the scan step fail (closed), and a re-run usually fixes it.
 * `scripts/ci-install-scanners.sh` supports Linux x86_64 only.
-* Digest pins freeze OS packages at pin time. Security fixes arrive only when the digest is bumped (Dependabot monthly, or by hand when trivy reports a fixable finding).
-* `apt-get` and `apk` packages installed inside the Dockerfiles (for example `libssl3t64` in the runtime image) come from the distro mirrors at build time and are not version-pinned. Trivy scans the result.
+* Digest pins freeze the base images' own OS packages at pin time. Security fixes arrive only when the digest is bumped (Dependabot monthly, or by hand when trivy reports a fixable finding).
+* Packages the Dockerfiles install (for example `libssl3t64` in the runtime image) come from the distribution's archive snapshot at the `APT_SNAPSHOT` date ([files/os-package-pinning.md](../files/os-package-pinning.md)), so their fixes arrive when that date is moved, at every release (`scripts/check-dockerfile-pins.py --bump-snapshot`). A fixable finding in one of them means the date is due.
 * (Closed 2026-11-08: the unpinned legacy `p2p-ai-model-network/gateway/Dockerfile` was deleted with the legacy gateway.)
 * `dtolnay/rust-toolchain` has no release tags. It is pinned to the commit the `stable` branch pointed at on 2026-11-02, and `toolchain: stable` is passed explicitly.
 * Secret scanning covers git content only. It does not cover CI logs, artifacts or container layers.
