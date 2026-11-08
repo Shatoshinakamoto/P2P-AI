@@ -498,3 +498,70 @@ func TestClamdScan(t *testing.T) {
 		t.Fatalf("unreachable scanner: %v %v", v, err)
 	}
 }
+
+// TestOwnerUsageAndPurge covers the operator purge: only the named owner's sessions go,
+// their staged parts leave the disk, busy sessions are kept and counted, and the usage
+// report counts reserved bytes only for sessions that still hold them.
+func TestOwnerUsageAndPurge(t *testing.T) {
+	m, dir := newTestManager(t, testLimits())
+	content := textContent(1000)
+	open, _ := m.Create(CreateRequest{OwnerID: "a", Filename: "a.txt", Size: 1000, SHA256: digest(content)})
+	upload(t, m, open, content)
+	busy, _ := m.Create(CreateRequest{OwnerID: "a", Filename: "b.txt", Size: 500, SHA256: digest(content[:500])})
+	done, _ := m.Create(CreateRequest{OwnerID: "a", Filename: "c.txt", Size: 200, SHA256: digest(content[:200])})
+	upload(t, m, done, content[:200])
+	if _, err := m.Complete("a", done.ID, func(a Assembled) (string, error) { _ = os.Remove(a.Path); return "f", nil }); err != nil {
+		t.Fatal(err)
+	}
+	other, _ := m.Create(CreateRequest{OwnerID: "b", Filename: "d.txt", Size: 300, SHA256: digest(content[:300])})
+
+	// The completed session reserves nothing; open ones reserve their declared size.
+	if n, r := m.OwnerUsage("a"); n != 3 || r != 1500 {
+		t.Fatalf("usage a: %d sessions %d bytes", n, r)
+	}
+	if n, r := m.OwnerUsage("nobody"); n != 0 || r != 0 {
+		t.Fatalf("usage nobody: %d %d", n, r)
+	}
+
+	// A part write in progress makes the session busy: it is kept and reported.
+	m.mu.Lock()
+	m.sessions[busy.ID].inflight++
+	m.mu.Unlock()
+	removed, nbusy, err := m.PurgeOwner("a")
+	if err != nil || removed != 2 || nbusy != 1 {
+		t.Fatalf("purge: removed %d busy %d err %v", removed, nbusy, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, open.ID)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("purge left staged parts on disk")
+	}
+	if _, err := m.Get("a", open.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("purged session still visible: %v", err)
+	}
+	if _, err := m.Get("a", busy.ID); err != nil {
+		t.Fatalf("busy session removed: %v", err)
+	}
+	if _, err := m.Get("b", other.ID); err != nil {
+		t.Fatalf("another owner's session removed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, other.ID)); err != nil {
+		t.Fatalf("another owner's staging dir removed: %v", err)
+	}
+
+	// The purge is persisted: a restart does not bring the sessions back.
+	m.mu.Lock()
+	m.sessions[busy.ID].inflight--
+	m.mu.Unlock()
+	if removed, nbusy, err := m.PurgeOwner("a"); err != nil || removed != 1 || nbusy != 0 {
+		t.Fatalf("second purge: %d %d %v", removed, nbusy, err)
+	}
+	m2, err := NewManager(dir, m.limits, m.policy, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := m2.OwnerUsage("a"); n != 0 {
+		t.Fatalf("purged sessions back after restart: %d", n)
+	}
+	if n, _ := m2.OwnerUsage("b"); n != 1 {
+		t.Fatalf("other owner's session lost after restart: %d", n)
+	}
+}

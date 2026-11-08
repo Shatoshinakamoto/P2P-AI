@@ -135,6 +135,63 @@
 - The Docker test's setup step ran outside Docker against the real gateway binary on loopback addresses: CA, certificates, seeds, trust files and three plans signed by the gateway (3 `plan signed` audit lines). The certificates passed `openssl verify` for server and client use and a TLS 1.3 mutual handshake (`openssl s_server`/`s_client`), and a wrong IP was refused. With those files the head accepted `plan-1` and stopped only at the model load (this build has no llama.cpp), refused the tampered plan (`BadSignature`) and the plan for another model (`ModelNotAllowed`), and the worker accepted its files and flags. `docker compose config` passes.
 - Not run: the Docker test itself, any real GGUF model (`P2PGPU_WITH_LLAMA=ON`) and a run between two machines. The cloud environment cannot download llama.cpp or the model.
 
+## 2026-11-08 - Go gateway: retention and data deletion
+
+### Added
+- Retention settings `GATEWAY_FILE_RETENTION_SEC` (uploads) and `GATEWAY_ARTIFACT_RETENTION_SEC` (job outputs registered without their own lifetime). Both default to 0, which keeps files until deleted as before; otherwise 3600 to 315360000 whole seconds, checked at start-up. Workspace files never expire on their own. Documented in [features/retention-and-data-deletion.md](features/retention-and-data-deletion.md).
+- Operator routes (admin key): `GET /v1/admin/keys/{key_id}/data` (what a key holds on this replica), `DELETE /v1/admin/keys/{key_id}/data` (delete its upload sessions, files, artifacts, owned projects with every record, snapshot and session, and its memberships; works for deleted keys; reports `complete` and anything it could not remove), `GET /v1/admin/projects` (metadata of every project, `?owner=`, `?orphaned=1`, `?limit=`, `?offset=`) and `POST /v1/admin/projects/{id}/owner` (give a project to another existing user key).
+
+### Changed
+- `DELETE /v1/admin/keys/{id}` also returns `data_kept`, the data the revoked key still holds.
+- Deleting a project removes its workspace records in one pass and one index write, and logs records it could not remove.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`, with 6 new tests in `admin_data_api_test.go` (admin-only access on all four routes, malformed ids, a full purge with a content file that cannot be removed and a retry, another key's project and a bystander's file surviving, the index reloaded from disk, a project file that cannot be removed, list filters, paging and order, six refused transfer targets, the project cap, quota moving with a transfer, retention settings and expiry of each record kind) and 1 in `internal/uploads` (purge of busy, open and completed sessions, another owner untouched, restart).
+- Mutation checks: 38 of 38 seeded faults make a test fail.
+- The real gateway binary on loopback with the examples from the feature page: a 60 s retention refused at start-up; an upload kept for 86400 s; summary, key delete with `data_kept`, orphan list, transfer (the admin key refused as target), the new owner reading the workspace file, purge (`complete: true`, the upload's content file and the staged session gone, the workspace copy kept), user keys refused with 403; the audit log lines carry ids and counts only.
+
+## 2026-11-08 - Python gateway: the same routes; generation options bounded in Go and Python
+
+### Added
+- Python gateway (`P2P-AI-Gateways/Python/p2p_gateway/api_routes.py`): the live per-key catalog (`/v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, ETag), model allow-lists on keys (`models`), `POST /v1/completions` (streaming and not), `/v1/embeddings`, `/api/embed`, `/api/embeddings`, `POST /api/show` and admin `POST /api/pull` (local Ollama only, as this gateway has no attached nodes). Same wire formats and error codes as the Go gateway. [features/gateway-api-routes.md](features/gateway-api-routes.md) section 2.8 lists the differences.
+- Go and Python gateways: `GATEWAY_MAX_OUTPUT_TOKENS` (default 4096, 1 to 1000000) is the default and the cap for the tokens one request may generate. It is shown in `GET /v1/status` as `limits.max_output_tokens`.
+
+### Changed
+- Go and Python gateways: generation options are validated on every inference API (`options.go`, `options.py`): output tokens, temperature (0 to 2), top-p (0 to 1), top-k (0 to 1000), seed (integer), num_ctx (1 to 131072), stop (≤ 4 strings for OpenAI APIs, ≤ 16 for Ollama, ≤ 200 bytes each). Invalid values now get 400; before, some were ignored and others reached the node unchecked. `max_tokens`/`num_predict` that are absent, `-1`/`-2` or above the cap are set to the cap. OpenAI chat now also forwards `seed` and `stop`. Found by the gateway fuzz tests of the production-readiness work.
+- Go and Python gateways: a local Ollama model that fails the `/api/pull` digest check is kept out of routing and the catalog before it is deleted, and stays out if the delete fails. That case now answers `digest_mismatch_not_removed` and logs a `SECURITY` line.
+
+- Python gateway metrics: the new routes are counted under the existing `inference`, `models` and `admin` route classes, as in the Go gateway (no new labels).
+
+### Fixed
+- Python gateway: the gateway's own Ollama never recovered from three failed requests, because the `/api/tags` refresh did not clear its failure count. The refresh now counts as a heartbeat, as in the Go gateway.
+
+### Verification
+- Python: `python -m unittest discover -s . -t . -p "test_*.py"` in `P2P-AI-Gateways/Python`: 39 tests pass (1 skipped, the live-Ollama test), 11 of them new in `tests/test_api_routes.py`. Mutation checks: removing the inference allow-list check, the vector validation, the catalog's online/failure filter, the single-pull guard, the `/api/show` field filter or the digest check each makes a test fail.
+- Python, local run (cloud session): the real gateway process with `deploy/mock_ollama.py` as its Ollama. Catalog, ETag 304, `/api/show`, streamed `/v1/completions` (text_completion events, finish reason, usage, `[DONE]`), allow-listed key (404 outside the list), `/api/pull` (user key 403, success, digest mismatch) behave as documented. This run found the local-Ollama recovery bug above. Non-streamed calls could not be checked this way because the mock always streams.
+- Go: `go vet ./...` and `go test -race ./...` pass with 3 new tests in `options_test.go` and the extended `TestPullLocal` (failed delete). Mutation check: dropping the output cap makes a test fail.
+
+## 2026-11-08 - Go gateway: live per-key model catalog, completions, embeddings, show, ps and admin pull
+
+### Added
+- Go gateway: `GET /v1/models`, `GET /api/tags` and the new `GET /api/ps` come from a live catalog: a model is listed only while an online, healthy node that routing would pick serves it, so a node that stops heartbeating drops out at its heartbeat timeout. Entries carry a `p2p` extension (`providers`, `clusters`, `digests`, `embeddings`), and answers have an `ETag` (`If-None-Match` → 304). New `GET /v1/models/{id}`.
+- API keys can carry a model allow-list (`models` on `POST /v1/admin/keys`: names or `prefix*`, at most 64). The catalog, chat, generate, completions, embeddings and `/api/show` all apply it; a refused model answers 404 like an unknown one. `GET /v1/admin/keys` shows it.
+- `POST /v1/completions` (legacy OpenAI text completion), streaming and not, through the normal routing, quota and metering path.
+- `POST /v1/embeddings` (float or base64), `POST /api/embed` and `POST /api/embeddings`: HMAC-signed `/api/embed` calls to HTTP nodes with failover, validated vectors and metered prompt tokens.
+- `POST /api/show`: metadata from the gateway's own Ollama (without `modelfile` and `license`), or a minimal answer from the catalog.
+- `POST /api/pull` (admin): signed NODE-SPEC `load_model` to chosen attached peers, and/or a pull into the gateway's own Ollama with a digest check (a mismatching model is deleted). One pull at a time.
+- [features/gateway-api-routes.md](features/gateway-api-routes.md).
+- `deploy/smoke.py`: seven checks for the new routes while the node is routed (catalog, `/api/ps`, `/api/show`, completions through the node, embeddings 503 for attached-only models, user key refused on `/api/pull`, model-limited key). Documented in [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
+
+### Changed
+- Chat and embeddings share one concurrency-slot helper (`acquireSlots`); behaviour unchanged.
+- Metrics: the new routes are counted under the existing `inference`, `models` and `admin` route classes (no new labels).
+- Docs: `P2P-AI-Gateways/SPEC.md` (auth and endpoint table), `P2P-AI-Gateways/README.md` parity matrix, [protocol-and-api.md](protocol-and-api.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) R-009 and R-020, [MASTER-TODO.md](MASTER-TODO.md) section 3, the docs index.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass, with 13 new tests in `api_routes_test.go` (catalog filtering and allow-lists, allow-list validation and fail-closed loading, stale and failing nodes, ETag, attached-node digests, `/api/show` field filtering, completions non-stream, stream and refusals, embeddings formats, metering, failover and validation, attached-only 503, local and attached pull, digest mismatch, one pull at a time). Mutation checks: removing the inference allow-list check, the catalog's online/failure filter, the vector validation or the single-pull guard each makes a test fail.
+- Local run (cloud session, 2026-11-08): the real gateway binary, the real Python node and `deploy/mock_ollama.py`. `deploy/smoke.py` 18/18 (the seven new checks included). `/api/pull` against the real node: an already installed model loads (digest taken from the catalog); with `allow_pull: false` a new model is refused (`permission_denied`); with `allow_pull: true` a wrong digest is refused (`invalid_argument`) and the right one is pulled and appears in `/v1/models` at once.
+- Docker run on the maintainer's PC (2026-11-08, 12:22 to 12:33 UTC, head 61b1f59), `scripts/p2p.py docker-p2p --model llama3.2:1b` with the Python and Go node images: both exit 0, 179 checks passed and 0 failed each, including the seven new smoke checks (live catalog, `/api/ps`, `/api/show`, completions through the node, embeddings 503 for attached-only models, user key refused on `/api/pull`, model-limited key). Not yet run with a real embedding model.
+
 ## 2026-11-08 - Go gateway: projects, versioned workspaces and snapshots
 
 ### Added
@@ -234,6 +291,7 @@
 
 ### Verification
 - `npm run lint`: clean (exit 0). With the two exceptions removed, buf reports exactly those two rules plus nothing else (exit 100). `buf breaking` against `origin/main` reports only the service rename. `npm audit`: 0 vulnerabilities (2026-11-08).
+
 ## 2026-11-08 - Manual tests for peer-node setup recorded as pending
 
 ### Changed
@@ -248,6 +306,7 @@
 ### Changed
 - [security-model.md](security-model.md): the "known vulnerabilities" list described the October code (unsigned web session cookie, fail-open web rate limits, Go gateway without auth or TLS). All three are fixed, checked against the code. The prompt-privacy row now links the design.
 - [MASTER-TODO.md](MASTER-TODO.md) section 12: four items marked partly done (designed or drafted), with links. [architecture.md](architecture.md) and the runtime's THREAT-MODEL link the design from their trust profile tables. Docs index updated.
+
 ## 2026-11-08 - One-command peer-node setup, public gateway Compose file, optional PostgreSQL
 
 ### Added
@@ -389,6 +448,7 @@
 
 ### Fixed
 - `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 accepted risk (GHSA-mrhx-c7xc-m3w5) is recorded as closed; the web app already uses zod 4.6.7.
+
 ## 2026-11-08 - Signed execution plans and structured logs in the Go gateway; out-of-date docs rewritten
 
 ### Added
@@ -735,6 +795,7 @@ Planned capabilities are documented as future work. They do not change active ru
 - STATUS, NEXT_TODO, production-readiness, traceability updated with evidence and gaps.
 ### Known issues
 - Legacy `p2p-ai-model-network/gateway` does not compile; runtime `Makefile` needs OpenSSL headers.
+
 ## [2026-11-02] - Fixed
 - Added gateway_data volume mount to gateway service in docker-compose.yml to provide persistent /data directory.
 

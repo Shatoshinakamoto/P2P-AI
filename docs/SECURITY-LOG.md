@@ -137,6 +137,64 @@
   - The end-to-end test runs both stages on one host with mock compute. It has not run with a real model or between two machines.
 - **Verification:** `ctest` 13/13 and `test_mtls` 218/0 (g++ 14, `P2PGPU_WERROR=ON`), with five new cases and two new command-line tests. Mutation checks: removing the stage-0 check, the tail-key check, the head-equals-tail check, the `--prompt` refusal, the control-character filter or the end-of-input check of the base64 decoder makes a test fail.
 
+## 2026-11-08 — Retention and operator data deletion (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-269 and NIST AC-6 (who may own a project), CWE-636 (fail closed), CWE-532 (log content), CWE-400 and CWE-770 (bounded listings, project cap). No CVE.
+- **Severity:** not scored. Before this change, deleting an API key revoked access but left its files, upload sessions and projects on disk with no supported way to find or remove them, so an erasure request could not be met through the API; files had no lifetime at all.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/admin_data_api.go` (new), `config.go`, `server.go`, `uploads_api.go`, `attachments_api.go`, `artifacts_api.go`, `attachments.go`, `projects.go`, `projects_api.go`; `internal/uploads/manager.go`.
+- **What changed:**
+  - Optional retention for uploads and job outputs, off by default, with a one-hour minimum so a typo cannot delete files minutes after upload; workspace copies keep no expiry.
+  - Admin-only routes to see, purge and hand over a key's data. Ids are pattern-checked before lookup; a transfer target must be an existing user key and is held to the project cap.
+  - The purge removes content files, not only index entries, keeps and counts what it could not remove, and answers `complete: false` until everything is gone; memory is rolled back when a project file cannot be saved.
+  - Purges and transfers are logged with ids and counts, never file names or contents.
+- **Why it is secure now:** NIST SP 800-53 AC-3, AC-6 (admin-only, owner checks), SI-12 (information retention), MP-6 intent for logical deletion, AU-2/AU-3 (audit records), SI-10 (input checks); OWASP API5:2023 (function-level authorization). Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Deletion unlinks files; it does not overwrite them. Copy-on-write and SSD storage may keep blocks until reused; encrypted volumes and key destruction (NIST SP 800-88 cryptographic erase) are the media-level control. Backups keep data until they age out.
+  - Per-replica storage: the purge must be run on each replica.
+  - Retention applies to files stored after it is set, not to older files.
+  - Purging a key that still exists can race with its own uploads; the docs say to revoke the key first.
+- **Dependencies & CVE status:** standard library only; `go.mod` unchanged. Live `govulncheck` not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
+## 2026-11-08 — Output length and generation options bounded; rejected local models never routed; Python gateway routes
+- **Type:** hardening (and a fix for a fail-open edge case in the new `/api/pull`)
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-20 (input validation), CWE-494 (download without integrity check), CWE-636 (not failing securely), CWE-639 and CWE-204 (Python allow-lists, as in the Go entry below). No CVE.
+- **Severity:** not scored. A user key could ask a peer for unlimited output (`num_predict: -1`, or `max_tokens: 1e15`), which kept the peer's GPU busy until the job timeout (300 s by default) per request, within the key's concurrency and rate limits. Out-of-range or wrongly typed options (for example a huge `num_ctx`) reached nodes unchecked.
+- **Affected:** Go gateway `options.go` (new), `server.go` (`parseOpenAI`, `parseOllama`, `infer`, `RefreshLocal`), `api_completions.go`, `api_pull.go`, `config.go`; Python gateway `options.py` and `api_routes.py` (new), `server.py`, `core.py`, `config.py`. Released versions up to this change in all four gateways; TypeScript and Rust still have the unbounded output (tracked in MASTER-TODO section 3).
+- **What changed:**
+  - Every inference API checks the type and range of each allow-listed generation option and refuses invalid ones with 400; other option keys are dropped.
+  - Every request reaches the node with `num_predict` ≤ `GATEWAY_MAX_OUTPUT_TOKENS` (default 4096), including requests that send none or ask for "no limit".
+  - A local model whose digest does not match a pull's digest is recorded as rejected before the delete, so `/api/tags` refreshes never route it, even when the delete fails (then `digest_mismatch_not_removed` and a `SECURITY` log line).
+  - Python gateway: per-key model allow-lists and the new routes with the same controls as the Go gateway (single entitlement check, 404 for refused models, fail-closed state loading, bounded and validated node answers, signed node calls, admin-only single-flight pull with digest check, `modelfile`/`license` never returned).
+- **Why it is secure now:** bounded resource use per request (NIST SP 800-53 SC-5, OWASP API4:2023), allow-list input validation (SI-10, OWASP ASVS V5.1), integrity checks that fail closed (SI-7, CWE-636). Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The cap is per request; rate limits, concurrency slots and the monthly quota bound the total.
+  - Nodes still pass `num_predict` to Ollama as given; a gateway without the cap (TypeScript, Rust today) relies on the job timeout. The node-hardening work adds a node-side bound.
+  - If the gateway's own Ollama holds only a rejected model and its delete failed, its model list is empty, which the router treats as "any model"; the pull answer and the log tell the admin to remove it by hand (feature page section 6).
+- **Dependencies:** none added (Python uses aiohttp, already pinned in `requirements.txt`; Go standard library). The live vulnerability lookup was still blocked from the cloud session (403 from `vuln.go.dev` and `api.osv.dev` through the proxy). To verify: `cd P2P-AI-Gateways/Go && govulncheck ./...`; `cd P2P-AI-Gateways/Python && pip-audit -r requirements.txt`.
+- **Verification:** Go `go vet ./...`, `go test -race ./...` (new `options_test.go`, extended `TestPullLocal`); Python unittest suite 39 tests (11 new in `tests/test_api_routes.py`); the mutation checks and the local run listed in the changelog.
+
+## 2026-11-08 — Per-key model allow-lists; new gateway routes hardened
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key), CWE-204 (observable response discrepancy), CWE-636 (not failing securely), CWE-20 (input validation), CWE-400 and CWE-770 (resource consumption), CWE-345 (data authenticity), CWE-494 (download without integrity check), CWE-200 (information exposure). No CVE.
+- **Severity:** not scored. New functionality; no previously released behaviour was vulnerable. Before this change every key could list and call every model, which is the expected behaviour when no allow-list is set and remains the default.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/api_models.go`, `api_completions.go`, `api_embeddings.go`, `api_pull.go` (new); `core.go` (`APIKey.Models`, `KeyStore.Create`, `KeyStore.load`), `shared.go` (`decodeKey`), `server.go` (`route`, `infer`, `acquireSlots`), `metrics.go`.
+- **What changed:**
+  - Keys can be limited to a list of models. One check (`APIKey.MayUse`) is used for the catalog and every inference-type route, so a key cannot discover a model it may not invoke, and cannot invoke a model it was not given. A refused model gets the same 404 as an unknown one.
+  - An invalid allow-list in `GATEWAY_STATE_FILE` or Redis makes that key unusable instead of letting it use every model.
+  - The catalog only shows models that online, healthy nodes would serve; it never shows peer ids, endpoints or node names.
+  - Completions and embeddings use the same rate limit, quota and concurrency slots as chat. Embeddings inputs are capped (256), node answers are read through a limit and validated, calls to nodes are HMAC-signed and client credentials are not forwarded.
+  - `/api/show` drops `modelfile` and `license` (paths on the gateway host).
+  - `/api/pull` is admin only, sends the signed `load_model` command (nodes enforce `allow_pull`, `allowed_models` and the digest), checks the digest of a local pull and deletes a mismatching model, allows one pull at a time and logs every request and target outcome with the admin key id.
+- **Why it is secure now:** least privilege and server-side authorization on every request (NIST SP 800-53 AC-3, AC-6; OWASP API Security Top 10 2023 API1, API4, API5), input validation and bounded resources (SI-10, SC-5), integrity of downloaded models (SI-7, ADR-005), audit records for administrative actions (AU-2, AU-3), fail-closed state loading (CWE-636). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Allow-lists are off unless set, for compatibility.
+  - Digests in the catalog come from nodes; the gateway cannot check model bytes on other machines.
+  - Embeddings are not available through attached nodes (NODE-SPEC has no embedding command).
+  - While a node pulls a large model it may stop heartbeating (Python node), so it leaves routing until the download ends.
+- **Dependencies:** none added; `go.mod`/`go.sum` unchanged. A live vulnerability check could not run from the cloud session on 2026-11-08: `govulncheck` (built with Go 1.26) was installed but `vuln.go.dev` and `api.osv.dev` answered 403 through the session proxy. To verify: `cd P2P-AI-Gateways/Go && go install golang.org/x/vuln/cmd/govulncheck@latest && govulncheck ./...`.
+- **Verification:** `go vet ./...`, `go test -race ./...` with the 13 new tests in `api_routes_test.go`, and the four mutation checks listed in the changelog. Local run with the real gateway and the real Python node: `deploy/smoke.py` 18/18; `/api/pull` refused by the node with `allow_pull: false` and for a wrong digest, accepted for the signed digest.
+
 ## 2026-11-08 — Projects and versioned workspaces with role checks (Go gateway)
 - **Type:** hardening (new feature built with its controls), plus a patch to ZIP export naming
 - **CVE / CWE / advisory:** CWE-639 (object-level authorization), CWE-269 and NIST AC-6 (roles), CWE-22, CWE-41, CWE-67, CWE-73 (paths and device names), CWE-176 and CWE-178 (Unicode and case collisions), CWE-362 (lost updates), CWE-400 and CWE-770 (limits), CWE-636 (fail closed). No CVE.

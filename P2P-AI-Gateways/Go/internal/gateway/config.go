@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
@@ -37,9 +38,12 @@ type Config struct {
 	DefaultMonthlyTokens                                                                        int64
 	HeartbeatTimeoutSec, RebalanceIntervalSec, NodeTimeoutSec                                   float64
 	CompressMinBytes, ContextBudgetTokens                                                       int
-	AllowPrivateNodes                                                                           bool
-	AllowInsecureHTTP                                                                           bool
-	P2POnly                                                                                     bool
+	// MaxOutputTokens (GATEWAY_MAX_OUTPUT_TOKENS) is the default and the cap for the tokens one
+	// request may generate (options.go capOutput; CWE-770).
+	MaxOutputTokens   int
+	AllowPrivateNodes bool
+	AllowInsecureHTTP bool
+	P2POnly           bool
 	// NodeListen (GATEWAY_NODE_LISTEN, e.g. 0.0.0.0:8090) turns on the node attachment
 	// listener (node_attach.go): NODE-SPEC nodes connect to it directly. Empty = off.
 	// NodeKeyFile (GATEWAY_NODE_KEY_FILE) holds the private Ed25519 seed that signs node
@@ -72,6 +76,15 @@ type Config struct {
 	// ScanClamdAddr (GATEWAY_SCAN_CLAMD_ADDR, "unix:/path" or "tcp:host:port") turns on
 	// malware scanning: new files stay quarantined until clamd reports them clean.
 	ScanClamdAddr string
+
+	// Retention (admin_data_api.go, docs/features/retention-and-data-deletion.md).
+	// FileRetentionSec (GATEWAY_FILE_RETENTION_SEC) is how long an uploaded file is kept;
+	// ArtifactRetentionSec (GATEWAY_ARTIFACT_RETENTION_SEC) the same for a job output
+	// registered without its own lifetime. 0 keeps them until deleted. Workspace records
+	// follow their project and exports follow ExportTTLSec.
+	FileRetentionSec     float64
+	ArtifactRetentionSec float64
+
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
 	// ZIP is kept; ExportMaxFiles (GATEWAY_EXPORT_MAX_FILES, default 1000) caps its entries.
@@ -106,7 +119,7 @@ func DefaultConfig() Config {
 		RoutingMode: "climb", MaxBodyBytes: 4194304, IPRateRPS: 20, IPRateBurst: 40, KeyRateRPS: 5, KeyRateBurst: 10,
 		MaxConcurrentPerKey: 4, MaxConcurrentGlobal: 256, AuthFailLimit: 10, DefaultMonthlyTokens: 1000000,
 		HeartbeatTimeoutSec: 30, RebalanceIntervalSec: 15, NodeTimeoutSec: 300, CompressMinBytes: 1024,
-		ContextBudgetTokens: 32768, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
+		ContextBudgetTokens: 32768, MaxOutputTokens: 4096, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
 		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
@@ -224,9 +237,12 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	c.ScanClamdAddr = strings.TrimSpace(g("SCAN_CLAMD_ADDR", ""))
 	c.ExportTTLSec = num("EXPORT_TTL_SEC", c.ExportTTLSec)
 	c.ExportMaxFiles = int(num("EXPORT_MAX_FILES", float64(c.ExportMaxFiles)))
+	c.FileRetentionSec = num("FILE_RETENTION_SEC", c.FileRetentionSec)
+	c.ArtifactRetentionSec = num("ARTIFACT_RETENTION_SEC", c.ArtifactRetentionSec)
 	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
 	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
 	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
+	c.MaxOutputTokens = int(num("MAX_OUTPUT_TOKENS", float64(c.MaxOutputTokens)))
 	c.MaxConcurrentGlobal = int(num("MAX_CONCURRENT_GLOBAL", float64(c.MaxConcurrentGlobal)))
 	c.AuthFailLimit = int(num("AUTH_FAIL_LIMIT", float64(c.AuthFailLimit)))
 	c.DefaultMonthlyTokens = int64(num("DEFAULT_MONTHLY_TOKENS", float64(c.DefaultMonthlyTokens)))
@@ -310,6 +326,8 @@ func (c *Config) Validate() error {
 		return errors.New("cluster count must be 1..16")
 	case c.MaxBodyBytes < 1024:
 		return errors.New("GATEWAY_MAX_BODY_BYTES too small")
+	case c.MaxOutputTokens < 1 || c.MaxOutputTokens > 1000000:
+		return errors.New("GATEWAY_MAX_OUTPUT_TOKENS must be 1..1000000")
 	case (c.TLSCert == "") != (c.TLSKey == ""):
 		return errors.New("TLS_CERT and TLS_KEY must be set together")
 	case c.MaxAttachmentBytes < 1024:
@@ -432,6 +450,13 @@ func (c *Config) uploadLimitsErr() error {
 	}
 	if c.ExportMaxFiles < 1 || c.ExportMaxFiles > 10000 {
 		return errors.New("GATEWAY_EXPORT_MAX_FILES must be 1..10000")
+	}
+	// Retention is either off (0) or at least an hour, so a typo such as "60" cannot make
+	// every new upload vanish a minute later; ten years at most.
+	for name, v := range map[string]float64{"GATEWAY_FILE_RETENTION_SEC": c.FileRetentionSec, "GATEWAY_ARTIFACT_RETENTION_SEC": c.ArtifactRetentionSec} {
+		if v != 0 && (v < 3600 || v > 315360000 || v != math.Trunc(v)) {
+			return fmt.Errorf("%s must be 0 (keep) or 3600..315360000 whole seconds", name)
+		}
 	}
 	return nil
 }

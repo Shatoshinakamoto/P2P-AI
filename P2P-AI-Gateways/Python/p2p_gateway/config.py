@@ -61,6 +61,7 @@ class Config:
     routing_mode: str = "climb"
     signing_key: str = ""
     max_body_bytes: int = 4194304
+    max_output_tokens: int = 4096  # default and cap for generated tokens per request (options.cap_output, CWE-770)
     ip_rate_rps: float = 20
     ip_rate_burst: int = 40
     key_rate_rps: float = 5
@@ -100,6 +101,7 @@ class Config:
                 routing_mode=g("ROUTING_MODE", "climb"),
                 signing_key=g("SIGNING_KEY"),
                 max_body_bytes=int(g("MAX_BODY_BYTES", "4194304")),
+                max_output_tokens=int(g("MAX_OUTPUT_TOKENS", "4096")),
                 ip_rate_rps=float(g("IP_RATE_RPS", "20")),
                 ip_rate_burst=int(g("IP_RATE_BURST", "40")),
                 key_rate_rps=float(g("KEY_RATE_RPS", "5")),
@@ -145,6 +147,8 @@ class Config:
             raise ConfigError("cluster count must be 1..16")
         if self.max_body_bytes < 1024:
             raise ConfigError("GATEWAY_MAX_BODY_BYTES too small")
+        if not 1 <= self.max_output_tokens <= 1_000_000:
+            raise ConfigError("GATEWAY_MAX_OUTPUT_TOKENS must be 1..1000000")
         if bool(self.tls_cert) != bool(self.tls_key):
             raise ConfigError("TLS_CERT and TLS_KEY must be set together")
         if not self.tls_cert and not self.allow_insecure_http and not _is_loopback_listen(self.listen):
