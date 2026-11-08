@@ -1,3 +1,12 @@
+## 2026-11-08 — Control-plane schema: pinned buf CLI, lint and breaking-change gate
+- **Type:** hardening (supply chain and protocol integrity)
+- **CVE / CWE / advisory:** none. CWE-1287 (improper validation of specified type: a renumbered or retyped field read as another), CWE-829 (untrusted functionality: unpinned tool downloads).
+- **Severity:** not scored (developer tooling; no runtime change)
+- **Affected:** `p2p-ai-model-network/protocol/{buf.yaml, package.json, package-lock.json, proto/p2p/v1/control.proto}`, `.github/workflows/ci-cd.yml` (new `protocol` job), `.github/dependabot.yml`, `scripts/lint-all.sh`, `scripts/lint-all.ps1`.
+- **What changed:** `control.proto` had never been compiled or linted. It now builds and passes `buf lint`, and `buf breaking` (FILE rules) fails a pull request that renumbers, retypes or renames fields, messages, enums or services, or changes JSON names, which five node languages read. The buf CLI is pinned to 1.74.0 with integrity hashes and installed with `npm ci --ignore-scripts`, so no package install script runs. Dependabot proposes updates.
+- **Why it is secure now:** a schema change that could make one side misread a field is caught before merge (NIST SSDF PW.7 code review support, SI-10 input validation at the design level). Tools come from a locked, integrity-checked source (SLSA, NIST SP 800-161, SSDF PO.3). This is not a compliance claim.
+- **Verification (2026-11-08, cloud Linux container):** `npm ci --ignore-scripts && npm run lint` exit 0; with the lint exceptions removed buf exits 100 on exactly the two excepted rules; `buf breaking` against `origin/main` reports only the intended service rename (exit 100). `npm audit`: 0 vulnerabilities. OSV.dev could not be reached from this machine (proxy 403), so that lookup is still to run (`osv-scanner --lockfile=p2p-ai-model-network/protocol/package-lock.json`). `bash -n scripts/lint-all.sh` passes; `ci-cd.yml` and `dependabot.yml` parse as YAML.
+
 ## 2026-11-08 — Peer-node installer, public gateway with TLS, node token permissions, optional PostgreSQL
 - **Type:** hardening, patch (token file permissions), accepted risk (gateway secrets in environment)
 - **CVE / CWE / advisory:** CWE-214 (sensitive data in process arguments), CWE-319 (cleartext transmission), CWE-295 (certificate validation), CWE-345 (data authenticity), CWE-732 (permission assignment), CWE-22 (path traversal), CWE-20/CWE-74 (input validation, injection), CWE-526 (secrets in environment), CWE-798 (hard-coded credentials), CWE-250 (unnecessary privileges). No CVE.

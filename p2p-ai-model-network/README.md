@@ -13,7 +13,7 @@ What is still here, until it moves to the `<Project>/<Language>/` layout ([MASTE
 |---|---|---|
 | `web/` | TypeScript + Next.js | web app; lint, typecheck, unit tests and build pass ([web/README.md](web/README.md)) |
 | `worker/` | Go | policy gate; `go vet` and `go test` pass in `test-all` and CI |
-| `protocol/` | Protobuf | `control.proto` drafted; never compiled or linted |
+| `protocol/` | Protobuf | `control.proto` compiles and passes `buf lint` (2026-11-08); no code generated yet |
 | `cli/` | JavaScript (Node.js) | `peer-agent.mjs` heartbeat agent; the planned Go CLI is not started |
 | `database/` | SQL | PostgreSQL schema for later; the web app uses SQLite today |
 | `adapters/`, `sdk/` | — | not started |

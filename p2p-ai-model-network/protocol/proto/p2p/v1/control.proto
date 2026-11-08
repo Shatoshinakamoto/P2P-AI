@@ -4,7 +4,9 @@
 // deliberately NO shell/exec/arbitrary-binary/filesystem operation (ADR-004, CWE-78).
 // Models are identified by sha256 digest (ADR-005). Commands are signed envelopes; workers enforce
 // their own policy regardless of signature validity (ADR-006).
-// STATUS: not compiled in the authoring sandbox (no protoc). Run `buf lint` / `protoc` before use.
+// STATUS: compiles with `buf build` and passes `buf lint` (STANDARD rules, two naming exceptions in ../../../buf.yaml),
+// checked 2026-11-08 with buf 1.74.0; run `npm ci --ignore-scripts && npm run lint` in p2p-ai-model-network/protocol.
+// No code is generated from it yet; NODE-SPEC nodes use its JSON mapping over HTTPS.
 syntax = "proto3";
 
 package p2p.v1;
@@ -144,7 +146,9 @@ message GatewayToWorker {
   }
 }
 
-service Gateway {
+// Renamed from `Gateway` on 2026-11-08 to follow the buf STANDARD naming rule (SERVICE_SUFFIX). Nothing implements
+// this gRPC service yet, so no client or server breaks; message names and field numbers are unchanged.
+service GatewayService {
   // Worker-initiated bidirectional stream over mTLS: register, heartbeat, receive signed commands.
   rpc Connect(stream WorkerToGateway) returns (stream GatewayToWorker);
 }

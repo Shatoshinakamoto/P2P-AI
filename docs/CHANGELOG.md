@@ -1,3 +1,16 @@
+## 2026-11-08 - control.proto compiles, lints and has a breaking-change check
+
+### Added
+- `p2p-ai-model-network/protocol/buf.yaml`: STANDARD lint rules with two naming exceptions, and FILE breaking-change rules ([configuration/protocol-buf-yaml.md](configuration/protocol-buf-yaml.md)).
+- `p2p-ai-model-network/protocol/package.json` and `package-lock.json`: the buf CLI 1.74.0, pinned exactly with integrity hashes, and the scripts `build`, `lint` and `breaking` ([commands/proto-lint.md](commands/proto-lint.md)).
+- CI job `protocol`: `npm ci --ignore-scripts`, `npm run lint`, and `npm run breaking` on pull requests. `scripts/lint-all.sh` and `.ps1` run the lint too. Dependabot proposes buf updates monthly.
+
+### Changed
+- `control.proto`: the gRPC service is renamed from `Gateway` to `GatewayService` (buf rule SERVICE_SUFFIX). Nothing implements the service yet; message names, field numbers and JSON names are unchanged. Its status comment now says it compiles and lints. That rename is the only difference `buf breaking` reports against the old `main`.
+- `p2p-ai-model-network/BUILD.md`, its README and TODO, [api-reference.md](api-reference.md) and [MASTER-TODO.md](MASTER-TODO.md) section 13 updated.
+
+### Verification
+- `npm run lint`: clean (exit 0). With the two exceptions removed, buf reports exactly those two rules plus nothing else (exit 100). `buf breaking` against `origin/main` reports only the service rename. `npm audit`: 0 vulnerabilities (2026-11-08).
 ## 2026-11-08 - Manual tests for peer-node setup recorded as pending
 
 ### Changed
