@@ -6,7 +6,6 @@
 - `GATEWAY_RUN_PROBE` (`on` default, `off`), in `deploy/compose.yml` and `P2P-AI-Gateways/.env.example`.
 - `GET /v1/peers/capabilities`: a `sandbox` object per peer (runner version, its record and the probe state with the confirmed view), shown only to keys that may start runs.
 - `deploy/smoke.py` (`check_probe`, with `SMOKE_SANDBOX=1`): the listing shows the probe `passed`, `os_confirmed` and labelled `probed`.
-
 - Admin GUI config wizard: `GATEWAY_RUN_PROBE` (`on`, `off`).
 
 ### Fixed
