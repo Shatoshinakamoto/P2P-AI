@@ -28,7 +28,9 @@ package gateway
 // Security controls:
 //   - NIST AC-6 / OWASP API5: admin keys only; user keys get 403.
 //   - CWE-494 / ADR-005: nodes verify the signed digest after downloading; the gateway checks
-//     the local Ollama's digest the same way.
+//     the local Ollama's digest the same way, keeps a mismatching model out of routing
+//     (rejectedLocal) and deletes it. When the delete fails the result says so
+//     ("digest_mismatch_not_removed") and the model stays out of routing.
 //   - CWE-345: commands are Ed25519-signed envelopes (node_attach.go sign).
 //   - CWE-20: model name, digest and peer ids are validated against strict patterns.
 //   - CWE-770 / NIST SC-5: one pull at a time per gateway (409 otherwise), at most 64 targets,
@@ -284,14 +286,59 @@ func (g *Gateway) pullLocal(ctx context.Context, model, digest string) (bool, st
 			}
 		}
 		if derr != nil || !match {
-			// SECURITY: content that does not match the requested digest is removed again
-			// so routing never serves it (CWE-494).
+			// SECURITY: content that does not match the requested digest is kept out of routing
+			// and removed again (CWE-494). The rejection is recorded first, so the model stays out
+			// of service even when the delete fails.
+			for _, m := range tags.Models {
+				if m.Name == model || modelBase(m.Name) == modelBase(model) {
+					g.rejectLocal(m.Name, m.Digest)
+				}
+			}
+			removed := false
 			if dresp, err := call("DELETE", "/api/delete", Map{"model": model}); err == nil {
+				removed = dresp.StatusCode == http.StatusOK
 				dresp.Body.Close()
+			}
+			g.RefreshLocal() // routing drops the rejected model at once
+			if !removed {
+				log.Printf("pull: SECURITY: model %s failed the digest check and could not be deleted from the local Ollama; it is not routed, remove it by hand", model)
+				return false, "digest_mismatch_not_removed"
 			}
 			return false, "digest_mismatch"
 		}
 	}
-	g.RefreshLocal() // the catalog shows the new model at once
+	g.clearRejectedLocal(model) // the admin pulled this name again and it passed (or no digest was asked)
+	g.RefreshLocal()            // the catalog shows the new model at once
 	return true, ""
+}
+
+// rejectLocal records that the local Ollama's model name, with digest, failed a pull's digest check.
+// Input is bounded: names come from the admin-validated pull and the local Ollama's /api/tags.
+func (g *Gateway) rejectLocal(name, digest string) {
+	g.rejMu.Lock()
+	defer g.rejMu.Unlock()
+	if g.rejectedLocal == nil {
+		g.rejectedLocal = map[string]string{}
+	}
+	g.rejectedLocal[name] = strings.TrimPrefix(digest, "sha256:")
+}
+
+// isRejectedLocal reports whether the local Ollama's model name currently has a rejected digest.
+// A different digest (the admin replaced the content) is routed again.
+func (g *Gateway) isRejectedLocal(name, digest string) bool {
+	g.rejMu.Lock()
+	defer g.rejMu.Unlock()
+	d, has := g.rejectedLocal[name]
+	return has && d == strings.TrimPrefix(digest, "sha256:")
+}
+
+// clearRejectedLocal forgets rejections for model (and its ":latest" form) after a successful pull.
+func (g *Gateway) clearRejectedLocal(model string) {
+	g.rejMu.Lock()
+	defer g.rejMu.Unlock()
+	for name := range g.rejectedLocal {
+		if modelBase(name) == modelBase(model) {
+			delete(g.rejectedLocal, name)
+		}
+	}
 }

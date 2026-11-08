@@ -92,6 +92,11 @@ type Gateway struct {
 	srv           *http.Server
 	// pulling is set while POST /api/pull runs (api_pull.go): one pull at a time.
 	pulling atomic.Bool
+	// rejectedLocal maps a local Ollama model name to the digest that failed the /api/pull digest
+	// check (api_pull.go). RefreshLocal keeps that name out of routing while Ollama still reports
+	// that digest, so a failed delete cannot leave unverified content in service (CWE-494).
+	rejMu         sync.Mutex
+	rejectedLocal map[string]string
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
@@ -387,11 +392,14 @@ func (g *Gateway) RefreshLocal() {
 		req, _ := http.NewRequestWithContext(ctx, "GET", n.Endpoint+"/api/tags", nil)
 		resp, err := g.client.Do(req)
 		if err == nil {
-			var d struct{ Models []struct{ Name string } }
+			var d struct {
+				Models []struct{ Name, Digest string }
+			}
 			if json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&d) == nil {
 				names := []string{}
 				for _, m := range d.Models {
-					if m.Name != "" {
+					// SECURITY: content that failed a pull's digest check is never routed (CWE-494).
+					if m.Name != "" && !g.isRejectedLocal(m.Name, m.Digest) {
 						names = append(names, m.Name)
 					}
 				}
@@ -914,7 +922,7 @@ func (g *Gateway) Status() Map {
 		"clusters":    g.Reg.TiersStatus(),
 		"distributed": g.Reg.DistributedStatus(),
 		"nodes":       nodes,
-		"limits": Map{"max_body_bytes": c.MaxBodyBytes, "key_rate_rps": c.KeyRateRPS, "ip_rate_rps": c.IPRateRPS,
+		"limits": Map{"max_body_bytes": c.MaxBodyBytes, "max_output_tokens": c.MaxOutputTokens, "key_rate_rps": c.KeyRateRPS, "ip_rate_rps": c.IPRateRPS,
 			"default_monthly_tokens": c.DefaultMonthlyTokens, "max_concurrent_per_key": c.MaxConcurrentPerKey},
 	}
 }
@@ -1162,19 +1170,32 @@ func parseOpenAI(b Map) (*Canon, *apiErr) {
 	if s := ValidateTools(b["tools"]); s != "" {
 		return nil, newErr(400, s, "invalid_request")
 	}
+	// SECURITY: generation options are type- and range-checked (checkOptions, options.go) and the
+	// output length is capped in infer (capOutput); invalid values get 400 (CWE-20, CWE-770).
 	opts := Map{}
-	if f, ok := b["temperature"].(float64); ok {
-		opts["temperature"] = f
+	for _, f := range []string{"temperature", "top_p", "seed"} {
+		if v, has := b[f]; has && v != nil {
+			opts[f] = v
+		}
 	}
-	if f, ok := b["top_p"].(float64); ok {
-		opts["top_p"] = f
-	}
-	mt, has := b["max_tokens"]
-	if !has {
+	mt := b["max_tokens"]
+	if mt == nil {
 		mt = b["max_completion_tokens"]
 	}
-	if f, ok := mt.(float64); ok && f > 0 && f == math.Trunc(f) {
-		opts["num_predict"] = f
+	if mt != nil {
+		if f, isNum := isInt(mt); !isNum || f < 1 {
+			return nil, newErr(400, "max_tokens must be a positive integer", "invalid_request")
+		}
+		opts["num_predict"] = mt
+	}
+	if st, has := b["stop"]; has && st != nil {
+		if l, isList := st.([]any); isList && len(l) > 4 { // OpenAI's own limit
+			return nil, newErr(400, "invalid stop", "invalid_request")
+		}
+		opts["stop"] = st
+	}
+	if s := checkOptions(opts); s != "" {
+		return nil, newErr(400, s, "invalid_request")
 	}
 	c := &Canon{Model: model, Messages: toMaps(msgs), Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "openai"}
 	c.Stream, _ = b["stream"].(bool)
@@ -1224,11 +1245,16 @@ func parseOllama(b Map, generate bool) (*Canon, *apiErr) {
 	}
 	opts := Map{}
 	if o, ok := b["options"].(Map); ok {
-		for _, k := range []string{"temperature", "num_predict", "top_p", "top_k", "seed", "stop", "num_ctx"} {
+		// SECURITY: only allow-listed option keys are copied, then type- and range-checked
+		// (options.go); the output length is capped in infer (CWE-20, CWE-770).
+		for _, k := range optionKeys {
 			if v, has := o[k]; has {
 				opts[k] = v
 			}
 		}
+	}
+	if s := checkOptions(opts); s != "" {
+		return nil, newErr(400, s, "invalid_request")
 	}
 	c := &Canon{Model: model, Messages: msgs, Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "ollama", Stream: true}
 	if generate {
@@ -1672,6 +1698,12 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	if !key.MayUse(c.Model) {
 		return errModelNotFound()
 	}
+	// SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS), so one
+	// request cannot hold a node until the job timeout (CWE-770, OWASP API4).
+	if c.Options == nil {
+		c.Options = Map{}
+	}
+	capOutput(c.Options, g.Cfg.MaxOutputTokens)
 	release, slotErr := g.acquireSlots(key)
 	if slotErr != nil {
 		return slotErr

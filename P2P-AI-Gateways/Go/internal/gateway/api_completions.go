@@ -71,7 +71,8 @@ func (c *Canon) sse() bool { return c.API == "openai" || c.API == "completions" 
 //
 // Accepted: model, prompt (a string, or a list holding exactly one string), max_tokens
 // (default 16, as in the OpenAI API), temperature, top_p, stop (string or up to 4 strings),
-// seed, stream, stream_options.include_usage, user (ignored). Refused with 400: suffix,
+// seed, stream, stream_options.include_usage, user (ignored); ranges as in checkOptions
+// (options.go). max_tokens above GATEWAY_MAX_OUTPUT_TOKENS is lowered to it. Refused with 400: suffix,
 // echo=true, logprobs, n or best_of other than 1, token-id prompts.
 func parseCompletion(b Map) (*Canon, *apiErr) {
 	bad := func(msg string) (*Canon, *apiErr) { return nil, newErr(400, msg, "invalid_request") }
@@ -123,21 +124,10 @@ func parseCompletion(b Map) (*Canon, *apiErr) {
 		}
 		opts["num_predict"] = f
 	}
-	for _, f := range []string{"temperature", "top_p"} {
+	for _, f := range []string{"temperature", "top_p", "seed"} {
 		if v, has := b[f]; has && v != nil {
-			x, isNum := v.(float64)
-			if !isNum || math.IsNaN(x) || x < 0 || x > 2 {
-				return bad(f + " out of range")
-			}
-			opts[f] = x
+			opts[f] = v // checked by checkOptions below
 		}
-	}
-	if v, has := b["seed"]; has && v != nil {
-		x, isNum := v.(float64)
-		if !isNum || x != math.Trunc(x) {
-			return bad("seed must be an integer")
-		}
-		opts["seed"] = x
 	}
 	switch v := b["stop"].(type) {
 	case nil:
@@ -154,6 +144,10 @@ func parseCompletion(b Map) (*Canon, *apiErr) {
 		opts["stop"] = l
 	default:
 		return bad("invalid stop")
+	}
+	// SECURITY: the same type and range checks as every other inference API (options.go, CWE-20).
+	if s := checkOptions(opts); s != "" {
+		return bad(s)
 	}
 	c := &Canon{Model: model, Messages: toMaps(msgs), Options: opts, API: "completions"}
 	c.Stream, _ = b["stream"].(bool)

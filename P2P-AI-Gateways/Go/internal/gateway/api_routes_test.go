@@ -48,6 +48,7 @@ type ollamaMock struct {
 	pulls      []Map
 	deletes    int
 	pullDigest string // digest /api/tags reports for a pulled model
+	deleteCode int    // non-zero: /api/delete answers this status
 }
 
 func newOllamaMock(t *testing.T, models ...string) *ollamaMock {
@@ -100,6 +101,9 @@ func newOllamaMock(t *testing.T, models ...string) *ollamaMock {
 			enc.Encode(Map{"status": "success"})
 		case "/api/delete":
 			o.deletes++
+			if o.deleteCode != 0 {
+				w.WriteHeader(o.deleteCode)
+			}
 		default:
 			w.WriteHeader(404)
 		}
@@ -482,7 +486,21 @@ func TestPullLocal(t *testing.T) {
 	eq(t, r.json["results"].([]any)[0].(Map)["error"], "digest_mismatch", "error code")
 	o.mu.Lock()
 	eq(t, o.deletes, 1, "mismatching model deleted")
+	o.deleteCode = 500 // the next delete fails: the model must still stay out of routing
 	o.mu.Unlock()
+	eq(t, strings.Join(modelIDs(e.call("GET", "/v1/models", user, nil)), ","), "fresh", "rejected model not routed")
+	r = e.call("POST", "/api/pull", adminKey, Map{"model": "third", "digest": d, "local": true})
+	eq(t, r.status, 502, "digest mismatch fails")
+	eq(t, r.json["results"].([]any)[0].(Map)["error"], "digest_mismatch_not_removed", "failed delete reported")
+	eq(t, strings.Join(modelIDs(e.call("GET", "/v1/models", user, nil)), ","), "fresh", "undeleted model not routed")
+	e.gw.RefreshLocal()
+	eq(t, strings.Join(modelIDs(e.call("GET", "/v1/models", user, nil)), ","), "fresh", "still not routed after a refresh")
+	// The admin pulls the right content under that name: it is routed again.
+	o.mu.Lock()
+	o.pullDigest = d
+	o.mu.Unlock()
+	eq(t, e.call("POST", "/api/pull", adminKey, Map{"model": "third", "digest": d, "local": true}).status, 200, "good pull")
+	eq(t, strings.Join(modelIDs(e.call("GET", "/v1/models", user, nil)), ","), "fresh,third", "verified model routed")
 
 	// One pull at a time.
 	e.gw.pulling.Store(true)
