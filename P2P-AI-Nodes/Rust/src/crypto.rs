@@ -162,9 +162,11 @@ impl EnvelopeVerifier {
     }
 }
 
-pub fn base64_decode(s: &str) -> Result<Vec<u8>, ()> {
+/// Decodes standard (padded) base64. The error is the crate's own `DecodeError`, so callers can map it to their
+/// fixed, non-revealing message (they all do).
+pub fn base64_decode(s: &str) -> Result<Vec<u8>, base64::DecodeError> {
     use base64::{engine::general_purpose::STANDARD, Engine};
-    STANDARD.decode(s).map_err(|_| ())
+    STANDARD.decode(s)
 }
 pub fn base64_encode(b: &[u8]) -> String {
     use base64::{engine::general_purpose::STANDARD, Engine};

@@ -100,7 +100,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         ] {
             if t.get(k)
                 .and_then(|x| x.as_str())
-                .map_or(false, |x| !x.is_empty())
+                .is_some_and(|x| !x.is_empty())
             {
                 return Err(format!("tls.{k} is not supported by the Rust build (see README); use the Go/Python/TypeScript node or a TLS sidecar"));
             }
@@ -188,7 +188,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
     }
     if get(&v, "max_loaded_models")
         .and_then(|x| x.as_f64())
-        .map_or(false, |x| x < 0.0)
+        .is_some_and(|x| x < 0.0)
     {
         return Err("max_loaded_models must be >= 0".into());
     }

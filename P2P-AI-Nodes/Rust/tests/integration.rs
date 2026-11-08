@@ -8,7 +8,6 @@ use p2pnode::node::Node;
 use p2pnode::ollama::Ollama;
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap};
-use std::io::Read as _;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tiny_http::{Header, Response, Server};

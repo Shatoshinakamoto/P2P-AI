@@ -127,7 +127,7 @@ pub fn authorize(p: &Policy, r: &PRequest, s: &PState) -> &'static str {
                 "ADMIN_ONLY" => Some(&["admin"]),
                 _ => None,
             };
-            if allowed.map_or(false, |a| !a.contains(&o)) {
+            if allowed.is_some_and(|a| !a.contains(&o)) {
                 return "origin_denied";
             }
             if !loaded(&r.model_digest) {

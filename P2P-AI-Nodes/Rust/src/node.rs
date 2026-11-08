@@ -412,7 +412,7 @@ impl Node {
         let cap = self.cfg.max_loaded_models.min(HARD_MAX_MODELS);
         let mut l = self.loaded();
         if l.len() > cap {
-            l.sort_by(|a, b| b.size.cmp(&a.size));
+            l.sort_by_key(|m| std::cmp::Reverse(m.size)); // largest first
             let _g = self.model_lock.lock().unwrap();
             for m in &l[..l.len() - cap] {
                 let _ = self.ollama.unload(&m.name);

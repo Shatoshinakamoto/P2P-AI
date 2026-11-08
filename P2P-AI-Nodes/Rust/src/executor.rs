@@ -98,7 +98,7 @@ pub fn prepare_prompt(body: &Value, max_dec: usize, max_prompt: usize) -> Result
     if out.len() > max_prompt {
         return Err("prompt too large".into());
     }
-    if body["messages"].as_array().map_or(true, |m| m.is_empty()) && out.trim().is_empty() {
+    if body["messages"].as_array().is_none_or(|m| m.is_empty()) && out.trim().is_empty() {
         return Err("empty prompt".into());
     }
     Ok(out)
