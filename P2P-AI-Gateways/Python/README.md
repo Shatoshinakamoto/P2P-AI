@@ -42,8 +42,22 @@ curl -s -X POST localhost:8080/v1/nodes/register -H "Authorization: Bearer $ENRO
 ```
 Headers: `X-P2P-Mode: climb|tiered`, `X-P2P-Cluster: distributed`. Admin GUI: `http://127.0.0.1:8080/admin`.
 
+Model catalog, completions, embeddings, show and pull (same formats as the Go gateway, see
+[`../../docs/features/gateway-api-routes.md`](../../docs/features/gateway-api-routes.md)):
+```bash
+# a key limited to some models (names or prefix*); refused models answer 404
+curl -s -X POST localhost:8080/v1/admin/keys -H "Authorization: Bearer $ADMIN" -d '{"name":"rag","models":["nomic-embed-text","llama3*"]}'
+curl -s localhost:8080/v1/models -H "Authorization: Bearer $KEY"          # live catalog, ETag
+curl -s localhost:8080/v1/completions -H "Authorization: Bearer $KEY" -d '{"model":"granite4:3b","prompt":"Say hi","max_tokens":20}'
+curl -s localhost:8080/v1/embeddings -H "Authorization: Bearer $KEY" -d '{"model":"nomic-embed-text","input":["a","b"]}'
+curl -s localhost:8080/api/show -H "Authorization: Bearer $KEY" -d '{"model":"granite4:3b"}'
+# admin: pull into the gateway's own Ollama (GATEWAY_OLLAMA_URL), digest checked
+curl -s -X POST localhost:8080/api/pull -H "Authorization: Bearer $ADMIN" -d '{"model":"nomic-embed-text","digest":"sha256:<64 hex>","local":true}'
+```
+Generation options are range-checked and the output is capped by `GATEWAY_MAX_OUTPUT_TOKENS` (default 4096).
+
 ## Security notes
-Standards: ASVS V2/V4/V5/V13, CWE-306/307/770/918/208/200, NIST AC-3, IA-5, SC-5, SC-13. Keys stored as SHA-256 hashes;
+Standards: ASVS V2/V4/V5/V13, CWE-306/307/770/918/208/200/639/494, NIST AC-3, AC-6, IA-5, SC-5, SC-13, SI-7. Keys stored as SHA-256 hashes;
 node requests HMAC-signed; client credentials never forwarded; SSRF checks on node endpoints; state file mode 0600.
 Dependency: aiohttp 3.14.5 (live CVE lookup not performed — run `pip-audit -r requirements.txt`).
 `gui/admin_dashboard.py` is the older optional tkinter dashboard; the web GUI at `/admin` supersedes it.

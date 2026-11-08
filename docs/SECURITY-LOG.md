@@ -1,3 +1,21 @@
+## 2026-11-08 — Output length and generation options bounded; rejected local models never routed; Python gateway routes
+- **Type:** hardening (and a fix for a fail-open edge case in the new `/api/pull`)
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-20 (input validation), CWE-494 (download without integrity check), CWE-636 (not failing securely), CWE-639 and CWE-204 (Python allow-lists, as in the Go entry below). No CVE.
+- **Severity:** not scored. A user key could ask a peer for unlimited output (`num_predict: -1`, or `max_tokens: 1e15`), which kept the peer's GPU busy until the job timeout (300 s by default) per request, within the key's concurrency and rate limits. Out-of-range or wrongly typed options (for example a huge `num_ctx`) reached nodes unchecked.
+- **Affected:** Go gateway `options.go` (new), `server.go` (`parseOpenAI`, `parseOllama`, `infer`, `RefreshLocal`), `api_completions.go`, `api_pull.go`, `config.go`; Python gateway `options.py` and `api_routes.py` (new), `server.py`, `core.py`, `config.py`. Released versions up to this change in all four gateways; TypeScript and Rust still have the unbounded output (tracked in MASTER-TODO section 3).
+- **What changed:**
+  - Every inference API checks the type and range of each allow-listed generation option and refuses invalid ones with 400; other option keys are dropped.
+  - Every request reaches the node with `num_predict` ≤ `GATEWAY_MAX_OUTPUT_TOKENS` (default 4096), including requests that send none or ask for "no limit".
+  - A local model whose digest does not match a pull's digest is recorded as rejected before the delete, so `/api/tags` refreshes never route it, even when the delete fails (then `digest_mismatch_not_removed` and a `SECURITY` log line).
+  - Python gateway: per-key model allow-lists and the new routes with the same controls as the Go gateway (single entitlement check, 404 for refused models, fail-closed state loading, bounded and validated node answers, signed node calls, admin-only single-flight pull with digest check, `modelfile`/`license` never returned).
+- **Why it is secure now:** bounded resource use per request (NIST SP 800-53 SC-5, OWASP API4:2023), allow-list input validation (SI-10, OWASP ASVS V5.1), integrity checks that fail closed (SI-7, CWE-636). Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The cap is per request; rate limits, concurrency slots and the monthly quota bound the total.
+  - Nodes still pass `num_predict` to Ollama as given; a gateway without the cap (TypeScript, Rust today) relies on the job timeout. The node-hardening work adds a node-side bound.
+  - If the gateway's own Ollama holds only a rejected model and its delete failed, its model list is empty, which the router treats as "any model"; the pull answer and the log tell the admin to remove it by hand (feature page section 6).
+- **Dependencies:** none added (Python uses aiohttp, already pinned in `requirements.txt`; Go standard library). The live vulnerability lookup was still blocked from the cloud session (403 from `vuln.go.dev` and `api.osv.dev` through the proxy). To verify: `cd P2P-AI-Gateways/Go && govulncheck ./...`; `cd P2P-AI-Gateways/Python && pip-audit -r requirements.txt`.
+- **Verification:** Go `go vet ./...`, `go test -race ./...` (new `options_test.go`, extended `TestPullLocal`); Python unittest suite 39 tests (11 new in `tests/test_api_routes.py`); the mutation checks and the local run listed in the changelog.
+
 ## 2026-11-08 — Per-key model allow-lists; new gateway routes hardened
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key), CWE-204 (observable response discrepancy), CWE-636 (not failing securely), CWE-20 (input validation), CWE-400 and CWE-770 (resource consumption), CWE-345 (data authenticity), CWE-494 (download without integrity check), CWE-200 (information exposure). No CVE.

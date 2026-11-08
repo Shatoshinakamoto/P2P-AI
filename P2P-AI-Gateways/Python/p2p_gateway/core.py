@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import logging
 import math
 import os
 import re
@@ -118,6 +119,56 @@ class ApiKey:
     monthly_cap: Optional[int] = None  # None => unlimited (admin)
     rps: Optional[float] = None
     created: float = field(default_factory=time.time)
+    # Model allow-list (see may_use): None or empty means every model. Admin keys are never limited.
+    models: Optional[List[str]] = None
+
+
+# ---------------------------------------------------------------- model allow-lists
+# Accepted model names: Ollama names (llama3.2:1b, hf.co/org/x:Q4_K_M) without spaces, quotes or control characters.
+MODEL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$")
+MAX_KEY_MODELS = 64
+
+
+def valid_model_scope(models: Any) -> Optional[str]:
+    """Validate a key's model allow-list; return an error string, or None when valid.
+
+    Entries are model names, or prefixes ending in "*" ("llama3*"; "*" alone allows everything).
+    Security: entries match the model-name pattern so no control characters reach logs or JSON (CWE-20,
+    CWE-117); at most 64 entries (CWE-770).
+    """
+    if models is None:
+        return None
+    if not isinstance(models, list) or len(models) > MAX_KEY_MODELS:
+        return "models must be a list of at most 64 model names"
+    for m in models:
+        if not isinstance(m, str) or (m != "*" and not MODEL_NAME_RE.match(m[:-1] if m.endswith("*") else m)):
+            return "invalid model in models"
+    return None
+
+
+def model_base(m: str) -> str:
+    """Drop a ":latest" tag, which Ollama treats as the same model."""
+    return m[:-7] if m.endswith(":latest") else m
+
+
+def may_use(key: Optional["ApiKey"], model: str) -> bool:
+    """Whether key may list and use model.
+
+    Security: the single entitlement check for the catalog and every inference route (OWASP API5, CWE-639);
+    deny by default once a list is set. Admin keys and keys without a list may use every model.
+    """
+    if key is None:
+        return False
+    if key.role == "admin" or not key.models:
+        return True
+    b = model_base(model)
+    for e in key.models:
+        if e.endswith("*"):
+            if model.startswith(e[:-1]):
+                return True
+        elif model_base(e) == b:
+            return True
+    return False
 
 
 class KeyStore:
@@ -138,14 +189,19 @@ class KeyStore:
         self.keys[k.id] = k
         self.by_hash[k.hash] = k.id
 
-    def create(self, name: str, role: str = "user", cap: Optional[int] = None, rps: Optional[float] = None) -> Tuple[ApiKey, str]:
+    def create(self, name: str, role: str = "user", cap: Optional[int] = None, rps: Optional[float] = None,
+               models: Optional[List[str]] = None) -> Tuple[ApiKey, str]:
         if role not in ("user", "admin"):
             raise ValueError("role must be user or admin")
         if not re.fullmatch(r"[\w .@-]{1,64}", name or ""):
             raise ValueError("invalid name")
+        err = valid_model_scope(models)  # SECURITY: validated allow-list (CWE-20)
+        if err:
+            raise ValueError(err)
         secret = "p2p-" + secrets.token_urlsafe(32)  # SECURITY: CSPRNG, 256-bit (NIST SP 800-63B)
         key = ApiKey("k" + sha256_hex(secret)[:10], name, role, sha256_hex(secret),
-                     None if role == "admin" else (cap if cap is not None else self.default_cap), rps)
+                     None if role == "admin" else (cap if cap is not None else self.default_cap), rps,
+                     models=list(models) if models else None)
         with self._lock:
             self._add(key)
             self.dirty = True
@@ -185,7 +241,8 @@ class KeyStore:
                 "monthly_cap": cap, "remaining": None if cap is None else max(0, cap - u["total_tokens"])}
 
     def public(self, k: ApiKey) -> Dict[str, Any]:
-        return {"id": k.id, "name": k.name, "role": k.role, "monthly_cap": k.monthly_cap, "rps": k.rps}
+        return {"id": k.id, "name": k.name, "role": k.role, "monthly_cap": k.monthly_cap, "rps": k.rps,
+                "models": list(k.models) if k.models else None}
 
     def save(self) -> None:
         if not self.state_file or not self.dirty:
@@ -206,6 +263,12 @@ class KeyStore:
         with open(self.state_file) as f:
             data = json.load(f)
         for k in data.get("keys", []):
+            if valid_model_scope(k.get("models")) is not None:
+                # SECURITY: a malformed allow-list must not become "every model" (fail closed, CWE-636): the key
+                # is skipped, so it does not authenticate.
+                logging.getLogger("p2p-gateway").warning("skipping key %s in state file: invalid model allow-list",
+                                                          str(k.get("id", "?"))[:16])
+                continue
             self._add(ApiKey(**k))
         self.usage = data.get("usage", {})
 

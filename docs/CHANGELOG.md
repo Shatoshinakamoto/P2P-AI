@@ -1,3 +1,21 @@
+## 2026-11-08 - Python gateway: the same routes; generation options bounded in Go and Python
+
+### Added
+- Python gateway (`P2P-AI-Gateways/Python/p2p_gateway/api_routes.py`): the live per-key catalog (`/v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, ETag), model allow-lists on keys (`models`), `POST /v1/completions` (streaming and not), `/v1/embeddings`, `/api/embed`, `/api/embeddings`, `POST /api/show` and admin `POST /api/pull` (local Ollama only, as this gateway has no attached nodes). Same wire formats and error codes as the Go gateway. [features/gateway-api-routes.md](features/gateway-api-routes.md) section 2.8 lists the differences.
+- Go and Python gateways: `GATEWAY_MAX_OUTPUT_TOKENS` (default 4096, 1 to 1000000) is the default and the cap for the tokens one request may generate. It is shown in `GET /v1/status` as `limits.max_output_tokens`.
+
+### Changed
+- Go and Python gateways: generation options are validated on every inference API (`options.go`, `options.py`): output tokens, temperature (0 to 2), top-p (0 to 1), top-k (0 to 1000), seed (integer), num_ctx (1 to 131072), stop (≤ 4 strings for OpenAI APIs, ≤ 16 for Ollama, ≤ 200 bytes each). Invalid values now get 400; before, some were ignored and others reached the node unchecked. `max_tokens`/`num_predict` that are absent, `-1`/`-2` or above the cap are set to the cap. OpenAI chat now also forwards `seed` and `stop`. Found by the gateway fuzz tests of the production-readiness work.
+- Go and Python gateways: a local Ollama model that fails the `/api/pull` digest check is kept out of routing and the catalog before it is deleted, and stays out if the delete fails. That case now answers `digest_mismatch_not_removed` and logs a `SECURITY` line.
+
+### Fixed
+- Python gateway: the gateway's own Ollama never recovered from three failed requests, because the `/api/tags` refresh did not clear its failure count. The refresh now counts as a heartbeat, as in the Go gateway.
+
+### Verification
+- Python: `python -m unittest discover -s . -t . -p "test_*.py"` in `P2P-AI-Gateways/Python`: 39 tests pass (1 skipped, the live-Ollama test), 11 of them new in `tests/test_api_routes.py`. Mutation checks: removing the inference allow-list check, the vector validation, the catalog's online/failure filter, the single-pull guard, the `/api/show` field filter or the digest check each makes a test fail.
+- Python, local run (cloud session): the real gateway process with `deploy/mock_ollama.py` as its Ollama. Catalog, ETag 304, `/api/show`, streamed `/v1/completions` (text_completion events, finish reason, usage, `[DONE]`), allow-listed key (404 outside the list), `/api/pull` (user key 403, success, digest mismatch) behave as documented. This run found the local-Ollama recovery bug above. Non-streamed calls could not be checked this way because the mock always streams.
+- Go: `go vet ./...` and `go test -race ./...` pass with 3 new tests in `options_test.go` and the extended `TestPullLocal` (failed delete). Mutation check: dropping the output cap makes a test fail.
+
 ## 2026-11-08 - Go gateway: live per-key model catalog, completions, embeddings, show, ps and admin pull
 
 ### Added

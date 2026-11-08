@@ -33,6 +33,7 @@ never calls them.
 | `ROUTING_MODE` | `climb` | `climb` (lowest fitting tier, escalate on failure) or `tiered` (lower tiers draft, apex synthesizes) |
 | `SIGNING_KEY` | random per start | HMAC key for gateway→node request signatures |
 | `MAX_BODY_BYTES` | `4194304` | request body cap |
+| `MAX_OUTPUT_TOKENS` | `4096` | **Go and Python gateways.** 1 to 1000000. Default and maximum tokens one request may generate: absent, `-1`/`-2` ("no limit") or larger `max_tokens`/`num_predict` become this value. Generation options are also type- and range-checked (400). See docs/features/gateway-api-routes.md section 2.7 |
 | `IP_RATE_RPS` / `IP_RATE_BURST` | `20` / `40` | pre-auth per-IP token bucket |
 | `KEY_RATE_RPS` / `KEY_RATE_BURST` | `5` / `10` | default per-user-key bucket |
 | `MAX_CONCURRENT_PER_KEY` / `MAX_CONCURRENT_GLOBAL` | `4` / `256` | in-flight caps |
@@ -86,14 +87,14 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `GET /v1/admin/plans/key` | admin | **Go gateway.** `{gateway_id, public_key_hex, trust_line, version, max_ttl_s, default_ttl_s}`: the plan key for stage-worker trust files. 404 when `PLAN_KEY_FILE` is not set |
 | `POST /v1/admin/plans` | admin | **Go gateway.** `{model:{name, digest, layer_count}, stages:[{peer_id, device_index, layer_begin, layer_end}], ttl_s?}` → `{plan:{...}, plan_b64, plan_sha256, gateway_id, gateway_public_key_hex}`. Stages (2-64) must tile `[0, layer_count)`; `ttl_s` 30-3600, default 600; the gateway picks plan id, session id and nonce. `plan_b64` is the C++ `encode_plan` form. 400 with the reason for a bad plan, 404 when off |
 | `POST /v1/admin/rebalance` | admin | `{moved:[{node,from,to}]}` |
-| `POST /v1/admin/keys` · `GET /v1/admin/keys` · `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once; body `{name, role?, monthly_token_cap?, rps?, models?}` (`models` Go gateway only) |
+| `POST /v1/admin/keys` · `GET /v1/admin/keys` · `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once; body `{name, role?, monthly_token_cap?, rps?, models?}` (`models` Go and Python gateways) |
 | `GET /v1/admin/usage` | admin | per-key usage |
 | `GET /v1/usage` | any key | own usage + cap/remaining |
-| `GET /v1/models` · `GET /api/tags` · `GET /api/version` | key | OpenAI / Ollama model lists. **Go gateway:** live catalog (online, healthy nodes that routing would pick), filtered by the key's allow-list, `p2p{providers,clusters,digests,embeddings}` extension, `ETag`/`If-None-Match` → 304 |
-| `GET /v1/models/{id}` · `GET /api/ps` · `POST /api/show` | key | **Go gateway.** One catalog entry (404 when not served or not allowed); loaded models; model metadata (`modelfile`/`license` never returned) |
-| `POST /v1/completions` | key | **Go gateway.** Legacy OpenAI text completion, SSE streaming; `prompt` string or list of one; `max_tokens` default 16; `suffix`, `echo`, `logprobs`, `n`>1 refused (400) |
-| `POST /v1/embeddings` · `POST /api/embed` · `POST /api/embeddings` | key | **Go gateway.** ≤256 inputs; HMAC-signed `/api/embed` to HTTP nodes (not attached NODE-SPEC nodes: 503); vectors validated; prompt tokens metered |
-| `POST /api/pull` | admin | **Go gateway.** `{model, digest?, peer_ids?, local?}`: signed `load_model` to attached peers and/or local Ollama pull with digest check; one at a time (409) → `{status, results[]}` |
+| `GET /v1/models` · `GET /api/tags` · `GET /api/version` | key | OpenAI / Ollama model lists. **Go and Python gateways:** live catalog (online, healthy nodes that routing would pick), filtered by the key's allow-list, `p2p{providers,clusters,digests,embeddings}` extension, `ETag`/`If-None-Match` → 304 |
+| `GET /v1/models/{id}` · `GET /api/ps` · `POST /api/show` | key | **Go and Python gateways.** One catalog entry (404 when not served or not allowed); loaded models; model metadata (`modelfile`/`license` never returned) |
+| `POST /v1/completions` | key | **Go and Python gateways.** Legacy OpenAI text completion, SSE streaming; `prompt` string or list of one; `max_tokens` default 16 (capped by `MAX_OUTPUT_TOKENS`); `suffix`, `echo`, `logprobs`, `n`>1 refused (400) |
+| `POST /v1/embeddings` · `POST /api/embed` · `POST /api/embeddings` | key | **Go and Python gateways.** ≤256 inputs; HMAC-signed `/api/embed` to HTTP nodes (not attached NODE-SPEC nodes: 503); vectors validated; prompt tokens metered |
+| `POST /api/pull` | admin | **Go and Python gateways** (Python: `local` only). `{model, digest?, peer_ids?, local?}`: signed `load_model` to attached peers and/or local Ollama pull with digest check (a mismatching model is kept out of routing and deleted; `digest_mismatch_not_removed` when the delete fails); one at a time (409) → `{status, results[]}` |
 | `POST /v1/chat/completions` | key | OpenAI-compatible, `stream` SSE, `tools`, `tool_calls`, `role:"tool"` |
 | `POST /api/chat` · `POST /api/generate` | key | Ollama-compatible, NDJSON streaming, `tools` |
 | `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}` |

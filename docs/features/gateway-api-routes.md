@@ -1,9 +1,9 @@
-# Model catalog, completions, embeddings, show, ps and pull (Go gateway)
+# Model catalog, completions, embeddings, show, ps and pull (Go and Python gateways)
 
 ## 1. Overview
 Stock OpenAI and Ollama clients expect more than chat. Before this change the Go gateway answered `/v1/chat/completions`, `/api/chat`, `/api/generate`, `/v1/models`, `/api/tags` and `/api/version` only, so agents, retrieval (RAG) pipelines and the Ollama CLI failed on the first call to anything else. The model list was also the same for every key and did not say which models a key could actually use.
 
-Added 2026-11-08 in the Go gateway (`P2P-AI-Gateways/Go/internal/gateway/api_*.go`):
+Added 2026-11-08 in the Go gateway (`P2P-AI-Gateways/Go/internal/gateway/api_*.go`) and, with the same wire formats, in the Python gateway (`P2P-AI-Gateways/Python/p2p_gateway/api_routes.py`, differences in 2.8):
 
 | Route | Auth | What it does |
 |---|---|---|
@@ -19,7 +19,9 @@ Added 2026-11-08 in the Go gateway (`P2P-AI-Gateways/Go/internal/gateway/api_*.g
 
 API keys can now carry a **model allow-list** (`models` when the key is created). The list decides what the key sees in the catalog and what it may call, everywhere.
 
-The Python, TypeScript and Rust gateways do not have these routes yet (see section 6).
+Every inference API also validates its generation options and caps the output length (`GATEWAY_MAX_OUTPUT_TOKENS`, section 2.7).
+
+The TypeScript and Rust gateways do not have these routes yet (see section 6).
 
 ## 2. How it works
 
@@ -52,7 +54,7 @@ The prompt becomes one user turn and runs through the normal inference path (`in
 * non-streaming: `{"id":"cmpl-…","object":"text_completion","created","model","choices":[{"text","index":0,"logprobs":null,"finish_reason":"stop"|"length"}],"usage":{…}}`;
 * streaming (`"stream": true`): SSE `data:` events of the same object with partial `text` and `finish_reason: null`, then one with the finish reason, a usage event when `stream_options.include_usage` is true, then `data: [DONE]`. The `: p2p {…}` status comments are sent as for chat.
 
-Accepted fields: `model`, `prompt` (string, or a list of one string), `max_tokens` (default 16, as in the OpenAI API), `temperature` and `top_p` (0 to 2), `stop` (string or up to 4 strings), `seed`, `stream`, `stream_options`, `user` (ignored). Refused with 400 instead of silently ignored: `suffix`, `echo: true`, `logprobs`, `n` or `best_of` other than 1, several prompts, token-id prompts.
+Accepted fields: `model`, `prompt` (string, or a list of one string), `max_tokens` (default 16, as in the OpenAI API, and never more than `GATEWAY_MAX_OUTPUT_TOKENS`), `temperature`, `top_p` and `seed` (ranges in 2.7), `stop` (string or up to 4 strings), `stream`, `stream_options`, `user` (ignored). Refused with 400 instead of silently ignored: `suffix`, `echo: true`, `logprobs`, `n` or `best_of` other than 1, several prompts, token-id prompts.
 
 ### 2.4 Embeddings
 ```mermaid
@@ -100,10 +102,37 @@ sequenceDiagram
 ```
 Request: `{"model": "llama3.2:1b", "digest": "sha256:<64 hex>", "peer_ids": ["<40 hex>", …], "local": true}`. `name` is accepted for `model`. Give `peer_ids`, `local: true`, or both.
 * **Attached nodes (`peer_ids`)**: the gateway sends the signed `load_model` command NODE-SPEC already defines and waits for the node's result (up to 30 minutes). The node decides: it downloads only when its operator set `allow_pull: true` and the model is in its `allowed_models` (or its built-in catalog when that list is empty), and it refuses the result unless the downloaded model has exactly the signed digest. Without `digest`, the gateway uses the digest an attached node already reports for that model name, so "copy this model to more nodes" needs no digest; a model no node reports needs one. Only approved peers get the command when node approval is on.
-* **The gateway's own Ollama (`local: true`)**: Ollama `/api/pull` (not streamed). With `digest`, the gateway then checks `/api/tags`; a model with a different digest is deleted again (`/api/delete`) and the target fails with `digest_mismatch`. The catalog is refreshed at once.
-* Answer: `{"status": "success"|"partial"|"failed", "model", "digest", "results": [{"target": "peer:<id>"|"local", "ok", "error"?}]}`. HTTP 200 when at least one target succeeded, 502 when none did. Error codes: the node's NODE-SPEC code (`permission_denied`, `invalid_argument`, `resource_exhausted`, …) or `not_attached`, `not_approved`, `node_busy` (command queue full), `timeout`, `cancelled`, `no_local_ollama`, `unreachable`, `pull_failed`, `digest_mismatch`.
+* **The gateway's own Ollama (`local: true`)**: Ollama `/api/pull` (not streamed). With `digest`, the gateway then checks `/api/tags`. A model with a different digest is first recorded as rejected, which keeps that name and digest out of routing and the catalog, and is then deleted (`/api/delete`); the target fails with `digest_mismatch`. If the delete fails too, the target fails with `digest_mismatch_not_removed`, the gateway logs a `SECURITY` line, and the model stays out of routing until an admin pulls that name again and it passes the check (or removes it by hand). The catalog is refreshed at once.
+* Answer: `{"status": "success"|"partial"|"failed", "model", "digest", "results": [{"target": "peer:<id>"|"local", "ok", "error"?}]}`. HTTP 200 when at least one target succeeded, 502 when none did. Error codes: the node's NODE-SPEC code (`permission_denied`, `invalid_argument`, `resource_exhausted`, …) or `not_attached`, `not_approved`, `node_busy` (command queue full), `timeout`, `cancelled`, `no_local_ollama`, `unreachable`, `pull_failed`, `digest_mismatch`, `digest_mismatch_not_removed`.
 * One pull at a time per gateway process: a second request gets `409` with `Retry-After: 30`.
 * The node helper `nodeAttach.loadModel(ctx, peerID, name, digest, wait)` is the one place that sends `load_model`; the scheduler can reuse it.
+
+### 2.7 Generation options and the output cap (all inference APIs)
+Every inference API (OpenAI chat, `/v1/completions`, Ollama `/api/chat` and `/api/generate`) ends in one set of generation options that goes to a contributor's node and on to Ollama. Before this change only some were type-checked and nothing limited the output, so one request could keep a peer's GPU busy until the job timeout (in Ollama, `num_predict: -1` means "no limit", and `max_tokens: 1e15` passed). Now (`options.go` in Go, `options.py` in Python):
+
+| Option | OpenAI field | Ollama field | Allowed | Otherwise |
+|---|---|---|---|---|
+| Output tokens | `max_tokens` / `max_completion_tokens` | `options.num_predict` | integer ≥ 1 (Ollama also `-1`/`-2`, "no limit") | 400 |
+| Output cap | | | absent, `-1`, `-2` or larger than `GATEWAY_MAX_OUTPUT_TOKENS` → set to `GATEWAY_MAX_OUTPUT_TOKENS` | (lowered, not refused) |
+| Temperature | `temperature` | `options.temperature` | number 0 to 2 | 400 |
+| Top-p | `top_p` | `options.top_p` | number 0 to 1 | 400 |
+| Top-k | | `options.top_k` | integer 0 to 1000 | 400 |
+| Seed | `seed` | `options.seed` | integer, \|seed\| ≤ 2^53 | 400 |
+| Context size | | `options.num_ctx` | integer 1 to 131072 | 400 |
+| Stop sequences | `stop` (string or ≤ 4) | `options.stop` (string or ≤ 16) | strings of ≤ 200 bytes | 400 |
+| Anything else | dropped | dropped | | never reaches a node |
+
+`null` counts as absent. A request asking for more than the cap gets the cap and, when the model stops there, `finish_reason: "length"` (`done_reason: "length"` for Ollama clients), the usual signal for a length limit. `GET /v1/status` (admin) shows the cap as `limits.max_output_tokens`.
+
+| Variable | Type | Default | Allowed | Description |
+|---|---|---|---|---|
+| `GATEWAY_MAX_OUTPUT_TOKENS` | integer | `4096` | 1 to 1000000 | Default and maximum number of tokens one request may generate. Lower it on networks of small peers; raise it only together with `GATEWAY_NODE_TIMEOUT_SEC`. |
+
+### 2.8 Python gateway differences
+The Python gateway has the same routes, wire formats, allow-lists, ETags, option bounds and error codes, with these differences that come from what it supports:
+* **No attached NODE-SPEC nodes.** It routes to HTTP nodes only (its own Ollama and `/v1/nodes/register` nodes). `/api/pull` therefore takes only `local: true`; `peer_ids` answers 404 "node attachment is off", as the Go gateway does when attachment is off. The catalog's `digests` lists are empty.
+* **Key state** is its JSON state file (`GATEWAY_STATE_FILE`); there is no Redis store. A stored key whose `models` list does not validate is skipped at load (logged), so it stops working instead of gaining every model.
+* **The local Ollama recovers.** Each successful `/api/tags` refresh of the gateway's own Ollama now counts as a heartbeat and clears its failure count, as in the Go gateway. Before, three transient errors took the local Ollama out of routing until a restart.
 
 ## 3. How it is secure
 Threat model (STRIDE, short): a user key tries to discover or use models it should not (information disclosure, elevation of privilege); a client sends oversized or odd bodies (denial of service, tampering); a contributor node returns bad vectors or huge answers (tampering, denial of service); someone uses pull to place unwanted content on nodes (tampering); details of the gateway host leak through metadata (information disclosure).
@@ -120,6 +149,8 @@ Threat model (STRIDE, short): a user key tries to discover or use models it shou
 | Pull: admin only; signed `load_model`; node checks its own policy and the digest; local digest checked and a mismatch deleted; one pull at a time; ≤ 64 targets | `pull`, `loadModel`, `pullLocal` | NIST AC-6, CWE-494, ADR-005, CWE-770 |
 | Audit log of every pull request and every target's outcome, with the admin key id (never the key) | `pull` | NIST AU-2, AU-3 |
 | Unsupported request features are refused with 400 instead of being ignored | `parseCompletion`, `parseEmbed` | CWE-20 |
+| Generation options type- and range-checked on every inference API; unknown option keys dropped; output length always capped (`GATEWAY_MAX_OUTPUT_TOKENS`), context size and stop lists bounded | `checkOptions`, `capOutput` (`options.go`, `options.py`) | CWE-20, CWE-770, OWASP API4, NIST SC-5 |
+| A local model that fails the pull digest check is kept out of routing before the delete, and stays out if the delete fails | `rejectLocal`/`isRejectedLocal`, `RefreshLocal` (Python: `rejected_local`, `refresh_local`) | CWE-494, CWE-636 (fail closed), NIST SI-7 |
 
 These are engineering controls; they do not by themselves make a deployment compliant with any standard.
 
@@ -161,10 +192,12 @@ Peer ids are in `GET /v1/admin/nodes/attached`. On each node, the operator must 
 Hermes: point a custom provider at `https://<gateway>/v1` with a key and `discover_models: true`; it reads `/v1/models` ([GO_FILE_AGENT_HERMES_API.md](../GO_FILE_AGENT_HERMES_API.md) section 3).
 
 ## 5. Dependencies
-None added. Go standard library only (`crypto/sha256`, `encoding/binary`, `encoding/base64`, `net/http`, `regexp`). Module dependencies are unchanged (`go.mod`/`go.sum` not touched), so the CVE status is that of the existing Go module set; `govulncheck` could not be fetched in the cloud session on 2026-11-08 (see the SECURITY-LOG entry).
+None added. Python gateway: the routes use aiohttp, already its HTTP stack (version pinned in `P2P-AI-Gateways/Python/requirements.txt`, unchanged), and the standard library. Go gateway: standard library only (`crypto/sha256`, `encoding/binary`, `encoding/base64`, `net/http`, `regexp`). Module dependencies are unchanged (`go.mod`/`go.sum` not touched), so the CVE status is that of the existing Go module set; `govulncheck` could not be fetched in the cloud session on 2026-11-08 (see the SECURITY-LOG entry).
 
 ## 6. Limitations and known risks
-* **Go gateway only.** Python, TypeScript and Rust gateways still answer 404 for these routes and list every model for every key. Tracked in [MASTER-TODO.md](../MASTER-TODO.md) section 3.
+* **Go and Python gateways only.** The TypeScript and Rust gateways still answer 404 for these routes, list every model for every key and do not cap the output length. Tracked in [MASTER-TODO.md](../MASTER-TODO.md) section 3.
+* **Output cap is per request.** `GATEWAY_MAX_OUTPUT_TOKENS` bounds one request; the per-key rate limit, concurrency slots and monthly quota bound how many a key can run. Nodes still pass `num_predict` to Ollama as given, so a gateway that does not cap (TypeScript, Rust today) relies on the job timeout.
+* **Rejected local model as the only local model.** A node that reports no models counts as serving every model (unchanged router rule). If a pull's digest check fails, the delete fails too, and the gateway's own Ollama has no other model, its model list is empty and a request naming exactly that model could reach it. The pull answers `digest_mismatch_not_removed` and the log says to remove the model by hand; do that at once.
 * **No embeddings through attached nodes.** NODE-SPEC needs an embedding command (and the five node implementations need to support it) first. Until then, run embedding models on the gateway's own Ollama or on HTTP-registered nodes.
 * **Pull and node heartbeats.** At least the Python node handles commands inside its heartbeat loop, so while it downloads a large model it stops heartbeating, and the gateway takes it out of routing until the download finishes. The pull itself still completes and is reported. Fixing this is a node change.
 * **One model, two names.** A model reported as `m` by one node and `m:latest` by another shows twice in the catalog. Routing treats them as the same.
@@ -181,6 +214,9 @@ None added. Go standard library only (`crypto/sha256`, `encoding/binary`, `encod
 | 503 `no node serving this model offers embeddings` | Only attached nodes serve the model. Pull it into the gateway's Ollama (`/api/pull` with `local: true`) or an HTTP node. |
 | 502 from embeddings | The node's answer was not valid (wrong vector count, mixed lengths, NaN), or every node failed. The gateway log shows nothing about the content by design; test the node's `/api/embed` directly. |
 | 400 on `/v1/completions` | A field the gateway refuses (`suffix`, `echo`, `logprobs`, `n`>1, a list of prompts). The message names it. |
+| 400 on chat or generate after upgrading | A generation option is out of range or has the wrong type (for example `max_tokens: 0`, `temperature: 3`, `num_ctx: 1000000`, a stop list longer than 4 for OpenAI). The message names the option; see 2.7. |
+| Answers stop early with `finish_reason: "length"` | The request asked for more than `GATEWAY_MAX_OUTPUT_TOKENS` (or nothing, and the default is the cap). Raise the variable if your peers can afford it. |
+| `/api/pull` result `digest_mismatch_not_removed` | The local Ollama got content with another digest and refused the delete. The model is not routed; remove it with `ollama rm <model>` on the gateway host. |
 | `/api/pull` result `permission_denied` | The node's operator has `allow_pull: false` or the model is not in its `allowed_models`. |
 | `/api/pull` result `invalid_argument` "digest mismatch" on a node, or `digest_mismatch` locally | The registry served different content than the digest you gave. Check the digest; the content was not kept. |
 | `/api/pull` 409 | Another pull is running on this gateway; retry after it finishes. |
