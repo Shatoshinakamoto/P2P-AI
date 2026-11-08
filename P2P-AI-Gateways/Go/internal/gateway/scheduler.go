@@ -1,0 +1,808 @@
+package gateway
+
+// scheduler.go -- node states, per-device VRAM accounting, reservations, scored placement with
+// an explanation, and the idle-model unload policy (MASTER-TODO section 6, NEXT_TODO section 4).
+//
+// Purpose: decides which node serves a chat request and keeps the gateway's view of each
+// node's GPU memory honest while requests run. It replaces the old "sort by tier, then by
+// in-flight count" ordering in Registry.Candidates.
+//
+// How it works:
+//
+//	plan() -> Registry.Candidates(model, need)       rank every node: filter, fit, score
+//	call*() -> Registry.Acquire(node, model, need)   re-check the fit and reserve, atomically
+//	          ... request runs on the node ...
+//	          Registry.Release(lease, outcome)        drop the reservation, learn speed/faults
+//	maintainLoop -> Registry.SweepIdle()              unload models idle longer than the TTL
+//
+// Memory model (per node, per device, never summed across peers):
+//   - A node has one or more devices. An attached node reports each GPU (NODE-SPEC
+//     capabilities devices[]); an HTTP-registered node is one device of vram_gb; a CPU node
+//     is one device of 80% of its RAM.
+//   - A model in use or recently used on a device is "resident": it holds its VRAM estimate
+//     (ModelVRAMGB, or the vram_bytes the node reported) on exactly one device. A model must
+//     fit on a single device; capacity on two GPUs or two peers is never added together,
+//     because a request cannot be split across them by this scheduler (sharded serving is the
+//     "distributed" cluster's job).
+//   - A request for a resident model shares its reservation (refs++). A request for a new
+//     model reserves room on one device; idle residents (refs == 0) may be evicted, oldest
+//     first, to make room, the way Ollama evicts idle models itself.
+//   - Acquire runs under the registry lock and re-checks the fit, so two concurrent requests
+//     can never both take the last free gigabytes of a device (CWE-362 race, CWE-770).
+//
+// Node states (reported in /v1/status and the explain route):
+//
+//	offline      no heartbeat within GATEWAY_HEARTBEAT_TIMEOUT_SEC
+//	quarantined  3 consecutive request failures, for GATEWAY_NODE_QUARANTINE_SEC; or set by an admin
+//	draining     set by an admin: finishes running work, gets no new work
+//	provisioning a model is being loaded onto the node (it still serves its loaded models)
+//	busy         has work in flight (routable until GATEWAY_NODE_MAX_INFLIGHT)
+//	ready        online with no work in flight
+//
+// Inputs / trust boundaries:
+//   - Device sizes and loaded-model reports come from nodes (untrusted). They were clamped by
+//     claimsOf/clampNum and capped by the operator approval before reaching this file; here they
+//     are only compared, never used as sizes for allocation or as indexes (CWE-20, CWE-129).
+//   - Admin state changes arrive through admin-authenticated routes in server.go (NIST AC-3).
+//
+// Security controls:
+//   - CWE-362 / CWE-770 / NIST SC-5: reservations are taken atomically under r.mu, so concurrent
+//     requests cannot over-allocate a device; GATEWAY_NODE_MAX_INFLIGHT bounds per-node load.
+//   - NIST SI-4 / SI-17 (fail-safe): a failing node is quarantined for a fixed time instead of
+//     being retried on every heartbeat; an admin can quarantine or drain a node at once.
+//   - CWE-400: every map here is bounded (residents per node <= maxResidents; admin overrides
+//     are kept only for nodes the registry knows, plus a hard cap).
+//   - CWE-532: explanations contain node names, scores and sizes only, never prompts or tokens.
+//
+// Dependencies: Go standard library only.
+
+import (
+	"math"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// modelNameRe is the allow-list for model names on admin scheduler routes: Ollama tags such as
+// "llama3.2:1b", "org/model:tag" or "model@sha256:<hex>" (CWE-20).
+var modelNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$`)
+
+// Node states. Strings are part of the admin API (status, explain, state route).
+const (
+	StateOffline      = "offline"
+	StateQuarantined  = "quarantined"
+	StateDraining     = "draining"
+	StateProvisioning = "provisioning"
+	StateBusy         = "busy"
+	StateReady        = "ready"
+)
+
+const (
+	// failureThreshold failures in a row quarantine a node (was the old Failures < 3 rule). A
+	// success or a heartbeat resets the count, as heartbeats always did.
+	failureThreshold = 3
+	// maxResidents caps the resident models tracked per node (CWE-770). NODE-SPEC nodes load
+	// at most 2; Ollama hosts rarely keep more than a handful.
+	maxResidents = 16
+	// maxAdminStates caps stored admin overrides (CWE-770).
+	maxAdminStates = 4096
+	// Score weights. Tier order is applied before the score (see Candidates), so these only
+	// order nodes inside one tier. They add up to 100 for a perfect node.
+	// Affinity is worth less than an empty queue: a warm node with several requests queued
+	// loses to an idle node that has to load the model first.
+	wAffinity = 25.0 // model already resident: no load time, no eviction
+	wHeadroom = 10.0 // share of the chosen device that stays free after placement
+	wQueue    = 30.0 // fewer requests in flight: wQueue / (1 + inflight)
+	wSpeed    = 25.0 // measured tokens per second, relative to the fastest online node
+	wHealth   = 10.0 // low recent failure rate
+	// ewmaAlpha is the weight of the newest observation in the speed and failure averages.
+	ewmaAlpha = 0.2
+)
+
+// resident is one model held in a device's memory, as far as the gateway knows.
+type resident struct {
+	Name     string  // display name (a tag); identity is Digest when known
+	Digest   string  // sha256 hex reported by the node, "" for HTTP nodes
+	GB       float64 // memory it holds on its device
+	Device   int     // index into Node.Devices (always valid: set by placement)
+	Refs     int     // requests using it right now
+	LastUsed float64 // registry clock; idle time is measured from here
+	Reported bool    // the node itself reports it loaded (attached nodes)
+	// unloadingUntil is set when the gateway asked the node to unload the model; until then
+	// it is neither routable nor re-added from a stale heartbeat report.
+	unloadingUntil float64
+}
+
+// nodeSched is the scheduler's per-node state. It lives in Node and is guarded by Registry.mu.
+type nodeSched struct {
+	residents        []*resident
+	quarantinedUntil float64
+	provisioning     int     // model loads in progress (set by provisioning code)
+	tps              float64 // EWMA of generated tokens per second; 0 = not measured yet
+	failRate         float64 // EWMA of request outcomes, 1 = failure
+	served           int     // requests completed (for the explain output)
+}
+
+// SchedulerConfig holds the scheduling knobs (GATEWAY_* env, see config.go).
+type SchedulerConfig struct {
+	IdleTTLSec    float64 // GATEWAY_MODEL_IDLE_TTL_SEC: unload a model idle this long; 0 = never
+	QuarantineSec float64 // GATEWAY_NODE_QUARANTINE_SEC: how long a failing node is skipped
+	MaxInflight   int     // GATEWAY_NODE_MAX_INFLIGHT: per-node cap on concurrent requests; 0 = none
+}
+
+// NodeLease is one request's hold on a node. Release it exactly once.
+type NodeLease struct {
+	n        *Node
+	res      *resident // nil for distributed nodes (no per-device accounting)
+	start    float64
+	released bool
+	// Why is the explanation of this placement (score breakdown, device, evictions).
+	Why Map
+}
+
+// Outcome is what happened to a leased request.
+type Outcome struct {
+	Fault      bool    // the node failed (unreachable, 5xx, broken stream): counts toward quarantine
+	Tokens     int     // generated tokens (eval_count); 0 = unknown
+	GenSeconds float64 // generation time (eval_duration); 0 = use wall-clock time
+}
+
+// devices returns the per-device memory sizes routing uses for n.
+func (n *Node) devices() []float64 {
+	if n.Kind == "cpu" {
+		return []float64{n.RAMGB * 0.8}
+	}
+	if len(n.Devices) > 0 {
+		return n.Devices
+	}
+	return []float64{n.VRAMGB}
+}
+
+// modelKey normalises a model tag for name matching ("llama3:latest" == "llama3"), the same
+// equivalence the old CanServe and the attached-node digest lookup use. Case is kept.
+func modelKey(name string) string { return strings.TrimSuffix(name, ":latest") }
+
+// hasModel reports whether n lists model (an empty list means "any model": HTTP nodes that
+// did not report their models).
+func (n *Node) hasModel(model string) bool {
+	if len(n.Models) == 0 {
+		return true
+	}
+	k := modelKey(model)
+	for _, m := range n.Models {
+		if modelKey(m) == k {
+			return true
+		}
+	}
+	return false
+}
+
+// findResident returns the routable resident copy of model on n. Caller holds r.mu.
+func (n *Node) findResident(model string, now float64) *resident {
+	k := modelKey(model)
+	for _, x := range n.sched.residents {
+		if modelKey(x.Name) == k && x.unloadingUntil <= now {
+			return x
+		}
+	}
+	return nil
+}
+
+// unloading reports whether the gateway is unloading model from n. Caller holds r.mu.
+func (n *Node) unloading(model string, now float64) bool {
+	k := modelKey(model)
+	for _, x := range n.sched.residents {
+		if modelKey(x.Name) == k && x.unloadingUntil > now {
+			return true
+		}
+	}
+	return false
+}
+
+// stateLocked derives n's state. Caller holds r.mu.
+func (r *Registry) stateLocked(n *Node, now float64) string {
+	switch {
+	case !r.online(n):
+		return StateOffline
+	case r.admin[n.Name] == StateQuarantined || n.sched.quarantinedUntil > now:
+		return StateQuarantined
+	case r.admin[n.Name] == StateDraining:
+		return StateDraining
+	case n.sched.provisioning > 0:
+		return StateProvisioning
+	case n.Inflight > 0:
+		return StateBusy
+	}
+	return StateReady
+}
+
+// State returns n's current state.
+func (r *Registry) State(n *Node) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.stateLocked(n, r.clock())
+}
+
+// fit is the result of trying to place one model on one node.
+type fit struct {
+	ok       bool
+	resident *resident   // already resident: share it
+	device   int         // device the new reservation goes to
+	free     float64     // GB left free on that device after placement
+	total    float64     // size of that device
+	evict    []*resident // idle residents to drop first (oldest first)
+	reason   string      // why it does not fit (ok == false)
+}
+
+// fitLocked works out whether model (needing need GB) can run on n now, without changing
+// anything. Caller holds r.mu.
+//
+// SECURITY: this is the over-allocation guard (CWE-770). Only idle residents (refs == 0) can
+// be evicted, so memory a running request depends on is never promised to another one.
+func (r *Registry) fitLocked(n *Node, model string, need float64, now float64) fit {
+	if x := n.findResident(model, now); x != nil {
+		devs := n.devices()
+		if x.Device < 0 || x.Device >= len(devs) {
+			x.Device = 0 // device list shrank: account it on device 0 (CWE-129)
+		}
+		return fit{ok: true, resident: x, device: x.Device, total: devs[x.Device], free: devs[x.Device] - r.usedOn(n, x.Device)}
+	}
+	if n.unloading(model, now) {
+		return fit{reason: "model is being unloaded"}
+	}
+	devs := n.devices()
+	biggest := 0.0
+	for _, d := range devs {
+		biggest = math.Max(biggest, d)
+	}
+	if biggest < need {
+		return fit{reason: "model does not fit on any single device"}
+	}
+	// Idle residents, least recently used first: the eviction order.
+	idle := []*resident{}
+	for _, x := range n.sched.residents {
+		if x.Refs == 0 {
+			idle = append(idle, x)
+		}
+	}
+	sort.SliceStable(idle, func(i, j int) bool { return idle[i].LastUsed < idle[j].LastUsed })
+	// Respect the node's own cap on loaded models (NODE-SPEC max_loaded_models).
+	var forced []*resident
+	if n.MaxLoaded > 0 && len(n.sched.residents) >= n.MaxLoaded {
+		over := len(n.sched.residents) - n.MaxLoaded + 1
+		if over > len(idle) {
+			return fit{reason: "node is at its loaded-model limit and every model is in use"}
+		}
+		forced = idle[:over]
+		idle = idle[over:]
+	}
+	best := fit{reason: "no device has enough free memory (reserved by running requests)"}
+	for d, size := range devs {
+		if size < need {
+			continue
+		}
+		free := size - r.usedOn(n, d)
+		ev := append([]*resident{}, forced...)
+		for _, x := range forced {
+			if x.Device == d {
+				free += x.GB
+			}
+		}
+		for _, x := range idle {
+			if free >= need {
+				break
+			}
+			if x.Device == d {
+				free += x.GB
+				ev = append(ev, x)
+			}
+		}
+		if free < need {
+			continue
+		}
+		cand := fit{ok: true, device: d, free: free - need, total: size, evict: ev}
+		// Prefer fewer evictions, then the tightest fit (keeps big devices free for big models).
+		if !best.ok || len(cand.evict) < len(best.evict) || (len(cand.evict) == len(best.evict) && cand.free < best.free) {
+			best = cand
+		}
+	}
+	return best
+}
+
+// usedOn is the memory residents hold on device d of n. Caller holds r.mu.
+func (r *Registry) usedOn(n *Node, d int) float64 {
+	used := 0.0
+	for _, x := range n.sched.residents {
+		if x.Device == d {
+			used += x.GB
+		}
+	}
+	return used
+}
+
+// excludeReason says why n cannot take a new request for model now ("" = it can).
+// Caller holds r.mu.
+func (r *Registry) excludeReason(n *Node, model string, now float64) string {
+	switch st := r.stateLocked(n, now); st {
+	case StateOffline, StateQuarantined, StateDraining:
+		return "node is " + st
+	}
+	if r.sched.MaxInflight > 0 && n.Inflight >= r.sched.MaxInflight {
+		return "node is at GATEWAY_NODE_MAX_INFLIGHT"
+	}
+	if !n.hasModel(model) {
+		return "model not available on node"
+	}
+	return ""
+}
+
+// scored is one ranked candidate.
+type scored struct {
+	n   *Node
+	f   fit
+	why Map
+}
+
+// scoreLocked scores a node that fits. maxTPS is the fastest measured candidate speed.
+// Caller holds r.mu.
+func (r *Registry) scoreLocked(n *Node, f fit, maxTPS float64, now float64) (float64, Map) {
+	affinity := 0.0
+	if f.resident != nil {
+		affinity = wAffinity
+	}
+	headroom := 0.0
+	if f.total > 0 {
+		headroom = wHeadroom * math.Max(0, math.Min(1, f.free/f.total))
+	}
+	queue := wQueue / float64(1+n.Inflight)
+	speed := wSpeed / 2 // not measured yet: neutral
+	if n.sched.tps > 0 && maxTPS > 0 {
+		speed = wSpeed * n.sched.tps / maxTPS
+	}
+	health := wHealth * (1 - math.Min(1, n.sched.failRate))
+	total := affinity + headroom + queue + speed + health
+	why := Map{
+		"node": n.Name, "cluster": n.Cluster, "state": r.stateLocked(n, now), "score": round2(total),
+		"components": Map{"affinity": round2(affinity), "headroom": round2(headroom), "queue": round2(queue),
+			"speed": round2(speed), "health": round2(health)},
+		"resident": f.resident != nil, "device": f.device, "device_gb": round2(f.total), "free_after_gb": round2(f.free),
+		"inflight": n.Inflight, "tokens_per_s": round2(n.sched.tps), "failure_rate": round2(n.sched.failRate),
+	}
+	if len(f.evict) > 0 {
+		names := make([]string, 0, len(f.evict))
+		for _, x := range f.evict {
+			names = append(names, x.Name)
+		}
+		why["evicts"] = names
+	}
+	return total, why
+}
+
+func round2(f float64) float64 { return math.Round(f*100) / 100 }
+
+// maxTPSLocked is the fastest measured speed of any online node: the reference the speed
+// score is relative to, the same for planning and for the explanation stored with a job.
+// Caller holds r.mu.
+func (r *Registry) maxTPSLocked() float64 {
+	m := 0.0
+	for _, n := range r.Nodes {
+		if r.online(n) {
+			m = math.Max(m, n.sched.tps)
+		}
+	}
+	return m
+}
+
+// rankLocked filters, fits and scores every non-distributed node for model. The result is
+// ordered by tier (smallest capable tier first, as before) and then by score, highest first.
+// Caller holds r.mu.
+func (r *Registry) rankLocked(model string, need float64) (ranked []scored, excluded []Map) {
+	now := r.clock()
+	order := r.TierIndex()
+	maxTPS := r.maxTPSLocked()
+	type pending struct {
+		n *Node
+		f fit
+	}
+	var ok []pending
+	for _, n := range r.Nodes {
+		if n.Cluster == "distributed" {
+			continue
+		}
+		reason := r.excludeReason(n, model, now)
+		var f fit
+		if reason == "" {
+			if f = r.fitLocked(n, model, need, now); !f.ok {
+				reason = f.reason
+			}
+		}
+		if reason != "" {
+			excluded = append(excluded, Map{"node": n.Name, "cluster": n.Cluster, "reason": reason})
+			continue
+		}
+		ok = append(ok, pending{n, f})
+	}
+	for _, p := range ok {
+		s, why := r.scoreLocked(p.n, p.f, maxTPS, now)
+		why["_score"] = s
+		ranked = append(ranked, scored{p.n, p.f, why})
+	}
+	sort.SliceStable(ranked, func(i, j int) bool {
+		a, b := ranked[i], ranked[j]
+		if order[a.n.Cluster] != order[b.n.Cluster] {
+			return order[a.n.Cluster] < order[b.n.Cluster]
+		}
+		sa, sb := a.why["_score"].(float64), b.why["_score"].(float64)
+		if sa != sb {
+			return sa > sb
+		}
+		return a.n.Name < b.n.Name // deterministic order for equal scores
+	})
+	for _, s := range ranked {
+		delete(s.why, "_score")
+	}
+	sort.SliceStable(excluded, func(i, j int) bool { return excluded[i]["node"].(string) < excluded[j]["node"].(string) })
+	return ranked, excluded
+}
+
+// Candidates returns the nodes that can serve model now, best first (tier, then score).
+func (r *Registry) Candidates(model string, need float64) []*Node {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ranked, _ := r.rankLocked(model, need)
+	out := make([]*Node, 0, len(ranked))
+	for _, s := range ranked {
+		out = append(out, s.n)
+	}
+	return out
+}
+
+// Explain is the admin view of one scheduling decision: every candidate with its score
+// breakdown, in routing order, and every node that was left out with the reason.
+func (r *Registry) Explain(model string, need float64) Map {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ranked, excluded := r.rankLocked(model, need)
+	cands := make([]Map, 0, len(ranked))
+	for _, s := range ranked {
+		cands = append(cands, s.why)
+	}
+	if excluded == nil {
+		excluded = []Map{}
+	}
+	return Map{"model": model, "need_gb": round2(need), "candidates": cands, "excluded": excluded,
+		"weights": Map{"affinity": wAffinity, "headroom": wHeadroom, "queue": wQueue, "speed": wSpeed, "health": wHealth},
+		"order":   "tier (smallest capable first), then score (highest first)"}
+}
+
+// Distributed returns the online "distributed" (sharded) nodes that list model, least
+// loaded first. They do their own memory planning, so no per-device accounting applies.
+func (r *Registry) Distributed(model string) []*Node {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := r.clock()
+	out := []*Node{}
+	for _, n := range r.Nodes {
+		if n.Cluster != "distributed" || r.excludeReason(n, model, now) != "" {
+			continue
+		}
+		out = append(out, n)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Inflight != out[j].Inflight {
+			return out[i].Inflight < out[j].Inflight
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out
+}
+
+// Acquire reserves n for one request of model (need GB). It re-checks state and fit under
+// the lock, so a node that filled up after planning is refused (ok == false) instead of being
+// over-allocated. Evicted idle residents are returned through the unload hook.
+//
+// SECURITY: the check and the reservation happen in one critical section (CWE-362, CWE-770).
+func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, bool) {
+	r.mu.Lock()
+	now := r.clock()
+	if r.excludeReason(n, model, now) != "" {
+		r.mu.Unlock()
+		return nil, false
+	}
+	if n.Cluster == "distributed" {
+		n.Inflight++
+		r.mu.Unlock()
+		return &NodeLease{n: n, start: now, Why: Map{"node": n.Name, "cluster": n.Cluster, "inflight": n.Inflight - 1}}, true
+	}
+	f := r.fitLocked(n, model, need, now)
+	if !f.ok {
+		r.mu.Unlock()
+		return nil, false
+	}
+	_, why := r.scoreLocked(n, f, r.maxTPSLocked(), now)
+	var evicted []resident
+	for _, x := range f.evict {
+		evicted = append(evicted, *x)
+		r.dropResidentLocked(n, x)
+	}
+	res := f.resident
+	if res == nil {
+		res = &resident{Name: model, GB: need, Device: f.device}
+		if len(n.sched.residents) < maxResidents {
+			n.sched.residents = append(n.sched.residents, res)
+		}
+	}
+	res.Refs++
+	res.LastUsed = now
+	n.Inflight++
+	hook := r.onUnload
+	r.mu.Unlock()
+	if hook != nil {
+		for _, x := range evicted {
+			hook(n, x)
+		}
+	}
+	return &NodeLease{n: n, res: res, start: now, Why: why}, true
+}
+
+// Release ends a lease and records what happened. Safe to call once per lease; extra calls
+// are ignored so a defer plus an early release cannot double-count.
+func (r *Registry) Release(l *NodeLease, o Outcome) {
+	if l == nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if l.released {
+		return
+	}
+	l.released = true
+	n, now := l.n, r.clock()
+	n.Inflight--
+	if l.res != nil {
+		l.res.Refs--
+		l.res.LastUsed = now
+	}
+	if o.Fault {
+		r.faultLocked(n, now)
+		return
+	}
+	n.sched.failRate *= 1 - ewmaAlpha
+	n.sched.served++
+	n.Failures = 0 // quarantine counts failures in a row
+	secs := o.GenSeconds
+	if secs <= 0 {
+		secs = now - l.start
+	}
+	if o.Tokens > 0 && secs > 0.01 {
+		tps := float64(o.Tokens) / secs
+		if n.sched.tps == 0 {
+			n.sched.tps = tps
+		} else {
+			n.sched.tps = (1-ewmaAlpha)*n.sched.tps + ewmaAlpha*tps
+		}
+	}
+}
+
+// faultLocked records a node failure; failureThreshold in a row quarantine it. Caller holds r.mu.
+func (r *Registry) faultLocked(n *Node, now float64) {
+	n.Failures++
+	n.sched.failRate = (1-ewmaAlpha)*n.sched.failRate + ewmaAlpha
+	if n.Failures >= failureThreshold {
+		// SECURITY: fail-safe isolation of a misbehaving node (NIST SI-17). A heartbeat does not
+		// lift it early: a node that answers heartbeats but fails requests stays out.
+		n.sched.quarantinedUntil = now + math.Max(r.sched.QuarantineSec, 1)
+		n.Failures = 0
+	}
+}
+
+// AddFailure records a failure outside a lease (kept for callers without one).
+func (r *Registry) AddFailure(n *Node) { r.mu.Lock(); r.faultLocked(n, r.clock()); r.mu.Unlock() }
+
+// dropResidentLocked removes x from n's residents. Caller holds r.mu.
+func (r *Registry) dropResidentLocked(n *Node, x *resident) {
+	out := n.sched.residents[:0]
+	for _, y := range n.sched.residents {
+		if y != x {
+			out = append(out, y)
+		}
+	}
+	n.sched.residents = out
+}
+
+// LoadedModel is one model a node reports as loaded (NODE-SPEC capabilities loaded[]).
+type LoadedModel struct {
+	Name, Digest string
+	GB           float64 // reported VRAM; 0 = estimate with ModelVRAMGB
+}
+
+// SetLoaded reconciles n's residents with what the node reports as loaded. Reported models
+// the gateway did not know are added (idle, last used now); known ones keep their refs and
+// idle time; models the node no longer reports are dropped unless a request is using them.
+// est sizes models whose report has no VRAM figure.
+func (r *Registry) SetLoaded(n *Node, loaded []LoadedModel, est func(string) float64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := r.clock()
+	reported := map[string]LoadedModel{}
+	for _, m := range loaded {
+		if m.Name != "" && len(reported) < maxResidents {
+			reported[modelKey(m.Name)] = m
+		}
+	}
+	keep := n.sched.residents[:0]
+	seen := map[string]bool{}
+	for _, x := range n.sched.residents {
+		k := modelKey(x.Name)
+		m, still := reported[k]
+		switch {
+		case still:
+			x.Reported, x.Digest = true, m.Digest
+			if m.GB > 0 {
+				x.GB = m.GB
+			}
+			if x.unloadingUntil > 0 && x.unloadingUntil <= now {
+				// The unload did not happen (refused by node policy, or lost): normal resident again.
+				x.unloadingUntil, x.LastUsed = 0, now
+			}
+		case x.Refs > 0:
+			// In use right now: the report is older than our reservation; keep it.
+		default:
+			continue // unloaded on the node (or by Ollama): free its memory
+		}
+		seen[k] = true
+		keep = append(keep, x)
+	}
+	n.sched.residents = keep
+	names := make([]string, 0, len(reported))
+	for k := range reported {
+		names = append(names, k)
+	}
+	sort.Strings(names) // deterministic device placement
+	for _, k := range names {
+		if seen[k] || len(n.sched.residents) >= maxResidents {
+			continue
+		}
+		m := reported[k]
+		gb := m.GB
+		if gb <= 0 {
+			gb = est(m.Name)
+		}
+		// Place on the device with the most free memory (the node did not say which one).
+		devs, dev, bestFree := n.devices(), 0, math.Inf(-1)
+		for d, size := range devs {
+			if free := size - r.usedOn(n, d); free > bestFree {
+				dev, bestFree = d, free
+			}
+		}
+		n.sched.residents = append(n.sched.residents, &resident{Name: m.Name, Digest: m.Digest, GB: gb, Device: dev, LastUsed: now, Reported: true})
+	}
+}
+
+// SweepIdle applies the idle-TTL unload policy. A resident idle longer than
+// GATEWAY_MODEL_IDLE_TTL_SEC is released from the gateway's accounting; for an attached node the
+// unload hook also sends it a signed unload_model command. A node's last loaded model is kept,
+// because NODE-SPEC nodes auto-load a model when none is loaded and would only load it again.
+// Returns the number of models released.
+func (r *Registry) SweepIdle() int {
+	if r.sched.IdleTTLSec <= 0 {
+		return 0
+	}
+	type unload struct {
+		n *Node
+		x resident
+	}
+	var todo []unload
+	r.mu.Lock()
+	now := r.clock()
+	grace := math.Max(r.timeout*2, 10)
+	for _, n := range r.Nodes {
+		// Oldest first, so on a node that keeps its last model, the most recently used one stays.
+		idle := append([]*resident{}, n.sched.residents...)
+		sort.SliceStable(idle, func(i, j int) bool { return idle[i].LastUsed < idle[j].LastUsed })
+		for _, x := range idle {
+			if x.Refs > 0 || x.unloadingUntil > 0 || now-x.LastUsed <= r.sched.IdleTTLSec {
+				continue
+			}
+			if x.Reported && n.Attached {
+				live := 0
+				for _, y := range n.sched.residents {
+					if y.unloadingUntil == 0 {
+						live++
+					}
+				}
+				if live <= 1 {
+					continue // keep the node's last model warm
+				}
+				x.unloadingUntil = now + grace
+				todo = append(todo, unload{n, *x})
+				continue
+			}
+			r.dropResidentLocked(n, x)
+			todo = append(todo, unload{n, *x})
+		}
+	}
+	hook := r.onUnload
+	r.mu.Unlock()
+	if hook != nil {
+		for _, u := range todo {
+			hook(u.n, u.x)
+		}
+	}
+	return len(todo)
+}
+
+// SetAdminState sets an operator override for the node called name: StateDraining,
+// StateQuarantined, or StateReady (clears the override and any automatic quarantine).
+// Overrides are kept by name so they survive a node re-registering. Returns false when no
+// node has that name or the state is not allowed.
+//
+// Precondition: the caller is an authenticated admin (checked in server.go, NIST AC-3).
+func (r *Registry) SetAdminState(name, state string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	found := false
+	for _, n := range r.Nodes {
+		if n.Name == name {
+			found = true
+			if state == StateReady {
+				n.sched.quarantinedUntil, n.Failures = 0, 0
+			}
+		}
+	}
+	if !found {
+		return false
+	}
+	switch state {
+	case StateReady:
+		delete(r.admin, name)
+	case StateDraining, StateQuarantined:
+		if _, has := r.admin[name]; !has && len(r.admin) >= maxAdminStates {
+			return false
+		}
+		r.admin[name] = state
+	default:
+		return false
+	}
+	return true
+}
+
+// SetProvisioning adjusts n's count of model loads in progress (provisioning code calls it
+// with +1 before sending load_model and -1 when the node answers).
+func (r *Registry) SetProvisioning(n *Node, d int) {
+	r.mu.Lock()
+	n.sched.provisioning = max(0, n.sched.provisioning+d)
+	r.mu.Unlock()
+}
+
+// schedStatusLocked is the scheduler part of one node's /v1/status entry. Caller holds r.mu.
+func (r *Registry) schedStatusLocked(n *Node) Map {
+	now := r.clock()
+	devs := n.devices()
+	dl := make([]Map, 0, len(devs))
+	for d, size := range devs {
+		dl = append(dl, Map{"index": d, "total_gb": round2(size), "reserved_gb": round2(r.usedOn(n, d)),
+			"free_gb": round2(math.Max(0, size-r.usedOn(n, d)))})
+	}
+	rl := make([]Map, 0, len(n.sched.residents))
+	for _, x := range n.sched.residents {
+		e := Map{"model": x.Name, "gb": round2(x.GB), "device": x.Device, "in_use": x.Refs,
+			"idle_s": round2(math.Max(0, now-x.LastUsed))}
+		if x.Digest != "" {
+			e["digest"] = x.Digest
+		}
+		if x.unloadingUntil > now {
+			e["unloading"] = true
+		}
+		rl = append(rl, e)
+	}
+	out := Map{"state": r.stateLocked(n, now), "devices": dl, "resident_models": rl,
+		"tokens_per_s": round2(n.sched.tps), "failure_rate": round2(n.sched.failRate), "served": n.sched.served}
+	if a := r.admin[n.Name]; a != "" {
+		out["admin_state"] = a
+	}
+	if n.sched.quarantinedUntil > now {
+		out["quarantined_for_s"] = math.Ceil(n.sched.quarantinedUntil - now)
+	}
+	return out
+}

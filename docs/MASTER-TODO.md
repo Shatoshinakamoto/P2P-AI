@@ -148,9 +148,9 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 - [ ] Model identity by SHA-256 digest; tags are display names only.
 - [ ] Safe model provisioning: allow-listed sources, signed typed "prepare model" command, disk quotas, resumable downloads.
-- [ ] Node states (provisioning, ready, busy, draining, quarantined); per-device free and reserved VRAM, never summed across peers.
-- [ ] Scheduler scoring by fit, free memory, model affinity, measured speed, queue and failure rate, with an explanation of each choice.
-- [ ] Reservations so concurrent requests cannot over-allocate VRAM; unload policy and idle TTL.
+- [~] Node states (provisioning, ready, busy, draining, quarantined); per-device free and reserved VRAM, never summed across peers. Go gateway `scheduler.go`, unit and HTTP tests 2026-11-08 ([features/gateway-scheduler.md](features/gateway-scheduler.md)); Docker run pending. Still per replica with Redis.
+- [~] Scheduler scoring by fit, free memory, model affinity, measured speed, queue and failure rate, with an explanation of each choice. Same change: `POST /v1/admin/scheduler/explain`, `schedule` on admin job reads; Docker run pending.
+- [~] Reservations so concurrent requests cannot over-allocate VRAM; unload policy and idle TTL. Same change (`GATEWAY_MODEL_IDLE_TTL_SEC`, signed `unload_model` to attached nodes); Docker run pending. Open: reservations shared across replicas, KV-cache memory per request.
 - [ ] Exercise the apex cluster with a real 64 GB+ fleet. (REQUIREMENTS R-005)
 
 ## 7. Web app

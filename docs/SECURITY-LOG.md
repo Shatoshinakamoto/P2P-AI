@@ -1,3 +1,23 @@
+## 2026-11-08 — Gateway scheduler: atomic VRAM reservations, quarantine, admin drain
+- **Type:** hardening and accepted risk
+- **CVE / CWE / advisory:** CWE-362 (race on shared capacity), CWE-770 (allocation without limits), CWE-400 (resource exhaustion), CWE-20 / CWE-345 / CWE-129 (untrusted node reports), CWE-200 (topology disclosure), CWE-117 (log injection). No CVE.
+- **Severity:** not scored. Before this change concurrent requests for different models could all be sent to one GPU (out-of-memory failures on a provider's machine, a denial of service any user key could trigger), and a node failing every request returned to routing on each heartbeat.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/scheduler.go` (new), `core.go` (`Node`, `Registry`; old `CanServe`, `Candidates`, `Distributed`, `AddInflight`, `AddFailure` replaced), `server.go` (`callNonStream`, `callStream`, `plan`/`sortNodes`, `Status`, job read, two admin routes), `node_attach.go` (devices, loaded sizes, `unloadModel`), `config.go`; `docker-compose.yml`.
+- **What changed:**
+  - Check-and-reserve of GPU memory happens in one critical section immediately before each request; only idle models can be evicted; a node that filled up since planning is skipped, and with no reservable node the client gets 503 with `Retry-After`.
+  - A model must fit on one GPU of one node; GPUs and peers are never summed.
+  - Node-reported GPU sizes and model sizes are clamped, capped by the operator approval, and bounded (16 devices, 16 residents per node); they are compared, never used as allocation sizes or unchecked indexes.
+  - Three failures in a row quarantine a node for a fixed time that heartbeats cannot shorten; admins can drain or quarantine a node at once (`POST /v1/admin/nodes/state`, admin key, closed set of states, allow-listed names, audit log line).
+  - Scheduling explanations (they name nodes) are returned to admins only.
+  - Idle models on attached nodes are unloaded with the existing Ed25519-signed, short-lived command envelopes; the node's policy still decides.
+  - The three new settings are range-checked; an out-of-range value stops start-up.
+- **Why it is secure now:** capacity is allocated with a bounded, race-free reservation (NIST SC-5, CWE-362, CWE-770), failing components are isolated fail-safe (SI-17), operator controls are authorised and audited (AC-3, AC-6, AU-2, AU-12), and untrusted reports are validated (SI-10). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Per replica: with `GATEWAY_REDIS_URL`, reservations, quarantine and admin states are kept by each replica; HTTP-registered nodes shared through Redis can still be over-committed by two replicas at once, and a drain must be sent to each replica. `TODO(security)`: shared reservations in Redis.
+  - Per-request KV-cache memory is not reserved; concurrent requests for one resident model share its reservation.
+  - Model sizes without a node report are estimates from the tag (`GATEWAY_MODEL_VRAM_GB` overrides them); a node that under-reports `vram_bytes` can still get more work than fits. Approval caps limit how much it can claim.
+- **Verification:** `go vet ./...` and `go test -race ./...` pass, including 15 new tests (50 concurrent reservations on one GPU with exactly one success, quarantine not lifted by heartbeats, admin routes refuse user keys and bad input, explanations hidden from job owners, the signed `unload_model` envelope verified like a node does). No dependency added. `govulncheck` could not reach `vuln.go.dev` from the build sandbox (HTTP 403); run `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` in `P2P-AI-Gateways/Go`. Docker run on the maintainer's PC pending.
+
 ## 2026-11-08 — Gateway admin GUI: deny-by-default admin paths, stricter page
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-862 (missing authorization), CWE-79 (XSS), CWE-1021 (clickjacking), CWE-922 (insecure storage of sensitive information), CWE-22 and CWE-200 (file probing), CWE-532 (secrets in logs or responses). No CVE.
