@@ -1,0 +1,390 @@
+//go:build linux
+
+package sandbox
+
+// sandbox_test.go -- tests for the run_job spec, the runner and the socket API.
+//
+// Security coverage: hostile specs are refused (path traversal, NUL in argv, loader variables,
+// oversized and bomb files, hash mismatch, unknown types); no shell interprets argv; the job's
+// environment holds nothing of the runner's; a step's whole process group dies on timeout;
+// output is capped; collection never follows a symlink out of the workspace; the API refuses
+// unsigned, foreign-gateway, replayed and non-run_job envelopes and a second concurrent job.
+
+import (
+	"archive/zip"
+	"bytes"
+	"compress/gzip"
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node"
+)
+
+func gz(t *testing.T, b []byte) string {
+	t.Helper()
+	var buf bytes.Buffer
+	w := gzip.NewWriter(&buf)
+	_, _ = w.Write(b)
+	_ = w.Close()
+	return base64.StdEncoding.EncodeToString(buf.Bytes())
+}
+
+func sum(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
+
+func file(t *testing.T, name string, content []byte) map[string]any {
+	return map[string]any{"name": name, "gzip_b64": gz(t, content), "sha256": sum(content)}
+}
+
+func steps(argvs ...[]string) []any {
+	out := []any{}
+	for _, a := range argvs {
+		l := []any{}
+		for _, s := range a {
+			l = append(l, s)
+		}
+		out = append(out, map[string]any{"argv": l})
+	}
+	return out
+}
+
+func newRunner(t *testing.T) *Runner {
+	t.Helper()
+	r, err := NewRunner(t.TempDir(), DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func mustJob(t *testing.T, body map[string]any, lim Limits) *Job {
+	t.Helper()
+	j, err := ParseJob(body, lim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return j
+}
+
+func TestParseJobRefusesHostileSpecs(t *testing.T) {
+	lim := DefaultLimits()
+	lim.MaxFilesBytes = 1 << 16
+	ok := func() map[string]any {
+		return map[string]any{"job_id": "run-1", "steps": steps([]string{"true"})}
+	}
+	bomb := bytes.Repeat([]byte{0}, 1<<20)
+	cases := map[string]func(map[string]any){
+		"bad job id":     func(m map[string]any) { m["job_id"] = "../x" },
+		"no steps":       func(m map[string]any) { m["steps"] = []any{} },
+		"nul in argv":    func(m map[string]any) { m["steps"] = steps([]string{"echo", "a\x00b"}) },
+		"empty argv0":    func(m map[string]any) { m["steps"] = steps([]string{""}) },
+		"traversal file": func(m map[string]any) { m["files"] = []any{file(t, "../../etc/passwd", []byte("x"))} },
+		"absolute file":  func(m map[string]any) { m["files"] = []any{file(t, "/etc/passwd", []byte("x"))} },
+		"backslash file": func(m map[string]any) { m["files"] = []any{file(t, `a\..\b`, []byte("x"))} },
+		"hash mismatch": func(m map[string]any) {
+			f := file(t, "a", []byte("x"))
+			f["sha256"] = sum([]byte("y"))
+			m["files"] = []any{f}
+		},
+		"gzip bomb":         func(m map[string]any) { m["files"] = []any{file(t, "a", bomb)} },
+		"file and dir":      func(m map[string]any) { m["files"] = []any{file(t, "a", []byte("1")), file(t, "a/b", []byte("2"))} },
+		"repeated file":     func(m map[string]any) { m["files"] = []any{file(t, "a", []byte("1")), file(t, "a", []byte("1"))} },
+		"LD_PRELOAD":        func(m map[string]any) { m["env"] = map[string]any{"LD_PRELOAD": "/x.so"} },
+		"PATH override":     func(m map[string]any) { m["env"] = map[string]any{"PATH": "/tmp"} },
+		"lowercase env":     func(m map[string]any) { m["env"] = map[string]any{"path": "/tmp"} },
+		"traversal cwd":     func(m map[string]any) { m["steps"] = []any{map[string]any{"argv": []any{"true"}, "cwd": "../.."}} },
+		"traversal collect": func(m map[string]any) { m["collect"] = []any{"../"} },
+		"wall too long":     func(m map[string]any) { m["wall_s"] = float64(lim.MaxWallS + 1) },
+		"fractional wall":   func(m map[string]any) { m["wall_s"] = 1.5 },
+		"step over wall": func(m map[string]any) {
+			m["wall_s"] = 5.0
+			m["steps"] = []any{map[string]any{"argv": []any{"true"}, "timeout_s": 6.0}}
+		},
+	}
+	for name, mut := range cases {
+		m := ok()
+		mut(m)
+		if _, err := ParseJob(m, lim); err == nil {
+			t.Errorf("%s: accepted", name)
+		} else if strings.Contains(err.Error(), "passwd") || strings.Contains(err.Error(), "x.so") {
+			t.Errorf("%s: error echoes input: %v", name, err)
+		}
+	}
+	if _, err := ParseJob(ok(), lim); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRunnerEvidenceAndArtifact(t *testing.T) {
+	r := newRunner(t)
+	job := mustJob(t, map[string]any{
+		"job_id": "run-ok",
+		"files":  []any{file(t, "src/hello.txt", []byte("hello sandbox\n"))},
+		"steps": steps(
+			[]string{"cat", "src/hello.txt"},
+			[]string{"sh", "-c", "mkdir -p out && cp src/hello.txt out/copy.txt && echo err >&2"},
+			// Shell metacharacters in argv are plain text: no shell parses them (CWE-78).
+			[]string{"echo", "$(id) ; rm -rf / && `x`"},
+		),
+		"collect": []any{"out"},
+	}, r.Limits)
+	ev, err := r.Run(context.Background(), job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.Status != "succeeded" || len(ev.Steps) != 3 {
+		t.Fatalf("evidence: %+v", ev)
+	}
+	if ev.Steps[0].Stdout != "hello sandbox\n" || ev.Steps[1].Stderr != "err\n" || ev.Steps[0].ExitCode != 0 {
+		t.Fatalf("step output: %+v", ev.Steps[:2])
+	}
+	if ev.Steps[2].Stdout != "$(id) ; rm -rf / && `x`\n" {
+		t.Fatalf("argv was interpreted: %q", ev.Steps[2].Stdout)
+	}
+	a := ev.Artifact
+	if a == nil || a.SHA256 != sum(a.Zip) || int64(len(a.Zip)) != a.Bytes || len(a.Files) != 1 || a.Files[0] != "out/copy.txt" {
+		t.Fatalf("artifact: %+v", a)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(a.Zip), int64(len(a.Zip)))
+	if err != nil || len(zr.File) != 1 {
+		t.Fatalf("zip: %v", err)
+	}
+	f, _ := zr.File[0].Open()
+	got, _ := io.ReadAll(f)
+	if string(got) != "hello sandbox\n" {
+		t.Fatalf("zip content %q", got)
+	}
+	// The workspace is gone afterwards.
+	if ents, _ := os.ReadDir(r.WorkRoot); len(ents) != 0 {
+		t.Fatalf("workspace left behind: %v", ents)
+	}
+}
+
+func TestRunnerFailureStopsAndEnvironmentIsClean(t *testing.T) {
+	t.Setenv("P2P_SECRET_TEST", "must-not-leak")
+	r := newRunner(t)
+	job := mustJob(t, map[string]any{"job_id": "run-fail", "env": map[string]any{"MY_VAR": "v1"},
+		"steps": steps([]string{"env"}, []string{"sh", "-c", "exit 7"}, []string{"echo", "never"})}, r.Limits)
+	ev, err := r.Run(context.Background(), job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.Status != "failed" || len(ev.Steps) != 2 || ev.Steps[1].ExitCode != 7 {
+		t.Fatalf("stop on failure: %+v", ev)
+	}
+	envOut := ev.Steps[0].Stdout
+	if strings.Contains(envOut, "must-not-leak") || !strings.Contains(envOut, "MY_VAR=v1") || !strings.Contains(envOut, "PATH="+DefaultPath) {
+		t.Fatalf("job environment: %s", envOut)
+	}
+	// With stop_on_failure false every step runs.
+	job = mustJob(t, map[string]any{"job_id": "run-all", "stop_on_failure": false,
+		"steps": steps([]string{"false"}, []string{"echo", "ran"}, []string{"no-such-binary-p2p"})}, r.Limits)
+	ev, _ = r.Run(context.Background(), job)
+	if len(ev.Steps) != 3 || ev.Steps[1].Stdout != "ran\n" || ev.Steps[2].StartError != "not_found" || ev.Status != "failed" {
+		t.Fatalf("all steps: %+v", ev.Steps)
+	}
+}
+
+func TestRunnerTimeoutKillsProcessGroupAndCapsOutput(t *testing.T) {
+	lim := DefaultLimits()
+	lim.MaxOutputBytes = 1024
+	r, _ := NewRunner(t.TempDir(), lim)
+	marker := filepath.Join(t.TempDir(), "survivor")
+	job := mustJob(t, map[string]any{"job_id": "run-slow", "steps": []any{
+		map[string]any{"argv": []any{"sh", "-c", "head -c 100000 /dev/zero | tr '\\0' a; (sleep 3; touch " + marker + ") & sleep 30"}, "timeout_s": 1.0},
+	}}, lim)
+	start := time.Now()
+	ev, err := r.Run(context.Background(), job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if time.Since(start) > 10*time.Second {
+		t.Fatal("timeout did not stop the step")
+	}
+	s := ev.Steps[0]
+	if !s.TimedOut || ev.Status != "timed_out" || len(s.Stdout) != 1024 || s.StdoutBytes != 100000 || !s.Truncated {
+		t.Fatalf("timeout/cap: timed_out=%v status=%s kept=%d total=%d", s.TimedOut, ev.Status, len(s.Stdout), s.StdoutBytes)
+	}
+	time.Sleep(4 * time.Second)
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("a background process of the timed-out step survived (process group not killed)")
+	}
+}
+
+func TestCollectNeverFollowsSymlinks(t *testing.T) {
+	outside := t.TempDir()
+	secret := filepath.Join(outside, "secret.txt")
+	_ = os.WriteFile(secret, []byte("host secret"), 0o600)
+	r := newRunner(t)
+	job := mustJob(t, map[string]any{"job_id": "run-link", "steps": steps(
+		[]string{"sh", "-c", "mkdir out && ln -s " + secret + " out/link && ln -s " + outside + " escape && echo ok > out/real.txt"},
+	), "collect": []any{"out", "escape", "escape/secret.txt", "missing"}}, r.Limits)
+	ev, err := r.Run(context.Background(), job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := ev.Artifact
+	if len(a.Files) != 1 || a.Files[0] != "out/real.txt" || a.Skipped < 4 {
+		t.Fatalf("collect followed a symlink or missed a file: %+v", a)
+	}
+	if bytes.Contains(a.Zip, []byte("host secret")) {
+		t.Fatal("secret outside the workspace reached the artifact")
+	}
+	// A cwd that a step turned into a symlink is refused.
+	job = mustJob(t, map[string]any{"job_id": "run-cwd", "stop_on_failure": false, "steps": []any{
+		map[string]any{"argv": []any{"sh", "-c", "ln -s / root"}},
+		map[string]any{"argv": []any{"ls"}, "cwd": "root"},
+	}}, r.Limits)
+	ev, _ = r.Run(context.Background(), job)
+	if ev.Steps[1].StartError != "cwd_not_a_directory" {
+		t.Fatalf("symlinked cwd: %+v", ev.Steps[1])
+	}
+}
+
+func TestArtifactLimits(t *testing.T) {
+	lim := DefaultLimits()
+	lim.MaxArtifact = 1000
+	r, _ := NewRunner(t.TempDir(), lim)
+	job := mustJob(t, map[string]any{"job_id": "run-big", "steps": steps(
+		[]string{"sh", "-c", "mkdir out && head -c 600 /dev/zero > out/a && head -c 600 /dev/zero > out/b"},
+	), "collect": []any{"out"}}, lim)
+	ev, _ := r.Run(context.Background(), job)
+	if !ev.Artifact.Truncated || len(ev.Artifact.Files) != 1 {
+		t.Fatalf("artifact limit: %+v", ev.Artifact)
+	}
+}
+
+// ---- socket API
+
+type gw struct {
+	id   string
+	pub  ed25519.PublicKey
+	priv ed25519.PrivateKey
+}
+
+func newGW() *gw {
+	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
+	return &gw{id: "gw-test", pub: pub, priv: priv}
+}
+
+func (g *gw) envelope(cmd map[string]any, id string) *node.Envelope {
+	payload, _ := json.Marshal(cmd)
+	now := time.Now().Unix()
+	nonce := make([]byte, 16)
+	_, _ = rand.Read(nonce)
+	sig := ed25519.Sign(g.priv, node.EnvelopeBytes(id, now, now+60, nonce, payload))
+	return &node.Envelope{PayloadB64: base64.StdEncoding.EncodeToString(payload), SignatureHex: hex.EncodeToString(sig),
+		GatewayID: id, IssuedAtUnix: now, ExpiresAtUnix: now + 60, NonceHex: hex.EncodeToString(nonce)}
+}
+
+func post(t *testing.T, url string, env *node.Envelope) (int, map[string]any) {
+	t.Helper()
+	b, _ := json.Marshal(map[string]any{"envelope": env})
+	res, err := http.Post(url+"/v1/sandbox/run", "application/json", bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var m map[string]any
+	_ = json.NewDecoder(res.Body).Decode(&m)
+	return res.StatusCode, m
+}
+
+func TestServerVerifiesEnvelopes(t *testing.T) {
+	g := newGW()
+	r := newRunner(t)
+	srv := &Server{Runner: r, Verifier: node.NewEnvelopeVerifier(g.id, g.pub), Platform: map[string]any{"capabilities_version": 1.0}}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	job := map[string]any{"command_id": "c1", "type": "run_job", "run_job": map[string]any{
+		"job_id": "run-api", "steps": steps([]string{"sh", "-c", "mkdir o && echo hi > o/x"}), "collect": []any{"o"}}}
+
+	env := g.envelope(job, g.id)
+	st, m := post(t, ts.URL, env)
+	if st != 200 || m["ok"] != true || m["artifact_zip_b64"] == nil {
+		t.Fatalf("signed job: %d %v", st, m)
+	}
+	ev := m["evidence"].(map[string]any)
+	if ev["status"] != "succeeded" || ev["artifact"].(map[string]any)["sha256"] == "" {
+		t.Fatalf("evidence: %v", ev)
+	}
+	zipB, _ := base64.StdEncoding.DecodeString(m["artifact_zip_b64"].(string))
+	if sum(zipB) != ev["artifact"].(map[string]any)["sha256"] {
+		t.Fatal("artifact hash does not match the zip")
+	}
+	// SECURITY: replay of the same envelope is refused (CWE-294).
+	if st, m = post(t, ts.URL, env); st != 403 || m["error"].(map[string]any)["code"] != "replay" {
+		t.Fatalf("replay: %d %v", st, m)
+	}
+	// Another gateway's key and id.
+	other := newGW()
+	if st, _ = post(t, ts.URL, other.envelope(job, g.id)); st != 403 {
+		t.Fatalf("foreign key: %d", st)
+	}
+	if st, _ = post(t, ts.URL, other.envelope(job, other.id)); st != 403 {
+		t.Fatalf("foreign gateway id: %d", st)
+	}
+	// A tampered payload.
+	bad := g.envelope(job, g.id)
+	bad.PayloadB64 = base64.StdEncoding.EncodeToString([]byte(`{"command_id":"c1","type":"run_job","run_job":{"job_id":"evil","steps":[{"argv":["id"]}]}}`))
+	if st, _ = post(t, ts.URL, bad); st != 403 {
+		t.Fatalf("tampered payload: %d", st)
+	}
+	// Signed, but not a run_job.
+	if st, _ = post(t, ts.URL, g.envelope(map[string]any{"command_id": "c2", "type": "load_model", "load_model": map[string]any{}}, g.id)); st != 400 {
+		t.Fatalf("other command type: %d", st)
+	}
+	// Busy: a second job while one runs.
+	if !r.TryAcquire() {
+		t.Fatal("runner unexpectedly busy")
+	}
+	if st, _ = post(t, ts.URL, g.envelope(job, g.id)); st != 429 {
+		t.Fatalf("busy: %d", st)
+	}
+	r.Release()
+	// Info.
+	res, _ := http.Get(ts.URL + "/v1/sandbox/info")
+	var info map[string]any
+	_ = json.NewDecoder(res.Body).Decode(&info)
+	res.Body.Close()
+	if info["network"] != "none" || info["platform"] == nil || info["version"] != Version {
+		t.Fatalf("info: %v", info)
+	}
+}
+
+func TestServerAfterJobTamperStops(t *testing.T) {
+	g := newGW()
+	stopped := make(chan error, 1)
+	srv := &Server{Runner: newRunner(t), Verifier: node.NewEnvelopeVerifier(g.id, g.pub),
+		AfterJob: func() error { return os.ErrInvalid }, Fatal: func(err error) { stopped <- err }}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	st, _ := post(t, ts.URL, g.envelope(map[string]any{"command_id": "c", "type": "run_job",
+		"run_job": map[string]any{"job_id": "run-t", "steps": steps([]string{"true"})}}, g.id))
+	if st != 200 {
+		t.Fatalf("status %d", st)
+	}
+	select {
+	case <-stopped:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Fatal was not called after a failed AfterJob check")
+	}
+}
+
+func TestCheckNoNetworkSeesInterfaces(t *testing.T) {
+	// On a normal test host there is at least one non-loopback interface; inside the sandbox
+	// container (network_mode: none) there is none. Either way the function must not panic.
+	_ = CheckNoNetwork()
+}

@@ -1,0 +1,159 @@
+package sandbox
+
+// server.go -- the runner's HTTP API on a Unix socket shared with the node container.
+//
+//	GET  /v1/sandbox/info  -> {version, network, limits, platform}
+//	POST /v1/sandbox/run   {"envelope": SignedEnvelope} -> {ok, evidence | error}
+//
+// Inputs / trust boundaries:
+//   - Only the node container can reach the socket (a tmpfs volume shared by the two containers,
+//     mode 0660). The node is still not trusted to choose what runs: the runner verifies the
+//     gateway's Ed25519 envelope itself (same rules as NODE-SPEC section 3.1, its own replay
+//     cache), so a compromised node, or a job that reaches the socket, cannot run anything the
+//     gateway did not sign (CWE-345, CWE-294, NIST SC-8(1) for integrity).
+//
+// Security controls: request body bounded before parsing (CWE-770); one job at a time (429 when
+// busy); errors are fixed codes and short messages that never echo input (CWE-209, CWE-117);
+// evidence output is the only data returned.
+//
+// Dependencies: Go standard library; internal/node for the envelope verifier shared with the node.
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node"
+)
+
+// Server serves the sandbox API for one Runner.
+type Server struct {
+	Runner   *Runner
+	Verifier *node.EnvelopeVerifier
+	// Platform is the sandbox's capability record v1 (docs/features/peer-capabilities.md), or nil.
+	Platform map[string]any
+	// AfterJob runs once the job's processes are gone and before the response is written. A
+	// non-nil error means the sandbox can no longer be trusted (for example its socket was
+	// replaced): the response is still sent, then Fatal is called.
+	AfterJob func() error
+	Fatal    func(error)
+	Now      func() time.Time
+}
+
+// maxRequestBytes bounds a run request: the envelope's payload is base64 JSON carrying gzip+
+// base64 files, so allow for two base64 expansions of the file budget plus 1 MiB of JSON.
+func (s *Server) maxRequestBytes() int64 {
+	return s.Runner.Limits.MaxFilesBytes*16/9 + (1 << 20)
+}
+
+// Info is the body of GET /v1/sandbox/info.
+func (s *Server) Info() map[string]any {
+	l := s.Runner.Limits
+	return map[string]any{"version": Version, "network": "none",
+		"limits": map[string]any{"max_wall_s": l.MaxWallS, "max_step_s": l.MaxStepS, "max_steps": l.MaxSteps,
+			"max_output_bytes": l.MaxOutputBytes, "max_files": l.MaxFiles, "max_files_bytes": l.MaxFilesBytes,
+			"max_artifact_bytes": l.MaxArtifact, "max_artifact_files": l.MaxArtifactN},
+		"platform": s.Platform}
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func fail(w http.ResponseWriter, status int, code, msg string) {
+	writeJSON(w, status, map[string]any{"ok": false, "error": map[string]any{"code": code, "message": msg}})
+}
+
+// ServeHTTP implements the two routes; anything else is 404.
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/v1/sandbox/info":
+		writeJSON(w, 200, s.Info())
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/sandbox/run":
+		s.run(w, r)
+	default:
+		fail(w, 404, "not_found", "not found")
+	}
+}
+
+func (s *Server) run(w http.ResponseWriter, r *http.Request) {
+	// SECURITY: bounded body before decoding (CWE-770).
+	r.Body = http.MaxBytesReader(w, r.Body, s.maxRequestBytes())
+	var req struct {
+		Envelope *node.Envelope `json:"envelope"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Envelope == nil {
+		fail(w, 400, "invalid_argument", "body must be {\"envelope\": SignedEnvelope}")
+		return
+	}
+	now := time.Now
+	if s.Now != nil {
+		now = s.Now
+	}
+	// SECURITY: the runner trusts only the gateway's signature, not the node (CWE-345, CWE-294).
+	cmd, err := s.Verifier.Verify(req.Envelope, now().Unix())
+	if err != nil {
+		code := "unauthenticated"
+		var ee *node.EnvelopeError
+		if errors.As(err, &ee) {
+			code = map[string]string{"untrusted_gateway": "permission_denied", "expired": "expired", "replay": "replay"}[ee.Code]
+			if code == "" {
+				code = "unauthenticated"
+			}
+		}
+		fail(w, 403, code, "envelope refused")
+		return
+	}
+	if t, _ := cmd["type"].(string); t != "run_job" {
+		fail(w, 400, "invalid_argument", "only run_job commands are accepted")
+		return
+	}
+	body, _ := cmd["run_job"].(map[string]any)
+	job, err := ParseJob(body, s.Runner.Limits)
+	if err != nil {
+		// The message names the field only (spec.go), never its value.
+		fail(w, 400, "invalid_argument", err.Error())
+		return
+	}
+	if !s.Runner.TryAcquire() {
+		fail(w, 429, "resource_exhausted", "sandbox busy")
+		return
+	}
+	defer s.Runner.Release()
+	// The job is not tied to the node's connection: if the node goes away, the job still ends
+	// within its own wall clock and is cleaned up the same way.
+	ev, err := s.Runner.Run(context.Background(), job)
+	var after error
+	if s.AfterJob != nil {
+		after = s.AfterJob()
+	}
+	if err != nil {
+		code, msg := "internal", "job could not run"
+		if errors.Is(err, ErrInvalid) {
+			code, msg = "invalid_argument", err.Error()
+		}
+		log.Printf("sandbox: job %s refused: %s", job.JobID, code)
+		fail(w, 400, code, msg)
+	} else {
+		out := map[string]any{"ok": true, "evidence": ev}
+		if ev.Artifact != nil {
+			// zip_b64 travels next to the evidence, not inside it, so the gateway can store the
+			// archive and hand the client the rest.
+			out["artifact_zip_b64"] = base64.StdEncoding.EncodeToString(ev.Artifact.Zip)
+		}
+		log.Printf("sandbox: job %s %s in %d ms (%d steps)", job.JobID, ev.Status, ev.DurationMS, len(ev.Steps))
+		writeJSON(w, 200, out)
+	}
+	if after != nil && s.Fatal != nil {
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		s.Fatal(after)
+	}
+}

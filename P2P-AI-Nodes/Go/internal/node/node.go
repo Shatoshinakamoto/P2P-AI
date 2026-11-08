@@ -36,9 +36,11 @@ type Node struct {
 	token      string
 	enroll     string         // gateway enrollment token, sent only on hello (never logged)
 	platform   map[string]any // capability record v1 from platform_file, or nil
-	mu         sync.Mutex     // guards token/registered
-	registered bool
-	modelMu    sync.Mutex
+	// sandboxBusy is set while a run_job is forwarded to the sandbox runner (one at a time).
+	sandboxBusy atomic.Bool
+	mu          sync.Mutex // guards token/registered
+	registered  bool
+	modelMu     sync.Mutex
 	// autoLoadBusy is set while a background auto-load runs, so each cycle starts at most one.
 	autoLoadBusy atomic.Bool
 	stop         chan struct{}
@@ -196,6 +198,10 @@ func (n *Node) Capabilities() map[string]any {
 		// Routing hint only; the gateway validates every field (NODE-SPEC section 10).
 		caps["platform"] = n.platform
 	}
+	if sb := n.sandboxInfo(); sb != nil {
+		// The runner's own limits and platform record: the gateway routes run_job by these.
+		caps["sandbox"] = sb
+	}
 	return caps
 }
 
@@ -258,6 +264,11 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 			wire = "unauthenticated"
 		}
 		n.result(e.CommandID, false, wire, code, nil)
+		return
+	}
+	if str(cmd, "type") == "run_job" {
+		// Forwarded with the original signed envelope so the runner can verify it itself.
+		n.handleRunJob(e, cmd)
 		return
 	}
 	n.HandleCommand(cmd)

@@ -1,0 +1,242 @@
+//go:build !windows
+
+package node
+
+// sandbox_client_test.go -- run_job forwarding to a sandbox runner (sandbox_client.go).
+//
+// A fake runner listens on a Unix socket in a temp directory and records what the node sends.
+// The tests check that the node forwards the gateway's signed envelope unchanged, relays the
+// runner's evidence, applies its own deny-by-default and origin rules first, allows one job at a
+// time, and fails closed with fixed codes when the runner is missing or misbehaves.
+
+import (
+	"encoding/json"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+)
+
+type fakeRunner struct {
+	mu        sync.Mutex
+	envelopes []map[string]any
+	release   chan struct{} // when non-nil, run requests block until it is closed
+	answer    func(w http.ResponseWriter)
+}
+
+func (f *fakeRunner) got() []map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]map[string]any{}, f.envelopes...)
+}
+
+// startRunner serves f on a short Unix socket path (sun_path is about 108 bytes, so not t.TempDir).
+func startRunner(t *testing.T, f *fakeRunner) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "sb")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sock := filepath.Join(dir, "s.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/sandbox/info":
+			writeJSON(w, map[string]any{"version": "0.1.0", "network": "none", "limits": map[string]any{"max_wall_s": 600}})
+		case "/v1/sandbox/run":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			f.mu.Lock()
+			env, _ := body["envelope"].(map[string]any)
+			f.envelopes = append(f.envelopes, env)
+			rel := f.release
+			f.mu.Unlock()
+			if rel != nil {
+				<-rel
+			}
+			if f.answer != nil {
+				f.answer(w)
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true, "evidence": map[string]any{"job_id": "j1", "status": "succeeded"},
+				"artifact_zip_b64": "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA=="})
+		default:
+			http.NotFound(w, r)
+		}
+	})}
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(func() { _ = srv.Close(); _ = os.RemoveAll(dir) })
+	return sock
+}
+
+func runJob(id, origin string) map[string]any {
+	return cmd(id, "run_job", map[string]any{"job_id": "j1", "origin": origin, "wall_s": 30,
+		"steps": []any{map[string]any{"argv": []any{"true"}}}})
+}
+
+func TestRunJobForwardsSignedEnvelopeAndRelaysEvidence(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	cycle(t, n)
+	// Capabilities carry the runner's own record, so the gateway can route run_job here.
+	if sb := sub(gw.Caps, "sandbox"); str(sb, "network") != "none" {
+		t.Fatalf("capabilities sandbox record = %v", gw.Caps["sandbox"])
+	}
+	c := runJob("rj1", "")
+	env := gw.Envelope(c, EnvOpts{})
+	gw.mu.Lock()
+	gw.Queue = append(gw.Queue, env)
+	gw.mu.Unlock()
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("rj1") != nil })
+	r := gw.Result("rj1")
+	if r["ok"] != true {
+		t.Fatalf("result = %v", r)
+	}
+	res := sub(r, "result")
+	if str(sub(res, "evidence"), "status") != "succeeded" || str(res, "artifact_zip_b64") == "" {
+		t.Fatalf("relayed result = %v", res)
+	}
+	// SECURITY: the runner must see exactly the gateway's signed bytes, so it can verify them.
+	got := f.got()
+	if len(got) != 1 || str(got[0], "payload_b64") != env.PayloadB64 || str(got[0], "signature_hex") != env.SignatureHex ||
+		str(got[0], "nonce_hex") != env.NonceHex || str(got[0], "gateway_id") != env.GatewayID {
+		t.Fatalf("forwarded envelope = %v, want %+v", got, env)
+	}
+}
+
+func TestRunJobRefusedWithoutSandbox(t *testing.T) {
+	gw, _, n := setup(t)
+	gw.Send(runJob("rj0", ""), EnvOpts{})
+	cycle(t, n)
+	r := gw.Result("rj0")
+	if r["ok"] != false || errCode(r) != "permission_denied" || errMsg(r) != "sandbox_disabled" {
+		t.Fatalf("result = %v", r)
+	}
+	if _, ok := gw.Caps["sandbox"]; ok {
+		t.Fatal("capabilities must not advertise a sandbox that is not configured")
+	}
+}
+
+func TestRunJobOriginPolicyAppliesBeforeForwarding(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	n.Cfg.Mode = "ADMIN_ONLY"
+	gw.Send(runJob("rj2", "public"), EnvOpts{})
+	cycle(t, n)
+	r := gw.Result("rj2")
+	if r["ok"] != false || errCode(r) != "permission_denied" || errMsg(r) != "origin_denied" {
+		t.Fatalf("result = %v", r)
+	}
+	if len(f.got()) != 0 {
+		t.Fatal("a refused job reached the runner")
+	}
+	gw.Send(runJob("rj3", "admin"), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("rj3") != nil })
+	if gw.Result("rj3")["ok"] != true {
+		t.Fatalf("admin origin result = %v", gw.Result("rj3"))
+	}
+}
+
+func TestRunJobOneAtATime(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{release: make(chan struct{})}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	gw.Send(runJob("rjA", ""), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return len(f.got()) == 1 })
+	gw.Send(runJob("rjB", ""), EnvOpts{})
+	cycle(t, n)
+	r := gw.Result("rjB")
+	if r["ok"] != false || errCode(r) != "resource_exhausted" {
+		t.Fatalf("second job result = %v", r)
+	}
+	close(f.release)
+	waitFor(t, func() bool { return gw.Result("rjA") != nil })
+	if gw.Result("rjA")["ok"] != true {
+		t.Fatalf("first job result = %v", gw.Result("rjA"))
+	}
+	// The slot is free again once the first job has been relayed.
+	waitFor(t, func() bool { return !n.sandboxBusy.Load() })
+}
+
+func TestRunJobRunnerFailuresFailClosed(t *testing.T) {
+	cases := []struct {
+		name     string
+		answer   func(w http.ResponseWriter)
+		wantCode string
+		wantMsg  string
+	}{
+		{"refusal code passes through", func(w http.ResponseWriter) {
+			w.WriteHeader(403)
+			writeJSON(w, map[string]any{"ok": false, "error": map[string]any{"code": "replay", "message": "envelope refused"}})
+		}, "replay", "envelope refused"},
+		{"unknown code becomes internal", func(w http.ResponseWriter) {
+			w.WriteHeader(400)
+			writeJSON(w, map[string]any{"ok": false, "error": map[string]any{"code": "pwned\n", "message": "x"}})
+		}, "internal", "x"},
+		{"long message replaced", func(w http.ResponseWriter) {
+			w.WriteHeader(400)
+			writeJSON(w, map[string]any{"ok": false, "error": map[string]any{"code": "internal", "message": string(make([]byte, 500))}})
+		}, "internal", "sandbox refused the job"},
+		{"not JSON", func(w http.ResponseWriter) { _, _ = w.Write([]byte("<html>")) }, "internal", "sandbox answer invalid"},
+		{"ok with error status", func(w http.ResponseWriter) {
+			w.WriteHeader(500)
+			writeJSON(w, map[string]any{"ok": true})
+		}, "internal", "sandbox refused the job"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gw, _, n := setup(t)
+			n.Cfg.SandboxSocket = startRunner(t, &fakeRunner{answer: tc.answer})
+			gw.Send(runJob("rjf", ""), EnvOpts{})
+			cycle(t, n)
+			waitFor(t, func() bool { return gw.Result("rjf") != nil })
+			r := gw.Result("rjf")
+			if r["ok"] != false || errCode(r) != tc.wantCode || errMsg(r) != tc.wantMsg {
+				t.Fatalf("result = %v", r)
+			}
+			if _, leaked := r["result"]; leaked {
+				t.Fatal("a failed job must not carry a result")
+			}
+		})
+	}
+}
+
+func TestRunJobUnreachableRunner(t *testing.T) {
+	gw, _, n := setup(t)
+	dir, _ := os.MkdirTemp("", "sb")
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	n.Cfg.SandboxSocket = filepath.Join(dir, "missing.sock")
+	gw.Send(runJob("rju", ""), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("rju") != nil })
+	if r := gw.Result("rju"); r["ok"] != false || errCode(r) != "unavailable" {
+		t.Fatalf("result = %v", r)
+	}
+}
+
+func TestSandboxSocketConfigValidation(t *testing.T) {
+	parse := func(sock string) (Config, error) {
+		raw, _ := json.Marshal(map[string]any{"node_name": "t", "gateway_url": "http://127.0.0.1:1", "gateway_id": "gw-1",
+			"gateway_public_key_hex": hexStr(make([]byte, 32)), "sandbox_socket": sock})
+		return ParseConfig(raw)
+	}
+	if c, err := parse("/run/p2p-sandbox/../p2p-sandbox/sandbox.sock"); err != nil || c.SandboxSocket != "/run/p2p-sandbox/sandbox.sock" {
+		t.Fatalf("valid sandbox_socket: %v %q", err, c.SandboxSocket)
+	}
+	for _, bad := range []string{"relative.sock", "/" + strings.Repeat("a", 120)} {
+		if _, err := parse(bad); err == nil {
+			t.Fatalf("sandbox_socket %q accepted", bad)
+		}
+	}
+}
