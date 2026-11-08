@@ -18,6 +18,7 @@ use tokio::sync::{mpsc, watch};
 
 use crate::config::Config;
 use crate::core::*;
+use crate::metrics::{classify_route, Gauges, Metrics};
 
 pub const VERSION: &str = "1.0.0";
 const ADMIN_HTML: &str = include_str!("../assets/admin.html");
@@ -101,6 +102,8 @@ pub struct Gateway {
     started: Instant,
     started_unix: i64,
     stop: watch::Sender<bool>,
+    /// Operational counters for GET /metrics (see metrics.rs).
+    pub metrics: Metrics,
 }
 
 impl Gateway {
@@ -150,6 +153,7 @@ impl Gateway {
             started: Instant::now(),
             started_unix: unix_now(),
             stop: watch::channel(false).0,
+            metrics: Metrics::default(),
             cfg,
         })
     }
@@ -302,10 +306,58 @@ impl Gateway {
         })
     }
 
+    /// Count a failed authentication: feeds the per-IP lockout (CWE-307) and the auth-failure metric.
+    fn auth_failed(&self, ip: &str) {
+        self.fails.failure(ip);
+        self.metrics.observe_auth_failure();
+    }
+
+    /// GET /metrics: Prometheus text format, readable only with GATEWAY_METRICS_TOKEN.
+    ///
+    /// SECURITY: 404 unless the token is configured (deny by default); constant-time comparison (CWE-208); a
+    /// wrong token counts as an authentication failure and feeds the per-IP lockout (CWE-307). API keys and the
+    /// admin key are not accepted, so the scrape credential cannot do anything else (NIST AC-6).
+    fn serve_metrics(&self, ip: &str, headers: &HeaderMap) -> Result<Response, ApiErr> {
+        if self.cfg.metrics_token.is_empty() {
+            return Err(err(404, "not found", "not_found"));
+        }
+        if !safe_equal(&bearer(headers), &self.cfg.metrics_token) {
+            self.auth_failed(ip);
+            return Err(err(
+                401,
+                "invalid or missing metrics token",
+                "unauthenticated",
+            ));
+        }
+        self.fails.success(ip);
+        let (online, total) = {
+            let nodes = lock(&self.reg.nodes);
+            (
+                nodes.values().filter(|n| self.reg.online(n)).count(),
+                nodes.len(),
+            )
+        };
+        let inflight = lock(&self.state).global_in;
+        let body = self.metrics.render(&Gauges {
+            inflight,
+            nodes_online: online,
+            nodes_total: total,
+            shared_state: false,
+            version: VERSION,
+            start_time_unix: self.started_unix,
+        });
+        Ok(send(
+            200,
+            body.into_bytes(),
+            "text/plain; version=0.0.4; charset=utf-8",
+            &[],
+        ))
+    }
+
     fn auth(&self, ip: &str, headers: &HeaderMap, admin: bool) -> Result<ApiKey, ApiErr> {
         match self.keys.authenticate(&bearer(headers)) {
             None => {
-                self.fails.failure(ip);
+                self.auth_failed(ip);
                 Err(err(401, "invalid or missing API key", "unauthenticated"))
             }
             Some(k) => {
@@ -435,7 +487,69 @@ async fn read_body(g: &Gateway, body: Body) -> Result<Value, ApiErr> {
     }
 }
 
+/// Records the request metric when it is dropped: when the response body has produced its last chunk (before
+/// the final chunk terminator is written, so a client never sees the response end before it is counted), or
+/// when the client goes away early. Either way exactly once, and the duration covers the whole response.
+struct RequestObservation {
+    g: Arc<Gateway>,
+    route: &'static str,
+    status: u16,
+    started: Instant,
+}
+
+impl Drop for RequestObservation {
+    fn drop(&mut self) {
+        self.g.metrics.observe_request(
+            self.route,
+            self.status,
+            self.started.elapsed().as_secs_f64(),
+        );
+    }
+}
+
+/// Wrap a response body so its request is counted when the body is finished (see `RequestObservation`).
+/// A body whose full length is already known (every JSON and HTML response) is complete here, so it is counted
+/// at once and keeps its Content-Length; only streamed bodies are wrapped.
+fn observed(g: &Arc<Gateway>, route: &'static str, started: Instant, resp: Response) -> Response {
+    use axum::body::HttpBody;
+    use futures_util::StreamExt;
+    let (parts, body) = resp.into_parts();
+    let obs = RequestObservation {
+        g: g.clone(),
+        route,
+        status: parts.status.as_u16(),
+        started,
+    };
+    if body.size_hint().exact().is_some() {
+        drop(obs); // records now
+        return Response::from_parts(parts, body);
+    }
+    // The second stream yields nothing: polling it (after the body's last chunk) drops the observation. If the
+    // client disconnects first, the observation is dropped together with the unpolled stream.
+    let finish = futures_util::stream::unfold(Some(obs), |obs| async move {
+        drop(obs);
+        None::<(Result<Bytes, axum::Error>, Option<RequestObservation>)>
+    });
+    Response::from_parts(
+        parts,
+        Body::from_stream(body.into_data_stream().chain(finish)),
+    )
+}
+
+/// Turn an API error into a response and count its code (the gateway's own constant, never request data).
+fn error_response(g: &Gateway, path: &str, e: &ApiErr) -> Response {
+    g.metrics.observe_error(&e.code);
+    send_err(path, e)
+}
+
 async fn handle(State(g): State<Arc<Gateway>>, req: Request) -> Response {
+    let started = Instant::now();
+    let route_class = classify_route(req.uri().path()); // SECURITY: fixed label, never the raw path (CWE-400)
+    let resp = handle_inner(&g, req).await;
+    observed(&g, route_class, started, resp)
+}
+
+async fn handle_inner(g: &Arc<Gateway>, req: Request) -> Response {
     let ip = req
         .extensions()
         .get::<ConnectInfo<SocketAddr>>()
@@ -444,7 +558,8 @@ async fn handle(State(g): State<Arc<Gateway>>, req: Request) -> Response {
     let path = req.uri().path().to_string();
     let l = g.fails.locked_for(&ip);
     if l > 0.0 {
-        return send_err(
+        return error_response(
+            g,
             &path,
             &err_retry(
                 429,
@@ -456,14 +571,15 @@ async fn handle(State(g): State<Arc<Gateway>>, req: Request) -> Response {
     }
     let (ok, ra) = g.ip_limit.allow(&ip, 0.0, 0.0); // pre-auth flood protection (NIST SC-5)
     if !ok {
-        return send_err(
+        return error_response(
+            g,
             &path,
             &err_retry(429, "rate limit exceeded", "rate_limit_exceeded", ra),
         );
     }
-    match route(&g, req, &ip).await {
+    match route(g, req, &ip).await {
         Ok(r) => r,
-        Err(e) => send_err(&path, &e),
+        Err(e) => error_response(g, &path, &e),
     }
 }
 
@@ -503,6 +619,7 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
                 .count();
             return ok(json!({"status": "ok", "nodes_online": n}));
         }
+        ("GET", "/metrics") => return g.serve_metrics(ip, &headers),
         ("GET", "/admin") => {
             return Ok(send(
                 200,
@@ -525,7 +642,7 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
         ("POST", "/v1/nodes/register") => return node_register(g, &headers, body, ip).await,
         ("POST", "/v1/nodes/heartbeat") => {
             let Some(n) = g.reg.by_token(&bearer(&headers)) else {
-                g.fails.failure(ip);
+                g.auth_failed(ip);
                 return Err(err(401, "invalid node token", "unauthenticated"));
             };
             let b = read_body(g, body).await?;
@@ -631,9 +748,9 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             let k = g.keys.authenticate(&tok);
             let n = g.reg.get(id);
             let by_tok = g.reg.by_token(&tok);
-            let admin = k.map_or(false, |k| k.role == "admin");
+            let admin = k.is_some_and(|k| k.role == "admin");
             if !admin && !(n.is_some() && by_tok.map(|x| x.id) == n.map(|x| x.id)) {
-                g.fails.failure(ip);
+                g.auth_failed(ip);
                 return Err(err(401, "not authorised", "unauthenticated"));
             }
             g.reg.remove(id);
@@ -670,7 +787,7 @@ async fn node_register(
     ip: &str,
 ) -> Result<Response, ApiErr> {
     if g.cfg.enroll_token.is_empty() || !safe_equal(&bearer(headers), &g.cfg.enroll_token) {
-        g.fails.failure(ip);
+        g.auth_failed(ip);
         return Err(err(401, "invalid enrollment token", "unauthenticated"));
     }
     let b = read_body(g, body).await?;
@@ -978,8 +1095,7 @@ fn as_i64(v: Option<&Value>) -> i64 {
 fn plan(g: &Gateway, c: &Canon, mode: &str, cluster_hdr: &str) -> (Vec<Node>, Vec<Node>) {
     let need = model_vram_gb(&c.model, &g.cfg.model_vram_gb);
     let cands = g.reg.candidates(&c.model, need);
-    let mut use_dist =
-        cluster_hdr == "distributed" || g.cfg.distributed_models.iter().any(|m| *m == c.model);
+    let mut use_dist = cluster_hdr == "distributed" || g.cfg.distributed_models.contains(&c.model);
     if !use_dist && cands.is_empty() && !g.reg.distributed(&c.model).is_empty() {
         use_dist = true;
     }
@@ -1098,7 +1214,7 @@ impl StreamOut {
                     self.write(self.oai(json!({"content": piece}), Value::Null))
                         .await?;
                 }
-                if self.n % 16 == 0 {
+                if self.n.is_multiple_of(16) {
                     self.write(self.status()).await?;
                 }
             }
@@ -1332,13 +1448,16 @@ impl Gateway {
                         break 'read;
                     }
                 };
-                while let Some(pos) = buf.iter().position(|b| *b == b'\n').or(if more {
-                    None
-                } else if buf.is_empty() {
-                    None
-                } else {
-                    Some(buf.len())
-                }) {
+                while let Some(pos) =
+                    buf.iter()
+                        .position(|b| *b == b'\n')
+                        .or(if more || buf.is_empty() {
+                            // More data may still arrive, or nothing is left: no final unterminated line yet.
+                            None
+                        } else {
+                            Some(buf.len())
+                        })
+                {
                     let line: Vec<u8> = buf.drain(..pos.min(buf.len())).collect();
                     if !buf.is_empty() {
                         buf.remove(0);
@@ -1600,6 +1719,7 @@ impl Gateway {
         }
         if let Err(e) = res {
             fail(&j);
+            self.metrics.observe_error(&e.code);
             so.error_event(&e).await;
             return (pt, ct);
         }

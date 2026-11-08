@@ -6,79 +6,72 @@ Getting started tutorials for developers, operators, and end users.
 
 ## Tutorial 1: Getting Started — Run the Gateway with Local Ollama
 
-**Goal:** Run the P2P gateway locally and send an inference request through
-the Ollama-compatible API.
+**Goal:** Run the Go reference gateway on your own machine, in front of your local Ollama, and send an inference
+request through the Ollama- and OpenAI-compatible API. This is the quickest development setup. In the real network the
+gateway has no Ollama of its own and nodes attach to it instead (Tutorial 6, [DEPLOYMENT.md](../DEPLOYMENT.md)).
+
+(Rewritten 2026-11-08. The old version built `p2p-ai-model-network/gateway`, a legacy gateway that no longer compiles
+and has been removed.)
 
 **Prerequisites:**
-- Go >= 1.22 installed
+- Go (the version in `P2P-AI-Gateways/Go/go.mod`)
 - Ollama installed and running (`ollama serve`)
-- A model pulled (`ollama pull llama3.1:8b`)
+- A model pulled, for example `ollama pull llama3.2:1b`
 
-### Step 1: Build the Gateway
+### Step 1: Build the gateway
 
 ```bash
-cd p2p-ai-model-network/gateway
+cd P2P-AI-Gateways/Go
 go build -o gateway ./cmd/gateway
 ```
 
-### Step 2: Start Ollama
+### Step 2: Start the gateway
 
 ```bash
-# Terminal 1
-ollama serve
+# SECURITY: a real deployment takes the admin key from a secrets manager. This one is for your machine only.
+export GATEWAY_ADMIN_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+export GATEWAY_OLLAMA_URL=http://127.0.0.1:11434   # development only: the gateway uses your local Ollama directly
+export GATEWAY_ATTACHMENT_DIR=./data/attachments     # writable folders (the defaults are the container paths)
+export GATEWAY_WORKSPACE_DIR=./data/workspaces
+./gateway                                            # listens on 127.0.0.1:8080
 ```
 
-### Step 3: Pull a Model
+The gateway refuses to start without an admin key of at least 16 characters, and refuses plain HTTP on a
+non-loopback address unless TLS is configured ([P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) section 1).
+
+### Step 3: Send requests
 
 ```bash
-# Terminal 2
-ollama pull llama3.1:8b
+H="Authorization: Bearer $GATEWAY_ADMIN_KEY"
+
+curl -s http://127.0.0.1:8080/health                     # no key needed
+curl -s -H "$H" http://127.0.0.1:8080/api/tags           # models the gateway can route to
+
+# Ollama-compatible chat, one JSON answer
+curl -s -H "$H" http://127.0.0.1:8080/api/chat -d '{
+  "model": "llama3.2:1b", "stream": false,
+  "messages": [{"role": "user", "content": "Hello, P2P network!"}]}'
+
+# Ollama-compatible chat, streamed as NDJSON (one JSON object per line)
+curl -N -H "$H" http://127.0.0.1:8080/api/chat -d '{
+  "model": "llama3.2:1b",
+  "messages": [{"role": "user", "content": "Explain distributed GPU networks in 3 bullets"}]}'
+
+# OpenAI-compatible chat, streamed as server-sent events
+curl -N -H "$H" http://127.0.0.1:8080/v1/chat/completions -d '{
+  "model": "llama3.2:1b", "stream": true,
+  "messages": [{"role": "user", "content": "Hi"}]}'
 ```
 
-### Step 4: Start the Gateway
+For anyone other than yourself, create a user key with a monthly token cap instead of sharing the admin key:
+`curl -s -H "$H" -X POST http://127.0.0.1:8080/v1/admin/keys -d '{"name":"alice","monthly_token_cap":100000}'`.
 
-```bash
-# Terminal 3
-./gateway --listen 127.0.0.1:8080 --ollama-url http://127.0.0.1:11434
-```
+### Success criteria
 
-You should see:
-```
-Local Ollama at http://127.0.0.1:11434 is reachable
-P2P Network GPU gateway listening on 127.0.0.1:8080
-```
-
-### Step 5: Send a Request
-
-```bash
-# List models
-curl http://127.0.0.1:8080/api/tags
-
-# Chat (non-streaming)
-curl -X POST http://127.0.0.1:8080/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "llama3.1:8b",
-    "messages": [{"role": "user", "content": "Hello, P2P network!"}],
-    "stream": false
-  }'
-
-# Chat (streaming SSE)
-curl -N -X POST http://127.0.0.1:8080/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "llama3.1:8b",
-    "messages": [{"role": "user", "content": "Explain distributed GPU networks in 3 bullets"}],
-    "stream": true
-  }'
-```
-
-### Success Criteria
-
-- [ ] `/api/tags` returns the pulled model
-- [ ] `/api/chat` (non-streaming) returns a generated response
-- [ ] `/api/chat` (streaming) returns SSE `data:` events with tokens
-- [ ] Gateway logs show no errors
+- [ ] `/health` returns `{"status":"ok",...}`
+- [ ] `/api/tags` lists the model you pulled
+- [ ] `/api/chat` returns an answer, and streams one when `stream` is left out
+- [ ] A request without the `Authorization` header gets 401
 
 ---
 
@@ -132,80 +125,38 @@ PASS: two-stage pipeline output == single-backend output
 
 ---
 
-## Tutorial 3: Add a New Ollama Adapter (Project B)
+## Tutorial 3: Add an API Route to the Gateways
 
-**Goal:** Create a custom inference adapter that routes to a different backend.
+**Goal:** Add an endpoint the same way in every gateway, so clients see one API whatever language the gateway
+operator runs.
 
-### Step 1: Implement the `Adapter` Interface
+(Rewritten 2026-11-08. The old version added an `Adapter` to the legacy `p2p-ai-model-network/gateway`, which has been
+removed. The current gateways have no adapter interface: work goes to nodes, and nodes talk to Ollama.)
 
-```go
-package myadapter
+### Step 1: Describe it in the spec
 
-import (
-    "context"
-    "github.com/p2p-network-gpu/gateway/internal/ollama"
-)
+Add the route to the endpoint table in [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) section 3: method,
+path, who may call it (API key, admin key, node token) and the response. Every gateway follows that file.
 
-type MyBackend struct{}
+### Step 2: Implement it in the Go reference gateway
 
-func (b *MyBackend) Name() string { return "my-backend" }
+1. Add the route in `P2P-AI-Gateways/Go/internal/gateway/server.go`, next to the routes of the same kind.
+2. Authenticate first (`g.auth(...)`), then validate the input with allow-lists (type, length, range), then do the work.
+3. Return errors with `newErr(status, message, code)`. The message is shown to the client, so it must never contain
+   internals; the code is a constant and also becomes a metrics label.
+4. If the route belongs to a metrics route class (inference, models, admin, ...), add it to `classifyRoute` in
+   `metrics.go`; otherwise it is counted as `other`.
 
-func (b *MyBackend) ListModels(ctx context.Context) ([]ollama.ModelSpec, error) {
-    return []ollama.ModelSpec{
-        {
-            Tag:     "my-model:7b",
-            Digest:  "sha256:" + strings.Repeat("a", 64),
-            VRAMGB:  16,
-            Tier:    "standard",
-            Backend: "my-backend",
-        },
-    }, nil
-}
+### Step 3: Test it
 
-func (b *MyBackend) CanServe(model ollama.ModelSpec) bool {
-    return model.Digest == "sha256:" + strings.Repeat("a", 64)
-}
+Add tests next to the existing ones (`go test -race ./...`): the normal case, and the hostile ones: no key, a wrong
+key, a user key on an admin route, oversized and malformed bodies.
 
-func (b *MyBackend) Run(ctx context.Context, req ollama.InferenceRequest) (*ollama.InferenceResult, error) {
-    return &ollama.InferenceResult{
-        Text:     "Generated by my backend",
-        Model:    req.Model.Tag,
-        Done:     true,
-    }, nil
-}
+### Step 4: The other gateways and the docs
 
-func (b *MyBackend) Stream(ctx context.Context, req ollama.InferenceRequest, emit func(ollama.StreamEvent)) error {
-    emit(ollama.StreamEvent{Type: "token", Token: "Hello "})
-    emit(ollama.StreamEvent{Type: "token", Token: "from "})
-    emit(ollama.StreamEvent{Type: "token", Token: "my backend!"})
-    emit(ollama.StreamEvent{Type: "done", Progress: 100})
-    return nil
-}
-
-func (b *MyBackend) Health(ctx context.Context) error { return nil }
-func (b *MyBackend) Close() error { return nil }
-```
-
-### Step 2: Register the Adapter
-
-```go
-// In your main.go or gateway setup
-import (
-    "github.com/p2p-network-gpu/gateway/internal/ollama"
-    "github.com/you/myadapter"
-)
-
-myBackend := &myadapter.MyBackend{}
-handler := ollama.NewHandler(ollama.HandlerOptions{
-    Adapters: []ollama.Adapter{
-        ollama.NewLocalOllama("http://127.0.0.1:11434"),
-        myBackend,
-    },
-})
-```
-
-The `MultiAdapter` tries adapters in order — the first one that `CanServe`
-the model handles the request.
+Port the route to the Python (`p2p_gateway/server.py`), TypeScript (`src/server.ts`) and Rust (`src/server.rs`)
+gateways with the same tests, or mark it **Go gateway only** in SPEC.md. Then update `docs/CHANGELOG.md`, and
+`docs/SECURITY-LOG.md` if the route changes who can do what.
 
 ---
 
@@ -363,74 +314,68 @@ Every setting and the security controls: [configuration/peer-node-compose.md](co
 
 ---
 
-## Tutorial 7: Configure 3-Way Cluster + Apex Routing
+## Tutorial 7: Configure Tiers and Apex Routing
 
-**Goal:** Configure the gateway's 3-way cluster design with 4th apex cluster for
-distributed inference that climbs from lower to higher tiers.
+**Goal:** Set up the gateway's routing tiers ("clusters") and its apex tier, and watch a request climb from lower
+tiers to the apex.
 
-**Prerequisites:**
-- Go >= 1.22 installed
-- Gateway built (`go build -o gateway ./cmd/gateway`)
-- Ollama running with models
+(Rewritten 2026-11-08. The old version used command-line flags and request fields of the removed legacy gateway.
+Tiers are configured with `GATEWAY_*` variables; the full rules are in
+[P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) section 4.)
 
-### Step 1: Start the Gateway with Cluster Config
+**Prerequisites:** the gateway from Tutorial 1, and two or more nodes with different amounts of VRAM attached
+(Tutorial 6), so that more than one tier has a node.
 
-```bash
-./gateway \
-  --listen 127.0.0.1:8080 \
-  --ollama-url http://127.0.0.1:11434 \
-  --max-request-bytes 16777216 \
-  --stream-timeout 5m
-```
-
-### Step 2: Send a Request with Cluster Parameters
+### Step 1: Define the tiers
 
 ```bash
-# Request with apex synthesis enabled (64 GB threshold)
-curl -X POST http://localhost:8080/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "llama3.1:70b",
-    "messages": [{"role": "user", "content": "Explain distributed GPU networks in detail"}],
-    "stream": true,
-    "mode": "map_reduce",
-    "max_clusters": 4,
-    "heavy_cluster_min_vram_gb": 64,
-    "enable_apex_synthesis": true
-  }'
+export GATEWAY_CLUSTERS=edge:0,mid:16,apex:64   # name:min_vram_gb, ascending; the last one is the apex
+export GATEWAY_APEX_MIN_VRAM_GB=80              # optional: raise the apex minimum (for example 64 to 96)
+export GATEWAY_ROUTING_MODE=climb               # climb (default) or tiered
+./gateway
 ```
 
-### Step 3: Request Without Apex (Standard Tiers Only)
+Each node joins the highest tier whose minimum is at most its VRAM; CPU nodes go to the lowest tier. With
+`GATEWAY_NODE_REQUIRE_APPROVAL=true` the gateway uses the VRAM the admin approved, not the node's own claim
+([features/node-approval.md](features/node-approval.md)). `GET /v1/status` (admin key) shows each tier and its nodes.
+
+### Step 2: Climb mode
+
+In `climb` mode the gateway tries the candidate nodes from the lowest suitable tier upwards and the first success
+wins. A node that fails before sending anything makes the request move to the next node.
 
 ```bash
-curl -X POST http://localhost:8080/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "llama3.1:8b",
-    "messages": [{"role": "user", "content": "Quick question"}],
-    "stream": true,
-    "mode": "replica",
-    "enable_apex_synthesis": false
-  }'
+curl -s -H "$H" http://127.0.0.1:8080/api/chat -d '{"model":"llama3.2:1b","stream":false,
+  "messages":[{"role":"user","content":"Quick question"}]}'
 ```
 
-### Step 4: Configure Compression for Eco-Friendly Bandwidth
+### Step 3: Tiered mode with apex synthesis
 
-The gateway uses `zstd-json-binary` by default. To change:
+In `tiered` mode each lower tier with an online node gets a compressed copy of the conversation and writes short
+notes; the apex tier gets the original messages plus those notes, marked as untrusted, and writes the answer. Choose
+it for one request with a header:
 
 ```bash
-# Future: via config file or API
-# {
-#   "wire_format": "lz4-msgpack",
-#   "compression_level": 3,
-#   "enable_prompt_compression": true
-# }
+curl -N -H "$H" -H "X-P2P-Mode: tiered" http://127.0.0.1:8080/v1/chat/completions -d '{"model":"llama3.2:1b",
+  "stream":true,"messages":[{"role":"user","content":"Explain distributed GPU networks in detail"}]}'
 ```
 
-### Success Criteria
+The stream carries progress comments such as `: p2p {"job":"job-...","stage":"tier:edge",...}`. The response header
+`X-P2P-Job-Id` names the job; `GET /v1/jobs/{id}` shows its stage, progress, ETA and the bytes before and after
+compression.
 
-- [ ] Request with `enable_apex_synthesis: true` routes through apex cluster
-- [ ] Request without apex uses only tiers 1-3
-- [ ] SSE events show `stage` progressing through tiers
-- [ ] Compression savings reported in `stats.compressed_kb`
+### Step 4: Compression
 
+Prompts are compressed before they go to lower tiers, and request bodies above a size are gzipped for nodes that
+accept it:
+
+```bash
+export GATEWAY_CONTEXT_BUDGET_TOKENS=32768   # token budget for prompt compression
+export GATEWAY_COMPRESS_MIN_BYTES=1024       # gzip node request bodies above this size
+```
+
+### Success criteria
+
+- [ ] `GET /v1/status` shows your nodes in the tiers you expect
+- [ ] A `tiered` request shows `tier:...` stages before `final` in its progress comments
+- [ ] `GET /v1/jobs/{id}` shows `bytes_sent` smaller than `bytes_raw` for a long prompt

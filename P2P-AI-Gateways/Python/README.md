@@ -23,6 +23,8 @@ Weak/missing secrets abort startup. TLS: set both `GATEWAY_TLS_CERT` and `GATEWA
 Public non-loopback HTTP is rejected unless `GATEWAY_ALLOW_INSECURE_HTTP=true` is explicitly set for
 development; loopback HTTP remains available. Reverse-proxy termination is also supported; see
 [`../docs/TLS.md`](../docs/TLS.md). The shared test certificate is for tests only.
+Monitoring: set `GATEWAY_METRICS_TOKEN` to publish Prometheus metrics at `/metrics`; only that token can read them. Same
+metrics as the Go gateway, see [docs/features/gateway-metrics.md](../../docs/features/gateway-metrics.md).
 
 ## Commands (curl)
 ```bash

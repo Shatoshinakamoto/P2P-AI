@@ -9,6 +9,7 @@ import { gunzipSync } from "node:zlib";
 import { defaultConfig, parseClusters, validateConfig, ConfigError, Config } from "../src/config.js";
 import { AuthFailTracker, RateLimiter, TokenBucket, checkEndpoint, compressMessages, filterToolCalls, modelVramGb, signRequest, validateTools } from "../src/core.js";
 import { Gateway } from "../src/server.js";
+import { MAX_ERROR_CODES, Metrics, classifyRoute, formatFloat, statusClass } from "../src/metrics.js";
 
 const ADMIN = "admin-key-0123456789abcdef", ENROLL = "enroll-token-0123456789", SIGN = "sign-key-for-tests";
 
@@ -290,5 +291,77 @@ test("distributed cluster, status and rebalance", async () => {
     assert.equal(r.status, 200); assert.equal(d.hits, 1);
     const s = await call(e, "GET", "/v1/status", ADMIN); assert.equal(s.json.distributed.nodes_total, 1); assert.equal(s.json.clusters.length, 3);
     assert.equal((await call(e, "POST", "/v1/admin/rebalance", ADMIN)).status, 200);
+  } finally { await done(e); }
+});
+
+// ---------------------------------------------------------------- metrics (same names as the Go gateway)
+const METRICS = "metrics-token-0123456789";
+const METRIC_FAMILIES = ["p2p_gateway_http_requests_total", "p2p_gateway_http_request_duration_seconds", "p2p_gateway_errors_total",
+  "p2p_gateway_auth_failures_total", "p2p_gateway_inflight_requests", "p2p_gateway_nodes", "p2p_gateway_shared_state_enabled",
+  "p2p_gateway_build_info", "p2p_gateway_start_time_seconds"];
+
+test("metrics: fixed route classes, status classes, bounded error codes (CWE-400)", () => {
+  const cases: Record<string, string> = { "/v1/chat/completions": "inference", "/api/generate": "inference", "/api/tags": "models",
+    "/v1/admin/keys": "admin", "/v1/nodes/register": "nodes", "/v1/jobs/job-1": "jobs", "/v1/usage": "account", "/health": "health",
+    "/metrics": "metrics", "/admin": "ui", "/admin/app.js": "ui", "/../../etc/passwd": "other", '/x"} 1\nfake 2': "other" };
+  for (const [p, want] of Object.entries(cases)) assert.equal(classifyRoute(p), want, p);
+  assert.deepEqual([0, 200, 404, 429, 503, 700].map(statusClass), ["2xx", "2xx", "4xx", "4xx", "5xx", "2xx"]);
+  assert.deepEqual([0.005, 1, 2.5, 300, 0].map(formatFloat), ["0.005", "1", "2.5", "300", "0"]);
+  const m = new Metrics();
+  for (let i = 0; i < MAX_ERROR_CODES + 50; i++) m.observeError("code" + i);
+  assert.equal(m.errors.size, MAX_ERROR_CODES + 1); assert.equal(m.errors.get("other"), 50);
+  for (const sec of [0.001, 0.2, 0.2, 400]) m.observeRequest("inference", 200, sec);
+  const out = m.render({ inflight: 0, nodesOnline: 0, nodesTotal: 0, sharedState: false, version: "1", startTimeMs: 0 });
+  assert.ok(out.includes('p2p_gateway_http_request_duration_seconds_bucket{route="inference",le="0.25"} 3\n'));
+  assert.ok(out.includes('p2p_gateway_http_request_duration_seconds_bucket{route="inference",le="300"} 3\n'));
+  assert.ok(out.includes('p2p_gateway_http_request_duration_seconds_bucket{route="inference",le="+Inf"} 4\n'));
+});
+
+test("metrics: config refuses weak or reused tokens", () => {
+  const base = { ...defaultConfig(), adminKey: ADMIN, enrollToken: ENROLL };
+  validateConfig({ ...base, metricsToken: METRICS });
+  for (const bad of ["short", ADMIN, ENROLL]) assert.throws(() => validateConfig({ ...base, metricsToken: bad }), ConfigError, bad);
+});
+
+test("metrics: off by default, only the metrics token opens it", async () => {
+  const off = await setup();
+  try {
+    assert.equal((await call(off, "GET", "/metrics", METRICS)).status, 404);
+    assert.equal((await call(off, "GET", "/metrics", ADMIN)).status, 404);
+  } finally { await done(off); }
+  const e = await setup({ metricsToken: METRICS, authFailLimit: 1000 });
+  try {
+    assert.equal((await call(e, "GET", "/metrics", null)).status, 401);
+    assert.equal((await call(e, "GET", "/metrics", ADMIN)).status, 401); // SECURITY: the admin key is not a scrape credential
+    assert.equal((await call(e, "GET", "/metrics", "wrong-token-0123456789")).status, 401);
+    const r = await call(e, "GET", "/metrics", METRICS);
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get("content-type") ?? "", /^text\/plain; version=0\.0\.4/);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    for (const f of METRIC_FAMILIES) assert.ok(r.text.includes(`# TYPE ${f} `), f);
+    assert.ok(r.text.includes("p2p_gateway_auth_failures_total 3\n"));
+    assert.ok(r.text.includes('p2p_gateway_http_requests_total{route="metrics",code="4xx"} 3\n'));
+    assert.ok(r.text.includes('p2p_gateway_errors_total{code="unauthenticated"} 3\n'));
+  } finally { await done(e); }
+});
+
+test("metrics: counts requests, never request data (CWE-200)", async () => {
+  const e = await setup({ metricsToken: METRICS });
+  try {
+    const n = await addNode(e, "n1", 24);
+    const secret = "very-secret-prompt-text";
+    const s = await call(e, "POST", "/v1/chat/completions", ADMIN, chat(secret, { stream: true }));
+    assert.equal(s.status, 200);
+    assert.equal((await call(e, "POST", "/v1/chat/completions", ADMIN, { model: "missing-model", messages: [{ role: "user", content: "q" }] })).status, 503);
+    assert.equal((await call(e, "GET", "/no/such/path", null)).status, 404);
+    const out = (await call(e, "GET", "/metrics", METRICS)).text;
+    assert.ok(out.includes('p2p_gateway_http_requests_total{route="inference",code="2xx"} 1\n'), out);
+    assert.ok(out.includes('p2p_gateway_http_requests_total{route="inference",code="5xx"} 1\n'));
+    assert.ok(out.includes('p2p_gateway_http_requests_total{route="nodes",code="2xx"} 1\n'));
+    assert.ok(out.includes('p2p_gateway_http_requests_total{route="other",code="4xx"} 1\n'));
+    assert.ok(out.includes('p2p_gateway_errors_total{code="no_capacity"} 1\n'));
+    assert.ok(out.includes('p2p_gateway_nodes{state="online"} 1\n'));
+    assert.ok(out.includes("p2p_gateway_inflight_requests 0\n"));
+    for (const leak of [secret, "missing-model", ADMIN, ENROLL, METRICS, String(n.port), "/no/such/path", "n1"]) assert.ok(!out.includes(leak), leak);
   } finally { await done(e); }
 });
