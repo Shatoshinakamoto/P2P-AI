@@ -8,6 +8,8 @@
 - Go and Python gateways: generation options are validated on every inference API (`options.go`, `options.py`): output tokens, temperature (0 to 2), top-p (0 to 1), top-k (0 to 1000), seed (integer), num_ctx (1 to 131072), stop (≤ 4 strings for OpenAI APIs, ≤ 16 for Ollama, ≤ 200 bytes each). Invalid values now get 400; before, some were ignored and others reached the node unchecked. `max_tokens`/`num_predict` that are absent, `-1`/`-2` or above the cap are set to the cap. OpenAI chat now also forwards `seed` and `stop`. Found by the gateway fuzz tests of the production-readiness work.
 - Go and Python gateways: a local Ollama model that fails the `/api/pull` digest check is kept out of routing and the catalog before it is deleted, and stays out if the delete fails. That case now answers `digest_mismatch_not_removed` and logs a `SECURITY` line.
 
+- Python gateway metrics: the new routes are counted under the existing `inference`, `models` and `admin` route classes, as in the Go gateway (no new labels).
+
 ### Fixed
 - Python gateway: the gateway's own Ollama never recovered from three failed requests, because the `/api/tags` refresh did not clear its failure count. The refresh now counts as a heartbeat, as in the Go gateway.
 
