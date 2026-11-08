@@ -49,7 +49,7 @@ gateway-1     3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29
 node-a        8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 ```
 * `signer_id` matches `[A-Za-z0-9._:-]{1,128}`. For a head it is the node id used in plans and in its certificate CN. For a gateway it is the plan's `gateway_id`.
-* The key is 64 hex characters (32 bytes), as printed by `--print-public-key` or the gateway's key tool.
+* The key is 64 hex characters (32 bytes), as printed by `--print-public-key` for a node. For a Go gateway, `GET /v1/admin/plans/key` returns its plan key and a ready line (`trust_line`); see [features/gateway-plan-signing.md](../features/gateway-plan-signing.md). It is not the gateway's node-command key.
 * Fields are separated by spaces or tabs. Blank lines and lines whose first non-blank character is `#` are ignored. Windows line endings are accepted.
 
 **Rules the worker enforces.**

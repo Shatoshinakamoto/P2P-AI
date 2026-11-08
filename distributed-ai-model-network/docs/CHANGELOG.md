@@ -1,5 +1,7 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-08, gateway-signed plan vector)
+- `protocol/examples/plan-v1.txt`: an `ExecutionPlan` signed by the Go gateway's plan signer with a public test-only seed. `test_runtime` decodes it with `decode_plan`, verifies it with `Ed25519Verifier`, authorizes it for both stages with `authorize_plan` (and checks replay, expiry, a wrong key and an untrusted gateway), and checks that every single-bit change of the encoded plan is refused. It looks for the file in `$P2PGPU_PLAN_VECTOR`, the source tree (`P2PGPU_PLAN_VECTOR_SRC`, set by CMake) and `./protocol/examples` (the runtime image). Gateway side: root `docs/features/gateway-plan-signing.md`.
 ### Fixed (2026-11-02, GCC 14+ build)
 - The runtime image now builds on Ubuntu 26.04 (Dependabot #25), whose newer GCC rejected `test_mtls` and `test_sharded` under `-Werror`: `-Warray-bounds` on the mock tail stage in `runtime/tests/stage_test_rig.hpp`, which read the last token's hidden row without checking `n_tokens` or the buffer size. The mock now returns `InvalidArgument` for `n_tokens == 0` or a short `hidden` buffer. Test-only code, no runtime change. Verified with g++-14 (Release, `-Werror`, ctest 11/11) and g++-13 (ctest 11/11).
 ### Added (2026-11-02, tail-stage worker binary)

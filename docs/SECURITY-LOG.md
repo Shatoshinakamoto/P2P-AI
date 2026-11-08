@@ -1,3 +1,33 @@
+## 2026-11-08 — Gateway-signed execution plans; separate plan key
+- **Type:** hardening (new security-relevant feature) and accepted risk
+- **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity), CWE-347 (improper verification of a cryptographic signature), CWE-294 (replay), CWE-20 (input validation), CWE-306 (missing authentication), CWE-321 / CWE-732 (key protection), CWE-367 (check-then-use race on the key file). No CVE.
+- **Severity:** not scored. New capability, off by default; no existing behaviour changes unless `GATEWAY_PLAN_KEY_FILE` is set. The key-loader change also applies to the existing node key.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/plan_sign.go` (new), `node_attach.go` (`loadOrCreateSeedKey`), `config.go`, `server.go`; `docker-compose.yml`; `distributed-ai-model-network/runtime/tests/test_runtime.cpp`, `CMakeLists.txt`, `protocol/examples/plan-v1.txt` (new).
+- **What changed:**
+  - The Go gateway signs execution plans in exactly the format the C++ workers verify ("P2PGPU-PLAN-V1", length-prefixed, big-endian). Admin key only; 404 when off.
+  - Every field is allow-listed before signing: digest (64 hex), layer count (1-4096), 2-64 stages that tile the layers without gap or overlap, unique peer ids in the workers' `--peer-id` syntax, device index, model name, lifetime 30-3600 s. Unknown JSON fields, wrong types and negative or fractional numbers are refused.
+  - The gateway picks the plan id, session id and nonce from `crypto/rand`, verifies its own signature and re-validates before answering, and logs each signed plan (admin key id, plan id, session id, model, digest, peers, expiry), never key material.
+  - The plan key is separate from the node-command key: the same path is a config error and the same seed in two files stops start-up (NIST SP 800-57 key usage).
+  - The seed loader now opens the key file and checks the open handle (regular file, at most 256 bytes, no group or other access) instead of reading the path and then checking it again.
+  - A shared test vector is checked by the Go tests and by the C++ `test_runtime` (decode, real Ed25519 verification, authorization, and refusal of every single-bit change), so the two sides cannot drift apart unnoticed.
+- **Why it is secure now:** plans are authenticated end to end with an approved signature algorithm (NIST SC-13; Ed25519 is in FIPS 186-5), are short-lived and unique (replay resistance with the workers' ledger), and can only be issued by an admin (AC-3, AC-6) with an audit record (AU-2, AU-12). Keys are protected at rest by file permissions (SC-12, SC-28 for integrity) and used for one purpose each. These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The plan key lives in a file on the gateway volume, not in an HSM or KMS as the runtime's THREAT-MODEL.md asks for plan-signing keys. Root on the gateway host or access to its volume can sign plans. `TODO(security)`: KMS/HSM signing.
+  - The gateway does not check that the named peers exist, are approved, or have the hardware for their layers; the admin is trusted for that, and workers still enforce their own stage, device, model digest and replay checks.
+  - A single plan cannot be revoked before it expires; keep `ttl_s` short. Key rotation is manual (replace the file, update the workers' trust files).
+  - No head-side driver uses the plans yet, so this path has not run between two machines.
+- **Verification:** `go test -race ./...` (4 new tests, 32 hostile requests refused, mutation checks listed in the changelog); C++ `ctest` 11/11 and `test_runtime` 162/162 with the vector (2,248 bit flips refused); an independent Python re-encoding and `cryptography` signature check of the vector; a plan signed by the real gateway binary passed the same C++ checks; `gitleaks dir` 8.30.1 with the repository config: no finding in tracked or new files.
+
+## 2026-11-08 — Structured access log and request ids (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-778 (insufficient logging), CWE-117 (log injection), CWE-113 (header injection), CWE-532 (secrets in logs), CWE-359 (personal data exposure), CWE-209 (error details to clients). No CVE.
+- **Severity:** not scored. Before this change the gateway did not log requests at all, so authentication failures and access denials left no record.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/logging.go` (new), `server.go`, `config.go`, `cmd/gateway/main.go`; `docker-compose.yml`.
+- **What changed:** one access log line per request (on by default; turning it off needs an explicit `GATEWAY_ACCESS_LOG=false`, any other value is a config error) with a random gateway request id, route class, status, duration, client IP, API key id, error code and, for inference, job, model, node and tier. 401, 403 and 429 are `WARN` lines. A client's `X-Request-Id` is kept only if it matches `[A-Za-z0-9._:-]{1,64}`, only as `client_request_id`, and is never forwarded to nodes. Bodies, keys, tokens and query strings are never logged; the path is cut to 128 bytes. `GATEWAY_LOG_FORMAT=json` writes every line as JSON. Panics are logged with the request id; the client gets a plain 500.
+- **Why it is secure now:** audit records of what happened, when, where, by which key and with what outcome (NIST AU-2, AU-3, AU-12), with log input neutralised (CWE-117) and no sensitive content (AU-9, CWE-532). Successful health and metrics probes are not logged, so probes cannot flood the log (CWE-400). These are engineering controls, not a compliance claim.
+- **Accepted risks:** `client_ip` is the TCP peer, so behind a proxy it is the proxy (forwarded headers are not trusted on purpose); the other gateways and the nodes still log free text; logs contain client IPs and key ids, so restrict who can read them and keep them per your retention policy (AU-11).
+- **Verification:** `go test -race ./...` with 3 new tests that check the fields and that the admin key, a user key, a wrong key, the enrollment token, a prompt, an answer and a query-string value never appear; mutation checks (client-id allow-list, forwarding the client id, missing key id) are caught; the real gateway binary in JSON mode with the Go node: `deploy/smoke.py` 16/16 and all 23 log lines valid JSON.
+
 ## 2026-11-08 — Node approval and approved hardware limits; root-run entrypoint removed
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-284 (improper access control), CWE-345 (insufficient verification of data authenticity), CWE-732 (incorrect permission assignment), CWE-636 (not failing securely), CWE-807 (untrusted input in a security decision), CWE-770 (allocation without limits), CWE-250 (unnecessary privileges, removed files). No CVE.

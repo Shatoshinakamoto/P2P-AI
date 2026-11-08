@@ -16,7 +16,8 @@ test covers it and the test was run on a named machine (the NEXT_TODO truth rule
 ## Where we are (2026-11-08)
 
 - [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) was merged on 2026-11-08: `main` (`72c1954`) builds again and has the bridge-less layout, Docker-verified with all five node languages.
-- Next on top of it (2026-11-08): admin approval of nodes with approved hardware limits, and node images that report their real hardware. See section 1.
+- Next on top of it (2026-11-08): admin approval of nodes with approved hardware limits, and node images that report their real hardware (PR #38, merged). See section 1.
+- Then (2026-11-08): structured logs and request ids in the Go gateway (section 8), gateway-signed execution plans for the distributed runtime (section 10), and four out-of-date docs rewritten (section 14).
 - First passing real-Ollama Docker run: `python scripts/p2p.py docker-p2p --model llama3.2:1b`, 201 PASS / 0 FAIL, on the maintainer's Windows 11 / Docker Desktop host (run 5). Path: gateway → NodeBridge → Python node → provider-local Ollama, with network-isolation, outage and recovery checks and the authenticated web smoke.
 - The Go gateway now accepts nodes directly on its own node port (built-in node attachment, commit `34121eb`). Tested with unit tests, a local run of the real gateway binary with all five real node binaries, and Docker with each of the five node images (189/0 each, 2026-11-07).
 - GitHub Actions minutes are used up (2026-11-02). Every test run is manual, on the maintainer's machine.
@@ -58,7 +59,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] Write down the manual test procedure that replaces CI while Actions minutes are unavailable; turn CI back on when they return. (previous MASTER-TODO P0)
 - [ ] Same Docker run on Linux Docker Engine, and on a clean checkout on Windows and Linux. (NEXT_TODO P0.4, A7)
 - [ ] Machine-readable test report (JSON or JUnit) with commit, OS, tool versions, model digest and backend. (NEXT_TODO P0.2, P0.4)
-- [ ] Request attribution: one correlation id seen in gateway, node and Ollama for a test request. (NEXT_TODO P0.2, A3)
+- [~] Request attribution: one correlation id seen in gateway, node and Ollama for a test request. The Go gateway logs a request id and the job id and sends the id to HTTP nodes (2026-11-08); nodes do not log it yet. (NEXT_TODO P0.2, A3)
 - [ ] Streaming, Ollama `/api/generate` and cancellation in the Docker test. (NEXT_TODO P0.2)
 - [ ] Negative tests in Docker: bad signature, wrong key, expired or replayed command, unknown model, stale node. (NEXT_TODO P0.2)
 - [ ] Restart and key-rotation tests for node and gateway. (NEXT_TODO P0.2)
@@ -131,7 +132,7 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 ## 8. Operations and observability
 
-- [ ] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
+- [~] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. Done for the Go gateway (`GATEWAY_LOG_FORMAT=json`, access log, `X-Request-Id`; features/gateway-structured-logs.md, 2026-11-08). Open: the other gateways, the nodes (log the request id they receive) and the web app. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
 - [ ] OpenTelemetry tracing from web to gateway to node to Ollama. (NEXT_TODO section 6)
 - [ ] Automated backup and restore of gateway state, node identity and web database (documented, not automated). (production-readiness Ops)
 - [ ] Container checks: seccomp/AppArmor where supported, resource limits on every service. (NEXT_TODO section 6)
@@ -149,8 +150,8 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 From [../distributed-ai-model-network/docs/TODO.md](../distributed-ai-model-network/docs/TODO.md), its ROADMAP (M1-M8) and NEXT_TODO section 5. Not to start until the P0/P1 gates pass.
 
-- [ ] Head-side driver that runs the first stage and drives the tail-stage worker; needs the gateway plan-signing design first. (REQUIREMENTS R-007, R-050)
-- [ ] Gateway signs execution plans (Ed25519), with leases and a journal; the gateway never carries tensors. (NEXT_TODO P3.2)
+- [ ] Head-side driver that runs the first stage and drives the tail-stage worker. The plan-signing design is done: the driver takes a gateway-signed plan (`plan_b64` from `POST /v1/admin/plans`, features/gateway-plan-signing.md). (REQUIREMENTS R-007, R-050)
+- [~] Gateway signs execution plans (Ed25519), with leases and a journal; the gateway never carries tensors. Signing done in the Go gateway (admin endpoint, separate plan key, shared Go/C++ vector, 2026-11-08). Open: the gateway choosing stages from attached and approved nodes, leases, a journal of issued plans, KMS/HSM for the plan key `TODO(security)`. (NEXT_TODO P3.2; features/gateway-plan-signing.md)
 - [ ] Protocol version negotiation (HELLO/CHALLENGE); token streaming and cancellation over the network; error frames on the wire. (runtime TODO; protocol-v0.1.md; REQUIREMENTS R-053)
 - [ ] KV-cache per stage; several sessions per worker. (runtime TODO)
 - [ ] Verify the GGUF loader and stage tensor loading with real model files; digest check on every worker. (runtime TODO; gguf-inference.md)
@@ -194,10 +195,10 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 Found in the scan. Each one states something the code no longer matches:
 
-- [ ] `docs/tutorials-quickstart.md`: says the Python node has no real model execution and that `/v1/chat/completions` and tool calls are not implemented. Both exist.
-- [ ] `docs/tutorials.md` Tutorial 6: says the worker daemon is not implemented. Five node implementations exist.
-- [ ] `docs/commands.md`: describes planned `ollama-p2p-gateway` CLI binaries that do not exist; it should describe the real commands or be marked as a design.
-- [ ] `docs/build-matrix.md`: Python node and gateway rows point at old paths and say tests are pending.
+- [x] `docs/tutorials-quickstart.md`: rewritten 2026-11-08 (Docker quick test, gateway without Docker, joining as a supplier, web, API, troubleshooting).
+- [x] `docs/tutorials.md` Tutorial 6: rewritten 2026-11-08 with the real peer-node steps.
+- [x] `docs/commands.md`: now starts with the commands that exist today; the planned CLI is marked as a design (2026-11-08).
+- [x] `docs/build-matrix.md`: rewritten 2026-11-08 from every component's README; the made-up gateway variables are gone.
 - [ ] `BUILD.md`: the Project A/B checklists refer to the legacy tree.
 - [ ] `docs/architecture.md` "Not Included (TODO)" and `docs/network-api.md` ("429 rate limited (future)"): several items are done.
 - [x] `P2P-AI-Gateways/SPEC.md`: linked to `docs/ROADMAP.md`, which does not exist; now points at the root `docs/platform-roadmap.md` and `docs/MASTER-TODO.md` (2026-11-07).
