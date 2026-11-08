@@ -1,3 +1,16 @@
+## 2026-11-08 - Go gateway: artifact registry and ZIP exports
+
+### Added
+- Artifact routes: `GET /v1/artifacts` (optional `?job_id=`), `GET /v1/artifacts/{id}`, `GET/HEAD /v1/artifacts/{id}/download` (Range, ETag), `DELETE /v1/artifacts/{id}`, and `GET /v1/jobs/{job_id}/files`. Artifacts are store records with `source` `generated` (job output, with `job_id`, `peer_id`, `model_id`) or `export`. Documented in [features/artifacts-and-exports.md](features/artifacts-and-exports.md).
+- `POST /v1/exports`: builds a ZIP from your own available files, with a `SHA256SUMS` manifest, unique entry names (case-insensitive), Windows device names prefixed, and every file re-hashed against its stored SHA-256. At most one export per key and two at a time per gateway.
+- Gateway function `registerArtifact` for job outputs (type allow-list, size cap, quota, quarantine), for the node result path and the sandbox runner to call.
+- File records can expire (`expires_at`); expired records are hidden at once and deleted by the minute sweep. Exports expire after `GATEWAY_EXPORT_TTL_SEC` (default 7 days). New `GATEWAY_EXPORT_MAX_FILES` (default 1000).
+- File objects now include `source` (and `job_id`, `expires_at` when set).
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass, with 7 new tests in `artifacts_api_test.go` (ZIP contents and names, cross-key and non-artifact ids, refusals and limits, tampered stored file, quarantined input, capacity, registration and job listing, expiry and sweep, config). Mutation checks: removing the name de-duplication, the device-name prefix, the artifact-only check, the integrity check, the expiry check at read time or the export slot each makes a test fail (the slot mutation hangs the test).
+- The real gateway binary on loopback with the example from the feature page: two uploads exported, ZIP digest matched the artifact's `sha256`, and `sha256sum -c SHA256SUMS` passed after unzipping.
+
 ## 2026-11-08 - Go gateway: resumable upload sessions, quarantine and Range downloads
 
 ### Added

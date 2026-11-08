@@ -1,3 +1,14 @@
+## 2026-11-08 — Artifact registry and ZIP exports (Go gateway)
+- **Type:** hardening (new feature built with its controls)
+- **CVE / CWE / advisory:** CWE-22 and CWE-59 (zip-slip on extraction), CWE-552 (files exposed through archives), CWE-639 (object-level authorization), CWE-400 and CWE-770 (resource limits), NIST SI-7 (integrity). No CVE.
+- **Severity:** not scored; new routes.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/artifacts_api.go` (new), `attachments.go`, `attachments_api.go`, `config.go`, `server.go`, `metrics.go`, `uploads_api.go`.
+- **What changed:** artifacts and exports use the store's owner checks; ZIP entries come only from the caller's available records (no filesystem walk), carry sanitized names without separators, are unique ignoring case, never directories or links, and Windows device names are prefixed; every entry is re-hashed and must match the stored SHA-256; a `SHA256SUMS` manifest is included; entry, size, quota and concurrency limits apply; exports expire and the sweep deletes expired content; read paths treat an expired record as missing. Generated artifacts go through the same type allow-list, quota and quarantine as uploads, and their provenance is set by gateway code only.
+- **Why it is secure now:** OWASP API Security Top 10 2023 API1 and API4, OWASP ASVS V12.1, V12.3 and V12.5, NIST SP 800-53 AC-3, SC-5, SI-3, SI-7, AU-2. Engineering controls, not a compliance claim.
+- **Accepted risks:** exports are built synchronously in the request; generated artifacts never expire unless a TTL is given (retention is slice H); no share links; per-replica storage as for uploads.
+- **Dependencies & CVE status:** standard library only (`archive/zip`); `go.mod` unchanged. Live `govulncheck` not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** `go test -race ./...` with the new tests and mutation checks listed in the changelog; local run of the real binary with `sha256sum -c` on the exported manifest.
+
 ## 2026-11-08 — Upload sessions with quotas, type allow-list and quarantine (Go gateway)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-434 (unrestricted upload of dangerous file types), CWE-400 and CWE-770 (resource exhaustion), CWE-79 (stored XSS via served uploads), CWE-639 (object-level authorization), CWE-22 (path traversal), CWE-345/NIST SI-7 (integrity), CWE-636 (fail closed). No CVE.
