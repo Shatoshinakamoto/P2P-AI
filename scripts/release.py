@@ -90,6 +90,10 @@ IMAGES: dict[str, tuple[str, str]] = {
     "node-cpp": (".", "deploy/Dockerfile.node.cpp"),
     "web": ("p2p-ai-model-network/web", "p2p-ai-model-network/web/Dockerfile"),
     "ingress": (".", "deploy/Dockerfile.ingress"),
+    # Sandbox runner images (docs/features/sandbox-runner.md, docs/features/dev-images.md).
+    "sandbox": (".", "deploy/Dockerfile.sandbox"),
+    "sandbox-dev-core-debian12": (".", "deploy/Dockerfile.sandbox.dev-core-debian12"),
+    "sandbox-dev-core-ubi9": (".", "deploy/Dockerfile.sandbox.dev-core-ubi9"),
 }
 
 # SECURITY: allow-lists for values that reach docker/git arguments or file names (CWE-88, CWE-22).
