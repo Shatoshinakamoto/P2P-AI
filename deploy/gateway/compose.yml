@@ -72,6 +72,13 @@ services:
       # id (NIST AU-3, AU-12). Prompts, tokens and keys are never logged.
       GATEWAY_LOG_FORMAT: ${GATEWAY_LOG_FORMAT:-json}
       GATEWAY_ACCESS_LOG: ${GATEWAY_ACCESS_LOG:-true}
+      # Code jobs on peers that run a sandbox (POST /v1/runs, docs/features/sandbox-runner.md).
+      # SECURITY: "off" (default) answers 404 (NIST CM-7); "admin" lets only the admin key run
+      # jobs; "all" any API key. Jobs go only to approved peers whose runner has no network.
+      GATEWAY_EXEC: ${GATEWAY_EXEC:-off}
+      # "on" (default): runs with requirements match only toolchains the gateway's own probe job
+      # confirmed on the runner (docs/features/probe-jobs.md).
+      GATEWAY_RUN_PROBE: ${GATEWAY_RUN_PROBE:-on}
     ports:
       # API: loopback unless the operator opens it (a reverse proxy usually sits in front).
       - "${GATEWAY_API_BIND:-127.0.0.1}:${GATEWAY_API_PORT:-8080}:8080"

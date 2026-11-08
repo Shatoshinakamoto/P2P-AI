@@ -9,6 +9,8 @@ A peer node offers its machine's CPU or GPU to a P2P-AI network. It needs only t
 * `ollama`: runs the models on this machine.
 * `p2p-node`: connects out to the gateway, receives signed jobs, runs them on the local Ollama and streams the answers back.
 
+Optionally a third container, `sandbox` (profile `sandbox`, Go node only), runs code jobs that the gateway signed (`POST /v1/runs` on a gateway with `GATEWAY_EXEC` on; [features/sandbox-runner.md](../features/sandbox-runner.md)). It is off by default: without it the node refuses every job that is not inference.
+
 The node always calls the gateway; the gateway never calls the node. So the node's machine needs **no open port and no port forwarding**, and the gateway never sees this machine's Ollama.
 
 ## How it works
@@ -48,6 +50,8 @@ sequenceDiagram
 | Ollama reached from outside | Ollama has no host port and sits on an internal network only the node joins | NIST SC-7 |
 | Model or tool downloaded by a job | The node never pulls models (`allow_pull` false) and serves only `P2P_NODE_MODELS`; jobs are typed inference only | NIST CM-7 |
 | Container breakout impact | Non-root, all capabilities dropped, no privilege escalation, read-only root filesystem | CIS Docker 5.3, 5.12, 5.25 |
+| A code job reaches this machine's network or files (sandbox on) | The `sandbox` container has no network at all (`network_mode: none`, and the runner refuses to start with any interface but loopback), runs as UID 10002 (not the node's 10001), mounts only the gateway's public key and its socket, has a read-only root, `cap_drop: ALL`, `no-new-privileges`, `pids_limit`, memory and CPU limits, and runs only jobs whose gateway signature it verified itself | NIST SC-7, CM-7, CWE-668, CWE-345; CIS Docker 5.10-5.12, 5.28 |
+| The sandbox is turned on without the operator meaning to | It needs both `COMPOSE_PROFILES=sandbox` and `P2P_NODE_SANDBOX_SOCKET` in `.env` (`setup.sh --sandbox`); the gateway also sends jobs only when its own `GATEWAY_EXEC` is on and, with approval, only to approved nodes | NIST CM-7, AC-3 |
 
 Following these controls does not make a deployment compliant with any standard by itself; that needs an assessment.
 
@@ -120,6 +124,15 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_NODE_PLATFORM` | string | `auto` | `auto`, `off`, or an absolute path to a JSON file mounted into the container | no | The capability record v1 sent to the gateway (OS, architecture, toolchains). `auto` probes the image ([commands/probe-platform.md](../commands/probe-platform.md)); a path sends your own record ([features/peer-capabilities.md](../features/peer-capabilities.md)). Security: a routing hint only; the gateway allow-lists every field, labels it `self_reported`, and grants nothing because of it. |
 | `P2P_NODE_IMAGE` | image | `p2p-ai/node:<NODE_LANG>` | image reference | no | Use a published image instead of building; pin it by digest. |
 | `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` | Compose | `compose.yml` | file names in this folder, `:`-separated | no | Read by Compose itself. `setup.sh` writes `compose.yml`, plus `compose.gpu.yml` with `--nvidia`. Every file listed changes what runs, so list only files you reviewed. |
+| `COMPOSE_PROFILES` | Compose | empty | `sandbox` | no | Read by Compose itself. `sandbox` adds the sandbox runner container. Leave it empty unless you want this machine to run code jobs. |
+| `P2P_NODE_SANDBOX_SOCKET` | path | empty | `/run/p2p-sandbox/sandbox.sock` | no | Where the Go node finds the runner. Empty: the node refuses every `run_job` (`permission_denied`). Set it only together with `COMPOSE_PROFILES=sandbox`; the entrypoint refuses it for the other node languages. |
+| `SANDBOX_TOOLKIT` | string | empty (base runner) | empty, `dev-core-debian12`, `dev-core-ubi9` | no | Which runner image to build ([features/dev-images.md](../features/dev-images.md)): the base runner has `sh`, coreutils and Python; `dev-core-*` add git, gcc/g++/make, Python with pytest and Node.js. More tools do not widen what a job may do. |
+| `P2P_SANDBOX_IMAGE` | image | `p2p-ai/sandbox:<SANDBOX_TOOLKIT or dev>` | image reference | no | Use a published runner image instead of building; pin it by digest. |
+| `P2P_SANDBOX_MEM_GB` | whole GiB | `1` | 1 or more | no | Memory limit of the `sandbox` container (no swap). Jobs that need more are killed by the kernel. |
+| `P2P_SANDBOX_CPUS` | number | `1` | above 0, at most this host's CPU count | no | CPU limit of the `sandbox` container. A value above the host's CPU count stops the container from starting. |
+| `P2P_SANDBOX_MAX_WALL_S` | integer | `600` | 1-3600 | no | Longest job the runner accepts, in seconds. The gateway never sends a longer one here. |
+
+Fixed for the `sandbox` container (not settable from `.env`, see [deploy-compose.md](deploy-compose.md) for what each does): `network_mode: none`, `user: 10002:10001`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges`, `init: false` (the runner is PID 1), `pids_limit: 256`, core dumps off, tmpfs `/work` (512 MiB, `exec,nosuid,nodev`) and `/tmp` (16 MiB, `noexec`), `restart: unless-stopped` (exit 3, a replaced socket, restarts it clean), `P2P_SANDBOX_GATEWAY_ID=$P2P_GATEWAY_ID` and the gateway key from `./gateway`.
 
 Fixed in the Compose file (not settable): `P2P_NODE_REQUIRE_HTTPS=1`, `P2P_NODE_ENROLL_TOKEN_FILE=/run/secrets/enroll_token`, `P2P_NODE_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex`, `P2P_NODE_OLLAMA_URL=http://ollama:11434`. The entrypoint and every value check are described in [commands/node-entrypoint.md](../commands/node-entrypoint.md).
 
@@ -127,6 +140,7 @@ Fixed in the Compose file (not settable): `P2P_NODE_REQUIRE_HTTPS=1`, `P2P_NODE_
 
 On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/SPEC.md](../../P2P-AI-Gateways/SPEC.md)):
 
+* For code jobs on nodes with a sandbox: `GATEWAY_EXEC=admin` or `all` (off by default), see [features/sandbox-runner.md](../features/sandbox-runner.md).
 * `GATEWAY_NODE_LISTEN=0.0.0.0:8090`, `GATEWAY_NODE_KEY_FILE`, `GATEWAY_NODE_PUBKEY_FILE`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_ID`.
 * `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (they cover the node port), and no `GATEWAY_ALLOW_INSECURE_HTTP`. The gateway refuses a non-loopback node listener without TLS unless that insecure flag is set.
 * Publish port 8090 to the network the nodes come from (firewall it to those networks where possible). The root dev Compose file does not publish it.
@@ -145,6 +159,7 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 * **GPU needs declaring.** The node reports its CPU cores and RAM (cgroup limit, else detected) but cannot see a GPU that belongs to the `ollama` container. Set `P2P_NODE_GPUS`, or the gateway schedules the node as CPU-only. Until 2026-11-08 every node reported a fixed 2 cores, 4 GB and no GPU.
 * Hardware is a claim. A gateway with `GATEWAY_NODE_REQUIRE_APPROVAL=true` caps it at what its operator approved; without approval it believes the node. Hardware attestation is still on the roadmap.
 * An attached node is held by one gateway replica. Several gateway replicas behind one address are not supported for nodes yet.
+* The sandbox profile here uses the same container settings as `deploy/compose.yml`, which the cloud and PC Docker tests run; this file's own sandbox profile passed `scripts/peer-node-tls-test.sh --sandbox` on one host (2026-11-08: a TLS gateway in another Compose project, smoke 38/38 with approval on), not yet across two machines. Sandbox jobs need the Go node.
 * Not yet run against a gateway on another machine over a real network. The same files pass the one-host TLS test, where the node reaches a TLS gateway only through a published port ([commands/peer-node-tls-test.md](../commands/peer-node-tls-test.md), 2026-11-08); the two-machine run is planned in [testing/two-host-tls-test-plan.md](../testing/two-host-tls-test-plan.md).
 
 ## Troubleshooting
@@ -155,4 +170,6 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 * **TLS errors in the node log**: wrong CA or pin, or the gateway certificate does not name the host in `P2P_GATEWAY_NODE_URL`. Never work around it by switching to `http://`.
 * **`model not loaded on node`**: run `docker compose --profile init run --rm model-init`.
 * **Node attached but gets no jobs; gateway log `awaiting operator approval`**: the gateway requires approval. Give its operator your peer id.
+* **`the sandbox runner is not running`** (setup) or the `sandbox` container keeps restarting: `docker compose logs sandbox`. "network interface present" means something gave it a network: the Compose file must keep `network_mode: none`. A `cpus` error means `P2P_SANDBOX_CPUS` is above this host's CPU count.
+* **Gateway answers `503 no sandbox peer is available`** with the sandbox on: the gateway needs `GATEWAY_EXEC`, and with approval on it must have approved this node; check that `P2P_NODE_SANDBOX_SOCKET` is set and `NODE_LANG=go`.
 * **`P2P_NODE_GPUS is invalid`**: use `vendor:model:vram_gb` with one of the five vendors, for example `nvidia:RTX 4090:24`; separate several with commas, no spaces around them.

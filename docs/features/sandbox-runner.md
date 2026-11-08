@@ -220,6 +220,13 @@ Any other field is a `400`.
 
 ### Give a peer a sandbox
 
+With the peer-node Compose file (Go node), one option does it:
+`deploy/peer-node/setup.sh ... --sandbox base` (or `dev-core-debian12`, `dev-core-ubi9`; `setup.ps1 -Sandbox` on
+Windows). It turns on the `sandbox` profile of `deploy/peer-node/compose.yml` and sets the node's socket
+([configuration/peer-node-compose.md](../configuration/peer-node-compose.md), [commands/peer-node-setup.md](../commands/peer-node-setup.md)).
+
+By hand, for any other set-up:
+
 1. Run the runner container next to the Go node with the settings of `deploy/compose.yml`'s `sandbox` service (no
    network, read-only, `cap_drop: ALL`, `no-new-privileges`, limits, tmpfs `/work`, `init: false`).
 2. Share a tmpfs volume for the socket: the runner mounts it read-write at `/run/p2p-sandbox`, the node read-only.
@@ -262,8 +269,8 @@ Any other field is a `400`.
   (`GET /v1/artifacts/{id}/download`); the web UI part belongs to the web app's work stream.
 - **The base image has few tools** (sh, coreutils, Python 3.13). The dev-core images add git, gcc/g++/make, pytest and
   Node.js ([dev-images.md](dev-images.md)).
-- **Not in the production Compose files yet.** `deploy/peer-node/compose.yml` and the root `docker-compose.yml` have no
-  `sandbox` service; adding it there is a follow-up with the peer-node thread.
+- **Not in the root `docker-compose.yml`.** The dev stack there has no `sandbox` service; use `deploy/compose.yml`
+  (tests) or `deploy/peer-node/compose.yml` (a real peer, profile `sandbox`).
 
 ## 7. Troubleshooting
 
