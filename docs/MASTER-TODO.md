@@ -201,7 +201,8 @@ From [../distributed-ai-model-network/docs/TODO.md](../distributed-ai-model-netw
 Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 - [x] Phase 1: 4-container dev stack per language and a Docker test across all languages: done in section 1 (189/0, then 193/0, with each of the five node images, 2026-11-07 and 2026-11-08).
-- [ ] Phase 2: nodes advertise the languages and toolchains in their sandbox; routing by requirements; probe jobs check the claims.
+- [x] Phase 2: nodes advertise the languages and toolchains of their image; routing by requirements (2026-11-08, [features/peer-capabilities.md](features/peer-capabilities.md)).
+- [ ] Phase 2 follow-ups: probe jobs that check a claim and raise it above `self_reported` (with phase 4 manifests); a `/v1/models` filter by requirements; records in the Python, TypeScript and Rust gateways.
 - [ ] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download.
 - [ ] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures.
 - [ ] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first).

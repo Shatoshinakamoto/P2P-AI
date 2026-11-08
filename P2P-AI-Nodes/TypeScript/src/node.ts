@@ -1,7 +1,7 @@
 // Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
 import { randomBytes } from "node:crypto";
 import http from "node:http";
-import { HARD_MAX_MODELS, VERSION, readEnrollToken, type Config } from "./config.js";
+import { HARD_MAX_MODELS, VERSION, readEnrollToken, readPlatform, type Config } from "./config.js";
 import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
 import { Executor } from "./executor.js";
 import { Http, HttpError } from "./http.js";
@@ -18,11 +18,14 @@ export class Node {
   private httpd?: http.Server; private sleepTimer?: NodeJS.Timeout; private wake?: () => void;
   /** Gateway enrollment token, sent only on hello (never logged). */
   private enroll: string;
+  /** Capability record v1 from platform_file (routing hint; the gateway validates it). */
+  private platform?: Record<string, unknown>;
   /** The running background auto-load, if any (at most one at a time). Tests await it. */
   autoLoading?: Promise<void>;
   constructor(public cfg: Config, ollama?: OllamaLike) {
     this.ident = Identity.loadOrCreate(cfg.identity_key_file);
     this.enroll = readEnrollToken(cfg.enroll_token_file);
+    this.platform = readPlatform(cfg.platform_file ?? "");
     this.ollama = ollama ?? new OllamaClient(cfg.ollama_url);
     this.gw = new Http(cfg.gateway_url, cfg.tls);
     this.verifier = new EnvelopeVerifier(cfg.gateway_id, Buffer.from(cfg.gateway_public_key_hex, "hex"));
@@ -63,9 +66,11 @@ export class Node {
     const devices = this.hw.gpus.map((g, i) => ({ index: g.index ?? i, vendor: g.vendor ?? "", model: g.model ?? "",
       vram_total_bytes: Math.trunc(g.vram_gb * GB), vram_free_bytes: Math.trunc((g.vram_free_gb ?? g.vram_gb) * GB), backend: g.backend || defaultBackend(g.vendor ?? ""), driver: g.driver ?? "" }));
     if (!devices.length) devices.push({ index: 0, vendor: "", model: "cpu", vram_total_bytes: 0, vram_free_bytes: 0, backend: "cpu", driver: "" });
-    return { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
+    const caps: Record<string, unknown> = { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
       devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), loaded: this.loadedWire(await this.loaded()),
       mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION };
+    if (this.platform) caps.platform = this.platform;
+    return caps;
   }
 
   private liveGpu() { const g = this.hw.gpus.length ? queryGpus() : []; return { util: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), temp: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), free: g.reduce((a, x) => a + (x.vram_free_gb ?? 0), 0) }; }

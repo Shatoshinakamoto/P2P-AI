@@ -15,6 +15,8 @@ pub struct Config {
     pub identity_key_file: PathBuf,
     /// File holding the gateway enrollment token (sent on hello); empty = none.
     pub enroll_token_file: PathBuf,
+    /// JSON file holding the capability record v1 (NODE-SPEC section 10); empty = none.
+    pub platform_file: PathBuf,
     pub ollama_url: String,
     pub mode: String,
     pub max_loaded_models: usize,
@@ -95,6 +97,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         gateway_public_key_hex: s(&v, "gateway_public_key_hex", "")?.to_lowercase(),
         identity_key_file: PathBuf::from(s(&v, "identity_key_file", "node.key")?),
         enroll_token_file: PathBuf::from(s(&v, "enroll_token_file", "")?),
+        platform_file: PathBuf::from(s(&v, "platform_file", "")?),
         ollama_url: s(&v, "ollama_url", "http://127.0.0.1:11434")?,
         mode: s(&v, "mode", "PUBLIC")?,
         max_loaded_models: f(&v, "max_loaded_models", 2.0)?.max(-1.0) as i64 as usize,
@@ -203,6 +206,43 @@ pub fn read_enroll_token(path: &Path) -> Result<String, String> {
     Ok(tok.to_string())
 }
 
+/// Upper bound on the size of `platform_file` (NODE-SPEC section 10).
+pub const MAX_PLATFORM_BYTES: u64 = 16384;
+
+/// Reads the capability record v1 from `path` (config `platform_file`); `None` when empty.
+///
+/// The record is sent as `platform` in capabilities. Only its shape is checked here (a JSON
+/// object whose `capabilities_version` is 1): it is a routing hint the gateway validates field
+/// by field.
+///
+/// Security: at most 16384 bytes are read (CWE-770); any problem is a config error, so the node
+/// fails closed at start-up (CWE-20).
+pub fn read_platform(path: &Path) -> Result<Option<Value>, String> {
+    use std::io::Read;
+    if path.as_os_str().is_empty() {
+        return Ok(None);
+    }
+    let file = std::fs::File::open(path).map_err(|_| "cannot read platform_file".to_string())?;
+    let mut data = Vec::new();
+    // SECURITY: read one byte past the limit so an oversized file is detected without reading
+    // all of it into memory (CWE-770).
+    file.take(MAX_PLATFORM_BYTES + 1)
+        .read_to_end(&mut data)
+        .map_err(|_| "cannot read platform_file".to_string())?;
+    if data.len() as u64 > MAX_PLATFORM_BYTES {
+        return Err("platform_file is larger than 16384 bytes".into());
+    }
+    let rec: Value = serde_json::from_slice(&data)
+        .map_err(|_| "platform_file must hold a JSON object".to_string())?;
+    if !rec.is_object() {
+        return Err("platform_file must hold a JSON object".into());
+    }
+    if rec.get("capabilities_version").and_then(Value::as_f64) != Some(1.0) {
+        return Err("platform_file capabilities_version must be 1".into());
+    }
+    Ok(Some(rec))
+}
+
 pub fn load(file: Option<&str>) -> Result<Config, String> {
     let p = match file {
         Some(p) if !p.is_empty() => p.to_string(),
@@ -226,6 +266,14 @@ pub fn load(file: Option<&str>) -> Result<Config, String> {
             .and_then(|x| x.parent().map(|y| y.to_path_buf()))
             .unwrap_or_default();
         c.enroll_token_file = base.join(&c.enroll_token_file);
+    }
+    if !c.platform_file.as_os_str().is_empty() && !c.platform_file.is_absolute() {
+        let base = Path::new(&p)
+            .canonicalize()
+            .ok()
+            .and_then(|x| x.parent().map(|y| y.to_path_buf()))
+            .unwrap_or_default();
+        c.platform_file = base.join(&c.platform_file);
     }
     Ok(c)
 }

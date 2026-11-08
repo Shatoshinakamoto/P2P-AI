@@ -105,6 +105,22 @@ v["compression"] = {"plain_utf8": text.decode(), "gzip_b64": base64.b64encode(gz
                     "bomb_gzip_b64": base64.b64encode(gzip.compress(b"\0" * 5_000_000, mtime=0)).decode(),
                     "bomb_limit": 1_000_000}
 
+# platform_file (NODE-SPEC section 10): file contents every node must accept or refuse at start-up.
+# Only the shape is checked on the node (a JSON object with capabilities_version 1, at most 16384
+# bytes); the gateway validates every field.
+_rec = {"capabilities_version": 1, "os": {"family": "linux", "distro": "debian", "version": "12", "arch": "amd64"},
+        "toolchains": [{"language": "python", "version": "3.13.1", "tools": ["pip"]}]}
+v["platform_file"] = [
+    {"name": "valid record", "content": json.dumps(_rec), "ok": True},
+    {"name": "minimal record", "content": '{"capabilities_version": 1}', "ok": True},
+    {"name": "version 2", "content": '{"capabilities_version": 2}', "ok": False},
+    {"name": "version as string", "content": '{"capabilities_version": "1"}', "ok": False},
+    {"name": "no version", "content": '{"os": {}}', "ok": False},
+    {"name": "array", "content": '[1, 2]', "ok": False},
+    {"name": "not json", "content": 'capabilities_version=1', "ok": False},
+    {"name": "oversized", "content": '{"capabilities_version": 1, "pad": "' + "x" * 16384 + '"}', "ok": False},
+]
+
 out = pathlib.Path(__file__).with_name("vectors.json")
 out.write_text(json.dumps(v, indent=1) + "\n")
 print("wrote", out, len(v["policy"]), "policy cases")

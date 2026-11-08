@@ -301,3 +301,30 @@ fn enroll_token_file_rules() {
     assert!(config::read_enroll_token(&dir.join("missing")).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// platform_file (NODE-SPEC section 10): every node accepts and refuses the same files.
+/// Security: oversized and malformed records fail closed at start-up (CWE-20, CWE-770).
+#[test]
+fn platform_file_vectors() {
+    let v = vectors();
+    let cases = v["platform_file"]
+        .as_array()
+        .expect("platform_file vectors");
+    assert!(!cases.is_empty());
+    let dir = std::env::temp_dir().join(format!("p2pnode-platform-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (i, c) in cases.iter().enumerate() {
+        let p = dir.join(format!("p{i}.json"));
+        std::fs::write(&p, c["content"].as_str().unwrap()).unwrap();
+        let got = config::read_platform(&p);
+        if c["ok"].as_bool().unwrap() {
+            assert!(matches!(got, Ok(Some(_))), "{} refused", c["name"]);
+        } else {
+            assert!(got.is_err(), "{} accepted", c["name"]);
+        }
+    }
+    assert!(config::read_platform(std::path::Path::new(""))
+        .unwrap()
+        .is_none());
+    assert!(config::read_platform(&dir.join("missing")).is_err());
+}
