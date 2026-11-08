@@ -51,6 +51,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/gateway-structured-logs.md](features/gateway-structured-logs.md) | Go gateway: per-request access log, request ids (`X-Request-Id`) and JSON log format |
 | [features/node-output-token-cap.md](features/node-output-token-cap.md) | Nodes: `max_output_tokens` cap on generated tokens per job (NODE-SPEC 7) in all five languages |
 | [features/node-windows-hardening.md](features/node-windows-hardening.md) | Nodes on Windows: real CPU utilisation (NODE-SPEC 8.1) and the C++ owner-only identity key ACL |
+| [features/node-key-file.md](features/node-key-file.md) | Nodes: owner-only identity key file in all five languages (NODE-SPEC 2.1: 0600 or protected DACL at creation, no links, unsafe files tightened or refused) |
 | [features/node-resource-admission.md](features/node-resource-admission.md) | Nodes: resource admission (RAM use limit, memory fit check on load, no load on a busy machine; NODE-SPEC 4 and 8.2) in all five languages |
 | [features/node-lifecycle.md](features/node-lifecycle.md) | Nodes: graceful shutdown, cancellation, bounded retries and jittered reconnect (NODE-SPEC 11) in all five languages |
 | [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md) | Nodes: `ollama_url` SSRF policy (URL grammar, address classes, `ollama_allow_remote`) in all five languages |

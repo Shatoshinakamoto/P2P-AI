@@ -33,20 +33,14 @@ impl Identity {
     pub fn sign(&self, msg: &[u8]) -> Vec<u8> {
         self.key.sign(msg).to_bytes().to_vec()
     }
-    /// Loads a hex seed file or creates one (SECURITY: created owner-only on unix).
+    /// Loads the identity from `identity_key_file`, or creates a new one there.
+    /// SECURITY: every file check (owner-only permissions or DACL, no links, size, content) is in `keyfile`
+    /// (NODE-SPEC 2.1; CWE-732, CWE-59, CWE-367).
     pub fn load_or_create(path: &Path) -> Result<Self, String> {
-        if let Ok(t) = std::fs::read_to_string(path) {
-            return Self::new(&hex::decode(t.trim()).map_err(|_| "identity key file is not hex")?);
-        }
-        let mut seed = [0u8; 32];
-        rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut seed);
-        std::fs::write(path, hex::encode(seed)).map_err(|e| e.to_string())?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
-        }
-        Self::new(&seed)
+        let mut seed = crate::keyfile::load_or_create_seed(path)?;
+        let id = Self::new(&seed);
+        crate::keyfile::wipe(&mut seed);
+        id
     }
 }
 

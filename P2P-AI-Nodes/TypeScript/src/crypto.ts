@@ -1,7 +1,7 @@
 // Identity, signing and signed-envelope verification (NODE-SPEC sections 2, 3, 3.1).
 // SECURITY: node:crypto Ed25519 only (CWE-327); verification fails closed in fixed order; bounded replay cache.
-import { createHash, createPrivateKey, createPublicKey, randomBytes, sign, verify } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash, createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
+import { loadOrCreateSeed } from "./keyfile.js";
 
 const PKCS8 = Buffer.from("302e020100300506032b657004220420", "hex");
 const SPKI = Buffer.from("302a300506032b6570032100", "hex");
@@ -19,11 +19,15 @@ export class Identity {
     this.peerId = createHash("sha256").update(this.publicKey).digest("hex").slice(0, 40);
   }
   sign(data: Buffer): Buffer { return sign(null, data, this.key); }
+  /**
+   * Loads the identity from identity_key_file, or creates a new one there.
+   * @throws KeyFileError on an unsafe, malformed or unreadable key file.
+   * SECURITY: every file check (owner-only permissions or DACL, no links, size, content) is in keyfile.ts
+   * (NODE-SPEC 2.1; CWE-732, CWE-59, CWE-367).
+   */
   static loadOrCreate(file: string): Identity {
-    if (existsSync(file)) return new Identity(Buffer.from(readFileSync(file, "utf8").trim(), "hex"));
-    const seed = randomBytes(32);
-    writeFileSync(file, seed.toString("hex"), { mode: 0o600, flag: "wx" }); // SECURITY: owner-only key file
-    return new Identity(seed);
+    const seed = loadOrCreateSeed(file);
+    try { return new Identity(seed); } finally { seed.fill(0); }
   }
 }
 

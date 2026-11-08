@@ -14,6 +14,25 @@ Node-initiated, outbound-only HTTP(S) — no inbound port is needed except the o
 Ed25519 key; 32-byte seed stored hex in `identity_key_file` (created if absent). `peer_id` = first 40 hex chars of
 `sha256(public_key)`.
 
+### 2.1 Identity key file (CWE-732, CWE-59, CWE-367; NIST SP 800-57)
+The seed is the node's signing secret, so every node handles the file the same way:
+- **Content:** 64 hex characters; trailing whitespace (a newline from an editor) is ignored, anything else is refused.
+  The file is at most 256 bytes. New files hold the 64 characters and a newline.
+- **Create** (only when nothing is at the path): POSIX `open(O_CREAT|O_EXCL|O_NOFOLLOW, 0600)`; Windows `CreateFileW`
+  with `CREATE_NEW` and the security descriptor `D:P(A;;FA;;;<user SID>)(A;;FA;;;SY)` (a protected DACL: nothing
+  inherited, full control for the account the node runs as and SYSTEM only), applied atomically at creation. Neither
+  opens or follows anything already at the path, so a planted link (even a dangling one) is refused. The seed comes
+  from the OS CSPRNG; the file is flushed to disk before the key is used, and deleted again if writing fails.
+- **Load:** the checks and the read use one open handle, so the checked file is the read file. It must be a regular
+  file. On Windows it is opened with `FILE_FLAG_OPEN_REPARSE_POINT` and a reparse point (symlink, junction) is refused.
+- **Permissions on load:** POSIX: no group or other bits. Windows: every allow entry of the DACL names the node's
+  account, SYSTEM or Administrators (the OpenSSH private-key rule); deny entries are fine; a NULL DACL or any other ACE
+  type is unsafe. An unsafe file owned by the node's account (Windows: or by Administrators, the owner of files made
+  by elevated processes) is tightened (POSIX `0600`, Windows the descriptor above) with a warning to rotate the key if
+  other accounts could have read it. An unsafe file owned by anyone else is refused (deny by default).
+- Any other open error (permission denied, a directory, a device) stops the node at start. Where the language allows
+  it, the seed and its text are wiped from memory after use.
+
 ## 3. Wire protocol (JSON over HTTP/1.1; bytes are hex unless suffixed `_b64`)
 | Step | Request | Response |
 |---|---|---|

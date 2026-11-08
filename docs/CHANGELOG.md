@@ -1,3 +1,26 @@
+## 2026-11-08 - Nodes: owner-only identity key file in the Go, Rust, Python and TypeScript nodes (NODE-SPEC 2.1)
+
+### Added
+- NODE-SPEC section 2.1 "Identity key file": the C++ node's rules, now followed by all five nodes. Details: [features/node-key-file.md](features/node-key-file.md).
+  - **Create:** POSIX `open(O_CREAT|O_EXCL|O_NOFOLLOW, 0600)` and fsync. Windows `CreateFileW(CREATE_NEW)` with the protected DACL `D:P(A;;FA;;;<user SID>)(A;;FA;;;SY)`, write-through and flush.
+  - **Load:** one fd or handle for every check and the read. POSIX opens with `O_NOFOLLOW|O_NONBLOCK` and needs a regular file. Windows opens with `FILE_FLAG_OPEN_REPARSE_POINT` and refuses directories and reparse points.
+  - **Unsafe permissions:** a group or other bit (POSIX), or an allow ACE for anyone but this user, SYSTEM or Administrators (Windows). The file is tightened with a warning to rotate the key when this account owns it, and refused otherwise.
+  - **Content:** 64 hex characters, trailing whitespace ignored, at most 256 bytes. Any key file error stops the node with exit code 2.
+- New modules: Python `p2pnode/keyfile.py` (`ctypes` on Windows), Go `internal/node/keyfile.go`, `keyfile_unix.go`, `keyfile_windows.go` (`syscall` and `advapi32`), Rust `src/keyfile.rs` (`libc` on Unix, `kernel32` and `advapi32` on Windows), TypeScript `src/keyfile.ts` (on Windows: fixed Windows PowerShell 5.1 scripts with .NET `FileSecurity`, since Node.js has no Win32 security API).
+- Tests that mirror the C++ cases: strict parsing, 0600 under umask 022, tightening of a 0644 file, refusal of a file another user owns (root only), bad contents, a directory, a dangling symlink (the target is never created), a FIFO (never blocks) and a missing parent folder. Windows tests: owner-only ACL after creation, tightening after `icacls /grant *S-1-1-0:R`, and refusal of a directory, bad contents and a symlink. TypeScript also tests the ACL report parser and its fail-closed cases.
+
+### Changed
+- `Identity.load_or_create` (Python), `LoadOrCreateIdentity` (Go), `Identity::load_or_create` (Rust) and `Identity.loadOrCreate` (TypeScript) use the new modules and wipe the seed buffer after use. The Python and TypeScript CLIs print `config error:` and exit 2 on a key file error; Go and Rust print `init error:` and exit 2.
+- Rust: `libc` 0.2.191 is now a direct dependency on Unix. It was already in `Cargo.lock` through `ring` and `getrandom`.
+- MASTER-TODO section 5: the key file item notes that code and POSIX tests are done; it is ticked after the Windows tests pass on the PC. `P2P-AI-Nodes/README.md`, `P2P-AI-Nodes/docs/FEATURES.md`, `docs/production-readiness.md` and `docs/features/node-windows-hardening.md` describe the new rules.
+
+### Verification
+- Python `pytest`: 386 passed, 5 skipped (3 Windows-only, 2 that need real Ollama or Windows). The root-only test ran (the sandbox runs as root).
+- TypeScript `npm test`: 151 tests, 147 pass, 4 skipped (3 Windows-only).
+- Go: `go test -race ./...` ok; `GOOS=windows go vet` and `GOOS=windows go test -c ./internal/node` ok; `GOOS=darwin go build` ok; gofmt clean.
+- Rust `cargo test`: unit 25, keyfile 6, tls 10, integration 25. clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; `cargo fmt --check` clean. `cargo audit --no-fetch` (RustSec database 309392b, 2026-11-06, 1422 advisories): 0 vulnerabilities and 0 warnings in 139 crates.
+- The Windows tests were built but not run in the Linux sandbox. They run on the owner's PC with PR #44's Windows run.
+
 ## 2026-11-08 - Nodes: graceful shutdown, cancellation, retry and reconnect (NODE-SPEC 11, all five languages)
 
 ### Added

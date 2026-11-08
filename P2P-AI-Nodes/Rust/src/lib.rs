@@ -4,6 +4,7 @@ pub mod config;
 pub mod crypto;
 pub mod executor;
 pub mod http;
+pub mod keyfile;
 pub mod lifecycle;
 pub mod mem;
 pub mod models;

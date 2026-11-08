@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-11-08 - Identity key file: owner-only in every node
+
+### Added
+- NODE-SPEC 2.1 in the Go, Rust, Python and TypeScript nodes, matching C++: the key is created owner-only (POSIX `O_CREAT|O_EXCL|O_NOFOLLOW` 0600; Windows `CREATE_NEW` with a protected owner-and-SYSTEM DACL), loaded through one fd or handle that refuses links, directories and FIFOs, tightened with a warning when this account owns an unsafe file and refused otherwise. New modules `p2pnode/keyfile.py`, `internal/node/keyfile*.go`, `src/keyfile.rs`, `src/keyfile.ts`. See [../../docs/features/node-key-file.md](../../docs/features/node-key-file.md).
+
+### Changed
+- Rust: `libc` 0.2.191 is a direct Unix dependency (already in the lockfile).
+
+### Verification
+- Python: 386 passed, 5 skipped.
+- TypeScript: 147 pass, 4 skipped.
+- Go: `-race` ok; Windows vet and test build ok; darwin build ok.
+- Rust: unit 25, keyfile 6, tls 10, integration 25; clippy clean on both targets; `cargo audit` clean.
+- Windows tests: built, run on the PC with PR #44.
+
 ## 2026-11-08 - Lifecycle: graceful shutdown, cancellation, retry and reconnect
 
 ### Added

@@ -7,13 +7,14 @@ import base64
 import collections
 import hashlib
 import json
-import os
 import struct
 import time
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
+from .keyfile import load_or_create_seed
 
 AUTH_TAG = b"P2PNODE-AUTH-V1"
 CMD_TAG = b"P2PNODE-CMD-V1"
@@ -38,17 +39,14 @@ class Identity:
 
     @staticmethod
     def load_or_create(path):
-        if os.path.exists(path):
-            with open(path, "r") as f:
-                seed = bytes.fromhex(f.read().strip())
-            if len(seed) != 32:
-                raise ValueError("identity key must be 32 bytes hex")
-            return Identity(seed)
-        seed = os.urandom(32)
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)  # SECURITY: owner-only key file
-        with os.fdopen(fd, "w") as f:
-            f.write(seed.hex())
-        return Identity(seed)
+        """Load the identity from ``identity_key_file``, or create a new one there.
+
+        :raises p2pnode.keyfile.KeyFileError: on an unsafe, malformed or unreadable key file.
+
+        SECURITY: every file check (owner-only permissions, no links, size and content) is in ``keyfile`` (NODE-SPEC
+        2.1; CWE-732, CWE-59, CWE-367).
+        """
+        return Identity(load_or_create_seed(path))
 
 
 def auth_bytes(client_nonce, server_nonce, gateway_id):

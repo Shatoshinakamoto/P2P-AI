@@ -1,3 +1,31 @@
+## 2026-11-08 — Nodes: owner-only identity key file in Go, Rust, Python and TypeScript
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-732 (incorrect permission assignment for a critical resource), CWE-522, CWE-59 (link following), CWE-367 (TOCTOU), CWE-20 and CWE-1287 (strict content grammar), CWE-400 (FIFO at the path), CWE-226 (seed left in memory). TypeScript on Windows: CWE-78 and CWE-427 (PowerShell invocation), CWE-214.
+- **Severity:** not scored. The seed is the node's identity: whoever reads it can register as the node and take its jobs. Before this change, on Windows these four nodes created the key with a POSIX mode that Windows ignores, so the file kept its folder's inherited ACL, often readable by every local user. The Rust node on POSIX wrote the file before `chmod 0600`. No node but C++ checked an existing file's type or permissions, and a planted symlink at the path was followed. Go created a missing file with `O_TRUNC` and no `O_EXCL`.
+- **Affected:** P2P-AI-Nodes. New: Python `p2pnode/keyfile.py`, `tests/test_keyfile.py`; Go `internal/node/keyfile.go`, `keyfile_unix.go`, `keyfile_windows.go` and their tests; Rust `src/keyfile.rs`, `tests/keyfile.rs`; TypeScript `src/keyfile.ts`, `test/keyfile.test.ts`. Changed: each node's crypto module (`crypto.py`, `crypto.go`, `crypto.rs`, `crypto.ts`), Python `__main__.py`, TypeScript `cli.ts` and `package.json`, Rust `lib.rs`, `Cargo.toml` and `Cargo.lock`, and `spec/NODE-SPEC.md` (new section 2.1). C++ is the reference and is unchanged.
+- **What changed:** NODE-SPEC 2.1, the C++ rules, in four more languages.
+  - Create: POSIX `O_CREAT|O_EXCL|O_NOFOLLOW` with mode 0600, then fsync. Windows `CreateFileW(CREATE_NEW)` with the protected DACL `D:P(A;;FA;;;<user SID>)(A;;FA;;;SY)` applied at creation, write-through and flush. Nothing at the path is ever opened or overwritten, and a failed write deletes the file again.
+  - Load: one fd or handle for every check and the read. POSIX: `O_NOFOLLOW|O_NONBLOCK`, regular file, at most 256 bytes. Windows: `FILE_FLAG_OPEN_REPARSE_POINT`, disk file, not a directory or reparse point.
+  - Permissions: any group or other bit (POSIX) or an allow ACE for anyone but this user, SYSTEM or Administrators (Windows; a NULL DACL and object, callback or conditional ACEs count as unsafe) is unsafe. The file is tightened with a warning to rotate the key when this account (or Administrators on Windows) owns it, and refused otherwise.
+  - Content: exactly 64 hex characters plus trailing whitespace. Errors never echo the file content. Any error stops the node with exit code 2.
+  - Seed buffers and the hex text are zeroed after use (Rust with volatile writes).
+  - TypeScript on Windows: fixed PowerShell scripts passed as `-EncodedCommand` to `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`. The path is passed only in an environment variable used with `-LiteralPath`, the new seed only on stdin. The script's output is parsed with a strict grammar that fails closed on anything unknown, and the file id (`ino`, `dev`) is compared with an `lstat` taken before and an `fstat` taken after open.
+- **Why it is secure now:** the key is readable only by its owner from the moment it exists (NIST SP 800-57 Part 1 key protection; NIST SP 800-53 AC-6 and SC-12). Links and swapped files can't redirect the node (CWE-59, CWE-367). A file another account set up is refused (deny by default), and a broken check stops the node (fail closed). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The Windows code paths were cross-compiled and type-checked in the Linux sandbox but not yet run. They run on the owner's PC with PR #44's Windows run, and the MASTER-TODO item is ticked only after they pass.
+  - TypeScript on Windows checks the ACL by path, not by handle (Node.js has no handle-based security API). The file id check catches a swapped file. Changing the ACL in between needs WRITE_DAC, which the owner-only DACL denies to other accounts.
+  - Under AppLocker or PowerShell Constrained Language Mode the TypeScript check may fail; the node then refuses to start.
+  - Python and TypeScript can't wipe every copy of the seed (immutable `bytes` and strings).
+  - Administrators and SYSTEM can always read the key, as with OpenSSH keys.
+  - Tightening can't make an exposed key secret again; the warning says to rotate it.
+- **Dependencies & CVE status:** Rust `libc` 0.2.191 is now a direct Unix dependency. It was already in `Cargo.lock` through `ring` and `getrandom`, so no new code is built. `cargo audit --no-fetch` against the local RustSec database (commit 309392b, 2026-11-06, 1422 advisories): 0 vulnerabilities and 0 warnings in 139 crates. A live database fetch was not run. Go, Python and TypeScript use only their standard libraries.
+- **Verification:**
+  - Python `pytest`: 386 passed, 5 skipped (3 Windows-only).
+  - TypeScript `npm test`: 147 pass, 4 skipped (3 Windows-only).
+  - Go: `go test -race ./...` ok; `GOOS=windows go vet` and the Windows test build ok; `GOOS=darwin go build` ok.
+  - Rust: unit 25, keyfile 6, tls 10, integration 25; clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`.
+  - Pending: the Windows tests on the owner's PC (`go test ./internal/node -run KeyFile`, `cargo test --test keyfile`, `pytest tests/test_keyfile.py`, `npm test`).
+
 ## 2026-11-08 — Nodes: bounded graceful shutdown, bounded retries and jittered reconnect
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-835 (loop with unreachable exit condition, avoided), CWE-404 (improper resource shutdown or release), CWE-479 and CWE-364 (signal handler safety).

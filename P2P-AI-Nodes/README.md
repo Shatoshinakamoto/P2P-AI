@@ -31,6 +31,7 @@ The skipped/opt-in test is the real-Ollama test (`P2P_REAL_OLLAMA=1`); Ollama wa
 | Rate limit + concurrency limit + cancel | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Resource admission: RAM limit, memory fit on load, no load when busy ([NODE-SPEC 4, 8.2](../docs/features/node-resource-admission.md)) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Graceful shutdown, cancellation, bounded retries, jittered reconnect ([NODE-SPEC 11](../docs/features/node-lifecycle.md)) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Owner-only identity key file: 0600 / protected DACL at creation, no links, unsafe files tightened or refused ([NODE-SPEC 2.1](../docs/features/node-key-file.md)) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Loopback status endpoint (`/healthz`, `/status`) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `ollama_url` SSRF policy, checked on every resolved address (NODE-SPEC 10.1) | ✅ | ✅ | ✅ | ✅ | ✅ (local only: no Ollama https) |
 | TLS to gateway (https) | ✅ | ✅ | ✅ | ✅ | ✅ (OpenSSL build; Windows: sidecar) |
@@ -38,7 +39,7 @@ The skipped/opt-in test is the real-Ollama test (`P2P_REAL_OLLAMA=1`); Ollama wa
 | Status dashboard (Node Manager, [`Python/p2pmanager`](../docs/features/node-manager.md)) | ✅ | ✅ | ✅ | ✅ | ✅ (not run here) |
 | Config GUI | tkinter ([`Python/gui`](Python/gui)) | plan | plan | plan | plan |
 
-Known gaps: the Windows (MinGW) C++ build has no TLS and needs a TLS-terminating sidecar for https (commands remain Ed25519-signed regardless); on Windows only the C++ node sets an owner-only ACL on its identity key file (the other nodes rely on the directory ACL); the Python Tkinter GUI was syntax-checked but never launched (the Node Manager dashboard works with every node and replaces it).
+Known gaps: the Windows (MinGW) C++ build has no TLS and needs a TLS-terminating sidecar for https (commands remain Ed25519-signed regardless); the Windows key file code of the Go, Rust, Python and TypeScript nodes ([NODE-SPEC 2.1](../docs/features/node-key-file.md)) was cross-compiled and type-checked but still needs its run on a Windows PC; the Python Tkinter GUI was syntax-checked but never launched (the Node Manager dashboard works with every node and replaces it).
 
 ## Common CLI
 

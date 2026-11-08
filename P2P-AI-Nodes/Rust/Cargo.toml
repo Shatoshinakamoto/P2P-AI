@@ -27,6 +27,11 @@ ureq = { version = "2", features = ["json"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 webpki-roots = "1"
 
+# Identity key file (src/keyfile.rs): O_NONBLOCK, O_NOFOLLOW and geteuid, whose values differ between Unix
+# platforms. Already in the build through ring and getrandom; pinned to the version in Cargo.lock.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"
+
 [dev-dependencies]
 tiny_http = "0.12"
 # Test-only: generates a throwaway CA, server and client certificates at test time (tests/tls.rs), so no key

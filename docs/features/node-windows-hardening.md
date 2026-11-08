@@ -92,8 +92,8 @@ None added. Windows APIs: `kernel32` (`GetSystemTimes`, `CreateFileW`), `advapi3
 
 ## 6. Limitations and known risks
 
-- Go, Python and TypeScript still create their key files with `0600`, which Windows ignores. Their keys rely on the
-  directory ACL (`TODO(security)`, tracked in MASTER-TODO section 5). Rust has the same gap.
+- Go, Rust, Python and TypeScript used to create their key files with `0600`, which Windows ignores. They now follow
+  the same rules as the C++ node (NODE-SPEC 2.1); see [node-key-file.md](node-key-file.md).
 - The Python and TypeScript live checks read lower than Go/Rust/C++ (30 % and 24 % with every core busy on the test
   PC) because the measurement window includes starting the worker processes. The math is the same and checked by
   the shared vectors.

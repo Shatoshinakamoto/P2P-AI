@@ -5,15 +5,12 @@ package node
 
 import (
 	"crypto/ed25519"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"os"
-	"strings"
 	"sync"
 )
 
@@ -40,22 +37,15 @@ func NewIdentity(seed []byte) (*Identity, error) {
 
 func (i *Identity) Sign(msg []byte) []byte { return ed25519.Sign(i.Priv, msg) }
 
-// LoadOrCreateIdentity reads a hex seed file or creates one with 0600 permissions (SECURITY: owner-only key).
+// LoadOrCreateIdentity loads the identity from identity_key_file, or creates a new one there. Errors wrap
+// ErrKeyFile. SECURITY: every file check (owner-only permissions or DACL, no links, size, content) is in
+// keyfile*.go (NODE-SPEC 2.1; CWE-732, CWE-59, CWE-367).
 func LoadOrCreateIdentity(file string) (*Identity, error) {
-	if b, err := os.ReadFile(file); err == nil {
-		seed, err := hex.DecodeString(strings.TrimSpace(string(b)))
-		if err != nil {
-			return nil, errors.New("identity key file is not hex")
-		}
-		return NewIdentity(seed)
-	}
-	seed := make([]byte, 32)
-	if _, err := rand.Read(seed); err != nil {
+	seed, err := loadOrCreateSeed(file)
+	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(file, []byte(hex.EncodeToString(seed)), 0o600); err != nil {
-		return nil, err
-	}
+	defer wipe(seed)
 	return NewIdentity(seed)
 }
 

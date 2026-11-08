@@ -1,5 +1,13 @@
 # Security log
 
+## 2026-11-08 — Identity key file owner-only in Go, Rust, Python and TypeScript
+- **Type:** hardening. CWE-732, CWE-522, CWE-59, CWE-367, CWE-20, CWE-400, CWE-226; TypeScript on Windows also CWE-78, CWE-427.
+  - The key is created owner-only (POSIX `O_EXCL|O_NOFOLLOW` 0600; Windows `CREATE_NEW` with a protected owner-and-SYSTEM DACL).
+  - It is loaded through one fd or handle that refuses links, directories, reparse points and FIFOs.
+  - An unsafe file is tightened with a warning when this account owns it and refused otherwise; any error stops the node (exit 2).
+  - The Windows paths are built but not yet run; they run on the PC with PR #44.
+  - Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Nodes: owner-only identity key file in Go, Rust, Python and TypeScript").
+
 ## 2026-11-08 — Lifecycle: bounded shutdown, retries and reconnect
 - **Type:** hardening. CWE-400, CWE-835, CWE-404, CWE-479, CWE-364.
   - Every wait and retry is bounded: 3 attempts, a 60 s backoff cap and a 5 s shutdown grace period.

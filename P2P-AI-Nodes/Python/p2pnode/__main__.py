@@ -28,8 +28,14 @@ def main(argv=None):
     except ConfigError as e:
         print("config error:", e, file=sys.stderr)
         return 2
+    from .keyfile import KeyFileError
     from .node import Node
-    node = Node(cfg)
+    try:
+        node = Node(cfg)
+    except KeyFileError as e:
+        # An unsafe or malformed identity key file stops the node like a bad config (exit 2, the C++ node's rule).
+        print("config error:", e, file=sys.stderr)
+        return 2
     if a.print_capabilities:
         print(json.dumps(node.capabilities(), indent=1))
         return 0
