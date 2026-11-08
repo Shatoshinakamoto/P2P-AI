@@ -35,6 +35,9 @@ In the root `docker-compose.yml` some variables are renamed with a `WEB_` prefix
 | `GATEWAY_PER_USER_KEYS` | enum | `auto` | `auto`, `true`, `false`; anything else = `true` | no | Per-user gateway keys ([features/per-user-gateway-keys.md](../features/per-user-gateway-keys.md)). | **`true` in production** (fail closed). `false` shares one key across all users. | `WEB_GATEWAY_PER_USER_KEYS` |
 | `WEB_DATA_KEY` | **secret** | empty | base64 or base64url of exactly 32 random bytes; all-same bytes rejected | for per-user keys and MFA | Encrypts stored secrets (gateway keys, MFA seeds) with AES-256-GCM. | From a secrets manager; unique to this deployment; never committed. Changing it re-issues gateway keys. | `WEB_DATA_KEY` |
 | `WEB_DATA_KEY_FILE` | path | empty | readable file with the key text | no | Same as `WEB_DATA_KEY`, read from a file (wins if both are set). | **Preferred**: a Docker/Kubernetes secret file, so the key is not in the process environment (`/proc/*/environ`, `docker inspect`). | not passed (mount a secret and set it) |
+| `MFA_REQUIRE_ADMIN` | bool | `false` | exactly `true` enables | no | Admin-only APIs refuse admins without MFA ([features/mfa.md](../features/mfa.md)). | **`true` in production** once the admins have enrolled (NIST IA-2(1)). | `WEB_MFA_REQUIRE_ADMIN` |
+| `MFA_TOTP_ALGORITHM` | enum | `SHA1` | `SHA1`, `SHA256` | no | HMAC for new TOTP enrollments. | `SHA1` for app compatibility (HMAC-SHA-1 is still approved for HMAC, SP 800-131A); `SHA256` only if all users' apps support it. | not passed |
+| `PASSWORD_HASH` | enum | `argon2id` (Node >= 24.7), else `scrypt` | `argon2id`, `scrypt`, `pbkdf2` | no | Scheme for new password hashes; old hashes are upgraded at sign-in ([features/password-hashing.md](../features/password-hashing.md)). | `argon2id`; `pbkdf2` (PBKDF2-HMAC-SHA256, 600 000 iterations) on FIPS 140-3 systems. | not passed |
 | `NEXT_OUTPUT_STANDALONE` | `1` | unset | `1` | build time only | Emit `.next/standalone` (the Dockerfile sets it). | Smaller runtime with no dev dependencies (CIS Docker 4.3). | n/a |
 | `PORT`, `HOSTNAME` | | `3000`, `0.0.0.0` in the image | | no | Listen address of the standalone server. | Inside the container only; Compose publishes nothing for web except via ingress. | n/a |
 
@@ -49,6 +52,7 @@ DB_PATH=/data/p2p.db
 GATEWAY_URL=https://gateway.internal.example:8443
 GATEWAY_ADMIN_KEY=<from secrets manager>
 GATEWAY_PER_USER_KEYS=true            # every user gets their own gateway key; refuse chat otherwise
+MFA_REQUIRE_ADMIN=true                # after the admins have turned on two-factor authentication
 WEB_DATA_KEY_FILE=/run/secrets/web_data_key   # file holds `openssl rand -base64 32` output
 # Sessions and proxy
 COOKIE_SECURE=true

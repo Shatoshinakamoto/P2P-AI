@@ -373,6 +373,9 @@ services:
       # never the same value as any other key. Docs: docs/configuration/web-env.md.
       GATEWAY_PER_USER_KEYS: ${WEB_GATEWAY_PER_USER_KEYS:-auto}
       WEB_DATA_KEY: ${WEB_DATA_KEY:-}
+      # SECURITY: true = admin APIs refuse any admin without two-factor authentication (NIST IA-2(1)). Turn on
+      # after the admins have enrolled on the Security page (needs WEB_DATA_KEY). Docs: docs/features/mfa.md.
+      MFA_REQUIRE_ADMIN: ${WEB_MFA_REQUIRE_ADMIN:-false}
       # Optional one-time bootstrap of the first admin (12+ characters). The app ignores them once an admin
       # exists; unset them after the first start. Registration stays closed (ALLOW_REGISTRATION unset).
       ADMIN_EMAIL: ${WEB_ADMIN_EMAIL:-}

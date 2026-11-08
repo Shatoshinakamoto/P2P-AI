@@ -1,4 +1,5 @@
 import { test, expect, request as pwRequest, type APIRequestContext } from "@playwright/test";
+import { base32Decode, totp } from "../../src/lib/totp";
 
 const BASE = "http://127.0.0.1:3111";
 const ADMIN = { email: "admin@e2e.test", password: "e2e-admin-password-123" };
@@ -206,6 +207,48 @@ test.describe("browser UI", () => {
 
     await page.goto("/app/admin");
     await expect(page).toHaveURL(/\/app$/);
+  });
+
+  test("two-factor authentication: enroll on the Security page, then sign in with a code", async ({ page }) => {
+    // SECURITY regression test for MFA (docs/features/mfa.md): the password alone is not enough afterwards.
+    const violations: string[] = [];
+    page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+    const email = `m${uniq()}@e2e.test`;
+    const password = "mfa-browser-password-123";
+    await page.goto("/login");
+    await page.getByRole("button", { name: /Create an account/ }).click();
+    await page.getByLabel("Name").fill("MFA User");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+
+    await page.getByRole("link", { name: "Security" }).click();
+    await page.getByLabel("Your password").fill(password);
+    await page.getByRole("button", { name: "Set up" }).click();
+    const secret = base32Decode((await page.getByTestId("mfa-secret").innerText()).replace(/\s/g, ""));
+    await page.getByLabel("6-digit code from the app").fill(totp(secret));
+    await page.getByRole("button", { name: "Turn on" }).click();
+    await expect(page.getByTestId("recovery-codes")).toBeVisible();
+    const recovery = (await page.getByTestId("recovery-codes").locator("li").allInnerTexts())[0];
+    expect(recovery).toMatch(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/);
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
+    await page.goto("/app"); // no session yet: still sent to sign-in
+    await expect(page).toHaveURL(/\/login/);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByLabel("Code").fill(recovery); // the enrollment code's time step is used, so use a recovery code
+    await page.getByRole("button", { name: "Verify" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("link", { name: "Security" })).toBeVisible();
+    expect(violations).toEqual([]);
   });
 
   test("admin sees clusters, peers and users", async ({ page }) => {

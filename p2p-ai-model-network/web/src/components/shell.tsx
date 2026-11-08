@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { MessageSquare, FolderKanban, Cpu, BarChart3, KeyRound, LayoutDashboard, Server, Users, LogOut } from "lucide-react";
+import { MessageSquare, FolderKanban, Cpu, BarChart3, KeyRound, LayoutDashboard, Server, Users, LogOut, ShieldCheck } from "lucide-react";
 import { api, setCsrf, type Me } from "@/lib/client";
 import { MeContext } from "./session";
 import { Bar } from "./ui";
@@ -13,6 +13,7 @@ const userNav = [
   { href: "/app/join", label: "Join the network", icon: Cpu },
   { href: "/app/usage", label: "Usage", icon: BarChart3 },
   { href: "/app/keys", label: "API keys", icon: KeyRound },
+  { href: "/app/security", label: "Security", icon: ShieldCheck },
 ];
 const adminNav = [
   { href: "/app/admin", label: "Overview", icon: LayoutDashboard },
@@ -63,7 +64,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </aside>
-        <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
+        <main className="min-w-0 flex-1 overflow-y-auto">
+          {me.mfa?.required && !me.mfa.enabled ? (
+            <div role="status" className="border-b border-amber-400/30 bg-amber-500/10 px-6 py-2 text-sm text-amber-200">
+              Admin features need two-factor authentication. <Link href="/app/security" className="underline">Turn it on</Link>.
+            </div>
+          ) : null}
+          {children}
+        </main>
       </div>
     </MeContext.Provider>
   );

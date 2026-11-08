@@ -75,6 +75,18 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE TABLE IF NOT EXISTS gateway_credentials (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, key_id TEXT NOT NULL UNIQUE,
   secret_enc TEXT NOT NULL, cap_at_issue INTEGER, created_at INTEGER NOT NULL);
+-- MFA (mfa.ts). secret_enc: the TOTP seed, AES-256-GCM sealed; enabled_at NULL = enrollment not confirmed yet.
+-- last_step: newest accepted TOTP time step (replay guard). Recovery codes and challenges are stored as SHA-256.
+CREATE TABLE IF NOT EXISTS user_mfa (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, secret_enc TEXT NOT NULL,
+  algorithm TEXT NOT NULL DEFAULT 'SHA1' CHECK (algorithm IN ('SHA1','SHA256')),
+  enabled_at INTEGER, last_step INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS mfa_recovery_codes (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL, used_at INTEGER, PRIMARY KEY (user_id, code_hash));
+CREATE TABLE IF NOT EXISTS mfa_challenges (
+  id_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0);
 -- Keys still to delete on the gateway. Filled by the trigger below, emptied by processRevocations().
 CREATE TABLE IF NOT EXISTS gateway_key_revocations (
   key_id TEXT PRIMARY KEY, user_id TEXT, queued_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, last_attempt_at INTEGER);
