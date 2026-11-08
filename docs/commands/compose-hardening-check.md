@@ -1,0 +1,121 @@
+# `scripts/compose-hardening-check.py`
+
+## Purpose
+
+Checks that every service in a Compose file keeps the project's container hardening and has
+resource limits. A new or edited service that forgets `cap_drop`, sets `seccomp=unconfined`, has
+no memory limit or publishes a port on all interfaces fails the check.
+
+It has two modes:
+
+* **Static** (default): reads `docker compose config --format json` and checks each service
+  definition. Needs the `docker` CLI with Compose v2, but no daemon, so it also runs in a cloud
+  sandbox or before any image is built.
+* **Running** (`--running PROJECT`): inspects the running containers of a Compose project, then
+  reads `/proc/1/status` inside each container to confirm that the kernel really applies a seccomp
+  filter (`Seccomp: 2`) and `no_new_privs` (`NoNewPrivs: 1`). Needs a Docker daemon.
+
+## Synopsis
+
+```
+python3 -I scripts/compose-hardening-check.py [-f FILE]... [--profile NAME]... [--env-file FILE] [--placeholders] [--allow-public-ports]
+python3 -I scripts/compose-hardening-check.py --running PROJECT
+```
+
+Run it from the repository root (relative `-f` paths are resolved by `docker compose`).
+
+## Privileges
+
+An ordinary user. Static mode only runs `docker compose config`. Running mode runs
+`docker ps`, `docker inspect` and `docker exec <container> cat /proc/1/status`, so it needs access
+to the Docker daemon (the `docker` group, Docker Desktop, or rootless Docker/Podman). It never
+uses `sudo` and never changes a container.
+
+## Options
+
+| Option | Argument | Default | Allowed values | Description |
+|---|---|---|---|---|
+| `-f`, `--file` | path | `docker-compose.yml` | `[A-Za-z0-9_./\:-]`, up to 512 characters, not starting with `-` | Compose file. Repeat it for overlays, in the same order as for `docker compose`. |
+| `--profile` | name | none | `[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}` | Include the services of this profile. Repeat it to check every profile. |
+| `--env-file` | path | Compose default (`.env` next to the first file) | same as `-f` | Env file for interpolation. |
+| `--placeholders` | none | off | | Gives the variables the Compose files require (`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `P2P_NODE_NAME`, `P2P_GATEWAY_ID`, `P2P_NODE_MODELS`, `P2P_GATEWAY_NODE_URL`) the fake value `placeholder-not-a-secret` (or `https://gateway.invalid:8090`) when they are unset. Use it to check a file without real secrets. Variables that are already set are left alone. Static mode only. |
+| `--allow-public-ports` | none | off | | Accept published ports on all interfaces. **Security:** only for a host where a firewall or load balancer controls access; every file in this repository binds loopback only. |
+| `--running` | Compose project name | none | `[a-z0-9][a-z0-9_-]{0,62}` | Check the running containers of this project instead of a file. |
+
+The script never prints the rendered config or the environment, which hold secrets (CWE-532).
+
+## What it checks
+
+Static mode, for each service:
+
+| Check | Why | Reference |
+|---|---|---|
+| `cap_drop` contains `ALL` | No Linux capabilities | CIS Docker 5.3; NIST AC-6 |
+| no `cap_add` outside the allow-list | The allow-list is empty: every service runs without capabilities | CIS Docker 5.3 |
+| `security_opt` has `no-new-privileges:true` | setuid binaries cannot raise privileges | CIS Docker 5.25; CWE-269 |
+| no `seccomp=unconfined`, `apparmor=unconfined`, `label=disable`, `systempaths=unconfined` | The Docker default seccomp profile, and AppArmor or SELinux where the host has them, stay on | CIS Docker 5.1, 5.2, 5.21 |
+| not `privileged`; no host `network_mode`, `pid`, `ipc`, `uts`; no `docker.sock` mount | Container isolation | CIS Docker 5.4, 5.9, 5.15, 5.16, 5.20, 5.31 |
+| `read_only: true` (except the read-write allow-list) | Immutable root filesystem | CIS Docker 5.12 |
+| `mem_limit` and `pids_limit` set and above 0 | One container cannot exhaust host memory or processes | CIS Docker 5.10, 5.28; NIST SC-5 |
+| published ports bind `127.0.0.1` or `::1` | No accidental exposure on the LAN | CIS Docker 5.13 |
+
+Running mode, for each container: `CapDrop` contains `ALL`, not privileged, no unconfined
+`SecurityOpt`, a memory limit and a pids limit, plus `Seccomp: 2` and `NoNewPrivs: 1` in
+`/proc/1/status`.
+
+### Allow-lists (in the script)
+
+| List | Entry | Why | Added |
+|---|---|---|---|
+| `CAP_ALLOWLIST` | (empty) | No service needs a capability | 2026-11-08, this thread's PR |
+| `READ_WRITE_ALLOWLIST` | `web` | Next.js writes its cache under the app directory. `TODO(security)`: try `read_only` with a tmpfs for `.next/cache` | 2026-11-08 |
+| `READ_WRITE_ALLOWLIST` | `p2p-runtime-tests` | The C++ test binary may write scratch files next to itself (test profile only) | 2026-11-08 |
+
+Adding an entry needs a reason here and a `docs/SECURITY-LOG.md` entry, reviewed like any other
+security change (NIST CM-3).
+
+## Exit codes and output
+
+One `PASS`, `FAIL` or `SKIP` line per service and check, then
+`compose-hardening-check: N passed, M failed`.
+
+| Code | Meaning |
+|---|---|
+| 0 | every check passed |
+| 1 | at least one check failed |
+| 2 | usage error, invalid argument, or `docker` failed (first stderr line printed) |
+
+## Examples
+
+Check every service of the root file, all profiles, without secrets:
+
+```bash
+python3 -I scripts/compose-hardening-check.py --placeholders -f docker-compose.yml \
+  --profile p2p-node --profile p2p-test --profile test --profile cache --profile direct-ollama --profile init
+```
+
+The two other Compose files:
+
+```bash
+python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test
+python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml --profile init
+```
+
+A running stack (the project name is the `name:` in the file, or what `docker compose ls` shows):
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env up --build --wait
+python3 -I scripts/compose-hardening-check.py --running p2p-ai-integration
+```
+
+## Troubleshooting
+
+* `error: docker exited 1: ... required variable GATEWAY_ADMIN_KEY is missing a value`: pass
+  `--env-file` or `--placeholders`.
+* `FAIL <svc>: running: read /proc/1/status`: the image has no `cat`. All images in this
+  repository have it; for a distroless image, inspect `/proc/<host pid>/status` on a Linux host.
+* `Seccomp=0` in running mode: the daemon runs without seccomp (`docker info` shows no
+  `seccomp` under Security Options) or the container was started with `seccomp=unconfined`
+  outside this file. Do not disable seccomp to make something work; find the syscall instead.
+* On Docker Desktop (Windows, macOS) AppArmor is not available inside the VM; the default
+  seccomp profile still applies, and running mode checks it.

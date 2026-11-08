@@ -358,6 +358,16 @@ jobs:
         run: python3 -I -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" scripts/*.py
       - name: Test P2P Docker network-name normalization
         run: python3 -I scripts/test_p2p_network_check.py
+      # Every Compose service keeps cap_drop ALL, no-new-privileges, the default seccomp profile,
+      # a read-only root and memory/pids limits (CIS Docker 5.x; docs/commands/compose-hardening-check.md).
+      # --placeholders: fake values for required secrets; only `docker compose config` runs.
+      - name: Check Compose hardening and resource limits
+        run: |
+          python3 -I scripts/test_compose_hardening_check.py
+          python3 -I scripts/compose-hardening-check.py --placeholders -f docker-compose.yml \
+            --profile p2p-node --profile p2p-test --profile test --profile cache --profile direct-ollama --profile init
+          python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test
+          python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml --profile init
       - name: Validate Compose configuration
         env:
           # Throw-away placeholders: only interpolation is checked, nothing starts.

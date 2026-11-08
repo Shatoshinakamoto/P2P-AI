@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""compose-hardening-check.py: check every Compose service for container hardening and limits.
+
+Purpose
+    The project's Compose files promise the same hardening on every service: no Linux
+    capabilities, no privilege escalation, the Docker default seccomp profile, a read-only root
+    filesystem, memory and process limits, and host ports bound to loopback only. This script
+    checks that promise so a new or edited service cannot silently drop it.
+
+    Two modes:
+      * static (default): reads `docker compose config --format json` for the given files and
+        profiles, and checks each service definition. Needs the docker CLI with the Compose
+        plugin, but no running daemon, so it runs anywhere (also in a cloud sandbox).
+      * --running PROJECT: inspects the running containers of a Compose project and, inside each,
+        reads /proc/1/status to confirm the kernel really applies seccomp (mode 2, filter) and
+        no_new_privs. Needs a Docker daemon.
+    Docs: docs/commands/compose-hardening-check.md.
+
+Inputs and trust boundaries
+    * Command-line arguments (operator, trusted) and the Compose files they name (repository
+      content, reviewed).
+    * Output of `docker compose config` / `docker inspect` / `docker exec cat /proc/1/status`:
+      parsed as JSON or as `Key:\tvalue` lines; nothing from it is executed (CWE-20).
+    * Environment variables are passed through to `docker compose` for interpolation only. The
+      script never prints the environment or the interpolated config, which can hold secrets
+      such as GATEWAY_ADMIN_KEY (CWE-532).
+
+Outputs
+    One PASS/FAIL line per service and check on stdout, then a summary. Exit code 0 when all
+    checks pass, 1 when any fails, 2 on a usage or tooling error.
+
+Security controls checked (with references)
+    * cap_drop contains ALL, and cap_add only holds capabilities on CAP_ALLOWLIST
+      (CIS Docker 5.3; NIST AC-6 least privilege).
+    * security_opt contains no-new-privileges:true (CIS Docker 5.25; CWE-269).
+    * no seccomp=unconfined, apparmor=unconfined, label=disable or systempaths=unconfined, so
+      the default seccomp and AppArmor/SELinux profiles stay on (CIS Docker 5.1, 5.2, 5.21).
+    * not privileged; no host network, PID, IPC or UTS namespace; no docker.sock mount
+      (CIS Docker 5.4, 5.9, 5.15, 5.16, 5.20, 5.31).
+    * read_only root filesystem unless the service is on READ_WRITE_ALLOWLIST (CIS Docker 5.12).
+    * mem_limit and pids_limit set (CIS Docker 5.10, 5.28; NIST SC-5 denial-of-service protection).
+    * published ports bind 127.0.0.1 or ::1 unless --allow-public-ports (CIS Docker 5.13).
+
+Security of the script itself
+    * subprocess calls use fixed argument lists, never a shell (CWE-78).
+    * Compose project and file names are validated with allow-list patterns before use (CWE-88).
+    * every subprocess has a timeout, and output is size-capped (CWE-400).
+
+Dependencies
+    Python 3.9+ standard library only (nothing to audit), and the docker CLI with Compose v2.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from typing import Any
+
+# SECURITY: capabilities a service may add back after dropping ALL. Empty today: every service
+# runs without capabilities. Adding one needs a reason in docs/commands/compose-hardening-check.md
+# and a SECURITY-LOG entry (NIST CM-3 change control).
+CAP_ALLOWLIST: frozenset[str] = frozenset()
+
+# Services allowed a writable root filesystem, and why. Each entry is also listed in the docs.
+READ_WRITE_ALLOWLIST: dict[str, str] = {
+    # Next.js standalone server writes its image/data cache under the app directory.
+    "web": "Next.js writes its cache under the app directory",
+    # The C++ runtime tests may write scratch files next to the test binary.
+    "p2p-runtime-tests": "test binary writes scratch files next to itself",
+}
+
+# SECURITY: security_opt values that switch a kernel protection off (CIS Docker 5.1, 5.2, 5.21).
+FORBIDDEN_SECURITY_OPTS = (
+    re.compile(r"^seccomp[=:]unconfined$"),
+    re.compile(r"^apparmor[=:]unconfined$"),
+    re.compile(r"^label[=:]disable$"),
+    re.compile(r"^systempaths[=:]unconfined$"),
+)
+
+# SECURITY: allow-list patterns for values passed on to docker (CWE-88 argument injection).
+PROJECT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
+PROFILE_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$")
+FILE_RE = re.compile(r"^[A-Za-z0-9_./\\:-]{1,512}$")
+
+# Variables the Compose files require (`${VAR:?...}`). With --placeholders, any of them that is
+# unset gets this obviously fake value so `docker compose config` can interpolate. The values are
+# never used to start anything: config only renders the file.
+PLACEHOLDER_VARS = (
+    "GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY",
+    "P2P_NODE_NAME", "P2P_GATEWAY_ID", "P2P_NODE_MODELS",
+)
+PLACEHOLDER_URLS = {"P2P_GATEWAY_NODE_URL": "https://gateway.invalid:8090"}
+PLACEHOLDER_VALUE = "placeholder-not-a-secret"
+
+MAX_OUTPUT = 16 * 1024 * 1024  # 16 MiB cap on any docker output we parse (CWE-400).
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
+def run(args: list[str], timeout: int = 120, env: dict[str, str] | None = None) -> str:
+    """Run a docker command and return its stdout.
+
+    Args:
+        args: the full argument list, starting with "docker". Never passed to a shell.
+        timeout: seconds before the command is killed.
+        env: environment for the child (default: this process's environment).
+    Returns:
+        stdout as text (at most MAX_OUTPUT bytes are accepted).
+    Raises:
+        RuntimeError: the command failed, timed out or produced too much output. The error
+            carries only the first stderr line, which docker keeps free of secrets.
+    Security:
+        Argument list, no shell (CWE-78). stdout is not echoed because an interpolated Compose
+        config contains the secrets from the environment (CWE-532).
+    """
+    try:
+        proc = subprocess.run(args, capture_output=True, timeout=timeout, check=False, env=env)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f"{args[0]} {args[1] if len(args) > 1 else ''}: {type(exc).__name__}") from None
+    if len(proc.stdout) > MAX_OUTPUT:
+        raise RuntimeError("docker output too large")
+    if proc.returncode != 0:
+        first = proc.stderr.decode("utf-8", "replace").strip().splitlines()[:1]
+        raise RuntimeError(f"docker exited {proc.returncode}: {first[0] if first else ''}")
+    return proc.stdout.decode("utf-8", "replace")
+
+
+class Report:
+    """Collects PASS/FAIL results and prints each one as it is recorded."""
+
+    def __init__(self) -> None:
+        self.passed = 0
+        self.failed = 0
+
+    def check(self, ok: bool, service: str, name: str, detail: str = "") -> None:
+        """Record one check. `detail` is printed on failure only and never holds secrets."""
+        if ok:
+            self.passed += 1
+            print(f"PASS {service}: {name}")
+        else:
+            self.failed += 1
+            print(f"FAIL {service}: {name}{' (' + detail + ')' if detail else ''}")
+
+
+def _limit_set(value: Any) -> bool:
+    """True when a Compose memory/pids value is a positive limit (Compose gives strings or ints)."""
+    try:
+        return int(str(value)) > 0
+    except (TypeError, ValueError):
+        return False
+
+
+def check_service(name: str, svc: dict[str, Any], report: Report, allow_public_ports: bool) -> None:
+    """Check one service from `docker compose config --format json`.
+
+    Args:
+        name: the Compose service name.
+        svc: its normalized definition.
+        report: where results go.
+        allow_public_ports: accept published ports on non-loopback addresses.
+    Security:
+        Implements the CIS Docker section 5 checks listed in the module docstring.
+    """
+    cap_drop = {str(c).upper().removeprefix("CAP_") for c in svc.get("cap_drop") or []}
+    report.check("ALL" in cap_drop, name, "cap_drop: [ALL]", f"cap_drop={sorted(cap_drop)}")
+
+    cap_add = {str(c).upper().removeprefix("CAP_") for c in svc.get("cap_add") or []}
+    extra = sorted(cap_add - CAP_ALLOWLIST)
+    report.check(not extra, name, "no cap_add outside the allow-list", f"cap_add={extra}")
+
+    opts = [str(o).strip() for o in svc.get("security_opt") or []]
+    nnp = any(o.replace(" ", "") in ("no-new-privileges:true", "no-new-privileges=true", "no-new-privileges")
+              for o in opts)
+    report.check(nnp, name, "no-new-privileges:true")
+    bad = [o for o in opts if any(p.match(o) for p in FORBIDDEN_SECURITY_OPTS)]
+    report.check(not bad, name, "default seccomp/AppArmor/SELinux kept", f"security_opt={bad}")
+
+    report.check(not svc.get("privileged"), name, "not privileged")
+    for key in ("network_mode", "pid", "ipc", "uts"):
+        report.check(str(svc.get(key) or "") != "host", name, f"no host {key}")
+    sock = [v for v in svc.get("volumes") or [] if "docker.sock" in str(v.get("source", ""))]
+    report.check(not sock, name, "no docker.sock mount")
+
+    if name in READ_WRITE_ALLOWLIST:
+        print(f"SKIP {name}: read_only (allow-listed: {READ_WRITE_ALLOWLIST[name]})")
+    else:
+        report.check(bool(svc.get("read_only")), name, "read_only root filesystem")
+
+    report.check(_limit_set(svc.get("mem_limit")), name, "mem_limit set")
+    report.check(_limit_set(svc.get("pids_limit")), name, "pids_limit set")
+
+    if not allow_public_ports:
+        public = [p for p in svc.get("ports") or [] if str(p.get("host_ip") or "") not in LOOPBACK]
+        report.check(not public, name, "published ports bind loopback only",
+                     f"{len(public)} port(s) on all interfaces")
+
+
+def static_check(files: list[str], profiles: list[str], env_file: str | None, report: Report,
+                 allow_public_ports: bool, placeholders: bool = False) -> None:
+    """Check every service the given Compose files and profiles define (no daemon needed).
+
+    With `placeholders`, required variables that are unset get fake values (PLACEHOLDER_VARS),
+    so the check runs without real secrets. Variables already set are left alone.
+    """
+    env = dict(os.environ)
+    if placeholders:
+        for var in PLACEHOLDER_VARS:
+            env.setdefault(var, PLACEHOLDER_VALUE)
+        for var, url in PLACEHOLDER_URLS.items():
+            env.setdefault(var, url)
+    args = ["docker", "compose"]
+    for f in files:
+        args += ["-f", f]
+    if env_file:
+        args += ["--env-file", env_file]
+    for p in profiles:
+        args += ["--profile", p]
+    args += ["config", "--format", "json"]
+    config = json.loads(run(args, env=env))
+    services = config.get("services") or {}
+    if not services:
+        raise RuntimeError("no services in the Compose config")
+    for name in sorted(services):
+        check_service(name, services[name], report, allow_public_ports)
+
+
+def parse_proc_status(text: str) -> dict[str, str]:
+    """Parse /proc/<pid>/status `Key:\\tvalue` lines into a dict (values are not trusted further)."""
+    out: dict[str, str] = {}
+    for line in text.splitlines()[:200]:
+        key, sep, value = line.partition(":")
+        if sep and re.fullmatch(r"[A-Za-z_]{1,32}", key):
+            out[key] = value.strip()[:256]
+    return out
+
+
+def running_check(project: str, report: Report) -> None:
+    """Inspect the running containers of a Compose project and the kernel state inside each.
+
+    Security:
+        Confirms the effective settings rather than the file: HostConfig of each container, and
+        `Seccomp: 2` (filter mode) plus `NoNewPrivs: 1` in /proc/1/status inside it.
+    """
+    ids = run(["docker", "ps", "-q", "--filter", f"label=com.docker.compose.project={project}"]).split()
+    if not ids:
+        raise RuntimeError(f"no running containers in project {project}")
+    for cid in ids:
+        if not re.fullmatch(r"[0-9a-f]{12,64}", cid):
+            raise RuntimeError("unexpected container id from docker ps")
+        info = json.loads(run(["docker", "inspect", cid]))[0]
+        name = info.get("Config", {}).get("Labels", {}).get("com.docker.compose.service", cid[:12])
+        host = info.get("HostConfig", {})
+        caps = {str(c).upper().removeprefix("CAP_") for c in host.get("CapDrop") or []}
+        report.check("ALL" in caps, name, "running: CapDrop ALL")
+        report.check(not host.get("Privileged"), name, "running: not privileged")
+        opts = [str(o) for o in host.get("SecurityOpt") or []]
+        report.check(not [o for o in opts if any(p.match(o) for p in FORBIDDEN_SECURITY_OPTS)],
+                     name, "running: no unconfined security_opt")
+        report.check(int(host.get("Memory") or 0) > 0, name, "running: memory limit")
+        report.check(int(host.get("PidsLimit") or 0) > 0, name, "running: pids limit")
+        try:
+            status = parse_proc_status(run(["docker", "exec", cid, "cat", "/proc/1/status"], timeout=30))
+        except RuntimeError as exc:
+            report.check(False, name, "running: read /proc/1/status", str(exc))
+            continue
+        # Seccomp: 0 = off, 1 = strict, 2 = filter (the Docker default profile is a filter).
+        report.check(status.get("Seccomp") == "2", name, "running: seccomp filter active",
+                     f"Seccomp={status.get('Seccomp', '?')}")
+        report.check(status.get("NoNewPrivs") == "1", name, "running: no_new_privs set",
+                     f"NoNewPrivs={status.get('NoNewPrivs', '?')}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse arguments, run the chosen mode and return the exit code (0 pass, 1 fail, 2 error)."""
+    ap = argparse.ArgumentParser(description="Check Compose services for hardening and resource limits.")
+    ap.add_argument("-f", "--file", action="append", default=[], help="Compose file (repeatable)")
+    ap.add_argument("--profile", action="append", default=[], help="Compose profile to include (repeatable)")
+    ap.add_argument("--env-file", help="env file for interpolation")
+    ap.add_argument("--running", metavar="PROJECT", help="inspect the running containers of PROJECT instead")
+    ap.add_argument("--placeholders", action="store_true",
+                    help="fill unset required variables with fake values (static mode only)")
+    ap.add_argument("--allow-public-ports", action="store_true",
+                    help="accept published ports on all interfaces (production behind a firewall)")
+    args = ap.parse_args(argv)
+
+    # SECURITY: validate everything handed to docker (CWE-88).
+    for f in args.file + ([args.env_file] if args.env_file else []):
+        if not FILE_RE.fullmatch(f) or f.startswith("-"):
+            print(f"error: invalid file name: {f!r}", file=sys.stderr)
+            return 2
+    for p in args.profile:
+        if not PROFILE_RE.fullmatch(p):
+            print(f"error: invalid profile name: {p!r}", file=sys.stderr)
+            return 2
+    if args.running and not PROJECT_RE.fullmatch(args.running):
+        print("error: invalid project name", file=sys.stderr)
+        return 2
+
+    report = Report()
+    try:
+        if args.running:
+            running_check(args.running, report)
+        else:
+            static_check(args.file or ["docker-compose.yml"], args.profile, args.env_file, report,
+                         args.allow_public_ports, args.placeholders)
+    except (RuntimeError, json.JSONDecodeError, KeyError, IndexError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(f"compose-hardening-check: {report.passed} passed, {report.failed} failed")
+    return 1 if report.failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

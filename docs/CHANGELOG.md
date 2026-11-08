@@ -1,3 +1,14 @@
+## 2026-11-08 - Resource limits and a hardening check for every Compose service
+
+### Added
+- `scripts/compose-hardening-check.py` and its unit tests: checks every service of a Compose file for `cap_drop: [ALL]`, `no-new-privileges`, no unconfined seccomp/AppArmor/SELinux option, not privileged, no host namespaces or Docker socket, a read-only root filesystem, memory and pids limits and loopback-only ports. `--running PROJECT` checks the running containers and reads `Seccomp: 2` and `NoNewPrivs: 1` from `/proc/1/status` in each. Documented in [commands/compose-hardening-check.md](commands/compose-hardening-check.md).
+- `P2P_OLLAMA_MEM_GB` (default 8) in the root `docker-compose.yml` and `deploy/peer-node/compose.yml` (and `.env.example`).
+
+### Changed
+- Every service in `docker-compose.yml`, `deploy/compose.yml` and `deploy/peer-node/compose.yml` has `mem_limit`, `memswap_limit` and `pids_limit`, and a `cpus` limit where a fixed value is safe (table in [configuration/docker-compose.md](configuration/docker-compose.md)).
+- The node services report `P2P_NODE_RAM_GB` = the Ollama limit by default in the real-Ollama stacks, because their own container is now limited to 512 MiB.
+- The legacy `ollama` and `ollama-model-init` services, `p2p-runtime-tests` and `redis` got `cap_drop: [ALL]` and `no-new-privileges`; `ollama`, `ollama-model-init` and `redis` also a read-only root filesystem. `redis` runs as the image's `redis` user.
+
 ## 2026-11-08 - Legacy worker policy gate removed
 
 ### Removed
