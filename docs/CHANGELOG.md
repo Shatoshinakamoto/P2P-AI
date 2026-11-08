@@ -16,6 +16,7 @@
 - Rust: `cargo test` passes (12 new tests in `tests/api_routes.rs`, 8 unit tests of which 5 are new, the 28 e2e tests), `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean. Thirteen mutation checks each make a test fail, including running the pull without its own task (the disconnect test: the digest check must still run and delete the model when the admin's client gives up) and dropping either trust filter.
 - All four suites rerun after replaying the work onto `main` after #45 and #69.
 - Go: `go vet` and `go test -race ./...` pass with the new unverified-pull case; removing the rejection makes it fail. Python: 47 tests pass (1 skipped); removing the rejection makes the new case fail.
+- Docker run on the maintainer's PC (2026-11-08, 18:37 to 18:48 UTC, head 98a7341), `scripts/p2p.py docker-p2p --model llama3.2:1b` with the Python and Go node images: both exit 0, 215 PASS and 0 FAIL each, smoke 22/22, including the route checks (`/api/ps`, `/api/show`, completions through the node, embeddings). This covers the Go and Python gateway changes (`digest_unverified`); afterwards no containers were left and the volume and network lists were unchanged.
 - Not yet run in Docker for the TypeScript and Rust gateways (the PC Docker runs use the Go gateway image).
 
 ## 2026-11-08 - Go gateway and Go node: bring a node copy's changes back as a new project version (slice D2b)
