@@ -24,7 +24,7 @@ The tests use Go's built-in fuzzing (`testing.F`, Go 1.18 and later).
 
 | Fuzz test | Input it stands for | Checked beyond "no panic" |
 |---|---|---|
-| `FuzzParseChatRequest` | a client's `/v1/chat/completions`, `/api/chat` or `/api/generate` body, after `readBody` | A refusal is a 400 `invalid_request` with a fixed printable message. An accepted request has a model name of 1 to 200 bytes, messages that pass `ValidateMessages` and tools that pass `ValidateTools`. Only allow-listed generation options pass, and an OpenAI `max_tokens` becomes a positive integer `num_predict`. Attachment ids are neither empty nor repeated. Everything can be serialized for the node. |
+| `FuzzParseChatRequest` | a client's `/v1/chat/completions`, `/api/chat` or `/api/generate` body, after `readBody` | A refusal is a 400 `invalid_request` with a fixed printable message. An accepted request has a model name of 1 to 200 bytes, messages that pass `ValidateMessages` and tools that pass `ValidateTools`. Only allow-listed generation options pass, each inside its range, re-stated in the test independently of `checkOptions`: `temperature` 0 to 2, `top_p` 0 to 1, `top_k` an integer 0 to 1000, `seed` an integer with an absolute value of at most 2^53, `num_ctx` an integer 1 to 131072, `num_predict` an integer of at least 1 (Ollama also -1 or -2), `stop` at most 16 strings of at most 200 bytes (OpenAI: 4). After `capOutput` with a cap of 4096, `num_predict` is always an integer from 1 to 4096. Attachment ids are neither empty nor repeated. Everything can be serialized for the node. |
 | `FuzzPlanRequest` | an admin's `POST /v1/admin/plans` body | Parse and sign errors are printable and never internal. A signed plan passes its own validation, verifies with the plan key, fits the 16 KiB Open-frame bound, and an independent reference decoder of `P2PGPU-PLAN-V1` reads it back to the same fields. That decoder is written from the format description and shares no code with the encoder. |
 | `FuzzNodeAttachMessages` | any body a node posts to `hello`, `auth`, `capabilities`, `heartbeat`, `events` or `command_result` on the node port | No status outside 200, 400, 401, 403, 404, 409, 413, 429 and 503. A 500 means a handler panicked. Every answer is a JSON object. The attached test node's session still works after every input, so no input can end it or take it over. |
 | `FuzzDecodeResult` | a node's `result_gzip_b64` and `result_sha256` | A result is never larger than 8 MiB, which covers gzip bombs. When the node sent a digest, an accepted result matches it. |
@@ -85,12 +85,11 @@ No third-party test dependency.
 
 - Native Go fuzzing has no sanitizer. It finds panics, hangs and broken invariants, not data races; use
   `go test -race` for those.
-- The tests check what the parsers promise today. They do not check that generation options are in range,
-  because the gateway does not range-check them yet. A request can ask for any number of output tokens, and
-  Ollama's `num_predict: -1` (no limit) passes through. The only bound today is the job timeout
-  (`NODE_TIMEOUT_SEC`). The gateway-side bounds are being added in PR #45: `GATEWAY_MAX_OUTPUT_TOKENS`, with
-  ranges for `num_ctx`, `temperature`, `top_p`, `top_k`, `seed` and `stop`. A node-side cap has been passed to the
-  node-hardening work. The fuzz test will check the ranges once that PR is merged.
+- The Go gateway bounds generation options since PR #45 (`GATEWAY_MAX_OUTPUT_TOKENS`, `options.go`), and
+  `FuzzParseChatRequest` checks those ranges and the cap (2026-11-08). Each bound has a seed just outside it, and
+  ten mutants of the bounds in `options.go` and `server.go` each make the test fail. A node-side cap is with the
+  node-hardening work, so a gateway other than Go or Python, or a client that talks to a node directly, is bounded
+  only by the job timeout until that lands.
 - `FuzzNodeAttachMessages` raises the pre-auth limits for its own gateway. It therefore does not test those
   limits under fuzzing.
 - The Go fuzz tests run in CI only as seed corpora. Coverage-guided runs are manual (see

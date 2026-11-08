@@ -63,9 +63,78 @@ func printableASCII(s string) bool {
 
 // ---- Client chat requests -------------------------------------------------------------------------------
 
-// ollamaOptionKeys is the allow-list parseOllama copies from "options"; parseOpenAI sets only the first three.
+// ollamaOptionKeys is the allow-list parseOllama copies from "options". openAIOptionKeys is what
+// parseOpenAI may set: temperature, top_p, seed, stop, and max_tokens as num_predict.
 var ollamaOptionKeys = map[string]bool{"temperature": true, "num_predict": true, "top_p": true, "top_k": true,
 	"seed": true, "stop": true, "num_ctx": true}
+var openAIOptionKeys = map[string]bool{"temperature": true, "num_predict": true, "top_p": true, "seed": true,
+	"stop": true}
+
+// fuzzOutputCap is the GATEWAY_MAX_OUTPUT_TOKENS value the fuzz test applies with capOutput.
+const fuzzOutputCap = 4096
+
+// checkAcceptedOptions re-states the option ranges of options.go (temperature 0..2, top_p 0..1, top_k
+// integer 0..1000, |seed| <= 2^53, num_ctx integer 1..131072, num_predict integer >= 1 or Ollama's -1/-2,
+// stop: up to 16 strings of at most 200 bytes, 4 for OpenAI) independently of checkOptions, so a parser
+// path that skips the check, or a check that drifts, fails here. Then it applies capOutput and requires a
+// bounded num_predict, which is the guarantee the node relies on.
+//
+// Security: CWE-20 (allow-listed keys, types and ranges) and CWE-770 (output length always bounded).
+func checkAcceptedOptions(t *testing.T, api string, opts Map) {
+	t.Helper()
+	intIn := func(v any, lo, hi float64) bool {
+		f, ok := v.(float64)
+		return ok && f == math.Trunc(f) && f >= lo && f <= hi
+	}
+	numIn := func(v any, lo, hi float64) bool {
+		f, ok := v.(float64)
+		return ok && !math.IsNaN(f) && f >= lo && f <= hi
+	}
+	for k, v := range opts {
+		// SECURITY: a client can set only allow-listed generation options on the node (CWE-20).
+		if !ollamaOptionKeys[k] || (api == "openai" && !openAIOptionKeys[k]) {
+			t.Fatalf("option %q passed through for %s", k, api)
+		}
+		ok := true
+		switch k {
+		case "temperature":
+			ok = numIn(v, 0, 2)
+		case "top_p":
+			ok = numIn(v, 0, 1)
+		case "top_k":
+			ok = intIn(v, 0, 1000)
+		case "seed":
+			ok = intIn(v, -(1 << 53), 1<<53)
+		case "num_ctx":
+			ok = intIn(v, 1, 131072)
+		case "num_predict":
+			f, isNum := v.(float64)
+			ok = isNum && f == math.Trunc(f) && !math.IsInf(f, 0) && (f >= 1 || (api != "openai" && (f == -1 || f == -2)))
+		case "stop":
+			l, isList := v.([]string)
+			max := 16
+			if api == "openai" {
+				max = 4
+			}
+			ok = isList && len(l) <= max
+			for _, x := range l {
+				ok = ok && len(x) <= 200
+			}
+		}
+		if !ok {
+			t.Fatalf("%s accepted option %s = %#v outside its range", api, k, v)
+		}
+	}
+	// SECURITY: whatever the client asked for, the node gets a bounded output length (CWE-770).
+	capped := Map{}
+	for k, v := range opts {
+		capped[k] = v
+	}
+	capOutput(capped, fuzzOutputCap)
+	if f, isNum := capped["num_predict"].(float64); !isNum || f < 1 || f > fuzzOutputCap || f != math.Trunc(f) {
+		t.Fatalf("num_predict after the cap is %#v (asked %#v)", capped["num_predict"], opts["num_predict"])
+	}
+}
 
 func FuzzParseChatRequest(f *testing.F) {
 	for _, s := range []string{
@@ -74,6 +143,19 @@ func FuzzParseChatRequest(f *testing.F) {
 		`{"model":"m","messages":[{"role":"assistant","content":"","tool_calls":[{"id":"c1","function":{"name":"get","arguments":"{\"a\":1}"}}]},{"role":"tool","tool_call_id":"c1","content":"r"}],"tools":[{"type":"function","function":{"name":"get","parameters":{"type":"object"}}}]}`,
 		`{"model":"m","prompt":"p","system":"s","options":{"temperature":0.1,"num_predict":5,"stop":["x"]}}`,
 		`{"model":"m","messages":[{"role":"system","content":"s"},{"role":"user","content":"u"}],"max_tokens":16,"temperature":0.5,"top_p":0.9,"workspace_id":"w","session_id":"s"}`,
+		// Edges of the option ranges (options.go): accepted, then capped.
+		`{"model":"m","prompt":"p","options":{"num_predict":-1,"num_ctx":131072,"top_k":1000,"seed":-9007199254740992,"stop":"x","temperature":2,"top_p":0}}`,
+		`{"model":"m","messages":[{"role":"user","content":"u"}],"max_tokens":1e15,"seed":3,"stop":["a","b","c","d"]}`,
+		// Just outside them, one value per body so each bound is tested on its own: refused with 400.
+		`{"model":"m","prompt":"p","options":{"num_predict":0}}`,
+		`{"model":"m","prompt":"p","options":{"num_ctx":131073}}`,
+		`{"model":"m","prompt":"p","options":{"top_k":1001}}`,
+		`{"model":"m","prompt":"p","options":{"temperature":2.01}}`,
+		`{"model":"m","prompt":"p","options":{"top_p":1.01}}`,
+		`{"model":"m","prompt":"p","options":{"seed":9007199254740994}}`,
+		`{"model":"m","prompt":"p","options":{"stop":["x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","x"]}}`,
+		`{"model":"m","messages":[{"role":"user","content":"u"}],"max_tokens":-1}`,
+		`{"model":"m","messages":[{"role":"user","content":"u"}],"stop":["a","b","c","d","e"]}`,
 	} {
 		for mode := uint8(0); mode < 3; mode++ {
 			f.Add(mode, []byte(s))
@@ -125,19 +207,7 @@ func FuzzParseChatRequest(f *testing.F) {
 		if s := ValidateTools(tools); s != "" {
 			t.Fatalf("accepted tools fail validation: %s", s)
 		}
-		// SECURITY: a client can set only allow-listed generation options on the node (CWE-20).
-		for k := range c.Options {
-			if !ollamaOptionKeys[k] || (api == "openai" && k != "temperature" && k != "top_p" && k != "num_predict") {
-				t.Fatalf("option %q passed through for %s", k, api)
-			}
-		}
-		if api == "openai" {
-			if v, ok := c.Options["num_predict"]; ok {
-				if f, isNum := v.(float64); !isNum || f <= 0 || f != math.Trunc(f) {
-					t.Fatalf("openai max_tokens became num_predict %v", v)
-				}
-			}
-		}
+		checkAcceptedOptions(t, api, c.Options)
 		seen := map[string]bool{}
 		for _, a := range c.Attachments {
 			if a == "" || seen[a] {

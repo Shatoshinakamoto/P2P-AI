@@ -1,3 +1,12 @@
+## 2026-11-08 - Gateway fuzz test checks the generation option ranges
+
+### Changed
+- `FuzzParseChatRequest` (`P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go`) now checks every accepted generation option against the ranges PR #45 introduced, written out in the test rather than calling `checkOptions`. It also checks that `capOutput` always leaves `num_predict` between 1 and the cap. OpenAI requests may now carry `seed` and `stop`, as #45 allows. Nine new seeds: two at the edges of the ranges, and seven bodies that are each just outside one bound. See [features/fuzz-testing.md](features/fuzz-testing.md).
+
+### Verification
+- `go vet` clean, and `go test` passes. A 60 s `-fuzz` run made 1.66M runs with no finding.
+- Ten mutants each make the test fail: the temperature, `top_p`, `top_k`, `num_ctx` and seed bounds, `num_predict` 0, the stop count, the OpenAI stop limit, OpenAI `max_tokens` -1, and a cap that does not lower large values. With one combined out-of-range seed, eight of those mutants had survived.
+
 ## 2026-11-08 - Runtime threat model reviewed against the code
 
 ### Changed
