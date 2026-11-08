@@ -366,7 +366,18 @@ fn ecode(r: &Value) -> String {
     r["error"]["code"].as_str().unwrap_or("").to_string()
 }
 
+/// Turns the host GPU probe off once, before any test builds a Node, so no test depends on the machine's GPU.
+/// The Go, C++ and TypeScript tests do the same, Python passes `"gpus": []`, and CI sets the variable for every
+/// job. Without it, `register_and_capabilities` failed on a Windows PC with a GPU (smaller recommended models).
+/// Every Node in this file is built from `cfg_json`, so the variable is set before the first `detect()` runs.
+/// std's environment lock orders this write against the other test threads' reads.
+fn no_host_gpu_probe() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| std::env::set_var("P2P_NODE_GPU_PROBE", "0"));
+}
+
 fn cfg_json(gw: &MockGateway, ol: &MockOllama) -> Value {
+    no_host_gpu_probe();
     let key = std::env::temp_dir().join(format!(
         "p2pnode-rust-test-{}-{}",
         std::process::id(),

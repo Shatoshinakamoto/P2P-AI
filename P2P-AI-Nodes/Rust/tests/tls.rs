@@ -147,7 +147,9 @@ fn start_server(leaf: &Leaf, client_ca: Option<&Ca>) -> u16 {
                 let mut b = [0u8; 512];
                 while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
                     match tls.read(&mut b) {
-                        Ok(0) | Err(_) => return,
+                        // A refused handshake: rustls has already written its alert. Close gracefully so the
+                        // node reads that alert (the reason the test checks) and not a TCP reset.
+                        Ok(0) | Err(_) => return drain_and_close(&mut tls.sock),
                         Ok(n) => buf.extend_from_slice(&b[..n]),
                     }
                     if buf.len() > 8192 {
@@ -167,6 +169,23 @@ fn start_server(leaf: &Leaf, client_ca: Option<&Ca>) -> u16 {
         }
     });
     port
+}
+
+/// Ends a refused connection with a FIN, after reading what the client already sent (at most 64 KiB, within the
+/// socket's 5 s read timeout). In TLS 1.3 the client sends its request right after its Finished message, before
+/// the server has checked the client certificate. If the server closes with those bytes unread, Windows answers
+/// with a reset, and the client gets WSAECONNABORTED (os error 10053) instead of the `certificate_required` alert,
+/// so the test can no longer tell why it was refused. Linux usually delivered the alert first, which hid this.
+fn drain_and_close(sock: &mut std::net::TcpStream) {
+    let _ = sock.shutdown(std::net::Shutdown::Write);
+    let mut b = [0u8; 512];
+    let mut total = 0usize;
+    while total < 65536 {
+        match sock.read(&mut b) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => total += n,
+        }
+    }
 }
 
 /// One GET through the node's gateway client. Ok(()) only when the TLS handshake and the request both succeed.
@@ -440,12 +459,19 @@ fn config_tls_rules() {
 #[test]
 fn config_load_resolves_tls_paths_next_to_node_json() {
     let dir = temp_dir();
+    // An absolute path is kept as it is. "/abs/c.pem" has no drive letter, so it is not absolute on Windows
+    // (it resolves to the config folder's drive there), and the test uses a drive path instead.
+    let abs = if cfg!(windows) {
+        r"C:\abs\c.pem"
+    } else {
+        "/abs/c.pem"
+    };
     let f = write(
         &dir,
         "node.json",
         &cfg_text(
             "https://gw.example.org",
-            json!({"ca_file": "certs/ca.pem", "client_cert_file": "/abs/c.pem"}),
+            json!({"ca_file": "certs/ca.pem", "client_cert_file": abs}),
         ),
     );
     let c = config::load(Some(f.to_str().unwrap())).unwrap();
@@ -453,5 +479,5 @@ fn config_load_resolves_tls_paths_next_to_node_json() {
         c.tls.ca_file,
         dir.canonicalize().unwrap().join("certs/ca.pem")
     );
-    assert_eq!(c.tls.client_cert_file, PathBuf::from("/abs/c.pem"));
+    assert_eq!(c.tls.client_cert_file, PathBuf::from(abs));
 }
