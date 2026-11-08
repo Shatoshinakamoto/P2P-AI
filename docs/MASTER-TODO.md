@@ -17,7 +17,7 @@ test covers it and the test was run on a named machine (the NEXT_TODO truth rule
 
 - [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) was merged on 2026-11-08: `main` (`72c1954`) builds again and has the bridge-less layout, Docker-verified with all five node languages.
 - Next on top of it (2026-11-08): admin approval of nodes with approved hardware limits, and node images that report their real hardware (PR #38, merged). See section 1.
-- Then (2026-11-08): structured logs and request ids in the Go gateway (section 8), gateway-signed execution plans for the distributed runtime (section 10), and four out-of-date docs rewritten (section 14).
+- Then (2026-11-08): structured logs and request ids in the Go gateway (section 8), gateway-signed execution plans for the distributed runtime (section 10), and four out-of-date docs rewritten (section 14). PR #39, Docker-verified on the maintainer's PC with all five node images (193/0 each) and the plan-signing checks in the gateway image (8/0).
 - First passing real-Ollama Docker run: `python scripts/p2p.py docker-p2p --model llama3.2:1b`, 201 PASS / 0 FAIL, on the maintainer's Windows 11 / Docker Desktop host (run 5). Path: gateway → NodeBridge → Python node → provider-local Ollama, with network-isolation, outage and recovery checks and the authenticated web smoke.
 - The Go gateway now accepts nodes directly on its own node port (built-in node attachment, commit `34121eb`). Tested with unit tests, a local run of the real gateway binary with all five real node binaries, and Docker with each of the five node images (189/0 each, 2026-11-07).
 - GitHub Actions minutes are used up (2026-11-02). Every test run is manual, on the maintainer's machine.
