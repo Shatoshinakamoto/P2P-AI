@@ -1,7 +1,7 @@
 # Gateway metrics (`GET /metrics`)
 
 ## 1. Overview
-The Go gateway publishes operational metrics in the Prometheus text format at `GET /metrics`. Operators can watch the following without reading logs:
+Every gateway (Go, Python, TypeScript and Rust) publishes operational metrics in the Prometheus text format at `GET /metrics`, with the same metric names, labels and buckets, so one dashboard and one set of alerts work for all of them. Go came first; the Python, TypeScript and Rust gateways followed on 2026-11-08. Operators can watch the following without reading logs:
 * request rates and error codes;
 * latency;
 * in-flight load and node health;
@@ -39,9 +39,11 @@ flowchart LR
 | `p2p_gateway_shared_state_enabled` | gauge | none | 1 when `GATEWAY_REDIS_URL` is in use. |
 | `p2p_gateway_build_info` | gauge | `version` | Always 1; carries the gateway version. |
 | `p2p_gateway_start_time_seconds` | gauge | none | Start time of this replica (Unix seconds). |
-| `go_goroutines` | gauge | none | Goroutines in the process. |
+| `go_goroutines` | gauge | none | Goroutines in the process. **Go gateway only.** |
 
-Route classes: `inference` (`/v1/chat/completions`, `/api/chat`, `/api/generate`), `models` (`/v1/models`, `/api/tags`, `/api/version`), `admin` (`/v1/admin/*`), `nodes` (`/v1/nodes/*`), `jobs` (`/v1/jobs/*`), `account` (`/v1/usage`, `/v1/status`), `health`, `metrics`, `ui` (`/admin`), `other`.
+In the Python, TypeScript and Rust gateways `p2p_gateway_shared_state_enabled` is always 0, because they have no Redis support (`GATEWAY_REDIS_URL` is Go only).
+
+Route classes: `inference` (`/v1/chat/completions`, `/api/chat`, `/api/generate`), `models` (`/v1/models`, `/api/tags`, `/api/version`), `admin` (`/v1/admin/*`), `nodes` (`/v1/nodes/*`), `jobs` (`/v1/jobs/*`), `files` (`/v1/files`, `/v1/files/*`, `/v1/uploads`, `/v1/uploads/*`), `account` (`/v1/usage`, `/v1/status`), `health`, `metrics`, `ui` (`/admin`), `other`.
 
 ## 3. How it is secure
 | Concern | Control | Reference |
@@ -83,13 +85,23 @@ Useful queries:
 * Redis trouble: `increase(p2p_gateway_errors_total{code="shared_state_unavailable"}[5m]) > 0`
 
 ## 5. Dependencies
-None added. The exposition format is written with the Go standard library.
+None added in any language. Each gateway writes the exposition format with its own standard library:
+
+| Gateway | File | Library |
+|---|---|---|
+| Go | `P2P-AI-Gateways/Go/internal/gateway/metrics.go` | Go standard library |
+| Python | `P2P-AI-Gateways/Python/p2p_gateway/metrics.py` | Python standard library (`threading`) |
+| TypeScript | `P2P-AI-Gateways/TypeScript/src/metrics.ts` | none (Node.js built-ins) |
+| Rust | `P2P-AI-Gateways/Rust/src/metrics.rs` | Rust standard library; the body wrapper in `server.rs` uses `futures-util`, already a dependency |
+
+How each one measures a streamed response until its end: Go wraps the response writer; Python and TypeScript record after the handler returns, which for a stream is after its last chunk; Rust counts a response with a known length at once and, for a streamed one, attaches a guard to the body that records when the body has produced its last chunk, or when the client goes away.
 
 ## 6. Limitations and known risks
 * Metrics are per replica. Scrape every replica, and aggregate in queries.
 * No per-model or per-key metrics, on purpose: those labels would come from request data. Per-key usage is available to admins at `GET /v1/admin/usage`.
 * No tracing and no structured (JSON) logs yet (NEXT_TODO P3).
-* Only the Go gateway has this endpoint. The Python, TypeScript and Rust gateways do not.
+* `go_goroutines` exists only in the Go gateway; the other three have no process-runtime gauge yet.
+* The route classes cover the routes each gateway has today. A route added later counts as `other` until it is added to `classifyRoute` / `classify_route` in every language.
 
 ## 7. Troubleshooting
 | Symptom | Cause and fix |

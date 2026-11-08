@@ -19,6 +19,8 @@ Identical to the Python README (`GATEWAY_*` variables, same endpoints, headers a
 [`../README.md`](../README.md) and [`../SPEC.md`](../SPEC.md). TLS via both `GATEWAY_TLS_CERT` and
 `GATEWAY_TLS_KEY` (min TLS 1.2). Public non-loopback HTTP is rejected unless
 `GATEWAY_ALLOW_INSECURE_HTTP=true` is explicitly set for development; loopback HTTP remains available.
+Monitoring: set `GATEWAY_METRICS_TOKEN` to publish Prometheus metrics at `/metrics`; only that token can read them. Same
+metrics as the Go gateway, see [docs/features/gateway-metrics.md](../../docs/features/gateway-metrics.md).
 Reverse-proxy termination is also supported; see [`../docs/TLS.md`](../docs/TLS.md). The shared test certificate
 is for tests only.
 

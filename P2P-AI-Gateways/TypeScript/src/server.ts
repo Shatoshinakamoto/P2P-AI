@@ -13,6 +13,7 @@ import {
   AuthFailTracker, ApiKey, Json, KeyStore, Node, RateLimiter, Registry, checkEndpoint, compressMessages, estimateTokens,
   filterToolCalls, gzipBody, modelVramGb, safeEqual, signRequest, validateMessages, validateTools,
 } from "./core.js";
+import { Metrics, classifyRoute } from "./metrics.js";
 
 export const VERSION = "1.0.0";
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets");
@@ -117,7 +118,7 @@ interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse;
 export class Gateway {
   keys: KeyStore; registry: Registry; ipLimit: RateLimiter; keyLimit: RateLimiter; fails: AuthFailTracker;
   signingKey: Buffer; jobs = new Map<string, Job>(); keyInflight = new Map<string, number>(); globalInflight = 0;
-  avgStageS = 2; started = Date.now(); server?: http.Server; timer?: NodeJS.Timeout;
+  avgStageS = 2; started = Date.now(); server?: http.Server; timer?: NodeJS.Timeout; metrics = new Metrics();
   constructor(public cfg: Config) {
     this.keys = new KeyStore(cfg.adminKey, cfg.defaultMonthlyTokens, cfg.stateFile);
     this.registry = new Registry(cfg.clusters, cfg.heartbeatTimeoutSec);
@@ -202,6 +203,7 @@ export class Gateway {
 
   private sendError(c: Ctx, e: ApiError): void {
     const body = c.url.pathname.startsWith("/api/") ? { error: e.message } : { error: { message: e.message, type: e.code, code: e.code } };
+    this.metrics.observeError(e.code); // the gateway's own error code constant, never request data
     const h: Record<string, string> = e.retryAfter ? { "Retry-After": String(Math.max(1, Math.ceil(e.retryAfter))) } : {};
     if (c.res.headersSent) { try { c.res.end(); } catch { /* ignore */ } return; }
     this.send(c.res, e.status, body, h);
@@ -210,6 +212,7 @@ export class Gateway {
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const ip = req.socket.remoteAddress ?? "?";
     const c: Ctx = { ip, req, res, url: new URL(req.url ?? "/", "http://x") };
+    const t0 = performance.now();
     try {
       const lock = this.fails.lockedFor(ip);
       if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
@@ -220,6 +223,28 @@ export class Gateway {
       if (e instanceof ApiError) this.sendError(c, e);
       else { console.error("unhandled error", e); this.sendError(c, new ApiError(500, "internal error", "internal")); }
     }
+    // route() returns only after a streamed response has ended, so the duration covers the whole response.
+    // SECURITY: the route label is a fixed class, never the raw path (CWE-400).
+    this.metrics.observeRequest(classifyRoute(c.url.pathname), res.statusCode, (performance.now() - t0) / 1000);
+  }
+
+  /** Count a failed authentication: feeds the per-IP lockout (CWE-307) and the auth-failure metric. */
+  private authFailed(c: Ctx): void { this.fails.failure(c.ip); this.metrics.observeAuthFailure(); }
+
+  /**
+   * GET /metrics: Prometheus text format, readable only with GATEWAY_METRICS_TOKEN.
+   * Security: 404 unless the token is configured (deny by default); constant-time comparison (CWE-208); a wrong token
+   * counts as an authentication failure and feeds the per-IP lockout (CWE-307). API keys and the admin key are not
+   * accepted, so the scrape credential cannot do anything else (NIST AC-6).
+   */
+  private serveMetrics(c: Ctx): void {
+    if (!this.cfg.metricsToken) throw new ApiError(404, "not found", "not_found");
+    if (!safeEqual(this.bearer(c.req), this.cfg.metricsToken)) { this.authFailed(c); throw new ApiError(401, "invalid or missing metrics token", "unauthenticated"); }
+    this.fails.success(c.ip);
+    const nodes = [...this.registry.nodes.values()];
+    const body = this.metrics.render({ inflight: this.globalInflight, nodesOnline: nodes.filter((n) => this.registry.online(n)).length,
+      nodesTotal: nodes.length, sharedState: false, version: VERSION, startTimeMs: this.started });
+    this.send(c.res, 200, body, { "Content-Type": "text/plain; version=0.0.4; charset=utf-8" });
   }
 
   private bearer(req: http.IncomingMessage): string {
@@ -230,7 +255,7 @@ export class Gateway {
 
   private auth(c: Ctx, admin = false): ApiKey {
     const key = this.keys.authenticate(this.bearer(c.req));
-    if (!key) { this.fails.failure(c.ip); throw new ApiError(401, "invalid or missing API key", "unauthenticated"); }
+    if (!key) { this.authFailed(c); throw new ApiError(401, "invalid or missing API key", "unauthenticated"); }
     this.fails.success(c.ip);
     if (admin && key.role !== "admin") throw new ApiError(403, "admin key required", "forbidden");
     return key;
@@ -264,6 +289,7 @@ export class Gateway {
     const m = c.req.method ?? "GET"; const p = c.url.pathname; const r = this.registry;
     const ok = (b: unknown, s = 200, h: Record<string, string> = {}) => this.send(c.res, s, b, h);
     if (m === "GET" && p === "/health") return ok({ status: "ok", nodes_online: [...r.nodes.values()].filter((n) => r.online(n)).length });
+    if (m === "GET" && p === "/metrics") return this.serveMetrics(c);
     if (m === "GET" && p === "/admin") return this.send(c.res, 200, readFileSync(path.join(ASSETS, "admin.html")),
       { "Content-Type": "text/html", "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'" });
     if (m === "GET" && p === "/admin/app.js") return this.send(c.res, 200, readFileSync(path.join(ASSETS, "admin.js")), { "Content-Type": "application/javascript" });
@@ -277,7 +303,7 @@ export class Gateway {
     let mm: RegExpExecArray | null;
     if (m === "DELETE" && (mm = /^\/v1\/nodes\/([\w-]+)$/.exec(p))) {
       const tok = this.bearer(c.req); const k = this.keys.authenticate(tok); const n = r.nodes.get(mm[1]);
-      if (!(k && k.role === "admin") && !(n && r.byToken(tok) === n)) { this.fails.failure(c.ip); throw new ApiError(401, "not authorised", "unauthenticated"); }
+      if (!(k && k.role === "admin") && !(n && r.byToken(tok) === n)) { this.authFailed(c); throw new ApiError(401, "not authorised", "unauthenticated"); }
       r.nodes.delete(mm[1]); return ok({ deleted: true });
     }
     if (m === "GET" && p === "/v1/status") { this.auth(c, true); return ok(this.status()); }
@@ -333,13 +359,13 @@ export class Gateway {
 
   private nodeAuth(c: Ctx): Node {
     const n = this.registry.byToken(this.bearer(c.req));
-    if (!n) { this.fails.failure(c.ip); throw new ApiError(401, "invalid node token", "unauthenticated"); }
+    if (!n) { this.authFailed(c); throw new ApiError(401, "invalid node token", "unauthenticated"); }
     return n;
   }
 
   private async nodeRegister(c: Ctx): Promise<void> {
     const tok = this.bearer(c.req);
-    if (!this.cfg.enrollToken || !safeEqual(tok, this.cfg.enrollToken)) { this.fails.failure(c.ip); throw new ApiError(401, "invalid enrollment token", "unauthenticated"); }
+    if (!this.cfg.enrollToken || !safeEqual(tok, this.cfg.enrollToken)) { this.authFailed(c); throw new ApiError(401, "invalid enrollment token", "unauthenticated"); }
     const b = await this.body(c);
     const name = b.name; const kind = b.kind ?? "gpu";
     if (typeof name !== "string" || !NAME_RE.test(name) || !["gpu", "cpu", "distributed"].includes(kind)) throw new ApiError(400, "invalid name or kind", "invalid_request");
@@ -499,7 +525,7 @@ export class Gateway {
         pt += p; ct += k; job.state = "done"; job.progress = 1;
       } catch (e) {
         if (!(e instanceof ApiError)) throw e;
-        job.state = "failed";
+        job.state = "failed"; this.metrics.observeError(e.code);
         const err = canon.api === "openai" ? { error: { message: e.message, type: e.code } } : { error: e.message };
         c.res.write((canon.api === "openai" ? "data: " : "") + JSON.stringify(err) + "\n\n");
       }

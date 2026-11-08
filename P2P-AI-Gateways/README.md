@@ -42,4 +42,4 @@ All four were verified against mock nodes; Python and Rust (non-stream) were als
 - [`docs/GUI-PLAN.md`](docs/GUI-PLAN.md), [`docs/LATENCY-SECURITY.md`](docs/LATENCY-SECURITY.md)
 - [`docs/TLS.md`](docs/TLS.md), [`docs/CHANGELOG.md`](docs/CHANGELOG.md), [`docs/SECURITY-LOG.md`](docs/SECURITY-LOG.md)
 
-Protocol dirs (`distributed-ai-model-network/protocol`, `p2p-ai-model-network/protocol`) are unmodified; gRPC/mTLS and Ed25519 execution plans are roadmap items.
+Protocol dirs (`distributed-ai-model-network/protocol`, `p2p-ai-model-network/protocol`) are unmodified. The Go gateway signs execution plans with Ed25519 ([docs/features/gateway-plan-signing.md](../docs/features/gateway-plan-signing.md)); gRPC between gateway and workers is a roadmap item.
