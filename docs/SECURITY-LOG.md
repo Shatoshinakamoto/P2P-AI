@@ -15,6 +15,33 @@
   - Any API key can see which node names offer which toolchains and models. This is the same class of information as `/v1/models`; run the gateway privately if node names themselves are sensitive.
 - **Verification:** Go gateway tests with hostile records (HTML, newline, shell text in versions, oversized lists, bad digest) and hostile requirements (unknown key, injection text, oversized list); every node's tests run the shared `platform_file` vectors (oversized, non-object, wrong version, string version, invalid JSON); the probe's output is checked by a gateway test; entrypoint refusal of an unreadable or invalid path checked by hand. Docker run on the maintainer's PC pending.
 
+## 2026-11-08 — Node Manager control: start/stop, settings and token over a CSRF-protected API
+- **Type:** hardening (new write paths designed with their controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-352, CWE-78, CWE-77, CWE-426, CWE-915, CWE-20, CWE-1287, CWE-367, CWE-732, CWE-59, CWE-113, CWE-798, CWE-522, CWE-532, CWE-922, CWE-79, CWE-117, CWE-400, CWE-770, CWE-444, CWE-494.
+- **Severity:** not scored (no vulnerability fixed; the manager can now start a program and write files, so it is a more valuable target).
+- **Affected:** `P2P-AI-Nodes/Python/p2pmanager/{server,supervisor,config_edit,tray,__main__}.py`, `static/`, `requirements-gui.txt` (new), `tests/test_manager_control.py` (new).
+- **What changed:**
+  - Every POST needs the session cookie (`SameSite=Strict`), an exact `Origin`, `Content-Type: application/json` and the per-session `X-P2PM-CSRF` synchronizer token (constant-time compare). Bodies over 64 KiB are refused before reading; early refusals close the connection.
+  - The node command is fixed at launch (argv list, no shell, absolute `--node-exe`); the browser can only start or stop it. Stop terminates, waits 10 s, then kills.
+  - Settings: allow-list of 16 keys with types, ranges and patterns; file paths, TLS, status address and unknown keys cannot be set; bool-as-number and NaN/Infinity refused; the merged file must pass the node's own validator; atomic owner-only write; symlink targets refused.
+  - Enrollment token: node's 16-512 visible-ASCII rule, own owner-only file, never returned or logged, field cleared in the page.
+  - Node output in the log viewer is stripped of control characters and capped (2000 lines x 2000 characters).
+  - Tray dependencies pinned with SHA-256 hashes of every published file.
+  - Audit log: start/stop, config changes (key names only), token changes, refused Host/Origin/CSRF.
+- **Why it is secure now:** local web control panels are a known target for CSRF and DNS rebinding from ordinary web pages; these controls follow OWASP ASVS V3.4, V4.2.2, V5.1, V13.2, NIST AC-3, CM-7, SC-28, AU-2/AU-12 and SI-10, and remove any way for the page to choose what program runs or which file is written.
+- **Verification:** `test_manager_control.py` 49/49 (cross-site POST variants, mass assignment of paths, type confusion, NaN over HTTP, symlinks, token leaks in responses and logs, ANSI in node output, relative `--node-exe`, a node that ignores SIGTERM); whole suite 162 passed, 1 skipped; `bandit` clean; browser run of the full first-run flow; pip-audit on the tray packages: none.
+- **Accepted risks:** pystray is LGPL-3.0 and has had no release since 2023-09 (optional and isolated). On Windows, stop is a hard `TerminateProcess`. New files on Windows inherit the folder ACL (keep the config under the user profile).
+
+## 2026-11-08 — Node Manager dashboard: loopback-only, one-time sign-in, read-only
+- **Type:** hardening (new component designed with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-668, CWE-306, CWE-350, CWE-352, CWE-79, CWE-918, CWE-601, CWE-400, CWE-200, CWE-22, CWE-209, CWE-117, CWE-532, CWE-208, CWE-330.
+- **Severity:** not scored (no vulnerability fixed; new local attack surface).
+- **Affected:** `P2P-AI-Nodes/Python/p2pmanager/` (new), `P2P-AI-Nodes/Python/tests/test_manager.py` (new).
+- **What changed:** a local HTTP dashboard for node operators. It binds only loopback (non-loopback refused; `SO_EXCLUSIVEADDRUSE` on Windows); every route but `/login` needs a session obtained from a single-use, 2-minute, 256-bit token shown only to the launching user; exact `Host` check against DNS rebinding; `HttpOnly; SameSite=Strict` cookie; GET-only API; strict CSP and `textContent` rendering; the node status client accepts only loopback addresses, never follows redirects, times out after 2 s, caps bodies at 256 KiB and keeps an allow-list of fields; `node.json` is shown through an allow-list and key, token and TLS file contents are never read; sign-in success/failure and refused requests are logged without tokens.
+- **Why it is secure now:** a local web UI is a common way for other local users and for web pages in the same browser to reach a service; these controls follow OWASP ASVS V3 (sessions), V5 (validation), V13/V14 (API and headers), NIST AC-3, IA-2, SC-7 and AU-2.
+- **Verification:** `test_manager.py` 34/34 (malicious-input cases listed in docs/CHANGELOG.md); full Python node suite 108 passed, 1 skipped; `bandit -q -r p2pmanager` no findings; Playwright browser check against a real Python node (403 on a reused link, no console or CSP errors).
+- **Accepted risk:** programs running as the same OS user can read the printed sign-in link or the browser's cookie; that user can already read the node's identity key, so no new exposure. The link remains in browser history but is single-use. Traffic is plain HTTP on loopback only.
+
 ## 2026-11-08 — Legacy gateway removed (unmaintained code and an unpinned Dockerfile)
 - **Type:** hardening (attack-surface reduction; closes part of the 2026-11-03 accepted risk on unpinned Dockerfiles)
 - **CVE / CWE / advisory:** none. CWE-1104 (use of unmaintained third-party or legacy components), CWE-1357 (reliance on insufficiently trustworthy component).
