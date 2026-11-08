@@ -5,8 +5,9 @@ key the node trusts (its public key is written to ROGUE_PUB_FILE, which the node
 after the node attaches it sends one command at a time, one per heartbeat:
   control-1           a valid run_inference: the node must answer it (completed event with text);
   forged commands     a wrong key, a changed payload, expired, issued in the future, a too long
-                      lifetime, another gateway id, a short nonce, a payload that is not base64, a replay of
-                      control-1; and policy cases: a model the node does not have, a load of a bad
+                      lifetime, another gateway id, a short nonce, a payload that is not base64, no
+                      signature_hex, a replay of control-1 and the same replay with the nonce in upper
+                      case; and policy cases: a model the node does not have, a load of a bad
                       digest, a load of a model it may not load, an unknown command type and a context
                       above the node's limit. Each must come back as command_result ok=false with the
                       verifier's or the policy's code;
@@ -149,9 +150,17 @@ def drive(r):
         broken = r.envelope(run_cmd("job-x", digest))
         broken["payload_b64"] = "not*base64!"
         cases.append(("payload that is not base64", "invalid_argument", broken))
+        # NODE-SPEC 3.1: a missing field is invalid_argument, never read as "" (which would be bad_signature).
+        unsigned = r.envelope(run_cmd("job-x", digest))
+        del unsigned["signature_hex"]
+        cases.append(("envelope without signature_hex", "invalid_argument", unsigned))
         # The exact control-1 envelope again; only the unsigned top-level id differs, so its result
         # can be told apart. A node that runs it would answer with control-1's command id instead.
         cases.append(("replay of control-1", "replay", dict(first, command_id="cmd-replay-" + secrets.token_hex(4))))
+        # SECURITY: hex is case-insensitive, so the same nonce in upper case is still a replay (NODE-SPEC 3.1,
+        # CWE-294). A node whose replay cache keys on the received text would run control-1 a second time.
+        cases.append(("replay of control-1 with the nonce in upper case", "replay",
+                      dict(first, nonce_hex=first["nonce_hex"].upper(), command_id="cmd-replay-uc-" + secrets.token_hex(4))))
         cases.append(("model the node does not have", "not_loaded", r.envelope(run_cmd("job-x", NOT_INSTALLED))))
         cases.append(("load of a malformed digest", "bad_digest",
                       r.envelope(cid_cmd("load_model", {"model": {"name": "x:1b", "digest": "zz"}}))))

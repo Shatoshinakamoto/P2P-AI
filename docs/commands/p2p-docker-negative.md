@@ -80,7 +80,7 @@ A failed cleanup prints a warning and keeps the env file, as for `docker-multi`.
 4. **The rogue gateway drives the node.** Each step is one command per heartbeat. For each command it waits up to 20 s for the node's `command_result`.
    1. The node's first hello is answered with another gateway's id (`rogue-impostor`). The node must not go on to `/v1/node/auth`; it must start again with a new hello.
    2. `control-1`: a valid `run_inference`, which the node must complete with text.
-   3. Fourteen commands the node must refuse. The code in the table is what the node must return in `command_result.error.message`:
+   3. Sixteen commands the node must refuse. The code in the table is what the node must return in `command_result.error.message`:
 
       | Command | Expected code |
       |---|---|
@@ -92,7 +92,9 @@ A failed cleanup prints a warning and keeps the env file, as for `docker-multi`.
       | another gateway id, signed with the trusted key | `untrusted_gateway` |
       | a 4-byte nonce | `bad_signature` |
       | a payload that is not base64 | `invalid_argument` |
+      | a valid envelope with `signature_hex` left out (a missing field is never read as empty) | `invalid_argument` |
       | the exact `control-1` envelope again | `replay` |
+      | `control-1` again with its `nonce_hex` in upper case (hex is case-insensitive, so it is the same nonce) | `replay` |
       | `run_inference` for a model the node does not have | `not_loaded` |
       | `load_model` with a malformed digest | `bad_digest` |
       | `load_model` for a model it may not load | `model_not_allowed` |
@@ -136,7 +138,8 @@ for l in python go rust typescript cpp; do python scripts/p2p.py docker-negative
 * **What it proves.** The shipped node images enforce the NODE-SPEC 3.1 envelope checks and the section 4 policy end to end, report each refusal, and never call Ollama for one (NIST SP 800-53 SC-23, SI-10, AC-3). The gateway enforces enrollment and key proof at the node port (IA-3, IA-5; CWE-287, CWE-294, CWE-306). A stale node fails fast instead of holding the request (SC-5; CWE-400). These are engineering checks, not a compliance claim.
 
 ## Verification (2026-11-08)
-* Natively (the real Go gateway, the rogue gateway, the mock and the node as processes): 35/35 with each of the five nodes, Python, Go, Rust, TypeScript and C++.
+* With the two cases added after PR #44 (no `signature_hex`, upper-case replay), on `main` `75aa79b`: Docker in the cloud container, Python node, `--no-build`: 37/37, and nothing was left behind. The other four node images run it on the PC.
+* Before those two cases (14 refusals, 35 checks): natively (the real Go gateway, the rogue gateway, the mock and the node as processes) 35/35 with each of the five nodes, Python, Go, Rust, TypeScript and C++.
 * Docker in the cloud container, Python node, `--no-build`: 35/35, and cleanup left no containers or volumes. The other four node images have not run it in Docker yet: the cloud container cannot build them offline.
 * Nine mutants each make the test fail:
   * five in the Python node: no signature check, no replay cache, no expiry check, ignoring the hello's gateway id, no context limit;

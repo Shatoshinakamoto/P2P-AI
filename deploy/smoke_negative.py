@@ -104,7 +104,7 @@ def node_side():
     for s in r.get("scenarios") or []:
         check(f"node refuses {s.get('name')} ({s.get('expect')})",
               s.get("got") and s.get("ok") is False and s.get("message") == s.get("expect"), s)
-    check("the node's rogue scenarios were all reported", len(r.get("scenarios") or []) == 14, len(r.get("scenarios") or []))
+    check("the node's rogue scenarios were all reported", len(r.get("scenarios") or []) == 16, len(r.get("scenarios") or []))
     if MOCK:
         g = (get_json(MOCK + "/mock/stats").get("generations") or {}).get(MODEL)
         check("only the two valid jobs reached the node's Ollama", g == 2, g)

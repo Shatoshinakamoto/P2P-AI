@@ -35,7 +35,7 @@ Which suites a change needs:
 | Gateway (Go), node images, entrypoint, root or `deploy/` Compose files | A, B | A: 193 PASS / 0 FAIL per node language. B: 11/11 with approval off and 16/16 with approval on, per node image. |
 | C++ stage runtime, `p2p_stage_head` / `p2p_stage_worker`, plan format | C | `SHARDED E2E: PASS` (not yet run for the first time). |
 | Gateway scheduler or routing, node attach or identity, `deploy/compose.multi.yml` | D | 9/9, 6/6, 6/6 and 5/5 for the four phases. Mock Ollamas, so it may run in a cloud container; record where. |
-| Node envelope verification or policy, the gateway's node port, `deploy/compose.negative.yml` | E | 35/35 per node language. Mock Ollama, so it may run in a cloud container; record where. |
+| Node envelope verification or policy, the gateway's node port, `deploy/compose.negative.yml` | E | 37/37 per node language. Mock Ollama, so it may run in a cloud container; record where. |
 | Gateway or node key files, sessions, `GATEWAY_STATE_FILE`, the node entrypoint, `deploy/compose.restart.yml` | F | 6, 7, 7, 6 and 8 checks for the five phases, per node language. Mock Ollama, so it may run in a cloud container; record where. |
 | A feature with its own endpoint or file (for example plan signing) | A, B, plus a short scripted check of that feature in the built image | Listed in the PR. |
 | Docs only | none | |
