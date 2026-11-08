@@ -1,3 +1,23 @@
+## 2026-11-08 — Projects and versioned workspaces with role checks (Go gateway)
+- **Type:** hardening (new feature built with its controls), plus a patch to ZIP export naming
+- **CVE / CWE / advisory:** CWE-639 (object-level authorization), CWE-269 and NIST AC-6 (roles), CWE-22, CWE-41, CWE-67, CWE-73 (paths and device names), CWE-176 and CWE-178 (Unicode and case collisions), CWE-362 (lost updates), CWE-400 and CWE-770 (limits), CWE-636 (fail closed). No CVE.
+- **Severity:** not scored. New routes. The export-naming patch fixes a low-impact defect from 2026-11-08 (slice B): `NUL.tar.gz` was not prefixed and names differing only by `ſ`/`s` or the Kelvin sign were not made unique, so extracting such an export on Windows or macOS could fail or overwrite one entry with another inside the extraction folder. No path could leave the folder.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/projects.go`, `projects_api.go`, `portable_names.go` (new), `artifacts_api.go`, `attachments.go`, `uploads_api.go`, `server.go`, `metrics.go`; tests `gateway_test.go`, `shared_test.go`.
+- **What changed:**
+  - Every project route checks owner or membership (others get 404) and the role under the store lock; only existing user keys can be members.
+  - Workspace records belong to the pseudo-owner `project:<id>`, which no key can hold, so `/v1/files` cannot read or delete them. Commits clone only the caller's own available files.
+  - Paths pass an allow-list grammar, device names are judged as Windows judges them, collisions are found with a fold key that combines lower-casing and Unicode simple folding, and letters with a second canonical spelling are refused, so every manifest can be materialized on Linux, macOS and Windows.
+  - `base_version` optimistic concurrency on commit and restore; restore reads and re-validates its snapshot under the store lock; snapshot files are re-validated on every read; records are deleted only when no manifest or snapshot lists them.
+  - Caps on projects, members, files, snapshots, sessions, changes and string fields; workspace bytes are charged to the project owner's quota with rollback; corrupt project files stop start-up.
+- **Why it is secure now:** OWASP API Security Top 10 2023 API1, API3 (members visible to the owner only) and API4; OWASP ASVS V4.1, V4.2, V12.3; NIST SP 800-53 AC-3, AC-6, SI-7, SI-10, AU-2, AU-3. Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Members are API keys, not web users; the web app does not use projects until per-user keys exist (MASTER-TODO section 7).
+  - No ownership transfer; a deleted owner key leaves a project only an operator can remove.
+  - Names with combining marks are refused rather than normalized (no Unicode normalization tables added).
+  - Per-replica storage, as for uploads.
+- **Dependencies & CVE status:** standard library only; `go.mod` unchanged. Live `govulncheck` not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** `go test -race ./...` with the hostile-input tests and mutation checks listed in the changelog.
+
 ## 2026-11-08 — Scripted, verified backup and restore of stack volumes
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-22 / CWE-59 (path traversal and link following on restore), CWE-732 (permissions of backups holding keys), CWE-345 (unverified restore data). No CVE.

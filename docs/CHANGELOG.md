@@ -1,3 +1,24 @@
+## 2026-11-08 - Go gateway: projects, versioned workspaces and snapshots
+
+### Added
+- Projects (`/v1/projects`): an owner plus members with the role `editor` or `viewer`; a key that is not a member gets 404. Documented in [features/projects-and-workspaces.md](features/projects-and-workspaces.md).
+- Versioned workspaces: `POST /v1/projects/{id}/workspace/commit` applies adds (`file_id`), copies or renames (`copy_from`) and deletes together, only on the current `base_version` (409 `version_conflict` otherwise). Files are copied into records owned by the project, which `/v1/files` cannot reach. List and read with `GET /v1/projects/{id}/workspace`, `.../workspace/files` and `.../workspace/files/{path}` (`?download=1` or `HEAD` for content, with Range and ETag).
+- Snapshots (`POST`, `GET .../snapshots`, `DELETE .../snapshots/{id}`), restore (`POST .../restore`, version-checked) and project ZIP exports (`POST .../exports`, current version or a snapshot, workspace paths kept as entry names).
+- Sessions inside a project (`POST`, `GET .../sessions`, `GET /v1/sessions/{id}`); records only until agent runs (slice E).
+- Workspace path rules: relative allow-list grammar; Windows device names refused as Windows judges them (`nul.tar.gz`, `CON .txt`, `COM¹`); no two paths that collide on a case-insensitive file system; no Unicode letters that have a second equivalent spelling.
+- Metrics and access-log route class `projects` for `/v1/projects*` and `/v1/sessions/*`.
+
+### Changed
+- The per-key upload quota also counts the workspace records of projects the key owns (also when an editor commits).
+- ZIP export entry names and the `SHA256SUMS` name are now made unique with the same case folding as workspace paths (catches `ſ`/`s` and the Kelvin sign, which lower-casing missed), and a Windows device name is judged by the text before the first dot (`NUL.tar.gz` was not prefixed before). `COM0`, `LPT0` and `COM¹`-`COM³`, `LPT¹`-`LPT³` were added to the device list.
+- Stored upload filenames replace letters that have a second equivalent spelling (for example the Angstrom sign) with `_`.
+- Gateway tests use a temporary directory for attachments and workspaces; before, tests that did not set them wrote to the production default `/data/...`, which also fails for a developer who is not root.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` (three runs) pass in `P2P-AI-Gateways/Go`, with 11 new tests in `projects_api_test.go`: roles and outsiders, member validation, 40 unsafe paths, case and Unicode collisions, file-versus-directory, stale versions, malformed commits, moves, quarantined sources, owner quota with rollback, snapshot reference counts and the snapshot cap, six kinds of tampered snapshot file, project exports, sessions, project delete, store reload and corrupt project files, portable-name unit cases.
+- Mutation checks: 23 of 25 seeded faults make a test fail. The two that do not are redundant layers: the `..` segment check (the trailing-dot rule also catches it) and the early version check (repeated under the store lock). An earlier survivor, a failed update left half-applied in memory, led to a new assertion; a race between restore and snapshot delete was removed by reading the snapshot under the store lock.
+- The real gateway binary on loopback with the example from the feature page, plus a viewer key: commit, snapshot, member added, rename with `copy_from`, a stale commit (409), a `nul.tar.gz` path (400), viewer download (bytes match), viewer commit (403), snapshot export (ZIP digest matched, `sha256sum -c SHA256SUMS` passed, entry `src/main.go`), restore, outsider (404); project files 0600 in 0700 directories; the gateway restarted on the saved project files.
+
 ## 2026-11-08 - Scripted backup and restore of the stack's volumes
 
 ### Added
