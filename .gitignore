@@ -40,3 +40,7 @@ deploy/peer-node/secrets/
 deploy/peer-node/gateway/
 # Public gateway TLS certificate and private key (deploy/gateway/compose.yml).
 deploy/gateway/tls/
+
+# Node Manager writes the gateway enrollment token here (a secret) next to the node's config.
+enroll.token
+*.token

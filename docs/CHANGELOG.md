@@ -23,6 +23,30 @@
 - `setup.ps1` on the maintainer's Windows 11, Windows PowerShell 5.1 and PowerShell 7: 15/15 checks each against an https stand-in with a test CA (refusals, valid run, file encoding, ACL, `docker compose config` on the written `.env`). No containers were started in that run.
 - PostgreSQL profile on Linux Docker Engine: healthy, `uid=70`, read-only root, `CapDrop [ALL]`, no published port; logins without a password or with a wrong one refused, with the secret accepted. `docker compose config -q` passes with and without the profile (the secret file is needed only when the profile runs).
 
+## 2026-11-08 - Node Manager: tray icon, start/stop, settings, enrollment token, node log
+
+### Added
+- Node Manager (`P2P-AI-Nodes/Python/p2pmanager`) can now run the node, not only watch it:
+  - **Start / Stop node** buttons. By default it runs the bundled Python node; `--node-exe PATH` runs a node of another language; `--no-node-control` keeps it view-only. `--start-node` starts the node with the manager.
+  - **Node log**: the node's output (last 2000 lines) in the dashboard.
+  - **Change settings**: a form for 16 safe settings (gateway URL, id and key, Ollama URL, mode, models, limits). It creates `node.json` on first run, keeps every other key, and is checked by the node's own validator before it is written.
+  - **Gateway enrollment token**: pasted once, saved to an owner-only `enroll.token` next to the config, never shown again.
+  - **Tray icon** (`--tray`): coloured status dot with Open dashboard, Start node, Stop node and Quit (Quit also stops the node it started). Optional packages pinned with hashes in `P2P-AI-Nodes/Python/requirements-gui.txt`.
+  - `run-node` subcommand, so one packaged executable can be both manager and node (for the installer).
+- [files/requirements-gui.md](files/requirements-gui.md): the tray dependency file, every entry, licences and update steps.
+- `P2P-AI-Nodes/Python/tests/test_manager_control.py`: 49 tests.
+
+### Changed
+- [features/node-manager.md](features/node-manager.md) and [commands/p2pmanager.md](commands/p2pmanager.md) cover the new features, options and routes; `POST` is now accepted (only with the checks below), other write methods still get 405.
+- [MASTER-TODO.md](MASTER-TODO.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) R-066, [gui-roadmap.md](gui-roadmap.md), `P2P-AI-Nodes/docs/GUI-PLAN.md`: tray app and control done; installers next.
+- `.gitignore`: `enroll.token` and `*.token`, so a token the manager saves inside a checkout is never committed.
+
+### Verification
+- `python -m pytest tests` in `P2P-AI-Nodes/Python`: 162 passed, 1 skipped. `bandit -q -r p2pmanager`: no findings (two reviewed false positives marked `nosec` with the reason). `pyflakes`: clean.
+- Browser run (Chromium via Playwright) with a real Python node, mock gateway and mock Ollama, starting from no `node.json`: an incomplete save was refused with the node's message; a complete save created the file; a short token was refused and the field cleared; a good token was saved (file 0600, not in the page); Start brought the node Online with its log visible; a save while running said to restart; Stop showed "Stopped (last exit code 0)"; 390 px width without horizontal scroll.
+- Tray: start, stop, open link and Quit (which stopped the node) driven headless with pystray's Xorg backend under Xvfb. The icon itself was not drawn (no tray host there); to be checked on Windows with the installer.
+- `pip-audit 2.10.1` (PyPI advisory data) on pystray 0.19.5, Pillow 13.0.0, six 1.17.0, python-xlib 0.33: no known vulnerabilities. `pip install --require-hashes -r requirements-gui.txt` succeeds in a fresh virtual environment.
+
 ## 2026-11-08 - Node Manager: local status dashboard for every node
 
 ### Added
