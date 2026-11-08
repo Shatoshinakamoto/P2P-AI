@@ -4,7 +4,8 @@ How to build and test the parts of P2P-AI that are in use today. The exact comma
 [docs/build-matrix.md](docs/build-matrix.md); this page is the overview and the order to run them in.
 
 (This page was rewritten on 2026-11-08. The old version described the "Project A / Project B" layout of October 2026,
-a Go gateway in `p2p-ai-model-network/gateway` that no longer compiles and a web app that was not yet in the repository.)
+a Go gateway in `p2p-ai-model-network/gateway` that never compiled (removed on 2026-11-08) and a web app that was not yet
+in the repository.)
 
 ```
 P2P-AI/
@@ -16,9 +17,9 @@ P2P-AI/
 └── scripts/                        # build, lint, test and Docker test runners
 ```
 
-Not built any more: `p2p-ai-model-network/gateway` (legacy Go gateway, does not compile, excluded from
-`scripts/test-all.*` and CI). The legacy worker in `p2p-ai-model-network/worker` is still unit-tested by `test-all`. Both
-are due for removal or porting, see [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 13.
+Removed: `p2p-ai-model-network/gateway` (legacy Go gateway that never compiled; deleted on 2026-11-08). The legacy
+worker in `p2p-ai-model-network/worker` is still unit-tested by `test-all` and CI; porting it is open in
+[docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 13.
 
 ---
 

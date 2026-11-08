@@ -17,9 +17,9 @@ Immediate objective:
 
 1. Do not silently change architectural decisions.
 2. Prefer small, testable increments.
-3. Record significant architectural decisions in `DECISIONS.md`.
-4. Keep `TODO.md` synchronized with implementation progress.
-5. Keep `ROADMAP.md` synchronized with milestones.
+3. Record significant architectural decisions in `docs/DECISIONS.md` (one copy for the whole repository).
+4. Keep `TODO.md` and `docs/MASTER-TODO.md` synchronized with implementation progress.
+5. Keep `distributed-ai-model-network/docs/ROADMAP.md` synchronized with milestones.
 6. Keep `PROJECT_MEMORY.md` updated when durable project facts change.
 7. Treat protocol compatibility as a first-class concern.
 8. Do not put gateway/control traffic in the tensor hot path.
@@ -87,7 +87,7 @@ Another AI model should be able to continue work by reading, in order:
 
 1. `AI_INSTRUCTIONS.md`
 2. `PROJECT_MEMORY.md`
-3. `DECISIONS.md`
-4. `ROADMAP.md`
+3. `docs/DECISIONS.md`
+4. `distributed-ai-model-network/docs/ROADMAP.md` and `docs/MASTER-TODO.md`
 5. `TODO.md`
 6. relevant protocol/runtime source and tests

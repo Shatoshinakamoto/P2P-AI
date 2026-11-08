@@ -136,29 +136,37 @@ Worker B computes layers k..L-1 → final output → Gateway
 Gateway streams response to Client
 ```
 
-## Project B — Go Control Plane (Product Layer)
+## Project B — Control Plane (Gateways) and Product Layer
 
 **Purpose:** Coordinate workers, schedule jobs, expose Ollama-compatible API.
 
+(Updated 2026-11-08. This section used to list the files of the legacy gateway in `p2p-ai-model-network/gateway`,
+which never compiled and was removed; see [MASTER-TODO.md](MASTER-TODO.md) section 13.)
+
 ### Components
 
-| Component | File | Purpose |
-|-----------|------|---------|
-| Ollama Types | `types.go` | Chat/Generate/Tags request/response types |
-| Adapter Interface | `adapter.go` | `Adapter` + `MultiAdapter` fallback |
-| LocalOllama Adapter | `local.go` | Forwards to local Ollama HTTP instance |
-| HTTP Handlers | `handler.go` | `/api/chat`, `/api/generate`, `/api/tags` |
-| Gateway Main | `cmd/gateway/main.go` | Gateway server entry point |
-| Scheduler | `gateway/internal/scheduler/scheduler.go` | Affinity/cap/eviction placement |
-| Worker Policy | `worker/internal/policy/policy.go` | Digest allowlist, model cap, limits |
-| Control Proto | `protocol/proto/p2p/v1/control.proto` | gRPC+Protobuf control schema |
+| Component | Where | Purpose |
+|-----------|-------|---------|
+| Reference gateway | `P2P-AI-Gateways/Go/internal/gateway/` (`server.go`, `core.go`, `config.go`) | Ollama-compatible and OpenAI-compatible API, API keys, rate limits, node registry, tier routing |
+| Gateway entry point | `P2P-AI-Gateways/Go/cmd/gateway/main.go` | Reads `GATEWAY_*` settings and starts the server |
+| Other gateway languages | `P2P-AI-Gateways/Python`, `TypeScript`, `Rust` | Same API and rules as Go ([SPEC.md](../P2P-AI-Gateways/SPEC.md)) |
+| Plan signing | `P2P-AI-Gateways/Go/internal/gateway/plan_sign.go` | Signed execution plans for the sharded runtime |
+| Metrics, logs, shared state | `metrics.go`, `logging.go`, `shared*.go` | `/metrics`, structured logs, Redis-backed limits and keys |
+| Peer nodes | `P2P-AI-Nodes/<Language>/` | Compute suppliers that register with a gateway and serve models |
+| Worker policy | `p2p-ai-model-network/worker/internal/policy/policy.go` | Digest allowlist, model cap, limits (legacy layout, still tested) |
+| Control proto | `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto` | Draft gRPC+Protobuf control schema (not linted yet) |
+| Web app | `p2p-ai-model-network/web/` | User-facing website and admin pages |
 
 ### Key Design Decisions
 
-- **ADR-011:** Languages chosen per subsystem (Go for gateway/worker, C++ for adapters, TypeScript for web)
-- **ADR-012:** Two projects (C++ runtime + Go control plane)
-- **ADR-013:** Fail-closed verification until real crypto wired
+The full list is in [DECISIONS.md](DECISIONS.md) (one copy for the whole repository since 2026-11-08).
+
+- **ADR-011:** C++ runtime and data plane first
+- **ADR-012:** Two projects, languages chosen per subsystem
+- **ADR-013:** Fail-closed verification until real crypto is wired
 - **ADR-014:** Ollama-compatible API facade; fork only as last resort
+- **ADR-015:** Compression is optional and configurable, never needed for correctness
+- **ADR-016:** Request and model distribution before distributed model execution
 
 ### Execution Modes
 

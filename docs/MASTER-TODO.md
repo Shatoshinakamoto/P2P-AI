@@ -206,10 +206,10 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 ## 13. Clean-up of legacy code
 
-- [ ] Legacy `p2p-ai-model-network/gateway` does not compile: remove it or keep it clearly excluded. (REQUIREMENTS R-063)
-- [ ] Move the web app, worker and C++ runtime out of the legacy folders (`<Project>/<Language>/` convention). (REQUIREMENTS R-063; README.md)
-- [ ] Project B leftovers: `control.proto` (never linted), uncompiled worker policy and gateway schedulers. Port what is useful into the canonical Go code, then delete. (p2p-ai-model-network/docs/TODO.md)
-- [ ] One copy of the shared ROADMAP and DECISIONS files (today identical copies in both legacy folders). (scan finding)
+- [x] Legacy `p2p-ai-model-network/gateway` did not compile: removed 2026-11-08, with every doc, script and CI comment that pointed at it. Its scheduler ideas (affinity, caps, eviction) are already items in section 6; the old code is in git history at `d3d57a6`. (REQUIREMENTS R-063)
+- [ ] Move the web app, worker and C++ runtime out of the legacy folders (`<Project>/<Language>/` convention). (REQUIREMENTS R-063; README.md) Not started on 2026-11-08 on purpose: the web app is being changed in another work stream (section 7), and a move now would conflict with it. Do it when that work has merged, in one PR that also updates the Dockerfiles, Compose files, CI paths and `scripts/*-all.*`.
+- [~] Project B leftovers: the gateway schedulers went with the legacy gateway (2026-11-08). Still open: the worker policy gate in `p2p-ai-model-network/worker` compiles and is tested in `test-all` and CI, so it stays until its rules are ported into `P2P-AI-Nodes/Go/internal/node`; `control.proto` is still the schema NODE-SPEC and SPEC refer to and has never been linted. (p2p-ai-model-network/docs/TODO.md)
+- [x] One copy of the shared ROADMAP and DECISIONS files: the two DECISIONS files (whose ADR-011 to ADR-013 disagreed) are merged into [DECISIONS.md](DECISIONS.md) with a renumbering table; the identical ROADMAP copy in `p2p-ai-model-network/docs` is removed and `distributed-ai-model-network/docs/ROADMAP.md` kept (2026-11-08).
 
 ## 14. Documentation that is out of date
 

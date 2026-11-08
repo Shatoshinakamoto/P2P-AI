@@ -10,7 +10,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [glossary.md](glossary.md) | Plain-English terms |
 | [protocol-and-api.md](protocol-and-api.md) | Ollama/OpenAI/tool-call APIs, auth, rate limits, metering, control/data plane |
 | [security-model.md](security-model.md) | Threats, controls, known vulnerabilities |
-| [features/compression.md](features/compression.md) | Compression design |
+| [features/compression.md](features/compression.md) | Compression design, and the gzip the gateways do today |
 | [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md) | Attachment lifecycle, workspace API, and agentic file I/O design |
 | [build-matrix.md](build-matrix.md) | Build/run/test per language, env vars, scans |
 | [tutorials-quickstart.md](tutorials-quickstart.md) | Run a gateway/node, join, chat, contribute |
@@ -21,6 +21,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [production-readiness.md](production-readiness.md) | Launch checklist |
 | [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) | Every requirement → owner → status → evidence |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal in the project, grouped, with the document it came from (scan of all Markdown files, 2026-11-07) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-016 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
 
 ## Reference and older docs
 
@@ -59,7 +60,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 ## Per-project docs
 
-Each project keeps `PROJECT_MEMORY`, `DECISIONS`, `ROADMAP`, `TODO`, `CHANGELOG`, `SECURITY-LOG`, `TEST_RESULTS` in its `docs/` (currently `distributed-ai-model-network/docs/` and `p2p-ai-model-network/docs/`; moving under the new project folders). Threat model: `distributed-ai-model-network/docs/THREAT-MODEL.md`. Wire protocol: `distributed-ai-model-network/protocol/protocol-v0.1.md`.
+Architecture decisions for the whole repository are in one file, [DECISIONS.md](DECISIONS.md) (merged from the two per-project copies on 2026-11-08). The sharded runtime's milestones are in `distributed-ai-model-network/docs/ROADMAP.md`. Each project keeps `PROJECT_MEMORY`, `TODO`, `CHANGELOG`, `SECURITY-LOG`, `TEST_RESULTS` in its `docs/` (currently `distributed-ai-model-network/docs/` and `p2p-ai-model-network/docs/`; moving under the new project folders). Threat model: `distributed-ai-model-network/docs/THREAT-MODEL.md`. Wire protocol: `distributed-ai-model-network/protocol/protocol-v0.1.md`.
 
 ## Handoff order
 

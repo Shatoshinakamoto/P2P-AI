@@ -1,3 +1,23 @@
+## 2026-11-08 - Legacy gateway removed; one copy of the architecture decisions
+
+### Removed
+- `p2p-ai-model-network/gateway/` (legacy Go gateway: scheduler, cluster scheduler, compression config, Ollama facade, unpinned Dockerfile). It never compiled, was excluded from `test-all` and CI, and is replaced by `P2P-AI-Gateways/`. The code is in git history at `d3d57a6`. Its feature page `p2p-ai-model-network/docs/features/ollama-integration.md` is removed with it.
+- `distributed-ai-model-network/docs/DECISIONS.md`, `p2p-ai-model-network/docs/DECISIONS.md` and `p2p-ai-model-network/docs/ROADMAP.md` (the ROADMAP was identical to the one kept in `distributed-ai-model-network/docs/`).
+
+### Added
+- [DECISIONS.md](DECISIONS.md): one list of architecture decisions for the whole repository. The two old copies agreed on ADR-001 to ADR-010 but gave ADR-011 to ADR-013 different meanings; a table at the top shows how they were merged. ADR-013 is updated with what exists today (Ed25519 verifier, mTLS transport, the stage worker's mandatory trust file). ADR-015 (compression is optional) was cited in `compression.hpp` but never written down; it is now. The old Project B ADR-013 is ADR-016.
+
+### Changed
+- Every doc, script and CI comment that pointed at the removed files: `README.md` (status line, ADR list, handoff order), `CONTRIBUTING.md`, `AI_INSTRUCTIONS.md`, `BUILD.md`, `DEPLOYMENT.md`, `NEXT_TODO.md`, `setup-p2p-network.sh` (its "start the gateway" hint now uses `P2P-AI-Gateways/Go`), `docker-compose.yml` and `.github/workflows/ci-cd.yml` (comments only), `scripts/test-all.sh` and `.ps1` (comments only), [architecture.md](architecture.md) (the Project B component table now lists the real gateway files), [features/compression.md](features/compression.md) (describes the gzip the gateways really do), [production-readiness.md](production-readiness.md) (also: all four gateways publish metrics now), [SECURITY.md](SECURITY.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) (R-063), [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md), [features/ci-security-scanning.md](features/ci-security-scanning.md), `P2P-AI-Gateways/README.md`, and both legacy folders' README, docs index, TODO and memory pages. `p2p-ai-model-network/BUILD.md` is rewritten for what that folder still holds (web app, worker policy gate, draft `control.proto`, peer agent).
+- [tutorials.md](tutorials.md): Tutorial 1 (first gateway and first request) now uses `P2P-AI-Gateways/Go`; Tutorial 3 is now "Add an API Route to the Gateways"; Tutorial 7 is now "Configure Tiers and Apex Routing" with the real `GATEWAY_*` settings. All three used the removed gateway.
+- [MASTER-TODO.md](MASTER-TODO.md) section 13: legacy gateway removal and the single DECISIONS/ROADMAP copy ticked; the worker and `control.proto` leftovers marked partly done with the reason they stay; the folder move left open until the web app work has merged.
+
+### Fixed
+- `scripts/*.sh` and `setup-p2p-network.sh` are now executable in git (they were mode 644), so `scripts/test-all.sh` runs as written in `BUILD.md` instead of failing with "Permission denied". The CI jobs that call `scripts/ci-install-scanners.sh` directly (trivy, gitleaks) needed this too; CI has not run since the Actions minutes ran out, so that failure was never seen.
+
+### Verification
+- See [SECURITY-LOG.md](SECURITY-LOG.md), entry "Legacy gateway removed".
+
 ## 2026-11-08 - Prometheus metrics in the Python, TypeScript and Rust gateways
 
 ### Added
