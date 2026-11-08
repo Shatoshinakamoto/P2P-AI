@@ -220,6 +220,10 @@ var configSchema = []configSetting{
 	{"NODE_ALLOWED_PEERS", "nodes", "list", "", nil, nil, nil, "Comma-separated 40-hex peer ids allowed to attach."},
 	{"NODE_REQUIRE_APPROVAL", "nodes", "bool", "false", nil, nil, nil, "New nodes wait for admin approval before routing."},
 	{"NODE_APPROVALS_FILE", "nodes", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
+	// Scheduler (scheduler.go); the ranges match Config.Validate.
+	{"MODEL_IDLE_TTL_SEC", "nodes", "number", "900", fp(0), fp(7 * 86400), nil, "Unload a model after this long unused (a node keeps its last model); 0 = never."},
+	{"NODE_QUARANTINE_SEC", "nodes", "number", "30", fp(1), fp(86400), nil, "A node that fails 3 requests in a row gets no work for this long."},
+	{"NODE_MAX_INFLIGHT", "nodes", "integer", "0", fp(0), fp(100000), nil, "Most requests in flight per node; 0 = no cap."},
 	{"STATE_FILE", "storage", "string", "", nil, nil, nil, "Keys and usage file. Empty = in memory only."},
 	{"ATTACHMENT_DIR", "storage", "string", "/data/attachments", nil, nil, nil, "Uploaded file storage."},
 	{"WORKSPACE_DIR", "storage", "string", "/data/workspaces", nil, nil, nil, "Agent workspace storage."},

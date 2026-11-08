@@ -53,6 +53,9 @@ never calls them.
 | `LOG_FORMAT` | `text` | **Go gateway.** `text` or `json` (one JSON object per log line). See `docs/features/gateway-structured-logs.md` in the repository root. |
 | `ACCESS_LOG` | `true` | **Go gateway.** One log line per request: request id, method, route class, path (no query), status, duration, client IP, key id, error code, and for inference job id, model, node, tier and attempts. Never bodies, keys or tokens. Successful `/health` and `/metrics` are not logged. Any value other than true/false (1/0, yes/no, on/off) is a config error. |
 | `PLAN_KEY_FILE` | empty (off) | **Go gateway.** Secret. File with a dedicated Ed25519 seed (64 hex) that signs execution plans for the distributed runtime (`POST /v1/admin/plans`); created owner-only (0600) when missing, refused when group/other readable. Must differ from `NODE_KEY_FILE` by path and by key. With it set, `ID` must match `[A-Za-z0-9._:-]{1,128}` because workers pin it. See `docs/features/gateway-plan-signing.md` in the repository root. |
+| `MODEL_IDLE_TTL_SEC` | `900` | **Go gateway.** 0-604800. A model idle (no request using it) this long is released from the scheduler's memory ledger; on an attached node the gateway also sends a signed `unload_model`, except for the node's last loaded model. `0` = never. See `docs/features/gateway-scheduler.md` in the repository root. |
+| `NODE_QUARANTINE_SEC` | `30` | **Go gateway.** 1-86400. A node with 3 request failures in a row gets no work for this long; heartbeats do not end it early. |
+| `NODE_MAX_INFLIGHT` | `0` | **Go gateway.** 0-100000. Per-node cap on concurrent requests; `0` = no cap. |
 | `TLS_CERT` / `TLS_KEY` | empty | serve HTTPS directly (else terminate TLS at a proxy) |
 | `ALLOW_INSECURE_HTTP` | `false` | development-only override for plaintext on non-loopback binds; loopback HTTP remains available |
 
@@ -82,7 +85,9 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip,accelerator?}` (`accelerator` = optional informational `{vendor,backend,name,driver}`; tiering uses `vram_gb` only, never vendor) → 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
 | `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` → `{ok,cluster}` |
 | `DELETE /v1/nodes/{id}` | node token or admin | deregister |
-| `GET /v1/status` | admin | clusters, distributed, nodes (each with `vram_gb`, `ram_gb`, `cpu_cores` as routing uses them), limits |
+| `GET /v1/status` | admin | clusters, distributed, nodes (each with `vram_gb`, `ram_gb`, `cpu_cores` as routing uses them), limits. **Go gateway:** each node also has `state` (`offline`, `quarantined`, `draining`, `provisioning`, `busy`, `ready`), `devices[]` (`index`, `total_gb`, `reserved_gb`, `free_gb`), `resident_models[]` (`model`, `digest`?, `gb`, `device`, `in_use`, `idle_s`, `unloading`?), `tokens_per_s`, `failure_rate`, `served`, and `admin_state` / `quarantined_for_s` when set |
+| `POST /v1/admin/scheduler/explain` | admin | **Go gateway.** `{model}` → `{model, need_gb, candidates:[{node, cluster, state, score, components:{affinity, headroom, queue, speed, health}, resident, device, device_gb, free_after_gb, inflight, tokens_per_s, failure_rate, evicts?}], excluded:[{node, cluster, reason}], weights, order}`. Dry run: reserves nothing. 400 for a model name outside `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}` |
+| `POST /v1/admin/nodes/state` | admin | **Go gateway.** `{node, state}` with state `draining` (finish running work, no new work), `quarantined` (no work until cleared) or `ready` (clears both and any automatic quarantine) → `{node, state}`. Kept by node name, so it survives re-registration. 404 unknown node, 400 other states |
 | `GET /v1/admin/nodes/attached` | admin | **Go gateway.** Nodes on the node port: `peer_id`, `node_name`, `routed`, `claimed` hardware, `approved` and the stored approvals when approval is on. 404 when `NODE_LISTEN` is off |
 | `POST /v1/admin/nodes/approve` | admin | **Go gateway.** `{peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}` → `{approved:{...}}`. A missing limit defaults to the attached node's current claim; a node that is not attached needs all three. 409 when approval is off |
 | `DELETE /v1/admin/nodes/approved/{peer_id}` | admin | **Go gateway.** Revokes; the node leaves routing at once. 404 when there is no approval |
@@ -103,7 +108,7 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `POST /api/pull` | admin | **Go and Python gateways** (Python: `local` only). `{model, digest?, peer_ids?, local?}`: signed `load_model` to attached peers and/or local Ollama pull with digest check (a mismatching model is kept out of routing and deleted; `digest_mismatch_not_removed` when the delete fails); one at a time (409) → `{status, results[]}` |
 | `POST /v1/chat/completions` | key | OpenAI-compatible, `stream` SSE, `tools`, `tool_calls`, `role:"tool"`. **Go gateway:** optional `requirements` `{languages?:["python>=3.12"], tools?, os?, distro?, arch?, mcp_toolkit?}` (also on `/api/chat`, `/api/generate`) routes only to peers whose record meets all of them; 503 when none does, 400 for an unknown key or bad value |
 | `POST /api/chat` · `POST /api/generate` | key | Ollama-compatible, NDJSON streaming, `tools` |
-| `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}` |
+| `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}`. **Go gateway:** with the admin key also `schedule`, the score breakdown of the node that served the job (not shown to the job owner) |
 
 Errors: `/v1/*` → `{"error":{"message","type","code"}}`; `/api/*` → `{"error":"msg"}`.
 **Go gateway:** every response carries `X-Request-Id` (gateway-generated, `req-` + 16 hex); the same id is in the access log and is sent to HTTP nodes. A client's own `X-Request-Id` is never echoed or forwarded; when it matches `[A-Za-z0-9._:-]{1,64}` it is logged as `client_request_id`.
@@ -116,6 +121,10 @@ Nodes are assigned to the highest cluster whose `min_vram_gb` ≤ node VRAM (CPU
 models include it (or list is empty) and its VRAM (RAM×0.8 for CPU) ≥ the model estimate
 (`params_b*0.6+1` GB parsed from the tag, else 4 GB, `-cloud` tags 0).
 * `climb`: candidates ordered by tier then in-flight load; first success wins; connection/5xx before first byte escalates.
+  **Go gateway:** inside a tier, candidates are ordered by the scheduler score (model already resident, free memory on
+  the chosen GPU, queue, measured tokens/s, failure rate), a model must fit on one GPU of one node (never summed across
+  GPUs or peers), memory is reserved atomically right before each request is sent, and draining or quarantined nodes are
+  skipped. See `docs/features/gateway-scheduler.md` in the repository root.
 * `tiered`: each lower tier with an online node receives a *compressed* context and returns short notes
   (`num_predict` 128, no tools); the apex (or highest available) tier gets the original messages plus the notes
   (marked untrusted) and produces the final answer.
