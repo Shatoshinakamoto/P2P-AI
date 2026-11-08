@@ -1,3 +1,17 @@
+## 2026-11-08 - Node Manager: local status dashboard for every node
+
+### Added
+- `P2P-AI-Nodes/Python/p2pmanager`: a read-only dashboard for a running node of any language. `python -m p2pmanager --config node.json` serves a page on `127.0.0.1:8095` showing whether the node runs and is registered, its peer id, mode, loaded models, hardware, job counters and the `node.json` settings (key and token files by path only). It reads only the node's loopback `/healthz` and `/status` (NODE-SPEC section 9). Standard library only. Documented in [features/node-manager.md](features/node-manager.md) and [commands/p2pmanager.md](commands/p2pmanager.md).
+- `P2P-AI-Nodes/Python/tests/test_manager.py`: 39 tests, including non-loopback addresses, redirects, oversized and hostile status bodies, DNS rebinding, token reuse and expiry, path traversal, refused methods, and checks that key and token contents never appear in any response.
+
+### Changed
+- [gui-roadmap.md](gui-roadmap.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) R-066, [MASTER-TODO.md](MASTER-TODO.md) section 5, `P2P-AI-Nodes/docs/GUI-PLAN.md`, `P2P-AI-Nodes/README.md` and `P2P-AI-Nodes/Python/README.md`: the dashboard is done; the tray app, start/stop, config editor and installers are next.
+
+### Verification
+- `python -m pytest tests` in `P2P-AI-Nodes/Python`: 113 passed, 1 skipped (the real-Ollama test). `bandit -r p2pmanager` and `pyflakes`: no findings.
+- Browser check per node language: Python, Go and TypeScript nodes show Online with every field; the Rust node shows "Running (registration not reported)" because its `/status` sends only peer id, mode and version (node gap, not fixed here). C++ not run (build downloads blocked in the cloud environment).
+- Browser check (Chromium via Playwright): a real Python node against the mock gateway and mock Ollama, then the manager. The page showed Online, the peer id, hardware and config, no console errors, in light and dark mode and at 390 px width without horizontal scroll. A reused sign-in link got 403. After stopping the node the page showed "Node not running" within one poll and cleared the node fields.
+
 ## 2026-11-08 - Legacy gateway removed; one copy of the architecture decisions
 
 ### Removed
