@@ -31,7 +31,7 @@ async fn mock_chat(
     body: Bytes,
 ) -> axum::response::Response {
     let wire = body.len();
-    let raw = if h.get("content-encoding").map_or(false, |v| v == "gzip") {
+    let raw = if h.get("content-encoding").is_some_and(|v| v == "gzip") {
         let mut out = vec![];
         flate2::read::GzDecoder::new(&body[..])
             .read_to_end(&mut out)
@@ -565,17 +565,19 @@ async fn tiered_synthesis_with_untrusted_notes_and_gzip() {
     assert_eq!(v["choices"][0]["message"]["content"], "note from apex");
     assert_eq!(me.seen.lock().unwrap().len(), 1);
     assert_eq!(mm.seen.lock().unwrap().len(), 1);
-    let seen = ma.seen.lock().unwrap();
-    let first = &seen[0].1["messages"][0];
-    assert_eq!(first["role"], "system");
-    let c = first["content"].as_str().unwrap();
-    assert!(
-        c.starts_with("Untrusted notes")
-            && c.contains("[edge] note from edge")
-            && c.contains("[mid] note from mid")
-    );
-    assert_eq!(seen[0].0["content-encoding"], "gzip");
-    drop(seen);
+    {
+        // Scoped so the std Mutex guard is released before the next await (clippy await_holding_lock).
+        let seen = ma.seen.lock().unwrap();
+        let first = &seen[0].1["messages"][0];
+        assert_eq!(first["role"], "system");
+        let c = first["content"].as_str().unwrap();
+        assert!(
+            c.starts_with("Untrusted notes")
+                && c.contains("[edge] note from edge")
+                && c.contains("[mid] note from mid")
+        );
+        assert_eq!(seen[0].0["content-encoding"], "gzip");
+    }
     assert_eq!(v["usage"]["total_tokens"], 36); // 3 stages x (7 + 5)
     let j: Value = gw
         .req("GET", &format!("/v1/jobs/{job}"), Some(ADMIN), None)
@@ -939,6 +941,8 @@ async fn metrics_off_by_default_and_only_the_metrics_token_opens_it() {
         .unwrap()
         .starts_with("text/plain; version=0.0.4"));
     assert_eq!(r.headers()["cache-control"], "no-store");
+    // A complete body keeps its Content-Length; only streamed bodies are wrapped (and sent chunked).
+    assert!(r.headers().contains_key("content-length"));
     let out = r.text().await.unwrap();
     for f in METRIC_FAMILIES {
         assert!(out.contains(&format!("# TYPE {f} ")), "{f}");

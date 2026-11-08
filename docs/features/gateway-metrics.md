@@ -94,7 +94,7 @@ None added in any language. Each gateway writes the exposition format with its o
 | TypeScript | `P2P-AI-Gateways/TypeScript/src/metrics.ts` | none (Node.js built-ins) |
 | Rust | `P2P-AI-Gateways/Rust/src/metrics.rs` | Rust standard library; the body wrapper in `server.rs` uses `futures-util`, already a dependency |
 
-How each one measures a streamed response until its end: Go wraps the response writer; Python and TypeScript record after the handler returns, which for a stream is after its last chunk; Rust attaches a guard to the response body that records when the body has produced its last chunk, or when the client goes away.
+How each one measures a streamed response until its end: Go wraps the response writer; Python and TypeScript record after the handler returns, which for a stream is after its last chunk; Rust counts a response with a known length at once and, for a streamed one, attaches a guard to the body that records when the body has produced its last chunk, or when the client goes away.
 
 ## 6. Limitations and known risks
 * Metrics are per replica. Scrape every replica, and aggregate in queries.

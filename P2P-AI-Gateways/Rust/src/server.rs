@@ -508,7 +508,10 @@ impl Drop for RequestObservation {
 }
 
 /// Wrap a response body so its request is counted when the body is finished (see `RequestObservation`).
+/// A body whose full length is already known (every JSON and HTML response) is complete here, so it is counted
+/// at once and keeps its Content-Length; only streamed bodies are wrapped.
 fn observed(g: &Arc<Gateway>, route: &'static str, started: Instant, resp: Response) -> Response {
+    use axum::body::HttpBody;
     use futures_util::StreamExt;
     let (parts, body) = resp.into_parts();
     let obs = RequestObservation {
@@ -517,6 +520,10 @@ fn observed(g: &Arc<Gateway>, route: &'static str, started: Instant, resp: Respo
         status: parts.status.as_u16(),
         started,
     };
+    if body.size_hint().exact().is_some() {
+        drop(obs); // records now
+        return Response::from_parts(parts, body);
+    }
     // The second stream yields nothing: polling it (after the body's last chunk) drops the observation. If the
     // client disconnects first, the observation is dropped together with the unpolled stream.
     let finish = futures_util::stream::unfold(Some(obs), |obs| async move {
@@ -741,7 +748,7 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             let k = g.keys.authenticate(&tok);
             let n = g.reg.get(id);
             let by_tok = g.reg.by_token(&tok);
-            let admin = k.map_or(false, |k| k.role == "admin");
+            let admin = k.is_some_and(|k| k.role == "admin");
             if !admin && !(n.is_some() && by_tok.map(|x| x.id) == n.map(|x| x.id)) {
                 g.auth_failed(ip);
                 return Err(err(401, "not authorised", "unauthenticated"));
@@ -1088,8 +1095,7 @@ fn as_i64(v: Option<&Value>) -> i64 {
 fn plan(g: &Gateway, c: &Canon, mode: &str, cluster_hdr: &str) -> (Vec<Node>, Vec<Node>) {
     let need = model_vram_gb(&c.model, &g.cfg.model_vram_gb);
     let cands = g.reg.candidates(&c.model, need);
-    let mut use_dist =
-        cluster_hdr == "distributed" || g.cfg.distributed_models.iter().any(|m| *m == c.model);
+    let mut use_dist = cluster_hdr == "distributed" || g.cfg.distributed_models.contains(&c.model);
     if !use_dist && cands.is_empty() && !g.reg.distributed(&c.model).is_empty() {
         use_dist = true;
     }
@@ -1208,7 +1214,7 @@ impl StreamOut {
                     self.write(self.oai(json!({"content": piece}), Value::Null))
                         .await?;
                 }
-                if self.n % 16 == 0 {
+                if self.n.is_multiple_of(16) {
                     self.write(self.status()).await?;
                 }
             }
@@ -1442,13 +1448,16 @@ impl Gateway {
                         break 'read;
                     }
                 };
-                while let Some(pos) = buf.iter().position(|b| *b == b'\n').or(if more {
-                    None
-                } else if buf.is_empty() {
-                    None
-                } else {
-                    Some(buf.len())
-                }) {
+                while let Some(pos) =
+                    buf.iter()
+                        .position(|b| *b == b'\n')
+                        .or(if more || buf.is_empty() {
+                            // More data may still arrive, or nothing is left: no final unterminated line yet.
+                            None
+                        } else {
+                            Some(buf.len())
+                        })
+                {
                     let line: Vec<u8> = buf.drain(..pos.min(buf.len())).collect();
                     if !buf.is_empty() {
                         buf.remove(0);

@@ -17,7 +17,7 @@ test covers it and the test was run on a named machine (the NEXT_TODO truth rule
 
 - [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) was merged on 2026-11-08: `main` (`72c1954`) builds again and has the bridge-less layout, Docker-verified with all five node languages.
 - Next on top of it (2026-11-08): admin approval of nodes with approved hardware limits, and node images that report their real hardware (PR #38, merged). See section 1.
-- Then (2026-11-08): structured logs and request ids in the Go gateway (section 8), gateway-signed execution plans for the distributed runtime (section 10), and four out-of-date docs rewritten (section 14). PR #39, Docker-verified on the maintainer's PC with all five node images (193/0 each) and the plan-signing checks in the gateway image (8/0).
+- Then (2026-11-08): structured logs and request ids in the Go gateway (section 8), gateway-signed execution plans for the distributed runtime (section 10), and four out-of-date docs rewritten (section 14). PR #39 (merged), Docker-verified on the maintainer's PC with all five node images (193/0 each) and the plan-signing checks in the gateway image (8/0).
 - First passing real-Ollama Docker run: `python scripts/p2p.py docker-p2p --model llama3.2:1b`, 201 PASS / 0 FAIL, on the maintainer's Windows 11 / Docker Desktop host (run 5). Path: gateway → NodeBridge → Python node → provider-local Ollama, with network-isolation, outage and recovery checks and the authenticated web smoke.
 - The Go gateway now accepts nodes directly on its own node port (built-in node attachment, commit `34121eb`). Tested with unit tests, a local run of the real gateway binary with all five real node binaries, and Docker with each of the five node images (189/0 each, 2026-11-07).
 - GitHub Actions minutes are used up (2026-11-02). Every test run is manual, on the maintainer's machine.
@@ -215,18 +215,12 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 Found in the scan. Each one states something the code no longer matches:
 
-- [ ] `docs/tutorials-quickstart.md`: says the Python node has no real model execution and that `/v1/chat/completions` and tool calls are not implemented. Both exist.
-- [ ] `docs/tutorials.md` Tutorial 6: says the worker daemon is not implemented. Five node implementations exist.
-- [ ] `docs/commands.md`: describes planned `ollama-p2p-gateway` CLI binaries that do not exist; it should describe the real commands or be marked as a design.
-- [ ] `docs/build-matrix.md`: Python node and gateway rows point at old paths and say tests are pending.
 - [x] `BUILD.md`: rewritten 2026-11-08 for the current layout (prerequisites, `build-all`/`test-all`, one component, Docker test, checklist).
 - [x] `docs/architecture.md` "Not Included (TODO)" and `docs/network-api.md` ("429 rate limited (future)"): scope lists rewritten against `main`, and 429 described as it works today (2026-11-08).
 - [x] `docs/tutorials-quickstart.md`: rewritten 2026-11-08 (Docker quick test, gateway without Docker, joining as a supplier, web, API, troubleshooting).
 - [x] `docs/tutorials.md` Tutorial 6: rewritten 2026-11-08 with the real peer-node steps.
 - [x] `docs/commands.md`: now starts with the commands that exist today; the planned CLI is marked as a design (2026-11-08).
 - [x] `docs/build-matrix.md`: rewritten 2026-11-08 from every component's README; the made-up gateway variables are gone.
-- [ ] `BUILD.md`: the Project A/B checklists refer to the legacy tree.
-- [ ] `docs/architecture.md` "Not Included (TODO)" and `docs/network-api.md` ("429 rate limited (future)"): several items are done.
 - [x] `P2P-AI-Gateways/SPEC.md`: linked to `docs/ROADMAP.md`, which does not exist; now points at the root `docs/platform-roadmap.md` and `docs/MASTER-TODO.md` (2026-11-07).
 - [x] `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 risk is recorded as closed (`zod ^4.6.7` in `web/package.json`, 2026-11-08).
 - [x] `docs/REQUIREMENTS_TRACEABILITY.md` header: now records the green CI run (2026-11-02) and the Docker pass (2026-11-07); checked 2026-11-08.

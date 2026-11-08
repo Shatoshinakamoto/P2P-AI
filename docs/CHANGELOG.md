@@ -5,10 +5,12 @@
 
 ### Changed
 - [features/gateway-metrics.md](features/gateway-metrics.md), `P2P-AI-Gateways/SPEC.md` (the `METRICS_TOKEN` row and a new `GET /metrics` endpoint row), `P2P-AI-Gateways/.env.example`, the Python, TypeScript and Rust READMEs, the docs index and [MASTER-TODO.md](MASTER-TODO.md) section 3.
-- The Rust gateway now sends every response body chunked, because the body is wrapped so a streamed response is counted when it ends. Clients see no other difference; the existing e2e tests pass unchanged.
+
+### Fixed
+- Rust gateway: `cargo clippy --all-targets -- -D warnings` is clean again with Rust 1.97 (10 style findings in older code, no behaviour change), so `scripts/lint-all.sh` no longer stops at the Rust step.
 
 ### Verification
-- Python 35 passed / 1 skipped, TypeScript 24/24, Rust 21/21 e2e plus 3 unit tests, `cargo fmt --check` clean (cloud Linux container, 2026-11-08). Details and mutation checks in [SECURITY-LOG.md](SECURITY-LOG.md).
+- Python 35 passed / 1 skipped, TypeScript 24/24, Rust 21/21 e2e plus 3 unit tests, `cargo clippy -D warnings` clean, `cargo fmt --check` clean (cloud Linux container, 2026-11-08). Rust tests also pass with Rust 1.88, the Docker image's version. Details and mutation checks in [SECURITY-LOG.md](SECURITY-LOG.md).
 
 ## 2026-11-08 - To-do list split into work streams; four more out-of-date docs fixed
 
