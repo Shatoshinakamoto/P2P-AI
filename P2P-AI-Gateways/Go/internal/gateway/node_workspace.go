@@ -1,0 +1,504 @@
+// node_workspace.go copies a project's workspace onto an attached Go node (MASTER-TODO
+// section 4, slice D1; guide docs/features/node-workspace-sync.md; design record
+// docs/features/files-workspaces-agents-mcp-design.md).
+//
+//	POST /v1/projects/{id}/workspace/sync   start (or confirm) a copy of the current version  (editor)
+//	GET  /v1/projects/{id}/workspace/sync   state of the last copy                            (viewer)
+//	GET  /v1/node/files/{file_id}           node listener: content of one granted file        (attached node)
+//
+// How it works: the gateway sends the node a signed workspace_materialize command that lists
+// every file as {path, sha256, bytes, file_id} plus a random fetch grant. The node downloads
+// each file it does not already hold from the node listener with its session token and the
+// grant, checks size and SHA-256 against the signed list, builds the tree in a fresh folder
+// and swaps it in. It answers with a digest of the manifest it built, which the gateway
+// compares with its own.
+//
+// Inputs / trust boundaries: project routes carry a user API key (role checked under the
+// project store lock); the fetch route is called by an attached node (session token) and is
+// untrusted input; node results are untrusted and are checked against what was sent.
+//
+// SECURITY controls:
+//   - Off by default (GATEWAY_WORKSPACE_SYNC): workspace files leave the gateway for a
+//     contributor's machine, so an operator must opt in (CISA Secure by Design defaults).
+//   - Role checks: editors start a copy, viewers read its state (OWASP API1/API5, NIST AC-3).
+//   - Least privilege for nodes: a grant names one peer, one project's records and the exact
+//     file ids of one command, and expires; any other id answers 403 (CWE-639, NIST AC-6).
+//     Only a hash of the grant is kept. Fetches per grant are capped (CWE-770).
+//   - Integrity: digests and sizes travel in the Ed25519-signed command; the node verifies
+//     every byte and the gateway verifies the node's manifest digest (NIST SI-7).
+//   - Only approved, online peers that advertise the feature and whose limits fit are chosen;
+//     one copy per project and a global cap on concurrent copies (CWE-770).
+//   - Node error text is never shown to users; only codes from a fixed list are (CWE-209).
+//   - Starts, results and grant refusals are logged with ids and counts only (NIST AU-2,
+//     AU-3, CWE-532).
+//
+// Dependencies: Go standard library only.
+package gateway
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"regexp"
+	"sort"
+	"strconv"
+	"sync"
+	"time"
+)
+
+const (
+	// workspaceSyncFeature is the capability a node advertises under "workspace.features".
+	workspaceSyncFeature = "sync_v1"
+	// syncTimeout bounds one copy end to end, and with it the grant's lifetime.
+	syncTimeout = 15 * time.Minute
+	// maxSyncFiles and maxConcurrentSyncs bound one command and the gateway's goroutines.
+	maxSyncFiles       = 10000
+	maxConcurrentSyncs = 16
+	// minFetchRate is the slowest download the fetch route waits for (bytes per second).
+	minFetchRate = 64 << 10
+)
+
+// syncPollInterval is how often a running copy checks that its node is still online (a
+// variable so tests can shorten it).
+var syncPollInterval = 5 * time.Second
+
+var (
+	nodeFileRe   = regexp.MustCompile(`^/v1/node/files/([0-9a-f]{32})$`)
+	grantTokenRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	// syncErrorCodes are the node error codes shown to users; anything else is "node_error".
+	syncErrorCodes = map[string]bool{"invalid_argument": true, "resource_exhausted": true, "permission_denied": true,
+		"data_loss": true, "unavailable": true, "aborted": true, "internal": true}
+)
+
+// syncRef is one file of a materialize command.
+type syncRef struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+	Bytes  int64  `json:"bytes"`
+	FileID string `json:"file_id"`
+}
+
+// fetchGrant lets one peer read the listed records of one project until it expires.
+type fetchGrant struct {
+	peerID  string
+	owner   string             // record owner, "project:<id>"
+	files   map[string]syncRef // file id -> ref
+	expires time.Time
+	fetches int
+}
+
+// projectSync is the state of a project's last copy to a node.
+type projectSync struct {
+	PeerID      string
+	WorkspaceID string
+	Version     int64
+	Manifest    string // manifest digest the node must report
+	State       string // pending | ready | failed
+	Error       string
+	Files       int
+	Bytes       int64
+	Fetched     int
+	Reused      int
+	StartedAt   int64
+	FinishedAt  int64
+	// session is the hash of the node session the copy was sent on (never shown). A node that
+	// authenticates again may have restarted with an empty workspace folder (a tmpfs, say),
+	// so a copy counts as present only while that session lasts.
+	session string
+}
+
+// workspaceSyncState holds grants and per-project copy state. Lock order: mu may be held
+// while taking nodeAttach.mu, never the other way round.
+type workspaceSyncState struct {
+	mu       sync.Mutex
+	grants   map[string]*fetchGrant  // sha256(grant token) -> grant
+	projects map[string]*projectSync // project id -> last copy
+	pending  int
+}
+
+// nodeWorkspaceID is the workspace id a project gets on every node (stable, so a node can
+// reuse unchanged files on the next copy).
+func nodeWorkspaceID(projectID string) string { return "prj-" + projectID }
+
+// manifestDigest is the digest both sides compute over a sorted file list: for each file,
+// path, sha256 and decimal size, each followed by a newline. Paths never contain newlines
+// (validWorkspacePath refuses control characters).
+func manifestDigest(refs []syncRef) string {
+	h := sha256.New()
+	for _, r := range refs {
+		io.WriteString(h, r.Path+"\n"+r.SHA256+"\n"+strconv.FormatInt(r.Bytes, 10)+"\n")
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// syncView is the JSON form of a copy's state.
+func syncView(pid string, s *projectSync) Map {
+	if s == nil {
+		return Map{"object": "workspace.sync", "project_id": pid, "state": "none"}
+	}
+	m := Map{"object": "workspace.sync", "project_id": pid, "state": s.State, "peer_id": s.PeerID,
+		"workspace_id": s.WorkspaceID, "version": s.Version, "file_count": s.Files, "bytes": s.Bytes,
+		"started_at": s.StartedAt}
+	if s.State != "pending" {
+		m["finished_at"] = s.FinishedAt
+		m["files_fetched"], m["files_reused"] = s.Fetched, s.Reused
+	}
+	if s.Error != "" {
+		m["error"] = s.Error
+	}
+	return m
+}
+
+// workspaceLimits reads the limits a peer advertises; ok is false when it cannot sync.
+// Caller holds a.mu. The values are node claims, clamped to sane ranges.
+func workspaceLimits(p *attachedPeer) (maxFiles int, maxBytes, maxFile int64, ok bool) {
+	ws, _ := p.caps["workspace"].(Map)
+	feats, _ := ws["features"].([]any)
+	for _, f := range feats {
+		if f == workspaceSyncFeature {
+			ok = true
+		}
+	}
+	maxFiles = int(clampNum(ws["max_files"], maxSyncFiles))
+	maxBytes = int64(clampNum(ws["max_bytes"], 1<<40))
+	maxFile = int64(clampNum(ws["max_file_bytes"], 1<<40))
+	return maxFiles, maxBytes, maxFile, ok && maxFiles > 0 && maxBytes > 0 && maxFile > 0
+}
+
+// handleWorkspaceSync serves POST and GET /v1/projects/{id}/workspace/sync.
+func (g *Gateway) handleWorkspaceSync(w http.ResponseWriter, r *http.Request, k *APIKey, id string) *apiErr {
+	if g.attach == nil || !g.Cfg.WorkspaceSync {
+		return newErr(503, "workspace sync is not enabled on this gateway", "service_unavailable")
+	}
+	pr, role, err := g.projects.Get(k.ID, id)
+	if err != nil {
+		return projectErr(err)
+	}
+	a := g.attach
+	offline := time.Duration(g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
+	if r.Method == http.MethodGet {
+		a.wsync.mu.Lock()
+		defer a.wsync.mu.Unlock()
+		var cp *projectSync
+		if s := a.wsync.projects[id]; s != nil {
+			c := *s
+			cp = &c
+			// A ready copy on a node that left or restarted may be gone: say so rather than
+			// report it as present.
+			if why := a.peerState(c.PeerID, c.session, offline); c.State == "ready" && why != "" {
+				cp.State, cp.Error = "stale", why
+			}
+		}
+		return ok(w, syncView(id, cp))
+	}
+	// SECURITY: starting a copy sends the files to a node, so it needs edit rights (AC-3).
+	if !roleAtLeast(role, roleEditor) {
+		return projectErr(errForbiddenRole)
+	}
+	refs := make([]syncRef, 0, len(pr.Files))
+	var total int64
+	for p, e := range pr.Files {
+		refs = append(refs, syncRef{Path: p, SHA256: e.SHA256, Bytes: e.Size, FileID: e.FileID})
+		total += e.Size
+	}
+	if len(refs) > maxSyncFiles {
+		return newErr(413, "too many files to copy to a node", "too_large")
+	}
+	sort.Slice(refs, func(i, j int) bool { return refs[i].Path < refs[j].Path })
+	digest := manifestDigest(refs)
+	wsID := nodeWorkspaceID(id)
+
+	// Reserve the project's slot: one copy per project, a bounded number per gateway.
+	a.wsync.mu.Lock()
+	if a.wsync.projects == nil {
+		a.wsync.projects, a.wsync.grants = map[string]*projectSync{}, map[string]*fetchGrant{}
+	}
+	prev := a.wsync.projects[id]
+	switch {
+	case prev != nil && prev.State == "pending":
+		a.wsync.mu.Unlock()
+		return newErr(409, "a copy of this project is already running", "sync_in_progress")
+	case prev != nil && prev.State == "ready" && prev.Manifest == digest && prev.Version == pr.Version &&
+		a.peerState(prev.PeerID, prev.session, offline) == "" && a.approved(prev.PeerID):
+		c := *prev
+		a.wsync.mu.Unlock()
+		return ok(w, syncView(id, &c)) // already there: nothing to send
+	case a.wsync.pending >= maxConcurrentSyncs:
+		a.wsync.mu.Unlock()
+		return newErr(503, "too many workspace copies are running; retry shortly", "busy")
+	}
+	st := &projectSync{WorkspaceID: wsID, Version: pr.Version, Manifest: digest, State: "pending",
+		Files: len(refs), Bytes: total, StartedAt: time.Now().Unix()}
+	a.wsync.projects[id] = st
+	a.wsync.pending++
+	a.wsync.mu.Unlock()
+	release := func() {
+		a.wsync.mu.Lock()
+		if a.wsync.projects[id] == st {
+			if prev != nil {
+				a.wsync.projects[id] = prev
+			} else {
+				delete(a.wsync.projects, id)
+			}
+		}
+		a.wsync.pending--
+		a.wsync.mu.Unlock()
+	}
+
+	// Pick a peer: the previous one when it still qualifies, else the least busy.
+	a.mu.Lock()
+	var best *attachedPeer
+	now := a.now()
+	for _, p := range a.peers {
+		maxFiles, maxBytes, maxFile, can := workspaceLimits(p)
+		if !can || p.node == nil || now.Sub(p.lastSeen) > offline || !a.approved(p.peerID) ||
+			len(refs) > maxFiles || total > maxBytes || largestFile(refs) > maxFile {
+			continue
+		}
+		if prev != nil && p.peerID == prev.PeerID {
+			best = p
+			break
+		}
+		if best == nil || p.active < best.active || (p.active == best.active && p.peerID < best.peerID) {
+			best = p
+		}
+	}
+	if best == nil {
+		a.mu.Unlock()
+		release()
+		return newErr(503, "no attached node can hold this workspace", "no_capacity")
+	}
+	token := randHex(32)
+	files := make(map[string]syncRef, len(refs))
+	for _, ref := range refs {
+		files[ref.FileID] = ref
+	}
+	list := make([]any, len(refs))
+	for i, ref := range refs {
+		list[i] = Map{"path": ref.Path, "sha256": ref.SHA256, "bytes": ref.Bytes, "file_id": ref.FileID}
+	}
+	body := Map{"workspace_id": wsID, "project_id": id, "version": pr.Version, "files": list,
+		"total_bytes": total, "manifest_sha256": digest, "grant": token, "origin": "public"}
+	peerID, sess := best.peerID, best.tokenHash
+	cid, ch, queued := a.enqueueLocked(best, "workspace_materialize", body, true)
+	a.mu.Unlock()
+	if !queued {
+		release()
+		return newErr(503, "the node is busy; retry shortly", "busy")
+	}
+	gh := sha256Hex([]byte(token))
+	a.wsync.mu.Lock()
+	st.PeerID, st.session = peerID, sess
+	a.wsync.grants[gh] = &fetchGrant{peerID: peerID, owner: pr.recordOwner(), files: files, expires: time.Now().Add(syncTimeout)}
+	a.wsync.mu.Unlock()
+	log.Printf("workspace sync: key %s started copy of project %s version %d (%d file(s), %d byte(s)) on peer %s",
+		k.ID, id, pr.Version, len(refs), total, peerID)
+	go a.awaitSync(id, st, peerID, sess, cid, gh, ch, offline)
+
+	a.wsync.mu.Lock()
+	c := *st
+	a.wsync.mu.Unlock()
+	send(w, 202, syncView(id, &c), nil)
+	return nil
+}
+
+// peerState reports whether a copy sent to peerID on session sess can still be counted as
+// present: "" when that session is live, "node_offline" when the peer is gone or silent, and
+// "node_restarted" when it has authenticated again since. Takes a.mu.
+func (a *nodeAttach) peerState(peerID, sess string, offline time.Duration) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	p := a.peers[peerID]
+	switch {
+	case p == nil || a.now().Sub(p.lastSeen) > offline:
+		return "node_offline"
+	case p.tokenHash != sess:
+		return "node_restarted"
+	}
+	return ""
+}
+
+// largestFile returns the size of the biggest file in refs.
+func largestFile(refs []syncRef) int64 {
+	var m int64
+	for _, r := range refs {
+		m = max(m, r.Bytes)
+	}
+	return m
+}
+
+// awaitSync waits for the node's result, checks it and records the outcome. It always
+// removes the grant and the result channel. A node that goes silent or authenticates again
+// (a restart loses the running copy) fails the copy at the next poll instead of at the
+// 15-minute deadline.
+func (a *nodeAttach) awaitSync(pid string, st *projectSync, peerID, sess, cid, grantHash string, ch chan Map, offline time.Duration) {
+	var res Map
+	reason := ""
+	deadline := time.NewTimer(syncTimeout)
+	tick := time.NewTicker(syncPollInterval)
+	defer deadline.Stop()
+	defer tick.Stop()
+wait:
+	for {
+		select {
+		case res = <-ch:
+			break wait
+		case <-deadline.C:
+			reason = "timeout"
+			break wait
+		case <-tick.C:
+			if why := a.peerState(peerID, sess, offline); why != "" {
+				reason = why
+				break wait
+			}
+		case <-a.g.stop:
+			reason = "gateway_stopping"
+			break wait
+		}
+	}
+	a.mu.Lock()
+	if p := a.peers[peerID]; p != nil {
+		delete(p.results, cid)
+	}
+	a.mu.Unlock()
+
+	if res != nil {
+		reason = checkSyncResult(res, st)
+	}
+	a.wsync.mu.Lock()
+	defer a.wsync.mu.Unlock()
+	delete(a.wsync.grants, grantHash)
+	a.wsync.pending--
+	if a.wsync.projects[pid] != st {
+		return // the project was deleted meanwhile; nothing to record
+	}
+	st.FinishedAt = time.Now().Unix()
+	if reason == "" {
+		st.State = "ready"
+		st.Fetched, st.Reused = int(clampNum(res["fetched"], maxSyncFiles)), int(clampNum(res["reused"], maxSyncFiles))
+		log.Printf("workspace sync: project %s version %d ready on peer %s (%d fetched, %d reused)", pid, st.Version, peerID, st.Fetched, st.Reused)
+		return
+	}
+	st.State, st.Error = "failed", reason
+	log.Printf("workspace sync: copy of project %s to peer %s failed: %s", pid, peerID, reason)
+}
+
+// checkSyncResult returns "" when the node built exactly the workspace that was sent, or a
+// fixed reason code.
+//
+// SECURITY: the result is untrusted; success needs the node to report the same workspace,
+// version, counts and manifest digest (NIST SI-7). Free text from the node is dropped.
+func checkSyncResult(res Map, st *projectSync) string {
+	if okv, _ := res["ok"].(bool); !okv {
+		e, _ := res["error"].(Map)
+		code, _ := e["code"].(string)
+		if !syncErrorCodes[code] {
+			code = "node_error"
+		}
+		return code
+	}
+	ws, _ := res["workspace_id"].(string)
+	ver, _ := res["version"].(float64)
+	n, _ := res["files"].(float64)
+	b, _ := res["bytes"].(float64)
+	md, _ := res["manifest_sha256"].(string)
+	if ws != st.WorkspaceID || int64(ver) != st.Version || int(n) != st.Files || int64(b) != st.Bytes || md != st.Manifest {
+		return "manifest_mismatch"
+	}
+	return ""
+}
+
+// forgetProjectSync drops a deleted project's copy state and asks the node that held the
+// copy to delete it (best effort: the node may be offline).
+//
+// TODO(security): a node that is offline when its project is deleted, or that held an older
+// copy before the project moved to another node, keeps those files, because commands are
+// not queued for absent nodes. Slice D2 adds a keep-list sent when a node attaches, so the
+// node deletes every prj- copy the gateway no longer lists (data minimization, NIST SI-12).
+func (g *Gateway) forgetProjectSync(pid string) {
+	a := g.attach
+	if a == nil {
+		return
+	}
+	a.wsync.mu.Lock()
+	st := a.wsync.projects[pid]
+	delete(a.wsync.projects, pid)
+	peer, ws := "", ""
+	if st != nil {
+		peer, ws = st.PeerID, st.WorkspaceID
+	}
+	a.wsync.mu.Unlock()
+	if peer == "" {
+		return
+	}
+	a.mu.Lock()
+	if p := a.peers[peer]; p != nil {
+		_, _, _ = a.enqueueLocked(p, "workspace_drop", Map{"workspace_id": ws, "origin": "public"}, false)
+	}
+	a.mu.Unlock()
+}
+
+// fetchFile serves GET /v1/node/files/{file_id} on the node listener.
+//
+// SECURITY: the caller must hold a live node session, and the grant from the signed command
+// must belong to that peer, be unexpired and list this exact file id (CWE-639, NIST AC-6).
+// The content is checked against the granted size and digest before it is sent, so a record
+// that changed since the command was signed is refused rather than sent.
+func (a *nodeAttach) fetchFile(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	p, e := a.session(r, ip)
+	if e != nil {
+		return e
+	}
+	m := nodeFileRe.FindStringSubmatch(r.URL.Path)
+	tok := r.Header.Get("X-P2P-Grant")
+	if m == nil || !grantTokenRe.MatchString(tok) {
+		return newErr(404, "not found", "not_found")
+	}
+	fid := m[1]
+	a.wsync.mu.Lock()
+	gr := a.wsync.grants[sha256Hex([]byte(tok))]
+	var ref syncRef
+	allowed := false
+	if gr != nil && gr.peerID == p.peerID && time.Now().Before(gr.expires) && gr.fetches < 3*len(gr.files)+16 {
+		ref, allowed = gr.files[fid]
+		gr.fetches++
+	}
+	owner := ""
+	if gr != nil {
+		owner = gr.owner
+	}
+	a.wsync.mu.Unlock()
+	if !allowed {
+		log.Printf("workspace sync: refused file %s to peer %s (no matching grant)", fid, p.peerID)
+		return newErr(403, "file not granted", "forbidden")
+	}
+	path, rec, err := a.g.AttachmentStore.ContentPath(owner, fid)
+	if err != nil {
+		return newErr(404, "file not available", "not_found")
+	}
+	if rec.SHA256 != ref.SHA256 || rec.Size != ref.Bytes {
+		return newErr(409, "file changed", "conflict")
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return newErr(404, "file not available", "not_found")
+	}
+	defer f.Close()
+	// Large files on slow links need longer than the listener's write timeout.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(60*time.Second + time.Duration(ref.Bytes/minFetchRate)*time.Second))
+	h := w.Header()
+	h.Set("Content-Type", "application/octet-stream")
+	h.Set("Content-Length", strconv.FormatInt(ref.Bytes, 10))
+	h.Set("X-Content-SHA256", ref.SHA256)
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(200)
+	if _, err := io.CopyN(w, f, ref.Bytes); err != nil {
+		// The node sees a short body and fails the copy; nothing else to do here.
+		log.Printf("workspace sync: sending file %s to peer %s stopped early", fid, p.peerID)
+	}
+	return nil
+}
