@@ -33,11 +33,18 @@ STOP_TIMEOUT_S = 10.0
 def default_node_argv(config_path):
     """Return the command that runs the bundled Python node for ``config_path``.
 
-    In a frozen (installer) build the manager executable runs the node itself through its ``run-node``
-    subcommand; from source it runs ``python -m p2pnode``.
+    In a frozen (installer) build the node is the console program ``p2pnode.exe`` (``p2pnode`` elsewhere) installed
+    next to the manager; if it is missing, the manager executable runs the node itself through its ``run-node``
+    subcommand. From source it runs ``python -m p2pnode``.
+    Security: the path is derived from the manager's own location, never from PATH or the working directory
+    (CWE-426, CWE-427).
     """
     cfg = os.path.abspath(config_path)
     if getattr(sys, "frozen", False):
+        sibling = os.path.join(os.path.dirname(os.path.abspath(sys.executable)),
+                               "p2pnode.exe" if os.name == "nt" else "p2pnode")
+        if os.path.isfile(sibling):
+            return [sibling, "--config", cfg]
         return [sys.executable, "run-node", "--config", cfg]
     return [sys.executable, "-m", "p2pnode", "--config", cfg]
 
@@ -96,8 +103,14 @@ class NodeProcess:
                 env[k] = v
             kwargs = {}
             if os.name == "nt":
-                # No console window for the node; its output goes to the log viewer instead.
-                kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
+                # Give the node its own console but keep it hidden. Its output still goes to the pipe (the log
+                # viewer), and the console programs it runs for hardware detection (nvidia-smi, PowerShell)
+                # share that hidden console instead of flashing a new window each time.
+                si = subprocess.STARTUPINFO()
+                si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                si.wShowWindow = 0  # SW_HIDE
+                kwargs["startupinfo"] = si
+                kwargs["creationflags"] = subprocess.CREATE_NEW_CONSOLE | subprocess.CREATE_NEW_PROCESS_GROUP
             try:
                 # SECURITY: argv list, shell=False, no stdin, no inherited descriptors (CWE-78).
                 self._proc = subprocess.Popen(self.argv, cwd=self.cwd, env=env, shell=False,  # nosec B603

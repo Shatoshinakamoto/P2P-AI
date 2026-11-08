@@ -1,3 +1,38 @@
+## 2026-11-08 - Windows installer for the node and Node Manager
+
+### Added
+- `P2P-AI-Nodes/Python/packaging/windows/`: the recipe for a per-user Windows installer
+  (`P2P-AI-Node-Setup-<version>.exe`) and a portable zip of the Node Manager and the Python node (GUI-PLAN phase 3,
+  R-066, Windows part of R-001). `requirements-build.txt` pins every build and bundled package to an exact version
+  with the SHA-256 of every published file; `p2p-node.spec` (PyInstaller, one folder) builds the windowed
+  `p2p-node-manager.exe` and the console `p2pnode.exe`; `installer.iss` (Inno Setup 6) installs into
+  `%LOCALAPPDATA%\Programs\P2P-AI Node` without an administrator prompt, adds Start menu entries, an optional
+  sign-in entry (off by default), an Ollama check, and keeps the data folder on uninstall; `collect_notices.py`
+  writes `THIRD-PARTY-NOTICES.txt` and a CycloneDX 1.6 SBOM; `build.ps1` runs the tests, freezes, optionally
+  Authenticode-signs, packages and writes SHA-256 checksums in the release layout (`dist\<version>\windows\`,
+  `dist\<version>\sbom\node-windows.cdx.json`). Docs: [features/node-windows-installer.md](features/node-windows-installer.md)
+  (including how to verify a download), [commands/build-node-windows.md](commands/build-node-windows.md),
+  [files/windows-installer-files.md](files/windows-installer-files.md).
+- Node Manager `--log-file`: the manager's log (sign-ins, refusals, start/stop, config changes) goes to a rotating
+  file (5 x 1 MiB). With no console (the installed build) it defaults to `<config folder>\logs\manager.log`.
+
+### Changed
+- Node Manager on Windows: the node now runs with its own hidden console instead of no console, so the tools it
+  runs for hardware detection (`nvidia-smi`, PowerShell) no longer flash windows. A frozen manager starts the
+  `p2pnode.exe` next to it (found by its own path, never PATH). SIGTERM (and SIGBREAK on Windows) stop the node
+  before the manager exits. When a second copy is started without a console it shows a message box ("already
+  running") instead of exiting silently. The dashboard and sign-in lines are flushed at once.
+- [features/node-manager.md](features/node-manager.md), [commands/p2pmanager.md](commands/p2pmanager.md),
+  [MASTER-TODO.md](MASTER-TODO.md), [gui-roadmap.md](gui-roadmap.md), REQUIREMENTS_TRACEABILITY R-066, the node
+  project's GUI-PLAN, changelog and security log, and the Python node README.
+
+### Verification
+- 92 Node Manager tests pass (4 new: frozen and source node command, rotating owner-only log file, default log
+  file without a console). The build requirements install in a fresh venv with `--require-hashes --only-binary
+  :all:` and `pip-audit` reports no known vulnerabilities (2026-11-08). The PyInstaller recipe was built and run on
+  Linux: the frozen manager started the frozen node, which registered with a test gateway, and stop worked. The
+  Windows build, installer compile, install, uninstall and tray icon are checked on the maintainer's Windows PC.
+
 ## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review
 
 ### Added

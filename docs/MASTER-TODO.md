@@ -143,7 +143,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [x] Node GUI status dashboard: Node Manager, read-only, every node language (2026-11-08, [features/node-manager.md](features/node-manager.md)).
 - [x] Node GUI tray app: start/stop of the node, settings form, enrollment token, log viewer (2026-11-08, [features/node-manager.md](features/node-manager.md)).
 - [ ] Node Manager on Windows: stop the node gracefully (start it in its own process group and send `CTRL_BREAK_EVENT`, then kill after the timeout). Today `Popen.terminate()` is `TerminateProcess`, a hard stop, so the node's jobs end only at the gateway's heartbeat timeout. (features/node-lifecycle.md section 6)
-- [ ] Node GUI installers: Windows first (checksums, optional code signing), then macOS/Linux packages; check the tray icon on a real desktop. (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
+- [ ] Node GUI installers: Windows first (checksums, optional code signing), then macOS/Linux packages; check the tray icon on a real desktop. Windows recipe added 2026-11-08 (`P2P-AI-Nodes/Python/packaging/windows/`, docs/features/node-windows-installer.md); build, install and tray check on a Windows PC pending; macOS/Linux packages to do. (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
 - [x] Installer or one-command setup for compute suppliers: `deploy/peer-node/setup.sh` / `setup.ps1` (2026-11-08). Packaged installers (tray app, signed release packages) stay with the node GUI item above and platform phase 6. (REQUIREMENTS R-001; platform-roadmap section 5; docs/commands/peer-node-setup.md)
 
 ## 6. Models and scheduling

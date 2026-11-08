@@ -372,3 +372,59 @@ def test_tray_icon_image():
     for state in tray.COLOURS:
         img = tray.make_icon_image(state)
         assert img.size == (64, 64) and img.getpixel((32, 32))[:3] == tray.COLOURS[state]
+
+
+# ---- packaged-build helpers ----
+
+def test_default_node_argv_frozen(monkeypatch, tmp_path):
+    """A frozen manager runs the p2pnode program installed next to it, found by its own path (not PATH)."""
+    exe_name = "p2pnode.exe" if os.name == "nt" else "p2pnode"
+    manager = tmp_path / ("p2p-node-manager.exe" if os.name == "nt" else "p2p-node-manager")
+    manager.write_text("")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(manager))
+    argv = supervisor.default_node_argv("node.json")
+    assert argv[:2] == [str(manager), "run-node"] and os.path.isabs(argv[-1])  # no sibling yet: run-node fallback
+    (tmp_path / exe_name).write_text("")
+    argv = supervisor.default_node_argv("node.json")
+    assert argv[0] == str(tmp_path / exe_name) and argv[1] == "--config" and os.path.isabs(argv[2])
+
+
+def test_default_node_argv_source():
+    argv = supervisor.default_node_argv("node.json")
+    assert argv[:3] == [sys.executable, "-m", "p2pnode"] and os.path.isabs(argv[-1])
+
+
+@pytest.fixture
+def restore_logging():
+    root = logging.getLogger()
+    handlers, level = root.handlers[:], root.level
+    yield
+    for h in root.handlers:
+        if h not in handlers:
+            h.close()
+    root.handlers[:] = handlers
+    root.setLevel(level)
+
+
+def test_log_file_rotating_and_owner_only(tmp_path, restore_logging):
+    from p2pmanager import __main__ as cli
+    log_file = tmp_path / "logs" / "manager.log"
+    cli._setup_logging(str(log_file), str(tmp_path / "node.json"))
+    logging.getLogger("p2pmanager").info("audit event for the test")
+    for h in logging.getLogger().handlers:
+        h.flush()
+    assert "audit event for the test" in log_file.read_text()
+    if os.name == "posix":
+        assert stat.S_IMODE(log_file.parent.stat().st_mode) == 0o700
+
+
+def test_log_file_default_without_console(tmp_path, monkeypatch, restore_logging):
+    """A windowed build has no stderr; the audit log then goes next to the config instead of being lost."""
+    from p2pmanager import __main__ as cli
+    monkeypatch.setattr(sys, "stderr", None)
+    cli._setup_logging(None, str(tmp_path / "node.json"))
+    logging.getLogger("p2pmanager").warning("refused something")
+    for h in logging.getLogger().handlers:
+        h.flush()
+    assert "refused something" in (tmp_path / "logs" / "manager.log").read_text()
