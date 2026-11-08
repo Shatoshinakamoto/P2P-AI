@@ -208,7 +208,7 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 - [ ] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first).
 - [ ] Phase 6: peer-node and peer-gateway release packages and installers.
 - [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website.
-- [ ] Language plan: shared conformance suite (golden frames, signed plans, API fixtures) that every language must pass. (language-roadmap.md)
+- [x] Language plan: shared conformance suite (golden frames, signed plans, API fixtures) that every language must pass. Done 2026-11-08: node golden frames in `P2P-AI-Nodes/spec/vectors.json` (read by all five nodes' tests), the Go/C++ signed-plan vector, and the gateway API fixtures in `P2P-AI-Gateways/conformance/` (92 cases; Go, Python, TypeScript and Rust all pass; run by `scripts/test-all`). Follow-up: cases for the routes PR #71 brings to TypeScript and Rust, and for `tiered` routing. ([features/gateway-conformance.md](features/gateway-conformance.md); language-roadmap.md)
 - [ ] Latency stage 0: measure first-token time, tokens/s, per-hop latency and queue wait before tuning. (latency-roadmap.md; REQUIREMENTS R-016)
 - [ ] Clients: CLI, SDKs (Go, then TypeScript and Python). (p2p-ai-model-network/cli, sdk READMEs; commands.md)
 

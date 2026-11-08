@@ -67,6 +67,17 @@
 - **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
 
+## 2026-11-08 — Security controls checked the same way on all four gateways
+- **Type:** hardening (verification control)
+- **CVE / CWE / advisory:** none fixed; the suite checks controls for CWE-287/306 (authentication), CWE-307 (lockout), CWE-639 (job access), CWE-918 (SSRF), CWE-522 (credentials forwarded to nodes), CWE-770 (body and quota limits), CWE-807 and CWE-636 (trust levels), CWE-200 (keys and nodes not disclosed).
+- **Severity:** not scored. No vulnerability was found; one inconsistency (Python's error code for unknown routes) was fixed.
+- **Affected:** `P2P-AI-Gateways/conformance/` (new), `P2P-AI-Gateways/Python/p2p_gateway/server.py`, `scripts/test-all.sh`, `scripts/test-all.ps1`.
+- **What changed:** one fixture file now states what every gateway must answer, including for its security controls, and `scripts/test-all` runs it against all four. Before, each gateway's controls were tested only by its own suite, so a control could exist in one language and silently be missing in another.
+- **Why it is secure now:** NIST SP 800-218 PW.8 (test executable code) and SP 800-53 SA-11 (developer testing), applied across implementations; a failing case blocks `test-all`. The runner keeps its own secrets out of output, logs and reports (CWE-532), binds to loopback only (SC-7) and removes inherited `GATEWAY_*` settings.
+- **Accepted risks:** routes only some gateways have, `tiered` routing, the distributed cluster, per-key request rates and native TLS are not in the suite yet (listed in the feature page). Passing it is not a security assessment.
+- **Dependencies & CVE status:** standard library only; nothing added.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Go gateway: prompts and project files reach only nodes at the required trust level
 - **Type:** hardening (security feature completed in the last gateway)
 - **CVE / CWE / advisory:** CWE-807 and CWE-639 (a node choosing its own level), CWE-636 (fallback to a weaker node), CWE-20 (level names), CWE-1188 (unsafe defaults for stored records), CWE-285 (a client lowering its key's level), CWE-200 (job records naming nodes). No CVE.

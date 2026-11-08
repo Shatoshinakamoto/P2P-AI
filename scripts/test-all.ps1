@@ -23,6 +23,8 @@ Step "Gateway Go"     "P2P-AI-Gateways\Go"     { go vet ./...; if ($LASTEXITCODE
 Step "Gateway Rust"   "P2P-AI-Gateways\Rust"   { cargo test }
 Step "Gateway Python" "P2P-AI-Gateways\Python" { python -m pytest -q }
 Step "Gateway TS"     "P2P-AI-Gateways\TypeScript" { npm ci; if ($LASTEXITCODE -eq 0) { npm test } }
+# Same requests against all four gateways on 127.0.0.1 with a mock node (docs/commands/gateway-conformance.md).
+Step "Gateway conformance" "P2P-AI-Gateways\conformance" { python -m unittest test_run.py; if ($LASTEXITCODE -eq 0) { python run.py } }
 Step "NodeBridge"     "P2P-AI-Gateways\NodeBridge" { python -m pytest -q }
 # Deterministic node tests: do not probe the host GPU (NVIDIA/AMD/WMI); mocked nvidia-smi/rocm-smi/WMI output is tested.
 $env:P2P_NODE_GPU_PROBE = "0"

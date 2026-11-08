@@ -13,6 +13,8 @@ step "Gateway Go";     (cd P2P-AI-Gateways/Go && go vet ./... && go test ./...)
 step "Gateway Rust";   (cd P2P-AI-Gateways/Rust && cargo test)
 step "Gateway Python"; (cd P2P-AI-Gateways/Python && python3 -m pytest -q)
 step "Gateway TS";     (cd P2P-AI-Gateways/TypeScript && npm ci && npm test)
+# Same requests against all four gateways on loopback with a mock node (docs/commands/gateway-conformance.md).
+step "Gateway conformance"; python3 -m unittest P2P-AI-Gateways/conformance/test_run.py && python3 P2P-AI-Gateways/conformance/run.py
 step "NodeBridge";     (cd P2P-AI-Gateways/NodeBridge && python3 -m pytest -q)
 # Deterministic node tests: no host GPU probing; mocked nvidia-smi/rocm-smi/WMI output is tested.
 export P2P_NODE_GPU_PROBE=0

@@ -59,6 +59,24 @@
 - Docker check on `docker-compose.yml` (Go gateway and Go node as run there: user 10001, read-only root, all capabilities dropped, no-new-privileges; test images from the static binaries, no Ollama): an unchanged copy gave `unchanged`; changes made inside the node container were committed as version 2 and the copy refreshed by itself (0 fetched, 2 reused); a viewer got 403 `forbidden` and an outsider 404; the node upload route without a session gave 401 and the API port 404; a conflict and a link behaved as in the local run; deleting the project removed the node copy and left 2 records; no panics or internal errors in the logs.
 - `govulncheck` was not run (no access to the vulnerability database from the cloud session); neither module's `go.mod` changed (standard library only). Run `govulncheck ./...` in both module folders.
 
+## 2026-11-08 - Gateway API conformance suite: the same requests against all four gateways
+
+### Added
+- `P2P-AI-Gateways/conformance/`: `cases.json` (92 cases in four profiles: the gateway's own node, HTTP-registered public nodes, failover, lockout), `run.py` (builds each gateway, starts it on loopback with fresh secrets and a mock node, runs the cases, PASS/FAIL/SKIP per case and gateway, JSON report), `mock_node.py` (fixed Ollama answers; tool-call and broken-node modes; records what reached the node) and `test_run.py` (the runner's own tests). Standard library only. Covers health, auth and roles, lockout, metrics token, model lists, OpenAI and Ollama chat and generate with and without streaming, jobs and who may read them, tool calls, validation, body limit, quotas, key listing, node registration, heartbeat and deregistration, the SSRF guard, request signing, failover, gzip to nodes, and trust levels end to end. Guide: [features/gateway-conformance.md](features/gateway-conformance.md); command: [commands/gateway-conformance.md](commands/gateway-conformance.md); fixture format: [files/gateway-conformance-cases.md](files/gateway-conformance-cases.md).
+- `scripts/test-all.sh` and `.ps1` run the runner's tests and the suite after the gateways' own tests (so CI's `test-all` job will too).
+
+### Fixed
+- Python gateway: an unknown route answered 404 with error code `http_error` and aiohttp's text; it now answers code `not_found` like the other three gateways (found by the suite). New test `test_unknown_route_answers_not_found`.
+- `BUILD.md` and `scripts/README.md` still listed the legacy worker, removed earlier on 2026-11-08.
+
+### Changed
+- [MASTER-TODO.md](MASTER-TODO.md) section 11: the language plan's shared conformance suite is done (node golden frames, signed-plan vector, gateway API fixtures). [language-roadmap.md](language-roadmap.md), `P2P-AI-Gateways/README.md` and the docs index point at it.
+
+### Verification
+- `python3 P2P-AI-Gateways/conformance/run.py`: Go, Python, TypeScript and Rust 92 passed, 0 failed, 0 skipped each (Go with the trust-levels change it is stacked on; about 10 s after the builds). Before the Python fix: Python 91 of 92.
+- Five faults seeded into the real gateways, one at a time (Python: undeclared tool calls passed through; TypeScript: the trust header replacing the key's level; Rust: any key reading any job; Go: the static node not `private`; TypeScript: metrics open without the token). Each made the suite fail (2 to 13 cases); all reverted.
+- `python3 -m unittest P2P-AI-Gateways/conformance/test_run.py`: 8 tests pass (every kind of expectation fails on a wrong answer, broken fixture files are refused, no secret in failure text). `ruff check` clean. Python gateway tests: 56 run, OK (1 skipped). The JSON report and kept logs of a full run contain none of the run's secrets.
+
 ## 2026-11-08 - Go gateway: trust levels (private, trusted, public)
 
 ### Added

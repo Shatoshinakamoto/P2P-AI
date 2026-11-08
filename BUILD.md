@@ -50,8 +50,9 @@ scripts/lint-all.sh         # Windows: scripts\lint-all.ps1
 scripts/test-all.sh         # Windows: scripts\test-all.ps1
 ```
 
-`test-all` runs every component's unit tests: the four gateways, NodeBridge, the five nodes, the C++ runtime, the web app
-and the legacy worker. Flags
+`test-all` runs every component's unit tests: the four gateways, then the gateway conformance suite (the same requests
+against all four, [docs/commands/gateway-conformance.md](docs/commands/gateway-conformance.md)), NodeBridge, the five
+nodes, the C++ runtime and the web app. Flags
 and environment variables: [scripts/README.md](scripts/README.md).
 
 ## Build one component
