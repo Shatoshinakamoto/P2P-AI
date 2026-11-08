@@ -108,6 +108,51 @@
 - The Docker test's setup step ran outside Docker against the real gateway binary on loopback addresses: CA, certificates, seeds, trust files and three plans signed by the gateway (3 `plan signed` audit lines). The certificates passed `openssl verify` for server and client use and a TLS 1.3 mutual handshake (`openssl s_server`/`s_client`), and a wrong IP was refused. With those files the head accepted `plan-1` and stopped only at the model load (this build has no llama.cpp), refused the tampered plan (`BadSignature`) and the plan for another model (`ModelNotAllowed`), and the worker accepted its files and flags. `docker compose config` passes.
 - Not run: the Docker test itself, any real GGUF model (`P2PGPU_WITH_LLAMA=ON`) and a run between two machines. The cloud environment cannot download llama.cpp or the model.
 
+## 2026-11-08 - Go gateway: resumable upload sessions, quarantine and Range downloads
+
+### Added
+- Go gateway upload sessions (`/v1/uploads`): create with name, size and SHA-256; upload fixed-size parts in any order with a SHA-256 header each (`PUT /v1/uploads/{id}/parts/{n}`); inspect (`GET`), complete (`POST .../complete`, idempotent) and abort (`DELETE`). Default limits: 1 GiB per file, 8 MiB parts, 24 h session lifetime, 10 GiB per key (stored plus pending), 20 GiB of pending uploads in total, 8 open sessions per key. New package `internal/uploads` (standard library only). Documented in [features/upload-sessions.md](features/upload-sessions.md).
+- File-type allow-list for both upload routes: each allowed extension must match what content sniffing finds; HTML, SVG and XML are not accepted. `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` can narrow the list.
+- Quarantine with optional ClamAV scanning (`GATEWAY_SCAN_CLAMD_ADDR`): files stay `quarantined` until clamd reports them clean; infected files become `rejected` and their bytes are deleted.
+- File records report `state` and `scan_status`.
+- Settings `GATEWAY_UPLOAD_DIR`, `GATEWAY_UPLOAD_MAX_FILE_BYTES`, `GATEWAY_UPLOAD_PART_BYTES`, `GATEWAY_UPLOAD_SESSION_TTL_SEC`, `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES`, `GATEWAY_UPLOAD_STAGING_QUOTA_BYTES`, `GATEWAY_UPLOAD_MAX_OPEN_SESSIONS`, `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS`, `GATEWAY_SCAN_CLAMD_ADDR`, all validated at start (also listed in `P2P-AI-Gateways/SPEC.md`).
+- Design record for MASTER-TODO section 4 with the delivery order of the remaining slices (artifacts and ZIP export, projects and snapshots, signed workspace commands, agent runs, the Node.js MCP host, the remote MCP endpoint, extraction and retention): [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md).
+
+### Changed
+- `GET /v1/files/{id}/content` now also answers `HEAD` and supports `Range`, `If-Range`, `If-None-Match` and `If-Modified-Since` (the ETag is the file's SHA-256), and sends `Content-Security-Policy: default-src 'none'; sandbox`.
+- `POST /v1/files` checks the file type (415 when not allowed) and counts against the per-key upload quota.
+- Metrics and access-log route class `files` for `/v1/files*` and `/v1/uploads*` (was `other`); [features/gateway-metrics.md](features/gateway-metrics.md) updated.
+- A quarantined or rejected file is refused for download and in chat `attachments` with 409 `attachment_not_ready`.
+- Docs: [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16, [MASTER-TODO.md](MASTER-TODO.md) section 4, [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md) and the docs index.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass, including 11 new manager, policy and clamd tests and 6 new HTTP tests (cross-key access, wrong part sizes and digests, conflicting retries, disguised binaries and HTML, quotas, Range/HEAD/304/416, clean, infected and unreachable scanner, chat with a rejected file, config validation).
+- The real gateway binary on loopback with the curl example from the feature page: a 3.3 MiB PDF in four 1 MiB parts, completed, then downloaded in two pieces with `Range` / `curl -C -`; the SHA-256 matched and the files were 0600 in 0700 directories.
+
+## 2026-11-08 - Node Manager: tray icon, start/stop, settings, enrollment token, node log
+
+### Added
+- Node Manager (`P2P-AI-Nodes/Python/p2pmanager`) can now run the node, not only watch it:
+  - **Start / Stop node** buttons. By default it runs the bundled Python node; `--node-exe PATH` runs a node of another language; `--no-node-control` keeps it view-only. `--start-node` starts the node with the manager.
+  - **Node log**: the node's output (last 2000 lines) in the dashboard.
+  - **Change settings**: a form for 16 safe settings (gateway URL, id and key, Ollama URL, mode, models, limits). It creates `node.json` on first run, keeps every other key, and is checked by the node's own validator before it is written.
+  - **Gateway enrollment token**: pasted once, saved to an owner-only `enroll.token` next to the config, never shown again.
+  - **Tray icon** (`--tray`): coloured status dot with Open dashboard, Start node, Stop node and Quit (Quit also stops the node it started). Optional packages pinned with hashes in `P2P-AI-Nodes/Python/requirements-gui.txt`.
+  - `run-node` subcommand, so one packaged executable can be both manager and node (for the installer).
+- [files/requirements-gui.md](files/requirements-gui.md): the tray dependency file, every entry, licences and update steps.
+- `P2P-AI-Nodes/Python/tests/test_manager_control.py`: 49 tests.
+
+### Changed
+- [features/node-manager.md](features/node-manager.md) and [commands/p2pmanager.md](commands/p2pmanager.md) cover the new features, options and routes; `POST` is now accepted (only with the checks below), other write methods still get 405.
+- [MASTER-TODO.md](MASTER-TODO.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) R-066, [gui-roadmap.md](gui-roadmap.md), `P2P-AI-Nodes/docs/GUI-PLAN.md`: tray app and control done; installers next.
+- `.gitignore`: `enroll.token` and `*.token`, so a token the manager saves inside a checkout is never committed.
+
+### Verification
+- `python -m pytest tests` in `P2P-AI-Nodes/Python`: 162 passed, 1 skipped. `bandit -q -r p2pmanager`: no findings (two reviewed false positives marked `nosec` with the reason). `pyflakes`: clean.
+- Browser run (Chromium via Playwright) with a real Python node, mock gateway and mock Ollama, starting from no `node.json`: an incomplete save was refused with the node's message; a complete save created the file; a short token was refused and the field cleared; a good token was saved (file 0600, not in the page); Start brought the node Online with its log visible; a save while running said to restart; Stop showed "Stopped (last exit code 0)"; 390 px width without horizontal scroll.
+- Tray: start, stop, open link and Quit (which stopped the node) driven headless with pystray's Xorg backend under Xvfb. The icon itself was not drawn (no tray host there); to be checked on Windows with the installer.
+- `pip-audit 2.10.1` (PyPI advisory data) on pystray 0.19.5, Pillow 13.0.0, six 1.17.0, python-xlib 0.33: no known vulnerabilities. `pip install --require-hashes -r requirements-gui.txt` succeeds in a fresh virtual environment.
+
 ## 2026-11-08 - Node Manager: local status dashboard for every node
 
 ### Added

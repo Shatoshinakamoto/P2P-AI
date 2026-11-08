@@ -110,6 +110,43 @@
   - The end-to-end test runs both stages on one host with mock compute. It has not run with a real model or between two machines.
 - **Verification:** `ctest` 13/13 and `test_mtls` 218/0 (g++ 14, `P2PGPU_WERROR=ON`), with five new cases and two new command-line tests. Mutation checks: removing the stage-0 check, the tail-key check, the head-equals-tail check, the `--prompt` refusal, the control-character filter or the end-of-input check of the base64 decoder makes a test fail.
 
+## 2026-11-08 — Upload sessions with quotas, type allow-list and quarantine (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-434 (unrestricted upload of dangerous file types), CWE-400 and CWE-770 (resource exhaustion), CWE-79 (stored XSS via served uploads), CWE-639 (object-level authorization), CWE-22 (path traversal), CWE-345/NIST SI-7 (integrity), CWE-636 (fail closed). No CVE.
+- **Severity:** not scored. Before this change `POST /v1/files` stored any file type for any key with no quota beyond the 8 MiB request cap, so one key could fill the gateway's disk with repeated uploads and store HTML or executables; downloads were already attachment-only with `nosniff`.
+- **Affected:** `P2P-AI-Gateways/Go/internal/uploads/` (new), `internal/gateway/uploads_api.go` (new), `attachments.go`, `attachments_api.go`, `config.go`, `server.go`.
+- **What changed:**
+  - New upload sessions with a server-chosen part size, exact part lengths, `MaxBytesReader` caps, required SHA-256 per part and per file, a part-count cap, per-key quotas covering stored and pending bytes, a gateway-wide staging quota, an open-session cap and a 24 h session lifetime. Parts are written to private temp files and only renamed into place after their digest matches; a different digest for a stored part is refused.
+  - Both upload routes check an extension allow-list against content sniffing; active content types (HTML, SVG, XML) are not in the table and configuration can only narrow it.
+  - Optional clamd scanning: files are quarantined until a clean verdict; scanner errors keep them quarantined and they are scanned again at the next start; infected bytes are deleted; quarantined and rejected files are never served or sent to a node.
+  - Downloads add a sandboxing CSP, HEAD and Range support; the ETag is the content SHA-256.
+  - Corrupt upload index or invalid limits stop start-up; orphaned staging data is removed at start.
+- **Why it is secure now:** OWASP API Security Top 10 2023 API1 (object-level checks) and API4 (resource limits), OWASP ASVS V12.1 and V12.5 (file upload and download), NIST SP 800-53 AC-3, SC-5, SI-3, SI-7, SI-10, AU-2. These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Scanning is off unless `GATEWAY_SCAN_CLAMD_ADDR` is set; files then report `scan_status: not_scanned`. Recommended on for any deployment with untrusted users.
+  - Part uploads are not charged to the per-key request rate limit (a 1 GiB file is 128 requests); they are bounded by the session layout and the per-IP limiter.
+  - Sessions and files are per replica; the owner is the API key, so the web app's shared service key owns all web uploads until per-user keys exist (MASTER-TODO section 7).
+  - Content sniffing does not prove a file is well formed; node-side parsers must still treat files as hostile.
+- **Dependencies & CVE status:** no new third-party module (standard library only); `go.mod` unchanged. A live `govulncheck` run was not possible from the cloud session (vuln.go.dev and api.osv.dev blocked by its network policy). Run `govulncheck ./...` in `P2P-AI-Gateways/Go` to verify.
+- **Verification:** `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`, with the new hostile-input tests listed in the changelog; the real binary on loopback passed the documented curl upload, resumed Range download and digest check.
+
+## 2026-11-08 — Node Manager control: start/stop, settings and token over a CSRF-protected API
+- **Type:** hardening (new write paths designed with their controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-352, CWE-78, CWE-77, CWE-426, CWE-915, CWE-20, CWE-1287, CWE-367, CWE-732, CWE-59, CWE-113, CWE-798, CWE-522, CWE-532, CWE-922, CWE-79, CWE-117, CWE-400, CWE-770, CWE-444, CWE-494.
+- **Severity:** not scored (no vulnerability fixed; the manager can now start a program and write files, so it is a more valuable target).
+- **Affected:** `P2P-AI-Nodes/Python/p2pmanager/{server,supervisor,config_edit,tray,__main__}.py`, `static/`, `requirements-gui.txt` (new), `tests/test_manager_control.py` (new).
+- **What changed:**
+  - Every POST needs the session cookie (`SameSite=Strict`), an exact `Origin`, `Content-Type: application/json` and the per-session `X-P2PM-CSRF` synchronizer token (constant-time compare). Bodies over 64 KiB are refused before reading; early refusals close the connection.
+  - The node command is fixed at launch (argv list, no shell, absolute `--node-exe`); the browser can only start or stop it. Stop terminates, waits 10 s, then kills.
+  - Settings: allow-list of 16 keys with types, ranges and patterns; file paths, TLS, status address and unknown keys cannot be set; bool-as-number and NaN/Infinity refused; the merged file must pass the node's own validator; atomic owner-only write; symlink targets refused.
+  - Enrollment token: node's 16-512 visible-ASCII rule, own owner-only file, never returned or logged, field cleared in the page.
+  - Node output in the log viewer is stripped of control characters and capped (2000 lines x 2000 characters).
+  - Tray dependencies pinned with SHA-256 hashes of every published file.
+  - Audit log: start/stop, config changes (key names only), token changes, refused Host/Origin/CSRF.
+- **Why it is secure now:** local web control panels are a known target for CSRF and DNS rebinding from ordinary web pages; these controls follow OWASP ASVS V3.4, V4.2.2, V5.1, V13.2, NIST AC-3, CM-7, SC-28, AU-2/AU-12 and SI-10, and remove any way for the page to choose what program runs or which file is written.
+- **Verification:** `test_manager_control.py` 49/49 (cross-site POST variants, mass assignment of paths, type confusion, NaN over HTTP, symlinks, token leaks in responses and logs, ANSI in node output, relative `--node-exe`, a node that ignores SIGTERM); whole suite 162 passed, 1 skipped; `bandit` clean; browser run of the full first-run flow; pip-audit on the tray packages: none.
+- **Accepted risks:** pystray is LGPL-3.0 and has had no release since 2023-09 (optional and isolated). On Windows, stop is a hard `TerminateProcess`. New files on Windows inherit the folder ACL (keep the config under the user profile).
+
 ## 2026-11-08 — Node Manager dashboard: loopback-only, one-time sign-in, read-only
 - **Type:** hardening (new component designed with its controls)
 - **CVE / CWE / advisory:** none. Controls for CWE-668, CWE-306, CWE-350, CWE-352, CWE-79, CWE-918, CWE-601, CWE-400, CWE-200, CWE-22, CWE-209, CWE-117, CWE-532, CWE-208, CWE-330.

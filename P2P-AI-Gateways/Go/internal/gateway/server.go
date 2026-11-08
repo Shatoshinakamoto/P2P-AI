@@ -74,6 +74,7 @@ type Gateway struct {
 	fails           *AuthFailTracker
 	AttachmentStore *AttachmentStore
 	Workspaces      *WorkspaceStore
+	uploads         *uploadState // resumable upload sessions and scan queue (uploads_api.go)
 	signKey         []byte
 	mu              sync.Mutex
 	jobs            map[string]*job
@@ -103,6 +104,11 @@ func New(cfg Config) *Gateway {
 		g.initErr = fmt.Errorf("attachment store: %w", err)
 	} else {
 		g.AttachmentStore = store
+		if err := g.initUploads(); err != nil {
+			// SECURITY: fail closed; a corrupt upload index or bad limits must not start a
+			// gateway that silently loses quota reservations (CWE-636).
+			g.initErr = fmt.Errorf("upload sessions: %w", err)
+		}
 		if ws, err := NewWorkspaceStore(cfg.WorkspaceDir, 30*24*time.Hour); err != nil {
 			g.initErr = fmt.Errorf("workspace store: %w", err)
 		} else {
@@ -644,8 +650,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.files(w, r, ip)
 	case m == "GET" && fileIDPathRe.MatchString(p):
 		return g.files(w, r, ip)
-	case m == "GET" && fileContentPathRe.MatchString(p):
+	case (m == "GET" || m == "HEAD") && fileContentPathRe.MatchString(p):
 		return g.files(w, r, ip)
+	case p == "/v1/uploads" || strings.HasPrefix(p, "/v1/uploads/"):
+		return g.handleUploads(w, r, ip)
 	case m == "POST" && p == "/v1/files":
 		return g.files(w, r, ip)
 	case m == "DELETE" && fileIDPathRe.MatchString(p):
@@ -1731,6 +1739,10 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 				return fail(newErr(400, "too many attachments", "invalid_request"))
 			}
 			path, rec, err := g.AttachmentStore.ContentPath(key.ID, id)
+			if errors.Is(err, ErrAttachmentNotReady) {
+				// SECURITY: quarantined or rejected content never reaches a node (NIST SI-3).
+				return fail(newErr(409, "attachment not available (quarantined or rejected)", "attachment_not_ready"))
+			}
 			if err != nil {
 				return fail(newErr(400, "invalid attachment", "invalid_request"))
 			}

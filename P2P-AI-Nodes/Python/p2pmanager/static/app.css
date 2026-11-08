@@ -24,3 +24,16 @@ td:first-child { color:var(--muted); width:40%; }
 .pill { border-radius:999px; padding:2px 10px; font-size:13px; border:1px solid currentColor; }
 .pill-ok { color:var(--ok); } .pill-warn { color:var(--warn); } .pill-bad { color:var(--bad); } .pill-unknown { color:var(--muted); }
 footer { padding:0 16px 16px; font-size:13px; }
+.notice { margin:12px 16px 0; padding:8px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card); max-width:1068px; }
+.notice.bad { color:var(--bad); }
+.buttons { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+button { font:inherit; padding:6px 14px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; }
+button:disabled { opacity:.5; cursor:default; }
+.fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px 16px; }
+.field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.field.check { flex-direction:row; align-items:center; gap:8px; }
+label { color:var(--muted); font-size:13px; }
+input, select, textarea { font:inherit; padding:5px 8px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--fg); min-width:0; width:100%; }
+input[type=checkbox] { width:auto; }
+textarea { min-height:60px; resize:vertical; }
+.logs { max-height:320px; overflow:auto; margin:0; padding:8px; background:var(--bg); border:1px solid var(--line); border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; }

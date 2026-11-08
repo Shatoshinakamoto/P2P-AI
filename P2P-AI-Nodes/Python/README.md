@@ -23,6 +23,8 @@ Unit tests use `../spec/vectors.json`; integration tests use a mock gateway and 
 Node Manager dashboard (works for a node of any language):
 ```
 python -m p2pmanager --config node.json    # opens http://127.0.0.1:8095 with a one-time sign-in link
+python -m pip install --require-hashes -r requirements-gui.txt   # optional, for the tray icon
+python -m p2pmanager --config node.json --tray --start-node
 ```
 See [`../../docs/features/node-manager.md`](../../docs/features/node-manager.md) and [`../../docs/commands/p2pmanager.md`](../../docs/commands/p2pmanager.md).
 Older prototype: [`gui/worker_gui.py`](gui/README.md) — tkinter config editor (never launched).
