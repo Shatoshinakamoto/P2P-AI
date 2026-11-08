@@ -413,6 +413,48 @@ TEST(max_tokens_vectors) {
   }
 }
 
+TEST(meminfo_vectors) {
+  json m = vectors()["meminfo"];
+  for (auto& c : m["linux"]) {
+    auto r = parse_meminfo(c["text"].get<std::string>());
+    if (r.first != c["expect"]["total_bytes"].get<int64_t>() || r.second != c["expect"]["available_bytes"].get<int64_t>())
+      throw std::runtime_error("meminfo linux " + c["name"].get<std::string>());
+  }
+  for (auto& c : m["vm_stat"])
+    if (parse_vm_stat(c["text"].get<std::string>()) != c["expect_available_bytes"].get<int64_t>())
+      throw std::runtime_error("meminfo vm_stat " + c["name"].get<std::string>());
+  for (auto& c : m["reading"]) {
+    auto r = ram_reading(c["total_bytes"].get<int64_t>(), c["available_bytes"].get<int64_t>());
+    if (std::fabs(r.first - c["expect"]["ram_util_pct"].get<double>()) > 1e-9 || r.second != c["expect"]["available_bytes"].get<int64_t>())
+      throw std::runtime_error("meminfo reading " + c["name"].get<std::string>());
+  }
+}
+
+TEST(ram_status_live_and_mem_free) {
+  auto r = ram_status(int64_t(16) << 30);
+  CHECK((r.second == -1 && r.first == 0.0) || (r.second > 0 && r.first >= 0.0 && r.first <= 100.0));
+  std::vector<Gpu> g(4);
+  g[0].backend = "cuda"; g[0].free_gb = 2;
+  g[1].backend = "rocm"; g[1].free_gb = 1;
+  g[2].backend = "metal"; g[2].free_gb = 8;
+  g[3].backend = "directml"; g[3].free_gb = 4;
+  CHECK_EQ(mem_free_bytes(1000, 0, g), 1000 + (int64_t(3) << 30));  // static VRAM values are not counted
+  CHECK_EQ(mem_free_bytes(1000, 600, {}), int64_t(600));  // capped at the reported RAM (memory-limited Ollama)
+  CHECK_EQ(mem_free_bytes(-1, 600, g), int64_t(-1));
+}
+
+TEST(config_max_ram_util_pct) {
+  std::string base = R"({"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, '0') + "\"";
+  CHECK(parse_config(base + "}").max_ram_util_pct == 95);
+  CHECK(parse_config(base + R"(,"max_ram_util_pct":null})").max_ram_util_pct == 95);  // null = not set, as in Go and Rust
+  for (std::string ok : {"100", "1.5", "1"}) parse_config(base + ",\"max_ram_util_pct\":" + ok + "}");
+  for (std::string bad : {"0", "0.5", "101", "-1", "\"90\"", "true", "[90]"}) {
+    bool threw = false;
+    try { parse_config(base + ",\"max_ram_util_pct\":" + bad + "}"); } catch (const std::exception&) { threw = true; }
+    if (!threw) throw std::runtime_error("accepted max_ram_util_pct " + bad);
+  }
+}
+
 TEST(config_max_output_tokens) {
   std::string base = R"({"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, '0') + "\"";
   CHECK_EQ(parse_config(base + "}").max_output_tokens, 4096u);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-08 - Resource admission: refuse gateway overcommit
+
+### Added
+- NODE-SPEC 4 "Resource admission" and 8.2 "RAM use" in all five nodes: `load_model` is refused as `overloaded` on a busy machine and as `insufficient_memory` when the model can't fit in free RAM plus live free VRAM; `run_inference` `overloaded` also covers RAM. New config `max_ram_util_pct` (1-100, default 95). New vectors: 20 `policy` cases and the `meminfo` key. See [../../docs/features/node-resource-admission.md](../../docs/features/node-resource-admission.md).
+
+### Verification
+- Python 342 passed / 2 skipped; TypeScript 133 pass / 1 skip; Go ok (Windows vet, darwin build); Rust unit 23, integration 21, tls 10, clippy clean on both targets; C++ 46/46 and 52/52.
+
 ## 2026-11-08 - Rust: gateway CA file, client certificate (mTLS) and pin
 
 ### Added

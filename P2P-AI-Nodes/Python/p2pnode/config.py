@@ -15,7 +15,8 @@ DEFAULTS = {
     "identity_key_file": "node.key", "enroll_token_file": "", "ollama_url": "http://127.0.0.1:11434", "ollama_allow_remote": False,
     "mode": "PUBLIC",
     "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "auto_load": False, "max_context_tokens": 8192,
-    "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "heartbeat_interval_s": 5.0,
+    "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "max_ram_util_pct": 95.0,
+    "heartbeat_interval_s": 5.0,
     "rate_limit_per_min": 60, "max_concurrent_jobs": 2, "compress_min_bytes": 1024, "compress_results": True,
     "max_decompressed_bytes": 16 * 1024 * 1024, "max_prompt_bytes": 1024 * 1024, "max_output_tokens": 4096,
     "tls": {"ca_file": "", "client_cert_file": "", "client_key_file": "", "pin_sha256": ""},
@@ -61,6 +62,11 @@ def validate(cfg):
         mot = cfg["max_output_tokens"] = int(mot)
     if isinstance(mot, bool) or not isinstance(mot, int) or not 1 <= mot <= MAX_OUTPUT_TOKENS_CAP:
         raise ConfigError(f"max_output_tokens must be a whole number from 1 to {MAX_OUTPUT_TOKENS_CAP}")
+    mru = cfg["max_ram_util_pct"]
+    # SECURITY: a number from 1 to 100 only; a string, boolean or 0 would silently disable or break the RAM check
+    # that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns the check off on purpose.
+    if isinstance(mru, bool) or not isinstance(mru, (int, float)) or not 1 <= mru <= 100:
+        raise ConfigError("max_ram_util_pct must be a number from 1 to 100")
     if float(cfg["heartbeat_interval_s"]) <= 0:
         raise ConfigError("heartbeat_interval_s must be > 0")
     if not isinstance(cfg["allowed_models"], list):

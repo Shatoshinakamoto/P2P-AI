@@ -40,20 +40,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "HEALTH_CHECK",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -74,20 +78,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "HEALTH_CHECK",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "disabled"
   },
@@ -108,20 +116,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "HEALTH_CHECK",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "disabled"
   },
@@ -142,20 +154,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "evil",
     "op": "HEALTH_CHECK",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "untrusted_gateway"
   },
@@ -176,20 +192,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "EXEC_SHELL",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "unknown_op"
   },
@@ -210,20 +230,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "unknown_op"
   },
@@ -244,20 +268,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "CANCEL_JOB",
     "model_digest": "",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -278,20 +306,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -312,20 +344,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "abc",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "bad_digest"
   },
@@ -346,20 +382,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "bad_digest"
   },
@@ -380,20 +420,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "model_not_allowed"
   },
@@ -414,7 +458,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -423,14 +468,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "too_many_models"
   },
@@ -451,7 +499,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -460,14 +509,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -488,7 +540,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -497,14 +550,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "too_many_models"
   },
@@ -525,7 +581,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -533,14 +590,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "too_many_models"
   },
@@ -561,20 +621,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "LOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "too_many_models"
   },
@@ -595,7 +659,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -603,14 +668,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "UNLOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -631,20 +699,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "UNLOAD_MODEL",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "not_loaded"
   },
@@ -665,7 +737,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -673,14 +746,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 4096,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -701,20 +777,24 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "not_loaded"
   },
@@ -735,7 +815,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -743,14 +824,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 9000,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "context_too_large"
   },
@@ -771,7 +855,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -779,14 +864,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": -1,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "context_too_large"
   },
@@ -807,7 +895,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -815,14 +904,17 @@
     ],
     "gpu_util_pct": 95,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "overloaded"
   },
@@ -843,7 +935,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -851,14 +944,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 95,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "overloaded"
   },
@@ -879,7 +975,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -887,14 +984,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 81
+    "temp_c": 81,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "overloaded"
   },
@@ -915,7 +1015,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -923,14 +1024,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "public"
+    "origin": "public",
+    "model_size_bytes": 0
    },
    "expect": "origin_denied"
   },
@@ -951,7 +1055,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -959,14 +1064,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "owner"
+    "origin": "owner",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -987,7 +1095,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -995,14 +1104,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "trusted"
+    "origin": "trusted",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -1023,7 +1135,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -1031,14 +1144,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "admin"
+    "origin": "admin",
+    "model_size_bytes": 0
    },
    "expect": "origin_denied"
   },
@@ -1059,7 +1175,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -1067,14 +1184,17 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "admin"
+    "origin": "admin",
+    "model_size_bytes": 0
    },
    "expect": "ok"
   },
@@ -1095,7 +1215,8 @@
     "max_context_tokens": 8192,
     "max_gpu_util_pct": 90,
     "max_cpu_util_pct": 90,
-    "max_temp_c": 80
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
    },
    "state": {
     "loaded": [
@@ -1103,16 +1224,794 @@
     ],
     "gpu_util_pct": 10,
     "cpu_util_pct": 10,
-    "temp_c": 50
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
    },
    "request": {
     "gateway_id": "gw-1",
     "op": "RUN_INFERENCE",
     "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "context_tokens": 0,
-    "origin": "owner"
+    "origin": "owner",
+    "model_size_bytes": 0
    },
    "expect": "origin_denied"
+  },
+  {
+   "name": "load cpu overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load gpu overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 95,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load hot",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 81,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load ram overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 95,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load ram at limit ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 90,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load already loaded skips overload",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load cap before overload",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "too_many_models"
+  },
+  {
+   "name": "load not allowed before overload",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "model_not_allowed"
+  },
+  {
+   "name": "load insufficient memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 4294967296
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "insufficient_memory"
+  },
+  {
+   "name": "load exact fit ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 4294967296
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 4294967296
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load one byte over",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 4294967296
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 4294967297
+   },
+   "expect": "insufficient_memory"
+  },
+  {
+   "name": "load no free memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 0
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 1
+   },
+   "expect": "insufficient_memory"
+  },
+  {
+   "name": "load memory unknown ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": -1
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load size unknown ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 0
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "load overload before memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 95,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 4294967296
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "load already loaded skips memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 1
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "LOAD_MODEL",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "infer ram overloaded",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 91,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "overloaded"
+  },
+  {
+   "name": "infer ram at limit ok",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 90,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "infer ignores memory",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 90
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 10,
+    "mem_free_bytes": 0
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 8589934592
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "ram limit 100 never overloads",
+   "policy": {
+    "enabled": true,
+    "mode": "PUBLIC",
+    "trusted_gateways": [
+     "gw-1"
+    ],
+    "allowed_digests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "max_loaded_models": 2,
+    "max_context_tokens": 8192,
+    "max_gpu_util_pct": 90,
+    "max_cpu_util_pct": 90,
+    "max_temp_c": 80,
+    "max_ram_util_pct": 100
+   },
+   "state": {
+    "loaded": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "gpu_util_pct": 10,
+    "cpu_util_pct": 10,
+    "temp_c": 50,
+    "ram_util_pct": 100,
+    "mem_free_bytes": 68719476736
+   },
+   "request": {
+    "gateway_id": "gw-1",
+    "op": "RUN_INFERENCE",
+    "model_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_tokens": 0,
+    "origin": "public",
+    "model_size_bytes": 0
+   },
+   "expect": "ok"
   }
  ],
  "default_catalog": [
@@ -2108,5 +3007,248 @@
    "limit": 4096,
    "expect": "invalid_argument"
   }
- ]
+ ],
+ "meminfo": {
+  "linux": [
+   {
+    "name": "normal",
+    "text": "MemTotal:       16314336 kB\nMemFree:         1234567 kB\nMemAvailable:    8157168 kB\nBuffers:          123456 kB\n",
+    "expect": {
+     "total_bytes": 16705880064,
+     "available_bytes": 8352940032
+    }
+   },
+   {
+    "name": "missing MemAvailable",
+    "text": "MemTotal: 1000 kB\nMemFree: 500 kB\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "empty",
+    "text": "",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "not a number",
+    "text": "MemTotal: 1000 kB\nMemAvailable: abc kB\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "negative",
+    "text": "MemTotal: 1000 kB\nMemAvailable: -5 kB\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "no unit",
+    "text": "MemTotal: 1000\nMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "wrong unit",
+    "text": "MemTotal: 1000 MB\nMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "extra field",
+    "text": "MemTotal: 1000 kB x\nMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "16 digits refused",
+    "text": "MemTotal: 1000000000000000 kB\nMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "2^53 or more refused",
+    "text": "MemTotal: 8796093022208 kB\nMemAvailable: 8796093022207 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": 9007199254739968
+    }
+   },
+   {
+    "name": "first duplicate wins",
+    "text": "MemTotal: 1000 kB\nMemTotal: 2000 kB\nMemAvailable: 500 kB\nMemAvailable: 9 kB\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": 512000
+    }
+   },
+   {
+    "name": "prefix name not matched",
+    "text": "MemTotalX: 1000 kB\nXMemAvailable: 500 kB\n",
+    "expect": {
+     "total_bytes": -1,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "crlf and tabs",
+    "text": "MemTotal:\t1000 kB\r\nMemAvailable:\t500 kB\r\n",
+    "expect": {
+     "total_bytes": 1024000,
+     "available_bytes": 512000
+    }
+   }
+  ],
+  "vm_stat": [
+   {
+    "name": "normal 16k pages",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": 737280000
+   },
+   {
+    "name": "4k pages",
+    "text": "Mach Virtual Memory Statistics: (page size of 4096 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": 184320000
+   },
+   {
+    "name": "missing speculative",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "missing header",
+    "text": "Pages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "page size zero",
+    "text": "Mach Virtual Memory Statistics: (page size of 0 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "page size too big",
+    "text": "Mach Virtual Memory Statistics: (page size of 2097152 bytes)\nPages free:                               10000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "not a number",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               1x000.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "no trailing dot ok",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               10000\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": 737280000
+   },
+   {
+    "name": "2^53 or more refused",
+    "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               999999999999999.\nPages active:                            200000.\nPages inactive:                          30000.\nPages speculative:                         5000.\nPages throttled:                              0.\n",
+    "expect_available_bytes": -1
+   },
+   {
+    "name": "empty",
+    "text": "",
+    "expect_available_bytes": -1
+   }
+  ],
+  "reading": [
+   {
+    "name": "half used",
+    "total_bytes": 1000,
+    "available_bytes": 500,
+    "expect": {
+     "ram_util_pct": 50.0,
+     "available_bytes": 500
+    }
+   },
+   {
+    "name": "all free",
+    "total_bytes": 1000,
+    "available_bytes": 1000,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": 1000
+    }
+   },
+   {
+    "name": "none free",
+    "total_bytes": 1000,
+    "available_bytes": 0,
+    "expect": {
+     "ram_util_pct": 100.0,
+     "available_bytes": 0
+    }
+   },
+   {
+    "name": "available above total clamped",
+    "total_bytes": 1000,
+    "available_bytes": 4000,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": 1000
+    }
+   },
+   {
+    "name": "total unknown",
+    "total_bytes": -1,
+    "available_bytes": 500,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "total zero",
+    "total_bytes": 0,
+    "available_bytes": 0,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "available unknown",
+    "total_bytes": 1000,
+    "available_bytes": -1,
+    "expect": {
+     "ram_util_pct": 0.0,
+     "available_bytes": -1
+    }
+   },
+   {
+    "name": "real numbers",
+    "total_bytes": 16705880064,
+    "available_bytes": 8352940032,
+    "expect": {
+     "ram_util_pct": 50.0,
+     "available_bytes": 8352940032
+    }
+   },
+   {
+    "name": "third used",
+    "total_bytes": 3000,
+    "available_bytes": 2000,
+    "expect": {
+     "ram_util_pct": 33.333333333333336,
+     "available_bytes": 2000
+    }
+   }
+  ]
+ }
 }

@@ -188,16 +188,24 @@ impl Node {
     }
 
     fn live_gpu(&self) -> (f64, f64, f64) {
+        let (u, t, f, _) = self.live_gpus();
+        (u, t, f)
+    }
+
+    /// `live_gpu` plus the probed devices (for the free-memory total of the LOAD_MODEL fit check).
+    fn live_gpus(&self) -> (f64, f64, f64, Vec<crate::models::Gpu>) {
         if self.hw.gpus.is_empty() {
-            return (0.0, 0.0, 0.0);
+            return (0.0, 0.0, 0.0, vec![]);
         }
-        query_gpus().iter().fold((0.0, 0.0, 0.0), |a, g| {
+        let g = query_gpus();
+        let (u, t, f) = g.iter().fold((0.0, 0.0, 0.0), |a, g| {
             (
                 f64::max(a.0, g.util_pct),
                 f64::max(a.1, g.temp_c),
                 a.2 + g.free_gb,
             )
-        })
+        });
+        (u, t, f, g)
     }
 
     fn worker_status(&self) -> Value {
@@ -235,6 +243,7 @@ impl Node {
                 max_gpu_util_pct: c.max_gpu_util_pct,
                 max_cpu_util_pct: c.max_cpu_util_pct,
                 max_temp_c: c.max_temp_c,
+                max_ram_util_pct: c.max_ram_util_pct,
             },
             tags,
         )
@@ -295,7 +304,17 @@ impl Node {
         }
         let (pol, tags) = self.policy(extra);
         let loaded = self.loaded();
-        let (u, t, _) = self.live_gpu();
+        let (u, t, _, live) = self.live_gpus();
+        // SECURITY: resource readings and the model size are the node's own, never the gateway's (NODE-SPEC 4).
+        let (ram_pct, ram_avail) = crate::mem::ram_status((self.hw.ram_gb * GB) as i64);
+        let size = if typ == "load_model" {
+            tags.iter()
+                .find(|t| t.digest == digest)
+                .map(|t| t.size)
+                .unwrap_or(0)
+        } else {
+            0
+        };
         let verdict = authorize(
             &pol,
             &PRequest {
@@ -304,17 +323,24 @@ impl Node {
                 model_digest: digest.clone(),
                 context_tokens: body["options"]["context_tokens"].as_f64().unwrap_or(0.0),
                 origin: st(&body, "origin").into(),
+                model_size_bytes: size,
             },
             &PState {
                 loaded: loaded.iter().map(|m| m.digest.clone()).collect(),
                 gpu_util_pct: u,
                 cpu_util_pct: cpu_util_pct(),
                 temp_c: t,
+                ram_util_pct: ram_pct,
+                mem_free_bytes: crate::mem::mem_free_bytes(
+                    ram_avail,
+                    (self.hw.ram_gb * GB) as i64,
+                    &live,
+                ),
             },
         );
         if verdict != "ok" {
             let code = match verdict {
-                "too_many_models" | "overloaded" => "resource_exhausted",
+                "too_many_models" | "overloaded" | "insufficient_memory" => "resource_exhausted",
                 "bad_digest" | "unknown_op" | "context_too_large" => "invalid_argument",
                 _ => "permission_denied",
             };

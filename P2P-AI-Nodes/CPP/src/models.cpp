@@ -248,6 +248,129 @@ double total_ram_gb() {
 #endif
 }
 
+// ---- RAM readings (NODE-SPEC 8.2, vectors meminfo) ----
+// SECURITY: strict line grammar, a 2^53 bound and overflow checks before multiplying (CWE-20, CWE-190), so odd input
+// can't produce a huge or negative reading that would switch the memory check off or on by mistake. Unknown (-1)
+// skips the memory check; the CPU, GPU and temperature limits still apply.
+namespace {
+const int64_t kMemLimit = int64_t(1) << 53;
+// 1..max_len ASCII digits (no sign, spaces or exponent); false otherwise. At most 15 digits: no overflow.
+bool mem_digits(const std::string& s, size_t max_len, int64_t& out) {
+  if (s.empty() || s.size() > max_len) return false;
+  int64_t n = 0;
+  for (char c : s) {
+    if (c < '0' || c > '9') return false;
+    n = n * 10 + (c - '0');
+  }
+  out = n;
+  return true;
+}
+std::vector<std::string> split_lines(const std::string& text) {
+  std::vector<std::string> out;
+  size_t start = 0;
+  for (;;) {
+    size_t nl = text.find('\n', start);
+    out.push_back(text.substr(start, nl == std::string::npos ? std::string::npos : nl - start));
+    if (nl == std::string::npos) return out;
+    start = nl + 1;
+  }
+}
+std::string trim(const std::string& s) {
+  size_t a = s.find_first_not_of(" \t\r\n\v\f"), b = s.find_last_not_of(" \t\r\n\v\f");
+  return a == std::string::npos ? "" : s.substr(a, b - a + 1);
+}
+}  // namespace
+
+std::pair<int64_t, int64_t> parse_meminfo(const std::string& text) {
+  int64_t total = -1, avail = -1;
+  bool seen_total = false, seen_avail = false;
+  for (auto& line : split_lines(text)) {
+    std::istringstream is(line);
+    std::vector<std::string> f;
+    for (std::string w; is >> w;) f.push_back(w);
+    if (f.empty()) continue;
+    bool is_total = f[0] == "MemTotal:", is_avail = f[0] == "MemAvailable:";
+    if ((!is_total && !is_avail) || (is_total && seen_total) || (is_avail && seen_avail)) continue;
+    int64_t n = 0, v = -1;
+    // n has at most 15 digits, so n * 1024 < 2^63 and the 2^53 check is exact.
+    if (f.size() == 3 && f[2] == "kB" && mem_digits(f[1], 15, n) && n * 1024 < kMemLimit) v = n * 1024;
+    if (is_total) { total = v; seen_total = true; }
+    else { avail = v; seen_avail = true; }
+  }
+  return {total, avail};
+}
+
+int64_t parse_vm_stat(const std::string& text) {
+  auto lines = split_lines(text);
+  const std::string& head = lines[0];
+  const std::string P = "(page size of ";
+  size_t i = head.find(P);
+  if (i == std::string::npos) return -1;
+  std::string rest = head.substr(i + P.size());
+  size_t j = rest.find(" bytes)");
+  int64_t page = 0;
+  if (j == std::string::npos || j == 0 || !mem_digits(rest.substr(0, j), 7, page) || page < 1 || page > 1048576) return -1;
+  const char* names[3] = {"Pages free", "Pages inactive", "Pages speculative"};
+  int64_t vals[3] = {-1, -1, -1};
+  for (size_t li = 1; li < lines.size(); ++li) {
+    size_t k = lines[li].find(':');
+    if (k == std::string::npos) continue;
+    std::string name = trim(lines[li].substr(0, k)), v = trim(lines[li].substr(k + 1));
+    int idx = -1;
+    for (int n = 0; n < 3; ++n)
+      if (name == names[n]) idx = n;
+    if (idx < 0 || vals[idx] >= 0) continue;  // not needed, or a later duplicate
+    if (!v.empty() && v.back() == '.') v.pop_back();
+    int64_t n = 0;
+    if (!mem_digits(v, 15, n)) return -1;
+    vals[idx] = n;
+  }
+  int64_t sum = 0;
+  for (int64_t v : vals) {
+    if (v < 0) return -1;
+    sum += v;  // three values below 10^15: no overflow
+  }
+  // SECURITY: compare before multiplying; sum * page can overflow int64 (CWE-190).
+  if (sum > (kMemLimit - 1) / page) return -1;
+  return sum * page;
+}
+
+std::pair<double, int64_t> ram_reading(int64_t total, int64_t available) {
+  if (total <= 0 || available < 0) return {0.0, -1};
+  int64_t a = std::min(available, total);
+  return {100.0 * (double)(total - a) / (double)total, a};
+}
+
+std::pair<double, int64_t> ram_status(int64_t total_hint) {
+#ifdef _WIN32
+  (void)total_hint;
+  MEMORYSTATUSEX m{};
+  m.dwLength = sizeof m;
+  if (!GlobalMemoryStatusEx(&m) || m.ullTotalPhys >= (uint64_t)kMemLimit || m.ullAvailPhys >= (uint64_t)kMemLimit) return {0.0, -1};
+  return ram_reading((int64_t)m.ullTotalPhys, (int64_t)m.ullAvailPhys);
+#elif defined(__APPLE__)
+  return ram_reading(total_hint, parse_vm_stat(run_cmd("vm_stat")));
+#else
+  (void)total_hint;
+  std::ifstream f("/proc/meminfo", std::ios::binary);
+  if (!f) return {0.0, -1};
+  std::string text(1 << 16, '\0');  // SECURITY: bounded read (CWE-400)
+  f.read(&text[0], (std::streamsize)text.size());
+  text.resize((size_t)f.gcount());
+  auto r = parse_meminfo(text);
+  return ram_reading(r.first, r.second);
+#endif
+}
+
+int64_t mem_free_bytes(int64_t available, int64_t ram_cap, const std::vector<Gpu>& live) {
+  if (available < 0) return -1;
+  if (ram_cap > 0) available = std::min(available, ram_cap);
+  int64_t vram = 0;
+  for (auto& g : live)
+    if ((g.backend == "cuda" || g.backend == "rocm") && g.free_gb > 0) vram += (int64_t)(g.free_gb * (double)(1ull << 30));
+  return available + vram;
+}
+
 // SECURITY: invalid samples (no time passed, counters going backwards, idle > total) never produce a reading,
 // so a counter reset cannot report a fake 0 % to the overload policy (CWE-20).
 double cpu_util_from_times(const CpuTimes& p, const CpuTimes& c) {

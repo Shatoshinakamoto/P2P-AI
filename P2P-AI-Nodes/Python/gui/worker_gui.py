@@ -18,7 +18,7 @@ from p2pnode import config  # noqa: E402
 FIELDS = [("node_name", "str"), ("gateway_url", "str"), ("gateway_id", "str"), ("gateway_public_key_hex", "str"),
           ("ollama_url", "str"), ("ollama_allow_remote", "bool"), ("mode", "mode"), ("max_loaded_models", "int"), ("allowed_models", "list"),
           ("allow_pull", "bool"), ("max_context_tokens", "int"), ("max_output_tokens", "int"), ("max_gpu_util_pct", "float"),
-          ("max_cpu_util_pct", "float"), ("max_temp_c", "float"), ("rate_limit_per_min", "int"),
+          ("max_cpu_util_pct", "float"), ("max_temp_c", "float"), ("max_ram_util_pct", "float"), ("rate_limit_per_min", "int"),
           ("max_concurrent_jobs", "int"), ("compress_results", "bool"), ("status_listen", "str")]
 
 

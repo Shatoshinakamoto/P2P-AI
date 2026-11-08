@@ -223,3 +223,108 @@ def cpu_util_pct():
 
 
 cpu_util_pct()  # first sample at import, so the first heartbeat already has a Windows reading
+
+
+# ---- RAM use for resource admission (NODE-SPEC 8.2, vectors ``meminfo``) ----
+_LIMIT = 1 << 53  # values at or above 2^53 are refused, so every language gets the same exact integers
+
+
+def _digits(s, max_len=15):
+    """Non-negative decimal integer of 1..max_len ASCII digits, else None (no sign, spaces or exponent)."""
+    if not (1 <= len(s) <= max_len) or not all("0" <= c <= "9" for c in s):
+        return None
+    return int(s)
+
+
+def parse_meminfo(text):
+    """``/proc/meminfo`` text -> ``(total_bytes, available_bytes)``; -1 for a missing or malformed value.
+
+    SECURITY: strict ``<Name>: <digits> kB`` lines and a 2^53 bound, so odd input can't produce a huge or negative
+    reading that would switch the memory check off or on by mistake (CWE-20, CWE-190).
+    """
+    found = {}
+    for line in text.split("\n"):
+        f = line.split()
+        if not f or f[0] not in ("MemTotal:", "MemAvailable:") or f[0] in found:
+            continue
+        n = _digits(f[1]) if len(f) == 3 and f[2] == "kB" else None
+        found[f[0]] = n * 1024 if n is not None and n * 1024 < _LIMIT else -1
+    return found.get("MemTotal:", -1), found.get("MemAvailable:", -1)
+
+
+def parse_vm_stat(text):
+    """macOS ``vm_stat`` text -> available bytes ((free + inactive + speculative) x page size), or -1."""
+    lines = text.split("\n")
+    head = lines[0]
+    i = head.find("(page size of ")
+    if i < 0:
+        return -1
+    rest = head[i + len("(page size of "):]
+    j = rest.find(" bytes)")
+    page = _digits(rest[:j], 7) if j > 0 else None
+    if page is None or not 1 <= page <= 1048576:
+        return -1
+    want = {"Pages free": None, "Pages inactive": None, "Pages speculative": None}
+    for line in lines[1:]:
+        name, sep, val = line.partition(":")
+        name, val = name.strip(), val.strip()
+        if sep and name in want and want[name] is None:
+            want[name] = _digits(val[:-1] if val.endswith(".") else val)
+            if want[name] is None:
+                return -1
+    if any(v is None for v in want.values()):
+        return -1
+    avail = sum(want.values()) * page
+    return avail if avail < _LIMIT else -1
+
+
+def ram_reading(total, available):
+    """``(ram_util_pct, available_bytes)``; ``(0.0, -1)`` when unknown. Available is clamped to total."""
+    if total <= 0 or available < 0:
+        return 0.0, -1
+    a = min(available, total)
+    return 100.0 * (total - a) / total, a
+
+
+def _windows_memory():
+    try:
+        class MS(ctypes.Structure):
+            _fields_ = [("l", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total", ctypes.c_ulonglong),
+                        ("avail", ctypes.c_ulonglong), ("tp", ctypes.c_ulonglong), ("ap", ctypes.c_ulonglong),
+                        ("tv", ctypes.c_ulonglong), ("av", ctypes.c_ulonglong), ("ae", ctypes.c_ulonglong)]
+        m = MS()
+        m.l = ctypes.sizeof(MS)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+            return -1, -1
+        return int(m.total), int(m.avail)
+    except (AttributeError, OSError):
+        return -1, -1
+
+
+def ram_status(total_hint_bytes=0):
+    """Live ``(ram_util_pct, available_bytes)`` for this host (NODE-SPEC 8.2); ``(0.0, -1)`` when unknown.
+
+    ``total_hint_bytes`` is the detected RAM, used as the total on macOS. SECURITY: ``vm_stat`` runs with a fixed
+    argv and no shell (CWE-78); any failure means "unknown", which never blocks work by itself.
+    """
+    import sys
+    try:
+        if os.name == "nt":
+            return ram_reading(*_windows_memory())
+        if sys.platform == "darwin":
+            return ram_reading(int(total_hint_bytes), parse_vm_stat(_run(["vm_stat"])))
+        with open("/proc/meminfo", encoding="ascii", errors="replace") as f:
+            return ram_reading(*parse_meminfo(f.read(1 << 16)))
+    except (OSError, ValueError):
+        return 0.0, -1
+
+
+def mem_free_bytes(available, ram_cap_bytes, live_gpus):
+    """Available RAM (capped at the reported RAM when > 0) plus live free VRAM of cuda/rocm GPUs (NODE-SPEC section 4);
+    -1 when RAM is unknown."""
+    if available < 0:
+        return -1
+    if ram_cap_bytes > 0:
+        available = min(available, int(ram_cap_bytes))
+    vram = sum(int(g.get("vram_free_gb", 0) * 2**30) for g in live_gpus if g.get("backend") in ("cuda", "rocm"))
+    return available + max(0, vram)

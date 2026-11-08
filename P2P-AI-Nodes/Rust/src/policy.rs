@@ -12,19 +12,26 @@ pub struct Policy {
     pub max_gpu_util_pct: f64,
     pub max_cpu_util_pct: f64,
     pub max_temp_c: f64,
+    pub max_ram_util_pct: f64,
 }
+/// Live state, filled by the node itself. `mem_free_bytes` is -1 when RAM is unknown (NODE-SPEC section 4).
 pub struct PState {
     pub loaded: Vec<String>,
     pub gpu_util_pct: f64,
     pub cpu_util_pct: f64,
     pub temp_c: f64,
+    pub ram_util_pct: f64,
+    pub mem_free_bytes: i64,
 }
+/// The command being authorized. `model_size_bytes` comes from the node's own Ollama tags, never from the gateway;
+/// 0 when unknown.
 pub struct PRequest {
     pub gateway_id: String,
     pub op: String,
     pub model_digest: String,
     pub context_tokens: f64,
     pub origin: String,
+    pub model_size_bytes: i64,
 }
 
 fn strs(v: &Value) -> Vec<String> {
@@ -55,6 +62,7 @@ impl Policy {
             max_gpu_util_pct: nm(v, "max_gpu_util_pct"),
             max_cpu_util_pct: nm(v, "max_cpu_util_pct"),
             max_temp_c: nm(v, "max_temp_c"),
+            max_ram_util_pct: nm(v, "max_ram_util_pct"),
         }
     }
 }
@@ -65,6 +73,8 @@ impl PState {
             gpu_util_pct: nm(v, "gpu_util_pct"),
             cpu_util_pct: nm(v, "cpu_util_pct"),
             temp_c: nm(v, "temp_c"),
+            ram_util_pct: nm(v, "ram_util_pct"),
+            mem_free_bytes: v["mem_free_bytes"].as_i64().unwrap_or(-1),
         }
     }
 }
@@ -76,6 +86,7 @@ impl PRequest {
             model_digest: st(v, "model_digest"),
             context_tokens: nm(v, "context_tokens"),
             origin: st(v, "origin"),
+            model_size_bytes: v["model_size_bytes"].as_i64().unwrap_or(0),
         }
     }
 }
@@ -84,6 +95,16 @@ pub fn is_hex_digest(s: &str) -> bool {
     s.len() == 64 && s.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f'))
 }
 
+/// GPU, CPU or RAM use, or temperature, above its limit (equal passes).
+fn overloaded(p: &Policy, s: &PState) -> bool {
+    s.gpu_util_pct > p.max_gpu_util_pct
+        || s.cpu_util_pct > p.max_cpu_util_pct
+        || s.temp_c > p.max_temp_c
+        || s.ram_util_pct > p.max_ram_util_pct
+}
+
+/// Returns "ok" or a policy error code (NODE-SPEC section 4). SECURITY: resource admission refuses gateway
+/// overcommit: no new model is loaded on an overloaded host or when it can't fit in free RAM + VRAM (CWE-770, CWE-400).
 pub fn authorize(p: &Policy, r: &PRequest, s: &PState) -> &'static str {
     if !p.enabled || p.mode == "DISABLED" {
         return "disabled";
@@ -105,6 +126,15 @@ pub fn authorize(p: &Policy, r: &PRequest, s: &PState) -> &'static str {
                 && s.loaded.len() >= p.max_loaded_models.min(HARD_MAX_MODELS)
             {
                 return "too_many_models";
+            }
+            if !loaded(&r.model_digest) {
+                // Loading an already loaded model is a no-op, so it needs no capacity.
+                if overloaded(p, s) {
+                    return "overloaded";
+                }
+                if s.mem_free_bytes >= 0 && r.model_size_bytes > s.mem_free_bytes {
+                    return "insufficient_memory";
+                }
             }
             "ok"
         }
@@ -136,10 +166,7 @@ pub fn authorize(p: &Policy, r: &PRequest, s: &PState) -> &'static str {
             if r.context_tokens < 0.0 || r.context_tokens > p.max_context_tokens {
                 return "context_too_large";
             }
-            if s.gpu_util_pct > p.max_gpu_util_pct
-                || s.cpu_util_pct > p.max_cpu_util_pct
-                || s.temp_c > p.max_temp_c
-            {
+            if overloaded(p, s) {
                 return "overloaded";
             }
             "ok"

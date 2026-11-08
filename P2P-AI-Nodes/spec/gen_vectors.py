@@ -37,10 +37,13 @@ v["envelope"] = {"gateway_seed_hex": gw_seed.hex(), "gateway_public_key_hex": gp
 
 D = ["a" * 64, "b" * 64, "c" * 64]
 base = {"enabled": True, "mode": "PUBLIC", "trusted_gateways": ["gw-1"], "allowed_digests": D,
-        "max_loaded_models": 2, "max_context_tokens": 8192, "max_gpu_util_pct": 90, "max_cpu_util_pct": 90, "max_temp_c": 80}
-st0 = {"loaded": [], "gpu_util_pct": 10, "cpu_util_pct": 10, "temp_c": 50}
+        "max_loaded_models": 2, "max_context_tokens": 8192, "max_gpu_util_pct": 90, "max_cpu_util_pct": 90, "max_temp_c": 80,
+        "max_ram_util_pct": 90}
+GiB = 1 << 30
+st0 = {"loaded": [], "gpu_util_pct": 10, "cpu_util_pct": 10, "temp_c": 50, "ram_util_pct": 10, "mem_free_bytes": 64 * GiB}
 def case(name, expect, policy=None, state=None, **req):
-    r = {"gateway_id": "gw-1", "op": "HEALTH_CHECK", "model_digest": "", "context_tokens": 0, "origin": "public"}
+    r = {"gateway_id": "gw-1", "op": "HEALTH_CHECK", "model_digest": "", "context_tokens": 0, "origin": "public",
+         "model_size_bytes": 0}
     r.update(req)
     return {"name": name, "policy": {**base, **(policy or {})}, "state": {**st0, **(state or {})}, "request": r, "expect": expect}
 L = {"loaded": [D[0]]}
@@ -76,6 +79,27 @@ v["policy"] = [
     case("trusted denies admin", "origin_denied", {"mode": "TRUSTED"}, L, op="RUN_INFERENCE", model_digest=D[0], origin="admin"),
     case("admin_only allows admin", "ok", {"mode": "ADMIN_ONLY"}, L, op="RUN_INFERENCE", model_digest=D[0], origin="admin"),
     case("admin_only denies owner", "origin_denied", {"mode": "ADMIN_ONLY"}, L, op="RUN_INFERENCE", model_digest=D[0], origin="owner"),
+    # Resource admission: refuse gateway overcommit (NODE-SPEC section 4; CWE-770, CWE-400).
+    case("load cpu overloaded", "overloaded", None, {"cpu_util_pct": 95}, op="LOAD_MODEL", model_digest=D[0]),
+    case("load gpu overloaded", "overloaded", None, {"gpu_util_pct": 95}, op="LOAD_MODEL", model_digest=D[0]),
+    case("load hot", "overloaded", None, {"temp_c": 81}, op="LOAD_MODEL", model_digest=D[0]),
+    case("load ram overloaded", "overloaded", None, {"ram_util_pct": 95}, op="LOAD_MODEL", model_digest=D[0]),
+    case("load ram at limit ok", "ok", None, {"ram_util_pct": 90}, op="LOAD_MODEL", model_digest=D[0]),
+    case("load already loaded skips overload", "ok", None, {**L, "cpu_util_pct": 95}, op="LOAD_MODEL", model_digest=D[0]),
+    case("load cap before overload", "too_many_models", None, {"loaded": [D[0], D[1]], "cpu_util_pct": 95}, op="LOAD_MODEL", model_digest=D[2]),
+    case("load not allowed before overload", "model_not_allowed", None, {"cpu_util_pct": 95}, op="LOAD_MODEL", model_digest="d" * 64),
+    case("load insufficient memory", "insufficient_memory", None, {"mem_free_bytes": 4 * GiB}, op="LOAD_MODEL", model_digest=D[0], model_size_bytes=8 * GiB),
+    case("load exact fit ok", "ok", None, {"mem_free_bytes": 4 * GiB}, op="LOAD_MODEL", model_digest=D[0], model_size_bytes=4 * GiB),
+    case("load one byte over", "insufficient_memory", None, {"mem_free_bytes": 4 * GiB}, op="LOAD_MODEL", model_digest=D[0], model_size_bytes=4 * GiB + 1),
+    case("load no free memory", "insufficient_memory", None, {"mem_free_bytes": 0}, op="LOAD_MODEL", model_digest=D[0], model_size_bytes=1),
+    case("load memory unknown ok", "ok", None, {"mem_free_bytes": -1}, op="LOAD_MODEL", model_digest=D[0], model_size_bytes=8 * GiB),
+    case("load size unknown ok", "ok", None, {"mem_free_bytes": 0}, op="LOAD_MODEL", model_digest=D[0], model_size_bytes=0),
+    case("load overload before memory", "overloaded", None, {"cpu_util_pct": 95, "mem_free_bytes": 4 * GiB}, op="LOAD_MODEL", model_digest=D[0], model_size_bytes=8 * GiB),
+    case("load already loaded skips memory", "ok", None, {**L, "mem_free_bytes": 1}, op="LOAD_MODEL", model_digest=D[0], model_size_bytes=8 * GiB),
+    case("infer ram overloaded", "overloaded", None, {**L, "ram_util_pct": 91}, op="RUN_INFERENCE", model_digest=D[0]),
+    case("infer ram at limit ok", "ok", None, {**L, "ram_util_pct": 90}, op="RUN_INFERENCE", model_digest=D[0]),
+    case("infer ignores memory", "ok", None, {**L, "mem_free_bytes": 0}, op="RUN_INFERENCE", model_digest=D[0], model_size_bytes=8 * GiB),
+    case("ram limit 100 never overloads", "ok", {"max_ram_util_pct": 100}, {**L, "ram_util_pct": 100}, op="RUN_INFERENCE", model_digest=D[0]),
 ]
 
 cat = [("llama3.2:1b", 1.2, 1.3), ("llama3.2:3b", 3.2, 2.0), ("qwen2.5:7b", 7.6, 4.7), ("llama3.1:8b", 8.0, 4.9),
@@ -185,6 +209,54 @@ v["max_tokens"] = [
     mt("bool refused", {"max_tokens": True}, "invalid_argument"), mt("list refused", {"max_tokens": [1]}, "invalid_argument"),
     mt("object refused", {"max_tokens": {"n": 1}}, "invalid_argument"),
 ]
+
+# Memory readings for resource admission (NODE-SPEC section 8.2). -1 = unknown (the memory check is then skipped).
+# linux: /proc/meminfo text -> MemTotal / MemAvailable bytes. vm_stat: macOS `vm_stat` text -> available bytes.
+# reading: (total, available) -> ram_util_pct and the available bytes used for mem_free_bytes.
+MI = "MemTotal:       16314336 kB\nMemFree:         1234567 kB\nMemAvailable:    8157168 kB\nBuffers:          123456 kB\n"
+VM = ("Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               10000.\n"
+      "Pages active:                            200000.\nPages inactive:                          30000.\n"
+      "Pages speculative:                         5000.\nPages throttled:                              0.\n")
+v["meminfo"] = {
+    "linux": [
+        {"name": "normal", "text": MI, "expect": {"total_bytes": 16314336 * 1024, "available_bytes": 8157168 * 1024}},
+        {"name": "missing MemAvailable", "text": "MemTotal: 1000 kB\nMemFree: 500 kB\n", "expect": {"total_bytes": 1024000, "available_bytes": -1}},
+        {"name": "empty", "text": "", "expect": {"total_bytes": -1, "available_bytes": -1}},
+        {"name": "not a number", "text": "MemTotal: 1000 kB\nMemAvailable: abc kB\n", "expect": {"total_bytes": 1024000, "available_bytes": -1}},
+        {"name": "negative", "text": "MemTotal: 1000 kB\nMemAvailable: -5 kB\n", "expect": {"total_bytes": 1024000, "available_bytes": -1}},
+        {"name": "no unit", "text": "MemTotal: 1000\nMemAvailable: 500 kB\n", "expect": {"total_bytes": -1, "available_bytes": 512000}},
+        {"name": "wrong unit", "text": "MemTotal: 1000 MB\nMemAvailable: 500 kB\n", "expect": {"total_bytes": -1, "available_bytes": 512000}},
+        {"name": "extra field", "text": "MemTotal: 1000 kB x\nMemAvailable: 500 kB\n", "expect": {"total_bytes": -1, "available_bytes": 512000}},
+        {"name": "16 digits refused", "text": "MemTotal: 1000000000000000 kB\nMemAvailable: 500 kB\n", "expect": {"total_bytes": -1, "available_bytes": 512000}},
+        {"name": "2^53 or more refused", "text": "MemTotal: 8796093022208 kB\nMemAvailable: 8796093022207 kB\n", "expect": {"total_bytes": -1, "available_bytes": 8796093022207 * 1024}},
+        {"name": "first duplicate wins", "text": "MemTotal: 1000 kB\nMemTotal: 2000 kB\nMemAvailable: 500 kB\nMemAvailable: 9 kB\n", "expect": {"total_bytes": 1024000, "available_bytes": 512000}},
+        {"name": "prefix name not matched", "text": "MemTotalX: 1000 kB\nXMemAvailable: 500 kB\n", "expect": {"total_bytes": -1, "available_bytes": -1}},
+        {"name": "crlf and tabs", "text": "MemTotal:\t1000 kB\r\nMemAvailable:\t500 kB\r\n", "expect": {"total_bytes": 1024000, "available_bytes": 512000}},
+    ],
+    "vm_stat": [
+        {"name": "normal 16k pages", "text": VM, "expect_available_bytes": (10000 + 30000 + 5000) * 16384},
+        {"name": "4k pages", "text": VM.replace("16384", "4096"), "expect_available_bytes": (10000 + 30000 + 5000) * 4096},
+        {"name": "missing speculative", "text": VM.replace("Pages speculative:                         5000.\n", ""), "expect_available_bytes": -1},
+        {"name": "missing header", "text": VM.split("\n", 1)[1], "expect_available_bytes": -1},
+        {"name": "page size zero", "text": VM.replace("16384", "0"), "expect_available_bytes": -1},
+        {"name": "page size too big", "text": VM.replace("16384", "2097152"), "expect_available_bytes": -1},
+        {"name": "not a number", "text": VM.replace("10000.", "1x000."), "expect_available_bytes": -1},
+        {"name": "no trailing dot ok", "text": VM.replace("10000.", "10000"), "expect_available_bytes": (10000 + 30000 + 5000) * 16384},
+        {"name": "2^53 or more refused", "text": VM.replace("10000.", "999999999999999."), "expect_available_bytes": -1},
+        {"name": "empty", "text": "", "expect_available_bytes": -1},
+    ],
+    "reading": [
+        {"name": "half used", "total_bytes": 1000, "available_bytes": 500, "expect": {"ram_util_pct": 50.0, "available_bytes": 500}},
+        {"name": "all free", "total_bytes": 1000, "available_bytes": 1000, "expect": {"ram_util_pct": 0.0, "available_bytes": 1000}},
+        {"name": "none free", "total_bytes": 1000, "available_bytes": 0, "expect": {"ram_util_pct": 100.0, "available_bytes": 0}},
+        {"name": "available above total clamped", "total_bytes": 1000, "available_bytes": 4000, "expect": {"ram_util_pct": 0.0, "available_bytes": 1000}},
+        {"name": "total unknown", "total_bytes": -1, "available_bytes": 500, "expect": {"ram_util_pct": 0.0, "available_bytes": -1}},
+        {"name": "total zero", "total_bytes": 0, "available_bytes": 0, "expect": {"ram_util_pct": 0.0, "available_bytes": -1}},
+        {"name": "available unknown", "total_bytes": 1000, "available_bytes": -1, "expect": {"ram_util_pct": 0.0, "available_bytes": -1}},
+        {"name": "real numbers", "total_bytes": 16314336 * 1024, "available_bytes": 8157168 * 1024, "expect": {"ram_util_pct": 50.0, "available_bytes": 8157168 * 1024}},
+        {"name": "third used", "total_bytes": 3000, "available_bytes": 2000, "expect": {"ram_util_pct": 100 / 3, "available_bytes": 2000}},
+    ],
+}
 
 out = pathlib.Path(__file__).with_name("vectors.json")
 out.write_text(json.dumps(v, indent=1) + "\n")

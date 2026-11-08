@@ -190,10 +190,17 @@ func (n *Node) Capabilities() map[string]any {
 }
 
 func (n *Node) liveGPU() (util, temp, free float64) {
+	util, temp, free, _ = n.liveGPUs()
+	return
+}
+
+// liveGPUs is liveGPU plus the probed devices (for the free-memory total of the LOAD_MODEL fit check).
+func (n *Node) liveGPUs() (util, temp, free float64, gpus []GPU) {
 	if len(n.HW.GPUs) == 0 {
 		return
 	}
-	for _, g := range QueryGPUs() {
+	gpus = QueryGPUs()
+	for _, g := range gpus {
 		util, temp, free = max(util, g.UtilPct), max(temp, g.TempC), free+g.FreeGB
 	}
 	return
@@ -221,7 +228,8 @@ func (n *Node) policy(extra []string) (Policy, []Tag) {
 	}
 	c := n.Cfg
 	return Policy{Enabled: true, Mode: c.Mode, TrustedGateways: []string{c.GatewayID}, AllowedDigests: digests, MaxLoadedModels: c.MaxLoadedModels,
-		MaxContextTokens: float64(c.MaxContextTokens), MaxGPUUtilPct: c.MaxGPUUtilPct, MaxCPUUtilPct: c.MaxCPUUtilPct, MaxTempC: c.MaxTempC}, tags
+		MaxContextTokens: float64(c.MaxContextTokens), MaxGPUUtilPct: c.MaxGPUUtilPct, MaxCPUUtilPct: c.MaxCPUUtilPct, MaxTempC: c.MaxTempC,
+		MaxRAMUtilPct: c.MaxRAMUtilPct}, tags
 }
 
 func (n *Node) result(id string, ok bool, code, msg string, extra map[string]any) {
@@ -288,14 +296,25 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 	for _, m := range loaded {
 		ld = append(ld, m.Digest)
 	}
-	u, t, _ := n.liveGPU()
+	u, t, _, live := n.liveGPUs()
 	origin := str(body, "origin")
-	verdict := Authorize(pol, PRequest{GatewayID: n.Cfg.GatewayID, Op: op, ModelDigest: digest, ContextTokens: num(sub(body, "options"), "context_tokens"), Origin: origin},
-		PState{Loaded: ld, GPUUtilPct: u, CPUUtilPct: cpuUtilPct(), TempC: t})
+	// SECURITY: resource readings and the model size are the node's own, never the gateway's (NODE-SPEC section 4).
+	ramPct, ramAvail := ramStatus(int64(n.HW.RAMGB * gb))
+	var size int64
+	if typ == "load_model" {
+		for _, tg := range tags {
+			if tg.Digest == digest && tg.Size > 0 {
+				size = tg.Size
+				break
+			}
+		}
+	}
+	verdict := Authorize(pol, PRequest{GatewayID: n.Cfg.GatewayID, Op: op, ModelDigest: digest, ContextTokens: num(sub(body, "options"), "context_tokens"), Origin: origin, ModelSizeBytes: size},
+		PState{Loaded: ld, GPUUtilPct: u, CPUUtilPct: cpuUtilPct(), TempC: t, RAMUtilPct: ramPct, MemFreeBytes: memFreeBytes(ramAvail, int64(n.HW.RAMGB*gb), live)})
 	if verdict != "ok" {
 		code := "permission_denied"
 		switch verdict {
-		case "too_many_models", "overloaded":
+		case "too_many_models", "overloaded", "insufficient_memory":
 			code = "resource_exhausted"
 		case "bad_digest", "unknown_op", "context_too_large":
 			code = "invalid_argument"

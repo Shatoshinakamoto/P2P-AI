@@ -8,6 +8,7 @@ import { parse } from "../src/config.js";
 import { Node } from "../src/node.js";
 import { compressB64, decompressB64, sha256Hex } from "../src/compression.js";
 import { OllamaClient } from "../src/ollama.js";
+import { ramStatus } from "../src/models.js";
 import { MockGateway, MockOllama, waitFor, generateKeyPairSync } from "./mocks.js";
 
 const D1 = "1".repeat(64), D2 = "2".repeat(64), D3 = "3".repeat(64);
@@ -21,7 +22,7 @@ async function env(fn: (gw: MockGateway, ol: MockOllama, n: Node) => Promise<voi
   const cfg = parse(JSON.stringify({ node_name: "t", gateway_url: gw.url, gateway_id: "gw-1", gateway_public_key_hex: gw.pub.toString("hex"),
     identity_key_file: path.join(dir, "k"), ollama_url: ol.url, status_listen: "", hardware: { cpu_cores: 4, ram_gb: 16, gpus: [] }, compress_min_bytes: 16,
     // real loadavg-based CPU sampling on a busy CI runner must not trip the overload policy (limit is exclusive; sample caps at 100)
-    max_cpu_util_pct: 100 }));
+    max_cpu_util_pct: 100, max_ram_util_pct: 100 }));
   const n = new Node(cfg);
   try { await fn(gw, ol, n); } finally { n.shutdown(); await gw.close(); await ol.close(); }
 }
@@ -141,6 +142,31 @@ test("output-token cap: num_predict always sent, stream cut at the cap", () => e
   assert.equal(gen.find((r) => r[1].prompt === "a b")![1].options.num_predict, 4096);
   assert.equal(gen.filter((r) => r[1].prompt === "a b").length, 1); // the -1 job never reached Ollama
   const bad = gw.events.jbad; assert.equal(bad[bad.length - 1].error.code, "invalid_argument");
+}));
+
+test("resource admission refuses gateway overcommit (NODE-SPEC 4)", (t) => env(async (gw, ol, n) => {
+  if (ramStatus(16 * 2 ** 30)[1] < 0) { t.skip("no RAM reading on this host"); return; }
+  await n.cycle();
+  ol.sizes["qwen2.5:7b"] = 2 ** 52; // 4 PiB: larger than any test machine's free memory
+  gw.send(cmd("big", "load_model", { model: { name: "qwen2.5:7b", digest: D3 } }));
+  gw.send(cmd("fits", "load_model", { model: { name: "llama3.2:1b", digest: D1 } }));
+  await n.cycle();
+  assert.ok(await waitFor(() => "big" in gw.results && "fits" in gw.results));
+  assert.deepEqual(gw.results.big.error, { code: "resource_exhausted", message: "insufficient_memory" });
+  assert.ok(gw.results.fits.ok);
+  assert.deepEqual([...ol.loaded], ["llama3.2:1b"]); // the big model never reached Ollama
+  // RAM use above the limit: no new load and no job. 1 % is below any real reading.
+  n.cfg.max_ram_util_pct = 1;
+  gw.send(cmd("hot", "load_model", { model: { name: "llama3.2:3b", digest: D2 } }));
+  gw.send(cmd("job", "run_inference", { job_id: "jram", model_digest: D1, prompt: "a b" }));
+  gw.send(cmd("again", "load_model", { model: { name: "llama3.2:1b", digest: D1 } })); // already loaded: a no-op, allowed
+  await n.cycle();
+  assert.ok(await waitFor(() => ["hot", "job", "again"].every((k) => k in gw.results)));
+  assert.deepEqual(gw.results.hot.error, { code: "resource_exhausted", message: "overloaded" });
+  assert.deepEqual(gw.results.job.error, { code: "resource_exhausted", message: "overloaded" });
+  const ev = gw.events.jram; assert.equal(ev[ev.length - 1].error.code, "resource_exhausted");
+  assert.ok(gw.results.again.ok);
+  assert.deepEqual([...ol.loaded], ["llama3.2:1b"]);
 }));
 
 test("tool calls and chat messages", () => env(async (gw, ol, n) => {

@@ -46,10 +46,11 @@ type MockOllama struct {
 	Installed map[string]string
 	Loaded    map[string]bool
 	Requests  []map[string]any
+	Sizes     map[string]int64 // model name -> /api/tags size in bytes (default 1000)
 }
 
 func NewMockOllama(installed map[string]string) *MockOllama {
-	m := &MockOllama{Installed: installed, Loaded: map[string]bool{}}
+	m := &MockOllama{Installed: installed, Loaded: map[string]bool{}, Sizes: map[string]int64{}}
 	m.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		m.mu.Lock()
 		defer m.mu.Unlock()
@@ -57,7 +58,11 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 		case r.URL.Path == "/api/tags":
 			l := []any{}
 			for n, d := range m.Installed {
-				l = append(l, map[string]any{"name": n, "digest": d, "size": 1000})
+				size := int64(1000)
+				if s, ok := m.Sizes[n]; ok {
+					size = s
+				}
+				l = append(l, map[string]any{"name": n, "digest": d, "size": size})
 			}
 			writeJSON(w, map[string]any{"models": l})
 		case r.URL.Path == "/api/ps":

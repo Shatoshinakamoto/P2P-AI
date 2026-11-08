@@ -39,7 +39,8 @@ struct MockOllama : Srv {
   MockOllama() {
     s.Get("/api/tags", [this](const httplib::Request&, httplib::Response& r) {
       json a = json::array();
-      for (auto& t : tags) a.push_back({{"name", t.name}, {"digest", t.digest}});
+      std::lock_guard<std::mutex> g(mu);
+      for (auto& t : tags) a.push_back({{"name", t.name}, {"digest", t.digest}, {"size", t.size ? t.size : 1000}});
       r.set_content(json{{"models", a}}.dump(), "application/json");
     });
     s.Get("/api/ps", [this](const httplib::Request&, httplib::Response& r) {
@@ -192,6 +193,7 @@ Config make_cfg(MockGateway& g, MockOllama& o) {
   c.status_listen = "";
   c.compress_min_bytes = 8;
   c.max_cpu_util_pct = 100;  // real loadavg-based CPU sampling on a busy CI runner must not trip the overload policy (limit is exclusive; sample caps at 100)
+  c.max_ram_util_pct = 100;  // the same for real RAM readings
   return c;
 }
 json load_cmd(const std::string& id, const std::string& name, const std::string& d) {
@@ -339,6 +341,40 @@ TEST(output_token_cap) {
     if (b["prompt"] == "a b") { short_reqs++; CHECK(b["options"]["num_predict"] == 4096); }
   }
   CHECK_EQ(short_reqs, 1);  // the -1 job never reached Ollama
+}
+
+// NODE-SPEC 4 resource admission: a model that can't fit in free RAM + VRAM, or any new load or job while RAM use is
+// above the limit, is refused with resource_exhausted before Ollama is asked to do anything.
+TEST(resource_admission_refuses_overcommit) {
+  if (ram_status(int64_t(16) << 30).second < 0) return;  // no RAM reading on this host
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  { std::lock_guard<std::mutex> lk(o.mu); o.tags[2].size = int64_t(1) << 52; }  // qwen2.5:7b: 4 PiB, larger than any test machine
+  g.push(load_cmd("big", "qwen2.5:7b", D3));
+  g.push(load_cmd("fits", "llama3.2:1b", D1));
+  n.cycle();
+  CHECK_EQ(error_code(g.result("big")), "resource_exhausted");
+  CHECK_EQ(st(g.result("big")["error"], "message"), "insufficient_memory");
+  CHECK(g.result("fits")["ok"] == true);
+  auto loaded_names = [&] { std::lock_guard<std::mutex> lk(o.mu); std::vector<std::string> v; for (auto& m : o.loaded) v.push_back(m.name); return v; };
+  CHECK(loaded_names() == std::vector<std::string>{"llama3.2:1b"});  // the big model never reached Ollama
+  // A second node with a 1 % RAM limit (below any real reading): no new load and no job.
+  Config c2 = make_cfg(g, o);
+  c2.max_ram_util_pct = 1;
+  Node n2(c2);
+  g.push(load_cmd("hot", "llama3.2:3b", D2));
+  g.push(run_cmd("job", "jram", D1, {{"prompt", "a b"}}));
+  g.push(load_cmd("again", "llama3.2:1b", D1));  // already loaded: a no-op, allowed
+  n2.cycle();
+  n2.wait_jobs();
+  CHECK_EQ(st(g.result("hot")["error"], "message"), "overloaded");
+  CHECK_EQ(st(g.result("job")["error"], "message"), "overloaded");
+  CHECK_EQ(error_code(g.result("job")), "resource_exhausted");
+  bool ev = false;
+  for (auto& e : g.job_events("jram")) if (st(e, "type") == "error" && error_code(e) == "resource_exhausted") ev = true;
+  CHECK(ev);
+  CHECK(g.result("again")["ok"] == true);
+  CHECK(loaded_names() == std::vector<std::string>{"llama3.2:1b"});
 }
 
 TEST(tool_calls_and_chat) {

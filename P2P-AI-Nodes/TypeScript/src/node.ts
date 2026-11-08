@@ -5,7 +5,7 @@ import { HARD_MAX_MODELS, VERSION, readEnrollToken, type Config } from "./config
 import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
 import { Executor } from "./executor.js";
 import { Http, HttpError } from "./http.js";
-import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, queryGpus, selectModels, type Hardware } from "./models.js";
+import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, memFreeBytes, queryGpus, ramStatus, selectModels, type Hardware } from "./models.js";
 import { OllamaClient, type OllamaLike } from "./ollama.js";
 import { authorize, type Policy } from "./policy.js";
 
@@ -68,7 +68,7 @@ export class Node {
       mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION };
   }
 
-  private liveGpu() { const g = this.hw.gpus.length ? queryGpus() : []; return { util: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), temp: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), free: g.reduce((a, x) => a + (x.vram_free_gb ?? 0), 0) }; }
+  private liveGpu() { const g = this.hw.gpus.length ? queryGpus() : []; return { gpus: g, util: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), temp: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), free: g.reduce((a, x) => a + (x.vram_free_gb ?? 0), 0) }; }
 
   async workerStatus() {
     const g = this.liveGpu();
@@ -76,14 +76,15 @@ export class Node {
       loaded: this.loadedWire(await this.loaded()), active_jobs: this.executor.activeJobs() };
   }
 
-  private async policy(extra: string[] = []): Promise<[Policy, { name: string; digest: string }[]]> {
+  private async policy(extra: string[] = []): Promise<[Policy, { name: string; digest: string; size: number }[]]> {
     const names = new Set(this.cfg.allowed_models.length ? this.cfg.allowed_models : DEFAULT_CATALOG.map((m) => m.name));
     let tags: { name: string; digest: string; size: number }[] = [];
     try { tags = await this.ollama.tags(); } catch { /* none */ }
     const digests = new Set(tags.filter((t) => names.has(t.name)).map((t) => t.digest)); extra.forEach((d) => digests.add(d));
     const c = this.cfg;
     return [{ enabled: true, mode: c.mode, trusted_gateways: [c.gateway_id], allowed_digests: [...digests], max_loaded_models: c.max_loaded_models,
-      max_context_tokens: c.max_context_tokens, max_gpu_util_pct: c.max_gpu_util_pct, max_cpu_util_pct: c.max_cpu_util_pct, max_temp_c: c.max_temp_c }, tags];
+      max_context_tokens: c.max_context_tokens, max_gpu_util_pct: c.max_gpu_util_pct, max_cpu_util_pct: c.max_cpu_util_pct, max_temp_c: c.max_temp_c,
+      max_ram_util_pct: c.max_ram_util_pct }, tags];
   }
 
   async result(commandId: string, ok: boolean, code?: string, msg = "", extra: any = {}) {
@@ -118,11 +119,16 @@ export class Node {
     const loaded = await this.loaded();
     const g = this.liveGpu();
     const ctx = Number(body.options?.context_tokens ?? 0);
+    // SECURITY: resource readings and the model size are the node's own, never the gateway's (NODE-SPEC section 4).
+    const [ramPct, ramAvail] = ramStatus(this.hw.ram_gb * GB);
+    const size = type === "load_model" ? Number(tags.find((t) => t.digest === digest)?.size ?? 0) : 0;
     const verdict = authorize(pol, { gateway_id: this.cfg.gateway_id, op, model_digest: typeof digest === "string" ? digest : "",
-      context_tokens: Number.isFinite(ctx) ? ctx : 0, origin: body.origin ?? "public" },
-      { loaded: loaded.map((m) => m.digest), gpu_util_pct: g.util, cpu_util_pct: cpuUtilPct(), temp_c: g.temp });
+      context_tokens: Number.isFinite(ctx) ? ctx : 0, origin: body.origin ?? "public",
+      model_size_bytes: Number.isSafeInteger(size) && size > 0 ? size : 0 },
+      { loaded: loaded.map((m) => m.digest), gpu_util_pct: g.util, cpu_util_pct: cpuUtilPct(), temp_c: g.temp,
+        ram_util_pct: ramPct, mem_free_bytes: memFreeBytes(ramAvail, this.hw.ram_gb * GB, g.gpus) });
     if (verdict !== "ok") {
-      const code = ["too_many_models", "overloaded"].includes(verdict) ? "resource_exhausted" : ["bad_digest", "unknown_op", "context_too_large"].includes(verdict) ? "invalid_argument" : "permission_denied";
+      const code = ["too_many_models", "overloaded", "insufficient_memory"].includes(verdict) ? "resource_exhausted" : ["bad_digest", "unknown_op", "context_too_large"].includes(verdict) ? "invalid_argument" : "permission_denied";
       if (type === "run_inference") { this.executor.counters.jobs_rejected++; await this.postEvent(String(body.job_id ?? ""), { type: "error", error: { code, message: verdict } }); }
       return this.result(cid, false, code, verdict);
     }

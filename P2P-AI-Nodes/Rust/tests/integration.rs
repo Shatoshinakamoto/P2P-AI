@@ -45,6 +45,8 @@ fn wait_for(f: impl Fn() -> bool) {
 
 struct OlState {
     installed: HashMap<String, String>,
+    /// model name -> /api/tags size in bytes (default 1000)
+    sizes: HashMap<String, i64>,
     loaded: BTreeSet<String>,
     requests: Vec<Value>,
 }
@@ -61,6 +63,7 @@ impl MockOllama {
                 .collect(),
             loaded: BTreeSet::new(),
             requests: vec![],
+            sizes: HashMap::new(),
         }));
         let srv = Server::http("127.0.0.1:0").unwrap();
         let url = format!("http://{}", srv.server_addr().to_ip().unwrap());
@@ -71,7 +74,7 @@ impl MockOllama {
                 let b = body_of(&mut req);
                 let mut s = s2.lock().unwrap();
                 let out = match path.as_str() {
-                    "/api/tags" => json!({"models": s.installed.iter().map(|(n, d)| json!({"name": n, "digest": d, "size": 1000})).collect::<Vec<_>>()}).to_string(),
+                    "/api/tags" => json!({"models": s.installed.iter().map(|(n, d)| json!({"name": n, "digest": d, "size": s.sizes.get(n).copied().unwrap_or(1000)})).collect::<Vec<_>>()}).to_string(),
                     "/api/ps" => json!({"models": s.loaded.iter().map(|n| json!({"name": n, "digest": s.installed.get(n), "size": 1000, "size_vram": 500})).collect::<Vec<_>>()}).to_string(),
                     "/api/version" => json!({"version": "mock"}).to_string(),
                     "/api/generate" => {
@@ -315,7 +318,7 @@ fn cfg_json(gw: &MockGateway, ol: &MockOllama) -> Value {
         // cpu_util_pct() samples the real /proc/loadavg (capped at 100) and the policy rejects only when it is
         // strictly greater than this limit, so 100 keeps a busy CI runner from tripping the overload guard.
         // The overload rule itself stays covered by the "infer cpu overloaded" vector in spec/vectors.json (unit.rs).
-        "max_cpu_util_pct": 100})
+        "max_cpu_util_pct": 100, "max_ram_util_pct": 100})
 }
 
 fn setup() -> (MockGateway, MockOllama, Node) {
@@ -791,4 +794,72 @@ fn http_client_never_follows_redirects() {
         Err(HttpErr::Status(302))
     ));
     assert_eq!(*hits.lock().unwrap(), 0);
+}
+
+/// NODE-SPEC 4 resource admission: a model that can't fit in free RAM + VRAM, or any new load or job while RAM use is
+/// above the limit, is refused with resource_exhausted before Ollama is asked to do anything.
+#[test]
+fn resource_admission_refuses_overcommit() {
+    if p2pnode::mem::ram_status(16 << 30).1 < 0 {
+        eprintln!("skipped: no RAM reading on this host");
+        return;
+    }
+    let (gw, ol, n) = setup();
+    n.cycle().unwrap();
+    // 4 PiB: larger than any test machine's free memory.
+    ol.st
+        .lock()
+        .unwrap()
+        .sizes
+        .insert("qwen2.5:7b".into(), 1 << 52);
+    let load = |id: &str, name: &str, c: char| {
+        gw.send(
+            cmd(
+                id,
+                "load_model",
+                json!({"model": {"name": name, "digest": d(c)}}),
+            ),
+            EnvOpts::default(),
+        )
+    };
+    load("big", "qwen2.5:7b", '3');
+    load("fits", "llama3.2:1b", '1');
+    n.cycle().unwrap();
+    wait_for(|| !gw.result("big").is_null() && !gw.result("fits").is_null());
+    assert_eq!(
+        gw.result("big")["error"],
+        json!({"code": "resource_exhausted", "message": "insufficient_memory"})
+    );
+    assert_eq!(gw.result("fits")["ok"], true);
+    assert_eq!(ol.loaded(), vec!["llama3.2:1b".to_string()]); // the big model never reached Ollama
+                                                              // A second node on the same Ollama with a 1 % RAM limit (below any real reading): no new load and no job.
+    let mut c = cfg_json(&gw, &ol);
+    c["max_ram_util_pct"] = json!(1);
+    let n2 = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    n2.cycle().unwrap();
+    load("hot", "llama3.2:3b", '2');
+    gw.send(
+        cmd(
+            "job",
+            "run_inference",
+            json!({"job_id": "jram", "model_digest": d('1'), "prompt": "a b"}),
+        ),
+        EnvOpts::default(),
+    );
+    load("again", "llama3.2:1b", '1'); // already loaded: a no-op, allowed
+    n2.cycle().unwrap();
+    wait_for(|| {
+        ["hot", "job", "again"]
+            .iter()
+            .all(|k| !gw.result(k).is_null())
+    });
+    let overloaded = json!({"code": "resource_exhausted", "message": "overloaded"});
+    assert_eq!(gw.result("hot")["error"], overloaded);
+    assert_eq!(gw.result("job")["error"], overloaded);
+    assert_eq!(
+        gw.events("jram").last().unwrap()["error"]["code"],
+        "resource_exhausted"
+    );
+    assert_eq!(gw.result("again")["ok"], true);
+    assert_eq!(ol.loaded(), vec!["llama3.2:1b".to_string()]);
 }

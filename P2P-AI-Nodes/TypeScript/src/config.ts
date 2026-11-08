@@ -13,7 +13,7 @@ export interface Config {
   node_name: string; gateway_url: string; gateway_id: string; gateway_public_key_hex: string;
   identity_key_file: string; enroll_token_file: string; ollama_url: string; ollama_allow_remote: boolean; mode: string; max_loaded_models: number;
   allowed_models: string[]; allow_pull: boolean; auto_load: boolean; max_context_tokens: number; max_gpu_util_pct: number;
-  max_cpu_util_pct: number; max_temp_c: number; heartbeat_interval_s: number; rate_limit_per_min: number;
+  max_cpu_util_pct: number; max_temp_c: number; max_ram_util_pct: number; heartbeat_interval_s: number; rate_limit_per_min: number;
   max_concurrent_jobs: number; compress_min_bytes: number; compress_results: boolean;
   max_decompressed_bytes: number; max_prompt_bytes: number; max_output_tokens: number;
   tls: { ca_file: string; client_cert_file: string; client_key_file: string; pin_sha256: string };
@@ -27,7 +27,7 @@ export function defaults(): Config {
   return {
     node_name: "", gateway_url: "", gateway_id: "", gateway_public_key_hex: "", identity_key_file: "node.key", enroll_token_file: "",
     ollama_url: "http://127.0.0.1:11434", ollama_allow_remote: false, mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false, auto_load: false,
-    max_context_tokens: 8192, max_gpu_util_pct: 95, max_cpu_util_pct: 95, max_temp_c: 85, heartbeat_interval_s: 5,
+    max_context_tokens: 8192, max_gpu_util_pct: 95, max_cpu_util_pct: 95, max_temp_c: 85, max_ram_util_pct: 95, heartbeat_interval_s: 5,
     rate_limit_per_min: 60, max_concurrent_jobs: 2, compress_min_bytes: 1024, compress_results: true,
     max_decompressed_bytes: 16 * 1024 * 1024, max_prompt_bytes: 1024 * 1024, max_output_tokens: 4096,
     tls: { ca_file: "", client_cert_file: "", client_key_file: "", pin_sha256: "" },
@@ -58,6 +58,10 @@ export function parse(text: string): Config {
   for (const k of ["max_context_tokens", "rate_limit_per_min", "max_concurrent_jobs", "compress_min_bytes", "max_decompressed_bytes", "max_prompt_bytes", "heartbeat_interval_s"])
     if (!(Number(cfg[k]) > 0)) throw new ConfigError(`${k} must be > 0`);
   // SECURITY: strict whole number so a typo ("4096", true, 0) cannot lift or disable the output cap (CWE-770).
+  // SECURITY: a number from 1 to 100 only; a string, boolean or 0 would silently disable or break the RAM check that
+  // refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns the check off on purpose.
+  if (typeof cfg.max_ram_util_pct !== "number" || !Number.isFinite(cfg.max_ram_util_pct) || cfg.max_ram_util_pct < 1 || cfg.max_ram_util_pct > 100)
+    throw new ConfigError("max_ram_util_pct must be a number from 1 to 100");
   if (!Number.isInteger(cfg.max_output_tokens) || cfg.max_output_tokens < 1 || cfg.max_output_tokens > MAX_OUTPUT_TOKENS_CAP)
     throw new ConfigError(`max_output_tokens must be a whole number from 1 to ${MAX_OUTPUT_TOKENS_CAP}`);
   if (!Array.isArray(cfg.allowed_models)) throw new ConfigError("allowed_models must be a list");

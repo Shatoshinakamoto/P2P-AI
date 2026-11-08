@@ -126,7 +126,7 @@ class Node:
                 "allowed_digests": sorted(digests | set(extra_digests)),
                 "max_loaded_models": self.cfg["max_loaded_models"], "max_context_tokens": self.cfg["max_context_tokens"],
                 "max_gpu_util_pct": self.cfg["max_gpu_util_pct"], "max_cpu_util_pct": self.cfg["max_cpu_util_pct"],
-                "max_temp_c": self.cfg["max_temp_c"]}, tags
+                "max_temp_c": self.cfg["max_temp_c"], "max_ram_util_pct": self.cfg["max_ram_util_pct"]}, tags
 
     # ---- command handling ----
     def handle_envelope(self, env):
@@ -166,14 +166,19 @@ class Node:
         pcfg, tags = self._policy(extra)
         loaded = self._loaded()
         live = hardware.query_gpus() if self.hw["gpus"] else []
+        # SECURITY: resource readings are taken here, by the node, never from the gateway (NODE-SPEC section 4).
+        ram_pct, ram_avail = hardware.ram_status(self.hw["ram_gb"] * GB)
         state = {"loaded": [m["digest"] for m in loaded], "gpu_util_pct": max([g["util_pct"] for g in live] or [0.0]),
-                 "cpu_util_pct": hardware.cpu_util_pct(), "temp_c": max([g["temp_c"] for g in live] or [0.0])}
+                 "cpu_util_pct": hardware.cpu_util_pct(), "temp_c": max([g["temp_c"] for g in live] or [0.0]),
+                 "ram_util_pct": ram_pct, "mem_free_bytes": hardware.mem_free_bytes(ram_avail, self.hw["ram_gb"] * GB, live)}
+        size = next((t.get("size", 0) for t in tags if t["digest"] == digest), 0) if ctype == "load_model" else 0
         ctx = (body.get("options") or {}).get("context_tokens", 0) or 0
         req = {"gateway_id": self.cfg["gateway_id"], "op": op, "model_digest": digest if isinstance(digest, str) else "",
-               "context_tokens": int(ctx) if isinstance(ctx, (int, float)) else 0, "origin": body.get("origin", "public")}
+               "context_tokens": int(ctx) if isinstance(ctx, (int, float)) else 0, "origin": body.get("origin", "public"),
+               "model_size_bytes": size if isinstance(size, int) and not isinstance(size, bool) and size > 0 else 0}
         verdict = pol.authorize(pcfg, req, state)
         if verdict != "ok":
-            code = "resource_exhausted" if verdict in ("too_many_models", "overloaded") else \
+            code = "resource_exhausted" if verdict in ("too_many_models", "overloaded", "insufficient_memory") else \
                 "invalid_argument" if verdict in ("bad_digest", "unknown_op", "context_too_large") else "permission_denied"
             if ctype == "run_inference":
                 self.executor.counters["jobs_rejected"] += 1

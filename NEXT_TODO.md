@@ -298,7 +298,7 @@ Current code has four gateway implementations and five node implementations. Nod
 - [ ] Verify Python GUI actually launches on Windows and Linux; test configuration persistence and secret redaction.
 - [ ] Add consistent graceful shutdown, cancellation, retry/backoff and reconnect behavior across all nodes.
 - [ ] Ensure all nodes enforce max-two-loaded-models locally; test concurrent model load races and reconciliation.
-- [ ] Ensure all nodes enforce CPU/GPU/RAM/VRAM/temperature/queue policy locally; reject gateway overcommit.
+- [x] (2026-11-08, NODE-SPEC 4 and 8.2) Ensure all nodes enforce CPU/GPU/RAM/VRAM/temperature/queue policy locally; reject gateway overcommit.
 - [x] (2026-11-08, NODE-SPEC 10.1) Verify local Ollama URL validation prevents unintended remote SSRF or access to host metadata; make local-provider endpoint configurable but policy-controlled.
 - [ ] Standardize structured, redacted logs and stable health/status schema across languages.
 

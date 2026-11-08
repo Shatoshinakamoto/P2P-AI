@@ -23,7 +23,9 @@ Nodes are outbound-only (node-initiated HTTP), so contributors need no open inbo
 - Optional `auto_load` (off by default, all five nodes): when Ollama has no model loaded, for example after it restarts, the node loads the first allowed model that is already installed, in the background. It never pulls.
 
 ## Resource policy
-Modes `PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED` (origin gating), context-token limit, GPU/CPU/temperature ceilings, `max_concurrent_jobs`, token-bucket `rate_limit_per_min`, loopback-only status.
+Modes `PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED` (origin gating), context-token limit, GPU/CPU/RAM/temperature ceilings (`max_ram_util_pct` added 2026-11-08), `max_concurrent_jobs`, token-bucket `rate_limit_per_min`, loopback-only status.
+
+Resource admission (NODE-SPEC 4 and 8.2): `load_model` of a model not loaded yet is refused as `overloaded` on a busy machine and as `insufficient_memory` when the model's own Ollama size is bigger than free RAM plus live free CUDA/ROCm VRAM. Every reading comes from the node, never from the gateway. See [../../docs/features/node-resource-admission.md](../../docs/features/node-resource-admission.md).
 
 ## Compression
 Prompts and files travel as gzip+base64 with a decompression cap (`max_decompressed_bytes`, default 16 MiB) and sha256 verification; results are gzip-compressed above `compress_min_bytes` with `result_sha256`.

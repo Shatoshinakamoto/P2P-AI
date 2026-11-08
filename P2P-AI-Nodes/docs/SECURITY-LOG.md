@@ -1,5 +1,8 @@
 # Security log
 
+## 2026-11-08 — Resource admission: nodes refuse gateway overcommit
+- **Type:** hardening. CWE-770, CWE-400, CWE-807, CWE-1287, CWE-190. `load_model` is refused on a busy machine or when the model can't fit in free RAM plus live free VRAM, and RAM use above `max_ram_util_pct` refuses work; every input comes from the node's own readings. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Nodes refuse gateway overcommit").
+
 ## 2026-11-08 — Rust node gateway TLS: CA file, client certificate and pin
 - **Type:** hardening. CWE-295, CWE-297, CWE-287, CWE-208, CWE-601. The Rust node now trusts a private gateway CA, presents a client certificate (mTLS) and checks a leaf pin in addition to the WebPKI chain; there is no option that disables verification, and bad TLS files stop the node at start. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Rust node verifies the gateway with a CA file, pin and client certificate").
 

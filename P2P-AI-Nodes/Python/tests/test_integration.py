@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from mocks import MockGateway, MockOllama, wait_for  # noqa: E402
-from p2pnode import compression, config  # noqa: E402
+from p2pnode import compression, config, hardware  # noqa: E402
 from p2pnode.node import Node  # noqa: E402
 
 D1, D2, D3 = "1" * 64, "2" * 64, "3" * 64
@@ -24,7 +24,7 @@ def env(tmp_path):
         "identity_key_file": str(tmp_path / "k"), "ollama_url": ol.url, "status_listen": "",
         "hardware": {"cpu_cores": 4, "ram_gb": 16, "gpus": []}, "compress_min_bytes": 16,
         # real loadavg-based CPU sampling on a busy CI runner must not trip the overload policy (limit is exclusive; sample caps at 100)
-        "max_cpu_util_pct": 100}))
+        "max_cpu_util_pct": 100, "max_ram_util_pct": 100}))
     node = Node(cfg)
     yield gw, ol, node
     node.shutdown()
@@ -148,6 +148,35 @@ def test_output_token_cap(env):
     bad = gw.events["jbad"][-1]
     assert bad["type"] == "error" and bad["error"]["code"] == "invalid_argument"
     assert len([1 for r in ol.requests if r[0] == "/api/generate" and r[1].get("prompt") == "a b"]) == 1
+
+
+def test_resource_admission_refuses_overcommit(env):
+    """NODE-SPEC 4: a model that can't fit in free RAM + VRAM, or any load or job while RAM use is above the limit, is
+    refused with resource_exhausted before Ollama is asked to do anything."""
+    gw, ol, n = env
+    if hardware.ram_status(16 * 2**30)[1] < 0:
+        pytest.skip("no RAM reading on this host")
+    n.cycle()
+    ol.sizes["qwen2.5:7b"] = 1 << 52  # 4 PiB: larger than any test machine's free memory
+    gw.send(cmd("big", "load_model", model={"name": "qwen2.5:7b", "digest": D3}))
+    gw.send(cmd("fits", "load_model", model={"name": "llama3.2:1b", "digest": D1}))
+    n.cycle()
+    assert wait_for(lambda: "big" in gw.results and "fits" in gw.results)
+    assert gw.results["big"]["error"] == {"code": "resource_exhausted", "message": "insufficient_memory"}
+    assert gw.results["fits"]["ok"]
+    assert ol.loaded == {"llama3.2:1b"}  # the big model was never sent to Ollama
+    # RAM use above the limit: no new load and no job. 1 % is below any real reading.
+    n.cfg["max_ram_util_pct"] = 1
+    gw.send(cmd("hot", "load_model", model={"name": "llama3.2:3b", "digest": D2}))
+    gw.send(cmd("job", "run_inference", job_id="jram", model_digest=D1, prompt="a b"))
+    gw.send(cmd("again", "load_model", model={"name": "llama3.2:1b", "digest": D1}))  # already loaded: a no-op, allowed
+    n.cycle()
+    assert wait_for(lambda: all(k in gw.results for k in ("hot", "job", "again")))
+    assert gw.results["hot"]["error"] == {"code": "resource_exhausted", "message": "overloaded"}
+    assert gw.results["job"]["error"] == {"code": "resource_exhausted", "message": "overloaded"}
+    assert gw.events["jram"][-1]["error"]["code"] == "resource_exhausted"
+    assert gw.results["again"]["ok"]
+    assert ol.loaded == {"llama3.2:1b"}
 
 
 def test_inference_tool_calls_and_chat(env):

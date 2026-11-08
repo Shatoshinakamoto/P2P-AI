@@ -56,15 +56,30 @@ tokens?, error?{code,message}}`. Error codes = proto `ErrorCode` names (lower-ca
 
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
-max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c`. Config `allowed_models` may list names; names are
+max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c, max_ram_util_pct`. Config `allowed_models` may list names; names are
 resolved to digests from Ollama `/api/tags` — authorization is always by digest. Decision order:
 `enabled && mode≠DISABLED` → `disabled`; gateway ∈ trusted → `untrusted_gateway`; op:
 - `HEALTH_CHECK`,`CANCEL_JOB`: ok.
-- `LOAD_MODEL`: `bad_digest` → `model_not_allowed` → `too_many_models` (unloaded ∧ loaded ≥ min(max,2)).
+- `LOAD_MODEL`: `bad_digest` → `model_not_allowed` → `too_many_models` (unloaded ∧ loaded ≥ min(max,2)); then, only
+  when the digest is not loaded yet: `overloaded` (as below) → `insufficient_memory`
+  (`mem_free_bytes ≥ 0 ∧ model_size_bytes > mem_free_bytes`).
 - `UNLOAD_MODEL`: `not_loaded`.
 - `RUN_INFERENCE`: `origin_denied` (PUBLIC any; PRIVATE owner; TRUSTED owner|trusted; ADMIN_ONLY admin) → `not_loaded`
-  → `context_too_large` → `overloaded` (gpu/cpu util or temp above limit).
+  → `context_too_large` → `overloaded` (gpu, cpu or ram util, or temp, above its limit; `>`, so a value equal to the
+  limit passes).
 - anything else: `unknown_op`.
+
+Resource admission (reject gateway overcommit; CWE-770, CWE-400). The node fills these itself at authorization time and
+never takes them from the gateway:
+- state `ram_util_pct`: from section 8.2; 0 when unknown.
+- state `mem_free_bytes`: available RAM (8.2), capped at the RAM the node reports (`hardware.ram_gb`, detected or set
+  in the config, so a node whose Ollama runs in a memory-limited container can set that limit), plus the live free
+  VRAM of `cuda`/`rocm` GPUs (the same probe that gives `gpu_util_pct`); −1 when RAM is unknown, which skips the memory
+  check. Static VRAM values (Apple unified memory, Windows WMI) are not counted.
+- request `model_size_bytes`: the model's `size` in the node's own Ollama `/api/tags`; 0 when unknown (for example a
+  model that `allow_pull` will download), which skips the memory check.
+`insufficient_memory` and `overloaded` are sent as error code `resource_exhausted`. The check is a lower bound (Ollama
+also needs room for the context), so it refuses loads that cannot fit, not every load that might not.
 
 ## 5. Model selection (vectors `select`)
 Budget: GPU present → `0.9 × max single-GPU VRAM GB`; else `0.5 × RAM GB` and only models ≤14 B params.
@@ -113,6 +128,21 @@ Reported in every heartbeat and used by the `overloaded` policy check (`max_cpu_
   sample at start; until a second one exists the value is 0 (unknown, never blocks). The TypeScript node gets the same
   counters from `os.cpus()` (kernel = sys + irq + idle, user = user + nice).
 
+### 8.2 RAM use (`ram_util_pct`, available RAM; vectors `meminfo`)
+Read when a command is authorized. −1 means unknown.
+- Linux: `/proc/meminfo`. A line is whitespace-separated `<Name>: <digits> kB` with exactly three fields; `MemTotal`
+  and `MemAvailable` (first occurrence) × 1024. A missing or malformed line, more than 15 digits, or a result ≥ 2^53
+  gives −1 for that value.
+- macOS: total = the detected RAM (`hw.memsize`). Available = (`Pages free` + `Pages inactive` + `Pages speculative`) ×
+  page size, from `vm_stat`: the page size comes from `(page size of <N> bytes)` on the first line (1-1048576), and a
+  page line is `<Name>: <digits>` with an optional trailing `.`. Any of them missing or malformed, more than 15 digits,
+  or a result ≥ 2^53 gives −1.
+- Windows: `GlobalMemoryStatusEx` `ullTotalPhys` and `ullAvailPhys`.
+- Reading: total ≤ 0 or available < 0 → unknown (`ram_util_pct` 0, available −1). Otherwise available is clamped to
+  total and `ram_util_pct = 100 × (total − available) ÷ total`.
+Inside a container `/proc/meminfo` shows the host's memory, which is where a local Ollama runs. The readings describe the
+node's host, so they say nothing useful about a remote Ollama (`ollama_allow_remote`).
+
 ## 9. Local status server (optional, loopback only)
 `status_listen` (default `127.0.0.1:8081`; empty disables; non-loopback refused): `GET /healthz`, `GET /status`
 (JSON: `peer_id`, `mode`, `registered`, `version`, `loaded` (model names), `hardware` {`cpu_cores`, `ram_gb`,
@@ -122,9 +152,12 @@ returns all of these keys. No mutation endpoints; never secrets (no key, token o
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
-heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
+max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
+
+`max_ram_util_pct` (number 1-100, default 95; all five nodes): RAM use above this refuses `load_model` and
+`run_inference` with `overloaded` (section 4). 100 turns the RAM check off. Anything else is a config error.
 
 `enroll_token_file` (string, default empty; all five nodes): path of a file holding the gateway enrollment token
 (16-512 visible ASCII characters, surrounding whitespace ignored; relative paths resolve next to the config). When set,

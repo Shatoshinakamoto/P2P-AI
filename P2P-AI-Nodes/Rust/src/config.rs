@@ -28,6 +28,8 @@ pub struct Config {
     pub max_gpu_util_pct: f64,
     pub max_cpu_util_pct: f64,
     pub max_temp_c: f64,
+    /// NODE-SPEC 4 resource admission: RAM use above this refuses loads and jobs (1..=100, default 95).
+    pub max_ram_util_pct: f64,
     pub heartbeat_interval_s: f64,
     pub rate_limit_per_min: u32,
     pub max_concurrent_jobs: usize,
@@ -143,6 +145,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         max_gpu_util_pct: f(&v, "max_gpu_util_pct", 95.0)?,
         max_cpu_util_pct: f(&v, "max_cpu_util_pct", 95.0)?,
         max_temp_c: f(&v, "max_temp_c", 85.0)?,
+        max_ram_util_pct: f(&v, "max_ram_util_pct", 95.0)?,
         heartbeat_interval_s: f(&v, "heartbeat_interval_s", 5.0)?,
         rate_limit_per_min: f(&v, "rate_limit_per_min", 60.0)? as u32,
         max_concurrent_jobs: f(&v, "max_concurrent_jobs", 2.0)? as usize,
@@ -198,6 +201,11 @@ pub fn parse(text: &str) -> Result<Config, String> {
     }
     if !(c.gateway_url.starts_with("http://") || c.gateway_url.starts_with("https://")) {
         return Err("gateway_url must be http(s)".into());
+    }
+    // SECURITY: 1..=100 only; 0 would refuse every load and job, and above 100 would silently disable the RAM check
+    // that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns it off on purpose.
+    if !(1.0..=100.0).contains(&c.max_ram_util_pct) {
+        return Err("max_ram_util_pct must be a number from 1 to 100".into());
     }
     // SECURITY: TLS settings on a plain-HTTP gateway would be silently ignored; refuse instead (fail closed).
     if c.tls.any() && !c.gateway_url.starts_with("https://") {

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { Identity, EnvelopeVerifier, authBytes, envelopeBytes } from "../src/crypto.js";
 import { authorize } from "../src/policy.js";
-import { cpuUtilFromTimes, CpuSampler, DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
+import { cpuUtilFromTimes, CpuSampler, memFreeBytes, parseMeminfo, parseVmStat, ramReading, ramStatus, DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
 import { preparePrompt, RateLimiter, outputTokenLimit, OptionsError } from "../src/executor.js";
 import { parse, ConfigError } from "../src/config.js";
@@ -179,6 +179,33 @@ test("max_tokens vectors", () => {
   }
   assert.equal(outputTokenLimit(undefined, 7), 7);
   for (const bad of [[], "x", 3]) assert.throws(() => outputTokenLimit(bad, 7), OptionsError);
+});
+
+for (const c of V.meminfo.linux) test("meminfo linux: " + c.name, () =>
+  assert.deepEqual(parseMeminfo(c.text), [c.expect.total_bytes, c.expect.available_bytes]));
+for (const c of V.meminfo.vm_stat) test("meminfo vm_stat: " + c.name, () => assert.equal(parseVmStat(c.text), c.expect_available_bytes));
+for (const c of V.meminfo.reading) test("meminfo reading: " + c.name, () => {
+  const [pct, avail] = ramReading(c.total_bytes, c.available_bytes);
+  assert.ok(Math.abs(pct - c.expect.ram_util_pct) < 1e-9); assert.equal(avail, c.expect.available_bytes);
+});
+
+test("live RAM reading and mem_free_bytes", () => {
+  const [pct, avail] = ramStatus(16 * 2 ** 30);
+  assert.ok((avail === -1 && pct === 0) || (avail > 0 && pct >= 0 && pct <= 100));
+  const gpus = [{ backend: "cuda", vram_gb: 4, vram_free_gb: 2 }, { backend: "rocm", vram_gb: 4, vram_free_gb: 1 },
+    { backend: "metal", vram_gb: 8, vram_free_gb: 8 }, { backend: "directml", vram_gb: 4, vram_free_gb: 4 }];
+  assert.equal(memFreeBytes(1000, 0, gpus), 1000 + 3 * 2 ** 30); // static VRAM values are not counted
+  assert.equal(memFreeBytes(1000, 600, []), 600); // capped at the reported RAM (memory-limited Ollama)
+  assert.equal(memFreeBytes(-1, 600, gpus), -1);
+});
+
+test("config max_ram_util_pct", () => {
+  const base = { node_name: "n", gateway_url: "http://127.0.0.1:1", gateway_id: "g", gateway_public_key_hex: "0".repeat(64) };
+  assert.equal(parse(JSON.stringify(base)).max_ram_util_pct, 95);
+  assert.equal(parse(JSON.stringify({ ...base, max_ram_util_pct: 100 })).max_ram_util_pct, 100);
+  assert.equal(parse(JSON.stringify({ ...base, max_ram_util_pct: 1.5 })).max_ram_util_pct, 1.5);
+  for (const bad of [0, 0.5, 101, -1, "90", true, null, [90]])
+    assert.throws(() => parse(JSON.stringify({ ...base, max_ram_util_pct: bad })), ConfigError, String(bad));
 });
 
 test("config max_output_tokens", () => {

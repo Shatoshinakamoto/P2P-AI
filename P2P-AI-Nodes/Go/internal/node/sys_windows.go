@@ -24,6 +24,17 @@ func totalRAMGB() float64 {
 	return float64(m.TotalPhys) / (1 << 30)
 }
 
+// ramStatus returns live (ram_util_pct, available bytes) from GlobalMemoryStatusEx (NODE-SPEC 8.2); (0, -1) on failure.
+func ramStatus(_ int64) (float64, int64) {
+	m := memStatusEx{}
+	m.Length = uint32(unsafe.Sizeof(m))
+	r, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("GlobalMemoryStatusEx").Call(uintptr(unsafe.Pointer(&m)))
+	if r == 0 || m.TotalPhys >= uint64(memLimit) || m.AvailPhys >= uint64(memLimit) {
+		return 0, -1
+	}
+	return RAMReading(int64(m.TotalPhys), int64(m.AvailPhys))
+}
+
 var procGetSystemTimes = syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemTimes")
 
 // readSystemTimes wraps kernel32 GetSystemTimes (FILETIME = 100 ns ticks; kernel includes idle).

@@ -16,7 +16,18 @@ std::vector<Tag> Ollama::tags() {
   json r = c_.call("GET", "/api/tags", nullptr);
   std::vector<Tag> o;
   if (r.contains("models") && r["models"].is_array())
-    for (auto& m : r["models"]) o.push_back({name_of(m), digest_of(m)});
+    for (auto& m : r["models"]) {
+      // SECURITY: only a positive whole number that fits in int64 is a size; anything else is "unknown" (CWE-190).
+      int64_t size = 0;
+      auto it = m.find("size");
+      if (it != m.end() && it->is_number_unsigned()) {
+        auto u = it->get<uint64_t>();
+        if (u <= (uint64_t)INT64_MAX) size = (int64_t)u;
+      } else if (it != m.end() && it->is_number_integer() && it->get<int64_t>() > 0) {
+        size = it->get<int64_t>();
+      }
+      o.push_back({name_of(m), digest_of(m), size});
+    }
   return o;
 }
 std::vector<Running> Ollama::ps() {

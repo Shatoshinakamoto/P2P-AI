@@ -7,6 +7,8 @@ use std::time::Duration;
 pub struct Tag {
     pub name: String,
     pub digest: String,
+    /// `size` from /api/tags in bytes; 0 when missing or not a positive whole number.
+    pub size: i64,
 }
 #[derive(Clone, Debug)]
 pub struct Running {
@@ -56,6 +58,7 @@ impl Ollama {
                     .map(|m| Tag {
                         name: name_of(m),
                         digest: digest_of(m),
+                        size: m["size"].as_i64().filter(|s| *s > 0).unwrap_or(0),
                     })
                     .collect()
             })

@@ -98,10 +98,12 @@ json Node::capabilities() {
           {"mode", cfg.mode}, {"recommended_models", recommended()}, {"models", model_names}, {"compression", json::array({"gzip"})}, {"version", VERSION}};
 }
 
-void Node::live_gpu(double& util, double& temp, double& free_gb) {
+void Node::live_gpu(double& util, double& temp, double& free_gb, std::vector<Gpu>* live) {
   util = temp = free_gb = 0;
   if (hw.gpus.empty()) return;
-  for (auto& g : query_gpus()) { util = std::max(util, g.util_pct); temp = std::max(temp, g.temp_c); free_gb += g.free_gb; }
+  auto gpus = query_gpus();
+  for (auto& g : gpus) { util = std::max(util, g.util_pct); temp = std::max(temp, g.temp_c); free_gb += g.free_gb; }
+  if (live) *live = std::move(gpus);
 }
 
 std::vector<std::string> Node::allowed_names() {
@@ -150,19 +152,28 @@ void Node::handle_command(const json& cmd) {
   pol.max_gpu_util_pct = cfg.max_gpu_util_pct;
   pol.max_cpu_util_pct = cfg.max_cpu_util_pct;
   pol.max_temp_c = cfg.max_temp_c;
+  pol.max_ram_util_pct = cfg.max_ram_util_pct;
 
   auto ld = loaded();
   double u, t, fg;
-  live_gpu(u, t, fg);
+  std::vector<Gpu> live;
+  live_gpu(u, t, fg, &live);
   PRequest rq;
   rq.gateway_id = cfg.gateway_id; rq.op = op; rq.model_digest = digest; rq.origin = st(body, "origin");
   if (body.contains("options") && body["options"].is_object()) rq.context_tokens = num(body["options"], "context_tokens");
+  if (typ == "load_model")
+    for (auto& tg : tags)
+      if (tg.digest == digest) { rq.model_size_bytes = tg.size; break; }
   PState ps;
   for (auto& m : ld) ps.loaded.push_back(m.digest);
   ps.gpu_util_pct = u; ps.cpu_util_pct = cpu_util_pct(); ps.temp_c = t;
+  // SECURITY: resource readings and the model size are the node's own, never the gateway's (NODE-SPEC section 4).
+  auto ram = ram_status((int64_t)(hw.ram_gb * GB));
+  ps.ram_util_pct = ram.first;
+  ps.mem_free_bytes = mem_free_bytes(ram.second, (int64_t)(hw.ram_gb * GB), live);
   std::string verdict = authorize(pol, rq, ps);
   if (verdict != "ok") {
-    std::string code = (verdict == "too_many_models" || verdict == "overloaded") ? "resource_exhausted"
+    std::string code = (verdict == "too_many_models" || verdict == "overloaded" || verdict == "insufficient_memory") ? "resource_exhausted"
                        : (verdict == "bad_digest" || verdict == "unknown_op" || verdict == "context_too_large") ? "invalid_argument" : "permission_denied";
     if (typ == "run_inference") {
       exec->count("jobs_rejected");

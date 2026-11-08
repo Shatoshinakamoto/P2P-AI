@@ -56,7 +56,7 @@ class OllamaHandler(_H):
     def do_GET(self):
         s = self.server.owner
         if self.path == "/api/tags":
-            self.reply({"models": [{"name": n, "digest": d, "size": 1000} for n, d in s.installed.items()]})
+            self.reply({"models": [{"name": n, "digest": d, "size": s.sizes.get(n, 1000)} for n, d in s.installed.items()]})
         elif self.path == "/api/ps":
             self.reply({"models": [{"name": n, "digest": s.installed[n], "size": 1000, "size_vram": 500} for n in s.loaded]})
         elif self.path == "/api/version":
@@ -95,6 +95,7 @@ class MockOllama(_Srv):
         self.loaded = set()
         self.requests = []
         self.pull_digest = "e" * 64
+        self.sizes = {}  # model name -> /api/tags size in bytes (default 1000)
         super().__init__(OllamaHandler)
 
 

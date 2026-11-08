@@ -458,6 +458,100 @@ fn max_tokens_vectors() {
 }
 
 #[test]
+fn meminfo_vectors() {
+    use p2pnode::mem::{parse_meminfo, parse_vm_stat, ram_reading};
+    let v = vectors();
+    let m = &v["meminfo"];
+    for c in m["linux"].as_array().unwrap() {
+        let e = &c["expect"];
+        assert_eq!(
+            parse_meminfo(c["text"].as_str().unwrap()),
+            (
+                e["total_bytes"].as_i64().unwrap(),
+                e["available_bytes"].as_i64().unwrap()
+            ),
+            "linux {}",
+            c["name"]
+        );
+    }
+    for c in m["vm_stat"].as_array().unwrap() {
+        assert_eq!(
+            parse_vm_stat(c["text"].as_str().unwrap()),
+            c["expect_available_bytes"].as_i64().unwrap(),
+            "vm_stat {}",
+            c["name"]
+        );
+    }
+    for c in m["reading"].as_array().unwrap() {
+        let (p, a) = ram_reading(
+            c["total_bytes"].as_i64().unwrap(),
+            c["available_bytes"].as_i64().unwrap(),
+        );
+        let e = &c["expect"];
+        assert!(
+            (p - e["ram_util_pct"].as_f64().unwrap()).abs() < 1e-9,
+            "reading {}",
+            c["name"]
+        );
+        assert_eq!(a, e["available_bytes"].as_i64().unwrap(), "{}", c["name"]);
+    }
+}
+
+#[test]
+fn ram_status_live_and_mem_free() {
+    use p2pnode::mem::{mem_free_bytes, ram_status};
+    let (p, a) = ram_status(16 << 30);
+    assert!((a == -1 && p == 0.0) || (a > 0 && (0.0..=100.0).contains(&p)));
+    let g = |backend: &str, free_gb: f64| Gpu {
+        backend: backend.into(),
+        free_gb,
+        ..Default::default()
+    };
+    let gpus = [
+        g("cuda", 2.0),
+        g("rocm", 1.0),
+        g("metal", 8.0),
+        g("directml", 4.0),
+    ];
+    assert_eq!(mem_free_bytes(1000, 0, &gpus), 1000 + (3 << 30)); // static VRAM values are not counted
+    assert_eq!(mem_free_bytes(1000, 600, &[]), 600); // capped at the reported RAM (memory-limited Ollama)
+    assert_eq!(mem_free_bytes(-1, 600, &gpus), -1);
+}
+
+#[test]
+fn config_max_ram_util_pct() {
+    let base = format!(
+        r#"{{"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":"{}""#,
+        "0".repeat(64)
+    );
+    assert_eq!(
+        config::parse(&format!("{base}}}"))
+            .unwrap()
+            .max_ram_util_pct,
+        95.0
+    );
+    for ok in ["100", "1.5", "1"] {
+        assert!(
+            config::parse(&format!(r#"{base},"max_ram_util_pct":{ok}}}"#)).is_ok(),
+            "{ok}"
+        );
+    }
+    // null means "not set" in the Rust config (as in Go and C++), so it keeps the default of 95.
+    assert_eq!(
+        config::parse(&format!(r#"{base},"max_ram_util_pct":null}}"#))
+            .unwrap()
+            .max_ram_util_pct,
+        95.0
+    );
+    for bad in ["0", "0.5", "101", "-1", r#""90""#, "true", "[90]"] {
+        assert!(
+            config::parse(&format!(r#"{base},"max_ram_util_pct":{bad}}}"#)).is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
 fn config_max_output_tokens() {
     let base = format!(
         r#"{{"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":"{}""#,

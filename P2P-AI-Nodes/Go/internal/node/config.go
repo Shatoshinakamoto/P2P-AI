@@ -60,6 +60,7 @@ type Config struct {
 	MaxGPUUtilPct        float64        `json:"max_gpu_util_pct"`
 	MaxCPUUtilPct        float64        `json:"max_cpu_util_pct"`
 	MaxTempC             float64        `json:"max_temp_c"`
+	MaxRAMUtilPct        float64        `json:"max_ram_util_pct"` // NODE-SPEC 4 resource admission, 1..100, default 95
 	HeartbeatIntervalS   float64        `json:"heartbeat_interval_s"`
 	RateLimitPerMin      int            `json:"rate_limit_per_min"`
 	MaxConcurrentJobs    int            `json:"max_concurrent_jobs"`
@@ -80,7 +81,7 @@ var ErrConfig = errors.New("config error")
 func Defaults() Config {
 	return Config{
 		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", Mode: "PUBLIC", MaxLoadedModels: 2,
-		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85,
+		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
 	}
@@ -159,6 +160,11 @@ func ParseConfig(data []byte) (Config, error) {
 	}
 	// SECURITY: the output cap must stay in range so a typo cannot lift or disable it (CWE-770). encoding/json
 	// already refuses strings, booleans and fractions for an int field.
+	// SECURITY: 1..100 only; 0 or a negative value would refuse every load and job, and a value above 100 would silently
+	// disable the RAM check that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns it off.
+	if !(c.MaxRAMUtilPct >= 1 && c.MaxRAMUtilPct <= 100) {
+		return c, cfgErr("max_ram_util_pct must be a number from 1 to 100")
+	}
 	if c.MaxOutputTokens < 1 || c.MaxOutputTokens > MaxOutputTokensCap {
 		return c, cfgErr("max_output_tokens must be a whole number from 1 to %d", MaxOutputTokensCap)
 	}

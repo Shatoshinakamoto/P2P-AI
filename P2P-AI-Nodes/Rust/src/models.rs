@@ -344,38 +344,9 @@ pub fn detect(c: &Config) -> Hardware {
 
 #[cfg(windows)]
 pub fn total_ram_gb() -> f64 {
-    #[repr(C)]
-    struct MemStatusEx {
-        length: u32,
-        load: u32,
-        total_phys: u64,
-        avail_phys: u64,
-        total_page: u64,
-        avail_page: u64,
-        total_virtual: u64,
-        avail_virtual: u64,
-        avail_ext: u64,
-    }
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn GlobalMemoryStatusEx(m: *mut MemStatusEx) -> i32;
-    }
-    let mut m = MemStatusEx {
-        length: std::mem::size_of::<MemStatusEx>() as u32,
-        load: 0,
-        total_phys: 0,
-        avail_phys: 0,
-        total_page: 0,
-        avail_page: 0,
-        total_virtual: 0,
-        avail_virtual: 0,
-        avail_ext: 0,
-    };
-    // SAFETY: m is a correctly sized, initialised MEMORYSTATUSEX; the call only writes into it.
-    if unsafe { GlobalMemoryStatusEx(&mut m) } == 0 {
-        return 0.0;
-    }
-    m.total_phys as f64 / (1u64 << 30) as f64
+    crate::mem::windows_memory()
+        .map(|(t, _)| t as f64 / (1u64 << 30) as f64)
+        .unwrap_or(0.0)
 }
 
 #[cfg(not(windows))]

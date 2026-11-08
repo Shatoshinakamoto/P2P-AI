@@ -97,8 +97,9 @@ node already used.
   tokens per chunk could go past the limit by up to one chunk's worth before the stream is cut.
 - The cap bounds output length, not time. A slow model can still take a long time to produce 4096 tokens. Lower
   `max_output_tokens` on slow hardware.
-- In the Go node, `"max_output_tokens": null` keeps the default (encoding/json skips null). The other four nodes
-  refuse it. Either way the cap stays in force.
+- In the Go, Rust and C++ nodes, `"max_output_tokens": null` keeps the default (their config readers treat null as
+  "not set"). The Python and TypeScript nodes refuse it. Either way the cap stays in force. (Corrected 2026-11-08: this
+  line said only Go kept the default.)
 - Gateways still compute their own budgets (`num_predict` or 512) for agent loops. Those budgets don't change; the
   node's cap is the outer bound.
 

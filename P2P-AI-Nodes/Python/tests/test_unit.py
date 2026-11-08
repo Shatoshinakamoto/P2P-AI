@@ -205,6 +205,42 @@ def test_cpu_util_windows_vectors(c):
     assert abs(hardware.cpu_util_from_times(t(c["prev"]), t(c["cur"])) - c["expect"]) < 1e-9
 
 
+# --- RAM readings for resource admission (NODE-SPEC 8.2) ---
+@pytest.mark.parametrize("c", V["meminfo"]["linux"], ids=lambda c: c["name"])
+def test_meminfo_linux_vectors(c):
+    assert hardware.parse_meminfo(c["text"]) == (c["expect"]["total_bytes"], c["expect"]["available_bytes"])
+
+
+@pytest.mark.parametrize("c", V["meminfo"]["vm_stat"], ids=lambda c: c["name"])
+def test_meminfo_vm_stat_vectors(c):
+    assert hardware.parse_vm_stat(c["text"]) == c["expect_available_bytes"]
+
+
+@pytest.mark.parametrize("c", V["meminfo"]["reading"], ids=lambda c: c["name"])
+def test_meminfo_reading_vectors(c):
+    pct, avail = hardware.ram_reading(c["total_bytes"], c["available_bytes"])
+    assert abs(pct - c["expect"]["ram_util_pct"]) < 1e-9 and avail == c["expect"]["available_bytes"]
+
+
+def test_ram_status_live_and_mem_free():
+    pct, avail = hardware.ram_status(16 * 2**30)
+    assert (avail == -1 and pct == 0.0) or (avail > 0 and 0.0 <= pct <= 100.0)
+    gpus = [{"backend": "cuda", "vram_free_gb": 2.0}, {"backend": "rocm", "vram_free_gb": 1.0},
+            {"backend": "metal", "vram_free_gb": 8.0}, {"backend": "directml", "vram_free_gb": 4.0}]
+    assert hardware.mem_free_bytes(1000, 0, gpus) == 1000 + 3 * 2**30  # static VRAM values are not counted
+    assert hardware.mem_free_bytes(1000, 600, []) == 600  # capped at the reported RAM (memory-limited Ollama)
+    assert hardware.mem_free_bytes(-1, 600, gpus) == -1
+
+
+def test_config_max_ram_util_pct():
+    assert config.parse(_cfg())["max_ram_util_pct"] == 95
+    assert config.parse(_cfg(max_ram_util_pct=100))["max_ram_util_pct"] == 100
+    assert config.parse(_cfg(max_ram_util_pct=1.5))["max_ram_util_pct"] == 1.5
+    for bad in (0, 0.5, 101, -1, "90", True, None, [90]):
+        with pytest.raises(config.ConfigError):
+            config.parse(_cfg(max_ram_util_pct=bad))
+
+
 def test_cpu_sampler_keeps_last_and_throttles():
     seq = iter([(0, 0, 0), (50, 80, 20), (40, 90, 20), (90, 190, 20)])
     s = hardware.CpuSampler(lambda: next(seq))

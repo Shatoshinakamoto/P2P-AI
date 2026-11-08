@@ -72,6 +72,7 @@ struct Config {
   // Permit a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
   bool ollama_allow_remote = false;
   double max_context_tokens = 8192, max_gpu_util_pct = 95, max_cpu_util_pct = 95, max_temp_c = 85, heartbeat_interval_s = 5;
+  double max_ram_util_pct = 95;  // NODE-SPEC 4 resource admission: RAM use above this refuses loads and jobs (1..100)
   uint32_t rate_limit_per_min = 60;
   size_t max_concurrent_jobs = 2, compress_min_bytes = 1024, max_decompressed_bytes = 16u << 20, max_prompt_bytes = 1u << 20;
   // Output-token cap per job (NODE-SPEC 7): 1..kMaxOutputTokensCap, default 4096.
@@ -145,17 +146,21 @@ struct Policy {
   std::string mode;
   std::vector<std::string> trusted_gateways, allowed_digests;
   size_t max_loaded_models = 0;
-  double max_context_tokens = 0, max_gpu_util_pct = 0, max_cpu_util_pct = 0, max_temp_c = 0;
+  double max_context_tokens = 0, max_gpu_util_pct = 0, max_cpu_util_pct = 0, max_temp_c = 0, max_ram_util_pct = 0;
   static Policy from_json(const json& v);
 };
+// Live state, filled by the node itself. mem_free_bytes is -1 when RAM is unknown (NODE-SPEC section 4).
 struct PState {
   std::vector<std::string> loaded;
-  double gpu_util_pct = 0, cpu_util_pct = 0, temp_c = 0;
+  double gpu_util_pct = 0, cpu_util_pct = 0, temp_c = 0, ram_util_pct = 0;
+  int64_t mem_free_bytes = -1;
   static PState from_json(const json& v);
 };
+// model_size_bytes comes from the node's own Ollama tags, never from the gateway; 0 when unknown.
 struct PRequest {
   std::string gateway_id, op, model_digest, origin;
   double context_tokens = 0;
+  int64_t model_size_bytes = 0;
   static PRequest from_json(const json& v);
 };
 bool is_hex_digest(const std::string& s);
@@ -186,6 +191,18 @@ std::string default_backend(const std::string& vendor);  // cuda | rocm | metal 
 std::vector<Gpu> query_gpus();
 Hardware detect_hardware(const Config& c);
 double total_ram_gb();
+// RAM readings for resource admission (NODE-SPEC 8.2, vectors meminfo). -1 = unknown.
+// /proc/meminfo text -> {MemTotal, MemAvailable} bytes.
+std::pair<int64_t, int64_t> parse_meminfo(const std::string& text);
+// macOS vm_stat text -> (free + inactive + speculative pages) x page size.
+int64_t parse_vm_stat(const std::string& text);
+// {total, available} -> {ram_util_pct, available}; {0, -1} when unknown; available clamped to total.
+std::pair<double, int64_t> ram_reading(int64_t total, int64_t available);
+// Live {ram_util_pct, available} for this host; total_hint (detected RAM) is the total on macOS.
+std::pair<double, int64_t> ram_status(int64_t total_hint);
+// Available RAM (capped at ram_cap, the reported RAM, when > 0) + live free VRAM of cuda/rocm GPUs (NODE-SPEC
+// section 4); -1 when RAM is unknown.
+int64_t mem_free_bytes(int64_t available, int64_t ram_cap, const std::vector<Gpu>& live);
 double cpu_util_pct();
 void prime_cpu_util();  // first CPU sample at start (Windows); no-op elsewhere
 // Windows CPU math (NODE-SPEC 8.1, vectors cpu_util_windows): cumulative 100 ns ticks, kernel includes idle.
@@ -219,6 +236,7 @@ class HttpClient {
 // ---- ollama ----
 struct Tag {
   std::string name, digest;
+  int64_t size = 0;  // /api/tags size in bytes; 0 when missing or not a positive whole number
 };
 struct Running {
   std::string name, digest;
@@ -321,7 +339,7 @@ class Node {
   json loaded_wire(const std::vector<Running>& l);
   std::vector<Running> loaded();
   std::vector<std::string> allowed_names();
-  void live_gpu(double& util, double& temp, double& free_gb);
+  void live_gpu(double& util, double& temp, double& free_gb, std::vector<Gpu>* live = nullptr);
   bool sleep_s(double s);
   void start_status();
   std::unique_ptr<HttpClient> gw_;

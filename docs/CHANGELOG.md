@@ -1,3 +1,20 @@
+## 2026-11-08 - Nodes: resource admission, refuse gateway overcommit (all five languages)
+
+### Added
+- NODE-SPEC section 4 "Resource admission" and section 8.2 "RAM use". Every node reads its own RAM use and free memory when a command is authorized: `/proc/meminfo` on Linux (strict line grammar, 64 KiB cap), `vm_stat` on macOS, `GlobalMemoryStatusEx` on Windows. Details: [features/node-resource-admission.md](features/node-resource-admission.md).
+- `load_model` is refused with `overloaded` when GPU, CPU or RAM use or GPU temperature is above its limit, and with `insufficient_memory` when the model's size in the node's own Ollama `/api/tags` is bigger than free RAM (capped at `hardware.ram_gb`) plus the live free VRAM of CUDA and ROCm GPUs. Both checks apply only to a model that is not loaded yet. Both reach the gateway as `resource_exhausted`.
+- Config `max_ram_util_pct` (number 1-100, default 95; 100 turns the RAM use check off) in all five nodes, `spec/node.example.json`, the Python Tkinter GUI and the Node Manager settings form (17 editable keys now). Docker: `P2P_NODE_MAX_RAM_UTIL_PCT` in `deploy/node-native-entrypoint.sh`; default 95 in `deploy/peer-node/compose.yml`, 100 in the development stacks (`docker-compose.yml`, `deploy/compose.yml`).
+- Shared vectors (`spec/vectors.json`): 20 new `policy` cases (51 in all) and a new `meminfo` key (13 `/proc/meminfo`, 10 `vm_stat` and 9 reading cases). The vectors were patched in place, not regenerated; every other key is unchanged. `spec/gen_vectors.py` has the same cases.
+- An integration test per language (`resource_admission_refuses_overcommit` and equivalents) against the mock Ollama: a model bigger than the node's memory is refused as `resource_exhausted`, a model that fits loads, and a node with a 1% RAM limit refuses a new load and a job but still accepts a repeated load of a model that is already loaded.
+
+### Changed
+- `run_inference` `overloaded` now also covers RAM use. Node integration tests set `max_ram_util_pct: 100`, as they already do for CPU, so a busy test machine does not trip the policy.
+- `docs/features/node-output-token-cap.md`: corrected the `null` note (Go, Rust and C++ keep the default for a `null` value; Python and TypeScript refuse it).
+- MASTER-TODO section 5 and `NEXT_TODO.md` P1.3: the local policy item is done. `P2P-AI-Nodes/README.md` feature table has a resource admission row.
+
+### Verification
+- Python `pytest` 342 passed / 2 skipped; TypeScript `npm test` 133 pass / 1 skip; Go `go test ./...` ok, `GOOS=windows go vet` and `GOOS=darwin go build` ok; Rust `cargo test` unit 23, integration 21, tls 10, clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; C++ `p2pnode_tests` 46/46 without TLS and 52/52 with OpenSSL (built by hand with g++), MinGW `-fsyntax-only` clean for the changed files.
+
 ## 2026-11-08 - Rust node: gateway CA file, client certificate (mTLS) and pin
 
 ### Added

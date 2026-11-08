@@ -88,6 +88,10 @@ Config parse_config(const std::string& text) {
   c.max_gpu_util_pct = F(v, "max_gpu_util_pct", 95);
   c.max_cpu_util_pct = F(v, "max_cpu_util_pct", 95);
   c.max_temp_c = F(v, "max_temp_c", 85);
+  c.max_ram_util_pct = F(v, "max_ram_util_pct", 95);
+  // SECURITY: 1..100 only; 0 would refuse every load and job, and above 100 would silently disable the RAM check that
+  // refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns it off on purpose.
+  if (!(c.max_ram_util_pct >= 1 && c.max_ram_util_pct <= 100)) throw runtime_error("max_ram_util_pct must be a number from 1 to 100");
   c.heartbeat_interval_s = F(v, "heartbeat_interval_s", 5);
   c.rate_limit_per_min = (uint32_t)F(v, "rate_limit_per_min", 60);
   c.max_concurrent_jobs = (size_t)F(v, "max_concurrent_jobs", 2);

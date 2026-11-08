@@ -22,10 +22,11 @@ const nd = (res: http.ServerResponse, objs: any[]) => { res.writeHead(200, { "Co
 
 export class MockOllama extends Srv {
   loaded = new Set<string>(); requests: [string, any][] = [];
+  sizes: Record<string, number> = {}; // model name -> /api/tags size in bytes (default 1000)
   constructor(public installed: Record<string, string>) {
     super((req, res, b) => {
       if (req.method === "GET") {
-        if (req.url === "/api/tags") return reply(res, { models: Object.entries(this.installed).map(([name, digest]) => ({ name, digest, size: 1000 })) });
+        if (req.url === "/api/tags") return reply(res, { models: Object.entries(this.installed).map(([name, digest]) => ({ name, digest, size: this.sizes[name] ?? 1000 })) });
         if (req.url === "/api/ps") return reply(res, { models: [...this.loaded].map((n) => ({ name: n, digest: this.installed[n], size: 1000, size_vram: 500 })) });
         if (req.url === "/api/version") return reply(res, { version: "mock" });
         return reply(res, {}, 404);
