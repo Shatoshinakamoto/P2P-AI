@@ -130,7 +130,8 @@ environment).
 * **No automatic updates yet.** A new version is installed over the old one (same AppId); settings and identity stay.
 * **Ollama is not bundled or managed.** The installer only checks that it is present.
 * **Windows 10/11 x64 only.** No ARM64 build yet; macOS and Linux packages are later work.
-* **Stop is a hard stop on Windows** (see [node-manager.md](node-manager.md)).
+* **Uninstall stops the node hard** (`taskkill /F /T`); jobs it was running fail over when the gateway notices.
+  Stop in the dashboard or tray asks the node to shut down gracefully first (see [node-manager.md](node-manager.md)).
 * **The tray icon and installer were built and checked on the maintainer's PC only.** The PyInstaller recipe was
   also built and run on Linux (frozen manager started the frozen node, which registered with a test gateway).
 * **Build reproducibility:** builds are pinned but not bit-for-bit reproducible (timestamps, PyInstaller

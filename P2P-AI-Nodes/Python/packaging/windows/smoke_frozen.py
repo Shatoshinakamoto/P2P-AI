@@ -5,7 +5,8 @@ Unit tests run against the source tree; a frozen build can still fail on its own
 collect, a missing data file, a wrong sibling path). This script runs the frozen ``p2p-node-manager`` with
 ``--start-node``, lets it start the frozen ``p2pnode`` next to it, and checks over the manager's own HTTP API that:
 the sign-in link works, the dashboard page and its script are served, the node registers with a mock gateway, the
-node log reaches the manager, and Stop stops the node. The manager is then terminated and must exit.
+node log reaches the manager, and Stop stops the node through the graceful request (SIGTERM on POSIX,
+CTRL_BREAK_EVENT on Windows) rather than the manager's hard-stop fallback. The manager is then terminated and must exit.
 
 Usage (from the build venv, which has cryptography for the mock gateway)::
 
@@ -168,6 +169,13 @@ def main(argv):
         check("stop", stopped, "HTTP %d" % r.status)
         if stopped:
             node_pid = None
+            # The manager must have delivered the polite shutdown request (SIGTERM / CTRL_BREAK_EVENT), not fallen
+            # back to a hard stop; the exit line is shown for the record.
+            time.sleep(0.5)
+            lines = json.loads(req("GET", "/api/logs?after=-1", auth)[1]).get("lines") or []
+            exit_line = next((x for x in reversed(lines) if "node exited with code" in x), "no exit line")
+            check("graceful stop request delivered", not any("graceful stop not possible" in x for x in lines),
+                  exit_line)
     finally:
         if manager is not None:
             manager.terminate()  # SIGTERM on POSIX; TerminateProcess on Windows

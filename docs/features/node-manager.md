@@ -48,7 +48,8 @@ flowchart LR
   <file>`; in the installed build the `p2pnode.exe` next to `p2p-node-manager.exe`, found by the manager's own path);
   with `--node-exe` a node program of another language. Its working directory is the config's folder. On Windows the
   node gets its own hidden console, so the console tools it runs for hardware detection do not flash windows. Output goes to a 2000-line ring buffer shown as
-  the node log. **Stop** asks the node to exit, waits 10 s, then kills it. Quitting from the tray, Ctrl+C or
+  the node log. **Stop** asks the node to shut down (SIGTERM; CTRL_BREAK_EVENT on Windows), waits 10 s, then
+  kills it. Quitting from the tray, Ctrl+C or
   SIGTERM (SIGBREAK on Windows) also stops a node this manager started.
 * **Save settings** sends only the changed fields (all of them when the file is new or invalid). The server checks
   each against an allow-list with types and ranges, merges them into the file (other keys are kept, including ones it
@@ -86,7 +87,7 @@ browser, a hostile process on the node's status port, hostile node output.
 | XSS from node data, logs or node.json | Strict CSP (`script-src 'self'`, no inline code, `form-action 'none'`, `frame-ancestors 'none'`); the page writes with `textContent`/`value` only; log lines have control characters removed | CWE-79, CWE-1021, CWE-117 |
 | Manager used as a proxy | Status address must be loopback; redirects never followed | CWE-918, CWE-601 |
 | Resource exhaustion | Status: 2 s timeout, 256 KiB cap. POST bodies over 64 KiB refused before reading. Log: 2000 lines of at most 2000 characters. Early refusals close the connection | CWE-400, CWE-770, CWE-444 |
-| A node that will not stop | Terminate, wait 10 s, kill | fail closed |
+| A node that will not stop | Ask it to shut down (SIGTERM; CTRL_BREAK_EVENT to its own process group on Windows), wait 10 s, kill; stopped hard at once if the request cannot be delivered | fail closed |
 | Missing audit trail | Logged with timestamps: sign-in success/failure, refused Host/Origin/CSRF, start/stop requests, config changes (key names only), token changes (never the token). Without a console (installed build) the log goes to a rotating file (`<config folder>/logs/manager.log`, 5 x 1 MiB, folder created owner-only) instead of being lost | NIST AU-2, AU-3, AU-9, AU-12, CWE-532 |
 
 Response headers on every reply: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`,
@@ -144,8 +145,11 @@ python-xlib).
 * **Tray icon not yet tried on a real desktop.** It was exercised headless (start, stop, open link, quit stops the
   node) with pystray's Xorg backend under Xvfb, which has no tray host, so the icon itself was not drawn. Windows
   is checked with the installer.
-* **Stopping on Windows is immediate.** `terminate()` is `TerminateProcess` there, so the node gets no chance to
-  finish a job. Jobs in flight fail and the gateway retries elsewhere.
+* **Graceful stop needs a node that handles it.** Stop sends SIGTERM (POSIX) or CTRL_BREAK_EVENT to the node's own
+  process group (Windows; the windowed manager briefly attaches to the node's hidden console to send it). A node with
+  the NODE-SPEC section 11 shutdown ends its jobs with "unavailable" so the gateway fails over at once, and exits
+  within 5 s; an older node simply exits. If the request cannot be delivered the node is stopped hard at once, and
+  any node still running after 10 s is killed. The uninstaller stops the manager and node hard (`taskkill /F /T`).
 * **Same-user processes are trusted.** A program running as the same OS user can read the printed link or the
   browser's cookies. That user can already read the node's key file, so the dashboard adds no new exposure.
 * **Windows file permissions.** New files are 0600 on POSIX; on Windows they inherit the folder's ACL. Keep the

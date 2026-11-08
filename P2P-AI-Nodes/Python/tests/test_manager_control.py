@@ -282,6 +282,88 @@ def test_stop_kills_a_node_that_ignores_terminate(tmp_path):
     assert ok and not node.state()["running"] and time.monotonic() - t0 < 8
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX stop request is SIGTERM")
+def test_stop_lets_the_node_shut_down_gracefully(tmp_path):
+    """Stop asks first (SIGTERM): a node that handles it finishes its shutdown and exits 0, it is not killed."""
+    node = supervisor.NodeProcess(fake_node(tmp_path, """
+        import signal, sys, time
+        def bye(*_):
+            print("graceful shutdown", flush=True)
+            sys.exit(0)
+        signal.signal(signal.SIGTERM, bye)
+        print("ready", flush=True)
+        time.sleep(60)
+    """), str(tmp_path))
+    node.start()
+    import time
+    for _ in range(100):
+        if any("ready" in line for line in node.logs()["lines"]):
+            break
+        time.sleep(0.05)
+    ok, _ = node.stop(timeout=5)
+    for _ in range(100):
+        if any("exited with code" in line for line in node.logs()["lines"]):
+            break
+        time.sleep(0.05)
+    lines = node.logs()["lines"]
+    assert ok and node.state()["exit_code"] == 0
+    assert any("graceful shutdown" in line for line in lines)
+
+
+class _FakeProc:
+    pid = 4242
+
+    def __init__(self):
+        self.calls = []
+
+    def send_signal(self, sig):
+        self.calls.append(("signal", sig))
+
+    def terminate(self):
+        self.calls.append(("terminate",))
+
+
+def test_windows_stop_request_paths(monkeypatch, tmp_path):
+    """Windows: CTRL_BREAK to the node's own group (shared console: send_signal; own hidden console: attach and send);
+    a request that cannot be delivered falls back to a hard stop instead of leaving the node running."""
+    monkeypatch.setattr(supervisor, "_WINDOWS", True)
+    node = supervisor.NodeProcess(["x"], str(tmp_path))
+    sent = []
+    monkeypatch.setattr(supervisor, "_ctrl_break_in_console", lambda pid: sent.append(pid))
+
+    proc = _FakeProc()
+    node._own_console = False
+    node._request_stop(proc)
+    assert proc.calls == [("signal", supervisor.CTRL_BREAK)] and sent == []
+
+    proc = _FakeProc()
+    node._own_console = True
+    node._request_stop(proc)
+    assert proc.calls == [] and sent == [4242]
+
+    def fail(pid):
+        raise OSError(6, "AttachConsole failed")
+    monkeypatch.setattr(supervisor, "_ctrl_break_in_console", fail)
+    proc = _FakeProc()
+    node._request_stop(proc)
+    assert proc.calls == [("terminate",)]
+    assert any("graceful stop not possible" in line for line in node.logs()["lines"])
+
+
+def test_windows_popen_kwargs(monkeypatch):
+    """Own console: hidden window, new console, new group. Shared console: only a new group (no window either way)."""
+    class _SI:
+        dwFlags = 0
+        wShowWindow = 1
+    for name, value in (("STARTUPINFO", _SI), ("STARTF_USESHOWWINDOW", 1), ("CREATE_NEW_CONSOLE", 0x10),
+                        ("CREATE_NEW_PROCESS_GROUP", 0x200)):
+        monkeypatch.setattr(supervisor.subprocess, name, value, raising=False)
+    own = supervisor._windows_popen_kwargs(True)
+    assert own["creationflags"] == 0x210 and own["startupinfo"].wShowWindow == 0
+    assert own["startupinfo"].dwFlags & 1
+    assert supervisor._windows_popen_kwargs(False) == {"creationflags": 0x200}
+
+
 def test_node_exit_code_reported(tmp_path):
     node = supervisor.NodeProcess(fake_node(tmp_path, "import sys; print('bad config'); sys.exit(2)"), str(tmp_path))
     node.start()

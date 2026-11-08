@@ -23,6 +23,10 @@
   `p2pnode.exe` next to it (found by its own path, never PATH). SIGTERM (and SIGBREAK on Windows) stop the node
   before the manager exits. When a second copy is started without a console it shows a message box ("already
   running") instead of exiting silently. The dashboard and sign-in lines are flushed at once.
+- Node Manager Stop on Windows is graceful: CTRL_BREAK_EVENT to the node's own process group (attaching briefly to
+  the node's hidden console when the manager has none) instead of TerminateProcess, so a node with the NODE-SPEC
+  section 11 shutdown fails its jobs over at once; hard stop only if the request cannot be delivered, kill after
+  10 s as before. The frozen-build smoke test checks that the graceful request was delivered.
 - [features/release-process.md](features/release-process.md) section 4.5: build the Windows node installer at the
   release tag and copy it into `dist/<version>/` before `release.py sign`, so the signed `SHA256SUMS` covers it.
 - [features/node-manager.md](features/node-manager.md), [commands/p2pmanager.md](commands/p2pmanager.md),
@@ -30,8 +34,8 @@
   project's GUI-PLAN, changelog and security log, and the Python node README.
 
 ### Verification
-- 92 Node Manager tests pass (4 new: frozen and source node command, rotating owner-only log file, default log
-  file without a console). The build requirements install in a fresh venv with `--require-hashes --only-binary
+- 95 Node Manager tests pass (7 new: frozen and source node command, rotating owner-only log file, default log
+  file without a console, graceful stop on POSIX, the Windows stop-request paths, the Windows start flags). The build requirements install in a fresh venv with `--require-hashes --only-binary
   :all:` and `pip-audit` reports no known vulnerabilities (2026-11-08). The PyInstaller recipe was built and run on
   Linux: `smoke_frozen.py` ALL PASS (the frozen manager started the frozen node, which registered with the mock
   gateway; sign-in, page, log and stop worked), and it fails as it should when a bundled package is removed. The

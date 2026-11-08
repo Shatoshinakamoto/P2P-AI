@@ -29,6 +29,10 @@
     `THIRD-PARTY-NOTICES.txt`; the LGPL tray library is shipped as replaceable `.py` files.
   - Audit trail: the windowed manager logs to a rotating file in an owner-only folder instead of losing its log
     (sign-ins, refusals, start/stop, config changes); SIGTERM/SIGBREAK stop the node instead of orphaning it.
+  - Availability: Stop on Windows sends CTRL_BREAK_EVENT to the node's own process group instead of
+    TerminateProcess, so jobs fail over at once; if it cannot be delivered the node is stopped hard (fail closed)
+    and a node still running after 10 s is killed. The console attach is serialised by a lock and the manager's
+    standard handles are restored afterwards.
 - **Why it is secure now:** supply-chain integrity of the build (NIST SSDF PS.2, PW.4; SP 800-161; SLSA build
   integrity), least privilege (NIST AC-6), protection of data at rest by the OS profile ACL (SC-28), integrity of
   the delivered software (SI-7), SBOM (SSDF PS.3.2, CISA SBOM minimum elements), audit record retention (AU-9,
@@ -39,7 +43,7 @@
   - Builds are pinned but not bit-for-bit reproducible, and there is no SLSA provenance attestation yet.
   - Inno Setup and signtool come from the build PC, not from a pinned, hash-checked source; their versions are in
     the build log.
-- **Verification:** 92 Node Manager tests pass; `pip-audit 2.10.1 -r requirements-build.txt` (PyPI advisory data,
+- **Verification:** 95 Node Manager tests pass; `pip-audit 2.10.1 -r requirements-build.txt` (PyPI advisory data,
   2026-11-08): no known vulnerabilities; fresh-venv install with `--require-hashes --only-binary :all:` succeeds;
   PyInstaller build on Linux: `smoke_frozen.py` ALL PASS, and FAIL with exit 1 when cryptography is removed from the
   frozen folder; bandit
