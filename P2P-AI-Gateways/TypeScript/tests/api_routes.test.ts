@@ -76,10 +76,11 @@ class MockNode {
 /** The gateway's own Ollama: tags with digests, show, pull, delete. */
 class MockOllama {
   server!: http.Server; models = new Map<string, string>([["local:1b", DIGEST]]); pulls: any[] = []; deletes: string[] = [];
-  pullDigest = DIGEST; deleteFails = false;
+  pullDigest = DIGEST; deleteFails = false; tagsFail = false;
   async start(): Promise<string> {
     this.server = http.createServer(async (req, res) => {
       const { body } = await readJson(req);
+      if (req.url === "/api/tags" && this.tagsFail) return json(res, 500, {});
       if (req.url === "/api/tags") return json(res, 200, { models: [...this.models].map(([name, digest]) => ({ name, model: name, digest })) });
       if (req.url === "/api/show") {
         if (!this.models.has(body?.model)) return json(res, 404, { error: "not found" });
@@ -340,6 +341,13 @@ test("/api/pull: admin only, digest checked, rejected model never routed, one at
     assert.equal(nr.json.results[0].error, "digest_mismatch_not_removed"); assert.ok(e.ollama.models.has("evil2:1b"));
     await e.gw.refreshLocal(); assert.ok(!(await ids(e)).includes("evil2:1b"));
     assert.equal((await call(e, "POST", "/v1/chat/completions", ADMIN, { model: "evil2:1b", messages: [{ role: "user", content: "hi" }] })).status, 503);
+    // SECURITY: a pull whose digest cannot be read back is treated as failed, not trusted (CWE-494)
+    e.ollama.pullDigest = DIGEST; e.ollama.tagsFail = true;
+    const unv = await call(e, "POST", "/api/pull", ADMIN, { model: "unv", local: true, digest: DIGEST });
+    assert.equal(unv.json.results[0].error, "digest_unverified");
+    e.ollama.tagsFail = false; e.ollama.models.set("unv:latest", DIGEST); // Ollama stores "unv" as "unv:latest"
+    await e.gw.refreshLocal(); const after = await ids(e);
+    assert.ok(!after.includes("unv") && !after.includes("unv:latest"), JSON.stringify(after));
     e.ollama.pullDigest = DIGEST; // the admin pulls the right content: routed again
     assert.equal((await call(e, "POST", "/api/pull", ADMIN, { model: "evil2:1b", local: true, digest: DIGEST })).status, 200);
     assert.ok((await ids(e)).includes("evil2:1b"));

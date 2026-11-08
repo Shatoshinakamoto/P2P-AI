@@ -19,8 +19,10 @@ Security controls:
   - CWE-400 / CWE-20: bounded reads of node and Ollama answers; vectors checked (count, equal length, finite).
   - CWE-345 / CWE-522: node calls HMAC-signed; client credentials never forwarded.
   - CWE-200: /api/show never returns modelfile or license (paths on the gateway host); no endpoints or node ids.
-  - CWE-494 / NIST SI-7: a pulled model whose digest does not match is kept out of routing and deleted again; when
-    the delete fails the result says "digest_mismatch_not_removed" and the model stays out of routing.
+  - CWE-494 / NIST SI-7: a pulled model whose digest does not match, or cannot be read back ("digest_unverified"),
+    is kept out of routing and deleted again; when the delete fails the result says "digest_mismatch_not_removed"
+    and the model stays out of routing (fail closed). aiohttp does not cancel a handler when its client
+    disconnects (handler_cancellation is off), so the check also runs when the admin goes away.
   - NIST AC-6, AU-2: /api/pull is admin only, one at a time, and logged with the admin key id (never the key).
 
 Dependencies: aiohttp (already the gateway's HTTP stack); standard library otherwise.
@@ -52,6 +54,7 @@ MAX_SHOW_BYTES = 4 << 20
 SHOW_TIMEOUT_S = 10
 PULL_TIMEOUT_S = 30 * 60
 DIGEST_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
+ANY_DIGEST = "*"  # stored for a local model name whose pull could not be checked: every digest of it is rejected
 # Fields /api/show passes through from the local Ollama; "modelfile" and "license" are left out (CWE-200).
 SHOW_FIELDS = ("parameters", "template", "details", "model_info", "capabilities", "modified_at")
 
@@ -456,16 +459,31 @@ class ApiRoutesMixin:
             if not isinstance(st, dict) or st.get("status") != "success":
                 return False, "pull_failed"
             if digest:
-                async with self.session.get(ep + "/api/tags", timeout=t, allow_redirects=False) as r:
-                    tags = json.loads(await read_limited(r, 4 << 20))
-                match = any(isinstance(m, dict) and model_base(str(m.get("name", ""))) == model_base(model)
-                            and str(m.get("digest", "")).removeprefix("sha256:") == digest for m in tags.get("models", []))
+                # The local Ollama's tags; None when they cannot be read (an error, an oversized or malformed answer).
+                listed: Optional[list] = None
+                try:
+                    async with self.session.get(ep + "/api/tags", timeout=t, allow_redirects=False) as r:
+                        if r.status == 200:
+                            tags = json.loads(await read_limited(r, 4 << 20))
+                            if isinstance(tags, dict) and isinstance(tags.get("models"), list):
+                                listed = [m for m in tags["models"] if isinstance(m, dict)]
+                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+                    listed = None
+
+                def same(m: dict) -> bool:
+                    return model_base(str(m.get("name", ""))) == model_base(model)
+
+                match = listed is not None and any(
+                    same(m) and str(m.get("digest", "")).removeprefix("sha256:") == digest for m in listed)
                 if not match:
-                    # SECURITY: content that does not match the requested digest is kept out of routing and removed
-                    # again (CWE-494). The rejection is recorded first, so it stays out of service if the delete fails.
-                    for m in tags.get("models", []):
-                        if isinstance(m, dict) and model_base(str(m.get("name", ""))) == model_base(model):
-                            self.rejected_local[str(m["name"])] = str(m.get("digest", "")).removeprefix("sha256:")
+                    # SECURITY: content that does not match the requested digest, or whose digest cannot be read
+                    # back, is kept out of routing and removed again (CWE-494, fail closed). The rejection is recorded
+                    # first, so it stays out of service if the delete fails.
+                    if listed is None:
+                        self.rejected_local[model_base(model)] = ANY_DIGEST
+                    for m in listed or []:
+                        if same(m):
+                            self.rejected_local[str(m.get("name", ""))] = str(m.get("digest", "")).removeprefix("sha256:")
                     removed = False
                     try:
                         async with self.session.delete(ep + "/api/delete", json={"model": model}, timeout=t,
@@ -474,11 +492,12 @@ class ApiRoutesMixin:
                     except (aiohttp.ClientError, asyncio.TimeoutError):
                         pass
                     await self.refresh_local()  # routing drops the rejected model at once
-                    if not removed:
-                        log.warning("pull: SECURITY: model %s failed the digest check and could not be deleted from the local "
-                                    "Ollama; it is not routed, remove it by hand", model)
-                        return False, "digest_mismatch_not_removed"
-                    return False, "digest_mismatch"
+                    code = ("digest_unverified" if listed is None else
+                            "digest_mismatch" if removed else "digest_mismatch_not_removed")
+                    if listed is None or not removed:
+                        log.warning("pull: SECURITY: model %s could not be verified or deleted from the local Ollama (%s); "
+                                    "it is not routed, check and remove it by hand", model, code)
+                    return False, code
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, AttributeError):
             return False, "unreachable"
         # the admin pulled this name again and it passed (or no digest was asked): route it again
@@ -488,9 +507,15 @@ class ApiRoutesMixin:
         return True, ""
 
     def is_rejected_local(self, name: str, digest: str) -> bool:
-        """Whether the local Ollama's model name currently has a digest rejected by a pull (a new digest is routed)."""
+        """Whether the local Ollama's model name currently has a digest rejected by a pull (a new digest is routed).
+
+        A name whose pull could not be checked (ANY_DIGEST) is rejected with every digest until a later pull of it
+        passes; the lookup also tries the name without ":latest".
+        """
         d = self.rejected_local.get(name)
-        return d is not None and d == digest.removeprefix("sha256:")
+        if d is not None and (d == ANY_DIGEST or d == digest.removeprefix("sha256:")):
+            return True
+        return self.rejected_local.get(model_base(name)) == ANY_DIGEST
 
 
 __all__ = ["ApiRoutesMixin", "parse_completion", "completion_body", "finish_reason", "model_not_found"]

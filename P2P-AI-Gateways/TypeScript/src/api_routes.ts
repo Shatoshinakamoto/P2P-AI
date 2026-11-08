@@ -24,7 +24,8 @@
 //   - CWE-400 / CWE-20: bounded reads of node and Ollama answers; vectors checked (count, equal length, finite).
 //   - CWE-345 / CWE-522: node calls HMAC-signed; client credentials never forwarded; redirects not followed (CWE-918).
 //   - CWE-200: /api/show never returns modelfile or license (paths on the gateway host); no endpoints or node ids.
-//   - CWE-494 / NIST SI-7: a pulled model whose digest does not match is kept out of routing and deleted again.
+//   - CWE-494 / NIST SI-7: a pulled model whose digest does not match, or cannot be read back, is kept out of routing
+//     and deleted again (fail closed).
 //   - NIST AC-6, AU-2: /api/pull is admin only, one at a time, and logged with the admin key id (never the key).
 //
 // Dependencies: Node.js built-ins only (fetch, crypto).
@@ -45,6 +46,8 @@ const MAX_SHOW_BYTES = 4 << 20;
 const SHOW_TIMEOUT_MS = 10_000;
 export let pullTimeoutMs = 30 * 60 * 1000;
 const DIGEST_RE = /^(sha256:)?[0-9a-f]{64}$/;
+/** Digest stored for a local model name whose pull could not be checked: every digest of it is rejected. */
+export const ANY_DIGEST = "*";
 // Fields /api/show passes through from the local Ollama; "modelfile" and "license" are left out (CWE-200).
 const SHOW_FIELDS = ["parameters", "template", "details", "model_info", "capabilities", "modified_at"];
 
@@ -373,22 +376,30 @@ async function pullLocal(g: Host, model: string, digest: string): Promise<[boole
     const st = r.status === 200 ? JSON.parse((await readLimited(r, 1 << 20)).toString("utf8")) : (await r.arrayBuffer(), {});
     if (!st || st.status !== "success") return [false, "pull_failed"];
     if (digest) {
-      const t = await call("GET", "/api/tags");
-      const tags = JSON.parse((await readLimited(t, 4 << 20)).toString("utf8"));
-      const list: Json[] = Array.isArray(tags?.models) ? tags.models : [];
+      // The local Ollama's tags; null when they cannot be read (an error, an oversized or malformed answer).
+      let list: Json[] | null = null;
+      try {
+        const t = await call("GET", "/api/tags");
+        if (t.status === 200) {
+          const tags = JSON.parse((await readLimited(t, 4 << 20)).toString("utf8"));
+          if (Array.isArray(tags?.models)) list = tags.models;
+        } else await t.arrayBuffer().catch(() => undefined);
+      } catch { list = null; }
       const same = (x: Json) => x && typeof x === "object" && modelBase(String(x.name ?? "")) === modelBase(model);
-      if (!list.some((x) => same(x) && String(x.digest ?? "").replace(/^sha256:/, "") === digest)) {
-        // SECURITY: content that does not match the requested digest is kept out of routing and removed again
-        // (CWE-494). The rejection is recorded first, so it stays out of service if the delete fails.
-        for (const x of list) if (same(x)) g.rejectedLocal.set(String(x.name), String(x.digest ?? "").replace(/^sha256:/, ""));
+      if (list === null || !list.some((x) => same(x) && String(x.digest ?? "").replace(/^sha256:/, "") === digest)) {
+        // SECURITY: content that does not match the requested digest, or whose digest cannot be read back, is kept
+        // out of routing and removed again (CWE-494, fail closed). The rejection is recorded first, so it stays out
+        // of service if the delete fails.
+        if (list === null) g.rejectedLocal.set(modelBase(model), ANY_DIGEST);
+        for (const x of list ?? []) if (same(x)) g.rejectedLocal.set(String(x.name), String(x.digest ?? "").replace(/^sha256:/, ""));
         let removed = false;
         try { const d = await call("DELETE", "/api/delete", { model }); removed = d.status === 200; await d.arrayBuffer().catch(() => undefined); } catch { /* reported below */ }
         await g.refreshLocal(); // routing drops the rejected model at once
-        if (!removed) {
-          console.warn(`pull: SECURITY: model ${model} failed the digest check and could not be deleted from the local Ollama; it is not routed, remove it by hand`);
-          return [false, "digest_mismatch_not_removed"];
+        const code = list === null ? "digest_unverified" : removed ? "digest_mismatch" : "digest_mismatch_not_removed";
+        if (list === null || !removed) {
+          console.warn(`pull: SECURITY: model ${model} could not be verified or deleted from the local Ollama (${code}); it is not routed, check and remove it by hand`);
         }
-        return [false, "digest_mismatch"];
+        return [false, code];
       }
     }
   } catch { return [false, "unreachable"]; }
@@ -398,10 +409,14 @@ async function pullLocal(g: Host, model: string, digest: string): Promise<[boole
   return [true, ""];
 }
 
-/** Whether the local Ollama's model name currently has a digest rejected by a pull (a new digest is routed). */
+/**
+ * Whether the local Ollama's model name currently has a digest rejected by a pull (a new digest is routed). A name
+ * whose pull could not be checked is rejected with every digest until a later pull of it passes.
+ */
 export function isRejectedLocal(g: Pick<Host, "rejectedLocal">, name: string, digest: string): boolean {
   const d = g.rejectedLocal.get(name);
-  return d !== undefined && d === digest.replace(/^sha256:/, "");
+  if (d !== undefined && (d === ANY_DIGEST || d === digest.replace(/^sha256:/, ""))) return true;
+  return g.rejectedLocal.get(modelBase(name)) === ANY_DIGEST;
 }
 
 /** Test hook: shorten the pull timeout. */
