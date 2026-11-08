@@ -130,6 +130,9 @@ Tests: `node_workspace_sandbox_test.go` (end to end with a fake node, hostile ar
 cancel; real `git` with a planted `fsmonitor`, pager and external diff, none of which may run), node
 `sandbox_workspace_test.go`, runner `TestWorkspaceSnapshot` and `TestServerWorkspaceSnapshot`. 16 of 17 seeded faults in
 the security checks are caught; the one missed is an equivalent mutant (the range check refuses the same input).
+Docker (cloud Linux container, Docker 29.9.2, 2026-11-08): `deploy/compose.yml --profile sandbox --profile test` with
+the Go node, the base runner image and the switches above: smoke **43/43** (the 35 sandbox checks plus 8 workspace
+tool checks), `compose-hardening-check.py --running` 28/28.
 
 ## 4. How to use it
 
@@ -170,6 +173,15 @@ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/js
 ```
 
 `$KEY` is a user key from a secrets manager or environment variable, never written into scripts.
+
+### Integration stack
+
+`deploy/compose.yml` with the `sandbox` profile and `GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true
+SMOKE_WORKSPACE_TOOLS=1` (next to the sandbox variables in
+[configuration/deploy-compose.md](../configuration/deploy-compose.md#example-test-the-sandbox-runner)): the smoke
+copies a two-file project to the Go node and checks that `run_command` sees the copy, that a step's writes do not reach
+the copy, that the step has no network, that `run_tests` runs the project's `unittest` tests, that a shell string is a
+400 and that a viewer gets a 403.
 
 ## 5. Dependencies
 

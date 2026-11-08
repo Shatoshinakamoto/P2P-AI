@@ -9,7 +9,10 @@ runs the sandbox runner with GATEWAY_EXEC=all: the smoke then runs jobs through 
 the evidence, the artifact and the isolation: no network, read-only root, not root, timeouts, no leftover
 processes, and inputs by reference: an uploaded file used by a run without being sent again),
 SMOKE_SANDBOX_DEV_CORE ("1" with a dev-core sandbox image: also builds C and C++ with make, runs
-Node.js, pytest and git in a job, and checks that runs route by the runner's toolchains).
+Node.js, pytest and git in a job, and checks that runs route by the runner's toolchains),
+SMOKE_WORKSPACE_TOOLS ("1" with SMOKE_SANDBOX=1 and GATEWAY_WORKSPACE_SYNC / GATEWAY_WORKSPACE_TOOLS on: copies a
+project to the node and runs the sandbox workspace tools on it: the copy's files, writes that stay in the sandbox,
+no network, the project's tests, argv only, editors only).
 With the node routed it also checks the catalog and API routes (api_route_checks): /v1/models, /api/ps,
 /api/show, /v1/completions, /v1/embeddings, /api/pull refused for a user key, and a model-limited key.
 Exit 0 only if every check passes. Secrets are never printed.
@@ -37,6 +40,7 @@ EXPECT_NODE_OFFLINE = os.environ.get("SMOKE_EXPECT_NODE_OFFLINE", "0") == "1"
 NODE_APPROVAL = os.environ.get("SMOKE_NODE_APPROVAL", "0").strip().lower() in ("1", "true")
 SANDBOX = os.environ.get("SMOKE_SANDBOX", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_CORE = os.environ.get("SMOKE_SANDBOX_DEV_CORE", "0").strip().lower() in ("1", "true")
+WORKSPACE_TOOLS = os.environ.get("SMOKE_WORKSPACE_TOOLS", "0").strip().lower() in ("1", "true")
 # Limits the approval mode grants. They are below what any test host reports for RAM and cores, so
 # the check can see the gateway cap the claim, and RAM x 0.8 still fits a 1b model (1.6 GB estimate).
 APPROVE_RAM_GB = 3
@@ -322,6 +326,73 @@ def check_dev_core(uk):
     check("dev-core: a run needing a toolchain no runner has is refused (503)", s == 503, (s, raw[:200]))
 
 
+def tool(uk, pid, name, args, wait_s=0):
+    """POST /v1/projects/{pid}/workspace/tools/{name}; with wait_s, retries while the runner is busy
+    (a probe job) or the node's capabilities have not reached the gateway yet."""
+    for _ in range(max(1, wait_s)):
+        s, raw = call("POST", f"/v1/projects/{pid}/workspace/tools/{name}", uk, {"arguments": args, "timeout_ms": 60000})
+        if wait_s == 0 or s not in (409, 503) or js(raw).get("error", {}).get("code") not in ("busy", "tool_unavailable"):
+            break
+        time.sleep(1)
+    return s, js(raw), raw
+
+
+def check_workspace_tools(uk):
+    """Sandbox workspace tools (docs/features/sandbox-workspace-tools.md, platform roadmap phase 5): a
+    project is copied to the node, and commands and tests run on a snapshot of the copy in the runner.
+    Security checks: the step sees the copy's files, its writes never reach the copy, it has no network,
+    a shell string instead of an argv list is refused (CWE-78), and a viewer may not run code (AC-6)."""
+    s, raw = call("POST", "/v1/projects", uk, {"name": "smoke-tools"})
+    pid = js(raw).get("id", "")
+    test_py = (b"import unittest\n\n\nclass T(unittest.TestCase):\n    def test_notes(self):\n"
+               b"        self.assertEqual(open('notes.txt').read(), 'from the project\\n')\n")
+    changes = []
+    for name, content in (("notes.txt", b"from the project\n"), ("test_notes.py", test_py)):
+        us, rec = upload(uk, name, content)
+        changes.append({"path": name, "file_id": rec.get("id") or ""})
+    s, raw = call("POST", f"/v1/projects/{pid}/workspace/commit", uk, {"base_version": 0, "changes": changes})
+    check("workspace tools: project with two files", s == 200 and pid and all(c["file_id"] for c in changes), (s, raw[:300]))
+    s, raw = call("POST", f"/v1/projects/{pid}/workspace/sync", uk)
+    state = {}
+    for _ in range(60):
+        s, raw = call("GET", f"/v1/projects/{pid}/workspace/sync", uk)
+        state = js(raw)
+        if state.get("state") != "pending":
+            break
+        time.sleep(1)
+    check("workspace tools: project copied to the node", state.get("state") == "ready", raw[:300])
+    s, out, raw = tool(uk, pid, "run_command", {"argv": ["cat", "notes.txt"]}, wait_s=60)
+    st = out.get("structured") or {}
+    snap = st.get("workspace") or {}
+    check("workspace tools: run_command reads the project copy in the sandbox",
+          s == 200 and st.get("stdout") == "from the project\n" and snap.get("files") == 2
+          and snap.get("matches_copy_version") is True and out.get("untrusted") is True, (s, raw[:400]))
+    s, out, raw = tool(uk, pid, "run_command", {"argv": ["python3", "-c", "open('notes.txt', 'w').write('changed')"]}, wait_s=30)
+    s2, out2, raw2 = tool(uk, pid, "run_command", {"argv": ["cat", "notes.txt"]}, wait_s=30)
+    check("workspace tools: a step's writes stay in the sandbox, not in the copy",
+          s == 200 and (out.get("structured") or {}).get("exit_code") == 0
+          and (out2.get("structured") or {}).get("stdout") == "from the project\n", (s, raw[:200], raw2[:200]))
+    net = "import socket; socket.create_connection(('gateway', 8080), 3)"
+    s, out, raw = tool(uk, pid, "run_command", {"argv": ["python3", "-c", net]}, wait_s=30)
+    check("workspace tools: no network in the step", s == 200 and out.get("is_error") is True, (s, raw[:300]))
+    s, out, raw = tool(uk, pid, "run_tests", {"framework": "unittest"}, wait_s=30)
+    st = out.get("structured") or {}
+    check("workspace tools: run_tests runs the project's tests", s == 200 and st.get("exit_code") == 0
+          and out.get("is_error") is False, (s, raw[:400]))
+    s, out, raw = tool(uk, pid, "run_command", {"argv": "cat notes.txt"})
+    check("workspace tools: a shell string instead of argv is a 400", s == 400, (s, raw[:200]))
+    vk, vid = "", ""
+    try:
+        s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke-viewer", "monthly_token_cap": 1000})
+        vk, vid = js(raw).get("key") or "", js(raw).get("id") or ""
+        call("PATCH", f"/v1/projects/{pid}", uk, {"members": {vid: "viewer"}})
+        s, out, raw = tool(vk, pid, "run_tests", {"framework": "unittest"})
+        check("workspace tools: a viewer may not run code (403)", s == 403, (s, raw[:200]))
+    finally:
+        if vid:
+            call("DELETE", f"/v1/admin/keys/{vid}", ADMIN)
+
+
 def api_route_checks(uk):
     """Checks for the Go gateway's catalog and API routes (docs/features/gateway-api-routes.md).
 
@@ -452,6 +523,8 @@ def main() -> int:
                         check_probe(uk)
                         if SANDBOX_DEV_CORE:
                             check_dev_core(uk)
+                        if WORKSPACE_TOOLS:
+                            check_workspace_tools(uk)
                 api_route_checks(uk)
     finally:
         if kid:
