@@ -172,7 +172,9 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 - [ ] Per-dependency licence review from the SBOM; CLA or DCO policy for contributors. (REQUIREMENTS R-017)
 - [ ] Pin or otherwise control OS packages installed in Dockerfiles. (docs/SECURITY-LOG.md accepted risk)
 - [ ] Review unfixed HIGH/CRITICAL image findings that `--ignore-unfixed` lets through. (docs/SECURITY-LOG.md accepted risk)
-- [ ] Signed images (cosign), an SBOM per image, release checksums. (NEXT_TODO section 6; platform-roadmap section 5)
+- [x] Signed images (cosign), an SBOM per image, release checksums. Done 2026-11-08: `scripts/release.py` and [features/release-process.md](features/release-process.md); offline path tested on Docker Desktop. (NEXT_TODO section 6; platform-roadmap section 5)
+- [ ] Run `release.py publish` / `verify --images` against a real registry (GHCR) once, and commit the maintainer's `cosign.pub` as `docs/files/release-signing-key.pub`.
+- [ ] SLSA provenance attestation and multi-arch release images.
 - [ ] Run gitleaks and dependency scans after each dependency change. (previous MASTER-TODO P3)
 
 ## 10. Distributed (sharded) inference

@@ -10,6 +10,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [glossary.md](glossary.md) | Plain-English terms |
 | [protocol-and-api.md](protocol-and-api.md) | Ollama/OpenAI/tool-call APIs, auth, rate limits, metering, control/data plane |
 | [security-model.md](security-model.md) | Threats, controls, known vulnerabilities |
+| [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
 | [features/compression.md](features/compression.md) | Compression design, and the gzip the gateways do today |
 | [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md) | Attachment lifecycle, workspace API, and agentic file I/O design |
 | [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md) | Design record and delivery order for uploads, artifacts, workspaces, agent runs and the MCP host |
@@ -61,6 +62,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/stage-worker-files.md](files/stage-worker-files.md) | Stage worker identity seed, trust file and plan ledger: formats, permissions, rotation |
 | [commands/ci-install-scanners.md](commands/ci-install-scanners.md) | `scripts/ci-install-scanners.sh`: install pinned, hash-verified gitleaks and trivy |
 | [commands/compose-hardening-check.md](commands/compose-hardening-check.md) | `scripts/compose-hardening-check.py`: check every Compose service for capabilities, seccomp, read-only root and resource limits (static or running) |
+| [commands/release.md](commands/release.md) | `scripts/release.py`: build, package (image tarballs, SBOMs, source), trivy-scan, publish, cosign-sign and verify a release |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
 | [commands/proto-lint.md](commands/proto-lint.md) | `npm run lint` / `npm run breaking` in `p2p-ai-model-network/protocol`: compile, lint and breaking-change check of `control.proto` with the pinned buf CLI |
 | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md) | Real Ollama + Go gateway + node (any of five languages, `--node-lang`) Docker integration test |

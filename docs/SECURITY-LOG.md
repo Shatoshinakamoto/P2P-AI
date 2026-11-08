@@ -1,3 +1,17 @@
+## 2026-11-08 — Signed release artifacts, SBOM per image, release-time vulnerability gate
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-345 (insufficient verification of data authenticity), CWE-321/CWE-798 (key handling), CWE-22 (path traversal in checksum files). No CVE.
+- **Severity:** not scored. Before this change there was no way for a user to check that an image or file came from the maintainer unchanged, and no SBOM shipped with images.
+- **Affected:** new `scripts/release.py`, `scripts/test_release.py`, `docs/commands/release.md`, `docs/features/release-process.md`.
+- **What changed:** releases ship a cosign-signed `SHA256SUMS` over image tarballs, SBOMs (SPDX and CycloneDX), trivy reports and the source archive; published images are signed by digest with an SBOM attestation. The signing key is encrypted, kept outside the repository and its passphrase is read from the environment only. Builds require a clean tree at a matching tag. Tool containers are digest-pinned and run without capabilities, privileges or (except registry access and the trivy database download) network.
+- **Why it is secure now:** NIST SP 800-218 PS.2 (integrity verification for releases), PS.3 (archive and provenance), RV.1 (vulnerability identification); NIST SP 800-53 SI-7 (integrity), CM-2/CM-3, RA-5; NIST SP 800-57 key protection; SLSA build integrity. Not a compliance claim.
+- **Accepted risks:**
+  - Offline signing by default (no Rekor entry): verification trusts the public key alone. Use `--tlog` for public releases.
+  - The maintainer's PC is the build machine and is trusted (no isolated builder, no SLSA provenance yet).
+  - `publish` / `verify --images` not yet run against a real registry.
+  - The tool images themselves were not vulnerability-scanned in this change; their versions are at least two weeks old (cosign built 2026-08-05, syft 2026-10-19) and trivy/gitleaks are the releases CI already pins.
+- **Verification:** see the CHANGELOG entry of the same date (end-to-end run on Docker Desktop, tamper and wrong-key negative tests, unit tests).
+
 ## 2026-11-08 — Resource limits on every Compose service; seccomp and hardening checked
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-250 (unnecessary privileges). No CVE.
