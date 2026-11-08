@@ -1,3 +1,47 @@
+## 2026-11-08 - Legacy gateway removed; one copy of the architecture decisions
+
+### Removed
+- `p2p-ai-model-network/gateway/` (legacy Go gateway: scheduler, cluster scheduler, compression config, Ollama facade, unpinned Dockerfile). It never compiled, was excluded from `test-all` and CI, and is replaced by `P2P-AI-Gateways/`. The code is in git history at `d3d57a6`. Its feature page `p2p-ai-model-network/docs/features/ollama-integration.md` is removed with it.
+- `distributed-ai-model-network/docs/DECISIONS.md`, `p2p-ai-model-network/docs/DECISIONS.md` and `p2p-ai-model-network/docs/ROADMAP.md` (the ROADMAP was identical to the one kept in `distributed-ai-model-network/docs/`).
+
+### Added
+- [DECISIONS.md](DECISIONS.md): one list of architecture decisions for the whole repository. The two old copies agreed on ADR-001 to ADR-010 but gave ADR-011 to ADR-013 different meanings; a table at the top shows how they were merged. ADR-013 is updated with what exists today (Ed25519 verifier, mTLS transport, the stage worker's mandatory trust file). ADR-015 (compression is optional) was cited in `compression.hpp` but never written down; it is now. The old Project B ADR-013 is ADR-016.
+
+### Changed
+- Every doc, script and CI comment that pointed at the removed files: `README.md` (status line, ADR list, handoff order), `CONTRIBUTING.md`, `AI_INSTRUCTIONS.md`, `BUILD.md`, `DEPLOYMENT.md`, `NEXT_TODO.md`, `setup-p2p-network.sh` (its "start the gateway" hint now uses `P2P-AI-Gateways/Go`), `docker-compose.yml` and `.github/workflows/ci-cd.yml` (comments only), `scripts/test-all.sh` and `.ps1` (comments only), [architecture.md](architecture.md) (the Project B component table now lists the real gateway files), [features/compression.md](features/compression.md) (describes the gzip the gateways really do), [production-readiness.md](production-readiness.md) (also: all four gateways publish metrics now), [SECURITY.md](SECURITY.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) (R-063), [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md), [features/ci-security-scanning.md](features/ci-security-scanning.md), `P2P-AI-Gateways/README.md`, and both legacy folders' README, docs index, TODO and memory pages. `p2p-ai-model-network/BUILD.md` is rewritten for what that folder still holds (web app, worker policy gate, draft `control.proto`, peer agent).
+- [tutorials.md](tutorials.md): Tutorial 1 (first gateway and first request) now uses `P2P-AI-Gateways/Go`; Tutorial 3 is now "Add an API Route to the Gateways"; Tutorial 7 is now "Configure Tiers and Apex Routing" with the real `GATEWAY_*` settings. All three used the removed gateway.
+- [MASTER-TODO.md](MASTER-TODO.md) section 13: legacy gateway removal and the single DECISIONS/ROADMAP copy ticked; the worker and `control.proto` leftovers marked partly done with the reason they stay; the folder move left open until the web app work has merged.
+
+### Fixed
+- `scripts/*.sh` and `setup-p2p-network.sh` are now executable in git (they were mode 644), so `scripts/test-all.sh` runs as written in `BUILD.md` instead of failing with "Permission denied". The CI jobs that call `scripts/ci-install-scanners.sh` directly (trivy, gitleaks) needed this too; CI has not run since the Actions minutes ran out, so that failure was never seen.
+
+### Verification
+- See [SECURITY-LOG.md](SECURITY-LOG.md), entry "Legacy gateway removed".
+
+## 2026-11-08 - Prometheus metrics in the Python, TypeScript and Rust gateways
+
+### Added
+- `GET /metrics` in the Python, TypeScript and Rust gateways, the same as the Go gateway: same metric names, labels, buckets, token rules and 404 when `GATEWAY_METRICS_TOKEN` is empty. One dashboard now works for all four. `go_goroutines` stays Go only; `p2p_gateway_shared_state_enabled` is always 0 outside Go (no Redis). New files `p2p_gateway/metrics.py`, `src/metrics.ts`, `src/metrics.rs`; no new dependencies.
+
+### Changed
+- [features/gateway-metrics.md](features/gateway-metrics.md), `P2P-AI-Gateways/SPEC.md` (the `METRICS_TOKEN` row and a new `GET /metrics` endpoint row), `P2P-AI-Gateways/.env.example`, the Python, TypeScript and Rust READMEs, the docs index and [MASTER-TODO.md](MASTER-TODO.md) section 3.
+
+### Fixed
+- Rust gateway: `cargo clippy --all-targets -- -D warnings` is clean again with Rust 1.97 (10 style findings in older code, no behaviour change), so `scripts/lint-all.sh` no longer stops at the Rust step.
+
+### Verification
+- Python 35 passed / 1 skipped, TypeScript 24/24, Rust 21/21 e2e plus 3 unit tests, `cargo clippy -D warnings` clean, `cargo fmt --check` clean (cloud Linux container, 2026-11-08). Rust tests also pass with Rust 1.88, the Docker image's version. Details and mutation checks in [SECURITY-LOG.md](SECURITY-LOG.md).
+
+## 2026-11-08 - To-do list split into work streams; four more out-of-date docs fixed
+
+### Changed
+- [MASTER-TODO.md](MASTER-TODO.md): new "Who is working on what" table that gives every section one work stream; platform phase 1 ticked (done in section 1); section 14 items for `BUILD.md`, `architecture.md`, `network-api.md`, the legacy security log and the traceability header ticked.
+- `BUILD.md` rewritten for the current layout. It described the October 2026 "Project A / B" tree, a Go gateway that no longer compiles and a web app that was not yet in the repository.
+- [architecture.md](architecture.md): the v0.1.0 "Included / Not included (TODO)" lists replaced with what `main` has today.
+- [network-api.md](network-api.md): HTTP 429 described as implemented (rate, quota, concurrency and lockout limits, `Retry-After`), not "future".
+
+### Fixed
+- `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 accepted risk (GHSA-mrhx-c7xc-m3w5) is recorded as closed; the web app already uses zod 4.6.7.
 ## 2026-11-08 - Signed execution plans and structured logs in the Go gateway; out-of-date docs rewritten
 
 ### Added
