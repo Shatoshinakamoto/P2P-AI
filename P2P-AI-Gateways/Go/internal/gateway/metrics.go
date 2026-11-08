@@ -57,6 +57,9 @@ func classifyRoute(p string) string {
 		return "nodes"
 	case strings.HasPrefix(p, "/v1/jobs/"):
 		return "jobs"
+	case p == "/v1/files" || strings.HasPrefix(p, "/v1/files/") || p == "/v1/uploads" || strings.HasPrefix(p, "/v1/uploads/"):
+		// One class for file routes; ids stay out of labels (bounded cardinality, CWE-400).
+		return "files"
 	case p == "/v1/usage" || p == "/v1/status":
 		return "account"
 	case p == "/health":

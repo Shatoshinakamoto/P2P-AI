@@ -315,8 +315,11 @@ Already specified:
 - Gateway `/v1/models`, `/api/tags`, `/v1/chat/completions`, `/api/chat`, `/api/generate`, `/v1/jobs/{id}`; API-key auth; node registry; HMAC-signed gateway→node requests; client-executed tool calls.
 - Node signed typed commands; local model policy; `run_inference` messages/tools/files; gzip/base64 file input; SHA-256 verification; decompression cap; prompt cap; token/tool-call events and compressed text result events.
 
-Still required:
-- First-class upload sessions/file metadata and durable blob storage/tenant ACLs.
+Implemented in the Go gateway (2026-11-08, [features/upload-sessions.md](features/upload-sessions.md)):
+- Resumable upload sessions (`/v1/uploads`) with per-part and whole-file SHA-256, per-key and global quotas, a file-type allow-list checked by content sniffing, quarantine with optional clamd scanning, and `GET/HEAD /v1/files/{id}/content` with Range and ETag. Owner = API key; filesystem blobs on one replica.
+
+Still required (order and decisions: [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md)):
+- Project-level ACLs and durable shared blob storage for several replicas.
 - Artifact registry, authenticated downloads and ZIP export.
 - Project/session/workspace lifecycle, snapshots/deltas and failover.
 - Safe archive inspection/extraction and filesystem sandbox.
