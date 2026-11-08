@@ -4,7 +4,7 @@ Goal: visual tools that simplify configuration for both sides. The web app alrea
 
 ## P2P-AI-Nodes GUI (for people supplying compute)
 
-Today: the **Node Manager** dashboard (`P2P-AI-Nodes/Python/p2pmanager`, [features/node-manager.md](features/node-manager.md)): a read-only page served on loopback that shows any node's status, hardware, counters and config. Older Tkinter prototype: `P2P-AI-Nodes/Python/gui/worker_gui.py` (never launched).
+Today: the **Node Manager** dashboard (`P2P-AI-Nodes/Python/p2pmanager`, [features/node-manager.md](features/node-manager.md)): a page served on loopback that shows any node's status, hardware, counters, config and log, starts and stops the node, edits safe settings, stores the enrollment token, plus a tray icon. Older Tkinter prototype: `P2P-AI-Nodes/Python/gui/worker_gui.py` (never launched).
 
 | Phase | Features |
 |---|---|

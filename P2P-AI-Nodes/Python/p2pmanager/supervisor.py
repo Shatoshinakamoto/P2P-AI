@@ -1,0 +1,168 @@
+"""Start, stop and watch one node daemon process for the Node Manager.
+
+Inputs: the node command line, fixed when the manager starts (from the CLI or the installer's shortcut), never from
+the browser. Outputs: process state and the node's recent log lines for the dashboard's log viewer.
+Trust boundary: the node's output is text from a local process and is treated as untrusted when shown.
+
+Security controls:
+- The command is an argv list run without a shell (``shell=False``), so no value can inject shell syntax
+  (CWE-78, NIST SI-10). The browser can only press "start" and "stop"; it can never choose what runs (CWE-77,
+  least functionality CM-7). A custom node executable must be an absolute path to an existing regular file.
+- The child gets no stdin, inherits no extra file descriptors (``close_fds``), runs as the same user as the manager
+  (never elevated), and on Windows starts without a console window.
+- Log lines are capped in length and count (ring buffer) and stripped of control characters, so the node cannot
+  exhaust the manager's memory or inject terminal/HTML control sequences into the viewer (CWE-400, CWE-117).
+- Stop sends a terminate request, waits, then kills, so a hung node cannot keep running after the user pressed
+  "stop" (fail closed).
+
+Dependencies: standard library only (``subprocess``, ``threading``, ``collections``).
+"""
+import collections
+import os
+# subprocess is used with argv lists only, never a shell (bandit B404 reviewed; see module header).
+import subprocess  # nosec B404
+import sys
+import threading
+import time
+
+MAX_LOG_LINES = 2000
+MAX_LINE_CHARS = 2000
+STOP_TIMEOUT_S = 10.0
+
+
+def default_node_argv(config_path):
+    """Return the command that runs the bundled Python node for ``config_path``.
+
+    In a frozen (installer) build the manager executable runs the node itself through its ``run-node``
+    subcommand; from source it runs ``python -m p2pnode``.
+    """
+    cfg = os.path.abspath(config_path)
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "run-node", "--config", cfg]
+    return [sys.executable, "-m", "p2pnode", "--config", cfg]
+
+
+def custom_node_argv(exe, config_path):
+    """Return ``[exe, "--config", config_path]`` for a node binary of another language (Go, Rust, C++, ...).
+
+    Raises:
+        ValueError: ``exe`` is not an absolute path to an existing regular file.
+    Security: requiring an absolute path stops a relative name from being resolved against the working directory
+    or PATH, where a planted program could be picked up (CWE-426, CWE-427).
+    """
+    if not isinstance(exe, str) or not os.path.isabs(exe) or not os.path.isfile(exe):
+        raise ValueError("--node-exe must be an absolute path to an existing file")
+    return [exe, "--config", os.path.abspath(config_path)]
+
+
+def _clean_line(raw):
+    """Decode one output line, drop control characters, cap its length."""
+    text = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+    # SECURITY: printable characters only (no ANSI escapes, no NUL), capped length (CWE-117, CWE-400).
+    return "".join(c if c.isprintable() else " " for c in text)[:MAX_LINE_CHARS]
+
+
+class NodeProcess:
+    """One supervised node process.
+
+    Args:
+        argv (list[str]): command line (from default_node_argv or custom_node_argv).
+        cwd (str): working directory (the config file's folder, so relative key paths resolve as the node expects).
+        env_extra (dict|None): extra environment variables (used to put the bundled ``p2pnode`` on PYTHONPATH).
+    """
+
+    def __init__(self, argv, cwd, env_extra=None):
+        if not isinstance(argv, list) or not argv or not all(isinstance(a, str) for a in argv):
+            raise ValueError("argv must be a non-empty list of strings")
+        self.argv = list(argv)
+        self.cwd = cwd
+        self.env_extra = dict(env_extra or {})
+        # Re-entrant: start() logs a line while it holds the lock.
+        self._lock = threading.RLock()
+        self._proc = None
+        self._started_at = None
+        self._exit_code = None
+        self._lines = collections.deque(maxlen=MAX_LOG_LINES)
+        self._seq = 0  # number of the next log line; the viewer asks for lines after a number it has seen
+
+    # ---- control ----
+    def start(self):
+        """Start the node if it is not running. Returns ``(ok, message)``; never raises for OS errors."""
+        with self._lock:
+            if self._proc is not None and self._proc.poll() is None:
+                return False, "node is already running"
+            env = dict(os.environ)
+            for k, v in self.env_extra.items():
+                env[k] = v
+            kwargs = {}
+            if os.name == "nt":
+                # No console window for the node; its output goes to the log viewer instead.
+                kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
+            try:
+                # SECURITY: argv list, shell=False, no stdin, no inherited descriptors (CWE-78).
+                self._proc = subprocess.Popen(self.argv, cwd=self.cwd, env=env, shell=False,  # nosec B603
+                                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                              stderr=subprocess.STDOUT, close_fds=True, **kwargs)
+            except OSError:
+                self._proc = None
+                self._append("[manager] could not start the node (check the node program path)")
+                return False, "could not start the node"
+            self._started_at = time.time()
+            self._exit_code = None
+            self._append(f"[manager] node started (pid {self._proc.pid})")
+            threading.Thread(target=self._pump, args=(self._proc,), name="p2pmanager-node-log", daemon=True).start()
+            return True, "started"
+
+    def stop(self, timeout=STOP_TIMEOUT_S):
+        """Stop the node if it runs: terminate, wait up to ``timeout`` seconds, then kill. Returns ``(ok, msg)``."""
+        with self._lock:
+            proc = self._proc
+        if proc is None or proc.poll() is not None:
+            return False, "node is not running"
+        proc.terminate()
+        try:
+            proc.wait(timeout)
+        except subprocess.TimeoutExpired:
+            # SECURITY: fail closed, a node that ignores the request is killed (it must not keep serving).
+            proc.kill()
+            proc.wait(5)
+        self._append("[manager] node stopped")
+        return True, "stopped"
+
+    def state(self):
+        """Return ``{"running", "pid", "exit_code", "started_at", "command"}`` for the dashboard.
+
+        ``command`` shows only the program name, not the full path, to keep the view short.
+        """
+        with self._lock:
+            proc = self._proc
+            running = proc is not None and proc.poll() is None
+            if proc is not None and not running and self._exit_code is None:
+                self._exit_code = proc.returncode
+            return {"running": running, "pid": proc.pid if running else None,
+                    "exit_code": None if running else self._exit_code,
+                    "started_at": self._started_at if running else None,
+                    "command": os.path.basename(self.argv[0])}
+
+    # ---- logs ----
+    def _append(self, line):
+        with self._lock:
+            self._lines.append((self._seq, line))
+            self._seq += 1
+
+    def _pump(self, proc):
+        """Copy the node's output into the ring buffer until it exits."""
+        for raw in iter(proc.stdout.readline, b""):
+            self._append(_clean_line(raw))
+        proc.stdout.close()
+        code = proc.wait()
+        with self._lock:
+            self._exit_code = code
+        self._append(f"[manager] node exited with code {code}")
+
+    def logs(self, after=-1, limit=500):
+        """Return ``{"next": n, "lines": [...]}`` with up to ``limit`` lines numbered above ``after``."""
+        with self._lock:
+            lines = [text for seq, text in self._lines if seq > after][:limit]
+            first_after = next((seq for seq, _ in self._lines if seq > after), self._seq)
+            return {"next": first_after + len(lines) - 1, "lines": lines}

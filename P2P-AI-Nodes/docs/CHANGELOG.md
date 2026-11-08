@@ -2,6 +2,7 @@
 
 ## 2026-11-08
 ### Added
+- Node Manager control: start/stop of the node (bundled Python node or `--node-exe`), node log, settings form (allow-listed, node-validated, atomic writes), enrollment token stored owner-only, optional tray icon (`--tray`, `requirements-gui.txt`). 49 tests in `Python/tests/test_manager_control.py`.
 - Node Manager (`Python/p2pmanager`): read-only local dashboard for a node of any language, over the loopback status server. `python -m p2pmanager --config node.json`. 39 tests in `Python/tests/test_manager.py`. Details: [`../../docs/features/node-manager.md`](../../docs/features/node-manager.md).
 
 ## 2026-11-02
