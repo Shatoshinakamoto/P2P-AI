@@ -1,3 +1,20 @@
+## 2026-11-08 — Changes from node copies come back only checked, scanned and without silent overwrite
+- **Type:** hardening (new feature designed with these controls)
+- **CVE / CWE / advisory:** CWE-639 (a node writing into another project), CWE-345 (an answer naming files it did not send), CWE-362 (lost updates), CWE-434 (dangerous file types), CWE-59 and CWE-367 (links in the copy), CWE-400 and CWE-770 (disk exhaustion), CWE-459 (received files left behind), CWE-209. No CVE.
+- **Severity:** not scored. New capability: a node is an untrusted contributor's machine, and this is the first path by which it can write into a project.
+- **Affected:** Go gateway `node_workspace_delta.go` (new), `node_workspace.go`, `node_attach.go`, `projects_api.go`; Go node `workspace_delta.go` (new), `workspace_sync.go`.
+- **What changed:**
+  - Uploads need the node's session and a random upload grant (only its hash is stored) that names one peer and one project, ends with the collection, and caps files (2000), bytes (the owner's remaining quota), file size and attempts.
+  - Every upload is hashed and must match its declared digest and length; paths are validated; name and content must pass the upload type allow-list; the owner's quota is checked after storing.
+  - The node's answer may only name files received under that grant, under their upload paths, delete only paths of the copy, and must reproduce the tree digest.
+  - Files are committed only after the malware scanner released them; until then they carry a one-hour expiry and are deleted on any failure, on a conflict and when the project is deleted.
+  - The commit re-checks the editor role and applies only on the copy's version, or on paths unchanged since the copy.
+  - The node never follows links in the copy and re-checks each file's identity when it opens it.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (scoped, per-collection authorization), SI-7 (integrity end to end), SI-3 (malware scan before use), SI-10 (validation of the untrusted answer), SC-5 (bounded work), SI-12 (no lasting leftovers). Engineering controls, not a compliance claim.
+- **Accepted risks:** a gateway crash between clearing the expiry and the commit can leave unreferenced records until an operator purge (never a loss of committed content); conflicts are per path and resolved by hand; a change made while the node uploads is refused or overwritten by the refresh, so collections should run when nothing writes to the copy (agent runs will do so at the end of a run).
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Workspace copies removed from nodes that were away; clean gateway shutdown
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-362 (a copy being started is never pruned), CWE-22 (only names workspace sync creates are candidates), CWE-770 (bounded list). No CVE.
