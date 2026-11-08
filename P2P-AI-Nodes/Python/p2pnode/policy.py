@@ -12,8 +12,20 @@ def is_hex_digest(s):
     return isinstance(s, str) and len(s) == 64 and all(c in "0123456789abcdef" for c in s)
 
 
+def _overloaded(p, st):
+    """True when GPU, CPU or RAM use, or temperature, is above its limit (equal passes)."""
+    return st["gpu_util_pct"] > p["max_gpu_util_pct"] or st["cpu_util_pct"] > p["max_cpu_util_pct"] \
+        or st["temp_c"] > p["max_temp_c"] or st["ram_util_pct"] > p["max_ram_util_pct"]
+
+
 def authorize(p, req, st):
-    """Return 'ok' or a policy error code string."""
+    """Return 'ok' or a policy error code string.
+
+    ``p``: operator policy; ``req``: the command (``model_size_bytes`` comes from the node's own Ollama tags, never the
+    gateway); ``st``: live state (``ram_util_pct``, ``mem_free_bytes`` = -1 when unknown).
+    SECURITY: resource admission refuses gateway overcommit: no new model is loaded on an overloaded host or when it
+    can't fit in free RAM + VRAM (NODE-SPEC section 4; CWE-770, CWE-400; NIST SC-5, SC-6).
+    """
     if not p.get("enabled") or p.get("mode") == "DISABLED":
         return "disabled"
     if req["gateway_id"] not in p["trusted_gateways"]:
@@ -31,6 +43,11 @@ def authorize(p, req, st):
         cap = min(p["max_loaded_models"], HARD_MAX_MODELS)
         if d not in loaded and len(loaded) >= cap:
             return "too_many_models"
+        if d not in loaded:  # loading an already loaded model is a no-op, so it needs no capacity
+            if _overloaded(p, st):
+                return "overloaded"
+            if st["mem_free_bytes"] >= 0 and req["model_size_bytes"] > st["mem_free_bytes"]:
+                return "insufficient_memory"
         return "ok"
     if op == "UNLOAD_MODEL":
         return "ok" if req["model_digest"] in loaded else "not_loaded"
@@ -42,8 +59,7 @@ def authorize(p, req, st):
             return "not_loaded"
         if req["context_tokens"] < 0 or req["context_tokens"] > p["max_context_tokens"]:
             return "context_too_large"
-        if st["gpu_util_pct"] > p["max_gpu_util_pct"] or st["cpu_util_pct"] > p["max_cpu_util_pct"] \
-                or st["temp_c"] > p["max_temp_c"]:
+        if _overloaded(p, st):
             return "overloaded"
         return "ok"
     return "unknown_op"  # SECURITY: anything outside the closed set is denied

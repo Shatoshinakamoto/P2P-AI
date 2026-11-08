@@ -2,17 +2,23 @@
 import json
 import os
 
+from . import netpolicy
+
 VERSION = "0.1.0"
 MODES = ("PUBLIC", "PRIVATE", "TRUSTED", "ADMIN_ONLY", "DISABLED")
 HARD_MAX_MODELS = 2
+# Upper bound for max_output_tokens (NODE-SPEC section 7): far above any model's context, low enough to stop typos.
+MAX_OUTPUT_TOKENS_CAP = 1048576
 
 DEFAULTS = {
     "node_name": "", "gateway_url": "", "gateway_id": "", "gateway_public_key_hex": "",
-    "identity_key_file": "node.key", "enroll_token_file": "", "platform_file": "", "ollama_url": "http://127.0.0.1:11434", "mode": "PUBLIC",
+    "identity_key_file": "node.key", "enroll_token_file": "", "platform_file": "", "ollama_url": "http://127.0.0.1:11434",
+    "ollama_allow_remote": False, "mode": "PUBLIC",
     "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "auto_load": False, "max_context_tokens": 8192,
-    "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "heartbeat_interval_s": 5.0,
+    "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "max_ram_util_pct": 95.0,
+    "heartbeat_interval_s": 5.0,
     "rate_limit_per_min": 60, "max_concurrent_jobs": 2, "compress_min_bytes": 1024, "compress_results": True,
-    "max_decompressed_bytes": 16 * 1024 * 1024, "max_prompt_bytes": 1024 * 1024,
+    "max_decompressed_bytes": 16 * 1024 * 1024, "max_prompt_bytes": 1024 * 1024, "max_output_tokens": 4096,
     "tls": {"ca_file": "", "client_cert_file": "", "client_key_file": "", "pin_sha256": ""},
     "status_listen": "127.0.0.1:8081", "hardware": {"cpu_cores": 0, "ram_gb": 0, "gpus": []},
 }
@@ -32,6 +38,13 @@ def validate(cfg):
             raise ConfigError(f"{k} is required")
     if not cfg["gateway_url"].startswith(("http://", "https://")):
         raise ConfigError("gateway_url must be http(s)")
+    if not isinstance(cfg["ollama_allow_remote"], bool):
+        raise ConfigError("ollama_allow_remote must be true or false")
+    try:
+        # SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
+        netpolicy.check_url(cfg["ollama_url"], cfg["ollama_allow_remote"])
+    except netpolicy.PolicyError as e:
+        raise ConfigError(str(e)) from e
     if not _is_hex(cfg["gateway_public_key_hex"].lower(), 64):
         raise ConfigError("gateway_public_key_hex must be 64 hex chars")
     if cfg["mode"] not in MODES:
@@ -42,6 +55,18 @@ def validate(cfg):
               "max_decompressed_bytes", "max_prompt_bytes"):
         if int(cfg[k]) <= 0:
             raise ConfigError(f"{k} must be > 0")
+    mot = cfg["max_output_tokens"]
+    # SECURITY: strict whole number (bool is an int subclass in Python; 4096.0 is the same JSON number as 4096, as in
+    # the other four nodes) so a typo cannot lift or disable the output cap (CWE-770, CWE-1287).
+    if isinstance(mot, float) and mot.is_integer():
+        mot = cfg["max_output_tokens"] = int(mot)
+    if isinstance(mot, bool) or not isinstance(mot, int) or not 1 <= mot <= MAX_OUTPUT_TOKENS_CAP:
+        raise ConfigError(f"max_output_tokens must be a whole number from 1 to {MAX_OUTPUT_TOKENS_CAP}")
+    mru = cfg["max_ram_util_pct"]
+    # SECURITY: a number from 1 to 100 only; a string, boolean or 0 would silently disable or break the RAM check
+    # that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns the check off on purpose.
+    if isinstance(mru, bool) or not isinstance(mru, (int, float)) or not 1 <= mru <= 100:
+        raise ConfigError("max_ram_util_pct must be a number from 1 to 100")
     if float(cfg["heartbeat_interval_s"]) <= 0:
         raise ConfigError("heartbeat_interval_s must be > 0")
     if not isinstance(cfg["allowed_models"], list):

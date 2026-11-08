@@ -178,8 +178,8 @@ Development stack: **gateway, p2p-node, ollama, web** only (PostgreSQL optional 
 - [ ] The C++ distributed runtime is not wired to the live gateway/node job lifecycle. The tail-stage worker exists; a head-side driver/gateway plan issuer is missing.
 - [ ] Current real sharded design is a limited two-stage Qwen2 CPU prototype, greedy decoding, not production, not multi-machine verified, not GPU-enabled and not connected to gateway/web.
 - [ ] The runtime's llama.cpp integration/backend flags exist in CMake, but this is not proof that the sharded stage executor uses llama.cpp or has working CUDA/ROCm/Vulkan/Metal stage execution.
-- [ ] TLS/mTLS parity remains incomplete: Rust node rejects custom CA/client-cert/pin settings; C++ Windows TLS and Windows key ACL are gaps; NodeBridge transport is HTTP; WAN certificates and cross-platform mTLS are not yet proven.
-- [ ] Windows CPU utilization readings in Go/Rust/C++ nodes are known gaps; real GPU vendor paths beyond mocked detection need hardware tests.
+- [ ] TLS/mTLS parity remains incomplete: Rust node CA/client-cert/pin done 2026-11-08 (rustls); C++ Windows TLS and Windows key ACL are gaps; NodeBridge transport is HTTP; WAN certificates and cross-platform mTLS are not yet proven.
+- [ ] Windows CPU utilization: fixed 2026-11-08 (NODE-SPEC 8.1). Still open: real GPU vendor paths beyond mocked detection need hardware tests.
 - [ ] The legacy web/runtime folders remain in use. Migration/naming cleanup is secondary to proving functionality.
 
 ---
@@ -291,15 +291,15 @@ Current code has four gateway implementations and five node implementations. Nod
 
 ### P1.3 Close known language-specific security/functionality gaps
 
-- [ ] Rust node: implement or formally defer CA-file, client certificate/mTLS and SPKI pin support; update NODE-SPEC capability reporting and conformance tests.
+- [x] Rust node: implement or formally defer CA-file, client certificate/mTLS and SPKI pin support; update NODE-SPEC capability reporting and conformance tests. Done 2026-11-08: implemented with rustls (leaf-certificate pin, as in the other nodes), `tests/tls.rs`.
 - [ ] C++ node: complete TLS for Windows/MinGW (or ship a separately hardened TLS sidecar with a documented trust boundary); test cert verification and pinning.
-- [ ] C++ node: owner-only identity key permissions/ACL on Windows; reject reparse-point/symlink attacks and unsafe ACLs.
-- [ ] Go/Rust/C++ nodes: implement correct Windows CPU utilization instead of reporting zero; add Windows tests.
+- [x] (2026-11-08) C++ node: owner-only identity key permissions/ACL on Windows; reject reparse-point/symlink attacks and unsafe ACLs.
+- [x] (2026-11-08, NODE-SPEC 8.1) Go/Rust/C++ nodes: implement correct Windows CPU utilization instead of reporting zero; add Windows tests.
 - [ ] Verify Python GUI actually launches on Windows and Linux; test configuration persistence and secret redaction.
-- [ ] Add consistent graceful shutdown, cancellation, retry/backoff and reconnect behavior across all nodes.
+- [x] Add consistent graceful shutdown, cancellation, retry/backoff and reconnect behavior across all nodes. (2026-11-08: NODE-SPEC 11 in all five nodes; see docs/features/node-lifecycle.md.)
 - [ ] Ensure all nodes enforce max-two-loaded-models locally; test concurrent model load races and reconciliation.
-- [ ] Ensure all nodes enforce CPU/GPU/RAM/VRAM/temperature/queue policy locally; reject gateway overcommit.
-- [ ] Verify local Ollama URL validation prevents unintended remote SSRF or access to host metadata; make local-provider endpoint configurable but policy-controlled.
+- [x] (2026-11-08, NODE-SPEC 4 and 8.2) Ensure all nodes enforce CPU/GPU/RAM/VRAM/temperature/queue policy locally; reject gateway overcommit.
+- [x] (2026-11-08, NODE-SPEC 10.1) Verify local Ollama URL validation prevents unintended remote SSRF or access to host metadata; make local-provider endpoint configurable but policy-controlled.
 - [ ] Standardize structured, redacted logs and stable health/status schema across languages.
 
 ### P1.4 Protocol ownership and NodeBridge lifecycle

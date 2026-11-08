@@ -22,9 +22,20 @@ type Ollama struct{ c *Client }
 
 func NewOllama(base string) (*Ollama, error) { return NewOllamaWithTLS(base, TLSConfig{}) }
 
-// NewOllamaWithTLS configures a separate trust policy for the provider-local Ollama endpoint.
+// NewOllamaWithTLS configures a separate trust policy for the provider-local Ollama endpoint (local only).
 func NewOllamaWithTLS(base string, tlsConfig TLSConfig) (*Ollama, error) {
-	c, err := NewClient(base, tlsConfig, 10*time.Minute)
+	return NewOllamaWithPolicy(base, tlsConfig, false)
+}
+
+// NewOllamaWithPolicy builds the provider-Ollama client with the NODE-SPEC 10.1 address policy.
+// allowRemote is config ollama_allow_remote. SECURITY: the URL is checked here and every resolved address is
+// checked again at connect time, so the node cannot be pointed at metadata or remote hosts (CWE-918).
+func NewOllamaWithPolicy(base string, tlsConfig TLSConfig, allowRemote bool) (*Ollama, error) {
+	p, err := CheckOllamaURL(base, allowRemote)
+	if err != nil {
+		return nil, err
+	}
+	c, err := newClient(base, tlsConfig, 10*time.Minute, policyControl(p.Scheme, allowRemote))
 	if err != nil {
 		return nil, err
 	}
@@ -98,12 +109,11 @@ func (o *Ollama) Pull(name string) error {
 func (o *Ollama) Alive() bool { _, err := o.c.JSON("GET", "/api/version", nil, nil); return err == nil }
 
 // Stream maps a run_inference body to /api/chat (messages/tools) or /api/generate and calls fn per chunk.
-func (o *Ollama) Stream(name string, cmd map[string]any, fn func(map[string]any) bool) error {
+// numPredict is the output-token cap from OutputTokenLimit (>= 1); it is always sent because Ollama's own default
+// is to generate until the model stops (CWE-770). fn returning false stops reading and closes the response.
+func (o *Ollama) Stream(name string, cmd map[string]any, numPredict int, fn func(map[string]any) bool) error {
 	opt := sub(cmd, "options")
-	options := map[string]any{}
-	if v := num(opt, "max_tokens"); v != 0 {
-		options["num_predict"] = int(v)
-	}
+	options := map[string]any{"num_predict": numPredict}
 	if v, ok := opt["temperature"].(float64); ok {
 		options["temperature"] = v
 	}

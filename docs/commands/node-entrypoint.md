@@ -31,6 +31,7 @@ The images run it as `ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]` 
 | `P2P_NODE_MODELS` | yes | comma-separated tags, each `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Models the node serves. |
 | `P2P_NODE_HEARTBEAT_S` | no (`1`) | 1-300 | Poll interval in seconds. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | no (node default 95) | 1-100, up to 3 decimals | CPU overload threshold. |
+| `P2P_NODE_MAX_RAM_UTIL_PCT` | no (node default 95) | 1-100, up to 3 decimals | RAM overload threshold: above it the node refuses new model loads and jobs (NODE-SPEC 4). 100 turns the RAM check off. |
 | `P2P_NODE_CPU_CORES` | no | whole number 1-4096 | CPU cores to report. Empty: the container's cgroup v2 CPU limit (`/sys/fs/cgroup/cpu.max`, rounded up), else the node's own count. |
 | `P2P_NODE_RAM_GB` | no | above 0, up to 6 digits and 2 decimals, e.g. `15.5` | RAM in GiB to report. Empty: the container's cgroup v2 memory limit (`/sys/fs/cgroup/memory.max`), else the node's own detection. |
 | `P2P_NODE_GPUS` | no | `none`, or up to 16 comma-separated `vendor:model:vram_gb` entries; vendor `nvidia`, `amd`, `intel`, `apple` or `other`; model `[A-Za-z0-9 ._()+-]{1,64}`; VRAM up to 4 digits and 2 decimals | GPUs to report, for example `nvidia:RTX 4090:24`. Needed in Compose, where the GPU belongs to the Ollama container and the node cannot see it. `none` reports no GPU and sets `P2P_NODE_GPU_PROBE=0` so no node probes. Empty: the node probes (finds nothing in most containers). |

@@ -1,4 +1,9 @@
 // Unit tests driven by the shared cross-language vectors (../spec/vectors.json).
+#include <cmath>
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <thread>
 #include <fstream>
 #include <sstream>
 #include "../src/p2p.hpp"
@@ -59,6 +64,34 @@ TEST(envelope_vector_and_failures) {
   CHECK_EQ(code([](json& e) { e["signature_hex"] = std::string(128, '0'); }, 1010, "gw-1"), "bad_signature");
   CHECK_EQ(code([](json& e) { e["payload_b64"] = "e30="; }, 1010, "gw-1"), "bad_signature");
   CHECK_EQ(code([](json& e) { e["nonce_hex"] = "zz"; }, 1010, "gw-1"), "invalid_argument");
+}
+
+// NODE-SPEC 3.1 parsing, shared with the other four nodes (vectors "envelope_cases"): each malformed field has its own
+// error code, the TTL difference can't overflow, and the replay cache keys on the decoded nonce (CWE-294).
+TEST(envelope_cases) {
+  json ec = vectors()["envelope_cases"];
+  auto pub = hx(st(ec, "gateway_public_key_hex"));
+  int64_t now = ec["now"].get<int64_t>();
+  auto with = [&](const json& set, const json& remove) {
+    json e = ec["base"];
+    for (auto it = set.begin(); it != set.end(); ++it) e[it.key()] = it.value();
+    for (auto& k : remove) e.erase(k.get<std::string>());
+    return e;
+  };
+  std::string failed;
+  CHECK(ec["cases"].size() >= 30);
+  for (auto& c : ec["cases"]) {
+    EnvelopeVerifier ver(st(ec, "gateway_id"), pub);
+    json cmd;
+    if (c.contains("first") && !ver.verify(with(c["first"], json::array()), now, cmd).empty()) {
+      failed += st(c, "name") + ": first envelope refused\n";
+      continue;
+    }
+    std::string got = ver.verify(with(c["set"], c["remove"]), now, cmd);
+    if (got.empty()) got = st(cmd, "type") == "health_check" ? "ok" : "wrong command";
+    if (got != st(c, "expect")) failed += st(c, "name") + ": got " + got + ", want " + st(c, "expect") + "\n";
+  }
+  if (!failed.empty()) throw std::runtime_error(failed);
 }
 
 TEST(policy_vectors) {
@@ -274,6 +307,234 @@ TEST(enroll_token_file_rules) {
   bool threw = false;
   try { p2p::read_enroll_token("/nonexistent/p2pnode-enroll-token"); } catch (...) { threw = true; }
   CHECK(threw);
+}
+
+// Windows CPU utilisation math (NODE-SPEC 8.1), shared vectors.
+TEST(cpu_util_windows_vectors) {
+  json v = vectors();
+  for (auto& c : v["cpu_util_windows"]) {
+    auto t = [](const json& x) { return CpuTimes{x["idle"].get<uint64_t>(), x["kernel"].get<uint64_t>(), x["user"].get<uint64_t>()}; };
+    double got = cpu_util_from_times(t(c["prev"]), t(c["cur"]));
+    if (std::abs(got - c["expect"].get<double>()) > 1e-9) throw std::runtime_error("cpu vector failed: " + c["name"].get<std::string>());
+  }
+}
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
+#include <filesystem>
+
+namespace {
+// True when the file's DACL grants access to the well-known "Users" or "Everyone" groups.
+bool readable_by_users(const std::string& p) {
+  PACL dacl = nullptr;
+  PSECURITY_DESCRIPTOR sd = nullptr;
+  if (GetNamedSecurityInfoA(p.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, &dacl, nullptr, &sd) != ERROR_SUCCESS)
+    throw std::runtime_error("GetNamedSecurityInfo failed");
+  bool open = dacl == nullptr;
+  ACL_SIZE_INFORMATION info{};
+  if (dacl && GetAclInformation(dacl, &info, sizeof info, AclSizeInformation))
+    for (DWORD i = 0; i < info.AceCount; ++i) {
+      void* ace = nullptr;
+      if (GetAce(dacl, i, &ace) && static_cast<ACE_HEADER*>(ace)->AceType == ACCESS_ALLOWED_ACE_TYPE) {
+        PSID sid = (PSID)&static_cast<ACCESS_ALLOWED_ACE*>(ace)->SidStart;
+        if (IsWellKnownSid(sid, WinBuiltinUsersSid) || IsWellKnownSid(sid, WinWorldSid) || IsWellKnownSid(sid, WinAuthenticatedUserSid)) open = true;
+      }
+    }
+  LocalFree(sd);
+  return open;
+}
+std::string win_scratch(const char* tag) {
+  auto d = std::filesystem::temp_directory_path() / (std::string("p2pnode-") + tag + "-" + std::to_string(GetCurrentProcessId()));
+  std::filesystem::remove_all(d);
+  std::filesystem::create_directories(d);
+  return d.string();
+}
+}  // namespace
+
+// SECURITY: on Windows the key file is created with a protected owner-only DACL and reloaded unchanged (CWE-732).
+TEST(windows_identity_key_file_owner_only_acl) {
+  const std::string dir = win_scratch("idkey-acl");
+  const std::string path = dir + "\\node.key";
+  Identity a = Identity::load_or_create(path);
+  CHECK(!readable_by_users(path));
+  Identity b = Identity::load_or_create(path);
+  CHECK_EQ(a.peer_id, b.peer_id);
+  std::filesystem::remove_all(dir);
+}
+
+// Upgrade path: a key file written by an older version (inherited ACL, often readable by Users) is tightened.
+TEST(windows_identity_key_file_tightened_when_inherited_acl) {
+  const std::string dir = win_scratch("idkey-acl-up");
+  const std::string path = dir + "\\node.key";
+  { std::ofstream o(path); o << std::string(64, 'a') << "\n"; }
+  // Grant Everyone read so the test does not depend on the temp directory's inherited ACL.
+  PSECURITY_DESCRIPTOR sd = nullptr;
+  CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorA("D:(A;;FR;;;WD)(A;;FA;;;OW)", SDDL_REVISION_1, &sd, nullptr));
+  BOOL present = FALSE, defaulted = FALSE;
+  PACL dacl = nullptr;
+  CHECK(GetSecurityDescriptorDacl(sd, &present, &dacl, &defaulted));
+  CHECK(SetNamedSecurityInfoA(const_cast<char*>(path.c_str()), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, dacl, nullptr) == ERROR_SUCCESS);
+  LocalFree(sd);
+  CHECK(readable_by_users(path));
+  Identity id = Identity::load_or_create(path);
+  CHECK(!readable_by_users(path));
+  CHECK_EQ(id.peer_id, Identity(std::vector<uint8_t>(32, 0xaa)).peer_id);
+  std::filesystem::remove_all(dir);
+}
+
+// Fail closed on a directory, a bad body and an oversized file.
+TEST(windows_identity_key_file_rejects_bad_files) {
+  const std::string dir = win_scratch("idkey-bad");
+  const std::string path = dir + "\\node.key";
+  auto throws = [&](const std::string& p) {
+    try { (void)Identity::load_or_create(p); } catch (const std::runtime_error&) { return true; }
+    return false;
+  };
+  CHECK(throws(dir));
+  { std::ofstream o(path); o << "not hex"; }
+  CHECK(throws(path));
+  { std::ofstream o(path); o << std::string(400, 'a'); }
+  CHECK(throws(path));
+  std::filesystem::remove_all(dir);
+}
+
+// Live check of the Windows GetSystemTimes path: with every core busy the node reports a real value.
+TEST(windows_cpu_util_live) {
+  (void)cpu_util_pct();
+  std::atomic<bool> stop{false};
+  std::vector<std::thread> ts;
+  for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i)
+    ts.emplace_back([&stop] { volatile uint64_t x = 0; while (!stop.load()) x = x + 1; });
+  std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+  double got = cpu_util_pct();
+  stop = true;
+  for (auto& t : ts) t.join();
+  std::printf("cpu_util_pct with all cores busy: %.1f\n", got);
+  CHECK(got > 10.0 && got <= 100.0);
+}
+#endif
+
+// --- Output-token cap (NODE-SPEC 7, vectors max_tokens; CWE-770) ---
+TEST(max_tokens_vectors) {
+  auto v = vectors();
+  CHECK(v.contains("max_tokens") && !v["max_tokens"].empty());
+  for (auto& c : v["max_tokens"]) {
+    const std::string name = c["name"];
+    if (c["expect"] == "invalid_argument") {
+      bool threw = false;
+      try { output_token_limit(c["options"], c["limit"].get<uint64_t>()); } catch (const std::invalid_argument&) { threw = true; }
+      if (!threw) throw std::runtime_error("accepted: " + name);
+    } else if (output_token_limit(c["options"], c["limit"].get<uint64_t>()) != c["expect"].get<uint64_t>()) {
+      throw std::runtime_error("wrong limit: " + name);
+    }
+  }
+  CHECK_EQ(output_token_limit(json(), 7), 7u);
+  for (const json& bad : {json::array(), json("x"), json(3)}) {
+    bool threw = false;
+    try { output_token_limit(bad, 7); } catch (const std::invalid_argument&) { threw = true; }
+    CHECK(threw);
+  }
+}
+
+TEST(meminfo_vectors) {
+  json m = vectors()["meminfo"];
+  for (auto& c : m["linux"]) {
+    auto r = parse_meminfo(c["text"].get<std::string>());
+    if (r.first != c["expect"]["total_bytes"].get<int64_t>() || r.second != c["expect"]["available_bytes"].get<int64_t>())
+      throw std::runtime_error("meminfo linux " + c["name"].get<std::string>());
+  }
+  for (auto& c : m["vm_stat"])
+    if (parse_vm_stat(c["text"].get<std::string>()) != c["expect_available_bytes"].get<int64_t>())
+      throw std::runtime_error("meminfo vm_stat " + c["name"].get<std::string>());
+  for (auto& c : m["reading"]) {
+    auto r = ram_reading(c["total_bytes"].get<int64_t>(), c["available_bytes"].get<int64_t>());
+    if (std::fabs(r.first - c["expect"]["ram_util_pct"].get<double>()) > 1e-9 || r.second != c["expect"]["available_bytes"].get<int64_t>())
+      throw std::runtime_error("meminfo reading " + c["name"].get<std::string>());
+  }
+}
+
+TEST(ram_status_live_and_mem_free) {
+  auto r = ram_status(int64_t(16) << 30);
+  CHECK((r.second == -1 && r.first == 0.0) || (r.second > 0 && r.first >= 0.0 && r.first <= 100.0));
+  std::vector<Gpu> g(4);
+  g[0].backend = "cuda"; g[0].free_gb = 2;
+  g[1].backend = "rocm"; g[1].free_gb = 1;
+  g[2].backend = "metal"; g[2].free_gb = 8;
+  g[3].backend = "directml"; g[3].free_gb = 4;
+  CHECK_EQ(mem_free_bytes(1000, 0, g), 1000 + (int64_t(3) << 30));  // static VRAM values are not counted
+  CHECK_EQ(mem_free_bytes(1000, 600, {}), int64_t(600));  // capped at the reported RAM (memory-limited Ollama)
+  CHECK_EQ(mem_free_bytes(-1, 600, g), int64_t(-1));
+}
+
+TEST(config_max_ram_util_pct) {
+  std::string base = R"({"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, '0') + "\"";
+  CHECK(parse_config(base + "}").max_ram_util_pct == 95);
+  CHECK(parse_config(base + R"(,"max_ram_util_pct":null})").max_ram_util_pct == 95);  // null = not set, as in Go and Rust
+  for (std::string ok : {"100", "1.5", "1"}) parse_config(base + ",\"max_ram_util_pct\":" + ok + "}");
+  for (std::string bad : {"0", "0.5", "101", "-1", "\"90\"", "true", "[90]"}) {
+    bool threw = false;
+    try { parse_config(base + ",\"max_ram_util_pct\":" + bad + "}"); } catch (const std::exception&) { threw = true; }
+    if (!threw) throw std::runtime_error("accepted max_ram_util_pct " + bad);
+  }
+}
+
+TEST(config_max_output_tokens) {
+  std::string base = R"({"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, '0') + "\"";
+  CHECK_EQ(parse_config(base + "}").max_output_tokens, 4096u);
+  CHECK_EQ(parse_config(base + R"(,"max_output_tokens":256})").max_output_tokens, 256u);
+  for (std::string bad : {"0", "-1", "1.5", "\"4096\"", "true", "1048577", "[4096]", "1e30"}) {
+    bool threw = false;
+    try { parse_config(base + ",\"max_output_tokens\":" + bad + "}"); } catch (const std::exception&) { threw = true; }
+    if (!threw) throw std::runtime_error("accepted max_output_tokens " + bad);
+  }
+}
+
+// NODE-SPEC 11, vectors "backoff": jittered reconnect delay, doubling backoff, the retry rule and the constants.
+TEST(backoff_vectors) {
+  json v = vectors()["backoff"];
+  CHECK(!v["delay"].empty() && !v["retry"].empty());
+  for (auto& c : v["delay"]) CHECK(std::fabs(backoff_delay(c["backoff_s"].get<double>(), c["r"].get<double>()) - c["delay_s"].get<double>()) < 1e-9);
+  for (auto& c : v["next"]) CHECK_EQ(next_backoff(c["backoff_s"].get<double>()), c["next_s"].get<double>());
+  for (auto& c : v["retry"]) CHECK_EQ(retryable(c["status"].get<int>()), c["retry"].get<bool>());
+  CHECK_EQ(RETRY_ATTEMPTS, v["attempts"].get<int>());
+  CHECK(v["retry_delays_s"] == json::array({RETRY_DELAYS_S[0], RETRY_DELAYS_S[1]}));
+  CHECK_EQ(SHUTDOWN_GRACE_S, v["shutdown_grace_s"].get<double>());
+  for (int i = 0; i < 200; i++) {
+    double d = jittered(60);
+    CHECK(d >= 30 && d < 60);
+  }
+  CHECK(is_terminal({{"type", "completed"}}) && is_terminal({{"type", "error"}}));
+  CHECK(!is_terminal({{"type", "token"}}) && !is_terminal({{"type", 1}}) && !is_terminal(json::array()));
+}
+
+// send_with_retry: at most 3 attempts on network errors, 429 and 5xx; any other 4xx is final; nothing is retried
+// once the node is stopping. (Uses the real 0.5 s / 1 s waits.)
+TEST(send_with_retry_is_bounded_and_final_on_4xx) {
+  struct Case { std::vector<int> fails; bool stopping; int status, calls; };
+  const std::vector<Case> cases = {{{503}, false, 200, 2}, {{0, 429}, false, 200, 3}, {{503, 503, 503}, false, 503, 3},
+                                   {{404}, false, 404, 1},  {{401}, false, 401, 1},    {{503}, true, 503, 1}};
+  for (auto& c : cases) {
+    int calls = 0, status = 200;
+    try {
+      send_with_retry([&] {
+        calls++;
+        if (calls <= (int)c.fails.size()) {
+          int s = c.fails[calls - 1];
+          if (s == 0) throw std::runtime_error("connection refused");  // not an HttpErr: counts as a network error
+          throw HttpErr(s, "http status");
+        }
+      }, [&] { return c.stopping; });
+    } catch (const HttpErr& e) {
+      status = e.status;
+    }
+    CHECK_EQ(status, c.status);
+    CHECK_EQ(calls, c.calls);
+  }
 }
 
 // platform_file (NODE-SPEC section 10): every node accepts and refuses the same files.

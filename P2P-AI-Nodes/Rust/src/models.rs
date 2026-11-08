@@ -309,6 +309,7 @@ pub fn detect(c: &Config) -> Hardware {
                 let vendor = c.hw_gpu_vendors.get(i).cloned().unwrap_or_default();
                 Gpu {
                     backend: default_backend(&vendor).into(),
+                    model: c.hw_gpu_models.get(i).cloned().unwrap_or_default(),
                     vendor,
                     vram_gb: *v,
                     free_gb: *v,
@@ -343,38 +344,9 @@ pub fn detect(c: &Config) -> Hardware {
 
 #[cfg(windows)]
 pub fn total_ram_gb() -> f64 {
-    #[repr(C)]
-    struct MemStatusEx {
-        length: u32,
-        load: u32,
-        total_phys: u64,
-        avail_phys: u64,
-        total_page: u64,
-        avail_page: u64,
-        total_virtual: u64,
-        avail_virtual: u64,
-        avail_ext: u64,
-    }
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn GlobalMemoryStatusEx(m: *mut MemStatusEx) -> i32;
-    }
-    let mut m = MemStatusEx {
-        length: std::mem::size_of::<MemStatusEx>() as u32,
-        load: 0,
-        total_phys: 0,
-        avail_phys: 0,
-        total_page: 0,
-        avail_page: 0,
-        total_virtual: 0,
-        avail_virtual: 0,
-        avail_ext: 0,
-    };
-    // SAFETY: m is a correctly sized, initialised MEMORYSTATUSEX; the call only writes into it.
-    if unsafe { GlobalMemoryStatusEx(&mut m) } == 0 {
-        return 0.0;
-    }
-    m.total_phys as f64 / (1u64 << 30) as f64
+    crate::mem::windows_memory()
+        .map(|(t, _)| t as f64 / (1u64 << 30) as f64)
+        .unwrap_or(0.0)
 }
 
 #[cfg(not(windows))]
@@ -413,7 +385,120 @@ pub fn cpu_util_pct() -> f64 {
         })
         .unwrap_or(0.0)
 }
+/// Cumulative CPU counters in 100 ns ticks; `kernel` includes `idle` (Windows `GetSystemTimes` semantics).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CpuTimes {
+    pub idle: u64,
+    pub kernel: u64,
+    pub user: u64,
+}
+
+/// Busy percent between two samples (NODE-SPEC 8.1, vectors `cpu_util_windows`), or `None` when the pair gives
+/// no valid reading (no time passed, a counter went backwards, idle > total).
+/// SECURITY: invalid samples never produce a reading, so a counter reset cannot report a fake 0 % (CWE-20).
+pub fn cpu_util_from_times(prev: CpuTimes, cur: CpuTimes) -> Option<f64> {
+    if cur.idle < prev.idle || cur.kernel < prev.kernel || cur.user < prev.user {
+        return None;
+    }
+    let idle = cur.idle - prev.idle;
+    let total = (cur.kernel - prev.kernel) + (cur.user - prev.user);
+    if total == 0 || idle > total {
+        return None;
+    }
+    Some(100.0 * (1.0 - idle as f64 / total as f64))
+}
+
+/// Keeps the previous sample and the last good reading; samples at most once per second.
+pub struct CpuSampler {
+    prev: Option<(CpuTimes, std::time::Instant)>,
+    last: f64,
+}
+
+impl CpuSampler {
+    pub const fn new() -> Self {
+        CpuSampler {
+            prev: None,
+            last: 0.0,
+        }
+    }
+    /// Feed the sampler; `read` returns the current counters (None on failure). Returns the busy percent,
+    /// 0.0 until two samples at least 1 s apart exist.
+    pub fn pct(&mut self, now: std::time::Instant, read: impl FnOnce() -> Option<CpuTimes>) -> f64 {
+        if let Some((_, at)) = self.prev {
+            if now.duration_since(at) < std::time::Duration::from_secs(1) {
+                return self.last;
+            }
+        }
+        let Some(t) = read() else { return self.last };
+        if let Some((p, _)) = self.prev {
+            if let Some(v) = cpu_util_from_times(p, t) {
+                self.last = v;
+            }
+        }
+        self.prev = Some((t, now));
+        self.last
+    }
+}
+
+impl Default for CpuSampler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(windows)]
+mod win_cpu {
+    use super::{CpuSampler, CpuTimes};
+    use std::sync::Mutex;
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct FileTime {
+        low: u32,
+        high: u32,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetSystemTimes(idle: *mut FileTime, kernel: *mut FileTime, user: *mut FileTime) -> i32;
+    }
+
+    fn read() -> Option<CpuTimes> {
+        let (mut i, mut k, mut u) = (
+            FileTime::default(),
+            FileTime::default(),
+            FileTime::default(),
+        );
+        // SAFETY: three valid, writable FILETIME out-pointers, as the Win32 API requires.
+        let ok = unsafe { GetSystemTimes(&mut i, &mut k, &mut u) };
+        if ok == 0 {
+            return None;
+        }
+        let ft = |f: &FileTime| (u64::from(f.high) << 32) | u64::from(f.low);
+        Some(CpuTimes {
+            idle: ft(&i),
+            kernel: ft(&k),
+            user: ft(&u),
+        })
+    }
+
+    // SECURITY: shared sampler state behind a mutex (heartbeat and policy threads read it, CWE-362).
+    static SAMPLER: Mutex<CpuSampler> = Mutex::new(CpuSampler::new());
+
+    pub fn pct() -> f64 {
+        let mut s = SAMPLER.lock().unwrap_or_else(|e| e.into_inner());
+        s.pct(std::time::Instant::now(), read)
+    }
+}
+
+/// Windows busy percent from `GetSystemTimes` deltas (NODE-SPEC 8.1); 0.0 until the second sample.
+/// SECURITY: a real value lets the local overload policy refuse work on a saturated machine.
 #[cfg(windows)]
 pub fn cpu_util_pct() -> f64 {
-    0.0
+    win_cpu::pct()
+}
+
+/// Take the first CPU sample at start so the first heartbeat already has a reading (no-op off Windows).
+pub fn prime_cpu_util() {
+    let _ = cpu_util_pct();
 }

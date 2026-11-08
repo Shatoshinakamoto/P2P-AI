@@ -72,12 +72,14 @@ type Config struct {
 	EnrollTokenFile string `json:"enroll_token_file"`
 	// PlatformFile names a JSON file holding the capability record v1 (NODE-SPEC section 10,
 	// docs/platform-roadmap.md section 3). Sent as "platform" in capabilities. Optional.
-	PlatformFile    string   `json:"platform_file"`
-	OllamaURL       string   `json:"ollama_url"`
-	Mode            string   `json:"mode"`
-	MaxLoadedModels int      `json:"max_loaded_models"`
-	AllowedModels   []string `json:"allowed_models"`
-	AllowPull       bool     `json:"allow_pull"`
+	PlatformFile string `json:"platform_file"`
+	OllamaURL    string `json:"ollama_url"`
+	// OllamaAllowRemote permits a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
+	OllamaAllowRemote bool     `json:"ollama_allow_remote"`
+	Mode              string   `json:"mode"`
+	MaxLoadedModels   int      `json:"max_loaded_models"`
+	AllowedModels     []string `json:"allowed_models"`
+	AllowPull         bool     `json:"allow_pull"`
 	// AutoLoad re-loads one allowed, already-installed model when Ollama has none loaded
 	// (e.g. after the provider Ollama restarts). Never pulls. Default false.
 	AutoLoad             bool           `json:"auto_load"`
@@ -85,6 +87,7 @@ type Config struct {
 	MaxGPUUtilPct        float64        `json:"max_gpu_util_pct"`
 	MaxCPUUtilPct        float64        `json:"max_cpu_util_pct"`
 	MaxTempC             float64        `json:"max_temp_c"`
+	MaxRAMUtilPct        float64        `json:"max_ram_util_pct"` // NODE-SPEC 4 resource admission, 1..100, default 95
 	HeartbeatIntervalS   float64        `json:"heartbeat_interval_s"`
 	RateLimitPerMin      int            `json:"rate_limit_per_min"`
 	MaxConcurrentJobs    int            `json:"max_concurrent_jobs"`
@@ -92,6 +95,7 @@ type Config struct {
 	CompressResults      bool           `json:"compress_results"`
 	MaxDecompressedBytes int            `json:"max_decompressed_bytes"`
 	MaxPromptBytes       int            `json:"max_prompt_bytes"`
+	MaxOutputTokens      int            `json:"max_output_tokens"` // NODE-SPEC 7 output cap, 1..MaxOutputTokensCap, default 4096
 	WorkspaceRoot        string         `json:"workspace_root"`
 	TLS                  TLSConfig      `json:"tls"`
 	OllamaTLS            TLSConfig      `json:"ollama_tls"`
@@ -106,9 +110,9 @@ var ErrConfig = errors.New("config error")
 func Defaults() Config {
 	return Config{
 		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", Mode: "PUBLIC", MaxLoadedModels: 2,
-		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85,
+		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
-		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
+		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
 		MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
 	}
 }
@@ -156,6 +160,10 @@ func ParseConfig(data []byte) (Config, error) {
 	if !strings.HasPrefix(c.OllamaURL, "http://") && !strings.HasPrefix(c.OllamaURL, "https://") {
 		return c, cfgErr("ollama_url must be http(s)")
 	}
+	// SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
+	if _, err := CheckOllamaURL(c.OllamaURL, c.OllamaAllowRemote); err != nil {
+		return c, cfgErr("%v", err)
+	}
 	if err := validateTLSConfig(c.GatewayURL, c.TLS); err != nil {
 		return c, cfgErr("tls: %v", err)
 	}
@@ -179,6 +187,16 @@ func ParseConfig(data []byte) (Config, error) {
 		if v <= 0 {
 			return c, cfgErr("%s must be > 0", k)
 		}
+	}
+	// SECURITY: the output cap must stay in range so a typo cannot lift or disable it (CWE-770). encoding/json
+	// already refuses strings, booleans and fractions for an int field.
+	// SECURITY: 1..100 only; 0 or a negative value would refuse every load and job, and a value above 100 would silently
+	// disable the RAM check that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns it off.
+	if !(c.MaxRAMUtilPct >= 1 && c.MaxRAMUtilPct <= 100) {
+		return c, cfgErr("max_ram_util_pct must be a number from 1 to 100")
+	}
+	if c.MaxOutputTokens < 1 || c.MaxOutputTokens > MaxOutputTokensCap {
+		return c, cfgErr("max_output_tokens must be a whole number from 1 to %d", MaxOutputTokensCap)
 	}
 	if c.WorkspaceRoot != "" {
 		if !filepath.IsAbs(c.WorkspaceRoot) {

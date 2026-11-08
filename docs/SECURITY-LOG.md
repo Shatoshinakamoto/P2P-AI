@@ -21,6 +21,107 @@
 - **Dependencies & CVE status:** Node.js 22.23.4 is the newest 22.x release as of 2026-11-08 (a security release). All 52 core vulnerability entries for 22.x in the Node.js security working group index are patched in it, checked live 2026-11-08. The Alpine 3.24.4 packages (musl 1.2.6-r3, busybox 1.37.0-r31, libssl3/libcrypto3 3.5.9-r0, zlib 1.3.2-r1, libstdc++ 15.2.0-r5 and others) were not checked live, because the Alpine security database was not reachable. Run `trivy image p2p-ai/node:go`.
 - **Verification:** see the CHANGELOG entry of the same date.
 
+## 2026-11-08 — Nodes: envelope replay through re-cased nonce hex, TTL overflow, strict envelope parsing
+- **Type:** patch
+- **CVE / CWE / advisory:** none (found in this project's own review). CWE-294 (authentication bypass by capture-replay), CWE-190 (integer overflow), CWE-20 and CWE-1287 (improper input validation), CWE-248 (uncaught panic, Rust debug builds).
+- **Severity:** self-assessed CVSS 3.1 4.8, `AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L`, for the replay. This is our estimate, not a published score. No EPSS (no CVE), not KEV listed. An attacker who could put data into a node's heartbeat answer (for example on a plain `http://` gateway link, or a relay in between) could replay a captured signed command within its lifetime (at most 300 s), once per spelling of the nonce hex, for example to run an inference job or a model load again. The overflow let a forged envelope panic a debug Rust build. In Go and C++ the wrapped value passed the TTL check, but the signature check still refused a forged envelope.
+- **Affected:** P2P-AI-Nodes. Go `internal/node/crypto.go`, `node.go`; TypeScript `src/crypto.ts`; Rust `src/crypto.rs`; C++ `src/crypto.cpp`; Python `p2pnode/crypto.py` (parsing only; its replay cache was not affected); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`; tests in all five nodes. Every version before this change.
+- **What changed:**
+  - The replay cache keys on the decoded nonce bytes (lower-case hex of them), not on the received text.
+  - TTL: `expires <= issued` is `ttl_too_long`; otherwise the difference is computed as an unsigned 64-bit value, which is exact and can't overflow.
+  - Strict parsing, the same in every node: all six fields required under exact keys; missing or `null` is `invalid_argument`; times are JSON integers in the signed 64-bit range; strict hex; canonical standard base64 without whitespace. Go got `Envelope.UnmarshalJSON` for this.
+  - 42 shared `envelope_cases` vectors check all five nodes, including the three replay cases.
+- **Why it is secure now:** a signed envelope is accepted at most once per nonce, whatever its spelling (NIST SP 800-53 SC-23, IA-2(8)). Arithmetic on unauthenticated input can't overflow (CWE-190). Every node refuses the same malformed input with the same code before any other check (SI-10, fail closed). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The replay cache is in memory and bounded (4096 nonces): after a restart, or when full, a still-valid envelope could be accepted again within its 300 s lifetime.
+  - TypeScript can't tell `1000.0` from `1000` after `JSON.parse`, so it accepts that spelling of a time; the value and its signature are the same.
+- **Dependencies & CVE status:** none added or changed.
+- **Verification:** the 42 shared cases failed on the previous code in every node (Go 18, Python 10 for parsing only, TypeScript 10, C++ 6, Rust 4 with two panics) and pass after it. Full suites: Python 428 passed, 5 skipped; TypeScript 189 pass, 4 skipped; Go `-race` ok; Rust unit 26, keyfile 6, tls 10, integration 25, clippy clean on Linux and Windows; C++ 53/53 and 59/59. Go mutation checks fail as expected.
+
+## 2026-11-08 — Nodes: owner-only identity key file in Go, Rust, Python and TypeScript
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-732 (incorrect permission assignment for a critical resource), CWE-522, CWE-59 (link following), CWE-367 (TOCTOU), CWE-20 and CWE-1287 (strict content grammar), CWE-400 (FIFO at the path), CWE-226 (seed left in memory). TypeScript on Windows: CWE-78 and CWE-427 (PowerShell invocation), CWE-214.
+- **Severity:** not scored. The seed is the node's identity: whoever reads it can register as the node and take its jobs. Before this change, on Windows these four nodes created the key with a POSIX mode that Windows ignores, so the file kept its folder's inherited ACL, often readable by every local user. The Rust node on POSIX wrote the file before `chmod 0600`. No node but C++ checked an existing file's type or permissions, and a planted symlink at the path was followed. Go created a missing file with `O_TRUNC` and no `O_EXCL`.
+- **Affected:** P2P-AI-Nodes. New: Python `p2pnode/keyfile.py`, `tests/test_keyfile.py`; Go `internal/node/keyfile.go`, `keyfile_unix.go`, `keyfile_windows.go` and their tests; Rust `src/keyfile.rs`, `tests/keyfile.rs`; TypeScript `src/keyfile.ts`, `test/keyfile.test.ts`. Changed: each node's crypto module (`crypto.py`, `crypto.go`, `crypto.rs`, `crypto.ts`), Python `__main__.py`, TypeScript `cli.ts` and `package.json`, Rust `lib.rs`, `Cargo.toml` and `Cargo.lock`, and `spec/NODE-SPEC.md` (new section 2.1). C++ is the reference and is unchanged.
+- **What changed:** NODE-SPEC 2.1, the C++ rules, in four more languages.
+  - Create: POSIX `O_CREAT|O_EXCL|O_NOFOLLOW` with mode 0600, then fsync. Windows `CreateFileW(CREATE_NEW)` with the protected DACL `D:P(A;;FA;;;<user SID>)(A;;FA;;;SY)` applied at creation, write-through and flush. Nothing at the path is ever opened or overwritten, and a failed write deletes the file again.
+  - Load: one fd or handle for every check and the read. POSIX: `O_NOFOLLOW|O_NONBLOCK`, regular file, at most 256 bytes. Windows: `FILE_FLAG_OPEN_REPARSE_POINT`, disk file, not a directory or reparse point.
+  - Permissions: any group or other bit (POSIX) or an allow ACE for anyone but this user, SYSTEM or Administrators (Windows; a NULL DACL and object, callback or conditional ACEs count as unsafe) is unsafe. The file is tightened with a warning to rotate the key when this account (or Administrators on Windows) owns it, and refused otherwise.
+  - Content: exactly 64 hex characters plus trailing whitespace. Errors never echo the file content. Any error stops the node with exit code 2.
+  - Seed buffers and the hex text are zeroed after use (Rust with volatile writes).
+  - TypeScript on Windows: fixed PowerShell scripts passed as `-EncodedCommand` to `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`. The path is passed only in an environment variable used with `-LiteralPath`, the new seed only on stdin. The script's output is parsed with a strict grammar that fails closed on anything unknown, and the file id (`ino`, `dev`) is compared with an `lstat` taken before and an `fstat` taken after open.
+- **Why it is secure now:** the key is readable only by its owner from the moment it exists (NIST SP 800-57 Part 1 key protection; NIST SP 800-53 AC-6 and SC-12). Links and swapped files can't redirect the node (CWE-59, CWE-367). A file another account set up is refused (deny by default), and a broken check stops the node (fail closed). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The Windows code paths were cross-compiled and type-checked in the Linux sandbox but not yet run. They run on the owner's PC with PR #44's Windows run, and the MASTER-TODO item is ticked only after they pass.
+  - TypeScript on Windows checks the ACL by path, not by handle (Node.js has no handle-based security API). The file id check catches a swapped file. Changing the ACL in between needs WRITE_DAC, which the owner-only DACL denies to other accounts.
+  - Under AppLocker or PowerShell Constrained Language Mode the TypeScript check may fail; the node then refuses to start.
+  - Python and TypeScript can't wipe every copy of the seed (immutable `bytes` and strings).
+  - Administrators and SYSTEM can always read the key, as with OpenSSH keys.
+  - Tightening can't make an exposed key secret again; the warning says to rotate it.
+- **Dependencies & CVE status:** Rust `libc` 0.2.191 is now a direct Unix dependency. It was already in `Cargo.lock` through `ring` and `getrandom`, so no new code is built. `cargo audit --no-fetch` against the local RustSec database (commit 309392b, 2026-11-06, 1422 advisories): 0 vulnerabilities and 0 warnings in 139 crates. A live database fetch was not run. Go, Python and TypeScript use only their standard libraries.
+- **Verification:**
+  - Python `pytest`: 386 passed, 5 skipped (3 Windows-only).
+  - TypeScript `npm test`: 147 pass, 4 skipped (3 Windows-only).
+  - Go: `go test -race ./...` ok; `GOOS=windows go vet` and the Windows test build ok; `GOOS=darwin go build` ok.
+  - Rust: unit 25, keyfile 6, tls 10, integration 25; clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`.
+  - Windows 11 on the owner's PC, 2026-11-08, PR #44 head `3ed78e9`: the owner-only ACL, tightening and bad-file tests pass in Go (`TestWindowsKeyFile*`), Rust (`cargo test --test keyfile`: 5 passed, including `windows::*`), Python (`tests/test_keyfile.py` in 314 passed, 4 skipped) and TypeScript (`npm test`: 190 pass, 5 skipped, 0 fail).
+
+## 2026-11-08 — Nodes: bounded graceful shutdown, bounded retries and jittered reconnect
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-835 (loop with unreachable exit condition, avoided), CWE-404 (improper resource shutdown or release), CWE-479 and CWE-364 (signal handler safety).
+- **Severity:** not scored. This is an availability gap, not a confidentiality or integrity gap. On a stop signal, some nodes exited at once and left their jobs open on the gateway until the heartbeat timeout. Others could wait without limit for a job stuck in Ollama. A terminal event lost to a short outage was never sent again. Every node reconnected on the same unjittered schedule after a gateway restart.
+- **Affected:** P2P-AI-Nodes. New files: Python `p2pnode/lifecycle.py`, TypeScript `src/lifecycle.ts`, Go `internal/node/lifecycle.go`, Rust `src/lifecycle.rs`, C++ `src/lifecycle.cpp`. Changed: each node's executor, node and CLI entry point (`__main__.py`, `cli.ts`, `cmd/p2pnode/main.go`, `src/main.rs`, `src/main.cpp`), C++ `p2p.hpp` and `CMakeLists.txt`, and `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`.
+- **What changed:** NODE-SPEC 11.
+  - At most 3 attempts for terminal events and command results, with fixed waits. A retry happens only after a network error, 429 or 5xx; every other 4xx is final, and nothing is retried once shutdown began.
+  - The reconnect backoff is capped at 60 s, with equal jitter.
+  - Cancellation is checked before the Ollama call.
+  - Shutdown: refuse new work, end running jobs with `unavailable`, wait at most 5 s, then exit without joining a stuck thread.
+  - Signal handlers only set an atomic flag or an event.
+- **Why it is secure now:** every wait and retry has a fixed upper bound (NIST SP 800-53 SC-5). The node fails into a known state: every job it can reach ends with a terminal event (SC-24). Requests the gateway refused are not repeated (fail closed). The jitter generator is not a secret source, and keys and nonces still come from the CSPRNG (CWE-338 not applicable). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - On Windows the Node Manager stops a node with `TerminateProcess` (a hard stop). A MASTER-TODO item tracks a graceful stop.
+  - Python, Rust and C++ don't handle a closed console window.
+  - A retried event can reach the gateway twice when only its answer was lost; the gateway ignores events for an ended job.
+  - An abandoned job gets no `unavailable` event, so the gateway fails it over at the heartbeat timeout.
+- **Dependencies & CVE status:** none added or changed (standard library only; Rust's `rand` was already a dependency).
+- **Verification:** the shared `backoff` vectors, `send_with_retry` unit tests and four lifecycle integration tests in every language.
+  - Python: 379 passed, 2 skipped.
+  - TypeScript: 140 pass, 1 skipped.
+  - Go: `-race` ok; Windows vet and darwin build ok.
+  - Rust: unit 25, integration 25, tls 10; clippy `-D warnings` clean for Linux and Windows.
+  - C++: 52/52 without TLS, 58/58 with OpenSSL; MinGW syntax check clean.
+
+## 2026-11-08 — Nodes refuse gateway overcommit (RAM, memory fit, load on a busy machine)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-400 (uncontrolled resource consumption), CWE-807 (security decision based on untrusted input, avoided: the node uses only its own readings), CWE-1287 and CWE-190 (strict parsing of `/proc/meminfo` and `vm_stat`). No CVE.
+- **Severity:** not scored. Before this change a gateway could make any node load a model while the machine was busy, or load one that could not fit in memory, pushing the supplier's host into swap or the out-of-memory killer. RAM use was never checked.
+- **Affected:** P2P-AI-Nodes Python (`p2pnode/hardware.py`, `policy.py`, `node.py`, `config.py`, GUI, `p2pmanager/config_edit.py`, `config_view.py`), TypeScript (`src/models.ts`, `policy.ts`, `node.ts`, `config.ts`), Go (`internal/node/mem.go` new, `policy.go`, `node.go`, `config.go`, `sys_other.go`, `sys_windows.go`), Rust (`src/mem.rs` new, `policy.rs`, `node.rs`, `config.rs`, `models.rs`, `ollama.rs`), C++ (`src/models.cpp`, `policy.cpp`, `node.cpp`, `config.cpp`, `ollama.cpp`, `p2p.hpp`); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`, `spec/node.example.json`; `deploy/node-native-entrypoint.sh` and the Compose files.
+- **What changed:** the node fills `ram_util_pct`, `mem_free_bytes` and the model size from its own OS and its own Ollama tags. `load_model` of a model not loaded yet is refused as `overloaded` (any limit exceeded) or `insufficient_memory` (size above free RAM, capped at `hardware.ram_gb`, plus live CUDA/ROCm free VRAM). `run_inference` `overloaded` also covers RAM. New config `max_ram_util_pct` (1-100, default 95). Unknown readings skip the check instead of blocking work.
+- **Why it is secure now:** the resource owner's limits are enforced where the resource is, from data the gateway can't influence (NIST SP 800-53 SC-5, SC-6; OWASP API4:2023). Parsers fail to "unknown" on any malformed or oversized input (CWE-1287, CWE-190). Engineering controls, not a compliance claim.
+- **Accepted risks:** the fit check is a lower bound (Ollama also needs context memory); readings can change between check and load; inside a container `/proc/meminfo` shows the host, so operators set `hardware.ram_gb` to the container limit; with `ollama_allow_remote` the readings describe the node's host, not the Ollama host.
+- **Dependencies & CVE status:** none added or changed (standard library only).
+- **Verification:** shared `policy` (51) and `meminfo` (32) vectors, config tests and a resource admission integration test in every language. Python 342 passed / 2 skipped; TypeScript 133 pass / 1 skip; Go ok, Windows vet and darwin build ok; Rust unit 23, integration 21, tls 10, clippy `-D warnings` clean (Linux, Windows); C++ 46/46 without TLS, 52/52 with OpenSSL, MinGW syntax check clean.
+
+## 2026-11-08 — Rust node verifies the gateway with a CA file, pin and client certificate
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-295 (improper certificate validation), CWE-297 (host mismatch), CWE-287 and NIST IA-3 (device authentication), CWE-208 (timing), CWE-601 (redirects). No CVE.
+- **Severity:** not scored. Before this change the Rust node could only trust the public Mozilla roots and refused `tls.*`, so a private gateway CA, mTLS or a pin needed a sidecar, and an operator who wanted a pin had none.
+- **Affected:** `P2P-AI-Nodes/Rust/src/tls.rs` (new), `src/config.rs`, `src/http.rs`, `src/node.rs`, `src/lib.rs`, `Cargo.toml`, `Cargo.lock`, `tests/tls.rs` (new).
+- **What changed:** the gateway client uses a rustls config built from `tls{...}`: CA file or Mozilla roots, TLS 1.3 and 1.2 only, optional client certificate, and an optional SHA-256 leaf pin checked in constant time after the full WebPKI chain, date and host-name check. Config errors and unusable files stop the node at start. Redirects are no longer followed by any Rust client, and a 3xx answer is an error.
+- **Why it is secure now:** verification can't be turned off (there is no insecure option), the pin only adds a check, and the node can prove its identity to the gateway (NIST SP 800-53 SC-8, SC-13, IA-3; SP 800-52r2; OWASP ASVS V9.1, V9.2). Engineering controls, not a compliance claim.
+- **Accepted risks:** no CRL or OCSP checking (as in the other nodes; use short-lived certificates or the pin); a single pin with no backup; the ring provider is not FIPS 140-3 validated (use the rustls `aws-lc-rs` FIPS provider or a validated sidecar where FIPS is required).
+- **Dependencies & CVE status:** `rustls` 0.23.46 and `webpki-roots` 1.0.11 were already in the build through ureq and are now direct; `rcgen` 0.14.10 is test-only. `cargo audit` 0.22.2 on 2026-11-08 against RustSec database commit 309392b (2026-11-06, 1422 advisories): no findings in the 139 crates of `Cargo.lock`.
+- **Verification:** `cargo test` (integration `http_client_never_follows_redirects`; tls 10 tests: wrong CA, built-in roots and a correct pin on an untrusted chain fail with `UnknownIssuer`, host mismatch with `certificate not valid for name`, a missing client certificate with `CertificateRequired`, a rogue client CA with `UnknownCA`, a wrong pin with `certificate pin mismatch`), clippy `-D warnings` for Linux and Windows targets. On Windows 11 (owner's PC, 2026-11-08) the 10 tls tests pass after two test-only fixes: the test server now closes a refused handshake gracefully, so the node reads the `CertificateRequired` alert instead of a TCP reset (os error 10053), and the absolute-path case uses a drive path.
+
+## 2026-11-08 — Nodes cap generated tokens per job
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-400 (uncontrolled resource consumption), CWE-1287 (improper validation of specified type of input). No CVE.
+- **Severity:** not scored. Found by the gateway fuzz tests: a `run_inference` with `max_tokens` absent, `0`, `-1` or huge left Ollama's default in place (generate until the model stops), so one job could hold a supplier's GPU indefinitely.
+- **Affected:** P2P-AI-Nodes Python (`p2pnode/executor.py`, `ollama.py`, `config.py`, GUI), TypeScript (`src/executor.ts`, `ollama.ts`, `http.ts`, `config.ts`), Go (`internal/node/output_limit.go` new, `executor.go`, `ollama.go`, `config.go`), Rust (`src/executor.rs`, `ollama.rs`, `config.rs`), C++ (`src/executor.cpp`, `ollama.cpp`, `config.cpp`, `p2p.hpp`); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`, `spec/node.example.json`.
+- **What changed:** new config `max_output_tokens` (1-1048576, default 4096). The node computes `min(options.max_tokens, max_output_tokens)` with strict whole-number typing, refuses anything else as `invalid_argument` before calling Ollama, always sends the result as `num_predict`, and stops reading the stream at the cap.
+- **Why it is secure now:** the resource owner's limit is enforced where the resource is (NIST SP 800-53 SC-6, SC-5; OWASP API4:2023 unrestricted resource consumption), fails closed on bad input, and does not depend on the backend honouring the option.
+- **Verification:** shared `max_tokens` vectors and config tests in all five languages, plus an integration test per language against a mock Ollama that ignores `num_predict` (the job completes with exactly the cap; a `-1` job never reaches Ollama; a job without `max_tokens` sends 4096). Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
+
 ## 2026-11-08 — Two-node test asserts fail-closed routing and failover
 - **Type:** hardening (test coverage)
 - **CVE / CWE / advisory:** none. CWE-284 (a model answered by a node that does not offer it), CWE-20, CWE-532; OWASP API8:2023.
@@ -725,6 +826,27 @@
   - Approvals are per gateway replica.
   - The file-mode check is skipped on Windows (no POSIX mode bits); use an ACL there.
 - **Verification:** `go test -race ./...` with the new tests and the mutation checks listed in the changelog; the entrypoint hardware harness (35 cases); `deploy/smoke.py` against the real gateway and Go node, 11/11 with approval off and 16/16 with approval on; `docker compose config -q` for all three Compose files. Docker on the maintainer's Windows 11 / Docker Desktop (`ca0e152`): the real-Ollama suite 193/0 with each of the five node images, and `deploy/compose.yml` 16/16 with approval on for each image.
+
+## 2026-11-08 — Windows nodes: CPU overload policy works; C++ identity key owner-only ACL
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-732 (key readable by other local accounts), CWE-59 (link following), CWE-367, CWE-226; CWE-770 (overcommit: overload policy never fired on Windows). No CVE.
+- **Severity:** not scored. Closes the `TODO(security)` from the 2026-11-02 "C++ node identity key file permissions" entry (Windows half).
+- **Affected:** C++ `src/crypto.cpp`, `src/models.cpp`, `src/node.cpp`, `src/p2p.hpp`, `CMakeLists.txt`, tests; Go `internal/node/sys_windows.go`, `cpu_sampler.go`; Rust `src/models.rs`, `src/node.rs`; Python `p2pnode/hardware.py`; TypeScript `src/models.ts`; `spec/NODE-SPEC.md`, `spec/vectors.json`.
+- **What changed:**
+  - Windows C++ key: created with `CREATE_NEW` and the protected DACL `D:P(A;;FA;;;<user>)(A;;FA;;;SY)`. Loaded through `FILE_FLAG_OPEN_REPARSE_POINT` and checked on the same handle: regular disk file, ≤ 256 bytes, every allow ACE for the node account, SYSTEM or Administrators. Otherwise it is tightened when this account owns the file, with a warning to rotate the key, or refused. Seed buffers are wiped.
+  - CPU: real Windows utilisation in all five nodes (NODE-SPEC 8.1). Invalid sample pairs never produce a reading.
+- **Why it is secure now:** the signing seed is owner-only from creation on Windows as on POSIX (NIST SP 800-57, AC-6). The local overload policy sees real load, so it can refuse gateway overcommit (SC-5 resource availability).
+- **Verification:** on the owner's Windows 11 PC, C++ `p2pnode_tests.exe` 39/39, including `windows_identity_key_file_owner_only_acl` (no Users/Everyone/Authenticated Users ACE after create), `..._tightened_when_inherited_acl` (an Everyone-readable file is fixed and still loads the same peer id) and `..._rejects_bad_files`. Live CPU readings with every core busy: Go 98.2 %, Rust 100 %, C++ 99.6 %, Python 30.4 %, TypeScript 23.9 %.
+- **Remaining:** Go, Rust, Python and TypeScript key files on Windows still rely on the directory ACL (`TODO(security)`).
+
+## 2026-11-08 — Node `ollama_url` SSRF policy
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-918 (server-side request forgery), CWE-20 (improper input validation), CWE-367 (check/use race via DNS rebinding), CWE-319 (clear-text transmission). No CVE.
+- **Severity:** not scored. Before this change a node config or `P2P_NODE_OLLAMA_URL` value could point any node at cloud metadata, other host services or an internet host, and the node would send prompts there and trust the replies.
+- **Affected:** P2P-AI-Nodes Python (`p2pnode/netpolicy.py`, `httpx.py`, `ollama.py`, `config.py`, `node.py`, GUI), TypeScript (`src/netpolicy.ts`, `http.ts`, `ollama.ts`, `config.ts`, `node.ts`), Go (`internal/node/netpolicy.go`, `httpc.go`, `ollama.go`, `config.go`, `node.go`), Rust (`src/netpolicy.rs`, `http.rs`, `ollama.rs`, `config.rs`, `node.rs`), C++ (`src/netpolicy.cpp`, `http.cpp`, `config.cpp`, `p2p.hpp`, `node.cpp`, `CMakeLists.txt`); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`.
+- **What changed:** NODE-SPEC 10.1. A hand-written URL grammar, identical in all five languages (no userinfo, query, fragment, escapes, paths or ambiguous numeric hosts), refuses bad values at start. Every connection to Ollama resolves the host, checks each address (blocked always: `0.0.0.0/8`, `169.254.0.0/16`, multicast, `240.0.0.0/4`, `100.100.100.200`, `168.63.129.16`, `::`, `fe80::/10`, `ff00::/8`, `fd00:ec2::254`; IPv4-mapped and NAT64 unwrapped) and connects only to an allowed address. Public addresses need `ollama_allow_remote: true` and https.
+- **Why it is secure now:** allow-list by address class at the trust boundary (NIST SP 800-53 SC-7, SI-10; OWASP API7:2023), checked on the address actually used (no rebinding window), failing closed.
+- **Verification:** shared vectors pass in all five languages (Python 170 passed, TypeScript 73/0, Go and Rust suites ok, C++ `p2pnode_tests` 37/37 without TLS, 43/43 with TLS); DNS-rebinding tests in each language with a resolver returning `169.254.169.254`. The five-image Docker run is pending on the owner's PC.
 
 ## 2026-11-07 — Development secrets committed in a root `.env`
 - **Type:** patch (secret exposure)

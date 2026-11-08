@@ -16,7 +16,18 @@ std::vector<Tag> Ollama::tags() {
   json r = c_.call("GET", "/api/tags", nullptr);
   std::vector<Tag> o;
   if (r.contains("models") && r["models"].is_array())
-    for (auto& m : r["models"]) o.push_back({name_of(m), digest_of(m)});
+    for (auto& m : r["models"]) {
+      // SECURITY: only a positive whole number that fits in int64 is a size; anything else is "unknown" (CWE-190).
+      int64_t size = 0;
+      auto it = m.find("size");
+      if (it != m.end() && it->is_number_unsigned()) {
+        auto u = it->get<uint64_t>();
+        if (u <= (uint64_t)INT64_MAX) size = (int64_t)u;
+      } else if (it != m.end() && it->is_number_integer() && it->get<int64_t>() > 0) {
+        size = it->get<int64_t>();
+      }
+      o.push_back({name_of(m), digest_of(m), size});
+    }
   return o;
 }
 std::vector<Running> Ollama::ps() {
@@ -38,12 +49,12 @@ bool Ollama::alive() {
   try { c_.call("GET", "/api/version", nullptr); return true; } catch (...) { return false; }
 }
 
-// Maps a run_inference body to /api/chat (messages/tools) or /api/generate.
-void Ollama::stream(const std::string& name, const json& cmd, const std::function<bool(const json&)>& f) {
+// Maps a run_inference body to /api/chat (messages/tools) or /api/generate. num_predict is always sent (CWE-770).
+void Ollama::stream(const std::string& name, const json& cmd, uint64_t num_predict, const std::function<bool(const json&)>& f) {
   json options = json::object();
   const json empty = json::object();
   const json& o = cmd.contains("options") && cmd["options"].is_object() ? cmd["options"] : empty;
-  if (num(o, "max_tokens") != 0) options["num_predict"] = (int64_t)num(o, "max_tokens");
+  options["num_predict"] = num_predict;
   if (o.contains("temperature") && o["temperature"].is_number()) options["temperature"] = o["temperature"];
   if (num(o, "context_tokens") != 0) options["num_ctx"] = (int64_t)num(o, "context_tokens");
   bool msgs = cmd.contains("messages") && cmd["messages"].is_array() && !cmd["messages"].empty();
