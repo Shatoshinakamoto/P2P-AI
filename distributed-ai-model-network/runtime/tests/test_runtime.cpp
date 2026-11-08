@@ -2,9 +2,13 @@
 // Includes an INSECURE test-only signature scheme (FNV-1a) -- INSECURE, DEV ONLY; it exists solely
 // to exercise the verify path until a real Ed25519 verifier is integrated.
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <algorithm>
+#include <fstream>
+#include <map>
+#include <string>
 #include "p2pgpu/pipeline_planner.hpp"
 #include "p2pgpu/stage_runner.hpp"
 #include "p2pgpu/tcp_channel.hpp"
@@ -12,6 +16,7 @@
 #include "p2pgpu/compression.hpp"
 #include "p2pgpu/prompt_verifier.hpp"
 #include "p2pgpu/ed25519_verifier.hpp"
+#include "p2pgpu/stage_protocol.hpp"
 using namespace p2pgpu;
 
 static int g_pass = 0, g_fail = 0;
@@ -494,6 +499,119 @@ void test_ed25519_verifier_invalid_key_hex() {
   CHECK(v.key_count() == 0);
 }
 
+// ---------- Gateway-signed plan vector (Go gateway signer <-> this runtime) ----------
+// protocol/examples/plan-v1.txt is written by the Go gateway's plan signer test with a public
+// TEST-ONLY seed. Decoding it here with decode_plan, verifying it with the real Ed25519Verifier
+// and authorizing it with authorize_plan proves the two implementations agree byte for byte
+// (CWE-347). Every single-bit change of the encoded plan must be refused (CWE-345).
+
+// Strict lowercase-hex decode; returns false on any other character or an odd length.
+bool vec_from_hex(const std::string& h, std::vector<uint8_t>& out) {
+  auto nib = [](char c) { return (c >= '0' && c <= '9') ? c - '0' : (c >= 'a' && c <= 'f') ? c - 'a' + 10 : -1; };
+  if (h.size() % 2) return false;
+  out.clear();
+  for (size_t i = 0; i < h.size(); i += 2) {
+    int hi = nib(h[i]), lo = nib(h[i + 1]);
+    if (hi < 0 || lo < 0) return false;
+    out.push_back(static_cast<uint8_t>(hi * 16 + lo));
+  }
+  return true;
+}
+
+std::string vec_to_hex(const uint8_t* p, size_t n) {
+  static const char* d = "0123456789abcdef";
+  std::string s;
+  for (size_t i = 0; i < n; ++i) { s.push_back(d[p[i] >> 4]); s.push_back(d[p[i] & 15]); }
+  return s;
+}
+
+// The vector is looked up in: $P2PGPU_PLAN_VECTOR, the source tree (compile-time path), and
+// ./protocol/examples (the runtime image's layout). Test input only; not a trust decision.
+std::map<std::string, std::string> load_plan_vector() {
+  std::vector<std::string> paths;
+  if (const char* e = std::getenv("P2PGPU_PLAN_VECTOR")) paths.emplace_back(e);
+#ifdef P2PGPU_PLAN_VECTOR_SRC
+  paths.emplace_back(P2PGPU_PLAN_VECTOR_SRC);
+#endif
+  paths.emplace_back("protocol/examples/plan-v1.txt");
+  std::map<std::string, std::string> kv;
+  for (const auto& path : paths) {
+    std::ifstream f(path);
+    if (!f) continue;
+    std::string line;
+    while (std::getline(f, line)) {
+      if (!line.empty() && line.back() == '\r') line.pop_back();
+      if (line.empty() || line[0] == '#') continue;
+      const auto eq = line.find('=');
+      if (eq == std::string::npos || line.compare(0, eq, "stage") == 0) continue;
+      kv[line.substr(0, eq)] = line.substr(eq + 1);
+    }
+    break;
+  }
+  return kv;
+}
+
+void test_gateway_plan_vector() {
+  auto kv = load_plan_vector();
+  CHECK(!kv.empty());  // the vector must be found: a missing file is a failure, not a skip
+  if (kv.empty()) return;
+  std::vector<uint8_t> bytes, canonical;
+  CHECK(vec_from_hex(kv["plan_hex"], bytes) && vec_from_hex(kv["canonical_hex"], canonical));
+  auto d = decode_plan(bytes);
+  CHECK(d.ok());
+  if (!d.ok()) return;
+  const ExecutionPlan& p = d.value();
+  CHECK(p.plan_id == std::stoull(kv["plan_id"]) && p.session_id == std::stoull(kv["session_id"]));
+  CHECK(p.gateway_id == kv["gateway_id"] && p.model.name == kv["model_name"] && p.model.digest == kv["model_digest"]);
+  CHECK(p.model.layer_count == 16 && p.issued_at_s == std::stoll(kv["issued_at_s"]) &&
+        p.expires_at_s == std::stoll(kv["expires_at_s"]));
+  CHECK(vec_to_hex(p.nonce.data(), p.nonce.size()) == kv["nonce_hex"]);
+  CHECK(p.stages.size() == 2 && p.stages[0].peer_id == "node-a" && p.stages[0].layer_end == 8 &&
+        p.stages[1].peer_id == "node-b" && p.stages[1].device_index == 1 && p.stages[1].layer_begin == 8 &&
+        p.stages[1].layer_end == 16);
+  CHECK(canonical_bytes(p) == canonical && encode_plan(p) == bytes);
+  const auto h = plan_hash(p);
+  CHECK(vec_to_hex(h.data(), h.size()) == kv["plan_sha256"]);
+
+  Ed25519Verifier v;
+  CHECK(v.set_trusted_key(kv["gateway_id"], kv["public_key_hex"]).ok());
+  WorkerPolicy tail;
+  tail.local_peer_id = "node-b"; tail.local_device_count = 2;
+  tail.allowed_digests = {kv["model_digest"]}; tail.trusted_gateways = {kv["gateway_id"]};
+  const int64_t now = p.issued_at_s + 1;
+  {  // the tail accepts its stage once; a second use is a replay
+    PlanReplayCache c;
+    auto r = authorize_plan(p, tail, v, c, now);
+    CHECK(r.ok() && r.value().index == 1 && r.value().device_index == 1 && r.value().layer_begin == 8);
+    CHECK_ERR(authorize_plan(p, tail, v, c, now), PlanReplay);
+  }
+  {  // the head gets stage 0
+    PlanReplayCache c; auto head = tail; head.local_peer_id = "node-a";
+    auto r = authorize_plan(p, head, v, c, now);
+    CHECK(r.ok() && r.value().index == 0 && r.value().layer_end == 8);
+  }
+  { PlanReplayCache c; CHECK_ERR(authorize_plan(p, tail, v, c, p.expires_at_s), PlanExpired); }
+  {  // the same plan under another pinned key for that gateway id does not verify
+    Ed25519Verifier other; CHECK(other.set_trusted_key(kv["gateway_id"], std::string(64, '0')).ok());
+    PlanReplayCache c; CHECK_ERR(authorize_plan(p, tail, other, c, now), BadSignature);
+  }
+  {  // a worker that does not trust this gateway id refuses it
+    PlanReplayCache c; auto q = tail; q.trusted_gateways = {"gw-2"};
+    CHECK_ERR(authorize_plan(p, q, v, c, now), UntrustedSigner);
+  }
+  // Every single-bit flip anywhere in the encoded plan (8 per byte) is refused by decode or authorization.
+  size_t refused = 0;
+  for (size_t i = 0; i < bytes.size(); ++i) {
+    for (int bit = 0; bit < 8; ++bit) {
+      auto b = bytes; b[i] = static_cast<uint8_t>(b[i] ^ (1u << bit));
+      auto dd = decode_plan(b);
+      PlanReplayCache c;
+      if (!dd.ok() || !authorize_plan(dd.value(), tail, v, c, now).ok()) ++refused;
+    }
+  }
+  CHECK(refused == bytes.size() * 8);
+}
+
 // ---------- Prompt verifier tests ----------
 
 void test_prompt_verifier_consistent() {
@@ -554,6 +672,7 @@ int main() {
   test_ed25519_verifier_bad_signature_length();
   test_ed25519_verifier_invalid_key_hex(); test_prompt_verifier_consistent();
   test_prompt_verifier_empty_response(); test_prompt_verifier_chain();
+  test_gateway_plan_vector();
   std::printf("%s: %d checks passed, %d failed\n", g_fail ? "FAIL" : "PASS",
               g_pass, g_fail);
   return g_fail ? 1 : 0;

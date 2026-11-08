@@ -125,38 +125,68 @@ type NodeIdentity struct {
 func (id *NodeIdentity) PublicHex() string { return hex.EncodeToString(id.Pub) }
 
 // LoadOrCreateNodeIdentity reads the 32-byte seed (64 hex characters, the NodeBridge format)
-// from path, or creates a new random one there.
-//
-// Security: a new file is created exclusively with mode 0600 (CWE-732). On POSIX systems an
-// existing file that group or others can read is refused, because anyone holding the seed
-// can command every node of this gateway (CWE-321). The seed comes from crypto/rand.
+// from path, or creates a new random one there. See loadOrCreateSeedKey for the checks.
 func LoadOrCreateNodeIdentity(path string) (*NodeIdentity, error) {
 	if path == "" {
 		return nil, errors.New("GATEWAY_NODE_KEY_FILE is required")
 	}
-	if data, err := os.ReadFile(path); err == nil {
-		if runtime.GOOS != "windows" {
-			if st, err := os.Stat(path); err == nil && st.Mode().Perm()&0o077 != 0 {
-				return nil, errors.New("node key file must not be readable by group or others (chmod 600)")
-			}
+	priv, err := loadOrCreateSeedKey(path, "node key file")
+	if err != nil {
+		return nil, err
+	}
+	return &NodeIdentity{priv: priv, Pub: priv.Public().(ed25519.PublicKey)}, nil
+}
+
+// maxSeedFileBytes bounds a seed file read (64 hex characters plus a line ending).
+const maxSeedFileBytes = 256
+
+// loadOrCreateSeedKey reads an Ed25519 seed (64 hex characters, optional surrounding
+// whitespace) from path, or creates a new random one there. label names the file in errors
+// ("node key file", "plan key file"); errors never contain the seed or the path.
+//
+// Security:
+//   - the file is opened first and then checked with Stat on the open handle, so the file
+//     that is checked is the file that is read (no check-then-read race, CWE-367);
+//   - on POSIX systems a file that group or others can access is refused, because anyone
+//     holding the seed can sign as this gateway (CWE-732, CWE-321); it must be a regular
+//     file of at most 256 bytes (CWE-770);
+//   - a new seed comes from crypto/rand and is written with O_EXCL and mode 0600, so an
+//     existing file or symlink is never followed or overwritten (CWE-59, CWE-362).
+func loadOrCreateSeedKey(path, label string) (ed25519.PrivateKey, error) {
+	if f, err := os.Open(path); err == nil {
+		defer f.Close()
+		st, err := f.Stat()
+		if err != nil || !st.Mode().IsRegular() {
+			return nil, errors.New(label + " must be a regular file")
+		}
+		// SECURITY: owner-only key material (CWE-732). Windows has no POSIX modes; use an ACL there.
+		if runtime.GOOS != "windows" && st.Mode().Perm()&0o077 != 0 {
+			return nil, errors.New(label + " must not be readable by group or others (chmod 600)")
+		}
+		data, err := io.ReadAll(io.LimitReader(f, maxSeedFileBytes+1))
+		if err != nil {
+			return nil, errors.New("cannot read " + label)
+		}
+		if len(data) > maxSeedFileBytes {
+			return nil, errors.New(label + " must hold a 32-byte seed as 64 hex characters")
 		}
 		seed, err := hex.DecodeString(strings.TrimSpace(string(data)))
 		if err != nil || len(seed) != ed25519.SeedSize {
-			return nil, errors.New("node key file must hold a 32-byte seed as 64 hex characters")
+			return nil, errors.New(label + " must hold a 32-byte seed as 64 hex characters")
 		}
-		priv := ed25519.NewKeyFromSeed(seed)
-		return &NodeIdentity{priv: priv, Pub: priv.Public().(ed25519.PublicKey)}, nil
+		return ed25519.NewKeyFromSeed(seed), nil
 	} else if !errors.Is(err, os.ErrNotExist) {
-		return nil, errors.New("cannot read node key file")
+		return nil, errors.New("cannot read " + label)
 	}
 	seed := make([]byte, ed25519.SeedSize)
+	// SECURITY: CSPRNG seed (NIST SP 800-90A via the Go runtime; CWE-338).
 	if _, err := rand.Read(seed); err != nil {
 		return nil, errors.New("random source failed")
 	}
 	// SECURITY: O_EXCL never follows or overwrites an existing file (CWE-59, CWE-362).
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
-		return nil, errors.New("cannot create node key file")
+		return nil, errors.New("cannot create " + label)
 	}
 	_, werr := f.WriteString(hex.EncodeToString(seed))
 	if cerr := f.Close(); werr == nil {
@@ -164,10 +194,9 @@ func LoadOrCreateNodeIdentity(path string) (*NodeIdentity, error) {
 	}
 	if werr != nil {
 		_ = os.Remove(path)
-		return nil, errors.New("cannot write node key file")
+		return nil, errors.New("cannot write " + label)
 	}
-	priv := ed25519.NewKeyFromSeed(seed)
-	return &NodeIdentity{priv: priv, Pub: priv.Public().(ed25519.PublicKey)}, nil
+	return ed25519.NewKeyFromSeed(seed), nil
 }
 
 // writePublicKeyFile publishes the public key for nodes (for example on a shared volume).
