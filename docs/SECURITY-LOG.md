@@ -1,3 +1,14 @@
+## 2026-11-08 — Workspace copies removed from nodes that were away; clean gateway shutdown
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-362 (a copy being started is never pruned), CWE-22 (only names workspace sync creates are candidates), CWE-770 (bounded list). No CVE.
+- **Severity:** not scored. Before this change (slice D1, released the same day), a node that was offline when its project was deleted, or that held a copy before the project moved, kept those files on the contributor's machine indefinitely.
+- **Affected:** Go gateway `node_workspace_prune.go` (new), `node_workspace.go`, `node_attach.go`, `uploads_api.go`, `server.go`; Go node `workspace_prune.go` (new), `workspace_sync.go`.
+- **What changed:** a signed keep-list on every node session, computed under the lock that starts copies; drop sent to a project's previous node; the node validates the whole list before deleting anything and only deletes `prj-` copies; gateway shutdown waits for background workers so nothing writes after `Close`.
+- **Why it is secure now:** NIST SP 800-53 SI-12 (information retention and disposal), AC-3 (command still policy-checked on the node), SI-10 (list validation). Engineering controls, not a compliance claim.
+- **Accepted risks:** a node that stays attached but is no longer eligible keeps its copy until the project moves or it reconnects; a gateway restart makes nodes delete all copies (they are caches and are copied again on request).
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Gateway admin GUI: deny-by-default admin paths, stricter page
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-862 (missing authorization), CWE-79 (XSS), CWE-1021 (clickjacking), CWE-922 (insecure storage of sensitive information), CWE-22 and CWE-200 (file probing), CWE-532 (secrets in logs or responses). No CVE.
@@ -11,6 +22,7 @@
 - **Why it is secure now:** server-side, deny-by-default authorization (NIST SP 800-53 AC-3, AC-6; OWASP API Security Top 10 2023 API5), session limits (AC-11, AC-12; OWASP ASVS V3.3), output encoding and CSP (ASVS V5.3, V14.4), input validation (SI-10). Engineering controls, not a compliance claim.
 - **Accepted risks:** the page itself stays reachable without a key (it holds no data); an admin source-address allow-list is a follow-up. A malicious browser extension can read a typed key.
 - **Verification:** `go test ./...` with `admin_ui_test.go` (401 with no or a bad key and 403 with a user key on 11 admin paths including unknown ones; header and no-inline-code checks; validator rejects unknown keys, non-strings and oversize values, does not echo a secret, does not read `/etc/shadow` given as a TLS path). Headless Chromium against the real binary: no CSP violations on any tab. Docker (maintainer PC, `bac3a59`): docker-p2p 207/0 with the Python and Go nodes, and `deploy/compose.yml` with approval on 23/23, which uses the admin node approval routes through the guard.
+
 ## 2026-11-08 — Workspace copies to nodes; policy gate on node workspace commands
 - **Type:** hardening (new feature designed with these controls, plus a missing policy check fixed)
 - **CVE / CWE / advisory:** CWE-639 and CWE-613 (fetch grants), CWE-306 (fetch needs the node session), CWE-345 and CWE-354 (integrity of copied files), CWE-22, CWE-41, CWE-59, CWE-67, CWE-178 (paths on the node), CWE-400 and CWE-770 (limits), CWE-209 (error text), CWE-532 (log content), CWE-862 (missing authorization). No CVE.
