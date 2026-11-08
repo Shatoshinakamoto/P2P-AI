@@ -19,13 +19,23 @@ Standards followed as design targets (not a compliance claim): NIST SP 800-218 S
 | Decompression bomb | size limits before inflate | done |
 | Flooding / abuse | gateway-only entry, rate limits, caps, body limit | partial |
 | Malicious node output | prompt/response drift check, redundant sampling (future) | partial |
-| Privacy of prompts on volunteer nodes | **Known risk:** nodes see their shard of data. Use trust domains (private/trusted/public); do not send sensitive prompts to public nodes. | open |
+| Privacy of prompts on volunteer nodes | **Known risk:** nodes see their shard of data. Trust levels (private/trusted/public) with a required level per request, so sensitive prompts never reach public nodes: designed in [public-network.md](public-network.md), not built yet. | open (design 2026-11-08) |
 
-## Known vulnerabilities in current code (accepted until fixed; tracked in NEXT_TODO P0)
+## Known vulnerabilities in current code
 
-- `web/src/app/api/auth/route.ts`: unsigned JSON session cookie, no password verification, admin granted by email substring (CWE-287, CWE-565, CWE-639).
-- `web/src/lib/auth.ts`: rate-limit and usage checks fail open (CWE-636).
-- Go gateway: plain HTTP, no authentication, only a body-size cap (CWE-306, CWE-319).
+The three listed here until 2026-11-08 are fixed (checked against the code on 2026-11-08):
+
+- Web sessions are opaque random tokens stored only as SHA-256, with a per-session CSRF token, and passwords are checked
+  with scrypt (`p2p-ai-model-network/web/src/lib/auth.ts`, `crypto.ts`). Admin rights no longer come from an email
+  substring.
+- The web rate limiter fails closed on a bad configuration (`ratelimit.ts`).
+- The Go gateway requires an API key on every inference and admin route, and serves TLS when `GATEWAY_TLS_CERT` and
+  `GATEWAY_TLS_KEY` are set; plain HTTP on a non-loopback address must be turned on explicitly
+  (`GATEWAY_ALLOW_INSECURE_HTTP=true`, dev only).
+
+Open risks are tracked in [MASTER-TODO.md](MASTER-TODO.md) and [production-readiness.md](production-readiness.md). The
+public-network risks (prompt privacy on volunteer nodes, bad output, fake identities) are in
+[public-network.md](public-network.md), with the policies in [policies/](policies/README.md).
 
 ## Secrets
 
