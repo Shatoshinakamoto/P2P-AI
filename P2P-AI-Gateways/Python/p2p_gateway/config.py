@@ -5,6 +5,7 @@ Inputs: environment variables prefixed GATEWAY_. Trust boundary: operator-contro
 """
 from __future__ import annotations
 
+import hmac
 import json
 import ipaddress
 import os
@@ -79,6 +80,8 @@ class Config:
     tls_cert: str = ""
     tls_key: str = ""
     allow_insecure_http: bool = False
+    # Bearer token for GET /metrics (secret, from a secrets manager). Empty: the endpoint does not exist (404).
+    metrics_token: str = ""
 
     @staticmethod
     def from_env(env: Optional[Mapping[str, str]] = None) -> "Config":
@@ -116,6 +119,7 @@ class Config:
                 tls_cert=g("TLS_CERT"),
                 tls_key=g("TLS_KEY"),
                 allow_insecure_http=_b(g("ALLOW_INSECURE_HTTP"), False),
+                metrics_token=g("METRICS_TOKEN"),
             )
         except (ValueError, json.JSONDecodeError) as ex:
             raise ConfigError(str(ex)) from ex
@@ -128,6 +132,13 @@ class Config:
             raise ConfigError("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")
         if self.enroll_token and len(self.enroll_token) < 16:
             raise ConfigError("GATEWAY_ENROLL_TOKEN must be at least 16 characters")
+        # SECURITY: the scrape token is its own least-privilege credential (NIST AC-6): long enough to resist
+        # guessing and never equal to a secret that can do more (same rule as the Go gateway).
+        if self.metrics_token and len(self.metrics_token) < 16:
+            raise ConfigError("GATEWAY_METRICS_TOKEN must be at least 16 characters")
+        if self.metrics_token and (hmac.compare_digest(self.metrics_token.encode(), self.admin_key.encode()) or
+                                   (self.enroll_token and hmac.compare_digest(self.metrics_token.encode(), self.enroll_token.encode()))):
+            raise ConfigError("GATEWAY_METRICS_TOKEN must differ from GATEWAY_ADMIN_KEY and GATEWAY_ENROLL_TOKEN")
         if self.routing_mode not in ("climb", "tiered"):
             raise ConfigError("GATEWAY_ROUTING_MODE must be climb or tiered")
         if not (1 <= len(self.clusters) <= 16):

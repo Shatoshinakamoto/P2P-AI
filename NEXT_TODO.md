@@ -71,7 +71,7 @@ Never treat aggregate VRAM as one memory pool. Every worker independently verifi
 | Distributed runtime | `distributed-ai-model-network/runtime/` | C++20: stage execution, GGUF/GGML, planning, framed transport, mTLS |
 | Shared protocol | `P2P-AI-Nodes/spec/`, `distributed-ai-model-network/protocol/` | Versioned JSON conformance vectors + binary stage protocol |
 
-Do not revive `p2p-ai-model-network/gateway/`: it is documented as non-compiling and superseded by `P2P-AI-Gateways/Go/`. Do not duplicate the C++ runtime into a second implementation tree. Migrate only after a tested replacement and reference audit.
+Do not revive `p2p-ai-model-network/gateway/`: it never compiled, is superseded by `P2P-AI-Gateways/Go/` and was deleted on 2026-11-08 (still in git history before that date). Do not duplicate the C++ runtime into a second implementation tree. Migrate only after a tested replacement and reference audit.
 
 
 ### 0.5 Go file / workspace / agent / Hermes feature expansion
