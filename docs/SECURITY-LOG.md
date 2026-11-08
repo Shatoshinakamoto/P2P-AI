@@ -67,6 +67,27 @@
 - **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
 
+## 2026-11-08 — Go gateway: prompts and project files reach only nodes at the required trust level
+- **Type:** hardening (security feature completed in the last gateway)
+- **CVE / CWE / advisory:** CWE-807 and CWE-639 (a node choosing its own level), CWE-636 (fallback to a weaker node), CWE-20 (level names), CWE-1188 (unsafe defaults for stored records), CWE-285 (a client lowering its key's level), CWE-200 (job records naming nodes). No CVE.
+- **Severity:** not scored. Before this change the Go gateway, which the Compose stacks run, sent any request to any node that fit the model, so it could not be opened to strangers' nodes safely.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/trust.go` (new), `scheduler.go`, `server.go`, `core.go`, `config.go`, `shared_registry.go`, `node_approval.go`, `node_attach.go`, `node_workspace.go`, `api_embeddings.go`, `api_models.go`, `admin_ui.go`; `docker-compose.yml`, `deploy/gateway/compose.yml`, `deploy/gateway/.env.example`.
+- **What changed:**
+  - A node's level comes only from the gateway: the static node is `private`, enrolled and attached nodes get `GATEWAY_NODE_TRUST` (`private` refused at start-up), an approval or an admin can set one node's level. A `trust` field from a node is ignored.
+  - The routing functions take the required level as an argument; every stage (finals, tiered drafts, failover, distributed cluster), embeddings, model lists and workspace copies are planned from the filtered lists. No eligible node is a 503 `no_eligible_node`, never a fallback.
+  - `X-P2P-Trust` can only raise the key's level; an unknown or repeated value is a 400 that does not echo it.
+  - Stored levels (state file, Redis records and the `nodetrust` hash, approvals file) are re-checked with the exact allow-list on every read; a bad Redis level skips the node, a bad approvals file stops start-up, a key with a bad or missing level gets `GATEWAY_DEFAULT_MIN_TRUST`, a node record without a level is `public`.
+  - In shared mode an admin change is written to Redis before it applies anywhere; if Redis refuses, nothing changes (503).
+  - Level changes and approvals with a level are logged with the admin key id and gateway-validated values only.
+- **Why it is secure now:** NIST SP 800-53 AC-4 (information flow enforced at one point used by every route), AC-3 and AC-6 (only an admin sets levels), SC-24 (fail closed), SI-10 and ASVS V5.1 (allow-listed input), AU-2 and AU-3 (audit of changes). Following these controls does not by itself make a deployment compliant; that needs an assessment.
+- **Accepted risks:**
+  - The plan-signing rule (every peer in a signed execution plan at the level) is not built; the plan's peers are runtime peer ids the gateway does not map to levels. `TODO(security)`: add it with the head-side driver (MASTER-TODO section 10).
+  - Approvals, and so approval levels, are per replica; with several replicas the admin approves on each.
+  - A public node reads every prompt it is given; trust levels choose who that is.
+  - Admin promotions of HTTP-registered nodes end when the node registers again (the safe direction).
+- **Dependencies & CVE status:** standard library, plus `go-redis` and (tests) `miniredis`, already pinned; `go.mod` unchanged. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Peer capability records: validated routing hints, never permissions
 - **Type:** hardening (new security-relevant feature)
 - **CVE / CWE / advisory:** CWE-20 (input validation), CWE-345 (unverified claims), CWE-770 (resource limits), CWE-79 / CWE-117 (HTML and log injection), CWE-1333 (ReDoS), CWE-426 (untrusted search path), CWE-94 (code injection through a sourced file), CWE-200 (information exposure). No CVE.

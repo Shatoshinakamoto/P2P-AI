@@ -154,7 +154,7 @@ OpenAI SSE streams carry comment lines `: p2p {"job":"..","stage":"tier:edge","p
 standard clients). `X-P2P-Job-Id` is returned on every inference response; poll `/v1/jobs/{id}`.
 
 ## 9. Trust levels
-**TypeScript, Rust and Python gateways since 2026-11-08; Go follows.** Design and threat model:
+**All four gateways since 2026-11-08.** Design and threat model:
 [docs/public-network.md](../docs/public-network.md) section 2; how to use it:
 [docs/features/gateway-trust-levels.md](../docs/features/gateway-trust-levels.md).
 
@@ -170,6 +170,13 @@ than the level the request needs.
   node sends is ignored. `POST /v1/admin/nodes/{id}/trust` (admin) with `{"trust":"private|trusted|public"}` →
   `{id,name,trust}` sets one node's level (400 for another value, 404 for an unknown node). A node that registers
   again under the same name starts again at `NODE_TRUST`.
+* **Go gateway only.** A node that attaches over the node port gets `NODE_TRUST`, or, with `NODE_REQUIRE_APPROVAL`, the
+  `trust` of its approval (`POST /v1/admin/nodes/approve` accepts an optional `trust`, else 400; kept in
+  `NODE_APPROVALS_FILE`). With `REDIS_URL`, an admin level change for an HTTP-registered node is written to the
+  `<prefix>:nodetrust` hash before it applies (503 `service_unavailable` when Redis refuses), and a stored level that is
+  not an exact name makes the record invalid. `POST /v1/admin/scheduler/explain` accepts an optional `trust`.
+  Embeddings and workspace copies (`POST /v1/projects/{id}/workspace/sync`) use only nodes at or above the key's
+  `min_trust` (503 `no_eligible_node` otherwise).
 * **Required level.** `POST /v1/admin/keys` accepts `min_trust` (`private|trusted|public`, else 400); keys show
   `min_trust` in `GET /v1/admin/keys`. The request header `X-P2P-Trust: private|trusted|public` raises the level for
   one request and never lowers it below the key's `min_trust`; any other value, or the header twice, is a 400.

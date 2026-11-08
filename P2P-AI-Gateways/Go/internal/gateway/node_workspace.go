@@ -30,6 +30,8 @@
 //     every byte and the gateway verifies the node's manifest digest (NIST SI-7).
 //   - Only approved, online peers that advertise the feature and whose limits fit are chosen;
 //     one copy per project and a global cap on concurrent copies (CWE-770).
+//   - Trust levels (trust.go): a copy goes only to a node at or above the min_trust of the key
+//     that starts it; otherwise 503 no_eligible_node, never a lower-level node (NIST AC-4).
 //   - Node error text is never shown to users; only codes from a fixed list are (CWE-209).
 //   - Starts, results and grant refusals are logged with ids and counts only (NIST AU-2,
 //     AU-3, CWE-532).
@@ -292,6 +294,11 @@ func (g *Gateway) handleWorkspaceSync(w http.ResponseWriter, r *http.Request, k 
 func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 	id := pr.ID
 	offline := a.offlineAfter()
+	// SECURITY: a project's files are user data like a prompt, so they go only to a node at or
+	// above the min_trust of the key that starts the copy (trust.go, NIST AC-4). A key that no
+	// longer exists gets private, the strictest level (KeyStore.TrustOf). Looked up before any
+	// lock is taken (in shared mode the key store asks Redis).
+	need := a.g.Keys.TrustOf(a.g.Keys.lookup(keyID))
 	refs := make([]syncRef, 0, len(pr.Files))
 	var total int64
 	for p, e := range pr.Files {
@@ -320,7 +327,7 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 		a.wsync.mu.Unlock()
 		return nil, 0, newErr(409, "the copy's changes are being collected", "delta_in_progress")
 	case prev != nil && prev.State == "ready" && prev.Manifest == digest && prev.Version == pr.Version &&
-		a.peerState(prev.PeerID, prev.session, offline) == "" && a.approved(prev.PeerID):
+		a.peerState(prev.PeerID, prev.session, offline) == "" && a.approved(prev.PeerID) && a.peerMeets(prev.PeerID, need):
 		c := *prev
 		a.wsync.mu.Unlock()
 		return syncView(id, &c), 200, nil // already there: nothing to send
@@ -332,11 +339,16 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 	// Pick a peer: the previous one when it still qualifies, else the least busy.
 	a.mu.Lock()
 	var best *attachedPeer
+	lowerOnly := false // some peer could hold the copy, but only below the required level
 	now := a.now()
 	for _, p := range a.peers {
 		maxFiles, maxBytes, maxFile, can := workspaceLimits(p)
 		if !can || p.node == nil || now.Sub(p.lastSeen) > offline || !a.approved(p.peerID) ||
 			len(refs) > maxFiles || total > maxBytes || largestFile(refs) > maxFile {
+			continue
+		}
+		if !p.node.Trust().Meets(need) {
+			lowerOnly = true
 			continue
 		}
 		if prev != nil && p.peerID == prev.PeerID {
@@ -350,6 +362,10 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 	if best == nil {
 		a.mu.Unlock()
 		a.wsync.mu.Unlock()
+		if lowerOnly {
+			// SECURITY: fail closed; never copy to a lower-level node (NIST SC-24, CWE-636).
+			return nil, 0, errNoEligibleNode()
+		}
 		return nil, 0, newErr(503, "no attached node can hold this workspace", "no_capacity")
 	}
 	token, gh := a.grantFilesLocked(best.peerID, pr.recordOwner(), refs, syncTimeout)
@@ -628,4 +644,13 @@ func (a *nodeAttach) fetchFile(w http.ResponseWriter, r *http.Request, ip string
 		log.Printf("workspace sync: sending file %s to peer %s stopped early", fid, p.peerID)
 	}
 	return nil
+}
+
+// peerMeets reports whether peerID is routed as a node at or above need (trust.go). Takes a.mu,
+// so callers may hold wsync.mu but not a.mu.
+func (a *nodeAttach) peerMeets(peerID string, need Trust) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	p := a.peers[peerID]
+	return p != nil && p.node != nil && p.node.Trust().Meets(need)
 }

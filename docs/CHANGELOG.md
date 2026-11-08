@@ -59,6 +59,25 @@
 - Docker check on `docker-compose.yml` (Go gateway and Go node as run there: user 10001, read-only root, all capabilities dropped, no-new-privileges; test images from the static binaries, no Ollama): an unchanged copy gave `unchanged`; changes made inside the node container were committed as version 2 and the copy refreshed by itself (0 fetched, 2 reused); a viewer got 403 `forbidden` and an outsider 404; the node upload route without a session gave 401 and the API port 404; a conflict and a link behaved as in the local run; deleting the project removed the node copy and left 2 records; no panics or internal errors in the logs.
 - `govulncheck` was not run (no access to the vulnerability database from the cloud session); neither module's `go.mod` changed (standard library only). Run `govulncheck ./...` in both module folders.
 
+## 2026-11-08 - Go gateway: trust levels (private, trusted, public)
+
+### Added
+- Trust levels in the Go reference gateway, the last of the four ([features/gateway-trust-levels.md](features/gateway-trust-levels.md), `P2P-AI-Gateways/SPEC.md` section 9). Every node has a level set only by the gateway (the static `GATEWAY_OLLAMA_URL` node `private`; enrolled and attached nodes `GATEWAY_NODE_TRUST`); every request needs the key's `min_trust` (default `GATEWAY_DEFAULT_MIN_TRUST`), raised for one request by `X-P2P-Trust`. Finals, tiered drafts, failover targets, the distributed cluster, embeddings, model lists (`/v1/models`, `/api/tags`) and workspace copies use only nodes at or above the level; otherwise 503 `no_eligible_node` with `Retry-After: 2`, never a lower node.
+- `POST /v1/admin/nodes/{id}/trust` (admin) sets one node's level; logged with the admin key id. With `GATEWAY_REDIS_URL` the level of an HTTP-registered node is written to the new `<prefix>:nodetrust` hash first, so every replica routes by it; a re-registration clears it.
+- Node approvals take an optional `trust` (`POST /v1/admin/nodes/approve`), stored in the approvals file and applied each time the peer attaches.
+- `POST /v1/admin/keys` takes `min_trust`; keys list it; `GET /v1/jobs/{id}` shows the required `trust`; `GET /v1/status` shows each node's `trust` and the two settings; `POST /v1/admin/scheduler/explain` takes an optional `trust` and lists lower nodes as excluded.
+- Settings `GATEWAY_NODE_TRUST` (`trusted` or `public`) and `GATEWAY_DEFAULT_MIN_TRUST` (`private`, `trusted` or `public`), both default `trusted`, in the config wizard schema and the "public network" preset (`NODE_TRUST=public`), passed through in `docker-compose.yml` and `deploy/gateway/compose.yml`, and listed in `deploy/gateway/.env.example`.
+
+### Changed
+- `Registry.Candidates`, `Registry.Explain` and `Registry.Distributed` take the required level as an argument, so no caller can forget the filter.
+- Docs: [features/gateway-trust-levels.md](features/gateway-trust-levels.md), [public-network.md](public-network.md), [features/node-approval.md](features/node-approval.md), [configuration/docker-compose.md](configuration/docker-compose.md), [configuration/gateway-compose.md](configuration/gateway-compose.md), `P2P-AI-Gateways/SPEC.md`, the gateways' parity table and the Go README. [MASTER-TODO.md](MASTER-TODO.md) section 12 trust domains is done; the plan-signing rule (only peers at the level in a signed execution plan) moves to section 10 with the head-side driver.
+
+### Verification
+- `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go`. 16 new tests (`trust_test.go`, `go test -race ./internal/gateway/ -run TestTrust`): public nodes never serving a `trusted` key on the OpenAI and Ollama routes, the header raising but never lowering, a repeated or unknown header, admin-only changes, re-registration reset, the static node, tiered drafts and failover, the distributed cluster, model lists, embeddings, the state file, Redis shared mode (miniredis), approvals and the approvals file, and workspace copies.
+- Mutation checks: 14 seeded faults: the routing filter removed (it serves finals, drafts, failover and the distributed cluster), the explain, model-list and embeddings filters removed, both workspace-copy checks removed, the header no longer raising, the Redis override ignored, Redis nodes not given their level, enrolled or attached nodes made `private`, `private` accepted for `GATEWAY_NODE_TRUST`, a key without a level read as `public`, and `no_capacity` answered instead of `no_eligible_node`. All 14 are caught.
+- `docker compose config` on both Compose files and `scripts/compose-hardening-check.py`: 42 passed, 0 failed.
+- `govulncheck` was not run (no access to the vulnerability database from the cloud session); `go.mod` did not change. Run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+
 ## 2026-11-08 - Peer capability records and requirements routing (platform roadmap phase 2)
 
 ### Added
