@@ -82,7 +82,7 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 | Gateway Go / Rust / Python / TS | `go vet+test` / `cargo test` / `pytest` / `npm test` | PASS (Py 25 pass+1 skip; TS 18) |
 | Node Go / Rust / Python / TS | same | PASS (Py 64+1 skip; TS 64+1 skip) |
 | Node C++ | cmake+Ninja, ctest | PASS (1 ctest, ~25 cases) |
-| Runtime C++ (`distributed-ai-model-network`) | cmake+Ninja, ctest | PASS 4/4 (incl. two-stage smoke, Python interop) |
+| Runtime C++ (`P2P-AI-Distributed/CPP`, then `distributed-ai-model-network`) | cmake+Ninja, ctest | PASS 4/4 (incl. two-stage smoke, Python interop) |
 | Runtime via `Makefile` | `mingw32-make test smoke` | FAIL on Windows: OpenSSL headers absent for MinGW (mTLS unverified) |
 | Web `P2P-AI-Web/TypeScript` | ci, typecheck, lint, vitest, `next build` | PASS (11 tests) |
 | `p2p-ai-model-network/worker` | go vet/test | PASS |
@@ -102,7 +102,7 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 | Nodes (Python, TypeScript, Go, Rust, C++) | `P2P-AI-Nodes/<Lang>/` + `spec/NODE-SPEC.md`, `vectors.json` | Implemented, tests pass, e2e-verified with Ollama; Rust https/mTLS/CA/pin via rustls (2026-11-08); C++ https/mTLS/pin on OpenSSL builds; Python GUI never launched |
 | Gateways (Go, Rust, Python, TypeScript) | `P2P-AI-Gateways/<Lang>/` + `SPEC.md` | Implemented: OpenAI + Ollama APIs, tool calls, metering, limits, tiers, `/admin` GUI; tests + e2e pass; Rust no native TLS |
 | NodeBridge | `P2P-AI-Gateways/NodeBridge/` | 15 tests pass; single-process, in-memory |
-| C++ distributed runtime | `distributed-ai-model-network/` | cmake ctest 4/4; sharding only in `smoke_two_stage`; no GPU backends; mTLS unverified |
+| C++ distributed runtime | `P2P-AI-Distributed/CPP/` (moved from `distributed-ai-model-network/` on 2026-11-08) | cmake ctest 4/4; sharding only in `smoke_two_stage`; no GPU backends; mTLS unverified |
 | Web frontend | `P2P-AI-Web/TypeScript/` | scrypt + server-side sessions + CSRF, caps, rate limits; vitest 11, build, Playwright 3/3 |
 | Worker | `p2p-ai-model-network/worker/` | go vet/test pass |
 | Legacy Go gateway | `p2p-ai-model-network/gateway/` | Does not compile; superseded; excluded |

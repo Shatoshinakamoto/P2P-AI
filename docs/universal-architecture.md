@@ -67,4 +67,4 @@ evidence for P2P acceptance.
 
 ## Repository layout
 
-`P2P-AI-Nodes/<Lang>/` and `P2P-AI-Gateways/<Lang>/` hold one implementation per language; `web/` is TypeScript only. Legacy `distributed-ai-model-network/` and `p2p-ai-model-network/` hold code not yet migrated. Status per requirement: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
+`P2P-AI-Nodes/<Lang>/` and `P2P-AI-Gateways/<Lang>/` hold one implementation per language; `web/` is TypeScript only. Legacy `P2P-AI-Distributed/CPP/` and `p2p-ai-model-network/` hold code not yet migrated. Status per requirement: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).

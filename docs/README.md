@@ -125,7 +125,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 ## Per-project docs
 
-Architecture decisions for the whole repository are in one file, [DECISIONS.md](DECISIONS.md) (merged from the two per-project copies on 2026-11-08). The sharded runtime's milestones are in `distributed-ai-model-network/docs/ROADMAP.md`. Each project keeps `PROJECT_MEMORY`, `TODO`, `CHANGELOG`, `SECURITY-LOG`, `TEST_RESULTS` in its `docs/` (currently `distributed-ai-model-network/docs/` and `p2p-ai-model-network/docs/`; moving under the new project folders). Threat model: `distributed-ai-model-network/docs/THREAT-MODEL.md`. Wire protocol: `distributed-ai-model-network/protocol/protocol-v0.1.md`.
+Architecture decisions for the whole repository are in one file, [DECISIONS.md](DECISIONS.md) (merged from the two per-project copies on 2026-11-08). The sharded runtime's milestones are in `P2P-AI-Distributed/CPP/docs/ROADMAP.md`. Each project keeps `PROJECT_MEMORY`, `TODO`, `CHANGELOG`, `SECURITY-LOG`, `TEST_RESULTS` in its `docs/` (currently `P2P-AI-Distributed/CPP/docs/` and `p2p-ai-model-network/docs/`; moving under the new project folders). Threat model: `P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md`. Wire protocol: `P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md`.
 
 ## Handoff order
 

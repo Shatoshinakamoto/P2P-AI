@@ -1,6 +1,6 @@
 # Security Model
 
-Standards followed as design targets (not a compliance claim): NIST SP 800-218 SSDF, NIST SP 800-53 (AC, IA, SC, SI), OWASP ASVS L2, OWASP Top 10, CWE Top 25. Reporting: [SECURITY.md](SECURITY.md). Deeper threat model: `distributed-ai-model-network/docs/THREAT-MODEL.md`.
+Standards followed as design targets (not a compliance claim): NIST SP 800-218 SSDF, NIST SP 800-53 (AC, IA, SC, SI), OWASP ASVS L2, OWASP Top 10, CWE Top 25. Reporting: [SECURITY.md](SECURITY.md). Deeper threat model: `P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md`.
 
 ## Trust boundaries
 

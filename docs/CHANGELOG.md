@@ -343,6 +343,35 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
 - Four mutants each fail the test: no failover after a 5xx, a node that always counts as online, a scheduler that gives every node every model, and node B back with a new identity key. Five runner mutants each fail the runner tests.
 - Docker in the cloud container, Python nodes, images built offline from the same Dockerfiles and pinned base digests: all four phases pass (9/9, 6/6, 6/6, 5/5), and cleanup left no containers, volumes or env file. Not yet run: the other node languages and the PC.
 
+## 2026-11-08 - C++ runtime moved to `P2P-AI-Distributed/CPP`
+
+### Changed
+- The C++20 sharded-inference runtime (stage worker, head driver, mTLS transport, GGUF loader, fuzz targets, protocol
+  spec and its docs) moved from the legacy folder `distributed-ai-model-network/` to `P2P-AI-Distributed/CPP/`, a new
+  project folder in the `<Project>/<Language>/` layout ([MASTER-TODO.md](MASTER-TODO.md) section 13, R-063). The code
+  is unchanged; all 94 files are renames, so `git log --follow` keeps each file's history.
+- Every path to the old folder now points at the new one: `P2P-AI-Distributed/CPP/Dockerfile` (runtime test image) and
+  `deploy/Dockerfile.stage` (stage worker and head image), the `p2p-runtime-tests` build in `docker-compose.yml`, the CI
+  runtime job, Dependabot's Docker directory (base-image alerts keep covering the runtime image),
+  `scripts/{build,lint,test}-all.{sh,ps1}`, the Go gateway's plan-vector test and the vector file's regeneration note
+  (`protocol/examples/plan-v1.txt`; the vector data is unchanged), `.vscode/settings.json`, and the docs.
+- New `P2P-AI-Distributed/README.md` project page. README, STATUS, DECISIONS, REQUIREMENTS_TRACEABILITY R-063,
+  production-readiness and MASTER-TODO section 13 say the runtime has moved; only `p2p-ai-model-network/{protocol,cli,
+  database}` is still in a legacy folder.
+- History entries in this changelog and the security log, and the 2026-11 integration audit, keep the old path in their
+  text; links in them point at the new folder so they still resolve.
+
+### Verification
+- `go test ./internal/gateway -run TestPlan` in `P2P-AI-Gateways/Go` passes: the test reads the shared plan vector from
+  the new path and rebuilds the file byte for byte.
+- `docker compose -f docker-compose.yml --profile test config` resolves the runtime test image to
+  `P2P-AI-Distributed/CPP/Dockerfile`; `scripts/compose-hardening-check.py`: 42 passed, 0 failed; `bash -n` on the
+  changed shell scripts; no broken relative Markdown links.
+- Not run in the cloud: the C++ build itself, because CMake fetches zstd, lz4 and libsodium from GitHub archives, which
+  the cloud proxy refuses (403). The CMake files did not change. The PC run builds both runtime images
+  (`docker compose --profile test build p2p-runtime-tests`, then `run --rm p2p-runtime-tests`) and runs
+  `scripts/p2p.py docker-sharded`.
+
 ## 2026-11-08 - Docker smoke test: streaming, /api/generate and dropped streams
 
 ### Added
@@ -377,7 +406,7 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
 ## 2026-11-08 - Runtime threat model reviewed against the code
 
 ### Changed
-- [distributed-ai-model-network/docs/THREAT-MODEL.md](../distributed-ai-model-network/docs/THREAT-MODEL.md): corrected three overclaims (TLS 1.3 at the client edge, an HSM for the plan-signing key, tamper-evident logs), added the on-path and local-user actors and an operator-files boundary, and replaced the unchecked checklist with a dated status, evidence and the open gaps. New Accepted Risks table. [MASTER-TODO.md](MASTER-TODO.md) section 10 item ticked; the runtime TODO's signature, transport and digest entries refreshed.
+- [distributed-ai-model-network/docs/THREAT-MODEL.md](../P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md): corrected three overclaims (TLS 1.3 at the client edge, an HSM for the plan-signing key, tamper-evident logs), added the on-path and local-user actors and an operator-files boundary, and replaced the unchecked checklist with a dated status, evidence and the open gaps. New Accepted Risks table. [MASTER-TODO.md](MASTER-TODO.md) section 10 item ticked; the runtime TODO's signature, transport and digest entries refreshed.
 
 ## 2026-11-08 - Sharded inference test: memory and process caps
 
@@ -391,7 +420,7 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
 ## 2026-11-08 - Distributed inference: the head learns why the tail refused
 
 ### Added
-- Signed Error frames in the head/tail stage protocol ([protocol-v0.2.md](../distributed-ai-model-network/protocol/protocol-v0.2.md) section 7). Once the tail has verified the head's signed Open, it signs its refusal code for that session, sequence and plan. `p2p_stage_head` then prints the reason, for example `session failed [PlanReplay]`, instead of only "tail rejected session". Forged, replayed or unsigned Error frames still end the session but are reported as `InvalidTransition`. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/sharded-inference.md`.
+- Signed Error frames in the head/tail stage protocol ([protocol-v0.2.md](../P2P-AI-Distributed/CPP/protocol/protocol-v0.2.md) section 7). Once the tail has verified the head's signed Open, it signs its refusal code for that session, sequence and plan. `p2p_stage_head` then prints the reason, for example `session failed [PlanReplay]`, instead of only "tail rejected session". Forged, replayed or unsigned Error frames still end the session but are reported as `InvalidTransition`. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/sharded-inference.md`.
 
 ### Changed
 - `scripts/p2p.py docker-sharded` (`deploy/sharded/shard_e2e.py`): the replay step also checks that the head names `PlanReplay`.

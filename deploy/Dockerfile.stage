@@ -28,7 +28,7 @@
 # Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
 # NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
 ARG APT_SNAPSHOT=20261107T000000Z
-# SECURITY: same digest-pinned base as distributed-ai-model-network/Dockerfile (one image to patch).
+# SECURITY: same digest-pinned base as P2P-AI-Distributed/CPP/Dockerfile (one image to patch).
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS build
 ARG APT_SNAPSHOT
 
@@ -43,12 +43,12 @@ RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-instal
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh g++ cmake ninja-build python3 libssl-dev ca-certificates
 
 WORKDIR /build
-COPY distributed-ai-model-network/ ./distributed-ai-model-network/
+COPY P2P-AI-Distributed/CPP/ ./P2P-AI-Distributed/CPP/
 
 # Release build so _FORTIFY_SOURCE=3 applies. P2PGPU_WITH_LLAMA=ON fetches llama.cpp at the pinned commit
 # and checks its SHA-256 (CMake fails on a mismatch). CPU backend only: no GPU SDK in this image, and the
 # GPU options fail the configure step instead of silently falling back (CWE-755).
-RUN cmake -S distributed-ai-model-network -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -DP2PGPU_WITH_LLAMA=ON \
+RUN cmake -S P2P-AI-Distributed/CPP -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -DP2PGPU_WITH_LLAMA=ON \
     && cmake --build out \
     && ctest --test-dir out --output-on-failure
 

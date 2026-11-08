@@ -48,7 +48,7 @@ Normative spec shared by all languages. Legend: **[impl]** exists in code, **[pa
 
 ## 7. Data plane (Nodes <-> Nodes)
 
-Framed binary TCP over mTLS, credit-based flow control, sequence numbers + nonce replay cache, optional zstd/lz4 payload compression. See `distributed-ai-model-network/protocol/protocol-v0.1.md`.
+Framed binary TCP over mTLS, credit-based flow control, sequence numbers + nonce replay cache, optional zstd/lz4 payload compression. See `P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md`.
 
 ## 8. Streaming progress events
 

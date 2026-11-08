@@ -1,4 +1,4 @@
-# Dockerfile -- C++ distributed runtime test image (distributed-ai-model-network).
+# Dockerfile -- C++ distributed runtime test image (P2P-AI-Distributed/CPP).
 # Purpose: build the runtime with the same CMake recipe the CI "C++20 runtime" job
 #   verifies, run its CTest suite at build time, and ship a minimal non-root image
 #   that runs `test_runtime` (compose profile `test`, service `p2p-runtime-tests`).
@@ -33,10 +33,10 @@ RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-instal
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh g++ cmake ninja-build python3 libssl-dev ca-certificates
 
 WORKDIR /build
-COPY distributed-ai-model-network/ ./distributed-ai-model-network/
+COPY P2P-AI-Distributed/CPP/ ./P2P-AI-Distributed/CPP/
 
 # Release build so _FORTIFY_SOURCE=3 applies; CTest gates the image.
-RUN cmake -S distributed-ai-model-network -B out -G Ninja -DCMAKE_BUILD_TYPE=Release \
+RUN cmake -S P2P-AI-Distributed/CPP -B out -G Ninja -DCMAKE_BUILD_TYPE=Release \
     && cmake --build out \
     && ctest --test-dir out --output-on-failure
 
@@ -56,7 +56,7 @@ RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-instal
 WORKDIR /app
 COPY --from=builder /build/out/test_runtime ./test_runtime
 COPY --from=builder /build/out/smoke ./smoke
-COPY --from=builder /build/distributed-ai-model-network/protocol ./protocol
+COPY --from=builder /build/P2P-AI-Distributed/CPP/protocol ./protocol
 
 # SECURITY: run as an unprivileged user with no login shell (CWE-250, CIS Docker 4.1).
 RUN useradd --system --no-create-home --shell /usr/sbin/nologin p2p \
