@@ -36,3 +36,7 @@ dist/
 # Peer-node deployment files supplied by the gateway operator (token is a secret).
 deploy/peer-node/secrets/
 deploy/peer-node/gateway/
+
+# Node Manager writes the gateway enrollment token here (a secret) next to the node's config.
+enroll.token
+*.token

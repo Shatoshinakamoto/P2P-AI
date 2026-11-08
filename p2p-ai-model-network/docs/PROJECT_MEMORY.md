@@ -7,9 +7,9 @@ public API: HTTPS (Ollama-compatible). Frontend never talks to workers. Gateway 
 workers enforce policy independently (ADR-006). No arbitrary remote execution (typed commands only).
 Distribution levels: (1) request distribution, (2) model-instance distribution -- build these first;
 (3) one model across remote GPUs lives in Project A and is not required for v1.
-Aggregate VRAM is never one pool; UI must say so. Status v0.1.0: protocol draft, scheduler (affinity, model cap,
-eviction), worker policy gate, **Ollama-compatible API facade** (types, adapter
-interface, LocalOllama adapter, HTTP handlers, SSE streaming), **cluster scheduler**
-(3-way tiers + apex ≥64-96GB routing), **compression config** (zstd-json-binary,
-toon-compact, lz4-msgpack). NOT done: networking/mTLS, signing, registry, UI,
-adapters beyond LocalOllama, map_reduce/pipeline orchestration.
+Aggregate VRAM is never one pool; UI must say so.
+Status (2026-11-08): the gateway code that was written here (scheduler, cluster scheduler, compression config, Ollama
+facade) never compiled and was removed; the gateways are now `../P2P-AI-Gateways/` (Go reference, Python, TypeScript,
+Rust) and the nodes `../P2P-AI-Nodes/`. Still here: `web/`, the `worker/` policy gate (tested), the draft
+`control.proto`, `cli/peer-agent.mjs` and the future PostgreSQL schema. Decisions: `../docs/DECISIONS.md`.
+Open work: `../docs/MASTER-TODO.md`.

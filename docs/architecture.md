@@ -136,29 +136,37 @@ Worker B computes layers k..L-1 → final output → Gateway
 Gateway streams response to Client
 ```
 
-## Project B — Go Control Plane (Product Layer)
+## Project B — Control Plane (Gateways) and Product Layer
 
 **Purpose:** Coordinate workers, schedule jobs, expose Ollama-compatible API.
 
+(Updated 2026-11-08. This section used to list the files of the legacy gateway in `p2p-ai-model-network/gateway`,
+which never compiled and was removed; see [MASTER-TODO.md](MASTER-TODO.md) section 13.)
+
 ### Components
 
-| Component | File | Purpose |
-|-----------|------|---------|
-| Ollama Types | `types.go` | Chat/Generate/Tags request/response types |
-| Adapter Interface | `adapter.go` | `Adapter` + `MultiAdapter` fallback |
-| LocalOllama Adapter | `local.go` | Forwards to local Ollama HTTP instance |
-| HTTP Handlers | `handler.go` | `/api/chat`, `/api/generate`, `/api/tags` |
-| Gateway Main | `cmd/gateway/main.go` | Gateway server entry point |
-| Scheduler | `gateway/internal/scheduler/scheduler.go` | Affinity/cap/eviction placement |
-| Worker Policy | `worker/internal/policy/policy.go` | Digest allowlist, model cap, limits |
-| Control Proto | `protocol/proto/p2p/v1/control.proto` | gRPC+Protobuf control schema |
+| Component | Where | Purpose |
+|-----------|-------|---------|
+| Reference gateway | `P2P-AI-Gateways/Go/internal/gateway/` (`server.go`, `core.go`, `config.go`) | Ollama-compatible and OpenAI-compatible API, API keys, rate limits, node registry, tier routing |
+| Gateway entry point | `P2P-AI-Gateways/Go/cmd/gateway/main.go` | Reads `GATEWAY_*` settings and starts the server |
+| Other gateway languages | `P2P-AI-Gateways/Python`, `TypeScript`, `Rust` | Same API and rules as Go ([SPEC.md](../P2P-AI-Gateways/SPEC.md)) |
+| Plan signing | `P2P-AI-Gateways/Go/internal/gateway/plan_sign.go` | Signed execution plans for the sharded runtime |
+| Metrics, logs, shared state | `metrics.go`, `logging.go`, `shared*.go` | `/metrics`, structured logs, Redis-backed limits and keys |
+| Peer nodes | `P2P-AI-Nodes/<Language>/` | Compute suppliers that register with a gateway and serve models |
+| Worker policy | `p2p-ai-model-network/worker/internal/policy/policy.go` | Digest allowlist, model cap, limits (legacy layout, still tested) |
+| Control proto | `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto` | Draft gRPC+Protobuf control schema (not linted yet) |
+| Web app | `p2p-ai-model-network/web/` | User-facing website and admin pages |
 
 ### Key Design Decisions
 
-- **ADR-011:** Languages chosen per subsystem (Go for gateway/worker, C++ for adapters, TypeScript for web)
-- **ADR-012:** Two projects (C++ runtime + Go control plane)
-- **ADR-013:** Fail-closed verification until real crypto wired
+The full list is in [DECISIONS.md](DECISIONS.md) (one copy for the whole repository since 2026-11-08).
+
+- **ADR-011:** C++ runtime and data plane first
+- **ADR-012:** Two projects, languages chosen per subsystem
+- **ADR-013:** Fail-closed verification until real crypto is wired
 - **ADR-014:** Ollama-compatible API facade; fork only as last resort
+- **ADR-015:** Compression is optional and configurable, never needed for correctness
+- **ADR-016:** Request and model distribution before distributed model execution
 
 ### Execution Modes
 
@@ -192,25 +200,31 @@ Gateway streams response to Client
 - **A generic GPU-call interceptor is not realistic.** Use explicit backend stage boundaries.
 - **Forking Ollama is a last resort.** Start with the API facade.
 
-## Project Scope (Current v0.1.0)
+## Project Scope (checked against `main`, 2026-11-08)
+
+The v0.1.0 lists that stood here (October 2026) were out of date. What exists now, and what is still open, is tracked
+item by item in [MASTER-TODO.md](MASTER-TODO.md); this is the short version.
 
 ### Included
 
-- C++20 runtime: framing, activation encoding, execution plan, worker authorization, pipeline planner, session state machine, stage runner, GGUF parser, llama adapter, TCP channel
-- Go control plane: Ollama-compatible API, scheduler, worker policy, control proto schema
-- 66-check C++ test suite (passing)
-- Build instructions, API reference, network API docs, tutorials, contributing guide
+- Gateways in Go (reference, used by the Docker stack), Python, TypeScript and Rust: Ollama- and OpenAI-compatible API,
+  per-key rate limits and quotas (HTTP 429 with `Retry-After`), node registry with heartbeats, tiers. The Go gateway also
+  accepts nodes directly on its node port, signs node commands with Ed25519 and can require admin approval of nodes.
+- Compute-supplier nodes in Python, Go, Rust, TypeScript and C++ that verify signed commands and run them on their own
+  local Ollama.
+- C++20 distributed runtime: framing, activation encoding, signed execution plans verified with Ed25519 (libsodium),
+  planner, session state machine, GGUF parser, mTLS transport (TLS 1.3, POSIX only) and the tail-stage worker
+  `p2p_stage_worker`.
+- Next.js web app with accounts, CSRF protection, RBAC and rate limits.
+- Docker stacks (development, component test, peer node) and a real-Ollama Docker test for all five node languages.
 
-### Not Included (TODO)
+### Not included yet
 
-- mTLS/AEAD transport (PlainTcpTransport is DEV ONLY)
-- Real Ed25519 signatures (DenyAllVerifier is fail-closed)
-- GPU ComputeBackends: CUDA (NVIDIA), ROCm/HIP (AMD), Vulkan (portable, AMD on Windows), Metal (Apple)
-- Real model execution (llama.cpp with the above backends; Ollama already supports ROCm/Vulkan today)
-- Worker registry, peer auth, heartbeat/topology
-- map_reduce/pipeline orchestration across workers
-- React admin UI, CLI, SDKs
-- Go code compilation (no toolchain in authoring sandbox)
+- Head-side driver for sharded inference across machines, and a two-machine test (MASTER-TODO section 10).
+- GPU compute backends in the distributed runtime: CUDA, ROCm/HIP, Vulkan, Metal. Nodes use Ollama's own GPU support.
+- mTLS in the distributed runtime on Windows; TLS in the C++ node on Windows.
+- Admin GUI for the gateway, node GUI or tray app, CLI and SDKs (MASTER-TODO sections 3, 5 and 11).
+- Public-network defences: trust domains, reputation, Sybil resistance (MASTER-TODO section 12).
 
 ## Non-Goals (Early Milestones)
 

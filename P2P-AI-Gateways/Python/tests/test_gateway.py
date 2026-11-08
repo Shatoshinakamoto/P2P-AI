@@ -350,5 +350,129 @@ class E2E(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await (await self.client.post("/v1/admin/rebalance", headers=self.H())).json())["moved"], [])
 
 
+METRICS = "metrics-token-0123456789"
+
+# Metric families every gateway language must expose (same names as the Go gateway, docs/features/gateway-metrics.md).
+METRIC_FAMILIES = ["p2p_gateway_http_requests_total", "p2p_gateway_http_request_duration_seconds", "p2p_gateway_errors_total",
+                   "p2p_gateway_auth_failures_total", "p2p_gateway_inflight_requests", "p2p_gateway_nodes",
+                   "p2p_gateway_shared_state_enabled", "p2p_gateway_build_info", "p2p_gateway_start_time_seconds"]
+
+
+class MetricsUnit(unittest.TestCase):
+    """Security tests for the metrics module: fixed label sets and bounded cardinality (CWE-400)."""
+
+    def test_route_classes_are_fixed(self):
+        from p2p_gateway.metrics import classify_route
+        cases = {"/v1/chat/completions": "inference", "/api/generate": "inference", "/api/tags": "models",
+                 "/v1/admin/keys": "admin", "/v1/nodes/register": "nodes", "/v1/jobs/job-1": "jobs", "/v1/usage": "account",
+                 "/health": "health", "/metrics": "metrics", "/admin": "ui", "/admin/app.js": "ui",
+                 "/../../etc/passwd": "other", '/x"} 1\nfake 2': "other"}
+        for path, want in cases.items():
+            self.assertEqual(classify_route(path), want, path)
+
+    def test_status_class_and_float(self):
+        from p2p_gateway.metrics import format_float, status_class
+        self.assertEqual([status_class(c) for c in (0, 200, 404, 429, 503, 700)], ["2xx", "2xx", "4xx", "4xx", "5xx", "2xx"])
+        self.assertEqual([format_float(v) for v in (0.005, 1, 2.5, 300, 0)], ["0.005", "1", "2.5", "300", "0"])
+
+    def test_error_codes_capped(self):
+        from p2p_gateway.metrics import MAX_ERROR_CODES, Metrics
+        m = Metrics()
+        for i in range(MAX_ERROR_CODES + 50):
+            m.observe_error(f"code{i}")
+        self.assertEqual(len(m.errors), MAX_ERROR_CODES + 1)  # 64 codes plus "other"
+        self.assertEqual(m.errors["other"], 50)
+
+    def test_histogram_cumulative(self):
+        from p2p_gateway.metrics import Metrics
+        m = Metrics()
+        for sec in (0.001, 0.2, 0.2, 400):
+            m.observe_request("inference", 200, sec)
+        out = m.render(inflight=0, nodes_online=0, nodes_total=0, shared_state=False, version="1", start_time=0)
+        self.assertIn('p2p_gateway_http_request_duration_seconds_bucket{route="inference",le="0.005"} 1\n', out)
+        self.assertIn('p2p_gateway_http_request_duration_seconds_bucket{route="inference",le="0.25"} 3\n', out)
+        self.assertIn('p2p_gateway_http_request_duration_seconds_bucket{route="inference",le="300"} 3\n', out)
+        self.assertIn('p2p_gateway_http_request_duration_seconds_bucket{route="inference",le="+Inf"} 4\n', out)
+        self.assertIn('p2p_gateway_http_request_duration_seconds_count{route="inference"} 4\n', out)
+
+    def test_config(self):
+        base = {"GATEWAY_ADMIN_KEY": ADMIN, "GATEWAY_ENROLL_TOKEN": ENROLL}
+        self.assertEqual(Config.from_env({**base, "GATEWAY_METRICS_TOKEN": METRICS}).metrics_token, METRICS)
+        for bad in ("short", ADMIN, ENROLL):
+            with self.assertRaises(ConfigError, msg=bad):
+                Config.from_env({**base, "GATEWAY_METRICS_TOKEN": bad})
+
+
+class MetricsE2E(unittest.IsolatedAsyncioTestCase):
+    async def start(self, token):
+        cfg = Config(admin_key=ADMIN, enroll_token=ENROLL, signing_key=SIGN, rebalance_interval_sec=3600, metrics_token=token,
+                     ip_rate_rps=1000, ip_rate_burst=1000, key_rate_rps=1000, key_rate_burst=1000, auth_fail_limit=1000)
+        app, self.gw = make_app(cfg)
+        self.client = TestClient(TestServer(app))
+        await self.client.start_server()
+        self.mocks = []
+
+    async def asyncTearDown(self):
+        await self.client.close()
+        for s in self.mocks:
+            await s.close()
+
+    async def scrape(self, token=METRICS):
+        return await self.client.get("/metrics", headers={"Authorization": "Bearer " + token})
+
+    async def test_disabled_by_default(self):
+        await self.start("")
+        self.assertEqual((await self.scrape()).status, 404)
+        self.assertEqual((await self.scrape(ADMIN)).status, 404)
+
+    async def test_only_the_metrics_token_opens_it(self):
+        await self.start(METRICS)
+        self.assertEqual((await self.client.get("/metrics")).status, 401)
+        self.assertEqual((await self.scrape(ADMIN)).status, 401)  # SECURITY: the admin key is not a scrape credential
+        self.assertEqual((await self.scrape("wrong-token-0123456789")).status, 401)
+        r = await self.scrape()
+        self.assertEqual(r.status, 200)
+        self.assertTrue(r.headers["Content-Type"].startswith("text/plain; version=0.0.4"))
+        self.assertEqual(r.headers["Cache-Control"], "no-store")
+        out = await r.text()
+        for fam in METRIC_FAMILIES:
+            self.assertIn(f"# TYPE {fam} ", out)
+        self.assertIn("p2p_gateway_auth_failures_total 3\n", out)
+        self.assertIn('p2p_gateway_http_requests_total{route="metrics",code="4xx"} 3\n', out)
+        self.assertIn('p2p_gateway_errors_total{code="unauthenticated"} 3\n', out)
+
+    async def test_counts_requests_without_request_data(self):
+        await self.start(METRICS)
+        # No node yet: 503 no_capacity.
+        r = await self.client.post("/v1/chat/completions", headers={"Authorization": "Bearer " + ADMIN}, json={
+            "model": "missing-model", "messages": [{"role": "user", "content": "q"}]})
+        self.assertEqual(r.status, 503)
+        app, _ = make_mock("n1", SIGN.encode(), False)
+        srv = TestServer(app)
+        await srv.start_server()
+        self.mocks.append(srv)
+        r = await self.client.post("/v1/nodes/register", headers={"Authorization": "Bearer " + ENROLL}, json={
+            "name": "n1", "kind": "gpu", "vram_gb": 24, "ram_gb": 64, "cpu_cores": 8,
+            "endpoint": f"http://127.0.0.1:{srv.port}", "models": [], "accepts_gzip": False})
+        self.assertEqual(r.status, 201)
+        secret_prompt = "very-secret-prompt-text"
+        r = await self.client.post("/v1/chat/completions", headers={"Authorization": "Bearer " + ADMIN}, json={
+            "model": "mock:7b", "stream": True, "messages": [{"role": "user", "content": secret_prompt}]})
+        self.assertEqual(r.status, 200)
+        await r.text()
+        await self.client.get("/no/such/path")
+        out = await (await self.scrape()).text()
+        self.assertIn('p2p_gateway_http_requests_total{route="inference",code="2xx"} 1\n', out)
+        self.assertIn('p2p_gateway_http_requests_total{route="inference",code="5xx"} 1\n', out)
+        self.assertIn('p2p_gateway_http_requests_total{route="nodes",code="2xx"} 1\n', out)
+        self.assertIn('p2p_gateway_http_requests_total{route="other",code="4xx"} 1\n', out)
+        self.assertIn('p2p_gateway_errors_total{code="no_capacity"} 1\n', out)
+        self.assertIn('p2p_gateway_nodes{state="online"} 1\n', out)
+        self.assertIn("p2p_gateway_inflight_requests 0\n", out)
+        # SECURITY: no prompts, model names, keys, tokens, node endpoints or paths in the output (CWE-200).
+        for leak in (secret_prompt, "mock:7b", "missing-model", ADMIN, ENROLL, METRICS, str(srv.port), "/no/such/path", "n1"):
+            self.assertNotIn(leak, out)
+
+
 if __name__ == "__main__":
     unittest.main()

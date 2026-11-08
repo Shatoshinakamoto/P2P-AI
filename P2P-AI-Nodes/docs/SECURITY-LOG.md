@@ -21,6 +21,12 @@
 - **Why it is secure now:** allow-list by address class at the trust boundary (NIST SP 800-53 SC-7, SI-10; OWASP API7:2023), checked on the address actually used (no rebinding window), failing closed.
 - **Verification:** shared vectors pass in all five languages (Python 170 passed, TypeScript 73/0, Go and Rust suites ok, C++ `p2pnode_tests` 37/37 without TLS, 43/43 with TLS); DNS-rebinding tests in each language with a resolver returning `169.254.169.254`. The five-image Docker run is pending on the owner's PC.
 
+## 2026-11-08 — Node Manager control (start/stop, settings, token)
+- **Type:** hardening (new write paths). CSRF-protected POSTs (exact Origin, JSON only, per-session token), node command fixed at launch (argv, no shell), allow-listed settings checked by the node validator, atomic owner-only writes, token never returned or logged. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Node Manager control").
+
+## 2026-11-08 — Node Manager dashboard
+- **Type:** hardening (new component). Loopback-only bind, single-use sign-in token, Host check (DNS rebinding), SameSite=Strict HttpOnly cookie, GET-only API, strict CSP, loopback-only status client without redirects and with size/time caps, allow-listed output; key and token files are never read. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Node Manager dashboard").
+
 ## 2026-11-02 — C++ node identity key file permissions
 - **Type:** patch
 - **CVE / CWE / advisory:** none (project code); CWE-732 (key file created world-readable), CWE-59 and CWE-367 (path could be redirected), CWE-226 (seed and signing key left in memory)

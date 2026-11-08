@@ -13,12 +13,13 @@ Implementations are intentionally Go-first in `P2P-AI-Gateways/Go` and `P2P-AI-N
 
 ## 2. Current implementation baseline
 Implemented and tested in Go:
-- Attachment store and lifecycle API under `/v1/files`.
+- Attachment store and lifecycle API under `/v1/files`, with Range/HEAD/ETag downloads.
+- Resumable upload sessions under `/v1/uploads` with quotas, SHA-256 checks, a file-type allow-list and optional clamd quarantine ([upload-sessions.md](upload-sessions.md)).
 - Workspace metadata/config API under `/v1/workspaces`.
 - Chat intake accepts `attachments` and passes compressed, hash-protected file payloads to node execution.
 - Node runtime includes a secure workspace manager with traversal, archive, and size defenses.
 
-Not yet implemented:
+Not yet implemented (order and decisions: [files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md)):
 - end-to-end worker workspace mutation during inference,
 - signed gateway-to-node workspace/archive commands,
 - result-file return and download on the web frontend,
