@@ -34,7 +34,15 @@
 #                                 else the node detects)
 #   P2P_NODE_GPUS                 optional: "none", or vendor:model:vram_gb[,...] (default: the node
 #                                 probes, which finds nothing unless the GPU is visible to it)
+#   P2P_NODE_PLATFORM             optional capability record v1 (docs/platform-roadmap.md phase 2):
+#                                 "auto" (default) runs /app/probe-platform.sh, "off" sends none,
+#                                 or an absolute path to an operator-written JSON file
+#   P2P_NODE_MCP_NODE_PATH        optional, Go node only: absolute path of a Node.js 22.13+ binary
+#                                 in the image; turns on workspace tools (mcp_host, see
+#                                 docs/features/node-workspace-tools.md). Empty: tools stay off.
+#   P2P_NODE_MCP_READ_ONLY        optional, "1" allows only the read-only tools (default 0)
 # Outputs: /tmp/node.json (owner-only; holds only public values and file paths),
+#   /tmp/platform.json (owner-only, P2P_NODE_PLATFORM=auto only),
 #   /tmp/enroll_token (owner-only, only when P2P_NODE_ENROLL_TOKEN is used), then the node process.
 #
 # Security:
@@ -261,6 +269,47 @@ fi
 hw_line=""
 if [ -n "$hw_parts" ]; then hw_line="  \"hardware\": {$hw_parts},"; fi
 
+# ---- Capability record v1 (docs/platform-roadmap.md section 3). A routing hint only: the gateway
+# validates every field and never grants access because of it. "auto" probes the image; a probe
+# failure only loses the hint (the node still serves chat), while an operator-given file that is
+# missing is a configuration error.
+platform_line=""
+case "${P2P_NODE_PLATFORM:-auto}" in
+    off) ;;
+    auto)
+        if [ -r /app/probe-platform.sh ]; then
+            # SECURITY: owner-only file on tmpfs, written before node.json (umask set in a subshell).
+            if (umask 077 && /bin/sh /app/probe-platform.sh > /tmp/platform.json); then
+                platform_line='  "platform_file": "/tmp/platform.json",'
+            else
+                printf '%s\n' "node-native-entrypoint: platform probe failed; starting without a platform record" >&2
+            fi
+        fi
+        ;;
+    *)
+        check P2P_NODE_PLATFORM "$P2P_NODE_PLATFORM" "$path_re"
+        [ -r "$P2P_NODE_PLATFORM" ] || die "P2P_NODE_PLATFORM is unreadable"
+        platform_line="  \"platform_file\": \"$P2P_NODE_PLATFORM\","
+        ;;
+esac
+
+# ---- Workspace tools (Go node only, off unless an operator names a Node.js binary).
+mcp_line=""
+if [ -n "${P2P_NODE_MCP_NODE_PATH:-}" ]; then
+    [ "$lang" = go ] || die "P2P_NODE_MCP_NODE_PATH is only supported by the Go node"
+    check P2P_NODE_MCP_NODE_PATH "$P2P_NODE_MCP_NODE_PATH" "$path_re"
+    # SECURITY: an existing executable at an absolute path, never a PATH lookup (CWE-427).
+    [ -f "$P2P_NODE_MCP_NODE_PATH" ] && [ -x "$P2P_NODE_MCP_NODE_PATH" ] || die "P2P_NODE_MCP_NODE_PATH is not an executable file"
+    case "${P2P_NODE_MCP_READ_ONLY:-0}" in
+        0) mcp_ro=false ;;
+        1) mcp_ro=true ;;
+        *) die "P2P_NODE_MCP_READ_ONLY must be 0 or 1" ;;
+    esac
+    mcp_line="  \"mcp_host\": {\"enabled\": true, \"node_path\": \"$P2P_NODE_MCP_NODE_PATH\", \"read_only\": $mcp_ro},"
+elif [ -n "${P2P_NODE_MCP_READ_ONLY:-}" ]; then
+    die "P2P_NODE_MCP_READ_ONLY needs P2P_NODE_MCP_NODE_PATH"
+fi
+
 cfg=/tmp/node.json
 # SECURITY: owner-only config file (it holds no secret, but nothing else needs to read it).
 umask 077
@@ -281,6 +330,8 @@ umask 077
     if [ -n "$cpu_line" ]; then printf '%s\n' "$cpu_line"; fi
     if [ -n "$tls_line" ]; then printf '%s\n' "$tls_line"; fi
     if [ -n "$hw_line" ]; then printf '%s\n' "$hw_line"; fi
+    if [ -n "$platform_line" ]; then printf '%s\n' "$platform_line"; fi
+    if [ -n "$mcp_line" ]; then printf '%s\n' "$mcp_line"; fi
     # SECURITY: the status server stays on loopback inside the container (CWE-668).
     # Last key, so it carries no trailing comma whichever optional lines were written.
     printf '  "status_listen": "127.0.0.1:8081"\n'

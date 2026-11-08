@@ -1,5 +1,33 @@
 # Security log
 
+## 2026-11-08 — Go node: workspace_tool and the fs-workspace toolkit
+- **Type:** hardening (new command designed with these controls)
+- **CVE / CWE / advisory:** none (project code); CWE-22, CWE-59, CWE-367, CWE-250, CWE-526, CWE-94, CWE-494, CWE-400, CWE-1333, CWE-209.
+- **Severity:** no CVSS assigned. This is a new capability: model-written arguments act on files in a workspace on the node.
+- **Affected:** `Go/internal/node/toolhost*.go`, `toolkits.go`, `workspace_tool.go`, `toolkits/fs-workspace/` (new); `config.go`, `node.go`, `workspace_sync.go`, `Go/cmd/p2pnode/main.go`.
+- **What changed:**
+  - The toolkit is embedded in the binary and its manifest is pinned.
+  - The toolkit runs under the Node.js permission model:
+    - it can read only its own folder and `workspace_root`, and write only `workspace_root`;
+    - it cannot start child processes, workers or add-ons;
+    - it gets a minimal environment;
+    - on Linux, it gets an empty network namespace when allowed.
+  - Every path argument is checked by the node and again by the toolkit. Links are never followed.
+  - Messages, calls, time and disk use are bounded.
+  - The node restarts the toolkit when it crashes, with a crash-loop limit.
+  - Results are marked untrusted.
+- **Why it is secure now:** NIST SP 800-53 AC-3, AC-6, SI-7, SI-10, SC-5, SC-7. Engineering controls, not a compliance claim.
+- **Verification:** `go vet ./...` and `go test -race ./...` in `Go/` (`toolhost_test.go`); `node --test` in the toolkit folder; mutation checks; a run inside the hardened container. Details in the root `docs/CHANGELOG.md` of the same date.
+
+## 2026-11-08 — Go node: workspace_delta
+- **Type:** hardening (new command designed with these controls)
+- **CVE / CWE / advisory:** none (project code); CWE-59 and CWE-367 (links and swapped files in the copy), CWE-22 and CWE-178 (names), CWE-345 (the copy must match the signed version), CWE-400 and CWE-770 (limits), CWE-209 (fixed errors).
+- **Severity:** no CVSS assigned. New capability; the risk it addresses is a tool on the node planting a link in the copy so that a delta would read and send a file from outside it.
+- **Affected:** `Go/internal/node/workspace_delta.go` (new), `Go/internal/node/workspace_sync.go`.
+- **What changed:** the signed, policy-checked `workspace_delta` walks only a `prj-` copy whose manifest names the signed version and digest, under the copy's sync lock; links and special files stop it; each file must be the same inode when opened to hash and to upload; limits from the command are capped by the node's own.
+- **Why it is secure now:** NIST SP 800-53 AC-3 (policy), SI-7 (integrity), SI-10 (input validation), SC-5 (bounded work). Engineering controls, not a compliance claim.
+- **Verification:** `go vet ./...` and `go test -race ./...` in `Go/` (`workspace_delta_test.go`); 16 node mutation checks, all caught; local run and a Docker Compose check against the Go gateway (a link in the copy gave `failed_precondition`). Details in the root `docs/CHANGELOG.md` of the same date.
+
 ## 2026-11-08 — Go node: workspace_prune
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (project code); CWE-459 (incomplete cleanup), CWE-22, CWE-362, CWE-770.

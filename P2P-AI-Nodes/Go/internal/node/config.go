@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -38,6 +39,29 @@ type HardwareConfig struct {
 	GPUs     []GPUConfig `json:"gpus"`
 }
 
+// MCPHostConfig configures the workspace tool host (mcp_host, Go node extension; guide
+// docs/features/node-workspace-tools.md). Off by default.
+//
+// SECURITY: the toolkit runs only when an operator turns it on and names an absolute
+// Node.js binary (never a PATH lookup, CWE-427); every limit has a hard range.
+type MCPHostConfig struct {
+	// Enabled starts the fs-workspace toolkit with the node. Default false.
+	Enabled bool `json:"enabled"`
+	// NodePath is the absolute path of the Node.js 22.13+ binary. Required when enabled.
+	NodePath string `json:"node_path"`
+	// ReadOnly refuses every tool that changes a workspace. Default false.
+	ReadOnly bool `json:"read_only"`
+	// CallTimeoutS is the longest a call may run (1-300 s). Default 30.
+	CallTimeoutS int `json:"call_timeout_s"`
+	// MaxConcurrent is the most calls running at once (1-16). Default 4.
+	MaxConcurrent int `json:"max_concurrent"`
+	// MaxOutputBytes caps one result message (65536-8388608). Default 1048576.
+	MaxOutputBytes int `json:"max_output_bytes"`
+	// NetworkIsolation: "auto" (default; an empty network namespace on Linux when the
+	// kernel allows it), "required" (refuse to start without one) or "off".
+	NetworkIsolation string `json:"network_isolation"`
+}
+
 type Config struct {
 	NodeName            string `json:"node_name"`
 	GatewayURL          string `json:"gateway_url"`
@@ -45,7 +69,10 @@ type Config struct {
 	GatewayPublicKeyHex string `json:"gateway_public_key_hex"`
 	IdentityKeyFile     string `json:"identity_key_file"`
 	// EnrollTokenFile names a file holding the gateway enrollment token, sent on hello.
-	EnrollTokenFile string   `json:"enroll_token_file"`
+	EnrollTokenFile string `json:"enroll_token_file"`
+	// PlatformFile names a JSON file holding the capability record v1 (NODE-SPEC section 10,
+	// docs/platform-roadmap.md section 3). Sent as "platform" in capabilities. Optional.
+	PlatformFile    string   `json:"platform_file"`
 	OllamaURL       string   `json:"ollama_url"`
 	Mode            string   `json:"mode"`
 	MaxLoadedModels int      `json:"max_loaded_models"`
@@ -70,6 +97,8 @@ type Config struct {
 	OllamaTLS            TLSConfig      `json:"ollama_tls"`
 	StatusListen         string         `json:"status_listen"`
 	Hardware             HardwareConfig `json:"hardware"`
+	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
+	MCPHost MCPHostConfig `json:"mcp_host"`
 }
 
 var ErrConfig = errors.New("config error")
@@ -80,6 +109,7 @@ func Defaults() Config {
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
+		MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
 	}
 }
 
@@ -156,7 +186,28 @@ func ParseConfig(data []byte) (Config, error) {
 		}
 		c.WorkspaceRoot = filepath.Clean(c.WorkspaceRoot)
 	}
+	if err := validateMCPHost(c.MCPHost); err != nil {
+		return c, err
+	}
 	return c, nil
+}
+
+// validateMCPHost checks the mcp_host block (ranges apply whether or not it is enabled, so
+// turning it on later never meets a surprise).
+func validateMCPHost(m MCPHostConfig) error {
+	switch {
+	case m.CallTimeoutS < 1 || m.CallTimeoutS > 300:
+		return cfgErr("mcp_host.call_timeout_s must be 1-300")
+	case m.MaxConcurrent < 1 || m.MaxConcurrent > 16:
+		return cfgErr("mcp_host.max_concurrent must be 1-16")
+	case m.MaxOutputBytes < 64<<10 || m.MaxOutputBytes > 8<<20:
+		return cfgErr("mcp_host.max_output_bytes must be 65536-8388608")
+	case m.NetworkIsolation != "auto" && m.NetworkIsolation != "required" && m.NetworkIsolation != "off":
+		return cfgErr("mcp_host.network_isolation must be auto, required or off")
+	case m.Enabled && (m.NodePath == "" || !filepath.IsAbs(m.NodePath)):
+		return cfgErr("mcp_host.node_path must be an absolute path when mcp_host is enabled")
+	}
+	return nil
 }
 
 var enrollTokenRe = regexp.MustCompile(`^[\x21-\x7e]{16,512}$`)
@@ -182,6 +233,44 @@ func ReadEnrollToken(path string) (string, error) {
 	return tok, nil
 }
 
+// MaxPlatformBytes bounds the platform_file (NODE-SPEC section 10).
+const MaxPlatformBytes = 16384
+
+// ReadPlatform reads the capability record v1 from path (config platform_file). It returns nil
+// for an empty path.
+//
+// Security: the record is a routing hint the gateway re-validates field by field; the node
+// only checks its shape. The size bound stops a huge file from being read into memory and sent
+// on every capabilities call (CWE-770). Fails closed: a missing, oversized or malformed file is
+// a config error, so the operator sees the mistake at start-up.
+func ReadPlatform(path string) (map[string]any, error) {
+	if path == "" {
+		return nil, nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, cfgErr("cannot read platform_file")
+	}
+	defer f.Close()
+	// SECURITY: read at most one byte more than allowed, so an oversized file is detected
+	// without reading all of it (CWE-770).
+	data, err := io.ReadAll(io.LimitReader(f, MaxPlatformBytes+1))
+	if err != nil {
+		return nil, cfgErr("cannot read platform_file")
+	}
+	if len(data) > MaxPlatformBytes {
+		return nil, cfgErr("platform_file is larger than 16384 bytes")
+	}
+	var rec map[string]any
+	if json.Unmarshal(data, &rec) != nil || rec == nil {
+		return nil, cfgErr("platform_file must hold a JSON object")
+	}
+	if v, ok := rec["capabilities_version"].(float64); !ok || v != 1 {
+		return nil, cfgErr("platform_file capabilities_version must be 1")
+	}
+	return rec, nil
+}
+
 // LoadConfig reads the file (or $P2P_NODE_CONFIG) and resolves a relative key path next to the config.
 func LoadConfig(file string) (Config, error) {
 	if file == "" {
@@ -205,6 +294,9 @@ func LoadConfig(file string) (Config, error) {
 	}
 	if c.EnrollTokenFile != "" && !filepath.IsAbs(c.EnrollTokenFile) {
 		c.EnrollTokenFile = filepath.Join(baseDir, c.EnrollTokenFile)
+	}
+	if c.PlatformFile != "" && !filepath.IsAbs(c.PlatformFile) {
+		c.PlatformFile = filepath.Join(baseDir, c.PlatformFile)
 	}
 	resolveTLSPaths := func(t *TLSConfig) {
 		for _, p := range []*string{&t.CAFile, &t.ClientCertFile, &t.ClientKeyFile} {

@@ -17,6 +17,8 @@ export interface Config {
   nodeTrust: Trust;
   /** GATEWAY_DEFAULT_MIN_TRUST: the lowest node level a key may use when its admin did not set min_trust. */
   defaultMinTrust: Trust;
+  /** Default and cap for the tokens one request may generate (options.ts capOutput; CWE-770). */
+  maxOutputTokens: number;
 }
 
 export function parseClusters(spec: string, apex?: number): [string, number][] {
@@ -46,6 +48,7 @@ export function defaultConfig(): Config {
     rebalanceIntervalSec: 15, nodeTimeoutSec: 300, compressMinBytes: 1024, contextBudgetTokens: 32768,
     allowPrivateNodes: true, modelVramGb: {}, stateFile: "", tlsCert: "", tlsKey: "", allowInsecureHttp: false, metricsToken: "",
     nodeTrust: "trusted", defaultMinTrust: "trusted",
+    maxOutputTokens: 4096,
   };
 }
 
@@ -75,7 +78,7 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     allowPrivateNodes: !["0", "false", "no", "off"].includes(g("ALLOW_PRIVATE_NODES", "true").toLowerCase()),
     modelVramGb: mv, stateFile: g("STATE_FILE"), tlsCert: g("TLS_CERT"), tlsKey: g("TLS_KEY"),
     allowInsecureHttp: ["1", "true", "yes", "on"].includes(g("ALLOW_INSECURE_HTTP", "false").toLowerCase()),
-    metricsToken: g("METRICS_TOKEN"),
+    metricsToken: g("METRICS_TOKEN"), maxOutputTokens: num("MAX_OUTPUT_TOKENS", 4096),
     // Parsed by validateConfig; an unknown value stays as typed so the error names it (fail closed, CWE-20).
     nodeTrust: g("NODE_TRUST", "trusted") as Trust, defaultMinTrust: g("DEFAULT_MIN_TRUST", "trusted") as Trust,
   };
@@ -99,6 +102,7 @@ export function validateConfig(c: Config): void {
   if (!parseTrust(c.defaultMinTrust)) throw new ConfigError("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public");
   if (c.clusters.length < 1 || c.clusters.length > 16) throw new ConfigError("cluster count must be 1..16");
   if (c.maxBodyBytes < 1024) throw new ConfigError("GATEWAY_MAX_BODY_BYTES too small");
+  if (!Number.isInteger(c.maxOutputTokens) || c.maxOutputTokens < 1 || c.maxOutputTokens > 1000000) throw new ConfigError("GATEWAY_MAX_OUTPUT_TOKENS must be 1..1000000");
   if (!!c.tlsCert !== !!c.tlsKey) throw new ConfigError("TLS_CERT and TLS_KEY must be set together");
   if (!c.tlsCert && !c.allowInsecureHttp && !isLoopbackListen(c.listen)) {
     throw new ConfigError("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development");

@@ -270,3 +270,32 @@ def test_hello_carries_enroll_token(env, tmp_path):
     n2.gw.json = spy
     n2.register()
     assert seen == [{"Authorization": "Bearer enroll-token-0123456789"}]
+
+
+def test_platform_file_vectors(env, tmp_path):
+    """platform_file (NODE-SPEC section 10): the shared vectors are accepted or refused exactly
+    like every other node; a valid record is sent as "platform" in capabilities. Security: oversized
+    and malformed files fail closed at start-up (CWE-20, CWE-770)."""
+    gw, ol, n = env
+    vec = json.loads((pathlib.Path(__file__).parents[2] / "spec" / "vectors.json").read_text())["platform_file"]
+    assert vec
+    for i, c in enumerate(vec):
+        p = tmp_path / f"p{i}.json"
+        p.write_text(c["content"], encoding="utf-8")
+        if c["ok"]:
+            assert isinstance(config.read_platform(str(p)), dict), c["name"]
+        else:
+            with pytest.raises(config.ConfigError):
+                config.read_platform(str(p))
+    assert config.read_platform("") is None
+    with pytest.raises(config.ConfigError):
+        config.read_platform(str(tmp_path / "missing"))
+    tf = tmp_path / "true.json"
+    tf.write_text('{"capabilities_version": true}', encoding="utf-8")
+    with pytest.raises(config.ConfigError):
+        config.read_platform(str(tf))  # bool must not pass as 1
+    assert "platform" not in n.capabilities()
+    n2 = Node(dict(n.cfg, platform_file=str(tmp_path / "p0.json"), identity_key_file=str(tmp_path / "k3")), ol)
+    assert n2.capabilities()["platform"]["capabilities_version"] == 1
+    with pytest.raises(config.ConfigError):
+        Node(dict(n.cfg, platform_file=str(tmp_path / "p2.json"), identity_key_file=str(tmp_path / "k4")), ol)

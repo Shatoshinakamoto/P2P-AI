@@ -1,3 +1,89 @@
+## 2026-11-08 — Workspace tools run confined, pinned and supervised on the Go node
+- **Type:** hardening (a new feature designed with these controls)
+- **CVE / CWE / advisory:** CWE-22, CWE-41 and CWE-67 (paths); CWE-59 and CWE-367 (links and swapped files); CWE-200, CWE-250 and CWE-526 (secrets and privileges reachable from the tool process); CWE-94 and CWE-1321 (code injection); CWE-494 (tampered code); CWE-400, CWE-770 and CWE-1333 (exhaustion and ReDoS); CWE-209, CWE-117 and CWE-532 (errors and logs); OWASP LLM01 (prompt injection through tool output). No CVE.
+- **Severity:** not scored. This is a new capability: model-written arguments can now read and change files on a contributor's node.
+- **Affected:** Go node `toolhost.go`, `toolhost_linux.go`, `toolhost_other.go`, `toolkits.go`, `workspace_tool.go` (all new); `config.go`, `node.go`, `workspace_sync.go`, `cmd/p2pnode/main.go`; the toolkit `toolkits/fs-workspace/*.mjs` (new); `deploy/node-native-entrypoint.sh`.
+- **What changed:**
+  - Tools are off unless an operator enables `mcp_host` and names an absolute Node.js binary. The binary's version must be 22.13 or later.
+  - The toolkit code ships inside the node binary and is written 0400 into a fresh 0700 folder. Its protocol version, server name and version, and tool-manifest SHA-256 must match pinned values.
+  - The toolkit process runs under the Node.js permission model:
+    - it can read only its own folder and the workspace root, and write only the workspace root;
+    - it cannot start child processes or workers, or load add-ons;
+    - code generation from strings is off and `__proto__` throws;
+    - it gets a two-variable environment;
+    - on Linux, it gets an empty network namespace when allowed;
+    - it dies with the node.
+  - The node checks every call before the toolkit sees it:
+    - the policy gate;
+    - the pinned tool list and the read-only rule;
+    - the workspace id, and that the workspace folder is not a link;
+    - every path argument, using the workspace-sync rules;
+    - an argument size cap and a deadline cap.
+    It holds the workspace lock while the call runs.
+  - The toolkit checks the arguments again against its schemas. It never follows links, writes atomically, and bounds every read, write, listing, search and delete.
+  - The node supervises the toolkit:
+    - oversized messages, non-text content, and requests from the toolkit are refused;
+    - a crash, a hang or three timeouts in a row restart it;
+    - a crash loop turns tools off.
+  - Results are marked untrusted. Logs carry only tool names, workspace ids, outcomes and durations.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (deny by default, least privilege for the tool process), SI-7 (pinned, embedded code), SI-10 (validation twice), SC-5 and SC-7 (bounded work, no network where the OS allows), AU-3 without sensitive content (AU-9 / CWE-532). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Without a network namespace (Docker with default seccomp, Windows, macOS), the toolkit process could open network connections if its code were changed or exploited. Its own code opens none.
+  - The toolkit runs as the node's user, so the separation from the node's key file rests on the Node.js permission model.
+  - A local user who can write into the workspace root can race intermediate folders.
+  - There are no approvals for write tools until agent runs (slice E). The gateway route itself comes in slice F2.
+- **Dependencies & CVE status:** Node.js 22.13+ is provided by the operator; tests ran with 22.23.4. A live CVE lookup for it was not performed from the cloud session. Check nodejs.org security releases and your OS vendor's errata. There are no npm packages, and the lockfile lists none. The Go standard library only; `go.mod` is unchanged. Run `govulncheck ./...` in `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
+## 2026-11-08 — TypeScript and Rust gateways hardened like Go and Python; unverifiable pulls fail closed
+- **Type:** hardening (and a fix for a fail-open edge case in `/api/pull` in all four gateways)
+- **CVE / CWE / advisory:** CWE-494 (download without integrity check), CWE-636 (not failing securely), CWE-770 (resources without limits), CWE-20, CWE-639 and CWE-204 (allow-lists), CWE-918 (redirects), CWE-400. No CVE.
+- **Severity:** not scored. Before, the TypeScript and Rust gateways listed every model for every key, did not cap output (one request could keep a peer's GPU busy until the 300 s job timeout) and had no allow-lists. In all four gateways, a digest-pinned pull whose model list could not be read back afterwards left an unverified model in the gateway's own Ollama that the next refresh routed; triggering it needs the local Ollama to fail or answer badly at that moment.
+- **Affected:** TypeScript gateway `src/api_routes.ts`, `src/options.ts`, `src/core.ts`, `src/server.ts`, `src/config.ts`, `src/metrics.ts`; Rust gateway `src/server/api_routes.rs`, `src/options.rs`, `src/core.rs`, `src/server.rs`, `src/config.rs`, `src/metrics.rs`; Go `internal/gateway/api_pull.go`; Python `p2p_gateway/api_routes.py`.
+- **What changed:**
+  - TypeScript and Rust: one entitlement check (`mayUse` / `may_use`) for the catalog and every inference API, refused = 404; allow-lists validated on create and on load (a malformed stored list disables the key); generation options checked and output capped by `GATEWAY_MAX_OUTPUT_TOKENS`; node answers bounded and validated; `/api/show` drops `modelfile` and `license`; `/api/pull` admin only, one at a time, logged with the key id.
+  - TypeScript and Rust, with the trust levels from #69: the catalog counts only nodes at or above the key's `min_trust`, and embeddings (which carry user text, like prompts) go only to nodes at or above the required level, with 503 `no_eligible_node` and no fallback. Without this, an embeddings request could have reached a `public` node that a `trusted` key's chat would never use (NIST AC-4, SC-24).
+  - All four: a pull whose digest cannot be read back records the name as rejected for every digest (also its `:latest` form), attempts the delete and answers `digest_unverified`.
+  - Go: the local pull uses `context.WithoutCancel`, so an admin disconnect cannot skip the check. Rust: the pull runs in a spawned task for the same reason, and concurrency slots are drop guards.
+  - Rust: `reqwest::redirect::Policy::none()` on the gateway's client (it followed up to 10 redirects from nodes before); the local Ollama refresh is size-limited.
+- **Why it is secure now:** integrity checks fail closed (NIST SP 800-53 SI-7, CWE-636); deny-by-default entitlement (AC-3, AC-6, OWASP API5:2023); bounded resource use (SC-5, OWASP API4:2023); no redirect following on server-side requests (CWE-918, OWASP API7:2023).
+- **Accepted risks:** a short window remains between Ollama listing a pulled model and the gateway's digest check, in which a rebalance-tick refresh could route it (documented in features/gateway-api-routes.md section 6). Embeddings through attached nodes and Docker runs of the TypeScript and Rust gateways are still open.
+- **Verification:** `npm test` (TypeScript, 43 pass, including a trust-level test), `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` (Rust), `go vet ./... && go test -race ./...` (Go), `python -m unittest discover -s . -t . -p "test_*.py"` (Python, 47 pass); mutation checks listed in the CHANGELOG entry. Dependencies unchanged in all four gateways; live `npm audit`, `cargo audit`, `govulncheck` and `pip-audit` lookups were not run in the cloud session (run them before release).
+
+## 2026-11-08 — Changes from node copies come back only checked, scanned and without silent overwrite
+- **Type:** hardening (new feature designed with these controls)
+- **CVE / CWE / advisory:** CWE-639 (a node writing into another project), CWE-345 (an answer naming files it did not send), CWE-362 (lost updates), CWE-434 (dangerous file types), CWE-59 and CWE-367 (links in the copy), CWE-400 and CWE-770 (disk exhaustion), CWE-459 (received files left behind), CWE-209. No CVE.
+- **Severity:** not scored. New capability: a node is an untrusted contributor's machine, and this is the first path by which it can write into a project.
+- **Affected:** Go gateway `node_workspace_delta.go` (new), `node_workspace.go`, `node_attach.go`, `projects_api.go`; Go node `workspace_delta.go` (new), `workspace_sync.go`.
+- **What changed:**
+  - Uploads need the node's session and a random upload grant (only its hash is stored) that names one peer and one project, ends with the collection, and caps files (2000), bytes (the owner's remaining quota), file size and attempts.
+  - Every upload is hashed and must match its declared digest and length; paths are validated; name and content must pass the upload type allow-list; the owner's quota is checked after storing.
+  - The node's answer may only name files received under that grant, under their upload paths, delete only paths of the copy, and must reproduce the tree digest.
+  - Files are committed only after the malware scanner released them; until then they carry a one-hour expiry and are deleted on any failure, on a conflict and when the project is deleted.
+  - The commit re-checks the editor role and applies only on the copy's version, or on paths unchanged since the copy.
+  - The node never follows links in the copy and re-checks each file's identity when it opens it.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (scoped, per-collection authorization), SI-7 (integrity end to end), SI-3 (malware scan before use), SI-10 (validation of the untrusted answer), SC-5 (bounded work), SI-12 (no lasting leftovers). Engineering controls, not a compliance claim.
+- **Accepted risks:** a gateway crash between clearing the expiry and the commit can leave unreferenced records until an operator purge (never a loss of committed content); conflicts are per path and resolved by hand; a change made while the node uploads is refused or overwritten by the refresh, so collections should run when nothing writes to the copy (agent runs will do so at the end of a run).
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
+## 2026-11-08 — Peer capability records: validated routing hints, never permissions
+- **Type:** hardening (new security-relevant feature)
+- **CVE / CWE / advisory:** CWE-20 (input validation), CWE-345 (unverified claims), CWE-770 (resource limits), CWE-79 / CWE-117 (HTML and log injection), CWE-1333 (ReDoS), CWE-426 (untrusted search path), CWE-94 (code injection through a sourced file), CWE-200 (information exposure). No CVE.
+- **Severity:** not scored. New, additive data path; with no `platform_file` and no `requirements`, behaviour is unchanged.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/platform_caps.go` (new), `node_attach.go`, `core.go`, `server.go`; the five nodes' config and capabilities code; `deploy/probe-platform.sh` (new), `deploy/node-native-entrypoint.sh`, the five `deploy/Dockerfile.node.*`, three Compose files, `deploy/smoke.py`.
+- **What changed:**
+  - Nodes send an optional capability record. Each node reads at most 16384 bytes and refuses anything that is not a v1 JSON object (fail closed at start-up).
+  - The gateway allow-lists every field of the record with anchored RE2 patterns, bounds every list, drops an invalid record whole, logs only the name of the bad field, and labels every record `self_reported`; a node cannot set that label.
+  - Requirements in a chat request use a strict schema (unknown keys refused) and bounded lists. Matching happens before tier planning; no match is a 503, never a fallback to another peer; a node without a record never matches (deny by default).
+  - The listing for ordinary keys has no peer ids, hardware or endpoints; those stay admin-only.
+  - The probe runs a fixed tool list through a fixed `PATH`, with a 5 s limit per tool, parses `/etc/os-release` instead of sourcing it, and prints only values that match the gateway's patterns.
+- **Why it is secure now:** untrusted claims cross the trust boundary only as validated, inert text (ASVS V5.1, NIST SI-10), and they influence routing only, never authorization (NIST AC-3, deny by default); resource use is bounded (NIST SC-5). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Records are self-reported. A dishonest node can claim toolchains it lacks and so receive requests that ask for them; it gains no access, and the request fails on it. `TODO(security)`: probe jobs and signed image manifests (platform roadmap phase 4) to verify claims.
+  - Any API key can see which node names offer which toolchains and models. This is the same class of information as `/v1/models`; run the gateway privately if node names themselves are sensitive.
+- **Verification:** Go gateway tests with hostile records (HTML, newline, shell text in versions, oversized lists, bad digest) and hostile requirements (unknown key, injection text, oversized list); every node's tests run the shared `platform_file` vectors (oversized, non-object, wrong version, string version, invalid JSON); the probe's output is checked by a gateway test; entrypoint refusal of an unreadable or invalid path checked by hand. Docker run on the maintainer's PC pending.
+
 ## 2026-11-08 — Workspace copies removed from nodes that were away; clean gateway shutdown
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-362 (a copy being started is never pruned), CWE-22 (only names workspace sync creates are candidates), CWE-770 (bounded list). No CVE.

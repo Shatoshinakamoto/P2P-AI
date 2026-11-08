@@ -177,3 +177,19 @@ test("real ollama (opt-in)", { skip: !process.env.P2P_REAL_OLLAMA }, async () =>
   assert.ok(await c.alive());
   for (const t of await c.tags()) assert.equal(t.digest.length, 64);
 });
+
+test("platform_file is sent as platform in capabilities", () => env(async (gw, ol, n) => {
+  const { writeFileSync } = await import("node:fs");
+  await n.cycle();
+  assert.equal(gw.capabilities.platform, undefined);
+  const dir = mkdtempSync(path.join(os.tmpdir(), "p2pnode-plat-"));
+  const pf = path.join(dir, "platform.json");
+  writeFileSync(pf, JSON.stringify({ capabilities_version: 1, os: { family: "linux", arch: "amd64" } }));
+  const n2 = new Node({ ...n.cfg, platform_file: pf, identity_key_file: path.join(dir, "k2") });
+  try {
+    await n2.cycle();
+    assert.equal(gw.capabilities.platform.os.family, "linux");
+  } finally { n2.shutdown(); }
+  writeFileSync(pf, '{"capabilities_version": 2}');
+  assert.throws(() => new Node({ ...n.cfg, platform_file: pf, identity_key_file: path.join(dir, "k3") }));
+}));
