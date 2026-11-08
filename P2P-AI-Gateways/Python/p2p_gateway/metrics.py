@@ -30,8 +30,9 @@ DURATION_BUCKETS: Tuple[float, ...] = (0.005, 0.025, 0.1, 0.25, 0.5, 1, 2.5, 5, 
 #: future dynamic code from growing the series set without bound.
 MAX_ERROR_CODES = 64
 
-_INFERENCE = frozenset({"/v1/chat/completions", "/api/chat", "/api/generate"})
-_MODELS = frozenset({"/v1/models", "/api/tags", "/api/version"})
+_INFERENCE = frozenset({"/v1/chat/completions", "/api/chat", "/api/generate", "/v1/completions", "/v1/embeddings",
+                        "/api/embed", "/api/embeddings"})
+_MODELS = frozenset({"/v1/models", "/api/tags", "/api/version", "/api/ps", "/api/show"})
 
 
 def classify_route(path: str) -> str:
@@ -45,9 +46,9 @@ def classify_route(path: str) -> str:
     """
     if path in _INFERENCE:
         return "inference"
-    if path in _MODELS:
+    if path in _MODELS or path.startswith("/v1/models/"):
         return "models"
-    if path.startswith("/v1/admin/"):
+    if path == "/api/pull" or path.startswith("/v1/admin/"):
         return "admin"
     if path.startswith("/v1/nodes/"):
         return "nodes"
