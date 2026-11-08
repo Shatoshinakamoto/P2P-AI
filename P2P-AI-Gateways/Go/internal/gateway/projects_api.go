@@ -294,12 +294,14 @@ func (g *Gateway) deleteProject(w http.ResponseWriter, k *APIKey, id string) *ap
 	if err != nil {
 		return projectErr(err)
 	}
-	// Delete every workspace record of the project (current and snapshot-only ones).
+	// Delete every workspace record of the project (current and snapshot-only ones) in one
+	// pass and one index write.
 	owner := pr.recordOwner()
-	for _, a := range g.AttachmentStore.List(owner) {
-		_ = g.AttachmentStore.Delete(owner, a.ID)
+	n, _, failed := g.AttachmentStore.DeleteOwners(func(o string) bool { return o == owner })
+	if failed > 0 {
+		log.Printf("projects: %d record(s) of deleted project %s could not be removed; an operator purge retries them", failed, id)
 	}
-	log.Printf("projects: key %s deleted project %s", k.ID, id)
+	log.Printf("projects: key %s deleted project %s (%d record(s))", k.ID, id, n)
 	return ok(w, Map{"id": id, "object": "project.deleted", "deleted": true})
 }
 

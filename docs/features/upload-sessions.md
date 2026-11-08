@@ -214,7 +214,7 @@ operator. CVE status: `govulncheck ./...` result recorded in [../SECURITY-LOG.md
 - Completion briefly needs the file's size twice on disk (parts plus assembled file).
 - Chat still reads a referenced file whole and gzips it into the node request, so chat attachments remain bound by
   `GATEWAY_MAX_ATTACHMENT_BYTES`. Large files become useful to nodes with signed file references (design D8).
-- Retention: files stay until deleted; automatic retention is slice H.
+- Retention: files stay until deleted unless `GATEWAY_FILE_RETENTION_SEC` is set ([retention-and-data-deletion.md](retention-and-data-deletion.md)).
 
 ## 7. Troubleshooting
 

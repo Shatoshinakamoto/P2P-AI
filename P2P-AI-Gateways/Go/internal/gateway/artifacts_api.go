@@ -145,7 +145,7 @@ func artifactResponse(a *Attachment) Map {
 // ArtifactInfo is what gateway code knows about a job output when registering it.
 type ArtifactInfo struct {
 	Owner, JobID, PeerID, ModelID, Filename string
-	TTL                                     time.Duration // zero = kept until deleted
+	TTL                                     time.Duration // zero = GATEWAY_ARTIFACT_RETENTION_SEC (kept until deleted when that is 0)
 }
 
 // registerArtifact streams r into the store as a generated artifact. Callers are gateway
@@ -197,7 +197,8 @@ func (g *Gateway) registerArtifact(info ArtifactInfo, r io.Reader) (*Attachment,
 	if g.ownerUsedBytes(info.Owner)+n > g.Cfg.UploadOwnerQuotaBytes {
 		return nil, uploads.ErrQuota
 	}
-	var expires int64
+	// A caller-given lifetime wins; otherwise the configured artifact retention applies.
+	expires := retentionExpiry(g.Cfg.ArtifactRetentionSec)
 	if info.TTL > 0 {
 		expires = time.Now().Add(info.TTL).Unix()
 	}

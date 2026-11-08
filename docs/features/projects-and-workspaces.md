@@ -194,8 +194,9 @@ gives the same guarantee for the accepted names. CVE status as in [upload-sessio
   storage first.
 - **Members are API keys**, not web users. The web app uses one service key for everyone until per-user keys exist
   (MASTER-TODO section 7), so it does not use projects yet.
-- **No ownership transfer**. If the owner key is deleted the project cannot be managed or deleted through the API;
-  an admin must remove `<dir>/projects/<id>.json` and the `project:<id>` records. Planned with key lifecycle work.
+- **Ownership transfer is an operator action**. A project's owner cannot hand it over through the project routes;
+  an operator can, with `POST /v1/admin/projects/{id}/owner`, and can list projects whose owner key was deleted and
+  purge them ([retention-and-data-deletion.md](retention-and-data-deletion.md)).
 - **Quota counts copies**: a workspace record counts against the owner's quota even when it is a hard link of an
   upload that also counts. This overstates disk use, never understates it.
 - **Names with combining marks are refused** (for example Devanagari vowel signs). Supporting them needs full Unicode
