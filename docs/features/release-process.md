@@ -166,6 +166,10 @@ P=ghcr.io/shatoshinakamoto/p2p-ai
 python3 -I scripts/release.py build   --version v1.0.0 --prefix $P
 python3 -I scripts/release.py package --version v1.0.0 --prefix $P
 python3 -I scripts/release.py scan    --version v1.0.0
+# Windows node installer (on a Windows PC, same tag; see commands/build-node-windows.md), then copy
+# dist\v1.0.0\windows\ and dist\v1.0.0\sbom\node-windows.cdx.json into this machine's dist/v1.0.0/:
+#   powershell -ExecutionPolicy Bypass -File P2P-AI-Nodes\Python\packaging\windows\build.ps1 -Version v1.0.0 `
+#     -SignThumbprint <code-signing certificate thumbprint> -TimestampUrl <CA's RFC 3161 URL>
 docker login ghcr.io                             # token with write:packages
 REGISTRY_USERNAME=<user> REGISTRY_PASSWORD=<token> python3 -I scripts/release.py publish --version v1.0.0 --prefix $P
 python3 -I scripts/release.py sign    --version v1.0.0
@@ -174,6 +178,11 @@ python3 -I scripts/release.py verify  --version v1.0.0 --public-key docs/files/r
 
 `publish` is optional: without a registry the release is the `dist/v1.0.0/` folder, and users
 `docker load` the tarballs after verifying them.
+
+The Windows node installer is built on a Windows PC from the same signed tag with
+[`build.ps1`](../commands/build-node-windows.md), which Authenticode-signs it when given a certificate thumbprint.
+Copy its `windows/` folder and `sbom/node-windows.cdx.json` into `dist/v1.0.0/` **before** `sign`, so
+`SHA256SUMS` and its cosign signature cover them ([node-windows-installer.md](node-windows-installer.md)).
 
 Then create the GitHub release for the tag (web UI: Releases, Draft a new release) and upload every
 file of `dist/v1.0.0/` (image tarballs above 2 GiB must be split or published to the registry

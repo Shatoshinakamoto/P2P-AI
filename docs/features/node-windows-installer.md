@@ -42,10 +42,10 @@ Build (on Windows, by `packaging\windows\build.ps1`, see [commands/build-node-wi
 7. Inno Setup builds the installer; it is signed too when a thumbprint is given. A portable `.zip` is also made.
 8. SHA-256 checksums are written.
 
-Output follows the release layout (`docs/features/release-process.md`, from the release work):
+Output follows the release layout of [release-process.md](release-process.md):
 `dist\<version>\windows\P2P-AI-Node-Setup-<version>.exe`, `dist\<version>\windows\P2P-AI-Node-portable-<version>.zip`,
-`dist\<version>\sbom\node-windows.cdx.json`. The release step (`scripts/release.py sign`) then writes
-`dist\<version>\SHA256SUMS` over all of them and signs it with cosign. A stand-alone build also gets
+`dist\<version>\sbom\node-windows.cdx.json`. The release step ([`scripts/release.py sign`](../commands/release.md)) then
+writes `dist\<version>\SHA256SUMS` over all of them and signs it with cosign (`SHA256SUMS.sigstore.json`). A stand-alone build also gets
 `build\node-windows\SHA256SUMS.txt`.
 
 What the installer does on the user's PC:
@@ -94,9 +94,11 @@ Following these controls does not by itself make the system compliant with any s
 Get-FileHash -Algorithm SHA256 .\P2P-AI-Node-Setup-v0.1.0.exe
 Select-String -Path .\SHA256SUMS -Pattern "P2P-AI-Node-Setup-v0.1.0.exe"
 ```
-The two hashes must be identical. For a release, first check that `SHA256SUMS` itself is genuine:
-`python scripts/release.py verify --version v0.1.0 --key cosign.pub` (or `cosign verify-blob --key cosign.pub
---bundle SHA256SUMS.sigstore.json SHA256SUMS`). For a signed build, also check the publisher:
+The two hashes must be identical. For a release, first check that `SHA256SUMS` itself is genuine, with the
+project's public key `release-signing-key.pub` from a trusted place (see [commands/release.md](../commands/release.md)):
+`python -I scripts/release.py verify --version v0.1.0 --dir <download folder> --public-key release-signing-key.pub`,
+or without a checkout `cosign verify-blob --key release-signing-key.pub --bundle SHA256SUMS.sigstore.json
+--insecure-ignore-tlog=true SHA256SUMS`. For a signed build, also check the publisher:
 ```
 Get-AuthenticodeSignature .\P2P-AI-Node-Setup-v0.1.0.exe | Format-List Status, SignerCertificate
 ```

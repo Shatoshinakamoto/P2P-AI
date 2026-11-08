@@ -23,6 +23,8 @@
   `p2pnode.exe` next to it (found by its own path, never PATH). SIGTERM (and SIGBREAK on Windows) stop the node
   before the manager exits. When a second copy is started without a console it shows a message box ("already
   running") instead of exiting silently. The dashboard and sign-in lines are flushed at once.
+- [features/release-process.md](features/release-process.md) section 4.5: build the Windows node installer at the
+  release tag and copy it into `dist/<version>/` before `release.py sign`, so the signed `SHA256SUMS` covers it.
 - [features/node-manager.md](features/node-manager.md), [commands/p2pmanager.md](commands/p2pmanager.md),
   [MASTER-TODO.md](MASTER-TODO.md), [gui-roadmap.md](gui-roadmap.md), REQUIREMENTS_TRACEABILITY R-066, the node
   project's GUI-PLAN, changelog and security log, and the Python node README.

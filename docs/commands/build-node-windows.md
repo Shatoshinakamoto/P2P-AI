@@ -62,8 +62,10 @@ pip `--trusted-host`, `--index-url` overrides, `--no-deps` without hashes; signt
 | `build\node-windows\SHA256SUMS.txt` | SHA-256 of the three files above (`sha256sum` format) |
 | `build\node-windows\dist\P2P-AI-Node\` | The frozen folder (for local testing) |
 | `build\node-windows\THIRD-PARTY-NOTICES.txt` | Also inside the installer and zip |
-`dist\` and `build\` are git-ignored. For a release, run `scripts/release.py sign` afterwards (it writes and signs
-`dist\<Version>\SHA256SUMS`).
+`dist\` and `build\` are git-ignored. For a release, copy `dist\<Version>\windows\` and
+`dist\<Version>\sbom\node-windows.cdx.json` into the release machine's `dist/<Version>/` and run
+[`scripts/release.py sign`](release.md) there; it writes and signs `dist/<Version>/SHA256SUMS` over every file
+([features/release-process.md](../features/release-process.md) section 4.5).
 
 ## Exit codes
 0 success; 1 any failed step (PowerShell prints which). Unsigned builds succeed with a warning.
@@ -86,5 +88,5 @@ Signed release candidate:
 $env:P2P_SIGN_CERT_SHA1 = "<thumbprint of your code-signing certificate>"
 $env:P2P_SIGN_TIMESTAMP_URL = "<your CA's RFC 3161 URL>"
 .\build.ps1 -Version v1.0.0-rc.1
-python scripts\release.py sign --version v1.0.0-rc.1 ...   # see docs/commands/release.md
+python -I scripts\release.py sign --version v1.0.0-rc.1      # needs COSIGN_PASSWORD; see release.md
 ```
