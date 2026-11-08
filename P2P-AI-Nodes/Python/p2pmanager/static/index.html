@@ -2,7 +2,8 @@
 <!--
   P2P-AI Node Manager dashboard page (served by p2pmanager/server.py on loopback only).
   SECURITY: no inline script or style (the server's CSP forbids them, CWE-79); all data is filled in by app.js
-  with textContent, never innerHTML. No forms: this version cannot change anything on the node.
+  with textContent, never innerHTML. Forms are handled by app.js with fetch (CSP form-action 'none' blocks normal
+  submission); every change is a POST carrying the session's CSRF token.
 -->
 <html lang="en">
 <head>
@@ -17,7 +18,16 @@
     <h1>P2P-AI Node</h1>
     <span id="state" class="pill pill-unknown">Checking…</span>
   </header>
+  <p id="notice" class="notice" role="status" hidden></p>
   <main>
+    <section class="card" id="control" aria-labelledby="h-control" hidden>
+      <h2 id="h-control">Node program</h2>
+      <p id="process" class="muted">–</p>
+      <div class="buttons">
+        <button type="button" id="start">Start node</button>
+        <button type="button" id="stop">Stop node</button>
+      </div>
+    </section>
     <section class="card" aria-labelledby="h-node">
       <h2 id="h-node">Node</h2>
       <dl>
@@ -52,6 +62,29 @@
         path only; their contents are never read.</p>
       <p id="config_error" class="error" hidden></p>
       <table><tbody id="config"></tbody></table>
+    </section>
+    <section class="card wide" aria-labelledby="h-edit">
+      <h2 id="h-edit">Change settings</h2>
+      <p class="muted">Only these settings can be changed here. File locations, TLS and the status address stay as
+        they are in the file. Restart the node after saving.</p>
+      <form id="edit" novalidate>
+        <div id="fields" class="fields"></div>
+        <div class="buttons"><button type="submit">Save settings</button></div>
+      </form>
+    </section>
+    <section class="card wide" aria-labelledby="h-token">
+      <h2 id="h-token">Gateway enrollment token</h2>
+      <p class="muted">Paste the token the gateway operator gave you. It is saved in its own file next to the config,
+        readable only by you, and is never shown again.</p>
+      <form id="token_form" novalidate>
+        <label for="token">Token</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" maxlength="512">
+        <div class="buttons"><button type="submit">Save token</button></div>
+      </form>
+    </section>
+    <section class="card wide" id="logs_card" aria-labelledby="h-logs" hidden>
+      <h2 id="h-logs">Node log</h2>
+      <pre id="logs" class="logs mono" tabindex="0"></pre>
     </section>
   </main>
   <footer class="muted">Updated <span id="updated">never</span> · manager <span id="manager_version">–</span></footer>

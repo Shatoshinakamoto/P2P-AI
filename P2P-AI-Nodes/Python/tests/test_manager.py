@@ -244,8 +244,9 @@ def test_static_allow_list_and_methods(mgr):
     assert request(mgr, "GET", "/static/app.js", {"Cookie": c})[0] == 200
     for path in ("/static/../server.py", "/static/index.html", "/static/%2e%2e/server.py", "/static/"):
         assert request(mgr, "GET", path, {"Cookie": c})[0] == 404
-    for method in ("POST", "PUT", "DELETE", "PATCH", "OPTIONS"):
+    for method in ("PUT", "DELETE", "PATCH", "OPTIONS"):
         assert request(mgr, method, "/api/status", {"Cookie": c})[0] == 405
+    assert request(mgr, "POST", "/api/status", {"Cookie": c})[0] == 403  # POST without Origin/CSRF
     url = mgr.login_url()[len(mgr.origin):]
     assert request(mgr, "HEAD", url)[0] == 405  # a HEAD prefetch does not consume the token
     assert request(mgr, "GET", url)[0] == 303
