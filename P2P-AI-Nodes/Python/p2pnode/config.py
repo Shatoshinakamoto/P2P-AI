@@ -8,8 +8,8 @@ HARD_MAX_MODELS = 2
 
 DEFAULTS = {
     "node_name": "", "gateway_url": "", "gateway_id": "", "gateway_public_key_hex": "",
-    "identity_key_file": "node.key", "ollama_url": "http://127.0.0.1:11434", "mode": "PUBLIC",
-    "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "max_context_tokens": 8192,
+    "identity_key_file": "node.key", "enroll_token_file": "", "ollama_url": "http://127.0.0.1:11434", "mode": "PUBLIC",
+    "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "auto_load": False, "max_context_tokens": 8192,
     "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "heartbeat_interval_s": 5.0,
     "rate_limit_per_min": 60, "max_concurrent_jobs": 2, "compress_min_bytes": 1024, "compress_results": True,
     "max_decompressed_bytes": 16 * 1024 * 1024, "max_prompt_bytes": 1024 * 1024,
@@ -46,7 +46,31 @@ def validate(cfg):
         raise ConfigError("heartbeat_interval_s must be > 0")
     if not isinstance(cfg["allowed_models"], list):
         raise ConfigError("allowed_models must be a list")
+    if not isinstance(cfg["auto_load"], bool):
+        raise ConfigError("auto_load must be true or false")
+    if not isinstance(cfg["enroll_token_file"], str):
+        raise ConfigError("enroll_token_file must be a string")
     return cfg
+
+
+def read_enroll_token(path):
+    """Read the gateway enrollment token from ``path`` (config ``enroll_token_file``).
+
+    Returns "" when ``path`` is empty (gateway does not require one, e.g. a local NodeBridge).
+    Security: the token is a secret, so it lives in its own file (for example a Docker secret),
+    never in the JSON config (CWE-798). It must be 16-512 visible ASCII characters, which also
+    keeps it from injecting into the Authorization header (CWE-113). Fails closed.
+    """
+    if not path:
+        return ""
+    try:
+        with open(path, "r", encoding="ascii") as f:
+            tok = f.read().strip()
+    except (OSError, UnicodeDecodeError) as e:
+        raise ConfigError("cannot read enroll_token_file") from e
+    if not 16 <= len(tok) <= 512 or any(not 0x21 <= ord(c) <= 0x7E for c in tok):
+        raise ConfigError("enroll_token_file must contain a 16-512 character token")
+    return tok
 
 
 def parse(text):
@@ -78,4 +102,6 @@ def load(path):
     base = os.path.dirname(os.path.abspath(path))
     if not os.path.isabs(cfg["identity_key_file"]):
         cfg["identity_key_file"] = os.path.join(base, cfg["identity_key_file"])
+    if cfg["enroll_token_file"] and not os.path.isabs(cfg["enroll_token_file"]):
+        cfg["enroll_token_file"] = os.path.join(base, cfg["enroll_token_file"])
     return cfg

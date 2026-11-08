@@ -3,25 +3,32 @@
 Every implementation (Go, Rust, Python, TypeScript) implements exactly this contract.
 Wire protocols it must respect (read-only, owned by other projects):
 `distributed-ai-model-network/protocol/protocol-v0.1.md` and `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`.
-Gatewayâ†”node traffic in this version is HTTP (Ollama-native `/api/chat`), authenticated by enrollment
-token + per-node bearer token and signed with an HMAC (see Â§7). The gRPC/mTLS stream of `control.proto` and
-Ed25519 execution plans are tracked as follow-ups (see `docs/ROADMAP.md`).
+Gateway↔node traffic in this version is HTTP (Ollama-native `/api/chat`), authenticated by enrollment
+token + per-node bearer token and signed with an HMAC (see §7). The gRPC/mTLS stream of `control.proto` and
+Ed25519 execution plans are tracked as follow-ups (see `docs/platform-roadmap.md` and `docs/MASTER-TODO.md`
+in the repository root). The Go reference gateway additionally accepts NODE-SPEC nodes directly
+(`NODE_LISTEN`, below): those nodes connect out to the gateway and receive Ed25519-signed commands, and the gateway
+never calls them.
 
 ## 1. Configuration (environment variables, all prefixed `GATEWAY_`)
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `LISTEN` | `127.0.0.1:8080` | bind address |
-| `ADMIN_KEY` | *required, â‰¥16 chars* | root admin key (unrestricted, never rate limited/metered-capped) |
-| `ENROLL_TOKEN` | empty (registration disabled) | shared secret nodes present to enroll (â‰¥16 chars) |
+| `ADMIN_KEY` | *required, ≥16 chars* | root admin key (unrestricted, never rate limited/metered-capped) |
+| `ENROLL_TOKEN` | empty (registration disabled) | shared secret nodes present to enroll (≥16 chars) |
 | `OLLAMA_URL` | empty | optional built-in local node (real Ollama) |
 | `P2P_ONLY` | `false` | **Go reference gateway:** when `true`, startup rejects any non-empty `OLLAMA_URL`; no gateway-local Ollama node or direct fallback is permitted. The P2P Docker topology enables this; the legacy direct compatibility overlay explicitly disables it. |
+| `NODE_LISTEN` | empty (off) | **Go reference gateway.** Address of the node attachment listener, for example `0.0.0.0:8090`. NODE-SPEC nodes (any of the five languages) connect here directly: `/v1/node/hello`, `/auth`, `/capabilities`, `/heartbeat`, `/events`, `/command_result`, plus `GET /v1/node/identity` (public key) and `GET /health`. It replaces the separate NodeBridge container. Requires `ENROLL_TOKEN` (nodes send it as a bearer token on `hello`) and `NODE_KEY_FILE`; a non-loopback address needs `TLS_CERT`/`TLS_KEY` or `ALLOW_INSECURE_HTTP=true` (dev only). Must differ from `LISTEN`. The `/v1/node/*` routes are never served on `LISTEN`. Attached nodes are replica-local: with `REDIS_URL` each replica routes only to the nodes attached to it. |
+| `NODE_KEY_FILE` | empty | **Go gateway.** Secret. File with the Ed25519 seed (64 hex) that signs node commands; created owner-only (0600) when missing, refused when group/other readable. Same format as NodeBridge's `BRIDGE_KEY_FILE`, so an existing bridge key can be reused. |
+| `NODE_PUBKEY_FILE` | empty | **Go gateway.** Optional file the gateway writes its public key to at start (for example a volume nodes mount read-only). Public; never contains the seed. |
+| `NODE_ALLOWED_PEERS` | empty | **Go gateway.** Optional comma-separated 40-hex peer ids; when set, only these node identities may attach. |
 | `LOCAL_VRAM_GB` | `24` | VRAM advertised for the built-in local node |
-| `CLUSTERS` | `edge:0,mid:16,apex:64` | ordered `name:min_vram_gb` tiers, ascending; **last = apex**. Any count â‰¥1 |
-| `APEX_MIN_VRAM_GB` | unset | overrides the apex tier minimum (e.g. 64â€“96) |
+| `CLUSTERS` | `edge:0,mid:16,apex:64` | ordered `name:min_vram_gb` tiers, ascending; **last = apex**. Any count ≥1 |
+| `APEX_MIN_VRAM_GB` | unset | overrides the apex tier minimum (e.g. 64–96) |
 | `DISTRIBUTED_MODELS` | empty | comma list of model tags served by the 4th (distributed-model) cluster |
 | `ROUTING_MODE` | `climb` | `climb` (lowest fitting tier, escalate on failure) or `tiered` (lower tiers draft, apex synthesizes) |
-| `SIGNING_KEY` | random per start | HMAC key for gatewayâ†’node request signatures |
+| `SIGNING_KEY` | random per start | HMAC key for gateway→node request signatures |
 | `MAX_BODY_BYTES` | `4194304` | request body cap |
 | `IP_RATE_RPS` / `IP_RATE_BURST` | `20` / `40` | pre-auth per-IP token bucket |
 | `KEY_RATE_RPS` / `KEY_RATE_BURST` | `5` / `10` | default per-user-key bucket |
@@ -58,27 +65,27 @@ node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-nod
 |---|---|---|
 | `GET /health` | none | `{"status":"ok","nodes_online":N}` |
 | `GET /admin`, `/admin/app.js` | none (page asks for key) | minimal config GUI |
-| `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip,accelerator?}` (`accelerator` = optional informational `{vendor,backend,name,driver}`; tiering uses `vram_gb` only, never vendor) â†’ 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
-| `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` â†’ `{ok,cluster}` |
+| `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip,accelerator?}` (`accelerator` = optional informational `{vendor,backend,name,driver}`; tiering uses `vram_gb` only, never vendor) → 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
+| `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` → `{ok,cluster}` |
 | `DELETE /v1/nodes/{id}` | node token or admin | deregister |
 | `GET /v1/status` | admin | clusters, distributed, nodes, limits |
 | `POST /v1/admin/rebalance` | admin | `{moved:[{node,from,to}]}` |
-| `POST /v1/admin/keys` Â· `GET /v1/admin/keys` Â· `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once |
+| `POST /v1/admin/keys` · `GET /v1/admin/keys` · `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once |
 | `GET /v1/admin/usage` | admin | per-key usage |
 | `GET /v1/usage` | any key | own usage + cap/remaining |
-| `GET /v1/models` Â· `GET /api/tags` Â· `GET /api/version` | key | OpenAI / Ollama model lists |
+| `GET /v1/models` · `GET /api/tags` · `GET /api/version` | key | OpenAI / Ollama model lists |
 | `POST /v1/chat/completions` | key | OpenAI-compatible, `stream` SSE, `tools`, `tool_calls`, `role:"tool"` |
-| `POST /api/chat` Â· `POST /api/generate` | key | Ollama-compatible, NDJSON streaming, `tools` |
+| `POST /api/chat` · `POST /api/generate` | key | Ollama-compatible, NDJSON streaming, `tools` |
 | `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}` |
 
-Errors: `/v1/*` â†’ `{"error":{"message","type","code"}}`; `/api/*` â†’ `{"error":"msg"}`.
+Errors: `/v1/*` → `{"error":{"message","type","code"}}`; `/api/*` → `{"error":"msg"}`.
 Statuses: 400 bad request, 401 unauthenticated, 403 forbidden, 404, 413 too large, 429 rate/quota/lockout
 (with `Retry-After`), 502 upstream failure, 503 no capacity.
 
 ## 4. Tiered routing
-Nodes are assigned to the highest cluster whose `min_vram_gb` â‰¤ node VRAM (CPU nodes â†’ lowest tier).
+Nodes are assigned to the highest cluster whose `min_vram_gb` ≤ node VRAM (CPU nodes → lowest tier).
 `kind=distributed` nodes form the special 4th cluster. A node may serve a model only if its advertised
-models include it (or list is empty) and its VRAM (RAMÃ—0.8 for CPU) â‰¥ the model estimate
+models include it (or list is empty) and its VRAM (RAM×0.8 for CPU) ≥ the model estimate
 (`params_b*0.6+1` GB parsed from the tag, else 4 GB, `-cloud` tags 0).
 * `climb`: candidates ordered by tier then in-flight load; first success wins; connection/5xx before first byte escalates.
 * `tiered`: each lower tier with an online node receives a *compressed* context and returns short notes
@@ -98,10 +105,10 @@ token caps (UTC month), per-key token bucket and concurrency cap. Admin is unres
 and failed-auth lockout protect against floods.
 
 ## 7. Agentic safety
-Tool *definitions* are validated (â‰¤128 tools, name `^[A-Za-z0-9_.-]{1,64}$`, size-bounded) and forwarded to the model.
+Tool *definitions* are validated (≤128 tools, name `^[A-Za-z0-9_.-]{1,64}$`, size-bounded) and forwarded to the model.
 Tool calls returned by the model are filtered to declared names and returned to the **client**, which executes
 them and sends `role:"tool"` results back. Gateways and contributor nodes never execute tools.
-Gatewayâ†’node requests carry `X-P2P-Gateway`, `X-P2P-Timestamp`, `X-P2P-Nonce`, `X-P2P-Job-Id`,
+Gateway→node requests carry `X-P2P-Gateway`, `X-P2P-Timestamp`, `X-P2P-Nonce`, `X-P2P-Job-Id`,
 `X-P2P-Signature = hex(HMAC-SHA256(SIGNING_KEY, ts + "." + nonce + "." + sha256hex(uncompressed JSON body)))`; client credentials are never forwarded.
 
 ## 8. Streaming status

@@ -1,8 +1,11 @@
-# Containerized DEVELOPMENT/INTEGRATION stack: Go gateway + NodeBridge + Python node + test-only mock Ollama.
-# NOT a public/volunteer-network deployment; CPU only (no GPU). Run from repo root:
+# Containerized DEVELOPMENT/INTEGRATION stack: Go gateway (built-in node attachment) + one node +
+# test-only mock Ollama. NOT a public/volunteer-network deployment; CPU only (no GPU). Run from repo root:
 #   python deploy/generate_env.py
 #   docker compose -f deploy/compose.yml --env-file deploy/.env up --build --wait
 #   docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run --rm smoke
+# NODE_LANG (python, go, rust, typescript, cpp; default python) picks the node implementation.
+# The node calls the gateway's node port (8090) with the enrollment token and proves its own key;
+# the gateway signs every job with its own key, whose public half is shared through gateway_pub.
 name: p2p-ai-integration
 
 x-hardening: &hardening
@@ -31,74 +34,54 @@ services:
   gateway:
     <<: *hardening
     image: p2p-ai/gateway:dev
-    read_only: false
-    build: { context: ., dockerfile: deploy/Dockerfile.gateway }
+    build: { context: .., dockerfile: deploy/Dockerfile.gateway }
     environment:
       # SECURITY: secrets are required (no defaults); gateway itself rejects values < 16 chars.
       GATEWAY_LISTEN: 0.0.0.0:8080
+      GATEWAY_ID: p2p-gateway
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?run python deploy/generate_env.py}
       GATEWAY_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?run python deploy/generate_env.py}
       GATEWAY_SIGNING_KEY: ${GATEWAY_SIGNING_KEY:?run python deploy/generate_env.py}
-      # SECURITY-WARNING: INSECURE - DEV ONLY. Plaintext HTTP on the private compose network; the host port is bound to loopback below. Use GATEWAY_TLS_CERT / GATEWAY_TLS_KEY (docs/TLS.md) for anything reachable from other hosts.
+      # Built-in node attachment. SECURITY: the signing seed is created owner-only on gateway_data;
+      # only the public key is written to gateway_pub for the node.
+      GATEWAY_NODE_LISTEN: 0.0.0.0:8090
+      GATEWAY_NODE_KEY_FILE: /data/gateway-node.key
+      GATEWAY_NODE_PUBKEY_FILE: /pub/gateway_public_key_hex
+      # Only attached nodes serve this stack; the gateway never talks to Ollama itself.
+      GATEWAY_P2P_ONLY: "true"
+      # SECURITY-WARNING: INSECURE - DEV ONLY. Plaintext HTTP on the private compose network; the
+      # API host port is bound to loopback below and the node port is not published. Use
+      # GATEWAY_TLS_CERT / GATEWAY_TLS_KEY (P2P-AI-Gateways/docs/TLS.md) for anything reachable from other hosts.
       GATEWAY_ALLOW_INSECURE_HTTP: "true"
-      GATEWAY_ALLOW_PRIVATE_NODES: "true"
-    cap_add: [CHOWN, SETUID, SETGID]
+      # SECURITY: no HTTP-registered node may use a private address (SSRF guard, CWE-918).
+      GATEWAY_ALLOW_PRIVATE_NODES: "false"
     volumes:
       - gateway_data:/data
+      - gateway_pub:/pub
     ports: ["127.0.0.1:8080:8080"]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
-    restart: unless-stopped
-    networks: [p2p]
-
-
-
-
-  bridge-keygen:
-    <<: *hardening
-    image: p2p-ai/bridge:dev
-    build: { context: .., dockerfile: deploy/Dockerfile.bridge }
-    command: ["python", "bridge_keygen.py"]
-    environment:
-      BRIDGE_KEY_FILE: /keys/bridge.key
-      PUBKEY_OUT: /pub/gateway_public_key_hex
-    volumes: [bridge_key:/keys, bridge_pub:/pub]
-
-  bridge:
-    <<: *hardening
-    image: p2p-ai/bridge:dev
-    depends_on:
-      bridge-keygen: { condition: service_completed_successfully }
-      gateway: { condition: service_healthy }
-    environment:
-      BRIDGE_LISTEN: 0.0.0.0:8090
-      BRIDGE_GATEWAY_URL: http://gateway:8080
-      BRIDGE_ENDPOINT_BASE: http://bridge:8090
-      BRIDGE_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?run python deploy/generate_env.py}
-      BRIDGE_SIGNING_KEY: ${GATEWAY_SIGNING_KEY:?run python deploy/generate_env.py}
-      BRIDGE_KEY_FILE: /keys/bridge.key
-    volumes: [bridge_key:/keys:ro]
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/health', timeout=3)"]
       interval: 3s
       timeout: 4s
       retries: 20
 
   node:
     <<: *hardening
-    image: p2p-ai/node:dev
+    image: p2p-ai/node:${NODE_LANG:-python}
+    build: { context: .., dockerfile: "deploy/Dockerfile.node.${NODE_LANG:-python}" }
     depends_on:
-      bridge: { condition: service_healthy }
+      # The gateway writes its public key before it reports healthy.
+      gateway: { condition: service_healthy }
       mock-ollama: { condition: service_healthy }
     environment:
       P2P_NODE_NAME: compose-node
-      P2P_NODE_GATEWAY_URL: http://bridge:8090
+      P2P_NODE_GATEWAY_URL: http://gateway:8090
       P2P_NODE_GATEWAY_ID: p2p-gateway
-      P2P_NODE_GATEWAY_PUBKEY_FILE: /pub/gateway_public_key_hex
+      P2P_NODE_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
+      # SECURITY: moved by the entrypoint into an owner-only tmpfs file and removed from the node's
+      # environment. A production node mounts it as a secret file (deploy/peer-node).
+      # SECURITY-WARNING: INSECURE - DEV ONLY. `docker inspect` still shows this value (CWE-526).
+      P2P_NODE_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?run python deploy/generate_env.py}
       P2P_NODE_OLLAMA_URL: http://mock-ollama:11434
       P2P_NODE_MODELS: ${P2P_MODEL:-mock-model:1b}
       # The node samples host load as 1-minute loadavg / CPU count. Right after
@@ -107,8 +90,8 @@ services:
       # and shares the host with its own image builds, so it allows full load.
       # Real nodes keep the fail-closed 95% default.
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
-    # only the bridge PUBLIC key is shared with the node; /data holds the node's own identity key
-    volumes: [bridge_pub:/pub:ro, node_data:/data]
+    # Only the gateway's PUBLIC key is shared with the node (read-only); /data holds the node's own identity key.
+    volumes: [gateway_pub:/keys:ro, node_data:/data]
 
   smoke:
     <<: *hardening
@@ -120,12 +103,12 @@ services:
     environment:
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?run python deploy/generate_env.py}
       SMOKE_MODEL: ${P2P_MODEL:-mock-model:1b}
+      SMOKE_NODE_NAME: compose-node
 
 networks:
   p2p: {}
 
 volumes:
-  bridge_key: {}
-  bridge_pub: {}
+  gateway_pub: {}
   node_data: {}
   gateway_data: {}

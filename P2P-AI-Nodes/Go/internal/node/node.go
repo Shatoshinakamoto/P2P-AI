@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -32,17 +34,24 @@ type Node struct {
 	Exec       *Executor
 	Workspaces *WorkspaceManager
 	token      string
+	enroll     string     // gateway enrollment token, sent only on hello (never logged)
 	mu         sync.Mutex // guards token/registered
 	registered bool
 	modelMu    sync.Mutex
-	stop       chan struct{}
-	once       sync.Once
-	srv        *http.Server
-	wg         sync.WaitGroup
+	// autoLoadBusy is set while a background auto-load runs, so each cycle starts at most one.
+	autoLoadBusy atomic.Bool
+	stop         chan struct{}
+	once         sync.Once
+	srv          *http.Server
+	wg           sync.WaitGroup
 }
 
 func NewNode(cfg Config) (*Node, error) {
 	id, err := LoadOrCreateIdentity(cfg.IdentityKeyFile)
+	if err != nil {
+		return nil, err
+	}
+	enrollTok, err := ReadEnrollToken(cfg.EnrollTokenFile)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +75,7 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := &Node{Cfg: cfg, Ident: id, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
+	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
 	return n, nil
 }
@@ -77,6 +86,14 @@ func (n *Node) authHdr() map[string]string {
 	return map[string]string{"Authorization": "Bearer " + n.token}
 }
 
+// helloHdr carries the enrollment token on hello when one is configured.
+func (n *Node) helloHdr() map[string]string {
+	if n.enroll == "" {
+		return nil
+	}
+	return map[string]string{"Authorization": "Bearer " + n.enroll}
+}
+
 func (n *Node) Registered() bool { n.mu.Lock(); defer n.mu.Unlock(); return n.registered }
 
 func (n *Node) Register() error {
@@ -85,7 +102,7 @@ func (n *Node) Register() error {
 		return err
 	}
 	hello, err := n.gw.JSON("POST", "/v1/node/hello", map[string]any{"protocol_version": 1, "client_nonce_hex": hex.EncodeToString(cn),
-		"identity": map[string]any{"peer_id": n.Ident.PeerID, "public_key_hex": hex.EncodeToString(n.Ident.Pub), "key_algorithm": "ed25519"}}, nil)
+		"identity": map[string]any{"peer_id": n.Ident.PeerID, "public_key_hex": hex.EncodeToString(n.Ident.Pub), "key_algorithm": "ed25519"}}, n.helloHdr())
 	if err != nil {
 		return err
 	}
@@ -153,7 +170,9 @@ func (n *Node) Capabilities() map[string]any {
 	recommended := n.Recommended()
 	tags, _ := n.Ol.Tags()
 	modelNames := make([]string, 0, len(tags))
-	for _, t := range tags { modelNames = append(modelNames, t.Name) }
+	for _, t := range tags {
+		modelNames = append(modelNames, t.Name)
+	}
 	for i, g := range n.HW.GPUs {
 		free := g.FreeGB
 		if free == 0 {
@@ -384,6 +403,72 @@ func (n *Node) Reconcile() {
 	}
 }
 
+// AutoLoad loads one installed, allowed model when Ollama reports none loaded (config auto_load).
+//
+// The bridge only routes to models a node reports as loaded (/api/ps). After the provider's
+// Ollama restarts nothing is loaded, so without this the node stays online but unusable until
+// someone warms a model by hand. Candidates are allowed_models in order, or the recommended
+// models when that list is empty; the first one present in /api/tags is loaded. The load runs
+// in a background goroutine (it can take minutes on CPU) so heartbeats are never delayed, and
+// at most one runs at a time.
+//
+// Security: never pulls (allow_pull is not consulted) and only loads a model the operator has
+// both allowed and installed, so a gateway cannot use it to make the node download or run
+// anything new (deny by default, NIST SP 800-53 CM-7). It is skipped when max_loaded_models is
+// 0, so it can never fight Reconcile.
+func (n *Node) AutoLoad() {
+	if !n.Cfg.AutoLoad || min(n.Cfg.MaxLoadedModels, HardMaxModel) < 1 {
+		return
+	}
+	// SECURITY: single-flight guard bounds the work one slow Ollama can cause (CWE-400).
+	if !n.autoLoadBusy.CompareAndSwap(false, true) {
+		return
+	}
+	release := func() { n.autoLoadBusy.Store(false) }
+	if len(n.loaded()) > 0 {
+		release()
+		return
+	}
+	tags, err := n.Ol.Tags()
+	if err != nil {
+		release()
+		return
+	}
+	installed := map[string]bool{}
+	for _, t := range tags {
+		installed[t.Name] = true
+	}
+	candidates := n.Cfg.AllowedModels
+	if len(candidates) == 0 {
+		candidates = n.Recommended()
+	}
+	name := ""
+	for _, c := range candidates {
+		if installed[c] {
+			name = c
+			break
+		}
+	}
+	if name == "" {
+		release()
+		return
+	}
+	n.wg.Add(1)
+	go func() {
+		defer n.wg.Done()
+		defer release()
+		n.modelMu.Lock()
+		defer n.modelMu.Unlock()
+		// A failure is retried on a later cycle; the model name comes from the operator's own
+		// config, so logging it does not echo untrusted input (CWE-117).
+		if err := n.Ol.Load(name); err != nil {
+			fmt.Fprintln(os.Stderr, "auto-load failed:", name)
+			return
+		}
+		fmt.Fprintln(os.Stderr, "auto-loaded", name)
+	}()
+}
+
 // Cycle performs one registration-if-needed + reconcile + heartbeat + command-processing round.
 func (n *Node) Cycle() error {
 	if !n.Registered() {
@@ -392,6 +477,7 @@ func (n *Node) Cycle() error {
 		}
 	}
 	n.Reconcile()
+	n.AutoLoad()
 	resp, err := n.authed("/v1/node/heartbeat", map[string]any{"status": n.workerStatus()})
 	if err != nil {
 		return err

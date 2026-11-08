@@ -34,6 +34,27 @@ test("register and capabilities", () => env(async (gw, ol, n) => {
   assert.equal(gw.heartbeats.length, 1);
 }));
 
+test("auto_load recovers after the provider Ollama restarts", () => env(async (gw, ol, n) => {
+  n.cfg.auto_load = true; n.cfg.allowed_models = ["not-installed:1", "llama3.2:3b"];
+  await n.cycle(); await n.autoLoading;
+  assert.deepEqual([...ol.loaded], ["llama3.2:3b"]);
+  ol.loaded.clear(); // Ollama restarted: nothing loaded
+  await n.cycle(); await n.autoLoading;
+  assert.deepEqual([...ol.loaded], ["llama3.2:3b"]);
+}));
+
+test("auto_load is off by default, never pulls, and needs a model slot", () => env(async (gw, ol, n) => {
+  assert.equal(n.cfg.auto_load, false);
+  await n.cycle(); assert.equal(n.autoLoading, undefined); assert.equal(ol.loaded.size, 0);
+  n.cfg.auto_load = true; n.cfg.allow_pull = true; n.cfg.allowed_models = ["evil-model:1"];
+  await n.cycle(); await n.autoLoading;
+  assert.equal(ol.loaded.size, 0); assert.equal(ol.installed["evil-model:1"], undefined);
+  n.cfg.allowed_models = ["llama3.2:1b"]; n.cfg.max_loaded_models = 0;
+  await n.cycle(); assert.equal(n.autoLoading, undefined); assert.equal(ol.loaded.size, 0);
+  assert.throws(() => parse(JSON.stringify({ node_name: "t", gateway_url: "http://g", gateway_id: "g",
+    gateway_public_key_hex: "0".repeat(64), auto_load: "yes" })), /auto_load/);
+}));
+
 test("gateway identity mismatch refused", () => env(async (gw, ol, n) => {
   gw.gatewayIdReply = "evil";
   await assert.rejects(n.register());

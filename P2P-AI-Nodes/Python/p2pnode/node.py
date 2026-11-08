@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import crypto, hardware, policy as pol
-from .config import HARD_MAX_MODELS, VERSION
+from .config import HARD_MAX_MODELS, VERSION, read_enroll_token
 from .executor import Executor
 from .httpx import Http, HttpError
 from .models import DEFAULT_CATALOG, select_models
@@ -27,6 +27,8 @@ class Node:
         self.gw = Http(cfg["gateway_url"], cfg["tls"])
         self.verifier = crypto.EnvelopeVerifier(cfg["gateway_id"], bytes.fromhex(cfg["gateway_public_key_hex"]))
         self.token = None
+        # Sent only on hello; never logged (CWE-532).
+        self._enroll_token = read_enroll_token(cfg.get("enroll_token_file", ""))
         self.hw = hardware.detect(cfg["hardware"])
         self.executor = Executor(cfg, self.ollama, self.post_event)
         self.pool = ThreadPoolExecutor(max_workers=cfg["max_concurrent_jobs"])
@@ -34,6 +36,8 @@ class Node:
         self.model_lock = threading.Lock()
         self.registered = False
         self.backoff = 1.0
+        # Set while a background auto-load is running, so each heartbeat starts at most one.
+        self._autoload_busy = threading.Event()
 
     # ---- gateway session ----
     def _auth_headers(self):
@@ -44,7 +48,8 @@ class Node:
         hello = self.gw.json("POST", "/v1/node/hello", {
             "protocol_version": 1, "client_nonce_hex": cn.hex(),
             "identity": {"peer_id": self.ident.peer_id, "public_key_hex": self.ident.public_key.hex(),
-                         "key_algorithm": "ed25519"}})
+                         "key_algorithm": "ed25519"}},
+            {"Authorization": "Bearer " + self._enroll_token} if self._enroll_token else None)
         if hello.get("gateway_id") != self.cfg["gateway_id"]:
             raise RuntimeError("gateway identity mismatch")  # SECURITY: refuse unexpected gateway (CWE-345)
         sn = bytes.fromhex(hello["server_nonce_hex"])
@@ -233,24 +238,54 @@ class Node:
                     self.ollama.unload(m["name"])
 
     def auto_load(self):
-        """Load recommended installed models when none are loaded (optional bootstrap)."""
-        if self._loaded():
+        """Load one installed, allowed model when Ollama has none loaded (config ``auto_load``).
+
+        The bridge only routes to models the node reports as *loaded* (``/api/ps``). After the
+        provider's Ollama restarts nothing is loaded, so without this the node stayed online
+        but unusable ("model not loaded on node", HTTP 503) until someone warmed it by hand.
+
+        Picks the first entry of ``allowed_models`` that is installed (``/api/tags``), or the
+        first installed recommended model when ``allowed_models`` is empty. Runs in a
+        background thread so a slow load never delays heartbeats; at most one runs at a time.
+
+        Security: never pulls (no network download, ``allow_pull`` is not consulted) and only
+        loads a model the operator already allowed and installed, so a gateway cannot use it to
+        make the node fetch or run anything new (deny by default, NIST SP 800-53 CM-7).
+        Skipped when ``max_loaded_models`` is 0, so it never fights ``reconcile``.
+        """
+        if min(self.cfg["max_loaded_models"], HARD_MAX_MODELS) < 1:
+            return
+        if self._autoload_busy.is_set() or self._loaded():
             return
         try:
-            tags = {t["name"]: t for t in self.ollama.tags()}
+            installed = {t["name"] for t in self.ollama.tags()}
         except Exception:
             return
-        allowed = set(self.cfg["allowed_models"])
-        for name in self.recommended():
-            if name in tags and (not allowed or name in allowed):
+        candidates = list(self.cfg["allowed_models"]) or self.recommended()
+        name = next((n for n in candidates if n in installed), None)
+        if not name:
+            return
+        self._autoload_busy.set()
+
+        def work():
+            try:
                 with self.model_lock:
                     self.ollama.load(name)
+                log.info("auto-loaded %s", name)
+            except Exception as e:  # logged, retried on a later heartbeat
+                log.warning("auto-load of %s failed: %s", name, e)
+            finally:
+                self._autoload_busy.clear()
+
+        threading.Thread(target=work, name="auto-load", daemon=True).start()
 
     # ---- loop ----
     def cycle(self):
         if not self.registered:
             self.register()
         self.reconcile()
+        if self.cfg["auto_load"]:
+            self.auto_load()
         resp = self._authed("/v1/node/heartbeat", {"status": self.worker_status()})
         for env in (resp.get("commands") or [])[:32]:
             self.handle_envelope(env)

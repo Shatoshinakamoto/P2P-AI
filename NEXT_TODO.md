@@ -1,8 +1,8 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last audited:** 2026-11-04 (PR #34 merged; Compose network-name assertions corrected and unit-tested)
-**Working branch:** `go-reference-hardening-2026-11-04` (Go-first reference sprint; PR #35 network-check fix remains separately pending CI/runtime validation)
+**Last audited:** 2026-11-07 (all 122 Markdown files scanned for goals; the grouped list of every open goal is [docs/MASTER-TODO.md](docs/MASTER-TODO.md)). Earlier audit: 2026-11-04.
+**Working branch:** `claude/project-thread-b9d20m` ([PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37): repairs `main` after the conflicted "Push" commit, first passing real-Ollama Docker run, Go gateway built-in node attachment). GitHub Actions minutes are used up (2026-11-02), so runs are manual on the maintainer's machine.
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **Truth rule:** a checkbox is complete only when code exists, an automated test covers it, the test was actually run on a named environment, and the result/evidence is recorded in `STATUS.md`. A mock, simulation, compile-only check, host test, or single-machine test must never be described as a real multi-machine/GPU/sharded test. Keep partial work as `[~]`, not `[x]`.
@@ -29,18 +29,17 @@ P2P Gateway <---------------------+
 API client -> ingress :8080
 
 P2P Gateway responsibilities: authentication, quotas, scheduling, routing and API compatibility.
+      ^
+      |  node port 8090: the node calls out (enroll, heartbeat, results);
+      |  signed jobs come back on the heartbeat
       |
-      v
-NodeBridge (current protocol adapter; gateway-facing registered endpoint)
-      |
-      v
 P2P Node (outbound authenticated peer, local policy, job executor)
       |
       v
 Provider-local Ollama server (model inference on that provider's CPU/GPU)
 ```
 
-The node owns the connection to its local Ollama server and initiates its connection to the peer control endpoint. The ingress proxy is a fixed-upstream host entry only; it is not part of the P2P compute/control protocol and cannot reach provider networks. The current NodeBridge translates between the outbound NODE-SPEC protocol (Ed25519 identity and signed commands) and the gateway's current registration/HMAC endpoint contract. The bridge registers the peer's endpoint with the gateway; it does not become the inference engine. The gateway sends an inference request to the bridge, the bridge delivers a signed command to the node, the node invokes its configured Ollama instance, and the node streams result events back through the bridge.
+The node owns the connection to its local Ollama server and initiates its connection to the peer control endpoint. The ingress proxy is a fixed-upstream host entry only; it is not part of the P2P compute/control protocol and cannot reach provider networks. Since 2026-11-07 the Go gateway speaks the outbound NODE-SPEC protocol itself (Ed25519 node identity, gateway-signed commands) on its node port (`GATEWAY_NODE_LISTEN`, 8090): the gateway queues a signed command for the node, the node collects it on its next heartbeat, invokes its configured Ollama instance, and streams result events back to the gateway. No Compose file starts NodeBridge any more. NodeBridge, the earlier separate adapter between NODE-SPEC and the gateway's registration/HMAC endpoint contract, remains for the Python, TypeScript and Rust gateways only.
 
 **Mandatory acceptance rules:**
 - Gateway static/direct Ollama registration is disabled in every P2P integration test (`GATEWAY_OLLAMA_URL=`).
@@ -100,7 +99,7 @@ Full requirements and proposed API inventory: `docs/GO_FILE_AGENT_HERMES_API.md`
 **Go gateway completion gates**
 - [ ] Audit every package and route against `P2P-AI-Gateways/SPEC.md`, `docs/universal-architecture.md`, `docs/security-model.md`, `docs/production-readiness.md` and `docs/REQUIREMENTS_TRACEABILITY.md`; map each requirement to Go source, tests and evidence.
 - [~] Go gateway now has `GATEWAY_P2P_ONLY`: startup rejects any non-empty `GATEWAY_OLLAMA_URL`; root P2P Compose enables it and the explicit direct-compatibility overlay disables it. Unit tests added; CI/runtime tests pending. Still prove unavailable peers produce bounded 503 responses and that all gateway ports enforce the same policy before language parity.
-- [ ] Complete native NODE-SPEC peer enrollment/authentication and signed-command lifecycle, or formally retain NodeBridge as a versioned, secured component with explicit compatibility tests. Do not leave two undocumented protocol contracts.
+- [~] Complete native NODE-SPEC peer enrollment/authentication and signed-command lifecycle, or formally retain NodeBridge as a versioned, secured component with explicit compatibility tests. Do not leave two undocumented protocol contracts. **2026-11-07:** the Go gateway implements NODE-SPEC natively on its own node listener (`GATEWAY_NODE_LISTEN`, `node_attach.go`, commit `34121eb`): enrollment token, Ed25519 auth and signed commands, bounded queues, replay cache, failover within the heartbeat timeout. 14 UNIT/COMPONENT tests and an INTEGRATION-LOCAL run with all five real node binaries and a mock Ollama. Docker and real-Ollama runs pending; NodeBridge remains for the other three gateways (see 0.6).
 - [ ] Complete capability/model-digest registry, model placement, worker load/unload, capacity-aware scheduling, queueing, retry/reschedule, health/heartbeat expiry and deterministic cancellation.
 - [ ] Complete OpenAI/Ollama API compatibility, streaming, tool-call round trips (client-executed only), usage metering, per-key/IP quotas, job status and API error semantics.
 - [ ] Complete durable state, Redis multi-replica behavior, key rotation/revocation, safe restart/recovery, migration/versioning and backup/restore tests.
@@ -126,6 +125,20 @@ Full requirements and proposed API inventory: `docs/GO_FILE_AGENT_HERMES_API.md`
 - [ ] Multi-node tests: at least two independent Go nodes with different capabilities/models; scheduler chooses the eligible node, handles overload/offline transitions, and never treats aggregate VRAM as one device.
 - [ ] Docker acceptance on Linux Docker Engine and Windows 11 Docker Desktop, followed by a two-host LAN acceptance run. Preserve sanitized logs, OS/toolchain, commit SHA, model digest and backend.
 - [ ] Update the requirements traceability matrix and production-readiness checklist with source/test/evidence references. Only then start parity sprints for Python, TypeScript, Rust and C++.
+
+### 0.6 Gateway ↔ node connection layout (maintainer decision, 2026-11-07)
+
+Development stack: **gateway, p2p-node, ollama, web** only (PostgreSQL optional and off by default). Production peer node:
+**p2p-node + ollama**, pointed at a remote gateway. The gateway owns the node protocol; there is no bridge container.
+
+- [x] Go gateway built-in node attachment and published public key; `enroll_token_file` in all five nodes (`34121eb`; INTEGRATION-LOCAL, see 0.4).
+- [~] Root Compose without `bridge`/`bridge-keygen`; gateway on 8080 + 8090; key volume mounted at `/keys/gateway_public_key_hex`; gateway back to `cap_drop: ALL`, read-only root filesystem; `deploy/compose.yml` likewise. The enrollment token is a Compose secret file in the peer-node file; the dev stacks pass it as an environment value that the entrypoint moves to an owner-only tmpfs file (dev only). `docker compose config` passes for every profile and node language; the root stack passed the Docker run with all five node languages and `deploy/compose.yml` passed its smoke (9/9) with all five (2026-11-07, see STATUS.md).
+- [~] Peer-node Compose file for a remote gateway: `deploy/peer-node/compose.yml` (node + Ollama only, `https://` required, token as a secret file). Config-validated; not yet run against a remote gateway.
+- [x] One node entrypoint for all five node images (`deploy/node-native-entrypoint.sh`); Docker runner (`--node-lang`), network checker and smoke updated for the new layout. Docker-verified with every image (2026-11-07).
+- [x] DOCKER-INTEGRATION run with each node language: 189 PASS / 0 FAIL for each of the Python, Go, Rust, TypeScript and C++ nodes (python, rust, typescript, cpp on `2d30100`; go on `f8a9305` after the musl regex fix). Windows 11 / Docker Desktop.
+- [ ] MULTI-HOST run (gateway and node on different machines, TLS on the node port).
+- [ ] ADR: port built-in attachment to the Python/TypeScript/Rust gateways or retire NodeBridge.
+- [ ] Design attached nodes across several gateway replicas (attachment state is per replica today).
 
 **Ordering constraint:** finish ordinary Ollama-backed distributed worker inference and all Go reference acceptance gates first. Model sharding / tensor or pipeline parallelism remains a later phase and must use the separate C++ data plane; do not fake it by splitting requests across ordinary Ollama workers.
 
@@ -158,7 +171,7 @@ Full requirements and proposed API inventory: `docs/GO_FILE_AGENT_HERMES_API.md`
 - [ ] Current P2P Docker smoke calls the gateway API directly; it does not prove the browser/web chat route reaches the same P2P node.
 - [~] Current P2P Docker smoke checks online registration and a non-empty completion. Network-isolation probes are now implemented but not run. It still needs stronger request attribution, node-offline/no-fallback tests, Ollama-down tests, and streaming/cancellation assertions.
 - [ ] Current Docker P2P profile exercises the Python node only. It does not test all five node languages in containers.
-- [ ] NodeBridge is a single-process, in-memory stateful protocol adapter; it has no native TLS and currently expects models already loaded in local Ollama (or configured digest-based load support).
+- [ ] NodeBridge is a single-process, in-memory stateful protocol adapter; it has no native TLS (for the Go gateway it is replaced by built-in node attachment, which has native TLS and per-IP limits but is also per replica; see 0.6) and currently expects models already loaded in local Ollama (or configured digest-based load support).
 - [ ] NodeBridge currently advertises only `gpu` or `cpu` kinds (operator profile override notwithstanding); it does not map a real distributed worker into the fourth distributed cluster.
 - [ ] NodeBridge has no durable peer/job/session state or multi-replica coordination; restart/reconnect semantics need explicit tests.
 - [ ] Gateway ↔ bridge ↔ node contract is transitional and duplicated across two protocol shapes. Long-term decision: gateway implements NODE-SPEC natively or a versioned bridge service becomes a supported first-class component. Do not remove bridge until all four gateways and five nodes have an agreed, tested contract.
@@ -177,15 +190,15 @@ Full requirements and proposed API inventory: `docs/GO_FILE_AGENT_HERMES_API.md`
 
 ### P0.1 Network segmentation and bypass prevention
 
-- [~] Replace the shared Compose network with explicit internal networks: `web_control` (web/gateway/ingress), `gateway_bridge` (gateway/NodeBridge), `provider_control` (NodeBridge/node), and `provider_backend` (node/provider-local Ollama). Added separate `direct_ollama`, `model_egress`, and `host_access` networks for legacy direct development, one-shot model downloads, and the ingress proxy. Runtime Docker tests remain pending.
+- [~] Replace the shared Compose network with explicit internal networks: `web_control` (web/gateway/ingress), `gateway_bridge` (gateway/Redis; it carried NodeBridge until 2026-11-07), `provider_control` (gateway node port/node), and `provider_backend` (node/provider-local Ollama). Added separate `direct_ollama`, `model_egress`, and `host_access` networks for legacy direct development, one-shot model downloads, and the ingress proxy. Runtime Docker tests remain pending.
 - [~] Default-deny the gateway's direct Ollama route: removed gateway membership in `direct_ollama`, removed its Ollama dependency, and set `GATEWAY_OLLAMA_URL` empty by default. Legacy direct compatibility is now an explicit `docker-compose.direct.yml` overlay and `direct-ollama` profile. Runtime Compose validation remains pending.
-- [~] Strengthen bypass testing: P2P Docker tests now start a live legacy Ollama canary on `direct_ollama` while provider Ollama runs on `provider_backend`; network probes require gateway, bridge, web, ingress and node to fail to reach the legacy canary, while only the node can reach provider Ollama. Docker execution remains pending.
-- [~] Reconcile bridge call direction: the node initiates NODE-SPEC calls to NodeBridge; the gateway calls the bridge's registered endpoint. The network checker now asserts web→gateway, gateway→bridge, node→bridge, bridge peer registration, and that node cannot bypass the bridge to reach gateway. Runtime tests remain pending.
+- [~] Strengthen bypass testing: P2P Docker tests now start a live legacy Ollama canary on `direct_ollama` while provider Ollama runs on `provider_backend`; network probes require gateway, web, ingress and node to fail to reach the legacy canary, while only the node can reach provider Ollama. Docker execution remains pending.
+- [~] Call direction (bridge-less, 2026-11-07): the node initiates every NODE-SPEC call to the gateway's node port; nothing calls the node. The network checker asserts web→gateway, node→gateway:8090, that the gateway reports the node attached, that the node cannot reach web or resolve ingress, and that web and ingress cannot reach the node. Node probes run in a sidecar in the node's network namespace (the Go, Rust and C++ images have no Python). Runtime tests remain pending.
 - [~] Removed `OLLAMA_URL` from the web service. Add a fail-closed gateway-mode assertion and browser test.
 - [~] The P2P launcher sets `GATEWAY_OLLAMA_URL=` explicitly; the root gateway defaults to empty and is not attached to any Ollama network. Validate this with Compose config and gateway registry inspection.
-- [~] Added `scripts/p2p-network-check.py`: gateway/web/bridge/ingress/node must not reach either the running legacy Ollama canary or provider Ollama; only the node can reach provider Ollama. Web must reach gateway but not bridge; gateway must reach bridge; bridge must see an online peer but must not reach web; node must reach bridge but not gateway; host ports must reach ingress. Run on Docker Desktop and Linux before marking complete.
+- [~] Added `scripts/p2p-network-check.py`: gateway/web/ingress/node must not reach the running legacy Ollama canary; gateway/web/ingress must not reach provider Ollama; only the node can reach provider Ollama. Web must reach the gateway API; the node must reach the gateway's node port and be attached; host ports must reach ingress, and the node protocol must not be served through it (404). Run on Docker Desktop and Linux before marking complete.
 - [~] Fixed Compose network-name normalization: the checker now strips the exact per-run project prefix instead of splitting at the last underscore (which corrupted `provider_backend`, `gateway_bridge`, and other names). Added unit cases for multi-underscore names, foreign network attachments, and similarly prefixed projects; CI runs them. Actual Docker membership verification remains pending.
-- [ ] Add a config-level assertion that the gateway registry has no static Ollama peer and every advertised compute endpoint maps to a live bridge peer.
+- [ ] Add a config-level assertion that the gateway registry has no static Ollama peer and every advertised compute endpoint maps to a live attached node.
 - [~] Gateway/web containers no longer publish host ports. Only fixed-upstream ingress publishes loopback gateway/web ports; verify on Windows 11 Docker Desktop and Linux Docker Engine.
 - [~] Ensure Compose project name, volumes, networks and generated secrets are unique per test run (random project, fresh secret file, Docker-assigned ports; POSIX 0600 and Windows icacls ACL implemented; runtime/ACL validation pending).
 
@@ -197,7 +210,7 @@ Full requirements and proposed API inventory: `docs/GO_FILE_AGENT_HERMES_API.md`
 - [ ] Preflight: Docker Engine/Compose versions, model name, free disk/RAM, selected backend, CPU/GPU visibility, required secrets and ports.
 - [~] Start the legacy Ollama canary and provider-local Ollama on separate isolated networks; wait on both `/api/version` endpoints; pull the exact model only on provider Ollama; verify `/api/tags` digest, warm it and confirm `/api/ps` shows it resident.
 - [ ] Start gateway with static Ollama disabled; assert health and verify no direct Ollama config.
-- [ ] Start NodeBridge; verify health and that bridge public key is exposed only as public data; ensure private key is mounted only into bridge.
+- [~] Gateway node port: verify `/health` on 8090 and that only the public key is exposed (`gateway_pub` volume, `/v1/node/identity`); the private node-signing key stays on the gateway-only `gateway_data` volume (replaces the NodeBridge step, 2026-11-07).
 - [ ] Start the P2P node; verify it can reach its local Ollama and bridge, completes Ed25519 hello/auth, publishes capabilities and model digest, and stays online for several heartbeat intervals.
 - [~] Smoke now requires exactly one online node named docker-live-node and verifies that it advertises the selected model; extend status assertions to model digest, capacity and bridge endpoint, then execute in Docker.
 - [ ] Submit a unique request nonce/marker through gateway; assert the bridge audit/job record, node job event/counter and Ollama request attribution all match the same request/job correlation ID.
@@ -463,9 +476,9 @@ All real profiles must:
 
 - The production provider topology is provider-owned: the P2P node is configured with a provider-local Ollama endpoint and is the only service allowed to reach that endpoint. Gateway and web must not share a network with provider inference services.
 - The web app sends inference only to the gateway (GATEWAY_URL); it must not have OLLAMA_URL, direct provider addresses, or a test-only local fallback in P2P mode.
-- NodeBridge is a protocol adapter, not a compute worker and not an Ollama proxy. It receives authenticated node events and maps gateway inference requests to signed node commands.
+- The gateway's node port (and NodeBridge for the other gateways) is a protocol endpoint, not a compute worker and not an Ollama proxy. It receives authenticated node events and maps gateway inference requests to signed node commands.
 - Keep the current Go gateway as the reference control plane while enforcing API/protocol conformance across Python, TypeScript and Rust gateways. Keep all five node languages as separately tested implementations; a Python Docker test never validates the other node languages.
-- Keep NodeBridge until a versioned, cross-language NODE-SPEC/gateway protocol migration has passed the complete matrix. Any future removal requires a separate ADR and migration window.
+- For the Go gateway the maintainer decided on 2026-11-07 to move NodeBridge's job into the gateway and drop the bridge from Compose (section 0.6). Keep NodeBridge for the Python, TypeScript and Rust gateways until they have built-in attachment or an ADR retires it; retiring it needs the complete matrix to pass first.
 - For true model sharding, gateway issues signed plans and controls leases only. Head/tail workers establish authenticated direct data-plane connections; tensor/activation frames must never transit gateway, web or NodeBridge.
 - First distributed target: two Linux hosts, one GPU each, pipeline parallelism, existing native backend/C++ runtime. CPU/in-process/loopback simulations are stepping stones, not proof of distributed GPU support.
 - Never infer capability from reported aggregate VRAM. Placement uses per-device capacity and reserves. A node independently enforces model digest, assigned layers/device, memory, policy, plan expiry, replay and cancellation.
@@ -479,9 +492,9 @@ All real profiles must:
 - [~] **A4 — Added negative no-node and no-provider-Ollama smoke cases** that require 5xx rather than a direct fallback, followed by service restart, peer re-registration, network checks and a successful recovery inference. Execute on Docker Desktop/Linux and confirm exact failure taxonomy.
 - [~] **A5 — Web-server P2P smoke added:** authenticated session/CSRF, model listing and `/api/chat` now run through the base-only Compose project, followed by gateway restart and a second network-isolation check. Add Playwright/browser automation, streaming/progress and cross-service correlation IDs.
 - [~] **A6 — Make runner secrets, Compose project names and ports per-run isolated**; random project, disposable secrets, POSIX/Windows ACLs, Docker-assigned ports and scoped volume cleanup are implemented; verify Ctrl-C/termination and both host platforms.
-- [ ] **A7 — Run P2P Docker integration on Windows 11 Docker Desktop and Linux Docker Engine**; record results.
-- [ ] **A8 — Obtain the first passing CI Docker P2P integration result** and resolve all failures before marking PR #33 ready.
-- [ ] **A9 — Run each node language against the same real Ollama profile**, first host-based then containerized.
+- [~] **A7 — Run P2P Docker integration on Windows 11 Docker Desktop and Linux Docker Engine**; record results. **Windows 11 / Docker Desktop passed 2026-11-07:** `scripts/p2p.py docker-p2p --model llama3.2:1b`, 201 PASS / 0 FAIL (run 5; DOCKER-INTEGRATION + SECURITY-NEGATIVE, Python node via NodeBridge; see STATUS.md). Linux Docker Engine not run. **Bridge-less layout, 2026-11-07:** 189 PASS / 0 FAIL for each of the Python, Go, Rust, TypeScript and C++ nodes (python, rust, typescript, cpp on `2d30100`; go on `f8a9305` after the musl regex fix).
+- [ ] **A8 — Obtain the first passing CI Docker P2P integration result** and resolve all failures before marking PR #33 ready. Blocked: GitHub Actions minutes are used up (2026-11-02); the manual Windows run (A7) stands in until CI returns.
+- [~] **A9 — Run each node language against the same real Ollama profile**, first host-based then containerized. Containerized done 2026-11-07 on Windows Docker Desktop (189 PASS / 0 FAIL for each of the Python, Go, Rust, TypeScript and C++ nodes (python, rust, typescript, cpp on `2d30100`; go on `f8a9305` after the musl regex fix)); Linux Docker Engine pending.
 - [ ] **A10 — Run gateway × node interoperability matrix and publish conformance report.**
 
 **Do not start distributed sharding implementation until A1–A8 are stable.** The sharded runtime design is already present; first we need a trustworthy provider and orchestration path to attach it to.

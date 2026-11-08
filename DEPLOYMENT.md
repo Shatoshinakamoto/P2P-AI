@@ -4,19 +4,20 @@ How to run P2P-AI (Distributed AI Inference Network) with Docker Compose for dev
 
 > **Status.** P2P-AI is pre-release. The root `docker-compose.yml` is a **development** stack: every port is bound to loopback and the gateway serves plain HTTP inside a private Docker network. Use it to try the system, not to serve users. See [Production checklist](#production-checklist) and [docs/production-readiness.md](docs/production-readiness.md).
 >
-> For the CI-verified component stack (Go gateway, NodeBridge and a Python node, CPU and mock Ollama only), see [`deploy/README.md`](deploy/README.md).
+> For the CI-verified component stack (Go gateway and one node, CPU and mock Ollama only), see [`deploy/README.md`](deploy/README.md). To offer a machine's CPU or GPU to someone else's gateway, see [Run a peer node](#run-a-peer-node).
 
 ## Contents
 1. [Components](#components)
 2. [Quick start (Docker Compose)](#quick-start-docker-compose)
-3. [Running without Docker](#running-without-docker)
-4. [Configuration](#configuration)
-5. [Production checklist](#production-checklist)
-6. [Health checks and logs](#health-checks-and-logs)
-7. [Scaling](#scaling)
-8. [Troubleshooting](#troubleshooting)
-9. [API reference](#api-reference)
-10. [License](#license)
+3. [Run a peer node](#run-a-peer-node)
+4. [Running without Docker](#running-without-docker)
+5. [Configuration](#configuration)
+6. [Production checklist](#production-checklist)
+7. [Health checks and logs](#health-checks-and-logs)
+8. [Scaling](#scaling)
+9. [Troubleshooting](#troubleshooting)
+10. [API reference](#api-reference)
+11. [License](#license)
 
 ## Components
 
@@ -26,8 +27,8 @@ flowchart LR
   I --> W[Web frontend]
   I --> G[Go gateway]
   W -->|gateway API only| G
-  G -->|authenticated control / inference| BR[NodeBridge]
-  BR --> N[P2P node]
+  N[P2P node] -->|calls out to node port 8090: enroll, heartbeat, results| G
+  G -.->|signed jobs, returned on the heartbeat| N
   N -->|provider-local only| O[Provider Ollama]
   N <-->|mTLS / signed stage data, future| T[Other provider node]
   G -.->|control plane only| H[Shard plan coordinator]
@@ -36,28 +37,49 @@ flowchart LR
 | Component | Source | Port | Purpose |
 |---|---|---|---|
 | Web front-end | `p2p-ai-model-network/web` (Next.js 16, Node 22) | 3000 | Accounts, chat, admin pages. Stores users, sessions, keys and usage in **SQLite** (`node:sqlite`) at `DB_PATH`. |
-| Go gateway | `P2P-AI-Gateways/Go` (Go 1.26, standard library only) | 8080 | OpenAI and Ollama compatible API, API keys, rate limits, node registry and routing. |
+| Go gateway | `P2P-AI-Gateways/Go` (Go 1.26, standard library only) | 8080 (API), 8090 (nodes) | OpenAI and Ollama compatible API, API keys, rate limits, node registry and routing. Nodes attach to its node port directly; there is no separate bridge container. |
 | Provider Ollama | `ollama/ollama` image, pinned by digest | private container network | Provider-local model backend. Only its P2P node can reach it; gateway does not have direct network membership. |
 | Redis (optional) | `redis:7-alpine`, pinned by digest | 6379 (container only) | Shared gateway state for several replicas (`GATEWAY_REDIS_URL`). |
-| Nodes | `P2P-AI-Nodes/*` | private provider networks | Provider-owned workers register through NodeBridge; the root real-Ollama profile currently runs the Python reference node. Other language implementations have separate tests. |
+| Nodes | `P2P-AI-Nodes/*` | none (outbound only) | Provider-owned workers in five languages (Python, Go, Rust, TypeScript, C++). Each calls the gateway's node port, proves its own key and runs the gateway's signed jobs on its own Ollama. `NODE_LANG` picks the language. |
 | Stage worker | `distributed-ai-model-network` (`p2p_stage_worker`) | operator's choice | Tail stage of two-node sharded inference over mTLS. See [docs/commands/p2p-stage-worker.md](docs/commands/p2p-stage-worker.md). |
 | Runtime tests | `distributed-ai-model-network/Dockerfile` | none | One-shot C++ runtime test image (`--profile test`). |
 
-There is no PostgreSQL service. The web app has always used SQLite; an unused PostgreSQL container with a required password was removed on 2026-11-02.
+There is no PostgreSQL service. The web app has always used SQLite; an unused PostgreSQL container with a required password was removed on 2026-11-02. Nothing in the stack reads PostgreSQL, so it stays out until a feature needs it.
+
+### How a node joins a gateway, in plain words
+Think of the gateway as a dispatch office and each node as a driver with their own truck (their own Ollama).
+
+1. **The driver phones in.** The node always starts the call: it connects to the gateway's node port (8090). The gateway never calls the node, so a node's machine needs no open port.
+2. **The driver shows the invitation.** The node presents the enrollment token the gateway operator handed out. Without it the gateway hangs up.
+3. **The driver proves who they are.** The node signs a challenge with its own private key. Its peer id comes from that key, so nobody else can pretend to be that node.
+4. **The driver checks the dispatcher's stamp.** Every job the gateway sends is signed with the gateway's private key. The node has the matching public key (`gateway_public_key_hex`) and refuses any job whose signature, gateway id, expiry or one-time number is wrong.
+5. **Work flows.** On every heartbeat the node asks for work, runs the job on its own Ollama, and sends the answer back.
+
+In the development stack the gateway writes its public key into the `gateway_pub` volume, and the node mounts that volume read-only at `/keys`. The gateway's private key stays on the gateway's own `gateway_data` volume. On another machine the operator gives the public key file out by hand, or the node owner reads it from `GET https://<gateway>:8090/v1/node/identity` and compares it with the file they were given.
 
 ## Quick start (Docker Compose)
 
 Requirements: Docker Engine 24+ (or Docker Desktop) with Compose v2.17+, about 8 GB of RAM, and disk space for one Ollama model.
 
 ### 1. Run the canonical P2P integration
-The recommended development test creates a unique isolated Docker project, fresh per-run secrets, a legacy Ollama canary on a separate network, a provider Ollama, Go gateway, NodeBridge and Python node. The gateway has no direct Ollama network membership:
+The recommended development test creates a unique isolated Docker project, fresh per-run secrets, a legacy Ollama canary on a separate network, a provider Ollama, the Go gateway, the web front end and one node. The gateway has no direct Ollama network membership:
 
 ```bash
-python scripts/p2p.py docker-p2p --model llama3.2:1b   # Windows 11
-bash scripts/p2p.sh docker-p2p --model llama3.2:1b     # Linux/macOS
+python scripts/p2p.py docker-p2p --model llama3.2:1b                   # Windows 11, Python node
+python scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang go    # any of python, go, rust, typescript, cpp
+bash scripts/p2p.sh docker-p2p --model llama3.2:1b --node-lang rust    # Linux/macOS
 ```
 
-This proves the API request path through the P2P node. Browser chat through the P2P route and the other node-language containers remain separate TODOs.
+This proves the API and web chat paths through the P2P node, and the network isolation around it. A real browser test remains a separate TODO. Every option and check: [docs/commands/p2p-docker-smoke.md](docs/commands/p2p-docker-smoke.md).
+
+To run the same layout yourself (gateway, web, one node and its provider Ollama):
+```bash
+export GATEWAY_ADMIN_KEY=... GATEWAY_ENROLL_TOKEN=... GATEWAY_SIGNING_KEY=... OLLAMA_MODEL=llama3.2:1b
+docker compose --profile p2p-node up --build --wait -d p2p-ollama            # provider Ollama, internal network only
+docker compose --profile p2p-node run --rm p2p-model-init                     # download and warm the model once
+NODE_LANG=go docker compose --profile p2p-node up --build --wait -d gateway web p2p-node ingress
+docker compose exec gateway wget -q -O - http://127.0.0.1:8090/health         # {"status":"ok","nodes":1}
+```
 
 ### 2. Legacy direct compatibility stack (not P2P)
 The wrapper scripts below retain the old direct gateway-to-Ollama path for compatibility testing only:
@@ -104,11 +126,25 @@ Open http://127.0.0.1:3000 and sign in with the admin you created.
 
 For a full end-to-end check (authentication, chat through the gateway and the web, CSRF, and that gateway keys survive a restart), run `python3 -I scripts/compose-smoke.py` against the legacy direct overlay. It recreates the web container and restarts the gateway, so use it on a development stack. See [docs/commands/compose-smoke.md](docs/commands/compose-smoke.md). CI runs it on every change.
 
+## Run a peer node
+A peer node is how someone offers their machine's CPU or GPU to a gateway that runs elsewhere. It runs only two containers, `ollama` and `p2p-node`, from [`deploy/peer-node/compose.yml`](deploy/peer-node/compose.yml). No gateway, web or database runs on that machine, and no port is opened on it.
+
+The gateway operator hands out three things: the node address (`https://<host>:8090`), the public key file `gateway_public_key_hex` (not secret) and an enrollment token (secret). Then:
+```bash
+cd deploy/peer-node
+cp .env.example .env                       # set NODE_LANG, P2P_NODE_NAME, P2P_GATEWAY_NODE_URL, P2P_GATEWAY_ID, P2P_NODE_MODELS
+mkdir -p gateway secrets && cp /path/from/operator/gateway_public_key_hex gateway/
+printf '%s\n' '<token>' > secrets/enroll_token && chmod 600 secrets/enroll_token
+docker compose --profile init run --rm model-init
+docker compose up -d --build
+```
+The peer node refuses any `http://` gateway address and reads the token from a Compose secret file, not the environment. On the gateway side the node port must be served over TLS (`GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY`) and published to the networks the nodes come from; the development compose file does neither. Full reference: [docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md).
+
 ## Running without Docker
 
 | Component | Commands | Reference |
 |---|---|---|
-| Go gateway | `cd P2P-AI-Gateways/Go && go build -o gateway ./cmd/gateway`, then set `GATEWAY_ADMIN_KEY` and `GATEWAY_OLLAMA_URL` and run `./gateway` | [P2P-AI-Gateways/Go/README.md](P2P-AI-Gateways/Go/README.md), [SPEC.md](P2P-AI-Gateways/SPEC.md) |
+| Go gateway | `cd P2P-AI-Gateways/Go && go build -o gateway ./cmd/gateway`, then set `GATEWAY_ADMIN_KEY` and either `GATEWAY_OLLAMA_URL` (direct) or `GATEWAY_NODE_LISTEN`, `GATEWAY_NODE_KEY_FILE` and `GATEWAY_ENROLL_TOKEN` (nodes attach), and run `./gateway` | [P2P-AI-Gateways/Go/README.md](P2P-AI-Gateways/Go/README.md), [SPEC.md](P2P-AI-Gateways/SPEC.md) |
 | Web front-end | `cd p2p-ai-model-network/web && npm ci && cp .env.example .env && npm run dev` | [web README](p2p-ai-model-network/web/README.md) |
 | Ollama | install from ollama.com, `ollama serve`, `ollama pull llama3.2:1b` | https://ollama.com |
 | Nodes | per language | [P2P-AI-Nodes/README.md](P2P-AI-Nodes/README.md), [docs/tutorials-quickstart.md](docs/tutorials-quickstart.md) |
@@ -118,7 +154,7 @@ The legacy `p2p-ai-model-network/gateway` does not compile and is not supported.
 
 ## Configuration
 
-* **Compose file:** every service, variable and security setting is documented in [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md).
+* **Compose file:** every service, variable and security setting is documented in [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md). The peer-node file: [docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md). The node image entrypoint and its `P2P_NODE_*` variables: [docs/commands/node-entrypoint.md](docs/commands/node-entrypoint.md).
 * **Gateway:** `GATEWAY_*` variables, listed in [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md) and `P2P-AI-Gateways/.env.example`. Native TLS: [P2P-AI-Gateways/docs/TLS.md](P2P-AI-Gateways/docs/TLS.md). Shared state: [docs/features/gateway-shared-state.md](docs/features/gateway-shared-state.md).
 * **Web front-end** (read in `p2p-ai-model-network/web/src/lib/config.ts`):
 
@@ -146,19 +182,22 @@ Secrets (`GATEWAY_*_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWA
 ## Production checklist
 None of these are done by the development compose file. Formal compliance (NIST, STIG, CIS) needs an assessment; this list is engineering guidance.
 
-1. **TLS everywhere off the host.** Give the gateway a certificate (`GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY`) or terminate TLS at a reverse proxy, and remove `GATEWAY_ALLOW_INSECURE_HTTP`. Put the web app behind an HTTPS reverse proxy and set `TRUST_PROXY=true` only there. Nodes should use `https://` gateway URLs with CA or pin settings. Use `rediss://` for Redis on any other network.
+1. **TLS everywhere off the host.** Give the gateway a certificate (`GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY`; it covers the node port 8090 too) or terminate TLS at a reverse proxy, and remove `GATEWAY_ALLOW_INSECURE_HTTP`. The gateway refuses a non-loopback node listener without TLS unless that flag is set. Put the web app behind an HTTPS reverse proxy and set `TRUST_PROXY=true` only there. Nodes use `https://` gateway URLs (`P2P_NODE_REQUIRE_HTTPS=1`, which the peer-node file sets) with CA or pin settings. Use `rediss://` for Redis on any other network.
 2. **Secrets from a manager** (Vault, Kubernetes or OpenShift Secrets with encryption at rest), rotated, at least 16 random characters. Never reuse the development secrets created by `scripts/dev-stack`.
-3. **No private node addresses** unless your nodes really live on a private network: set `GATEWAY_ALLOW_PRIVATE_NODES=false` (the default is `true`) so a registering node cannot point the gateway at loopback or RFC 1918 services (SSRF, CWE-918). Link-local and cloud metadata addresses are always blocked.
-4. **Images pinned by digest**, scanned by trivy in CI, and rebuilt when Dependabot proposes base-image updates.
-5. **Least privilege.** Containers run as non-root with no capabilities and `no-new-privileges`. Keep the gateway's read-only root filesystem.
-6. **Backups** of the `web_data` volume (SQLite), the `gateway_data` volume (gateway API key digests and usage) and, if used, Redis. Test restores.
-7. **Monitoring** of `/health`, `/api/health`, the gateway's `/metrics` (with its own `GATEWAY_METRICS_TOKEN`), and the security events in the logs (failed logins, rejected keys, `handshake_failed` and `session_rejected` from stage workers).
+3. **No private node addresses** unless your nodes really live on a private network: set `GATEWAY_ALLOW_PRIVATE_NODES=false` (the gateway's default is `true`; the development compose files already set `false`, except the legacy direct overlay) so a node registering over HTTP cannot point the gateway at loopback or RFC 1918 services (SSRF, CWE-918). Nodes on the node port are never called back, so they are not affected. Link-local and cloud metadata addresses are always blocked.
+4. **Enrollment token as a file.** Give peer nodes the token as a secret file (`P2P_NODE_ENROLL_TOKEN_FILE`), never as an environment value, and rotate it by changing `GATEWAY_ENROLL_TOKEN`. Optionally pin which nodes may attach with `GATEWAY_NODE_ALLOWED_PEERS`.
+5. **Images pinned by digest**, scanned by trivy in CI, and rebuilt when Dependabot proposes base-image updates.
+6. **Least privilege.** Containers run as non-root with no capabilities and `no-new-privileges`. Keep the gateway's read-only root filesystem.
+7. **Backups** of the `web_data` volume (SQLite), the `gateway_data` volume (gateway API key digests, usage and the gateway's node-signing key) and, if used, Redis. Test restores. Losing the node-signing key means every node needs the new public key.
+8. **Monitoring** of `/health`, `/api/health`, the gateway's `/metrics` (with its own `GATEWAY_METRICS_TOKEN`), and the security events in the logs (failed logins, rejected keys, `handshake_failed` and `session_rejected` from stage workers).
 
 ## Health checks and logs
 
 | Endpoint | Service | Meaning |
 |---|---|---|
 | `GET /health` | gateway | Process is up. |
+| `GET /health` on port 8090 | gateway node port | `{"status":"ok","nodes":N}`: how many nodes are attached. Not published to the host in development; use `docker compose exec gateway wget -q -O - http://127.0.0.1:8090/health`. |
+| `GET /v1/node/identity` on port 8090 | gateway node port | `gateway_id` and `gateway_public_key_hex`, public. |
 | `GET /api/health` | web | 200 `{"status":"ok"}` when the SQLite database answers, 503 otherwise. |
 | `ollama list` (container check) | ollama | Ollama answers. |
 | `GET /metrics` | gateway | Prometheus metrics (requests, errors, latency, load, nodes, authentication failures). Only when `GATEWAY_METRICS_TOKEN` is set, and only with that token. See [docs/features/gateway-metrics.md](docs/features/gateway-metrics.md). |
@@ -168,7 +207,7 @@ Logs go to stdout and stderr. `docker compose logs -f gateway web ollama` follow
 ## Scaling
 * **Gateway:** run several replicas behind a load balancer with `GATEWAY_REDIS_URL` set. Rate limits, usage, API keys, the node registry, job status and per-key concurrency limits are shared. The global concurrency limit (`GATEWAY_MAX_CONCURRENT_GLOBAL`) stays per replica, because it protects each replica's own resources.
 * **Web front-end:** one instance. SQLite on a local volume does not support several writers on different hosts.
-* **Compute:** add nodes. Sharded inference across two machines uses the C++ runtime and `p2p_stage_worker`. It is not yet wired into the gateway's live path (NEXT_TODO.md P1).
+* **Compute:** add nodes: another `p2p-node` service, or a [peer node](#run-a-peer-node) on another machine. An attached node is held by the one gateway replica it connected to; several replicas behind one node address are not supported yet. Sharded inference across two machines uses the C++ runtime and `p2p_stage_worker`. It is not yet wired into the gateway's live path (NEXT_TODO.md P1).
 
 ## Troubleshooting
 
@@ -179,7 +218,9 @@ Logs go to stdout and stderr. `docker compose logs -f gateway web ollama` follow
 | Cannot sign in to the web app | No admin exists yet. See [step 2](#2-create-the-first-web-admin). Check `docker compose logs web` for `[bootstrap]` messages. |
 | Web app shows `Gateway returned 401` | Set `WEB_GATEWAY_API_KEY` ([step 3](#3-connect-the-web-app-to-the-gateway-optional)). If it worked before a gateway restart, the key was not persisted: check `docker compose logs gateway` for `saving GATEWAY_STATE_FILE failed`. |
 | Gateway exits with `startup error: state file (GATEWAY_STATE_FILE)` | The file on `gateway_data` exists but is not valid JSON or cannot be read. The gateway refuses to start rather than lose the keys. Restore it from a backup, or move it aside to start with no keys. |
-| Chat returns no model | Run the `ollama-model-init` step, or `docker compose exec ollama ollama pull <model>`. |
+| Chat returns no model | Run the `ollama-model-init` step (P2P layout: `docker compose --profile p2p-node run --rm p2p-model-init`), or `docker compose exec ollama ollama pull <model>`. |
+| Node port `/health` shows `"nodes":0` | `docker compose logs p2p-node gateway`. `hello refused (bad enrollment token)` means the node's token differs from `GATEWAY_ENROLL_TOKEN`; a missing public key means the gateway had not written `gateway_pub` yet (restart the node). |
+| Node exits with code 2 at start | A `P2P_NODE_*` value is missing or invalid; the message names it. See [docs/commands/node-entrypoint.md](docs/commands/node-entrypoint.md). |
 | Web data or gateway keys lost after `down` | `docker compose down -v` deletes volumes, including `web_data` and `gateway_data`. Use `down` without `-v`. |
 
 ## API reference

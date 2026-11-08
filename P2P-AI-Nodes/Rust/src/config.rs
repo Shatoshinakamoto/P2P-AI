@@ -13,11 +13,15 @@ pub struct Config {
     pub gateway_id: String,
     pub gateway_public_key_hex: String,
     pub identity_key_file: PathBuf,
+    /// File holding the gateway enrollment token (sent on hello); empty = none.
+    pub enroll_token_file: PathBuf,
     pub ollama_url: String,
     pub mode: String,
     pub max_loaded_models: usize,
     pub allowed_models: Vec<String>,
     pub allow_pull: bool,
+    /// Re-load one allowed, already-installed model when Ollama has none loaded (never pulls).
+    pub auto_load: bool,
     pub max_context_tokens: f64,
     pub max_gpu_util_pct: f64,
     pub max_cpu_util_pct: f64,
@@ -90,6 +94,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         gateway_id: s(&v, "gateway_id", "")?,
         gateway_public_key_hex: s(&v, "gateway_public_key_hex", "")?.to_lowercase(),
         identity_key_file: PathBuf::from(s(&v, "identity_key_file", "node.key")?),
+        enroll_token_file: PathBuf::from(s(&v, "enroll_token_file", "")?),
         ollama_url: s(&v, "ollama_url", "http://127.0.0.1:11434")?,
         mode: s(&v, "mode", "PUBLIC")?,
         max_loaded_models: f(&v, "max_loaded_models", 2.0)?.max(-1.0) as i64 as usize,
@@ -102,6 +107,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
             _ => return Err("allowed_models must be a list".into()),
         },
         allow_pull: b(&v, "allow_pull", false)?,
+        auto_load: b(&v, "auto_load", false)?,
         max_context_tokens: f(&v, "max_context_tokens", 8192.0)?,
         max_gpu_util_pct: f(&v, "max_gpu_util_pct", 95.0)?,
         max_cpu_util_pct: f(&v, "max_cpu_util_pct", 95.0)?,
@@ -179,6 +185,24 @@ pub fn parse(text: &str) -> Result<Config, String> {
     Ok(c)
 }
 
+/// Reads the gateway enrollment token from `path` (config `enroll_token_file`); "" when empty.
+///
+/// Security: the token is a secret, so it lives in its own file (e.g. a Docker secret), never in
+/// the JSON config (CWE-798). It must be 16-512 visible ASCII characters, which also keeps it out
+/// of header injection (CWE-113). Fails closed.
+pub fn read_enroll_token(path: &Path) -> Result<String, String> {
+    if path.as_os_str().is_empty() {
+        return Ok(String::new());
+    }
+    let text =
+        std::fs::read_to_string(path).map_err(|_| "cannot read enroll_token_file".to_string())?;
+    let tok = text.trim();
+    if !(16..=512).contains(&tok.len()) || !tok.bytes().all(|b| (0x21..=0x7e).contains(&b)) {
+        return Err("enroll_token_file must contain a 16-512 character token".into());
+    }
+    Ok(tok.to_string())
+}
+
 pub fn load(file: Option<&str>) -> Result<Config, String> {
     let p = match file {
         Some(p) if !p.is_empty() => p.to_string(),
@@ -194,6 +218,14 @@ pub fn load(file: Option<&str>) -> Result<Config, String> {
             .and_then(|x| x.parent().map(|y| y.to_path_buf()))
             .unwrap_or_default();
         c.identity_key_file = base.join(&c.identity_key_file);
+    }
+    if !c.enroll_token_file.as_os_str().is_empty() && !c.enroll_token_file.is_absolute() {
+        let base = Path::new(&p)
+            .canonicalize()
+            .ok()
+            .and_then(|x| x.parent().map(|y| y.to_path_buf()))
+            .unwrap_or_default();
+        c.enroll_token_file = base.join(&c.enroll_token_file);
     }
     Ok(c)
 }

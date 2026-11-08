@@ -23,23 +23,6 @@ type Cluster struct {
 
 // Config holds all gateway settings (GATEWAY_* env vars).
 type Config struct {
-<<<<<<< Updated upstream
-	Listen, AdminKey, EnrollToken, OllamaURL, SigningKey, StateFile, TLSCert, TLSKey string
-	LocalVRAMGB                                                                      float64
-	Clusters                                                                         []Cluster
-	DistributedModels                                                                []string
-	RoutingMode                                                                      string
-	MaxBodyBytes                                                                     int64
-	IPRateRPS, IPRateBurst, KeyRateRPS, KeyRateBurst                                 float64
-	MaxConcurrentPerKey, MaxConcurrentGlobal, AuthFailLimit                          int
-	DefaultMonthlyTokens                                                             int64
-	HeartbeatTimeoutSec, RebalanceIntervalSec, NodeTimeoutSec                        float64
-	CompressMinBytes, ContextBudgetTokens                                            int
-	AllowPrivateNodes                                                                bool
-	AllowInsecureHTTP                                                                bool
-	P2POnly                                                                          bool
-	ModelVRAMGB                                                                      map[string]float64
-=======
 	Listen, GatewayID, AdminKey, EnrollToken, OllamaURL, SigningKey, StateFile, TLSCert, TLSKey string
 	LocalVRAMGB                                                                                 float64
 	Clusters                                                                                    []Cluster
@@ -53,11 +36,19 @@ type Config struct {
 	CompressMinBytes, ContextBudgetTokens                                                       int
 	AllowPrivateNodes                                                                           bool
 	AllowInsecureHTTP                                                                           bool
-	MaxAttachmentBytes                                                                          int64
-	AttachmentDir                                                                               string
-	WorkspaceDir                                                                                string
-	ModelVRAMGB                                                                                 map[string]float64
->>>>>>> Stashed changes
+	P2POnly                                                                                     bool
+	// NodeListen (GATEWAY_NODE_LISTEN, e.g. 0.0.0.0:8090) turns on the node attachment
+	// listener (node_attach.go): NODE-SPEC nodes connect to it directly. Empty = off.
+	// NodeKeyFile (GATEWAY_NODE_KEY_FILE) holds the private Ed25519 seed that signs node
+	// commands (created 0600 if missing). NodePubKeyFile (GATEWAY_NODE_PUBKEY_FILE, optional)
+	// receives the public key for nodes. NodeAllowedPeers (GATEWAY_NODE_ALLOWED_PEERS,
+	// optional, comma-separated 40-hex peer ids) restricts which node identities may attach.
+	NodeListen, NodeKeyFile, NodePubKeyFile string
+	NodeAllowedPeers                        []string
+	MaxAttachmentBytes                      int64
+	AttachmentDir                           string
+	WorkspaceDir                            string
+	ModelVRAMGB                             map[string]float64
 	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
 	// usage and API keys across replicas; empty = single-replica, in-process state.
 	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
@@ -197,6 +188,12 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.P2POnly = true
 	}
+	c.NodeListen, c.NodeKeyFile, c.NodePubKeyFile = g("NODE_LISTEN", ""), g("NODE_KEY_FILE", ""), g("NODE_PUBKEY_FILE", "")
+	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
+		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
+			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
+		}
+	}
 	if mv := g("MODEL_VRAM_GB", ""); mv != "" {
 		if err := json.Unmarshal([]byte(mv), &c.ModelVRAMGB); err != nil {
 			return c, errors.New("GATEWAY_MODEL_VRAM_GB must be JSON")
@@ -237,16 +234,40 @@ func (c *Config) Validate() error {
 		return errors.New("GATEWAY_MAX_BODY_BYTES too small")
 	case (c.TLSCert == "") != (c.TLSKey == ""):
 		return errors.New("TLS_CERT and TLS_KEY must be set together")
-	case c.TLSCert != "":
-		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
-			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
-		}
 	case c.MaxAttachmentBytes < 1024:
 		return errors.New("GATEWAY_MAX_ATTACHMENT_BYTES too small")
 	case c.WorkspaceDir == "":
 		return errors.New("GATEWAY_WORKSPACE_DIR required")
-	case !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
+	case c.TLSCert == "" && !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
 		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
+	case c.NodeListen != "" && c.EnrollToken == "":
+		// SECURITY: node attachment is authenticated by the enrollment token (CWE-306).
+		return errors.New("GATEWAY_NODE_LISTEN requires GATEWAY_ENROLL_TOKEN")
+	case c.NodeListen != "" && c.NodeKeyFile == "":
+		// A random per-start key would break every node's pinned gateway_public_key_hex.
+		return errors.New("GATEWAY_NODE_LISTEN requires GATEWAY_NODE_KEY_FILE")
+	case c.NodeListen != "" && c.TLSCert == "" && !c.AllowInsecureHTTP && !isLoopbackListen(c.NodeListen):
+		return errors.New("a non-loopback GATEWAY_NODE_LISTEN needs TLS_CERT/TLS_KEY or GATEWAY_ALLOW_INSECURE_HTTP=true for development")
+	}
+	if c.NodeListen != "" {
+		if _, _, err := net.SplitHostPort(c.NodeListen); err != nil {
+			return errors.New("GATEWAY_NODE_LISTEN must be host:port")
+		}
+		if c.NodeListen == c.Listen {
+			return errors.New("GATEWAY_NODE_LISTEN must differ from GATEWAY_LISTEN")
+		}
+	}
+	for _, p := range c.NodeAllowedPeers {
+		if !peerIDRe.MatchString(p) {
+			return errors.New("GATEWAY_NODE_ALLOWED_PEERS must list 40-hex-character peer ids")
+		}
+	}
+	// SECURITY: checked after the switch so that enabling TLS no longer skips the checks above
+	// (previously a passing TLS case ended the switch early).
+	if c.TLSCert != "" {
+		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
+			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
+		}
 	}
 	return c.validateRedis()
 }

@@ -2,6 +2,7 @@
 import json
 import pathlib
 import sys
+import time
 
 import pytest
 
@@ -199,3 +200,73 @@ def test_real_ollama_tags():
     assert c.alive()
     for t in c.tags():
         assert len(t["digest"]) == 64
+
+
+def test_auto_load_recovers_after_ollama_restart(env):
+    """With auto_load on, a node whose Ollama lost its loaded models (restart) loads the
+    first allowed, installed model again; it never pulls and never loads a non-allowed model."""
+    gw, ol, n = env
+    n.cfg["auto_load"] = True
+    n.cfg["allowed_models"] = ["not-installed:1", "llama3.2:3b"]
+    ol.loaded.clear()  # simulates the provider Ollama restarting
+    n.cycle()
+    assert wait_for(lambda: "llama3.2:3b" in ol.loaded)
+    assert ol.loaded == {"llama3.2:3b"}
+    assert not any(p == "/api/pull" for p, _ in ol.requests)
+
+
+def test_auto_load_off_by_default(env):
+    gw, ol, n = env
+    assert n.cfg["auto_load"] is False
+    ol.loaded.clear()
+    n.cycle()
+    assert not ol.loaded
+
+
+def test_auto_load_skipped_without_model_slots(env):
+    gw, ol, n = env
+    n.cfg.update({"auto_load": True, "max_loaded_models": 0, "allowed_models": ["llama3.2:1b"]})
+    ol.loaded.clear()
+    n.cycle()
+    time.sleep(0.2)  # a wrongly started background load would have finished by now
+    assert not ol.loaded
+
+
+def test_auto_load_config_must_be_bool():
+    with pytest.raises(config.ConfigError):
+        config.parse(json.dumps({"node_name": "t", "gateway_url": "http://x", "gateway_id": "g",
+                                 "gateway_public_key_hex": "00" * 32, "auto_load": "yes"}))
+
+
+def test_enroll_token_file(tmp_path):
+    """enroll_token_file is read from its own file; malformed or missing files fail closed."""
+    assert config.read_enroll_token("") == ""
+    good = tmp_path / "tok"
+    good.write_text("  enroll-token-0123456789\n", encoding="ascii")
+    assert config.read_enroll_token(str(good)) == "enroll-token-0123456789"
+    for bad in ("short", "enroll token 0123456789", "enroll-token-0123\r\nX-Evil: 1"):
+        p = tmp_path / "bad"
+        p.write_text(bad, encoding="ascii")
+        with pytest.raises(config.ConfigError):
+            config.read_enroll_token(str(p))
+    with pytest.raises(config.ConfigError):
+        config.read_enroll_token(str(tmp_path / "missing"))
+
+
+def test_hello_carries_enroll_token(env, tmp_path):
+    gw, ol, n = env
+    tok = tmp_path / "tok"
+    tok.write_text("enroll-token-0123456789", encoding="ascii")
+    cfg = dict(n.cfg, enroll_token_file=str(tok), identity_key_file=str(tmp_path / "k2"))
+    n2 = Node(cfg, ol)
+    seen = []
+    orig = n2.gw.json
+
+    def spy(method, path, obj=None, headers=None):
+        if path == "/v1/node/hello":
+            seen.append(dict(headers or {}))
+        return orig(method, path, obj, headers)
+
+    n2.gw.json = spy
+    n2.register()
+    assert seen == [{"Authorization": "Bearer enroll-token-0123456789"}]

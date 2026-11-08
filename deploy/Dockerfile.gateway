@@ -14,9 +14,11 @@ FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c03
 # 0700). It holds GATEWAY_STATE_FILE (API key digests and usage) when that is set. A new named
 # volume mounted there copies this ownership, so the container keeps a read-only root
 # filesystem (CIS Docker 4.1, 5.12).
+# /pub (0755) holds only the public node key (GATEWAY_NODE_PUBKEY_FILE) that nodes mount read-only.
 RUN adduser -D -H -u 10001 p2p \
- && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+ && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
 COPY --from=build /out/gateway /usr/local/bin/gateway
 USER 10001:10001
-EXPOSE 8080
+# 8080: API. 8090: node attachment (GATEWAY_NODE_LISTEN), only when set.
+EXPOSE 8080 8090
 ENTRYPOINT ["gateway"]

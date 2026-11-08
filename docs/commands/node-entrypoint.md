@@ -1,0 +1,75 @@
+# `deploy/node-native-entrypoint.sh`
+
+Container entrypoint of all five node images (`deploy/Dockerfile.node.{python,go,rust,typescript,cpp}`). It turns `P2P_NODE_*` environment variables into a node config file and starts the image's node.
+
+## Synopsis
+
+```
+node-native-entrypoint.sh [run]          # default: validate, write /tmp/node.json, exec the node
+node-native-entrypoint.sh <args...>      # anything else goes straight to the node, e.g. --version
+```
+
+The images run it as `ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]` with `CMD ["run"]`, so `docker run --rm p2p-ai/node:go --version` prints the node version.
+
+**Privileges:** runs as the image's unprivileged user (UID 10001). It needs to write only `/tmp` (tmpfs) and the node writes `/data`.
+
+## Environment variables
+
+| Variable | Required | Allowed values | Description and security impact |
+|---|---|---|---|
+| `P2P_NODE_LANG` | set by the image | `cpp`, `go`, `rust`, `typescript`, `python` | Picks the fixed command to run. Anything else exits 2. |
+| `P2P_NODE_NAME` | no (`docker-live-node`) | `[A-Za-z0-9._-]{1,64}` | Node name. |
+| `P2P_NODE_GATEWAY_URL` | yes | `http(s)://host[:port]` | The gateway's node port (`GATEWAY_NODE_LISTEN`). |
+| `P2P_NODE_REQUIRE_HTTPS` | no (`0`) | `0`, `1` | `1` refuses any URL that is not `https://` (CWE-319). The peer-node Compose file sets `1`. |
+| `P2P_NODE_GATEWAY_ID` | yes | `[A-Za-z0-9._-]{1,64}` | Must equal the gateway's `GATEWAY_ID`. |
+| `P2P_NODE_GATEWAY_PUBKEY_FILE` | yes | readable file with 64 lowercase hex (whitespace trimmed) | The gateway's public node key. |
+| `P2P_NODE_ENROLL_TOKEN_FILE` | one of these two | absolute path, `[A-Za-z0-9._/-]` | **Preferred.** File holding the enrollment token (for example a Compose secret at `/run/secrets/enroll_token`). The node reads it itself. |
+| `P2P_NODE_ENROLL_TOKEN` | one of these two | 16-512 printable ASCII, no spaces | **Dev only.** The token itself. Written to `/tmp/enroll_token` (0600, tmpfs), then removed from the environment before the node starts. |
+| `P2P_NODE_TLS_CA_FILE` | no | absolute path to a readable file | CA bundle for an `https://` gateway. Needs an https URL. |
+| `P2P_NODE_TLS_PIN_SHA256` | no | 64 lowercase hex | Pin of the gateway's leaf certificate. Needs an https URL. |
+| `P2P_NODE_OLLAMA_URL` | yes | `http(s)://host[:port]` | The node's own Ollama. |
+| `P2P_NODE_MODELS` | yes | comma-separated tags, each `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Models the node serves. |
+| `P2P_NODE_HEARTBEAT_S` | no (`1`) | 1-300 | Poll interval in seconds. |
+| `P2P_NODE_MAX_CPU_UTIL_PCT` | no (node default 95) | 1-100, up to 3 decimals | CPU overload threshold. |
+
+## What it writes
+
+`/tmp/node.json`, owner-only, with: the values above, `identity_key_file` `/data/node-<lang>.key`, `enroll_token_file`, `allow_pull: false`, `auto_load: true`, `status_listen: 127.0.0.1:8081` and a CPU-only `hardware` block (2 cores, 4 GB, no GPU). The token is never written into the config. Field meanings: [P2P-AI-Nodes/spec/NODE-SPEC.md](../../P2P-AI-Nodes/spec/NODE-SPEC.md) section 10.
+
+## Security
+
+* Every value is checked against an allow-list with `grep -Eqx` under `LC_ALL=C` before it reaches the JSON file, and values with a newline are refused first, so no value can add JSON keys or shell syntax (CWE-20, CWE-74). Repeat bounds in the patterns stay at or below 255, the POSIX minimum that musl (Alpine, the Go image) enforces; the token's 512-character limit is checked as a length instead.
+* Fails closed: any missing or bad value exits 2 before the node starts; there is no default gateway or token.
+* The command it runs is a fixed word list per language, never taken from input.
+* The token never appears in the config, in logs or in the node's environment (CWE-532, CWE-526). `docker inspect` still shows a token passed as `P2P_NODE_ENROLL_TOKEN`, which is why the file form is preferred outside development.
+* TLS verification is never turned off; the CA file and pin only narrow trust.
+* `exec` replaces the shell, so signals reach the node and it stops cleanly.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 2 | A variable is missing or invalid (message on stderr names it). |
+| other | Whatever the node returns (its own config errors also use 2). |
+
+## Examples
+
+```bash
+# Dev: token in the environment (what docker-compose.yml does)
+docker run --rm -e P2P_NODE_GATEWAY_URL=http://gateway:8090 -e P2P_NODE_GATEWAY_ID=p2p-gateway \
+  -e P2P_NODE_GATEWAY_PUBKEY_FILE=/keys/gateway_public_key_hex -e P2P_NODE_ENROLL_TOKEN="$GATEWAY_ENROLL_TOKEN" \
+  -e P2P_NODE_OLLAMA_URL=http://p2p-ollama:11434 -e P2P_NODE_MODELS=llama3.2:1b p2p-ai/node:go
+
+# Production: token file, https only, pinned certificate
+-e P2P_NODE_GATEWAY_URL=https://gateway.example.org:8090 -e P2P_NODE_REQUIRE_HTTPS=1 \
+-e P2P_NODE_ENROLL_TOKEN_FILE=/run/secrets/enroll_token -e P2P_NODE_TLS_PIN_SHA256=<64 hex>
+
+# Version only
+docker run --rm p2p-ai/node:rust --version
+```
+
+## Verification
+
+On 2026-11-07 the script was run, with its container paths mapped to local files, in front of the real Go, Rust, TypeScript, C++ and Python node binaries against the real gateway binary and a mock Ollama: every language attached and answered a chat, with the token from the environment (go, typescript, python) and from a file (rust, cpp); the token was absent from each node's process environment and from the config; `/tmp/enroll_token` was 0600; a missing token, a short token and TLS settings with an `http://` URL each exited 2.
+
+Docker, 2026-11-07, Windows 11 / Docker Desktop: `scripts/p2p.py docker-p2p --node-lang <lang>` passed with every image, 189 checks each. The first Go image run found that musl refuses the `{16,512}` repeat bound and every token was rejected; after the fix the script was also run inside the Go image, where 26- and 512-character tokens were accepted and 513 characters, 15 characters and a token with a space exited 2.

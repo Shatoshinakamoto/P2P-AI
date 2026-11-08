@@ -256,3 +256,22 @@ TEST(identity_key_file_rejects_bad_files) {
   std::filesystem::remove_all(dir);
 }
 #endif
+
+// enroll_token_file: read from its own file; malformed or missing files fail closed (CWE-798, CWE-113).
+TEST(enroll_token_file_rules) {
+  auto w = [](const std::string& name, const std::string& s) {
+    std::string p = (std::filesystem::temp_directory_path() / ("p2pnode-enroll-" + name)).string();
+    std::ofstream(p, std::ios::binary) << s;
+    return p;
+  };
+  CHECK_EQ(p2p::read_enroll_token(""), std::string(""));
+  CHECK_EQ(p2p::read_enroll_token(w("ok", "  enroll-token-0123456789\n")), std::string("enroll-token-0123456789"));
+  for (const char* bad : {"short", "enroll token 0123456789", "enroll-token-0123\r\nX-Evil: 1"}) {
+    bool threw = false;
+    try { p2p::read_enroll_token(w("bad", bad)); } catch (...) { threw = true; }
+    CHECK(threw);
+  }
+  bool threw = false;
+  try { p2p::read_enroll_token("/nonexistent/p2pnode-enroll-token"); } catch (...) { threw = true; }
+  CHECK(threw);
+}

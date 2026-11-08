@@ -1,0 +1,985 @@
+package gateway
+
+// node_attach.go -- the node attachment listener (GATEWAY_NODE_LISTEN, usually port 8090).
+//
+// Purpose: lets the five NODE-SPEC nodes (P2P-AI-Nodes/spec/NODE-SPEC.md) connect straight to
+// this gateway, wherever the gateway runs. It replaces the separate NodeBridge container and
+// its bridge-keygen init job (P2P-AI-Gateways/NodeBridge), which did the same translation
+// over an extra HTTP hop:
+//
+//	node --(hello/auth/capabilities/heartbeat, outbound HTTPS)--> gateway :8090
+//	user --(chat, :8080)--> gateway routing --(in-process)--> signed run_inference queued for the node
+//	node --(events: tokens, completed, error)--> gateway :8090 --> streamed back to the user
+//
+// Nodes only ever make outbound requests, so a provider machine needs no open port: it runs
+// its node and its own Ollama and points the node at the gateway's attachment URL.
+//
+// Inputs / trust boundaries:
+//   - Every request on this listener comes from the network and is untrusted.
+//   - hello must carry the gateway enrollment token (GATEWAY_ENROLL_TOKEN) as a bearer token.
+//     The node then proves an Ed25519 key over a fresh pair of nonces; later calls carry a
+//     random 256-bit session token.
+//   - Commands to nodes are Ed25519-signed envelopes with a 60 s lifetime and a random nonce,
+//     signed with the gateway node key (GATEWAY_NODE_KEY_FILE). Nodes verify them with the
+//     public key the operator gave them, so a party that can reach the node cannot command it.
+//
+// Security controls:
+//   - CWE-306 / OWASP API2: no attachment without the enrollment token (constant-time compare,
+//     failures count toward the per-IP lockout, CWE-307). Optional peer allow-list (CWE-284).
+//   - CWE-287 / NIST IA-3: Ed25519 challenge-response; peer_id must equal sha256(public key).
+//   - CWE-294: auth nonces are single use and expire after 60 s; command envelopes expire.
+//   - CWE-770 / NIST SC-5: bounded peers, pending hellos, command queues and event buffers;
+//     request bodies capped by GATEWAY_MAX_BODY_BYTES; pre-auth per-IP rate limit.
+//   - CWE-319 / NIST SC-8: a non-loopback listener needs TLS unless
+//     GATEWAY_ALLOW_INSECURE_HTTP=true (INSECURE - DEV ONLY) (checked in Config.Validate).
+//   - CWE-321 / CWE-732: the private node key is created owner-only (0600) and refused when
+//     group/other readable; only the public key is published (GATEWAY_NODE_PUBKEY_FILE).
+//   - CWE-532: prompts, tokens and keys are never logged.
+//
+// Dependencies: Go standard library only (crypto/ed25519 for signatures).
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"math"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const (
+	// maxAttachedPeers caps the nodes one gateway process holds sessions for (CWE-770).
+	maxAttachedPeers = 1024
+	// maxPendingHellos caps hellos waiting for auth; pendingHelloTTL is how long one waits.
+	maxPendingHellos = 4096
+	pendingHelloTTL  = 60 * time.Second
+	// commandTTLSec is the lifetime of a signed command envelope (NODE-SPEC section 3.2).
+	commandTTLSec = 60
+	// maxQueuedCommands caps commands waiting for a node's next heartbeat.
+	maxQueuedCommands = 256
+	// commandsPerHeartbeat is how many commands one heartbeat reply carries (NODE-SPEC).
+	commandsPerHeartbeat = 32
+	// maxJobEvents is the event buffer of one running job.
+	maxJobEvents = 4096
+	// maxResultBytes bounds a decompressed result_gzip_b64 (CWE-409).
+	maxResultBytes = 8 << 20
+)
+
+var (
+	authTag = []byte("P2PNODE-AUTH-V1")
+	cmdTag  = []byte("P2PNODE-CMD-V1")
+	// peerIDRe is the NODE-SPEC peer id: the first 40 hex characters of sha256(public key).
+	peerIDRe = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	// nodeNameBad replaces characters the registry name pattern (nameRe) does not allow.
+	nodeNameBad = regexp.MustCompile(`[^\w .@-]`)
+)
+
+// authBytes is the transcript a node signs in /v1/node/auth (NODE-SPEC section 3).
+func authBytes(cn, sn []byte, gatewayID string) []byte {
+	out := append(append([]byte{}, authTag...), cn...)
+	out = append(out, sn...)
+	return append(out, gatewayID...)
+}
+
+// envelopeBytes is the byte string a command signature covers (NODE-SPEC section 3.2):
+// tag || u16 len(gid) || gid || i64 issued || i64 expires || u16 len(nonce) || nonce || payload.
+func envelopeBytes(gid string, issued, expires int64, nonce, payload []byte) []byte {
+	var b bytes.Buffer
+	b.Write(cmdTag)
+	_ = binary.Write(&b, binary.BigEndian, uint16(len(gid)))
+	b.WriteString(gid)
+	_ = binary.Write(&b, binary.BigEndian, issued)
+	_ = binary.Write(&b, binary.BigEndian, expires)
+	_ = binary.Write(&b, binary.BigEndian, uint16(len(nonce)))
+	b.Write(nonce)
+	b.Write(payload)
+	return b.Bytes()
+}
+
+// NodeIdentity is the gateway's Ed25519 key for signing node commands.
+type NodeIdentity struct {
+	priv ed25519.PrivateKey
+	// Pub is the public key nodes are configured with (gateway_public_key_hex).
+	Pub ed25519.PublicKey
+}
+
+// PublicHex returns the public key as 64 lowercase hex characters.
+func (id *NodeIdentity) PublicHex() string { return hex.EncodeToString(id.Pub) }
+
+// LoadOrCreateNodeIdentity reads the 32-byte seed (64 hex characters, the NodeBridge format)
+// from path, or creates a new random one there.
+//
+// Security: a new file is created exclusively with mode 0600 (CWE-732). On POSIX systems an
+// existing file that group or others can read is refused, because anyone holding the seed
+// can command every node of this gateway (CWE-321). The seed comes from crypto/rand.
+func LoadOrCreateNodeIdentity(path string) (*NodeIdentity, error) {
+	if path == "" {
+		return nil, errors.New("GATEWAY_NODE_KEY_FILE is required")
+	}
+	if data, err := os.ReadFile(path); err == nil {
+		if runtime.GOOS != "windows" {
+			if st, err := os.Stat(path); err == nil && st.Mode().Perm()&0o077 != 0 {
+				return nil, errors.New("node key file must not be readable by group or others (chmod 600)")
+			}
+		}
+		seed, err := hex.DecodeString(strings.TrimSpace(string(data)))
+		if err != nil || len(seed) != ed25519.SeedSize {
+			return nil, errors.New("node key file must hold a 32-byte seed as 64 hex characters")
+		}
+		priv := ed25519.NewKeyFromSeed(seed)
+		return &NodeIdentity{priv: priv, Pub: priv.Public().(ed25519.PublicKey)}, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, errors.New("cannot read node key file")
+	}
+	seed := make([]byte, ed25519.SeedSize)
+	if _, err := rand.Read(seed); err != nil {
+		return nil, errors.New("random source failed")
+	}
+	// SECURITY: O_EXCL never follows or overwrites an existing file (CWE-59, CWE-362).
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return nil, errors.New("cannot create node key file")
+	}
+	_, werr := f.WriteString(hex.EncodeToString(seed))
+	if cerr := f.Close(); werr == nil {
+		werr = cerr
+	}
+	if werr != nil {
+		_ = os.Remove(path)
+		return nil, errors.New("cannot write node key file")
+	}
+	priv := ed25519.NewKeyFromSeed(seed)
+	return &NodeIdentity{priv: priv, Pub: priv.Public().(ed25519.PublicKey)}, nil
+}
+
+// writePublicKeyFile publishes the public key for nodes (for example on a shared volume).
+// It is written to a temporary file and renamed, so a node never reads a half-written key.
+// The file is world-readable on purpose: it holds only the public key.
+func writePublicKeyFile(path, pubHex string) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".gateway-pub-*")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	_, werr := tmp.WriteString(pubHex + "\n")
+	if cerr := tmp.Close(); werr == nil {
+		werr = cerr
+	}
+	if werr == nil {
+		werr = os.Chmod(name, 0o644)
+	}
+	if werr == nil {
+		werr = os.Rename(name, path)
+	}
+	if werr != nil {
+		_ = os.Remove(name)
+	}
+	return werr
+}
+
+// attachPending is a hello waiting for its auth signature.
+type attachPending struct {
+	cn, sn, pub []byte
+	at          time.Time
+}
+
+// attachJob is one running inference job; events arrive from the node.
+type attachJob struct {
+	events   chan Map
+	overflow atomic.Bool
+}
+
+// attachedPeer is one authenticated node session. Guarded by nodeAttach.mu.
+type attachedPeer struct {
+	peerID    string
+	pub       []byte
+	tokenHash string
+	caps      Map
+	nodeName  string
+	loaded    map[string]string // model name -> digest, as the node last reported
+	queue     []Map             // signed envelopes waiting for the next heartbeat
+	results   map[string]chan Map
+	jobs      map[string]*attachJob
+	active    int
+	lastSeen  time.Time
+	node      *Node // the registry entry routing uses; nil until capabilities arrive
+}
+
+// nodeAttach serves the node attachment protocol for one gateway.
+type nodeAttach struct {
+	g        *Gateway
+	ident    *NodeIdentity
+	mu       sync.Mutex
+	pending  map[string]*attachPending
+	peers    map[string]*attachedPeer
+	sessions map[string]*attachedPeer // sha256(session token) -> peer
+	allowed  map[string]bool          // optional peer allow-list (GATEWAY_NODE_ALLOWED_PEERS)
+	now      func() time.Time
+	srv      *http.Server
+}
+
+func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
+	a := &nodeAttach{g: g, ident: ident, pending: map[string]*attachPending{}, peers: map[string]*attachedPeer{},
+		sessions: map[string]*attachedPeer{}, now: time.Now}
+	if len(g.Cfg.NodeAllowedPeers) > 0 {
+		a.allowed = map[string]bool{}
+		for _, p := range g.Cfg.NodeAllowedPeers {
+			a.allowed[p] = true
+		}
+	}
+	return a
+}
+
+// NodeAttachHandler returns the attachment listener's handler (nil when attachment is off).
+// Tests serve it with httptest; ListenAndServe serves it on GATEWAY_NODE_LISTEN.
+func (g *Gateway) NodeAttachHandler() http.Handler {
+	if g.attach == nil {
+		return nil
+	}
+	return g.attach
+}
+
+// NodePublicKeyHex returns the public key nodes must be configured with ("" when off).
+func (g *Gateway) NodePublicKeyHex() string {
+	if g.attach == nil {
+		return ""
+	}
+	return g.attach.ident.PublicHex()
+}
+
+// ServeHTTP routes the attachment protocol. Pre-auth controls match the main API listener:
+// per-IP lockout after repeated failures (CWE-307) and a per-IP token bucket (NIST SC-5).
+func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			log.Printf("node attach: internal error") // details are not returned (CWE-209)
+			sendErr(w, r, newErr(500, "internal error", "internal"))
+		}
+	}()
+	ip := clientIP(r)
+	if l := a.g.fails.LockedFor(ip); l > 0 {
+		e := newErr(429, "too many failed authentication attempts", "locked_out")
+		e.retry = l
+		sendErr(w, r, e)
+		return
+	}
+	if ok, ra := a.g.ipLimit.Allow(ip, 0, 0); !ok {
+		e := newErr(429, "rate limit exceeded", "rate_limit_exceeded")
+		e.retry = ra
+		sendErr(w, r, e)
+		return
+	}
+	var e *apiErr
+	switch m, p := r.Method, r.URL.Path; {
+	case m == "GET" && p == "/health":
+		a.mu.Lock()
+		n := len(a.peers)
+		a.mu.Unlock()
+		send(w, 200, Map{"status": "ok", "nodes": n}, nil)
+	case m == "GET" && p == "/v1/node/identity":
+		// Public information only: lets an operator read the key to give a node, over TLS.
+		send(w, 200, Map{"gateway_id": a.g.Cfg.GatewayID, "gateway_public_key_hex": a.ident.PublicHex()}, nil)
+	case m == "POST" && p == "/v1/node/hello":
+		e = a.hello(w, r, ip)
+	case m == "POST" && p == "/v1/node/auth":
+		e = a.auth(w, r, ip)
+	case m == "POST" && p == "/v1/node/capabilities":
+		e = a.capabilities(w, r, ip)
+	case m == "POST" && p == "/v1/node/heartbeat":
+		e = a.heartbeat(w, r, ip)
+	case m == "POST" && p == "/v1/node/events":
+		e = a.events(w, r, ip)
+	case m == "POST" && p == "/v1/node/command_result":
+		e = a.commandResult(w, r, ip)
+	default:
+		e = newErr(404, "not found", "not_found")
+	}
+	if e != nil {
+		sendErr(w, r, e)
+	}
+}
+
+func hexField(m Map, k string, size int) ([]byte, bool) {
+	s, _ := m[k].(string)
+	b, err := hex.DecodeString(s)
+	return b, err == nil && len(b) == size
+}
+
+// hello starts attachment. Security: enrollment token required (CWE-306); identity checked.
+func (a *nodeAttach) hello(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	if a.g.Cfg.EnrollToken == "" || !SafeEqual(bearer(r), a.g.Cfg.EnrollToken) {
+		a.g.fails.Failure(ip)
+		log.Printf("node attach: hello refused (bad enrollment token) from %s", ip)
+		return newErr(401, "invalid enrollment token", "unauthenticated")
+	}
+	b, err := a.g.readBody(w, r)
+	if err != nil {
+		return err
+	}
+	ident, _ := b["identity"].(Map)
+	pv, _ := b["protocol_version"].(float64)
+	pub, okPub := hexField(ident, "public_key_hex", ed25519.PublicKeySize)
+	cn, okCN := hexField(b, "client_nonce_hex", 32)
+	if ident == nil || pv != 1 || ident["key_algorithm"] != "ed25519" || !okPub || !okCN {
+		return newErr(400, "invalid hello", "invalid_request")
+	}
+	pid := sha256Hex(pub)[:40]
+	if ident["peer_id"] != pid {
+		return newErr(400, "peer_id does not match the public key", "invalid_request")
+	}
+	if a.allowed != nil && !a.allowed[pid] {
+		log.Printf("node attach: peer %s is not in GATEWAY_NODE_ALLOWED_PEERS", pid)
+		return newErr(403, "peer not allowed", "permission_denied") // SECURITY: CWE-284
+	}
+	sn := make([]byte, 32)
+	if _, err := rand.Read(sn); err != nil {
+		return newErr(500, "internal error", "internal")
+	}
+	now := a.now()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for id, p := range a.pending {
+		if now.Sub(p.at) > pendingHelloTTL {
+			delete(a.pending, id)
+		}
+	}
+	a.prunePeersLocked(now)
+	_, known := a.peers[pid]
+	_, waiting := a.pending[pid]
+	if (!known && len(a.peers) >= maxAttachedPeers) || (!waiting && len(a.pending) >= maxPendingHellos) {
+		e := newErr(503, "node capacity reached", "registry_full")
+		e.retry = 60
+		return e
+	}
+	a.pending[pid] = &attachPending{cn: cn, sn: sn, pub: pub, at: now}
+	send(w, 200, Map{"gateway_id": a.g.Cfg.GatewayID, "server_nonce_hex": hex.EncodeToString(sn)}, nil)
+	return nil
+}
+
+// auth completes attachment: verifies the node's signature over both nonces and the gateway
+// id (CWE-287) and issues a session token. A nonce pair is usable once (CWE-294).
+func (a *nodeAttach) auth(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	b, err := a.g.readBody(w, r)
+	if err != nil {
+		return err
+	}
+	pid, _ := b["peer_id"].(string)
+	sig, okSig := hexField(b, "signature_hex", ed25519.SignatureSize)
+	a.mu.Lock()
+	p := a.pending[pid]
+	delete(a.pending, pid)
+	a.mu.Unlock()
+	if p == nil || a.now().Sub(p.at) > pendingHelloTTL {
+		a.g.fails.Failure(ip)
+		return newErr(401, "no pending hello", "unauthenticated")
+	}
+	if !okSig || !ed25519.Verify(ed25519.PublicKey(p.pub), authBytes(p.cn, p.sn, a.g.Cfg.GatewayID), sig) {
+		a.g.fails.Failure(ip)
+		log.Printf("node attach: bad auth signature for peer %s from %s", pid, ip)
+		return newErr(401, "bad signature", "unauthenticated")
+	}
+	token := randHex(32)
+	a.mu.Lock()
+	peer := &attachedPeer{peerID: pid, pub: p.pub, tokenHash: sha256Hex([]byte(token)), loaded: map[string]string{},
+		results: map[string]chan Map{}, jobs: map[string]*attachJob{}, lastSeen: a.now()}
+	if old := a.peers[pid]; old != nil {
+		// Re-authentication (node restart or a 401): the old session token stops working;
+		// in-flight jobs, queued commands and the registry entry carry over.
+		delete(a.sessions, old.tokenHash)
+		peer.caps, peer.nodeName, peer.loaded, peer.node = old.caps, old.nodeName, old.loaded, old.node
+		peer.queue, peer.results, peer.jobs = old.queue, old.results, old.jobs
+	}
+	a.peers[pid] = peer
+	a.sessions[peer.tokenHash] = peer
+	a.mu.Unlock()
+	a.g.fails.Success(ip)
+	log.Printf("node attach: peer %s authenticated from %s", pid, ip)
+	send(w, 200, Map{"session_token": token}, nil)
+	return nil
+}
+
+// prunePeersLocked forgets sessions of nodes silent for ten heartbeat timeouts and with no
+// running job, so departed nodes do not hold capacity forever (CWE-770). Caller holds a.mu.
+func (a *nodeAttach) prunePeersLocked(now time.Time) {
+	stale := time.Duration(a.g.Cfg.HeartbeatTimeoutSec*10) * time.Second
+	for id, p := range a.peers {
+		if len(p.jobs) == 0 && now.Sub(p.lastSeen) > stale {
+			delete(a.sessions, p.tokenHash)
+			delete(a.peers, id)
+		}
+	}
+}
+
+// session returns the peer for the request's bearer session token, or a 401 error.
+func (a *nodeAttach) session(r *http.Request, ip string) (*attachedPeer, *apiErr) {
+	tok := bearer(r)
+	a.mu.Lock()
+	p := a.sessions[sha256Hex([]byte(tok))]
+	a.mu.Unlock()
+	if tok == "" || p == nil {
+		a.g.fails.Failure(ip)
+		return nil, newErr(401, "unauthenticated", "unauthenticated")
+	}
+	return p, nil
+}
+
+// setLoaded records the models a node reports as loaded. Caller holds a.mu.
+func setLoaded(p *attachedPeer, v any) {
+	l, ok := v.([]any)
+	if !ok {
+		return
+	}
+	m := map[string]string{}
+	for _, x := range l {
+		e, _ := x.(Map)
+		name, _ := e["name"].(string)
+		digest, _ := e["digest"].(string)
+		if name != "" && digest != "" && len(m) < 64 {
+			m[name] = strings.ToLower(digest)
+		}
+	}
+	p.loaded = m
+}
+
+func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	p, e := a.session(r, ip)
+	if e != nil {
+		return e
+	}
+	b, e := a.g.readBody(w, r)
+	if e != nil {
+		return e
+	}
+	if b["peer_id"] != p.peerID {
+		return newErr(400, "invalid capabilities", "invalid_request")
+	}
+	a.mu.Lock()
+	p.caps, p.lastSeen = b, a.now()
+	p.nodeName, _ = b["node_name"].(string)
+	setLoaded(p, b["loaded"])
+	a.mu.Unlock()
+	if err := a.syncNode(p, true); err != nil {
+		return newErr(503, "node registry unavailable", "unavailable")
+	}
+	send(w, 200, Map{}, nil)
+	return nil
+}
+
+func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	p, e := a.session(r, ip)
+	if e != nil {
+		return e
+	}
+	b, e := a.g.readBody(w, r)
+	if e != nil {
+		return e
+	}
+	st, _ := b["status"].(Map)
+	a.mu.Lock()
+	p.lastSeen = a.now()
+	if n, ok := st["active_jobs"].(float64); ok && n >= 0 && n < 1e6 {
+		p.active = int(n)
+	}
+	setLoaded(p, st["loaded"])
+	a.mu.Unlock()
+	if err := a.syncNode(p, false); err != nil {
+		log.Printf("node attach: registry update failed for peer %s", p.peerID)
+	}
+	a.mu.Lock()
+	n := min(len(p.queue), commandsPerHeartbeat)
+	cmds := append([]Map{}, p.queue[:n]...)
+	p.queue = p.queue[n:]
+	a.mu.Unlock()
+	send(w, 200, Map{"commands": cmds}, nil)
+	return nil
+}
+
+func (a *nodeAttach) events(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	p, e := a.session(r, ip)
+	if e != nil {
+		return e
+	}
+	b, e := a.g.readBody(w, r)
+	if e != nil {
+		return e
+	}
+	id, _ := b["job_id"].(string)
+	ev, ok := b["event"].(Map)
+	if id == "" || !ok {
+		return newErr(400, "invalid event", "invalid_request")
+	}
+	a.mu.Lock()
+	j := p.jobs[id]
+	a.mu.Unlock()
+	if j != nil {
+		select {
+		case j.events <- ev:
+		default:
+			// SECURITY: bounded buffer (CWE-770); a dropped token would corrupt the answer,
+			// so the job is failed instead.
+			j.overflow.Store(true)
+		}
+	}
+	send(w, 200, Map{}, nil)
+	return nil
+}
+
+func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	p, e := a.session(r, ip)
+	if e != nil {
+		return e
+	}
+	b, e := a.g.readBody(w, r)
+	if e != nil {
+		return e
+	}
+	id, _ := b["command_id"].(string)
+	a.mu.Lock()
+	ch := p.results[id]
+	delete(p.results, id)
+	if caps, ok := b["capabilities"].(Map); ok {
+		setLoaded(p, caps["loaded"])
+	}
+	a.mu.Unlock()
+	if ch != nil {
+		ch <- b // buffered (1) and used once: never blocks
+	}
+	send(w, 200, Map{}, nil)
+	return nil
+}
+
+// registryName is the name the node is routed under: its node_name plus 6 hex of its peer id
+// (the same pattern NodeBridge used, so dashboards and smoke checks keep matching).
+func registryName(nodeName, peerID string) string {
+	if nodeName == "" {
+		nodeName = "node"
+	}
+	name := nodeNameBad.ReplaceAllString(nodeName+"-"+peerID[:6], "_")
+	if len(name) > 64 {
+		name = name[len(name)-64:]
+	}
+	return name
+}
+
+// clampNum keeps a node-reported number finite and inside [0, max] (CWE-20).
+func clampNum(v any, max float64) float64 {
+	f, _ := v.(float64)
+	if math.IsNaN(f) || f < 0 {
+		return 0
+	}
+	return math.Min(f, max)
+}
+
+// syncNode adds or refreshes the routing entry of p. full=true (capabilities) rebuilds the
+// entry from the latest capabilities; otherwise only liveness and models are refreshed,
+// re-adding the entry if the registry pruned it.
+//
+// Attached nodes are replica-local: they never go to the shared Redis registry, because only
+// the replica holding the node's session can deliver its commands.
+func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
+	a.mu.Lock()
+	models := make([]string, 0, len(p.loaded))
+	for name := range p.loaded {
+		models = append(models, name)
+	}
+	sort.Strings(models)
+	cur, caps, name, peerID := p.node, p.caps, p.nodeName, p.peerID
+	a.mu.Unlock()
+	if caps == nil {
+		return nil // no capabilities yet: nothing to route to
+	}
+	if cur != nil && !full {
+		a.g.Reg.mu.Lock()
+		present := a.g.Reg.Nodes[cur.ID] == cur
+		a.g.Reg.mu.Unlock()
+		if present {
+			return a.g.Reg.Heartbeat(cur, models)
+		}
+	}
+	vram := 0.0
+	if devs, ok := caps["devices"].([]any); ok {
+		for _, d := range devs {
+			dm, _ := d.(Map)
+			vram = math.Max(vram, clampNum(dm["vram_total_bytes"], 1<<50)/(1<<30))
+		}
+	}
+	kind := "cpu"
+	if vram > 0 {
+		kind = "gpu"
+	}
+	n := &Node{Name: registryName(name, peerID), Kind: kind, VRAMGB: math.Round(vram*100) / 100,
+		RAMGB:    math.Round(clampNum(caps["system_ram_bytes"], 1<<50)/(1<<30)*100) / 100,
+		CPUCores: int(clampNum(caps["cpu_cores"], 4096)), Endpoint: "node-attach:" + peerID,
+		Models: models, Attached: true, attachPeer: peerID}
+	if _, err := a.g.Reg.Register(n); err != nil {
+		return err
+	}
+	a.mu.Lock()
+	if q := a.peers[peerID]; q != nil {
+		q.node = n
+	}
+	a.mu.Unlock()
+	if cur == nil {
+		log.Printf("node attach: peer %s routed as %s (cluster %s)", peerID, n.Name, n.Cluster)
+	}
+	return nil
+}
+
+// sign wraps a command in a signed envelope (NODE-SPEC section 3.2).
+func (a *nodeAttach) sign(cmd Map) Map {
+	payload, _ := json.Marshal(cmd)
+	now := a.now().Unix()
+	nonce := make([]byte, 16)
+	if _, err := rand.Read(nonce); err != nil {
+		panic(err) // CSPRNG failure is unrecoverable
+	}
+	sig := ed25519.Sign(a.ident.priv, envelopeBytes(a.g.Cfg.GatewayID, now, now+commandTTLSec, nonce, payload))
+	return Map{"payload_b64": base64.StdEncoding.EncodeToString(payload), "signature_hex": hex.EncodeToString(sig),
+		"gateway_id": a.g.Cfg.GatewayID, "issued_at_unix": now, "expires_at_unix": now + commandTTLSec,
+		"nonce_hex": hex.EncodeToString(nonce), "command_id": cmd["command_id"]}
+}
+
+// enqueueLocked queues a signed command for p. With wantResult it also returns the channel
+// the node's command_result arrives on (the caller must remove it via finish). Caller holds a.mu.
+func (a *nodeAttach) enqueueLocked(p *attachedPeer, typ string, body Map, wantResult bool) (string, chan Map, bool) {
+	if len(p.queue) >= maxQueuedCommands {
+		return "", nil, false
+	}
+	cid := randHex(8)
+	var ch chan Map
+	if wantResult {
+		ch = make(chan Map, 1)
+		p.results[cid] = ch
+	}
+	p.queue = append(p.queue, a.sign(Map{"command_id": cid, "type": typ, typ: body}))
+	return cid, ch, true
+}
+
+// digestFor resolves a requested model to the digest of a model the node has loaded.
+func digestFor(p *attachedPeer, model string) string {
+	for _, c := range []string{model, model + ":latest", strings.TrimSuffix(model, ":latest")} {
+		if d := p.loaded[c]; d != "" {
+			return d
+		}
+	}
+	return ""
+}
+
+// errResponse builds an Ollama-style error reply; the gateway treats 5xx as a node failure and
+// fails over to the next candidate.
+func errResponse(status int, msg string) *http.Response {
+	body, _ := json.Marshal(Map{"error": msg})
+	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}},
+		Body: io.NopCloser(bytes.NewReader(body))}
+}
+
+// pipeBody is a streaming response body; Close stops the job's collector.
+type pipeBody struct {
+	*io.PipeReader
+	cancel context.CancelFunc
+}
+
+func (b *pipeBody) Close() error { b.cancel(); return b.PipeReader.Close() }
+
+// dispatch runs one chat request on an attached node and answers in Ollama /api/chat form
+// (JSON, or NDJSON when body["stream"] is true), so the existing routing, failover and
+// metering code treats it exactly like an HTTP node.
+func (a *nodeAttach) dispatch(ctx context.Context, n *Node, body Map) (*http.Response, error) {
+	model, _ := body["model"].(string)
+	msgs, _ := body["messages"].([]any)
+	if msgs == nil {
+		if ms, ok := body["messages"].([]Map); ok {
+			for _, m := range ms {
+				msgs = append(msgs, m)
+			}
+		}
+	}
+	stream, _ := body["stream"].(bool)
+	timeout := time.Duration(a.g.Cfg.NodeTimeoutSec * float64(time.Second))
+	offline := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
+
+	a.mu.Lock()
+	p := a.peers[n.attachPeer]
+	if p == nil || a.now().Sub(p.lastSeen) > offline {
+		a.mu.Unlock()
+		return errResponse(503, "node offline"), nil
+	}
+	digest := digestFor(p, model)
+	if digest == "" {
+		a.mu.Unlock()
+		return errResponse(503, "model not loaded on node"), nil
+	}
+	jobID := randHex(8)
+	job := &attachJob{events: make(chan Map, maxJobEvents)}
+	opts, _ := body["options"].(Map)
+	runOpts := Map{}
+	for k, src := range map[string]string{"max_tokens": "num_predict", "temperature": "temperature", "context_tokens": "num_ctx"} {
+		if v, ok := opts[src]; ok && v != nil {
+			runOpts[k] = v
+		}
+	}
+	run := Map{"job_id": jobID, "model_digest": digest, "messages": msgs, "origin": "public", "options": runOpts}
+	for _, k := range []string{"tools", "files"} {
+		if v, ok := body[k]; ok && v != nil {
+			run[k] = v
+		}
+	}
+	cid, resCh, ok := a.enqueueLocked(p, "run_inference", run, true)
+	if !ok {
+		a.mu.Unlock()
+		return errResponse(503, "node busy"), nil
+	}
+	p.jobs[jobID] = job
+	peerID := p.peerID
+	a.mu.Unlock()
+
+	fail := func(status int, msg string) (*http.Response, error) {
+		a.finish(peerID, jobID, cid, false)
+		return errResponse(status, msg), nil
+	}
+	// A live node polls at least once per heartbeat timeout, so a command it has not
+	// acknowledged by then means the node is gone: fail fast so the gateway can fail over
+	// instead of holding the user for the whole job timeout.
+	timer := time.NewTimer(min(timeout, offline))
+	defer timer.Stop()
+	select {
+	case res := <-resCh:
+		if ok, _ := res["ok"].(bool); !ok {
+			code := "error"
+			if e, _ := res["error"].(Map); e != nil {
+				if c, _ := e["code"].(string); c != "" && len(c) <= 64 {
+					code = c
+				}
+			}
+			return fail(503, "node rejected job: "+code)
+		}
+	case <-ctx.Done():
+		a.finish(peerID, jobID, cid, false)
+		return nil, ctx.Err()
+	case <-timer.C:
+		return fail(503, "node timeout")
+	}
+
+	deadline := a.now().Add(timeout)
+	prompt := 0
+	for _, m := range msgs {
+		if mm, _ := m.(Map); mm != nil {
+			s, _ := mm["content"].(string)
+			prompt += len(s)
+		}
+	}
+	promptTokens := max(1, int(math.Ceil(float64(prompt)/4)))
+	alive := func() bool { return a.alive(peerID, offline) }
+	if !stream {
+		text, calls, final, code := a.collect(ctx, job, deadline, alive, nil)
+		a.finish(peerID, jobID, "", code == "")
+		if code != "" {
+			return errResponse(503, "node error: "+code), nil
+		}
+		out, _ := json.Marshal(chatChunk(model, text, calls, true, final, promptTokens))
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}},
+			Body: io.NopCloser(bytes.NewReader(out))}, nil
+	}
+
+	cctx, cancel := context.WithCancel(ctx)
+	pr, pw := io.Pipe()
+	started := make(chan struct{})
+	early := make(chan string, 1)
+	go func() {
+		defer cancel()
+		first := true
+		begin := func() {
+			if first {
+				first = false
+				close(started)
+			}
+		}
+		writeLine := func(m Map) error {
+			line, _ := json.Marshal(m)
+			_, err := pw.Write(append(line, '\n'))
+			return err
+		}
+		_, _, final, code := a.collect(cctx, job, deadline, alive, func(text string, calls []any) error {
+			begin()
+			return writeLine(chatChunk(model, text, calls, false, nil, 0))
+		})
+		a.finish(peerID, jobID, "", code == "")
+		if code != "" && first {
+			early <- code // nothing sent yet: answer 503 so the gateway can fail over
+			_ = pw.Close()
+			return
+		}
+		begin()
+		if code != "" {
+			_ = writeLine(Map{"error": "node error"})
+		} else {
+			_ = writeLine(chatChunk(model, "", nil, true, final, promptTokens))
+		}
+		_ = pw.Close()
+	}()
+	select {
+	case <-started:
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/x-ndjson"}},
+			Body: &pipeBody{PipeReader: pr, cancel: cancel}}, nil
+	case code := <-early:
+		return errResponse(503, "node error: "+code), nil
+	case <-ctx.Done():
+		cancel()
+		return nil, ctx.Err()
+	}
+}
+
+// chatChunk is one Ollama /api/chat response object.
+func chatChunk(model, text string, calls []any, done bool, final Map, promptTokens int) Map {
+	msg := Map{"role": "assistant", "content": text}
+	if len(calls) > 0 {
+		msg["tool_calls"] = calls
+	}
+	o := Map{"model": model, "created_at": time.Now().UTC().Format(time.RFC3339), "message": msg, "done": done}
+	if done {
+		o["prompt_eval_count"], o["done_reason"] = promptTokens, "stop"
+		o["eval_count"] = 0
+		if final != nil {
+			o["eval_count"] = int(clampNum(final["tokens"], 1e9))
+		}
+	}
+	return o
+}
+
+// collect reads job events until completed, error, timeout or cancellation. onToken (stream
+// mode) receives each token as it arrives; otherwise text is accumulated. It returns the
+// full text, tool calls, the completed event and an error code ("" on success).
+func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.Time, alive func() bool,
+	onToken func(string, []any) error) (string, []any, Map, string) {
+	var text strings.Builder
+	var calls []any
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	for {
+		if job.overflow.Load() {
+			return "", nil, nil, "resource_exhausted"
+		}
+		wait := time.Until(deadline)
+		if wait <= 0 {
+			return "", nil, nil, "deadline_exceeded"
+		}
+		var ev Map
+		select {
+		case ev = <-job.events:
+		case <-ctx.Done():
+			return "", nil, nil, "cancelled"
+		case <-tick.C:
+			if !alive() {
+				return "", nil, nil, "unavailable" // node stopped heartbeating mid-job
+			}
+			continue
+		case <-time.After(wait):
+			return "", nil, nil, "deadline_exceeded"
+		}
+		switch ev["type"] {
+		case "token":
+			tok, _ := ev["token"].(string)
+			tc, _ := ev["tool_calls"].([]any)
+			if text.Len()+len(tok) > maxResultBytes {
+				return "", nil, nil, "resource_exhausted"
+			}
+			if onToken != nil {
+				if tok != "" || len(tc) > 0 {
+					if err := onToken(tok, tc); err != nil {
+						return "", nil, nil, "cancelled"
+					}
+				}
+			} else {
+				text.WriteString(tok)
+				calls = append(calls, tc...)
+			}
+		case "completed":
+			if onToken == nil && text.Len() == 0 {
+				if s, ok := decodeResult(ev); ok {
+					text.WriteString(s)
+				}
+			}
+			return text.String(), calls, ev, ""
+		case "error":
+			code := "error"
+			if e, _ := ev["error"].(Map); e != nil {
+				if c, _ := e["code"].(string); c != "" && len(c) <= 64 {
+					code = c
+				}
+			}
+			return "", nil, nil, code
+		}
+	}
+}
+
+// decodeResult unpacks a completed event's result_gzip_b64, bounded (CWE-409) and checked
+// against result_sha256 (CWE-345).
+func decodeResult(ev Map) (string, bool) {
+	b64, _ := ev["result_gzip_b64"].(string)
+	want, _ := ev["result_sha256"].(string)
+	if b64 == "" {
+		return "", false
+	}
+	gz, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		return "", false
+	}
+	zr, err := gzip.NewReader(bytes.NewReader(gz))
+	if err != nil {
+		return "", false
+	}
+	defer zr.Close()
+	raw, err := io.ReadAll(io.LimitReader(zr, maxResultBytes+1))
+	if err != nil || len(raw) > maxResultBytes {
+		return "", false
+	}
+	sum := sha256.Sum256(raw)
+	if want != "" && !SafeEqual(hex.EncodeToString(sum[:]), strings.ToLower(want)) {
+		return "", false
+	}
+	return string(raw), true
+}
+
+// alive reports whether peerID heartbeated within offline.
+func (a *nodeAttach) alive(peerID string, offline time.Duration) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	p := a.peers[peerID]
+	return p != nil && a.now().Sub(p.lastSeen) <= offline
+}
+
+// finish removes a job; when it did not complete, the node is told to cancel it.
+func (a *nodeAttach) finish(peerID, jobID, cid string, completed bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	p := a.peers[peerID]
+	if p == nil {
+		return
+	}
+	delete(p.jobs, jobID)
+	if cid != "" {
+		delete(p.results, cid)
+	}
+	if !completed {
+		// Best effort: if the queue is full the job ends by its own timeout on the node.
+		_, _, _ = a.enqueueLocked(p, "cancel_job", Map{"job_id": jobID}, false)
+	}
+}

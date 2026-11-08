@@ -9,6 +9,12 @@ __pycache__/
 # Local test outputs / generated identities
 .p2p-test/
 p2p-e2e-*/
+# Local build/test console captures. They hold host paths and toolchain details
+# (CLAUDE.md section 4: no internal hostnames or sensitive details in the repo).
+/*-log.txt
+/test-all-output.txt
+# A root-level node config is a local copy; the compose stack reads deploy/node-config.json.
+/node-config.json
 *.key
 *.pem
 *.p12
@@ -26,3 +32,7 @@ build-*/
 target/
 node_modules/
 dist/
+
+# Peer-node deployment files supplied by the gateway operator (token is a secret).
+deploy/peer-node/secrets/
+deploy/peer-node/gateway/

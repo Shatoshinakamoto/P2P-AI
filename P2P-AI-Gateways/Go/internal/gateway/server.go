@@ -86,8 +86,10 @@ type Gateway struct {
 	started       time.Time
 	client        *http.Client
 	srv           *http.Server
-	stop          chan struct{}
-	handler       http.Handler
+	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
+	attach  *nodeAttach
+	stop    chan struct{}
+	handler http.Handler
 }
 
 func New(cfg Config) *Gateway {
@@ -123,6 +125,23 @@ func New(cfg Config) *Gateway {
 		_, _ = g.Reg.Register(&Node{Name: "local-ollama", Kind: "gpu", VRAMGB: cfg.LocalVRAMGB, Endpoint: cfg.OllamaURL, IsStatic: true})
 	}
 	g.handler = http.HandlerFunc(g.handle)
+	if cfg.NodeListen != "" {
+		// SECURITY: the private key stays in GATEWAY_NODE_KEY_FILE (owner-only); only the
+		// public key is published for nodes (CWE-321).
+		ident, err := LoadOrCreateNodeIdentity(cfg.NodeKeyFile)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("node attachment key: %w", err)
+			}
+		} else {
+			g.attach = newNodeAttach(g, ident)
+			if cfg.NodePubKeyFile != "" {
+				if err := writePublicKeyFile(cfg.NodePubKeyFile, ident.PublicHex()); err != nil && g.initErr == nil {
+					g.initErr = fmt.Errorf("publishing node public key: %w", err)
+				}
+			}
+		}
+	}
 	if cfg.RedisURL != "" {
 		s, err := NewSharedState(cfg.RedisURL, cfg.RedisPrefix)
 		if err == nil {
@@ -171,7 +190,46 @@ func (g *Gateway) ListenAndServe() error {
 	if err != nil {
 		return err
 	}
+	if g.attach != nil {
+		nln, err := net.Listen("tcp", g.Cfg.NodeListen)
+		if err != nil {
+			_ = ln.Close()
+			return err
+		}
+		go func() {
+			if err := g.ServeNodeAttach(nln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Printf("node attachment listener stopped: %v", err)
+				g.Close() // fail closed: never keep serving users without the node listener
+			}
+		}()
+	}
 	return g.Serve(ln)
+}
+
+// ServeNodeAttach runs the node attachment protocol (node_attach.go) on ln.
+//
+// Security: same transport rule as the API listener: TLS when configured, and plaintext only
+// on loopback or with GATEWAY_ALLOW_INSECURE_HTTP=true (INSECURE - DEV ONLY) (CWE-319).
+func (g *Gateway) ServeNodeAttach(ln net.Listener) error {
+	if g.attach == nil {
+		_ = ln.Close()
+		return errors.New("node attachment is not configured (GATEWAY_NODE_LISTEN)")
+	}
+	if g.Cfg.TLSCert == "" && !g.Cfg.AllowInsecureHTTP && !isLoopbackListen(ln.Addr().String()) {
+		_ = ln.Close()
+		return errors.New("refusing public non-loopback node listener without TLS or GATEWAY_ALLOW_INSECURE_HTTP")
+	}
+	srv := &http.Server{Handler: g.attach, ReadTimeout: 30 * time.Second, ReadHeaderTimeout: 10 * time.Second,
+		WriteTimeout: 60 * time.Second, IdleTimeout: 90 * time.Second, MaxHeaderBytes: 16 << 10}
+	g.mu.Lock()
+	g.attach.srv = srv
+	g.mu.Unlock()
+	log.Printf("node attachment listening on %s (gateway_id=%s gateway_public_key_hex=%s)", ln.Addr(), g.Cfg.GatewayID, g.attach.ident.PublicHex())
+	if g.Cfg.TLSCert != "" {
+		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+		return srv.ServeTLS(ln, g.Cfg.TLSCert, g.Cfg.TLSKey)
+	}
+	return srv.Serve(ln)
 }
 
 // Serve runs the gateway on ln. On a start-up error it closes ln before returning, so a
@@ -210,9 +268,18 @@ func (g *Gateway) Close() {
 	if g.shared != nil {
 		_ = g.shared.Close()
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	g.mu.Lock()
+	var asrv *http.Server
+	if g.attach != nil {
+		asrv = g.attach.srv
+	}
+	g.mu.Unlock()
+	if asrv != nil {
+		_ = asrv.Shutdown(ctx)
+	}
 	if g.srv != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
 		_ = g.srv.Shutdown(ctx)
 	}
 }
@@ -474,18 +541,6 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		w.Header().Set("Content-Type", "application/javascript")
 		send(w, 200, b, nil)
 		return nil
-	case m == "POST" && p == "/v1/node/hello":
-		return g.nodeHello(w, r, ip)
-	case m == "POST" && p == "/v1/node/auth":
-		return g.nodeAuth(w, r, ip)
-	case m == "POST" && p == "/v1/node/capabilities":
-		return g.nodeCapabilities(w, r, ip)
-	case m == "POST" && p == "/v1/node/heartbeat":
-		return g.nodeHeartbeat(w, r, ip)
-	case m == "POST" && p == "/v1/node/events":
-		return g.nodeEvent(w, r, ip)
-	case m == "POST" && p == "/v1/node/command_result":
-		return g.nodeCommandResult(w, r, ip)
 	case m == "POST" && p == "/v1/nodes/register":
 		return g.nodeRegister(w, r, ip)
 	case m == "POST" && p == "/v1/nodes/heartbeat":
@@ -1185,6 +1240,18 @@ func sortNodes(ns []*Node, order map[string]int) {
 }
 
 func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
+	if n.Attached {
+		// In-process: the node is attached to this replica's node listener (node_attach.go).
+		if g.attach == nil {
+			return nil, errors.New("node attachment is off")
+		}
+		raw, _ := json.Marshal(body)
+		g.mu.Lock()
+		j.BytesRaw += len(raw)
+		j.BytesSent += len(raw)
+		g.mu.Unlock()
+		return g.attach.dispatch(ctx, n, body)
+	}
 	raw, _ := json.Marshal(body)
 	data, gz := raw, false
 	if n.AcceptsGzip {

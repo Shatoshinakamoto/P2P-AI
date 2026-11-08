@@ -836,8 +836,13 @@ type Node struct {
 	CPUCores                                     int
 	Models                                       []string
 	AcceptsGzip, IsStatic                        bool
-	LastSeen                                     float64
-	Inflight, Failures                           int
+	// Attached marks a node connected to this replica's node attachment listener
+	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
+	// in-process through attachPeer instead of over HTTP at Endpoint.
+	Attached           bool
+	attachPeer         string
+	LastSeen           float64
+	Inflight, Failures int
 	// seenAt is the newest heartbeat time this replica knows, on the Redis clock (unix
 	// seconds). Shared mode only: when a sync shows it moved forward, some replica took a
 	// heartbeat, which resets Failures exactly as a local heartbeat does.
@@ -926,7 +931,7 @@ func (r *Registry) Sync() error {
 		r.mergeShared(sn, now)
 	}
 	for id, n := range r.Nodes {
-		if !n.IsStatic && !live[id] {
+		if !n.IsStatic && !n.Attached && !live[id] {
 			delete(r.Nodes, id) // removed, re-registered or pruned through another replica
 		}
 	}
@@ -995,7 +1000,7 @@ func (r *Registry) Register(n *Node) (string, error) {
 	n.Cluster = r.assign(n.Kind, n.VRAMGB)
 	s, capacity := r.shared, r.maxShared
 	r.mu.Unlock()
-	if s != nil && !n.IsStatic {
+	if s != nil && !n.IsStatic && !n.Attached {
 		seen, err := s.RegisterNode(n, capacity)
 		if err != nil {
 			return "", err
@@ -1077,7 +1082,7 @@ func (r *Registry) Remove(id string) error {
 	r.mu.Lock()
 	s, n := r.shared, r.Nodes[id]
 	r.mu.Unlock()
-	if s != nil && (n == nil || !n.IsStatic) {
+	if s != nil && (n == nil || (!n.IsStatic && !n.Attached)) {
 		if _, err := s.RemoveNode(id); err != nil {
 			return err
 		}
@@ -1097,7 +1102,7 @@ func (r *Registry) Heartbeat(n *Node, models []string) error {
 	s := r.shared
 	r.mu.Unlock()
 	seen := 0.0
-	if s != nil && !n.IsStatic {
+	if s != nil && !n.IsStatic && !n.Attached {
 		var alive bool
 		var err error
 		if seen, alive, err = s.HeartbeatNode(n.ID, models); err != nil {

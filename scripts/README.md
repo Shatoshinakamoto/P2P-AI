@@ -132,7 +132,6 @@ images to GHCR only after the language, script, Compose, and integration checks
 pass. The previous staging step only printed a deployment message and did not
 deploy; this workflow intentionally publishes validated images without
 claiming a deployment.
-<<<<<<< Updated upstream
 
 
 ## One-command developer workspace (Windows 11, Linux, macOS)
@@ -172,23 +171,25 @@ are isolated in the repository .venv/; generated environments and local credenti
 
 ### What each integration test proves
 
-1. **docker-node** runs deploy/compose.yml: the Go gateway, NodeBridge, the Python reference node,
-   and a test-only mock Ollama. It verifies node registration/authentication and the gateway-to-node
-   inference route in a reproducible, CPU-only container network. It does not prove real model quality,
-   GPU execution, or all node-language implementations.
-2. **docker-p2p** starts an isolated root Compose project with the real Ollama container, Go gateway,
-   NodeBridge and Python P2P node. It disables the gateway's static/direct Ollama node, warms the
-   selected model, waits for the peer to register, then sends a real inference request through the
-   node. The model and identity volumes persist between runs. This validates the Python node in Docker,
-   not all node languages or GPU execution.
+1. **docker-node** runs deploy/compose.yml: the Go gateway with its built-in node port, one node
+   (`NODE_LANG`, default Python) and a test-only mock Ollama. It verifies node enrollment/authentication
+   and the gateway-to-node inference route in a reproducible, CPU-only container network. It does not
+   prove real model quality or GPU execution.
+2. **docker-p2p** starts an isolated root Compose project with the real Ollama container, the Go
+   gateway, the web front end and one P2P node (`--node-lang python|go|rust|typescript|cpp`, default
+   python). The node attaches to the gateway's node port with the enrollment token; there is no bridge
+   container. The gateway has no Ollama route, so the request must go through the node. It warms the
+   selected model, waits until the node is attached, checks network isolation, then sends real API and
+   web chat requests through the node and tests node and Ollama outages. Every run uses fresh volumes,
+   so the model downloads again unless `--keep` is used. GPU execution is not covered.
 3. **matrix** runs a real Ollama server on the host and tests the selected gateway/node language
-   combinations through NodeBridge. The default is the production Go gateway against Python,
+   combinations through NodeBridge (the matrix has not moved to the Go gateway's built-in node port yet). The default is the production Go gateway against Python,
    TypeScript, Go, Rust and C++ nodes. --gateways all expands to all four gateway implementations.
    It uses an already-pulled model, warms it before testing, and exercises scripts/e2e_check.py:
    node registration, auth failures, OpenAI and Ollama APIs, non-streaming and streaming responses,
    usage, tool-call round trip and job status. Each language is a separate host process, not a container.
 4. **stack-up** starts the separate root application stack (web frontend, Go gateway and Ollama).
-   It does not start NodeBridge or a P2P node; use docker-node, docker-p2p or matrix for that.
+   It does not start a P2P node; use docker-node, docker-p2p or matrix for that.
 
 Equivalent native commands remain available:
 
@@ -224,5 +225,3 @@ do not expose an unauthenticated Ollama listener to the public internet.
 
 The cross-language matrix is a single-host integration test: each node process is separate, but all
 services and Ollama are on the same development host. It is not a multi-machine network test.
-=======
->>>>>>> Stashed changes

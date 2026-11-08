@@ -152,7 +152,12 @@ def test(e2e: bool) -> int:
     return run(cmd, env=env)
 
 
+# Node implementations with a deploy/Dockerfile.node.<lang> image (allow-list for --node-lang).
+NODE_LANGS = ("python", "go", "rust", "typescript", "cpp")
+
+
 def docker_node(keep: bool) -> int:
+    """Run the fast deploy/compose.yml stack: Go gateway + Python node + test-only mock Ollama."""
     py = str(venv_python() if venv_python().exists() else Path(sys.executable))
     env_file = ROOT / "deploy/.env"
     if not env_file.exists():
@@ -172,10 +177,19 @@ def docker_node(keep: bool) -> int:
             print("Stack left running. Stop it with: docker compose -f deploy/compose.yml --env-file deploy/.env --profile test down", flush=True)
 
 
-def docker_p2p(model: str, keep: bool) -> int:
-    """Run an isolated real-Ollama P2P path with per-run credentials, volumes and ports."""
+def docker_p2p(model: str, keep: bool, node_lang: str = "python") -> int:
+    """Run an isolated real-Ollama P2P path with per-run credentials, volumes and ports.
+
+    Path under test: web/API -> gateway (built-in node attachment on :8090) -> p2p-node -> its own
+    Ollama. ``node_lang`` picks the node image (deploy/Dockerfile.node.<lang>); it must be one of
+    NODE_LANGS. Returns the first failing step's exit code, 0 when every stage passes.
+    """
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}", model):
         print("Invalid model name. Use an Ollama model tag without shell characters.", file=sys.stderr)
+        return 2
+    # SECURITY: allow-list; the value becomes part of a Dockerfile path (CWE-22, CWE-73).
+    if node_lang not in NODE_LANGS:
+        print("Invalid node language. Use one of: " + ", ".join(NODE_LANGS), file=sys.stderr)
         return 2
 
     project = "p2p-ai-p2p-" + secrets.token_hex(6)
@@ -224,10 +238,10 @@ def docker_p2p(model: str, keep: bool) -> int:
     })
     # Empty host-port values ask Compose/Docker to allocate ephemeral loopback ports.
     # This avoids the bind-close-rebind race from probing free ports in advance.
-    env.update({"GATEWAY_LANG": "go", "GATEWAY_OLLAMA_URL": "",
+    env.update({"GATEWAY_LANG": "go", "GATEWAY_OLLAMA_URL": "", "NODE_LANG": node_lang,
                 "OLLAMA_MODEL": model, "P2P_NODE_MAX_CPU_UTIL_PCT": "100",
                 "P2P_GATEWAY_HOST_PORT": "", "P2P_WEB_HOST_PORT": ""})
-    print(f"Isolated P2P Docker project: {project}", flush=True)
+    print(f"Isolated P2P Docker project: {project} (node language: {node_lang})", flush=True)
 
     base = ["docker", "compose", "-p", project, "-f",
             str(ROOT / "docker-compose.yml"), "--env-file", str(env_file)]
@@ -250,19 +264,20 @@ def docker_p2p(model: str, keep: bool) -> int:
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web"], env=env)
             return code
-        code = run(base + ["--profile", "p2p-node", "run", "--build", "--rm", "bridge-keygen"], env=env)
-        if code:
-            return code
+        # The gateway has written its public node key (it is healthy); start the node, which
+        # attaches to the gateway's node port, and the host-facing ingress.
         code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "--wait",
-                           "--wait-timeout", "30", "-d", "bridge"], env=env)
+                           "--wait-timeout", "180", "-d", "p2p-node", "ingress"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "bridge"], env=env)
-            return code
-        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "--wait",
-                           "--wait-timeout", "90", "-d", "p2p-node", "ingress"], env=env)
-        if code:
-            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
+            return code
+
+        # The smoke image (deploy/Dockerfile.node: Python, smoke.py) also runs the network
+        # checker's probes inside the node's network namespace, because the go, rust and cpp node
+        # images have no Python. Build it now so a stale local image is never used.
+        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test", "build", "p2p-smoke"], env=env)
+        if code:
             return code
 
         env["P2P_GATEWAY_HOST_PORT"] = str(compose_host_port(base, "ingress", 8080, env))
@@ -274,13 +289,13 @@ def docker_p2p(model: str, keep: bool) -> int:
         code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
                     "--project", project, "--env-file", str(env_file)], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
             return code
         code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
                            "run", "--no-deps", "--rm", "p2p-smoke"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
             return code
 
@@ -310,7 +325,7 @@ def docker_p2p(model: str, keep: bool) -> int:
 
         code = web_smoke()
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
             return code
 
@@ -319,7 +334,7 @@ def docker_p2p(model: str, keep: bool) -> int:
         code = run([py, str(ROOT / "scripts/p2p-network-check.py"),
                     "--project", project, "--env-file", str(env_file)], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
             return code
 
@@ -332,12 +347,12 @@ def docker_p2p(model: str, keep: bool) -> int:
                            "run", "--no-deps", "--rm", "-e", "SMOKE_EXPECT_UNAVAILABLE=1",
                            "-e", "SMOKE_EXPECT_NODE_OFFLINE=1", "p2p-smoke"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "p2p-node",
                         "ollama", "p2p-ollama"], env=env)
             return code
         code = web_smoke(expect_unavailable=True)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama"], env=env)
             return code
         code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
@@ -358,12 +373,12 @@ def docker_p2p(model: str, keep: bool) -> int:
                            "run", "--no-deps", "--rm", "-e", "SMOKE_EXPECT_UNAVAILABLE=1",
                            "p2p-smoke"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "p2p-node",
                         "ollama", "p2p-ollama"], env=env)
             return code
         code = web_smoke(expect_unavailable=True)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama"], env=env)
             return code
         code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
@@ -382,7 +397,7 @@ def docker_p2p(model: str, keep: bool) -> int:
         code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test",
                            "run", "--no-deps", "--rm", "p2p-smoke"], env=env)
         if code:
-            run(base + ["logs", "--tail=100", "gateway", "web", "bridge", "p2p-node",
+            run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
         return code
     finally:
@@ -430,11 +445,13 @@ def main() -> int:
     sub.add_parser("doctor", help="check installed development tools")
     t = sub.add_parser("test", help="run all unit/build checks")
     t.add_argument("--e2e", action="store_true", help="also run the live Ollama node matrix")
-    d = sub.add_parser("docker-node", help="run the Docker Go gateway + NodeBridge + Python node smoke stack (mock Ollama)")
+    d = sub.add_parser("docker-node", help="run the Docker Go gateway + Python node smoke stack (mock Ollama)")
     d.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the smoke test")
-    dp = sub.add_parser("docker-p2p", help="run the real Ollama + Go gateway + NodeBridge + Python node Docker integration")
+    dp = sub.add_parser("docker-p2p", help="run the real Ollama + Go gateway + node Docker integration")
     dp.add_argument("--model", default="llama3.2:1b")
     dp.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the smoke test")
+    dp.add_argument("--node-lang", default="python", choices=NODE_LANGS,
+                    help="node implementation to run (default: python)")
     m = sub.add_parser("matrix", help="run live Go gateway x node-language matrix against host Ollama")
     m.add_argument("--gateways", default="go", help="go,python,rust,ts or all")
     m.add_argument("--nodes", default="all", help="python,ts,go,rust,cpp or all")
@@ -453,7 +470,7 @@ def main() -> int:
         if a.command == "docker-node":
             return docker_node(a.keep)
         if a.command == "docker-p2p":
-            return docker_p2p(a.model, a.keep)
+            return docker_p2p(a.model, a.keep, a.node_lang)
         if a.command == "matrix":
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))
             cmd = [py, str(ROOT / "scripts/e2e-matrix.py"), "--gateways", a.gateways,

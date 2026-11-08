@@ -5,7 +5,8 @@ Purpose
     Tests gateway authentication, API inference, web sessions/CSRF, web-to-gateway inference,
     gateway restart persistence and key revocation. With docker-compose.direct.yml it tests the
     legacy direct Ollama compatibility route; with the P2P-only Compose profile and a live node it
-    tests web -> gateway -> NodeBridge -> node -> provider Ollama. Network isolation must be checked
+    tests web -> gateway -> node -> provider Ollama (the node attaches to the gateway's node port).
+    Network isolation must be checked
     separately with scripts/p2p-network-check.py.
     Docs:
     docs/commands/compose-smoke.md.

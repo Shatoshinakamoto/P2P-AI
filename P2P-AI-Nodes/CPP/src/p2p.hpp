@@ -46,9 +46,12 @@ bool tls_supported();  // true when this binary was built with OpenSSL
 
 struct Config {
   std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
+  std::string enroll_token_file;  // file holding the gateway enrollment token (sent on hello); empty = none
   size_t max_loaded_models = 2;
   std::vector<std::string> allowed_models;
   bool allow_pull = false, compress_results = true;
+  // Re-load one allowed, already-installed model when Ollama has none loaded (never pulls).
+  bool auto_load = false;
   double max_context_tokens = 8192, max_gpu_util_pct = 95, max_cpu_util_pct = 95, max_temp_c = 85, heartbeat_interval_s = 5;
   uint32_t rate_limit_per_min = 60;
   size_t max_concurrent_jobs = 2, compress_min_bytes = 1024, max_decompressed_bytes = 16u << 20, max_prompt_bytes = 1u << 20;
@@ -60,6 +63,8 @@ struct Config {
 };
 Config parse_config(const std::string& text);  // throws std::runtime_error
 Config load_config(const std::string& file);
+// Reads the enrollment token from path ("" when path is empty). Throws on an unreadable or malformed file.
+std::string read_enroll_token(const std::string& path);
 
 // ---- crypto ----
 std::string hex_encode(const uint8_t* d, size_t n);
@@ -256,6 +261,8 @@ class Node {
   json capabilities();
   json status();
   std::vector<std::string> recommended();
+  // Starts a background load when auto_load is on and Ollama has no model loaded.
+  void auto_load();
   Config cfg;
   std::unique_ptr<Identity> ident;
   std::shared_ptr<Ollama> ollama;
@@ -281,7 +288,9 @@ class Node {
   EnvelopeVerifier verifier_;
   std::mutex token_mu_, model_mu_, jobs_mu_;
   std::string token_;
+  std::string enroll_;  // enrollment token, sent only on hello (never logged)
   std::atomic<bool> registered_{false}, stop_{false};
+  std::atomic<bool> autoload_busy_{false};  // at most one background auto-load
   std::vector<std::thread> jobs_;
   struct StatusSrv;
   std::unique_ptr<StatusSrv> status_;

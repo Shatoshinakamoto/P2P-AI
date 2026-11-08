@@ -1,7 +1,23 @@
 # P2P-AI — Project Status & Handoff Log
 
-<<<<<<< Updated upstream
-# P2P-AI — Project Status & Handoff Log
+**Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
+
+## 2026-11-07 Main repaired, first passing real-Ollama Docker run, gateway accepts nodes directly
+
+Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) (open). `main` at `584a8e3` does not build until it merges.
+
+| Task | Classification | Host | Command | Result |
+|---|---|---|---|---|
+| Repair conflict markers from `584a8e3` | UNIT | cloud runner (Linux) | `go test -race ./...`, `pytest`, `docker compose config -q` per profile | PASS |
+| Real-Ollama P2P Docker run (gateway → NodeBridge → Python node → provider Ollama, `llama3.2:1b`) | DOCKER-INTEGRATION + SECURITY-NEGATIVE | maintainer's Windows 11, Docker Desktop | `python scripts/p2p.py docker-p2p --model llama3.2:1b` | **PASS, 201 / 0 (run 5)**. Runs 1-4 found the model-init DNS, warm-up hang, smoke node-name and missing auto-load bugs, all fixed |
+| `auto_load` in Go, Rust, TypeScript, C++ nodes | UNIT/COMPONENT | cloud runner | per-language test suites | PASS |
+| Go gateway built-in node attachment (`GATEWAY_NODE_LISTEN`) + node `enroll_token_file` | UNIT/COMPONENT + INTEGRATION-LOCAL | cloud runner | `go test -race ./...`; real gateway binary with the five real node binaries and a mock Ollama on loopback | PASS (every language attached; JSON, streaming and OpenAI chat; node without token refused) |
+| Bridge-less real-Ollama P2P Docker run (gateway node port 8090 → node → provider Ollama, `llama3.2:1b`), all five node images | DOCKER-INTEGRATION + SECURITY-NEGATIVE | maintainer's Windows 11, Docker Desktop | `python scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` | **PASS, 189 PASS / 0 FAIL for each of the Python, Go, Rust, TypeScript and C++ nodes (python, rust, typescript, cpp on `2d30100`; go on `f8a9305` after the musl regex fix)**. Each run: exact network membership, 14 isolation probes (node reaches only the gateway's node port and its own Ollama), node protocol 404 through ingress, API and web chat through the node, key revocation, gateway restart, node-offline and Ollama-offline 5xx with no fallback, recovery. The first Go run failed closed (entrypoint regex rejected by musl), which led to the fix |
+| `deploy/compose.yml` component stack (gateway + node + mock Ollama), all five node images | DOCKER-COMPONENT | maintainer's Windows 11, Docker Desktop | `docker compose -p <unique> -f deploy/compose.yml -f <no-host-port override> up --build --wait`, then `--profile test run --rm smoke` | **PASS, 9/9 per language** |
+
+- Compose no longer starts NodeBridge (2026-11-07): the gateway listens on 8080 and 8090, the node mounts the gateway's public key from the `gateway_pub` volume at `/keys`, and all five node images share one entrypoint (`deploy/node-native-entrypoint.sh`). Compose files pass `docker compose config` for every profile and node language; the entrypoint was run in front of the five real node binaries.
+- Not run yet: Linux Docker Engine, any multi-host run, a peer node against a remote gateway over TLS, a real browser test of the web chat.
+- All 122 Markdown files were scanned for goals; the grouped list is [docs/MASTER-TODO.md](docs/MASTER-TODO.md) and the phases are in [docs/platform-roadmap.md](docs/platform-roadmap.md).
 
 ## 2026-11-04 Go file, agent and Hermes requirements baseline
 - Added `docs/GO_FILE_AGENT_HERMES_API.md`: full proposed API and acceptance specification for first-class file uploads/downloads, durable artifacts, ZIP processing, persistent project workspaces, agent runs, Node.js MCP tools and Hermes integration.
@@ -30,7 +46,7 @@
 - Current follow-up: [PR #35](https://github.com/Shatoshinakamoto/P2P-AI/pull/35) fixes a defect in Docker network-name normalization and adds focused unit tests to CI.
 - The network-name fix has source-level coverage only at this point. No Docker Engine run, real Ollama inference, network reachability probe, Windows ACL runtime test, or Linux/Windows acceptance result is claimed. The P2P path remains a release blocker until those runs pass and their logs are recorded.
 
-**Last updated:** 2026-11-04 (PR #34 merged; PR #35 fixes Docker network-name assertions)
+**Last updated:** 2026-11-07 (see the first section). Previous: 2026-11-04 (PR #34 merged; PR #35 fixes Docker network-name assertions)
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
 
@@ -57,11 +73,6 @@
 - Added Windows/Linux setup and test documentation. PR #30 (merged) adds the first real P2P Docker smoke to CI. Follow-up PR #31 (merged) adds segmented provider networks and mandatory network-isolation probes. PR #33 tracks gateway default-deny Ollama networking, the live canary, isolated per-run credentials/projects/ephemeral ports, smoke-key cleanup and the authenticated web-server P2P smoke. The new current-repository scripts and Compose profile have **not** yet been executed against Docker or a real Ollama service in this session: the available runner has no Docker executable/daemon and no running Ollama service. No workflow result has been observed yet. Do not mark the new P2P Docker path as passing until the PR check or a local run succeeds.
 - The user supplied two prior source archives. Their standalone Go packages were extracted and tested here: the 2026-11-02 peer-identity/distributed-deployment Go project passed go test ./... and go vet ./...; the 2026-11-03 Ed25519 gateway signing-key-store package passed go test ./... and go vet ./.... A go test -race ./... attempt was interrupted by the execution time limit and is not counted as a pass. These are tests of the archived projects, not the current canonical repository modules.
 
-=======
-**Last updated:** 2026-11-01 (post-PR #6 documentation refresh)
-**Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
-
->>>>>>> Stashed changes
 ## Integration validation (2026-11-01, Windows host) — current truth
 
 Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99 (gnu), MinGW g++ 16.2, CMake/Ninja, Node, Python 3.12, Ollama + `granite4:3b`. No Docker, no CI run on GitHub yet. Reproduce with `scripts\test-all.ps1 [-E2e]`.

@@ -102,11 +102,23 @@ never by vendor. Not implemented: `amd-smi`, DXGI, Intel on Linux (only via `har
 (JSON: peer_id, mode, registered, loaded models, hardware, counters). No mutation endpoints.
 
 ## 10. Config (`node.json`; every language reads the same file)
-See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url,
+See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
+
+`enroll_token_file` (string, default empty; all five nodes): path of a file holding the gateway enrollment token
+(16-512 visible ASCII characters, surrounding whitespace ignored; relative paths resolve next to the config). When set,
+the node sends `Authorization: Bearer <token>` on `hello` only. The Go gateway's node listener requires it; NodeBridge
+ignores it. A missing or malformed file is a config error. The token is a secret: keep it in its own owner-only file
+(for example a Docker secret), never in `node.json`.
+
+`auto_load` (bool, default `false`; implemented by all five nodes, each with tests): on each cycle, when Ollama reports
+no loaded model, load the first `allowed_models` entry that is already installed (or the first installed recommended
+model when the list is empty), in the background, at most one at a time. It never pulls, and it is skipped when
+`max_loaded_models` is 0. A non-boolean value is a config error. Use it on Docker/provider nodes so a node recovers by
+itself after its Ollama restarts.
 
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.

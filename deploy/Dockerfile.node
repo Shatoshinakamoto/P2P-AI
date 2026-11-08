@@ -1,6 +1,8 @@
-# Python reference node image (P2P-AI-Nodes/Python), also used for the test-only mock Ollama and smoke test.
-# Build context: repository root. No GPU support: the node is configured as CPU-only (no GPU probing, no fake VRAM).
-# SECURITY: non-root UID, no secrets baked in; node identity key is generated at first start in the /data volume.
+# Test-tools image (p2p-ai/node:dev): the test-only mock Ollama (deploy/mock_ollama.py), the smoke test
+# (deploy/smoke.py) and the Python probes the network checker runs inside the node's network namespace.
+# It contains the Python node package only because mock_ollama.py reuses its test mock. The node that
+# actually serves jobs is built from deploy/Dockerfile.node.<lang>. Build context: repository root.
+# SECURITY: non-root UID, no secrets baked in.
 # SECURITY: base image pinned by digest (tag kept for readability), so a re-pushed tag cannot change
 # what is built (SLSA, CIS Docker 4.2, NIST CM-2). Dependabot proposes digest updates; trivy scans in CI.
 FROM python:3.13-slim@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb
@@ -14,6 +16,6 @@ RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt &&
 COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
 # tests/mocks.py is reused (not duplicated) by deploy/mock_ollama.py
 COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
-COPY deploy/node_entrypoint.py deploy/mock_ollama.py deploy/smoke.py ./
+COPY deploy/mock_ollama.py deploy/smoke.py ./
 USER 10001:10001
-CMD ["python", "node_entrypoint.py"]
+CMD ["python", "smoke.py"]

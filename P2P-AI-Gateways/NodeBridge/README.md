@@ -1,5 +1,12 @@
 # NodeBridge
 
+> **Legacy adapter (2026-11-07).** The Go gateway now accepts NODE-SPEC nodes itself on its node port
+> (`GATEWAY_NODE_LISTEN`, see `P2P-AI-Gateways/SPEC.md` and `docs/configuration/docker-compose.md`), and no
+> Compose file in this repository starts NodeBridge any more. NodeBridge stays for the Python, TypeScript and
+> Rust gateways, which do not have built-in node attachment yet. Whether to port it to them or retire the
+> bridge is an open decision (`docs/MASTER-TODO.md` section 1). The key format is shared: an existing
+> `BRIDGE_KEY_FILE` can be reused as the Go gateway's `GATEWAY_NODE_KEY_FILE`.
+
 Translates between NODE-SPEC nodes (`P2P-AI-Nodes/spec/NODE-SPEC.md`: outbound-only `/v1/node/{hello,auth,capabilities,heartbeat,events,command_result}`, Ed25519-signed commands) and the gateway contract (`P2P-AI-Gateways/SPEC.md`: `/v1/nodes/register|heartbeat`, gateway calls `<endpoint>/api/chat` with HMAC).
 
 ## How it works
@@ -17,4 +24,4 @@ Startup prints `gateway_public_key_hex`; put it in each node's config. Env: `BRI
 HMAC + timestamp window + nonce cache on gateway calls; Ed25519 node auth and signed commands; secrets only via env. **No TLS** — front with a TLS reverse proxy. No per-IP hello rate limit; in-memory single process.
 
 ## Limitations
-Models must already be loaded in the node's Ollama (or supply `BRIDGE_MODEL_DIGESTS`); only gpu/cpu kinds are emitted (no 4th-cluster `distributed` kind); no unit tests yet (validated by `scripts/e2e-matrix.ps1`, 20/20).
+Models must already be loaded in the node's Ollama (or supply `BRIDGE_MODEL_DIGESTS`); only gpu/cpu kinds are emitted (no 4th-cluster `distributed` kind); unit tests in `tests/test_bridge.py` plus the cross-language run of `scripts/e2e-matrix.ps1` (20/20, 2026-11-02).

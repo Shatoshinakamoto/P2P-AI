@@ -12,13 +12,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	 "io"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
-	 "strings"
-	 "sync"
+	"strings"
+	"sync"
 	"time"
 )
 
@@ -48,12 +48,12 @@ func DefaultWorkspaceLimits() WorkspaceLimits {
 
 // WorkspaceEntry describes one directory entry without leaking host paths.
 type WorkspaceEntry struct {
-	Name    string `json:"name"`
-	Path    string `json:"path"`
-	IsDir   bool   `json:"is_dir"`
-	Size    int64  `json:"size"`
-	Mode    string `json:"mode"`
- doc_type string
+	Name     string `json:"name"`
+	Path     string `json:"path"`
+	IsDir    bool   `json:"is_dir"`
+	Size     int64  `json:"size"`
+	Mode     string `json:"mode"`
+	doc_type string
 }
 
 // WorkspaceManager owns all per-user workspaces beneath one root.
@@ -66,9 +66,9 @@ type WorkspaceManager struct {
 }
 
 type workspaceHandle struct {
-	ID          string
-	LastAccess  time.Time
-	TotalBytes  int64
+	ID         string
+	LastAccess time.Time
+	TotalBytes int64
 }
 
 // NewWorkspaceManager prepares the root and refuses to operate if it cannot be
@@ -126,12 +126,10 @@ func (m *WorkspaceManager) Resolve(workspaceID, rel string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	rel = filepath.ToSlash(filepath.Clean(rel))
-	if rel == "." {
-		rel = ""
-	}
-	if rel == ".." || strings.HasPrefix(rel, "../") || filepath.IsAbs(rel) || strings.HasPrefix(rel, "/") {
-		return "", errors.New("path is outside workspace")
+	// SECURITY: one OS-independent normalization for every caller-supplied path (CWE-22).
+	rel, err = normalizeWorkspaceRel(rel)
+	if err != nil {
+		return "", err
 	}
 	// os.Root plus path cleaning gives a second traversal-safe boundary check.
 	if rel != "" {
@@ -337,10 +335,17 @@ func (m *WorkspaceManager) ExtractZip(workspaceID, sourcePath string, opts Extra
 		if i >= m.limits.MaxEntries {
 			return nil, fmt.Errorf("archive has too many entries")
 		}
-		name := path.Clean(filepath.ToSlash(entry.Name))
-		if name == "." || strings.HasSuffix(name, "/") {
-			// Directories are ephemeral artefacts of extraction and are created on
-			// demand when a contained file is written; explicit entries are accepted.
+		// SECURITY: backslash is a separator on every platform (CWE-22, see normalizeWorkspaceRel).
+		rawName := strings.ReplaceAll(entry.Name, "\\", "/")
+		if entry.FileInfo().IsDir() || strings.HasSuffix(rawName, "/") {
+			// Directories are created on demand when a contained file is written. The
+			// check runs before path.Clean, which strips the trailing slash; before this,
+			// a "dir/" entry was written as an empty file named "dir" and every later
+			// "dir/..." member then failed to extract.
+			continue
+		}
+		name := path.Clean(rawName)
+		if name == "." {
 			continue
 		}
 		if entry.FileInfo().Mode()&os.ModeSymlink != 0 {
@@ -393,6 +398,11 @@ func (m *WorkspaceManager) ExtractZip(workspaceID, sourcePath string, opts Extra
 		}
 		if int64(len(data)) > m.limits.MaxFileBytes {
 			return nil, fmt.Errorf("archive member too large")
+		}
+		// SECURITY (CWE-409): the header size checked above is attacker-controlled, so the
+		// extracted total is re-checked with the bytes actually decompressed.
+		if total+int64(len(data)) > m.limits.MaxExtractedBytes {
+			return nil, fmt.Errorf("extracted archive exceeds limit")
 		}
 		if err := m.Write(id, filepath.FromSlash(destRel), data, false, m.limits.MaxFileBytes); err != nil {
 			return nil, err
@@ -517,7 +527,6 @@ func (m *WorkspaceManager) Search(workspaceID, rel, needle string, limit int) ([
 	return hits, err
 }
 
-
 func (m *WorkspaceManager) ExtractZipBytes(workspaceID string, archive []byte, opts ExtractOptions) (*ArchiveManifest, error) {
 	id, err := m.validID(workspaceID)
 	if err != nil {
@@ -563,19 +572,44 @@ func (m *WorkspaceManager) cleanRel(rel string) (string, error) {
 	if rel == "" || rel == "." {
 		return "", nil
 	}
-	rel = filepath.ToSlash(filepath.Clean(rel))
-	comps := strings.Split(rel, "/")
-	for _, c := range comps {
-		if c == "" || c == ".." {
-			return "", errors.New("invalid workspace path")
-		}
-	}
-	if filepath.IsAbs(rel) || strings.HasPrefix(rel, "/") {
+	normalized, err := normalizeWorkspaceRel(rel)
+	if err != nil {
 		return "", errors.New("invalid workspace path")
+	}
+	return normalized, nil
+}
+
+// normalizeWorkspaceRel turns an untrusted workspace-relative path into a cleaned,
+// forward-slash path, or rejects it.
+//
+// Returns "" for the workspace root ("" or "."), the cleaned path otherwise, and an
+// error for anything that is absolute, climbs out with "..", or names a Windows drive,
+// alternate data stream or NUL byte.
+//
+// SECURITY (CWE-22, CWE-41): a backslash is treated as a separator on every platform.
+// filepath.ToSlash only converts it on Windows, so on Linux `..\secret` used to pass as a
+// single odd file name; a ZIP built from such a workspace would then traverse on a
+// Windows client (zip slip). ':' is rejected because `C:x` is drive-relative on Windows
+// and `name:stream` opens an NTFS alternate data stream; NUL truncates paths in C APIs.
+func normalizeWorkspaceRel(rel string) (string, error) {
+	if strings.ContainsAny(rel, ":\x00") {
+		return "", errors.New("path contains a drive, stream or NUL character")
+	}
+	rel = strings.ReplaceAll(rel, "\\", "/")
+	if strings.HasPrefix(rel, "/") {
+		return "", errors.New("path is outside workspace")
+	}
+	rel = path.Clean(rel)
+	if rel == "." {
+		return "", nil
+	}
+	for _, c := range strings.Split(rel, "/") {
+		if c == ".." {
+			return "", errors.New("path is outside workspace")
+		}
 	}
 	return rel, nil
 }
-
 
 var workspaceIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`)
 

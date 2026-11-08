@@ -1,3 +1,116 @@
+## 2026-11-07 - Compose without NodeBridge: nodes attach to the gateway, peer-node file
+
+### Added
+- [`deploy/peer-node/compose.yml`](../deploy/peer-node/compose.yml) and `.env.example`: what a compute supplier runs, only `ollama` and `p2p-node`, attached to a gateway on another machine. `https://` is required, the enrollment token is a Compose secret file, optional CA bundle and certificate pin, Ollama on an internal network only the node joins, and a one-shot `model-init` (profile `init`) for downloads. Documented in [configuration/peer-node-compose.md](configuration/peer-node-compose.md).
+- `deploy/node-native-entrypoint.sh`: one entrypoint for all five node images. It turns `P2P_NODE_*` variables into the node config, checks each value against an allow-list, takes the token from a file (`P2P_NODE_ENROLL_TOKEN_FILE`) or, in development, from `P2P_NODE_ENROLL_TOKEN` (moved to an owner-only tmpfs file and removed from the environment), and supports `P2P_NODE_REQUIRE_HTTPS`, `P2P_NODE_TLS_CA_FILE` and `P2P_NODE_TLS_PIN_SHA256`. Documented in [commands/node-entrypoint.md](commands/node-entrypoint.md).
+- `scripts/p2p.py docker-p2p --node-lang {python,go,rust,typescript,cpp}` (default `python`).
+- `.gitattributes`: `*.sh` always checked out with LF, so Git for Windows' CRLF conversion cannot break the node images' shell entrypoint.
+- DEPLOYMENT.md: "How a node joins a gateway, in plain words", a "Run a peer node" section, the node port health checks and node troubleshooting rows.
+
+### Changed
+- Root `docker-compose.yml`: the `bridge` and `bridge-keygen` services and their `p2p_bridge_key`, `p2p_bridge_pub` and `node_data` volumes are gone. The gateway listens on 8080 (API) and 8090 (nodes, not published), joins `provider_control`, keeps its node-signing key on `gateway_data` and writes the public key to the new `gateway_pub` volume. The new `p2p-node` service (profile `p2p-node`, image picked by `NODE_LANG`) mounts `gateway_pub` read-only at `/keys` and connects to `http://gateway:8090`. The development layout is now gateway, p2p-node, provider Ollama, web and the loopback ingress. PostgreSQL stays out because nothing reads it.
+- `deploy/compose.yml` rewritten the same way (gateway, one node, mock Ollama, smoke) and its gateway build context fixed (`..`, not `.`).
+- Gateway container back to least privilege in both Compose files: no added capabilities, read-only root filesystem, tmpfs `/tmp` (the "Push" commit had added `CHOWN`, `SETUID`, `SETGID` and `read_only: false`). `deploy/Dockerfile.gateway(.go)` create `/data` (0700) and `/pub` (0755) owned by the service user, and expose 8080 and 8090.
+- All five `deploy/Dockerfile.node.<lang>` images use the shared entrypoint (`CMD ["run"]`; any other argument goes to the node, for example `--version`). `deploy/Dockerfile.node` is now only the test-tools image (mock Ollama and smoke).
+- `scripts/p2p.py`: no bridge steps; builds the probe image before the network check; waits up to 180 s for the node and ingress.
+- `scripts/p2p-network-check.py`: expects the bridge-less network sets; waits until the gateway's node port reports the node attached; node probes run in a throw-away sidecar in the node's network namespace (no capabilities, read-only, unprivileged), because the Go, Rust and C++ images have no Python; checks node to gateway:8090, node cannot reach web or resolve ingress, web and ingress cannot reach the node, and `/v1/node/identity` answers 404 through the API port.
+- `deploy/smoke.py`: node name from `SMOKE_NODE_NAME` (allow-listed). CI `component-stack` and trivy image list updated.
+- `docker-compose.direct.yml` sets `GATEWAY_ALLOW_PRIVATE_NODES=true` explicitly, because the base file now sets `false`.
+- Docs: README, DEPLOYMENT.md, `deploy/README.md`, [configuration/docker-compose.md](configuration/docker-compose.md) (rewritten), [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md), [commands/compose-smoke.md](commands/compose-smoke.md), [universal-architecture.md](universal-architecture.md), `scripts/README.md`, NEXT_TODO (diagram, 0.6, P0.1, P0.2, principles), [MASTER-TODO.md](MASTER-TODO.md) section 1, STATUS.md and the docs index. The NodeBridge README now says it is kept only for the Python, TypeScript and Rust gateways.
+
+### Fixed
+- `P2P-AI-Gateways/SPEC.md` linked to a `docs/ROADMAP.md` that does not exist.
+- Go node image would not start: Alpine's musl regex refuses repeat bounds above 255, so the entrypoint's token pattern `[!-~]{16,512}` was a "bad regex" and every token was rejected (the node failed closed with exit 2). The pattern is now `[!-~]+` with the 16-512 length checked separately. Found by the Docker run on the maintainer's machine; the Debian and Ubuntu based images were not affected.
+
+### Removed
+- `deploy/node-config.json`, `deploy/generate_node_config.py` and `deploy/node_entrypoint.py` (the Python-only node config path, replaced by the shared entrypoint).
+- The root `.env` is no longer tracked. Commit `3a6d2fd` had added it with development secrets; they should be rotated (see SECURITY-LOG, same date).
+
+### Verification
+- `docker compose config -q` passes for the root file with every profile combination and all five `NODE_LANG` values, the direct overlay, `deploy/compose.yml` (with and without `test`) and `deploy/peer-node/compose.yml` (with and without `init`).
+- The entrypoint, with its container paths mapped to local files, in front of the real Go, Rust, TypeScript, C++ and Python node binaries and the real gateway binary with a mock Ollama: every language attached and answered a chat; the token was absent from the node's environment and config; `/tmp/enroll_token` was 0600; no token, a short token, and TLS settings with an `http://` URL each exited 2. `sh -n` passes.
+- `py_compile` of the changed scripts, the network checker's unit tests (3 pass), and the CI workflow YAML parses.
+- Docker on the maintainer's Windows 11 / Docker Desktop: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` passed for all five node images, 189 checks and 0 failures each (python, rust, typescript, cpp on `2d30100`; go on `f8a9305`, after the musl fix below).
+- `deploy/compose.yml` (gateway, one node, mock Ollama, smoke) on the same machine under its own project name, with the host port 8080 left out by a test-only override because the maintainer's own stack uses it: 9/9 smoke checks for each of the five node images.
+- Not yet run: Linux Docker Engine, a peer node against a remote gateway over TLS.
+
+## 2026-11-07 - Roadmap and to-do list rebuilt from a scan of every Markdown file
+
+### Changed
+- [MASTER-TODO.md](MASTER-TODO.md) rewritten as one list of every open goal, grouped into 14 areas, each with the document it came from. Built from all 122 tracked `.md` files (planning documents read in full; the rest searched for open boxes, `TODO`, `TODO(security)`, planned/future/missing/pending items and limitations sections). Adds goals that were only in feature pages, security logs or legacy folders (for example Redis Sentinel, backup pins, CSP nonces, web read-only root filesystem, SAN-based runtime identity, Sybil resistance) and a list of out-of-date documents.
+- [platform-roadmap.md](platform-roadmap.md): new section 0 mapping every roadmap and plan document; the 2026-11-07 decision that the Go gateway accepts nodes itself (no bridge container; dev stack gateway, p2p-node, ollama, web; PostgreSQL optional); a plain-language description of how a node joins a gateway; phase 0 and 1 updated; tracks that run beside the phases; new open questions (attached nodes per replica, self-reported hardware, NodeBridge for the other gateways).
+- [../NEXT_TODO.md](../NEXT_TODO.md): header brought to 2026-11-07; new section 0.6 for the connection layout; native NODE-SPEC enrollment and sprint item A7 marked partial with their evidence; A8 marked blocked by the Actions minutes.
+- [../STATUS.md](../STATUS.md), [production-readiness.md](production-readiness.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) (R-053 and header), README and the docs index updated with the 2026-11-07 results.
+
+## 2026-11-07 - Nodes connect straight to the Go gateway (NodeBridge built in)
+
+### Added
+- Go gateway node attachment listener, `GATEWAY_NODE_LISTEN` (for example `0.0.0.0:8090`), in `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`. It does in-process what the separate NodeBridge container did: NODE-SPEC hello/auth/capabilities/heartbeat/events/command_result, Ed25519-signed commands, and chat delivered to the node and streamed back in Ollama form, so routing, failover, metering and the OpenAI/Ollama routes treat an attached node like any other. A node that stops polling is failed over within the heartbeat timeout.
+- `GATEWAY_NODE_KEY_FILE` (the gateway generates its own command-signing key, owner-only), `GATEWAY_NODE_PUBKEY_FILE` (publishes only the public key, for example to a volume nodes mount), `GATEWAY_NODE_ALLOWED_PEERS` (optional identity allow-list) and `GET /v1/node/identity` on the node listener. Documented in `P2P-AI-Gateways/SPEC.md`.
+- Node config `enroll_token_file` in all five nodes: the gateway enrollment token is read from its own file and sent as a bearer token on `hello`. NODE-SPEC section 10.
+
+### Changed
+- `/v1/node/*` is no longer served on the API listener at all (404); `GATEWAY_NATIVE_NODES` and the half-finished native routes in `node_enroll.go` are removed, replaced by the node listener.
+
+### Verification
+- Go gateway `go vet`, `go test -race ./...`: 14 new tests in `node_attach_test.go` (token required and nothing registered without it, bad signature and nonce replay refused, allow-list, bounded pending table, key file 0600 and refused when readable by others, config rules, identity endpoint, a fake node end to end over chat, Ollama streaming and OpenAI routes, rejected job and unloaded model fail closed, offline and silent nodes fail fast). Mutation checks: removing the token check or the signature check fails the tests.
+- Local end to end with real binaries: the gateway binary plus the real Go, Rust, TypeScript, C++ and Python node binaries against a mock Ollama. Every node attached with the token and answered `/api/chat` (JSON and streaming) and `/v1/chat/completions`; a node without the token was refused.
+- Node suites: Go `go test -race`, Rust 17 + 12, TypeScript 69 pass, C++ 40/40, Python 74 passed (each with new `enroll_token_file` tests).
+
+## 2026-11-07 - auto_load in every node language
+
+### Added
+- `auto_load` (default `false`) in the Go, Rust, TypeScript and C++ nodes, matching the Python node: when Ollama has no model loaded, for example after it restarts, the node loads the first allowed model that is already installed, on a background thread, one at a time. It never pulls and is skipped when `max_loaded_models` is 0. The Python node gained the same `max_loaded_models` guard. NODE-SPEC section 10, `P2P-AI-Nodes/docs/FEATURES.md` and `SECURITY.md` updated.
+- Tests per language: recovery after an Ollama restart, off by default, never pulls a model that is not installed, no load without a model slot, non-boolean value rejected.
+
+### Verification
+- Go `go test -race ./...`; Rust `cargo test` (17 integration + 11 unit); TypeScript `npm test` (68 pass, 1 skipped); C++ `p2pnode_tests` 39/39; Python `pytest` 72 passed, 1 skipped.
+- The C++ node was built here with dependency sources fetched through the Go module proxy (json 3.11.3, zlib 1.3.1, Monocypher 4.0.2 by commit) and httplib 0.61.0, because the pinned httplib 0.62.0 download is blocked on this runner. The Docker image still builds with the pinned, hash-checked 0.62.0.
+
+## 2026-11-07 - Lock down native node enrollment in the Go gateway
+
+### Security
+- The native NODE-SPEC routes `/v1/node/hello`, `/auth`, `/capabilities`, `/heartbeat`, `/events` and `/command_result` (added in `584a8e3`) needed no enrollment token. Any client that could reach the gateway (ingress forwards every path) could register its own key, pass `auth` with its own signature, advertise a GPU and be routed other users' prompts. They are now **off by default** (404, like an unknown route) and only served with the new `GATEWAY_NATIVE_NODES=true`, which also requires `GATEWAY_ENROLL_TOKEN`; `hello` must present that token. Peer ids are validated and the pending-enrollment table is capped at 1024 entries, with unfinished hellos dropped after 2 minutes. See [SECURITY-LOG.md](SECURITY-LOG.md).
+- `Config.Validate`: a valid TLS certificate pair ended the checks early, so with TLS on an empty `GATEWAY_WORKSPACE_DIR` or a tiny `GATEWAY_MAX_ATTACHMENT_BYTES` was accepted. The TLS check now runs after all the others.
+
+### Added
+- `GATEWAY_NATIVE_NODES` (Go gateway, default `false`), documented in `P2P-AI-Gateways/SPEC.md`.
+- Tests in `P2P-AI-Gateways/Go/internal/gateway/node_enroll_test.go`: routes off by default, hello refused without or with a wrong token (and nothing registered), enrollment with the token, full table answers 503, config rejects native nodes without a token, TLS no longer skips later checks.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass. Mutation checks: removing the token check in `nodeHello` fails `TestNativeNodeHelloRequiresEnrollToken`; restoring the early TLS exit fails `TestValidateTLSDoesNotSkipLaterChecks`.
+
+## 2026-11-07 - Repair main after the conflicted "Push" commit
+
+### Fixed
+- Commit `584a8e3` was pushed with unresolved stash-pop conflict markers in 9 files, so the Go gateway did not compile, `.github/workflows/ci-cd.yml` and `docker-compose.yml` did not parse, and `deploy/smoke.py` had a syntax error. All 9 files are resolved:
+  - `P2P-AI-Gateways/Go/internal/gateway/config.go`: the `Config` struct keeps the fields of both sides (`P2POnly` from upstream; `GatewayID`, `MaxAttachmentBytes`, `AttachmentDir`, `WorkspaceDir` from the attachment/workspace work).
+  - `docker-compose.yml`, `.github/workflows/ci-cd.yml`, `deploy/smoke.py`, `docs/configuration/docker-compose.md`, `docs/README.md`, `scripts/README.md`: the P2P-only (#36) side. The other side re-added direct gateway/web host ports (which clash with `ingress`), `GATEWAY_OLLAMA_URL: http://ollama:11434` (forbidden by `GATEWAY_P2P_ONLY`) and an ineffective node status port.
+  - `STATUS.md`: upstream entries plus the handoff-order line.
+  - `docs/features/file-attachments-and-agentic-workspaces.md`: both sides were the same text (one CRLF, one LF); the LF copy is kept.
+- `docker compose --profile node` failed to load ("service node depends on undefined service ollama"). The `node` service now depends on `p2p-ollama` (shared by the `node` and `p2p-node` profiles), joins `provider_backend` to reach it, and `deploy/node-config.json` / `deploy/generate_node_config.py` default to `http://p2p-ollama:11434`.
+- Legacy `ollama` / `ollama-model-init` services: restored `OLLAMA_KEEP_ALIVE: "-1"` and the pull-and-warm-up command from #36, which the conflicted commit had reverted.
+- `docs/SECURITY-LOG.md` and `P2P-AI-Gateways/SPEC.md`: repaired double-encoded characters (`â€”` back to `—`, `â†”` to `↔`, `â‰¥` to `≥`).
+- Go node workspace (`P2P-AI-Nodes/Go/internal/node/workspace.go`): backslash paths such as `..\secret` were accepted on Linux (the existing test `TestWorkspaceAcquireAndResolve` failed); ZIP directory entries (`dir/`) were written as empty files, so archives with folder entries failed to extract; the extracted-size cap now counts real decompressed bytes. New tests `TestWorkspaceRejectsPortableTraversal` and `TestWorkspaceExtractZipWithDirectoryEntries`.
+- `gofmt` applied to `p2p_only_test.go`, `node.go`, `workspace.go`.
+- `p2p-model-init` and `ollama-model-init` could never download a model: `ollama pull` is executed by the Ollama server, and the serving Ollama is on an internal network with no DNS or internet (first Docker run on the maintainer's PC: `lookup registry.ollama.ai ... server misbehaving`). Each init job now starts its own loopback-only Ollama on the shared model volume, pulls over `model_egress`, stops it, and warms the model up on the serving Ollama. The warm-up now reads stdin from `/dev/null`: `ollama run` also reads piped stdin and `docker compose run` keeps it open, so the warm-up hung forever (run 2).
+- `deploy/smoke.py` required the gateway node to be named exactly `docker-live-node`, but NodeBridge registers peers as `<node_name>-<6 hex of peer id>`, so the check could never pass (Docker run 3). It now matches that exact pattern, which still rejects a static Ollama node or any other peer.
+- Python node did not recover after its provider Ollama restarted: it stayed online but reported no loaded model, so every chat got `model not loaded on node` (503) (Docker run 4, recovery stage). New opt-in config `auto_load` (default `false`) loads the first allowed, already-installed model in a background thread when none is loaded; never pulls. The Docker node entrypoint turns it on. Tests: `test_auto_load_recovers_after_ollama_restart`, `test_auto_load_off_by_default`, `test_auto_load_config_must_be_bool`.
+
+### Added
+- [platform-roadmap.md](platform-roadmap.md): plan for language-aware peers, 4-container per-language dev stacks, peer-node / peer-gateway release packaging, bundled developer images, the gateway of gateways (with a scoped federation role instead of admin access) and pre-bundled MCP toolkits.
+
+### Removed
+- Local build/test captures committed by mistake (`comp-log.txt`, `cpp-build-log.txt`, `gpp-log.txt`, `test-all-output.txt`), which contained local user paths, plus a duplicate root `node-config.json` and tracked `__pycache__/*.pyc` files. `.gitignore` now covers the log captures and the root config.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass for `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`; `gofmt -l` is empty.
+- `docker compose config -q` passes for the default stack and the `node`, `p2p-node`, `p2p-node`+`p2p-test`, `cache`, `test` profiles, the direct overlay, and `deploy/compose.yml`.
+- Python: `scripts` unittests (3) and `P2P-AI-Nodes/Python` pytest (68 passed, 1 skipped).
+- TypeScript node `npm test` (66 pass), Rust node `cargo test` (25 pass), C++ runtime with GCC 14 (`ctest` 11/11).
+- **Docker, real Ollama, on the maintainer's Windows 11 / Docker Desktop host:** `python scripts/p2p.py docker-p2p --model llama3.2:1b` exit 0, 201 PASS / 0 FAIL (2026-11-07, run 5). Covers model download, 17 network-isolation and 2 ingress checks (run 4 times), real chat gateway → NodeBridge → Python node → provider Ollama, the authenticated web smoke (21/21), both outage stages failing closed, and recovery after the provider Ollama restarts. Runs 1-4 found the init, warm-up, smoke-name and auto-load bugs fixed above.
+- Not run here: the C++ node build (its CMake fetches GitHub release archives, which this runner cannot download) and the Python gateway tests (`aiohttp` not installed). Neither was changed by this repair; the C++ node is built inside `deploy/Dockerfile.node.cpp` on the Docker test run.
+
 ## 2026-11-04 - Planned peer capability and artifact workflow roadmap
 
 Added roadmap documentation for:
