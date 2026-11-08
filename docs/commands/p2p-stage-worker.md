@@ -1,7 +1,7 @@
 # `p2p_stage_worker`
 
 ## Purpose
-Serves the **tail stage** of a two-node layer-sharded model over mutually authenticated TLS 1.3. It loads only its own layer range of a pinned GGUF file once, listens with `MtlsListener`, and serves one head node session at a time until it is stopped. Each session must carry an `ExecutionPlan` signed by a trusted gateway. The protocol is described in [`distributed-ai-model-network/docs/features/sharded-inference.md`](../../distributed-ai-model-network/docs/features/sharded-inference.md), and the transport in [`mtls-transport.md`](../../distributed-ai-model-network/docs/features/mtls-transport.md).
+Serves the **tail stage** of a two-node layer-sharded model over mutually authenticated TLS 1.3. It loads only its own layer range of a pinned GGUF file once, listens with `MtlsListener`, and serves one head node session at a time until it is stopped. Each session must carry an `ExecutionPlan` signed by a trusted gateway (the Go gateway signs them with `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](../features/gateway-plan-signing.md)). The protocol is described in [`distributed-ai-model-network/docs/features/sharded-inference.md`](../../distributed-ai-model-network/docs/features/sharded-inference.md), and the transport in [`mtls-transport.md`](../../distributed-ai-model-network/docs/features/mtls-transport.md).
 
 Source: `distributed-ai-model-network/runtime/src/stage_worker_main.cpp` (binary), `runtime/src/stage_worker.cpp` and `runtime/include/p2pgpu/stage_worker.hpp` (library code, unit-tested by `test_mtls` cases 15-20).
 
