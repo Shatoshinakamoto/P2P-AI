@@ -68,7 +68,7 @@ matches its SHA-256); 413 selected files over `GATEWAY_UPLOAD_MAX_FILE_BYTES`; 4
 ```go
 rec, err := g.registerArtifact(ArtifactInfo{
     Owner: key.ID, JobID: job.ID, PeerID: peerID, ModelID: modelDigest,
-    Filename: "report.md", TTL: 0, // 0 = kept until deleted
+    Filename: "report.md", TTL: 0, // 0 = GATEWAY_ARTIFACT_RETENTION_SEC, or kept until deleted when that is 0
 }, reader)
 ```
 
@@ -132,7 +132,7 @@ Go standard library only (`archive/zip`, `crypto/sha256`). No new module. CVE st
 - No share links yet (`POST /v1/artifacts/{id}/share` in the spec): downloads always need the owner's key.
 - The web app has no download button yet; it needs per-user ownership in the web database first, because the web
   app uses one service key for all users (MASTER-TODO section 7).
-- Generated artifacts never expire unless a TTL is given; retention policy is slice H.
+- Generated artifacts never expire unless a TTL is given or `GATEWAY_ARTIFACT_RETENTION_SEC` is set ([retention-and-data-deletion.md](retention-and-data-deletion.md)).
 
 ## 7. Troubleshooting
 
