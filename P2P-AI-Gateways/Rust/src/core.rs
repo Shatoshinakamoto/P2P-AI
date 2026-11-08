@@ -1,6 +1,8 @@
-//! core.rs: rate limiting, API keys, metering, compression, registry, validation, request signing.
+//! core.rs: rate limiting, API keys, metering, compression, registry, validation, request signing, trust levels.
 //! Controls: CWE-770 (buckets/caps), CWE-307 (lockout), CWE-918 (SSRF), CWE-208 (constant-time),
 //! CWE-256 (hash-only key storage), NIST SC-5, IA-5, SC-13.
+//! Trust levels (docs/public-network.md section 2): a node's level is set by the gateway, never by the node
+//! (CWE-807), and routing only uses nodes at or above the level a request needs (NIST AC-4, SC-24 fail closed).
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -234,6 +236,55 @@ impl AuthFailTracker {
 
 // ---------------------------------------------------------------- keys & metering
 
+// ---------------------------------------------------------------- trust levels
+
+/// Who may see a request: `Private` (operator only) > `Trusted` (approved contributors) > `Public` (anyone).
+/// The derived order follows the declaration order, so `a >= b` means "a is at least as trusted as b".
+/// `Default` is `Public`, the lowest level, so a node built without an explicit level can never serve more than
+/// public requests (fail closed).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Trust {
+    #[default]
+    Public,
+    Trusted,
+    Private,
+}
+
+impl Trust {
+    /// Allow-list parse (CWE-20): exactly `private`, `trusted` or `public`; no case folding or trimming.
+    pub fn parse(s: &str) -> Option<Trust> {
+        match s {
+            "private" => Some(Trust::Private),
+            "trusted" => Some(Trust::Trusted),
+            "public" => Some(Trust::Public),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Trust::Private => "private",
+            Trust::Trusted => "trusted",
+            Trust::Public => "public",
+        }
+    }
+
+    /// True when a node at this level may serve a request that needs `required`.
+    pub fn meets(self, required: Trust) -> bool {
+        self >= required
+    }
+}
+
+/// State-file reader for `min_trust`: an unknown value (a hand-edited file) becomes `None` instead of failing the
+/// whole file, and `KeyStore::load` then gives the key the operator's default, never a wider level.
+fn lenient_trust<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Trust>, D::Error> {
+    let v = Option::<Value>::deserialize(d)?;
+    Ok(v.as_ref().and_then(|v| v.as_str()).and_then(Trust::parse))
+}
+
+/// `min_trust`: the lowest node level this key's requests may use (docs/public-network.md 2.3). It is `None` only
+/// while a key saved before trust levels is being loaded; `KeyStore` fills it in.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ApiKey {
     pub id: String,
@@ -242,6 +293,16 @@ pub struct ApiKey {
     pub hash: String,
     pub monthly_cap: Option<i64>,
     pub rps: Option<f64>,
+    #[serde(default, deserialize_with = "lenient_trust")]
+    pub min_trust: Option<Trust>,
+}
+
+impl ApiKey {
+    /// The key's level. SECURITY: a missing value means the strictest level (fail closed), although `KeyStore`
+    /// always sets one.
+    pub fn trust(&self) -> Trust {
+        self.min_trust.unwrap_or(Trust::Private)
+    }
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -270,6 +331,8 @@ pub struct KeyStore {
     inner: Mutex<KeyInner>,
     default_cap: i64,
     state_file: String,
+    /// GATEWAY_DEFAULT_MIN_TRUST: root admin key, new keys without min_trust, and keys saved before trust levels.
+    default_min_trust: Trust,
 }
 
 pub fn valid_name(s: &str) -> bool {
@@ -279,11 +342,23 @@ pub fn valid_name(s: &str) -> bool {
 }
 
 impl KeyStore {
+    /// A store whose default key level is `trusted` (the GATEWAY_DEFAULT_MIN_TRUST default).
     pub fn new(admin_key: &str, default_cap: i64, state_file: &str) -> Self {
+        KeyStore::with_min_trust(admin_key, default_cap, state_file, Trust::Trusted)
+    }
+
+    /// A store with an explicit default key level (GATEWAY_DEFAULT_MIN_TRUST).
+    pub fn with_min_trust(
+        admin_key: &str,
+        default_cap: i64,
+        state_file: &str,
+        default_min_trust: Trust,
+    ) -> Self {
         let ks = KeyStore {
             inner: Mutex::new(KeyInner::default()),
             default_cap,
             state_file: state_file.to_string(),
+            default_min_trust,
         };
         {
             let mut g = lock(&ks.inner);
@@ -294,6 +369,7 @@ impl KeyStore {
                 hash: sha256_hex(admin_key.as_bytes()),
                 monthly_cap: None,
                 rps: None,
+                min_trust: Some(default_min_trust),
             };
             g.by_hash.insert(root.hash.clone(), root.id.clone());
             g.keys.insert(root.id.clone(), root);
@@ -302,13 +378,26 @@ impl KeyStore {
         ks
     }
 
-    /// Returns the key record and the secret (shown once).
+    /// Returns the key record and the secret (shown once). The key gets the default level.
     pub fn create(
         &self,
         name: &str,
         role: &str,
         cap: Option<i64>,
         rps: Option<f64>,
+    ) -> Result<(ApiKey, String), String> {
+        self.create_with_trust(name, role, cap, rps, None)
+    }
+
+    /// Like `create`, with the key's `min_trust`. SECURITY: `None` takes the operator's default, never the most
+    /// permissive level; the caller has already allow-listed the value (`Trust::parse`).
+    pub fn create_with_trust(
+        &self,
+        name: &str,
+        role: &str,
+        cap: Option<i64>,
+        rps: Option<f64>,
+        min_trust: Option<Trust>,
     ) -> Result<(ApiKey, String), String> {
         let role = if role.is_empty() { "user" } else { role };
         if role != "user" && role != "admin" {
@@ -335,6 +424,7 @@ impl KeyStore {
                 None
             },
             rps,
+            min_trust: Some(min_trust.unwrap_or(self.default_min_trust)),
         };
         let mut g = lock(&self.inner);
         g.keys.insert(key.id.clone(), key.clone());
@@ -413,7 +503,8 @@ impl KeyStore {
     }
 
     pub fn public(key: &ApiKey) -> Value {
-        json!({"id": key.id, "name": key.name, "role": key.role, "monthly_cap": key.monthly_cap, "rps": key.rps})
+        json!({"id": key.id, "name": key.name, "role": key.role, "monthly_cap": key.monthly_cap, "rps": key.rps,
+            "min_trust": key.trust().as_str()})
     }
 
     pub fn list(&self) -> Vec<Value> {
@@ -481,7 +572,9 @@ impl KeyStore {
             return;
         };
         let mut g = lock(&self.inner);
-        for k in p.keys {
+        for mut k in p.keys {
+            // A key saved before trust levels (or with an unknown value) gets the operator's default.
+            k.min_trust = Some(k.min_trust.unwrap_or(self.default_min_trust));
             g.by_hash.insert(k.hash.clone(), k.id.clone());
             g.keys.insert(k.id.clone(), k);
         }
@@ -768,6 +861,8 @@ pub struct Node {
     pub last_seen: f64,
     pub inflight: i64,
     pub failures: i64,
+    /// Set by the gateway (static node = private, enrolled = GATEWAY_NODE_TRUST, or an admin), never by the node.
+    pub trust: Trust,
 }
 
 impl Node {
@@ -828,7 +923,8 @@ impl Registry {
         best
     }
 
-    /// Adds or replaces a node by name; returns its secret token.
+    /// Adds or replaces a node by name; returns its secret token. `n.trust` comes from the caller (gateway config or
+    /// the static-node rule), never from the node's request, and a re-registration starts again at that level.
     pub fn register(&self, mut n: Node) -> (Node, String) {
         let token = rand_hex(32);
         n.id = rand_hex(8);
@@ -855,6 +951,15 @@ impl Registry {
 
     pub fn remove(&self, id: &str) {
         lock(&self.nodes).remove(id);
+    }
+
+    /// Admin action: sets one node's level; returns (name, previous level), or None for an unknown node.
+    pub fn set_trust(&self, id: &str, t: Trust) -> Option<(String, Trust)> {
+        let mut g = lock(&self.nodes);
+        let n = g.get_mut(id)?;
+        let prev = n.trust;
+        n.trust = t;
+        Some((n.name.clone(), prev))
     }
 
     pub fn heartbeat(&self, id: &str, models: Option<Vec<String>>) {
@@ -909,8 +1014,9 @@ impl Registry {
         moved
     }
 
-    /// Online normal-cluster nodes able to serve the model, ordered by (tier, inflight).
-    pub fn candidates(&self, model: &str, need: f64) -> Vec<Node> {
+    /// Online normal-cluster nodes able to serve the model at or above `min_trust`, ordered by (tier, inflight).
+    /// SECURITY: `min_trust` is a required argument so no caller can forget the trust filter (NIST AC-4).
+    pub fn candidates(&self, model: &str, need: f64, min_trust: Trust) -> Vec<Node> {
         let now = (self.clock)();
         let order = self.tier_index();
         let g = lock(&self.nodes);
@@ -920,6 +1026,7 @@ impl Registry {
                 self.online_at(n, now)
                     && n.failures < 3
                     && n.cluster != "distributed"
+                    && n.trust.meets(min_trust)
                     && n.can_serve(model, need)
             })
             .cloned()
@@ -933,7 +1040,8 @@ impl Registry {
         out
     }
 
-    pub fn distributed(&self, model: &str) -> Vec<Node> {
+    /// Online distributed-cluster nodes for the model at or above `min_trust` (same rule as `candidates`).
+    pub fn distributed(&self, model: &str, min_trust: Trust) -> Vec<Node> {
         let now = (self.clock)();
         let g = lock(&self.nodes);
         let mut out: Vec<Node> = g
@@ -942,6 +1050,7 @@ impl Registry {
                 self.online_at(n, now)
                     && n.cluster == "distributed"
                     && n.failures < 3
+                    && n.trust.meets(min_trust)
                     && (n.models.is_empty() || n.models.iter().any(|m| m == model))
             })
             .cloned()

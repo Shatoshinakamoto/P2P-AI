@@ -97,8 +97,11 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 
 ## 3. Gateway API and features
 
-- [ ] Missing API routes: `/v1/embeddings`, `/v1/completions`, `/api/show`, `/api/ps`, `/api/pull` (as an authorized node operation), `/api/embed*`. (REQUIREMENTS R-009, R-020; NEXT_TODO P2)
-- [ ] Live `GET /v1/models` catalog filtered by what the key may use, with stable ids and stale-node expiry; Hermes integration accepted end to end. (NEXT_TODO 0.5; GO_FILE_AGENT_HERMES_API.md)
+- [~] Missing API routes: `/v1/embeddings`, `/v1/completions`, `/api/show`, `/api/ps`, `/api/pull` (as an authorized node operation), `/api/embed*`. **Go and Python gateways done** 2026-11-08 (unit tests, [features/gateway-api-routes.md](features/gateway-api-routes.md)); Docker run with a real embedding model pending. Open: the same routes in the TypeScript and Rust gateways. (REQUIREMENTS R-009, R-020; NEXT_TODO P2)
+- [~] Live `GET /v1/models` catalog filtered by what the key may use, with stable ids and stale-node expiry. **Go and Python gateways done** 2026-11-08: per-key model allow-lists, ETag, `GET /v1/models/{id}`. Open: Hermes accepted end to end on a real install; the TypeScript and Rust gateways. (NEXT_TODO 0.5; GO_FILE_AGENT_HERMES_API.md)
+- [~] Generation options validated and output length capped (`GATEWAY_MAX_OUTPUT_TOKENS`). **Go and Python gateways done** 2026-11-08. Open: TypeScript and Rust gateways; a node-side bound. (features/gateway-api-routes.md section 2.7)
+- [ ] NODE-SPEC embedding command (and support in the five nodes), so attached nodes can serve `/v1/embeddings`; a node metadata command for `/api/show`. (features/gateway-api-routes.md section 6)
+- [ ] Nodes keep heartbeating while a `load_model` pull runs (the Python node handles commands inside its heartbeat loop, so it drops out of routing during a download). (features/gateway-api-routes.md section 6)
 - [x] Prometheus metrics in the Python, TypeScript and Rust gateways, same metric names and labels as Go: `GET /metrics` behind `GATEWAY_METRICS_TOKEN` in all four; unit and e2e tests in each language (2026-11-08). (features/gateway-metrics.md)
 - [ ] Redis Sentinel and Cluster URLs. (features/gateway-shared-state.md)
 - [ ] Rust gateway native TLS and header-read timeouts. (P2P-AI-Gateways/docs/SECURITY-LOG.md, LATENCY-SECURITY.md)
@@ -120,7 +123,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [ ] Signed gateway-to-node workspace and archive commands; workspace changes during inference.
 - [ ] Durable agent runs: events, cancellation, deadlines, tool approvals, artifact tracking.
 - [ ] Node.js MCP host supervised by Go, fixed tools only; authenticated remote MCP endpoint on the gateway for Hermes.
-- [~] Text extraction, search, optional malware scanning, retention and deletion. Optional clamd scanning done (slice A). Open: extraction, search, retention (slice H).
+- [~] Text extraction, search, optional malware scanning, retention and deletion. Optional clamd scanning done (slice A). Retention and deletion done in the Go gateway (slice H1, [features/retention-and-data-deletion.md](features/retention-and-data-deletion.md)): file and job-output retention (off by default), operator summary and purge of a key's data, orphaned-project list and ownership transfer; unit and HTTP tests, mutation checks and a local run (2026-11-08). Open: text extraction and search (slice H2, on the node with slice F).
 
 ## 5. Nodes
 
@@ -151,13 +154,13 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 ## 7. Web app
 
-- [ ] Per-user gateway credentials instead of one shared service key. (production-readiness; NEXT_TODO P0.3)
-- [ ] MFA; written evaluation of Argon2id versus the current scrypt. (production-readiness AuthN/Z; REQUIREMENTS R-054)
-- [ ] CSP without `unsafe-inline` (nonces). (p2p-ai-model-network/docs/WEB_PLATFORM.md)
-- [ ] Read-only root filesystem for the web container (tmpfs for `.next/cache`). `TODO(security)` (configuration/docker-compose.md)
-- [ ] Web health separate from inference health (gateway, peer and model readiness). (NEXT_TODO P0.3)
+- [x] Per-user gateway credentials instead of one shared service key. Done 2026-11-08, features/per-user-gateway-keys.md. (production-readiness; NEXT_TODO P0.3)
+- [x] MFA; written evaluation of Argon2id versus the current scrypt. Done 2026-11-08: features/mfa.md, features/password-hashing.md (Argon2id now the default). (production-readiness AuthN/Z; REQUIREMENTS R-054)
+- [x] CSP without `unsafe-inline` (nonces). Done 2026-11-08, features/content-security-policy.md. (p2p-ai-model-network/docs/WEB_PLATFORM.md)
+- [x] Read-only root filesystem for the web container (tmpfs for `.next/cache`). Done 2026-11-08 (configuration/docker-compose.md)
+- [x] Web health separate from inference health (gateway, peer and model readiness). Done 2026-11-08, features/health-endpoints.md.
 - [ ] Guided onboarding page and "how to support the network" page; per-project instructions in chat projects. (REQUIREMENTS R-030, R-031, R-036)
-- [ ] Replace the experimental `node:sqlite`, or record it as an accepted risk. (WEB_PLATFORM.md)
+- [x] Replace the experimental `node:sqlite`, or record it as an accepted risk. Done 2026-11-08: kept, ADR-018 in [DECISIONS.md](DECISIONS.md) and SECURITY-LOG. (WEB_PLATFORM.md)
 
 ## 8. Operations and observability
 
@@ -210,7 +213,7 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 ## 12. Public network (before strangers can join)
 
-- [~] Trust domains (private, trusted, public) and a rule that sensitive prompts never go to public nodes. Designed 2026-11-08 in [public-network.md](public-network.md) section 2 (node level set only by the operator, required level per key and per request, filter on every stage, no fallback); building it in the four gateways is next. (security-model.md)
+- [~] Trust domains (private, trusted, public) and a rule that sensitive prompts never go to public nodes. Designed 2026-11-08 in [public-network.md](public-network.md) section 2 (node level set only by the operator, required level per key and per request, filter on every stage, no fallback). Built in the TypeScript and Rust gateways on 2026-11-08 ([features/gateway-trust-levels.md](features/gateway-trust-levels.md)); Go (with approvals, Redis and plan signing) and Python are next, after the open routing PRs #45, #47 and #49. (security-model.md)
 - [~] Defences against malicious node output (redundant sampling) and against fake identities (Sybil). Designed 2026-11-08 in [public-network.md](public-network.md) sections 3 and 5 (known-answer checks, duplicate checks on higher-level nodes, digest checks, enrollment limits, contributor accounts with MFA, slow start); not built. (security-model.md; THREAT-MODEL.md)
 - [~] Reputation, quotas and resource accounting; credits or economics if wanted. Reputation, quarantine and a contribution ledger designed 2026-11-08 in [public-network.md](public-network.md) sections 4 and 6; credits are an open question for the owner. (ROADMAP M8; BEGINNERS_GUIDE.md)
 - [~] Abuse policy, contributor consent and incident response: templates written 2026-11-08 in [policies/](policies/README.md) (acceptable use, contributor terms, incident response). An operator must fill in the contacts and retention periods and have them reviewed before publishing. Recording the accepted terms version in node approvals is still to build. (NEXT_TODO section 6)

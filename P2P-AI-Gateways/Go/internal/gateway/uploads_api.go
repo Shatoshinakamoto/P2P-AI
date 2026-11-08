@@ -148,6 +148,15 @@ func (g *Gateway) uploadSweepLoop() {
 	}
 }
 
+// retentionExpiry returns the expiry (Unix seconds) for a record kept for sec seconds from
+// now, or 0 when retention is off.
+func retentionExpiry(sec float64) int64 {
+	if sec <= 0 {
+		return 0
+	}
+	return time.Now().Add(time.Duration(sec) * time.Second).Unix()
+}
+
 // newFileMeta returns the state and scan status a newly stored file starts with.
 func (g *Gateway) newFileMeta() (state, scan string) {
 	if g.uploads != nil && g.uploads.scanner != nil {
@@ -337,7 +346,9 @@ func (g *Gateway) completeUpload(w http.ResponseWriter, k *APIKey, id string) *a
 	s, err := g.uploads.mgr.Complete(k.ID, id, func(a uploads.Assembled) (string, error) {
 		rec, err := g.AttachmentStore.AddFile(AttachmentMeta{Owner: a.Session.OwnerID, Filename: a.Session.Filename,
 			Purpose: a.Session.Purpose, SessionID: a.Session.SessionID, ContentType: a.MediaType,
-			State: state, ScanStatus: scan, Source: "upload_session"}, a.Path, a.Size, a.SHA256)
+			State: state, ScanStatus: scan, Source: "upload_session",
+			// SECURITY: uploads expire under the configured retention (data minimization).
+			ExpiresAtUnix: retentionExpiry(g.Cfg.FileRetentionSec)}, a.Path, a.Size, a.SHA256)
 		if err != nil {
 			return "", err
 		}

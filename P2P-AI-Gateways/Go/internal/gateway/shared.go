@@ -305,7 +305,7 @@ func decodeKey(b []byte) (*APIKey, error) {
 	if err := json.Unmarshal(b, &k); err != nil {
 		return nil, errors.New("corrupt key record in Redis")
 	}
-	if k.ID == "" || len(k.Hash) != 64 || (k.Role != "user" && k.Role != "admin") || k.ID == "admin-root" {
+	if k.ID == "" || len(k.Hash) != 64 || (k.Role != "user" && k.Role != "admin") || k.ID == "admin-root" || validModelScope(k.Models) != nil {
 		return nil, errors.New("invalid key record in Redis")
 	}
 	return &k, nil

@@ -400,6 +400,99 @@ func (s *ProjectStore) OwnerProjects(owner string) []string {
 	return out
 }
 
+// All returns copies of every project, newest first (operator views only).
+func (s *ProjectStore) All() []*Project {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]*Project, 0, len(s.projects))
+	for _, p := range s.projects {
+		out = append(out, p.clone())
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].CreatedAt > out[j].CreatedAt || (out[i].CreatedAt == out[j].CreatedAt && out[i].ID > out[j].ID)
+	})
+	return out
+}
+
+// Transfer makes newOwner the owner of project id (operator action, no role check). The
+// previous owner loses access unless re-added; newOwner stops being a member. It returns
+// the updated project and the previous owner.
+//
+// SECURITY: the caller must have checked that the operator is authenticated and that
+// newOwner is an existing user key (NIST AC-2, AC-6).
+func (s *ProjectStore) Transfer(id, newOwner string) (*Project, string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.projects[id]
+	if !projectIDRe.MatchString(id) || !ok {
+		return nil, "", errProjectNotFound
+	}
+	n := 0
+	for _, o := range s.projects {
+		if o.OwnerKeyID == newOwner {
+			n++
+		}
+	}
+	if p.OwnerKeyID != newOwner && n >= maxProjectsPerKey {
+		return nil, "", errProjectLimit
+	}
+	backup := p.clone()
+	prev := p.OwnerKeyID
+	p.OwnerKeyID = newOwner
+	delete(p.Members, newOwner)
+	p.UpdatedAt = time.Now().Unix()
+	if err := s.saveLocked(p); err != nil {
+		*p = *backup
+		return nil, "", err
+	}
+	return p.clone(), prev, nil
+}
+
+// PurgeOwner deletes every project owned by owner (manifests, snapshots, sessions) and
+// removes owner from the member lists of all other projects. It returns the deleted
+// projects, so the caller can delete their workspace records, and the number of
+// memberships removed.
+//
+// SECURITY: used when an operator deletes a key's data. A project file that cannot be
+// removed stops the purge with an error, and the project stays listed, so nothing is
+// reported as deleted that still exists (fail safe).
+func (s *ProjectStore) PurgeOwner(owner string) ([]*Project, int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var deleted []*Project
+	for id, p := range s.projects {
+		if p.OwnerKeyID != owner {
+			continue
+		}
+		if err := os.Remove(filepath.Join(s.dir, id+".json")); err != nil && !os.IsNotExist(err) {
+			return deleted, 0, err
+		}
+		_ = os.RemoveAll(filepath.Join(s.dir, id+".snapshots"))
+		delete(s.projects, id)
+		for _, ss := range p.Sessions {
+			delete(s.sessions, ss.ID)
+		}
+		deleted = append(deleted, p)
+	}
+	removed := 0
+	for _, p := range s.projects {
+		role, isMember := p.Members[owner]
+		if !isMember {
+			continue
+		}
+		delete(p.Members, owner)
+		updated := p.UpdatedAt
+		p.UpdatedAt = time.Now().Unix()
+		if err := s.saveLocked(p); err != nil {
+			// Keep memory equal to disk; the purge reports the error and can be repeated.
+			p.Members[owner], p.UpdatedAt = role, updated
+			return deleted, removed, err
+		}
+		removed++
+	}
+	return deleted, removed, nil
+}
+
 // snapshotPath returns the manifest file of a snapshot (ids validated by callers).
 func (s *ProjectStore) snapshotPath(projectID, snapshotID string) string {
 	return filepath.Join(s.dir, projectID+".snapshots", snapshotID+".json")

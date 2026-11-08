@@ -187,6 +187,9 @@ type APIKey struct {
 	ID, Name, Role, Hash string
 	MonthlyCap           *int64
 	RPS                  *float64
+	// Models, when not empty, is the allow-list of models this key may list and use
+	// (model_scope.go). Empty means every model. Admin keys are never limited.
+	Models []string `json:"Models,omitempty"`
 }
 
 type Usage struct {
@@ -273,8 +276,9 @@ func NewKeyStore(adminKey string, defaultCap int64, stateFile string) *KeyStore 
 	return k
 }
 
-// Create returns the key record and the secret (shown once).
-func (k *KeyStore) Create(name, role string, cap *int64, rps *float64) (*APIKey, string, error) {
+// Create returns the key record and the secret (shown once). models is the key's model
+// allow-list (nil or empty: every model); see model_scope.go.
+func (k *KeyStore) Create(name, role string, cap *int64, rps *float64, models ...string) (*APIKey, string, error) {
 	if role == "" {
 		role = "user"
 	}
@@ -284,6 +288,10 @@ func (k *KeyStore) Create(name, role string, cap *int64, rps *float64) (*APIKey,
 	if !nameRe.MatchString(name) {
 		return nil, "", errors.New("invalid name")
 	}
+	// SECURITY: allow-list entries are validated like model names (CWE-20).
+	if err := validModelScope(models); err != nil {
+		return nil, "", err
+	}
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
 		return nil, "", err
@@ -291,6 +299,9 @@ func (k *KeyStore) Create(name, role string, cap *int64, rps *float64) (*APIKey,
 	secret := "p2p-" + base64.RawURLEncoding.EncodeToString(raw)
 	h := sha256Hex([]byte(secret))
 	key := &APIKey{ID: "k" + h[:10], Name: name, Role: role, Hash: h, RPS: rps}
+	if len(models) > 0 {
+		key.Models = append([]string{}, models...)
+	}
 	if role == "user" {
 		c := k.defaultCap
 		if cap != nil {
@@ -456,6 +467,10 @@ func (k *KeyStore) Public(key *APIKey) Map {
 	if key.RPS != nil {
 		m["rps"] = *key.RPS
 	}
+	m["models"] = nil // nil: every model
+	if len(key.Models) > 0 {
+		m["models"] = append([]string{}, key.Models...)
+	}
 	return m
 }
 
@@ -614,6 +629,12 @@ func (k *KeyStore) load() error {
 		// SECURITY: skip malformed records, and never let a stored record replace the root
 		// key derived from GATEWAY_ADMIN_KEY (Save never writes it).
 		if key == nil || key.ID == "" || key.ID == "admin-root" || len(key.Hash) != 64 {
+			continue
+		}
+		if validModelScope(key.Models) != nil {
+			// SECURITY: a malformed allow-list must not turn into "every model" (fail
+			// closed, CWE-636): the record is refused, so the key does not authenticate.
+			log.Printf("gateway: skipping key %s in GATEWAY_STATE_FILE: invalid model allow-list", key.ID)
 			continue
 		}
 		k.keys[key.ID], k.byHash[key.Hash] = key, key.ID

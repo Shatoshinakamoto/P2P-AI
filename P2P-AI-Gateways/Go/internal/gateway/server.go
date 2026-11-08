@@ -92,6 +92,13 @@ type Gateway struct {
 	started       time.Time
 	client        *http.Client
 	srv           *http.Server
+	// pulling is set while POST /api/pull runs (api_pull.go): one pull at a time.
+	pulling atomic.Bool
+	// rejectedLocal maps a local Ollama model name to the digest that failed the /api/pull digest
+	// check (api_pull.go). RefreshLocal keeps that name out of routing while Ollama still reports
+	// that digest, so a failed delete cannot leave unverified content in service (CWE-494).
+	rejMu         sync.Mutex
+	rejectedLocal map[string]string
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
@@ -387,11 +394,14 @@ func (g *Gateway) RefreshLocal() {
 		req, _ := http.NewRequestWithContext(ctx, "GET", n.Endpoint+"/api/tags", nil)
 		resp, err := g.client.Do(req)
 		if err == nil {
-			var d struct{ Models []struct{ Name string } }
+			var d struct {
+				Models []struct{ Name, Digest string }
+			}
 			if json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&d) == nil {
 				names := []string{}
 				for _, m := range d.Models {
-					if m.Name != "" {
+					// SECURITY: content that failed a pull's digest check is never routed (CWE-494).
+					if m.Name != "" && !g.isRejectedLocal(m.Name, m.Digest) {
 						names = append(names, m.Name)
 					}
 				}
@@ -574,6 +584,11 @@ func ok(w http.ResponseWriter, body any) *apiErr { send(w, 200, body, nil); retu
 
 func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
 	m, p := r.Method, r.URL.Path
+	// Catalog, model metadata, completions, embeddings and pull live in their own files
+	// (api_models.go, api_completions.go, api_embeddings.go, api_pull.go).
+	if e, handled := g.routeAPI(w, r, ip); handled {
+		return e
+	}
 	switch {
 	case m == "GET" && p == "/metrics":
 		return g.serveMetrics(w, r, ip)
@@ -662,6 +677,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleExports(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		return g.handleProjects(w, r, ip)
+	case isAdminDataRoute(p):
+		return g.handleAdminData(w, r, ip)
 	case m == "POST" && p == "/v1/files":
 		return g.files(w, r, ip)
 	case m == "DELETE" && fileIDPathRe.MatchString(p):
@@ -713,7 +730,15 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		name, _ := b["name"].(string)
 		role, _ := b["role"].(string)
-		key, secret, err := g.Keys.Create(name, role, cap, rps)
+		var models []string
+		if v, has := b["models"]; has && v != nil {
+			var okList bool
+			// SECURITY: the allow-list is validated in KeyStore.Create (model_scope, CWE-20).
+			if models, okList = strList(v, maxKeyModels); !okList {
+				return newErr(400, "invalid models", "invalid_request")
+			}
+		}
+		key, secret, err := g.Keys.Create(name, role, cap, rps, models...)
 		if err != nil {
 			return newErr(400, err.Error(), "invalid_request")
 		}
@@ -730,10 +755,17 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
 		}
-		if !g.Keys.Delete(keyIDRe.FindStringSubmatch(p)[1]) {
+		id := keyIDRe.FindStringSubmatch(p)[1]
+		if !g.Keys.Delete(id) {
 			return newErr(404, "key not found", "not_found")
 		}
-		return ok(w, Map{"deleted": true})
+		resp := Map{"deleted": true}
+		if g.AttachmentStore != nil && g.projects != nil {
+			// Deleting a key revokes access but keeps its data; show what is left so the
+			// operator can transfer projects or purge it (DELETE /v1/admin/keys/{id}/data).
+			resp["data_kept"] = g.keyDataSummary(id)
+		}
+		return ok(w, resp)
 	case m == "GET" && p == "/v1/admin/nodes/attached":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -812,15 +844,6 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, g.Keys.Report(k.ID))
-	case m == "GET" && p == "/v1/models":
-		if _, e := g.auth(ip, r, false); e != nil {
-			return e
-		}
-		data := []Map{}
-		for _, id := range g.allModels() {
-			data = append(data, Map{"id": id, "object": "model", "created": g.started.Unix(), "owned_by": "p2p-network"})
-		}
-		return ok(w, Map{"object": "list", "data": data})
 	case m == "GET" && p == "/v1/peers/capabilities":
 		// Capability record v1 listing (docs/platform-roadmap.md section 3). Any API key may
 		// read it: it shows what a request can ask for, like /v1/models. Peer ids, endpoints and
@@ -829,15 +852,6 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, g.peerCapabilities())
-	case m == "GET" && p == "/api/tags":
-		if _, e := g.auth(ip, r, false); e != nil {
-			return e
-		}
-		ms := []Map{}
-		for _, id := range g.allModels() {
-			ms = append(ms, Map{"name": id, "model": id})
-		}
-		return ok(w, Map{"models": ms})
 	case m == "GET" && p == "/api/version":
 		if _, e := g.auth(ip, r, false); e != nil {
 			return e
@@ -937,33 +951,6 @@ func (g *Gateway) peerCapabilities() Map {
 	return Map{"object": "list", "capabilities_version": platformVersion, "data": data}
 }
 
-func (g *Gateway) allModels() []string {
-	seen := map[string]bool{}
-	g.Reg.mu.Lock()
-	for _, n := range g.Reg.Nodes {
-		if g.Reg.online(n) {
-			for _, m := range n.Models {
-				seen[m] = true
-			}
-		}
-	}
-	g.Reg.mu.Unlock()
-	out := []string{}
-	for m := range seen {
-		out = append(out, m)
-	}
-	sortStrings(out)
-	return out
-}
-
-func sortStrings(s []string) {
-	for i := 1; i < len(s); i++ {
-		for j := i; j > 0 && s[j] < s[j-1]; j-- {
-			s[j], s[j-1] = s[j-1], s[j]
-		}
-	}
-}
-
 // Status is the admin status document.
 func (g *Gateway) Status() Map {
 	nodes := []Map{}
@@ -981,7 +968,7 @@ func (g *Gateway) Status() Map {
 		"clusters":    g.Reg.TiersStatus(),
 		"distributed": g.Reg.DistributedStatus(),
 		"nodes":       nodes,
-		"limits": Map{"max_body_bytes": c.MaxBodyBytes, "key_rate_rps": c.KeyRateRPS, "ip_rate_rps": c.IPRateRPS,
+		"limits": Map{"max_body_bytes": c.MaxBodyBytes, "max_output_tokens": c.MaxOutputTokens, "key_rate_rps": c.KeyRateRPS, "ip_rate_rps": c.IPRateRPS,
 			"default_monthly_tokens": c.DefaultMonthlyTokens, "max_concurrent_per_key": c.MaxConcurrentPerKey},
 	}
 }
@@ -1232,19 +1219,32 @@ func parseOpenAI(b Map) (*Canon, *apiErr) {
 	if s := ValidateTools(b["tools"]); s != "" {
 		return nil, newErr(400, s, "invalid_request")
 	}
+	// SECURITY: generation options are type- and range-checked (checkOptions, options.go) and the
+	// output length is capped in infer (capOutput); invalid values get 400 (CWE-20, CWE-770).
 	opts := Map{}
-	if f, ok := b["temperature"].(float64); ok {
-		opts["temperature"] = f
+	for _, f := range []string{"temperature", "top_p", "seed"} {
+		if v, has := b[f]; has && v != nil {
+			opts[f] = v
+		}
 	}
-	if f, ok := b["top_p"].(float64); ok {
-		opts["top_p"] = f
-	}
-	mt, has := b["max_tokens"]
-	if !has {
+	mt := b["max_tokens"]
+	if mt == nil {
 		mt = b["max_completion_tokens"]
 	}
-	if f, ok := mt.(float64); ok && f > 0 && f == math.Trunc(f) {
-		opts["num_predict"] = f
+	if mt != nil {
+		if f, isNum := isInt(mt); !isNum || f < 1 {
+			return nil, newErr(400, "max_tokens must be a positive integer", "invalid_request")
+		}
+		opts["num_predict"] = mt
+	}
+	if st, has := b["stop"]; has && st != nil {
+		if l, isList := st.([]any); isList && len(l) > 4 { // OpenAI's own limit
+			return nil, newErr(400, "invalid stop", "invalid_request")
+		}
+		opts["stop"] = st
+	}
+	if s := checkOptions(opts); s != "" {
+		return nil, newErr(400, s, "invalid_request")
 	}
 	c := &Canon{Model: model, Messages: toMaps(msgs), Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "openai"}
 	c.Stream, _ = b["stream"].(bool)
@@ -1294,11 +1294,16 @@ func parseOllama(b Map, generate bool) (*Canon, *apiErr) {
 	}
 	opts := Map{}
 	if o, ok := b["options"].(Map); ok {
-		for _, k := range []string{"temperature", "num_predict", "top_p", "top_k", "seed", "stop", "num_ctx"} {
+		// SECURITY: only allow-listed option keys are copied, then type- and range-checked
+		// (options.go); the output length is capped in infer (CWE-20, CWE-770).
+		for _, k := range optionKeys {
 			if v, has := o[k]; has {
 				opts[k] = v
 			}
 		}
+	}
+	if s := checkOptions(opts); s != "" {
+		return nil, newErr(400, s, "invalid_request")
 	}
 	c := &Canon{Model: model, Messages: msgs, Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "ollama", Stream: true}
 	if generate {
@@ -1694,9 +1699,14 @@ func (g *Gateway) finalMessages(c *Canon, notes string) []Map {
 
 // ---------------------------------------------------------------- inference
 
-func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
-	ri := infoOf(r.Context())
-	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
+// acquireSlots reserves one global and one per-key concurrency slot for an inference-type
+// request (chat, completions, embeddings) and, with shared state, the deployment-wide per-key
+// lease. The returned release must be called exactly once when the request ends.
+//
+// Security: limits are checked and reserved in one critical section (CWE-362); with shared
+// state the per-key limit holds across replicas, and a Redis failure refuses the request
+// (fail closed, CWE-636, CWE-770, NIST SC-5). Admin keys skip the per-key limit only.
+func (g *Gateway) acquireSlots(key *APIKey) (func(), *apiErr) {
 	busy := func(status int, msg, code string) *apiErr {
 		e := newErr(status, msg, code)
 		e.retry = 1
@@ -1705,24 +1715,20 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	g.mu.Lock()
 	if g.globalIn >= g.Cfg.MaxConcurrentGlobal {
 		g.mu.Unlock()
-		return busy(503, "gateway busy", "overloaded")
+		return nil, busy(503, "gateway busy", "overloaded")
 	}
 	if key.Role != "admin" && g.keyIn[key.ID] >= g.Cfg.MaxConcurrentPerKey {
 		g.mu.Unlock()
-		return busy(429, "too many concurrent requests", "concurrency_limit")
+		return nil, busy(429, "too many concurrent requests", "concurrency_limit")
 	}
 	// SECURITY: reserve the slots in the same critical section as the check (CWE-362). The
 	// counters used to be raised only after planning, so concurrent requests could all pass
 	// the check and exceed both limits.
 	g.globalIn++
 	g.keyIn[key.ID]++
-	mode := r.Header.Get("X-P2P-Mode")
-	if mode != "climb" && mode != "tiered" {
-		mode = g.Cfg.RoutingMode
-	}
 	g.mu.Unlock()
 	var lease *Lease
-	defer func() {
+	release := func() {
 		lease.Release()
 		g.mu.Lock()
 		g.globalIn--
@@ -1730,19 +1736,47 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 			delete(g.keyIn, key.ID) // bounded map: only keys with requests in flight
 		}
 		g.mu.Unlock()
-	}()
+	}
 	// SECURITY: with shared state the per-key limit is deployment-wide: each request holds a
 	// lease in Redis (shared_leases.go), so N replicas no longer allow N times the limit
 	// (CWE-770). If Redis cannot answer, the request is refused (fail closed, CWE-636).
 	if g.shared != nil && key.Role != "admin" {
 		l, ok, err := g.shared.AcquireLease("key", key.ID, g.Cfg.MaxConcurrentPerKey)
 		if err != nil {
-			return sharedUnavailable(err)
+			release()
+			return nil, sharedUnavailable(err)
 		}
 		if !ok {
-			return busy(429, "too many concurrent requests", "concurrency_limit")
+			release()
+			return nil, busy(429, "too many concurrent requests", "concurrency_limit")
 		}
 		lease = l
+	}
+	return release, nil
+}
+
+func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
+	ri := infoOf(r.Context())
+	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
+	// SECURITY: the same entitlement check as the catalog (api_models.go): a key limited to
+	// some models cannot call others, and the answer equals the unknown-model one (CWE-639).
+	if !key.MayUse(c.Model) {
+		return errModelNotFound()
+	}
+	// SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS), so one
+	// request cannot hold a node until the job timeout (CWE-770, OWASP API4).
+	if c.Options == nil {
+		c.Options = Map{}
+	}
+	capOutput(c.Options, g.Cfg.MaxOutputTokens)
+	release, slotErr := g.acquireSlots(key)
+	if slotErr != nil {
+		return slotErr
+	}
+	defer release()
+	mode := r.Header.Get("X-P2P-Mode")
+	if mode != "climb" && mode != "tiered" {
+		mode = g.Cfg.RoutingMode
 	}
 	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"))
 	if len(finals) == 0 && c.Requirements != nil {
@@ -1858,6 +1892,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	}
 
 	so := &streamOut{g: g, w: w, c: c, j: j, oid: "chatcmpl-" + randHex(8), created: time.Now().Unix(), msgs: msgs}
+	if c.API == "completions" {
+		so.oid = "cmpl-" + randHex(8)
+	}
 	if fl, ok := w.(http.Flusher); ok {
 		so.fl = fl
 	}
@@ -1885,6 +1922,10 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 }
 
 func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls []Map, r Map, tp, tc int) {
+	if c.API == "completions" { // legacy OpenAI text completion (api_completions.go)
+		send(w, 200, completionBody(c, "cmpl-"+randHex(8), time.Now().Unix(), text, finishReason(r), tp, tc), nil)
+		return
+	}
 	if c.API == "openai" {
 		msg := Map{"role": "assistant", "content": text}
 		if text == "" {
@@ -1962,7 +2003,7 @@ func (s *streamOut) status() string {
 func (s *streamOut) begin() {
 	s.started = true
 	h := s.w.Header()
-	if s.c.API == "openai" {
+	if s.c.sse() {
 		h.Set("Content-Type", "text/event-stream")
 	} else {
 		h.Set("Content-Type", "application/x-ndjson")
@@ -1973,6 +2014,8 @@ func (s *streamOut) begin() {
 	if s.c.API == "openai" {
 		s.write(s.status())
 		s.write(s.oai(Map{"role": "assistant", "content": ""}, nil))
+	} else if s.c.API == "completions" {
+		s.write(s.status())
 	}
 }
 
@@ -2000,6 +2043,15 @@ func (s *streamOut) chunk(ch Map) error {
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	switch s.c.API {
+	case "completions":
+		if piece != "" {
+			if err := s.write(s.cmplChunk(piece, nil)); err != nil {
+				return err
+			}
+		}
+		if s.n%16 == 0 {
+			return s.write(s.status())
+		}
 	case "openai":
 		if piece != "" {
 			if err := s.write(s.oai(Map{"content": piece}, nil)); err != nil {
@@ -2024,7 +2076,7 @@ func (s *streamOut) chunk(ch Map) error {
 }
 
 func (s *streamOut) errorEvent(e *apiErr) {
-	if s.c.API == "openai" {
+	if s.c.sse() {
 		b, _ := json.Marshal(Map{"error": Map{"message": e.msg, "type": e.code}})
 		s.write("data: " + string(b) + "\n\n")
 		return
@@ -2041,6 +2093,16 @@ func (s *streamOut) finish() (int, int) {
 	}
 	if k == 0 {
 		k = EstimateTokens(txt)
+	}
+	if s.c.API == "completions" {
+		s.write(s.cmplChunk("", finishReason(s.final)))
+		if s.c.IncludeUsage {
+			b, _ := json.Marshal(Map{"id": s.oid, "object": "text_completion", "created": s.created, "model": s.c.Model, "choices": []Map{},
+				"usage": Map{"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}})
+			s.write("data: " + string(b) + "\n\n")
+		}
+		s.write("data: [DONE]\n\n")
+		return p, k
 	}
 	if s.c.API == "openai" {
 		fr := "stop"

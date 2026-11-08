@@ -1,4 +1,8 @@
-﻿"""Mock contributor node speaking Ollama-native /api/chat. Verifies gateway HMAC signatures."""
+﻿"""Mock contributor node speaking Ollama-native /api/chat and /api/embed. Verifies gateway HMAC signatures.
+
+embed selects the /api/embed behaviour: "ok" (one 3-float vector per input), "none" (route absent: 404, as for a node
+without embeddings), "bad" (one vector too few, which the gateway must reject), "fail" (HTTP 500).
+"""
 import gzip
 import hashlib
 import hmac
@@ -8,8 +12,30 @@ import time
 from aiohttp import web
 
 
-def make_mock(name: str, signing_key: bytes = b"", fail: bool = False):
-    state = {"calls": [], "fail": fail, "bad_sig": 0}
+def make_mock(name: str, signing_key: bytes = b"", fail: bool = False, embed: str = "ok"):
+    state = {"calls": [], "fail": fail, "bad_sig": 0, "embeds": []}
+
+    def signed(request, raw: bytes) -> bool:
+        if not signing_key:
+            return True
+        h = request.headers
+        mac = hmac.new(signing_key, f"{h.get('X-P2P-Timestamp')}.{h.get('X-P2P-Nonce')}.{hashlib.sha256(raw).hexdigest()}".encode(),
+                       hashlib.sha256).hexdigest()
+        return hmac.compare_digest(mac, h.get("X-P2P-Signature", "")) and abs(time.time() - int(h.get("X-P2P-Timestamp", 0))) <= 60
+
+    async def embed_route(request):
+        wire = await request.read()
+        raw = gzip.decompress(wire) if wire[:2] == b"\x1f\x8b" else wire
+        if not signed(request, raw):
+            state["bad_sig"] += 1
+            return web.json_response({"error": "bad signature"}, status=401)
+        body = json.loads(raw)
+        state["embeds"].append({"body": body, "headers": dict(request.headers)})
+        if embed == "fail":
+            return web.json_response({"error": "boom"}, status=500)
+        n = len(body["input"]) - (1 if embed == "bad" else 0)
+        return web.json_response({"model": body["model"], "embeddings": [[0.5, -1.0, float(i)] for i in range(n)],
+                                  "prompt_eval_count": 7})
 
     async def tags(request):
         return web.json_response({"models": [{"name": "mock:7b"}, {"name": "big:70b"}]})
@@ -59,5 +85,7 @@ def make_mock(name: str, signing_key: bytes = b"", fail: bool = False):
     app = web.Application()
     app.router.add_get("/api/tags", tags)
     app.router.add_post("/api/chat", chat)
+    if embed != "none":
+        app.router.add_post("/api/embed", embed_route)
     return app, state
 
