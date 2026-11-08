@@ -109,6 +109,9 @@ faster node that still has to load the model.
   "model not available on node", ...).
 - `GET /v1/jobs/{id}` with the admin key includes `schedule`: the breakdown for the node that served
   the job. Job owners do not see it (it names nodes).
+- `/metrics` has `p2p_gateway_scheduler_nodes{state}`, `p2p_gateway_scheduler_device_memory_gb{kind}`,
+  `p2p_gateway_scheduler_quarantines_total` and `p2p_gateway_scheduler_idle_unloads_total`, with no node names
+  ([gateway-metrics.md](gateway-metrics.md)).
 - `GET /v1/status` node entries now carry `state`, `devices[]` (`total_gb`, `reserved_gb`, `free_gb`),
   `resident_models[]` (`model`, `digest` when reported, `gb`, `device`, `in_use`, `idle_s`,
   `unloading`), `tokens_per_s`, `failure_rate`, `served`, and `admin_state` / `quarantined_for_s`
@@ -207,9 +210,9 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
   gateway books it on the GPU with the most free memory.
 - **HTTP nodes cannot be told to unload.** For them the idle TTL only releases the gateway's
   accounting; Ollama's own `keep_alive` decides when memory is really freed.
-- **Attached nodes still only serve models they already have loaded.** Loading a model on demand
-  (signed `load_model`, allow-listed sources, digest pinning) is the next step (MASTER-TODO section 6,
-  "safe model provisioning"); `Registry.SetProvisioning` is the hook it will use.
+- **Attached nodes only serve models they already have loaded**, unless the model catalog's opt-in
+  auto-provisioning is on ([model-catalog.md](model-catalog.md)): then the gateway sends a signed
+  `load_model` and marks the node `provisioning` through `Registry.SetProvisioning`.
 - The scoring weights are fixed constants; tune them only with measurements from a real fleet.
 
 ## 7. Troubleshooting

@@ -582,3 +582,32 @@ func TestSchedulerCompatHelpers(t *testing.T) {
 		t.Fatal("routableLocked must follow the node state")
 	}
 }
+
+// /metrics carries scheduler state with a fixed label set and no node names.
+func TestSchedulerMetrics(t *testing.T) {
+	e := setup(t, func(c *Config) { c.MetricsToken = metricsToken })
+	e.addNode("secret-node-name", 24, nil)
+	e.addNode("other-node", 8, nil)
+	eq(t, e.call("POST", "/v1/admin/nodes/state", adminKey, Map{"node": "secret-node-name", "state": "draining"}).status, 200, "drain")
+	eq(t, e.call("POST", "/v1/chat/completions", e.userKey(-1), chat("hi", nil)).status, 200, "chat")
+	n := e.gw.Reg.Candidates("m", 4)[0]
+	for i := 0; i < 3; i++ {
+		e.gw.Reg.AddFailure(n)
+	}
+	txt := e.call("GET", "/metrics", metricsToken, nil).text
+	eq(t, metricValue(t, txt, `p2p_gateway_scheduler_nodes{state="draining"}`), 1.0, "draining")
+	eq(t, metricValue(t, txt, `p2p_gateway_scheduler_nodes{state="quarantined"}`), 1.0, "quarantined")
+	eq(t, metricValue(t, txt, `p2p_gateway_scheduler_nodes{state="ready"}`), 0.0, "ready")
+	eq(t, metricValue(t, txt, `p2p_gateway_scheduler_device_memory_gb{kind="total"}`), 32.0, "total memory")
+	if v := metricValue(t, txt, `p2p_gateway_scheduler_device_memory_gb{kind="reserved"}`); v <= 0 || v > 32 {
+		t.Fatalf("reserved memory %v", v)
+	}
+	eq(t, metricValue(t, txt, "p2p_gateway_scheduler_quarantines_total"), 1.0, "quarantines")
+	eq(t, metricValue(t, txt, "p2p_gateway_model_provisioning"), 0.0, "provisioning")
+	// SECURITY: no topology in a scrape (CWE-200).
+	for _, leak := range []string{"secret-node-name", "other-node"} {
+		if strings.Contains(txt, leak) {
+			t.Fatalf("metrics name a node: %s", leak)
+		}
+	}
+}

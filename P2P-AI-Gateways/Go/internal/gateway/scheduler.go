@@ -57,6 +57,7 @@ package gateway
 // Dependencies: Go standard library only.
 
 import (
+	"fmt"
 	"math"
 	"regexp"
 	"sort"
@@ -368,7 +369,8 @@ func (r *Registry) excludeReason(n *Node, model string, now float64) string {
 	if !n.hasModel(model) {
 		return "model not available on node"
 	}
-	return ""
+	// SECURITY: digest pinning against the operator catalog (CWE-494, CWE-345).
+	return r.catalogReasonLocked(n, model)
 }
 
 // scored is one ranked candidate.
@@ -628,6 +630,7 @@ func (r *Registry) faultLocked(n *Node, now float64) {
 		// lift it early: a node that answers heartbeats but fails requests stays out.
 		n.sched.quarantinedUntil = now + math.Max(r.sched.QuarantineSec, 1)
 		n.Failures = 0
+		r.quarantines++
 	}
 }
 
@@ -757,6 +760,7 @@ func (r *Registry) SweepIdle() int {
 			todo = append(todo, unload{n, *x})
 		}
 	}
+	r.unloads += uint64(len(todo))
 	hook := r.onUnload
 	r.mu.Unlock()
 	if hook != nil {
@@ -840,4 +844,47 @@ func (r *Registry) schedStatusLocked(n *Node) Map {
 		out["quarantined_for_s"] = math.Ceil(n.sched.quarantinedUntil - now)
 	}
 	return out
+}
+
+// writeSchedulerMetrics adds the scheduler's gauges and counters to /metrics. Labels are a
+// fixed set (the six states), never node names, model names or ids: bounded cardinality
+// (CWE-400) and no topology in a scrape (CWE-200).
+func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, typ, help string)) {
+	r := g.Reg
+	byState := map[string]int{}
+	total, reserved := 0.0, 0.0
+	r.mu.Lock()
+	now := r.clock()
+	for _, n := range r.Nodes {
+		st := r.stateLocked(n, now)
+		byState[st]++
+		if st == StateOffline || n.Cluster == "distributed" {
+			continue
+		}
+		for d, size := range n.devices() {
+			total += size
+			reserved += math.Min(size, r.usedOn(n, d))
+		}
+	}
+	quarantines, unloads := r.quarantines, r.unloads
+	r.mu.Unlock()
+	family("p2p_gateway_scheduler_nodes", "gauge", "Nodes known to this replica, by scheduler state.")
+	for _, st := range []string{StateReady, StateBusy, StateProvisioning, StateDraining, StateQuarantined, StateOffline} {
+		fmt.Fprintf(b, "p2p_gateway_scheduler_nodes{state=%q} %d\n", st, byState[st])
+	}
+	family("p2p_gateway_scheduler_device_memory_gb", "gauge", "Device memory of online nodes, total and held by resident or reserved models (per-device sums; a model never spans devices).")
+	fmt.Fprintf(b, "p2p_gateway_scheduler_device_memory_gb{kind=\"total\"} %s\n", formatFloat(round2(total)))
+	fmt.Fprintf(b, "p2p_gateway_scheduler_device_memory_gb{kind=\"reserved\"} %s\n", formatFloat(round2(reserved)))
+	family("p2p_gateway_scheduler_quarantines_total", "counter", "Times a node was quarantined after repeated failures.")
+	fmt.Fprintf(b, "p2p_gateway_scheduler_quarantines_total %d\n", quarantines)
+	family("p2p_gateway_scheduler_idle_unloads_total", "counter", "Models released by the idle-TTL policy (attached nodes were sent unload_model).")
+	fmt.Fprintf(b, "p2p_gateway_scheduler_idle_unloads_total %d\n", unloads)
+	prov := 0
+	if g.provisioner != nil {
+		g.provisioner.mu.Lock()
+		prov = len(g.provisioner.pending)
+		g.provisioner.mu.Unlock()
+	}
+	family("p2p_gateway_model_provisioning", "gauge", "Signed load_model commands in progress (model catalog auto-provisioning).")
+	fmt.Fprintf(b, "p2p_gateway_model_provisioning %d\n", prov)
 }

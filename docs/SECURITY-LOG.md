@@ -1,3 +1,17 @@
+## 2026-11-08 — Model identity by digest and allow-listed, signed provisioning (Go gateway)
+- **Type:** hardening and accepted risk
+- **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-345 (insufficient verification of data authenticity; tag swap), CWE-829 / CWE-918 (untrusted sources, SSRF), CWE-732 / CWE-367 (allow-list file integrity), CWE-770 (provisioning floods), CWE-209 / CWE-117 (node error text). No CVE.
+- **Severity:** not scored. Before this change the gateway routed by tag alone, so a node or a registry account could serve other weights under a trusted name, and nothing limited which models nodes were asked to serve.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/models_catalog.go` (new), `scheduler.go` (exclusion), `node_attach.go` (dispatch re-check), `server.go` (catalog load, 404, provisioning answer, admin route, local digests), `core.go`, `config.go`; `docker-compose.yml`.
+- **What changed:** an optional operator catalog pins every servable model to a sha256 digest and allow-lists registry hosts. Unlisted models are refused; listed models are routed only to nodes that report the pinned digest, re-checked at dispatch. Catalog files that others can write, oversized files, unknown keys and invalid entries stop start-up. Opt-in auto-provisioning sends signed `load_model` commands to approved attached nodes for `auto_provision` models, bounded per node and in total, with back-off after refusals. Only allow-listed error codes from nodes are kept.
+- **Why it is secure now:** the model's identity is its content digest, verified by the node after download and by the gateway before routing (NIST SI-7 integrity, CWE-494); sources are allow-listed (CM-7 least functionality); the allow-list is integrity-checked and fails closed (CM-6, CWE-636); commands are signed (SC-13) and bounded (SC-5); actions are logged (AU-2, AU-12). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - A node that lies about its digest can still serve other content; the catalog defends against swapped tags and honest misconfiguration, node approval against unknown operators. `TODO(security)`: attestation or output spot-checks.
+  - HTTP-registered nodes cannot report digests, so under a catalog they serve no catalog model (fails safe).
+  - Disk quotas and download resumption are node-side; the gateway only asks.
+  - `/v1/models` and the Python, TypeScript and Rust gateways do not apply the catalog yet.
+- **Verification:** `go test -race ./...` passes, including 8 new tests (19 hostile catalogs refused, world-writable file refused, tag swap excluded on the local Ollama and on attached nodes, dispatch re-check, signed `load_model` verified like a node does, back-off after a refusal); 3 mutation checks caught. No dependency added; `govulncheck` blocked in the sandbox (HTTP 403 from `vuln.go.dev`). Docker run pending.
+
 ## 2026-11-08 — Workspace copies removed from nodes that were away; clean gateway shutdown
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-362 (a copy being started is never pruned), CWE-22 (only names workspace sync creates are candidates), CWE-770 (bounded list). No CVE.

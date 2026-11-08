@@ -103,6 +103,8 @@ type Gateway struct {
 	rejectedLocal map[string]string
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
+	// provisioner tracks signed load_model commands sent for auto-provisioning (models_catalog.go).
+	provisioner *provisioner
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
 	plans   *planSigner
 	stop    chan struct{}
@@ -136,6 +138,25 @@ func New(cfg Config) *Gateway {
 	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight}
 	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
 	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
+	g.provisioner = newProvisioner()
+	// SECURITY: a catalog file that fails its integrity or syntax checks stops start-up (fail
+	// closed, CWE-636): silently running without the allow-list would serve unpinned models.
+	if cat, err := LoadModelCatalog(cfg.ModelCatalogFile); err != nil {
+		if g.initErr == nil {
+			g.initErr = fmt.Errorf("model catalog (GATEWAY_MODEL_CATALOG_FILE): %w", err)
+		}
+	} else if cat != nil {
+		g.Reg.catalog = cat
+		// Operator sizes from the catalog fill in models GATEWAY_MODEL_VRAM_GB does not size.
+		if g.Cfg.ModelVRAMGB == nil {
+			g.Cfg.ModelVRAMGB = map[string]float64{}
+		}
+		for _, m := range cat.byKey {
+			if _, set := g.Cfg.ModelVRAMGB[m.Name]; !set && m.VRAMGB > 0 {
+				g.Cfg.ModelVRAMGB[m.Name] = m.VRAMGB
+			}
+		}
+	}
 	g.Reg.onUnload = func(n *Node, m resident) {
 		if g.attach != nil && n.Attached {
 			g.attach.unloadModel(n.attachPeer, m.Name, m.Digest)
@@ -423,13 +444,21 @@ func (g *Gateway) RefreshLocal() {
 			}
 			if json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&d) == nil {
 				names := []string{}
+				digests := map[string]string{}
 				for _, m := range d.Models {
 					// SECURITY: content that failed a pull's digest check is never routed (CWE-494).
-					if m.Name != "" && !g.isRejectedLocal(m.Name, m.Digest) {
+					if m.Name != "" && len(names) < 1024 && !g.isRejectedLocal(m.Name, m.Digest) {
 						names = append(names, m.Name)
+						// SECURITY: only well-formed digests are kept for pinning (CWE-20).
+						if catalogDigestRe.MatchString(strings.ToLower(m.Digest)) {
+							digests[modelKey(m.Name)] = normDigest(m.Digest)
+						}
 					}
 				}
 				_ = g.Reg.Heartbeat(n, names) // static node: local only, cannot fail
+				g.Reg.mu.Lock()
+				n.Digests = digests
+				g.Reg.mu.Unlock()
 			}
 			resp.Body.Close()
 		}
@@ -736,6 +765,24 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return newErr(400, "invalid model", "invalid_request")
 		}
 		return ok(w, g.Reg.Explain(model, ModelVRAMGB(model, g.Cfg.ModelVRAMGB)))
+	case m == "GET" && p == "/v1/admin/models/catalog":
+		// The operator's model allow-list and the provisioning in progress (models_catalog.go).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		cat := g.Reg.catalog
+		out := Map{"enabled": cat != nil, "auto_provision": g.Cfg.ModelAutoProvision, "models": cat.List(), "allowed_sources": []string{}}
+		if cat != nil {
+			out["allowed_sources"] = cat.sources
+		}
+		g.provisioner.mu.Lock()
+		prov := []Map{}
+		for peer, model := range g.provisioner.pending {
+			prov = append(prov, Map{"peer_id": peer, "model": model})
+		}
+		g.provisioner.mu.Unlock()
+		out["provisioning"] = prov
+		return ok(w, out)
 	case m == "POST" && p == "/v1/admin/nodes/state":
 		// Operator override: drain (no new work), quarantine (no work), or ready (clear both).
 		if _, e := g.auth(ip, r, true); e != nil {
@@ -1838,6 +1885,15 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	}
 	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"))
 	if len(finals) == 0 {
+		// SECURITY: with a model catalog, a model it does not list is not served at all (CWE-494).
+		if _, pinned := g.Reg.catalog.PinnedDigest(c.Model); !pinned {
+			return newErr(404, "model not found", "model_not_found")
+		}
+		if g.provision(c.Model) {
+			e := newErr(503, "model is being provisioned; retry shortly", "model_provisioning")
+			e.retry = provisionRetryAfter
+			return e
+		}
 		e := newErr(503, "no capacity for this model", "no_capacity")
 		e.retry = 2
 		return e

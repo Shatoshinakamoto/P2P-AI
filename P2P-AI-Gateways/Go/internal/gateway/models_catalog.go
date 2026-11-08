@@ -1,0 +1,469 @@
+package gateway
+
+// models_catalog.go -- the operator's model allow-list: model identity by SHA-256 digest, and
+// safe, signed provisioning of allow-listed models onto attached nodes (MASTER-TODO section 6,
+// NEXT_TODO section 4).
+//
+// Purpose: a model tag ("llama3.2:1b") is only a display name. Anyone who controls a node, or a
+// registry, can put different weights behind the same tag. With GATEWAY_MODEL_CATALOG_FILE the
+// operator pins each model the gateway may serve to one content digest, and names the registry
+// hosts models may come from. Then:
+//   - routing serves a catalog model only from nodes that prove they hold exactly that digest
+//     (attached nodes report digests of loaded models; the local Ollama reports them in
+//     /api/tags); a node with a different digest under the same tag is excluded;
+//   - a model that is not in the catalog is refused (404 model_not_found);
+//   - with GATEWAY_MODEL_AUTO_PROVISION=true, a request for a catalog model marked
+//     "auto_provision" that no node holds makes the gateway send one approved attached node a
+//     signed NODE-SPEC load_model{model:{name,digest}} command. The node pulls only if its own
+//     operator allows it (allow_pull, allowed_models) and refuses the result unless the pulled
+//     content has exactly that digest (ADR-005). The client gets 503 model_provisioning with
+//     Retry-After and retries.
+//
+// Catalog file (JSON, see docs/files/model-catalog.md):
+//
+//	{"version": 1,
+//	 "allowed_sources": ["registry.ollama.ai", "hf.co"],
+//	 "models": [{"name": "llama3.2:1b", "digest": "sha256:<64 hex>", "vram_gb": 1.6, "auto_provision": true}]}
+//
+// Inputs / trust boundaries: the catalog file is operator configuration (trusted once its
+// integrity checks pass); node digest reports are untrusted and only compared with it; command
+// results from nodes are untrusted (only a bounded error code is kept).
+//
+// Security controls:
+//   - CWE-494 (download of code without integrity check) / ADR-005: identity is the digest;
+//     nodes verify it after pulling, and the gateway routes only to nodes that report it.
+//   - CWE-345: tag-swap defence, a node serving other content under a catalog tag gets no work.
+//   - CWE-829 / CWE-918: models may come only from allow-listed registry hosts (default
+//     registry.ollama.ai only); no URL, port, IP literal or credentials can be named.
+//   - CWE-732 / CWE-367: the file must not be writable by group or others, checked on the open
+//     handle; at most 1 MiB and 1024 models; unknown fields and bad entries stop start-up
+//     (fail closed, CWE-636).
+//   - CWE-770 / NIST SC-5: at most one provisioning per node and maxProvisioning in total; a
+//     node that refuses a model is not asked again for provisionBackoff.
+//   - CWE-345 / NIST SC-13: load_model goes out in the existing Ed25519-signed, 60 s envelopes.
+//   - NIST AU-2: every provisioning request and outcome is logged (validated names only).
+//
+// Dependencies: Go standard library only.
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"math"
+	"os"
+	"regexp"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	// maxCatalogFileBytes and maxCatalogModels bound the catalog (CWE-770).
+	maxCatalogFileBytes = 1 << 20
+	maxCatalogModels    = 1024
+	maxCatalogSources   = 32
+	// maxProvisioning caps concurrent provisioning commands per gateway (CWE-770).
+	maxProvisioning = 8
+	// provisionBackoff is how long a node that refused or failed a model is not asked again.
+	provisionBackoff = 10 * time.Minute
+	// provisionRetryAfter is the Retry-After (seconds) sent while a model is being provisioned.
+	provisionRetryAfter = 15
+	// defaultModelSource is Ollama's registry: a name without a host comes from it.
+	defaultModelSource = "registry.ollama.ai"
+)
+
+var (
+	// catalogNameRe is an Ollama model reference: [host/][namespace/]model[:tag]. Lower-case
+	// path segments as Ollama requires; no scheme, port, credentials, ".." or spaces (CWE-20).
+	catalogNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,99}(/[a-z0-9][a-z0-9._-]{0,99}){0,2}(:[A-Za-z0-9][A-Za-z0-9._-]{0,127})?$`)
+	// sourceHostRe is a DNS host name with at least one dot (CWE-20, CWE-918).
+	sourceHostRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$`)
+	// catalogDigestRe is a sha256 digest, with or without Ollama's "sha256:" prefix.
+	catalogDigestRe = regexp.MustCompile(`^(sha256:)?[0-9a-f]{64}$`)
+)
+
+// CatalogModel is one allow-listed model.
+type CatalogModel struct {
+	Name          string  `json:"name"`
+	Digest        string  `json:"digest"`
+	VRAMGB        float64 `json:"vram_gb,omitempty"`
+	AutoProvision bool    `json:"auto_provision,omitempty"`
+	// Source is the registry host the name refers to (derived, not read from the file).
+	Source string `json:"-"`
+}
+
+// catalogFile is the on-disk format.
+type catalogFile struct {
+	Version        int            `json:"version"`
+	AllowedSources []string       `json:"allowed_sources"`
+	Models         []CatalogModel `json:"models"`
+}
+
+// ModelCatalog is the loaded, validated allow-list. Read-only after load.
+type ModelCatalog struct {
+	byKey   map[string]CatalogModel // modelKey(name) -> entry
+	sources []string
+}
+
+// modelSource returns the registry host a model reference points at.
+func modelSource(name string) string {
+	first, rest, found := strings.Cut(name, "/")
+	if found && strings.Contains(first, ".") && rest != "" {
+		return first
+	}
+	return defaultModelSource
+}
+
+// normDigest strips the "sha256:" prefix; digests are compared as 64 lower-case hex.
+func normDigest(d string) string { return strings.TrimPrefix(strings.ToLower(d), "sha256:") }
+
+// LoadModelCatalog reads and validates the catalog file. An empty path means no catalog (nil,
+// nil). Any problem is an error, so the gateway refuses to start (fail closed, CWE-636).
+func LoadModelCatalog(path string) (*ModelCatalog, error) {
+	if path == "" {
+		return nil, nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	// SECURITY: an allow-list others can change is no allow-list (CWE-732); checked on the open
+	// handle, so the file checked is the file read (CWE-367). Windows: protect it with an ACL.
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !st.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", path)
+	}
+	if runtime.GOOS != "windows" && st.Mode().Perm()&0o022 != 0 {
+		return nil, fmt.Errorf("%s must not be writable by group or others (chmod 644 or 600)", path)
+	}
+	b, err := io.ReadAll(io.LimitReader(f, maxCatalogFileBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > maxCatalogFileBytes {
+		return nil, fmt.Errorf("%s is larger than %d bytes", path, maxCatalogFileBytes)
+	}
+	return parseModelCatalog(b)
+}
+
+// parseModelCatalog validates a catalog document (see LoadModelCatalog).
+func parseModelCatalog(b []byte) (*ModelCatalog, error) {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields() // SECURITY: a misspelt key must not silently drop a control (CWE-20)
+	var d catalogFile
+	if err := dec.Decode(&d); err != nil {
+		return nil, fmt.Errorf("model catalog is not valid: %v", err)
+	}
+	if dec.More() {
+		return nil, errors.New("model catalog has trailing data")
+	}
+	if d.Version != 1 {
+		return nil, errors.New("model catalog version must be 1")
+	}
+	if len(d.AllowedSources) == 0 {
+		d.AllowedSources = []string{defaultModelSource} // deny by default: only Ollama's registry
+	}
+	if len(d.AllowedSources) > maxCatalogSources {
+		return nil, fmt.Errorf("model catalog allows more than %d sources", maxCatalogSources)
+	}
+	allowed := map[string]bool{}
+	for _, s := range d.AllowedSources {
+		if !sourceHostRe.MatchString(s) || len(s) > 253 {
+			return nil, fmt.Errorf("model catalog source %q is not a host name", s)
+		}
+		allowed[s] = true
+	}
+	if len(d.Models) == 0 || len(d.Models) > maxCatalogModels {
+		return nil, fmt.Errorf("model catalog must list 1 to %d models", maxCatalogModels)
+	}
+	c := &ModelCatalog{byKey: map[string]CatalogModel{}}
+	for s := range allowed {
+		c.sources = append(c.sources, s)
+	}
+	sort.Strings(c.sources)
+	for i, m := range d.Models {
+		if !catalogNameRe.MatchString(m.Name) || strings.Contains(m.Name, "..") {
+			return nil, fmt.Errorf("model catalog entry %d: invalid name", i)
+		}
+		if !catalogDigestRe.MatchString(m.Digest) {
+			return nil, fmt.Errorf("model catalog entry %d (%s): digest must be sha256 hex", i, m.Name)
+		}
+		if math.IsNaN(m.VRAMGB) || m.VRAMGB < 0 || m.VRAMGB > 4096 {
+			return nil, fmt.Errorf("model catalog entry %d (%s): vram_gb must be 0..4096", i, m.Name)
+		}
+		m.Source = modelSource(m.Name)
+		// SECURITY: only allow-listed registries (CWE-829, CWE-918).
+		if !allowed[m.Source] {
+			return nil, fmt.Errorf("model catalog entry %d (%s): source %s is not in allowed_sources", i, m.Name, m.Source)
+		}
+		m.Digest = normDigest(m.Digest)
+		k := modelKey(m.Name)
+		if _, dup := c.byKey[k]; dup {
+			return nil, fmt.Errorf("model catalog lists %s twice", m.Name)
+		}
+		c.byKey[k] = m
+	}
+	return c, nil
+}
+
+// Lookup returns the catalog entry for a model name. A nil catalog allows nothing explicitly
+// (callers check for nil first: no catalog means the catalog rules are off).
+func (c *ModelCatalog) Lookup(name string) (CatalogModel, bool) {
+	if c == nil {
+		return CatalogModel{}, false
+	}
+	m, ok := c.byKey[modelKey(name)]
+	return m, ok
+}
+
+// PinnedDigest is the hook other gateway code (for example the admin pull route) uses before
+// signing a load_model: it returns the digest the catalog pins for name. ok is false when a
+// catalog is set and does not list name (the caller must refuse). With no catalog it returns
+// ("", true): nothing is pinned.
+func (c *ModelCatalog) PinnedDigest(name string) (string, bool) {
+	if c == nil {
+		return "", true
+	}
+	m, ok := c.Lookup(name)
+	return m.Digest, ok
+}
+
+// List returns the entries sorted by name (admin view).
+func (c *ModelCatalog) List() []Map {
+	if c == nil {
+		return []Map{}
+	}
+	out := make([]Map, 0, len(c.byKey))
+	for _, m := range c.byKey {
+		e := Map{"name": m.Name, "digest": "sha256:" + m.Digest, "source": m.Source, "auto_provision": m.AutoProvision}
+		if m.VRAMGB > 0 {
+			e["vram_gb"] = m.VRAMGB
+		}
+		out = append(out, e)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i]["name"].(string) < out[j]["name"].(string) })
+	return out
+}
+
+// VRAMGB is the operator's size for name, or 0 when the catalog does not give one.
+func (c *ModelCatalog) VRAMGB(name string) float64 {
+	m, _ := c.Lookup(name)
+	return m.VRAMGB
+}
+
+// nodeDigestLocked is the digest n proves for model: an attached node's report of a loaded
+// model, or the local Ollama's /api/tags digest. "" when n reports none. Caller holds r.mu.
+func (n *Node) nodeDigestLocked(model string) string {
+	k := modelKey(model)
+	for _, x := range n.sched.residents {
+		if x.Reported && x.Digest != "" && modelKey(x.Name) == k {
+			return normDigest(x.Digest)
+		}
+	}
+	return normDigest(n.Digests[k])
+}
+
+// catalogReasonLocked says why n may not serve model under the catalog ("" = it may).
+// Caller holds r.mu.
+//
+// SECURITY: the digest is the model's identity (CWE-494, CWE-345): a node is used for a
+// catalog model only when it proves the pinned digest.
+func (r *Registry) catalogReasonLocked(n *Node, model string) string {
+	if r.catalog == nil {
+		return ""
+	}
+	m, ok := r.catalog.Lookup(model)
+	if !ok {
+		return "model not in the gateway catalog"
+	}
+	if n.Cluster == "distributed" {
+		return "" // sharded workers check the digest in their signed execution plan themselves
+	}
+	switch d := n.nodeDigestLocked(model); {
+	case d == "":
+		return "node does not report the model's digest"
+	case d != m.Digest:
+		return "node's model digest differs from the catalog"
+	}
+	return ""
+}
+
+// ---- provisioning
+
+// provisioner tracks signed load_model commands the gateway sent on its own initiative.
+type provisioner struct {
+	mu      sync.Mutex
+	pending map[string]string    // peer id -> model key being loaded (one per node)
+	refused map[string]time.Time // peer id + "\x00" + digest -> do not ask again before
+	// settling holds models a node has just loaded, until it reports them (model key -> until).
+	// Without it a request arriving between the node's command_result and its next heartbeat
+	// would start a second, needless download (CWE-770).
+	settling map[string]time.Time
+}
+
+func newProvisioner() *provisioner {
+	return &provisioner{pending: map[string]string{}, refused: map[string]time.Time{}, settling: map[string]time.Time{}}
+}
+
+// inProgress reports whether model is being provisioned anywhere, or was just loaded and is
+// not routable yet.
+func (p *provisioner) inProgress(model string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	k := modelKey(model)
+	for _, m := range p.pending {
+		if m == k {
+			return true
+		}
+	}
+	if until, ok := p.settling[k]; ok {
+		if time.Now().Before(until) {
+			return true
+		}
+		delete(p.settling, k)
+	}
+	return false
+}
+
+// pickProvisionTarget chooses the attached node that should load model: online, approved,
+// routable, not already provisioning, not recently refused, and with room on one device
+// (idle models may be evicted). The best scorer wins. Returns nil when none qualifies.
+func (r *Registry) pickProvisionTarget(model string, need float64, skip func(*Node) bool) *Node {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := r.clock()
+	maxTPS := r.maxTPSLocked()
+	var best *Node
+	bestScore := math.Inf(-1)
+	for _, n := range r.Nodes {
+		if !n.Attached || n.Cluster == "distributed" || !r.routableLocked(n) || n.sched.provisioning > 0 || skip(n) {
+			continue
+		}
+		f := r.fitLocked(n, model, need, now)
+		if !f.ok || f.resident != nil {
+			continue
+		}
+		if s, _ := r.scoreLocked(n, f, maxTPS, now); s > bestScore || (s == bestScore && best != nil && n.Name < best.Name) {
+			best, bestScore = n, s
+		}
+	}
+	return best
+}
+
+// provision starts loading a catalog model onto one attached node when the catalog marks it
+// auto_provision and GATEWAY_MODEL_AUTO_PROVISION is on. It returns true when a load is running
+// (started now or earlier), so the caller answers 503 model_provisioning instead of no_capacity.
+func (g *Gateway) provision(model string) bool {
+	if g.attach == nil || g.Reg.catalog == nil || !g.Cfg.ModelAutoProvision {
+		return false
+	}
+	m, ok := g.Reg.catalog.Lookup(model)
+	if !ok || !m.AutoProvision {
+		return false
+	}
+	pv := g.provisioner
+	if pv.inProgress(m.Name) {
+		return true
+	}
+	pv.mu.Lock()
+	if len(pv.pending) >= maxProvisioning {
+		pv.mu.Unlock()
+		return false
+	}
+	now := time.Now()
+	for k, until := range pv.refused {
+		if now.After(until) {
+			delete(pv.refused, k)
+		}
+	}
+	refused := map[string]bool{}
+	for k := range pv.refused {
+		refused[k] = true
+	}
+	pv.mu.Unlock()
+	need := ModelVRAMGB(m.Name, g.Cfg.ModelVRAMGB)
+	if m.VRAMGB > 0 {
+		need = m.VRAMGB
+	}
+	n := g.Reg.pickProvisionTarget(m.Name, need, func(n *Node) bool { return refused[n.attachPeer+"\x00"+m.Digest] })
+	if n == nil {
+		return false
+	}
+	pv.mu.Lock()
+	if _, busy := pv.pending[n.attachPeer]; busy || len(pv.pending) >= maxProvisioning {
+		pv.mu.Unlock()
+		return pv.inProgress(m.Name)
+	}
+	pv.pending[n.attachPeer] = modelKey(m.Name)
+	pv.mu.Unlock()
+	g.Reg.SetProvisioning(n, 1)
+	log.Printf("provision: loading model %s (sha256:%s) on node %s", m.Name, m.Digest, n.Name)
+	go func() {
+		okLoad, code := g.attach.provisionModel(n.attachPeer, m.Name, m.Digest, time.Duration(g.Cfg.NodeTimeoutSec*float64(time.Second)))
+		g.Reg.SetProvisioning(n, -1)
+		pv.mu.Lock()
+		delete(pv.pending, n.attachPeer)
+		if okLoad {
+			// Routable once the node's next heartbeat reports it; give that two heartbeat timeouts.
+			pv.settling[modelKey(m.Name)] = time.Now().Add(time.Duration(2 * g.Cfg.HeartbeatTimeoutSec * float64(time.Second)))
+		} else {
+			pv.refused[n.attachPeer+"\x00"+m.Digest] = time.Now().Add(provisionBackoff)
+		}
+		pv.mu.Unlock()
+		log.Printf("provision: model %s on node %s ok=%t error=%s", m.Name, n.Name, okLoad, code)
+	}()
+	return true
+}
+
+// provisionModel sends a signed load_model{model:{name,digest}} (NODE-SPEC 3.2) to an attached
+// peer and waits up to wait for its command_result. Returns ok and a bounded error code.
+//
+// Security: only approved peers get commands (CWE-284); the node's message is dropped and the
+// code is allow-listed and length-limited (CWE-209, CWE-117).
+func (a *nodeAttach) provisionModel(peerID, name, digest string, wait time.Duration) (bool, string) {
+	if !a.approved(peerID) {
+		return false, "not_approved"
+	}
+	a.mu.Lock()
+	p := a.peers[peerID]
+	if p == nil {
+		a.mu.Unlock()
+		return false, "not_attached"
+	}
+	cid, ch, queued := a.enqueueLocked(p, "load_model", Map{"model": Map{"name": name, "digest": digest}}, true)
+	a.mu.Unlock()
+	if !queued {
+		return false, "node_busy"
+	}
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case res := <-ch:
+		if ok, _ := res["ok"].(bool); ok {
+			return true, ""
+		}
+		code := "error"
+		if e, _ := res["error"].(Map); e != nil {
+			if c, _ := e["code"].(string); c != "" && len(c) <= 64 && explainModelRe.MatchString(c) {
+				code = c
+			}
+		}
+		return false, code
+	case <-timer.C:
+		a.mu.Lock()
+		if q := a.peers[peerID]; q != nil {
+			delete(q.results, cid)
+		}
+		a.mu.Unlock()
+		return false, "timeout"
+	}
+}

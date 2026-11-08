@@ -1,3 +1,23 @@
+## 2026-11-08 - Go gateway model catalog: identity by SHA-256 digest, allow-listed sources, signed provisioning
+
+### Added
+- `GATEWAY_MODEL_CATALOG_FILE`: the operator's model allow-list ([files/model-catalog.md](files/model-catalog.md), [features/model-catalog.md](features/model-catalog.md)). Each model is pinned to a sha256 digest, and registry hosts are allow-listed (default `registry.ollama.ai` only). With it, unlisted models answer `404 model_not_found`, and a listed model is routed only to nodes that report the pinned digest: attached nodes, or the local Ollama through `/api/tags`. Nodes holding other content under the same tag are excluded, with the reason in the explain route. The attached-node dispatch re-checks the digest before sending a job. An entry's `vram_gb` sizes the model for the scheduler.
+- `GATEWAY_MODEL_AUTO_PROVISION` (default `false`): for a catalog model marked `auto_provision` that no node holds, the gateway sends one approved attached node, chosen by the scheduler, a signed `load_model{model:{name,digest}}`. The node shows as `provisioning` meanwhile, and the client gets `503 model_provisioning` with `Retry-After: 15`. Limits: one load per node, 8 in total, a 10-minute back-off after a refusal, and a settling window after success so a second download is not started.
+- `GET /v1/admin/models/catalog` (admin): the catalog and the provisioning in progress.
+- `/metrics` (Go gateway): `p2p_gateway_scheduler_nodes{state}`, `p2p_gateway_scheduler_device_memory_gb{kind=total|reserved}`, `p2p_gateway_scheduler_quarantines_total`, `p2p_gateway_scheduler_idle_unloads_total` and `p2p_gateway_model_provisioning`. The labels are a fixed set, with no node or model names ([features/gateway-metrics.md](features/gateway-metrics.md)).
+- `ModelCatalog.PinnedDigest(name)`: a hook for other routes (for example admin `POST /api/pull`) to check the allow-list before signing a `load_model`.
+- The root `docker-compose.yml` passes both variables through.
+- The admin GUI config wizard (`configSchema` in `admin_ui.go`) lists both settings. Start-up still checks the file and that auto-provisioning has a catalog and `GATEWAY_NODE_LISTEN`.
+
+### Changed
+- `RefreshLocal` also records the local Ollama's model digests.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass (run 3 times). New `models_catalog_test.go` (8 tests): 19 malformed or hostile catalogs refused (unknown field, short or MD5-length digest, URL, port, `..`, a source not in the list, an IP source, duplicates, ranges, trailing data, types), plus more than 1024 models; file checks (missing, directory, world-writable, oversized), and an invalid catalog stops the gateway; config dependencies; the local Ollama served only while its digest matches, with 404 for unlisted models; HTTP nodes excluded; attached nodes with the right and the wrong digest, and the dispatch re-check; auto-provisioning (one signed `load_model` with the pinned digest, then routed; no auto-provision flag or switch means no load; a refusal backs off); the admin route.
+- Mutation checks: dropping the scheduler's digest check, the dispatch re-check, or the refusal back-off makes a test fail.
+- `TestSchedulerMetrics`: the new metrics show states, memory and the quarantine count, and no node name appears in the scrape.
+- Docker run on the maintainer's PC: pending.
+
 ## 2026-11-08 - Go gateway and Go node: nodes delete workspace copies the gateway no longer lists (slice D2a)
 
 ### Added
