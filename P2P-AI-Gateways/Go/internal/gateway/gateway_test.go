@@ -140,6 +140,9 @@ func setup(t *testing.T, mod func(*Config)) *env {
 		t.Fatal(err)
 	}
 	gw := New(cfg)
+	// Close the gateway before the temp dir is removed (cleanups run last-registered first),
+	// so background workers (upload sweep, malware scans) stop writing into it first.
+	t.Cleanup(gw.Close)
 	srv := httptest.NewServer(gw.Handler())
 	t.Cleanup(srv.Close)
 	return &env{t, gw, srv}

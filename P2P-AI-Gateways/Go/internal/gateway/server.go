@@ -343,6 +343,19 @@ func (g *Gateway) Close() {
 	if g.srv != nil {
 		_ = g.srv.Shutdown(ctx)
 	}
+	// Wait (bounded by ctx) for the upload sweep and scan workers, so nothing writes to the
+	// data directories after Close returns.
+	if g.uploads != nil {
+		done := make(chan struct{})
+		go func() {
+			g.uploads.workers.Wait()
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-ctx.Done():
+		}
+	}
 }
 
 func (g *Gateway) maintainLoop() {

@@ -77,6 +77,26 @@
 - Docker in the cloud Linux container (2026-11-08, Docker 29.9.2, cgroup v1): images built from the repository's Dockerfiles with the same pinned base-image digests pulled from `mirror.gcr.io`, and dependencies supplied offline (Go modules and the hash-pinned Python wheels copied in; the Go node image's `apk add` line left out, which the static binary does not need). `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `GATEWAY_EXEC=all`, `SMOKE_SANDBOX=1`: smoke 24/24. The workspace `exec` check is new: the first run of the phase 4 dev-core image showed that a compiled program could not run, because Docker mounts a tmpfs `noexec` unless `exec` is written out. Without the sandbox profile: 15/15. The runner image exits 2 when started with a network. `scripts/compose-hardening-check.py --running`: every container passes, and the sandbox has seccomp filter mode and `no_new_privs` active. A run by hand stored its archive in the registry, listed both files with the right digests, and the download matched the SHA-256.
 - Docker on the maintainer's PC: pending (the same profile with the unmodified Dockerfiles, plus the normal five-language matrix).
 
+## 2026-11-08 - Go gateway and Go node: bring a node copy's changes back as a new project version (slice D2b)
+
+### Added
+- `POST /v1/projects/{id}/workspace/sync/delta` (editor): the node that holds the project's ready copy gets a signed `workspace_delta` command, uploads every new or changed file to the new node-port route `POST /v1/node/files` under a per-collection grant, and reports deleted paths and the digest of its whole tree. The gateway checks the answer, waits for the malware scan, and commits the changes as the next version. `GET …/workspace/sync` shows the result under `delta` (`committed`, `unchanged`, `conflict`, `failed`). After a commit the copy is moved to the new version, built from the files the node already has. Guide: [features/node-workspace-sync.md](features/node-workspace-sync.md), section "Bringing changes back"; NODE-SPEC section 3.4 (`workspace_delta`, feature `delta_v1`).
+- Version check per path: when the project moved on since the copy, the node's changes are applied on top only if none of the paths it touched changed on the gateway meanwhile; one path changed on both sides commits nothing (`conflict`, with the paths). Paths where the gateway already has the node's result are skipped.
+- Go node: `workspace_delta` walks the copy without following links, compares it with the manifest it saved when it built the copy, and uploads the changes.
+
+### Changed
+- Go gateway: the copy start was moved into `startSync` and the result wait into `waitResult` (`node_workspace.go`), so a committed delta can refresh the copy; no change in behaviour for `POST …/workspace/sync`. A copy cannot start while a delta of the same project runs (409 `delta_in_progress`).
+- Node error codes shown to users now also include `not_found` and `failed_precondition`.
+- Go gateway: each copy's node-online poll interval is read once when node attachment starts, and copy goroutines are tracked with the upload workers, so `Close` waits for them (they end at once when the gateway stops). Found by the race detector in the new tests.
+- Docs: [features/projects-and-workspaces.md](features/projects-and-workspaces.md) route table, `P2P-AI-Gateways/SPEC.md`, [MASTER-TODO.md](MASTER-TODO.md) section 4, the design record (decision D7 as built, slice D2b done), docs index.
+
+### Verification
+- `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go` (three full runs in a row) and in `P2P-AI-Nodes/Go`; the delta and sync tests also passed 8 repeated race runs (`-count=8`). New tests: `node_workspace_delta_test.go` (gateway: commit, merge, 17 answer checks, upload route, quota, roles, scan, late upload, change cap, project delete) and `workspace_delta_test.go` (node).
+- Mutation checks: 52 seeded faults (36 gateway, 16 node), for example accepting a stale copy, a grant for any peer, no digest or quota check, a missing tree digest, no scan wait, following links, no case check. All 52 are caught by the tests.
+- Local run of the two binaries on loopback: edits in the node's copy committed as version 2 (1 added, 1 modified, 1 deleted) and the copy moved to version 2 with both files reused; a path changed on both sides gave `conflict` with that path and nothing committed; a link in the copy gave `failed_precondition` with nothing uploaded.
+- Docker check on `docker-compose.yml` (Go gateway and Go node as run there: user 10001, read-only root, all capabilities dropped, no-new-privileges; test images from the static binaries, no Ollama): an unchanged copy gave `unchanged`; changes made inside the node container were committed as version 2 and the copy refreshed by itself (0 fetched, 2 reused); a viewer got 403 `forbidden` and an outsider 404; the node upload route without a session gave 401 and the API port 404; a conflict and a link behaved as in the local run; deleting the project removed the node copy and left 2 records; no panics or internal errors in the logs.
+- `govulncheck` was not run (no access to the vulnerability database from the cloud session); neither module's `go.mod` changed (standard library only). Run `govulncheck ./...` in both module folders.
+
 ## 2026-11-08 - Peer capability records and requirements routing (platform roadmap phase 2)
 
 ### Added
@@ -93,7 +113,23 @@
 - Nodes: Go `go test ./...`; Python 75 passed, 1 skipped; TypeScript 71/71; Rust `cargo test` all pass; C++ 42/42 (`p2pnode_tests`, built locally against the same pinned library versions).
 - `deploy/node-native-entrypoint.sh` run by hand with the Python node: `platform_file` written into `node.json`, which stays valid JSON; an unreadable or invalid `P2P_NODE_PLATFORM` exits 2. `docker compose config` passes for all three Compose files.
 - Docker in the cloud Linux container, commit 08d17ea (2026-11-08, Docker 29.9.2): `deploy/compose.yml` with the mock Ollama for all five node images, approval off (smoke 15/15 each) and on (20/20 each), including the four capability checks. Images were built from the repository's Dockerfiles with the same pinned base-image digests pulled from `mirror.gcr.io` and with dependencies supplied offline (Go modules, hash-pinned wheels, the npm cache and vendored crates from the lockfiles; the C++ build used host-assembled FetchContent sources and the system zlib; `apk`/`apt` lines that only add CA certificates were left out or run through the session proxy). `deploy/probe-platform.sh` gives a valid v1 record in every image with no network and a read-only root. `scripts/compose-hardening-check.py --running` passes. The PR records which parts ran there.
-- Docker on the maintainer's PC: the real-model `docker-p2p` run for the five node images, pending.
+- Docker in the cloud Linux container again on b85f9c1 (main 5d59aee merged in): `deploy/compose.yml` with the mock Ollama for all five node images, approval off 22/22 and on 27/27 each; `compose-hardening-check.py --running` passes.
+- Docker on the maintainer's PC 2026-11-08 (b85f9c1, `docker-p2p --model llama3.2:1b`, Windows Docker Desktop): python, go, typescript, rust and cpp node images 215 PASS / 0 FAIL each (smoke 22/22). Every run removed its own Compose project.
+
+## 2026-11-08 - Go gateway and Go node: nodes delete workspace copies the gateway no longer lists (slice D2a)
+
+### Added
+- Keep-list: each time a Go node starts a session, the gateway sends it a signed `workspace_prune` command listing the workspace copies it sent to that node. The node deletes every other copy that workspace sync made (`prj-<id>` folders, their manifests and leftovers), never other workspaces, and skips a copy that is being built. This removes copies of projects deleted while the node was away, copies of projects that moved to another node, and copies from before a gateway restart. Node capability feature `prune_v1`; NODE-SPEC section 3.4. Guide: [features/node-workspace-sync.md](features/node-workspace-sync.md), section "Keep-list".
+- When a project's copy moves to another node, the gateway sends `workspace_drop` to the node that held it, if that node is still attached.
+- Gateway helpers `grantFiles` and `revokeGrant` (`node_workspace.go`), so other signed commands that carry file references (planned: job inputs) use the same per-command fetch grants.
+
+### Fixed
+- Go gateway: `Close` now waits (up to 5 s) for the upload sweep and malware-scan workers, and a scan in progress is cancelled on shutdown without recording a result (the file stays pending and is scanned at the next start). Before, a worker could still write into the data directory after shutdown. Gateway tests now close each test gateway before its temporary directory is removed; this ends an intermittent `TempDir RemoveAll cleanup: directory not empty` failure (about 1 in 7 full runs), reported by the admin GUI thread.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go` (new `node_workspace_prune_test.go`: keep-list contents, once per session, only for `prune_v1` nodes, oversized list not sent, drop on move and none for a node that keeps the project, grant helpers incl. another peer, another owner, revoked and expired grants; new `gateway_close_test.go`) and in `P2P-AI-Nodes/Go` (new `workspace_prune_test.go`: removal in every form, kept copies, job and wrongly named folders untouched, busy copy skipped, eight malformed lists deleting nothing, policy gate). The full gateway suite passed 12 runs in a row.
+- Mutation checks: 22 of 22 seeded faults make a test fail.
+- Real binaries on loopback: two projects copied to a Go node, gateway restarted, the node reattached and logged `prune removed 2`, the job workspace stayed. Docker check on `docker-compose.yml` (Go gateway and Go node test images from this commit's binaries, hardened as in the repo): the D1 steps all pass again, and the keep-list is sent on each node session.
 
 ## 2026-11-08 - Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement, idle unload
 
@@ -138,6 +174,19 @@
 - Docker on the maintainer's Windows 11 / Docker Desktop, commit `bac3a59` (on main `a88c23c`): `scripts/p2p.py docker-p2p --model llama3.2:1b` 207 PASS / 0 FAIL with the Python node and 207 PASS / 0 FAIL with the Go node; `deploy/compose.yml` with the Go node and approval on 23/23. Cleanup checked.
 - Docker in a cloud container, same commit: `deploy/compose.yml` with the Python node, approval off 18/18 and approval on 23/23 (images built through the sandbox proxy with harness-only Dockerfile copies; the Go node image needs Alpine packages the sandbox cannot reach, so it ran on the PC).
 - Rebased onto main `62ffe2e` before merging (#68, #72; the wizard schema gained `GATEWAY_WORKSPACE_SYNC`); Go tests pass again on the merged code.
+
+## 2026-11-08 - Trust levels in the Python gateway
+
+### Added
+- `P2P-AI-Gateways/Python` now has the trust levels the TypeScript and Rust gateways got in PR #69 ([features/gateway-trust-levels.md](features/gateway-trust-levels.md)): `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST`, the private static node, `POST /v1/admin/nodes/{id}/trust`, key `min_trust` (state file too), the `X-P2P-Trust` header, the filter on every routing stage, 503 `no_eligible_node`, `trust` on jobs and in `GET /v1/status`. The live catalog (`/v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, `/api/show`) lists only models that nodes at or above the key's level serve, and embeddings follow the chat routing rule.
+- `P2P-AI-Gateways/Python/tests/test_trust.py`: 8 tests.
+
+### Fixed
+- Python gateway: the maintenance loop iterated over the live node table while it waited on the local Ollama, so a node that registered at that moment raised `RuntimeError: dictionary changed size during iteration` and that pass skipped the rebalance and the key save. It now iterates over a snapshot.
+
+### Changed
+- [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) section 9, [public-network.md](public-network.md), [MASTER-TODO.md](MASTER-TODO.md) section 12, the gateway README parity matrix, the Python README and `.env.example`: Python is listed as done; only the Go gateway remains.
+
 ## 2026-11-08 - Go gateway and Go node: copy a project workspace to a node (slice D1)
 
 ### Added

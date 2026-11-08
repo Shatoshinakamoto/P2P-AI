@@ -70,6 +70,7 @@ owner sees the member list.
 | `GET`, `HEAD` | `/v1/projects/{id}/workspace/files/{path}` | viewer | `?download=1` for content | 200 entry metadata; with `download=1` or `HEAD` the content (Range, ETag), same headers as `/v1/files/{id}/content` |
 | `POST` | `/v1/projects/{id}/workspace/commit` | editor | `base_version`, `changes` (1-1000) | 200 `{version, file_count, bytes}` |
 | `POST`, `GET` | `/v1/projects/{id}/workspace/sync` | editor (`POST`), viewer (`GET`) | | Copy the current version to an attached Go node, or its state; off unless `GATEWAY_WORKSPACE_SYNC=true` ([node-workspace-sync.md](node-workspace-sync.md)) |
+| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | | Bring the node copy's changes back as the next version, with the same `base_version` rule (a conflict commits nothing); state under `delta` in the `GET` above ([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)) |
 | `POST` | `/v1/projects/{id}/snapshots` | editor | `label` (optional, up to 128 bytes) | 201 snapshot |
 | `GET` | `/v1/projects/{id}/snapshots` | viewer | | 200 list, newest first |
 | `DELETE` | `/v1/projects/{id}/snapshots/{snapshot_id}` | editor | | 200 |
