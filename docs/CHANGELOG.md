@@ -20,7 +20,7 @@
 ### Verification
 - `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass. New `scheduler_test.go` (16 tests): 50 concurrent reservations for different models on one 10 GB GPU, only one succeeds; two 8 GB GPUs refuse a 13 GB model; sharing, LRU eviction and the loaded-model cap; quarantine (heartbeat does not lift it, expiry, admin clear); drain survives re-registration; `GATEWAY_NODE_MAX_INFLIGHT`; score order and explanation fields; idle TTL on HTTP and attached nodes (last model kept, unloading model not routed, failed unload recovers); speed EWMA; device clamping; config ranges; the admin routes (auth, validation, job explanation admin-only, status fields, 503 when nothing is routable); and an attached node with two GPUs that receives a correctly signed `unload_model` by digest.
 - The admin GUI's config wizard (`configSchema` in `admin_ui.go`) lists the three new settings with the same ranges as `Config.Validate`; `TestConfigSchemaMatchesConfig` passes.
-- Docker run on the maintainer's PC: pending.
+- Docker run on the maintainer's PC 2026-11-08 (`1613a25` on main `0980834`): `docker-p2p --model llama3.2:1b` with the python and go node images 207/0 each, `deploy/compose.yml` with the Go node and node approval on 23/23. No containers, volumes or networks were left behind.
 
 ## 2026-11-08 - Gateway admin GUI: cluster map, live jobs, node approvals, config wizard
 
