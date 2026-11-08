@@ -1,0 +1,416 @@
+<#
+.SYNOPSIS
+    One-command setup for a compute supplier's peer node on Windows (Docker Desktop).
+
+.DESCRIPTION
+    deploy/peer-node/setup.ps1 is the Windows twin of deploy/peer-node/setup.sh. It turns the
+    three things a gateway operator hands a compute supplier (the gateway's https node address,
+    its public key and an enrollment token) into a running peer node: it checks Docker, validates
+    every value, writes deploy/peer-node/.env, gateway\ and secrets\, cross-checks the key against
+    the live gateway, downloads the model once and starts p2p-node + ollama with
+    deploy/peer-node/compose.yml. Every option is described in docs/commands/peer-node-setup.md.
+
+    Inputs and trust boundaries:
+      - Parameters and the token file/prompt: operator input, allow-list validated with the same
+        rules as deploy/node-native-entrypoint.sh (CWE-20, OWASP ASVS V5.1).
+      - The gateway's GET /v1/node/identity answer over https: untrusted network data, only
+        compared with the key the operator gave (CWE-345).
+    Outputs: .env (no secret), gateway\gateway_public_key_hex, gateway\ca.pem (optional),
+      secrets\enroll_token, then the running Compose project.
+
+    Security:
+      - The enrollment token is never a parameter value (visible in process listings and
+        history, CWE-214): it comes from -TokenFile, -TokenStdin or a hidden prompt, and is
+        written only to secrets\enroll_token. It is never printed.
+      - secrets\ gets an ACL with inheritance removed and full control for the current user only
+        (CWE-732). Docker Desktop reads it as that user.
+      - Only https:// gateway URLs are accepted (CWE-319). The certificate is verified against the
+        Windows trust store, or the given CA, including the host name; TLS 1.2 minimum
+        (CWE-295, NIST SP 800-52r2). There is no switch to turn verification off.
+      - Files are written to a temporary file and moved into place, UTF-8 without BOM and LF line
+        ends (a BOM would corrupt the token). Existing config is kept unless -Force.
+      - Runs as the current user; needs Docker Desktop access, never Administrator.
+    Dependencies: Windows PowerShell 5.1 (.NET Framework 4.7.1+) or PowerShell 7, Docker Desktop
+    with Compose v2. No modules are installed.
+
+.PARAMETER GatewayUrl
+    The gateway's node address, https://host[:port]. http:// is refused.
+.PARAMETER GatewayId
+    The gateway's id, [A-Za-z0-9._-], max 64 characters.
+.PARAMETER PubKey
+    The gateway's public node key, 64 hex characters. Or use -PubKeyFile.
+.PARAMETER PubKeyFile
+    A file holding the gateway's public node key.
+.PARAMETER TokenFile
+    A file holding the enrollment token. Without it (and without -TokenStdin) you are asked for
+    it with hidden input.
+.PARAMETER TokenStdin
+    Read the enrollment token from standard input (one line).
+.PARAMETER Token
+    Not accepted: present only to refuse a token given on the command line.
+.PARAMETER Name
+    Node name shown to the gateway operator. Default: this computer's name.
+.PARAMETER Models
+    Comma-separated Ollama models to serve. Default: llama3.2:1b.
+.PARAMETER Lang
+    Node implementation: go (default), rust, cpp, typescript or python.
+.PARAMETER Image
+    Use this node image instead of building one (pin it by digest).
+.PARAMETER CaFile
+    CA bundle (PEM) when the gateway certificate comes from a private CA.
+.PARAMETER Pin
+    SHA-256 of the gateway's leaf certificate (64 hex), checked as well as the chain.
+.PARAMETER Gpus
+    GPUs to report: "none" or vendor:model:vram_gb[,...], for example "nvidia:RTX 4090:24".
+.PARAMETER Nvidia
+    Give Ollama the NVIDIA GPU (Docker Desktop with the WSL 2 GPU support).
+.PARAMETER ComposeFile
+    Extra Compose override file names in this folder, added after compose.yml.
+.PARAMETER CpuCores
+    CPU cores to report, 1-4096. Default: detected.
+.PARAMETER RamGb
+    RAM in GiB to report, for example 31.5. Default: detected.
+.PARAMETER NoGatewayCheck
+    Do not contact the gateway before starting.
+.PARAMETER NoStart
+    Write the files only; do not download the model or start.
+.PARAMETER Force
+    Replace an existing .env, key or token.
+.PARAMETER Yes
+    Never prompt (fail instead when something is missing).
+
+.EXAMPLE
+    .\deploy\peer-node\setup.ps1 -GatewayUrl https://gw.example.org:8090 -GatewayId p2p-gateway `
+        -PubKey 0123...cdef -TokenFile $HOME\Downloads\enroll_token
+
+.NOTES
+    Exit codes: 0 started (or files written with -NoStart), 1 usage, 2 invalid value,
+    3 host check failed, 4 gateway check failed, 5 docker compose failed.
+#>
+[CmdletBinding()]
+param(
+    [string]$GatewayUrl = "",
+    [string]$GatewayId = "",
+    [string]$PubKey = "",
+    [string]$PubKeyFile = "",
+    [string]$TokenFile = "",
+    [switch]$TokenStdin,
+    [string]$Token = "",
+    [string]$Name = "",
+    [string]$Models = "llama3.2:1b",
+    [string]$Lang = "go",
+    [string]$Image = "",
+    [string]$CaFile = "",
+    [string]$Pin = "",
+    [string]$Gpus = "",
+    [switch]$Nvidia,
+    [string[]]$ComposeFile = @(),
+    [string]$CpuCores = "",
+    [string]$RamGb = "",
+    [switch]$NoGatewayCheck,
+    [switch]$NoStart,
+    [switch]$Force,
+    [switch]$Yes
+)
+
+Set-StrictMode -Version 3.0
+$ErrorActionPreference = "Stop"
+$here = $PSScriptRoot
+
+# Same patterns as deploy/node-native-entrypoint.sh and setup.sh (keep them in step).
+# SECURITY: \A...\z anchors and -cmatch (case-sensitive), so nothing outside the allow-list and
+# no trailing newline can pass (CWE-20).
+$NameRe = '\A[A-Za-z0-9._-]{1,64}\z'
+$HttpsRe = '\Ahttps://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?\z'
+$Hex64Re = '\A[0-9a-f]{64}\z'
+$ModelRe = '[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}'
+$GpuRe = '(nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\.[0-9]{1,2})?'
+$TokenRe = '\A[!-~]{16,512}\z'
+
+function Stop-Setup([int]$Code, [string]$Message) {
+    # The message never contains the token.
+    [Console]::Error.WriteLine("setup: $Message")
+    exit $Code
+}
+function Write-Step([string]$Message) { Write-Host "==> $Message" }
+function Write-Warn([string]$Message) { [Console]::Error.WriteLine("setup: warning: $Message") }
+
+function Read-Answer([string]$Prompt) {
+    # Interactive only: under -Yes, or without a console, there is no answer.
+    if ($Yes -or [Console]::IsInputRedirected) { return "" }
+    return (Read-Host -Prompt $Prompt)
+}
+
+function Write-SetupFile([string]$Path, [string]$Content) {
+    # Atomic write: temp file in the same folder, then move, so nobody reads a partial file.
+    # UTF-8 without BOM and LF line ends: the containers read these files.
+    $tmp = Join-Path (Split-Path -Parent $Path) (".setup." + [Guid]::NewGuid().ToString("N"))
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($tmp, ($Content -replace "`r", "") + "`n", $enc)
+    Move-Item -LiteralPath $tmp -Destination $Path -Force
+}
+
+function Set-OwnerOnly([string]$Dir) {
+    # SECURITY: protect the folder from inherited permissions and grant only the current user
+    # full control (CWE-732). Files created inside inherit this ACL.
+    $acl = New-Object System.Security.AccessControl.DirectorySecurity
+    $acl.SetAccessRuleProtection($true, $false)
+    $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+        $me, "FullControl", "ContainerInherit,ObjectInherit", "None", "Allow")
+    $acl.AddAccessRule($rule)
+    Set-Acl -LiteralPath $Dir -AclObject $acl
+}
+
+# SECURITY: refuse the token as a parameter instead of silently accepting it (CWE-214).
+if ($Token -ne "") { Stop-Setup 1 "the token is not accepted on the command line; use -TokenFile or -TokenStdin" }
+# Refuse to replace a working setup by accident, before anything is asked or contacted.
+if ((Test-Path -LiteralPath (Join-Path $here ".env")) -and -not $Force) {
+    Stop-Setup 1 "$here\.env exists; rerun with -Force to replace it (the node identity key is kept either way)"
+}
+
+# ---- 1. Host checks.
+Write-Step "Checking Docker"
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Stop-Setup 3 "docker is not installed (https://docs.docker.com/desktop/)" }
+& docker compose version *> $null
+if ($LASTEXITCODE -ne 0) { Stop-Setup 3 "the Docker Compose v2 plugin is missing ('docker compose version' failed)" }
+if (-not $NoStart) {
+    & docker info *> $null
+    if ($LASTEXITCODE -ne 0) { Stop-Setup 3 "cannot talk to Docker (is Docker Desktop running?)" }
+}
+
+# ---- 2. Collect and validate values.
+if ($GatewayUrl -eq "") { $GatewayUrl = Read-Answer "Gateway node address (https://host:port)" }
+$GatewayUrl = $GatewayUrl.TrimEnd("/")
+if ($GatewayUrl -cnotmatch $HttpsRe) { Stop-Setup 2 "-GatewayUrl must be https://host[:port] (got an invalid or non-https value)" }
+if ($GatewayId -eq "") { $GatewayId = Read-Answer "Gateway id" }
+if ($GatewayId -cnotmatch $NameRe) { Stop-Setup 2 "-GatewayId is missing or invalid ([A-Za-z0-9._-], max 64)" }
+
+if ($PubKeyFile -ne "") {
+    if (-not (Test-Path -LiteralPath $PubKeyFile -PathType Leaf)) { Stop-Setup 2 "-PubKeyFile is not readable" }
+    $PubKey = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $PubKeyFile))
+}
+if ($PubKey -eq "") { $PubKey = Read-Answer "Gateway public key (64 hex)" }
+$PubKey = ($PubKey -replace '\s', '').ToLowerInvariant()
+if ($PubKey -cnotmatch $Hex64Re) { Stop-Setup 2 "the gateway public key must be 64 hex characters" }
+
+if ($Name -eq "") {
+    # Default: the computer name, cut down to the allowed characters.
+    $Name = ($env:COMPUTERNAME -replace '[^A-Za-z0-9._-]', '-').Trim('-')
+    if ($Name.Length -gt 64) { $Name = $Name.Substring(0, 64) }
+    if ($Name -eq "") { $Name = "peer-node" }
+}
+if ($Name -cnotmatch $NameRe) { Stop-Setup 2 "-Name is invalid ([A-Za-z0-9._-], max 64)" }
+if ($Models -cnotmatch "\A$ModelRe(,$ModelRe)*\z") { Stop-Setup 2 "-Models must be comma-separated Ollama tags" }
+if (@("go", "rust", "cpp", "typescript", "python") -cnotcontains $Lang) { Stop-Setup 2 "-Lang must be go, rust, cpp, typescript or python" }
+if ($Image -ne "") {
+    if ($Image -cnotmatch '\A[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?\z') { Stop-Setup 2 "-Image is not a valid image reference" }
+    if ($Image -notlike "*@sha256:*") { Write-Warn "-Image is not pinned by digest; a re-pushed tag could change what runs." }
+}
+if ($Pin -ne "") {
+    $Pin = ($Pin -replace ':', '').ToLowerInvariant()
+    if ($Pin -cnotmatch $Hex64Re) { Stop-Setup 2 "-Pin must be 64 hex characters (SHA-256 of the leaf certificate)" }
+}
+$caCert = $null
+if ($CaFile -ne "") {
+    if (-not (Test-Path -LiteralPath $CaFile -PathType Leaf)) { Stop-Setup 2 "-CaFile is not readable" }
+    $caPem = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $CaFile))
+    if ($caPem -notmatch '-----BEGIN CERTIFICATE-----') { Stop-Setup 2 "-CaFile is not a PEM certificate bundle" }
+    # The first certificate in the bundle is the trust anchor for the live check.
+    $b64 = ([regex]::Match($caPem, '-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----', 'Singleline')).Groups[1].Value -replace '\s', ''
+    $caCert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2(, [Convert]::FromBase64String($b64))
+}
+if ($Lang -eq "rust" -and ($CaFile -ne "" -or $Pin -ne "")) { Stop-Setup 2 "the Rust node does not support -CaFile or -Pin yet; use another -Lang" }
+if ($Gpus -ne "" -and $Gpus -ne "none" -and $Gpus -cnotmatch "\A$GpuRe(,$GpuRe)*\z") {
+    Stop-Setup 2 "-Gpus must be none or vendor:model:vram_gb[,...], e.g. nvidia:RTX 4090:24"
+}
+if ($CpuCores -ne "" -and ($CpuCores -cnotmatch '\A[1-9][0-9]{0,3}\z' -or [int]$CpuCores -gt 4096)) { Stop-Setup 2 "-CpuCores must be 1-4096" }
+if ($RamGb -ne "" -and ($RamGb -cnotmatch '\A[0-9]{1,6}(\.[0-9]{1,2})?\z' -or $RamGb -cmatch '\A0+(\.0+)?\z')) { Stop-Setup 2 "-RamGb must be a number above 0" }
+foreach ($f in $ComposeFile) {
+    # SECURITY: a plain file name inside this folder only, so COMPOSE_FILE cannot point elsewhere (CWE-22).
+    if ($f -cnotmatch '\A[A-Za-z0-9._-]{1,64}\.ya?ml\z') { Stop-Setup 2 "-ComposeFile must be a .yml file name in $here" }
+    if (-not (Test-Path -LiteralPath (Join-Path $here $f) -PathType Leaf)) { Stop-Setup 2 "-ComposeFile $f not found in $here" }
+}
+if ($Nvidia -and $Gpus -eq "") { Write-Warn "-Nvidia without -Gpus: the gateway will see this node as CPU-only." }
+
+# ---- 3. Enrollment token. SECURITY: held in memory only until it is written to the secret file.
+$tokenValue = ""
+$tokenPath = Join-Path $here "secrets\enroll_token"
+if ($TokenFile -ne "") {
+    if (-not (Test-Path -LiteralPath $TokenFile -PathType Leaf)) { Stop-Setup 2 "-TokenFile is not readable" }
+    $tokenValue = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $TokenFile)) -replace "[`r`n]", ""
+} elseif ($TokenStdin) {
+    $tokenValue = ([Console]::In.ReadLine()) -replace "[`r`n]", ""
+} elseif ((Test-Path -LiteralPath $tokenPath) -and -not $Force) {
+    $tokenValue = [System.IO.File]::ReadAllText($tokenPath) -replace "[`r`n]", ""
+    Write-Step "Keeping the existing secrets\enroll_token"
+} elseif (-not $Yes -and -not [Console]::IsInputRedirected) {
+    $secure = Read-Host -Prompt "Enrollment token (hidden)" -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    try { $tokenValue = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+}
+# Strip a UTF-8 BOM a Windows editor may have added to the token file.
+$tokenValue = $tokenValue.TrimStart([char]0xFEFF)
+if ($tokenValue -cnotmatch $TokenRe) { Stop-Setup 2 "the enrollment token is missing or invalid (16-512 printable characters, no spaces)" }
+
+# ---- 4. Cross-check the key with the live gateway.
+if (-not $NoGatewayCheck) {
+    Write-Step "Checking the gateway at $GatewayUrl"
+    # The certificate check runs inside HttpClient on a worker thread, where a PowerShell script
+    # block cannot run, so it is a small C# class compiled in memory (no file, no download).
+    if (-not ("P2PSetupTls" -as [type])) {
+        $tlsSource = @"
+using System;
+using System.Net.Http;
+using System.Net.Security;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+
+public static class P2PSetupTls {
+    // GET url over https and return the body (at most 4 KiB). The leaf certificate's SHA-256
+    // (hex) is returned in leafSha256 for the pin check.
+    // SECURITY: a certificate the system trusts is accepted; otherwise, when ca is given, the
+    // chain must end at exactly that CA. A host name mismatch is always refused (CWE-295).
+    // TLS 1.2 minimum (NIST SP 800-52r2); verification is never switched off.
+    public static string Get(string url, X509Certificate2 ca, bool allowTls13, out string leafSha256) {
+        string leaf = "";
+        var handler = new HttpClientHandler();
+        // 12288 = Tls13, offered only on .NET (PowerShell 7); .NET Framework may lack it.
+        handler.SslProtocols = allowTls13 ? (SslProtocols.Tls12 | (SslProtocols)12288) : SslProtocols.Tls12;
+        handler.ServerCertificateCustomValidationCallback = (req, cert, chain, errors) => {
+            using (var sha = SHA256.Create()) {
+                leaf = BitConverter.ToString(sha.ComputeHash(cert.RawData)).Replace("-", "").ToLowerInvariant();
+            }
+            if (errors == SslPolicyErrors.None) return true;
+            if (ca == null || errors != SslPolicyErrors.RemoteCertificateChainErrors) return false;
+            using (var c = new X509Chain()) {
+                c.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+                c.ChainPolicy.VerificationFlags = X509VerificationFlags.AllowUnknownCertificateAuthority;
+                c.ChainPolicy.ExtraStore.Add(ca);
+                if (!c.Build(cert)) return false;
+                var root = c.ChainElements[c.ChainElements.Count - 1].Certificate;
+                return root.Thumbprint == ca.Thumbprint;
+            }
+        };
+        using (var client = new HttpClient(handler)) {
+            client.Timeout = TimeSpan.FromSeconds(15);
+            client.MaxResponseContentBufferSize = 4096;
+            string body = client.GetStringAsync(url).GetAwaiter().GetResult();
+            leafSha256 = leaf;
+            return body;
+        }
+    }
+}
+"@
+        # PowerShell 7 compiles against the whole .NET reference set by default; Windows
+        # PowerShell 5.1 needs System.Net.Http named. Naming it on 7 would drop the defaults.
+        try {
+            if ($PSVersionTable.PSEdition -eq "Core") { Add-Type -TypeDefinition $tlsSource }
+            else { Add-Type -ReferencedAssemblies System.Net.Http -TypeDefinition $tlsSource }
+        } catch {
+            Stop-Setup 3 "cannot prepare the TLS check on this PowerShell ($($PSVersionTable.PSVersion)); rerun with -NoGatewayCheck"
+        }
+    }
+    $leafSha = ""
+    try {
+        $identity = [P2PSetupTls]::Get("$GatewayUrl/v1/node/identity", $caCert, ($PSVersionTable.PSEdition -eq "Core"), [ref]$leafSha)
+    } catch {
+        Stop-Setup 4 "cannot reach $GatewayUrl/v1/node/identity over verified https (wrong address, firewall, or certificate not trusted; for a private CA pass -CaFile)"
+    }
+    # The answer is untrusted: extract only allow-listed values with fixed patterns.
+    $liveKey = [regex]::Match($identity, '"gateway_public_key_hex"\s*:\s*"([0-9a-f]{64})"').Groups[1].Value
+    $liveId = [regex]::Match($identity, '"gateway_id"\s*:\s*"([A-Za-z0-9._-]{1,64})"').Groups[1].Value
+    if ($liveKey -eq "") { Stop-Setup 4 "the gateway answered, but not with a valid identity" }
+    # SECURITY: a different key means a wrong gateway or someone in the middle (CWE-345).
+    if ($liveKey -cne $PubKey) { Stop-Setup 4 "the gateway's public key does not match the one you were given; do not continue, ask the gateway operator" }
+    if ($liveId -cne $GatewayId) { Stop-Setup 4 "the gateway reports id '$liveId', not '$GatewayId'" }
+    Write-Step "Gateway key and id match"
+    if ($Pin -ne "") {
+        if ($leafSha -cne $Pin) { Stop-Setup 4 "the gateway certificate does not match -Pin" }
+        Write-Step "Certificate pin matches"
+    }
+}
+
+# ---- 5. Write the configuration.
+$gwDir = Join-Path $here "gateway"
+$secDir = Join-Path $here "secrets"
+New-Item -ItemType Directory -Force -Path $gwDir, $secDir | Out-Null
+Set-OwnerOnly $secDir
+Write-SetupFile (Join-Path $gwDir "gateway_public_key_hex") $PubKey
+$caEnv = "# P2P_NODE_TLS_CA_FILE="
+if ($CaFile -ne "") {
+    Write-SetupFile (Join-Path $gwDir "ca.pem") $caPem
+    $caEnv = "P2P_NODE_TLS_CA_FILE=/gateway/ca.pem"
+}
+Write-SetupFile $tokenPath $tokenValue
+$tokenValue = ""
+
+$files = @("compose.yml")
+if ($Nvidia) { $files += "compose.gpu.yml" }
+$files += $ComposeFile
+$imageRef = if ($Image -ne "") { $Image } else { "p2p-ai/node:$Lang" }
+$stamp = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+# Values are allow-listed above (no quote, no newline). P2P_NODE_GPUS may hold spaces, so it is
+# single-quoted, which Compose reads literally.
+$envBody = @(
+    "# Written by deploy/peer-node/setup.ps1 on $stamp. No secret here:",
+    "# the enrollment token is in secrets/enroll_token. Every key: docs/configuration/peer-node-compose.md.",
+    "COMPOSE_FILE=$($files -join ':')",
+    "COMPOSE_PATH_SEPARATOR=:",
+    "NODE_LANG=$Lang",
+    "P2P_NODE_IMAGE=$imageRef",
+    "P2P_NODE_NAME=$Name",
+    "P2P_GATEWAY_NODE_URL=$GatewayUrl",
+    "P2P_GATEWAY_ID=$GatewayId",
+    "P2P_NODE_MODELS=$Models",
+    $caEnv,
+    "P2P_NODE_TLS_PIN_SHA256=$Pin",
+    "P2P_NODE_CPU_CORES=$CpuCores",
+    "P2P_NODE_RAM_GB=$RamGb",
+    "P2P_NODE_GPUS='$Gpus'"
+) -join "`n"
+Write-SetupFile (Join-Path $here ".env") $envBody
+Write-Step "Wrote $here\.env, gateway\ and secrets\enroll_token (secrets\ is owner-only)"
+
+if ($NoStart) {
+    Write-Step "Files written. Start later with: cd $here; docker compose --profile init run --rm model-init; docker compose up -d --build"
+    exit 0
+}
+
+# ---- 6. Download the model once, then start.
+Push-Location $here
+try {
+    Write-Step "Downloading $Models (first run only; can take a while)"
+    & docker compose --profile init run --rm model-init
+    if ($LASTEXITCODE -ne 0) { Stop-Setup 5 "model download failed (see the output above)" }
+    if ($Image -ne "") {
+        Write-Step "Starting p2p-node ($Image) and ollama"
+        & docker compose up -d --no-build
+    } else {
+        Write-Step "Building and starting p2p-node and ollama"
+        & docker compose up -d --build
+    }
+    if ($LASTEXITCODE -ne 0) { Stop-Setup 5 "docker compose up failed (see the output above)" }
+
+    Write-Step "Waiting for the node to start"
+    $state = ""
+    for ($i = 0; $i -lt 30; $i++) {
+        $line = & docker compose ps --format "{{.Service}} {{.State}}" 2>$null | Where-Object { $_ -like "p2p-node *" }
+        if ($line -and ($line -split ' ')[1] -eq "running") { $state = "running"; break }
+        Start-Sleep -Seconds 2
+    }
+    if ($state -ne "running") {
+        & docker compose logs --tail 40 p2p-node
+        Stop-Setup 5 "p2p-node is not running (log above)"
+    }
+} finally { Pop-Location }
+
+Write-Host ""
+Write-Host "Peer node `"$Name`" is running and connecting to $GatewayUrl."
+Write-Host "  Logs:   cd $here; docker compose logs -f p2p-node"
+Write-Host "  Stop:   cd $here; docker compose down          (keeps models and the node identity)"
+Write-Host "Tell the gateway operator your node name. If their gateway requires approval, your node"
+Write-Host "gets work once they approve it; they will see it as `"$Name-<6 hex>`" in their node list."
+exit 0
