@@ -128,6 +128,12 @@ type Config struct {
 	// sandbox record (probe.go). While on, runs with requirements go only to runners whose probe
 	// confirmed them; "off" matches the self-reported record instead.
 	RunProbe string
+	// Scheduler knobs (scheduler.go). ModelIdleTTLSec (GATEWAY_MODEL_IDLE_TTL_SEC, default 900,
+	// 0 = never) unloads models idle that long; NodeQuarantineSec (GATEWAY_NODE_QUARANTINE_SEC,
+	// default 30) is how long a node is skipped after 3 failures in a row; NodeMaxInflight
+	// (GATEWAY_NODE_MAX_INFLIGHT, default 0 = no cap) caps concurrent requests per node.
+	ModelIdleTTLSec, NodeQuarantineSec float64
+	NodeMaxInflight                    int
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -145,6 +151,7 @@ func DefaultConfig() Config {
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
+		ModelIdleTTLSec: 900, NodeQuarantineSec: 30,
 	}
 }
 
@@ -334,6 +341,9 @@ func parseEnv(get func(string) string) (Config, error) {
 	default:
 		return c, errors.New("GATEWAY_ACCESS_LOG must be true or false")
 	}
+	c.ModelIdleTTLSec = num("MODEL_IDLE_TTL_SEC", c.ModelIdleTTLSec)
+	c.NodeQuarantineSec = num("NODE_QUARANTINE_SEC", c.NodeQuarantineSec)
+	c.NodeMaxInflight = int(num("NODE_MAX_INFLIGHT", float64(c.NodeMaxInflight)))
 	return c, firstErr
 }
 
@@ -390,6 +400,13 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_WORKSPACE_DIR required")
 	case c.uploadLimitsErr() != nil:
 		return c.uploadLimitsErr()
+	// SECURITY: bounded scheduler knobs (CWE-20); a negative or huge value is a typo, not a policy.
+	case c.ModelIdleTTLSec < 0 || c.ModelIdleTTLSec > 7*86400:
+		return errors.New("GATEWAY_MODEL_IDLE_TTL_SEC must be 0..604800")
+	case c.NodeQuarantineSec < 1 || c.NodeQuarantineSec > 86400:
+		return errors.New("GATEWAY_NODE_QUARANTINE_SEC must be 1..86400")
+	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:
+		return errors.New("GATEWAY_NODE_MAX_INFLIGHT must be 0..100000")
 	case c.TLSCert == "" && !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
 		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
 	case c.NodeListen != "" && c.EnrollToken == "":
