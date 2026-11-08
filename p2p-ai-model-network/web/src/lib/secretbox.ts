@@ -51,7 +51,10 @@ export function dataKey(): Buffer | null {
   let key: Buffer | null = null;
   let error: string | null = null;
   try {
-    if (file) key = parseDataKey(readFileSync(file, "utf8"));
+    // SECURITY: turbopackIgnore keeps the build tracer from treating this operator path as a project file;
+    // without it Next.js copies the whole source tree (tests, docs, public/) into the standalone runtime image
+    // (CIS Docker 4.3 / NIST CM-7 least functionality).
+    if (file) key = parseDataKey(readFileSync(/*turbopackIgnore: true*/ file, "utf8"));
     else if (inline) key = parseDataKey(inline);
   } catch (e) {
     // SECURITY: the message never contains key material (only which rule failed, or that the file is unreadable).
