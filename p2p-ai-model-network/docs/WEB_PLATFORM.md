@@ -31,7 +31,7 @@ Controls: scrypt password hashing and hashed session/API-key/peer tokens (CWE-91
 check on cookie mutations (CWE-352); zod validation and body-size limit (CWE-20); role checks server-side on every
 route (CWE-862, IDOR tests); per-IP/user rate limits (CWE-770); CSP, HSTS, X-Frame-Options, nosniff, Referrer/Permissions
 policy (OWASP headers); audit log (NIST AU). Behind a proxy set `TRUST_PROXY=true`, otherwise all clients share one IP bucket.
-Known: CSP still allows `unsafe-inline` scripts (TODO move to nonces); `node:sqlite` is experimental.
+CSP: per-request nonces, no `unsafe-inline` scripts (docs/features/content-security-policy.md). Health: `/api/health` (liveness) and `/api/health/inference` (readiness). Known: `node:sqlite` is experimental.
 Compliance requires formal assessment; this is not a certification.
 
 ## 6. Tests

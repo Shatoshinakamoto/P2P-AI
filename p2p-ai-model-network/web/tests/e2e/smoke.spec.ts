@@ -23,8 +23,44 @@ test.describe("security & access control", () => {
     expect(h["x-powered-by"]).toBeUndefined();
   });
 
+  test("pages get a fresh nonce CSP without unsafe-inline scripts; APIs get deny-all", async ({ request, page }) => {
+    // SECURITY regression test for the nonce CSP (CWE-79): see docs/features/content-security-policy.md.
+    const scriptSrc = (csp: string) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("script-src ")) ?? "";
+    const a = (await request.get("/login")).headers()["content-security-policy"];
+    const b = (await request.get("/login")).headers()["content-security-policy"];
+    expect(scriptSrc(a)).toMatch(/'nonce-[A-Za-z0-9+/]{22}==' 'strict-dynamic'/);
+    expect(scriptSrc(a)).not.toContain("unsafe-inline");
+    expect(scriptSrc(a)).not.toContain("unsafe-eval");
+    expect(a).not.toBe(b); // a new nonce per request
+    expect((await request.get("/api/health")).headers()["content-security-policy"]).toContain("default-src 'none'");
+    // A client cannot choose its own nonce: a spoofed request header is overwritten.
+    const spoofed = (await request.get("/login", { headers: { "content-security-policy": "script-src 'unsafe-inline'", "x-nonce": "AAAAAAAAAAAAAAAAAAAAAA==" } })).headers()["content-security-policy"];
+    expect(spoofed).not.toContain("AAAAAAAAAAAAAAAAAAAAAA==");
+    // The page still works under the policy, and an injected inline event handler (classic XSS payload) is blocked.
+    const violations: string[] = [];
+    page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+    await page.goto("/login");
+    await expect(page.locator("input[type=email]")).toBeVisible();
+    expect(violations).toEqual([]);
+    const ran = await page.evaluate(async () => {
+      (window as unknown as { __xss: number }).__xss = 0;
+      const d = document.createElement("div");
+      d.innerHTML = '<img src="x" onerror="window.__xss=1">';
+      document.body.appendChild(d);
+      await new Promise((r) => setTimeout(r, 300));
+      return (window as unknown as { __xss: number }).__xss;
+    });
+    expect(ran).toBe(0);
+  });
+
   test("anonymous API access is rejected; health is public", async ({ request }) => {
     expect((await request.get("/api/health")).status()).toBe(200);
+    // Inference readiness is its own endpoint and discloses verdicts only (no hosts, keys or node names).
+    const inf = await request.get("/api/health/inference");
+    expect(inf.status()).toBe(200);
+    const body = await inf.json();
+    expect(body).toMatchObject({ status: "ready", mode: "built-in", checks: { peers: "ok", models: "ok", engine: "ok" } });
+    expect(JSON.stringify(body)).not.toMatch(/https?:|127\.0\.0\.1|key/i);
     expect((await request.get("/api/projects")).status()).toBe(401);
     expect((await request.post("/api/v1/chat/completions", { data: {} })).status()).toBe(401);
   });
