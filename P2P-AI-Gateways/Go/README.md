@@ -33,7 +33,7 @@ curl -s -H "$H" -X POST localhost:8080/v1/admin/keys -d '{"name":"alice","monthl
 curl -s -H "Authorization: Bearer $GATEWAY_METRICS_TOKEN" localhost:8080/metrics   # when GATEWAY_METRICS_TOKEN is set
 ```
 
-Admin GUI: `http://localhost:8080/admin` (embedded assets).
+Admin GUI: `http://localhost:8080/admin` (embedded assets): overview, cluster map, live jobs, node approvals, API keys and a config wizard with presets. Every `/v1/admin/*` path needs an admin key before any route runs. See `docs/features/gateway-admin-gui.md` in the repository root.
 
 ## Security notes
 Multiple replicas: set `GATEWAY_REDIS_URL` (secret; `rediss://` off loopback) to share rate limits, monthly usage, API keys, the node registry, job status and per-key concurrency limits through Redis. Nodes can then register and send heartbeats through any replica behind a load balancer. See [docs/features/gateway-shared-state.md](../../docs/features/gateway-shared-state.md).

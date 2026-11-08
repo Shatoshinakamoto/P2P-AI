@@ -153,6 +153,59 @@
 - The Docker test's setup step ran outside Docker against the real gateway binary on loopback addresses: CA, certificates, seeds, trust files and three plans signed by the gateway (3 `plan signed` audit lines). The certificates passed `openssl verify` for server and client use and a TLS 1.3 mutual handshake (`openssl s_server`/`s_client`), and a wrong IP was refused. With those files the head accepted `plan-1` and stopped only at the model load (this build has no llama.cpp), refused the tampered plan (`BadSignature`) and the plan for another model (`ModelNotAllowed`), and the worker accepted its files and flags. `docker compose config` passes.
 - Not run: the Docker test itself, any real GGUF model (`P2PGPU_WITH_LLAMA=ON`) and a run between two machines. The cloud environment cannot download llama.cpp or the model.
 
+## 2026-11-08 - Gateway admin GUI: cluster map, live jobs, node approvals, config wizard
+
+### Added
+- Go gateway `/admin` page rebuilt with six tabs: overview, cluster map (SVG of the tiers climbing to the apex and the distributed cluster, one dot per node by health and load), live jobs (refreshed every 2 s), node approvals (approve with limits, update, revoke; from PR #38), API keys, and a config wizard with home lab, small team and public presets that produces a `.env`. Documented in [features/gateway-admin-gui.md](features/gateway-admin-gui.md).
+- Admin API: `GET /v1/admin/jobs`, `GET /v1/admin/config/schema`, `POST /v1/admin/config/validate` (runs the start-up rules on proposed settings without reading files or applying anything). Listed in `P2P-AI-Gateways/SPEC.md`.
+- `admin_ui_test.go`: deny-by-default for known and unknown admin paths, page headers and no inline code, job list, schema-vs-config drift check, every preset validates, validator bad-input, no-echo and no-file-read cases.
+
+### Changed
+- Every `/v1/admin/*` path, `/v1/status` and `/api/pull` now needs an admin key before any route code runs (`adminGuard`); unknown admin paths answer 401/403 instead of 404 to non-admins.
+- Admin page CSP is now `default-src 'none'` with explicit `'self'` sources; CSS moved to `/admin/app.css` (the old inline `<style>` was blocked by the old CSP). The admin key is kept in page memory instead of `sessionStorage` and is cleared after 15 minutes without input.
+- `config.go`: `ConfigFromEnv` split into `parseEnv` and `Validate`, and `Validate` into `validateRules` (no I/O) plus the TLS file load; behaviour at start-up is unchanged.
+- Docs: GUI-PLAN.md, [gui-roadmap.md](gui-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md) (item ticked, follow-ups listed), `P2P-AI-Gateways/Go/README.md`, the docs index.
+
+### Verification
+- `go vet ./...` and `go test ./...` in `P2P-AI-Gateways/Go` pass (6 new tests).
+- The real gateway binary with three registered nodes and node approval on, driven by headless Chromium: all six tabs load with no console or CSP errors; the public preset with generated secrets passes the check; a negative rate is refused with its range; Disconnect clears the session.
+- Docker on the maintainer's Windows 11 / Docker Desktop, commit `bac3a59` (on main `a88c23c`): `scripts/p2p.py docker-p2p --model llama3.2:1b` 207 PASS / 0 FAIL with the Python node and 207 PASS / 0 FAIL with the Go node; `deploy/compose.yml` with the Go node and approval on 23/23. Cleanup checked.
+- Docker in a cloud container, same commit: `deploy/compose.yml` with the Python node, approval off 18/18 and approval on 23/23 (images built through the sandbox proxy with harness-only Dockerfile copies; the Go node image needs Alpine packages the sandbox cannot reach, so it ran on the PC).
+- Rebased onto main `62ffe2e` before merging (#68, #72; the wizard schema gained `GATEWAY_WORKSPACE_SYNC`); Go tests pass again on the merged code.
+## 2026-11-08 - Go gateway and Go node: copy a project workspace to a node (slice D1)
+
+### Added
+- Go gateway: `POST /v1/projects/{id}/workspace/sync` (editor) copies the project's current workspace version to an attached Go node; `GET` (viewer) shows the state of the last copy (`none`, `pending`, `ready`, `failed`, `stale`). The gateway sends a signed `workspace_materialize` command with every file's path, size and SHA-256 and a one-off fetch grant; the node downloads the files from the new node-port route `GET /v1/node/files/{file_id}` (session token plus `X-P2P-Grant`). Asking again for the same version on the same live node answers at once. Deleting a project, or the operator purge, sends `workspace_drop` to the node holding the copy. Off by default: `GATEWAY_WORKSPACE_SYNC=true` turns it on and needs `GATEWAY_NODE_LISTEN`. Guide: [features/node-workspace-sync.md](features/node-workspace-sync.md).
+- Go node: `workspace_materialize` and `workspace_drop` commands, and the `workspace` capability (`features: ["sync_v1"]` plus its file-count and size limits). The node re-checks every path and size, reuses files it already holds with the same digest, verifies every byte, builds the tree in a hidden folder and swaps it in only when complete. Specified in `P2P-AI-Nodes/spec/NODE-SPEC.md` section 3.4.
+
+### Changed
+- Go node: every `workspace_*` and `archive_*` command now passes a policy decision (`WORKSPACE`: mode not `DISABLED`, trusted gateway, origin allowed by the node's mode) before it runs. Before, these commands skipped policy; a node in `PRIVATE` mode now refuses them unless the origin is `owner`.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go` (5 new tests in `node_workspace_test.go`: end to end with roles, ten refused fetches and a damaged record, failures and error codes, a node restart before and during a copy, settings) and in `P2P-AI-Nodes/Go` (3 new tests in `workspace_sync_test.go`: reuse and swap, 401/403/404/409/429/500 handling, a tampered and an oversized download, 25 refused commands plus limits and the busy lock, the policy gate).
+- Mutation checks: 47 of 47 seeded faults in the new gateway and node code make a test fail.
+- The real gateway and Go node binaries on loopback: a first copy (2 fetched), the same version answered at once, version 2 (1 fetched, 1 reused), node files equal to the uploads with mode 0600, a fetch without a session refused with 401, the node copy removed after the project was deleted; log lines carry ids and counts only.
+
+## 2026-11-08 - Web app: project instructions on the APIs, Getting started page, public support page
+
+### Added
+- R-030: the OpenAI- and Ollama-compatible routes (`/api/v1/chat/completions`, `/api/chat`, `/api/generate`) accept an `X-P2P-Project` header or a `p2p_project` body field naming one of the caller's projects. Its instructions go first as a system message, its temperature and output length fill in what the request leaves out, and usage is recorded against the project. The Projects page shows each project's header line, and **Open chat** opens the chat with the project selected. [features/project-instructions.md](features/project-instructions.md).
+- R-031: **Getting started** page (`/app/welcome`) with live progress from `GET /api/onboarding` (booleans only). New registrations land there; admins also get the operator checklist. [features/onboarding.md](features/onboarding.md).
+- R-036: public **Support the network** page (`/support`): hardware per cluster, how to join in gateway and built-in mode, what runs on a contributor's machine and how it is protected, other ways to help, and the project's parts. Optional `SUPPORT_CONTACT` (Compose: `WEB_SUPPORT_CONTACT`). [features/support-page.md](features/support-page.md).
+- Tests: `tests/unit/projects-onboarding.test.ts` (14: header and body field, defaults, usage attribution, BOLA, malformed ids, project delete, onboarding steps, contact-link schemes); e2e checks for the Getting started flow, the project header and preselect, and the public support page (no CSP violations, no live data).
+
+### Changed
+- The landing page shows the cluster catalog's names and minimum hardware instead of fixed text that disagreed with it (it said 24 GB for the apex cluster; the catalog says 64 GB), and its second button goes to `/support`.
+- The web chat route uses the same `applyProject` helper as the APIs (same behaviour).
+- Tool-call ids that the client leaves out are now made from `crypto.randomUUID()` instead of `Math.random()`.
+
+### Fixed
+- Deleting a project deleted its chats (`ON DELETE CASCADE` with foreign keys on), although the Projects page says they are kept. They now move to "Chats".
+
+### Verification
+- Node 26.13.0: `npm run lint` (0 errors), `npm run typecheck`, `npm test` 93/93, `npm run build`, Playwright 16/16 against the production build.
+- Mutation checks, each caught by the new unit tests: owner check removed from the project lookup, chat detach removed from project delete, contact-link scheme allow-list widened, header/body mismatch check removed, blank-instructions check removed, request temperature no longer winning (6/6).
+
 ## 2026-11-08 - Go gateway: retention and data deletion
 
 ### Added
@@ -467,6 +520,68 @@
 ### Fixed
 - `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 accepted risk (GHSA-mrhx-c7xc-m3w5) is recorded as closed; the web app already uses zod 4.6.7.
 
+## 2026-11-08 - Web app: two-factor authentication, Argon2id passwords, node:sqlite decision
+
+### Added
+- Two-factor authentication for web accounts: TOTP authenticator apps (RFC 6238, `web/src/lib/totp.ts`) plus ten single-use recovery codes (`web/src/lib/mfa.ts`). With MFA on, `POST /api/auth/login` returns `{mfaRequired, challenge}` and no session, and `POST /api/auth/mfa/verify` completes sign-in. New routes `GET /api/auth/mfa` and `POST /api/auth/mfa/{setup,enable,disable,recovery-codes}`. Admins can reset another user's MFA (`PATCH /api/users/{id}` `{resetMfa: true}`). `MFA_REQUIRE_ADMIN=true` makes admin APIs refuse admins without MFA. `MFA_TOTP_ALGORITHM` (`SHA1` default, `SHA256`). New **Security** page, a sign-in code step, and a 2FA badge and **Reset 2FA** on *Users & caps*. Documented in [features/mfa.md](features/mfa.md).
+- Argon2id password hashing (`crypto.argon2Sync`, Node >= 24.7) with the OWASP minimum parameters; scrypt (N=2^15, r=8, p=3) as the fallback on older Node; PBKDF2-HMAC-SHA256 (600 000 iterations) with `PASSWORD_HASH=pbkdf2` for FIPS systems. Old hashes are verified and upgraded at the next successful sign-in. Evaluation in [features/password-hashing.md](features/password-hashing.md).
+- ADR-018 ([DECISIONS.md](DECISIONS.md)): keep `node:sqlite`, recorded as an accepted risk.
+- Tables `user_mfa`, `mfa_recovery_codes`, `mfa_challenges` (created on start).
+- Tests: `tests/unit/mfa.test.ts` (12 cases, RFC test vectors included), password-migration cases in `security.test.ts`, and a browser test that enrolls on the Security page and signs in with a recovery code.
+
+### Changed
+- CI `web` job runs on Node 26, the runtime image's major version. `scripts/test-all` keeps Node 22, which exercises the scrypt fallback.
+- `GET /api/auth/me` includes `mfa: {enabled, required}`; `GET /api/users` includes `mfa`.
+- `playwright.config.ts` gives the test server a random throwaway `WEB_DATA_KEY`.
+- Docs: [configuration/web-env.md](configuration/web-env.md) (`MFA_REQUIRE_ADMIN`, `MFA_TOTP_ALGORITHM`, `PASSWORD_HASH`), the DEPLOYMENT.md production checklist (new item 7, MFA for admins), `WEB_PLATFORM.md`, [MASTER-TODO.md](MASTER-TODO.md) section 7 (two items ticked) and the docs index.
+
+### Fixed
+- (In #50) `secretbox.ts` read `WEB_DATA_KEY_FILE` through a dynamic path, which made Turbopack trace the whole project into the standalone output. The call is now marked `turbopackIgnore`, and the standalone output holds only `server.js`, `.next` and `node_modules` again.
+
+### Verification
+- `vitest` 79/79 on Node 26.13.0 (argon2id) and on Node 22.23 (scrypt fallback). `tsc`, `eslint` and `next build` pass. Playwright 15/15 against the production build on Node 26.
+- Mutation checks (each made a test fail): no replay guard, no login challenge, a reusable challenge, reusable recovery codes, MFA changes allowed with an API key, no admin policy, no password re-check on disable, and other sessions not signed out on enable.
+
+## 2026-11-08 - Web app: per-user gateway keys
+
+### Added
+- Per-user gateway keys (`web/src/lib/gateway-credentials.ts`): in gateway mode each web user chats with their own gateway key, issued through `POST /v1/admin/keys` (role `user`, the user's monthly cap) on their first chat, rotated when their cap changes, replaced once when the gateway rejects it, and deleted on the gateway when the user is disabled (queued by a database trigger and retried). `GATEWAY_PER_USER_KEYS` (`auto` default, `true`, `false`). Documented in [features/per-user-gateway-keys.md](features/per-user-gateway-keys.md).
+- Encryption at rest for stored secrets (`web/src/lib/secretbox.ts`): AES-256-GCM with a random IV, bound to the row, with a key fingerprint. Key from `WEB_DATA_KEY` or `WEB_DATA_KEY_FILE`.
+- Tables `gateway_credentials` and `gateway_key_revocations`, trigger `gateway_credentials_revoke` (created on start; existing databases get them automatically).
+- `GET /api/users` shows each user's gateway key id (`gatewayKey`), never the secret.
+- [configuration/web-env.md](configuration/web-env.md): every web app environment variable with its default, allowed values and security impact.
+- Tests: `tests/unit/gateway-credentials.test.ts` (13 cases against an in-process fake gateway).
+
+### Changed
+- Root `docker-compose.yml` `web` passes `GATEWAY_PER_USER_KEYS` (`WEB_GATEWAY_PER_USER_KEYS`, default `auto`) and `WEB_DATA_KEY`. Without `WEB_DATA_KEY` nothing changes (shared key, as before), so `scripts/compose-smoke.py` and `scripts/p2p.py docker-p2p` behave as before.
+- Job statistics after a gateway chat are read with the key that ran the job (the gateway shows a job only to its owner). Read-only calls use the admin key when no service key is set.
+- DEPLOYMENT.md production checklist: new item 6 (per-user gateway keys), data-key backup note, web read-only root filesystem, monitoring of `/api/health/inference`.
+- Docs: [configuration/docker-compose.md](configuration/docker-compose.md), `web/.env.example`, [MASTER-TODO.md](MASTER-TODO.md) section 7, docs index.
+
+### Verification
+- `npx vitest run` 64/64, `tsc --noEmit`, `eslint .`, `next build`, Playwright 14/14.
+- Mutation checks: using the shared key in per-user mode, not deleting the row on disable, not rotating on a cap change, issuing `admin` keys, not dropping a rejected key, and removing the burst de-duplication each make a test fail.
+- Against the real Go gateway binary (built from this tree) and the production web build: two users each got their own `web-user-<id>` key with role `user` and the 200000 default cap. The gateway authenticated each key (it answered 503 "no capacity", since no node was attached, rather than 401). Disabling one user removed its key from `GET /v1/admin/keys`, and the audit log showed `gateway_key_issued`, `gateway_key_revoked` and `gateway_key_deleted`. After a gateway restart with no state file, the next chat re-issued the key by itself.
+
+## 2026-11-08 - Web app: nonce CSP, read-only container, separate inference health
+
+### Added
+- Web app per-request CSP nonces: `src/proxy.ts` (Next.js 16 proxy) gives every page request a fresh 128-bit nonce; `src/lib/csp.ts` builds the policies. Production pages allow only scripts and `<style>` blocks with that nonce (`'strict-dynamic'`), with no `'unsafe-inline'` or `'unsafe-eval'` for scripts. API routes and build assets get `default-src 'none'`. Documented in [features/content-security-policy.md](features/content-security-policy.md).
+- `GET /api/health/inference`: inference readiness (gateway mode: gateway, nodes, models; built-in mode: peers, models, engine). Verdicts only, cached 10 s, rate-limited, 503 unless every check is `ok`. Documented in [features/health-endpoints.md](features/health-endpoints.md).
+- Tests: `tests/unit/csp.test.ts` (nonce format and uniqueness, no unsafe script sources, header-injection guard); e2e checks for a fresh nonce per request, a spoofed request nonce being overwritten, no CSP violations on the login page, an injected `onerror` handler being blocked, and the inference health body.
+
+### Changed
+- Root layout calls `connection()`, so every page renders per request (needed for nonces).
+- `next.config.ts` no longer sets the page CSP; it keeps the shared headers and sets the deny-all CSP for `/api/*` and `/_next/static/*`.
+- `GET /api/health` is web liveness only (process + SQLite), returns `component: "web"`, and returns 503 instead of 500 when the database throws.
+- Root `docker-compose.yml` `web`: `read_only: true`, tmpfs for `/tmp` (64 MiB) and `/app/.next/cache` (256 MiB), both `noexec,nosuid,nodev`; the health check probes `/api/health` instead of `/`.
+- `scripts/compose-hardening-check.py`: `web` removed from `READ_WRITE_ALLOWLIST`; the check now requires its read-only root filesystem ([commands/compose-hardening-check.md](commands/compose-hardening-check.md)).
+- Docs: [configuration/docker-compose.md](configuration/docker-compose.md) (web table, the read-only `TODO(security)` closed), [MASTER-TODO.md](MASTER-TODO.md) section 7 (three items ticked), `p2p-ai-model-network/docs/WEB_PLATFORM.md`, docs index.
+
+### Verification
+- `npx vitest run` 51/51, `npx tsc --noEmit`, `npx eslint .`, `npm run build` pass. `npx playwright test` 14/14 against the production build, including the browser UI tests (login, chat with stage progress, admin pages) under the new policy.
+- A headless Chromium walk over `/`, `/login` and all nine `/app` pages, including one chat, logged no CSP violation; an injected `<img onerror>` did not run and logged one.
+- Standalone image run with `--read-only`, the two tmpfs mounts, `--cap-drop ALL` and `no-new-privileges`: login, every page and a chat work, writes to `/app` fail with "Read-only file system", `/data` is writable. With an unreachable `GATEWAY_URL`, `/api/health` stays 200 and `/api/health/inference` returns 503 `gateway: fail`.
 ## 2026-11-08 - Signed execution plans and structured logs in the Go gateway; out-of-date docs rewritten
 
 ### Added

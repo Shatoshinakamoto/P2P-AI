@@ -4,7 +4,7 @@
 import { useEffect, useState, useCallback } from "react";
 import type { LimitsView } from "./types";
 
-export type Me = { user: { id: string; email: string; name: string; role: "admin" | "user" }; csrf: string; limits: LimitsView };
+export type Me = { user: { id: string; email: string; name: string; role: "admin" | "user" }; csrf: string; limits: LimitsView; mfa: { enabled: boolean; required: boolean } };
 
 let csrf = "";
 export const setCsrf = (t: string) => { csrf = t; };

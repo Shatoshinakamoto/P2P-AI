@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-08
+### Added
+- Go gateway: admin GUI with cluster map, live jobs, node approvals and a config wizard with presets; `GET /v1/admin/jobs`, `GET /v1/admin/config/schema`, `POST /v1/admin/config/validate`. See `docs/features/gateway-admin-gui.md` in the repository root.
+### Changed
+- Go gateway: deny-by-default admin guard on every `/v1/admin/*` path; admin page CSP `default-src 'none'`, CSS in `/admin/app.css`, admin key in page memory only.
+
 ## 2026-11-01
 ### Added
 - Native TLS 1.2+ for all gateway implementations, TLS negotiation/configuration tests, and TLS deployment guidance.

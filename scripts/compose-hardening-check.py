@@ -65,9 +65,9 @@ from typing import Any
 CAP_ALLOWLIST: frozenset[str] = frozenset()
 
 # Services allowed a writable root filesystem, and why. Each entry is also listed in the docs.
+# SECURITY: `web` is no longer on this list: it runs read-only with size-capped noexec tmpfs mounts for
+# /tmp and .next/cache (CIS Docker 5.12), so the check now fails if its read_only flag is removed.
 READ_WRITE_ALLOWLIST: dict[str, str] = {
-    # Next.js standalone server writes its image/data cache under the app directory.
-    "web": "Next.js writes its cache under the app directory",
     # The C++ runtime tests may write scratch files next to the test binary.
     "p2p-runtime-tests": "test binary writes scratch files next to itself",
 }
