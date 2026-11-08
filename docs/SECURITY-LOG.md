@@ -1,3 +1,24 @@
+## 2026-11-08 — Per-key model allow-lists; new gateway routes hardened
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key), CWE-204 (observable response discrepancy), CWE-636 (not failing securely), CWE-20 (input validation), CWE-400 and CWE-770 (resource consumption), CWE-345 (data authenticity), CWE-494 (download without integrity check), CWE-200 (information exposure). No CVE.
+- **Severity:** not scored. New functionality; no previously released behaviour was vulnerable. Before this change every key could list and call every model, which is the expected behaviour when no allow-list is set and remains the default.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/api_models.go`, `api_completions.go`, `api_embeddings.go`, `api_pull.go` (new); `core.go` (`APIKey.Models`, `KeyStore.Create`, `KeyStore.load`), `shared.go` (`decodeKey`), `server.go` (`route`, `infer`, `acquireSlots`), `metrics.go`.
+- **What changed:**
+  - Keys can be limited to a list of models. One check (`APIKey.MayUse`) is used for the catalog and every inference-type route, so a key cannot discover a model it may not invoke, and cannot invoke a model it was not given. A refused model gets the same 404 as an unknown one.
+  - An invalid allow-list in `GATEWAY_STATE_FILE` or Redis makes that key unusable instead of letting it use every model.
+  - The catalog only shows models that online, healthy nodes would serve; it never shows peer ids, endpoints or node names.
+  - Completions and embeddings use the same rate limit, quota and concurrency slots as chat. Embeddings inputs are capped (256), node answers are read through a limit and validated, calls to nodes are HMAC-signed and client credentials are not forwarded.
+  - `/api/show` drops `modelfile` and `license` (paths on the gateway host).
+  - `/api/pull` is admin only, sends the signed `load_model` command (nodes enforce `allow_pull`, `allowed_models` and the digest), checks the digest of a local pull and deletes a mismatching model, allows one pull at a time and logs every request and target outcome with the admin key id.
+- **Why it is secure now:** least privilege and server-side authorization on every request (NIST SP 800-53 AC-3, AC-6; OWASP API Security Top 10 2023 API1, API4, API5), input validation and bounded resources (SI-10, SC-5), integrity of downloaded models (SI-7, ADR-005), audit records for administrative actions (AU-2, AU-3), fail-closed state loading (CWE-636). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Allow-lists are off unless set, for compatibility.
+  - Digests in the catalog come from nodes; the gateway cannot check model bytes on other machines.
+  - Embeddings are not available through attached nodes (NODE-SPEC has no embedding command).
+  - While a node pulls a large model it may stop heartbeating (Python node), so it leaves routing until the download ends.
+- **Dependencies:** none added; `go.mod`/`go.sum` unchanged. A live vulnerability check could not run from the cloud session on 2026-11-08: `govulncheck` (built with Go 1.26) was installed but `vuln.go.dev` and `api.osv.dev` answered 403 through the session proxy. To verify: `cd P2P-AI-Gateways/Go && go install golang.org/x/vuln/cmd/govulncheck@latest && govulncheck ./...`.
+- **Verification:** `go vet ./...`, `go test -race ./...` with the 13 new tests in `api_routes_test.go`, and the four mutation checks listed in the changelog. Local run with the real gateway and the real Python node: `deploy/smoke.py` 18/18; `/api/pull` refused by the node with `allow_pull: false` and for a wrong digest, accepted for the signed digest.
+
 ## 2026-11-08 — Legacy worker policy gate removed (one policy implementation per language)
 - **Type:** hardening (attack-surface and drift reduction)
 - **CVE / CWE / advisory:** none. CWE-1041 (redundant code: two copies of a security check that can drift apart).

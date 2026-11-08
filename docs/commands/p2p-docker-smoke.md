@@ -73,6 +73,11 @@ for the temporary secret file still requires a runtime verification.
 9. An authenticated OpenAI-compatible chat request travels gateway → P2P node → provider Ollama
    and returns non-empty content. Unauthenticated requests are rejected. The temporary user API key is
    revoked in a finally block and a follow-up request with that key must be rejected.
+   With the same key (2026-11-08) the smoke also checks the catalog and API routes: `/v1/models` and
+   `/api/ps` list the routed model, `/api/show` answers without the modelfile, `/v1/completions` returns
+   text through the node, `/v1/embeddings` returns vectors or the clear 503 for attached-only models,
+   a user key gets 403 on `/api/pull`, and a key limited to another model neither lists nor calls it
+   (404). See [features/gateway-api-routes.md](../features/gateway-api-routes.md).
 10. The fixed-upstream ingress exposes only loopback host ports for gateway and web, and the node protocol is
     not reachable through it (`/v1/node/identity` on the API port answers 404).
 11. The existing gateway/web smoke runs against the same base-only Compose project: web admin login, session cookies, CSRF rejection, model listing, web `/api/chat` through the P2P node, gateway restart persistence, post-restart web chat, and temporary key revocation.

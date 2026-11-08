@@ -65,6 +65,9 @@ node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-nod
 `Authorization: Bearer <key>` (or `x-api-key`). Keys are stored only as SHA-256 hashes. Roles: `admin`
 (unrestricted: no rate limit, no quota) and `user` (capped). Node endpoints accept the enroll token
 (register) or a node token (heartbeat/deregister). All secret comparisons are constant-time or hash-lookups.
+**Go gateway:** a key may carry a model allow-list (`models` on create: names or `prefix*`, at most 64; none = every
+model; admin never limited). Listing and every inference route apply the same check, and a refused model answers 404
+`model_not_found` like an unknown one ([docs/features/gateway-api-routes.md](../docs/features/gateway-api-routes.md)).
 
 ## 3. Endpoints
 
@@ -83,10 +86,14 @@ node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-nod
 | `GET /v1/admin/plans/key` | admin | **Go gateway.** `{gateway_id, public_key_hex, trust_line, version, max_ttl_s, default_ttl_s}`: the plan key for stage-worker trust files. 404 when `PLAN_KEY_FILE` is not set |
 | `POST /v1/admin/plans` | admin | **Go gateway.** `{model:{name, digest, layer_count}, stages:[{peer_id, device_index, layer_begin, layer_end}], ttl_s?}` → `{plan:{...}, plan_b64, plan_sha256, gateway_id, gateway_public_key_hex}`. Stages (2-64) must tile `[0, layer_count)`; `ttl_s` 30-3600, default 600; the gateway picks plan id, session id and nonce. `plan_b64` is the C++ `encode_plan` form. 400 with the reason for a bad plan, 404 when off |
 | `POST /v1/admin/rebalance` | admin | `{moved:[{node,from,to}]}` |
-| `POST /v1/admin/keys` · `GET /v1/admin/keys` · `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once |
+| `POST /v1/admin/keys` · `GET /v1/admin/keys` · `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once; body `{name, role?, monthly_token_cap?, rps?, models?}` (`models` Go gateway only) |
 | `GET /v1/admin/usage` | admin | per-key usage |
 | `GET /v1/usage` | any key | own usage + cap/remaining |
-| `GET /v1/models` · `GET /api/tags` · `GET /api/version` | key | OpenAI / Ollama model lists |
+| `GET /v1/models` · `GET /api/tags` · `GET /api/version` | key | OpenAI / Ollama model lists. **Go gateway:** live catalog (online, healthy nodes that routing would pick), filtered by the key's allow-list, `p2p{providers,clusters,digests,embeddings}` extension, `ETag`/`If-None-Match` → 304 |
+| `GET /v1/models/{id}` · `GET /api/ps` · `POST /api/show` | key | **Go gateway.** One catalog entry (404 when not served or not allowed); loaded models; model metadata (`modelfile`/`license` never returned) |
+| `POST /v1/completions` | key | **Go gateway.** Legacy OpenAI text completion, SSE streaming; `prompt` string or list of one; `max_tokens` default 16; `suffix`, `echo`, `logprobs`, `n`>1 refused (400) |
+| `POST /v1/embeddings` · `POST /api/embed` · `POST /api/embeddings` | key | **Go gateway.** ≤256 inputs; HMAC-signed `/api/embed` to HTTP nodes (not attached NODE-SPEC nodes: 503); vectors validated; prompt tokens metered |
+| `POST /api/pull` | admin | **Go gateway.** `{model, digest?, peer_ids?, local?}`: signed `load_model` to attached peers and/or local Ollama pull with digest check; one at a time (409) → `{status, results[]}` |
 | `POST /v1/chat/completions` | key | OpenAI-compatible, `stream` SSE, `tools`, `tool_calls`, `role:"tool"` |
 | `POST /api/chat` · `POST /api/generate` | key | Ollama-compatible, NDJSON streaming, `tools` |
 | `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}` |

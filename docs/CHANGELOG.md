@@ -1,3 +1,25 @@
+## 2026-11-08 - Go gateway: live per-key model catalog, completions, embeddings, show, ps and admin pull
+
+### Added
+- Go gateway: `GET /v1/models`, `GET /api/tags` and the new `GET /api/ps` come from a live catalog: a model is listed only while an online, healthy node that routing would pick serves it, so a node that stops heartbeating drops out at its heartbeat timeout. Entries carry a `p2p` extension (`providers`, `clusters`, `digests`, `embeddings`), and answers have an `ETag` (`If-None-Match` → 304). New `GET /v1/models/{id}`.
+- API keys can carry a model allow-list (`models` on `POST /v1/admin/keys`: names or `prefix*`, at most 64). The catalog, chat, generate, completions, embeddings and `/api/show` all apply it; a refused model answers 404 like an unknown one. `GET /v1/admin/keys` shows it.
+- `POST /v1/completions` (legacy OpenAI text completion), streaming and not, through the normal routing, quota and metering path.
+- `POST /v1/embeddings` (float or base64), `POST /api/embed` and `POST /api/embeddings`: HMAC-signed `/api/embed` calls to HTTP nodes with failover, validated vectors and metered prompt tokens.
+- `POST /api/show`: metadata from the gateway's own Ollama (without `modelfile` and `license`), or a minimal answer from the catalog.
+- `POST /api/pull` (admin): signed NODE-SPEC `load_model` to chosen attached peers, and/or a pull into the gateway's own Ollama with a digest check (a mismatching model is deleted). One pull at a time.
+- [features/gateway-api-routes.md](features/gateway-api-routes.md).
+- `deploy/smoke.py`: seven checks for the new routes while the node is routed (catalog, `/api/ps`, `/api/show`, completions through the node, embeddings 503 for attached-only models, user key refused on `/api/pull`, model-limited key). Documented in [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
+
+### Changed
+- Chat and embeddings share one concurrency-slot helper (`acquireSlots`); behaviour unchanged.
+- Metrics: the new routes are counted under the existing `inference`, `models` and `admin` route classes (no new labels).
+- Docs: `P2P-AI-Gateways/SPEC.md` (auth and endpoint table), `P2P-AI-Gateways/README.md` parity matrix, [protocol-and-api.md](protocol-and-api.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) R-009 and R-020, [MASTER-TODO.md](MASTER-TODO.md) section 3, the docs index.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass, with 13 new tests in `api_routes_test.go` (catalog filtering and allow-lists, allow-list validation and fail-closed loading, stale and failing nodes, ETag, attached-node digests, `/api/show` field filtering, completions non-stream, stream and refusals, embeddings formats, metering, failover and validation, attached-only 503, local and attached pull, digest mismatch, one pull at a time). Mutation checks: removing the inference allow-list check, the catalog's online/failure filter, the vector validation or the single-pull guard each makes a test fail.
+- Local run (cloud session, 2026-11-08): the real gateway binary, the real Python node and `deploy/mock_ollama.py`. `deploy/smoke.py` 18/18 (the seven new checks included). `/api/pull` against the real node: an already installed model loads (digest taken from the catalog); with `allow_pull: false` a new model is refused (`permission_denied`); with `allow_pull: true` a wrong digest is refused (`invalid_argument`) and the right one is pulled and appears in `/v1/models` at once.
+- Not yet run in Docker with the five node images or a real embedding model.
+
 ## 2026-11-08 - Legacy worker policy gate removed
 
 ### Removed
@@ -20,6 +42,7 @@
 
 ### Verification
 - `npm run lint`: clean (exit 0). With the two exceptions removed, buf reports exactly those two rules plus nothing else (exit 100). `buf breaking` against `origin/main` reports only the service rename. `npm audit`: 0 vulnerabilities (2026-11-08).
+
 ## 2026-11-08 - Manual tests for peer-node setup recorded as pending
 
 ### Changed
@@ -34,6 +57,7 @@
 ### Changed
 - [security-model.md](security-model.md): the "known vulnerabilities" list described the October code (unsigned web session cookie, fail-open web rate limits, Go gateway without auth or TLS). All three are fixed, checked against the code. The prompt-privacy row now links the design.
 - [MASTER-TODO.md](MASTER-TODO.md) section 12: four items marked partly done (designed or drafted), with links. [architecture.md](architecture.md) and the runtime's THREAT-MODEL link the design from their trust profile tables. Docs index updated.
+
 ## 2026-11-08 - One-command peer-node setup, public gateway Compose file, optional PostgreSQL
 
 ### Added
@@ -175,6 +199,7 @@
 
 ### Fixed
 - `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 accepted risk (GHSA-mrhx-c7xc-m3w5) is recorded as closed; the web app already uses zod 4.6.7.
+
 ## 2026-11-08 - Signed execution plans and structured logs in the Go gateway; out-of-date docs rewritten
 
 ### Added
@@ -521,6 +546,7 @@ Planned capabilities are documented as future work. They do not change active ru
 - STATUS, NEXT_TODO, production-readiness, traceability updated with evidence and gaps.
 ### Known issues
 - Legacy `p2p-ai-model-network/gateway` does not compile; runtime `Makefile` needs OpenSSL headers.
+
 ## [2026-11-02] - Fixed
 - Added gateway_data volume mount to gateway service in docker-compose.yml to provide persistent /data directory.
 

@@ -11,11 +11,11 @@ Normative spec shared by all languages. Legend: **[impl]** exists in code, **[pa
 | `GET /api/tags` | [impl] all 4 gateways | Model catalog (tag, digest, VRAM, tier). |
 | `GET /health` | [impl] all 4 gateways | `{"status","ollama_reachable","timestamp"}`; worker also `GET /status`, `GET /models`. |
 | `GET /api/version` | [impl] all 4 gateways | |
-| `/api/show`, `/api/ps`, `/api/embed`, `/api/pull` | [spec] | Needed for stock Ollama clients. `pull` admin-only. |
+| `/api/show`, `/api/ps`, `/api/embed`, `/api/embeddings`, `/api/pull` | [impl] Go gateway; [spec] other 3 | `pull` admin-only, a signed node operation. See [features/gateway-api-routes.md](features/gateway-api-routes.md). |
 
-## 2. OpenAI-compatible surface [impl] (`/v1/chat/completions`, `/v1/models`; `/v1/embeddings` is [spec])
+## 2. OpenAI-compatible surface [impl] (`/v1/chat/completions`, `/v1/models`; `/v1/completions` and `/v1/embeddings` [impl] Go gateway only)
 
-- `POST /v1/chat/completions` (stream via SSE `data: {...}` ending `data: [DONE]`), `GET /v1/models`, `POST /v1/embeddings`.
+- `POST /v1/chat/completions` (stream via SSE `data: {...}` ending `data: [DONE]`), `GET /v1/models` (Go: live, per-key catalog), `POST /v1/completions`, `POST /v1/embeddings`.
 - Request: `model`, `messages[{role,content}]`, `stream`, `temperature`, `max_tokens`, `tools`, `tool_choice`.
 - Response includes `usage{prompt_tokens,completion_tokens,total_tokens}`.
 - Errors: `{"error":{"message","type","code"}}`.
