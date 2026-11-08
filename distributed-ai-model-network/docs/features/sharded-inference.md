@@ -72,7 +72,7 @@ plus exactly two stages, this node is stage 0, the tail's key is pinned), bounde
 model output, and one `StageHead` session over `MtlsTransport` (`run_stage_head_session`, the tail's CN must be the
 plan's stage-1 peer). The binary loads only the plan's stage-0 layers (digest-checked) and the tokenizer. Tested by
 `mtls_loopback` cases 21-25, including a session against `run_stage_worker` with a plan that travelled as `plan_b64`,
-and ctest `stage_head_usage` and `stage_head_no_argv_prompt`.
+and ctest `stage_head_usage` and `stage_head_no_argv_prompt`. The two-container test with the real model and a plan signed by the Go gateway is root `scripts/p2p.py docker-sharded` (root `docs/commands/p2p-docker-sharded.md`).
 
 ## Use / tests
 `ctest -R sharded_inference` (protocol tests over loopback plaintext with mock stages), `ctest -R mtls_loopback` (the same

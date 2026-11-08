@@ -129,7 +129,7 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * The model path is opened twice (layers, then tokenizer); keep the model directory writable only by its owner.
 * Not yet called by the gateway: today an operator signs a plan and runs the head. Wiring it into routing for the "distributed" tier is the next step (MASTER-TODO section 10).
-* Has not run between two machines yet; the end-to-end test runs head and worker on one host over loopback mTLS.
+* Has not run between two machines yet. The unit test runs head and worker in one process over loopback mTLS; [`scripts/p2p.py docker-sharded`](p2p-docker-sharded.md) runs them in two containers with a gateway-signed plan and the real model, but has not been run yet.
 
 ## Troubleshooting
 | Message | Cause and fix |

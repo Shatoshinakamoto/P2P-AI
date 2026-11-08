@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import venv
 from pathlib import Path
 
@@ -426,6 +427,127 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python") -> int:
                   flush=True)
 
 
+SHARD_COMPOSE = ROOT / "deploy/sharded/compose.yml"
+# Model cache shared by every docker-sharded run (deploy/sharded/compose.yml declares it external).
+SHARD_MODEL_VOLUME = "p2p-ai-shard-models"
+
+
+def compose_logs(base: list[str], service: str, env: dict) -> str:
+    """Return a service's logs as text (empty on error). Used to check the stages' audit lines."""
+    r = subprocess.run(base + ["logs", "--no-color", service], cwd=ROOT, env=env,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def docker_sharded(keep: bool, net_prefix: str) -> int:
+    """Run the two-container sharded inference test with a real model (deploy/sharded/compose.yml).
+
+    Path under test: the Go gateway signs execution plans; p2p_stage_head (stage 0) and p2p_stage_worker
+    (stage 1) run in separate containers on an internal network and talk over mutual TLS with the pinned
+    Qwen2.5-0.5B-Instruct Q4_0 model. ``net_prefix`` is the first three octets of that network's /24.
+    Returns 0 when every step passes, the failing step's exit code otherwise, 2 for bad arguments.
+
+    Security: the gateway admin key is random per run and kept in an owner-only temporary env file
+    (secure_temp_file) that is deleted after cleanup; every Docker call is an argument list (no shell).
+    """
+    m = re.fullmatch(r"(\d{1,3})\.(\d{1,3})\.(\d{1,3})", net_prefix)
+    # SECURITY: allow-list; the value becomes container addresses and a certificate SAN (CWE-20).
+    if not m or any(int(x) > 255 for x in m.groups()):
+        print("Invalid --net-prefix. Use three IPv4 octets, for example 10.213.77.", file=sys.stderr)
+        return 2
+    project = "p2p-ai-shard-" + secrets.token_hex(6)
+    fd, env_name = tempfile.mkstemp(prefix=project + "-", suffix=".env")
+    env_file = Path(env_name)
+    try:
+        secure_temp_file(env_file)  # private before any secret is written
+        with os.fdopen(fd, "w", encoding="ascii") as secret_file:
+            secret_file.write("SHARD_ADMIN_KEY=" + secrets.token_urlsafe(32) + "\n"
+                              "SHARD_NET_PREFIX=" + net_prefix + "\n")
+    except Exception:
+        try:
+            env_file.unlink(missing_ok=True)
+        finally:
+            raise
+    env = os.environ.copy()
+    # The env file must win: drop ambient values that Compose would otherwise prefer.
+    for key in ("SHARD_ADMIN_KEY", "SHARD_NET_PREFIX", "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_ENV_FILES"):
+        env.pop(key, None)
+    base = ["docker", "compose", "-p", project, "-f", str(SHARD_COMPOSE), "--env-file", str(env_file)]
+    profiles = ["--profile", "init", "--profile", "test"]
+    print(f"Isolated sharded-inference Docker project: {project} (network {net_prefix}.0/24)", flush=True)
+    try:
+        code = run(base + profiles + ["config", "--quiet"], env=env)
+        if code:
+            return code
+        code = run(["docker", "volume", "create", SHARD_MODEL_VOLUME], env=env)
+        if code:
+            return code
+        # Builds llama.cpp and runs the runtime's ctest inside the image build (slow the first time).
+        code = run(base + profiles + ["build"], env=env)
+        if code:
+            return code
+        code = run(base + profiles + ["run", "--rm", "model-init"], env=env)
+        if code:
+            return code
+        code = run(base + ["up", "-d", "--wait", "--wait-timeout", "120", "gateway"], env=env)
+        if code:
+            run(base + ["logs", "--tail=50", "gateway"], env=env)
+            return code
+        code = run(base + profiles + ["run", "--rm", "shard-init"], env=env)
+        if code:
+            return code
+        code = run(base + ["up", "-d", "--no-deps", "tail"], env=env)
+        if code:
+            return code
+        # The tail hashes the model and loads its layers before it listens.
+        deadline = time.monotonic() + 600
+        while "event=listening" not in compose_logs(base, "tail", env):
+            exited = subprocess.run(base + ["ps", "-a", "-q", "--status", "exited", "tail"], cwd=ROOT, env=env,
+                                    capture_output=True, text=True, check=False).stdout.strip()
+            if exited or time.monotonic() > deadline:
+                print("The tail worker did not start listening.", file=sys.stderr, flush=True)
+                run(base + ["logs", "--tail=50", "tail"], env=env)
+                return 1
+            time.sleep(3)
+        head_code = run(base + profiles + ["run", "--rm", "--no-deps", "head-check"], env=env)
+        tests_code = run(base + profiles + ["run", "--rm", "model-tests"], env=env)
+
+        # The tail's and the gateway's audit lines must agree with what the head saw.
+        tail_log = compose_logs(base, "tail", env)
+        gateway_log = compose_logs(base, "gateway", env)
+        checks = {
+            "tail served exactly two sessions": tail_log.count("event=session_ok") == 2,
+            "tail refused the replayed plan (PlanReplay)": "code=PlanReplay" in tail_log,
+            "tail logged no prompt text": "The capital of France" not in tail_log,
+            "gateway logged three signed plans": gateway_log.count('"plan signed"') == 3,
+        }
+        for name, ok in checks.items():
+            print(("PASS " if ok else "FAIL ") + name, flush=True)
+        failed = [n for n, ok in checks.items() if not ok]
+        if head_code or tests_code or failed:
+            run(base + ["logs", "--tail=40", "tail"], env=env)
+            print(f"SHARDED E2E: FAIL (head checks exit {head_code}, model tests exit {tests_code}, "
+                  f"{len(failed)} log checks failed)", flush=True)
+            return head_code or tests_code or 1
+        print("SHARDED E2E: PASS", flush=True)
+        return 0
+    finally:
+        down = base + profiles + ["down", "--volumes", "--remove-orphans"]
+        if not keep:
+            # Removes the project's volumes (keys, plans, ledger); the external model cache stays.
+            if run(down, env=env) == 0:
+                env_file.unlink(missing_ok=True)
+            else:
+                print("WARNING: Docker cleanup failed; private env file retained:", file=sys.stderr, flush=True)
+                print(str(env_file), file=sys.stderr, flush=True)
+                print("Retry: " + " ".join(down), file=sys.stderr, flush=True)
+        else:
+            print("Sharded stack left running. Stop it with:", flush=True)
+            print(" ".join(down), flush=True)
+            print(f"The model cache volume {SHARD_MODEL_VOLUME} is kept; remove it with: docker volume rm {SHARD_MODEL_VOLUME}",
+                  flush=True)
+
+
 def stack(action: str) -> int:
     script = "dev-stack.ps1" if os.name == "nt" else "dev-stack.sh"
     cmd = shell_script(script)
@@ -452,6 +574,11 @@ def main() -> int:
     dp.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the smoke test")
     dp.add_argument("--node-lang", default="python", choices=NODE_LANGS,
                     help="node implementation to run (default: python)")
+    ds = sub.add_parser("docker-sharded",
+                        help="run the two-container sharded inference test (gateway-signed plan, real model, mTLS)")
+    ds.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
+    ds.add_argument("--net-prefix", default="10.213.77",
+                    help="first three octets of the test network's /24 (default: 10.213.77)")
     m = sub.add_parser("matrix", help="run live Go gateway x node-language matrix against host Ollama")
     m.add_argument("--gateways", default="go", help="go,python,rust,ts or all")
     m.add_argument("--nodes", default="all", help="python,ts,go,rust,cpp or all")
@@ -471,6 +598,8 @@ def main() -> int:
             return docker_node(a.keep)
         if a.command == "docker-p2p":
             return docker_p2p(a.model, a.keep, a.node_lang)
+        if a.command == "docker-sharded":
+            return docker_sharded(a.keep, a.net_prefix)
         if a.command == "matrix":
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))
             cmd = [py, str(ROOT / "scripts/e2e-matrix.py"), "--gateways", a.gateways,

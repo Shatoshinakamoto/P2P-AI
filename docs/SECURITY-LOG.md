@@ -1,3 +1,27 @@
+## 2026-11-08 — Two-container sharded inference test harness (test tooling)
+- **Type:** hardening (test tooling that exercises the security controls end to end) and accepted risk
+- **CVE / CWE / advisory:** CWE-494 (download of code or data without an integrity check), CWE-319 (cleartext transmission), CWE-732 (permissions on keys), CWE-798 (hard-coded credentials), CWE-78 (OS command injection), CWE-250 (unnecessary privileges), CWE-294 (replay). No CVE.
+- **Severity:** not scored. New test files only; nothing in a deployment uses them.
+- **Affected:** `deploy/Dockerfile.stage`, `deploy/sharded/compose.yml`, `deploy/sharded/shard_e2e.py` (new); `scripts/p2p.py` (`docker-sharded`).
+- **What changed:**
+  - The model is downloaded only over HTTPS (redirects too), capped at 1 GiB, written to a temporary name and renamed into place only when its SHA-256 equals the pin. A cached copy is re-hashed on every run. llama.cpp and the other sources keep their CMake SHA-256 pins; the base image is pinned by digest.
+  - Every run creates its own admin key, CA, certificates and seeds, so nothing secret is in the repository or an image. The admin key lives in an owner-only temporary env file and is deleted after clean-up.
+  - The CA key exists only on the setup container's tmpfs and is deleted when setup ends.
+  - Each node's key, seed and trust file sit on that node's own volume, mounted read-only by that node only. Files are written atomically with their final mode (0600 for secrets) under umask 077.
+  - Every container runs as UID 10001 with all capabilities dropped, `no-new-privileges` and a read-only root filesystem. The stage network is internal, with no published port. Only the model download can reach the internet, and the model tests run with no network.
+  - Every subprocess call is an argument list; the prompt goes through a 0600 file on tmpfs or stdin, never the command line.
+  - The run fails if the tail accepts a replayed plan, if the head runs a tampered plan or a plan for another model, or if the tail's log contains the prompt.
+- **Why it is secure now:** the test exercises the production controls (plan signatures, mTLS bound to the plan's peers, the replay ledger, the model digest pin) instead of bypassing them. It runs with least privilege (NIST AC-6, CM-7; CIS Docker 5.3, 5.12, 5.25), boundary protection (SC-7) and integrity checks on everything it downloads (SI-7; SLSA). These are engineering controls, not a compliance claim.
+- **Accepted risks (test harness only):**
+  - The gateway answers plain HTTP on the internal network (`GATEWAY_ALLOW_INSECURE_HTTP=true`, marked **INSECURE — DEV ONLY**). The admin key is visible to `docker inspect` on the gateway container for the run's lifetime.
+  - The CA is throw-away and there is no CRL.
+  - The images have not been scanned yet; run `trivy image` on `p2p-ai/stage:dev` and `p2p-ai/stage-tools:dev`.
+- **Verification:**
+  - The setup step ran outside Docker against the real gateway binary (`SHARD_TEST_ROOT`, loopback addresses), and the certificates passed `openssl verify` and a TLS 1.3 mutual handshake, with a wrong IP refused.
+  - The head refused the tampered plan and the plan for another model, and the worker accepted its files and flags.
+  - `docker compose config` passes.
+  - The full Docker run is still to do.
+
 ## 2026-11-08 — Head-side driver (`p2p_stage_head`) checks the signed plan before any work
 - **Type:** hardening (new security-relevant component) and accepted risk
 - **CVE / CWE / advisory:** CWE-345 and CWE-347 (data authenticity, signature verification), CWE-294 (replay), CWE-287, CWE-290 and CWE-295 (peer authentication, certificate checks), CWE-319 (cleartext transmission), CWE-214 (secret visible in the process list), CWE-150 (terminal escape sequences in output), CWE-400 and CWE-770 (resource limits and deadlines), CWE-117 and CWE-532 (log injection, sensitive data in logs), CWE-20 (input validation), CWE-367 (file opened twice). No CVE.

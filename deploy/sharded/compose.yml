@@ -1,0 +1,176 @@
+# deploy/sharded/compose.yml -- two-container sharded inference test with a real model.
+#
+# Purpose: run the distributed (layer-sharded) runtime the way a deployment does, on one Docker host:
+#   the Go gateway signs execution plans, `p2p_stage_head` (stage 0, layers 0-11) and `p2p_stage_worker`
+#   (stage 1, layers 12-23) run in separate containers and talk over mutual TLS 1.3 on a private network,
+#   with the pinned Qwen2.5-0.5B-Instruct Q4_0 GGUF file. TEST HARNESS, NOT A DEPLOYMENT: the CA is created
+#   per run and thrown away, and the gateway answers plain HTTP on the internal network.
+# Run it with `python scripts/p2p.py docker-sharded` (docs/commands/p2p-docker-sharded.md), which creates a
+#   random admin key, runs the steps in order and removes everything except the model cache afterwards.
+#   Every key is documented in docs/configuration/sharded-compose.md.
+# Trust boundaries: the `shard` network is internal (no route off the host, no published ports); only
+#   model-init joins the `egress` network, to download the model, and it checks the SHA-256 pin.
+# Security controls: every container runs as UID 10001 with all capabilities dropped, no-new-privileges and
+#   a read-only root filesystem (CIS Docker 5.3, 5.12, 5.25; NIST AC-6, CM-7). Each node's private key,
+#   identity seed and trust file live on that node's own volume, mounted read-only (CWE-732). Plans are
+#   signed by the gateway and checked by both stages (CWE-345); the tail keeps a replay ledger (CWE-294).
+name: p2p-ai-sharded
+
+x-hardening: &hardening
+  # SECURITY: least privilege for every service (CIS Docker 5.3, 5.12, 5.25).
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs: ["/tmp"]
+  restart: "no"
+  user: "10001:10001"
+
+x-tools-image: &tools-image
+  image: p2p-ai/stage-tools:dev
+  build: { context: ../.., dockerfile: deploy/Dockerfile.stage, target: tools }
+
+services:
+  # One-shot: download the pinned model into the shared model cache (kept between runs) and check its digest.
+  model-init:
+    <<: [*hardening, *tools-image]
+    profiles: [init]
+    command: ["python3", "/app/shard_e2e.py", "fetch-model"]
+    environment:
+      # Optional HTTPS mirror; the SHA-256 pin is fixed in shard_e2e.py and always checked.
+      SHARD_MODEL_URL: ${SHARD_MODEL_URL:-}
+    networks: [egress]
+    volumes: ["shard_models:/models"]
+
+  # The Go gateway, only for plan signing here (no nodes attach to it).
+  gateway:
+    <<: *hardening
+    image: p2p-ai/gateway:dev
+    build: { context: ../.., dockerfile: deploy/Dockerfile.gateway }
+    environment:
+      GATEWAY_LISTEN: 0.0.0.0:8080
+      # The plan's gateway_id; the stages trust plans only from this id (--trusted-gateway gw-shard).
+      GATEWAY_ID: gw-shard
+      # SECURITY: required, random per run (scripts/p2p.py docker-sharded); never a default value (CWE-798).
+      GATEWAY_ADMIN_KEY: ${SHARD_ADMIN_KEY:?run python scripts/p2p.py docker-sharded}
+      # SECURITY: plan signing with its own Ed25519 key, created owner-only on the gateway's volume.
+      GATEWAY_PLAN_KEY_FILE: /data/plan-signing.key
+      # No upstream model server: this gateway signs plans and routes nothing.
+      GATEWAY_P2P_ONLY: "true"
+      GATEWAY_LOG_FORMAT: json
+      # SECURITY-WARNING: INSECURE - DEV ONLY. Plain HTTP on the internal `shard` network, which has no
+      # route off the host and no published port. Use TLS (P2P-AI-Gateways/docs/TLS.md) anywhere else.
+      GATEWAY_ALLOW_INSECURE_HTTP: "true"
+    volumes: ["gateway_data:/data"]
+    networks:
+      shard: { ipv4_address: "${SHARD_NET_PREFIX:-10.213.77}.5" }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+
+  # One-shot: test CA, node certificates and seeds, trust files, and the signed plans.
+  shard-init:
+    <<: [*hardening, *tools-image]
+    profiles: [init]
+    depends_on:
+      gateway: { condition: service_healthy }
+    command: ["python3", "/app/shard_e2e.py", "init"]
+    environment:
+      SHARD_ADMIN_KEY: ${SHARD_ADMIN_KEY:?run python scripts/p2p.py docker-sharded}
+      SHARD_NET_PREFIX: ${SHARD_NET_PREFIX:-10.213.77}
+    networks:
+      shard: { ipv4_address: "${SHARD_NET_PREFIX:-10.213.77}.20" }
+    # It writes each node's private files to that node's own volume.
+    volumes:
+      - head_secrets:/out/head
+      - tail_secrets:/out/tail
+      - shard_shared:/shared
+
+  # Stage 1 (tail): layers 12-23, output norm, LM head and sampling. Serves sessions until stopped.
+  tail:
+    <<: *hardening
+    image: p2p-ai/stage:dev
+    build: { context: ../.., dockerfile: deploy/Dockerfile.stage, target: stage }
+    command:
+      - p2p_stage_worker
+      - --listen
+      - "${SHARD_NET_PREFIX:-10.213.77}.11:7400"
+      - --ca
+      - /shared/ca.pem
+      - --cert
+      - /secrets/node-b.pem
+      - --key
+      - /secrets/node-b.key
+      - --peer-id
+      - node-b
+      - --identity-seed
+      - /secrets/node-b.seed
+      - --trust
+      - /secrets/trust.txt
+      - --trusted-gateway
+      - gw-shard
+      - --model
+      - /models/qwen2.5-0.5b-instruct-q4_0.gguf
+      - --model-sha256
+      - 7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed
+      - --layers
+      - "12:24"
+      - --ledger
+      - /state/ledger
+      # CPU prefill and decode of a 0.5B model on a busy desktop can take a while per frame.
+      - --recv-timeout-ms
+      - "120000"
+    networks:
+      shard: { ipv4_address: "${SHARD_NET_PREFIX:-10.213.77}.11" }
+    volumes:
+      - tail_secrets:/secrets:ro
+      - shard_shared:/shared:ro
+      - shard_models:/models:ro
+      - tail_state:/state
+
+  # Stage 0 (head) and the checks: generation, baseline, replay, tampered plan, other model, stdin prompt.
+  head-check:
+    <<: [*hardening, *tools-image]
+    profiles: [test]
+    depends_on:
+      tail: { condition: service_started }
+    command: ["python3", "/app/shard_e2e.py", "check"]
+    environment:
+      SHARD_NET_PREFIX: ${SHARD_NET_PREFIX:-10.213.77}
+    networks:
+      shard: { ipv4_address: "${SHARD_NET_PREFIX:-10.213.77}.10" }
+    volumes:
+      - head_secrets:/secrets:ro
+      - shard_shared:/shared:ro
+      - shard_models:/models:ro
+
+  # The runtime's own real-model tests (whole-model smoke; in-process two-stage run against the baseline).
+  model-tests:
+    <<: [*hardening, *tools-image]
+    profiles: [test]
+    command: ["python3", "/app/shard_e2e.py", "model-tests"]
+    # SECURITY: no network at all; the tests use loopback only.
+    network_mode: none
+    volumes: ["shard_models:/models:ro"]
+
+networks:
+  # SECURITY: internal = no route off the host (NIST SC-7). Fixed addresses because the head dials an IPv4
+  # literal and the tail's certificate names that address (IP SAN).
+  shard:
+    internal: true
+    ipam:
+      config:
+        - subnet: "${SHARD_NET_PREFIX:-10.213.77}.0/24"
+  egress: {}
+
+volumes:
+  gateway_data: {}
+  head_secrets: {}
+  tail_secrets: {}
+  shard_shared: {}
+  tail_state: {}
+  # The model cache outlives each run (about 430 MB). Created by scripts/p2p.py docker-sharded.
+  shard_models:
+    external: true
+    name: p2p-ai-shard-models
