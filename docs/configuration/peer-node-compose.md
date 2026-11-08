@@ -51,6 +51,14 @@ sequenceDiagram
 
 Following these controls does not make a deployment compliant with any standard by itself; that needs an assessment.
 
+Resource limits (CIS Docker 5.10, 5.28; NIST SC-5): `ollama` and `model-init` have
+`mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g` and `pids_limit: 1024`; `p2p-node` has `mem_limit: 512m`
+and `pids_limit: 256`. There is no CPU limit by default, because Docker refuses a `cpus` value above
+the host's CPU count; add one in an override file and set `P2P_NODE_CPU_CORES` to match. Every
+container keeps Docker's default seccomp profile (no `seccomp=unconfined`, CIS Docker 5.21). Check it
+with `python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml
+--profile init` ([commands/compose-hardening-check.md](../commands/compose-hardening-check.md)).
+
 ## How to use it
 
 ### One command (recommended)
@@ -106,7 +114,8 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | number | `95` | 1-100 | no | The node refuses new jobs above this host CPU use. |
 | `P2P_NODE_HEARTBEAT_S` | integer | `5` | 1-300 | no | How often the node polls the gateway. Lower is faster to pick up jobs and more traffic. |
 | `P2P_NODE_CPU_CORES` | integer | detected | 1-4096 | no | CPU cores reported to the gateway. Set it when the `ollama` container is limited: the node only sees its own container. |
-| `P2P_NODE_RAM_GB` | number | detected | above 0, up to 2 decimals | no | RAM in GiB reported to the gateway. Same reason as above. |
+| `P2P_NODE_RAM_GB` | number | `P2P_OLLAMA_MEM_GB` (8) | above 0, up to 2 decimals | no | RAM in GiB reported to the gateway. The node container has its own 512 MiB limit, so by default it reports the Ollama container's limit instead. |
+| `P2P_OLLAMA_MEM_GB` | whole GiB | `8` | 1 or more | no | Memory limit of `ollama` and `model-init` (`mem_limit` = `memswap_limit`, no swap). It must hold the model plus its context. |
 | `P2P_NODE_GPUS` | list | empty (the node probes, and usually finds nothing in a container) | `none`, or `vendor:model:vram_gb[,...]`, vendor `nvidia`, `amd`, `intel`, `apple` or `other` | no | The GPUs Ollama has, for example `nvidia:RTX 4090:24`. Needed when you give Ollama the GPU (the `deploy` block), because the node container cannot see it. The gateway tiers nodes by VRAM, so an honest value matters; a gateway with approval on believes at most what its operator approved. |
 | `P2P_NODE_IMAGE` | image | `p2p-ai/node:<NODE_LANG>` | image reference | no | Use a published image instead of building; pin it by digest. |
 | `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` | Compose | `compose.yml` | file names in this folder, `:`-separated | no | Read by Compose itself. `setup.sh` writes `compose.yml`, plus `compose.gpu.yml` with `--nvidia`. Every file listed changes what runs, so list only files you reviewed. |

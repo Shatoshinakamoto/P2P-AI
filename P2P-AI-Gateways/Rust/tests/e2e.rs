@@ -1019,3 +1019,477 @@ async fn metrics_count_requests_without_request_data() {
     }
     let _ = &gw.gw; // keep the handle alive for the whole test
 }
+
+// ---------------------------------------------------------------- trust levels (docs/public-network.md section 2)
+
+const TRUST_ERR: &str = "no_eligible_node";
+
+fn trust_cfg(pairs: &[(&'static str, &'static str)]) -> Config {
+    let pairs: Vec<(&'static str, &'static str)> = pairs.to_vec();
+    Config::from_lookup(&move |k| match k {
+        "GATEWAY_ADMIN_KEY" => Some(ADMIN.into()),
+        "GATEWAY_ENROLL_TOKEN" => Some(ENROLL.into()),
+        "GATEWAY_SIGNING_KEY" => Some(SIGN.into()),
+        _ => pairs
+            .iter()
+            .find(|(n, _)| *n == k)
+            .map(|(_, v)| v.to_string()),
+    })
+    .unwrap()
+}
+
+impl Gw {
+    /// Request with extra headers; returns (status, JSON body or Null).
+    async fn call(
+        &self,
+        method: &str,
+        path: &str,
+        key: Option<&str>,
+        body: Option<Value>,
+        headers: &[(&str, &str)],
+    ) -> (u16, Value) {
+        let mut r = self
+            .c
+            .request(method.parse().unwrap(), format!("{}{}", self.url, path));
+        if let Some(k) = key {
+            r = r.header("Authorization", format!("Bearer {k}"));
+        }
+        for (k, v) in headers {
+            r = r.header(*k, *v);
+        }
+        if let Some(b) = body {
+            r = r.json(&b);
+        }
+        let resp = r.send().await.unwrap();
+        let st = resp.status().as_u16();
+        (st, resp.json().await.unwrap_or(Value::Null))
+    }
+
+    /// Creates a user key with an optional min_trust; returns (status, body).
+    async fn trust_key(&self, min_trust: Option<Value>) -> (u16, Value) {
+        let mut b = json!({"name": "t"});
+        if let Some(t) = min_trust {
+            b["min_trust"] = t;
+        }
+        self.call("POST", "/v1/admin/keys", Some(ADMIN), Some(b), &[])
+            .await
+    }
+
+    async fn node_id(&self, name: &str) -> String {
+        let (_, s) = self.call("GET", "/v1/status", Some(ADMIN), None, &[]).await;
+        s["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["name"] == name)
+            .unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    async fn set_trust(&self, name: &str, t: &str) -> u16 {
+        let id = self.node_id(name).await;
+        let path = format!("/v1/admin/nodes/{id}/trust");
+        self.call("POST", &path, Some(ADMIN), Some(json!({"trust": t})), &[])
+            .await
+            .0
+    }
+}
+
+fn hits(m: &Arc<Mock>) -> usize {
+    m.seen.lock().unwrap().len()
+}
+
+#[test]
+fn trust_order_parse_and_config() {
+    assert_eq!(Trust::parse("private"), Some(Trust::Private));
+    for bad in ["Private", " trusted", "admin", ""] {
+        assert_eq!(Trust::parse(bad), None, "{bad}");
+    }
+    assert!(Trust::Private.meets(Trust::Trusted));
+    assert!(Trust::Trusted.meets(Trust::Trusted));
+    assert!(!Trust::Public.meets(Trust::Trusted));
+    assert_eq!(Trust::default(), Trust::Public); // a node without an explicit level gets the lowest
+    let c = trust_cfg(&[
+        ("GATEWAY_NODE_TRUST", "public"),
+        ("GATEWAY_DEFAULT_MIN_TRUST", "private"),
+    ]);
+    assert_eq!(
+        (c.node_trust, c.default_min_trust),
+        (Trust::Public, Trust::Private)
+    );
+    let d = trust_cfg(&[]);
+    assert_eq!(
+        (d.node_trust, d.default_min_trust),
+        (Trust::Trusted, Trust::Trusted)
+    );
+    let bad = |k: &'static str, v: &'static str| {
+        Config::from_lookup(&move |n| match n {
+            "GATEWAY_ADMIN_KEY" => Some(ADMIN.into()),
+            _ if n == k => Some(v.into()),
+            _ => None,
+        })
+        .is_err()
+    };
+    // SECURITY: the shared enrollment token can never mean private.
+    assert!(bad("GATEWAY_NODE_TRUST", "private"));
+    assert!(bad("GATEWAY_NODE_TRUST", "PUBLIC"));
+    assert!(bad("GATEWAY_DEFAULT_MIN_TRUST", "nobody"));
+}
+
+#[tokio::test]
+async fn trust_public_nodes_never_serve_trusted_keys() {
+    let (u, m) = start_mock("pub", "ok").await;
+    let gw = start_gw(trust_cfg(&[("GATEWAY_NODE_TRUST", "public")])).await;
+    // SECURITY: a node cannot pick its own level; the body field is ignored.
+    gw.register("pub", 8.0, &u, json!({"models": ["m"], "trust": "private"}))
+        .await;
+    let (_, st) = gw.call("GET", "/v1/status", Some(ADMIN), None, &[]).await;
+    assert_eq!(st["nodes"][0]["trust"], "public");
+    assert_eq!(st["gateway"]["node_trust"], "public");
+    assert_eq!(st["gateway"]["default_min_trust"], "trusted");
+
+    let (_, k) = gw.trust_key(None).await;
+    assert_eq!(k["min_trust"], "trusted");
+    let key = k["key"].as_str().unwrap().to_string();
+    let (s, v) = gw
+        .call(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("m")),
+            &[],
+        )
+        .await;
+    assert_eq!((s, v["error"]["code"].as_str()), (503, Some(TRUST_ERR)));
+    let (s, _) = gw
+        .call("POST", "/api/chat", Some(&key), Some(chat("m")), &[])
+        .await;
+    assert_eq!(s, 503);
+    // The header cannot lower the key's level.
+    let (_, v) = gw
+        .call(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("m")),
+            &[("X-P2P-Trust", "public")],
+        )
+        .await;
+    assert_eq!(v["error"]["code"], TRUST_ERR);
+    assert_eq!(hits(&m), 0);
+    // A key only lists models it may use.
+    let (_, ms) = gw.call("GET", "/v1/models", Some(&key), None, &[]).await;
+    assert_eq!(ms["data"], json!([]));
+    // Unknown models stay no_capacity.
+    let (_, v) = gw
+        .call(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("nope:405b")),
+            &[],
+        )
+        .await;
+    assert_eq!(v["error"]["code"], "no_capacity");
+
+    // A key an admin opened to public nodes works.
+    let (s, pk) = gw.trust_key(Some(json!("public"))).await;
+    assert_eq!((s, pk["min_trust"].as_str()), (201, Some("public")));
+    let pkey = pk["key"].as_str().unwrap().to_string();
+    let (_, ms) = gw.call("GET", "/v1/models", Some(&pkey), None, &[]).await;
+    assert_eq!(ms["data"][0]["id"], "m");
+    let r = gw
+        .req("POST", "/v1/chat/completions", Some(&pkey), Some(chat("m")))
+        .await;
+    assert_eq!(r.status(), 200);
+    let job_id = r.headers()["x-p2p-job-id"].to_str().unwrap().to_string();
+    assert_eq!(hits(&m), 1);
+    // The job shows the required level, never which node served it or where it is.
+    let (_, j) = gw
+        .call("GET", &format!("/v1/jobs/{job_id}"), Some(&pkey), None, &[])
+        .await;
+    assert_eq!(j["trust"], "public");
+    assert!(j.get("node").is_none() && !j.to_string().contains(&u));
+    // ...but the header still raises it for one request.
+    let (_, v) = gw
+        .call(
+            "POST",
+            "/v1/chat/completions",
+            Some(&pkey),
+            Some(chat("m")),
+            &[("X-P2P-Trust", "trusted")],
+        )
+        .await;
+    assert_eq!(v["error"]["code"], TRUST_ERR);
+    // Unknown or repeated header values are refused, not ignored.
+    for h in [
+        vec![("X-P2P-Trust", "Private")],
+        vec![("X-P2P-Trust", "public"), ("X-P2P-Trust", "private")],
+    ] {
+        let (s, _) = gw
+            .call(
+                "POST",
+                "/v1/chat/completions",
+                Some(&pkey),
+                Some(chat("m")),
+                &h,
+            )
+            .await;
+        assert_eq!(s, 400, "{h:?}");
+    }
+    assert_eq!(hits(&m), 1);
+    // min_trust is allow-listed.
+    for v in [json!("admin"), json!(""), json!(3), json!("Public")] {
+        assert_eq!(gw.trust_key(Some(v.clone())).await.0, 400, "{v}");
+    }
+}
+
+#[tokio::test]
+async fn trust_only_admin_raises_and_reregistration_resets() {
+    let (u, m) = start_mock("contrib", "ok").await;
+    let gw = start_gw(trust_cfg(&[("GATEWAY_NODE_TRUST", "public")])).await;
+    gw.register("contrib", 8.0, &u, json!({"models": ["m"]}))
+        .await;
+    let id = gw.node_id("contrib").await;
+    let path = format!("/v1/admin/nodes/{id}/trust");
+    let user = gw.user_key(None).await;
+    let body = || Some(json!({"trust": "trusted"}));
+    assert_eq!(
+        gw.call("POST", &path, Some(&user), body(), &[]).await.0,
+        403
+    );
+    assert_eq!(gw.call("POST", &path, None, body(), &[]).await.0, 401);
+    assert_eq!(
+        gw.call(
+            "POST",
+            &path,
+            Some(ADMIN),
+            Some(json!({"trust": "root"})),
+            &[]
+        )
+        .await
+        .0,
+        400
+    );
+    assert_eq!(
+        gw.call(
+            "POST",
+            "/v1/admin/nodes/nope/trust",
+            Some(ADMIN),
+            body(),
+            &[]
+        )
+        .await
+        .0,
+        404
+    );
+    let (s, v) = gw.call("POST", &path, Some(ADMIN), body(), &[]).await;
+    assert_eq!(s, 200);
+    assert_eq!(v, json!({"id": id, "name": "contrib", "trust": "trusted"}));
+    let key = gw.trust_key(None).await.1["key"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let ok = |h: &'static [(&'static str, &'static str)]| {
+        let (gw, key) = (&gw, key.clone());
+        async move {
+            gw.call(
+                "POST",
+                "/v1/chat/completions",
+                Some(&key),
+                Some(chat("m")),
+                h,
+            )
+            .await
+        }
+    };
+    assert_eq!(ok(&[]).await.0, 200);
+    assert_eq!(hits(&m), 1);
+    assert_eq!(
+        ok(&[("X-P2P-Trust", "private")]).await.1["error"]["code"],
+        TRUST_ERR
+    );
+    // Lowering applies at once.
+    assert_eq!(gw.set_trust("contrib", "public").await, 200);
+    assert_eq!(ok(&[]).await.1["error"]["code"], TRUST_ERR);
+    assert_eq!(hits(&m), 1);
+    // A node that re-registers under the same name starts again at GATEWAY_NODE_TRUST.
+    assert_eq!(gw.set_trust("contrib", "trusted").await, 200);
+    gw.register("contrib", 8.0, &u, json!({"models": ["m"]}))
+        .await;
+    let (_, st) = gw.call("GET", "/v1/status", Some(ADMIN), None, &[]).await;
+    assert_eq!(st["nodes"].as_array().unwrap().len(), 1);
+    assert_eq!(st["nodes"][0]["trust"], "public");
+}
+
+#[tokio::test]
+async fn trust_static_ollama_node_is_private() {
+    let (lu, lm) = start_mock("local", "ok").await;
+    let (u, m) = start_mock("contrib", "ok").await;
+    let mut cfg = base_cfg();
+    cfg.ollama_url = lu.clone();
+    let gw = start_gw(cfg).await;
+    gw.register("contrib", 80.0, &u, json!({"models": ["m"]}))
+        .await;
+    let (_, st) = gw.call("GET", "/v1/status", Some(ADMIN), None, &[]).await;
+    let level = |name: &str| {
+        st["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["name"] == name)
+            .unwrap()["trust"]
+            .clone()
+    };
+    assert_eq!(level("local-ollama"), "private");
+    assert_eq!(level("contrib"), "trusted");
+    let pkey = gw.trust_key(Some(json!("private"))).await.1["key"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    for _ in 0..3 {
+        let (s, _) = gw
+            .call(
+                "POST",
+                "/v1/chat/completions",
+                Some(&pkey),
+                Some(chat("m")),
+                &[],
+            )
+            .await;
+        assert_eq!(s, 200);
+    }
+    let key = gw.trust_key(None).await.1["key"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let (s, _) = gw
+        .call(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("m")),
+            &[("X-P2P-Trust", "private")],
+        )
+        .await;
+    assert_eq!(s, 200);
+    assert_eq!((hits(&lm), hits(&m)), (4, 0));
+}
+
+#[tokio::test]
+async fn trust_tiered_drafts_and_failover_stay_at_level() {
+    let (u1, low) = start_mock("low", "ok").await;
+    let (u2, mid) = start_mock("mid", "ok").await;
+    let (u3, top) = start_mock("top", "ok").await;
+    let gw = start_gw(trust_cfg(&[
+        ("GATEWAY_NODE_TRUST", "public"),
+        ("GATEWAY_ROUTING_MODE", "tiered"),
+    ]))
+    .await;
+    gw.register("low", 4.0, &u1, json!({"models": ["m"]})).await;
+    gw.register("mid", 20.0, &u2, json!({"models": ["m"]}))
+        .await;
+    gw.register("top", 80.0, &u3, json!({"models": ["m"]}))
+        .await;
+    assert_eq!(gw.set_trust("mid", "trusted").await, 200);
+    assert_eq!(gw.set_trust("top", "trusted").await, 200);
+    let key = gw.trust_key(None).await.1["key"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let (s, _) = gw
+        .call(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("m")),
+            &[],
+        )
+        .await;
+    assert_eq!(s, 200);
+    assert_eq!((hits(&low), hits(&mid), hits(&top)), (0, 1, 1)); // public node saw nothing
+                                                                 // Failover never escalates to a public node.
+    *mid.mode.lock().unwrap() = "500".into();
+    *top.mode.lock().unwrap() = "500".into();
+    let (s, _) = gw
+        .call(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("m")),
+            &[("X-P2P-Mode", "climb")],
+        )
+        .await;
+    assert_eq!(s, 502);
+    assert_eq!(hits(&low), 0);
+}
+
+#[tokio::test]
+async fn trust_distributed_cluster_honours_level() {
+    let (u, m) = start_mock("dist", "ok").await;
+    let gw = start_gw(trust_cfg(&[
+        ("GATEWAY_NODE_TRUST", "public"),
+        ("GATEWAY_DISTRIBUTED_MODELS", "dist:405b"),
+    ]))
+    .await;
+    gw.register(
+        "dist",
+        0.0,
+        &u,
+        json!({"kind": "distributed", "models": ["dist:405b"]}),
+    )
+    .await;
+    let key = gw.trust_key(None).await.1["key"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let (s, v) = gw
+        .call(
+            "POST",
+            "/v1/chat/completions",
+            Some(&key),
+            Some(chat("dist:405b")),
+            &[],
+        )
+        .await;
+    assert_eq!((s, v["error"]["code"].as_str()), (503, Some(TRUST_ERR)));
+    assert_eq!(hits(&m), 0);
+}
+
+#[test]
+fn trust_min_trust_persists_and_old_keys_get_default() {
+    let dir = std::env::temp_dir().join(format!("gw-trust-{}", rand_hex(4)));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("state.json").to_string_lossy().to_string();
+    let a = KeyStore::with_min_trust(ADMIN, 100, &f, Trust::Trusted);
+    let (k, _) = a
+        .create_with_trust("p", "user", None, None, Some(Trust::Public))
+        .unwrap();
+    a.save();
+    let disk: Value = serde_json::from_str(&std::fs::read_to_string(&f).unwrap()).unwrap();
+    assert_eq!(disk["keys"][0]["min_trust"], "public");
+    let b = KeyStore::with_min_trust(ADMIN, 100, &f, Trust::Private);
+    assert_eq!(b.authenticate(ADMIN).unwrap().trust(), Trust::Private);
+    let key = b
+        .list()
+        .into_iter()
+        .find(|v| v["id"] == k.id.as_str())
+        .unwrap();
+    assert_eq!(key["min_trust"], "public");
+    // An old file (no min_trust) and a hand-edited bad value both get the default, never public.
+    let mut old = disk.clone();
+    let mut bad = old["keys"][0].clone();
+    old["keys"][0].as_object_mut().unwrap().remove("min_trust");
+    bad["id"] = json!("kbad");
+    bad["hash"] = json!("00");
+    bad["min_trust"] = json!("everyone");
+    old["keys"].as_array_mut().unwrap().push(bad);
+    std::fs::write(&f, old.to_string()).unwrap();
+    let c = KeyStore::with_min_trust(ADMIN, 100, &f, Trust::Private);
+    let levels: Vec<Value> = c.list().iter().map(|v| v["min_trust"].clone()).collect();
+    assert_eq!(levels.len(), 3, "both stored keys load");
+    assert!(levels.iter().all(|l| l == "private"), "{levels:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}

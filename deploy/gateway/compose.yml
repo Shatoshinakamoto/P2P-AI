@@ -95,6 +95,13 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp"]
+    # The Docker default seccomp profile applies: nothing sets seccomp=unconfined (CIS Docker 5.21).
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5): same values as the gateway in
+    # docker-compose.yml. One flood of requests cannot take the host's memory or processes.
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 256
     restart: unless-stopped
 
 volumes:
