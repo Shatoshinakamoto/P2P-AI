@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
@@ -37,9 +38,12 @@ type Config struct {
 	DefaultMonthlyTokens                                                                        int64
 	HeartbeatTimeoutSec, RebalanceIntervalSec, NodeTimeoutSec                                   float64
 	CompressMinBytes, ContextBudgetTokens                                                       int
-	AllowPrivateNodes                                                                           bool
-	AllowInsecureHTTP                                                                           bool
-	P2POnly                                                                                     bool
+	// MaxOutputTokens (GATEWAY_MAX_OUTPUT_TOKENS) is the default and the cap for the tokens one
+	// request may generate (options.go capOutput; CWE-770).
+	MaxOutputTokens   int
+	AllowPrivateNodes bool
+	AllowInsecureHTTP bool
+	P2POnly           bool
 	// NodeListen (GATEWAY_NODE_LISTEN, e.g. 0.0.0.0:8090) turns on the node attachment
 	// listener (node_attach.go): NODE-SPEC nodes connect to it directly. Empty = off.
 	// NodeKeyFile (GATEWAY_NODE_KEY_FILE) holds the private Ed25519 seed that signs node
@@ -72,6 +76,20 @@ type Config struct {
 	// ScanClamdAddr (GATEWAY_SCAN_CLAMD_ADDR, "unix:/path" or "tcp:host:port") turns on
 	// malware scanning: new files stay quarantined until clamd reports them clean.
 	ScanClamdAddr string
+
+	// Retention (admin_data_api.go, docs/features/retention-and-data-deletion.md).
+	// FileRetentionSec (GATEWAY_FILE_RETENTION_SEC) is how long an uploaded file is kept;
+	// ArtifactRetentionSec (GATEWAY_ARTIFACT_RETENTION_SEC) the same for a job output
+	// registered without its own lifetime. 0 keeps them until deleted. Workspace records
+	// follow their project and exports follow ExportTTLSec.
+	FileRetentionSec     float64
+	ArtifactRetentionSec float64
+
+	// WorkspaceSync (GATEWAY_WORKSPACE_SYNC, default false; node_workspace.go,
+	// docs/features/node-workspace-sync.md) lets project editors copy a workspace onto an
+	// attached node. Off by default because the files then leave the gateway.
+	WorkspaceSync bool
+
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
 	// ZIP is kept; ExportMaxFiles (GATEWAY_EXPORT_MAX_FILES, default 1000) caps its entries.
@@ -120,7 +138,7 @@ func DefaultConfig() Config {
 		RoutingMode: "climb", MaxBodyBytes: 4194304, IPRateRPS: 20, IPRateBurst: 40, KeyRateRPS: 5, KeyRateBurst: 10,
 		MaxConcurrentPerKey: 4, MaxConcurrentGlobal: 256, AuthFailLimit: 10, DefaultMonthlyTokens: 1000000,
 		HeartbeatTimeoutSec: 30, RebalanceIntervalSec: 15, NodeTimeoutSec: 300, CompressMinBytes: 1024,
-		ContextBudgetTokens: 32768, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
+		ContextBudgetTokens: 32768, MaxOutputTokens: 4096, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
 		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
@@ -176,6 +194,17 @@ func ParseClusters(spec string, apex float64) ([]Cluster, error) {
 
 // ConfigFromEnv reads and validates configuration from a lookup function.
 func ConfigFromEnv(get func(string) string) (Config, error) {
+	c, err := parseEnv(get)
+	if err != nil {
+		return c, err
+	}
+	return c, c.Validate()
+}
+
+// parseEnv reads configuration from a lookup function without running Validate. It does no
+// file or network I/O, so the admin config wizard (admin_ui.go) can reuse it on untrusted
+// proposed settings.
+func parseEnv(get func(string) string) (Config, error) {
 	c := DefaultConfig()
 	g := func(k, d string) string {
 		if v := get("GATEWAY_" + k); v != "" {
@@ -239,9 +268,12 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	c.ScanClamdAddr = strings.TrimSpace(g("SCAN_CLAMD_ADDR", ""))
 	c.ExportTTLSec = num("EXPORT_TTL_SEC", c.ExportTTLSec)
 	c.ExportMaxFiles = int(num("EXPORT_MAX_FILES", float64(c.ExportMaxFiles)))
+	c.FileRetentionSec = num("FILE_RETENTION_SEC", c.FileRetentionSec)
+	c.ArtifactRetentionSec = num("ARTIFACT_RETENTION_SEC", c.ArtifactRetentionSec)
 	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
 	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
 	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
+	c.MaxOutputTokens = int(num("MAX_OUTPUT_TOKENS", float64(c.MaxOutputTokens)))
 	c.MaxConcurrentGlobal = int(num("MAX_CONCURRENT_GLOBAL", float64(c.MaxConcurrentGlobal)))
 	c.AuthFailLimit = int(num("AUTH_FAIL_LIMIT", float64(c.AuthFailLimit)))
 	c.DefaultMonthlyTokens = int64(num("DEFAULT_MONTHLY_TOKENS", float64(c.DefaultMonthlyTokens)))
@@ -268,6 +300,10 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	switch strings.ToLower(g("WORKSPACE_SYNC", "false")) {
+	case "1", "true", "yes", "on":
+		c.WorkspaceSync = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
@@ -298,17 +334,31 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	default:
 		return c, errors.New("GATEWAY_ACCESS_LOG must be true or false")
 	}
-	if firstErr != nil {
-		return c, firstErr
-	}
-	return c, c.Validate()
+	return c, firstErr
 }
 
 // ConfigFromOS reads os.Getenv.
 func ConfigFromOS() (Config, error) { return ConfigFromEnv(os.Getenv) }
 
-// Validate enforces secure minimums.
+// Validate enforces secure minimums, then checks that the TLS certificate and key load.
 func (c *Config) Validate() error {
+	if err := c.validateRules(); err != nil {
+		return err
+	}
+	// SECURITY: checked after the rules so that enabling TLS never skips them (a passing TLS
+	// case used to end the switch early).
+	if c.TLSCert != "" {
+		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
+			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
+		}
+	}
+	return nil
+}
+
+// validateRules is every Validate rule except loading the TLS files. It does no I/O, so the
+// admin config wizard can run it on proposed settings without letting an admin probe the
+// gateway host's file system (CWE-22, CWE-200).
+func (c *Config) validateRules() error {
 	switch {
 	case len(c.AdminKey) < 16:
 		return errors.New("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")
@@ -330,6 +380,8 @@ func (c *Config) Validate() error {
 		return errors.New("cluster count must be 1..16")
 	case c.MaxBodyBytes < 1024:
 		return errors.New("GATEWAY_MAX_BODY_BYTES too small")
+	case c.MaxOutputTokens < 1 || c.MaxOutputTokens > 1000000:
+		return errors.New("GATEWAY_MAX_OUTPUT_TOKENS must be 1..1000000")
 	case (c.TLSCert == "") != (c.TLSKey == ""):
 		return errors.New("TLS_CERT and TLS_KEY must be set together")
 	case c.MaxAttachmentBytes < 1024:
@@ -365,6 +417,9 @@ func (c *Config) Validate() error {
 	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
 		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")
 	}
+	if c.WorkspaceSync && c.NodeListen == "" {
+		return errors.New("GATEWAY_WORKSPACE_SYNC needs GATEWAY_NODE_LISTEN")
+	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {
 			return errors.New("GATEWAY_NODE_ALLOWED_PEERS must list 40-hex-character peer ids")
@@ -375,13 +430,6 @@ func (c *Config) Validate() error {
 	}
 	if err := validRunConfig(c); err != nil {
 		return err
-	}
-	// SECURITY: checked after the switch so that enabling TLS no longer skips the checks above
-	// (previously a passing TLS case ended the switch early).
-	if c.TLSCert != "" {
-		if _, err := tls.LoadX509KeyPair(c.TLSCert, c.TLSKey); err != nil {
-			return fmt.Errorf("cannot load TLS certificate/key pair: %w", err)
-		}
 	}
 	return c.validateRedis()
 }
@@ -455,6 +503,13 @@ func (c *Config) uploadLimitsErr() error {
 	}
 	if c.ExportMaxFiles < 1 || c.ExportMaxFiles > 10000 {
 		return errors.New("GATEWAY_EXPORT_MAX_FILES must be 1..10000")
+	}
+	// Retention is either off (0) or at least an hour, so a typo such as "60" cannot make
+	// every new upload vanish a minute later; ten years at most.
+	for name, v := range map[string]float64{"GATEWAY_FILE_RETENTION_SEC": c.FileRetentionSec, "GATEWAY_ARTIFACT_RETENTION_SEC": c.ArtifactRetentionSec} {
+		if v != 0 && (v < 3600 || v > 315360000 || v != math.Trunc(v)) {
+			return fmt.Errorf("%s must be 0 (keep) or 3600..315360000 whole seconds", name)
+		}
 	}
 	return nil
 }

@@ -275,6 +275,8 @@ type nodeAttach struct {
 	srv       *http.Server
 	// probeSem bounds the toolchain probes in flight gateway-wide (probe.go, CWE-770).
 	probeSem chan struct{}
+	// wsync holds workspace copy grants and state (node_workspace.go).
+	wsync workspaceSyncState
 }
 
 func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
@@ -350,6 +352,8 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = a.events(w, r, ip)
 	case m == "POST" && p == "/v1/node/command_result":
 		e = a.commandResult(w, r, ip)
+	case m == "GET" && strings.HasPrefix(p, "/v1/node/files/"):
+		e = a.fetchFile(w, r, ip) // workspace copies (node_workspace.go)
 	default:
 		e = newErr(404, "not found", "not_found")
 	}

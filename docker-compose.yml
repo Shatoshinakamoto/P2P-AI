@@ -369,6 +369,20 @@ services:
       # SECURITY: a secret; supply it from the environment or a secrets manager, never this file (CWE-798).
       GATEWAY_API_KEY: ${WEB_GATEWAY_API_KEY:-}
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:-}
+      # Per-user gateway keys: with WEB_DATA_KEY set (and the admin key above), the web app issues each user
+      # their own gateway key instead of sharing GATEWAY_API_KEY ("auto"). WEB_GATEWAY_PER_USER_KEYS=true makes
+      # it required (chat refused if it cannot work), false forces the shared key. Production: true.
+      # SECURITY: WEB_DATA_KEY (base64 of 32 random bytes) encrypts stored gateway keys and MFA secrets at rest
+      # (AES-256-GCM, NIST SC-28). A secret: from the environment or a secrets manager, never this file, and
+      # never the same value as any other key. Docs: docs/configuration/web-env.md.
+      GATEWAY_PER_USER_KEYS: ${WEB_GATEWAY_PER_USER_KEYS:-auto}
+      WEB_DATA_KEY: ${WEB_DATA_KEY:-}
+      # SECURITY: true = admin APIs refuse any admin without two-factor authentication (NIST IA-2(1)). Turn on
+      # after the admins have enrolled on the Security page (needs WEB_DATA_KEY). Docs: docs/features/mfa.md.
+      MFA_REQUIRE_ADMIN: ${WEB_MFA_REQUIRE_ADMIN:-false}
+      # Optional public contact for compute suppliers, linked from /support. Only https: or mailto: values are
+      # shown (others are ignored, CWE-79). Not a secret. Docs: docs/features/support-page.md.
+      SUPPORT_CONTACT: ${WEB_SUPPORT_CONTACT:-}
       # Optional one-time bootstrap of the first admin (12+ characters). The app ignores them once an admin
       # exists; unset them after the first start. Registration stays closed (ALLOW_REGISTRATION unset).
       ADMIN_EMAIL: ${WEB_ADMIN_EMAIL:-}
@@ -379,11 +393,21 @@ services:
     # The image already runs as the unprivileged `p2p` user.
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # SECURITY: read-only root filesystem (CIS Docker 5.12, NSA/CISA Kubernetes Hardening Guide): the server
+    # code cannot be modified at run time. The only writable paths are the web_data volume (SQLite) and two
+    # size-capped, noexec tmpfs mounts: /tmp and the Next.js cache directory (.next/cache), which the
+    # standalone server may write to. Docs: docs/configuration/docker-compose.md.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+      - /app/.next/cache:size=256m,noexec,nosuid,nodev,mode=1777
     depends_on:
       gateway:
         condition: service_healthy
+    # Web liveness only (/api/health: process + SQLite). Inference readiness is a separate endpoint
+    # (/api/health/inference) so a gateway or node outage never makes Compose restart a healthy web app.
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok||r.status<500?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 10

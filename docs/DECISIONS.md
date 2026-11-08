@@ -239,3 +239,31 @@ NodeBridge as it stands has gaps the Go gateway does not: no TLS (its README say
 ### Security notes
 
 Option A shrinks the attack surface (NIST SP 800-53 CM-7, SA-8 least functionality and secure design) and keeps one implementation of an authentication boundary (CWE-287/CWE-306 risks are reviewed once). It does not by itself make any gateway compliant with a standard.
+
+## ADR-018 — Keep Node's Built-In `node:sqlite` for the Web App's Single-Node Store
+
+Status: Accepted (2026-11-08). Recorded as an accepted risk in [SECURITY-LOG.md](SECURITY-LOG.md). It was written
+as "ADR-015" and then "ADR-017" on the web branch; both numbers were taken on `main` first (compression and
+NodeBridge), so it is ADR-018.
+
+Context: `p2p-ai-model-network/web/src/lib/db.ts` uses `node:sqlite` (`DatabaseSync`). It was flagged as
+"experimental" when the app ran on Node 22. The runtime image now runs Node 26.13.0 (digest-pinned `node:26-alpine`),
+where the module loads without an experimental warning (checked 2026-11-08 in the web image, SQLite 3.54.0). Upstream
+PR nodejs/node#61262, "sqlite: mark as release candidate", moves it to stability 1.2 (release candidate). The exact
+stability line in the v26 docs was not checked, because nodejs.org blocked the fetch.
+
+Options:
+1. Keep `node:sqlite`. No native addon, no extra supply chain, patched together with Node.
+2. `better-sqlite3`: mature, but a native addon (prebuilt binaries or a compiler toolchain in the image build, one more
+   package to track for CVEs). It gives no feature the app needs.
+3. PostgreSQL (`p2p-ai-model-network/database/schema.sql`): needed only for several web replicas; adds a service to
+   run and secure.
+
+Decision: option 1. Constraints that keep the risk small:
+- All SQL goes through `db.ts` (`all`/`get`/`run` with bound parameters, CWE-89), so a later swap touches one file.
+- The Node major is pinned by the image digest and the CI web job runs the same major (26).
+- Uses only the stable core API (`DatabaseSync`, `prepare`, `exec`); none of the `statement.set*` methods that upstream
+  discussed removing.
+
+Revisit when: a Node release changes the `node:sqlite` API, more than one web instance is needed (then PostgreSQL), or
+SQLite needs encryption at rest beyond the volume (then the store, not the driver, changes).

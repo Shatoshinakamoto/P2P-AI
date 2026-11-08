@@ -6,8 +6,10 @@ import https from "node:https";
 import path from "node:path";
 import { createHash, createHmac } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { defaultConfig, parseClusters, validateConfig, ConfigError, Config } from "../src/config.js";
-import { AuthFailTracker, RateLimiter, TokenBucket, checkEndpoint, compressMessages, filterToolCalls, modelVramGb, signRequest, validateTools } from "../src/core.js";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { configFromEnv, defaultConfig, parseClusters, validateConfig, ConfigError, Config } from "../src/config.js";
+import { AuthFailTracker, KeyStore, RateLimiter, TokenBucket, checkEndpoint, compressMessages, filterToolCalls, meetsTrust, modelVramGb, parseTrust, signRequest, stricterTrust, validateTools } from "../src/core.js";
 import { Gateway } from "../src/server.js";
 import { MAX_ERROR_CODES, Metrics, classifyRoute, formatFloat, statusClass } from "../src/metrics.js";
 
@@ -364,4 +366,156 @@ test("metrics: counts requests, never request data (CWE-200)", async () => {
     assert.ok(out.includes("p2p_gateway_inflight_requests 0\n"));
     for (const leak of [secret, "missing-model", ADMIN, ENROLL, METRICS, String(n.port), "/no/such/path", "n1"]) assert.ok(!out.includes(leak), leak);
   } finally { await done(e); }
+});
+
+// ---------------------------------------------------------------- trust levels (docs/public-network.md section 2)
+const TRUST_ERR = "no_eligible_node";
+async function nodeId(e: Env, name: string): Promise<string> {
+  const s = await call(e, "GET", "/v1/status", ADMIN);
+  return s.json.nodes.find((n: any) => n.name === name).id;
+}
+async function keyWith(e: Env, minTrust?: unknown): Promise<{ status: number; key: string; json: any }> {
+  const r = await call(e, "POST", "/v1/admin/keys", ADMIN, { name: "t", ...(minTrust !== undefined ? { min_trust: minTrust } : {}) });
+  return { status: r.status, key: r.json?.key, json: r.json };
+}
+
+test("trust: level order, allow-list parse, header can only raise", () => {
+  assert.equal(parseTrust("private"), "private"); assert.equal(parseTrust("public"), "public");
+  for (const bad of ["Private", " trusted", "admin", "", null, 1, undefined]) assert.equal(parseTrust(bad), null, String(bad));
+  assert.ok(meetsTrust("private", "trusted")); assert.ok(meetsTrust("trusted", "trusted")); assert.ok(!meetsTrust("public", "trusted"));
+  assert.equal(stricterTrust("trusted", "public"), "trusted"); assert.equal(stricterTrust("trusted", "private"), "private");
+});
+
+test("trust: config refuses private enrollment and unknown levels", () => {
+  const base = { ...defaultConfig(), adminKey: ADMIN };
+  validateConfig({ ...base, nodeTrust: "public", defaultMinTrust: "private" });
+  assert.throws(() => validateConfig({ ...base, nodeTrust: "private" }), ConfigError); // shared token can never mean private
+  assert.throws(() => validateConfig({ ...base, defaultMinTrust: "nobody" as any }), ConfigError);
+  const c = configFromEnv({ GATEWAY_ADMIN_KEY: ADMIN, GATEWAY_NODE_TRUST: "public", GATEWAY_DEFAULT_MIN_TRUST: "private" });
+  assert.equal(c.nodeTrust, "public"); assert.equal(c.defaultMinTrust, "private");
+  assert.equal(configFromEnv({ GATEWAY_ADMIN_KEY: ADMIN }).nodeTrust, "trusted");
+  assert.throws(() => configFromEnv({ GATEWAY_ADMIN_KEY: ADMIN, GATEWAY_NODE_TRUST: "PUBLIC" }), ConfigError);
+});
+
+test("trust: public nodes never serve trusted keys; fail closed with no_eligible_node", async () => {
+  const e = await setup({ nodeTrust: "public" });
+  try {
+    // SECURITY: a node cannot pick its own level; the body field is ignored.
+    const pub = await addNode(e, "pub", 8, { trust: "private" });
+    const st = await call(e, "GET", "/v1/status", ADMIN);
+    assert.equal(st.json.nodes[0].trust, "public"); assert.equal(st.json.gateway.node_trust, "public");
+    assert.equal(st.json.gateway.default_min_trust, "trusted");
+    const k = await keyWith(e); assert.equal(k.json.min_trust, "trusted");
+    const r = await call(e, "POST", "/v1/chat/completions", k.key, chat("secret"));
+    assert.equal(r.status, 503); assert.equal(r.json.error.code, TRUST_ERR); assert.equal(pub.hits, 0);
+    assert.equal(r.headers.get("retry-after"), "2");
+    const o = await call(e, "POST", "/api/chat", k.key, { ...chat("secret"), stream: false });
+    assert.equal(o.status, 503); assert.equal(pub.hits, 0);
+    // The header cannot lower the key's level.
+    assert.equal((await call(e, "POST", "/v1/chat/completions", k.key, chat("x"), { "X-P2P-Trust": "public" })).json.error.code, TRUST_ERR);
+    assert.equal(pub.hits, 0);
+    // A key only lists models it may use.
+    assert.deepEqual((await call(e, "GET", "/v1/models", k.key)).json.data, []);
+    // A key an admin opened to public nodes works and lists the model.
+    const pk = await keyWith(e, "public"); assert.equal(pk.status, 201); assert.equal(pk.json.min_trust, "public");
+    assert.equal((await call(e, "GET", "/v1/models", pk.key)).json.data[0].id, "m");
+    const ok = await call(e, "POST", "/v1/chat/completions", pk.key, chat("hi")); assert.equal(ok.status, 200); assert.equal(pub.hits, 1);
+    const job = await call(e, "GET", "/v1/jobs/" + ok.headers.get("x-p2p-job-id"), pk.key);
+    // The job shows the required level, never which node served it or where it is.
+    assert.equal(job.json.trust, "public"); assert.ok(!("node" in job.json)); assert.ok(!JSON.stringify(job.json).includes(String(pub.port)));
+    // ...but the header still raises it for one request.
+    assert.equal((await call(e, "POST", "/v1/chat/completions", pk.key, chat("x"), { "X-P2P-Trust": "trusted" })).json.error.code, TRUST_ERR);
+    assert.equal(pub.hits, 1);
+    // An unknown header value is refused, not ignored.
+    const bad = await call(e, "POST", "/v1/chat/completions", pk.key, chat("x"), { "X-P2P-Trust": "Private" });
+    assert.equal(bad.status, 400); assert.equal(pub.hits, 1);
+    // Unknown models are still no_capacity, not a trust error.
+    assert.equal((await call(e, "POST", "/v1/chat/completions", k.key, { ...chat("x"), model: "nope:405b" })).json.error.code, "no_capacity");
+    // min_trust is allow-listed.
+    for (const v of ["admin", "", 3, "Public"]) assert.equal((await keyWith(e, v)).status, 400, String(v));
+  } finally { await done(e); }
+});
+
+test("trust: only an admin raises a node; re-registration resets it", async () => {
+  const e = await setup({ nodeTrust: "public" });
+  try {
+    const n = await addNode(e, "contrib", 8); const id = await nodeId(e, "contrib");
+    const k = await keyWith(e);
+    const u = await userKey(e);
+    assert.equal((await call(e, "POST", `/v1/admin/nodes/${id}/trust`, u, { trust: "trusted" })).status, 403);
+    assert.equal((await call(e, "POST", `/v1/admin/nodes/${id}/trust`, null, { trust: "trusted" })).status, 401);
+    assert.equal((await call(e, "POST", `/v1/admin/nodes/${id}/trust`, ADMIN, { trust: "root" })).status, 400);
+    assert.equal((await call(e, "POST", "/v1/admin/nodes/nope/trust", ADMIN, { trust: "trusted" })).status, 404);
+    const r = await call(e, "POST", `/v1/admin/nodes/${id}/trust`, ADMIN, { trust: "trusted" });
+    assert.equal(r.status, 200); assert.deepEqual(r.json, { id, name: "contrib", trust: "trusted" });
+    assert.equal((await call(e, "POST", "/v1/chat/completions", k.key, chat("hi"))).status, 200); assert.equal(n.hits, 1);
+    assert.equal((await call(e, "POST", "/v1/chat/completions", k.key, chat("hi"), { "X-P2P-Trust": "private" })).json.error.code, TRUST_ERR);
+    // Lowering works at once.
+    await call(e, "POST", `/v1/admin/nodes/${id}/trust`, ADMIN, { trust: "public" });
+    assert.equal((await call(e, "POST", "/v1/chat/completions", k.key, chat("hi"))).json.error.code, TRUST_ERR); assert.equal(n.hits, 1);
+    // A node that re-registers under the same name starts again at GATEWAY_NODE_TRUST.
+    await call(e, "POST", `/v1/admin/nodes/${id}/trust`, ADMIN, { trust: "trusted" });
+    await call(e, "POST", "/v1/nodes/register", ENROLL, { name: "contrib", kind: "gpu", vram_gb: 8, endpoint: `http://127.0.0.1:${n.port}`, models: ["m"] });
+    const st = await call(e, "GET", "/v1/status", ADMIN);
+    assert.equal(st.json.nodes.length, 1); assert.equal(st.json.nodes[0].trust, "public");
+  } finally { await done(e); }
+});
+
+test("trust: the static GATEWAY_OLLAMA_URL node is private", async () => {
+  const local = new MockNode(); const ep = await local.start();
+  const e = await setup({ ollamaUrl: ep }); e.nodes.push(local);
+  try {
+    const other = await addNode(e, "contrib", 80);
+    const st = await call(e, "GET", "/v1/status", ADMIN);
+    assert.equal(st.json.nodes.find((n: any) => n.name === "local-ollama").trust, "private");
+    assert.equal(st.json.nodes.find((n: any) => n.name === "contrib").trust, "trusted");
+    const pk = await keyWith(e, "private"); const before = local.hits;
+    for (let i = 0; i < 3; i++) assert.equal((await call(e, "POST", "/v1/chat/completions", pk.key, chat("hi"))).status, 200);
+    assert.equal(local.hits - before, 3); assert.equal(other.hits, 0);
+    const k = await keyWith(e);
+    assert.equal((await call(e, "POST", "/v1/chat/completions", k.key, chat("hi"), { "X-P2P-Trust": "private" })).status, 200);
+    assert.equal(other.hits, 0);
+  } finally { await done(e); }
+});
+
+test("trust: tiered drafts and failover stay at the required level", async () => {
+  const e = await setup({ routingMode: "tiered", nodeTrust: "public" });
+  try {
+    const low = await addNode(e, "low", 4); const mid = await addNode(e, "mid", 20); const top = await addNode(e, "top", 80);
+    await call(e, "POST", `/v1/admin/nodes/${await nodeId(e, "mid")}/trust`, ADMIN, { trust: "trusted" });
+    await call(e, "POST", `/v1/admin/nodes/${await nodeId(e, "top")}/trust`, ADMIN, { trust: "trusted" });
+    const k = await keyWith(e);
+    assert.equal((await call(e, "POST", "/v1/chat/completions", k.key, chat("secret question"))).status, 200);
+    assert.equal(low.hits, 0); assert.equal(mid.hits, 1); assert.equal(top.hits, 1); // public node saw nothing
+    // Failover never escalates to a public node.
+    mid.fail = true; top.fail = true;
+    assert.equal((await call(e, "POST", "/v1/chat/completions", k.key, chat("secret"), { "X-P2P-Mode": "climb" })).status, 502);
+    assert.equal(low.hits, 0);
+  } finally { await done(e); }
+});
+
+test("trust: distributed cluster honours the level", async () => {
+  const e = await setup({ nodeTrust: "public", distributedModels: ["dist:405b"] });
+  try {
+    const d = await addNode(e, "dist", 0, { kind: "distributed", models: ["dist:405b"] }); const k = await keyWith(e);
+    const r = await call(e, "POST", "/v1/chat/completions", k.key, { ...chat("hi"), model: "dist:405b" });
+    assert.equal(r.status, 503); assert.equal(r.json.error.code, TRUST_ERR); assert.equal(d.hits, 0);
+  } finally { await done(e); }
+});
+
+test("trust: min_trust persists; keys saved before trust levels get the default", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "p2p-trust-")); const file = path.join(dir, "state.json");
+  try {
+    const a = new KeyStore(ADMIN, 100, file, "trusted");
+    const [k] = a.create("p", "user", null, null, "public"); a.save();
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).keys[0].minTrust, "public");
+    assert.equal(new KeyStore(ADMIN, 100, file, "private").keys.get(k.id)!.minTrust, "public");
+    // An old file (no minTrust) and a hand-edited bad value both get the operator's default, never public.
+    const d = JSON.parse(readFileSync(file, "utf8"));
+    d.keys = [{ ...d.keys[0], minTrust: undefined }, { ...d.keys[0], id: "kbad", hash: "00", minTrust: "everyone" }];
+    writeFileSync(file, JSON.stringify(d));
+    const b = new KeyStore(ADMIN, 100, file, "private");
+    assert.equal(b.keys.get(k.id)!.minTrust, "private"); assert.equal(b.keys.get("kbad")!.minTrust, "private");
+    assert.equal(b.keys.get("admin-root")!.minTrust, "private");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

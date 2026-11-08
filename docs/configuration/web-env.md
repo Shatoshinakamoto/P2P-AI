@@ -1,0 +1,71 @@
+# Web app environment (`p2p-ai-model-network/web`)
+
+## Location, format and precedence
+The web app is configured only through environment variables (12-factor). They are read in
+`web/src/lib/config.ts` (and `src/lib/secretbox.ts` for the data key) once, when the server process starts.
+To apply a change, restart the process or recreate the container.
+
+Sources, highest precedence first:
+1. The process environment (Compose `environment:`, Kubernetes `env`/`envFrom`, systemd `Environment=`).
+2. For `next dev` / `next start` only: `.env.local`, `.env.production` / `.env.development`, `.env` in the web
+   folder (Next.js rules). The container image never contains `.env*` files (`.dockerignore`).
+
+Template: [`web/.env.example`](../../p2p-ai-model-network/web/.env.example) with safe placeholder values.
+In the root `docker-compose.yml` some variables are renamed with a `WEB_` prefix (see the last column).
+
+## Keys
+| Name | Type | Default | Allowed values | Required | Description | Security impact / recommended value | Compose name |
+|---|---|---|---|---|---|---|---|
+| `NODE_ENV` | string | set by Next.js | `production`, `development` | no | Production mode. | `production` in any deployment: secure cookies by default, no dev CSP relaxations. | `NODE_ENV` |
+| `DB_PATH` | path | `./data/p2p.sqlite` | file path, `:memory:` | no | SQLite database file (users, sessions, keys, usage, sealed secrets). | Put it on a private volume (`/data`); back it up encrypted. Holds password hashes and sealed secrets. | `DB_PATH` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | string, **secret** | empty | email; password 12+ chars, placeholders rejected | no | One-time bootstrap of the first admin, only when no admin exists. | Remove after first start (CWE-798). | `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` |
+| `ALLOW_REGISTRATION` | bool | `false` | exactly `true` enables | no | Open self-registration. | Keep `false` unless you want public sign-up (deny by default, ASVS V4.1). | not passed |
+| `TRUST_PROXY` | bool | `false` | `true`/`false` | no | Use `X-Forwarded-For` for client IPs (rate limits). | `true` only behind a reverse proxy that overwrites the header; otherwise clients can spoof IPs (CWE-348). | not passed |
+| `COOKIE_SECURE` | bool | `true` in production | `true`/`false` | no | `Secure` flag on session cookies. | Keep `true` (ASVS V3.4.1). `false` only for plain-HTTP local tests. | not passed |
+| `SESSION_TTL_SEC` | int > 0 | `604800` (7 days) | seconds | no | Session lifetime. | Shorter is safer. NIST SP 800-63B sets a maximum reauthentication interval for AAL2 sessions (12 h in revision 3); 7 days is longer, so set 43200 or less for AAL2 use. | not passed |
+| `MAX_BODY_BYTES` | int > 0 | `1000000` | bytes | no | Largest accepted JSON body. | Bounds memory use per request (CWE-400). | not passed |
+| `ENGINE_MODE` | enum | `auto` | `auto`, `simulated`, `ollama` | no | Built-in mode engine. | Irrelevant in gateway mode. | not passed |
+| `OLLAMA_URL` | URL | empty | operator URL | no | Built-in mode Ollama. | Operator-set only (no SSRF). Not set in Compose: the web cannot reach any Ollama. | not passed |
+| `SIM_SPEED` | number > 0 | `1` | | no | Simulated engine speed (tests). | none | not passed |
+| `SIMULATED_PEERS` | bool | `true` | `false` disables | no | Demo peers in built-in mode. | Set `false` in production built-in mode. | not passed |
+| `GATEWAY_URL` | URL | empty | operator URL | no | Gateway mode when set. | Operator-set only (no SSRF, CWE-918). Use `https://` off-host. | fixed `http://gateway:8080` |
+| `GATEWAY_ADMIN_KEY` | **secret** | empty | gateway admin key | for per-user keys | Admin status/usage views; issues per-user gateway keys. | Server-side only, never sent to browsers. From a secrets manager. | `GATEWAY_ADMIN_KEY` |
+| `GATEWAY_API_KEY` | **secret** | empty | gateway `user` key | no | Shared service key: chat when per-user keys are off; model list. | Not needed with per-user keys (the admin key covers read-only calls). | `WEB_GATEWAY_API_KEY` |
+| `GATEWAY_ROUTING_MODE` | enum | empty | `""`, `climb`, `tiered` | no | Sent as `X-P2P-Mode`. | none | not passed |
+| `GATEWAY_PER_USER_KEYS` | enum | `auto` | `auto`, `true`, `false`; anything else = `true` | no | Per-user gateway keys ([features/per-user-gateway-keys.md](../features/per-user-gateway-keys.md)). | **`true` in production** (fail closed). `false` shares one key across all users. | `WEB_GATEWAY_PER_USER_KEYS` |
+| `WEB_DATA_KEY` | **secret** | empty | base64 or base64url of exactly 32 random bytes; all-same bytes rejected | for per-user keys and MFA | Encrypts stored secrets (gateway keys, MFA seeds) with AES-256-GCM. | From a secrets manager; unique to this deployment; never committed. Changing it re-issues gateway keys. | `WEB_DATA_KEY` |
+| `WEB_DATA_KEY_FILE` | path | empty | readable file with the key text | no | Same as `WEB_DATA_KEY`, read from a file (wins if both are set). | **Preferred**: a Docker/Kubernetes secret file, so the key is not in the process environment (`/proc/*/environ`, `docker inspect`). | not passed (mount a secret and set it) |
+| `MFA_REQUIRE_ADMIN` | bool | `false` | exactly `true` enables | no | Admin-only APIs refuse admins without MFA ([features/mfa.md](../features/mfa.md)). | **`true` in production** once the admins have enrolled (NIST IA-2(1)). | `WEB_MFA_REQUIRE_ADMIN` |
+| `MFA_TOTP_ALGORITHM` | enum | `SHA1` | `SHA1`, `SHA256` | no | HMAC for new TOTP enrollments. | `SHA1` for app compatibility (HMAC-SHA-1 is still approved for HMAC, SP 800-131A); `SHA256` only if all users' apps support it. | not passed |
+| `PASSWORD_HASH` | enum | `argon2id` (Node >= 24.7), else `scrypt` | `argon2id`, `scrypt`, `pbkdf2` | no | Scheme for new password hashes; old hashes are upgraded at sign-in ([features/password-hashing.md](../features/password-hashing.md)). | `argon2id`; `pbkdf2` (PBKDF2-HMAC-SHA256, 600 000 iterations) on FIPS 140-3 systems. | not passed |
+| `SUPPORT_CONTACT` | URL | empty | `https:` or `mailto:`, at most 300 characters; anything else is ignored | no | Operator contact linked from the public `/support` page ([features/support-page.md](../features/support-page.md)). | Not a secret; it is public. The scheme allow-list keeps `javascript:` and similar out of the link (CWE-79). Use a role address, not a person's private email. | `WEB_SUPPORT_CONTACT` |
+| `NEXT_OUTPUT_STANDALONE` | `1` | unset | `1` | build time only | Emit `.next/standalone` (the Dockerfile sets it). | Smaller runtime with no dev dependencies (CIS Docker 4.3). | n/a |
+| `PORT`, `HOSTNAME` | | `3000`, `0.0.0.0` in the image | | no | Listen address of the standalone server. | Inside the container only; Compose publishes nothing for web except via ingress. | n/a |
+
+Values that must come from a secrets manager or the environment and never from a committed file:
+`ADMIN_PASSWORD`, `GATEWAY_ADMIN_KEY`, `GATEWAY_API_KEY`, `WEB_DATA_KEY` (or the file behind `WEB_DATA_KEY_FILE`).
+
+## Annotated example (placeholders only)
+```bash
+NODE_ENV=production
+DB_PATH=/data/p2p.db
+# Gateway mode
+GATEWAY_URL=https://gateway.internal.example:8443
+GATEWAY_ADMIN_KEY=<from secrets manager>
+GATEWAY_PER_USER_KEYS=true            # every user gets their own gateway key; refuse chat otherwise
+MFA_REQUIRE_ADMIN=true                # after the admins have turned on two-factor authentication
+SUPPORT_CONTACT=mailto:operators@example.org   # public, shown on /support
+WEB_DATA_KEY_FILE=/run/secrets/web_data_key   # file holds `openssl rand -base64 32` output
+# Sessions and proxy
+COOKIE_SECURE=true
+SESSION_TTL_SEC=43200                 # 12 h
+TRUST_PROXY=true                      # only because an HTTPS reverse proxy overwrites X-Forwarded-For
+ALLOW_REGISTRATION=false
+# First start only, then remove:
+# ADMIN_EMAIL=ops@example.org
+# ADMIN_PASSWORD=<from secrets manager, 12+ chars>
+```
+
+## Reloading
+Restart the process (`docker compose up -d --no-deps web` after changing the environment). No key is
+re-read at run time except the data key, which is cached while the environment values are unchanged.

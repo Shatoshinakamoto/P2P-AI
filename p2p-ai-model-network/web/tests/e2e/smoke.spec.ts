@@ -1,4 +1,5 @@
 import { test, expect, request as pwRequest, type APIRequestContext } from "@playwright/test";
+import { base32Decode, totp } from "../../src/lib/totp";
 
 const BASE = "http://127.0.0.1:3111";
 const ADMIN = { email: "admin@e2e.test", password: "e2e-admin-password-123" };
@@ -23,8 +24,44 @@ test.describe("security & access control", () => {
     expect(h["x-powered-by"]).toBeUndefined();
   });
 
+  test("pages get a fresh nonce CSP without unsafe-inline scripts; APIs get deny-all", async ({ request, page }) => {
+    // SECURITY regression test for the nonce CSP (CWE-79): see docs/features/content-security-policy.md.
+    const scriptSrc = (csp: string) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("script-src ")) ?? "";
+    const a = (await request.get("/login")).headers()["content-security-policy"];
+    const b = (await request.get("/login")).headers()["content-security-policy"];
+    expect(scriptSrc(a)).toMatch(/'nonce-[A-Za-z0-9+/]{22}==' 'strict-dynamic'/);
+    expect(scriptSrc(a)).not.toContain("unsafe-inline");
+    expect(scriptSrc(a)).not.toContain("unsafe-eval");
+    expect(a).not.toBe(b); // a new nonce per request
+    expect((await request.get("/api/health")).headers()["content-security-policy"]).toContain("default-src 'none'");
+    // A client cannot choose its own nonce: a spoofed request header is overwritten.
+    const spoofed = (await request.get("/login", { headers: { "content-security-policy": "script-src 'unsafe-inline'", "x-nonce": "AAAAAAAAAAAAAAAAAAAAAA==" } })).headers()["content-security-policy"];
+    expect(spoofed).not.toContain("AAAAAAAAAAAAAAAAAAAAAA==");
+    // The page still works under the policy, and an injected inline event handler (classic XSS payload) is blocked.
+    const violations: string[] = [];
+    page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+    await page.goto("/login");
+    await expect(page.locator("input[type=email]")).toBeVisible();
+    expect(violations).toEqual([]);
+    const ran = await page.evaluate(async () => {
+      (window as unknown as { __xss: number }).__xss = 0;
+      const d = document.createElement("div");
+      d.innerHTML = '<img src="x" onerror="window.__xss=1">';
+      document.body.appendChild(d);
+      await new Promise((r) => setTimeout(r, 300));
+      return (window as unknown as { __xss: number }).__xss;
+    });
+    expect(ran).toBe(0);
+  });
+
   test("anonymous API access is rejected; health is public", async ({ request }) => {
     expect((await request.get("/api/health")).status()).toBe(200);
+    // Inference readiness is its own endpoint and discloses verdicts only (no hosts, keys or node names).
+    const inf = await request.get("/api/health/inference");
+    expect(inf.status()).toBe(200);
+    const body = await inf.json();
+    expect(body).toMatchObject({ status: "ready", mode: "built-in", checks: { peers: "ok", models: "ok", engine: "ok" } });
+    expect(JSON.stringify(body)).not.toMatch(/https?:|127\.0\.0\.1|key/i);
     expect((await request.get("/api/projects")).status()).toBe(401);
     expect((await request.post("/api/v1/chat/completions", { data: {} })).status()).toBe(401);
   });
@@ -114,6 +151,19 @@ test.describe("compatible APIs, tools and caps", () => {
     const tj = await t.json();
     expect(tj.choices[0].finish_reason).toBe("tool_calls");
     expect(tj.choices[0].message.tool_calls[0].function.name).toBe("get_weather");
+
+    // X-P2P-Project applies one of the caller's own projects (R-030). Same user and key as above: registration and
+    // sign-in share one per-IP rate limit, so the suite should not add accounts.
+    const p = await u.ctx.post("/api/projects", { data: { name: "API project", instructions: "Answer in one word." }, headers: u.h });
+    expect(p.status()).toBe(201);
+    const { id } = await p.json();
+    const withProject = await anon.post("/api/v1/chat/completions", { data: { model, messages: [{ role: "user", content: "hi" }] }, headers: { "X-P2P-Project": id } });
+    expect(withProject.status(), await withProject.text()).toBe(200);
+    // SECURITY: an id that is not one of the caller's projects is refused (BOLA, CWE-639); a malformed one is 400.
+    const unknown = await anon.post("/api/v1/chat/completions", { data: { model, messages: [{ role: "user", content: "hi" }] }, headers: { "X-P2P-Project": crypto.randomUUID() } });
+    expect(unknown.status()).toBe(404);
+    const bad = await anon.post("/api/chat", { data: { model, stream: false, p2p_project: "not-a-uuid", messages: [{ role: "user", content: "hi" }] } });
+    expect(bad.status()).toBe(400);
   });
 
   test("Ollama-compatible endpoints work", async () => {
@@ -154,22 +204,108 @@ test.describe("browser UI", () => {
     await page.getByLabel("Email").fill(`b${uniq()}@e2e.test`);
     await page.getByLabel("Password").fill("browser-password-123");
     await page.getByRole("button", { name: "Register" }).click();
+    // A new account starts on Getting started (R-031) with nothing done yet.
+    await expect(page).toHaveURL(/\/app\/welcome$/);
+    await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
+    await expect(page.getByTestId("onboarding-progress")).toHaveText("0 of 4 done");
+    await expect(page.getByTestId("step-chat")).toHaveAttribute("data-done", "false");
+    await expect(page.getByTestId("admin-steps")).toHaveCount(0);
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: "Join the network" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Peers & models" })).toHaveCount(0);
+    await nav.getByRole("link", { name: "Chat", exact: true }).click();
     await expect(page).toHaveURL(/\/app$/);
-    await expect(page.getByRole("link", { name: "Join the network" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Peers & models" })).toHaveCount(0);
 
     await page.getByLabel("Message").fill("Hello network");
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByTestId("msg-assistant").last()).not.toHaveText(/^…?$/, { timeout: 30_000 });
     await expect(page.getByText(/tokens ·/)).toBeVisible({ timeout: 30_000 });
 
-    await page.getByRole("link", { name: "Join the network" }).click();
+    // The first chat now shows as done.
+    await nav.getByRole("link", { name: "Getting started" }).click();
+    await expect(page.getByTestId("step-chat")).toHaveAttribute("data-done", "true");
+    await expect(page.getByTestId("onboarding-progress")).toHaveText("1 of 4 done");
+
+    // Projects: the card shows the API header, and "Open chat" opens the chat with the project selected (R-030).
+    await nav.getByRole("link", { name: "Projects" }).click();
+    await page.getByRole("button", { name: "New project" }).click();
+    await page.getByLabel("Name").fill("Pirates");
+    await page.getByLabel("Instructions").fill("Answer like a pirate.");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("project-header")).toContainText("X-P2P-Project: ");
+    await page.getByRole("button", { name: "Open chat" }).click();
+    await expect(page).toHaveURL(/\/app\?project=[0-9a-f-]{36}$/);
+    await expect(page.getByLabel("Project")).toHaveValue(/^[0-9a-f-]{36}$/);
+    await expect(page.getByLabel("Project").locator("option:checked")).toHaveText("Pirates");
+
+    await nav.getByRole("link", { name: "Join the network" }).click();
     await page.getByLabel("Machine name").fill("My PC");
     await page.getByRole("button", { name: "Get command" }).click();
     await expect(page.getByTestId("enroll-result")).toContainText("peer-agent");
 
     await page.goto("/app/admin");
     await expect(page).toHaveURL(/\/app$/);
+  });
+
+  test("two-factor authentication: enroll on the Security page, then sign in with a code", async ({ page }) => {
+    // SECURITY regression test for MFA (docs/features/mfa.md): the password alone is not enough afterwards.
+    const violations: string[] = [];
+    page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+    const email = `m${uniq()}@e2e.test`;
+    const password = "mfa-browser-password-123";
+    await page.goto("/login");
+    await page.getByRole("button", { name: /Create an account/ }).click();
+    await page.getByLabel("Name").fill("MFA User");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect(page).toHaveURL(/\/app\/welcome$/);
+
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Security" }).click();
+    await page.getByLabel("Your password").fill(password);
+    await page.getByRole("button", { name: "Set up" }).click();
+    const secret = base32Decode((await page.getByTestId("mfa-secret").innerText()).replace(/\s/g, ""));
+    await page.getByLabel("6-digit code from the app").fill(totp(secret));
+    await page.getByRole("button", { name: "Turn on" }).click();
+    await expect(page.getByTestId("recovery-codes")).toBeVisible();
+    const recovery = (await page.getByTestId("recovery-codes").locator("li").allInnerTexts())[0];
+    expect(recovery).toMatch(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/);
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
+    await page.goto("/app"); // no session yet: still sent to sign-in
+    await expect(page).toHaveURL(/\/login/);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByLabel("Code").fill(recovery); // the enrollment code's time step is used, so use a recovery code
+    await page.getByRole("button", { name: "Verify" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("link", { name: "Security" })).toBeVisible();
+    expect(violations).toEqual([]);
+  });
+
+  test("support page is public, lists hardware and parts, shows no live network data (R-036)", async ({ page, request }) => {
+    const violations: string[] = [];
+    page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+    const r = await request.get("/support");
+    expect(r.status()).toBe(200);
+    expect(r.headers()["content-security-policy"]).toMatch(/script-src[^;]*'nonce-/);
+    await page.goto("/");
+    await page.getByRole("link", { name: "Support the network" }).first().click();
+    await expect(page).toHaveURL(/\/support$/);
+    await expect(page.getByRole("heading", { name: "Support the network", level: 1 })).toBeVisible();
+    await expect(page.getByTestId("support-clusters").locator("h3")).toHaveCount(4);
+    await expect(page.getByTestId("support-parts").locator("li")).toHaveCount(5);
+    await expect(page.getByTestId("join-steps-builtin")).toBeVisible(); // this test server runs in built-in mode
+    // SECURITY: no peer names, counts or users for an anonymous visitor (CWE-200).
+    const text = await page.locator("main").innerText();
+    expect(text).not.toMatch(/online|apex-a100|@e2e\.test/i);
+    expect(violations).toEqual([]);
   });
 
   test("admin sees clusters, peers and users", async ({ page }) => {
@@ -185,5 +321,8 @@ test.describe("browser UI", () => {
     await expect(page.getByText("Model slots (").first()).toBeVisible();
     await page.getByRole("link", { name: "Users & caps" }).click();
     await expect(page.getByRole("heading", { name: "Users & caps" })).toBeVisible();
+    // Admins also get the operator checklist on Getting started (R-031).
+    await page.getByRole("link", { name: "Getting started" }).click();
+    await expect(page.getByTestId("admin-steps").locator("li")).toHaveCount(5);
   });
 });

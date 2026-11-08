@@ -24,7 +24,7 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 | R-006 | CPU-only peers | A/B | 🟡 | Nodes report CPU-only hardware and run Ollama on CPU (`hardware.*`, T-ND). No dedicated CPU inference backend. Windows CPU utilization reads 0 in Go/Rust/C++ nodes. |
 | R-007 | 4th cluster: one model distributed across many GPUs/CPUs | A | 🟡 | C++ `smoke_two_stage` (real two-stage sharding in-process) and Python interop pass (T-RT 4/4). Gateways route to a "distributed" cluster (E2E-T) but **sharded inference is not bridged**: the live path uses Ollama, not shards. No llama.cpp forward; never run on 2 machines. |
 | R-008 | Ollama fork with virtual-GPU adapter | — | ⛔ | ADR-014 (wrap first). [universal-architecture.md](universal-architecture.md). |
-| R-009 | Fallback: p2p Ollama models behind gateway | B | ✅ | `/api/chat`, `/api/generate`, `/api/tags`, `/api/version`, NDJSON stream and non-stream in all 4 gateways; E2E-M/E2E-T. Not implemented: `/api/show`, `/api/pull`, `/api/embed*`, `/api/ps`. |
+| R-009 | Fallback: p2p Ollama models behind gateway | B | ✅ | `/api/chat`, `/api/generate`, `/api/tags`, `/api/version`, NDJSON stream and non-stream in all 4 gateways; E2E-M/E2E-T. Go and Python gateways also: `/api/show`, `/api/ps`, `/api/embed`, `/api/embeddings`, admin `/api/pull` (2026-11-08, unit tests in Go `api_routes_test.go` and Python `tests/test_api_routes.py`; [features/gateway-api-routes.md](features/gateway-api-routes.md)). Not in TypeScript/Rust. |
 | R-010 | HTTPS endpoint proving the real gateway (TLS pin) | B/A | 🟡 | Go/Python/TS/Rust nodes can talk https to a gateway; pin/CA-file support in Go/Rust/TS/Python nodes ([P2P-AI-Nodes/README.md](../P2P-AI-Nodes/README.md): Python/Go/TS yes; Rust no mTLS/CA/pin; C++ yes on OpenSSL builds, tested against a local TLS gateway in `tests/tls.cpp`). No recorded run against a TLS gateway. |
 | R-011 | Prompt + attached files split across models | B/W | 🟡 | Web attachments (`web/src/components`, `engine.ts`); gateways take chat messages only. No file-splitting path in gateways. |
 | R-012 | Lower-cluster output compacted, re-checked vs original prompt | B | 🟡 | Tiered synthesis with compressed context and untrusted-notes framing in all gateways (SPEC §4); E2E-T. No automated quality check against the original prompt beyond synthesis; C++ `prompt_verifier.cpp` not wired to the gateways. |
@@ -39,7 +39,7 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 
 | ID | Requirement | Owner | Status | Evidence / gap |
 |---|---|---|---|---|
-| R-020 | Open-source (OpenAI-style) and Ollama API surfaces | B | ✅ | `/v1/chat/completions` (+SSE, usage), `/v1/models`, Ollama endpoints in all 4 gateways ([SPEC.md](../P2P-AI-Gateways/SPEC.md) §3); E2E-M. Not covered: `/v1/embeddings`, `/v1/completions`. |
+| R-020 | Open-source (OpenAI-style) and Ollama API surfaces | B | ✅ | `/v1/chat/completions` (+SSE, usage), `/v1/models`, Ollama endpoints in all 4 gateways ([SPEC.md](../P2P-AI-Gateways/SPEC.md) §3); E2E-M. Go and Python gateways also: `/v1/completions`, `/v1/embeddings`, live per-key `/v1/models`, bounded generation options (2026-11-08, unit tests). Not in TypeScript/Rust. |
 | R-021 | Structured messages, tool definitions, tool calls/results (client-executed first) | B | ✅ | Gateways accept `tools`, return `tool_calls` and accept `role:tool` results; undeclared tool calls dropped (SPEC §7; Go `server.go:1201`, Python `server.py:628`). E2E tool-call round-trip in E2E-M. |
 | R-022 | Contributor peers never execute arbitrary tools | A/B | ✅ | Node `policy.*` digest/allow-list + Ed25519-signed commands; same vectors in 5 languages (T-ND). |
 | R-023 | Later: separately secured gateway tool executor | B | 📄 | Design only. |
@@ -49,13 +49,13 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 
 | ID | Requirement | Owner | Status | Evidence / gap |
 |---|---|---|---|---|
-| R-030 | ChatGPT/Claude-style chat with projects | W | 🟡 | `web/src/app/api/{chat,conversations,projects}`; Playwright 3/3 (E2E-T `-Web`). No per-project instructions field. |
-| R-031 | Regular users see prompt, projects, how to join | W | 🟡 | `api/join`, peers pages. No guided onboarding page. |
+| R-030 | ChatGPT/Claude-style chat with projects | W | ✅ | `web/src/app/api/{chat,conversations,projects}`; per-project instructions, temperature and output length in the web chat and, since 2026-11-08, on the OpenAI/Ollama APIs via `X-P2P-Project` ([features/project-instructions.md](features/project-instructions.md)); `tests/unit/projects-onboarding.test.ts`, Playwright smoke (2026-11-08). |
+| R-031 | Regular users see prompt, projects, how to join | W | ✅ | `api/join`, peers pages, and the guided Getting started page `/app/welcome` with `GET /api/onboarding` ([features/onboarding.md](features/onboarding.md)); unit and Playwright tests (2026-11-08). |
 | R-032 | Admin unrestricted, users restricted | W/B | ✅ | Roles from DB (`lib/auth.ts`, no email-substring rule); admin unrestricted, users capped. Gateways: admin keys unrestricted, 401/403 checks in E2E-M. Gap: web gateway mode uses a single `web-service` key. |
 | R-033 | Configurable caps using LLM token metrics | W/B | ✅ | Monthly token cap → 429 and daily request cap (`web/src/lib/usage.ts:39-42`); gateway metering + monthly cap → 429 in E2E-M; `/v1/usage`. Token counts come from the node/Ollama counters. |
 | R-034 | Rate limit / flood protection | B/W | ✅ | Per-key rate limit → 429 (E2E-M); per-IP limits, lockout, SSRF guard in gateway core; web `lib/ratelimit.ts` (429 + concurrency cap). Limits are in-memory, single process. |
 | R-035 | API keys | B/W | ✅ | Hash-only keys in gateways (`/v1/admin/keys`), web `api/api-keys`; E2E-M. |
-| R-036 | Demo-site-style project listing / how to support network | W/D | 🟡 | Unverified (demo unreadable); see [tutorials.md](tutorials.md). |
+| R-036 | Demo-site-style project listing / how to support network | W/D | 🟡 | Public `/support` page: hardware per cluster, how to join, contributor protections, the project's parts ([features/support-page.md](features/support-page.md)); Playwright (2026-11-08). Still 🟡 only because the reference demo could not be read, so likeness to it is unverified. |
 
 ## 4. Compression
 

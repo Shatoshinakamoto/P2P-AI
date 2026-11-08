@@ -1,5 +1,5 @@
 // Configuration (SPEC.md section 1). SECURITY: fail closed on weak/missing secrets (CWE-798).
-import { safeEqual } from "./core.js";
+import { Trust, parseTrust, safeEqual } from "./core.js";
 
 export class ConfigError extends Error {}
 
@@ -13,6 +13,10 @@ export interface Config {
   tlsCert: string; tlsKey: string; allowInsecureHttp: boolean;
   /** Bearer token for GET /metrics (secret, from a secrets manager). Empty: the endpoint does not exist (404). */
   metricsToken: string;
+  /** GATEWAY_NODE_TRUST: level of every node that enrolls with the shared token (trusted or public, never private). */
+  nodeTrust: Trust;
+  /** GATEWAY_DEFAULT_MIN_TRUST: the lowest node level a key may use when its admin did not set min_trust. */
+  defaultMinTrust: Trust;
 }
 
 export function parseClusters(spec: string, apex?: number): [string, number][] {
@@ -41,6 +45,7 @@ export function defaultConfig(): Config {
     maxConcurrentGlobal: 256, authFailLimit: 10, defaultMonthlyTokens: 1000000, heartbeatTimeoutSec: 30,
     rebalanceIntervalSec: 15, nodeTimeoutSec: 300, compressMinBytes: 1024, contextBudgetTokens: 32768,
     allowPrivateNodes: true, modelVramGb: {}, stateFile: "", tlsCert: "", tlsKey: "", allowInsecureHttp: false, metricsToken: "",
+    nodeTrust: "trusted", defaultMinTrust: "trusted",
   };
 }
 
@@ -71,6 +76,8 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     modelVramGb: mv, stateFile: g("STATE_FILE"), tlsCert: g("TLS_CERT"), tlsKey: g("TLS_KEY"),
     allowInsecureHttp: ["1", "true", "yes", "on"].includes(g("ALLOW_INSECURE_HTTP", "false").toLowerCase()),
     metricsToken: g("METRICS_TOKEN"),
+    // Parsed by validateConfig; an unknown value stays as typed so the error names it (fail closed, CWE-20).
+    nodeTrust: g("NODE_TRUST", "trusted") as Trust, defaultMinTrust: g("DEFAULT_MIN_TRUST", "trusted") as Trust,
   };
   validateConfig(c);
   return c;
@@ -86,6 +93,10 @@ export function validateConfig(c: Config): void {
     throw new ConfigError("GATEWAY_METRICS_TOKEN must differ from GATEWAY_ADMIN_KEY and GATEWAY_ENROLL_TOKEN");
   }
   if (c.routingMode !== "climb" && c.routingMode !== "tiered") throw new ConfigError("GATEWAY_ROUTING_MODE must be climb or tiered");
+  // SECURITY: anyone holding the shared enrollment token would get this level, so it can never be private; an admin
+  // raises single nodes instead (docs/public-network.md 2.2, CWE-807, NIST AC-6).
+  if (c.nodeTrust !== "trusted" && c.nodeTrust !== "public") throw new ConfigError("GATEWAY_NODE_TRUST must be trusted or public");
+  if (!parseTrust(c.defaultMinTrust)) throw new ConfigError("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public");
   if (c.clusters.length < 1 || c.clusters.length > 16) throw new ConfigError("cluster count must be 1..16");
   if (c.maxBodyBytes < 1024) throw new ConfigError("GATEWAY_MAX_BODY_BYTES too small");
   if (!!c.tlsCert !== !!c.tlsKey) throw new ConfigError("TLS_CERT and TLS_KEY must be set together");

@@ -3,7 +3,10 @@
 // per-key caps, rate limits and routing (3 tiers + distributed cluster), and meters the real node usage.
 // SECURITY: bearer keys from env only (CWE-798); bounded timeouts; upstream error bodies are not reflected (CWE-209);
 // the gateway URL is operator-configured, never user-supplied (no SSRF, CWE-918).
+// Completions use the requesting user's own gateway key when per-user keys are on (gateway-credentials.ts);
+// the shared GATEWAY_API_KEY is only used when they are off.
 import { config } from "./config";
+import { forgetRejectedKey, perUserKeysEnabled, processRevocations, userGatewayKey } from "./gateway-credentials";
 import { ApiError } from "./errors";
 import { estimatePromptTokens, estimateTokens, makeUsage } from "./tokens";
 import type { PipelineStage, PipelineStats, StreamEvent, ToolCall, Usage } from "./types";
@@ -11,12 +14,30 @@ import type { RunInput } from "./engine";
 
 export const gatewayEnabled = () => config.gatewayUrl !== "";
 
-const auth = (admin: boolean) => ({ Authorization: `Bearer ${admin ? config.gatewayAdminKey : config.gatewayKey}` });
+// Read-only service calls (model list, job stats, service usage) use the shared service key, or the admin key
+// when per-user keys replaced the service key. Both stay server-side (CWE-522).
+const serviceKey = () => config.gatewayKey || config.gatewayAdminKey;
+const auth = (admin: boolean) => ({ Authorization: `Bearer ${admin ? config.gatewayAdminKey : serviceKey()}` });
 
-async function gw<T>(path: string, admin: boolean, timeoutMs = 10_000): Promise<T> {
+/**
+ * The bearer key for one user's completion.
+ * @returns the user's own key (per-user mode) or the shared service key, and whether it is per-user.
+ * @throws ApiError 502/503 when per-user keys are required but cannot be issued (fail closed, CWE-636).
+ */
+async function completionKey(userId: string | undefined): Promise<{ key: string; perUser: boolean }> {
+  if (perUserKeysEnabled()) {
+    // SECURITY: no anonymous completions in per-user mode; every gateway request is attributable (NIST AU-10).
+    if (!userId) throw new ApiError(500, "Internal server error", "internal");
+    void processRevocations(); // retry queued gateway-side deletes (throttled; never blocks the chat)
+    return { key: await userGatewayKey(userId), perUser: true };
+  }
+  return { key: config.gatewayKey, perUser: false };
+}
+
+async function gw<T>(path: string, admin: boolean, timeoutMs = 10_000, bearer?: string): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${config.gatewayUrl}${path}`, { headers: auth(admin), signal: AbortSignal.timeout(timeoutMs) });
+    res = await fetch(`${config.gatewayUrl}${path}`, { headers: bearer ? { Authorization: `Bearer ${bearer}` } : auth(admin), signal: AbortSignal.timeout(timeoutMs) });
   } catch {
     throw new ApiError(502, "Gateway unreachable", "gateway_unreachable");
   }
@@ -55,29 +76,41 @@ export async function* gatewayRun(input: RunInput): AsyncGenerator<StreamEvent> 
   const promptTokens = estimatePromptTokens(input.messages);
   yield { type: "job", jobId: "pending", mode: "gateway" };
   yield { type: "status", stage: "validate", progress: 0, message: "Submitting to gateway", etaMs: 0, logs: [`model ${input.model}, ~${promptTokens} prompt tokens`] };
-  const headers: Record<string, string> = { ...auth(false), "content-type": "application/json" };
-  if (config.gatewayRoutingMode) headers["X-P2P-Mode"] = config.gatewayRoutingMode;
-  let res: Response;
-  try {
-    res = await fetch(`${config.gatewayUrl}/v1/chat/completions`, {
-      method: "POST", headers, signal: input.signal,
-      body: JSON.stringify({
-        model: input.model, stream: true, stream_options: { include_usage: true },
-        messages: input.messages.map((m) => ({ role: m.role, content: m.content, ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}), ...((m as { tool_call_id?: string }).tool_call_id ? { tool_call_id: (m as { tool_call_id?: string }).tool_call_id } : {}) })),
-        ...(input.tools?.length ? { tools: input.tools } : {}),
-        ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
-        ...(input.maxTokens ? { max_tokens: input.maxTokens } : {}),
-      }),
-    });
-  } catch (e) {
-    if (input.signal?.aborted) return;
-    throw new ApiError(502, "Gateway unreachable", "gateway_unreachable");
+  const body = JSON.stringify({
+    model: input.model, stream: true, stream_options: { include_usage: true },
+    messages: input.messages.map((m) => ({ role: m.role, content: m.content, ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}), ...((m as { tool_call_id?: string }).tool_call_id ? { tool_call_id: (m as { tool_call_id?: string }).tool_call_id } : {}) })),
+    ...(input.tools?.length ? { tools: input.tools } : {}),
+    ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
+    ...(input.maxTokens ? { max_tokens: input.maxTokens } : {}),
+  });
+  const send = async (key: string): Promise<Response | null> => {
+    const headers: Record<string, string> = { Authorization: `Bearer ${key}`, "content-type": "application/json" };
+    if (config.gatewayRoutingMode) headers["X-P2P-Mode"] = config.gatewayRoutingMode;
+    try {
+      return await fetch(`${config.gatewayUrl}/v1/chat/completions`, { method: "POST", headers, signal: input.signal, body });
+    } catch {
+      if (input.signal?.aborted) return null;
+      throw new ApiError(502, "Gateway unreachable", "gateway_unreachable");
+    }
+  };
+  let cred = await completionKey(input.userId);
+  let res = await send(cred.key);
+  if (!res) return;
+  if (cred.perUser && (res.status === 401 || res.status === 403)) {
+    // The gateway no longer knows this user's key (deleted by an operator, gateway state reset). Drop it and
+    // retry exactly once with a freshly issued key. SECURITY: one retry only, so a misconfigured gateway
+    // cannot make the web app hammer it or trip the gateway's per-IP auth-failure lockout (CWE-307 side).
+    await res.body?.cancel().catch(() => undefined);
+    forgetRejectedKey(input.userId!, cred.key);
+    cred = await completionKey(input.userId);
+    res = await send(cred.key);
+    if (!res) return;
   }
   if (!res.ok || !res.body) {
     const j = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
     const msg = j.error?.message ?? `Gateway returned ${res.status}`;
     const status = res.status === 401 || res.status === 403 ? 502 : res.status;
-    throw new ApiError(status, status === 502 ? "Gateway rejected the web service credentials" : msg, "gateway_error", res.headers.get("retry-after") ? { "Retry-After": res.headers.get("retry-after")! } : {});
+    throw new ApiError(status, status === 502 ? "Gateway rejected the web app's credentials" : msg, "gateway_error", res.headers.get("retry-after") ? { "Retry-After": res.headers.get("retry-after")! } : {});
   }
   const jobId = res.headers.get("x-p2p-job-id") ?? "";
   const t0 = Date.now();
@@ -128,7 +161,8 @@ export async function* gatewayRun(input: RunInput): AsyncGenerator<StreamEvent> 
   let sentBytes = 0;
   if (jobId) {
     try {
-      const j = await gw<{ tier: string; bytes_raw: number; bytes_sent: number }>(`/v1/jobs/${encodeURIComponent(jobId)}`, false, 3000);
+      // The gateway only shows a job to the key that created it (BOLA guard), so use the same key.
+      const j = await gw<{ tier: string; bytes_raw: number; bytes_sent: number }>(`/v1/jobs/${encodeURIComponent(jobId)}`, false, 3000, cred.key);
       tier = j.tier; rawBytes = j.bytes_raw; sentBytes = j.bytes_sent;
     } catch { /* stats are best-effort */ }
   }
