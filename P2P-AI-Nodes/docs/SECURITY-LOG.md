@@ -56,6 +56,25 @@
 - **Why it is secure now:** allow-list by address class at the trust boundary (NIST SP 800-53 SC-7, SI-10; OWASP API7:2023), checked on the address actually used (no rebinding window), failing closed.
 - **Verification:** shared vectors pass in all five languages (Python 170 passed, TypeScript 73/0, Go and Rust suites ok, C++ `p2pnode_tests` 37/37 without TLS, 43/43 with TLS); DNS-rebinding tests in each language with a resolver returning `169.254.169.254`. The five-image Docker run is pending on the owner's PC.
 
+## 2026-11-08 — Go node: workspace_tool and the fs-workspace toolkit
+- **Type:** hardening (new command designed with these controls)
+- **CVE / CWE / advisory:** none (project code); CWE-22, CWE-59, CWE-367, CWE-250, CWE-526, CWE-94, CWE-494, CWE-400, CWE-1333, CWE-209.
+- **Severity:** no CVSS assigned. This is a new capability: model-written arguments act on files in a workspace on the node.
+- **Affected:** `Go/internal/node/toolhost*.go`, `toolkits.go`, `workspace_tool.go`, `toolkits/fs-workspace/` (new); `config.go`, `node.go`, `workspace_sync.go`, `Go/cmd/p2pnode/main.go`.
+- **What changed:**
+  - The toolkit is embedded in the binary and its manifest is pinned.
+  - The toolkit runs under the Node.js permission model:
+    - it can read only its own folder and `workspace_root`, and write only `workspace_root`;
+    - it cannot start child processes, workers or add-ons;
+    - it gets a minimal environment;
+    - on Linux, it gets an empty network namespace when allowed.
+  - Every path argument is checked by the node and again by the toolkit. Links are never followed.
+  - Messages, calls, time and disk use are bounded.
+  - The node restarts the toolkit when it crashes, with a crash-loop limit.
+  - Results are marked untrusted.
+- **Why it is secure now:** NIST SP 800-53 AC-3, AC-6, SI-7, SI-10, SC-5, SC-7. Engineering controls, not a compliance claim.
+- **Verification:** `go vet ./...` and `go test -race ./...` in `Go/` (`toolhost_test.go`); `node --test` in the toolkit folder; mutation checks; a run inside the hardened container. Details in the root `docs/CHANGELOG.md` of the same date.
+
 ## 2026-11-08 — Go node: workspace_delta
 - **Type:** hardening (new command designed with these controls)
 - **CVE / CWE / advisory:** none (project code); CWE-59 and CWE-367 (links and swapped files in the copy), CWE-22 and CWE-178 (names), CWE-345 (the copy must match the signed version), CWE-400 and CWE-770 (limits), CWE-209 (fixed errors).

@@ -1,4 +1,38 @@
 # Security Log
+## 2026-11-08 -- Peer identity from the certificate's SPIFFE ID, not its common name
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (project code). CWE-295 (improper certificate validation), CWE-290 (spoofing), CWE-170 (improper NUL termination), RFC 9525 (CN-ID no longer used for identity).
+- **Severity:** not scored (no known exploit; the CN was only as strong as the private CA's issuing discipline)
+- **Affected:** `runtime/include/p2pgpu/spiffe_id.hpp` (new), `runtime/src/mtls_transport.cpp`, `runtime/include/p2pgpu/mtls_transport.hpp`, `runtime/src/stage_worker.cpp`, `runtime/src/stage_head.cpp`, both stage `main` files, `deploy/sharded/shard_e2e.py`, `deploy/sharded/compose.yml`.
+- **What changed:** the peer id was the subject CN, free text that also names hosts and that some CAs fill from requests. It is now the `<id>` of the certificate's only URI SAN, parsed by the SPIFFE ID rules (lowercase scheme, `[a-z0-9._-]` trust domain, path exactly `/peer/<id>`, no query, fragment, port, user info, percent-encoding or dot segments, at most 2048 bytes). A second URI, a second SAN extension and an embedded NUL byte are refused. An optional pinned trust domain (`--trust-domain`) scopes a CA that serves several networks. Errors are fixed messages.
+- **Why it is secure now:** the identity comes from one typed name, checked the same way on both ends of every stage connection (NIST SP 800-53 IA-3, IA-5(2); OWASP ASVS V9.2). This is not a compliance claim.
+- **Verification:** `test_mtls` 284/0 (new cases 26 to 31); `ctest` 19/19; `fuzz_text` replay passes and libFuzzer (Clang 18, ASan + UBSan, 150 s) ran 4.1M inputs with no finding; 11 mutants of the parser, the URI count, the trust-domain checks and the CLI alphabet are all caught. Certificates made by `shard_e2e.py`'s `issue_node_cert` authenticate over the transport with the pinned domain and are refused under another domain.
+
+## 2026-11-08 -- Threat model corrected and accepted risks recorded
+- **Type:** accepted risk (documentation of existing residual risks; no code change)
+- **CVE / CWE / advisory:** none. CWE-367 (model file hash then reopen), CWE-295 (common-name identity), CWE-532 / CWE-540 (old development secrets in git history).
+- **Severity:** not scored
+- **Affected:** `docs/THREAT-MODEL.md`, `docs/TODO.md`
+- **What changed:** three claims that overstated the protection were corrected (TLS 1.3 at the client edge, HSM-held plan keys, tamper-evident audit logs). Accepted risks recorded with what limits each: no Byzantine tolerance, worker operators see plaintext, a stolen plan key, the model-file TOCTOU, common-name peer identity, logs that are not tamper-evident, and development secrets in git history (commit 3a6d2fd; rotate them).
+- **Why it is secure now:** readers no longer rely on controls that do not exist (NIST SP 800-218 PO.5, SP 800-53 RA-3, PL-2). This is not a compliance claim.
+- **Verification:** each control in the checklist was matched to code or a test (`stage_worker.cpp` seed and trust-file checks, `mtls_transport.cpp` TLS 1.3 pin, `gguf_inference.cpp` digest check, `plan_sign.go`, `logging.go`, `server.go`). `gitleaks git` on the repository history (2026-11-08): six findings, five in the old root `.env` of 3a6d2fd and one documentation placeholder.
+
+## 2026-11-08 -- Signed Error frames between head and tail
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (project code); CWE-345 (data authenticity), CWE-209 (error detail to a peer)
+- **Severity:** no CVSS assigned (pre-release). Before this change the tail's refusal was one unsigned byte that the head ignored, so an operator saw only "tail rejected session" and the reason lived only in the tail's log.
+- **Affected:** runtime/src/stage_protocol.cpp (`StageServer::serve_session`, `StageHead::open`, `StageHead::step`), runtime/include/p2pgpu/stage_protocol.hpp, protocol/protocol-v0.2.md, runtime/tests/test_sharded.cpp
+- **What changed:** after the head's signed Open is verified, refusals are sealed by the tail like every other message (domain, direction, type Error, session, the sequence answered, plan hash), with the code only. The head believes a code only from the plan's tail for its own session, sequence and plan, and only a known code. Before the Open verifies, the tail sends the unsigned byte and signs nothing.
+- **Why it is secure now:** a network attacker cannot make the head report a false reason (it can still cut the connection, as before) (CWE-345, NIST SC-8). An unauthenticated peer cannot get tail-signed statements (no signing oracle). The body is a code from a fixed list, never text (CWE-209). This is not a compliance claim.
+- **Verification:** ctest 19/19 (GCC 14, `-Werror`), `test_sharded` 99/0. Mutants: believing unsigned errors, signing before the Open verified, answering sequence 0 always, dropping the code range check, never signing: each makes a test fail (5 of 5).
+## 2026-11-08 -- GGUF tensor table over-allocation fixed; fuzz targets for every decoder
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none (project code); CWE-789, CWE-770 (fixed); the fuzz targets check CWE-125, CWE-787, CWE-190, CWE-409, CWE-347, CWE-117, CWE-150
+- **Severity:** no CVSS assigned (pre-release). A tiny GGUF file made the parser reserve up to about 80 MiB before it failed (memory exhaustion, availability). Nothing was read out of bounds.
+- **Affected:** runtime/src/gguf.cpp (`GGUFFile::parse`), runtime/src/gguf_inference.cpp (Clang build), runtime/fuzz/ (new), CMakeLists.txt, runtime/tests/test_integration.cpp
+- **What changed:** `parse` refuses a tensor count larger than the rest of the file can hold (at least 33 bytes per entry) before reserving for it. There are six fuzz targets with invariant checks, run as ctest replays with a 16 MiB single-allocation guard and, with Clang, as libFuzzer binaries with ASan and UBSan. See features/fuzzing.md.
+- **Why it is secure now:** allocation while parsing is bounded by the input size (NIST SC-5, SI-10). Every untrusted-input parser is under dynamic testing (SSDF PW.8, SA-11(8)). Not a compliance claim.
+- **Verification:** The allocation guard found the bug (a 20,971,680-byte request from a 354-byte file). The new test_integration check fails without the fix (1 failure) and passes with it (255/0). ctest fuzz_* passes (GCC 14, -Werror). libFuzzer with ASan, UBSan and -malloc_limit_mb=16 ran 3 minutes per target, 168M runs in total, with no findings. Root docs/SECURITY-LOG.md has the per-target counts.
 ## 2026-11-02 -- Tail-stage worker binary; plan ledger no longer fills up
 - **Type:** hardening + patch
 - **CVE / CWE / advisory:** none (project code); CWE-400 (ledger never pruned on a long-running server), CWE-294, CWE-287/CWE-290, CWE-319, CWE-367, CWE-494, CWE-732, CWE-226, CWE-117, CWE-770

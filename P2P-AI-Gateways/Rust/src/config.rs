@@ -31,6 +31,9 @@ pub struct Config {
     pub distributed_models: Vec<String>,
     pub routing_mode: String,
     pub max_body_bytes: usize,
+    /// GATEWAY_MAX_OUTPUT_TOKENS: the default and the cap for the tokens one request may generate (options.rs
+    /// `cap_output`, CWE-770). 1..1000000, default 4096.
+    pub max_output_tokens: i64,
     pub ip_rate_rps: f64,
     pub ip_rate_burst: f64,
     pub key_rate_rps: f64,
@@ -83,6 +86,7 @@ impl Default for Config {
             distributed_models: vec![],
             routing_mode: "climb".into(),
             max_body_bytes: 4_194_304,
+            max_output_tokens: crate::options::DEFAULT_MAX_OUTPUT,
             ip_rate_rps: 20.0,
             ip_rate_burst: 40.0,
             key_rate_rps: 5.0,
@@ -195,6 +199,11 @@ impl Config {
             .collect();
         c.routing_mode = g("ROUTING_MODE", "climb");
         c.max_body_bytes = num("MAX_BODY_BYTES", c.max_body_bytes as f64)?.max(0.0) as usize;
+        let mot = num("MAX_OUTPUT_TOKENS", c.max_output_tokens as f64)?;
+        if mot.fract() != 0.0 || !(1.0..=1_000_000.0).contains(&mot) {
+            return Err("GATEWAY_MAX_OUTPUT_TOKENS must be 1..1000000".into());
+        }
+        c.max_output_tokens = mot as i64;
         c.ip_rate_rps = num("IP_RATE_RPS", c.ip_rate_rps)?;
         c.ip_rate_burst = num("IP_RATE_BURST", c.ip_rate_burst)?;
         c.key_rate_rps = num("KEY_RATE_RPS", c.key_rate_rps)?;
@@ -283,6 +292,10 @@ impl Config {
         }
         if self.max_body_bytes < 1024 {
             return Err("GATEWAY_MAX_BODY_BYTES too small".into());
+        }
+        // SECURITY: every request's output is bounded (CWE-770, OWASP API4)
+        if !(1..=1_000_000).contains(&self.max_output_tokens) {
+            return Err("GATEWAY_MAX_OUTPUT_TOKENS must be 1..1000000".into());
         }
         if self.tls_cert.is_empty() != self.tls_key.is_empty() {
             return Err("TLS_CERT and TLS_KEY must be set together".into());

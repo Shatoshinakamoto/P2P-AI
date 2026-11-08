@@ -35,6 +35,8 @@ def make_ollama():
     st = {"models": {"local:1b": DIGEST}, "pulls": [], "deletes": [], "pull_digest": DIGEST}
 
     async def tags(request):
+        if st.get("tags_fail"):
+            return web.Response(status=500)
         return web.json_response({"models": [{"name": n, "model": n, "digest": d} for n, d in st["models"].items()]})
 
     async def show(request):
@@ -367,6 +369,17 @@ class Routes(unittest.IsolatedAsyncioTestCase):
         r = await self.client.post("/v1/chat/completions", headers=self.H(),
                                    json={"model": "evil2:1b", "messages": [{"role": "user", "content": "hi"}]})
         self.assertEqual(r.status, 503)
+        # SECURITY: a pull whose digest cannot be read back is treated as failed, not trusted (CWE-494)
+        self.ost["pull_digest"] = DIGEST
+        self.ost["tags_fail"] = True
+        r = await self.client.post("/api/pull", headers=self.H(), json={"model": "unv", "local": True, "digest": DIGEST})
+        self.assertEqual((await r.json())["results"][0]["error"], "digest_unverified")
+        self.ost["tags_fail"] = False
+        self.ost["models"]["unv:latest"] = DIGEST  # Ollama stores "unv" as "unv:latest"
+        await self.gw.refresh_local()
+        after = await self.ids()
+        self.assertNotIn("unv", after)
+        self.assertNotIn("unv:latest", after)
         # the admin pulls the right content under that name: routed again
         self.ost["pull_digest"] = DIGEST
         r = await self.client.post("/api/pull", headers=self.H(), json={"model": "evil2:1b", "local": True, "digest": DIGEST})

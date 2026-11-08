@@ -1,0 +1,699 @@
+// tools.mjs - the fixed tool manifest and handlers of the fs-workspace toolkit (version 1.0.0).
+//
+// Purpose: file tools for coding agents, confined to one workspace folder on the node:
+// list_files, stat_file, read_file, search_text (read-only) and write_file, make_directory,
+// move_path, delete_path (change the workspace). The manifest is fixed: the Go node pins
+// the SHA-256 of the tools/list answer and refuses to use a toolkit whose manifest differs
+// (toolkits.go, fsWorkspaceManifestSHA256). Changing anything in TOOLS means a new toolkit
+// version and a new pinned digest.
+//
+// Inputs / trust boundaries: tool arguments are untrusted (written by a model). The context
+// (workspace folder, limits, read-only flag) comes from the Go supervisor.
+//
+// SECURITY controls:
+//   - Arguments are checked against the advertised JSON schema (types, ranges, lengths,
+//     enums, required, no unknown properties) before a handler runs (CWE-20).
+//   - Paths go through paths.mjs (canonical, portable, never through a link) (CWE-22, CWE-59).
+//   - Bounded work: read length, write size, list and search result counts, files scanned,
+//     search time and recursive delete size are all capped (CWE-400, CWE-770).
+//   - Disk: a write may not make a file larger than max_file_bytes or the workspace larger
+//     than max_workspace_bytes, or add files beyond max_entries (CWE-400).
+//   - Writes are atomic (temporary file in the same folder, created exclusively with mode
+//     0600, flushed, then renamed), so a crash or a cancel never leaves a half-written file
+//     (CWE-362, CWE-732).
+//   - Search is literal text only: no regular expressions, so no ReDoS (CWE-1333).
+//   - Read-only mode refuses every tool that changes the workspace (least privilege).
+//   - Results contain workspace-relative paths only, never host paths (CWE-209).
+//
+// Dependencies: Node.js built-ins only (node:crypto, node:fs/promises, node:path).
+
+import { createHash, randomBytes } from "node:crypto";
+import { constants as fsc } from "node:fs";
+import { mkdir, open, readdir, rename, rm, rmdir, unlink } from "node:fs/promises";
+import { join } from "node:path";
+import { ToolError, caseClash, checkRel, locate, lstatOrNull, mapFsError, openSame } from "./paths.mjs";
+
+/** Toolkit identity, checked by the Go supervisor during initialize. */
+export const TOOLKIT = { name: "p2p-fs-workspace", version: "1.0.0" };
+
+/** Largest read and write per call (bytes). */
+export const MAX_READ_BYTES = 256 * 1024;
+export const MAX_WRITE_BYTES = 1024 * 1024;
+/** Search limits: largest file searched, time budget, preview length. */
+const SEARCH_MAX_FILE_BYTES = 1024 * 1024;
+const SEARCH_BUDGET_MS = 5000;
+const PREVIEW_CHARS = 200;
+/** Deepest folder nesting walked by recursive tools. */
+const MAX_DEPTH = 64;
+
+const pathProp = (desc) => ({ type: "string", maxLength: 4096, description: desc });
+const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+
+/**
+ * The fixed manifest. Order, names, descriptions and schemas are part of the pinned digest.
+ * @type {Array<{name: string, title: string, description: string, inputSchema: object, annotations: object}>}
+ */
+export const TOOLS = [
+  {
+    name: "list_files",
+    title: "List files",
+    description: "List the files and folders of a workspace folder. Links are shown but never followed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: pathProp("Folder to list, relative to the workspace root; empty for the root."),
+        recursive: { type: "boolean", description: "Also list sub-folders." },
+        max_entries: { type: "integer", minimum: 1, maximum: 1000, description: "Most entries to return (default 200)." },
+      },
+      additionalProperties: false,
+    },
+    annotations: ro,
+  },
+  {
+    name: "stat_file",
+    title: "File details",
+    description: "Show the type, size, modification time and SHA-256 of one file or folder.",
+    inputSchema: {
+      type: "object",
+      properties: { path: pathProp("File or folder, relative to the workspace root.") },
+      required: ["path"],
+      additionalProperties: false,
+    },
+    annotations: ro,
+  },
+  {
+    name: "read_file",
+    title: "Read a file",
+    description: "Read part of a file as UTF-8 text or base64. Use offset and length to page through large files.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: pathProp("File, relative to the workspace root."),
+        offset: { type: "integer", minimum: 0, description: "First byte to read (default 0)." },
+        length: { type: "integer", minimum: 1, maximum: MAX_READ_BYTES, description: "Most bytes to read (default 65536)." },
+        encoding: { type: "string", enum: ["utf8", "base64"], description: "utf8 (default) or base64 for binary files." },
+      },
+      required: ["path"],
+      additionalProperties: false,
+    },
+    annotations: ro,
+  },
+  {
+    name: "search_text",
+    title: "Search text",
+    description: "Find lines containing a literal text (no regular expressions) in the workspace's text files.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", minLength: 1, maxLength: 256, description: "Text to find." },
+        path: pathProp("Folder to search, relative to the workspace root; empty for the root."),
+        case_sensitive: { type: "boolean", description: "Match letter case (default true)." },
+        max_results: { type: "integer", minimum: 1, maximum: 200, description: "Most matching lines to return (default 50)." },
+      },
+      required: ["query"],
+      additionalProperties: false,
+    },
+    annotations: ro,
+  },
+  {
+    name: "write_file",
+    title: "Write a file",
+    description: "Create or replace a file atomically with UTF-8 text or base64 content.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: pathProp("File, relative to the workspace root."),
+        text: { type: "string", maxLength: MAX_WRITE_BYTES, description: "New content as UTF-8 text." },
+        base64: { type: "string", maxLength: Math.ceil(MAX_WRITE_BYTES / 3) * 4, description: "New content as base64 (instead of text)." },
+        create_parents: { type: "boolean", description: "Create missing folders (default false)." },
+        expected_sha256: { type: "string", pattern: "^[0-9a-f]{64}$", description: "Only write if the current file has this SHA-256." },
+        must_not_exist: { type: "boolean", description: "Only write if the file does not exist yet." },
+      },
+      required: ["path"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "make_directory",
+    title: "Create a folder",
+    description: "Create a folder in the workspace.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: pathProp("Folder, relative to the workspace root."),
+        parents: { type: "boolean", description: "Also create missing parent folders; an existing folder is not an error (default false)." },
+      },
+      required: ["path"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "move_path",
+    title: "Move or rename",
+    description: "Move or rename a file or folder inside the workspace.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        from: pathProp("Existing file or folder, relative to the workspace root."),
+        to: pathProp("New path, relative to the workspace root; its folder must exist."),
+        overwrite: { type: "boolean", description: "Replace an existing file at the new path (default false)." },
+      },
+      required: ["from", "to"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "delete_path",
+    title: "Delete",
+    description: "Delete a file, or a folder (non-empty folders need recursive).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: pathProp("File or folder, relative to the workspace root."),
+        recursive: { type: "boolean", description: "Delete a folder and everything in it (default false)." },
+      },
+      required: ["path"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+];
+
+const BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
+
+/**
+ * validateArgs checks args against the subset of JSON Schema used in TOOLS.
+ *
+ * @param {object} schema an inputSchema from TOOLS
+ * @param {unknown} args the untrusted arguments
+ * @returns {Record<string, any>} the arguments (unchanged) when valid
+ * @throws {ToolError} invalid_argument naming the offending property (never its value)
+ *
+ * SECURITY: allow-list validation at the trust boundary (CWE-20, OWASP ASVS V5.1).
+ */
+export function validateArgs(schema, args) {
+  if (args === undefined || args === null) args = {};
+  if (typeof args !== "object" || Array.isArray(args)) {
+    throw new ToolError("invalid_argument", "arguments must be an object");
+  }
+  for (const key of Object.keys(args)) {
+    if (!Object.prototype.hasOwnProperty.call(schema.properties, key)) {
+      throw new ToolError("invalid_argument", `unknown argument ${safeKey(key)}`);
+    }
+  }
+  for (const key of schema.required ?? []) {
+    if (!Object.prototype.hasOwnProperty.call(args, key)) {
+      throw new ToolError("invalid_argument", `missing argument ${key}`);
+    }
+  }
+  for (const [key, spec] of Object.entries(schema.properties)) {
+    if (!Object.prototype.hasOwnProperty.call(args, key)) continue;
+    const v = args[key];
+    const bad = () => new ToolError("invalid_argument", `invalid argument ${key}`);
+    switch (spec.type) {
+      case "string":
+        if (typeof v !== "string") throw bad();
+        if (spec.maxLength !== undefined && v.length > spec.maxLength) throw bad();
+        if (spec.minLength !== undefined && v.length < spec.minLength) throw bad();
+        if (spec.enum && !spec.enum.includes(v)) throw bad();
+        // The only pattern in TOOLS is a fixed, linear one (^[0-9a-f]{64}$).
+        if (spec.pattern && !new RegExp(spec.pattern).test(v)) throw bad();
+        break;
+      case "integer":
+        if (typeof v !== "number" || !Number.isSafeInteger(v)) throw bad();
+        if (spec.minimum !== undefined && v < spec.minimum) throw bad();
+        if (spec.maximum !== undefined && v > spec.maximum) throw bad();
+        break;
+      case "boolean":
+        if (typeof v !== "boolean") throw bad();
+        break;
+      default:
+        throw bad();
+    }
+  }
+  return args;
+}
+
+/** safeKey shortens an untrusted property name for an error message (no control characters). */
+function safeKey(k) {
+  return String(k).replace(/[^A-Za-z0-9_.-]/g, "?").slice(0, 40);
+}
+
+/**
+ * isWriteTool reports whether the named tool changes the workspace.
+ * @param {string} name tool name
+ * @returns {boolean}
+ */
+export function isWriteTool(name) {
+  const t = BY_NAME.get(name);
+  return !!t && !t.annotations.readOnlyHint;
+}
+
+/**
+ * callTool runs one tool.
+ *
+ * @param {string} name tool name (must be in TOOLS)
+ * @param {unknown} rawArgs untrusted arguments
+ * @param {{root: string, limits: {maxFileBytes: number, maxWorkspaceBytes: number, maxEntries: number},
+ *          readOnly: boolean, signal: {aborted: boolean}}} ctx call context from server.mjs
+ * @returns {Promise<object>} the structured result
+ * @throws {ToolError}
+ */
+export async function callTool(name, rawArgs, ctx) {
+  const tool = BY_NAME.get(name);
+  if (!tool) throw new ToolError("invalid_argument", "unknown tool");
+  // SECURITY: least privilege; the Go node refuses these too when it runs read-only.
+  if (ctx.readOnly && !tool.annotations.readOnlyHint) {
+    throw new ToolError("permission_denied", "this node runs workspace tools read-only");
+  }
+  const args = validateArgs(tool.inputSchema, rawArgs);
+  return HANDLERS[name](args, ctx);
+}
+
+/** checkAbort throws when the supervisor cancelled the call. */
+function checkAbort(ctx) {
+  if (ctx.signal.aborted) throw new ToolError("cancelled", "the call was cancelled");
+}
+
+/** typeOf maps lstat results to the four entry types the tools report. */
+function typeOf(st) {
+  if (st.isFile()) return "file";
+  if (st.isDirectory()) return "dir";
+  if (st.isSymbolicLink()) return "link";
+  return "other";
+}
+
+/**
+ * walkTree lists entries below a folder, depth-first in name order, without following links.
+ * visit(relPath, stat, absPath, depth) may return false to stop. Folders deeper than
+ * MAX_DEPTH are reported but not entered.
+ */
+async function walkTree(absDir, relDir, depth, visit, ctx) {
+  checkAbort(ctx);
+  let names;
+  try {
+    names = await readdir(absDir);
+  } catch (e) {
+    throw mapFsError(e);
+  }
+  names.sort();
+  for (const n of names) {
+    const abs = join(absDir, n);
+    const rel = relDir ? `${relDir}/${n}` : n;
+    const st = await lstatOrNull(abs);
+    if (st === null) continue; // removed meanwhile
+    if ((await visit(rel, st, abs, depth)) === false) return false;
+    if (st.isDirectory() && depth < MAX_DEPTH) {
+      if ((await walkTree(abs, rel, depth + 1, visit, ctx)) === false) return false;
+    }
+  }
+  return true;
+}
+
+/** usage returns the workspace's file count and total file bytes, refusing oversized trees. */
+async function usage(ctx) {
+  let files = 0;
+  let bytes = 0;
+  let entries = 0;
+  await walkTree(ctx.root, "", 0, (rel, st) => {
+    entries++;
+    // SECURITY: bounded walk; a tree this large is refused rather than measured (CWE-400).
+    if (entries > ctx.limits.maxEntries * 4) {
+      throw new ToolError("resource_exhausted", "the workspace has too many entries");
+    }
+    if (st.isFile()) {
+      files++;
+      bytes += st.size;
+    }
+    return true;
+  }, ctx);
+  return { files, bytes };
+}
+
+/** sha256File hashes an opened file, up to limit bytes. */
+async function sha256File(fh, limit) {
+  const h = createHash("sha256");
+  const buf = Buffer.allocUnsafe(64 * 1024);
+  let total = 0;
+  for (;;) {
+    const { bytesRead } = await fh.read(buf, 0, buf.length, null);
+    if (bytesRead === 0) break;
+    total += bytesRead;
+    if (total > limit) throw new ToolError("resource_exhausted", "the file is larger than this node allows");
+    h.update(buf.subarray(0, bytesRead));
+  }
+  return h.digest("hex");
+}
+
+/**
+ * decodeUtf8 decodes bytes as strict UTF-8. A multi-byte character cut by the end of a
+ * range is left out (at most 3 bytes), so paging never breaks a character.
+ * @returns {{text: string, used: number} | null} null when the bytes are not UTF-8 text
+ */
+function decodeUtf8(buf, atEnd) {
+  const dec = new TextDecoder("utf-8", { fatal: true });
+  for (let cut = 0; cut <= (atEnd ? 0 : 3) && cut <= buf.length; cut++) {
+    try {
+      return { text: dec.decode(buf.subarray(0, buf.length - cut)), used: buf.length - cut };
+    } catch {
+      // try a shorter slice
+    }
+  }
+  return null;
+}
+
+const HANDLERS = {
+  /** list_files: entries of one folder, optionally recursive, sorted by path. */
+  async list_files(args, ctx) {
+    const segs = checkRel(args.path ?? "", { allowRoot: true });
+    const max = args.max_entries ?? 200;
+    const loc = await locate(ctx.root, segs);
+    if (loc.stat === null) throw new ToolError("not_found", "no such folder");
+    if (!loc.stat.isDirectory()) throw new ToolError("failed_precondition", "the path is not a folder");
+    const base = segs.join("/");
+    const entries = [];
+    let truncated = false;
+    const visit = (rel, st) => {
+      if (entries.length >= max) {
+        truncated = true;
+        return false;
+      }
+      const e = { path: rel, type: typeOf(st) };
+      if (st.isFile()) e.bytes = st.size;
+      entries.push(e);
+      return true;
+    };
+    if (args.recursive) {
+      await walkTree(loc.abs, base, 0, visit, ctx);
+    } else {
+      let names;
+      try {
+        names = await readdir(loc.abs);
+      } catch (e) {
+        throw mapFsError(e);
+      }
+      names.sort();
+      for (const n of names) {
+        const st = await lstatOrNull(join(loc.abs, n));
+        if (st !== null && visit(base ? `${base}/${n}` : n, st) === false) break;
+      }
+    }
+    return { path: base, entries, truncated };
+  },
+
+  /** stat_file: type, size, mtime and, for files, SHA-256. */
+  async stat_file(args, ctx) {
+    const segs = checkRel(args.path, { allowRoot: true });
+    const loc = await locate(ctx.root, segs);
+    if (loc.stat === null) throw new ToolError("not_found", "no such file or folder");
+    const out = { path: segs.join("/"), type: typeOf(loc.stat), modified: loc.stat.mtime.toISOString() };
+    if (loc.stat.isFile()) {
+      out.bytes = loc.stat.size;
+      const fh = await openSame(loc.abs, loc.stat);
+      try {
+        out.sha256 = await sha256File(fh, ctx.limits.maxFileBytes);
+      } finally {
+        await fh.close();
+      }
+    }
+    return out;
+  },
+
+  /** read_file: a byte range as UTF-8 text or base64. */
+  async read_file(args, ctx) {
+    const segs = checkRel(args.path);
+    const loc = await locate(ctx.root, segs);
+    if (loc.stat === null) throw new ToolError("not_found", "no such file");
+    const offset = args.offset ?? 0;
+    const length = args.length ?? 65536;
+    const fh = await openSame(loc.abs, loc.stat);
+    try {
+      const size = (await fh.stat()).size;
+      if (offset > size) throw new ToolError("invalid_argument", "offset is past the end of the file");
+      const want = Math.min(length, size - offset);
+      const buf = Buffer.alloc(want);
+      let got = 0;
+      while (got < want) {
+        const { bytesRead } = await fh.read(buf, got, want - got, offset + got);
+        if (bytesRead === 0) break;
+        got += bytesRead;
+      }
+      const data = buf.subarray(0, got);
+      const out = { path: segs.join("/"), offset, size };
+      if ((args.encoding ?? "utf8") === "base64") {
+        out.base64 = data.toString("base64");
+        out.bytes_read = got;
+      } else {
+        const d = decodeUtf8(data, offset + got >= size);
+        if (d === null) throw new ToolError("failed_precondition", "the file is not UTF-8 text; read it with encoding base64");
+        out.text = d.text;
+        out.bytes_read = d.used;
+      }
+      out.eof = offset + out.bytes_read >= size;
+      return out;
+    } finally {
+      await fh.close();
+    }
+  },
+
+  /** search_text: literal search through text files, bounded in results, files, size and time. */
+  async search_text(args, ctx) {
+    const segs = checkRel(args.path ?? "", { allowRoot: true });
+    const loc = await locate(ctx.root, segs);
+    if (loc.stat === null) throw new ToolError("not_found", "no such folder");
+    if (!loc.stat.isDirectory()) throw new ToolError("failed_precondition", "the path is not a folder");
+    const cs = args.case_sensitive ?? true;
+    const needle = cs ? args.query : args.query.toLowerCase();
+    const max = args.max_results ?? 50;
+    const deadline = Date.now() + SEARCH_BUDGET_MS;
+    const hits = [];
+    let scanned = 0;
+    let truncated = false;
+    await walkTree(loc.abs, segs.join("/"), 0, async (rel, st, abs) => {
+      checkAbort(ctx);
+      if (Date.now() > deadline || scanned >= ctx.limits.maxEntries) {
+        truncated = true;
+        return false;
+      }
+      if (!st.isFile() || st.size > SEARCH_MAX_FILE_BYTES) return true;
+      scanned++;
+      let fh;
+      try {
+        fh = await openSame(abs, st);
+      } catch {
+        return true; // changed or unreadable: skip it
+      }
+      let buf;
+      try {
+        buf = Buffer.alloc(st.size);
+        let got = 0;
+        while (got < st.size) {
+          const { bytesRead } = await fh.read(buf, got, st.size - got, got);
+          if (bytesRead === 0) break;
+          got += bytesRead;
+        }
+        buf = buf.subarray(0, got);
+      } finally {
+        await fh.close();
+      }
+      // Binary files (a NUL in the first 8 KiB) are skipped, as git does.
+      if (buf.subarray(0, 8192).includes(0)) return true;
+      const text = decodeUtf8(buf, true);
+      if (text === null) return true;
+      const lines = text.text.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const col = (cs ? line : line.toLowerCase()).indexOf(needle);
+        if (col < 0) continue;
+        if (hits.length >= max) {
+          truncated = true;
+          return false;
+        }
+        hits.push({ path: rel, line: i + 1, column: col + 1, preview: Array.from(line.replace(/\r$/, "")).slice(0, PREVIEW_CHARS).join("") });
+      }
+      return true;
+    }, ctx);
+    return { query: args.query, hits, files_scanned: scanned, truncated };
+  },
+
+  /** write_file: atomic create or replace, with size, quota and optional version checks. */
+  async write_file(args, ctx) {
+    const segs = checkRel(args.path);
+    if ((args.text === undefined) === (args.base64 === undefined)) {
+      throw new ToolError("invalid_argument", "give exactly one of text and base64");
+    }
+    let data;
+    if (args.text !== undefined) {
+      data = Buffer.from(args.text, "utf8");
+    } else {
+      // SECURITY: strict base64 only; Buffer.from silently skips bad characters.
+      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(args.base64) || args.base64.length % 4 !== 0) {
+        throw new ToolError("invalid_argument", "invalid base64");
+      }
+      data = Buffer.from(args.base64, "base64");
+    }
+    if (data.length > Math.min(MAX_WRITE_BYTES, ctx.limits.maxFileBytes)) {
+      throw new ToolError("resource_exhausted", "the content is larger than this node allows");
+    }
+    if (args.create_parents && segs.length > 1) {
+      await makeDirs(ctx.root, segs.slice(0, -1), ctx);
+    }
+    const loc = await locate(ctx.root, segs);
+    const cur = loc.stat;
+    if (cur !== null && !cur.isFile()) throw new ToolError("failed_precondition", "the path exists and is not a regular file");
+    if (cur !== null && args.must_not_exist) throw new ToolError("already_exists", "the file already exists");
+    if (args.expected_sha256 !== undefined) {
+      if (cur === null) throw new ToolError("failed_precondition", "the file does not exist");
+      const fh = await openSame(loc.abs, cur);
+      let sum;
+      try {
+        sum = await sha256File(fh, ctx.limits.maxFileBytes);
+      } finally {
+        await fh.close();
+      }
+      if (sum !== args.expected_sha256) throw new ToolError("failed_precondition", "the file changed (SHA-256 differs)");
+    }
+    if (cur === null && (await caseClash(loc.parent, loc.name))) {
+      throw new ToolError("already_exists", "a name differing only in letter case exists");
+    }
+    // SECURITY: disk limits for the whole workspace, counted before writing (CWE-400).
+    const u = await usage(ctx);
+    if (cur === null && u.files + 1 > ctx.limits.maxEntries) {
+      throw new ToolError("resource_exhausted", "the workspace has the most files this node allows");
+    }
+    if (u.bytes - (cur ? cur.size : 0) + data.length > ctx.limits.maxWorkspaceBytes) {
+      throw new ToolError("resource_exhausted", "the workspace would be larger than this node allows");
+    }
+    checkAbort(ctx);
+    const tmp = join(loc.parent, `.p2p-tmp-${randomBytes(8).toString("hex")}`);
+    // SECURITY: created exclusively (never an existing file or link), owner-only (CWE-59, CWE-732).
+    const flags = fsc.O_WRONLY | fsc.O_CREAT | fsc.O_EXCL | (fsc.O_NOFOLLOW ?? 0);
+    let fh;
+    try {
+      fh = await open(tmp, flags, 0o600);
+    } catch (e) {
+      throw mapFsError(e);
+    }
+    try {
+      try {
+        await fh.writeFile(data);
+        await fh.datasync();
+      } finally {
+        await fh.close();
+      }
+      checkAbort(ctx);
+      await rename(tmp, loc.abs);
+    } catch (e) {
+      await unlink(tmp).catch(() => {});
+      throw mapFsError(e);
+    }
+    return { path: segs.join("/"), bytes: data.length, sha256: createHash("sha256").update(data).digest("hex"), created: cur === null };
+  },
+
+  /** make_directory: one folder, or a chain with parents. */
+  async make_directory(args, ctx) {
+    const segs = checkRel(args.path);
+    if (args.parents) {
+      const created = await makeDirs(ctx.root, segs, ctx);
+      return { path: segs.join("/"), created };
+    }
+    const loc = await locate(ctx.root, segs);
+    if (loc.stat !== null) throw new ToolError("already_exists", "the path already exists");
+    if (await caseClash(loc.parent, loc.name)) throw new ToolError("already_exists", "a name differing only in letter case exists");
+    try {
+      await mkdir(loc.abs, { mode: 0o700 });
+    } catch (e) {
+      throw mapFsError(e);
+    }
+    return { path: segs.join("/"), created: true };
+  },
+
+  /** move_path: rename inside the workspace; never onto a folder, never into itself. */
+  async move_path(args, ctx) {
+    const from = checkRel(args.from);
+    const to = checkRel(args.to);
+    const fromRel = from.join("/");
+    const toRel = to.join("/");
+    if (toRel === fromRel) throw new ToolError("invalid_argument", "from and to are the same path");
+    if (toRel.startsWith(`${fromRel}/`)) throw new ToolError("invalid_argument", "a folder cannot move into itself");
+    const src = await locate(ctx.root, from);
+    if (src.stat === null) throw new ToolError("not_found", "no such file or folder");
+    if (!src.stat.isFile() && !src.stat.isDirectory()) throw new ToolError("failed_precondition", "only files and folders can be moved");
+    const dst = await locate(ctx.root, to);
+    const caseOnly = toRel.toLowerCase() === fromRel.toLowerCase();
+    if (dst.stat !== null && !caseOnly) {
+      if (!args.overwrite) throw new ToolError("already_exists", "the target already exists");
+      if (!dst.stat.isFile() || !src.stat.isFile()) throw new ToolError("failed_precondition", "only a file can replace a file");
+    }
+    if (dst.stat === null && (await caseClash(dst.parent, dst.name, caseOnly ? src.name : undefined))) {
+      throw new ToolError("already_exists", "a name differing only in letter case exists");
+    }
+    checkAbort(ctx);
+    try {
+      await rename(src.abs, dst.abs);
+    } catch (e) {
+      throw mapFsError(e);
+    }
+    return { from: fromRel, to: toRel, type: typeOf(src.stat) };
+  },
+
+  /** delete_path: a file or link, an empty folder, or (recursive) a bounded folder tree. */
+  async delete_path(args, ctx) {
+    const segs = checkRel(args.path);
+    const loc = await locate(ctx.root, segs);
+    if (loc.stat === null) throw new ToolError("not_found", "no such file or folder");
+    let removed = 1;
+    try {
+      if (!loc.stat.isDirectory()) {
+        // A file, or a link (the link itself is removed, never its target).
+        await unlink(loc.abs);
+      } else if (!args.recursive) {
+        await rmdir(loc.abs);
+      } else {
+        // SECURITY: count first, so a huge tree is refused instead of half-deleted (CWE-400).
+        let n = 0;
+        await walkTree(loc.abs, "", 0, (rel, st, abs, depth) => {
+          n++;
+          if (n > ctx.limits.maxEntries) throw new ToolError("resource_exhausted", "the folder has more entries than this node deletes at once");
+          // A folder the count cannot enter would be deleted uncounted.
+          if (st.isDirectory() && depth >= MAX_DEPTH) throw new ToolError("resource_exhausted", "the folder is nested too deeply to delete at once");
+          return true;
+        }, ctx);
+        checkAbort(ctx);
+        // fs.rm removes links themselves and never follows them.
+        await rm(loc.abs, { recursive: true, force: false });
+        removed = n + 1;
+      }
+    } catch (e) {
+      throw mapFsError(e);
+    }
+    return { path: segs.join("/"), type: typeOf(loc.stat), removed };
+  },
+};
+
+/**
+ * makeDirs creates every missing folder of segs below root; existing ones must be real folders.
+ * @returns {Promise<boolean>} whether anything was created
+ */
+async function makeDirs(root, segs, ctx) {
+  let created = false;
+  for (let i = 1; i <= segs.length; i++) {
+    checkAbort(ctx);
+    const loc = await locate(root, segs.slice(0, i));
+    if (loc.stat !== null) {
+      if (!loc.stat.isDirectory()) throw new ToolError("failed_precondition", "a component of the path is not a folder");
+      continue;
+    }
+    if (await caseClash(loc.parent, loc.name)) throw new ToolError("already_exists", "a name differing only in letter case exists");
+    try {
+      await mkdir(loc.abs, { mode: 0o700 });
+    } catch (e) {
+      throw mapFsError(e);
+    }
+    created = true;
+  }
+  return created;
+}

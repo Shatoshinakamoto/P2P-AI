@@ -109,6 +109,28 @@ The gateway exposes an authenticated remote MCP endpoint (Streamable HTTP) for H
 bound to one key, one project and the tools that key may use, and each call becomes a signed node command. Nodes are
 never exposed to MCP clients directly.
 
+As built (slice F1, 2026-11-08, [node-workspace-tools.md](node-workspace-tools.md)): the toolkit is a Node.js MCP
+server with no npm packages, embedded in the Go node binary and written 0400 into a fresh folder at start; its tool
+manifest hash is pinned in `toolkits.go`. Instead of a separate user (which needs root), the process runs under the
+Node.js 22.13+ permission model (reads only its own folder and `workspace_root`, writes only `workspace_root`, no
+child processes, workers or add-ons), with a two-variable environment and, on Linux, an empty network namespace when
+the kernel allows it. The Go node checks every path argument with the workspace-sync rules before forwarding; the
+toolkit checks again and never follows links. The workspace of a call travels in MCP request metadata
+(`_meta["p2p-ai/workspace_id"]`), never in the model's arguments. Eight tools: list, stat, read range, literal
+search, atomic write, mkdir, move, delete; ZIP tools stay with the Go node's existing `archive_*` commands for now.
+Because the permission model blocks child processes, `exec-sandbox` and `git` will not run under this launcher: the
+roadmap thread will run them through the sandbox runner as a second toolkit kind behind the same gateway route (F2).
+
+As built (slice F2, 2026-11-08): `GET /v1/projects/{id}/workspace/tools` and
+`POST /v1/projects/{id}/workspace/tools/{tool}` on the Go gateway (off unless `GATEWAY_WORKSPACE_TOOLS`, which needs
+`GATEWAY_WORKSPACE_SYNC`). The gateway keeps its own tool table (name, toolkit, kind, write or read, path
+arguments); the project role is checked against it (viewers read tools, editors write tools), never against what a
+node reports. Each kind has a runner: `host` sends the signed `workspace_tool` to the node holding the project's
+ready copy and waits for its answer; `sandbox` has no runner yet and answers 501 until the sandbox runner registers
+one. One call per project at a time, excluded with copies and deltas of the same project. The node, not the tool
+call, still holds the changes until a delta brings them back. The Hermes MCP endpoint (slice G) will call these
+runners.
+
 ## 3. Delivery order
 
 | Slice | Content | State |
@@ -120,7 +142,9 @@ never exposed to MCP clients directly.
 | D2a | Keep-list on every node session (`workspace_prune`), drop on move, grant helpers for other commands ([node-workspace-sync.md](node-workspace-sync.md)) | done (Go gateway and Go node) |
 | D2b | Deltas from the node committed with version checks (`workspace_delta`, upload route on the node port, per-path merge, conflicts commit nothing) ([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)) | done (Go gateway and Go node) |
 | E | Durable agent runs, events with replay, cancellation, approvals | after D |
-| F | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit | after D |
+| F1 | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit, signed `workspace_tool` ([node-workspace-tools.md](node-workspace-tools.md)) | done (Go node) |
+| F2 | Gateway route for tool calls on a project's node copy (read tools for viewers, write tools for editors; open to a second "sandbox" toolkit kind) ([node-workspace-tools.md](node-workspace-tools.md#calling-tools-through-the-gateway)) | done (Go gateway) |
+| F3 | Go node image with a pinned Node.js runtime, so `mcp_host` works in the shipped container | next |
 | G | Remote MCP endpoint on the gateway for Hermes | after E and F |
 | H1 | Retention of uploads and job outputs, operator view and purge of a key's data, orphaned projects, ownership transfer ([retention-and-data-deletion.md](retention-and-data-deletion.md)) | done (gateway) |
 | H2 | Text extraction and search, on the node next to the MCP host | with F |

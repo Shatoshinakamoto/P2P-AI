@@ -38,6 +38,7 @@
 package gateway
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
@@ -125,6 +126,10 @@ type workspaceSyncState struct {
 	uploads  map[string]*uploadGrant // sha256(upload grant token) -> grant (node_workspace_delta.go)
 	deltas   map[string]*deltaSync   // project id -> last delta
 	pending  int                     // copies and deltas running
+	// tools marks projects with a tool call running and toolCalls counts those calls
+	// (node_workspace_tools.go).
+	tools     map[string]bool
+	toolCalls int
 }
 
 // initLocked creates the maps on first use. Caller holds mu.
@@ -137,6 +142,9 @@ func (s *workspaceSyncState) initLocked() {
 	}
 	if s.uploads == nil {
 		s.uploads = map[string]*uploadGrant{}
+	}
+	if s.tools == nil {
+		s.tools = map[string]bool{}
 	}
 }
 
@@ -324,6 +332,10 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 		c := *prev
 		a.wsync.mu.Unlock()
 		return syncView(id, &c), 200, nil // already there: nothing to send
+	case a.wsync.tools[id]:
+		// SECURITY: a new copy would replace the folder a tool is working in (CWE-362).
+		a.wsync.mu.Unlock()
+		return nil, 0, newErr(409, "a tool call on this project is running; retry shortly", "tool_in_progress")
 	case a.wsync.pending >= maxConcurrentSyncs:
 		a.wsync.mu.Unlock()
 		return nil, 0, newErr(503, "too many workspace copies are running; retry shortly", "busy")
@@ -429,9 +441,15 @@ func largestFile(refs []syncRef) int64 {
 // instead of at the 15-minute deadline. It returns the answer, or nil and a reason code,
 // and always removes the result channel.
 func (a *nodeAttach) waitResult(ch chan Map, peerID, sess, cid string, offline time.Duration) (Map, string) {
+	return a.waitResultUntil(context.Background(), ch, peerID, sess, cid, offline, syncTimeout)
+}
+
+// waitResultUntil is waitResult with a deadline d, which also ends with ctx (reason
+// "client_gone").
+func (a *nodeAttach) waitResultUntil(ctx context.Context, ch chan Map, peerID, sess, cid string, offline, d time.Duration) (Map, string) {
 	var res Map
 	reason := ""
-	deadline := time.NewTimer(syncTimeout)
+	deadline := time.NewTimer(d)
 	tick := time.NewTicker(a.syncPoll)
 	defer deadline.Stop()
 	defer tick.Stop()
@@ -450,6 +468,9 @@ wait:
 			}
 		case <-a.g.stop:
 			reason = "gateway_stopping"
+			break wait
+		case <-ctx.Done():
+			reason = "client_gone"
 			break wait
 		}
 	}

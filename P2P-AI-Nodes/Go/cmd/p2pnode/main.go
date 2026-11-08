@@ -37,6 +37,9 @@ func run() int {
 		fmt.Fprintln(os.Stderr, "init error:", err)
 		return 2
 	}
+	// Stops the workspace toolkit (and removes its folder) on every way out, including
+	// --print-capabilities; Shutdown is idempotent.
+	defer n.Shutdown()
 	if *caps {
 		b, _ := json.MarshalIndent(n.Capabilities(), "", " ")
 		fmt.Println(string(b))
