@@ -15,7 +15,10 @@ What is worth keeping, by stack:
 | | `p2p_node_data` | **the node's identity key** (peer id) | the node gets a new peer id; allow-lists and approvals must be redone |
 | | `redis_data` | rate-limit and usage counters (profile `cache`) | counters reset |
 | | `ollama_data`, `p2p_ollama_data` | model caches | download the models again |
+| | `postgres_data` | the optional PostgreSQL (profile `postgres`); nothing uses it yet | nothing today; once a service uses it, its data |
 | `deploy/compose.yml` (`p2p-ai-integration`) | `gateway_data`, `gateway_pub`, `node_data` | as above | as above |
+| `deploy/gateway/compose.yml` (`p2p-gateway`, the public gateway) | `gateway_data` | API key digests and usage, node approvals, **the gateway's node-signing seed** | every API key is gone; every peer node needs the new gateway public key |
+| | `gateway_pub` | the gateway's public node key | nothing (rewritten at start) |
 | `deploy/peer-node/compose.yml` (`p2p-peer-node`) | `node_data` | **the node's identity key** | as above |
 | | `ollama_data` | model cache | download again |
 
@@ -146,7 +149,7 @@ Restore test (CP-9(1)): restore into a throw-away project, start it, run the smo
 * A restored gateway uses the backed-up signing seed, so restoring an old backup on a new host is
   how you keep the same gateway identity. Do not run two gateways from the same backup at once.
 * Archives keep numeric owners: restore works with images that use the same UIDs (all images in
-  this repository do: 10001 gateway/node, web's `p2p` user).
+  this repository do: 10001 gateway/node, web's `p2p` user, 70 for the optional PostgreSQL).
 
 ## Troubleshooting
 
