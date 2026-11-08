@@ -93,10 +93,18 @@ it takes the least busy. There is no fallback: no match is a `503`.
    "started_at": "2026-11-08T12:00:00.123Z", "duration_ms": 812,
    "steps": [{"index": 0, "argv": ["python3", "main.py"], "cwd": "", "exit_code": 0, "timed_out": false,
      "duration_ms": 640, "stdout": "hello\n", "stderr": "", "stdout_bytes": 6, "stderr_bytes": 0, "truncated": false}],
-   "artifact": {"name": "run-3f2a9c1e5b7d4a60.zip", "bytes": 214, "sha256": "<64 hex>", "files": ["out/result.txt"],
+   "artifact": {"name": "run-3f2a9c1e5b7d4a60.zip", "bytes": 214, "sha256": "<64 hex>",
+     "files": [{"path": "out/result.txt", "bytes": 2, "sha256": "<64 hex of the file's content>"}],
      "skipped": 0, "truncated": false, "id": "<32 hex>", "state": "available",
      "download_path": "/v1/artifacts/<32 hex>/download"}}}
 ```
+
+`artifact.files` has one `{path, bytes, sha256}` entry per file in the archive, sorted by path. It is the same
+file-reference shape that workspace sync uses ([projects-and-workspaces.md](projects-and-workspaces.md)), so a run's
+outputs can go into a workspace commit directly. The gateway opens the archive and checks every member against this
+list before it answers: a member that is missing, extra, listed twice, not a regular file, named with `..` or an
+absolute path, or whose size or SHA-256 differs makes the whole answer a 502. Decompression stops at the listed sizes
+(64 MiB in total at most), so a ZIP bomb cannot get past it.
 
 The archive is kept in the artifact registry ([artifacts-and-exports.md](artifacts-and-exports.md)) for
 `GATEWAY_EXPORT_TTL_SEC` (default 7 days), owned by the calling key, with the job id and the gateway's own record of the
@@ -223,7 +231,8 @@ Any other field is a `400`.
 - **Envelopes are not bound to one peer.** As for every node command, a signed `run_job` names the gateway, not the
   peer. Each node only receives its own commands, and the runner's replay cache allows each envelope once.
 - **`RLIMIT_NPROC` counts per UID per host.** Several sandbox containers on one host share the count of UID 10002.
-- **The archive is a ZIP of untrusted content.** Extract it with a tool that refuses `..` and absolute paths.
+- **The archive is a ZIP of untrusted content.** The gateway checks its member names, types, sizes and digests, but
+  the content itself is whatever the job wrote. Treat it like any download from an untrusted source.
 - **No download button in the web app yet.** The archive is downloadable through the API
   (`GET /v1/artifacts/{id}/download`); the web UI part belongs to the web app's work stream.
 - **Not in the production Compose files yet.** `deploy/peer-node/compose.yml` and the root `docker-compose.yml` have no

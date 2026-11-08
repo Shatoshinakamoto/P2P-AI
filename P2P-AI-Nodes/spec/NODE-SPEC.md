@@ -65,7 +65,9 @@ origin rule as `run_inference` (`DISABLED` ⇒ `disabled`, origin not served ⇒
 (`resource_exhausted`), and passes the gateway's **SignedEnvelope unchanged** to the p2psandbox runner
 (`POST /v1/sandbox/run {"envelope": …}` on the Unix socket). The runner verifies the envelope again with its own replay
 cache, so neither the node nor a job can make it run anything the gateway did not sign. The node then sends
-`command_result{ok:true, result:{evidence, artifact_zip_b64?}}`, or `ok:false` with one of the codes
+`command_result{ok:true, result:{evidence, artifact_zip_b64?}}` (`evidence.artifact` is
+`{name, bytes, sha256, files:[{path, bytes, sha256}], skipped, truncated}`, one `files` entry per archive member, sorted
+by path; the gateway checks each one against the archive), or `ok:false` with one of the codes
 `invalid_argument, permission_denied, unauthenticated, expired, replay, resource_exhausted, internal, unavailable`
 (any other runner code becomes `internal`; the runner's message is kept only up to 200 bytes). The node bounds the
 runner's answer at 96 MiB and waits at most `wall_s` + 30 s.

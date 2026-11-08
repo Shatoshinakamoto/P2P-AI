@@ -13,8 +13,10 @@ package gateway
 //     (defense in depth: the runner validates the same fields again against its own limits).
 //   - The peer's answer is untrusted: a peer may be dishonest or compromised. The evidence is
 //     rebuilt from allow-listed fields only, bound to this run's job id and size-bounded, and
-//     the artifact's size and SHA-256 are recomputed. It stays "self_reported": the gateway
-//     cannot prove that the peer ran the job as described.
+//     the artifact's size and SHA-256 are recomputed. The archive is opened and every member is
+//     checked against the per-file list (path, size, SHA-256; no extra, missing, duplicate,
+//     non-regular or traversing entries), with decompression bounded (CWE-409, CWE-22). It stays
+//     "self_reported": the gateway cannot prove that the peer ran the job as described.
 //
 // Security controls:
 //   - Off by default: GATEWAY_EXEC=off answers 404 (NIST CM-7). "admin" needs an admin key,
@@ -32,12 +34,14 @@ package gateway
 // Dependencies: Go standard library only.
 
 import (
+	"archive/zip"
 	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"math"
 	"net/http"
@@ -63,9 +67,10 @@ const (
 	runDefaultWallS  = 300
 	runMaxPathBytes  = 1024
 	runMaxPathDepth  = 32
-	runMaxStreamOut  = 1 << 20 // bytes of stdout or stderr per step accepted back from a peer
-	runMaxArtifactN  = 4096    // file names in an artifact accepted back from a peer
-	runResultMarginS = 60      // heartbeat delivery and the result's way back, on top of wall_s
+	runMaxStreamOut  = 1 << 20  // bytes of stdout or stderr per step accepted back from a peer
+	runMaxArtifactN  = 4096     // file names in an artifact accepted back from a peer
+	runMaxUnzipBytes = 64 << 20 // content bytes of an artifact (the runner's highest P2P_SANDBOX_MAX_ARTIFACT_BYTES)
+	runResultMarginS = 60       // heartbeat delivery and the result's way back, on top of wall_s
 )
 
 var (
@@ -626,23 +631,84 @@ func runArtifact(av any, zipB64 string, maxBytes int64) (Map, []byte, bool) {
 		size < 0 || size != math.Trunc(size) || size > float64(maxBytes) || !isList || len(files) > runMaxArtifactN {
 		return nil, nil, false
 	}
-	for _, f := range files {
-		s, isStr := f.(string)
-		if _, good := cleanRunPath(s); !isStr || !good || s == "" {
-			return nil, nil, false
-		}
-	}
 	// SECURITY: recompute what the peer claims about the archive (CWE-345, CWE-354).
-	zip, err := base64.StdEncoding.Strict().DecodeString(zipB64)
-	if err != nil || int64(len(zip)) != int64(size) {
+	zipBytes, err := base64.StdEncoding.Strict().DecodeString(zipB64)
+	if err != nil || int64(len(zipBytes)) != int64(size) {
 		return nil, nil, false
 	}
-	got := sha256.Sum256(zip)
+	got := sha256.Sum256(zipBytes)
 	if hex.EncodeToString(got[:]) != sum {
 		return nil, nil, false
 	}
-	return Map{"name": name, "bytes": int64(size), "sha256": sum, "files": files,
-		"skipped": clampNum(a["skipped"], 1e9), "truncated": a["truncated"] == true}, zip, true
+	listing, good := runZipListing(zipBytes, files)
+	if !good {
+		return nil, nil, false
+	}
+	return Map{"name": name, "bytes": int64(size), "sha256": sum, "files": listing,
+		"skipped": clampNum(a["skipped"], 1e9), "truncated": a["truncated"] == true}, zipBytes, true
+}
+
+// runZipListing checks the peer's per-file list ({path, bytes, sha256}, sorted by path, one
+// entry per member) against the archive itself and returns the rebuilt list.
+//
+// Security: the archive is untrusted. Every member must be a regular file with a clean
+// relative name (no "..", absolute paths, backslashes or control bytes: CWE-22), listed exactly
+// once (no extra, missing or duplicate members), and its content must have the listed size and
+// SHA-256 (CWE-345, CWE-354). Decompression is bounded by the listed sizes, whose sum is capped
+// by runMaxUnzipBytes, so a zip bomb stops at the limit (CWE-409). Unsupported compression
+// methods and encrypted members fail to open and are refused.
+func runZipListing(zipBytes []byte, files []any) ([]any, bool) {
+	type entry struct {
+		size int64
+		sum  string
+		seen bool
+	}
+	want := make(map[string]*entry, len(files))
+	listing := make([]any, 0, len(files))
+	var total int64
+	prev := ""
+	for i, f := range files {
+		m, isMap := f.(Map)
+		p, _ := m["path"].(string)
+		h, _ := m["sha256"].(string)
+		n, isNum := m["bytes"].(float64)
+		clean, good := cleanRunPath(p)
+		// Sorted and strictly increasing, so a path cannot appear twice.
+		if !isMap || !good || clean != p || p == "" || (i > 0 && p <= prev) || !runSHA256Re.MatchString(h) ||
+			!isNum || n < 0 || n != math.Trunc(n) || n > runMaxUnzipBytes {
+			return nil, false
+		}
+		if total += int64(n); total > runMaxUnzipBytes {
+			return nil, false
+		}
+		prev = p
+		want[p] = &entry{size: int64(n), sum: h}
+		listing = append(listing, Map{"path": p, "bytes": int64(n), "sha256": h})
+	}
+	zr, err := zip.NewReader(bytes.NewReader(zipBytes), int64(len(zipBytes)))
+	if err != nil || len(zr.File) != len(files) {
+		return nil, false
+	}
+	for _, zf := range zr.File {
+		e := want[zf.Name]
+		if e == nil || e.seen || !zf.Mode().IsRegular() || zf.UncompressedSize64 != uint64(e.size) {
+			return nil, false
+		}
+		e.seen = true
+		rc, err := zf.Open()
+		if err != nil {
+			return nil, false
+		}
+		h := sha256.New()
+		// SECURITY: read at most one byte more than listed (CWE-409); archive/zip also checks the
+		// member's CRC-32 and declared size when it reaches the end.
+		n, err := io.Copy(h, io.LimitReader(rc, e.size+1))
+		_ = rc.Close()
+		if err != nil || n != e.size || hex.EncodeToString(h.Sum(nil)) != e.sum {
+			return nil, false
+		}
+	}
+	return listing, true
 }
 
 // peerRunCodes maps the codes a node or runner may report to the client's status. Anything

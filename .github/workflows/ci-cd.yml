@@ -367,7 +367,7 @@ jobs:
           python3 -I scripts/compose-hardening-check.py --placeholders -f docker-compose.yml \
             --profile p2p-node --profile p2p-test --profile test --profile cache --profile direct-ollama --profile init \
             --profile postgres
-          python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test
+          python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test --profile sandbox
           python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml --profile init
           python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml \
             -f deploy/peer-node/compose.gpu.yml -f deploy/peer-node/compose.tls-test.yml --profile init

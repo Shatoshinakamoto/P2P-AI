@@ -154,7 +154,7 @@ func TestRunnerEvidenceAndArtifact(t *testing.T) {
 		t.Fatalf("argv was interpreted: %q", ev.Steps[2].Stdout)
 	}
 	a := ev.Artifact
-	if a == nil || a.SHA256 != sum(a.Zip) || int64(len(a.Zip)) != a.Bytes || len(a.Files) != 1 || a.Files[0] != "out/copy.txt" {
+	if a == nil || a.SHA256 != sum(a.Zip) || int64(len(a.Zip)) != a.Bytes || len(a.Files) != 1 || a.Files[0].Path != "out/copy.txt" {
 		t.Fatalf("artifact: %+v", a)
 	}
 	zr, err := zip.NewReader(bytes.NewReader(a.Zip), int64(len(a.Zip)))
@@ -165,6 +165,10 @@ func TestRunnerEvidenceAndArtifact(t *testing.T) {
 	got, _ := io.ReadAll(f)
 	if string(got) != "hello sandbox\n" {
 		t.Fatalf("zip content %q", got)
+	}
+	// The per-file entry describes exactly the bytes in the zip.
+	if a.Files[0].Bytes != int64(len(got)) || a.Files[0].SHA256 != sum(got) {
+		t.Fatalf("file entry %+v does not match the zip content", a.Files[0])
 	}
 	// The workspace is gone afterwards.
 	if ents, _ := os.ReadDir(r.WorkRoot); len(ents) != 0 {
@@ -236,7 +240,7 @@ func TestCollectNeverFollowsSymlinks(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := ev.Artifact
-	if len(a.Files) != 1 || a.Files[0] != "out/real.txt" || a.Skipped < 4 {
+	if len(a.Files) != 1 || a.Files[0].Path != "out/real.txt" || a.Skipped < 4 {
 		t.Fatalf("collect followed a symlink or missed a file: %+v", a)
 	}
 	if bytes.Contains(a.Zip, []byte("host secret")) {

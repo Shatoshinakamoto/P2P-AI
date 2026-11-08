@@ -60,15 +60,25 @@ type StepResult struct {
 	Truncated   bool     `json:"truncated"`
 }
 
+// ArtifactFile describes one file inside the archive: its workspace-relative path, its size and
+// the SHA-256 of its content. It is the {path, sha256, bytes} file-reference shape that workspace
+// sync uses too, so a run's outputs can feed a workspace commit directly. The gateway checks every
+// entry against the archive itself (runs.go runArtifact).
+type ArtifactFile struct {
+	Path   string `json:"path"`
+	Bytes  int64  `json:"bytes"`
+	SHA256 string `json:"sha256"`
+}
+
 // Artifact is the zip of the collected outputs.
 type Artifact struct {
-	Name      string   `json:"name"`
-	Bytes     int64    `json:"bytes"`
-	SHA256    string   `json:"sha256"`
-	Files     []string `json:"files"`
-	Skipped   int      `json:"skipped"` // symlinks, devices, missing paths, or over the limits
-	Truncated bool     `json:"truncated"`
-	Zip       []byte   `json:"-"`
+	Name      string         `json:"name"`
+	Bytes     int64          `json:"bytes"`
+	SHA256    string         `json:"sha256"`
+	Files     []ArtifactFile `json:"files"` // sorted by path, one entry per zip member
+	Skipped   int            `json:"skipped"` // symlinks, devices, missing paths, or over the limits
+	Truncated bool           `json:"truncated"`
+	Zip       []byte         `json:"-"`
 }
 
 // Evidence is what a job produced. Status: succeeded | failed | timed_out.
@@ -328,7 +338,7 @@ func lookPath(name, path string) (string, error) {
 // first), so the tree is stable. Only regular files are taken; symlinks are never followed,
 // including in parent directories (CWE-59, CWE-22). Bounded by MaxArtifact and MaxArtifactN.
 func collect(ws, jobID string, paths []string, lim Limits) (*Artifact, error) {
-	art := &Artifact{Name: jobID + ".zip", Files: []string{}}
+	art := &Artifact{Name: jobID + ".zip", Files: []ArtifactFile{}}
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	var total int64
@@ -359,13 +369,16 @@ func collect(ws, jobID string, paths []string, lim Limits) (*Artifact, error) {
 		if err != nil {
 			return err
 		}
-		n, err := io.Copy(w, io.LimitReader(fh, lim.MaxArtifact-total))
+		// The digest is of exactly the bytes written into the zip, so the entry describes the
+		// archive's content even if the file changed size since Lstat.
+		h := sha256.New()
+		n, err := io.Copy(io.MultiWriter(w, h), io.LimitReader(fh, lim.MaxArtifact-total))
 		if err != nil {
 			return err
 		}
 		total += n
 		seen[rel] = true
-		art.Files = append(art.Files, rel)
+		art.Files = append(art.Files, ArtifactFile{Path: rel, Bytes: n, SHA256: hex.EncodeToString(h.Sum(nil))})
 		return nil
 	}
 	for _, c := range paths {
@@ -418,7 +431,7 @@ func collect(ws, jobID string, paths []string, lim Limits) (*Artifact, error) {
 	}
 	sum := sha256.Sum256(buf.Bytes())
 	art.Zip, art.Bytes, art.SHA256 = buf.Bytes(), int64(buf.Len()), hex.EncodeToString(sum[:])
-	sort.Strings(art.Files)
+	sort.Slice(art.Files, func(i, j int) bool { return art.Files[i].Path < art.Files[j].Path })
 	return art, nil
 }
 

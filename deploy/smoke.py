@@ -160,13 +160,28 @@ def check_runs(uk):
     check("sandbox run succeeds with its output (200)", s == 200 and out.get("status") == "succeeded"
           and "hello from the sandbox" in st.get("stdout", "") and out.get("verification") == "self_reported", (s, raw[:400]))
     art = (out.get("evidence") or {}).get("artifact") or {}
+    z = b""
+    if art.get("download_path"):
+        # Stored in the artifact registry under this key: download it the way a client would.
+        ds, body = call("GET", art["download_path"], uk)
+        z = body if ds == 200 else b""
+    else:
+        # The registry refused it (store_error) or is off: the archive came back inline.
+        try:
+            z = base64.b64decode(out.get("artifact_zip_b64") or "", validate=True)
+        except ValueError:
+            z = b""
     try:
-        z = base64.b64decode(out.get("artifact_zip_b64") or "", validate=True)
         names = zipfile.ZipFile(io.BytesIO(z)).namelist()
-    except (ValueError, zipfile.BadZipFile):
-        z, names = b"", []
+    except zipfile.BadZipFile:
+        names = []
+    # The per-file list ({path, bytes, sha256}) is what a workspace commit can use directly; the
+    # gateway checked it against the archive, and this checks it against what the job wrote.
+    listed = {e.get("path"): e for e in art.get("files") or [] if isinstance(e, dict)}
+    want = listed.get("job/out/result.txt") or {}
     check("sandbox artifact matches its SHA-256 and holds the collected file",
-          art.get("sha256") == hashlib.sha256(z).hexdigest() and "job/out/result.txt" in names, (art, names))
+          art.get("sha256") == hashlib.sha256(z).hexdigest() and "job/out/result.txt" in names
+          and want.get("bytes") == 2 and want.get("sha256") == hashlib.sha256(b"ok").hexdigest(), (art, names))
     py = lambda code: {"steps": [{"argv": ["python3", "-c", code]}], "wall_s": 30}
     s, out, raw = run_job(uk, py("import socket; socket.create_connection(('1.1.1.1', 53), timeout=3)"))
     check("sandbox job has no network", s == 200 and out.get("status") == "failed" and step(out).get("exit_code") != 0, (s, raw[:400]))

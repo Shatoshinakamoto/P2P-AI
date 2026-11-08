@@ -9,6 +9,8 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"io/fs"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -61,10 +63,33 @@ func evidenceFor(body Map, zip []byte, stdout string) Map {
 	if zip != nil {
 		sum := sha256.Sum256(zip)
 		ev["artifact"] = Map{"name": "artifact.zip", "bytes": float64(len(zip)), "sha256": hex.EncodeToString(sum[:]),
-			"files": []any{"out/a.txt"}, "skipped": 0.0, "truncated": false}
+			"files": zipListing(zip), "skipped": 0.0, "truncated": false}
 		res["artifact_zip_b64"] = base64.StdEncoding.EncodeToString(zip)
 	}
 	return Map{"ok": true, "result": res}
+}
+
+// zipListing is the per-file list an honest runner sends for zip: {path, bytes, sha256} for every
+// member, sorted by path, as JSON numbers (float64). Not a zip gives an empty list.
+func zipListing(z []byte) []any {
+	out := []any{}
+	zr, err := zip.NewReader(bytes.NewReader(z), int64(len(z)))
+	if err != nil {
+		return out
+	}
+	for _, f := range zr.File {
+		rc, err := f.Open()
+		if err != nil {
+			continue
+		}
+		var buf bytes.Buffer
+		_, _ = buf.ReadFrom(rc)
+		_ = rc.Close()
+		sum := sha256.Sum256(buf.Bytes())
+		out = append(out, Map{"path": f.Name, "bytes": float64(buf.Len()), "sha256": hex.EncodeToString(sum[:])})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].(Map)["path"].(string) < out[j].(Map)["path"].(string) })
+	return out
 }
 
 // zipOf builds a real ZIP archive of files.
@@ -79,6 +104,40 @@ func zipOf(t *testing.T, files map[string]string) []byte {
 		}
 		_, _ = w.Write([]byte(content))
 	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// zipWith builds an archive with one member whose mode is set explicitly (e.g. a symlink).
+func zipWith(t *testing.T, h *zip.FileHeader, mode fs.FileMode, content string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	h.SetMode(mode)
+	w, err := zw.CreateHeader(h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = w.Write([]byte(content))
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// zipRawLonger builds an archive whose stored member holds more bytes than its header's
+// uncompressed size, as a hostile peer could (a size lie, the start of a zip bomb).
+func zipRawLonger(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, err := zw.CreateRaw(&zip.FileHeader{Name: "out/a.txt", Method: zip.Store, UncompressedSize64: 3, CompressedSize64: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = w.Write([]byte("0123456789"))
 	if err := zw.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -223,8 +282,8 @@ func TestParseSandboxCaps(t *testing.T) {
 
 func TestParseRunResultRevalidatesPeerAnswer(t *testing.T) {
 	body := Map{"job_id": "run-1", "steps": []any{Map{}}}
-	zip := []byte("PK\x05\x06" + strings.Repeat("\x00", 18))
-	out, got, e := parseRunResult(evidenceFor(body, zip, "hi\n"), "run-1", 1, 1<<20)
+	arc := zipOf(t, map[string]string{"out/a.txt": "hi\n", "out/b.txt": "b"})
+	out, got, e := parseRunResult(evidenceFor(body, arc, "hi\n"), "run-1", 1, 1<<20)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -232,11 +291,23 @@ func TestParseRunResultRevalidatesPeerAnswer(t *testing.T) {
 	if out["verification"] != "self_reported" || ev["extra_field"] != nil || ev["steps"].([]any)[0].(Map)["injected"] != nil {
 		t.Fatalf("unknown peer fields must be dropped: %v", out)
 	}
-	if ev["artifact"].(Map)["bytes"] != int64(len(zip)) || out["artifact_zip_b64"] == "" || string(got) != string(zip) {
+	if ev["artifact"].(Map)["bytes"] != int64(len(arc)) || out["artifact_zip_b64"] == "" || string(got) != string(arc) {
 		t.Fatalf("artifact = %v", ev["artifact"])
 	}
-	mut := func(f func(r Map)) Map { r := evidenceFor(body, zip, "hi\n"); f(r); return r }
+	// The per-file list is rebuilt with the gateway's own types and matches the archive.
+	listed := ev["artifact"].(Map)["files"].([]any)
+	if len(listed) != 2 || listed[0].(Map)["path"] != "out/a.txt" || listed[0].(Map)["bytes"] != int64(3) ||
+		listed[0].(Map)["sha256"] != hex.EncodeToString(func() []byte { s := sha256.Sum256([]byte("hi\n")); return s[:] }()) {
+		t.Fatalf("files = %v", listed)
+	}
+	// An empty archive (nothing collected) is fine.
+	empty := zipOf(t, map[string]string{})
+	if _, _, e := parseRunResult(evidenceFor(body, empty, ""), "run-1", 1, 1<<20); e != nil {
+		t.Fatalf("empty archive refused: %v", e)
+	}
+	mut := func(f func(r Map)) Map { r := evidenceFor(body, arc, "hi\n"); f(r); return r }
 	evOf := func(r Map) Map { return r["result"].(Map)["evidence"].(Map) }
+	filesOf := func(r Map) []any { return evOf(r)["artifact"].(Map)["files"].([]any) }
 	step0 := func(r Map) Map { return evOf(r)["steps"].([]any)[0].(Map) }
 	bad := map[string]Map{
 		"other job id":        mut(func(r Map) { evOf(r)["job_id"] = "run-2" }),
@@ -253,9 +324,36 @@ func TestParseRunResultRevalidatesPeerAnswer(t *testing.T) {
 		"sha mismatch":        mut(func(r Map) { evOf(r)["artifact"].(Map)["sha256"] = strings.Repeat("0", 64) }),
 		"size mismatch":       mut(func(r Map) { evOf(r)["artifact"].(Map)["bytes"] = 1.0 }),
 		"over result bound":   mut(func(r Map) { evOf(r)["artifact"].(Map)["bytes"] = float64(2 << 20) }),
-		"file name traversal": mut(func(r Map) { evOf(r)["artifact"].(Map)["files"] = []any{"../x"} }),
-		"zip not described":   mut(func(r Map) { delete(evOf(r), "artifact") }),
-		"no evidence":         Map{"ok": true, "result": Map{}},
+		"file name traversal": mut(func(r Map) { filesOf(r)[0].(Map)["path"] = "../x" }),
+		"listed size lies":    mut(func(r Map) { filesOf(r)[0].(Map)["bytes"] = 99.0 }),
+		"listed hash lies":    mut(func(r Map) { filesOf(r)[0].(Map)["sha256"] = strings.Repeat("0", 64) }),
+		"member not listed":   mut(func(r Map) { evOf(r)["artifact"].(Map)["files"] = filesOf(r)[:1] }),
+		"listed, not a member": mut(func(r Map) {
+			evOf(r)["artifact"].(Map)["files"] = append(filesOf(r), Map{"path": "out/zz", "bytes": 0.0, "sha256": strings.Repeat("0", 64)})
+		}),
+		"duplicate path": mut(func(r Map) {
+			fl := filesOf(r)
+			evOf(r)["artifact"].(Map)["files"] = []any{fl[0], fl[0]}
+		}),
+		"unsorted list": mut(func(r Map) {
+			fl := filesOf(r)
+			evOf(r)["artifact"].(Map)["files"] = []any{fl[1], fl[0]}
+		}),
+		"old string list":   mut(func(r Map) { evOf(r)["artifact"].(Map)["files"] = []any{"out/a.txt", "out/b.txt"} }),
+		"unclean path":      mut(func(r Map) { filesOf(r)[0].(Map)["path"] = "out//a.txt" }),
+		"traversing member": evidenceFor(body, zipOf(t, map[string]string{"../evil": "x"}), ""),
+		"symlink member":    evidenceFor(body, zipWith(t, &zip.FileHeader{Name: "out/l"}, fs.ModeSymlink|0o777, "/etc/passwd"), ""),
+		"directory member":  evidenceFor(body, zipOf(t, map[string]string{"out/": ""}), ""),
+		"member over header": func() Map {
+			// The list matches the header (3 bytes); the member really holds 10.
+			r := evidenceFor(body, zipRawLonger(t), "")
+			s := sha256.Sum256([]byte("012"))
+			evOf(r)["artifact"].(Map)["files"] = []any{Map{"path": "out/a.txt", "bytes": 3.0, "sha256": hex.EncodeToString(s[:])}}
+			return r
+		}(),
+		"not a zip":         evidenceFor(body, []byte("not a zip at all"), ""),
+		"zip not described": mut(func(r Map) { delete(evOf(r), "artifact") }),
+		"no evidence":       Map{"ok": true, "result": Map{}},
 	}
 	for name, r := range bad {
 		if _, _, e := parseRunResult(r, "run-1", 1, 1<<20); e == nil || e.status != 502 {
