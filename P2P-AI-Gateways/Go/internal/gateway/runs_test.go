@@ -4,6 +4,8 @@ package gateway
 // re-validation of what a peer returns, the result size bound and the exec modes.
 
 import (
+	"archive/zip"
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -63,6 +65,24 @@ func evidenceFor(body Map, zip []byte, stdout string) Map {
 		res["artifact_zip_b64"] = base64.StdEncoding.EncodeToString(zip)
 	}
 	return Map{"ok": true, "result": res}
+}
+
+// zipOf builds a real ZIP archive of files.
+func zipOf(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, content := range files {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write([]byte(content))
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
 }
 
 func runBody(extra Map) Map {
@@ -204,7 +224,7 @@ func TestParseSandboxCaps(t *testing.T) {
 func TestParseRunResultRevalidatesPeerAnswer(t *testing.T) {
 	body := Map{"job_id": "run-1", "steps": []any{Map{}}}
 	zip := []byte("PK\x05\x06" + strings.Repeat("\x00", 18))
-	out, e := parseRunResult(evidenceFor(body, zip, "hi\n"), "run-1", 1, 1<<20)
+	out, got, e := parseRunResult(evidenceFor(body, zip, "hi\n"), "run-1", 1, 1<<20)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -212,7 +232,7 @@ func TestParseRunResultRevalidatesPeerAnswer(t *testing.T) {
 	if out["verification"] != "self_reported" || ev["extra_field"] != nil || ev["steps"].([]any)[0].(Map)["injected"] != nil {
 		t.Fatalf("unknown peer fields must be dropped: %v", out)
 	}
-	if ev["artifact"].(Map)["bytes"] != int64(len(zip)) || out["artifact_zip_b64"] == "" {
+	if ev["artifact"].(Map)["bytes"] != int64(len(zip)) || out["artifact_zip_b64"] == "" || string(got) != string(zip) {
 		t.Fatalf("artifact = %v", ev["artifact"])
 	}
 	mut := func(f func(r Map)) Map { r := evidenceFor(body, zip, "hi\n"); f(r); return r }
@@ -238,13 +258,13 @@ func TestParseRunResultRevalidatesPeerAnswer(t *testing.T) {
 		"no evidence":         Map{"ok": true, "result": Map{}},
 	}
 	for name, r := range bad {
-		if _, e := parseRunResult(r, "run-1", 1, 1<<20); e == nil || e.status != 502 {
+		if _, _, e := parseRunResult(r, "run-1", 1, 1<<20); e == nil || e.status != 502 {
 			t.Errorf("%s: accepted (%v)", name, e)
 		}
 	}
 	// Refusals: only allow-listed codes map to a client status; only safe text passes through.
 	refusal := func(code, msg string) *apiErr {
-		_, e := parseRunResult(Map{"ok": false, "error": Map{"code": code, "message": msg}}, "run-1", 1, 1<<20)
+		_, _, e := parseRunResult(Map{"ok": false, "error": Map{"code": code, "message": msg}}, "run-1", 1, 1<<20)
 		return e
 	}
 	if e := refusal("invalid_argument", "files[].sha256 does not match"); e.status != 400 || !strings.Contains(e.msg, "sha256") {
@@ -262,7 +282,10 @@ func TestParseRunResultRevalidatesPeerAnswer(t *testing.T) {
 }
 
 func TestRunsEndToEnd(t *testing.T) {
-	ae := setupAttach(t, func(c *Config) { c.Exec = "all"; c.MaxBodyBytes = 64 << 10 })
+	ae := setupAttach(t, func(c *Config) {
+		c.Exec, c.MaxBodyBytes, c.AttachmentDir = "all", 64<<10, t.TempDir()
+		c.KeyRateRPS, c.KeyRateBurst = 1000, 1000 // this test makes more calls than the default burst
+	})
 	f := newFakeNode(t, ae)
 	f.attach(enroll)
 	f.run()
@@ -288,13 +311,37 @@ func TestRunsEndToEnd(t *testing.T) {
 	eq(t, r.status, 200, r.text)
 	eq(t, r.json["status"], "succeeded", "status")
 	eq(t, r.json["verification"], "self_reported", "verification")
-	if r.json["artifact_zip_b64"] != base64.StdEncoding.EncodeToString(zip) || r.json["peer"] == "" {
+	// An empty archive does not pass the registry's type check: it stays inline, with the reason.
+	art := r.json["evidence"].(Map)["artifact"].(Map)
+	if r.json["artifact_zip_b64"] != base64.StdEncoding.EncodeToString(zip) || r.json["peer"] == "" || art["store_error"] != "type" {
 		t.Fatalf("run answer = %.300s", r.text)
 	}
 	jobs := f.runJobs()
 	if len(jobs) != 1 || !strings.HasPrefix(jobs[0]["job_id"].(string), "run-") || jobs[0]["origin"] != "public" || jobs[0]["wall_s"] != 30.0 {
 		t.Fatalf("run_job sent = %v", jobs)
 	}
+	// A real archive goes to the artifact registry, owned by the caller, and is downloadable there.
+	realZip := zipOf(t, map[string]string{"out/a.txt": "result\n"})
+	f.setRunJob(func(b Map) Map { return evidenceFor(b, realZip, "") })
+	r = ae.call("POST", "/v1/runs", k, runBody(nil))
+	eq(t, r.status, 200, r.text)
+	art = r.json["evidence"].(Map)["artifact"].(Map)
+	id, _ := art["id"].(string)
+	if id == "" || art["download_path"] != "/v1/artifacts/"+id+"/download" || r.json["artifact_zip_b64"] != nil {
+		t.Fatalf("stored artifact = %v", art)
+	}
+	dl := ae.call("GET", "/v1/artifacts/"+id+"/download", k, nil)
+	eq(t, dl.status, 200, "artifact download")
+	eq(t, dl.text, string(realZip), "artifact bytes")
+	l := ae.call("GET", "/v1/jobs/"+r.json["id"].(string)+"/files", k, nil)
+	eq(t, l.status, 200, l.text)
+	if !strings.Contains(l.text, id) || !strings.Contains(l.text, f.peer) {
+		t.Fatalf("job files should list the artifact with the gateway's own peer id: %s", l.text)
+	}
+	// Another key cannot see it (object-level authorization lives in the registry).
+	eq(t, ae.call("GET", "/v1/artifacts/"+id+"/download", ae.userKey(-1), nil).status, 404, "foreign artifact")
+	f.setRunJob(func(b Map) Map { return evidenceFor(b, zip, big) })
+
 	// Outside a run the normal body limit applies again.
 	st, _ := f.post("/v1/node/command_result", f.token, Map{"command_id": "x", "ok": true, "pad": big})
 	eq(t, st, 413, "large result without a run")

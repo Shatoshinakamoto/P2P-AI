@@ -32,6 +32,7 @@ package gateway
 // Dependencies: Go standard library only.
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -45,6 +46,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads"
 )
 
 // Request limits. The runner's own defaults are the same or lower (P2P-AI-Nodes/Go/internal/
@@ -435,10 +438,15 @@ func (g *Gateway) runs(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	res, e := g.attach.awaitRun(r, peerID, ch, time.Duration(rr.wallS+runResultMarginS)*time.Second)
 	if e == nil {
 		var out Map
-		out, e = parseRunResult(res, jobID, rr.steps, g.Cfg.RunMaxResultBytes)
+		var zip []byte
+		out, zip, e = parseRunResult(res, jobID, rr.steps, g.Cfg.RunMaxResultBytes)
 		if e == nil {
 			out["peer"] = name
 			ev, _ := out["evidence"].(Map)
+			if art, _ := ev["artifact"].(Map); art != nil {
+				g.storeRunArtifact(out, art, zip, ArtifactInfo{Owner: key.ID, JobID: jobID, PeerID: peerID,
+					Filename: jobID + ".zip", TTL: time.Duration(g.Cfg.ExportTTLSec * float64(time.Second))})
+			}
 			// AU-2/AU-3: who ran what where, and the outcome. No argv, env, files or output.
 			log.Printf("run: job %s key %s peer %s status %v in %d ms", jobID, key.ID, name, ev["status"], time.Since(started).Milliseconds())
 			return ok(w, out)
@@ -473,41 +481,68 @@ func (a *nodeAttach) awaitRun(r *http.Request, peerID string, ch chan Map, wait 
 	}
 }
 
+// storeRunArtifact keeps a run's verified archive in the artifact registry (artifacts_api.go),
+// owned by the caller's key, and replaces the inline copy with its id and download path. When the
+// registry is off or refuses the archive (quota, size, type), the archive stays inline and
+// art["store_error"] says why, so the client still gets it.
+//
+// SECURITY: provenance (owner, job, peer) comes from the gateway's own run state, never from the
+// peer's answer; the registry applies its type allow-list, size cap, quota and quarantine
+// (CWE-434, CWE-770, NIST SI-3).
+func (g *Gateway) storeRunArtifact(out, art Map, zip []byte, info ArtifactInfo) {
+	rec, err := g.registerArtifact(info, bytes.NewReader(zip))
+	if err != nil {
+		code := "unavailable"
+		switch {
+		case errors.Is(err, uploads.ErrQuota):
+			code = "quota"
+		case errors.Is(err, uploads.ErrTooLarge):
+			code = "too_large"
+		case errors.Is(err, uploads.ErrType):
+			code = "type" // for example an empty archive, which does not sniff as a zip
+		}
+		art["store_error"] = code
+		return
+	}
+	art["id"], art["state"], art["download_path"] = rec.ID, rec.State, "/v1/artifacts/"+rec.ID+"/download"
+	delete(out, "artifact_zip_b64")
+}
+
 // parseRunResult validates a peer's command_result for run jobID and rebuilds the answer from
-// allow-listed fields only.
+// allow-listed fields only. It also returns the artifact's verified bytes (nil without one).
 //
 // SECURITY: the evidence must name this run's job id (CWE-345, a result cannot be replayed
 // into another run); every string is bounded; the zip must match the reported size and SHA-256.
 // Unknown fields from the peer are dropped, so nothing unexpected reaches the client.
-func parseRunResult(res Map, jobID string, nSteps int, maxBytes int64) (Map, *apiErr) {
+func parseRunResult(res Map, jobID string, nSteps int, maxBytes int64) (Map, []byte, *apiErr) {
 	bad := func() *apiErr { return newErr(502, "the peer returned an invalid run result", "node_failed") }
 	if okv, _ := res["ok"].(bool); !okv {
-		return nil, peerRunError(res)
+		return nil, nil, peerRunError(res)
 	}
 	result, _ := res["result"].(Map)
 	ev, _ := result["evidence"].(Map)
 	if ev == nil || ev["job_id"] != jobID {
-		return nil, bad()
+		return nil, nil, bad()
 	}
 	status, _ := ev["status"].(string)
 	ver, _ := ev["runner_version"].(string)
 	startedAt, _ := ev["started_at"].(string)
 	if !runStatusValues[status] || !runVersionRe.MatchString(ver) {
-		return nil, bad()
+		return nil, nil, bad()
 	}
 	if _, err := time.Parse(time.RFC3339Nano, startedAt); err != nil {
-		return nil, bad()
+		return nil, nil, bad()
 	}
 	steps, isList := ev["steps"].([]any)
 	if !isList || len(steps) > nSteps {
-		return nil, bad()
+		return nil, nil, bad()
 	}
 	outSteps := make([]any, 0, len(steps))
 	for i, x := range steps {
 		s, isMap := x.(Map)
 		st, good := runStepResult(s, i)
 		if !isMap || !good {
-			return nil, bad()
+			return nil, nil, bad()
 		}
 		outSteps = append(outSteps, st)
 	}
@@ -515,18 +550,20 @@ func parseRunResult(res Map, jobID string, nSteps int, maxBytes int64) (Map, *ap
 	evidence := Map{"job_id": jobID, "runner_version": ver, "status": status, "started_at": startedAt,
 		"duration_ms": clampNum(ev["duration_ms"], 1e9), "steps": outSteps}
 	zipB64, _ := result["artifact_zip_b64"].(string)
+	var zip []byte
 	if av, has := ev["artifact"]; has && av != nil {
-		art, good := runArtifact(av, zipB64, maxBytes)
-		if !good {
-			return nil, bad()
+		var good bool
+		var art Map
+		if art, zip, good = runArtifact(av, zipB64, maxBytes); !good {
+			return nil, nil, bad()
 		}
 		evidence["artifact"] = art
 		out["artifact_zip_b64"] = zipB64
 	} else if zipB64 != "" {
-		return nil, bad() // a zip the evidence does not describe
+		return nil, nil, bad() // a zip the evidence does not describe
 	}
 	out["evidence"] = evidence
-	return out, nil
+	return out, zip, nil
 }
 
 // runStepResult rebuilds one step result; i is its expected index.
@@ -577,8 +614,9 @@ func runStepResult(s Map, i int) (Map, bool) {
 	return out, true
 }
 
-// runArtifact validates the artifact record against the zip that came with it.
-func runArtifact(av any, zipB64 string, maxBytes int64) (Map, bool) {
+// runArtifact validates the artifact record against the zip that came with it and returns the
+// rebuilt record and the archive's bytes.
+func runArtifact(av any, zipB64 string, maxBytes int64) (Map, []byte, bool) {
 	a, _ := av.(Map)
 	name, _ := a["name"].(string)
 	sum, _ := a["sha256"].(string)
@@ -586,25 +624,25 @@ func runArtifact(av any, zipB64 string, maxBytes int64) (Map, bool) {
 	files, isList := a["files"].([]any)
 	if a == nil || !runArtifactRe.MatchString(name) || !runSHA256Re.MatchString(sum) || !isNum ||
 		size < 0 || size != math.Trunc(size) || size > float64(maxBytes) || !isList || len(files) > runMaxArtifactN {
-		return nil, false
+		return nil, nil, false
 	}
 	for _, f := range files {
 		s, isStr := f.(string)
 		if _, good := cleanRunPath(s); !isStr || !good || s == "" {
-			return nil, false
+			return nil, nil, false
 		}
 	}
 	// SECURITY: recompute what the peer claims about the archive (CWE-345, CWE-354).
 	zip, err := base64.StdEncoding.Strict().DecodeString(zipB64)
 	if err != nil || int64(len(zip)) != int64(size) {
-		return nil, false
+		return nil, nil, false
 	}
 	got := sha256.Sum256(zip)
 	if hex.EncodeToString(got[:]) != sum {
-		return nil, false
+		return nil, nil, false
 	}
 	return Map{"name": name, "bytes": int64(size), "sha256": sum, "files": files,
-		"skipped": clampNum(a["skipped"], 1e9), "truncated": a["truncated"] == true}, true
+		"skipped": clampNum(a["skipped"], 1e9), "truncated": a["truncated"] == true}, zip, true
 }
 
 // peerRunCodes maps the codes a node or runner may report to the client's status. Anything
