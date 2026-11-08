@@ -2,7 +2,7 @@
 
 **Pool GPU and CPU power from many computers to run AI models (Ollama-style) through one secure gateway.**
 
-> **Status: early development, not production ready.** Nothing has been compiled or run end to end yet. See [STATUS.md](STATUS.md) and the honest per-requirement audit in [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md).
+> **Status: early development, not production ready.** The components build and their tests pass, and the Docker test runs gateway → P2P node → Ollama end to end; the public network, signed releases and the sharded runtime's head driver are still open. See [STATUS.md](STATUS.md), the to-do list in [docs/MASTER-TODO.md](docs/MASTER-TODO.md) and the per-requirement audit in [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md).
 
 ## In plain English
 
@@ -80,11 +80,11 @@ Web frontend: `cd p2p-ai-model-network/web && npm ci && cp .env.example .env && 
 
 ## Key architectural decisions
 
-ADR-001 gateway never relays tensors · 002 pipeline parallelism first · 003 backend-neutral runtime · 004 no arbitrary remote execution (typed ops only; nodes never run tools) · 005 models identified by SHA-256 digest · 006 workers enforce policy independently · 007 failure = abort + reschedule · 008 control/data plane split · 009 Linux + NVIDIA first · 010 existing native backend first · 011 language per subsystem · 012 C++ runtime + Go control plane · 013 fail-closed verification · 014 Ollama-compatible facade, fork only after gap analysis. Full text in each project's `docs/DECISIONS.md`.
+ADR-001 gateway never relays tensors · 002 pipeline parallelism first · 003 backend-neutral runtime · 004 no arbitrary remote execution (typed ops only; nodes never run tools) · 005 models identified by SHA-256 digest · 006 workers enforce policy independently · 007 failure = abort + reschedule · 008 control/data plane split · 009 Linux + NVIDIA first · 010 existing native backend first · 011 C++ runtime and data plane first · 012 two projects, language per subsystem · 013 fail-closed verification · 014 Ollama-compatible facade, fork only after gap analysis · 015 compression optional, never needed for correctness · 016 request and model distribution before distributed execution. Full text in [docs/DECISIONS.md](docs/DECISIONS.md) (one copy for the whole repository).
 
 ## Handoff order (AI agents and new contributors)
 
-`AI_INSTRUCTIONS.md` → `CLAUDE.md` → `STATUS.md` → `docs/REQUIREMENTS_TRACEABILITY.md` → `NEXT_TODO.md` → per-project `docs/` (PROJECT_MEMORY, DECISIONS, ROADMAP, TODO) → source and tests.
+`AI_INSTRUCTIONS.md` → `CLAUDE.md` → `STATUS.md` → `docs/REQUIREMENTS_TRACEABILITY.md` → `NEXT_TODO.md` → `docs/MASTER-TODO.md` → `docs/DECISIONS.md` → per-project `docs/` (PROJECT_MEMORY, TODO; the sharded runtime's ROADMAP is in `distributed-ai-model-network/docs/`) → source and tests.
 
 ## License
 

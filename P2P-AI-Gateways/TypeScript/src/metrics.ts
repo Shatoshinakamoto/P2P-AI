@@ -1,0 +1,143 @@
+// metrics.ts: Prometheus-format operational metrics for the TypeScript gateway (GET /metrics).
+//
+// Purpose: the same metrics as the Go gateway (P2P-AI-Gateways/Go/internal/gateway/metrics.go and
+// docs/features/gateway-metrics.md), with the same names, labels and buckets, so one dashboard and one set of
+// alerts work for every gateway language. Written with no dependency, in the Prometheus text exposition format 0.0.4.
+//
+// Inputs and trust boundaries:
+//   - The scraper is untrusted until it presents GATEWAY_METRICS_TOKEN as a bearer token (checked in server.ts).
+//     Without that setting the endpoint answers 404: deny by default.
+//   - Request data never becomes a label. Labels come from fixed sets (route classes, status classes) or from the
+//     gateway's own error codes, so a client cannot create new time series or read other tenants' data from labels.
+//
+// Security controls:
+//   - CWE-400 / CWE-770: fixed label sets, plus a cap of 64 distinct error codes (more are counted as "other").
+//   - CWE-200 / CWE-359: no key ids, client IPs, model names, prompts or node endpoints in the output.
+//
+// Dependencies: none (Node.js built-ins only).
+
+/** Upper bounds (seconds) of the request duration histogram, identical to the Go gateway. */
+export const DURATION_BUCKETS: readonly number[] = [0.005, 0.025, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300];
+
+/** Cap on distinct error-code label values (CWE-400). */
+export const MAX_ERROR_CODES = 64;
+
+const INFERENCE = new Set(["/v1/chat/completions", "/api/chat", "/api/generate"]);
+const MODELS = new Set(["/v1/models", "/api/tags", "/api/version"]);
+
+/**
+ * Map a request path to a fixed route class used as a label value.
+ * @param p request path (untrusted; never echoed into the output)
+ * @returns one of inference, models, admin, nodes, jobs, account, health, metrics, ui, other
+ * Security: the result comes from a fixed set, so a client cannot create label values (CWE-400).
+ */
+export function classifyRoute(p: string): string {
+  if (INFERENCE.has(p)) return "inference";
+  if (MODELS.has(p)) return "models";
+  if (p.startsWith("/v1/admin/")) return "admin";
+  if (p.startsWith("/v1/nodes/")) return "nodes";
+  if (p.startsWith("/v1/jobs/")) return "jobs";
+  if (p === "/v1/usage" || p === "/v1/status") return "account";
+  if (p === "/health") return "health";
+  if (p === "/metrics") return "metrics";
+  if (p === "/admin" || p.startsWith("/admin/")) return "ui";
+  return "other";
+}
+
+/** Turn an HTTP status into "2xx".."5xx"; anything outside 200..599 counts as 2xx, as in the Go gateway. */
+export function statusClass(code: number): string {
+  if (!Number.isInteger(code) || code < 200 || code > 599) return "2xx";
+  return `${Math.floor(code / 100)}xx`;
+}
+
+/** Format a number the way the Go gateway does: up to 6 decimals, no trailing zeros, no exponent. */
+export function formatFloat(v: number): string {
+  if (v === Infinity) return "+Inf";
+  const s = v.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+  return s || "0";
+}
+
+interface Histogram { buckets: number[]; sum: number; count: number; }
+
+/** Gauges read from the gateway at scrape time. */
+export interface MetricGauges {
+  inflight: number; nodesOnline: number; nodesTotal: number; sharedState: boolean; version: string; startTimeMs: number;
+}
+
+/**
+ * In-memory counters for one gateway replica. Node.js runs handlers on one thread, so no locking is needed.
+ * Counters reset when the process restarts; Prometheus' rate() and increase() handle that.
+ */
+export class Metrics {
+  requests = new Map<string, number>(); // key `${route}|${statusClass}`
+  durations = new Map<string, Histogram>();
+  errors = new Map<string, number>();
+  authFailures = 0;
+
+  /** Record one finished request (route must come from classifyRoute). */
+  observeRequest(route: string, status: number, seconds: number): void {
+    const k = `${route}|${statusClass(status)}`;
+    this.requests.set(k, (this.requests.get(k) ?? 0) + 1);
+    let h = this.durations.get(route);
+    if (!h) { h = { buckets: DURATION_BUCKETS.map(() => 0), sum: 0, count: 0 }; this.durations.set(route, h); }
+    const i = DURATION_BUCKETS.findIndex((ub) => seconds <= ub);
+    if (i >= 0) h.buckets[i]++;
+    h.sum += seconds; h.count++;
+  }
+
+  /** Record an API error code (the gateway's own constants, never request data). */
+  observeError(code: string): void {
+    if (!this.errors.has(code) && this.errors.size >= MAX_ERROR_CODES) code = "other"; // SECURITY: bounded label set (CWE-400)
+    this.errors.set(code, (this.errors.get(code) ?? 0) + 1);
+  }
+
+  /** Record a request with a missing or wrong API key, admin key, node token or metrics token. */
+  observeAuthFailure(): void { this.authFailures++; }
+
+  /**
+   * Render every metric in a stable order (sorted label values), Prometheus text format 0.0.4.
+   * Security: label values are route classes, status classes, error codes or the gateway's own version string,
+   * never request data; the version is escaped anyway (CWE-74).
+   */
+  render(g: MetricGauges): string {
+    const out: string[] = [];
+    const family = (name: string, typ: string, help: string) => out.push(`# HELP ${name} ${help}\n# TYPE ${name} ${typ}\n`);
+    const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+    family("p2p_gateway_http_requests_total", "counter", "HTTP requests by route class and status class.");
+    for (const k of [...this.requests.keys()].sort(cmp)) {
+      const [route, code] = k.split("|");
+      out.push(`p2p_gateway_http_requests_total{route="${route}",code="${code}"} ${this.requests.get(k)}\n`);
+    }
+    family("p2p_gateway_http_request_duration_seconds", "histogram", "HTTP request duration by route class, including streamed responses.");
+    for (const route of [...this.durations.keys()].sort(cmp)) {
+      const h = this.durations.get(route)!;
+      let cum = 0;
+      DURATION_BUCKETS.forEach((ub, i) => {
+        cum += h.buckets[i];
+        out.push(`p2p_gateway_http_request_duration_seconds_bucket{route="${route}",le="${formatFloat(ub)}"} ${cum}\n`);
+      });
+      out.push(`p2p_gateway_http_request_duration_seconds_bucket{route="${route}",le="+Inf"} ${h.count}\n`);
+      out.push(`p2p_gateway_http_request_duration_seconds_sum{route="${route}"} ${formatFloat(h.sum)}\n`);
+      out.push(`p2p_gateway_http_request_duration_seconds_count{route="${route}"} ${h.count}\n`);
+    }
+    family("p2p_gateway_errors_total", "counter", "API errors returned, by error code (for example rate_limit_exceeded, concurrency_limit, shared_state_unavailable).");
+    for (const code of [...this.errors.keys()].sort(cmp)) out.push(`p2p_gateway_errors_total{code="${code}"} ${this.errors.get(code)}\n`);
+    family("p2p_gateway_auth_failures_total", "counter", "Requests with a missing or wrong API key, admin key or metrics token.");
+    out.push(`p2p_gateway_auth_failures_total ${this.authFailures}\n`);
+
+    family("p2p_gateway_inflight_requests", "gauge", "Inference requests running on this replica.");
+    out.push(`p2p_gateway_inflight_requests ${g.inflight}\n`);
+    family("p2p_gateway_nodes", "gauge", "Nodes known to this replica, by state.");
+    out.push(`p2p_gateway_nodes{state="online"} ${g.nodesOnline}\n`);
+    out.push(`p2p_gateway_nodes{state="offline"} ${g.nodesTotal - g.nodesOnline}\n`);
+    family("p2p_gateway_shared_state_enabled", "gauge", "1 when rate limits, keys and usage are shared through Redis (GATEWAY_REDIS_URL).");
+    out.push(`p2p_gateway_shared_state_enabled ${g.sharedState ? 1 : 0}\n`);
+    family("p2p_gateway_build_info", "gauge", "Gateway version.");
+    const v = g.version.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+    out.push(`p2p_gateway_build_info{version="${v}"} 1\n`);
+    family("p2p_gateway_start_time_seconds", "gauge", "Start time of this replica, Unix seconds.");
+    out.push(`p2p_gateway_start_time_seconds ${Math.floor(g.startTimeMs / 1000)}\n`);
+    return out.join("");
+  }
+}

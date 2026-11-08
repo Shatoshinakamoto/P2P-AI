@@ -2,7 +2,7 @@
 # Runs the real test command of every maintained component (Linux/macOS).
 # Usage: scripts/test-all.sh [--e2e]
 # SECURITY: strict mode; no listeners opened unless --e2e (needs e2e-matrix.ps1 / PowerShell).
-# The legacy p2p-ai-model-network/gateway is excluded (does not compile; superseded by P2P-AI-Gateways/Go).
+# The legacy p2p-ai-model-network gateway (never compiled) was removed on 2026-11-08; P2P-AI-Gateways/Go replaces it.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
