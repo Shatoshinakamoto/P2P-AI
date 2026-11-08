@@ -7,7 +7,8 @@
       1. Creates a fresh virtual environment under build\node-windows\venv and installs requirements-build.txt in
          hash-checking, binary-only mode (no other package and no source build can get in).
       2. Runs the Python node + Node Manager test suite.
-      3. Freezes p2p-node-manager.exe and p2pnode.exe with PyInstaller (p2p-node.spec, one-folder build).
+      3. Freezes p2p-node-manager.exe and p2pnode.exe with PyInstaller (p2p-node.spec, one-folder build), then
+         smoke-tests the frozen programs against a mock gateway on 127.0.0.1 (smoke_frozen.py).
       4. Signs both executables with signtool when -SignThumbprint is given (Authenticode, SHA-256, RFC 3161
          timestamp); otherwise they stay unsigned and the script says so.
       5. Writes THIRD-PARTY-NOTICES.txt and a CycloneDX SBOM (collect_notices.py).
@@ -46,7 +47,7 @@
 .PARAMETER NoInstaller
     Skip Inno Setup and produce only the portable .zip.
 .PARAMETER SkipTests
-    Skip the test suite (not for release builds).
+    Skip the test suite and the frozen-build smoke test (not for release builds).
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File P2P-AI-Nodes\Python\packaging\windows\build.ps1
@@ -179,6 +180,13 @@ foreach ($e in $exes) { if (-not (Test-Path $e)) { throw "missing build output $
 $nodeVersion = Get-Output (Join-Path $app "p2pnode.exe") @("--version")
 if ($nodeVersion -notmatch '^p2pnode-python \d') { throw "p2pnode.exe --version failed" }
 Write-Host "smoke: $nodeVersion"
+if (-not $SkipTests) {
+    # End-to-end check of the frozen programs (not the source tree): the manager starts the sibling p2pnode.exe,
+    # which must register with a mock gateway on 127.0.0.1; sign-in, page, log and Stop are checked too. Catches a
+    # module or data file PyInstaller did not collect before anything is signed or packaged.
+    Step "Smoke test (frozen build)"
+    Invoke-Checked $vpy @("-I", (Join-Path $here "smoke_frozen.py"), $app, $src)
+}
 
 # ---- 4. Authenticode signing (optional) ----
 function Find-SignTool {

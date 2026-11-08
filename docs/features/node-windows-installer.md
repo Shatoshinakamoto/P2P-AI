@@ -17,7 +17,8 @@ flowchart TB
   T --> P[PyInstaller p2p-node.spec<br/>one folder]
   P --> M[p2p-node-manager.exe<br/>windowed]
   P --> N[p2pnode.exe<br/>console]
-  M & N --> S{thumbprint set?}
+  M & N --> K[smoke_frozen.py<br/>frozen manager + node vs mock gateway]
+  K --> S{thumbprint set?}
   S -- yes --> A[signtool: Authenticode SHA-256 + timestamp]
   S -- no --> U[unsigned, warning]
   A & U --> C[collect_notices.py<br/>notices + CycloneDX SBOM]
@@ -32,11 +33,14 @@ Build (on Windows, by `packaging\windows\build.ps1`, see [commands/build-node-wi
    * `p2p-node-manager.exe` (no console window): dashboard server, tray icon, start/stop;
    * `p2pnode.exe` (console program): the Python node. The manager starts it with a hidden console so the tools the
      node runs for hardware detection (`nvidia-smi`, PowerShell) do not flash windows.
-4. Both are Authenticode-signed when a certificate thumbprint is given.
-5. `THIRD-PARTY-NOTICES.txt` (licences and source locations of everything bundled) and a CycloneDX 1.6 SBOM
+4. A smoke test runs the frozen programs: the manager starts `p2pnode.exe`, which must register with a mock gateway
+   on 127.0.0.1; sign-in, the page, the node log and Stop are checked too. This catches anything PyInstaller did not
+   collect before it is signed or shipped.
+5. Both are Authenticode-signed when a certificate thumbprint is given.
+6. `THIRD-PARTY-NOTICES.txt` (licences and source locations of everything bundled) and a CycloneDX 1.6 SBOM
    (`node-windows.cdx.json`, with the SHA-256 of both programs) are written.
-6. Inno Setup builds the installer; it is signed too when a thumbprint is given. A portable `.zip` is also made.
-7. SHA-256 checksums are written.
+7. Inno Setup builds the installer; it is signed too when a thumbprint is given. A portable `.zip` is also made.
+8. SHA-256 checksums are written.
 
 Output follows the release layout (`docs/features/release-process.md`, from the release work):
 `dist\<version>\windows\P2P-AI-Node-Setup-<version>.exe`, `dist\<version>\windows\P2P-AI-Node-portable-<version>.zip`,

@@ -41,7 +41,8 @@
     the build log.
 - **Verification:** 92 Node Manager tests pass; `pip-audit 2.10.1 -r requirements-build.txt` (PyPI advisory data,
   2026-11-08): no known vulnerabilities; fresh-venv install with `--require-hashes --only-binary :all:` succeeds;
-  PyInstaller build on Linux: frozen manager started the frozen node, which registered with a test gateway; bandit
+  PyInstaller build on Linux: `smoke_frozen.py` ALL PASS, and FAIL with exit 1 when cryptography is removed from the
+  frozen folder; bandit
   and pyflakes clean on the changed and new Python files. Windows build and installer test on the maintainer's PC.
 
 ## 2026-11-09 — Review of unfixed HIGH/CRITICAL image findings

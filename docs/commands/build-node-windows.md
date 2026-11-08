@@ -29,7 +29,7 @@ Internet access to PyPI (pip downloads the pinned files).
 | `-SignTool` | path | newest x64 `signtool.exe` in the Windows 10/11 SDK | | signtool to use | |
 | `-Iscc` | path | Inno Setup 6 in Program Files (x86), Program Files, or `%LOCALAPPDATA%\Programs` | | Inno Setup compiler | |
 | `-NoInstaller` | switch | off | | Build only the portable zip | |
-| `-SkipTests` | switch | off | | Skip the test suite | Never for builds you publish |
+| `-SkipTests` | switch | off | | Skip the test suite and the frozen-build smoke test | Never for builds you publish |
 
 ## Environment variables
 | Variable | Read by | Meaning |
@@ -37,7 +37,7 @@ Internet access to PyPI (pip downloads the pinned files).
 | `P2P_SIGN_CERT_SHA1` | build.ps1 | Default for `-SignThumbprint` |
 | `P2P_SIGN_TIMESTAMP_URL` | build.ps1 | Default for `-TimestampUrl` |
 | `P2P_BUILD_VERSION`, `P2P_BUILD_ICON` | p2p-node.spec | Set by build.ps1 for PyInstaller; removed afterwards |
-| `P2P_NODE_GPU_PROBE=0` | tests | Set during the test step so tests do not probe the build PC's GPU |
+| `P2P_NODE_GPU_PROBE=0` | tests, smoke test | Set during the test step and for the smoke test's node so they do not probe the build PC's GPU |
 
 ## Third-party commands used
 | Command | Flags used | Why | Docs |
@@ -67,6 +67,10 @@ pip `--trusted-host`, `--index-url` overrides, `--no-deps` without hashes; signt
 
 ## Exit codes
 0 success; 1 any failed step (PowerShell prints which). Unsigned builds succeed with a warning.
+
+The frozen-build smoke test (`smoke_frozen.py`, after PyInstaller) prints one `PASS`/`FAIL` line per check and
+`ALL PASS` at the end. It uses only 127.0.0.1 with ports the OS picks, a temporary folder it deletes, and a
+throwaway mock gateway key; a failure there stops the build before anything is signed or packaged.
 
 ## Examples
 Unsigned local build:

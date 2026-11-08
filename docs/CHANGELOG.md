@@ -8,7 +8,8 @@
   `p2p-node-manager.exe` and the console `p2pnode.exe`; `installer.iss` (Inno Setup 6) installs into
   `%LOCALAPPDATA%\Programs\P2P-AI Node` without an administrator prompt, adds Start menu entries, an optional
   sign-in entry (off by default), an Ollama check, and keeps the data folder on uninstall; `collect_notices.py`
-  writes `THIRD-PARTY-NOTICES.txt` and a CycloneDX 1.6 SBOM; `build.ps1` runs the tests, freezes, optionally
+  writes `THIRD-PARTY-NOTICES.txt` and a CycloneDX 1.6 SBOM; `smoke_frozen.py` checks the frozen programs end to
+  end against a mock gateway before anything is signed; `build.ps1` runs the tests, freezes, optionally
   Authenticode-signs, packages and writes SHA-256 checksums in the release layout (`dist\<version>\windows\`,
   `dist\<version>\sbom\node-windows.cdx.json`). Docs: [features/node-windows-installer.md](features/node-windows-installer.md)
   (including how to verify a download), [commands/build-node-windows.md](commands/build-node-windows.md),
@@ -30,7 +31,8 @@
 - 92 Node Manager tests pass (4 new: frozen and source node command, rotating owner-only log file, default log
   file without a console). The build requirements install in a fresh venv with `--require-hashes --only-binary
   :all:` and `pip-audit` reports no known vulnerabilities (2026-11-08). The PyInstaller recipe was built and run on
-  Linux: the frozen manager started the frozen node, which registered with a test gateway, and stop worked. The
+  Linux: `smoke_frozen.py` ALL PASS (the frozen manager started the frozen node, which registered with the mock
+  gateway; sign-in, page, log and stop worked), and it fails as it should when a bundled package is removed. The
   Windows build, installer compile, install, uninstall and tray icon are checked on the maintainer's Windows PC.
 
 ## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review

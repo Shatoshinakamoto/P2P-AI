@@ -11,6 +11,7 @@ project thread "Build the node tray app and installers" (GUI-PLAN phase 3, R-066
 | `p2p-node.spec` | Python (PyInstaller spec) | PyInstaller | Builds `p2p-node-manager.exe` (windowed) and `p2pnode.exe` (console) into one folder |
 | `entry_manager.py`, `entry_node.py` | Python | PyInstaller | Entry points calling `p2pmanager` and `p2pnode` |
 | `collect_notices.py` | Python | build.ps1 | `THIRD-PARTY-NOTICES.txt` and the CycloneDX SBOM |
+| `smoke_frozen.py` | Python | build.ps1 (skipped with `-SkipTests`) | Runs the frozen manager, which starts the frozen node; checks sign-in, page, registration with a mock gateway on 127.0.0.1, node log and Stop |
 | `installer.iss` | Inno Setup script | ISCC.exe | Per-user installer, shortcuts, optional sign-in entry, Ollama check, uninstall |
 | `build.ps1` | PowerShell | the maintainer | Runs everything above in order |
 
@@ -71,7 +72,7 @@ Passed by build.ps1: `AppVersion`, `DistDir`, `Notices`, `LicenseFile`, `OutputN
    `https://pypi.org/pypi/<name>/<version>/json`, run `pip-audit -r requirements-build.txt`, install it in a fresh
    venv with `--require-hashes --only-binary :all:`, and run the tests. Keep `requirements-gui.txt` in step for
    pystray, Pillow and six.
-2. Spec or installer: rebuild with `build.ps1`, install on a clean Windows user account, check the shortcut, tray,
+2. Spec or installer: rebuild with `build.ps1` (its frozen-build smoke test must pass), install on a clean Windows user account, check the shortcut, tray,
    first-run form, start/stop, uninstall, and that `%LOCALAPPDATA%\P2P-AI-Node` is kept.
 3. Record the change in `docs/CHANGELOG.md` and, for anything affecting security, `docs/SECURITY-LOG.md`.
 4. A maintainer reviews changes to these files like code; dependency and installer changes need a second look.
