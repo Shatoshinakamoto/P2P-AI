@@ -16,6 +16,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md) | Design record and delivery order for uploads, artifacts, workspaces, agent runs and the MCP host |
 | [features/artifacts-and-exports.md](features/artifacts-and-exports.md) | Go gateway: artifact registry, job outputs, ZIP exports with a checksum manifest, export expiry |
 | [features/projects-and-workspaces.md](features/projects-and-workspaces.md) | Go gateway: projects with roles, versioned workspaces, snapshots, restore, project exports, sessions |
+| [features/retention-and-data-deletion.md](features/retention-and-data-deletion.md) | Go gateway: file and job-output retention, an operator view and purge of a key's data, orphaned projects, project ownership transfer |
 | [features/upload-sessions.md](features/upload-sessions.md) | Go gateway: resumable uploads, quotas, file-type allow-list, clamd quarantine, Range downloads; every setting |
 | [build-matrix.md](build-matrix.md) | Build/run/test per language, env vars, scans |
 | [tutorials-quickstart.md](tutorials-quickstart.md) | Run a gateway/node, join, chat, contribute |

@@ -676,6 +676,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleExports(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		return g.handleProjects(w, r, ip)
+	case isAdminDataRoute(p):
+		return g.handleAdminData(w, r, ip)
 	case m == "POST" && p == "/v1/files":
 		return g.files(w, r, ip)
 	case m == "DELETE" && fileIDPathRe.MatchString(p):
@@ -752,10 +754,17 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
 		}
-		if !g.Keys.Delete(keyIDRe.FindStringSubmatch(p)[1]) {
+		id := keyIDRe.FindStringSubmatch(p)[1]
+		if !g.Keys.Delete(id) {
 			return newErr(404, "key not found", "not_found")
 		}
-		return ok(w, Map{"deleted": true})
+		resp := Map{"deleted": true}
+		if g.AttachmentStore != nil && g.projects != nil {
+			// Deleting a key revokes access but keeps its data; show what is left so the
+			// operator can transfer projects or purge it (DELETE /v1/admin/keys/{id}/data).
+			resp["data_kept"] = g.keyDataSummary(id)
+		}
+		return ok(w, resp)
 	case m == "GET" && p == "/v1/admin/nodes/attached":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
@@ -75,6 +76,15 @@ type Config struct {
 	// ScanClamdAddr (GATEWAY_SCAN_CLAMD_ADDR, "unix:/path" or "tcp:host:port") turns on
 	// malware scanning: new files stay quarantined until clamd reports them clean.
 	ScanClamdAddr string
+
+	// Retention (admin_data_api.go, docs/features/retention-and-data-deletion.md).
+	// FileRetentionSec (GATEWAY_FILE_RETENTION_SEC) is how long an uploaded file is kept;
+	// ArtifactRetentionSec (GATEWAY_ARTIFACT_RETENTION_SEC) the same for a job output
+	// registered without its own lifetime. 0 keeps them until deleted. Workspace records
+	// follow their project and exports follow ExportTTLSec.
+	FileRetentionSec     float64
+	ArtifactRetentionSec float64
+
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
 	// ZIP is kept; ExportMaxFiles (GATEWAY_EXPORT_MAX_FILES, default 1000) caps its entries.
@@ -227,6 +237,8 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 	c.ScanClamdAddr = strings.TrimSpace(g("SCAN_CLAMD_ADDR", ""))
 	c.ExportTTLSec = num("EXPORT_TTL_SEC", c.ExportTTLSec)
 	c.ExportMaxFiles = int(num("EXPORT_MAX_FILES", float64(c.ExportMaxFiles)))
+	c.FileRetentionSec = num("FILE_RETENTION_SEC", c.FileRetentionSec)
+	c.ArtifactRetentionSec = num("ARTIFACT_RETENTION_SEC", c.ArtifactRetentionSec)
 	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
 	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
 	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
@@ -438,6 +450,13 @@ func (c *Config) uploadLimitsErr() error {
 	}
 	if c.ExportMaxFiles < 1 || c.ExportMaxFiles > 10000 {
 		return errors.New("GATEWAY_EXPORT_MAX_FILES must be 1..10000")
+	}
+	// Retention is either off (0) or at least an hour, so a typo such as "60" cannot make
+	// every new upload vanish a minute later; ten years at most.
+	for name, v := range map[string]float64{"GATEWAY_FILE_RETENTION_SEC": c.FileRetentionSec, "GATEWAY_ARTIFACT_RETENTION_SEC": c.ArtifactRetentionSec} {
+		if v != 0 && (v < 3600 || v > 315360000 || v != math.Trunc(v)) {
+			return fmt.Errorf("%s must be 0 (keep) or 3600..315360000 whole seconds", name)
+		}
 	}
 	return nil
 }

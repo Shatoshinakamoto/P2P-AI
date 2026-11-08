@@ -1,3 +1,22 @@
+## 2026-11-08 — Retention and operator data deletion (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-269 and NIST AC-6 (who may own a project), CWE-636 (fail closed), CWE-532 (log content), CWE-400 and CWE-770 (bounded listings, project cap). No CVE.
+- **Severity:** not scored. Before this change, deleting an API key revoked access but left its files, upload sessions and projects on disk with no supported way to find or remove them, so an erasure request could not be met through the API; files had no lifetime at all.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/admin_data_api.go` (new), `config.go`, `server.go`, `uploads_api.go`, `attachments_api.go`, `artifacts_api.go`, `attachments.go`, `projects.go`, `projects_api.go`; `internal/uploads/manager.go`.
+- **What changed:**
+  - Optional retention for uploads and job outputs, off by default, with a one-hour minimum so a typo cannot delete files minutes after upload; workspace copies keep no expiry.
+  - Admin-only routes to see, purge and hand over a key's data. Ids are pattern-checked before lookup; a transfer target must be an existing user key and is held to the project cap.
+  - The purge removes content files, not only index entries, keeps and counts what it could not remove, and answers `complete: false` until everything is gone; memory is rolled back when a project file cannot be saved.
+  - Purges and transfers are logged with ids and counts, never file names or contents.
+- **Why it is secure now:** NIST SP 800-53 AC-3, AC-6 (admin-only, owner checks), SI-12 (information retention), MP-6 intent for logical deletion, AU-2/AU-3 (audit records), SI-10 (input checks); OWASP API5:2023 (function-level authorization). Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Deletion unlinks files; it does not overwrite them. Copy-on-write and SSD storage may keep blocks until reused; encrypted volumes and key destruction (NIST SP 800-88 cryptographic erase) are the media-level control. Backups keep data until they age out.
+  - Per-replica storage: the purge must be run on each replica.
+  - Retention applies to files stored after it is set, not to older files.
+  - Purging a key that still exists can race with its own uploads; the docs say to revoke the key first.
+- **Dependencies & CVE status:** standard library only; `go.mod` unchanged. Live `govulncheck` not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Output length and generation options bounded; rejected local models never routed; Python gateway routes
 - **Type:** hardening (and a fix for a fail-open edge case in the new `/api/pull`)
 - **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-20 (input validation), CWE-494 (download without integrity check), CWE-636 (not failing securely), CWE-639 and CWE-204 (Python allow-lists, as in the Go entry below). No CVE.
