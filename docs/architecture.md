@@ -185,6 +185,9 @@ The full list is in [DECISIONS.md](DECISIONS.md) (one copy for the whole reposit
 | `trusted` | Operator-defined approved group | Disclosed operators, policy |
 | `public` | Independently operated peers; user opts in with warning | Public compute |
 
+How a node gets its level, how a request sets the level it needs, and the routing rule are designed in
+[public-network.md](public-network.md) (2026-11-08; not built yet).
+
 ## Security Boundaries
 
 | Boundary | Protection |
