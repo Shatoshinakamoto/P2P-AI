@@ -4,6 +4,7 @@
 // and signing key are wiped after use (CWE-226). On Windows the file gets a protected owner-only DACL at creation
 // (current user + SYSTEM), reparse points are refused, and on load an unsafe DACL is tightened (if this user owns
 // the file) or refused (NIST SP 800-57, AC-6; CWE-732, CWE-59).
+#include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -429,7 +430,15 @@ std::vector<uint8_t> Identity::sign(const std::vector<uint8_t>& msg) const {
 std::string EnvelopeVerifier::verify(const json& env, int64_t now, json& cmd) {
   const char* BAD = "invalid_argument";
   auto s = [&](const char* k, std::string& o) { auto it = env.find(k); if (it == env.end() || !it->is_string()) return false; o = it->get<std::string>(); return true; };
-  auto n = [&](const char* k, int64_t& o) { auto it = env.find(k); if (it == env.end() || !it->is_number_integer()) return false; o = it->get<int64_t>(); return true; };
+  // SECURITY: an integer in the signed 64-bit range. nlohmann stores values above INT64_MAX as unsigned, and get<int64_t>
+  // would wrap them to negative numbers (CWE-190, CWE-20; NODE-SPEC 3.1).
+  auto n = [&](const char* k, int64_t& o) {
+    auto it = env.find(k);
+    if (it == env.end() || !it->is_number_integer()) return false;
+    if (it->is_number_unsigned() && it->get<uint64_t>() > static_cast<uint64_t>(INT64_MAX)) return false;
+    o = it->get<int64_t>();
+    return true;
+  };
   std::string gid, nonce_hex, sig_hex, payload_b64;
   int64_t issued, expires;
   if (!env.is_object() || !s("gateway_id", gid) || !n("issued_at_unix", issued) || !n("expires_at_unix", expires) || !s("nonce_hex", nonce_hex) ||
@@ -437,16 +446,25 @@ std::string EnvelopeVerifier::verify(const json& env, int64_t now, json& cmd) {
     return BAD;
   std::vector<uint8_t> nonce, sig, payload;
   if (!hex_decode(nonce_hex, nonce) || !hex_decode(sig_hex, sig) || !base64_decode(payload_b64, payload)) return BAD;
+  // Canonical base64 only: base64_decode also accepts non-zero padding bits, which Go and Rust refuse (NODE-SPEC 3.1).
+  if (base64_encode(payload) != payload_b64) return BAD;
   if (gid != gid_) return "untrusted_gateway";
-  if (expires - issued > MAX_TTL || expires <= issued) return "ttl_too_long";
+  // SECURITY: the envelope is not authenticated yet, and a signed int64 difference that overflows is undefined
+  // behaviour (CWE-190); with issued = INT64_MIN it wrapped and passed this check. When expires > issued the true
+  // difference is below 2^64, so the unsigned difference is exact.
+  if (expires <= issued || static_cast<uint64_t>(expires) - static_cast<uint64_t>(issued) > static_cast<uint64_t>(MAX_TTL))
+    return "ttl_too_long";
   if (issued > now + MAX_SKEW) return "from_future";
   if (now >= expires) return "expired";
   if (nonce.size() < 8 || !verify_signature(pub_, envelope_bytes(gid, issued, expires, nonce, payload), sig)) return "bad_signature";
   {
+    // SECURITY: key the replay cache on the decoded nonce, not the received text. Hex is case-insensitive, so the
+    // same signed envelope with "A1B2..." in place of "a1b2..." would otherwise be accepted again (CWE-294).
+    std::string key = hex_encode(nonce);
     std::lock_guard<std::mutex> g(mu_);
-    if (seen_.count(nonce_hex)) return "replay";
-    seen_.insert(nonce_hex);
-    order_.push_back(nonce_hex);
+    if (seen_.count(key)) return "replay";
+    seen_.insert(key);
+    order_.push_back(key);
     while (order_.size() > 4096) { seen_.erase(order_.front()); order_.pop_front(); }
   }
   json p = json::parse(payload.begin(), payload.end(), nullptr, false);

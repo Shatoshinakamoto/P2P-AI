@@ -143,6 +143,7 @@ type MockGateway struct {
 	GatewayIDRep string
 	token        string
 	Queue        []Envelope
+	RawQueue     []any // sent after Queue as they are: forged or malformed envelopes
 	Heartbeats   []map[string]any
 	Events       map[string][]map[string]any
 	Results      map[string]map[string]any
@@ -205,11 +206,12 @@ func NewMockGateway() *MockGateway {
 			writeJSON(w, map[string]any{})
 		case "/v1/node/heartbeat":
 			g.Heartbeats = append(g.Heartbeats, b)
-			q := g.Queue
-			g.Queue = nil
-			if q == nil {
-				q = []Envelope{}
+			q := make([]any, 0, len(g.Queue)+len(g.RawQueue))
+			for _, e := range g.Queue {
+				q = append(q, e)
 			}
+			q = append(q, g.RawQueue...)
+			g.Queue, g.RawQueue = nil, nil
 			writeJSON(w, map[string]any{"commands": q})
 		case "/v1/node/events":
 			id := b["job_id"].(string)

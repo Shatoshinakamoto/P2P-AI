@@ -29,6 +29,19 @@ test("auth signature vector", () => {
   assert.equal(i.sign(sb).toString("hex"), a.signature_hex);
 });
 
+// NODE-SPEC 3.1 parsing, shared with the other four nodes: each malformed field has its own error code, and the replay
+// cache keys on the decoded nonce, so re-cased hex can't replay an envelope (CWE-294).
+for (const c of V.envelope_cases.cases) test("envelope case: " + c.name, () => {
+  const ec = V.envelope_cases;
+  const v = new EnvelopeVerifier(ec.gateway_id, Buffer.from(ec.gateway_public_key_hex, "hex"));
+  if (c.first) assert.equal(v.verify({ ...ec.base, ...c.first }, ec.now).type, "health_check");
+  const env: any = { ...ec.base, ...c.set };
+  for (const k of c.remove) delete env[k];
+  let got: string;
+  try { got = v.verify(env, ec.now).type === "health_check" ? "ok" : "wrong command"; } catch (x: any) { got = x.code; }
+  assert.equal(got, c.expect);
+});
+
 test("envelope vector and failures", () => {
   const e = V.envelope; const pub = Buffer.from(e.gateway_public_key_hex, "hex");
   const env = { payload_b64: e.payload_b64, signature_hex: e.signature_hex, gateway_id: e.gateway_id, issued_at_unix: 1000, expires_at_unix: 1100, nonce_hex: e.nonce_hex };

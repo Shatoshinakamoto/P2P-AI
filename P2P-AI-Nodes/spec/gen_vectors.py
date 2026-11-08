@@ -270,6 +270,62 @@ v["backoff"] = {
     "shutdown_grace_s": 5.0,
 }
 
+# NODE-SPEC 3.1: how a SignedEnvelope is parsed, in the order of its checks. Each case starts from "base" (a validly
+# signed envelope whose nonce has hex letters), sets and removes fields, and is verified at "now" by a fresh verifier
+# for gateway "gw-1". When "first" is present, base with "first" set is verified first by the same verifier and must
+# pass. expect "ok" = the command is returned. A decode error of the whole envelope counts as invalid_argument.
+ec_payload = json.dumps({"command_id": "c2", "type": "health_check", "health_check": {}}, separators=(",", ":")).encode()
+ec_nonce = bytes.fromhex("a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6")
+ec_base = {"gateway_id": "gw-1", "issued_at_unix": 1000, "expires_at_unix": 1100, "nonce_hex": ec_nonce.hex(),
+           "payload_b64": base64.b64encode(ec_payload).decode(),
+           "signature_hex": gk.sign(env_bytes("gw-1", 1000, 1100, ec_nonce, ec_payload)).hex()}
+EC_FIELDS = ["payload_b64", "signature_hex", "gateway_id", "issued_at_unix", "expires_at_unix", "nonce_hex"]
+I64_MIN, I64_MAX = -(2 ** 63), 2 ** 63 - 1
+
+def ec(name, expect, set=None, remove=(), first=None):
+    c = {"name": name, "set": set or {}, "remove": list(remove), "expect": expect}
+    if first is not None:
+        c["first"] = first
+    return c
+
+v["envelope_cases"] = {
+    "gateway_public_key_hex": gpub.hex(), "gateway_id": "gw-1", "now": 1010, "base": ec_base,
+    "cases": [ec("valid", "ok")]
+    + [ec("missing " + k, "invalid_argument", remove=[k]) for k in EC_FIELDS]
+    + [ec("null " + k, "invalid_argument", set={k: None}) for k in EC_FIELDS]
+    + [
+        ec("key in another case", "invalid_argument", set={"Signature_Hex": ec_base["signature_hex"]}, remove=["signature_hex"]),
+        ec("issued_at_unix as a string", "invalid_argument", set={"issued_at_unix": "1000"}),
+        ec("issued_at_unix with a fraction", "invalid_argument", set={"issued_at_unix": 1000.5}),
+        ec("issued_at_unix as a boolean", "invalid_argument", set={"issued_at_unix": True}),
+        ec("expires_at_unix as a string", "invalid_argument", set={"expires_at_unix": "1100"}),
+        ec("expires_at_unix above the signed 64-bit range", "invalid_argument", set={"expires_at_unix": 2 ** 64 - 1}),
+        ec("gateway_id as a number", "invalid_argument", set={"gateway_id": 7}),
+        ec("signature_hex as a number", "invalid_argument", set={"signature_hex": 7}),
+        ec("payload_b64 as a number", "invalid_argument", set={"payload_b64": 7}),
+        ec("nonce_hex of odd length", "invalid_argument", set={"nonce_hex": ec_base["nonce_hex"][:-1]}),
+        ec("nonce_hex not hex", "invalid_argument", set={"nonce_hex": "zz" + ec_base["nonce_hex"][2:]}),
+        ec("nonce_hex with a space", "invalid_argument", set={"nonce_hex": ec_base["nonce_hex"][:2] + " " + ec_base["nonce_hex"][2:]}),
+        ec("signature_hex with a space", "invalid_argument", set={"signature_hex": ec_base["signature_hex"][:2] + " " + ec_base["signature_hex"][2:]}),
+        ec("payload_b64 without padding", "invalid_argument", set={"payload_b64": ec_base["payload_b64"].rstrip("=")}),
+        ec("payload_b64 with a newline", "invalid_argument", set={"payload_b64": ec_base["payload_b64"] + "\n"}),
+        ec("payload_b64 with a space", "invalid_argument", set={"payload_b64": " " + ec_base["payload_b64"]}),
+        ec("payload_b64 with non-zero padding bits", "invalid_argument", set={"payload_b64": ec_base["payload_b64"][:-2] + "1="}),
+        ec("other gateway", "untrusted_gateway", set={"gateway_id": "gw-2"}),
+        ec("expires equals issued", "ttl_too_long", set={"expires_at_unix": 1000}),
+        ec("ttl difference overflows (issued at the 64-bit minimum)", "ttl_too_long", set={"issued_at_unix": I64_MIN}),
+        ec("ttl difference overflows (expires at the 64-bit maximum)", "ttl_too_long", set={"issued_at_unix": -1, "expires_at_unix": I64_MAX}),
+        ec("from the future", "from_future", set={"issued_at_unix": 1041, "expires_at_unix": 1100}),
+        ec("expired", "expired", set={"issued_at_unix": 900, "expires_at_unix": 1010}),
+        ec("empty signature_hex", "bad_signature", set={"signature_hex": ""}),
+        ec("nonce shorter than 8 bytes", "bad_signature", set={"nonce_hex": ec_base["nonce_hex"][:14]}),
+        ec("upper-case hex is the same envelope", "ok", set={"nonce_hex": ec_base["nonce_hex"].upper(), "signature_hex": ec_base["signature_hex"].upper()}),
+        ec("replay", "replay", first={}),
+        ec("replay with the nonce hex in upper case", "replay", set={"nonce_hex": ec_base["nonce_hex"].upper()}, first={}),
+        ec("replay with the nonce hex in lower case", "replay", first={"nonce_hex": ec_base["nonce_hex"].upper()}),
+    ],
+}
+
 out = pathlib.Path(__file__).with_name("vectors.json")
 out.write_text(json.dumps(v, indent=1) + "\n")
 print("wrote", out, len(v["policy"]), "policy cases")

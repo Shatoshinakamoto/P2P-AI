@@ -66,6 +66,34 @@ TEST(envelope_vector_and_failures) {
   CHECK_EQ(code([](json& e) { e["nonce_hex"] = "zz"; }, 1010, "gw-1"), "invalid_argument");
 }
 
+// NODE-SPEC 3.1 parsing, shared with the other four nodes (vectors "envelope_cases"): each malformed field has its own
+// error code, the TTL difference can't overflow, and the replay cache keys on the decoded nonce (CWE-294).
+TEST(envelope_cases) {
+  json ec = vectors()["envelope_cases"];
+  auto pub = hx(st(ec, "gateway_public_key_hex"));
+  int64_t now = ec["now"].get<int64_t>();
+  auto with = [&](const json& set, const json& remove) {
+    json e = ec["base"];
+    for (auto it = set.begin(); it != set.end(); ++it) e[it.key()] = it.value();
+    for (auto& k : remove) e.erase(k.get<std::string>());
+    return e;
+  };
+  std::string failed;
+  CHECK(ec["cases"].size() >= 30);
+  for (auto& c : ec["cases"]) {
+    EnvelopeVerifier ver(st(ec, "gateway_id"), pub);
+    json cmd;
+    if (c.contains("first") && !ver.verify(with(c["first"], json::array()), now, cmd).empty()) {
+      failed += st(c, "name") + ": first envelope refused\n";
+      continue;
+    }
+    std::string got = ver.verify(with(c["set"], c["remove"]), now, cmd);
+    if (got.empty()) got = st(cmd, "type") == "health_check" ? "ok" : "wrong command";
+    if (got != st(c, "expect")) failed += st(c, "name") + ": got " + got + ", want " + st(c, "expect") + "\n";
+  }
+  if (!failed.empty()) throw std::runtime_error(failed);
+}
+
 TEST(policy_vectors) {
   json v = vectors();
   for (auto& c : v["policy"]) {

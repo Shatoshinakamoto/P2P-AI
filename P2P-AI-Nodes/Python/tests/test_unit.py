@@ -34,6 +34,24 @@ def _env():
                "issued_at_unix": e["issued_at_unix"], "expires_at_unix": e["expires_at_unix"], "nonce_hex": e["nonce_hex"]}
 
 
+@pytest.mark.parametrize("c", V["envelope_cases"]["cases"], ids=lambda c: c["name"])
+def test_envelope_cases(c):
+    """NODE-SPEC 3.1 parsing, shared with the other four nodes: each malformed field has its own error code, and the
+    replay cache keys on the decoded nonce, so re-cased hex can't replay an envelope (CWE-294)."""
+    ec = V["envelope_cases"]
+    v = crypto.EnvelopeVerifier(ec["gateway_id"], bytes.fromhex(ec["gateway_public_key_hex"]))
+    if "first" in c:
+        assert v.verify({**ec["base"], **c["first"]}, now=ec["now"])["type"] == "health_check"
+    env = {**ec["base"], **c["set"]}
+    for k in c["remove"]:
+        env.pop(k)
+    try:
+        got = "ok" if v.verify(env, now=ec["now"])["type"] == "health_check" else "wrong command"
+    except crypto.EnvelopeError as e:
+        got = e.code
+    assert got == c["expect"]
+
+
 def test_envelope_vector_and_failures():
     e, env = _env()
     pub = bytes.fromhex(e["gateway_public_key_hex"])

@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 )
 
@@ -73,6 +74,7 @@ func VerifySignature(pub, msg, sig []byte) bool {
 	return ed25519.Verify(pub, msg, sig)
 }
 
+// Envelope is a SignedEnvelope (NODE-SPEC 3.1). CommandID only labels the result and is optional.
 type Envelope struct {
 	PayloadB64    string `json:"payload_b64"`
 	SignatureHex  string `json:"signature_hex"`
@@ -81,6 +83,48 @@ type Envelope struct {
 	ExpiresAtUnix int64  `json:"expires_at_unix"`
 	NonceHex      string `json:"nonce_hex"`
 	CommandID     string `json:"command_id"`
+
+	// incomplete is set by UnmarshalJSON when a required field is missing or null.
+	incomplete bool
+}
+
+// UnmarshalJSON decodes a SignedEnvelope the way the other four nodes do (NODE-SPEC 3.1).
+//
+// SECURITY: a required field that is missing or null marks the envelope incomplete, and Verify refuses it as
+// invalid_argument before any other check. Before, Go read a missing field as its zero value: a missing
+// signature_hex became "" and was refused as bad_signature, a missing gateway_id as untrusted_gateway. The envelope
+// was refused either way, but the spec gives each failure its own code (CWE-20, CWE-1287). Keys match exactly, as in
+// Python, TypeScript, Rust and C++; encoding/json would also accept "Signature_Hex". A value of the wrong type (for
+// example a string or 1.5 for issued_at_unix) is a decode error, also reported as invalid_argument.
+func (e *Envelope) UnmarshalJSON(b []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(b, &fields); err != nil {
+		return err
+	}
+	*e = Envelope{}
+	for _, f := range []struct {
+		key      string
+		dst      any
+		required bool
+	}{
+		{"payload_b64", &e.PayloadB64, true},
+		{"signature_hex", &e.SignatureHex, true},
+		{"gateway_id", &e.GatewayID, true},
+		{"issued_at_unix", &e.IssuedAtUnix, true},
+		{"expires_at_unix", &e.ExpiresAtUnix, true},
+		{"nonce_hex", &e.NonceHex, true},
+		{"command_id", &e.CommandID, false},
+	} {
+		v, ok := fields[f.key]
+		if !ok || string(v) == "null" { // a JSON null (raw values carry no surrounding whitespace)
+			e.incomplete = e.incomplete || f.required
+			continue
+		}
+		if err := json.Unmarshal(v, f.dst); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type EnvelopeError struct{ Code string }
@@ -100,19 +144,27 @@ func NewEnvelopeVerifier(gatewayID string, pub []byte) *EnvelopeVerifier {
 	return &EnvelopeVerifier{gatewayID: gatewayID, pub: pub, seen: map[string]bool{}, cacheSize: 4096}
 }
 
-// Verify checks, in order: trusted gateway, TTL, not-from-future, not-expired, signature, replay.
+// Verify checks, in order: every field present and well formed (invalid_argument), trusted gateway, TTL,
+// not-from-future, not-expired, signature, replay.
 func (v *EnvelopeVerifier) Verify(e *Envelope, now int64) (map[string]any, error) {
 	bad := &EnvelopeError{"invalid_argument"}
+	if e.incomplete { // SECURITY: a required field was missing or null (see UnmarshalJSON)
+		return nil, bad
+	}
 	nonce, err1 := hex.DecodeString(e.NonceHex)
 	sig, err2 := hex.DecodeString(e.SignatureHex)
 	payload, err3 := base64.StdEncoding.Strict().DecodeString(e.PayloadB64)
-	if err1 != nil || err2 != nil || err3 != nil {
+	// SECURITY: the Go decoder skips CR and LF even in strict mode; the other nodes refuse them (CWE-20).
+	if err1 != nil || err2 != nil || err3 != nil || strings.ContainsAny(e.PayloadB64, "\r\n") {
 		return nil, bad
 	}
 	if e.GatewayID != v.gatewayID {
 		return nil, &EnvelopeError{"untrusted_gateway"}
 	}
-	if e.ExpiresAtUnix-e.IssuedAtUnix > MaxTTL || e.ExpiresAtUnix <= e.IssuedAtUnix {
+	// SECURITY: the envelope is not authenticated yet, so the difference must not wrap (CWE-190). With
+	// issued = math.MinInt64 the int64 difference wraps negative and passed this check. When expires > issued the true
+	// difference is below 2^64, so the uint64 difference is exact.
+	if e.ExpiresAtUnix <= e.IssuedAtUnix || uint64(e.ExpiresAtUnix)-uint64(e.IssuedAtUnix) > MaxTTL {
 		return nil, &EnvelopeError{"ttl_too_long"}
 	}
 	if e.IssuedAtUnix > now+MaxSkew {
@@ -124,13 +176,16 @@ func (v *EnvelopeVerifier) Verify(e *Envelope, now int64) (map[string]any, error
 	if len(nonce) < 8 || !VerifySignature(v.pub, EnvelopeBytes(e.GatewayID, e.IssuedAtUnix, e.ExpiresAtUnix, nonce, payload), sig) {
 		return nil, &EnvelopeError{"bad_signature"}
 	}
+	// SECURITY: key the replay cache on the decoded nonce, not the received text. Hex is case-insensitive, so the
+	// same signed envelope with "A1B2..." in place of "a1b2..." would otherwise be accepted again (CWE-294).
+	key := hex.EncodeToString(nonce)
 	v.mu.Lock()
-	if v.seen[e.NonceHex] {
+	if v.seen[key] {
 		v.mu.Unlock()
 		return nil, &EnvelopeError{"replay"}
 	}
-	v.seen[e.NonceHex] = true
-	v.order = append(v.order, e.NonceHex)
+	v.seen[key] = true
+	v.order = append(v.order, key)
 	for len(v.order) > v.cacheSize {
 		delete(v.seen, v.order[0])
 		v.order = v.order[1:]

@@ -30,6 +30,9 @@ Resource admission (NODE-SPEC 4 and 8.2): `load_model` of a model not loaded yet
 ## Identity key file
 NODE-SPEC 2.1, the same in all five nodes: the seed file is created owner-only in the same call that creates it (POSIX `O_EXCL|O_NOFOLLOW` 0600, Windows `CREATE_NEW` with a protected DACL for this account and SYSTEM), checked and read through one handle (regular file, no link or reparse point, at most 256 bytes, 64 hex characters), and an unsafe file is tightened with a warning when this account owns it and refused otherwise. See [../../docs/features/node-key-file.md](../../docs/features/node-key-file.md).
 
+## Signed command envelopes
+NODE-SPEC 3.1, the same in all five nodes and checked by the shared `envelope_cases` vectors: all six envelope fields are required under their exact keys, with strict types (integer times in the signed 64-bit range), strict hex and canonical base64, or the envelope is `invalid_argument`. The TTL difference is computed without overflow, and the replay cache keys on the decoded nonce, so a re-cased copy of a signed envelope is a `replay`. See [../../docs/features/node-command-envelopes.md](../../docs/features/node-command-envelopes.md).
+
 ## Lifecycle
 NODE-SPEC 11, the same in all five nodes: jittered reconnect backoff (1 s doubling to 60 s), at most 3 attempts for terminal job events and command results (0.5 s, then 1 s; only after a network error, 429 or 5xx), cancellation checked before the Ollama call and after every chunk, and a graceful shutdown on SIGINT/SIGTERM (Windows Ctrl+C/Ctrl+Break) that ends running jobs with `unavailable` and exits within 5 s. See [../../docs/features/node-lifecycle.md](../../docs/features/node-lifecycle.md).
 

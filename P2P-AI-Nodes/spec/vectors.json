@@ -3393,5 +3393,361 @@
    1.0
   ],
   "shutdown_grace_s": 5.0
+ },
+ "envelope_cases": {
+  "gateway_public_key_hex": "0bbc346a57667c380120bd9c7fd7e51d2c5fdfea37cd2f5bf405b2c6bf6f2d78",
+  "gateway_id": "gw-1",
+  "now": 1010,
+  "base": {
+   "gateway_id": "gw-1",
+   "issued_at_unix": 1000,
+   "expires_at_unix": 1100,
+   "nonce_hex": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+   "payload_b64": "eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX0=",
+   "signature_hex": "9d49743034cf884be815a74e013d5a0c93dc0ab6293116a466573cf5eb0075a4b2d2d5ca5c79ef803a6d84c5e23ac47e650d5ca305841f47370a31a64b533a02"
+  },
+  "cases": [
+   {
+    "name": "valid",
+    "set": {},
+    "remove": [],
+    "expect": "ok"
+   },
+   {
+    "name": "missing payload_b64",
+    "set": {},
+    "remove": [
+     "payload_b64"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing signature_hex",
+    "set": {},
+    "remove": [
+     "signature_hex"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing gateway_id",
+    "set": {},
+    "remove": [
+     "gateway_id"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing issued_at_unix",
+    "set": {},
+    "remove": [
+     "issued_at_unix"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing expires_at_unix",
+    "set": {},
+    "remove": [
+     "expires_at_unix"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "missing nonce_hex",
+    "set": {},
+    "remove": [
+     "nonce_hex"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null payload_b64",
+    "set": {
+     "payload_b64": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null signature_hex",
+    "set": {
+     "signature_hex": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null gateway_id",
+    "set": {
+     "gateway_id": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null issued_at_unix",
+    "set": {
+     "issued_at_unix": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null expires_at_unix",
+    "set": {
+     "expires_at_unix": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "null nonce_hex",
+    "set": {
+     "nonce_hex": null
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "key in another case",
+    "set": {
+     "Signature_Hex": "9d49743034cf884be815a74e013d5a0c93dc0ab6293116a466573cf5eb0075a4b2d2d5ca5c79ef803a6d84c5e23ac47e650d5ca305841f47370a31a64b533a02"
+    },
+    "remove": [
+     "signature_hex"
+    ],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "issued_at_unix as a string",
+    "set": {
+     "issued_at_unix": "1000"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "issued_at_unix with a fraction",
+    "set": {
+     "issued_at_unix": 1000.5
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "issued_at_unix as a boolean",
+    "set": {
+     "issued_at_unix": true
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "expires_at_unix as a string",
+    "set": {
+     "expires_at_unix": "1100"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "expires_at_unix above the signed 64-bit range",
+    "set": {
+     "expires_at_unix": 18446744073709551615
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "gateway_id as a number",
+    "set": {
+     "gateway_id": 7
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "signature_hex as a number",
+    "set": {
+     "signature_hex": 7
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 as a number",
+    "set": {
+     "payload_b64": 7
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "nonce_hex of odd length",
+    "set": {
+     "nonce_hex": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "nonce_hex not hex",
+    "set": {
+     "nonce_hex": "zzb2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "nonce_hex with a space",
+    "set": {
+     "nonce_hex": "a1 b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "signature_hex with a space",
+    "set": {
+     "signature_hex": "9d 49743034cf884be815a74e013d5a0c93dc0ab6293116a466573cf5eb0075a4b2d2d5ca5c79ef803a6d84c5e23ac47e650d5ca305841f47370a31a64b533a02"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 without padding",
+    "set": {
+     "payload_b64": "eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX0"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 with a newline",
+    "set": {
+     "payload_b64": "eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX0=\n"
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 with a space",
+    "set": {
+     "payload_b64": " eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX0="
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "payload_b64 with non-zero padding bits",
+    "set": {
+     "payload_b64": "eyJjb21tYW5kX2lkIjoiYzIiLCJ0eXBlIjoiaGVhbHRoX2NoZWNrIiwiaGVhbHRoX2NoZWNrIjp7fX1="
+    },
+    "remove": [],
+    "expect": "invalid_argument"
+   },
+   {
+    "name": "other gateway",
+    "set": {
+     "gateway_id": "gw-2"
+    },
+    "remove": [],
+    "expect": "untrusted_gateway"
+   },
+   {
+    "name": "expires equals issued",
+    "set": {
+     "expires_at_unix": 1000
+    },
+    "remove": [],
+    "expect": "ttl_too_long"
+   },
+   {
+    "name": "ttl difference overflows (issued at the 64-bit minimum)",
+    "set": {
+     "issued_at_unix": -9223372036854775808
+    },
+    "remove": [],
+    "expect": "ttl_too_long"
+   },
+   {
+    "name": "ttl difference overflows (expires at the 64-bit maximum)",
+    "set": {
+     "issued_at_unix": -1,
+     "expires_at_unix": 9223372036854775807
+    },
+    "remove": [],
+    "expect": "ttl_too_long"
+   },
+   {
+    "name": "from the future",
+    "set": {
+     "issued_at_unix": 1041,
+     "expires_at_unix": 1100
+    },
+    "remove": [],
+    "expect": "from_future"
+   },
+   {
+    "name": "expired",
+    "set": {
+     "issued_at_unix": 900,
+     "expires_at_unix": 1010
+    },
+    "remove": [],
+    "expect": "expired"
+   },
+   {
+    "name": "empty signature_hex",
+    "set": {
+     "signature_hex": ""
+    },
+    "remove": [],
+    "expect": "bad_signature"
+   },
+   {
+    "name": "nonce shorter than 8 bytes",
+    "set": {
+     "nonce_hex": "a1b2c3d4e5f6a7"
+    },
+    "remove": [],
+    "expect": "bad_signature"
+   },
+   {
+    "name": "upper-case hex is the same envelope",
+    "set": {
+     "nonce_hex": "A1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6",
+     "signature_hex": "9D49743034CF884BE815A74E013D5A0C93DC0AB6293116A466573CF5EB0075A4B2D2D5CA5C79EF803A6D84C5E23AC47E650D5CA305841F47370A31A64B533A02"
+    },
+    "remove": [],
+    "expect": "ok"
+   },
+   {
+    "name": "replay",
+    "set": {},
+    "remove": [],
+    "expect": "replay",
+    "first": {}
+   },
+   {
+    "name": "replay with the nonce hex in upper case",
+    "set": {
+     "nonce_hex": "A1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6"
+    },
+    "remove": [],
+    "expect": "replay",
+    "first": {}
+   },
+   {
+    "name": "replay with the nonce hex in lower case",
+    "set": {},
+    "remove": [],
+    "expect": "replay",
+    "first": {
+     "nonce_hex": "A1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6"
+    }
+   }
+  ]
  }
 }

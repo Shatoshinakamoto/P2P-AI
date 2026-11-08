@@ -53,27 +53,37 @@ export function verifySignature(pub: Buffer, msg: Buffer, sig: Buffer): boolean 
 export class EnvelopeError extends Error { constructor(public code: string) { super(code); } }
 
 const isHex = (s: any) => typeof s === "string" && s.length % 2 === 0 && /^[0-9a-f]*$/i.test(s);
+// A JSON integer in the signed 64-bit range. Number() would also turn "1000", true or null into a time. Doubles can't
+// tell 2^63 - 1 from 2^63, so the bound is |x| <= 2^63 (NODE-SPEC 3.1).
+const isI64 = (x: any) => typeof x === "number" && Number.isInteger(x) && Math.abs(x) <= 2 ** 63;
+// Standard base64 with padding: Buffer.from(s, "base64") alone also accepts a missing "=" (NODE-SPEC 3.1).
+const isB64 = (s: any) => typeof s === "string" && s.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(s);
 
 export class EnvelopeVerifier {
   private seen = new Map<string, true>();
   constructor(private gatewayId: string, private pub: Buffer, private cacheSize = 4096) {}
   verify(env: any, now = Math.floor(Date.now() / 1000)): any {
     let issued: number, expires: number, nonce: Buffer, sig: Buffer, payload: Buffer, gid: string;
+    // SECURITY: strict field types and encodings, the same in all five nodes (vectors "envelope_cases"; CWE-20).
     try {
-      gid = env.gateway_id; issued = Number(env.issued_at_unix); expires = Number(env.expires_at_unix);
-      if (typeof gid !== "string" || !Number.isInteger(issued) || !Number.isInteger(expires)) throw 0;
-      if (!isHex(env.nonce_hex) || !isHex(env.signature_hex) || typeof env.payload_b64 !== "string") throw 0;
+      gid = env.gateway_id; issued = env.issued_at_unix; expires = env.expires_at_unix;
+      if (typeof gid !== "string" || !isI64(issued) || !isI64(expires)) throw 0;
+      if (!isHex(env.nonce_hex) || !isHex(env.signature_hex) || !isB64(env.payload_b64)) throw 0;
       nonce = Buffer.from(env.nonce_hex, "hex"); sig = Buffer.from(env.signature_hex, "hex");
-      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(env.payload_b64)) throw 0;
       payload = Buffer.from(env.payload_b64, "base64");
+      // Canonical base64 only: Buffer also accepts non-zero padding bits, which Go and Rust refuse.
+      if (payload.toString("base64") !== env.payload_b64) throw 0;
     } catch { throw new EnvelopeError("invalid_argument"); }
     if (gid !== this.gatewayId) throw new EnvelopeError("untrusted_gateway");
     if (expires - issued > MAX_TTL || expires <= issued) throw new EnvelopeError("ttl_too_long");
     if (issued > now + MAX_SKEW) throw new EnvelopeError("from_future");
     if (now >= expires) throw new EnvelopeError("expired");
     if (nonce.length < 8 || !verifySignature(this.pub, envelopeBytes(gid, issued, expires, nonce, payload), sig)) throw new EnvelopeError("bad_signature");
-    if (this.seen.has(env.nonce_hex)) throw new EnvelopeError("replay");
-    this.seen.set(env.nonce_hex, true);
+    // SECURITY: key the replay cache on the decoded nonce, not the received text. Hex is case-insensitive, so the
+    // same signed envelope with "A1B2..." in place of "a1b2..." would otherwise be accepted again (CWE-294).
+    const key = nonce.toString("hex");
+    if (this.seen.has(key)) throw new EnvelopeError("replay");
+    this.seen.set(key, true);
     while (this.seen.size > this.cacheSize) this.seen.delete(this.seen.keys().next().value as string);
     let cmd: any;
     try { cmd = JSON.parse(payload.toString("utf8")); } catch { throw new EnvelopeError("invalid_argument"); }

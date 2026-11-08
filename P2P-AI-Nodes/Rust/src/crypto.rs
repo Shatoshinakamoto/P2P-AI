@@ -118,7 +118,10 @@ impl EnvelopeVerifier {
         if gid != self.gateway_id {
             return Err("untrusted_gateway");
         }
-        if expires - issued > MAX_TTL || expires <= issued {
+        // SECURITY: the envelope is not authenticated yet, so the difference must not overflow (CWE-190): plain
+        // `expires - issued` panics in a debug build and wraps in a release build for issued = i64::MIN. When
+        // expires > issued the true difference is below 2^64, so the wrapping u64 difference is exact.
+        if expires <= issued || (expires as u64).wrapping_sub(issued as u64) > MAX_TTL as u64 {
             return Err("ttl_too_long");
         }
         if issued > now + MAX_SKEW {
@@ -137,12 +140,15 @@ impl EnvelopeVerifier {
             return Err("bad_signature");
         }
         {
+            // SECURITY: key the replay cache on the decoded nonce, not the received text. Hex is case-insensitive, so
+            // the same signed envelope with "A1B2..." in place of "a1b2..." would otherwise pass again (CWE-294).
+            let key = hex::encode(&nonce);
             let mut g = self.seen.lock().unwrap();
-            if g.0.contains(nonce_hex) {
+            if g.0.contains(&key) {
                 return Err("replay");
             }
-            g.0.insert(nonce_hex.to_string());
-            g.1.push_back(nonce_hex.to_string());
+            g.0.insert(key.clone());
+            g.1.push_back(key);
             while g.1.len() > self.cache {
                 if let Some(o) = g.1.pop_front() {
                     g.0.remove(&o);

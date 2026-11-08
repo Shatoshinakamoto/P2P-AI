@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-08 - Signed envelopes: one parser for all five nodes
+
+### Fixed
+- Replay cache keyed on the decoded nonce in Go, TypeScript, Rust and C++ (a re-cased nonce hex replayed a signed envelope before). Overflow-free TTL check in Go, Rust and C++. Strict envelope fields in every node: Go no longer reads a missing field as `""` or `0`; Python and TypeScript no longer turn strings or booleans into times. See [../../docs/features/node-command-envelopes.md](../../docs/features/node-command-envelopes.md).
+
+### Added
+- NODE-SPEC 3.1 parsing rules and 42 `envelope_cases` vectors.
+
+### Verification
+- Python 428 passed / 5 skipped; TypeScript 189 pass / 4 skipped; Go `-race` ok; Rust unit 26, keyfile 6, tls 10, integration 25, clippy clean on both targets; C++ 53/53 and 59/59.
+
 ## 2026-11-08 - Identity key file: owner-only in every node
 
 ### Added

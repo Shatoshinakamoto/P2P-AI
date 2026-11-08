@@ -58,8 +58,24 @@ mode, recommended_models:[name], compression:["gzip"]}`.
 `{payload_b64, signature_hex, gateway_id, issued_at_unix, expires_at_unix, nonce_hex}`; payload = UTF-8 JSON `GatewayCommand`.
 Signed bytes = `"P2PNODE-CMD-V1"(14 ASCII) ‖ u16be len(gateway_id) ‖ gateway_id ‖ i64be issued ‖ i64be expires ‖
 u16be len(nonce) ‖ nonce ‖ payload`.
-Verification order (fail closed, each failure is a distinct error): trusted `gateway_id` → TTL (`expires-issued` ≤ 300 s)
-→ not from future (skew 30 s) → not expired → Ed25519 signature → nonce not replayed (bounded cache, 4096) → policy.
+Verification order (fail closed, each failure is a distinct error): well-formed fields → trusted `gateway_id` → TTL
+(`expires-issued` ≤ 300 s) → not from future (skew 30 s) → not expired → Ed25519 signature → nonce not replayed (bounded
+cache, 4096) → policy.
+
+Well-formed fields (CWE-20, CWE-1287; vectors `envelope_cases`), else `invalid_argument`:
+- The six fields above are required, under exactly these keys. A missing or `null` field is `invalid_argument`, never
+  read as `""` or `0`. `command_id` is optional and only labels the result.
+- `gateway_id`, `nonce_hex`, `signature_hex` and `payload_b64` are strings. `issued_at_unix` and `expires_at_unix` are
+  JSON integers in the signed 64-bit range: not strings, booleans or numbers with a fraction.
+- Hex has an even length and only `0-9a-fA-F` (no spaces). `payload_b64` is canonical standard base64: `=` padding,
+  zero padding bits, no whitespace or line breaks.
+- A present but wrong value is not a parse error: an empty `signature_hex` or a nonce shorter than 8 bytes is
+  `bad_signature`.
+
+The TTL check runs before the signature check, on unauthenticated values, so `expires - issued` must be computed
+without overflow (CWE-190): `expires <= issued` is `ttl_too_long`, and otherwise the difference is taken as an unsigned
+64-bit value. The replay cache keys on the decoded nonce bytes (or their lower-case hex), never on the received text:
+hex is case-insensitive, so `A1B2…` and `a1b2…` are the same nonce and the second one is a `replay` (CWE-294).
 
 ### 3.2 GatewayCommand
 `{command_id, type, <body>}` where type is one of (closed set — no shell/exec/file operation exists):

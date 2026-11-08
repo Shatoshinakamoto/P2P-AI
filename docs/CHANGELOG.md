@@ -1,3 +1,28 @@
+## 2026-11-08 - Nodes: signed command envelopes parsed the same way in all five nodes (NODE-SPEC 3.1)
+
+### Fixed
+- **Replay through re-cased hex (Go, TypeScript, Rust, C++).** The replay cache now keys on the decoded nonce, not on the `nonce_hex` text. Before, the same signed envelope with its nonce hex in upper case was accepted again. Python already keyed on bytes. Details: [features/node-command-envelopes.md](features/node-command-envelopes.md).
+- **TTL difference overflow (Go, Rust, C++).** `expires - issued` is now computed without signed overflow. Before, `issued_at_unix = -2^63` made a debug Rust build panic, and in Go and C++ the wrapped difference passed the TTL check (the signature check still refused a forged envelope).
+- **Go:** a missing or `null` envelope field is `invalid_argument`, as in the other nodes. Before, a missing `signature_hex` was `bad_signature` and a missing `gateway_id` was `untrusted_gateway`. Keys now match exactly, and CR/LF inside `payload_b64` is refused. A refused envelope that fails to decode keeps its `command_id` in the result.
+- **Python and TypeScript:** times must be JSON integers. Before, `"1000"`, `true` and (Python) `1000.5` or (TypeScript) `null` were turned into times. Python refuses spaces inside hex and a non-string `gateway_id`. TypeScript refuses base64 without padding.
+- **Python, TypeScript and C++:** `payload_b64` must be canonical base64 (zero padding bits). **C++:** a time above 2^63 - 1 is `invalid_argument` instead of wrapping.
+
+### Added
+- NODE-SPEC 3.1 lists the parsing rules: required fields under exact keys, strict types and encodings, the overflow-free TTL rule and the replay cache key.
+- Shared vectors: a new `envelope_cases` key in `spec/vectors.json` with 42 cases, including three replay cases. It was patched in place and every other key is unchanged. `spec/gen_vectors.py` has the same block.
+- Tests: the `envelope_cases` vectors in all five nodes. Go also has `TestEnvelopeFieldsRequired` and `TestMalformedEnvelopeRefusedWithItsCommandID`, and the Go mock gateway a `RawQueue` for malformed envelopes.
+- `docs/features/node-command-envelopes.md`; rows in `docs/README.md` and `P2P-AI-Nodes/README.md`; a section in `P2P-AI-Nodes/docs/FEATURES.md`.
+
+### Verification
+- Before the fix, on the code of the previous commit, the 42 shared cases failed: Go 18, Python 10, TypeScript 10, C++ 6 and Rust 4 (two of them overflow panics). Python passed the three replay cases.
+- After the fix:
+  - Python `pytest`: 428 passed, 5 skipped.
+  - TypeScript `npm test`: 193 tests, 189 pass, 4 skipped.
+  - Go: `go test -race ./...` ok; `GOOS=windows go vet` and `GOOS=darwin go build` ok.
+  - Rust `cargo test`: unit 26, keyfile 6, tls 10, integration 25. clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; `cargo fmt --check` clean.
+  - C++ `p2pnode_tests`: 53/53 without TLS, 59/59 with OpenSSL. g++ `-Werror` and MinGW `-fsyntax-only` clean for `crypto.cpp`.
+- Mutation checks: Go tests fail when the missing-field check or the `command_id` echo is removed.
+
 ## 2026-11-08 - Nodes: owner-only identity key file in the Go, Rust, Python and TypeScript nodes (NODE-SPEC 2.1)
 
 ### Added

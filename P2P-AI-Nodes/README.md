@@ -32,6 +32,7 @@ The skipped/opt-in test is the real-Ollama test (`P2P_REAL_OLLAMA=1`); Ollama wa
 | Resource admission: RAM limit, memory fit on load, no load when busy ([NODE-SPEC 4, 8.2](../docs/features/node-resource-admission.md)) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Graceful shutdown, cancellation, bounded retries, jittered reconnect ([NODE-SPEC 11](../docs/features/node-lifecycle.md)) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Owner-only identity key file: 0600 / protected DACL at creation, no links, unsafe files tightened or refused ([NODE-SPEC 2.1](../docs/features/node-key-file.md)) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Signed envelopes parsed the same way: strict fields, overflow-free TTL check, replay cache on the decoded nonce ([NODE-SPEC 3.1](../docs/features/node-command-envelopes.md), vectors `envelope_cases`) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Loopback status endpoint (`/healthz`, `/status`) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `ollama_url` SSRF policy, checked on every resolved address (NODE-SPEC 10.1) | ✅ | ✅ | ✅ | ✅ | ✅ (local only: no Ollama https) |
 | TLS to gateway (https) | ✅ | ✅ | ✅ | ✅ | ✅ (OpenSSL build; Windows: sidecar) |

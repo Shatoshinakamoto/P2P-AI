@@ -33,6 +33,51 @@ fn peer_id_and_auth_vectors() {
     );
 }
 
+/// NODE-SPEC 3.1 parsing, shared with the other four nodes (vectors "envelope_cases"): each malformed field has its
+/// own error code, the TTL difference can't overflow, and the replay cache keys on the decoded nonce, so re-cased hex
+/// can't replay an envelope (CWE-294).
+#[test]
+fn envelope_cases() {
+    let ec = &vectors()["envelope_cases"];
+    let pubk = hex::decode(ec["gateway_public_key_hex"].as_str().unwrap()).unwrap();
+    let gid = ec["gateway_id"].as_str().unwrap();
+    let now = ec["now"].as_i64().unwrap();
+    let with = |set: &Value, remove: &[Value]| {
+        let mut env = ec["base"].clone();
+        let m = env.as_object_mut().unwrap();
+        for (k, x) in set.as_object().unwrap() {
+            m.insert(k.clone(), x.clone());
+        }
+        for k in remove {
+            m.remove(k.as_str().unwrap());
+        }
+        env
+    };
+    let mut failed = Vec::new();
+    for c in ec["cases"].as_array().unwrap() {
+        let name = c["name"].as_str().unwrap();
+        let got = std::panic::catch_unwind(|| {
+            let ver = EnvelopeVerifier::new(gid, &pubk);
+            if c.get("first").is_some() {
+                assert!(
+                    ver.verify(&with(&c["first"], &[]), now).is_ok(),
+                    "first envelope refused"
+                );
+            }
+            match ver.verify(&with(&c["set"], c["remove"].as_array().unwrap()), now) {
+                Ok(cmd) if cmd["type"] == "health_check" => "ok".to_string(),
+                Ok(_) => "wrong command".to_string(),
+                Err(e) => e.to_string(),
+            }
+        })
+        .unwrap_or_else(|_| "panic".to_string());
+        if got != c["expect"].as_str().unwrap() {
+            failed.push(format!("{name}: got {got}, want {}", c["expect"]));
+        }
+    }
+    assert!(failed.is_empty(), "{failed:#?}");
+}
+
 #[test]
 fn envelope_vector_and_failures() {
     let v = &vectors()["envelope"];

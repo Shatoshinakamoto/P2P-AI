@@ -1,3 +1,20 @@
+## 2026-11-08 — Nodes: envelope replay through re-cased nonce hex, TTL overflow, strict envelope parsing
+- **Type:** patch
+- **CVE / CWE / advisory:** none (found in this project's own review). CWE-294 (authentication bypass by capture-replay), CWE-190 (integer overflow), CWE-20 and CWE-1287 (improper input validation), CWE-248 (uncaught panic, Rust debug builds).
+- **Severity:** self-assessed CVSS 3.1 4.8, `AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L`, for the replay. This is our estimate, not a published score. No EPSS (no CVE), not KEV listed. An attacker who could put data into a node's heartbeat answer (for example on a plain `http://` gateway link, or a relay in between) could replay a captured signed command within its lifetime (at most 300 s), once per spelling of the nonce hex, for example to run an inference job or a model load again. The overflow let a forged envelope panic a debug Rust build. In Go and C++ the wrapped value passed the TTL check, but the signature check still refused a forged envelope.
+- **Affected:** P2P-AI-Nodes. Go `internal/node/crypto.go`, `node.go`; TypeScript `src/crypto.ts`; Rust `src/crypto.rs`; C++ `src/crypto.cpp`; Python `p2pnode/crypto.py` (parsing only; its replay cache was not affected); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`; tests in all five nodes. Every version before this change.
+- **What changed:**
+  - The replay cache keys on the decoded nonce bytes (lower-case hex of them), not on the received text.
+  - TTL: `expires <= issued` is `ttl_too_long`; otherwise the difference is computed as an unsigned 64-bit value, which is exact and can't overflow.
+  - Strict parsing, the same in every node: all six fields required under exact keys; missing or `null` is `invalid_argument`; times are JSON integers in the signed 64-bit range; strict hex; canonical standard base64 without whitespace. Go got `Envelope.UnmarshalJSON` for this.
+  - 42 shared `envelope_cases` vectors check all five nodes, including the three replay cases.
+- **Why it is secure now:** a signed envelope is accepted at most once per nonce, whatever its spelling (NIST SP 800-53 SC-23, IA-2(8)). Arithmetic on unauthenticated input can't overflow (CWE-190). Every node refuses the same malformed input with the same code before any other check (SI-10, fail closed). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The replay cache is in memory and bounded (4096 nonces): after a restart, or when full, a still-valid envelope could be accepted again within its 300 s lifetime.
+  - TypeScript can't tell `1000.0` from `1000` after `JSON.parse`, so it accepts that spelling of a time; the value and its signature are the same.
+- **Dependencies & CVE status:** none added or changed.
+- **Verification:** the 42 shared cases failed on the previous code in every node (Go 18, Python 10 for parsing only, TypeScript 10, C++ 6, Rust 4 with two panics) and pass after it. Full suites: Python 428 passed, 5 skipped; TypeScript 189 pass, 4 skipped; Go `-race` ok; Rust unit 26, keyfile 6, tls 10, integration 25, clippy clean on Linux and Windows; C++ 53/53 and 59/59. Go mutation checks fail as expected.
+
 ## 2026-11-08 — Nodes: owner-only identity key file in Go, Rust, Python and TypeScript
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-732 (incorrect permission assignment for a critical resource), CWE-522, CWE-59 (link following), CWE-367 (TOCTOU), CWE-20 and CWE-1287 (strict content grammar), CWE-400 (FIFO at the path), CWE-226 (seed left in memory). TypeScript on Windows: CWE-78 and CWE-427 (PowerShell invocation), CWE-214.

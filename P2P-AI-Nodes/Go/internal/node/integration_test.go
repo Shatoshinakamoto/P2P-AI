@@ -166,6 +166,30 @@ func TestUnknownCommandRejected(t *testing.T) {
 	}
 }
 
+// TestMalformedEnvelopeRefusedWithItsCommandID: a forged envelope without signature_hex, or with a wrong field type,
+// is answered invalid_argument under its own command_id (NODE-SPEC 3.1), and no command runs.
+func TestMalformedEnvelopeRefusedWithItsCommandID(t *testing.T) {
+	gw, _, n := setup(t)
+	cycle(t, n)
+	e := gw.Envelope(map[string]any{"command_id": "nosig", "type": "health_check", "health_check": map[string]any{}}, EnvOpts{})
+	raw, _ := json.Marshal(e)
+	var noSig, badType map[string]any
+	_ = json.Unmarshal(raw, &noSig)
+	delete(noSig, "signature_hex")
+	_ = json.Unmarshal(raw, &badType)
+	badType["command_id"], badType["issued_at_unix"] = "badtype", "1000"
+	gw.mu.Lock()
+	gw.RawQueue = append(gw.RawQueue, noSig, badType)
+	gw.mu.Unlock()
+	cycle(t, n)
+	for _, id := range []string{"nosig", "badtype"} {
+		r := gw.Result(id)
+		if r["ok"] != false || errCode(r) != "unauthenticated" || str(sub(r, "error"), "message") != "invalid_argument" {
+			t.Errorf("%s: %v", id, r)
+		}
+	}
+}
+
 func completed(ev []map[string]any) bool {
 	for _, e := range ev {
 		if e["type"] == "completed" || e["type"] == "error" {

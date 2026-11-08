@@ -1,5 +1,12 @@
 # Security log
 
+## 2026-11-08 — Envelope replay through re-cased nonce hex; TTL overflow; strict parsing
+- **Type:** patch. CWE-294, CWE-190, CWE-20, CWE-1287, CWE-248.
+  - Go, TypeScript, Rust and C++ keyed the replay cache on the received `nonce_hex` text, so an upper-case copy of a signed envelope was accepted again within its lifetime. All now key on the decoded nonce.
+  - The TTL difference could overflow on unauthenticated input (Rust debug panic; Go and C++ wrap). It is now computed without overflow.
+  - Every node now parses envelopes with the same strict rules, checked by 42 shared vectors.
+  - Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Nodes: envelope replay through re-cased nonce hex, TTL overflow, strict envelope parsing").
+
 ## 2026-11-08 — Identity key file owner-only in Go, Rust, Python and TypeScript
 - **Type:** hardening. CWE-732, CWE-522, CWE-59, CWE-367, CWE-20, CWE-400, CWE-226; TypeScript on Windows also CWE-78, CWE-427.
   - The key is created owner-only (POSIX `O_EXCL|O_NOFOLLOW` 0600; Windows `CREATE_NEW` with a protected owner-and-SYSTEM DACL).

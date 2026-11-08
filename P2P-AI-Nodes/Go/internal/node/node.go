@@ -539,7 +539,11 @@ func (n *Node) Cycle() error {
 		raw, _ := json.Marshal(c)
 		var e Envelope
 		if json.Unmarshal(raw, &e) != nil {
-			n.result("", false, "unauthenticated", "invalid_argument", nil)
+			// Label the refusal with the command_id when it is a string, as the Python node does; it is only echoed
+			// back to the gateway that sent it.
+			m, _ := c.(map[string]any)
+			cid, _ := m["command_id"].(string)
+			n.result(cid, false, "unauthenticated", "invalid_argument", nil)
 			continue
 		}
 		n.HandleEnvelope(&e)
