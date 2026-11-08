@@ -85,6 +85,11 @@ type Config struct {
 	FileRetentionSec     float64
 	ArtifactRetentionSec float64
 
+	// WorkspaceSync (GATEWAY_WORKSPACE_SYNC, default false; node_workspace.go,
+	// docs/features/node-workspace-sync.md) lets project editors copy a workspace onto an
+	// attached node. Off by default because the files then leave the gateway.
+	WorkspaceSync bool
+
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
 	// ZIP is kept; ExportMaxFiles (GATEWAY_EXPORT_MAX_FILES, default 1000) caps its entries.
@@ -269,6 +274,10 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	switch strings.ToLower(g("WORKSPACE_SYNC", "false")) {
+	case "1", "true", "yes", "on":
+		c.WorkspaceSync = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
@@ -362,6 +371,9 @@ func (c *Config) Validate() error {
 	}
 	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
 		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")
+	}
+	if c.WorkspaceSync && c.NodeListen == "" {
+		return errors.New("GATEWAY_WORKSPACE_SYNC needs GATEWAY_NODE_LISTEN")
 	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {

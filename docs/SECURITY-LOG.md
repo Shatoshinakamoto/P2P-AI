@@ -1,3 +1,24 @@
+## 2026-11-08 — Workspace copies to nodes; policy gate on node workspace commands
+- **Type:** hardening (new feature designed with these controls, plus a missing policy check fixed)
+- **CVE / CWE / advisory:** CWE-639 and CWE-613 (fetch grants), CWE-306 (fetch needs the node session), CWE-345 and CWE-354 (integrity of copied files), CWE-22, CWE-41, CWE-59, CWE-67, CWE-178 (paths on the node), CWE-400 and CWE-770 (limits), CWE-209 (error text), CWE-532 (log content), CWE-862 (missing authorization). No CVE.
+- **Severity:** not scored. The fixed gap: the Go node ran `workspace_*` and `archive_*` commands from its trusted gateway without the policy decision every other command gets, so a node in `PRIVATE`, `TRUSTED` or `ADMIN_ONLY` mode did not apply its origin rule to them. Only the node's own trusted gateway can send signed commands, so this was not reachable by other parties.
+- **Affected:** Go gateway `node_workspace.go` (new), `node_attach.go`, `projects_api.go`, `admin_data_api.go`, `config.go`; Go node `workspace_sync.go` (new), `node.go`. Go node versions before this change (policy gap).
+- **What changed:**
+  - Copying is off by default and needs the node port; editors only may start a copy; only online, approved (when approval is on) nodes that advertise the feature and whose limits fit are chosen.
+  - Each copy gets a random 256-bit grant bound to one peer, one project's records and the exact file ids of one command, ending with the copy or after 15 minutes; only its hash is stored, fetches per grant are capped, and every fetch also needs the node's session token.
+  - Sizes and digests travel in the Ed25519-signed command; the gateway checks the stored record before sending, the node checks every byte and its manifest digest, and the gateway compares the node's result with what it sent.
+  - The node re-validates every path (canonical, no control characters, no Windows device names, no case-insensitive duplicates, no file used as a directory), enforces its limits, reads at most the declared size plus one byte, writes files `O_EXCL` with mode 0600 in a folder no command can address, and swaps in only a complete tree.
+  - A copy is tied to the node session, so a restarted node is not reported as holding files it may have lost.
+  - All workspace and archive commands on the Go node pass the `WORKSPACE` policy decision.
+  - Node error text is never shown to users; starts, results and refused fetches are logged with ids and counts only.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (role checks, least-privilege grants), IA-2 (node session), SI-7 (integrity), SI-10 (input checks on both sides), SC-5 (bounded work), AU-2/AU-3 (audit records); OWASP API1 and API5:2023. Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - A node operator can read the files copied to their node; enable the feature only for trusted nodes and use node approval.
+  - A node that is offline when its project is deleted, or that held an older copy before the project moved, keeps those files until slice D2 adds a keep-list on attach (`TODO(security)` in `node_workspace.go`).
+  - Copy state is in gateway memory and per replica.
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` was not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Web app: owner-checked project selection on the APIs; public support page without live data
 - **Type:** hardening (plus one data-loss fix)
 - **CVE / CWE / advisory:** CWE-639 (authorization bypass through a user-controlled key), CWE-204 (response discrepancy), CWE-20, CWE-200, CWE-79, CWE-338. No CVE.

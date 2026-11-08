@@ -54,6 +54,33 @@ and `tool_calls` come back in events. `origin` ∈ public|owner|trusted|admin (d
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
 tokens?, error?{code,message}}`. Error codes = proto `ErrorCode` names (lower-case). Messages never leak internals.
 
+### 3.4 Go node workspace extension (optional; Go node only)
+Not part of the closed set above and not in `spec/vectors.json`: a node that does not implement it never advertises
+it and answers these types `unknown_op`, and the gateway sends them only to a node that advertises them. The Go node
+implements `workspace_*` and `archive_*` commands on folders under `workspace_root` (config key, Go only, absolute
+path, default `<temp dir>/p2pnode-workspaces`). Capabilities add
+`workspace:{features:["sync_v1"], max_files, max_bytes, max_file_bytes}`. Every one of these commands goes through
+policy op `WORKSPACE` (section 4) before it runs.
+
+`workspace_materialize{workspace_id, project_id, version, files:[{path, sha256, bytes, file_id}], total_bytes,
+manifest_sha256, grant, origin}` builds an exact copy of a gateway workspace version:
+- Refused with `invalid_argument` unless every path is canonical, relative and portable (no control characters, no
+  `<>"|?*`, no Windows device names, no trailing dot or space, no duplicate ignoring case, no file used as a
+  directory), `sha256` is 64 lower-case hex, `file_id` 32 lower-case hex, `grant` 64 lower-case hex, sizes are whole
+  numbers, and `total_bytes` and `manifest_sha256` match the list; with `resource_exhausted` when the list exceeds the
+  advertised limits.
+- `manifest_sha256` = SHA-256 over, for each file in byte order of `path`: `path "\n" sha256 "\n" decimal(bytes) "\n"`.
+- A file is copied from the current copy when that file has the same size and SHA-256; otherwise it is downloaded with
+  `GET /v1/node/files/{file_id}`, headers `Authorization: Bearer <session_token>` and `X-P2P-Grant: <grant>`, reading
+  at most `bytes + 1` bytes. 429/503 are retried (5 attempts, `Retry-After` up to 30 s); 401 ⇒ `unavailable` and the
+  node re-registers; 403 ⇒ `permission_denied`; 404/409 ⇒ `aborted`; other ⇒ `unavailable`. A size or digest
+  mismatch ⇒ `data_loss`.
+- The tree is built in a hidden sibling folder and swapped in only when complete; on error the old copy is unchanged.
+  Files are created exclusively with mode 0600. One materialize or drop per workspace at a time (else `aborted`).
+- Success result: `{workspace_id, version, files, bytes, fetched, reused, manifest_sha256}`.
+
+`workspace_drop{workspace_id, origin}` deletes the copy and its manifest file; success result `{}`.
+
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
 max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c`. Config `allowed_models` may list names; names are
@@ -64,6 +91,7 @@ resolved to digests from Ollama `/api/tags` — authorization is always by diges
 - `UNLOAD_MODEL`: `not_loaded`.
 - `RUN_INFERENCE`: `origin_denied` (PUBLIC any; PRIVATE owner; TRUSTED owner|trusted; ADMIN_ONLY admin) → `not_loaded`
   → `context_too_large` → `overloaded` (gpu/cpu util or temp above limit).
+- `WORKSPACE` (Go node extension, section 3.4): `origin_denied` with the `RUN_INFERENCE` origin rule.
 - anything else: `unknown_op`.
 
 ## 5. Model selection (vectors `select`)

@@ -1,3 +1,17 @@
+## 2026-11-08 - Go gateway and Go node: copy a project workspace to a node (slice D1)
+
+### Added
+- Go gateway: `POST /v1/projects/{id}/workspace/sync` (editor) copies the project's current workspace version to an attached Go node; `GET` (viewer) shows the state of the last copy (`none`, `pending`, `ready`, `failed`, `stale`). The gateway sends a signed `workspace_materialize` command with every file's path, size and SHA-256 and a one-off fetch grant; the node downloads the files from the new node-port route `GET /v1/node/files/{file_id}` (session token plus `X-P2P-Grant`). Asking again for the same version on the same live node answers at once. Deleting a project, or the operator purge, sends `workspace_drop` to the node holding the copy. Off by default: `GATEWAY_WORKSPACE_SYNC=true` turns it on and needs `GATEWAY_NODE_LISTEN`. Guide: [features/node-workspace-sync.md](features/node-workspace-sync.md).
+- Go node: `workspace_materialize` and `workspace_drop` commands, and the `workspace` capability (`features: ["sync_v1"]` plus its file-count and size limits). The node re-checks every path and size, reuses files it already holds with the same digest, verifies every byte, builds the tree in a hidden folder and swaps it in only when complete. Specified in `P2P-AI-Nodes/spec/NODE-SPEC.md` section 3.4.
+
+### Changed
+- Go node: every `workspace_*` and `archive_*` command now passes a policy decision (`WORKSPACE`: mode not `DISABLED`, trusted gateway, origin allowed by the node's mode) before it runs. Before, these commands skipped policy; a node in `PRIVATE` mode now refuses them unless the origin is `owner`.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go` (5 new tests in `node_workspace_test.go`: end to end with roles, ten refused fetches and a damaged record, failures and error codes, a node restart before and during a copy, settings) and in `P2P-AI-Nodes/Go` (3 new tests in `workspace_sync_test.go`: reuse and swap, 401/403/404/409/429/500 handling, a tampered and an oversized download, 25 refused commands plus limits and the busy lock, the policy gate).
+- Mutation checks: 47 of 47 seeded faults in the new gateway and node code make a test fail.
+- The real gateway and Go node binaries on loopback: a first copy (2 fetched), the same version answered at once, version 2 (1 fetched, 1 reused), node files equal to the uploads with mode 0600, a fetch without a session refused with 401, the node copy removed after the project was deleted; log lines carry ids and counts only.
+
 ## 2026-11-08 - Web app: project instructions on the APIs, Getting started page, public support page
 
 ### Added

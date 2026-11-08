@@ -86,6 +86,10 @@ type fakeNode struct {
 	reject  bool
 	stop    chan struct{}
 	done    chan struct{}
+	// extraCaps are added to the capabilities; onCmd handles command types exec does not
+	// (node_workspace_test.go).
+	extraCaps Map
+	onCmd     func(cmd Map)
 }
 
 func newFakeNode(t *testing.T, ae *attachEnv) *fakeNode {
@@ -135,6 +139,9 @@ func (f *fakeNode) attach(tok string) {
 	caps := Map{"peer_id": f.peer, "node_name": "docker-live-node", "cpu_cores": 4, "system_ram_bytes": 16 << 30,
 		"devices": []Map{{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "backend": "cpu"}},
 		"loaded":  []Map{{"name": "m", "digest": strings.Repeat("a", 64), "vram_bytes": 0}}}
+	for k, v := range f.extraCaps {
+		caps[k] = v
+	}
 	if st, m = f.post("/v1/node/capabilities", f.token, caps); st != 200 {
 		f.t.Fatalf("capabilities = %d %v", st, m)
 	}
@@ -189,6 +196,10 @@ func (f *fakeNode) run() {
 
 func (f *fakeNode) exec(cmd Map) {
 	cid := cmd["command_id"].(string)
+	if f.onCmd != nil && cmd["type"] != "run_inference" && cmd["type"] != "load_model" && cmd["type"] != "cancel_job" {
+		f.onCmd(cmd)
+		return
+	}
 	switch cmd["type"] {
 	case "load_model": // api_pull_test.go: record the request; reject when f.reject is set
 		f.mu.Lock()
