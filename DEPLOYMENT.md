@@ -192,7 +192,7 @@ None of these are done by the development compose file. Formal compliance (NIST,
 8. **Images pinned by digest**, scanned by trivy in CI, and rebuilt when Dependabot proposes base-image updates.
 9. **Least privilege.** Containers run as non-root with no capabilities and `no-new-privileges`. Keep the read-only root filesystems of the gateway and the web app.
 10. **Backups** of the `web_data` volume (SQLite), the `gateway_data` volume (gateway API key digests, usage, the gateway's node-signing key and the node approvals file) and, if used, Redis. Test restores. Losing the node-signing key means every node needs the new public key. Keep `WEB_DATA_KEY` in the secrets manager, **not** with the `web_data` backup: the backup alone must not be enough to read the sealed gateway keys and MFA seeds, and without the key those are lost (gateway keys are re-issued; users re-enroll MFA).
-11. **Monitoring** of `/health`, `/api/health` (web liveness), `/api/health/inference` (whether chat can be served; see [docs/features/health-endpoints.md](docs/features/health-endpoints.md)), the gateway's `/metrics` (with its own `GATEWAY_METRICS_TOKEN`), and the security events in the logs (failed logins, rejected keys, `handshake_failed` and `session_rejected` from stage workers).
+11. **Monitoring** of `/health`, `/api/health` (web liveness), `/api/health/inference` (whether chat can be served; see [docs/features/health-endpoints.md](docs/features/health-endpoints.md)), the gateway's `/metrics` (with its own `GATEWAY_METRICS_TOKEN`), and the security events in the logs (failed logins, rejected keys, `handshake_failed` and the gateway's `WARN` access lines for 401, 403 and 429, `handshake_failed` and `session_rejected` from stage workers). Use `GATEWAY_LOG_FORMAT=json` when a log pipeline reads them.
 
 ## Health checks and logs
 
@@ -206,6 +206,8 @@ None of these are done by the development compose file. Formal compliance (NIST,
 | `GET /metrics` | gateway | Prometheus metrics (requests, errors, latency, load, nodes, authentication failures). Only when `GATEWAY_METRICS_TOKEN` is set, and only with that token. See [docs/features/gateway-metrics.md](docs/features/gateway-metrics.md). |
 
 Logs go to stdout and stderr. `docker compose logs -f gateway web ollama` follows them. Collect them with your log pipeline (journald, Loki, ELK) and keep them per your retention policy (NIST AU-11).
+
+The gateway writes one access line per request with a request id that it also returns as `X-Request-Id`, so a user can quote the id of a failed request. Set `GATEWAY_LOG_FORMAT=json` for one JSON object per line. Prompts, answers, keys and tokens are never logged; key ids and client IPs are, so restrict who can read the logs. See [docs/features/gateway-structured-logs.md](docs/features/gateway-structured-logs.md).
 
 ## Scaling
 * **Gateway:** run several replicas behind a load balancer with `GATEWAY_REDIS_URL` set. Rate limits, usage, API keys, the node registry, job status and per-key concurrency limits are shared. The global concurrency limit (`GATEWAY_MAX_CONCURRENT_GLOBAL`) stays per replica, because it protects each replica's own resources.

@@ -164,6 +164,18 @@ services:
       # scripts/p2p.py docker-p2p expects approval off; deploy/compose.yml tests it on.
       GATEWAY_NODE_REQUIRE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
       GATEWAY_NODE_APPROVALS_FILE: ${GATEWAY_NODE_APPROVALS_FILE:-}
+      # Log format: "text" (default) or "json" (one JSON object per line, for a log pipeline).
+      # The access log writes one line per request with a request id, key id, route, status,
+      # job, model and node. SECURITY: never prompts, answers, keys or tokens (CWE-532); keep it
+      # on, it is the audit record of who called what (NIST AU-2, AU-12).
+      GATEWAY_LOG_FORMAT: ${GATEWAY_LOG_FORMAT:-text}
+      GATEWAY_ACCESS_LOG: ${GATEWAY_ACCESS_LOG:-true}
+      # Optional signing of execution plans for the distributed (layer-sharded) runtime. Empty = off.
+      # Set it to a file on the gateway_data volume, for example /data/gateway-plan.key.
+      # SECURITY: a separate Ed25519 seed from GATEWAY_NODE_KEY_FILE (key separation, NIST SP 800-57);
+      # created owner-only (0600) on first start and refused if others can read it. Stage workers
+      # pin its public key (GET /v1/admin/plans/key) in their trust files.
+      GATEWAY_PLAN_KEY_FILE: ${GATEWAY_PLAN_KEY_FILE:-}
       # SECURITY: secrets are required and have no defaults (CWE-798); the gateway
       # itself rejects an admin key shorter than 16 characters. Generate them with
       # `python deploy/generate_env.py` or a secrets manager.

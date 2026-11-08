@@ -36,6 +36,8 @@ type mockNode struct {
 	badSig   int
 	lastBody Map
 	lastGzip bool
+	// lastRequestID is the X-Request-Id the gateway sent with the last request (logging.go).
+	lastRequestID string
 	// block, when set, holds every request until it is closed; arrived (buffered) gets one
 	// value per request that reached the node. Used to keep requests in flight on purpose.
 	block   chan struct{}
@@ -65,6 +67,7 @@ func newMock(t *testing.T) *mockNode {
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		m.hits++
+		m.lastRequestID = r.Header.Get("X-Request-Id")
 		m.lastGzip = r.Header.Get("Content-Encoding") == "gzip"
 		if m.lastGzip {
 			zr, err := gzip.NewReader(bytes.NewReader(raw))

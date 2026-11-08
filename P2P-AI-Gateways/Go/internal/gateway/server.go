@@ -9,6 +9,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/tls"
 	"embed"
@@ -19,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"log/slog"
 	"math"
 	"net"
 	"net/http"
@@ -81,19 +83,22 @@ type Gateway struct {
 	jobPauseUntil atomic.Int64
 	keyIn         map[string]int
 	globalIn      int
-	metrics       *Metrics // GET /metrics counters (metrics.go)
+	metrics       *Metrics     // GET /metrics counters (metrics.go)
+	log           *slog.Logger // access log (logging.go); slog.Default() unless a test sets it
 	avgStageS     float64
 	started       time.Time
 	client        *http.Client
 	srv           *http.Server
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
-	attach  *nodeAttach
+	attach *nodeAttach
+	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
+	plans   *planSigner
 	stop    chan struct{}
 	handler http.Handler
 }
 
 func New(cfg Config) *Gateway {
-	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics()}
+	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
 	if store, err := NewAttachmentStore(cfg.AttachmentDir, 100000); err != nil {
 		g.initErr = fmt.Errorf("attachment store: %w", err)
 	} else {
@@ -151,6 +156,25 @@ func New(cfg Config) *Gateway {
 					g.initErr = fmt.Errorf("publishing node public key: %w", err)
 				}
 			}
+		}
+	}
+	if cfg.PlanKeyFile != "" {
+		// SECURITY: a separate key from the node-command key (NIST SP 800-57); the private key
+		// never leaves GATEWAY_PLAN_KEY_FILE (owner-only), only the public key is shown.
+		// The node key is only compared when node attachment is on (otherwise it is not in use
+		// and is not created here).
+		var nodePub ed25519.PublicKey
+		if g.attach != nil {
+			nodePub = g.attach.ident.Pub
+		}
+		ps, err := newPlanSigner(cfg, nodePub)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("plan signing key (GATEWAY_PLAN_KEY_FILE): %w", err)
+			}
+		} else {
+			g.plans = ps
+			log.Printf("plan signing on (gateway_id=%s plan_public_key_hex=%s)", cfg.GatewayID, ps.publicHex())
 		}
 	}
 	if cfg.RedisURL != "" {
@@ -427,14 +451,23 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 	// Request metrics: route class (fixed set, never the raw path) and status class.
 	start, route := time.Now(), classifyRoute(r.URL.Path)
 	w := &statusWriter{ResponseWriter: rw}
-	defer func() { g.metrics.observeRequest(route, w.status, time.Since(start)) }()
+	// Request id (logging.go): generated here, returned to the client and sent to HTTP nodes.
+	r, ri := withReqInfo(r)
+	w.Header().Set("X-Request-Id", ri.id)
+	defer func() {
+		d := time.Since(start)
+		g.metrics.observeRequest(route, w.status, d)
+		g.logAccess(r, ri, route, w.status, d)
+	}()
 	fail := func(e *apiErr) {
 		g.metrics.observeError(e.code)
+		ri.update(func(x *reqInfo) { x.errCode = e.code })
 		sendErr(w, r, e)
 	}
 	defer func() {
 		if rec := recover(); rec != nil {
-			fmt.Println("unhandled panic:", rec) // details logged only, never returned
+			// Details go to the log only, never to the client (CWE-209).
+			g.log.Error("unhandled panic", "request_id", ri.id, "panic", fmt.Sprint(rec))
 			fail(newErr(500, "internal error", "internal"))
 		}
 	}()
@@ -464,6 +497,8 @@ func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr
 		return nil, newErr(401, "invalid or missing API key", "unauthenticated")
 	}
 	g.fails.Success(ip)
+	// Key id (not the key) for the access log, also when the role check below refuses it.
+	infoOf(r.Context()).update(func(x *reqInfo) { x.keyID = k.ID })
 	if admin && k.Role != "admin" {
 		return nil, newErr(403, "admin key required", "forbidden")
 	}
@@ -721,6 +756,31 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, out)
+	case m == "POST" && p == "/v1/admin/plans":
+		k, e := g.auth(ip, r, true)
+		if e != nil {
+			return e
+		}
+		if g.plans == nil {
+			return newErr(404, "plan signing is off", "not_found")
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		out, e := g.adminSignPlan(b, k.ID, requestID(r.Context()))
+		if e != nil {
+			return e
+		}
+		return ok(w, out)
+	case m == "GET" && p == "/v1/admin/plans/key":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if g.plans == nil {
+			return newErr(404, "plan signing is off", "not_found")
+		}
+		return ok(w, g.plans.keyView())
 	case m == "GET" && p == "/v1/admin/usage":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -1293,6 +1353,8 @@ func sortNodes(ns []*Node, order map[string]int) {
 }
 
 func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
+	// The access log names the last node tried and how many attempts there were.
+	infoOf(ctx).update(func(x *reqInfo) { x.node, x.tier, x.nodeAttempts = n.Name, n.Cluster, x.nodeAttempts+1 })
 	if n.Attached {
 		// In-process: the node is attached to this replica's node listener (node_attach.go).
 		if g.attach == nil {
@@ -1322,6 +1384,9 @@ func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*htt
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-P2P-Job-Id", j.ID)
+	if id := requestID(ctx); id != "" {
+		req.Header.Set("X-Request-Id", id) // gateway-generated, so safe to forward (CWE-113)
+	}
 	for k, v := range SignRequest(g.signKey, raw, 0, "") { // client Authorization is never forwarded
 		req.Header.Set(k, v)
 	}
@@ -1562,6 +1627,8 @@ func (g *Gateway) finalMessages(c *Canon, notes string) []Map {
 // ---------------------------------------------------------------- inference
 
 func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
+	ri := infoOf(r.Context())
+	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
 	busy := func(status int, msg, code string) *apiErr {
 		e := newErr(status, msg, code)
 		e.retry = 1
@@ -1616,6 +1683,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		return e
 	}
 	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: c.Model, State: "running", Stage: "queued"}
+	ri.update(func(x *reqInfo) { x.jobID = j.ID })
 	g.mu.Lock()
 	g.jobs[j.ID] = j
 	g.jobOrder = append(g.jobOrder, j.ID)
