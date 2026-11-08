@@ -186,10 +186,11 @@ None of these are done by the development compose file. Formal compliance (NIST,
 2. **Secrets from a manager** (Vault, Kubernetes or OpenShift Secrets with encryption at rest), rotated, at least 16 random characters. Never reuse the development secrets created by `scripts/dev-stack`.
 3. **No private node addresses** unless your nodes really live on a private network: set `GATEWAY_ALLOW_PRIVATE_NODES=false` (the gateway's default is `true`; the development compose files already set `false`, except the legacy direct overlay) so a node registering over HTTP cannot point the gateway at loopback or RFC 1918 services (SSRF, CWE-918). Nodes on the node port are never called back, so they are not affected. Link-local and cloud metadata addresses are always blocked.
 4. **Enrollment token as a file.** Give peer nodes the token as a secret file (`P2P_NODE_ENROLL_TOKEN_FILE`), never as an environment value, and rotate it by changing `GATEWAY_ENROLL_TOKEN`. Optionally pin which nodes may attach with `GATEWAY_NODE_ALLOWED_PEERS`.
-5. **Images pinned by digest**, scanned by trivy in CI, and rebuilt when Dependabot proposes base-image updates.
-6. **Least privilege.** Containers run as non-root with no capabilities and `no-new-privileges`. Keep the gateway's read-only root filesystem.
-7. **Backups** of the `web_data` volume (SQLite), the `gateway_data` volume (gateway API key digests, usage and the gateway's node-signing key) and, if used, Redis. Test restores. Losing the node-signing key means every node needs the new public key.
-8. **Monitoring** of `/health`, `/api/health`, the gateway's `/metrics` (with its own `GATEWAY_METRICS_TOKEN`), and the security events in the logs (failed logins, rejected keys, `handshake_failed` and `session_rejected` from stage workers).
+5. **Approve nodes before they get work** on any gateway that takes nodes from other people: `GATEWAY_NODE_REQUIRE_APPROVAL=true` with `GATEWAY_NODE_APPROVALS_FILE` on the `gateway_data` volume. An admin approves each peer id with the most VRAM, RAM and cores the gateway should believe; higher claims are cut down to those limits. See [docs/features/node-approval.md](docs/features/node-approval.md).
+6. **Images pinned by digest**, scanned by trivy in CI, and rebuilt when Dependabot proposes base-image updates.
+7. **Least privilege.** Containers run as non-root with no capabilities and `no-new-privileges`. Keep the gateway's read-only root filesystem.
+8. **Backups** of the `web_data` volume (SQLite), the `gateway_data` volume (gateway API key digests, usage, the gateway's node-signing key and the node approvals file) and, if used, Redis. Test restores. Losing the node-signing key means every node needs the new public key.
+9. **Monitoring** of `/health`, `/api/health`, the gateway's `/metrics` (with its own `GATEWAY_METRICS_TOKEN`), and the security events in the logs (failed logins, rejected keys, `handshake_failed` and `session_rejected` from stage workers).
 
 ## Health checks and logs
 

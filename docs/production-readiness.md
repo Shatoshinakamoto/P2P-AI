@@ -48,8 +48,8 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
 - The C++ node uses plain HTTP on Windows, and its identity key file has no owner-only ACL there.
 - The legacy `p2p-ai-model-network/gateway` does not compile (R-063).
 - The web uses one gateway service key instead of per-user keys, and has no MFA.
-- An enrolled node is trusted to report its own hardware (no approval or attestation).
-- No Linux Docker run and no run of the node images other than Python.
+- A node's hardware is a claim. The Go gateway can require admin approval and cap claims at the approved limits (`GATEWAY_NODE_REQUIRE_APPROVAL`, off by default, [features/node-approval.md](features/node-approval.md)); there is no hardware attestation.
+- No Linux Docker run. All five node images were run on Windows 11 / Docker Desktop (2026-11-07).
 
 Full prioritized plan: [../NEXT_TODO.md](../NEXT_TODO.md).
 

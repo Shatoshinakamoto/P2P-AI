@@ -135,6 +135,17 @@ func New(cfg Config) *Gateway {
 			}
 		} else {
 			g.attach = newNodeAttach(g, ident)
+			if cfg.NodeRequireApproval {
+				// SECURITY: a bad approvals file stops start-up (fail closed, CWE-636).
+				st, err := loadNodeApprovals(cfg.NodeApprovalsFile)
+				if err != nil {
+					if g.initErr == nil {
+						g.initErr = fmt.Errorf("node approvals (GATEWAY_NODE_APPROVALS_FILE): %w", err)
+					}
+				} else {
+					g.attach.approvals = st
+				}
+			}
 			if cfg.NodePubKeyFile != "" {
 				if err := writePublicKeyFile(cfg.NodePubKeyFile, ident.PublicHex()); err != nil && g.initErr == nil {
 					g.initErr = fmt.Errorf("publishing node public key: %w", err)
@@ -507,8 +518,10 @@ func (g *Gateway) readBody(w http.ResponseWriter, r *http.Request) (Map, *apiErr
 }
 
 var (
-	nodeIDRe          = regexp.MustCompile(`^/v1/nodes/([\w-]+)$`)
-	keyIDRe           = regexp.MustCompile(`^/v1/admin/keys/([\w-]+)$`)
+	nodeIDRe = regexp.MustCompile(`^/v1/nodes/([\w-]+)$`)
+	keyIDRe  = regexp.MustCompile(`^/v1/admin/keys/([\w-]+)$`)
+	// approvedPeerRe is DELETE /v1/admin/nodes/approved/{peer_id}; the id is a NODE-SPEC peer id.
+	approvedPeerRe    = regexp.MustCompile(`^/v1/admin/nodes/approved/([0-9a-f]{40})$`)
 	jobIDRe           = regexp.MustCompile(`^/v1/jobs/([\w-]+)$`)
 	fileIDPathRe      = regexp.MustCompile(`^/v1/files/[0-9a-f]{32}$`)
 	fileContentPathRe = regexp.MustCompile(`^/v1/files/[0-9a-f]{32}/content$`)
@@ -670,6 +683,44 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return newErr(404, "key not found", "not_found")
 		}
 		return ok(w, Map{"deleted": true})
+	case m == "GET" && p == "/v1/admin/nodes/attached":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if g.attach == nil {
+			return newErr(404, "node attachment is off", "not_found")
+		}
+		return ok(w, g.attach.adminNodes())
+	case m == "POST" && p == "/v1/admin/nodes/approve":
+		k, e := g.auth(ip, r, true)
+		if e != nil {
+			return e
+		}
+		if g.attach == nil {
+			return newErr(404, "node attachment is off", "not_found")
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		out, e := g.attach.approve(b, k.ID)
+		if e != nil {
+			return e
+		}
+		return ok(w, out)
+	case m == "DELETE" && approvedPeerRe.MatchString(p):
+		k, e := g.auth(ip, r, true)
+		if e != nil {
+			return e
+		}
+		if g.attach == nil {
+			return newErr(404, "node attachment is off", "not_found")
+		}
+		out, e := g.attach.revoke(approvedPeerRe.FindStringSubmatch(p)[1], k.ID)
+		if e != nil {
+			return e
+		}
+		return ok(w, out)
 	case m == "GET" && p == "/v1/admin/usage":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -809,8 +860,10 @@ func (g *Gateway) Status() Map {
 	nodes := []Map{}
 	g.Reg.mu.Lock()
 	for _, n := range g.Reg.Nodes {
+		// ram_gb and cpu_cores are the values routing uses: for an attached node under approval
+		// (node_approval.go) they are already capped at the approved limits.
 		nodes = append(nodes, Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "vram_gb": n.VRAMGB,
-			"online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)})
+			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)})
 	}
 	g.Reg.mu.Unlock()
 	c := g.Cfg

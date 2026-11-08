@@ -26,6 +26,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env up --build --wait
 docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run --rm smoke
 docker compose -f deploy/compose.yml --env-file deploy/.env --profile test down --volumes
 ```
+With node approval: `GATEWAY_NODE_REQUIRE_APPROVAL=true` in front of both the `up` and the `run` command.
 Another node language: `NODE_LANG=go docker compose -f deploy/compose.yml --env-file deploy/.env up --build --wait`
 (`python` default, `go`, `rust`, `typescript`, `cpp`). `python scripts/p2p.py docker-node` runs the same steps.
 
@@ -40,6 +41,7 @@ The gateway API is published on `127.0.0.1:8080` only; use the admin key from `d
 | `P2P_MODEL` | no (`mock-model:1b`) | Model advertised by mock Ollama and served by the node. |
 | `NODE_LANG` | no (`python`) | Node image: `deploy/Dockerfile.node.<lang>`. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | no (`100` here) | See [Node overload threshold](#node-overload-threshold). |
+| `GATEWAY_NODE_REQUIRE_APPROVAL` | no (`false`) | `true` turns on node approval in the gateway and tells the smoke to test it: the new node must get no work (503), is approved with small limits, must be routed with those limits rather than its claim, answers a chat, and is revoked. Approvals are kept in memory in this stack. See `docs/features/node-approval.md`. |
 
 Node variables (`P2P_NODE_*`) are read by `deploy/node-native-entrypoint.sh`, documented in `docs/commands/node-entrypoint.md`.
 
@@ -53,6 +55,8 @@ Node variables (`P2P_NODE_*`) are read by `deploy/node-native-entrypoint.sh`, do
 
 ## Verification
 On 2026-11-07 this stack passed its smoke (9/9: gateway health, exactly one attached node, model advertised, unauthenticated and wrong-key requests refused, completion routed gateway -> node -> Ollama, key revocation) with each of the five node images on Windows 11 / Docker Desktop. That run used its own project name and left out the `127.0.0.1:8080` host port, which another local stack was using; the smoke reaches the gateway over the Compose network.
+
+On 2026-11-08 (commit `ca0e152`, same machine and method) the smoke, now with the hardware check, passed 11/11 with each of the five node images, and 16/16 with each image when `GATEWAY_NODE_REQUIRE_APPROVAL=true` (the node gets no work before approval, is approved with small limits, is routed with those limits instead of its claim, answers a chat, and leaves routing when the approval is revoked).
 
 ## Limitations / troubleshooting
 - No GPU/CUDA/ROCm, no real model; real Ollama is covered by the root stack (`scripts/p2p.py docker-p2p`).

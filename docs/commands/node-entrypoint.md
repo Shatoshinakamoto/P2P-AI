@@ -31,10 +31,15 @@ The images run it as `ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]` 
 | `P2P_NODE_MODELS` | yes | comma-separated tags, each `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Models the node serves. |
 | `P2P_NODE_HEARTBEAT_S` | no (`1`) | 1-300 | Poll interval in seconds. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | no (node default 95) | 1-100, up to 3 decimals | CPU overload threshold. |
+| `P2P_NODE_CPU_CORES` | no | whole number 1-4096 | CPU cores to report. Empty: the container's cgroup v2 CPU limit (`/sys/fs/cgroup/cpu.max`, rounded up), else the node's own count. |
+| `P2P_NODE_RAM_GB` | no | above 0, up to 6 digits and 2 decimals, e.g. `15.5` | RAM in GiB to report. Empty: the container's cgroup v2 memory limit (`/sys/fs/cgroup/memory.max`), else the node's own detection. |
+| `P2P_NODE_GPUS` | no | `none`, or up to 16 comma-separated `vendor:model:vram_gb` entries; vendor `nvidia`, `amd`, `intel`, `apple` or `other`; model `[A-Za-z0-9 ._()+-]{1,64}`; VRAM up to 4 digits and 2 decimals | GPUs to report, for example `nvidia:RTX 4090:24`. Needed in Compose, where the GPU belongs to the Ollama container and the node cannot see it. `none` reports no GPU and sets `P2P_NODE_GPU_PROBE=0` so no node probes. Empty: the node probes (finds nothing in most containers). |
+
+All three hardware values are claims. The gateway tiers nodes by them; with `GATEWAY_NODE_REQUIRE_APPROVAL=true` it believes at most what its operator approved ([features/node-approval.md](../features/node-approval.md)).
 
 ## What it writes
 
-`/tmp/node.json`, owner-only, with: the values above, `identity_key_file` `/data/node-<lang>.key`, `enroll_token_file`, `allow_pull: false`, `auto_load: true`, `status_listen: 127.0.0.1:8081` and a CPU-only `hardware` block (2 cores, 4 GB, no GPU). The token is never written into the config. Field meanings: [P2P-AI-Nodes/spec/NODE-SPEC.md](../../P2P-AI-Nodes/spec/NODE-SPEC.md) section 10.
+`/tmp/node.json`, owner-only, with: the values above, `identity_key_file` `/data/node-<lang>.key`, `enroll_token_file`, `allow_pull: false`, `auto_load: true`, `status_listen: 127.0.0.1:8081` and, when any hardware value is known, a `hardware` block with only those keys (`cpu_cores`, `ram_gb`, `gpus`). Every node fills in a missing or zero key from its own detection. Until 2026-11-08 the block was fixed at 2 cores, 4 GB and no GPU on every machine. The token is never written into the config. Field meanings: [P2P-AI-Nodes/spec/NODE-SPEC.md](../../P2P-AI-Nodes/spec/NODE-SPEC.md) section 10.
 
 ## Security
 
@@ -43,6 +48,7 @@ The images run it as `ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]` 
 * The command it runs is a fixed word list per language, never taken from input.
 * The token never appears in the config, in logs or in the node's environment (CWE-532, CWE-526). `docker inspect` still shows a token passed as `P2P_NODE_ENROLL_TOKEN`, which is why the file form is preferred outside development.
 * TLS verification is never turned off; the CA file and pin only narrow trust.
+* cgroup files are read with `read -r` and must be digits before any arithmetic, so a strange value is ignored rather than interpreted. GPU entries are split with globbing off (`set -f`) and their pattern allows no quote, backslash or control character, so the JSON they become cannot be broken out of (CWE-74).
 * `exec` replaces the shell, so signals reach the node and it stops cleanly.
 
 ## Exit codes
@@ -64,6 +70,9 @@ docker run --rm -e P2P_NODE_GATEWAY_URL=http://gateway:8090 -e P2P_NODE_GATEWAY_
 -e P2P_NODE_GATEWAY_URL=https://gateway.example.org:8090 -e P2P_NODE_REQUIRE_HTTPS=1 \
 -e P2P_NODE_ENROLL_TOKEN_FILE=/run/secrets/enroll_token -e P2P_NODE_TLS_PIN_SHA256=<64 hex>
 
+# A node whose Ollama container has the GPU and is limited to 8 cores and 32 GiB
+-e P2P_NODE_CPU_CORES=8 -e P2P_NODE_RAM_GB=32 -e "P2P_NODE_GPUS=nvidia:RTX 4090:24"
+
 # Version only
 docker run --rm p2p-ai/node:rust --version
 ```
@@ -71,5 +80,7 @@ docker run --rm p2p-ai/node:rust --version
 ## Verification
 
 On 2026-11-07 the script was run, with its container paths mapped to local files, in front of the real Go, Rust, TypeScript, C++ and Python node binaries against the real gateway binary and a mock Ollama: every language attached and answered a chat, with the token from the environment (go, typescript, python) and from a file (rust, cpp); the token was absent from each node's process environment and from the config; `/tmp/enroll_token` was 0600; a missing token, a short token and TLS settings with an `http://` URL each exited 2.
+
+On 2026-11-08 the hardware section was checked the same way: 35 cases with fake cgroup files (CPU and memory limits, "max", odd content, operator values winning over cgroup, GPU lists, `none` switching probing off, and values trying to inject JSON or shell, which exit 2), each producing valid JSON; the five-language run above was repeated and passed; and `deploy/smoke.py` passed against the real gateway and Go node with approval off (11/11) and on (16/16). In Docker on Windows 11 / Docker Desktop (`ca0e152`) every image reported its CPU cores and RAM to the gateway: `scripts/p2p.py docker-p2p` 193/0 per image, and `deploy/compose.yml` 11/11 with approval off and 16/16 with it on, per image.
 
 Docker, 2026-11-07, Windows 11 / Docker Desktop: `scripts/p2p.py docker-p2p --node-lang <lang>` passed with every image, 189 checks each. The first Go image run found that musl refuses the `{16,512}` repeat bound and every token was rejected; after the fix the script was also run inside the Go image, where 26- and 512-character tokens were accepted and 513 characters, 15 characters and a token with a space exited 2.

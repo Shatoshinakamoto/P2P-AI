@@ -28,6 +28,12 @@
 #   P2P_NODE_MODELS               comma-separated allowed model tags (required)
 #   P2P_NODE_MAX_CPU_UTIL_PCT     optional CPU overload threshold, 1-100
 #   P2P_NODE_HEARTBEAT_S          optional heartbeat interval in whole seconds, 1-300 (default 1)
+#   P2P_NODE_CPU_CORES            optional CPU cores to report, 1-4096 (default: cgroup limit,
+#                                 else the node detects)
+#   P2P_NODE_RAM_GB               optional RAM in GiB to report, e.g. 15.5 (default: cgroup limit,
+#                                 else the node detects)
+#   P2P_NODE_GPUS                 optional: "none", or vendor:model:vram_gb[,...] (default: the node
+#                                 probes, which finds nothing unless the GPU is visible to it)
 # Outputs: /tmp/node.json (owner-only; holds only public values and file paths),
 #   /tmp/enroll_token (owner-only, only when P2P_NODE_ENROLL_TOKEN is used), then the node process.
 #
@@ -177,6 +183,84 @@ if [ -n "${P2P_NODE_MAX_CPU_UTIL_PCT:-}" ]; then
     cpu_line="  \"max_cpu_util_pct\": $P2P_NODE_MAX_CPU_UTIL_PCT,"
 fi
 
+# ---- Hardware the node reports (NODE-SPEC section 8).
+# Each value is taken, in order, from: the operator's P2P_NODE_* setting, then the container's
+# cgroup v2 limit (so a node limited to 4 CPUs and 8 GiB does not advertise the whole host),
+# then the node's own detection (key left out of the config). The gateway treats all of it as
+# a claim: with GATEWAY_NODE_REQUIRE_APPROVAL the operator's approval caps it.
+hw_parts=""
+add_hw() { if [ -n "$hw_parts" ]; then hw_parts="$hw_parts, $1"; else hw_parts="$1"; fi; }
+
+# whole_ceil_div A B -- ceil(A / B) for positive integers that fit in shell arithmetic.
+whole_ceil_div() { echo $((($1 + $2 - 1) / $2)); }
+
+if [ -n "${P2P_NODE_CPU_CORES:-}" ]; then
+    check P2P_NODE_CPU_CORES "$P2P_NODE_CPU_CORES" '[1-9][0-9]{0,3}'
+    [ "$P2P_NODE_CPU_CORES" -le 4096 ] || die "P2P_NODE_CPU_CORES is invalid (1-4096)"
+    add_hw "\"cpu_cores\": $P2P_NODE_CPU_CORES"
+elif [ -r /sys/fs/cgroup/cpu.max ]; then
+    # cgroup v2 "QUOTA PERIOD" (microseconds) or "max PERIOD" for no limit. Digits are checked
+    # before any arithmetic, so the file cannot inject anything (CWE-20).
+    read -r cquota cperiod < /sys/fs/cgroup/cpu.max || true
+    if printf '%s %s' "${cquota:-}" "${cperiod:-}" | grep -Eqx '[1-9][0-9]{0,12} [1-9][0-9]{0,12}'; then
+        cores=$(whole_ceil_div "$cquota" "$cperiod")
+        if [ "$cores" -ge 1 ] && [ "$cores" -le 4096 ]; then add_hw "\"cpu_cores\": $cores"; fi
+    fi
+fi
+
+if [ -n "${P2P_NODE_RAM_GB:-}" ]; then
+    check P2P_NODE_RAM_GB "$P2P_NODE_RAM_GB" '[0-9]{1,6}(\.[0-9]{1,2})?'
+    if printf '%s' "$P2P_NODE_RAM_GB" | grep -Eqx '0+(\.0+)?'; then die "P2P_NODE_RAM_GB must be above 0"; fi
+    add_hw "\"ram_gb\": $P2P_NODE_RAM_GB"
+elif [ -r /sys/fs/cgroup/memory.max ]; then
+    read -r mem_max < /sys/fs/cgroup/memory.max || true
+    # A number of bytes (at most 1 PiB here), or "max" for no limit.
+    if printf '%s' "${mem_max:-}" | grep -Eqx '[1-9][0-9]{0,15}'; then
+        gib=1073741824
+        whole=$((mem_max / gib))
+        frac=$(((mem_max % gib) * 100 / gib))
+        if [ "$whole" -gt 0 ] || [ "$frac" -gt 0 ]; then add_hw "$(printf '"ram_gb": %d.%02d' "$whole" "$frac")"; fi
+    fi
+fi
+
+# P2P_NODE_GPUS: "none" (declare no GPU), or up to 16 comma-separated vendor:model:vram_gb
+# entries, for example "nvidia:RTX 4090:24". Needed in Compose because the GPU is given to the
+# Ollama container, so the node container cannot see it to detect it.
+if [ -n "${P2P_NODE_GPUS:-}" ]; then
+    if [ "$P2P_NODE_GPUS" = "none" ]; then
+        add_hw '"gpus": []'
+        # An empty list means "probe" to four of the five nodes; switch probing off so "none"
+        # means no GPU in every language.
+        export P2P_NODE_GPU_PROBE=0
+    else
+        gpu_re='(nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\.[0-9]{1,2})?'
+        check P2P_NODE_GPUS "$P2P_NODE_GPUS" "$gpu_re(,$gpu_re)*"
+        gpus_json=""
+        n_gpus=0
+        old_ifs=$IFS
+        set -f
+        IFS=,
+        # shellcheck disable=SC2086 # split on commas on purpose; globbing is off (set -f)
+        set -- $P2P_NODE_GPUS
+        IFS=$old_ifs
+        set +f
+        for g in "$@"; do
+            n_gpus=$((n_gpus + 1))
+            [ "$n_gpus" -le 16 ] || die "P2P_NODE_GPUS lists more than 16 GPUs"
+            g_vendor=${g%%:*}
+            g_rest=${g#*:}
+            g_model=${g_rest%%:*}
+            g_vram=${g_rest#*:}
+            # Safe to quote naively: the pattern above allows no quote, backslash or control character.
+            entry=$(printf '{"vendor": "%s", "model": "%s", "vram_gb": %s}' "$g_vendor" "$g_model" "$g_vram")
+            if [ -n "$gpus_json" ]; then gpus_json="$gpus_json, $entry"; else gpus_json="$entry"; fi
+        done
+        add_hw "\"gpus\": [$gpus_json]"
+    fi
+fi
+hw_line=""
+if [ -n "$hw_parts" ]; then hw_line="  \"hardware\": {$hw_parts},"; fi
+
 cfg=/tmp/node.json
 # SECURITY: owner-only config file (it holds no secret, but nothing else needs to read it).
 umask 077
@@ -194,12 +278,12 @@ umask 077
     printf '  "allow_pull": false,\n'
     printf '  "auto_load": true,\n'
     printf '  "heartbeat_interval_s": %s,\n' "$heartbeat"
-    # SECURITY: the status server stays on loopback inside the container (CWE-668).
-    printf '  "status_listen": "127.0.0.1:8081",\n'
     if [ -n "$cpu_line" ]; then printf '%s\n' "$cpu_line"; fi
     if [ -n "$tls_line" ]; then printf '%s\n' "$tls_line"; fi
-    # CPU-only declaration: no GPU is advertised from inside a container without one.
-    printf '  "hardware": {"cpu_cores": 2, "ram_gb": 4, "gpus": []}\n'
+    if [ -n "$hw_line" ]; then printf '%s\n' "$hw_line"; fi
+    # SECURITY: the status server stays on loopback inside the container (CWE-668).
+    # Last key, so it carries no trailing comma whichever optional lines were written.
+    printf '  "status_listen": "127.0.0.1:8081"\n'
     printf '}\n'
 } > "$cfg"
 

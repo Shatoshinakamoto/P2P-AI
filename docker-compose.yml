@@ -157,6 +157,13 @@ services:
       GATEWAY_NODE_PUBKEY_FILE: /pub/gateway_public_key_hex
       # Optional allow-list of node peer ids (40 hex, comma-separated). Empty = any node with the token.
       GATEWAY_NODE_ALLOWED_PEERS: ${GATEWAY_NODE_ALLOWED_PEERS:-}
+      # Optional operator approval of attached nodes (default off for this one-machine dev stack).
+      # SECURITY: with "true" a new node gets no work until an admin approves its peer id, and the
+      # gateway believes at most the approved CPU, RAM and VRAM (CWE-345, NIST AC-3). Set the file too,
+      # for example /data/node-approvals.json, so approvals survive restarts (written owner-only).
+      # scripts/p2p.py docker-p2p expects approval off; deploy/compose.yml tests it on.
+      GATEWAY_NODE_REQUIRE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
+      GATEWAY_NODE_APPROVALS_FILE: ${GATEWAY_NODE_APPROVALS_FILE:-}
       # SECURITY: secrets are required and have no defaults (CWE-798); the gateway
       # itself rejects an admin key shorter than 16 characters. Generate them with
       # `python deploy/generate_env.py` or a secrets manager.

@@ -49,8 +49,9 @@ services:
     tmpfs: ["/tmp"]
     restart: unless-stopped
     networks: [backend]
-    # NVIDIA GPU (needs the NVIDIA Container Toolkit on the host). Uncomment to give Ollama the GPU.
-    # The node still declares CPU-only hardware to the gateway (see the limitations in the docs page).
+    # NVIDIA GPU (needs the NVIDIA Container Toolkit on the host). Uncomment to give Ollama the GPU,
+    # and declare it to the gateway with P2P_NODE_GPUS in .env: the GPU is given to this container,
+    # so the p2p-node container cannot see it to detect it.
     # deploy:
     #   resources:
     #     reservations:
@@ -126,6 +127,14 @@ services:
       # Refuse new jobs above this host CPU use (percent). The node default is 95.
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-95}
       P2P_NODE_HEARTBEAT_S: ${P2P_NODE_HEARTBEAT_S:-5}
+      # Hardware this node reports to the gateway. Empty: the entrypoint uses the container's cgroup
+      # limit, else the node detects the host. Ollama runs in its own container, so set these when
+      # that container is limited, and set P2P_NODE_GPUS (vendor:model:vram_gb or "none") when Ollama
+      # has a GPU. The gateway treats all of it as a claim; with approval on it believes at most
+      # what its operator approved.
+      P2P_NODE_CPU_CORES: ${P2P_NODE_CPU_CORES:-}
+      P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-}
+      P2P_NODE_GPUS: ${P2P_NODE_GPUS:-}
     secrets:
       - enroll_token
     volumes:

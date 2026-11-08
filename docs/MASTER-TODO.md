@@ -13,11 +13,12 @@ at the end ([Scan record](#scan-record)).
 Legend: `[x]` done, with the evidence named · `[~]` partly done · `[ ]` open. An item is `[x]` only when code exists, a
 test covers it and the test was run on a named machine (the NEXT_TODO truth rule).
 
-## Where we are (2026-11-07)
+## Where we are (2026-11-08)
 
-- `main` (`584a8e3`) does not build: the "Push" commit left conflict markers. [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) repairs it and carries everything below. It is ready to merge (maintainer decision).
+- [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) was merged on 2026-11-08: `main` (`72c1954`) builds again and has the bridge-less layout, Docker-verified with all five node languages.
+- Next on top of it (2026-11-08): admin approval of nodes with approved hardware limits, and node images that report their real hardware. See section 1.
 - First passing real-Ollama Docker run: `python scripts/p2p.py docker-p2p --model llama3.2:1b`, 201 PASS / 0 FAIL, on the maintainer's Windows 11 / Docker Desktop host (run 5). Path: gateway → NodeBridge → Python node → provider-local Ollama, with network-isolation, outage and recovery checks and the authenticated web smoke.
-- The Go gateway now accepts nodes directly on its own node port (built-in node attachment, commit `34121eb`). Tested with unit tests and a local run of the real gateway binary with all five real node binaries and a mock Ollama. Not yet run in Docker.
+- The Go gateway now accepts nodes directly on its own node port (built-in node attachment, commit `34121eb`). Tested with unit tests, a local run of the real gateway binary with all five real node binaries, and Docker with each of the five node images (189/0 each, 2026-11-07).
 - GitHub Actions minutes are used up (2026-11-02). Every test run is manual, on the maintainer's machine.
 
 ## 1. Gateway ↔ node connection and the container layout (maintainer goal, 2026-11-07)
@@ -38,20 +39,22 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] Stack e2e check equivalent to the maintainer's local `e2e_check.py` against the Compose stack (the host `matrix` still uses NodeBridge). (maintainer request)
 - [x] Plain-language explanation of how a node finds and joins a gateway: DEPLOYMENT.md "How a node joins a gateway, in plain words", README.md, `docs/configuration/peer-node-compose.md`. (maintainer request)
 - [~] NodeBridge marked legacy, kept only for the Python, TypeScript and Rust gateways (its README says so); the ADR on porting node attachment to them or retiring the bridge is still open. (NEXT_TODO 1.4, 8.1)
-- [ ] Nodes declare their real hardware: the image entrypoint reports a fixed 2 CPU cores, 4 GB and no GPU. (docs/configuration/peer-node-compose.md limitations)
+- [x] Nodes declare their real hardware: the image entrypoint reports the container's cgroup CPU and memory limits (else the node detects them) and takes `P2P_NODE_CPU_CORES`, `P2P_NODE_RAM_GB` and `P2P_NODE_GPUS`; the fixed 2 cores / 4 GB / no GPU is gone. Docker run with all five images, 193/0 each. (docs/commands/node-entrypoint.md, 2026-11-08)
 - [ ] Public gateway: publish the node port 8090 over TLS (certificate, firewall) in a production gateway Compose or ingress; the dev stack keeps it unpublished. (DEPLOYMENT.md production checklist)
-- [ ] Remove or document `deploy/Dockerfile.gateway.fixed` and `deploy/entrypoint.sh` from the "Push" commit: nothing builds or runs them, and the entrypoint changes ownership as root.
+- [x] Removed `deploy/Dockerfile.gateway.fixed` and `deploy/entrypoint.sh` from the "Push" commit: nothing built or ran them, and the entrypoint changed ownership as root. (2026-11-08)
 - [ ] Two-host test: node on one machine, gateway on another, over TLS with a real certificate. (NEXT_TODO 0.4, P0.4; production-readiness Transport)
 - [ ] An attached node is held by one gateway replica only (not shared through Redis). Design what happens with several gateway replicas. (new, from the node attachment work)
-- [ ] An enrolled node reports its own hardware and can claim a large GPU. Add per-node admin approval or hardware attestation. `TODO(security)` (docs/SECURITY-LOG.md 2026-11-07)
+- [x] Per-node admin approval with approved hardware limits in the Go gateway: `GATEWAY_NODE_REQUIRE_APPROVAL`, `GATEWAY_NODE_APPROVALS_FILE`, `/v1/admin/nodes/{attached,approve,approved/{peer_id}}`. `deploy/compose.yml` smoke with approval on, 16/16 with each of the five node images on Windows Docker Desktop. (docs/features/node-approval.md, 2026-11-08)
+- [ ] Hardware attestation (signed GPU reports or similar), so approved limits are not only an operator's judgment. (docs/features/node-approval.md limitations)
+- [ ] Share node approvals across gateway replicas (with the replica-local attachment item above). (docs/features/node-approval.md limitations)
 
 ## 2. Testing and release gates
 
 - [x] C/C++ compiler installed on the maintainer's machine; Node C++ tests pass (WinLibs GCC 16.2.0). (previous MASTER-TODO)
 - [x] Real Ollama with a pulled model, node-first Docker run, gateway sees models only from the node heartbeat, direct Ollama disabled (`GATEWAY_P2P_ONLY`, direct mode only in `docker-compose.direct.yml`): Windows run 5, 201/0. (CHANGELOG 2026-11-07)
 - [x] Generated build and test logs kept out of git (`.gitignore`, removed in `7daf652`). (CHANGELOG 2026-11-07)
+- [x] PR #37 merged 2026-11-08 (`main` at `72c1954`), so `main` builds again. (maintainer)
 - [~] Node identity seeds created by the node in its own volume; `deploy/node-config.json` still holds a public key from one particular run. (docs/SECURITY-LOG.md 2026-11-07)
-- [ ] Merge PR #37 so `main` builds again. Maintainer's decision.
 - [ ] Write down the manual test procedure that replaces CI while Actions minutes are unavailable; turn CI back on when they return. (previous MASTER-TODO P0)
 - [ ] Same Docker run on Linux Docker Engine, and on a clean checkout on Windows and Linux. (NEXT_TODO P0.4, A7)
 - [ ] Machine-readable test report (JSON or JUnit) with commit, OS, tool versions, model digest and backend. (NEXT_TODO P0.2, P0.4)

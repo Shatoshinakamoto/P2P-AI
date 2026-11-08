@@ -1,3 +1,27 @@
+## 2026-11-08 - Node approval in the Go gateway; node images report their real hardware
+
+### Added
+- Go gateway: operator approval of attached nodes. `GATEWAY_NODE_REQUIRE_APPROVAL=true` keeps a new node out of routing until an admin approves its peer id, and the approval sets the most VRAM, RAM and CPU cores the gateway believes for it; higher claims are cut down to the limits and logged. `GATEWAY_NODE_APPROVALS_FILE` keeps approvals across restarts (owner-only, atomic). New admin endpoints `GET /v1/admin/nodes/attached`, `POST /v1/admin/nodes/approve` and `DELETE /v1/admin/nodes/approved/{peer_id}`. Off by default. Documented in [features/node-approval.md](features/node-approval.md) and `P2P-AI-Gateways/SPEC.md`.
+- Node image entrypoint: `P2P_NODE_CPU_CORES`, `P2P_NODE_RAM_GB` and `P2P_NODE_GPUS` (`none` or `vendor:model:vram_gb[,...]`). Without them it reports the container's cgroup v2 CPU and memory limits, and the node detects whatever is still missing. Passed through in `deploy/peer-node/compose.yml` and `.env.example`.
+- `deploy/smoke.py`: checks that the attached node reports its CPU cores and RAM, and that approval is off unless configured. With `SMOKE_NODE_APPROVAL=true` (set from `GATEWAY_NODE_REQUIRE_APPROVAL` in `deploy/compose.yml`) it also checks that the unapproved node gets no work, approves it with small limits, checks that routing uses the limits instead of the claim, and revokes the approval.
+
+### Changed
+- `GET /v1/status` node entries also show `ram_gb` and `cpu_cores`, the values routing uses (after any approval cap).
+- The entrypoint no longer writes a fixed `hardware` block (2 cores, 4 GB, no GPU) for every machine; it writes only the keys it knows.
+- `deploy/Dockerfile.node.python` no longer switches GPU probing off; like the other images it probes, and `P2P_NODE_GPUS=none` switches probing off in all five.
+- Root `docker-compose.yml` passes `GATEWAY_NODE_REQUIRE_APPROVAL` (default `false`) and `GATEWAY_NODE_APPROVALS_FILE` to the gateway; `deploy/compose.yml` passes the first.
+- Docs: DEPLOYMENT.md production checklist (new item 5, approve nodes), [configuration/docker-compose.md](configuration/docker-compose.md), [configuration/peer-node-compose.md](configuration/peer-node-compose.md) (hardware keys, approval, limitations), [commands/node-entrypoint.md](commands/node-entrypoint.md), `deploy/README.md`, [production-readiness.md](production-readiness.md), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md) (section 1 items ticked, PR #37 merged) and the docs index.
+
+### Removed
+- `deploy/Dockerfile.gateway.fixed` and `deploy/entrypoint.sh` from the "Push" commit (`3a6d2fd`). Nothing built or ran them, and the entrypoint changed file ownership as root.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` in `P2P-AI-Gateways/Go` pass, with six new tests in `node_approval_test.go` (no work before approval, claims capped, dispatch refuses an unapproved node, admin API auth and validation, persistence and file checks, config). Mutation checks: removing the dispatch check, the hardware cap, the file-mode check, or both routing gates makes a test fail. Removing only one routing gate does not, because the other one covers it (defense in depth).
+- The entrypoint's hardware section: 35 cases with fake cgroup files, operator values, GPU lists and injection attempts, each producing valid JSON or exit 2. `sh -n` passes. The five-language local run (real gateway, real node binaries, mock Ollama) passes again.
+- `deploy/smoke.py` against the real gateway binary and the Go node through the entrypoint: 11/11 with approval off, 16/16 with approval on, and the approvals file was written 0600.
+- `docker compose config -q` passes for the root file, `deploy/compose.yml` and `deploy/peer-node/compose.yml`.
+- Docker on the maintainer's Windows 11 / Docker Desktop, commit `ca0e152`: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` passed for all five node images, 193 PASS / 0 FAIL each (189 before, plus the two new smoke checks in both of its normal smoke runs). `deploy/compose.yml` passed for all five images with approval off (11/11 each) and with `GATEWAY_NODE_REQUIRE_APPROVAL=true` (16/16 each: no work before approval, 503, approval with limits, routing with the limits, chat, revoke).
+
 ## 2026-11-07 - Compose without NodeBridge: nodes attach to the gateway, peer-node file
 
 ### Added

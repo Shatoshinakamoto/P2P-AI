@@ -47,6 +47,10 @@ services:
       GATEWAY_NODE_LISTEN: 0.0.0.0:8090
       GATEWAY_NODE_KEY_FILE: /data/gateway-node.key
       GATEWAY_NODE_PUBKEY_FILE: /pub/gateway_public_key_hex
+      # Operator approval of attached nodes (off by default). With "true" the node gets no work until
+      # the admin approves it; the smoke then tests that path (approve with limits, revoke). Approvals
+      # are kept in memory here (no GATEWAY_NODE_APPROVALS_FILE), which is enough for one test run.
+      GATEWAY_NODE_REQUIRE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
       # Only attached nodes serve this stack; the gateway never talks to Ollama itself.
       GATEWAY_P2P_ONLY: "true"
       # SECURITY-WARNING: INSECURE - DEV ONLY. Plaintext HTTP on the private compose network; the
@@ -104,6 +108,8 @@ services:
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?run python deploy/generate_env.py}
       SMOKE_MODEL: ${P2P_MODEL:-mock-model:1b}
       SMOKE_NODE_NAME: compose-node
+      # Same switch as the gateway's, so the smoke knows which path to test.
+      SMOKE_NODE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
 
 networks:
   p2p: {}
