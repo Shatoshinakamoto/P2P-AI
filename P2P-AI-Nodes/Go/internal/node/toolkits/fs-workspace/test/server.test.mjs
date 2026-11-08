@@ -15,6 +15,9 @@ import { fileURLToPath } from "node:url";
 
 const kit = join(dirname(fileURLToPath(import.meta.url)), "..");
 let root;
+// Every server a test starts, so a failed assertion cannot leave one running (which would
+// keep the test process alive).
+const children = new Set();
 
 before(async () => {
   root = await mkdtemp(join(tmpdir(), "fsws-srv-"));
@@ -24,6 +27,7 @@ before(async () => {
   await symlink(join(root, "ws1"), join(root, "ws-link"));
 });
 after(async () => {
+  for (const p of children) p.kill("SIGKILL");
   await rm(root, { recursive: true, force: true });
 });
 
@@ -35,6 +39,8 @@ function start(extra = [], maxOut = "1048576") {
     "--root", root, "--max-file-bytes", "1048576", "--max-workspace-bytes", "8388608", "--max-entries", "100",
     "--max-output-bytes", maxOut, ...extra,
   ], { stdio: ["pipe", "pipe", "pipe"], env: {} });
+  children.add(p);
+  p.on("exit", () => children.delete(p));
   let buf = "";
   const waiters = new Map();
   p.stdout.on("data", (d) => {

@@ -88,9 +88,11 @@ const (
 var (
 	mcpProtocolVersions = map[string]bool{"2025-06-18": true, "2025-03-26": true}
 	nodeVersionRe       = regexp.MustCompile(`^v(\d+)\.(\d+)\.(\d+)\s*$`)
-	// pingEvery is how often the supervisor checks the child, and restartBackoff the first
-	// wait before a restart (variables for tests).
+	// pingEvery is how often the supervisor checks the child, pingTimeout how long a ping
+	// may take before the child counts as hung, and restartBackoff the first wait before a
+	// restart (variables for tests).
 	pingEvery      = 30 * time.Second
+	pingTimeout    = 5 * time.Second
 	restartBackoff = time.Second
 	// errHostDown is returned while the child is not running.
 	errHostDown = failSync("unavailable", "workspace tools are not running on this node")
@@ -457,12 +459,14 @@ func (p *hostProc) readLoop(stdout io.Reader, errDone chan struct{}) {
 	_ = p.cmd.Wait()
 	p.pmu.Lock()
 	p.closed = true
+	// done closes before the waiting calls fail, so a caller that sees its call fail also
+	// sees the host as not ready.
+	close(p.done)
 	for id, ch := range p.pending {
 		close(ch)
 		delete(p.pending, id)
 	}
 	p.pmu.Unlock()
-	close(p.done)
 }
 
 var errLineTooLong = errors.New("line too long")
@@ -710,7 +714,14 @@ func (h *ToolHost) supervise() {
 			}
 			log.Printf("workspace tools: the toolkit stopped; restarting in %s", backoff)
 		case <-tick.C:
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			select {
+			case <-p.done:
+				continue // already gone (for example killed after a missed ping): handled above
+			default:
+			}
+			// SECURITY: a child that stops answering (hung, or stuck in a loop) is replaced,
+			// so a wedged toolkit cannot hold the tool host's slots forever (CWE-400).
+			ctx, cancel := context.WithTimeout(context.Background(), pingTimeout)
 			_, err := p.request(ctx, "ping", map[string]any{})
 			cancel()
 			select {
@@ -755,7 +766,17 @@ func (h *ToolHost) setState(s string) {
 func (h *ToolHost) Ready() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.state == "ready" && h.proc != nil
+	if h.state != "ready" || h.proc == nil {
+		return false
+	}
+	// A child that just exited is not ready, even before the supervisor has noticed, so
+	// the node stops advertising tools at once.
+	select {
+	case <-h.proc.done:
+		return false
+	default:
+		return true
+	}
 }
 
 // Describe is the "tools" entry of the node's workspace capabilities.

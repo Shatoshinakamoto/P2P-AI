@@ -6,12 +6,12 @@
 // CWE-400); toolhost_test.go and workspace_tool_test.go cover the Go half.
 
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { checkRel } from "../paths.mjs";
-import { TOOLS, callTool, isWriteTool, validateArgs } from "../tools.mjs";
+import { checkRel, openSame } from "../paths.mjs";
+import { MAX_READ_BYTES, TOOLS, callTool, isWriteTool, validateArgs } from "../tools.mjs";
 
 let root;
 const limits = { maxFileBytes: 1 << 20, maxWorkspaceBytes: 4 << 20, maxEntries: 50 };
@@ -51,10 +51,24 @@ test("arguments: schema allow-list", async () => {
   assert.throws(() => validateArgs(read, { path: 1 }), /invalid argument path/);
   assert.throws(() => validateArgs(read, { path: "a", length: 0 }), /invalid argument length/);
   assert.throws(() => validateArgs(read, { path: "a", length: 1.5 }), /invalid argument length/);
+  assert.throws(() => validateArgs(read, { path: "a", length: MAX_READ_BYTES + 1 }), /invalid argument length/);
+  assert.doesNotThrow(() => validateArgs(read, { path: "a", length: MAX_READ_BYTES }));
   assert.throws(() => validateArgs(read, { path: "a", encoding: "latin1" }), /invalid argument encoding/);
   assert.throws(() => validateArgs(read, ["a"]), /must be an object/);
   await rejects(call("write_file", { path: "a", text: "x", expected_sha256: "ABC" }), "invalid_argument");
   await rejects(call("nope", {}), "invalid_argument");
+});
+
+test("openSame: only the regular file lstat saw", async () => {
+  await symlink(join(root, "README.md"), join(root, "ln"));
+  for (const name of ["ln", "src"]) {
+    const abs = join(root, name);
+    await assert.rejects(openSame(abs, await lstat(abs)), (e) => e.code === "failed_precondition" && /not a regular file/.test(e.message), name);
+  }
+  const abs = join(root, "README.md");
+  const fh = await openSame(abs, await lstat(abs));
+  await fh.close();
+  await assert.rejects(openSame(abs, await lstat(join(root, "src", "main.go"))), (e) => e.code === "failed_precondition" && /changed/.test(e.message));
 });
 
 test("list_files: sorted, recursive, links shown not followed, capped", async () => {

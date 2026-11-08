@@ -102,6 +102,7 @@ import net from "node:net";
 const TOOLS = __TOOLS__;
 const cancelled = [];
 let asked = null;
+let deaf = false;
 let buf = "";
 const send = (m) => process.stdout.write(JSON.stringify(m) + "\n");
 const res = (id, s) => send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(s) }], structuredContent: s, isError: false } });
@@ -117,7 +118,7 @@ process.stdin.on("data", (d) => {
 function handle(m) {
   if (m.method === undefined) { if (m.id === "ask-1") asked = m; return; }
   if (m.method === "initialize") return send({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: "__PROTO__", capabilities: { tools: {} }, serverInfo: { name: "fake-kit", version: "9.9.9" } } });
-  if (m.method === "ping") return send({ jsonrpc: "2.0", id: m.id, result: {} });
+  if (m.method === "ping") { if (!deaf) send({ jsonrpc: "2.0", id: m.id, result: {} }); return; }
   if (m.method === "tools/list") return send({ jsonrpc: "2.0", id: m.id, result: { tools: TOOLS } });
   if (m.method === "notifications/cancelled") { cancelled.push(m.params.requestId); return; }
   if (m.method !== "tools/call") return;
@@ -125,6 +126,7 @@ function handle(m) {
   switch (m.params.name) {
     case "echo": process.stdout.write("not json\n"); return res(m.id, { args: a, meta: m.params._meta, cancelled, pid: process.pid });
     case "sleep": return;
+    case "deaf": deaf = true; return res(m.id, { pid: process.pid });
     case "big": return res(m.id, { blob: "x".repeat(a.n) });
     case "crash": process.exit(7);
     case "ask": send({ jsonrpc: "2.0", id: "ask-1", method: "sampling/createMessage", params: {} }); setTimeout(() => res(m.id, { asked }), 300); return;
@@ -140,7 +142,7 @@ function handle(m) {
 }
 `
 
-var fakeToolNames = []string{"ask", "big", "crash", "echo", "env", "image", "many", "net", "readfile", "rpcerr", "sleep", "stderr", "text"}
+var fakeToolNames = []string{"ask", "big", "crash", "deaf", "echo", "env", "image", "many", "net", "readfile", "rpcerr", "sleep", "stderr", "text"}
 
 // fakeKit builds the fake toolkit; manifest "" pins its real digest.
 func fakeKit(t *testing.T, manifest, server string) *toolkit {
@@ -203,13 +205,26 @@ func TestToolHostNodeChecks(t *testing.T) {
 		}
 		return p
 	}
+	// These two are refused before anything runs, with their own reason.
+	for name, want := range map[string]string{
+		script("noexec", "echo v22.13.0", 0o644): "not executable",
+		dir:                                      "not a regular file",
+	} {
+		if _, err := NewToolHost(toolCfg(name), wm, fsWorkspaceKit()); err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("%s: %v (want %q)", name, err, want)
+		}
+	}
+	// The rest run as fake node binaries, which a temporary folder mounted noexec (as in
+	// the hardened container) does not allow.
+	if exec.Command(script("probe", "exit 0", 0o755)).Run() != nil {
+		t.Log("the temporary folder does not allow running files; skipping the fake node binaries")
+		return
+	}
 	for name, p := range map[string]string{
-		"old":       script("old", "echo v22.12.0", 0o755),
-		"junk":      script("junk", "echo hello", 0o755),
-		"fails":     script("fails", "exit 3", 0o755),
-		"noexec":    script("noexec", "echo v22.13.0", 0o644),
-		"veryold":   script("veryold", "echo v20.11.1", 0o755),
-		"directory": dir,
+		"old":     script("old", "echo v22.12.0", 0o755),
+		"junk":    script("junk", "echo hello", 0o755),
+		"fails":   script("fails", "exit 3", 0o755),
+		"veryold": script("veryold", "echo v20.11.1", 0o755),
 	} {
 		_, err := NewToolHost(toolCfg(p), wm, fsWorkspaceKit())
 		if err == nil {
@@ -420,9 +435,9 @@ func TestToolHostSupervision(t *testing.T) {
 
 func TestToolHostPing(t *testing.T) {
 	bin := nodeForTests(t)
-	oldPing := pingEvery
-	pingEvery = 50 * time.Millisecond
-	t.Cleanup(func() { pingEvery = oldPing })
+	oldPing, oldTimeout := pingEvery, pingTimeout
+	pingEvery, pingTimeout = 50*time.Millisecond, 300*time.Millisecond
+	t.Cleanup(func() { pingEvery, pingTimeout = oldPing, oldTimeout })
 	h, err := NewToolHost(toolCfg(bin), toolWM(t), fakeKit(t, "", "fake-kit"))
 	if err != nil {
 		t.Fatal(err)
@@ -434,6 +449,23 @@ func TestToolHostPing(t *testing.T) {
 	h.mu.Unlock()
 	if restarts != 0 || !h.Ready() {
 		t.Fatalf("restarts %d after answered pings", restarts)
+	}
+	// A child that stops answering pings is replaced.
+	first, err := call(t, h, "deaf", nil, 5*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		return len(h.restarts) == 1 && h.state == "ready"
+	})
+	second, err := call(t, h, "deaf", nil, 5*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Structured["pid"] == nil || first.Structured["pid"] == second.Structured["pid"] {
+		t.Fatal("the hung child was not replaced")
 	}
 }
 
