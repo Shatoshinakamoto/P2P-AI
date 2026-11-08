@@ -20,6 +20,10 @@ The language-neutral contract is [`SPEC.md`](SPEC.md). Each implementation is co
 |---|---|---|---|---|
 | OpenAI `/v1/chat/completions` (+SSE, usage) | yes | yes | yes | yes |
 | Ollama `/api/chat`, `/api/generate`, `/api/tags` (NDJSON) | yes | yes | yes | yes |
+| Live `/v1/models` catalog filtered by per-key model allow-lists, `/v1/models/{id}`, ETag | yes | no | yes | no |
+| OpenAI `/v1/completions`, `/v1/embeddings` | yes | no | yes | no |
+| Ollama `/api/show`, `/api/ps`, `/api/embed`, `/api/embeddings`, admin `/api/pull` | yes (pull: local Ollama only) | no | yes | no |
+| Generation options validated, output capped (`MAX_OUTPUT_TOKENS`) | yes | no | yes | no |
 | Tool definitions / tool_calls / tool results (client-executed) | yes | yes | yes | yes |
 | Undeclared tool calls dropped | yes | yes | yes | yes |
 | Node register/heartbeat/deregister, HMAC-signed requests | yes | yes | yes | yes |
