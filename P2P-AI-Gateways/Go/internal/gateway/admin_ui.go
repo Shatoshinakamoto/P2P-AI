@@ -1,0 +1,390 @@
+// admin_ui.go: the operator admin GUI served at GET /admin and the admin-only API routes that
+// only the GUI needs (P2P-AI-Gateways/docs/GUI-PLAN.md, docs/features/gateway-admin-gui.md).
+//
+// Routes (all JSON routes need an admin API key; the static page and its assets hold no data):
+//
+//	GET  /admin, /admin/app.js, /admin/app.css  the page (strict CSP, no inline code)
+//	GET  /v1/admin/jobs                         recent jobs on this replica, newest first
+//	GET  /v1/admin/config/schema                every GATEWAY_* setting (type, range) + presets
+//	POST /v1/admin/config/validate              run the gateway's own config rules on a
+//	                                            proposed setting set; nothing is applied
+//
+// Trust boundaries: the browser (admin key typed by the operator, kept in page memory only) and
+// the request body of /v1/admin/config/validate (untrusted text, allow-listed by key).
+//
+// Security controls:
+//   - Deny by default: adminGuard runs before routing and refuses every /v1/admin/* and
+//     /v1/status request that does not carry an admin key, so a route added later cannot be
+//     exposed by forgetting its own check (OWASP API5 BFLA, CWE-862, NIST AC-3, AC-6).
+//   - Strict page headers: CSP with no inline script or style, no framing, no referrer, no
+//     caching (CWE-79, CWE-1021, ASVS V14.4).
+//   - The config validator accepts only known GATEWAY_* keys with bounded values, enforces the
+//     schema's types and ranges, runs the same parse + rules as start-up, never touches the
+//     file system (no TLS file loads, CWE-22/CWE-200) and never echoes submitted values
+//     (secrets, CWE-532). The page sends placeholders for secrets, not the secrets.
+//
+// Dependencies: standard library only.
+package gateway
+
+import (
+	"embed"
+	"math"
+	"net/http"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+//go:embed assets/admin.html assets/admin.js assets/admin.css
+var adminAssets embed.FS
+
+// adminPageCSP is the Content-Security-Policy for the admin page and its assets.
+// SECURITY: default-src 'none' plus explicit 'self' for scripts, styles, images and fetch only;
+// no 'unsafe-inline', no eval, no framing, no <base> rewrites, no form posts (CWE-79, CWE-1021).
+const adminPageCSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
+	"base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+// adminPageHeaders are sent with every admin page asset.
+var adminPageHeaders = map[string]string{
+	"Content-Security-Policy":      adminPageCSP,
+	"X-Frame-Options":              "DENY",        // legacy clickjacking guard next to frame-ancestors
+	"Cross-Origin-Opener-Policy":   "same-origin", // no window handle for other origins
+	"Cross-Origin-Resource-Policy": "same-origin", // other origins cannot embed the assets
+	"Permissions-Policy":           "camera=(), microphone=(), geolocation=(), payment=()",
+}
+
+// isAdminPath reports whether p is an admin-only API path: /v1/status, everything under
+// /v1/admin, and the admin-only Ollama-style /api/pull (api_pull.go).
+func isAdminPath(p string) bool {
+	return p == "/v1/status" || p == "/v1/admin" || strings.HasPrefix(p, "/v1/admin/") || p == "/api/pull"
+}
+
+// adminGuard is the deny-by-default check for admin API paths.
+//
+// It returns nil for paths that are not admin paths (they do their own checks) and for admin
+// paths with a valid admin key. Every other admin path request gets 401/403 before routing, so
+// unknown admin paths also answer 401 to non-admins and cannot be enumerated.
+//
+// Security: authorization is decided on the server for every request (NIST AC-3); a failed
+// attempt counts toward the per-IP lock-out like any other auth failure (NIST AC-7).
+func (g *Gateway) adminGuard(r *http.Request, ip string) *apiErr {
+	if !isAdminPath(r.URL.Path) {
+		return nil
+	}
+	_, e := g.auth(ip, r, true)
+	return e
+}
+
+// adminUIRoute serves the GUI's routes. handled is false when the request is not one of them.
+// Preconditions: adminGuard has already run for this request.
+func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string) (handled bool, e *apiErr) {
+	m, p := r.Method, r.URL.Path
+	switch {
+	case m == "GET" && (p == "/admin" || p == "/admin/"):
+		return true, serveAdminAsset(w, "assets/admin.html", "text/html; charset=utf-8")
+	case m == "GET" && p == "/admin/app.js":
+		return true, serveAdminAsset(w, "assets/admin.js", "text/javascript; charset=utf-8")
+	case m == "GET" && p == "/admin/app.css":
+		return true, serveAdminAsset(w, "assets/admin.css", "text/css; charset=utf-8")
+	case m == "GET" && p == "/v1/admin/jobs":
+		if _, e := g.auth(ip, r, true); e != nil { // SECURITY: second check, defence in depth
+			return true, e
+		}
+		return true, ok(w, g.adminJobs())
+	case m == "GET" && p == "/v1/admin/config/schema":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		return true, ok(w, Map{"settings": configSchema, "presets": configPresets})
+	case m == "POST" && p == "/v1/admin/config/validate":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		b, e := g.readBody(w, r) // SECURITY: bounded by GATEWAY_MAX_BODY_BYTES (CWE-770)
+		if e != nil {
+			return true, e
+		}
+		out, e := validateProposedConfig(b)
+		if e != nil {
+			return true, e
+		}
+		return true, ok(w, out)
+	}
+	return false, nil
+}
+
+// serveAdminAsset writes one embedded page asset with the strict page headers.
+func serveAdminAsset(w http.ResponseWriter, name, ctype string) *apiErr {
+	b, err := adminAssets.ReadFile(name)
+	if err != nil { // only possible if the binary was built without the asset
+		return newErr(500, "internal error", "internal")
+	}
+	w.Header().Set("Content-Type", ctype)
+	send(w, 200, b, adminPageHeaders)
+	return nil
+}
+
+// adminJobsMax caps GET /v1/admin/jobs (the in-memory job list itself holds at most 500).
+const adminJobsMax = 100
+
+// adminJobs lists this replica's most recent jobs, newest first, with the owning key id.
+// Jobs started on other replicas are not listed (their status is only readable by id).
+func (g *Gateway) adminJobs() Map {
+	now := time.Now()
+	g.mu.Lock()
+	out := make([]Map, 0, adminJobsMax)
+	running := 0
+	for i := len(g.jobOrder) - 1; i >= 0; i-- {
+		j := g.jobs[g.jobOrder[i]]
+		if j == nil {
+			continue
+		}
+		if j.State == "running" {
+			running++
+		}
+		if len(out) < adminJobsMax {
+			pub := j.pub()
+			pub["owner_key_id"] = j.Owner
+			age := 0.0
+			if !j.Started.IsZero() {
+				age = math.Round(now.Sub(j.Started).Seconds()*10) / 10
+			}
+			pub["age_s"] = age
+			out = append(out, pub)
+		}
+	}
+	g.mu.Unlock()
+	return Map{"jobs": out, "running": running, "replica_only": true}
+}
+
+// ---------------------------------------------------------------- config wizard
+
+// configSetting describes one GATEWAY_* setting for the config wizard.
+// Type is one of: string, secret, number, integer, bool, enum, list, json.
+// Min/Max (numbers) are wizard ranges: they are at least as strict as start-up validation.
+type configSetting struct {
+	Key     string   `json:"key"` // without the GATEWAY_ prefix
+	Group   string   `json:"group"`
+	Type    string   `json:"type"`
+	Default string   `json:"default"`
+	Min     *float64 `json:"min,omitempty"`
+	Max     *float64 `json:"max,omitempty"`
+	Options []string `json:"options,omitempty"`
+	Help    string   `json:"help"`
+}
+
+func fp(f float64) *float64 { return &f }
+
+// configSchema lists every setting ConfigFromEnv reads. TestConfigSchemaMatchesConfig keeps the
+// two in step: a setting added to config.go without an entry here fails the test.
+var configSchema = []configSetting{
+	{"LISTEN", "network", "string", "127.0.0.1:8080", nil, nil, nil, "API listen address host:port. Non-loopback needs TLS."},
+	{"ID", "network", "string", "gw-1", nil, nil, nil, "Gateway id shown to nodes and in logs."},
+	{"TLS_CERT", "network", "string", "", nil, nil, nil, "Path to the PEM certificate (set with TLS_KEY)."},
+	{"TLS_KEY", "network", "string", "", nil, nil, nil, "Path to the PEM private key (owner-only file)."},
+	{"ALLOW_INSECURE_HTTP", "network", "bool", "false", nil, nil, nil, "INSECURE, DEV ONLY: plain HTTP off loopback."},
+	{"ADMIN_KEY", "secrets", "secret", "", fp(16), nil, nil, "Root admin key, at least 16 characters. Required."},
+	{"ENROLL_TOKEN", "secrets", "secret", "", fp(16), nil, nil, "Node enrollment token, at least 16 characters."},
+	{"SIGNING_KEY", "secrets", "secret", "", nil, nil, nil, "HMAC key for gateway-to-node requests. Empty = random per start."},
+	{"METRICS_TOKEN", "secrets", "secret", "", fp(16), nil, nil, "Bearer token for /metrics. Empty = /metrics is off."},
+	{"CLUSTERS", "routing", "string", "edge:0,mid:16,apex:64", nil, nil, nil, "Tiers name:min_vram_gb, strictly ascending."},
+	{"APEX_MIN_VRAM_GB", "routing", "number", "", fp(0), fp(4096), nil, "Overrides the last tier's minimum VRAM."},
+	{"ROUTING_MODE", "routing", "enum", "climb", nil, nil, []string{"climb", "tiered"}, "climb = lower tiers add notes; tiered = one tier."},
+	{"DISTRIBUTED_MODELS", "routing", "list", "", nil, nil, nil, "Comma-separated models served by the distributed cluster."},
+	{"LOCAL_VRAM_GB", "routing", "number", "24", fp(0), fp(4096), nil, "VRAM credited to the local Ollama node."},
+	{"OLLAMA_URL", "routing", "string", "", nil, nil, nil, "Local Ollama fallback URL. Forbidden with P2P_ONLY."},
+	{"P2P_ONLY", "routing", "bool", "false", nil, nil, nil, "Serve only from network nodes (no Ollama fallback)."},
+	{"MODEL_VRAM_GB", "routing", "json", "", nil, nil, nil, `JSON object model -> VRAM GB, e.g. {"llama3:70b":40}.`},
+	{"COMPRESS_MIN_BYTES", "routing", "integer", "1024", fp(0), fp(1 << 30), nil, "Gzip node requests at or above this size."},
+	{"CONTEXT_BUDGET_TOKENS", "routing", "integer", "32768", fp(256), fp(1 << 24), nil, "Context budget for prompt compression."},
+	{"MAX_OUTPUT_TOKENS", "limits", "integer", "4096", fp(1), fp(1000000), nil, "Default and cap for the tokens one request may generate."},
+	{"IP_RATE_RPS", "limits", "number", "20", fp(0.1), fp(100000), nil, "Requests per second per client IP (pre-auth)."},
+	{"IP_RATE_BURST", "limits", "number", "40", fp(1), fp(100000), nil, "Burst per client IP."},
+	{"KEY_RATE_RPS", "limits", "number", "5", fp(0.1), fp(100000), nil, "Requests per second per API key."},
+	{"KEY_RATE_BURST", "limits", "number", "10", fp(1), fp(100000), nil, "Burst per API key."},
+	{"MAX_CONCURRENT_PER_KEY", "limits", "integer", "4", fp(1), fp(10000), nil, "In-flight requests per key."},
+	{"MAX_CONCURRENT_GLOBAL", "limits", "integer", "256", fp(1), fp(100000), nil, "In-flight requests for the gateway."},
+	{"AUTH_FAIL_LIMIT", "limits", "integer", "10", fp(1), fp(1000), nil, "Failed auths per IP per minute before lock-out."},
+	{"DEFAULT_MONTHLY_TOKENS", "limits", "integer", "1000000", fp(0), fp(1e15), nil, "Monthly token cap for new user keys."},
+	{"MAX_BODY_BYTES", "limits", "integer", "4194304", fp(1024), fp(1 << 30), nil, "Largest request body."},
+	{"MAX_ATTACHMENT_BYTES", "limits", "integer", "8388608", fp(1024), fp(1 << 30), nil, "Largest uploaded file."},
+	{"HEARTBEAT_TIMEOUT_SEC", "nodes", "number", "30", fp(3), fp(3600), nil, "A node is offline after this long without a heartbeat."},
+	{"REBALANCE_INTERVAL_SEC", "nodes", "number", "15", fp(1), fp(86400), nil, "Seconds between automatic rebalances."},
+	{"NODE_TIMEOUT_SEC", "nodes", "number", "300", fp(1), fp(86400), nil, "Time to wait for a node's response headers."},
+	{"ALLOW_PRIVATE_NODES", "nodes", "bool", "true", nil, nil, nil, "Allow HTTP nodes on private addresses (false for public)."},
+	{"NODE_LISTEN", "nodes", "string", "", nil, nil, nil, "Node attachment listener host:port, e.g. 0.0.0.0:8090."},
+	{"NODE_KEY_FILE", "nodes", "string", "", nil, nil, nil, "Private Ed25519 seed file for node commands (0600)."},
+	{"NODE_PUBKEY_FILE", "nodes", "string", "", nil, nil, nil, "Where to publish the public key for nodes."},
+	{"NODE_ALLOWED_PEERS", "nodes", "list", "", nil, nil, nil, "Comma-separated 40-hex peer ids allowed to attach."},
+	{"NODE_REQUIRE_APPROVAL", "nodes", "bool", "false", nil, nil, nil, "New nodes wait for admin approval before routing."},
+	{"NODE_APPROVALS_FILE", "nodes", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
+	// Scheduler (scheduler.go); the ranges match Config.Validate.
+	{"MODEL_IDLE_TTL_SEC", "nodes", "number", "900", fp(0), fp(7 * 86400), nil, "Unload a model after this long unused (a node keeps its last model); 0 = never."},
+	{"NODE_QUARANTINE_SEC", "nodes", "number", "30", fp(1), fp(86400), nil, "A node that fails 3 requests in a row gets no work for this long."},
+	{"NODE_MAX_INFLIGHT", "nodes", "integer", "0", fp(0), fp(100000), nil, "Most requests in flight per node; 0 = no cap."},
+	{"STATE_FILE", "storage", "string", "", nil, nil, nil, "Keys and usage file. Empty = in memory only."},
+	{"ATTACHMENT_DIR", "storage", "string", "/data/attachments", nil, nil, nil, "Uploaded file storage."},
+	{"WORKSPACE_DIR", "storage", "string", "/data/workspaces", nil, nil, nil, "Agent workspace storage."},
+	{"REDIS_URL", "storage", "secret", "", nil, nil, nil, "Shared state for replicas; rediss:// off loopback. May hold a password."},
+	{"REDIS_PREFIX", "storage", "string", "p2pgw", nil, nil, nil, "Key namespace in Redis, 1-32 of [A-Za-z0-9_-]."},
+	{"UPLOAD_DIR", "uploads", "string", "", nil, nil, nil, "Staging directory for resumable uploads. Empty = <ATTACHMENT_DIR>/staging (same filesystem)."},
+	{"UPLOAD_MAX_FILE_BYTES", "uploads", "integer", "1073741824", fp(1), fp(1 << 40), nil, "Largest file one upload session may produce (needs <= 10000 parts)."},
+	{"UPLOAD_PART_BYTES", "uploads", "integer", "8388608", fp(64 << 10), fp(64 << 20), nil, "Size of one upload part."},
+	{"UPLOAD_SESSION_TTL_SEC", "uploads", "number", "86400", fp(60), fp(7 * 86400), nil, "An unfinished upload session expires after this long."},
+	{"UPLOAD_OWNER_QUOTA_BYTES", "uploads", "integer", "10737418240", fp(1), fp(1 << 50), nil, "Stored plus staged bytes per key (at least the max file size)."},
+	{"UPLOAD_STAGING_QUOTA_BYTES", "uploads", "integer", "21474836480", fp(1), fp(1 << 50), nil, "Staged bytes across all open sessions (at least the max file size)."},
+	{"UPLOAD_MAX_OPEN_SESSIONS", "uploads", "integer", "8", fp(1), fp(10000), nil, "Open upload sessions per key."},
+	{"UPLOAD_ALLOWED_EXTENSIONS", "uploads", "list", "", nil, nil, nil, "Comma-separated extensions to allow (narrows the built-in list). Empty = built-in list."},
+	{"SCAN_CLAMD_ADDR", "uploads", "string", "", nil, nil, nil, "Malware scanning through clamd: unix:/path or tcp:host:port. Empty = off."},
+	{"EXPORT_TTL_SEC", "uploads", "number", "604800", fp(60), fp(30 * 86400), nil, "How long an export ZIP is kept."},
+	{"EXPORT_MAX_FILES", "uploads", "integer", "1000", fp(1), fp(10000), nil, "Most files in one export ZIP."},
+	{"FILE_RETENTION_SEC", "uploads", "integer", "0", fp(0), fp(315360000), nil, "Keep uploaded files this long; 0 = until deleted, otherwise at least 3600."},
+	{"ARTIFACT_RETENTION_SEC", "uploads", "integer", "0", fp(0), fp(315360000), nil, "Keep job outputs this long; 0 = until deleted, otherwise at least 3600."},
+	{"WORKSPACE_SYNC", "nodes", "bool", "false", nil, nil, nil, "Let project editors copy a workspace onto an attached node (files leave the gateway). Needs NODE_LISTEN."},
+	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
+	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
+	{"PLAN_KEY_FILE", "nodes", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
+}
+
+// configPreset is a named set of values the wizard applies on top of the defaults.
+type configPreset struct {
+	ID     string            `json:"id"`
+	Name   string            `json:"name"`
+	Help   string            `json:"help"`
+	Values map[string]string `json:"values"`
+}
+
+// configPresets are the simplification presets of GUI-PLAN item 4. Secrets are never part of a
+// preset: the page generates them in the browser.
+var configPresets = []configPreset{
+	{"home-lab", "Home lab", "One machine or a trusted LAN. Loopback API, generous limits, nodes on private addresses.",
+		map[string]string{"LISTEN": "127.0.0.1:8080", "ROUTING_MODE": "climb", "IP_RATE_RPS": "20", "IP_RATE_BURST": "40",
+			"KEY_RATE_RPS": "5", "KEY_RATE_BURST": "10", "MAX_CONCURRENT_PER_KEY": "4", "MAX_CONCURRENT_GLOBAL": "64",
+			"AUTH_FAIL_LIMIT": "10", "DEFAULT_MONTHLY_TOKENS": "1000000", "ALLOW_PRIVATE_NODES": "true",
+			"NODE_LISTEN": "127.0.0.1:8090", "NODE_KEY_FILE": "/keys/gateway_node_key", "NODE_PUBKEY_FILE": "/keys/gateway_public_key_hex"}},
+	{"small-team", "Small team", "A few known users and nodes. TLS on, node approval on, moderate limits.",
+		map[string]string{"LISTEN": "0.0.0.0:8443", "TLS_CERT": "/certs/tls.crt", "TLS_KEY": "/certs/tls.key", "ROUTING_MODE": "climb",
+			"IP_RATE_RPS": "20", "IP_RATE_BURST": "40", "KEY_RATE_RPS": "5", "KEY_RATE_BURST": "10",
+			"MAX_CONCURRENT_PER_KEY": "4", "MAX_CONCURRENT_GLOBAL": "128", "AUTH_FAIL_LIMIT": "10",
+			"DEFAULT_MONTHLY_TOKENS": "2000000", "ALLOW_PRIVATE_NODES": "true",
+			"NODE_LISTEN": "0.0.0.0:8090", "NODE_KEY_FILE": "/keys/gateway_node_key", "NODE_PUBKEY_FILE": "/keys/gateway_public_key_hex",
+			"NODE_REQUIRE_APPROVAL": "true", "NODE_APPROVALS_FILE": "/data/node_approvals.json", "STATE_FILE": "/data/state.json"}},
+	{"public", "Public", "Open to the internet. TLS, node approval, no private-address nodes, tight per-key limits, metrics token.",
+		map[string]string{"LISTEN": "0.0.0.0:8443", "TLS_CERT": "/certs/tls.crt", "TLS_KEY": "/certs/tls.key", "ROUTING_MODE": "climb",
+			"IP_RATE_RPS": "10", "IP_RATE_BURST": "20", "KEY_RATE_RPS": "2", "KEY_RATE_BURST": "4",
+			"MAX_CONCURRENT_PER_KEY": "2", "MAX_CONCURRENT_GLOBAL": "256", "AUTH_FAIL_LIMIT": "5",
+			"DEFAULT_MONTHLY_TOKENS": "200000", "ALLOW_PRIVATE_NODES": "false",
+			"NODE_LISTEN": "0.0.0.0:8090", "NODE_KEY_FILE": "/keys/gateway_node_key", "NODE_PUBKEY_FILE": "/keys/gateway_public_key_hex",
+			"NODE_REQUIRE_APPROVAL": "true", "NODE_APPROVALS_FILE": "/data/node_approvals.json", "STATE_FILE": "/data/state.json"}},
+}
+
+var (
+	configSchemaByKey = func() map[string]configSetting {
+		m := map[string]configSetting{}
+		for _, s := range configSchema {
+			m[s.Key] = s
+		}
+		return m
+	}()
+	envKeyRe = regexp.MustCompile(`^GATEWAY_[A-Z0-9_]{1,64}$`)
+)
+
+const (
+	maxProposedSettings = 128  // more keys than the schema has is never legitimate
+	maxProposedValue    = 4096 // longest accepted value (cluster specs and JSON included)
+)
+
+// validateProposedConfig checks a proposed setting set without applying it.
+//
+// Body: {"env": {"GATEWAY_KEY": "value", ...}}. Empty values mean "use the default".
+// Returns {"valid": true} or {"valid": false, "error": "<message>", "key": "<GATEWAY_KEY>"}.
+// A malformed body (unknown key, wrong JSON type, oversized value) is a 400 error instead.
+//
+// Security: allow-listed keys and bounded values (CWE-20); the message never includes a
+// submitted value (CWE-532); no file system or network access (CWE-22, CWE-918).
+func validateProposedConfig(b Map) (Map, *apiErr) {
+	raw, isMap := b["env"].(map[string]any)
+	if !isMap {
+		return nil, newErr(400, "env must be an object of GATEWAY_* strings", "invalid_request")
+	}
+	if len(raw) > maxProposedSettings {
+		return nil, newErr(400, "too many settings", "invalid_request")
+	}
+	env := map[string]string{}
+	keys := make([]string, 0, len(raw))
+	for k, v := range raw {
+		s, isStr := v.(string)
+		if !envKeyRe.MatchString(k) || !isStr || len(s) > maxProposedValue {
+			return nil, newErr(400, "settings must be known GATEWAY_* keys with string values", "invalid_request")
+		}
+		if _, known := configSchemaByKey[strings.TrimPrefix(k, "GATEWAY_")]; !known {
+			return nil, newErr(400, "unknown setting "+k, "invalid_request")
+		}
+		env[k] = strings.TrimSpace(s)
+		keys = append(keys, k)
+	}
+	sort.Strings(keys) // deterministic: the first failing key is always the same one
+	// Schema checks first: types and wizard ranges, which are at least as strict as start-up.
+	for _, k := range keys {
+		v := env[k]
+		if v == "" {
+			continue
+		}
+		if msg := checkSetting(configSchemaByKey[strings.TrimPrefix(k, "GATEWAY_")], v); msg != "" {
+			return Map{"valid": false, "key": k, "error": k + " " + msg}, nil
+		}
+	}
+	// Then the gateway's own parse and rules, exactly as at start-up minus the TLS file load.
+	c, err := parseEnv(func(k string) string { return env[k] })
+	if err == nil {
+		err = c.validateRules()
+	}
+	if err != nil {
+		return Map{"valid": false, "error": err.Error()}, nil
+	}
+	out := Map{"valid": true}
+	if c.TLSCert != "" {
+		out["note"] = "TLS_CERT and TLS_KEY are checked when the gateway starts (files are not read here)"
+	}
+	return out, nil
+}
+
+// checkSetting returns "" when v fits s's type and range, otherwise a short reason.
+func checkSetting(s configSetting, v string) string {
+	switch s.Type {
+	case "number", "integer":
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+			return "must be a number"
+		}
+		if s.Type == "integer" && f != math.Trunc(f) {
+			return "must be a whole number"
+		}
+		if s.Min != nil && f < *s.Min {
+			return "must be at least " + strconv.FormatFloat(*s.Min, 'f', -1, 64)
+		}
+		if s.Max != nil && f > *s.Max {
+			return "must be at most " + strconv.FormatFloat(*s.Max, 'f', -1, 64)
+		}
+	case "bool":
+		switch strings.ToLower(v) {
+		case "true", "false", "1", "0", "yes", "no", "on", "off":
+		default:
+			return "must be true or false"
+		}
+	case "enum":
+		for _, o := range s.Options {
+			if v == o {
+				return ""
+			}
+		}
+		return "must be one of " + strings.Join(s.Options, ", ")
+	case "secret":
+		if s.Min != nil && float64(len(v)) < *s.Min {
+			return "must be at least " + strconv.Itoa(int(*s.Min)) + " characters"
+		}
+	}
+	return ""
+}

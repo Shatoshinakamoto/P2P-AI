@@ -17,6 +17,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/artifacts-and-exports.md](features/artifacts-and-exports.md) | Go gateway: artifact registry, job outputs, ZIP exports with a checksum manifest, export expiry |
 | [features/projects-and-workspaces.md](features/projects-and-workspaces.md) | Go gateway: projects with roles, versioned workspaces, snapshots, restore, project exports, sessions |
 | [features/retention-and-data-deletion.md](features/retention-and-data-deletion.md) | Go gateway: file and job-output retention, an operator view and purge of a key's data, orphaned projects, project ownership transfer |
+| [features/node-workspace-sync.md](features/node-workspace-sync.md) | Go gateway and Go node: copy a project's workspace version to an attached node with signed commands, fetch grants and digest checks; policy gate on node workspace commands |
 | [features/upload-sessions.md](features/upload-sessions.md) | Go gateway: resumable uploads, quotas, file-type allow-list, clamd quarantine, Range downloads; every setting |
 | [build-matrix.md](build-matrix.md) | Build/run/test per language, env vars, scans |
 | [tutorials-quickstart.md](tutorials-quickstart.md) | Run a gateway/node, join, chat, contribute |
@@ -54,6 +55,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-lifecycle.md](features/node-lifecycle.md) | Nodes: graceful shutdown, cancellation, bounded retries and jittered reconnect (NODE-SPEC 11) in all five languages |
 | [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md) | Nodes: `ollama_url` SSRF policy (URL grammar, address classes, `ollama_allow_remote`) in all five languages |
 | [features/node-manager.md](features/node-manager.md) | Node Manager: local dashboard and tray app for any node (status, start/stop, settings, enrollment token, log) |
+| [features/gateway-scheduler.md](features/gateway-scheduler.md) | Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement with explanations, drain/quarantine, idle-TTL unload |
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
 | [features/content-security-policy.md](features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |
 | [features/mfa.md](features/mfa.md) | Web app: two-factor authentication (TOTP, recovery codes, admin policy) |
@@ -65,6 +67,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/support-page.md](features/support-page.md) | Web app: the public "Support the network" page for compute contributors |
 | [features/health-endpoints.md](features/health-endpoints.md) | Web app: `/api/health` liveness versus `/api/health/inference` readiness |
 | [features/gateway-api-routes.md](features/gateway-api-routes.md) | Go gateway: live per-key model catalog and allow-lists, `/v1/completions`, embeddings, `/api/show`, `/api/ps`, admin `/api/pull` |
+| [features/gateway-admin-gui.md](features/gateway-admin-gui.md) | Go gateway: `/admin` operator GUI (cluster map, live jobs, node approvals, config wizard with presets) and its admin API |
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |
 | [commands/p2pmanager.md](commands/p2pmanager.md) | `python -m p2pmanager`: node dashboard and tray app; every option, exit code and route |
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |

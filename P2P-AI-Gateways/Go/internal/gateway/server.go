@@ -12,7 +12,6 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/tls"
-	"embed"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -26,6 +25,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -33,8 +33,7 @@ import (
 	"time"
 )
 
-//go:embed assets/admin.html assets/admin.js
-var assets embed.FS
+// The admin page assets are embedded in admin_ui.go.
 
 const Version = "1.0.0"
 
@@ -55,6 +54,10 @@ type job struct {
 	ID, Owner, Model, State, Stage, Tier string
 	Progress, EtaS                       float64
 	BytesRaw, BytesSent                  int
+	Started                              time.Time // for the admin job list (admin_ui.go)
+	// Schedule explains why the serving node was chosen (scheduler.go score breakdown).
+	// SECURITY: shown to admins only; it names nodes, which job owners do not need (CWE-200).
+	Schedule Map
 }
 
 func (j *job) pub() Map {
@@ -130,6 +133,14 @@ func New(cfg Config) *Gateway {
 		g.initErr = fmt.Errorf("state file (GATEWAY_STATE_FILE): %w", err)
 	}
 	g.Reg = NewRegistry(cfg.Clusters, cfg.HeartbeatTimeoutSec, MonoClock)
+	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight}
+	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
+	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
+	g.Reg.onUnload = func(n *Node, m resident) {
+		if g.attach != nil && n.Attached {
+			g.attach.unloadModel(n.attachPeer, m.Name, m.Digest)
+		}
+	}
 	g.ipLimit = NewRateLimiter(cfg.IPRateRPS, cfg.IPRateBurst, MonoClock, 50000)
 	g.keyLimit = NewRateLimiter(cfg.KeyRateRPS, cfg.KeyRateBurst, MonoClock, 50000)
 	g.fails = NewAuthFailTracker(cfg.AuthFailLimit, 60, 60, MonoClock)
@@ -331,6 +342,19 @@ func (g *Gateway) Close() {
 	if g.srv != nil {
 		_ = g.srv.Shutdown(ctx)
 	}
+	// Wait (bounded by ctx) for the upload sweep and scan workers, so nothing writes to the
+	// data directories after Close returns.
+	if g.uploads != nil {
+		done := make(chan struct{})
+		go func() {
+			g.uploads.workers.Wait()
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-ctx.Done():
+		}
+	}
 }
 
 func (g *Gateway) maintainLoop() {
@@ -344,6 +368,7 @@ func (g *Gateway) maintainLoop() {
 		case <-t.C:
 			g.RefreshLocal()
 			g.Reg.Rebalance()
+			g.Reg.SweepIdle() // idle-TTL unload policy (scheduler.go)
 			g.Keys.Save()
 		}
 	}
@@ -583,6 +608,14 @@ func ok(w http.ResponseWriter, body any) *apiErr { send(w, 200, body, nil); retu
 
 func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
 	m, p := r.Method, r.URL.Path
+	// SECURITY: deny by default for every admin path before any route runs (admin_ui.go,
+	// CWE-862, NIST AC-3). Each admin route still checks again below.
+	if e := g.adminGuard(r, ip); e != nil {
+		return e
+	}
+	if handled, e := g.adminUIRoute(w, r, ip); handled {
+		return e
+	}
 	// Catalog, model metadata, completions, embeddings and pull live in their own files
 	// (api_models.go, api_completions.go, api_embeddings.go, api_pull.go).
 	if e, handled := g.routeAPI(w, r, ip); handled {
@@ -601,16 +634,6 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		g.Reg.mu.Unlock()
 		return ok(w, Map{"status": "ok", "nodes_online": n})
-	case m == "GET" && p == "/admin":
-		b, _ := assets.ReadFile("assets/admin.html")
-		w.Header().Set("Content-Type", "text/html")
-		send(w, 200, b, map[string]string{"Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"})
-		return nil
-	case m == "GET" && p == "/admin/app.js":
-		b, _ := assets.ReadFile("assets/admin.js")
-		w.Header().Set("Content-Type", "application/javascript")
-		send(w, 200, b, nil)
-		return nil
 	case m == "POST" && p == "/v1/nodes/register":
 		return g.nodeRegister(w, r, ip)
 	case m == "POST" && p == "/v1/nodes/heartbeat":
@@ -697,6 +720,43 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, g.Status())
+	case m == "POST" && p == "/v1/admin/scheduler/explain":
+		// Dry run of a placement: every candidate's score breakdown and every excluded node
+		// with the reason. Reserves nothing.
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		model, _ := b["model"].(string)
+		// SECURITY: allow-list the model name like a chat request does (CWE-20).
+		if !explainModelRe.MatchString(model) {
+			return newErr(400, "invalid model", "invalid_request")
+		}
+		return ok(w, g.Reg.Explain(model, ModelVRAMGB(model, g.Cfg.ModelVRAMGB)))
+	case m == "POST" && p == "/v1/admin/nodes/state":
+		// Operator override: drain (no new work), quarantine (no work), or ready (clear both).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		name, _ := b["node"].(string)
+		state, _ := b["state"].(string)
+		// SECURITY: closed set of states and the node-name allow-list (CWE-20).
+		if !nameRe.MatchString(name) || (state != StateDraining && state != StateQuarantined && state != StateReady) {
+			return newErr(400, "node must be a node name and state one of draining, quarantined, ready", "invalid_request")
+		}
+		if !g.Reg.SetAdminState(name, state) {
+			return newErr(404, "node not found", "not_found")
+		}
+		// NIST AU-2: operator state changes are security-relevant events. The name passed nameRe.
+		log.Printf("gateway: admin set node %s to %s", name, state)
+		return ok(w, Map{"node": name, "state": state})
 	case m == "POST" && p == "/v1/admin/rebalance":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -874,6 +934,14 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if pub == nil || !(k.Role == "admin" || owner == k.ID) {
 			return newErr(404, "job not found", "not_found")
 		}
+		if k.Role == "admin" && j != nil {
+			// SECURITY: the scheduling explanation names nodes; admins only (CWE-200).
+			g.mu.Lock()
+			if j.Schedule != nil {
+				pub["schedule"] = j.Schedule
+			}
+			g.mu.Unlock()
+		}
 		return ok(w, pub)
 	case m == "POST" && (p == "/v1/chat/completions" || p == "/api/chat" || p == "/api/generate"):
 		k, e := g.auth(ip, r, false)
@@ -924,8 +992,13 @@ func (g *Gateway) Status() Map {
 	for _, n := range g.Reg.Nodes {
 		// ram_gb and cpu_cores are the values routing uses: for an attached node under approval
 		// (node_approval.go) they are already capped at the approved limits.
-		nodes = append(nodes, Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "vram_gb": n.VRAMGB,
-			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)})
+		e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "vram_gb": n.VRAMGB,
+			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
+		// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)
+		for k, v := range g.Reg.schedStatusLocked(n) {
+			e[k] = v
+		}
+		nodes = append(nodes, e)
 	}
 	g.Reg.mu.Unlock()
 	c := g.Cfg
@@ -1359,17 +1432,10 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string) (finals, pre []*Node) 
 	return
 }
 
+// sortNodes puts the highest tier first (tiered mode's final stage). The sort is stable, so
+// inside a tier the scheduler's score order (scheduler.go) is kept.
 func sortNodes(ns []*Node, order map[string]int) {
-	for i := 1; i < len(ns); i++ {
-		for j := i; j > 0; j-- {
-			a, b := ns[j], ns[j-1]
-			if order[a.Cluster] > order[b.Cluster] || (order[a.Cluster] == order[b.Cluster] && a.Inflight < b.Inflight) {
-				ns[j], ns[j-1] = b, a
-			} else {
-				break
-			}
-		}
-	}
+	sort.SliceStable(ns, func(i, j int) bool { return order[ns[i].Cluster] > order[ns[j].Cluster] })
 }
 
 func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
@@ -1438,81 +1504,119 @@ func failErr(nodes []*Node, last string) *apiErr {
 	return e
 }
 
+// acquire reserves the next node of a plan for one request (scheduler.go). It returns nil
+// when the node can no longer take the request (it filled up, was drained or quarantined
+// since planning); the caller then tries the next node without counting a failure.
+func (g *Gateway) acquire(n *Node, body Map) *NodeLease {
+	model, _ := body["model"].(string)
+	l, ok := g.Reg.Acquire(n, model, ModelVRAMGB(model, g.Cfg.ModelVRAMGB))
+	if !ok {
+		return nil
+	}
+	return l
+}
+
+// served records the node that answered a job and why it was picked.
+func (g *Gateway) served(j *job, l *NodeLease) {
+	g.mu.Lock()
+	j.Tier = l.n.Cluster
+	j.Schedule = l.Why
+	g.mu.Unlock()
+}
+
+// genStats reads Ollama's generation counters from a final response or stream chunk.
+func genStats(m Map) Outcome {
+	o := Outcome{Tokens: asInt(m["eval_count"])}
+	if d, ok := m["eval_duration"].(float64); ok && d > 0 {
+		o.GenSeconds = d / 1e9 // nanoseconds
+	}
+	return o
+}
+
 func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j *job) (Map, *apiErr) {
-	last := "no capacity"
+	last, tried := "no capacity", 0
 	for _, n := range nodes {
-		g.Reg.AddInflight(n, 1)
+		// SECURITY: reserve before sending, so concurrent requests cannot over-allocate the
+		// node's memory (CWE-770); a node that filled up since planning is skipped.
+		l := g.acquire(n, body)
+		if l == nil {
+			continue
+		}
+		tried++
 		resp, err := g.postNode(ctx, n, body, j)
 		if err != nil {
-			g.Reg.AddInflight(n, -1)
 			if ctx.Err() != nil {
+				g.Reg.Release(l, Outcome{})
 				return nil, newErr(499, "client closed request", "client_closed")
 			}
-			g.Reg.AddFailure(n)
+			g.Reg.Release(l, Outcome{Fault: true})
 			last = "node unreachable"
 			continue
 		}
 		if resp.StatusCode >= 500 {
 			io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
-			g.Reg.AddInflight(n, -1)
-			g.Reg.AddFailure(n)
+			g.Reg.Release(l, Outcome{Fault: true})
 			last = fmt.Sprintf("node error %d", resp.StatusCode)
 			continue
 		}
 		if resp.StatusCode >= 400 {
 			io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
-			g.Reg.AddInflight(n, -1)
+			g.Reg.Release(l, Outcome{})
 			return nil, newErr(502, fmt.Sprintf("upstream rejected request (%d)", resp.StatusCode), "upstream_error")
 		}
 		var out Map
 		err = json.NewDecoder(io.LimitReader(resp.Body, 64<<20)).Decode(&out)
 		resp.Body.Close()
-		g.Reg.AddInflight(n, -1)
 		if err != nil {
-			g.Reg.AddFailure(n)
+			g.Reg.Release(l, Outcome{Fault: true})
 			last = "node returned invalid response"
 			continue
 		}
-		g.mu.Lock()
-		j.Tier = n.Cluster
-		g.mu.Unlock()
+		g.Reg.Release(l, genStats(out))
+		g.served(j, l)
 		return out, nil
+	}
+	if tried == 0 {
+		return nil, failErr(nil, last)
 	}
 	return nil, failErr(nodes, last)
 }
 
 // callStream fails over only until the first chunk has been emitted.
 func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *job, emit func(Map) error) *apiErr {
-	last := "no capacity"
+	last, tried := "no capacity", 0
 	for _, n := range nodes {
-		g.Reg.AddInflight(n, 1)
+		l := g.acquire(n, body) // SECURITY: reservation first (CWE-770), see callNonStream
+		if l == nil {
+			continue
+		}
+		tried++
 		resp, err := g.postNode(ctx, n, body, j)
 		if err != nil {
-			g.Reg.AddInflight(n, -1)
 			if ctx.Err() != nil {
+				g.Reg.Release(l, Outcome{})
 				return newErr(499, "client closed request", "client_closed")
 			}
-			g.Reg.AddFailure(n)
+			g.Reg.Release(l, Outcome{Fault: true})
 			last = "node unreachable"
 			continue
 		}
 		if resp.StatusCode >= 400 {
 			io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
-			g.Reg.AddInflight(n, -1)
 			if resp.StatusCode >= 500 {
-				g.Reg.AddFailure(n)
+				g.Reg.Release(l, Outcome{Fault: true})
 				last = fmt.Sprintf("node error %d", resp.StatusCode)
 				continue
 			}
+			g.Reg.Release(l, Outcome{})
 			return newErr(502, fmt.Sprintf("upstream rejected request (%d)", resp.StatusCode), "upstream_error")
 		}
-		g.mu.Lock()
-		j.Tier = n.Cluster
-		g.mu.Unlock()
+		g.served(j, l)
 		started := false
+		var final Map
 		sc := bufio.NewScanner(resp.Body)
 		sc.Buffer(make([]byte, 64<<10), 8<<20)
 		var serr *apiErr
@@ -1527,6 +1631,9 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 				break
 			}
 			started = true
+			if d, _ := chunk["done"].(bool); d {
+				final = chunk
+			}
 			if err := emit(chunk); err != nil {
 				serr = newErr(499, "client closed request", "client_closed")
 				break
@@ -1536,18 +1643,22 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			serr = newErr(502, "upstream stream interrupted", "upstream_error")
 		}
 		resp.Body.Close()
-		g.Reg.AddInflight(n, -1)
 		if serr == nil {
+			g.Reg.Release(l, genStats(final))
 			return nil
 		}
 		if serr.status == 499 {
+			g.Reg.Release(l, Outcome{})
 			return serr
 		}
-		g.Reg.AddFailure(n)
+		g.Reg.Release(l, Outcome{Fault: true})
 		if started {
 			return serr
 		}
 		last = "node unreachable"
+	}
+	if tried == 0 {
+		return failErr(nil, last)
 	}
 	return failErr(nodes, last)
 }
@@ -1731,7 +1842,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		e.retry = 2
 		return e
 	}
-	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: c.Model, State: "running", Stage: "queued"}
+	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: c.Model, State: "running", Stage: "queued", Started: time.Now()}
 	ri.update(func(x *reqInfo) { x.jobID = j.ID })
 	g.mu.Lock()
 	g.jobs[j.ID] = j

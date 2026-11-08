@@ -1,0 +1,115 @@
+# Gateway admin GUI (Go gateway)
+
+## 1. Overview
+
+The Go gateway serves an operator page at `GET /admin`. It has six tabs:
+
+| Tab | What it does | API it uses |
+|---|---|---|
+| Overview | Tiers, the distributed cluster, every node (VRAM, RAM, cores, in-flight work), per-key usage and limits, "Rebalance now" | `GET /v1/status`, `GET /v1/admin/usage`, `POST /v1/admin/rebalance` |
+| Cluster map | A drawing of the tiers climbing to the apex, the distributed cluster beside them, one dot per node coloured by health and load | `GET /v1/status` |
+| Live jobs | The newest 100 jobs on this replica (state, stage, tier, model, progress, ETA, age, owning key id), refreshed every 2 s | `GET /v1/admin/jobs` (new) |
+| Node approvals | Attached nodes with the hardware they claim; approve with limits, update limits, revoke (PR #38) | `GET /v1/admin/nodes/attached`, `POST /v1/admin/nodes/approve`, `DELETE /v1/admin/nodes/approved/{peer_id}` |
+| API keys | List, create (secret shown once), delete | `GET/POST /v1/admin/keys`, `DELETE /v1/admin/keys/{id}` |
+| Config wizard | Presets (home lab, small team, public), a form for every `GATEWAY_*` setting with its range, a check against the gateway's own rules, and a `.env` to copy or download | `GET /v1/admin/config/schema`, `POST /v1/admin/config/validate` (both new) |
+
+This covers items 1 to 4 of [`P2P-AI-Gateways/docs/GUI-PLAN.md`](../../P2P-AI-Gateways/docs/GUI-PLAN.md) and phases 1 and 2 of the gateway part of [gui-roadmap.md](../gui-roadmap.md) for the Go gateway. The Python, Rust and TypeScript reference gateways keep their older single-page admin view.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  B[Browser /admin] -- static page, CSS, JS (no data) --> G[Go gateway]
+  B -- "Authorization: Bearer admin key" --> A{adminGuard}
+  A -- not admin --> X[401 / 403]
+  A -- admin --> R[admin routes]
+  R --> S[/v1/status, usage, keys, jobs, nodes/]
+  R --> V[config/validate: parseEnv + validateRules, no I/O]
+```
+
+- `P2P-AI-Gateways/Go/internal/gateway/admin_ui.go` embeds `assets/admin.html`, `admin.js` and `admin.css` and serves them with strict headers. It also holds the three new admin routes, the settings schema and the presets.
+- `adminGuard` runs at the top of `route()` for every request. Any path equal to `/v1/status`, `/v1/admin` or `/api/pull`, or starting with `/v1/admin/`, needs an admin key before any route code runs; each route then checks again.
+- The page keeps the admin key in a JavaScript variable. All reads poll the JSON API: the jobs tab every 2 s, overview, map and approvals every 5 s, keys and wizard only when opened.
+- The config wizard loads the schema (type, default, range, help per setting) and presets from the gateway. "Check settings" sends the proposed values with every secret replaced by a placeholder of the same length (equal secrets get equal placeholders, so the "must differ" rule still works) and the Redis URL without its user and password. The gateway runs its own type and range checks, then `parseEnv` and `validateRules`, the same code it runs at start-up minus loading the TLS files. Nothing is applied to the running gateway.
+- `TestConfigSchemaMatchesConfig` fails if `config.go` reads a `GATEWAY_*` setting the schema does not list, or the other way round, so the wizard cannot fall behind the gateway.
+
+## 3. How it is secure
+
+Threat model (STRIDE): the page is reachable by anyone who can reach the API port; an attacker may try to read admin data without a key, guess keys, frame the page, inject script through node names or job fields, steal the key from storage, make a logged-in admin's browser act for them, or use the config validator to probe the gateway host or to leak secrets into logs.
+
+| Control | How | Standard |
+|---|---|---|
+| Deny by default for admin APIs | `adminGuard` refuses every admin path without an admin key before routing; unknown admin paths answer 401/403 to non-admins, so they cannot be enumerated. Each route checks again (defence in depth). | NIST SP 800-53 AC-3, AC-6; OWASP API Security Top 10 2023 API5 (BFLA); CWE-862 |
+| Lock-out | Failed admin auths count toward the existing per-IP lock-out (`GATEWAY_AUTH_FAIL_LIMIT`). | AC-7; CWE-307 |
+| No inline code, strict CSP | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. The old page used an inline `<style>` the old CSP blocked. | OWASP ASVS V14.4; CWE-79, CWE-1021 |
+| Other headers | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy: same-origin`, a closed `Permissions-Policy`. | ASVS V14.4 |
+| Output encoding | All values go into the page through `textContent` or SVG text nodes; the test refuses `.innerHTML`, `document.write`, `eval(` and `new Function` in `admin.js`. | CWE-79; ASVS V5.3 |
+| Key handling | Memory only (no cookies, `localStorage` or `sessionStorage`; the old page used `sessionStorage`), cleared on Disconnect, on any 401 and after 15 minutes without input; the input field is emptied after Connect. | ASVS V3.3; NIST AC-11, AC-12 |
+| No CSRF surface | Bearer header, no cookies, `credentials: "omit"`. | CWE-352 |
+| Config validator input | Only known `GATEWAY_*` keys, string values up to 4096 characters, at most 128 keys, body capped by `GATEWAY_MAX_BODY_BYTES`. | CWE-20; CWE-770 |
+| No host probing | The validator never opens files (TLS paths are reported as "checked at start-up") and never connects anywhere. | CWE-22, CWE-200, CWE-918 |
+| No secret echo | Answers never include a submitted value; the page sends placeholders instead of secrets. | CWE-532 |
+| Secrets from a CSPRNG | "Generate missing secrets" uses `crypto.getRandomValues` (32 bytes, hex). | CWE-338 |
+
+These are engineering controls, not a compliance claim; formal STIG or NIST compliance needs an assessment.
+
+## 4. How to use it
+
+1. Start the gateway as usual (for example `docker compose up`), then open `http://127.0.0.1:8080/admin` (or your TLS address).
+2. Paste the admin key (`GATEWAY_ADMIN_KEY`, or any key with role `admin`) and press Connect.
+3. Overview and Cluster map refresh on their own. Live jobs shows requests as they run.
+4. Node approvals: with `GATEWAY_NODE_REQUIRE_APPROVAL=true`, each attached node shows its claims; edit the limits and press Approve. Revoke takes the node out of routing at once.
+5. Config wizard: press a preset, change what you need, press "Generate missing secrets", then "Check settings". Copy or download the `.env`, store it owner-only (`chmod 600`) and keep it out of git. Restart the gateway with it.
+
+API examples:
+
+```sh
+H="Authorization: Bearer $GATEWAY_ADMIN_KEY"
+curl -s -H "$H" http://127.0.0.1:8080/v1/admin/jobs
+curl -s -H "$H" http://127.0.0.1:8080/v1/admin/config/schema
+curl -s -H "$H" -X POST http://127.0.0.1:8080/v1/admin/config/validate \
+  -d '{"env":{"GATEWAY_ADMIN_KEY":"placeholder-of-32-characters-xx","GATEWAY_LISTEN":"0.0.0.0:8443"}}'
+# {"error":"public non-loopback HTTP is disabled; ...","valid":false}
+```
+
+### New API routes
+
+| Route | Auth | Answer |
+|---|---|---|
+| `GET /v1/admin/jobs` | admin | `{jobs:[{id,state,stage,progress,eta_s,tier,model,bytes_raw,bytes_sent,owner_key_id,age_s}], running, replica_only:true}`, newest first, at most 100 |
+| `GET /v1/admin/config/schema` | admin | `{settings:[{key,group,type,default,min?,max?,options?,help}], presets:[{id,name,help,values}]}` |
+| `POST /v1/admin/config/validate` | admin | Body `{env:{"GATEWAY_X":"value"}}` → `{valid:true, note?}` or `{valid:false, error, key?}`; 400 for unknown keys or non-string values |
+
+### Presets
+
+| Preset | Main values |
+|---|---|
+| Home lab | Loopback API and node port, IP 20/40 rps, key 5/10 rps, 4 per key, 64 global, 1,000,000 tokens/month |
+| Small team | TLS on `0.0.0.0:8443`, node port `0.0.0.0:8090`, node approval on with an approvals file, state file, 128 global, 2,000,000 tokens/month |
+| Public | As small team, plus no private-address HTTP nodes, IP 10/20 rps, key 2/4 rps, 2 per key, 5 auth failures, 200,000 tokens/month, a metrics token |
+
+Presets never contain secrets. Paths such as `/certs/tls.crt` are placeholders for your own files.
+
+## 5. Dependencies
+
+None added. The page is plain HTML, CSS and JavaScript embedded with Go's `embed`; the routes use only the Go standard library. Dependency CVE check: not applicable (no new or changed dependencies, 2026-11-08).
+
+## 6. Limitations and known risks
+
+- The page itself is public (it holds no data), as before. Put the admin API behind a private network or VPN on a public gateway; an allow-list for admin source addresses is a possible follow-up.
+- Live jobs lists only this replica's jobs. With Redis shared state, a job started on another replica is still readable by id (`GET /v1/jobs/{id}`), but not listed.
+- The admin key is typed into the page. A malicious browser extension could read it; use a dedicated admin key, rotate it, and revoke it with `DELETE /v1/admin/keys/{id}`.
+- The wizard ranges are for the wizard; start-up validation of numbers is looser (for example it does not reject a negative rate). Tightening start-up validation is a follow-up.
+- The cluster map draws at most 40 nodes per tier and 60 in the distributed cluster; the overview table lists all of them.
+- The Python, Rust and TypeScript gateways do not have this page.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| "admin key refused" and the page disconnects | Wrong key, or a key with role `user`. Use `GATEWAY_ADMIN_KEY` or an admin key. |
+| "too many failed authentication attempts" | The per-IP lock-out; wait a minute. |
+| Node approvals says "node attachment is off" | `GATEWAY_NODE_LISTEN` is not set; only attached nodes can be approved. |
+| Approve button disabled | `GATEWAY_NODE_REQUIRE_APPROVAL` is not `true`; attached nodes are routed on their claims. |
+| Wizard check passes but the gateway does not start | The TLS files are not read by the check; confirm the paths and that the key file is readable by the gateway user. |
+| Page unstyled or blank | Something rewrote the response headers or stripped `/admin/app.css` or `/admin/app.js`; check a reverse proxy. |

@@ -53,6 +53,80 @@
 - **What changed:** new config `max_output_tokens` (1-1048576, default 4096). The node computes `min(options.max_tokens, max_output_tokens)` with strict whole-number typing, refuses anything else as `invalid_argument` before calling Ollama, always sends the result as `num_predict`, and stops reading the stream at the cap.
 - **Why it is secure now:** the resource owner's limit is enforced where the resource is (NIST SP 800-53 SC-6, SC-5; OWASP API4:2023 unrestricted resource consumption), fails closed on bad input, and does not depend on the backend honouring the option.
 - **Verification:** shared `max_tokens` vectors and config tests in all five languages, plus an integration test per language against a mock Ollama that ignores `num_predict` (the job completes with exactly the cap; a `-1` job never reaches Ollama; a job without `max_tokens` sends 4096). Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
+## 2026-11-08 — Workspace copies removed from nodes that were away; clean gateway shutdown
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-362 (a copy being started is never pruned), CWE-22 (only names workspace sync creates are candidates), CWE-770 (bounded list). No CVE.
+- **Severity:** not scored. Before this change (slice D1, released the same day), a node that was offline when its project was deleted, or that held a copy before the project moved, kept those files on the contributor's machine indefinitely.
+- **Affected:** Go gateway `node_workspace_prune.go` (new), `node_workspace.go`, `node_attach.go`, `uploads_api.go`, `server.go`; Go node `workspace_prune.go` (new), `workspace_sync.go`.
+- **What changed:** a signed keep-list on every node session, computed under the lock that starts copies; drop sent to a project's previous node; the node validates the whole list before deleting anything and only deletes `prj-` copies; gateway shutdown waits for background workers so nothing writes after `Close`.
+- **Why it is secure now:** NIST SP 800-53 SI-12 (information retention and disposal), AC-3 (command still policy-checked on the node), SI-10 (list validation). Engineering controls, not a compliance claim.
+- **Accepted risks:** a node that stays attached but is no longer eligible keeps its copy until the project moves or it reconnects; a gateway restart makes nodes delete all copies (they are caches and are copied again on request).
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
+## 2026-11-08 — Gateway scheduler: atomic VRAM reservations, quarantine, admin drain
+- **Type:** hardening and accepted risk
+- **CVE / CWE / advisory:** CWE-362 (race on shared capacity), CWE-770 (allocation without limits), CWE-400 (resource exhaustion), CWE-20 / CWE-345 / CWE-129 (untrusted node reports), CWE-200 (topology disclosure), CWE-117 (log injection). No CVE.
+- **Severity:** not scored. Before this change concurrent requests for different models could all be sent to one GPU (out-of-memory failures on a provider's machine, a denial of service any user key could trigger), and a node failing every request returned to routing on each heartbeat.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/scheduler.go` (new), `core.go` (`Node`, `Registry`; old `CanServe`, `Candidates`, `Distributed`, `AddInflight`, `AddFailure` replaced), `server.go` (`callNonStream`, `callStream`, `plan`/`sortNodes`, `Status`, job read, two admin routes), `node_attach.go` (devices, loaded sizes, `unloadModel`), `config.go`; `docker-compose.yml`.
+- **What changed:**
+  - Check-and-reserve of GPU memory happens in one critical section immediately before each request; only idle models can be evicted; a node that filled up since planning is skipped, and with no reservable node the client gets 503 with `Retry-After`.
+  - A model must fit on one GPU of one node; GPUs and peers are never summed.
+  - Node-reported GPU sizes and model sizes are clamped, capped by the operator approval, and bounded (16 devices, 16 residents per node); they are compared, never used as allocation sizes or unchecked indexes.
+  - Three failures in a row quarantine a node for a fixed time that heartbeats cannot shorten; admins can drain or quarantine a node at once (`POST /v1/admin/nodes/state`, admin key, closed set of states, allow-listed names, audit log line).
+  - Scheduling explanations (they name nodes) are returned to admins only.
+  - Idle models on attached nodes are unloaded with the existing Ed25519-signed, short-lived command envelopes; the node's policy still decides.
+  - The three new settings are range-checked; an out-of-range value stops start-up.
+- **Why it is secure now:** capacity is allocated with a bounded, race-free reservation (NIST SC-5, CWE-362, CWE-770), failing components are isolated fail-safe (SI-17), operator controls are authorised and audited (AC-3, AC-6, AU-2, AU-12), and untrusted reports are validated (SI-10). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Per replica: with `GATEWAY_REDIS_URL`, reservations, quarantine and admin states are kept by each replica; HTTP-registered nodes shared through Redis can still be over-committed by two replicas at once, and a drain must be sent to each replica. `TODO(security)`: shared reservations in Redis.
+  - Per-request KV-cache memory is not reserved; concurrent requests for one resident model share its reservation.
+  - Model sizes without a node report are estimates from the tag (`GATEWAY_MODEL_VRAM_GB` overrides them); a node that under-reports `vram_bytes` can still get more work than fits. Approval caps limit how much it can claim.
+- **Verification:** `go vet ./...` and `go test -race ./...` pass, including 16 new tests (50 concurrent reservations on one GPU with exactly one success, quarantine not lifted by heartbeats, admin routes refuse user keys and bad input, explanations hidden from job owners, the signed `unload_model` envelope verified like a node does). No dependency added. `govulncheck` could not reach `vuln.go.dev` from the build sandbox (HTTP 403); run `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` in `P2P-AI-Gateways/Go`. Docker run on the maintainer's PC 2026-11-08 (`1613a25` on main `0980834`): `docker-p2p --model llama3.2:1b` with the python and go node images 207/0 each, `deploy/compose.yml` with the Go node and node approval on 23/23.
+
+## 2026-11-08 — Gateway admin GUI: deny-by-default admin paths, stricter page
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-862 (missing authorization), CWE-79 (XSS), CWE-1021 (clickjacking), CWE-922 (insecure storage of sensitive information), CWE-22 and CWE-200 (file probing), CWE-532 (secrets in logs or responses). No CVE.
+- **Severity:** not scored. No known exploitable issue was fixed; the old routes each checked the admin key correctly. This removes the chance of a future admin route forgetting its check, and tightens the page.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/admin_ui.go` (new), `server.go`, `config.go`, `assets/admin.{html,js,css}`.
+- **What changed:**
+  - `adminGuard` runs before routing and refuses every `/v1/admin/*`, `/v1/status` and `/api/pull` request without an admin key; each route still checks again. Failed attempts count toward the per-IP lock-out.
+  - The page CSP is `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, plus `X-Frame-Options: DENY`, COOP/CORP `same-origin` and a closed `Permissions-Policy`. No inline code.
+  - The admin key moved from `sessionStorage` to page memory, and is cleared on Disconnect, on 401 and after 15 minutes idle.
+  - The new config validator accepts only known `GATEWAY_*` keys with bounded string values, does no file or network I/O, and never returns submitted values. The page replaces secrets with same-length placeholders before sending them, so generated secrets stay in the browser.
+- **Why it is secure now:** server-side, deny-by-default authorization (NIST SP 800-53 AC-3, AC-6; OWASP API Security Top 10 2023 API5), session limits (AC-11, AC-12; OWASP ASVS V3.3), output encoding and CSP (ASVS V5.3, V14.4), input validation (SI-10). Engineering controls, not a compliance claim.
+- **Accepted risks:** the page itself stays reachable without a key (it holds no data); an admin source-address allow-list is a follow-up. A malicious browser extension can read a typed key.
+- **Verification:** `go test ./...` with `admin_ui_test.go` (401 with no or a bad key and 403 with a user key on 11 admin paths including unknown ones; header and no-inline-code checks; validator rejects unknown keys, non-strings and oversize values, does not echo a secret, does not read `/etc/shadow` given as a TLS path). Headless Chromium against the real binary: no CSP violations on any tab. Docker (maintainer PC, `bac3a59`): docker-p2p 207/0 with the Python and Go nodes, and `deploy/compose.yml` with approval on 23/23, which uses the admin node approval routes through the guard.
+
+## 2026-11-08 — Trust levels in the Python gateway
+- **Type:** hardening (information-flow control for an open network), patch (maintenance-loop race)
+- **CVE / CWE / advisory:** none. CWE-807, CWE-639, CWE-636, CWE-20, CWE-200 (as for the TypeScript and Rust gateways); CWE-362 (concurrent modification of the node table).
+- **Severity:** not scored. Before this change every enrolled node could receive any prompt from the Python gateway. The race only skipped one maintenance pass.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/{core,config,server,api_routes}.py`, `tests/test_trust.py`, `tests/test_gateway.py` (registry calls now pass a level). The Go gateway is **not changed yet** and still routes to every node.
+- **What changed:** the same rules as the TypeScript and Rust gateways: node levels come only from the gateway (static node `private`, enrolled nodes `GATEWAY_NODE_TRUST`, which may not be `private`, or an admin); `min_trust` per key, raised but never lowered by `X-P2P-Trust`; `Registry.candidates` and `Registry.distributed` require the level, so chat, tiered drafts, failover, the distributed cluster and embeddings stay at or above it; no fallback (503 `no_eligible_node`); unknown values refused; a missing or unknown stored `min_trust` gets the operator's default. The catalog counts only nodes at or above the key's level. `refresh_local` iterates over a snapshot of the node table.
+- **Why it is secure now:** one choke point in the registry for every routing stage (NIST AC-4, AC-6, SC-24; AU-2/AU-3 for level changes; OWASP API1/API5). This is not a compliance claim.
+- **Verification (2026-11-08, cloud Linux container, Python 3.13):** `python -m pytest -q` in `P2P-AI-Gateways/Python`: 54 passed, 1 skipped (the live-Ollama test); `python -m compileall -q P2P-AI-Gateways/Python` clean. No dependency changed (`requirements.txt` untouched). `pip-audit` is not installed in this container; run `pip-audit -r P2P-AI-Gateways/Python/requirements.txt` to confirm.
+
+## 2026-11-08 — Workspace copies to nodes; policy gate on node workspace commands
+- **Type:** hardening (new feature designed with these controls, plus a missing policy check fixed)
+- **CVE / CWE / advisory:** CWE-639 and CWE-613 (fetch grants), CWE-306 (fetch needs the node session), CWE-345 and CWE-354 (integrity of copied files), CWE-22, CWE-41, CWE-59, CWE-67, CWE-178 (paths on the node), CWE-400 and CWE-770 (limits), CWE-209 (error text), CWE-532 (log content), CWE-862 (missing authorization). No CVE.
+- **Severity:** not scored. The fixed gap: the Go node ran `workspace_*` and `archive_*` commands from its trusted gateway without the policy decision every other command gets, so a node in `PRIVATE`, `TRUSTED` or `ADMIN_ONLY` mode did not apply its origin rule to them. Only the node's own trusted gateway can send signed commands, so this was not reachable by other parties.
+- **Affected:** Go gateway `node_workspace.go` (new), `node_attach.go`, `projects_api.go`, `admin_data_api.go`, `config.go`; Go node `workspace_sync.go` (new), `node.go`. Go node versions before this change (policy gap).
+- **What changed:**
+  - Copying is off by default and needs the node port; editors only may start a copy; only online, approved (when approval is on) nodes that advertise the feature and whose limits fit are chosen.
+  - Each copy gets a random 256-bit grant bound to one peer, one project's records and the exact file ids of one command, ending with the copy or after 15 minutes; only its hash is stored, fetches per grant are capped, and every fetch also needs the node's session token.
+  - Sizes and digests travel in the Ed25519-signed command; the gateway checks the stored record before sending, the node checks every byte and its manifest digest, and the gateway compares the node's result with what it sent.
+  - The node re-validates every path (canonical, no control characters, no Windows device names, no case-insensitive duplicates, no file used as a directory), enforces its limits, reads at most the declared size plus one byte, writes files `O_EXCL` with mode 0600 in a folder no command can address, and swaps in only a complete tree.
+  - A copy is tied to the node session, so a restarted node is not reported as holding files it may have lost.
+  - All workspace and archive commands on the Go node pass the `WORKSPACE` policy decision.
+  - Node error text is never shown to users; starts, results and refused fetches are logged with ids and counts only.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (role checks, least-privilege grants), IA-2 (node session), SI-7 (integrity), SI-10 (input checks on both sides), SC-5 (bounded work), AU-2/AU-3 (audit records); OWASP API1 and API5:2023. Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - A node operator can read the files copied to their node; enable the feature only for trusted nodes and use node approval.
+  - A node that is offline when its project is deleted, or that held an older copy before the project moved, keeps those files until slice D2 adds a keep-list on attach (`TODO(security)` in `node_workspace.go`).
+  - Copy state is in gateway memory and per replica.
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` was not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
 
 ## 2026-11-08 — Web app: owner-checked project selection on the APIs; public support page without live data
 - **Type:** hardening (plus one data-loss fix)

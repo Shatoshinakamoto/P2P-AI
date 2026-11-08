@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -153,6 +154,16 @@ type MockGateway struct {
 	// NODE-SPEC 11 retry tests: answer the next N terminal events / command results with FailStatus.
 	FailTerminal, FailResults, FailStatus int
 	TerminalAttempts, ResultAttempts      map[string]int
+	// Workspace copies (workspace_sync_test.go): Files are served to a node that sends
+	// Grant; FileStatus holds statuses to answer first, one per request; Fetches logs ids.
+	Files      map[string][]byte
+	Grant      string
+	FileStatus []int
+	Fetches    []string
+	// Oversize, when set, appends that many extra bytes to a served file; Written counts
+	// the extra bytes the node accepted before it stopped reading.
+	Oversize int
+	Written  int
 }
 
 func NewMockGateway() *MockGateway {
@@ -224,6 +235,34 @@ func NewMockGateway() *MockGateway {
 			g.Results[id] = b
 			writeJSON(w, map[string]any{})
 		default:
+			if id, ok := strings.CutPrefix(r.URL.Path, "/v1/node/files/"); ok && r.Method == http.MethodGet {
+				g.Fetches = append(g.Fetches, id)
+				if len(g.FileStatus) > 0 {
+					st := g.FileStatus[0]
+					g.FileStatus = g.FileStatus[1:]
+					w.Header().Set("Retry-After", "1")
+					w.WriteHeader(st)
+					return
+				}
+				data, ok := g.Files[id]
+				if !ok || r.Header.Get("X-P2P-Grant") != g.Grant {
+					w.WriteHeader(403)
+					return
+				}
+				if g.Oversize > 0 {
+					w.Header().Set("Content-Length", strconv.Itoa(len(data)+g.Oversize))
+				}
+				_, _ = w.Write(data)
+				chunk := make([]byte, 1<<20)
+				for g.Written = 0; g.Written < g.Oversize; {
+					n, err := w.Write(chunk[:min(len(chunk), g.Oversize-g.Written)])
+					g.Written += n
+					if err != nil {
+						break
+					}
+				}
+				return
+			}
 			http.NotFound(w, r)
 		}
 	}))
