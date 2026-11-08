@@ -1,4 +1,12 @@
 # Security Log
+## 2026-11-08 -- Signed Error frames between head and tail
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (project code); CWE-345 (data authenticity), CWE-209 (error detail to a peer)
+- **Severity:** no CVSS assigned (pre-release). Before this change the tail's refusal was one unsigned byte that the head ignored, so an operator saw only "tail rejected session" and the reason lived only in the tail's log.
+- **Affected:** runtime/src/stage_protocol.cpp (`StageServer::serve_session`, `StageHead::open`, `StageHead::step`), runtime/include/p2pgpu/stage_protocol.hpp, protocol/protocol-v0.2.md, runtime/tests/test_sharded.cpp
+- **What changed:** after the head's signed Open is verified, refusals are sealed by the tail like every other message (domain, direction, type Error, session, the sequence answered, plan hash), with the code only. The head believes a code only from the plan's tail for its own session, sequence and plan, and only a known code. Before the Open verifies, the tail sends the unsigned byte and signs nothing.
+- **Why it is secure now:** a network attacker cannot make the head report a false reason (it can still cut the connection, as before) (CWE-345, NIST SC-8). An unauthenticated peer cannot get tail-signed statements (no signing oracle). The body is a code from a fixed list, never text (CWE-209). This is not a compliance claim.
+- **Verification:** ctest 19/19 (GCC 14, `-Werror`), `test_sharded` 99/0. Mutants: believing unsigned errors, signing before the Open verified, answering sequence 0 always, dropping the code range check, never signing: each makes a test fail (5 of 5).
 ## 2026-11-08 -- GGUF tensor table over-allocation fixed; fuzz targets for every decoder
 - **Type:** patch + hardening
 - **CVE / CWE / advisory:** none (project code); CWE-789, CWE-770 (fixed); the fuzz targets check CWE-125, CWE-787, CWE-190, CWE-409, CWE-347, CWE-117, CWE-150

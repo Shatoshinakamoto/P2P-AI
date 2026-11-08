@@ -1,3 +1,16 @@
+## 2026-11-08 - Distributed inference: the head learns why the tail refused
+
+### Added
+- Signed Error frames in the head/tail stage protocol ([protocol-v0.2.md](../distributed-ai-model-network/protocol/protocol-v0.2.md) section 7). Once the tail has verified the head's signed Open, it signs its refusal code for that session, sequence and plan. `p2p_stage_head` then prints the reason, for example `session failed [PlanReplay]`, instead of only "tail rejected session". Forged, replayed or unsigned Error frames still end the session but are reported as `InvalidTransition`. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/sharded-inference.md`.
+
+### Changed
+- `scripts/p2p.py docker-sharded` (`deploy/sharded/shard_e2e.py`): the replay step also checks that the head names `PlanReplay`.
+- [MASTER-TODO.md](MASTER-TODO.md) section 10: error frames on the wire done; version negotiation, streaming and cancellation from the caller still open.
+
+### Verification
+- C++ runtime (GCC 14, `-Werror`, no llama.cpp): ctest 19/19; `test_sharded` 99/0 with new cases for signed refusals (replay, expiry, TTL, model, layer split, context cap), eight forged Error frames and the unsigned answer to an unauthenticated Open. 5 of 5 mutants of the new checks are caught.
+- Not run here: the Docker test with the real model. It runs on the PC with PR #52.
+
 ## 2026-11-08 - Test reports and saved logs for the Docker tests
 
 ### Added

@@ -1,3 +1,12 @@
+## 2026-11-08 — Signed Error frames between the sharded inference stages
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-345 (insufficient verification of data authenticity), CWE-209 (information in error messages).
+- **Severity:** not scored (no vulnerability; the old unsigned error was ignored by the head, so it could not be abused, but it gave no reason)
+- **Affected:** `distributed-ai-model-network/runtime/src/stage_protocol.cpp`, `runtime/include/p2pgpu/stage_protocol.hpp`, `protocol/protocol-v0.2.md`, `runtime/tests/test_sharded.cpp`, `deploy/sharded/shard_e2e.py`.
+- **What changed:** after the head's signed Open is verified, the tail seals each refusal (code only) for the session, the sequence it answers and the plan hash. The head reports the code only when that signature is from the plan's tail and the code is known. Before the Open verifies, the tail sends the unsigned one-byte form and signs nothing.
+- **Why it is secure now:** a man in the middle cannot make the head report a false reason (NIST SC-8, CWE-345). An unauthenticated peer cannot obtain tail-signed statements, and error bodies carry no text (CWE-209). This is not a compliance claim.
+- **Verification:** ctest 19/19 and `test_sharded` 99/0 (GCC 14, `-Werror`); 5 of 5 mutants caught. Details in `distributed-ai-model-network/docs/SECURITY-LOG.md`.
+
 ## 2026-11-08 — Test reports and saved logs never carry the run's secrets
 - **Type:** hardening (new output paths designed with their controls)
 - **CVE / CWE / advisory:** none. Controls for CWE-532 (secrets in logs), CWE-200 (exposure), CWE-59 (link following), CWE-276 (default permissions), CWE-117 / CWE-150 (output neutralization), CWE-400 (resource use).

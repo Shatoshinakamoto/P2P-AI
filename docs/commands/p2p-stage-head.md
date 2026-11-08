@@ -68,7 +68,7 @@ None are read.
 | Code | Meaning |
 |---|---|
 | 0 | Text generated, or `--help`. |
-| 1 | Runtime error: the model or tokenizer failed to load (wrong file, built without llama.cpp), the connection failed, or the session failed (for example the tail refused the plan as already used and closed the connection). |
+| 1 | Runtime error: the model or tokenizer failed to load (wrong file, built without llama.cpp), the connection failed, or the session failed (for example the tail refused the plan as already used: `session failed [PlanReplay]`). |
 | 2 | Usage, configuration or plan error: bad flags, unusable seed or trust file, the plan was refused (with its error code), an empty or oversized prompt, or a model whose layer count differs from the plan. |
 
 ## Output
@@ -77,7 +77,7 @@ stdout carries only the generated text and a final newline. Model output is untr
 stage head: plan_id=11052569314641901747 session_id=11287785560969723344 layers=0:12 tail=node-b prompt_tokens=9
 stage head: done tokens=42 hit_eos=true remote_steps=51
 ```
-Errors are one line, for example `error: plan refused [PlanExpired]: ...` or `error: session failed [...]: ...`. The protocol has no error frames yet, so when the tail refuses a session the head only sees the connection close; the reason is in the tail's log (`event=session_rejected ... code=PlanReplay`).
+Errors are one line, for example `error: plan refused [PlanExpired]: ...` or `error: session failed [...]: ...`. When the tail refuses a session after it has verified the head's signed Open, it sends a signed Error frame, and the head prints the tail's reason: `error: session failed [PlanReplay]: tail refused: PlanReplay`. A refusal before that point (a bad head signature, or a certificate that is not the plan's stage 0) is unsigned on purpose, so the head prints `session failed [InvalidTransition]: tail rejected session`, and the reason is only in the tail's log (`event=session_rejected ... code=...`). See [protocol-v0.2.md](../../distributed-ai-model-network/protocol/protocol-v0.2.md) section 7.
 
 ## Examples
 Sign a plan on the gateway and keep only its `plan_b64` value:
@@ -142,6 +142,7 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 | `error: plan refused [ModelNotAllowed]` | The plan's model digest is not `--model-sha256`. |
 | `error: plan refused [NotAssigned]` | The plan does not make `--peer-id` stage 0, or it is not a two-stage plan. |
 | `error: plan refused [DeviceInvalid]` | The plan gives this node a device index other than 0. |
-| `error: session failed [...]` after the plan was sent | The tail refused the session. Its log names the reason: `PlanReplay` (already used, sign a new plan), `NotAssigned` (this head's certificate CN is not the plan's stage 0), `ModelNotAllowed`, `BadSignature` (the tail pins another gateway key). |
+| `error: session failed [PlanReplay]` (or `PlanExpired`, `BadSignature`, `UntrustedSigner`, `ModelNotAllowed`, `NotAssigned`, `ResourceExhausted`) | The tail refused the session and signed its reason. `PlanReplay`: the plan was already used, so sign a new one. `PlanExpired`: sign a new plan, or check both clocks. `BadSignature` or `UntrustedSigner`: the tail pins another gateway key or does not trust this gateway id. `ModelNotAllowed`: the tail's `--model-sha256` differs. `NotAssigned`: the plan's layer split does not match the tail's `--layers`. `ResourceExhausted`: the prompt plus output is over the tail's context. |
+| `error: session failed [InvalidTransition]: tail rejected session` | The tail refused before it trusted this head: this head's certificate CN is not the plan's stage 0, or the head's identity seed is not the key the tail pins for it. The tail's log names the reason. |
 | `error: session failed [...]` while connecting | The tail's certificate CN is not the plan's stage-1 peer, the CA differs, the SAN does not cover the IP, or the tail is down. |
 | `error: model load failed [InvalidTransition]: built without llama.cpp/ggml` | Rebuild with `-DP2PGPU_WITH_LLAMA=ON`. |

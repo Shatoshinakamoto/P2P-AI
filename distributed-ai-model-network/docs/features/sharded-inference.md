@@ -43,6 +43,14 @@ sequenceDiagram
   cases 12-14.
 - Every frame send has a deadline (`send_timeout_ms`, default 10 s) as well as every receive, so a peer that stops
   reading cannot stall the other stage (CWE-400).
+- Refusals are Error frames ([protocol-v0.2.md](../../protocol/protocol-v0.2.md) section 7). Once the head's signed
+  Open has verified, the tail signs its refusal (the `ErrorCode` only, no text) for the session, the sequence it
+  answers and the plan, so the head reports the real reason (`PlanReplay`, `PlanExpired`, `NotAssigned`, ...).
+  Before that the tail sends an unsigned byte and signs nothing, so an unauthenticated peer cannot collect signed
+  statements (no signing oracle). The head believes only a signature from the plan's tail for its own session,
+  sequence and plan; a forged, replayed or unsigned Error still ends the session, as `InvalidTransition`
+  (CWE-345, CWE-209). Tested by `sharded_inference` (forged Error cases, signed refusals for replay, expiry, model,
+  layer split and context cap).
 - Standards referenced: CWE-20/294/319/345/347/770, NIST SP 800-53 SC-8/SC-13/IA-3/SI-10. Not a compliance claim.
 
 ## Limitations (honest)

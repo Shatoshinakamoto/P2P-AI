@@ -10,7 +10,7 @@
 - [x] ExecutionSession state machine
 - [x] Sequence/replay rules (CRC is accidental-corruption only)
 - [~] Cancellation (in-process Cancel frame handled; no network path yet)
-- [~] Error taxonomy (enum defined; wire encoding of Error frames pending)
+- [x] Error taxonomy and Error frames on the wire (2026-11-08): u16 code, signed by the tail after the head's Open verified, unsigned 1-byte form before; see protocol/protocol-v0.2.md section 7
 - [ ] Token streaming event schema, resource-policy schema, more protocol examples
 
 ## Runtime

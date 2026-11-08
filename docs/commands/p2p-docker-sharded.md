@@ -85,7 +85,7 @@ Exit codes:
    * it waits for the tail's port;
    * `plan-1`: exit 0, text printed, token count reported, every token returned by the tail, prompt not in the head's log;
    * the same prompt through ordinary single-process llama.cpp (`infer_cli`, whole model): the sharded output must be identical;
-   * `plan-1` again: refused (exit 1), because the tail's ledger has it (replay, CWE-294);
+   * `plan-1` again: refused (exit 1), because the tail's ledger has it (replay, CWE-294). The head prints `[PlanReplay]`, the reason the tail signed in its Error frame;
    * `plan-2` with one bit changed: refused by the head before any work (exit 2, `plan refused`);
    * `plan-wrong-model`: refused by the head (exit 2, `ModelNotAllowed`);
    * `plan-2` with the prompt on stdin: exit 0 and the same text as `plan-1`.
@@ -153,3 +153,4 @@ docker volume rm p2p-ai-shard-models
 | `The tail worker did not start listening.` | Read the printed tail log. `model load failed` means the file or digest is wrong; the identity seed and trust file errors are explained in [files/stage-worker-files.md](../files/stage-worker-files.md). |
 | `FAIL sharded output equals the single-process baseline` | A numerics difference between the stage code and llama.cpp. Report it with both outputs, which the check prints. |
 | `FAIL second use of plan-1 is refused (replay)` | The tail accepted a replayed plan. Treat it as a security bug. |
+| `FAIL the head reports the tail's signed reason (PlanReplay)` | The replay was refused, but the head did not verify the tail's signed Error frame. Check that the head and the tail were built from the same commit (an older tail sends the unsigned form). |

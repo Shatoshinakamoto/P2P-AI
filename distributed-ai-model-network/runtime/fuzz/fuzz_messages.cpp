@@ -1,6 +1,6 @@
 // fuzz_messages.cpp -- fuzz target for the message body decoders: the stage protocol's activation body, the
-// tensor activation format, and the control-plane messages (Hello, Challenge, Register, RegisterAck, resource
-// policy, checkpoint).
+// tensor activation format, the control-plane messages (Hello, Challenge, Register, RegisterAck, resource
+// policy, checkpoint) and the stage protocol's Error body.
 //
 // Purpose: these bodies come from peers (after frame decoding) or from checkpoint files. The first input byte
 //   picks the decoder; the rest is the body.
@@ -9,7 +9,8 @@
 //   * stage activation: the hidden state has exactly n_tokens * n_embd finite values within the limits, and
 //     re-encoding gives back the input (one encoding per message);
 //   * tensor activation: re-encoding gives back the input;
-//   * control-plane messages and checkpoints: encode(decode(x)) decodes again to the same encoding (stable).
+//   * control-plane messages and checkpoints: encode(decode(x)) decodes again to the same encoding (stable);
+//   * stage Error body: accepted only as exactly 2 bytes holding a known ErrorCode, and re-encodes to the input.
 // Security: CWE-20, CWE-125, CWE-130, CWE-190, CWE-770, CWE-1284 (unchecked quantities). See fuzz_harness.hpp.
 // Dependencies: p2pgpu_runtime (stage_protocol.hpp, activation.hpp, control_plane.hpp).
 #include <cmath>
@@ -46,7 +47,7 @@ void stable(const std::vector<uint8_t>& body, Decode dec, Encode enc) {
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
   if (size == 0 || size > 256 * 1024) return 0;
   const std::vector<uint8_t> body(data + 1, data + size);
-  switch (data[0] % 8) {
+  switch (data[0] % 9) {
     case 0: {
       const StageLimits lim = limits();
       auto m = decode_activation(body, lim);
@@ -87,10 +88,18 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
       stable(body, [](const std::vector<uint8_t>& b) { return decode_policy(b.data(), b.size()); },
              [](const ResourcePolicy& p) { return encode_policy(p); });
       break;
-    default:
+    case 7:
       stable(body, [](const std::vector<uint8_t>& b) { return decode_checkpoint(b); },
              [](const Checkpoint& c) { return encode_checkpoint(c); });
       break;
+    default: {  // 8: stage protocol Error body (protocol-v0.2.md section 7)
+      auto e = decode_stage_error(body);
+      if (!e.ok()) break;
+      FUZZ_CHECK(body.size() == 2);
+      FUZZ_CHECK(static_cast<uint16_t>(e.value()) <= static_cast<uint16_t>(ErrorCode::ResourceExhausted));
+      FUZZ_CHECK(encode_stage_error(e.value()) == body);
+      break;
+    }
   }
   return 0;
 }
@@ -135,5 +144,7 @@ std::vector<std::vector<uint8_t>> p2pgpu_fuzz_seeds() {
   cp.next_out_seq = 6;
   cp.completed_frames = 4;
   add(7, encode_checkpoint(cp));
+  add(8, encode_stage_error(ErrorCode::PlanReplay));
+  add(8, encode_stage_error(ErrorCode::ResourceExhausted));
   return seeds;
 }

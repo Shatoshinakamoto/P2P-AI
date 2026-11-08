@@ -430,10 +430,13 @@ def check() -> int:
     res.check("sharded output equals the single-process baseline", text1 == base_text and bool(base_text),
               f"sharded {text1!r} vs baseline {base_text!r}")
 
-    # 3. The same plan again: the tail's ledger refuses it; the head sees the connection close (exit 1).
+    # 3. The same plan again: the tail's ledger refuses it and signs the reason (protocol-v0.2.md section 7),
+    #    so the head exits 1 and names PlanReplay itself.
     r2 = run_head(SHARED_DIR / "plan-1.b64", prompt_path)
+    err2 = r2.stderr.decode("utf-8", "replace")
     res.check("second use of plan-1 is refused (replay)", r2.returncode == 1 and not r2.stdout.strip(),
               f"exit {r2.returncode}")
+    res.check("the head reports the tail's signed reason (PlanReplay)", "[PlanReplay]" in err2, err2.strip()[-200:])
 
     # 4. A tampered plan: refused by the head itself before any model or network work (exit 2).
     raw = bytearray(base64.b64decode((SHARED_DIR / "plan-2.b64").read_text(encoding="ascii").strip()))
