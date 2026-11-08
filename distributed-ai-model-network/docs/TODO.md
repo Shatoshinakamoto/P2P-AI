@@ -6,7 +6,7 @@
 - [ ] PeerIdentity, HELLO/CHALLENGE
 - [x] TensorDescriptor, activation transfer header/encoding
 - [x] ExecutionPlan + deterministic canonical bytes
-- [~] Signed-plan verification (interface + policy done; Ed25519 verifier written via `ed25519_verifier.hpp/cpp`, needs libsodium linking)
+- [x] Signed-plan verification (interface + policy; Ed25519 via libsodium, linked in the CMake build). The Go gateway signs plans in this format; shared vector `protocol/examples/plan-v1.txt` is verified in `test_runtime` (2026-11-08)
 - [x] ExecutionSession state machine
 - [x] Sequence/replay rules (CRC is accidental-corruption only)
 - [~] Cancellation (in-process Cancel frame handled; no network path yet)
@@ -30,7 +30,7 @@
 - [ ] Local KV-cache ownership per stage
 - [ ] Token streaming, cancellation over network
 - [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
-- [ ] Head-side binary or gateway integration that issues plans and drives `StageHead`
+- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`, 2026-11-08); the head-side binary is still to do
 - [ ] Several concurrent sessions per worker (today one at a time; run more processes)
 
 ## Native backend
@@ -38,7 +38,7 @@
 - [~] llama.cpp/GGML adapter (llama_adapter.hpp/cpp): model load, metadata parse,
       layer mapping, stage-specific tensor loading
 - [~] GGUF parser (gguf.hpp/cpp): tensor enumeration, bounds-checked reads
-- [~] Ed25519 signatures (ed25519_verifier.hpp/cpp): libsodium-backed plan verification
+- [x] Ed25519 signatures (ed25519_verifier.hpp/cpp): libsodium-backed plan verification, checked against a Go-signed vector (2026-11-08)
 - [~] mTLS transport (mtls_transport.hpp/cpp): OpenSSL TLS 1.3 mutual authentication; `MtlsListener` server side + ctest `mtls_loopback` (2026-11-02). Two-stage protocol runs over it with certificate-to-plan identity binding, and send() has a deadline (2026-11-02). Remaining: a binary that runs a stage server, Windows
 - [ ] Load model metadata (done structurally; verify with real GGUF files)
 - [ ] Enumerate model tensors/layers (done structurally; verify with real GGUF files)

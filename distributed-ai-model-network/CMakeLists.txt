@@ -307,6 +307,10 @@ endif()
 # ---- Executables --------------------------------------------------------------------
 add_executable(test_runtime runtime/tests/test_runtime.cpp)
 target_link_libraries(test_runtime PRIVATE p2pgpu_runtime)
+# Shared plan vector written by the Go gateway's plan signer test (protocol/examples/plan-v1.txt);
+# test_runtime also looks in ./protocol/examples, where the runtime image keeps it.
+target_compile_definitions(test_runtime PRIVATE
+  P2PGPU_PLAN_VECTOR_SRC="${CMAKE_CURRENT_SOURCE_DIR}/protocol/examples/plan-v1.txt")
 p2pgpu_harden(test_runtime)
 
 add_executable(test_integration runtime/tests/test_integration.cpp)

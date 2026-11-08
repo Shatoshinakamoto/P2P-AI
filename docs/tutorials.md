@@ -322,45 +322,44 @@ documentation completeness.
 
 ---
 
-## Tutorial 6: Deploy a Worker Peer (Planned)
+## Tutorial 6: Deploy a Worker Peer (a node)
 
-**Goal:** Contribute GPU/CPU resources to the P2P network.
+**Goal:** Contribute GPU/CPU resources to a P2P-AI gateway run by someone else.
 
-> **Note:** The worker daemon is planned but not yet implemented.
-> This tutorial describes the intended workflow.
+> Rewritten 2026-11-08. The earlier text described a planned `ollama-p2p-worker` installer that was never built. Nodes exist today in five languages (Python, Go, Rust, TypeScript, C++) and run in Docker with the same settings.
 
-### Step 1: Install the Worker
+### Step 1: Get three things from the gateway operator
 
-```bash
-# Planned installation
-curl -fsSL https://get.ollamamesh.p2p/worker.sh | sh
-```
+* the gateway's node address, `https://<host>:8090`;
+* the gateway's public key file, `gateway_public_key_hex` (not secret; compare it with `GET https://<host>:8090/v1/node/identity`);
+* an enrollment token (secret).
 
-### Step 2: Join the Network
+### Step 2: Configure and start the node
 
 ```bash
-ollama-p2p-worker join \
-  --node-name "my-gpu-node" \
-  --gateway "https://gateway.ollamamesh.p2p:8443/v1" \
-  --verify-tls-pin "SHA256:..." \
-  --compute-mode "gpu" \
-  --advertise-vram-gb 24 \
-  --max-loaded-models 2
+cd deploy/peer-node
+cp .env.example .env              # NODE_LANG, P2P_NODE_NAME, P2P_GATEWAY_NODE_URL, P2P_GATEWAY_ID, P2P_NODE_MODELS
+mkdir -p gateway secrets
+cp /path/from/operator/gateway_public_key_hex gateway/
+printf '%s\n' '<token from the operator>' > secrets/enroll_token && chmod 600 secrets/enroll_token
+docker compose --profile init run --rm model-init   # download the models once
+docker compose up -d --build
 ```
+
+If Ollama gets a GPU (the `deploy` block in the Compose file), also set `P2P_NODE_GPUS`, for example `nvidia:RTX 4090:24`.
 
 ### Step 3: Verify
 
 ```bash
-ollama-p2p-worker status
-# Should show: online, 24GB VRAM, 0 models loaded
+docker compose logs -f p2p-node     # node starts, then heartbeats every few seconds
 ```
+The operator sees the node as `<P2P_NODE_NAME>-<6 hex>` in `GET /v1/status`, or, with approval on, as "awaiting approval" in `GET /v1/admin/nodes/attached` until they approve it.
 
-### Step 4: Load a Model (Admin Only)
+### Step 4: Models
 
-```bash
-# Via gateway admin UI or API
-# The worker only loads models it's authorized for (digest allowlist)
-```
+The node serves only the models in `P2P_NODE_MODELS` that are present in its Ollama, and never downloads one because a job asked for it. Add a model by listing it, running `model-init` again and restarting the node.
+
+Every setting and the security controls: [configuration/peer-node-compose.md](configuration/peer-node-compose.md). How the connection works: DEPLOYMENT.md, "How a node joins a gateway, in plain words".
 
 ---
 
