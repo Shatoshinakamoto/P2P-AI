@@ -140,7 +140,9 @@ def run_job(uk, body, wait_s=0):
 
 
 def step(out, i=0):
-    return ((out.get("evidence") or {}).get("steps") or [{}] * (i + 1))[i]
+    """Step i of a run's evidence, or {} when the run has fewer steps (stopped early or refused)."""
+    steps = (out.get("evidence") or {}).get("steps") or []
+    return steps[i] if 0 <= i < len(steps) and isinstance(steps[i], dict) else {}
 
 
 def check_runs(uk):
@@ -197,6 +199,11 @@ def check_runs(uk):
     s, out, raw = run_job(uk, py("import os\nleft = [p for p in os.listdir('/proc') if p.isdigit()"
                                  " and b'sleep\\x00300' in open('/proc/%s/cmdline' % p, 'rb').read()]\nprint(len(left))"))
     check("no process of an earlier job is left", s == 200 and step(out).get("stdout", "").strip() == "0", (s, raw[:400]))
+    # The workspace must allow exec (Docker mounts a tmpfs noexec unless told otherwise), or a job
+    # could not run a program it built.
+    s, out, raw = run_job(uk, {"steps": [{"argv": ["sh", "-c", "printf '#!/bin/sh\\necho exec ok\\n' > t.sh && chmod 0700 t.sh"]},
+                                         {"argv": ["./t.sh"]}], "wall_s": 20})
+    check("a program written by the job runs from its workspace", s == 200 and step(out, 1).get("stdout", "").strip() == "exec ok", (s, raw[:400]))
     s, _, raw = run_job(uk, {"steps": [{"argv": "rm -rf /"}]})
     check("a shell string instead of argv is refused (400)", s == 400, (s, raw[:200]))
 
