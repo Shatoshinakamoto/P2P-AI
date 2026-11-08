@@ -33,9 +33,11 @@ type Node struct {
 	HW         Hardware
 	Exec       *Executor
 	Workspaces *WorkspaceManager
-	token      string
-	enroll     string         // gateway enrollment token, sent only on hello (never logged)
-	platform   map[string]any // capability record v1 from platform_file, or nil
+	// Tools runs the built-in workspace toolkit when mcp_host is enabled (toolhost.go).
+	Tools    *ToolHost
+	token    string
+	enroll   string         // gateway enrollment token, sent only on hello (never logged)
+	platform map[string]any // capability record v1 from platform_file, or nil
 	// sandboxBusy is set while a run_job is forwarded to the sandbox runner (one at a time).
 	sandboxBusy atomic.Bool
 	// sandboxUp is whether the last capabilities sent carried a sandbox record;
@@ -88,6 +90,15 @@ func NewNode(cfg Config) (*Node, error) {
 	}
 	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, platform: platform, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
+	if cfg.MCPHost.Enabled {
+		// SECURITY: fail closed; an enabled but broken tool host stops the node from
+		// starting instead of running with tools silently missing.
+		th, err := NewToolHost(cfg.MCPHost, wm, fsWorkspaceKit())
+		if err != nil {
+			return nil, err
+		}
+		n.Tools = th
+	}
 	return n, nil
 }
 
@@ -577,6 +588,9 @@ func (n *Node) Shutdown() {
 		close(n.stop)
 		if n.srv != nil {
 			_ = n.srv.Close()
+		}
+		if n.Tools != nil {
+			n.Tools.Close()
 		}
 	})
 }

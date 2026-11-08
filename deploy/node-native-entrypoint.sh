@@ -40,6 +40,10 @@
 #   P2P_NODE_SANDBOX_SOCKET       optional absolute path of a p2psandbox runner's Unix socket
 #                                 (docs/features/sandbox-runner.md). Unset (default) = run_job
 #                                 commands are refused. Go node only (P2P_NODE_LANG=go).
+#   P2P_NODE_MCP_NODE_PATH        optional, Go node only: absolute path of a Node.js 22.13+ binary
+#                                 in the image; turns on workspace tools (mcp_host, see
+#                                 docs/features/node-workspace-tools.md). Empty: tools stay off.
+#   P2P_NODE_MCP_READ_ONLY        optional, "1" allows only the read-only tools (default 0)
 # Outputs: /tmp/node.json (owner-only; holds only public values and file paths),
 #   /tmp/platform.json (owner-only, P2P_NODE_PLATFORM=auto only),
 #   /tmp/enroll_token (owner-only, only when P2P_NODE_ENROLL_TOKEN is used), then the node process.
@@ -303,6 +307,23 @@ if [ -n "${P2P_NODE_SANDBOX_SOCKET:-}" ]; then
     sandbox_line="  \"sandbox_socket\": \"$P2P_NODE_SANDBOX_SOCKET\","
 fi
 
+# ---- Workspace tools (Go node only, off unless an operator names a Node.js binary).
+mcp_line=""
+if [ -n "${P2P_NODE_MCP_NODE_PATH:-}" ]; then
+    [ "$lang" = go ] || die "P2P_NODE_MCP_NODE_PATH is only supported by the Go node"
+    check P2P_NODE_MCP_NODE_PATH "$P2P_NODE_MCP_NODE_PATH" "$path_re"
+    # SECURITY: an existing executable at an absolute path, never a PATH lookup (CWE-427).
+    [ -f "$P2P_NODE_MCP_NODE_PATH" ] && [ -x "$P2P_NODE_MCP_NODE_PATH" ] || die "P2P_NODE_MCP_NODE_PATH is not an executable file"
+    case "${P2P_NODE_MCP_READ_ONLY:-0}" in
+        0) mcp_ro=false ;;
+        1) mcp_ro=true ;;
+        *) die "P2P_NODE_MCP_READ_ONLY must be 0 or 1" ;;
+    esac
+    mcp_line="  \"mcp_host\": {\"enabled\": true, \"node_path\": \"$P2P_NODE_MCP_NODE_PATH\", \"read_only\": $mcp_ro},"
+elif [ -n "${P2P_NODE_MCP_READ_ONLY:-}" ]; then
+    die "P2P_NODE_MCP_READ_ONLY needs P2P_NODE_MCP_NODE_PATH"
+fi
+
 cfg=/tmp/node.json
 # SECURITY: owner-only config file (it holds no secret, but nothing else needs to read it).
 umask 077
@@ -325,6 +346,7 @@ umask 077
     if [ -n "$hw_line" ]; then printf '%s\n' "$hw_line"; fi
     if [ -n "$platform_line" ]; then printf '%s\n' "$platform_line"; fi
     if [ -n "$sandbox_line" ]; then printf '%s\n' "$sandbox_line"; fi
+    if [ -n "$mcp_line" ]; then printf '%s\n' "$mcp_line"; fi
     # SECURITY: the status server stays on loopback inside the container (CWE-668).
     # Last key, so it carries no trailing comma whichever optional lines were written.
     printf '  "status_listen": "127.0.0.1:8081"\n'
