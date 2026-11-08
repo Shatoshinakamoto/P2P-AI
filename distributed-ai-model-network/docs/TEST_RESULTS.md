@@ -1,3 +1,9 @@
+# SPIFFE peer identity (2026-11-08, Ubuntu 24.04 container, GCC 14 and Clang 18.1.3)
+- GCC 14, `P2PGPU_WERROR=ON`, no llama.cpp: `ctest` 19/19; `test_mtls` 284/0 (was 218 checks; new cases 26 to 31).
+- Mutation checks, each caught by `test_mtls`: a second URI SAN allowed, the NUL check removed, the trust domain not compared, the scheme not checked, `/` allowed in the id, `.` and `..` ids allowed, the trust-domain alphabet not checked, the `/peer/` prefix not checked, a fixed id when the certificate has no URI SAN (the old CN behaviour), `initialize` skipping trust-domain validation, and the head's `--peer-id` allowing `:`.
+- `fuzz_text` replay: 11 seeds, 35,754 inputs, all pass. libFuzzer with ASan + UBSan, `-malloc_limit_mb=16`, 150 s: 4,126,948 runs, no finding.
+- Certificates from `deploy/sharded/shard_e2e.py` (`issue_node_cert`, OpenSSL CLI): `openssl verify` passes; over `MtlsTransport` they authenticate with the trust domain `p2p-ai-shard.test` pinned and are refused when the server pins `other.test`.
+
 # Fuzzing (2026-11-08, Ubuntu 24.04 container, GCC 14 and Clang 18.1.3)
 - GCC 14, `P2PGPU_WERROR=ON`, no llama.cpp: `fuzz_plan`, `fuzz_frame`, `fuzz_messages`, `fuzz_gguf`, `fuzz_decompress` and `fuzz_text` pass (seeds, truncations, bit flips, 2000 mutations per seed, 16 MiB allocation guard). Before the GGUF fix, `fuzz_gguf` aborted on a 20,971,680-byte allocation.
 - `test_integration`: 255/0. The new GGUF tensor-count check fails without the fix (254/1).

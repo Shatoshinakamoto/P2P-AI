@@ -43,7 +43,7 @@ the rows below say what the code does today.
 |----------|-----------|---------------|
 | Client → Gateway | TLS (Go gateway minimum TLS 1.2) when a certificate is configured; the gateway refuses a non-loopback plain-HTTP listener unless `GATEWAY_ALLOW_INSECURE_HTTP=true` (INSECURE — DEV ONLY); input validation and body size limits | A deployment that sets the insecure flag on a reachable interface sends keys and prompts in clear text |
 | Gateway → Worker | Ed25519-signed, short-lived plans (30 to 3600 s) that name the model digest, the stages and their peer ids; the worker checks signature, gateway id, assignment, digest, expiry and its local policy. Node approval (`GATEWAY_NODE_REQUIRE_APPROVAL`) before a node gets work | A compromised gateway can issue malicious plans within each worker's local policy |
-| Worker → Worker | Mutual TLS 1.3 (OpenSSL), client certificate bound to the plan's peer id, signed Open, Step and Error frames with per-session sequence numbers, frame size bounds, credit flow control, replay ledger on the tail | A malicious worker can return incorrect activations or tokens |
+| Worker → Worker | Mutual TLS 1.3 (OpenSSL), the peer id taken from the certificate's SPIFFE ID (URI SAN, optional pinned trust domain) and bound to the plan's peer id, signed Open, Step and Error frames with per-session sequence numbers, frame size bounds, credit flow control, replay ledger on the tail | A malicious worker can return incorrect activations or tokens |
 | Worker local | Digest pin, model size cap, context limits, owner-only key files, read-only model mount in the containers | The worker operator can inspect assigned plaintext; a local user who can write the model file can race the hash check (see Accepted risks) |
 | Operator files | Trust file and identity seed parsed with strict bounds (fuzzed); a trust file writable by group or others and a seed readable by them are refused | An operator who edits the trust file can add peers |
 
@@ -97,9 +97,9 @@ This is an engineering checklist, not a compliance assessment.
     memory and PID caps (`deploy/sharded/compose.yml`; `scripts/compose-hardening-check.py` 84/0 on that file).
   - [x] Explicit enrollment: node approval in the Go gateway (`GATEWAY_NODE_REQUIRE_APPROVAL`), peer ids in the
     worker's trust file.
-  - [~] TLS with peer authentication: mTLS 1.3 between stages (`runtime/tests/test_mtls.cpp`, 218/0). Gaps: the
-    peer identity is the certificate's common name, not a SAN entry; the transport is POSIX only (no Windows build
-    of the stage binaries yet).
+  - [~] TLS with peer authentication: mTLS 1.3 between stages, with the peer id from the certificate's SPIFFE ID
+    (`spiffe_id.hpp`; `runtime/tests/test_mtls.cpp`, 284/0). Gap: the transport is POSIX only (no Windows build of the
+    stage binaries yet).
   - [x] Signed short-lived plans: Ed25519 in the Go gateway (`plan_sign.go`, TTL 30 to 3600 s), checked by both
     stages; tampered and wrong-model plans refused in the Docker test.
   - [x] Worker-side checks: signature, gateway id, assignment, digest, expiry, local policy, replay ledger
@@ -130,7 +130,6 @@ This is an engineering checklist, not a compliance assessment.
 | Worker operators see prompts, activations and KV state in plaintext | No confidential computing | The trust profile warning for public peers |
 | A stolen plan-signing key lets an attacker sign plans | The key is a file, not in an HSM | Owner-only file, separate from the node key, short plan lifetimes, worker-local policy; rotate on suspicion |
 | Model-file TOCTOU: the worker hashes the file by path, then llama.cpp opens it again | llama.cpp loads by path | Read-only model volume in the containers; keep the model directory writable only by the operator |
-| Common-name peer identity | Works with the per-run test CA, which issues one name per certificate | Use a private CA that you control; SAN-based identity is on the runtime TODO |
 | Logs are not tamper-evident | Out of scope for v0.2 | Forward them to an append-only store |
 | Development secrets in git history (root `.env`, commit 3a6d2fd) | History is not rewritten | Treat those values as public; rotate every deployment that used them |
 

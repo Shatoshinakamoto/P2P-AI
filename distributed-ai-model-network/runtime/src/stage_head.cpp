@@ -17,6 +17,7 @@
 #include <memory>
 
 #include "p2pgpu/cli_args.hpp"
+#include "p2pgpu/spiffe_id.hpp"
 #include "p2pgpu/mtls_transport.hpp"
 
 namespace p2pgpu {
@@ -89,8 +90,13 @@ Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& a
     } else if (flag == "--key") { o.key_path = v;
     } else if (flag == "--crl") { o.crl_path = v;
     } else if (flag == "--peer-id") {
-      if (!valid_id(v)) return bad(flag, "must match [A-Za-z0-9._:-]{1,128}");
+      // SECURITY: the peer id is the <id> of this node's SPIFFE ID, so it uses the SPIFFE path alphabet
+      // (no ':'); an id the certificate cannot carry would never authenticate (CWE-20, spiffe_id.hpp).
+      if (!valid_spiffe_peer_id(v)) return bad(flag, "must match [A-Za-z0-9._-]{1,128}");
       o.peer_id = v;
+    } else if (flag == "--trust-domain") {
+      if (!valid_trust_domain(v)) return bad(flag, "must match [a-z0-9._-]{1,255}");
+      o.trust_domain = v;
     } else if (flag == "--identity-seed") { o.identity_seed_path = v;
     } else if (flag == "--trust") { o.trust_path = v;
     } else if (flag == "--trusted-gateway") {
@@ -236,7 +242,8 @@ Result<StageGeneration> run_stage_head_session(const StageHeadOptions& o, const 
   tls.client_key_path = o.key_path;
   tls.crl_path = o.crl_path;  // a non-empty path turns CRL checking on
   tls.verify_peer = true;     // SECURITY: the tail must present a certificate from --ca (CWE-295)
-  // SECURITY: the tail's certificate CN must be the plan's stage-1 peer (CWE-287, CWE-290). StageHead checks
+  tls.trust_domain = o.trust_domain;  // empty: any trust domain under --ca
+  // SECURITY: the tail's SPIFFE ID must name the plan's stage-1 peer (CWE-287, CWE-290). StageHead checks
   // the bound identity against the plan again before it sends anything.
   tls.expected_peer_id = plan.stages[1].peer_id;
   auto t = std::make_unique<MtlsTransport>();

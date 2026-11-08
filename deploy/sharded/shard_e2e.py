@@ -80,6 +80,9 @@ OUT_TAIL = _ROOT / "out" / "tail"
 GATEWAY_ID = "gw-shard"     # must equal GATEWAY_ID of the gateway service
 HEAD_ID = "node-a"
 TAIL_ID = "node-b"
+# SPIFFE trust domain of the per-run CA; both stages pin it (--trust-domain) and each node certificate names
+# spiffe://TRUST_DOMAIN/peer/<node id> in its URI SAN (the runtime's peer identity, spiffe_id.hpp).
+TRUST_DOMAIN = "p2p-ai-shard.test"
 TAIL_PORT = 7400
 PLAN_TTL_S = 1200           # long enough for a slow CPU run; well under the workers' 3600 s maximum
 
@@ -208,19 +211,20 @@ def openssl(*args: str, cwd: Path) -> None:
 
 
 def issue_node_cert(ca_dir: Path, node_id: str, ip: str, out_dir: Path) -> None:
-    """Create a P-256 key and a CA-signed certificate (CN = node id, SAN = its IP, EKU server + client)."""
+    """Create a P-256 key and a CA-signed certificate (SAN = its SPIFFE ID and its IP, EKU server + client)."""
     key = ca_dir / f"{node_id}.key"
     csr = ca_dir / f"{node_id}.csr"
     crt = ca_dir / f"{node_id}.pem"
     ext = ca_dir / f"{node_id}.ext"
-    # SECURITY: P-256 and SHA-256 (approved algorithms, NIST SP 800-131A); the CN is the plan peer id that
-    # the other stage checks, and the IP SAN is what the head dials (mtls-transport.md requirements).
+    # SECURITY: P-256 and SHA-256 (approved algorithms, NIST SP 800-131A). The URI SAN
+    # spiffe://TRUST_DOMAIN/peer/<id> is the plan peer id that the other stage checks (CWE-295, CWE-290); the
+    # CN is only a label. The IP SAN is what the head dials (mtls-transport.md requirements).
     openssl("req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-noenc",
             "-keyout", key.name, "-out", csr.name, "-subj", f"/CN={node_id}", cwd=ca_dir)
     ext.write_text("basicConstraints=critical,CA:FALSE\n"
                    "keyUsage=critical,digitalSignature\n"
                    "extendedKeyUsage=serverAuth,clientAuth\n"
-                   f"subjectAltName=IP:{ip}\n", encoding="ascii")
+                   f"subjectAltName=IP:{ip},URI:spiffe://{TRUST_DOMAIN}/peer/{node_id}\n", encoding="ascii")
     serial = "0x" + secrets.token_hex(16)  # SECURITY: random serial (CSPRNG), not a counter
     openssl("x509", "-req", "-in", csr.name, "-CA", "ca.pem", "-CAkey", "ca.key", "-set_serial", serial,
             "-days", "2", "-sha256", "-extfile", ext.name, "-out", crt.name, cwd=ca_dir)
@@ -367,7 +371,8 @@ def run_head(plan: Path, prompt_file: str, stdin: bytes | None = None) -> subpro
     args = ["p2p_stage_head", "--connect", f"{tail_ip()}:{TAIL_PORT}",
             "--ca", str(SHARED_DIR / "ca.pem"),
             "--cert", str(SECRETS_DIR / f"{HEAD_ID}.pem"), "--key", str(SECRETS_DIR / f"{HEAD_ID}.key"),
-            "--peer-id", HEAD_ID, "--identity-seed", str(SECRETS_DIR / f"{HEAD_ID}.seed"),
+            "--peer-id", HEAD_ID, "--trust-domain", TRUST_DOMAIN,
+            "--identity-seed", str(SECRETS_DIR / f"{HEAD_ID}.seed"),
             "--trust", str(SECRETS_DIR / "trust.txt"), "--trusted-gateway", GATEWAY_ID,
             "--plan", str(plan), "--model", str(MODELS_DIR / MODEL_FILE), "--model-sha256", MODEL_SHA256,
             "--prompt-file", prompt_file, "--max-new-tokens", str(NEW_TOKENS),

@@ -9,7 +9,7 @@
 //   file, plan refused).
 // Inputs and trust boundaries, controls: see stage_head.hpp. In short: the plan is verified (pinned gateway key,
 //   lifetime, model digest, own stage) before the model is loaded or the network is touched; mTLS with the
-//   tail's certificate CN bound to the plan; every tail frame signed; deadlines on connect, send and receive;
+//   tail's certificate SPIFFE peer id bound to the plan; every tail frame signed; deadlines on connect, send and receive;
 //   no plaintext mode; the prompt comes from a file or stdin, never argv, and is never logged; model output is
 //   filtered of terminal control characters. stdout carries only the generated text; stderr carries
 //   sanitized status lines. Run it as an unprivileged user.
@@ -31,6 +31,7 @@ namespace {
 void usage() {
   std::fprintf(stderr,
                "usage: p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]\n"
+               "         [--trust-domain DOMAIN]\n"
                "         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...\n"
                "         --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|-\n"
                "         [--max-new-tokens N] [--n-ctx N] [--threads N]\n"

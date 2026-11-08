@@ -6,6 +6,7 @@
 // Dependencies: OpenSSL (OPENSSL_cleanse for wiping the seed), POSIX open()/fstat()/read() for the seed file.
 #include "p2pgpu/stage_worker.hpp"
 #include "p2pgpu/cli_args.hpp"
+#include "p2pgpu/spiffe_id.hpp"
 
 #include <fcntl.h>
 #include <openssl/crypto.h>
@@ -82,8 +83,13 @@ Result<StageWorkerOptions> parse_stage_worker_args(const std::vector<std::string
     } else if (flag == "--key") { o.key_path = v;
     } else if (flag == "--crl") { o.crl_path = v;
     } else if (flag == "--peer-id") {
-      if (!valid_id(v)) return bad(flag, "must match [A-Za-z0-9._:-]{1,128}");
+      // SECURITY: the peer id is the <id> of this node's SPIFFE ID, so it uses the SPIFFE path alphabet
+      // (no ':'); an id the certificate cannot carry would never authenticate (CWE-20, spiffe_id.hpp).
+      if (!valid_spiffe_peer_id(v)) return bad(flag, "must match [A-Za-z0-9._-]{1,128}");
       o.peer_id = v;
+    } else if (flag == "--trust-domain") {
+      if (!valid_trust_domain(v)) return bad(flag, "must match [a-z0-9._-]{1,255}");
+      o.trust_domain = v;
     } else if (flag == "--identity-seed") { o.identity_seed_path = v;
     } else if (flag == "--trust") { o.trust_path = v;
     } else if (flag == "--trusted-gateway") {

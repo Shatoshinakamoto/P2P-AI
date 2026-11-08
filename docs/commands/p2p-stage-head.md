@@ -8,6 +8,7 @@ One run serves one prompt with one plan. Plans are single-use: the tail refuses 
 ## Synopsis
 ```
 p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]
+               [--trust-domain DOMAIN]
                --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
                --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|-
                [--max-new-tokens N] [--n-ctx N] [--threads N]
@@ -32,10 +33,11 @@ Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown f
 |---|---|---|---|---|---|
 | `--connect` | `IPV4:PORT` | none | IPv4 literal, port 1-65535 | yes | The tail worker's address. Hostnames are not supported; the tail's certificate must have a SAN for this IP. |
 | `--ca` | path | none | PEM file | yes | Cluster CA. Only a tail with a certificate from this CA is accepted (CWE-295). |
-| `--cert` | path | none | PEM file | yes | This node's certificate. Its CN must equal `--peer-id`, because the tail checks it against the plan's stage 0 (CWE-290). |
+| `--cert` | path | none | PEM file | yes | This node's certificate. Its one URI SAN must be `spiffe://<trust-domain>/peer/<--peer-id>`, because the tail checks that peer id against the plan's stage 0 (CWE-290). The CN is ignored. |
 | `--key` | path | none | PEM private key | yes | Private key for `--cert`. Secret: keep it 0600. |
 | `--crl` | path | empty (off) | PEM CRL | no | Turns revocation checking on for the tail's certificate (CWE-299). |
-| `--peer-id` | string | none | `[A-Za-z0-9._:-]{1,128}` | yes | This node's id in plans. The plan must name it as stage 0. |
+| `--trust-domain` | string | empty (any) | `[a-z0-9._-]{1,255}` | no | SPIFFE trust domain the tail's certificate must be in. Empty accepts any trust domain under `--ca` (CWE-295). |
+| `--peer-id` | string | none | `[A-Za-z0-9._-]{1,128}` (no `:`, because a SPIFFE ID cannot carry it) | yes | This node's id in plans and in its certificate's SPIFFE ID. The plan must name it as stage 0. |
 | `--identity-seed` | path | none | 64 hex characters, mode 0600 | yes | This node's Ed25519 signing key seed; it signs every frame sent to the tail. Secret. Same checks as the worker's ([stage-worker-files.md](../files/stage-worker-files.md#identity-seed)). |
 | `--trust` | path | none | trust file | yes | Pinned keys: the gateways that sign plans and the **tail** (its frames are verified with its key). Format: [stage-worker-files.md](../files/stage-worker-files.md#trust-file). |
 | `--trusted-gateway` | string, repeatable | none | `[A-Za-z0-9._:-]{1,128}`, must have a key in `--trust` | yes | Gateways whose plans this head accepts (deny by default, NIST AC-3). |
@@ -59,7 +61,7 @@ Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown f
 4. The head's own authorization of the plan, before the model is loaded or the network is touched: a trusted gateway signed it (pinned key), its lifetime is at most 3600 s and it has not expired (30 s clock skew), its model digest equals `--model-sha256`, it has exactly two stages, this node is stage 0 on device 0, the tail is a different peer, and the trust file has the tail's key.
 5. The prompt (size bounds).
 6. The model: hashed against `--model-sha256`, validated, and only stage 0's layers loaded; then the tokenizer; the model's layer count must equal the plan's.
-7. The connection: mTLS, and the tail's certificate CN must equal the plan's stage-1 peer id. Every frame from the tail must be signed by that peer's key.
+7. The connection: mTLS, and the peer id in the tail's certificate (its SPIFFE ID, in `--trust-domain` when set) must equal the plan's stage-1 peer id. Every frame from the tail must be signed by that peer's key.
 
 ## Environment variables
 None are read.
@@ -117,7 +119,7 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 
 ## Security notes
 * **Authorization before work:** the plan is verified against pinned keys and checked for this node, this model and its lifetime before the model file is parsed or the network is used (CWE-345, CWE-347, NIST AC-3).
-* **Authentication:** mTLS with the tail's certificate CN bound to the plan, and every protocol frame signed both ways (CWE-287, CWE-290, NIST IA-3, SC-8).
+* **Authentication:** mTLS with the tail's SPIFFE peer id bound to the plan, and every protocol frame signed both ways (CWE-287, CWE-290, NIST IA-3, SC-8).
 * **Replay:** plans are single-use at the tail (its ledger); the head never retries a plan (CWE-294).
 * **Prompt confidentiality:** the prompt never appears on the command line or in logs (CWE-214, CWE-532). It does travel to the tail as activations, inside TLS. The tail sees enough to reconstruct the generated text; join only tails you trust.
 * **Bounds:** plan file 32 KiB, prompt 1 MiB, at most 4096 new tokens, deadlines on connect, send and receive (CWE-400, CWE-770).
@@ -143,6 +145,6 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 | `error: plan refused [NotAssigned]` | The plan does not make `--peer-id` stage 0, or it is not a two-stage plan. |
 | `error: plan refused [DeviceInvalid]` | The plan gives this node a device index other than 0. |
 | `error: session failed [PlanReplay]` (or `PlanExpired`, `BadSignature`, `UntrustedSigner`, `ModelNotAllowed`, `NotAssigned`, `ResourceExhausted`) | The tail refused the session and signed its reason. `PlanReplay`: the plan was already used, so sign a new one. `PlanExpired`: sign a new plan, or check both clocks. `BadSignature` or `UntrustedSigner`: the tail pins another gateway key or does not trust this gateway id. `ModelNotAllowed`: the tail's `--model-sha256` differs. `NotAssigned`: the plan's layer split does not match the tail's `--layers`. `ResourceExhausted`: the prompt plus output is over the tail's context. |
-| `error: session failed [InvalidTransition]: tail rejected session` | The tail refused before it trusted this head: this head's certificate CN is not the plan's stage 0, or the head's identity seed is not the key the tail pins for it. The tail's log names the reason. |
-| `error: session failed [...]` while connecting | The tail's certificate CN is not the plan's stage-1 peer, the CA differs, the SAN does not cover the IP, or the tail is down. |
+| `error: session failed [InvalidTransition]: tail rejected session` | The tail refused before it trusted this head: this head's certificate has no SPIFFE ID or its peer id is not the plan's stage 0, or the head's identity seed is not the key the tail pins for it. The tail's log names the reason. |
+| `error: session failed [...]` while connecting | The tail's certificate has no SPIFFE ID, is outside `--trust-domain`, or its peer id is not the plan's stage-1 peer, the CA differs, the SAN does not cover the IP, or the tail is down. |
 | `error: model load failed [InvalidTransition]: built without llama.cpp/ggml` | Rebuild with `-DP2PGPU_WITH_LLAMA=ON`. |

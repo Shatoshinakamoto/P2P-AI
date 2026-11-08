@@ -88,7 +88,7 @@ Ed25519 is approved in FIPS 186-5. In Go's FIPS 140-3 mode (`GODEBUG=fips140=on`
           "ttl_s":600}' \
      https://gateway.example.org/v1/admin/plans
    ```
-   Each `peer_id` must be the worker's `--peer-id` (and the CN of its TLS certificate). The digest must be the worker's `--model-sha256`.
+   Each `peer_id` must be the worker's `--peer-id` (and the `<id>` of the SPIFFE ID `spiffe://<trust-domain>/peer/<id>` in its TLS certificate, so `[A-Za-z0-9._-]` only for stage nodes). The digest must be the worker's `--model-sha256`.
 4. Save `plan_b64` to a file on the head node (`jq -r .plan_b64`) and run [`p2p_stage_head`](../commands/p2p-stage-head.md) with it. A plan can be used once and only until `expires_at_s`.
 5. Check compatibility yourself: `go test ./internal/gateway -run TestPlan` (in `P2P-AI-Gateways/Go`) and `ctest --test-dir build -R runtime_unit` (in `distributed-ai-model-network`). On 2026-11-08 the vector was also re-encoded from its fields by an independent Python script and its signature verified with the `cryptography` package, and a plan signed by the real gateway binary was decoded, verified and authorized by `test_runtime` (point `P2PGPU_PLAN_VECTOR` at a file in the vector's format to check your own plan). In Docker (Windows 11 / Docker Desktop, `15c7d60`) the gateway image created the key file with mode 600, signed a valid plan, refused a plan with a layer gap (400) and a request without the admin key (401), and wrote only valid JSON log lines without the admin key.
 

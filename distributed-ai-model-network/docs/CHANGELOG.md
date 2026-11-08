@@ -1,5 +1,10 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Changed (2026-11-08, SPIFFE peer identity) -- breaking for node certificates
+- `MtlsTransport` takes the peer id from the certificate's one URI SAN, a SPIFFE ID `spiffe://<trust-domain>/peer/<id>` (new header `spiffe_id.hpp`, strict SPIFFE ID rules), instead of the subject CN. The CN is ignored. A certificate with no URI SAN, two URIs, two SAN extensions, a malformed SPIFFE ID or an embedded NUL byte fails the handshake. New `MtlsTransport::Config::trust_domain` pins the trust domain; empty accepts any domain under the pinned CA.
+- `p2p_stage_worker` and `p2p_stage_head`: new optional `--trust-domain DOMAIN`; `--peer-id` is now `[A-Za-z0-9._-]{1,128}` (no `:`, which a SPIFFE path cannot hold).
+- Certificates with the node id in the CN only must be reissued with the URI SAN. The Docker test (`deploy/sharded/shard_e2e.py`) issues `spiffe://p2p-ai-shard.test/peer/<id>` and both stages pin that domain.
+- Tests: `test_mtls` 284/0 (cases 26 to 31: parser forms, CN-only, ambiguous identities, trust domains, SAN over CN, embedded NUL, CLI flags). `fuzz_text` checks the parser (selector 6). 11 of 11 mutants caught.
 ### Changed (2026-11-08, threat model reviewed)
 - `docs/THREAT-MODEL.md` checked against the code. Corrected: the client edge is TLS 1.2 or later and only when a certificate is configured (not "TLS 1.3"), the plan-signing key is an owner-only file (not "offline/HSM"), and logs are structured and sanitized but not tamper-evident. Added: an on-path attacker and a local-user actor, an operator-files boundary, the stage Error frames, and the replay ledger. The checklist now has a status, evidence and the open gaps for each control, and an Accepted Risks table replaces the outdated "no authenticated transport in v0.1" line.
 - `docs/TODO.md`: real signatures ticked; mTLS and model digest entries now name what is still open.

@@ -54,7 +54,7 @@ Resource caps (anchors `x-limits-small` and `x-limits-model`):
 
 `scripts/compose-hardening-check.py --placeholders -f deploy/sharded/compose.yml --profile init --profile test` checks all of these (84 checks; [../commands/compose-hardening-check.md](../commands/compose-hardening-check.md)). A larger model needs a larger `mem_limit` on the three model services; a container that hits its cap is killed with exit code 137.
 
-Gateway settings in this file: `GATEWAY_LISTEN=0.0.0.0:8080`, `GATEWAY_ID=gw-shard` (the plans' `gateway_id`, which both stages pin with `--trusted-gateway gw-shard`), `GATEWAY_PLAN_KEY_FILE=/data/plan-signing.key`, `GATEWAY_P2P_ONLY=true`, `GATEWAY_LOG_FORMAT=json` and `GATEWAY_ALLOW_INSECURE_HTTP=true`. The last one is **INSECURE — DEV ONLY**: it is acceptable here only because the network is internal and has no published port. Every gateway variable is described in `P2P-AI-Gateways/SPEC.md`.
+Gateway settings in this file: `GATEWAY_LISTEN=0.0.0.0:8080`, `GATEWAY_ID=gw-shard` (the plans' `gateway_id`, which both stages pin with `--trusted-gateway gw-shard`; both stages also pin the SPIFFE trust domain `p2p-ai-shard.test` with `--trust-domain`, the domain in every node certificate's URI SAN), `GATEWAY_PLAN_KEY_FILE=/data/plan-signing.key`, `GATEWAY_P2P_ONLY=true`, `GATEWAY_LOG_FORMAT=json` and `GATEWAY_ALLOW_INSECURE_HTTP=true`. The last one is **INSECURE — DEV ONLY**: it is acceptable here only because the network is internal and has no published port. Every gateway variable is described in `P2P-AI-Gateways/SPEC.md`.
 
 ## Networks and volumes
 

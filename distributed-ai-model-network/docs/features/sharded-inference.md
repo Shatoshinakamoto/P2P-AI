@@ -37,7 +37,7 @@ sequenceDiagram
 - Bounds before allocation: tokens/frame, context, embd, finite floats, channel payload cap.
 - Plaintext transport refused unless `allow_plaintext_dev_only` (INSECURE — DEV ONLY).
 - Over `MtlsTransport`/`MtlsListener` (the production transport) the certificate identity of the peer must equal the
-  plan's peer id for the other stage: the tail checks the head's certificate CN against `stages[0].peer_id`, and the
+  plan's peer id for the other stage: the tail checks the head's certificate peer id (its SPIFFE ID, mtls-transport.md) against `stages[0].peer_id`, and the
   head checks the tail's against `stages[1].peer_id` before sending the plan. A valid certificate for another node is
   refused even if that node holds the right message key (CWE-287/CWE-290, NIST IA-3). Tested by `mtls_loopback`
   cases 12-14.
@@ -77,7 +77,7 @@ handshakes and rejected sessions are logged (sanitized, UTC timestamps) and neve
 `stage_head.hpp` holds the head side: strict decoding of the gateway's `plan_b64` (`decode_plan_b64`), the head's own
 authorization of the plan before it loads anything (`authorize_head_plan`: `authorize_plan` with this node's policy,
 plus exactly two stages, this node is stage 0, the tail's key is pinned), bounded prompt input, a terminal filter for
-model output, and one `StageHead` session over `MtlsTransport` (`run_stage_head_session`, the tail's CN must be the
+model output, and one `StageHead` session over `MtlsTransport` (`run_stage_head_session`, the tail's SPIFFE peer id must be the
 plan's stage-1 peer). The binary loads only the plan's stage-0 layers (digest-checked) and the tokenizer. Tested by
 `mtls_loopback` cases 21-25, including a session against `run_stage_worker` with a plan that travelled as `plan_b64`,
 and ctest `stage_head_usage` and `stage_head_no_argv_prompt`. The two-container test with the real model and a plan signed by the Go gateway is root `scripts/p2p.py docker-sharded` (root `docs/commands/p2p-docker-sharded.md`).

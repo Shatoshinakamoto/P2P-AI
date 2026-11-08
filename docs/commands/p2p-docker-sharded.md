@@ -76,7 +76,7 @@ Exit codes:
 4. **`gateway`** starts. It has plan signing on (`GATEWAY_PLAN_KEY_FILE`) and no published port.
 5. **`shard-init`** prepares everything for this run:
    * creates a disposable P-256 CA. Its key exists only on the setup container's tmpfs and is deleted when this step ends;
-   * issues node certificates with CN = peer id, an IP SAN for each node, and EKU server and client;
+   * issues node certificates whose URI SAN is the SPIFFE ID `spiffe://p2p-ai-shard.test/peer/<peer id>`, with an IP SAN for each node and EKU server and client; both stages pin that trust domain (`--trust-domain`);
    * creates the two identity seeds (32 bytes from the OS CSPRNG, mode 0600);
    * reads the gateway's plan key and writes each node's trust file (the gateway plus the other node);
    * asks the gateway to sign three plans: `plan-1` and `plan-2` for the real model, and `plan-wrong-model` for another digest.

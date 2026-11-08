@@ -49,7 +49,7 @@
 ## Security
 - [x] Threat model doc, key lifecycle, certificate/trust model (ed25519_verifier + mtls_transport written, THREAT-MODEL.md)
 - [x] Real signatures (Ed25519 via libsodium): linked and tested; plans, stage messages and stage Error frames are signed (2026-11-08)
-- [~] Real transport (mTLS 1.3 via OpenSSL): linked and tested (`test_mtls`). Open: identity from a SAN entry instead of the common name, and a Windows build
+- [~] Real transport (mTLS 1.3 via OpenSSL): linked and tested (`test_mtls`). Peer identity from the certificate's SPIFFE ID (URI SAN) since 2026-11-08 (`spiffe_id.hpp`). Open: a Windows build
 - [x] Replay protection for plans (bounded cache), negative test suite
 - [~] Model digest verification of on-disk weights, resource limits/cgroups: the whole file is hashed before load, and the Docker test's containers have memory and PID caps (2026-11-08). Open: hash and load the same open file (today llama.cpp reopens the path; THREAT-MODEL.md, Accepted Risks)
 - [x] Fuzzing of decoders: fuzz targets for plans, frames, message bodies, GGUF files, decompression, plan_b64 and trust files, and the stage binaries' command lines, run as ctest replays and with libFuzzer + ASan + UBSan (2026-11-08, features/fuzzing.md). It found a GGUF over-allocation, now fixed.

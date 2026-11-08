@@ -1,3 +1,12 @@
+## 2026-11-08 - Distributed inference: node identity from a SPIFFE ID in the certificate
+
+### Changed
+- **Breaking for node certificates.** The stage-to-stage mTLS transport now takes a node's id from its certificate's one URI SAN, a SPIFFE ID `spiffe://<trust-domain>/peer/<node id>`, instead of the subject common name. Certificates with the id in the CN only are refused and must be reissued. `p2p_stage_worker` and `p2p_stage_head` take a new optional `--trust-domain`, and their `--peer-id` no longer allows `:`. See [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md), [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/mtls-transport.md` (certificate requirements and an OpenSSL example).
+- `scripts/p2p.py docker-sharded`: node certificates carry `spiffe://p2p-ai-shard.test/peer/<id>` and both stages pin that trust domain.
+
+### Verification
+- `test_mtls` 284/0, `ctest` 19/19, `fuzz_text` with a new SPIFFE case (4.1M libFuzzer runs, no finding), 11 of 11 mutants caught. The Docker test with the real model has not run with this change yet.
+
 ## 2026-11-08 - Gateway fuzz test checks the generation option ranges
 
 ### Changed

@@ -9,6 +9,7 @@ Source: `distributed-ai-model-network/runtime/src/stage_worker_main.cpp` (binary
 ```
 p2p_stage_worker --print-public-key SEED.hex
 p2p_stage_worker --listen IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]
+                 [--trust-domain DOMAIN]
                  --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
                  --model MODEL.gguf --model-sha256 HEX --layers BEGIN:END --ledger PATH
                  [--allow-digest HEX] [--n-ctx N] [--threads N] [--max-sessions N]
@@ -36,10 +37,11 @@ Every flag takes exactly one value (`--flag value`). Flags marked "repeatable" c
 |---|---|---|---|---|---|
 | `--listen` | `IPV4:PORT` | none | IPv4 literal, port 1-65535 | yes | Address to bind. `127.0.0.1` accepts local heads only. `0.0.0.0` accepts every interface; firewall the port to the head nodes' addresses (NIST SC-7). Hostnames and IPv6 are not supported yet. |
 | `--ca` | path | none | PEM file | yes | Cluster CA that issues node certificates. This is the trust anchor for client certificates: only heads with a certificate from this CA can connect (CWE-295). |
-| `--cert` | path | none | PEM file, chain allowed | yes | This node's certificate. Its CN should equal `--peer-id`, because heads check the tail's CN against the plan. |
+| `--cert` | path | none | PEM file, chain allowed | yes | This node's certificate. Its one URI SAN must be `spiffe://<trust-domain>/peer/<--peer-id>`, because heads check the tail's SPIFFE peer id against the plan. The CN is ignored. Requirements: [mtls-transport.md](../../distributed-ai-model-network/docs/features/mtls-transport.md) section 4. |
 | `--key` | path | none | PEM private key | yes | Private key for `--cert`. Secret: keep it 0600 and supply it from your secrets store. |
+| `--trust-domain` | string | empty (any) | `[a-z0-9._-]{1,255}` | no | SPIFFE trust domain a head's certificate must be in. Empty accepts any trust domain under `--ca`, which is enough when that CA serves one network only. Set it when the CA issues certificates for more than one network or workload family (CWE-295). |
 | `--crl` | path | empty (off) | PEM CRL | no | Turns certificate revocation checking on (`X509_V_FLAG_CRL_CHECK`). Strongly recommended in production (CWE-299). The CRL is read once at start, so restart the worker to pick up a new one. |
-| `--peer-id` | string | none | `[A-Za-z0-9._:-]{1,128}` | yes | This node's id in plans. The worker only serves plans that assign it stage 1. |
+| `--peer-id` | string | none | `[A-Za-z0-9._-]{1,128}` (no `:`, because a SPIFFE ID cannot carry it) | yes | This node's id in plans and in its certificate's SPIFFE ID. The worker only serves plans that assign it stage 1. |
 | `--identity-seed` | path | none | file with 64 hex characters and an optional newline | yes | This node's Ed25519 signing key seed. Secret. Refused if it is not a regular file, is larger than 256 bytes, or is accessible by group or others (CWE-732). A symlink is followed (Kubernetes mounts secrets that way) and the checks apply to the file it points to. The seed is wiped from memory after the key is derived. Format: [stage-worker-files.md](../files/stage-worker-files.md#identity-seed). |
 | `--trust` | path | none | trust file, at most 1 MiB, not writable by group or others | yes | Pinned Ed25519 public keys for gateways and head nodes. Anyone who can edit it can authorize their own gateway, so it is refused when group or others can write it (CWE-732). Format: [stage-worker-files.md](../files/stage-worker-files.md#trust-file). |
 | `--trusted-gateway` | string, repeatable | none | `[A-Za-z0-9._:-]{1,128}`; must have a key in `--trust` | yes (at least one) | Gateways whose signed plans this worker accepts (deny by default, NIST AC-3). A gateway without a key in the trust file is a configuration error (exit 2). |
@@ -76,7 +78,7 @@ None are read. All configuration comes from flags, so it is visible in the servi
 | 2 | Usage or configuration error: a bad or missing flag, an unusable identity seed, a bad trust file, a trusted gateway without a key, or `--layers` that is not the model's tail. |
 
 ## Output
-Everything goes to stderr, one line per event, starting with a UTC timestamp (NIST AU-3). Peer-supplied text (the certificate CN) is sanitized: control characters and non-ASCII bytes become `?` and the value is capped at 128 characters, so a crafted certificate cannot forge log lines (CWE-117). Error details from the protocol are not logged, only the error code, because details can echo peer-controlled values.
+Everything goes to stderr, one line per event, starting with a UTC timestamp (NIST AU-3). Peer-supplied text (the certificate's peer id, already limited to `[A-Za-z0-9._-]`) is sanitized as well: control characters and non-ASCII bytes become `?` and the value is capped at 128 characters, so a crafted certificate cannot forge log lines (CWE-117). Error details from the protocol are not logged, only the error code, because details can echo peer-controlled values.
 
 ```
 2026-11-02T09:00:00Z event=listening port=7443
@@ -92,7 +94,7 @@ stage worker stopped: sessions_ok=1 sessions_rejected=1 handshakes_failed=1 step
 |---|---|
 | `listening` | The listener is up on `port`. |
 | `handshake_failed` | A TCP client did not complete mTLS: wrong CA, revoked or missing certificate, or too slow. The connection never reached the protocol. The code is `InvalidArgument` for every TLS verification failure; the OpenSSL reason is not logged. |
-| `connection_accepted` | mTLS succeeded. `peer` is the verified certificate CN. The client is not authorized yet. |
+| `connection_accepted` | mTLS succeeded. `peer` is the peer id from the verified certificate's SPIFFE ID. The client is not authorized yet. |
 | `session_ok` | The plan verified and the session ended normally. `steps` is the number of tail compute steps. |
 | `session_rejected` | The session was refused or failed. Common codes: `PlanReplay` (plan already used), `NotAssigned` (the certificate does not match the plan's head, or the plan does not give this node its layers), `UntrustedSigner`, `BadSignature`, `PlanExpired`, `ModelNotAllowed`, `ResourceExhausted` (ledger full or unwritable). |
 
@@ -134,7 +136,7 @@ p2p_stage_worker ... --n-ctx 4096 --recv-timeout-ms 60000 --send-timeout-ms 2000
 A systemd unit should add the usual sandboxing: `User=p2p-worker`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ReadWritePaths=/var/lib/p2p-worker`, `PrivateTmp=yes`, `CapabilityBoundingSet=` (empty), and `UMask=0077`.
 
 ## Security notes
-* **Authentication:** TLS 1.3 with a mandatory client certificate from `--ca` (CWE-287, CWE-295, NIST IA-3), then a gateway-signed plan that must name this node, its layer range, an allowed model digest, a session id, and the certificate CN of the head (CWE-290, CWE-345).
+* **Authentication:** TLS 1.3 with a mandatory client certificate from `--ca` (CWE-287, CWE-295, NIST IA-3), then a gateway-signed plan that must name this node, its layer range, an allowed model digest, a session id, and the head's peer id, which must equal the SPIFFE ID in the head's certificate (CWE-290, CWE-345).
 * **Replay:** one protocol server lives for the whole process, so its replay cache covers every session. The persistent ledger covers restarts (CWE-294). Expired entries are dropped, so the ledger stays bounded and never fills up on a long-running worker.
 * **Availability:** every accept, handshake, send and receive has a deadline, and only one session runs at a time (CWE-400, NIST SC-5). A failed handshake or session never stops the worker.
 * **Secrets and trust:** the identity seed and the trust file are opened first and then checked with `fstat` on the opened file, so the checked file is the file that is read (no check-then-open race, CWE-367). The seed is refused when group or others can access it and is wiped after use (CWE-226). The trust file is refused when group or others can write it. The TLS key is read by OpenSSL from `--key`; keep it 0600.
@@ -159,7 +161,7 @@ A systemd unit should add the usual sandboxing: `User=p2p-worker`, `NoNewPrivile
 | `error: model load failed [...]` with a SHA-256 message | The file on disk is not the pinned model. Re-download it or correct `--model-sha256`. |
 | `error: --layers A:B is not the tail of this model` | `B` must equal the model's layer count (the message shows it). |
 | `error: listen failed` | Port in use, or a TLS file is unreadable, or the key does not match the certificate. |
-| `event=handshake_failed` on every connection | The head's certificate is not from `--ca`, is revoked in `--crl`, or the head does not trust this node's certificate. |
-| `event=session_rejected ... code=NotAssigned` | The head's certificate CN differs from `stages[0].peer_id` in the plan, or the plan's tail layer range differs from `--layers`. |
+| `event=handshake_failed` on every connection | The head's certificate is not from `--ca`, is revoked in `--crl`, has no `spiffe://.../peer/<id>` URI SAN (for example an old certificate with the id in the CN only), is outside `--trust-domain`, or the head does not trust this node's certificate. |
+| `event=session_rejected ... code=NotAssigned` | The head's SPIFFE peer id differs from `stages[0].peer_id` in the plan, or the plan's tail layer range differs from `--layers`. |
 | `event=session_rejected ... code=PlanReplay` | The plan was already used. The gateway must issue a fresh plan (new id and nonce) for every session. |
 | `event=session_rejected ... code=ResourceExhausted` | The ledger has 4096 unexpired plans, or its directory is not writable. Shorten plan lifetimes or check disk space and permissions. |

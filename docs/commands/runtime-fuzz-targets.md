@@ -8,7 +8,7 @@ Feed hostile input to the C++ runtime's decoders and check that each one keeps i
 - `fuzz_messages`: message bodies and checkpoints.
 - `fuzz_gguf`: GGUF model files.
 - `fuzz_decompress`: compressed payloads.
-- `fuzz_text`: `plan_b64` files, trust files, the stage binaries' command lines and the output filters.
+- `fuzz_text`: `plan_b64` files, trust files, the stage binaries' command lines, the output filters and the SPIFFE ID in a peer certificate's URI SAN.
 
 How they work, what each one checks and how they are secured: [`distributed-ai-model-network/docs/features/fuzzing.md`](../../distributed-ai-model-network/docs/features/fuzzing.md).
 

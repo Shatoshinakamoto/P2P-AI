@@ -1,6 +1,7 @@
 // fuzz_text.cpp -- fuzz target for the text inputs of the stage binaries: plan_b64 files (decode_plan_b64),
-// trust files (load_trust_file), the command lines of p2p_stage_head and p2p_stage_worker, and the two output
-// filters (sanitize_model_output, sanitize_for_log).
+// trust files (load_trust_file), the command lines of p2p_stage_head and p2p_stage_worker, the two output
+// filters (sanitize_model_output, sanitize_for_log), and the SPIFFE ID in a peer certificate's URI SAN
+// (parse_spiffe_peer_id).
 //
 // Purpose: these are operator and peer supplied text. The first input byte picks the target; the rest is the
 //   text. Command lines are split on NUL bytes into separate arguments.
@@ -11,7 +12,9 @@
 //   * a command line that parses has the documented ranges (ports, ids, digests, layer ranges, limits), so no
 //     unchecked value reaches the binaries;
 //   * sanitize_model_output only removes bytes and leaves no C0 control (except newline and tab) and no DEL;
-//     sanitize_for_log leaves only printable ASCII and at most 128 bytes (CWE-117, CWE-150).
+//     sanitize_for_log leaves only printable ASCII and at most 128 bytes (CWE-117, CWE-150);
+//   * an accepted SPIFFE ID is exactly spiffe://<valid trust domain>/peer/<valid peer id>, and one accepted
+//     with a pinned trust domain is in that domain and gives the same id as without the pin (CWE-295).
 // Inputs / trust boundary: the trust file is written to a private mkstemp file (mode 0644, as the loader
 //   requires that group and others cannot write it) and removed at exit.
 // Security: CWE-20, CWE-117, CWE-150, CWE-190, CWE-400. See fuzz_harness.hpp.
@@ -25,6 +28,7 @@
 
 #include "fuzz_harness.hpp"
 #include "p2pgpu/cli_args.hpp"
+#include "p2pgpu/spiffe_id.hpp"
 #include "p2pgpu/stage_head.hpp"
 #include "p2pgpu/stage_worker.hpp"
 
@@ -78,7 +82,7 @@ bool lower_hex64(const std::string& s) {
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
   if (size == 0 || size > 128 * 1024) return 0;
   const std::string text(reinterpret_cast<const char*>(data) + 1, size - 1);
-  switch (data[0] % 6) {
+  switch (data[0] % 7) {
     case 0: {
       auto p = decode_plan_b64(text);
       if (p.ok()) FUZZ_CHECK(decode_plan(encode_plan(p.value())).ok());
@@ -103,7 +107,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
       if (!o.ok()) break;
       const auto& h = o.value();
       FUZZ_CHECK(cli::valid_ipv4(h.connect_host) && h.connect_port >= 1);
-      FUZZ_CHECK(cli::valid_id(h.peer_id) && !h.trusted_gateways.empty());
+      FUZZ_CHECK(valid_spiffe_peer_id(h.peer_id) && !h.trusted_gateways.empty());
+      FUZZ_CHECK(h.trust_domain.empty() || valid_trust_domain(h.trust_domain));
       for (const auto& g : h.trusted_gateways) FUZZ_CHECK(cli::valid_id(g));
       FUZZ_CHECK(lower_hex64(h.model_sha256));
       FUZZ_CHECK(h.max_new_tokens >= 1 && h.max_new_tokens <= 4096);
@@ -116,7 +121,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
       if (!o.ok()) break;
       const auto& w = o.value();
       FUZZ_CHECK(cli::valid_ipv4(w.bind_host) && w.port >= 1);
-      FUZZ_CHECK(cli::valid_id(w.peer_id) && !w.trusted_gateways.empty());
+      FUZZ_CHECK(valid_spiffe_peer_id(w.peer_id) && !w.trusted_gateways.empty());
+      FUZZ_CHECK(w.trust_domain.empty() || valid_trust_domain(w.trust_domain));
       FUZZ_CHECK(lower_hex64(w.model_sha256));
       FUZZ_CHECK(w.allowed_digests.size() == 1 && *w.allowed_digests.begin() == w.model_sha256);
       FUZZ_CHECK(w.layer_begin < w.layer_end && w.layer_end <= 4096);
@@ -129,10 +135,31 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
       for (unsigned char c : out) FUZZ_CHECK(!((c < 0x20 && c != '\n' && c != '\t') || c == 0x7f));
       break;
     }
-    default: {
+    case 5: {
       const std::string out = sanitize_for_log(text);
       FUZZ_CHECK(out.size() <= 128);
       for (unsigned char c : out) FUZZ_CHECK(c >= 0x20 && c <= 0x7e);
+      break;
+    }
+    default: {
+      // The URI SAN bytes of a peer certificate (attacker-chosen, under a CA the operator trusts).
+      auto any = parse_spiffe_peer_id(text, "");
+      auto pinned = parse_spiffe_peer_id(text, "p2p-ai.test");
+      if (any.ok()) {
+        const std::string& id = any.value();
+        FUZZ_CHECK(valid_spiffe_peer_id(id) && text.size() <= kMaxSpiffeUriBytes);
+        const std::string head = "spiffe://", tail = "/peer/" + id;
+        FUZZ_CHECK(text.size() > head.size() + tail.size());
+        const std::string td = text.substr(head.size(), text.size() - head.size() - tail.size());
+        FUZZ_CHECK(valid_trust_domain(td) && text == head + td + tail);
+        FUZZ_CHECK(pinned.ok() == (td == "p2p-ai.test"));
+        if (pinned.ok()) FUZZ_CHECK(pinned.value() == id);
+      } else {
+        FUZZ_CHECK(!pinned.ok());  // pinning a trust domain never accepts more
+        // Errors are fixed printable messages, so no peer byte reaches a log through them (CWE-117).
+        FUZZ_CHECK(!any.error().detail.empty() && any.error().detail.size() <= 80);
+        for (unsigned char c : any.error().detail) FUZZ_CHECK(c >= 0x20 && c <= 0x7e);
+      }
       break;
     }
   }
@@ -188,5 +215,13 @@ std::vector<std::vector<uint8_t>> p2pgpu_fuzz_seeds() {
                   "m.gguf", "--model-sha256", digest.c_str(), "--layers", "12:24", "--ledger", "l"})),
       mk(4, "Paris\x1b[31m is\x07 red\n\tok\x7f caf\xc3\xa9"),
       mk(5, "node-a\nevent=session_ok\x01 caf\xc3\xa9"),
+      mk(6, "spiffe://p2p-ai.test/peer/node-a"),
+      mk(6, "spiffe://other.test/peer/Node_1.b-2"),
+      mk(6, std::string("spiffe://p2p-ai.test/peer/node-a\0x", 34)),
+      mk(6, "spiffe://p2p-ai.test/peer/a/b?c#d"),
+      mk(2, args({"--connect", "10.0.0.2:7400", "--ca", "ca.pem", "--cert", "a.pem", "--key", "a.key", "--peer-id",
+                  "node-a", "--trust-domain", "p2p-ai.test", "--identity-seed", "s.hex", "--trust", "t.txt",
+                  "--trusted-gateway", "gw-1", "--plan", "p.b64", "--model", "m.gguf", "--model-sha256",
+                  digest.c_str(), "--prompt-file", "-"})),
   };
 }

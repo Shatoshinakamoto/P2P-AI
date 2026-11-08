@@ -12,7 +12,7 @@
 //   CWE-20/CWE-770 (length/range checks BEFORE allocation; per-frame token cap, context cap, finite floats),
 //   CWE-319 (plaintext transports refused unless the caller opts in with allow_plaintext_dev_only),
 //   CWE-287/CWE-290 (on an authenticated transport such as MtlsTransport, the transport peer identity, i.e. the
-//   certificate CN, must equal the plan's peer id for the other stage, so a valid certificate for one node cannot
+//   certificate's SPIFFE peer id, must equal the plan's peer id for the other stage, so a valid certificate for one node cannot
 //   carry another node's session), CWE-400 (every send and receive has a deadline),
 //   NIST SP 800-53 SC-8/SC-13/IA-3/SI-10, ASVS V4/V9. This is NOT a compliance claim.
 // Non-goals: no confidentiality on PlainTcpTransport (activations leak prompt information; use mTLS in

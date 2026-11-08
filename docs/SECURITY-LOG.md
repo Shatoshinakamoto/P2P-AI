@@ -1,3 +1,12 @@
+## 2026-11-08 — Node identity from the certificate's SPIFFE ID instead of its common name
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-295, CWE-290, CWE-170.
+- **Severity:** not scored
+- **Affected:** `distributed-ai-model-network/runtime` (mTLS transport, both stage binaries), `deploy/sharded/`.
+- **What changed:** the peer id comes from exactly one URI SAN, parsed strictly by the SPIFFE ID rules, with an optional pinned trust domain. The CN is ignored, and ambiguous or malformed names are refused.
+- **Why it is secure now:** a typed, single identity checked on both ends (NIST SP 800-53 IA-3; RFC 9525). This is not a compliance claim.
+- **Verification:** `test_mtls` 284/0, ctest 19/19, libFuzzer 4.1M runs, 11 of 11 mutants. Details in `distributed-ai-model-network/docs/SECURITY-LOG.md`.
+
 ## 2026-11-08 — Runtime threat model corrected; accepted risks recorded
 - **Type:** accepted risk (documentation of existing residual risks)
 - **CVE / CWE / advisory:** none. CWE-367, CWE-295, CWE-540.

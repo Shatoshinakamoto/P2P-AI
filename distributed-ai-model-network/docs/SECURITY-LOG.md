@@ -1,4 +1,13 @@
 # Security Log
+## 2026-11-08 -- Peer identity from the certificate's SPIFFE ID, not its common name
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (project code). CWE-295 (improper certificate validation), CWE-290 (spoofing), CWE-170 (improper NUL termination), RFC 9525 (CN-ID no longer used for identity).
+- **Severity:** not scored (no known exploit; the CN was only as strong as the private CA's issuing discipline)
+- **Affected:** `runtime/include/p2pgpu/spiffe_id.hpp` (new), `runtime/src/mtls_transport.cpp`, `runtime/include/p2pgpu/mtls_transport.hpp`, `runtime/src/stage_worker.cpp`, `runtime/src/stage_head.cpp`, both stage `main` files, `deploy/sharded/shard_e2e.py`, `deploy/sharded/compose.yml`.
+- **What changed:** the peer id was the subject CN, free text that also names hosts and that some CAs fill from requests. It is now the `<id>` of the certificate's only URI SAN, parsed by the SPIFFE ID rules (lowercase scheme, `[a-z0-9._-]` trust domain, path exactly `/peer/<id>`, no query, fragment, port, user info, percent-encoding or dot segments, at most 2048 bytes). A second URI, a second SAN extension and an embedded NUL byte are refused. An optional pinned trust domain (`--trust-domain`) scopes a CA that serves several networks. Errors are fixed messages.
+- **Why it is secure now:** the identity comes from one typed name, checked the same way on both ends of every stage connection (NIST SP 800-53 IA-3, IA-5(2); OWASP ASVS V9.2). This is not a compliance claim.
+- **Verification:** `test_mtls` 284/0 (new cases 26 to 31); `ctest` 19/19; `fuzz_text` replay passes and libFuzzer (Clang 18, ASan + UBSan, 150 s) ran 4.1M inputs with no finding; 11 mutants of the parser, the URI count, the trust-domain checks and the CLI alphabet are all caught. Certificates made by `shard_e2e.py`'s `issue_node_cert` authenticate over the transport with the pinned domain and are refused under another domain.
+
 ## 2026-11-08 -- Threat model corrected and accepted risks recorded
 - **Type:** accepted risk (documentation of existing residual risks; no code change)
 - **CVE / CWE / advisory:** none. CWE-367 (model file hash then reopen), CWE-295 (common-name identity), CWE-532 / CWE-540 (old development secrets in git history).

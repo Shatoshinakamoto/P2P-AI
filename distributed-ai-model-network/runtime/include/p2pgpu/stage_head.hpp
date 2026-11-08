@@ -13,8 +13,8 @@
 //   * Plan file: untrusted bytes until decoded (bounded, canonical-only) and authorized: signer pinned in the
 //     trust file and named with --trusted-gateway, signature, lifetime, model digest == --model-sha256, this node
 //     is stage 0 of exactly two stages, device 0. The tail re-checks all of it and keeps the replay ledger.
-//   * Network: the tail is untrusted until the mTLS handshake proves a certificate from --ca whose CN equals the
-//     plan's stage-1 peer id; every frame it sends must carry that peer's Ed25519 signature (trust file).
+//   * Network: the tail is untrusted until the mTLS handshake proves a certificate from --ca whose SPIFFE peer id equals
+//     the plan's stage-1 peer id; every frame it sends must carry that peer's Ed25519 signature (trust file).
 //   * Prompt: user content read from a file or stdin, never from the command line (process listings, CWE-214),
 //     never logged. Output tokens come from the model's vocabulary (untrusted GGUF data) and are filtered before
 //     they reach a terminal (CWE-150).
@@ -22,7 +22,7 @@
 //     owner-only (same loader as the worker).
 //
 // Security controls: CWE-345/CWE-347 (plan verified before any network or model work), CWE-294 (the plan is
-//   single-use at the tail; the head never retries a plan), CWE-287/CWE-295/CWE-290 (mTLS, CN bound to the plan),
+//   single-use at the tail; the head never retries a plan), CWE-287/CWE-295/CWE-290 (mTLS, SPIFFE peer id bound to the plan),
 //   CWE-319 (no plaintext mode), CWE-400/CWE-770 (connect, send and receive deadlines; size caps on the plan file,
 //   prompt and generation), CWE-117 (peer ids sanitized before logging), CWE-532 (no prompt or output in logs),
 //   NIST SP 800-53 SC-8, SC-13, IA-3, AC-3. This is not a compliance claim.
@@ -47,8 +47,9 @@ namespace p2pgpu {
 struct StageHeadOptions {
   std::string connect_host;  // IPv4 literal of the tail worker
   uint16_t connect_port = 0;
-  std::string ca_path, cert_path, key_path, crl_path;  // TLS: this head's certificate (CN = --peer-id)
-  std::string peer_id;                 // this node's plan peer id (stage 0)
+  std::string ca_path, cert_path, key_path, crl_path;  // TLS: this head's certificate (SPIFFE ID .../peer/<--peer-id>)
+  std::string trust_domain;            // when set, the tail's SPIFFE ID must be in this trust domain
+  std::string peer_id;                 // this node's plan peer id (stage 0), [A-Za-z0-9._-]{1,128}
   std::string identity_seed_path;      // Ed25519 seed, 64 hex, mode 0600 or stricter (secret)
   std::string trust_path;              // gateway keys and the tail's key ("<signer_id> <hex>" lines)
   std::set<std::string> trusted_gateways;  // gateway ids whose plans this head accepts (at least one)
@@ -91,7 +92,7 @@ Result<std::string> read_prompt(const std::string& path);
 // (escape sequences cannot reach the terminal, CWE-150). Bytes >= 0x80 (UTF-8) pass unchanged.
 std::string sanitize_model_output(const std::string& s);
 
-// One session: dials the tail over mTLS (CN must equal stages[1].peer_id), then StageHead::generate.
+// One session: dials the tail over mTLS (its SPIFFE peer id must equal stages[1].peer_id), then StageHead::generate.
 // `compute` must hold exactly the plan's stage-0 layers. The plan must already be authorized.
 Result<StageGeneration> run_stage_head_session(const StageHeadOptions& o, const ExecutionPlan& plan,
                                                const NodeIdentity& identity, const Ed25519Verifier& verifier,

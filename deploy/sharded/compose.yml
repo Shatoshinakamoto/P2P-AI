@@ -117,6 +117,10 @@ services:
       - /secrets/node-b.key
       - --peer-id
       - node-b
+      # SECURITY: a head's certificate must carry spiffe://p2p-ai-shard.test/peer/<id> (TRUST_DOMAIN in
+      # shard_e2e.py); a certificate from the same CA in another trust domain is refused.
+      - --trust-domain
+      - p2p-ai-shard.test
       - --identity-seed
       - /secrets/node-b.seed
       - --trust
