@@ -30,6 +30,19 @@ services:
       timeout: 5s
       retries: 15
       start_period: 15s
+    # SECURITY: least privilege, the same settings as p2p-ollama (CIS Docker 5.3, 5.12, 5.25). The
+    # Docker default seccomp profile applies because no service sets seccomp=unconfined (CIS 5.21).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5): memory and process caps so a runaway
+    # model or a fork bomb cannot take the whole host. P2P_OLLAMA_MEM_GB must hold the model plus its
+    # context (llama3.2:1b needs about 3 GiB). No CPU cap by default: a fixed value above the host's CPU
+    # count makes Docker refuse to start the container. Add `cpus:` in an override file to cap it.
+    mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    memswap_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    pids_limit: 1024
     restart: unless-stopped
     networks: [direct_ollama]
     profiles: [direct-ollama]
@@ -65,6 +78,19 @@ services:
         condition: service_healthy
     volumes:
       - ollama_data:/root/.ollama
+    # SECURITY: least privilege, the same settings as p2p-ollama (CIS Docker 5.3, 5.12, 5.25). The
+    # Docker default seccomp profile applies because no service sets seccomp=unconfined (CIS 5.21).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5): memory and process caps so a runaway
+    # model or a fork bomb cannot take the whole host. P2P_OLLAMA_MEM_GB must hold the model plus its
+    # context (llama3.2:1b needs about 3 GiB). No CPU cap by default: a fixed value above the host's CPU
+    # count makes Docker refuse to start the container. Add `cpus:` in an override file to cap it.
+    mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    memswap_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    pids_limit: 1024
     networks: [direct_ollama, model_egress]
     profiles: [init]
 
@@ -87,6 +113,13 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5): memory and process caps so a runaway
+    # model or a fork bomb cannot take the whole host. P2P_OLLAMA_MEM_GB must hold the model plus its
+    # context (llama3.2:1b needs about 3 GiB). No CPU cap by default: a fixed value above the host's CPU
+    # count makes Docker refuse to start the container. Add `cpus:` in an override file to cap it.
+    mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    memswap_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    pids_limit: 1024
     restart: unless-stopped
     networks: [provider_backend]
     profiles: [p2p-node]
@@ -126,6 +159,13 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5): memory and process caps so a runaway
+    # model or a fork bomb cannot take the whole host. P2P_OLLAMA_MEM_GB must hold the model plus its
+    # context (llama3.2:1b needs about 3 GiB). No CPU cap by default: a fixed value above the host's CPU
+    # count makes Docker refuse to start the container. Add `cpus:` in an override file to cap it.
+    mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    memswap_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    pids_limit: 1024
     networks: [provider_backend, model_egress]
     profiles: [p2p-node]
 
@@ -225,6 +265,12 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). The gateway only proxies, so 512 MiB
+    # and 2 CPUs leave room for many streams; GATEWAY_MAX_BODY_BYTES (16 MiB) bounds each request.
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 256
     restart: unless-stopped
     # web_control: web and ingress reach the API. provider_control: nodes reach the node port.
     # gateway_bridge: Redis only (the name predates the removal of NodeBridge). No Ollama network.
@@ -254,6 +300,9 @@ services:
       P2P_NODE_OLLAMA_URL: http://p2p-ollama:11434
       P2P_NODE_MODELS: ${OLLAMA_MODEL:-llama3.2:1b}
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
+      # The node container is memory-limited below, so the entrypoint would report that small cgroup
+      # limit as the node's RAM. The model runs in p2p-ollama, so report its limit instead.
+      P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-${P2P_OLLAMA_MEM_GB:-8}}
     volumes:
       # SECURITY: only the gateway's PUBLIC key is shared, read-only. /data holds the node's own
       # identity key, created owner-only on first start.
@@ -263,6 +312,11 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). The node only relays to Ollama. No CPU
+    # cap here: with none, the node reports the host's CPU count, which is what p2p-ollama can use.
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
     restart: unless-stopped
     # provider_control reaches the gateway's node port; provider_backend reaches only its Ollama.
     networks: [provider_control, provider_backend]
@@ -284,6 +338,11 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28): a one-shot HTTP test client.
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
     restart: "no"
     networks: [web_control]
     profiles: [p2p-test]
@@ -346,6 +405,11 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5) for the Next.js server.
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 2
+    pids_limit: 512
     restart: unless-stopped
     networks: [web_control]
 
@@ -369,6 +433,11 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5): a fixed-upstream reverse proxy.
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 128
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/__ingress_health && wget -q -O /dev/null http://127.0.0.1:3000/__ingress_health"]
@@ -384,6 +453,16 @@ services:
       context: .
       dockerfile: distributed-ai-model-network/Dockerfile
     command: ["./test_runtime"]
+    # SECURITY: least privilege for the test container (CIS Docker 5.3, 5.25) and resource limits
+    # (CIS 5.10, 5.11, 5.28). The root filesystem stays writable because the tests may write
+    # scratch files next to the binary.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 2
+    pids_limit: 256
     restart: "no"
     networks: [web_control]
 
@@ -398,6 +477,20 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    # SECURITY: least privilege (CIS Docker 4.1, 5.3, 5.12, 5.25). Start directly as the image's
+    # unprivileged redis user, so the entrypoint needs no SETUID/SETGID/CHOWN to drop root itself.
+    # The image's /data is owned by redis, and a new named volume copies that owner.
+    user: redis
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). Redis holds only rate-limit and usage
+    # counters here.
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 128
     restart: unless-stopped
     networks: [gateway_bridge]
 
@@ -420,6 +513,12 @@ services:
       POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256"
       POSTGRES_HOST_AUTH_METHOD: scram-sha-256
     secrets: [postgres_password]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). The default shared_buffers (128 MB)
+    # and max_connections (100, one process each) fit; raise both together if a service needs more.
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 256
     volumes:
       # PostgreSQL 18 images keep data under /var/lib/postgresql/<major>/docker.
       - postgres_data:/var/lib/postgresql

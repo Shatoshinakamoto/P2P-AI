@@ -1,7 +1,7 @@
 // HTTP server: OpenAI + Ollama compatible agentic API, node enrollment, tiered routing, admin.
 // Trust boundaries: clients (API key), nodes (enrolled contributors), operator (admin key).
 // Controls: per-IP/per-key limits, quotas, body caps, SSRF checks, signed node requests, tool-call filtering,
-// no tool execution anywhere (CWE-78/94). See ../../SPEC.md.
+// no tool execution anywhere (CWE-78/94), trust-level routing (docs/public-network.md section 2). See ../../SPEC.md.
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
@@ -10,8 +10,9 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { Config, validateConfig } from "./config.js";
 import {
-  AuthFailTracker, ApiKey, Json, KeyStore, Node, RateLimiter, Registry, checkEndpoint, compressMessages, estimateTokens,
-  filterToolCalls, gzipBody, modelVramGb, safeEqual, signRequest, validateMessages, validateTools,
+  AuthFailTracker, ApiKey, Json, KeyStore, Node, RateLimiter, Registry, Trust, checkEndpoint, compressMessages, estimateTokens,
+  filterToolCalls, gzipBody, meetsTrust, modelVramGb, parseTrust, safeEqual, signRequest, stricterTrust, validateMessages,
+  validateTools,
 } from "./core.js";
 import { Metrics, classifyRoute } from "./metrics.js";
 
@@ -23,13 +24,15 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public code = "error", public retryAfter = 0) { super(message); }
 }
 
+/** trust: the level the request required. The job record never names the nodes that served it. */
 class Job {
   id = "job-" + randomBytes(8).toString("hex");
   state = "queued"; stage = "queued"; progress = 0; etaS = 0; tier = ""; bytesRaw = 0; bytesSent = 0;
-  constructor(public owner: string, public model: string) {}
+  constructor(public owner: string, public model: string, public trust: Trust) {}
   pub(): Json {
     return { id: this.id, state: this.state, stage: this.stage, progress: Math.round(this.progress * 1000) / 1000,
-      eta_s: Math.round(this.etaS * 100) / 100, tier: this.tier, model: this.model, bytes_raw: this.bytesRaw, bytes_sent: this.bytesSent };
+      eta_s: Math.round(this.etaS * 100) / 100, tier: this.tier, model: this.model, trust: this.trust,
+      bytes_raw: this.bytesRaw, bytes_sent: this.bytesSent };
   }
 }
 
@@ -120,13 +123,14 @@ export class Gateway {
   signingKey: Buffer; jobs = new Map<string, Job>(); keyInflight = new Map<string, number>(); globalInflight = 0;
   avgStageS = 2; started = Date.now(); server?: http.Server; timer?: NodeJS.Timeout; metrics = new Metrics();
   constructor(public cfg: Config) {
-    this.keys = new KeyStore(cfg.adminKey, cfg.defaultMonthlyTokens, cfg.stateFile);
+    this.keys = new KeyStore(cfg.adminKey, cfg.defaultMonthlyTokens, cfg.stateFile, cfg.defaultMinTrust);
     this.registry = new Registry(cfg.clusters, cfg.heartbeatTimeoutSec);
     this.ipLimit = new RateLimiter(cfg.ipRateRps, cfg.ipRateBurst);
     this.keyLimit = new RateLimiter(cfg.keyRateRps, cfg.keyRateBurst);
     this.fails = new AuthFailTracker(cfg.authFailLimit);
     this.signingKey = Buffer.from(cfg.signingKey || randomBytes(32).toString("hex"));
-    if (cfg.ollamaUrl) this.registry.register("local-ollama", "gpu", cfg.localVramGb, 0, 0, cfg.ollamaUrl, [], false, true);
+    // The operator's own GATEWAY_OLLAMA_URL node is the only node that starts at the private level.
+    if (cfg.ollamaUrl) this.registry.register("local-ollama", "gpu", cfg.localVramGb, 0, 0, cfg.ollamaUrl, [], false, true, "private");
   }
 
   async listen(port?: number, host?: string): Promise<number> {
@@ -311,10 +315,11 @@ export class Gateway {
     if (m === "POST" && p === "/v1/admin/keys") {
       this.auth(c, true); const b = await this.body(c);
       if ((b.monthly_token_cap != null && (!Number.isInteger(b.monthly_token_cap) || b.monthly_token_cap < 0)) || (b.rps != null && typeof b.rps !== "number")) throw new ApiError(400, "invalid cap or rps", "invalid_request");
-      try { const [k, secret] = this.keys.create(String(b.name ?? ""), b.role ?? "user", b.monthly_token_cap, b.rps);
+      try { const [k, secret] = this.keys.create(String(b.name ?? ""), b.role ?? "user", b.monthly_token_cap, b.rps, b.min_trust);
         return ok({ ...this.keys.publicKey(k), key: secret }, 201);
       } catch (e: any) { throw new ApiError(400, e.message, "invalid_request"); }
     }
+    if (m === "POST" && (mm = /^\/v1\/admin\/nodes\/([\w-]{1,64})\/trust$/.exec(p))) return this.setNodeTrust(c, mm[1]);
     if (m === "GET" && p === "/v1/admin/keys") { this.auth(c, true); return ok({ keys: [...this.keys.keys.values()].map((k) => this.keys.publicKey(k)) }); }
     if (m === "DELETE" && (mm = /^\/v1\/admin\/keys\/([\w-]+)$/.exec(p))) {
       this.auth(c, true);
@@ -323,8 +328,8 @@ export class Gateway {
     }
     if (m === "GET" && p === "/v1/admin/usage") { this.auth(c, true); return ok({ usage: [...this.keys.keys.keys()].map((k) => this.keys.report(k)) }); }
     if (m === "GET" && p === "/v1/usage") return ok(this.keys.report(this.auth(c).id));
-    if (m === "GET" && p === "/v1/models") { this.auth(c); return ok({ object: "list", data: this.allModels().map((id) => ({ id, object: "model", created: Math.floor(this.started / 1000), owned_by: "p2p-network" })) }); }
-    if (m === "GET" && p === "/api/tags") { this.auth(c); return ok({ models: this.allModels().map((n) => ({ name: n, model: n })) }); }
+    if (m === "GET" && p === "/v1/models") { const k = this.auth(c); return ok({ object: "list", data: this.allModels(k.minTrust).map((id) => ({ id, object: "model", created: Math.floor(this.started / 1000), owned_by: "p2p-network" })) }); }
+    if (m === "GET" && p === "/api/tags") { const k = this.auth(c); return ok({ models: this.allModels(k.minTrust).map((n) => ({ name: n, model: n })) }); }
     if (m === "GET" && p === "/api/version") { this.auth(c); return ok({ version: "0.5.0-p2p-gateway-" + VERSION }); }
     if (m === "GET" && (mm = /^\/v1\/jobs\/([\w-]+)$/.exec(p))) {
       const k = this.auth(c); const j = this.jobs.get(mm[1]);
@@ -339,18 +344,37 @@ export class Gateway {
     throw new ApiError(404, "not found", "not_found");
   }
 
-  private allModels(): string[] {
+  /** Models on online nodes this key may use: a key never sees models that only lower-trust nodes serve. */
+  private allModels(minTrust: Trust): string[] {
     const s = new Set<string>();
-    for (const n of this.registry.nodes.values()) if (this.registry.online(n)) n.models.forEach((x) => s.add(x));
+    for (const n of this.registry.nodes.values()) if (this.registry.online(n) && meetsTrust(n.trust, minTrust)) n.models.forEach((x) => s.add(x));
     return [...s].sort();
+  }
+
+  /**
+   * POST /v1/admin/nodes/{id}/trust {trust}: an admin sets one node's level (raise a known contributor, or lower a
+   * node). Caller must hold the admin key. Security: the only way to raise a level (docs/public-network.md 2.2);
+   * allow-listed value (CWE-20); the change applies to the next routing decision. Re-registration resets the level.
+   */
+  private async setNodeTrust(c: Ctx, id: string): Promise<void> {
+    this.auth(c, true); const b = await this.body(c);
+    const t = parseTrust(b.trust);
+    if (!t) throw new ApiError(400, "trust must be private, trusted or public", "invalid_request");
+    const n = this.registry.nodes.get(id);
+    if (!n) throw new ApiError(404, "node not found", "not_found");
+    const from = n.trust; n.trust = t;
+    // SECURITY: privilege change audit record (NIST AU-2, AU-3); the id and name are gateway-validated, no request text.
+    console.log(`node trust changed: node_id=${n.id} name=${JSON.stringify(n.name)} from=${from} to=${t}`);
+    this.send(c.res, 200, { id: n.id, name: n.name, trust: n.trust });
   }
 
   status(): Json {
     const r = this.registry; const c = this.cfg;
     return {
-      gateway: { version: VERSION, routing_mode: c.routingMode, uptime_s: Math.floor((Date.now() - this.started) / 1000) },
+      gateway: { version: VERSION, routing_mode: c.routingMode, uptime_s: Math.floor((Date.now() - this.started) / 1000),
+        node_trust: c.nodeTrust, default_min_trust: c.defaultMinTrust },
       clusters: r.tiersStatus(), distributed: r.distributedStatus(),
-      nodes: [...r.nodes.values()].map((n) => ({ id: n.id, name: n.name, kind: n.kind, cluster: n.cluster, vram_gb: n.vramGb,
+      nodes: [...r.nodes.values()].map((n) => ({ id: n.id, name: n.name, kind: n.kind, cluster: n.cluster, trust: n.trust, vram_gb: n.vramGb,
         online: r.online(n), inflight: n.inflight, last_seen_s: Math.round((r.clock() - n.lastSeen) * 10) / 10, models: n.models })),
       limits: { max_body_bytes: c.maxBodyBytes, key_rate_rps: c.keyRateRps, ip_rate_rps: c.ipRateRps,
         default_monthly_tokens: c.defaultMonthlyTokens, max_concurrent_per_key: c.maxConcurrentPerKey },
@@ -375,17 +399,23 @@ export class Gateway {
     if (!Array.isArray(models) || models.length > 256 || !models.every((m: any) => typeof m === "string" && m.length < 200)) throw new ApiError(400, "invalid models", "invalid_request");
     const err = typeof b.endpoint === "string" ? checkEndpoint(b.endpoint, this.cfg.allowPrivateNodes) : "endpoint required";
     if (err) throw new ApiError(400, err, "invalid_request");
-    const [n, token] = this.registry.register(name, kind, vram, ram, cores, b.endpoint.replace(/\/+$/, ""), models, !!b.accepts_gzip);
+    // SECURITY: the level comes from GATEWAY_NODE_TRUST; any trust value in the body is ignored (CWE-807, CWE-639).
+    const [n, token] = this.registry.register(name, kind, vram, ram, cores, b.endpoint.replace(/\/+$/, ""), models, !!b.accepts_gzip, false, this.cfg.nodeTrust);
     this.send(c.res, 201, { node_id: n.id, node_token: token, cluster: n.cluster, heartbeat_interval_sec: Math.max(1, Math.floor(this.cfg.heartbeatTimeoutSec / 3)) });
   }
 
   // ---------------------------------------------------------------- routing
-  plan(c: Canon, mode: string, clusterHdr: string): [Node[], Node[]] {
+  /**
+   * Picks the final nodes (in failover order) and the lower-tier draft nodes for one request.
+   * Security: every node returned, finals, drafts and every failover target, is at or above `trust`, so no stage
+   * of the request reaches a lower-trust node (docs/public-network.md 2.4, NIST AC-4).
+   */
+  plan(c: Canon, mode: string, clusterHdr: string, trust: Trust): [Node[], Node[]] {
     const need = modelVramGb(c.model, this.cfg.modelVramGb); const reg = this.registry;
-    const cands = reg.candidates(c.model, need);
+    const cands = reg.candidates(c.model, need, trust);
     let useDist = clusterHdr === "distributed" || this.cfg.distributedModels.includes(c.model);
-    if (!useDist && !cands.length && reg.distributed(c.model).length) useDist = true;
-    if (useDist) return [reg.distributed(c.model), []];
+    if (!useDist && !cands.length && reg.distributed(c.model, trust).length) useDist = true;
+    if (useDist) return [reg.distributed(c.model, trust), []];
     const pre: Node[] = []; let finals = cands;
     if (mode === "tiered" && cands.length) {
       const order = new Map(reg.tierNames.map((n, i) => [n, i]));
@@ -492,9 +522,18 @@ export class Gateway {
     if (key.role !== "admin" && (this.keyInflight.get(key.id) ?? 0) >= this.cfg.maxConcurrentPerKey) throw new ApiError(429, "too many concurrent requests", "concurrency_limit", 1);
     let mode = String(c.req.headers["x-p2p-mode"] ?? this.cfg.routingMode);
     if (mode !== "climb" && mode !== "tiered") mode = this.cfg.routingMode;
-    const [finals, pre] = this.plan(canon, mode, String(c.req.headers["x-p2p-cluster"] ?? ""));
-    if (!finals.length) throw new ApiError(503, "no capacity for this model", "no_capacity", 2);
-    const job = new Job(key.id, canon.model); this.jobs.set(job.id, job);
+    const trust = this.requiredTrust(c, key);
+    const cluster = String(c.req.headers["x-p2p-cluster"] ?? "");
+    const [finals, pre] = this.plan(canon, mode, cluster, trust);
+    if (!finals.length) {
+      // SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The planner is asked again
+      // without the filter only to pick the error code; that answer is never used for routing.
+      if (trust !== "public" && this.plan(canon, mode, cluster, "public")[0].length) {
+        throw new ApiError(503, "no node at the required trust level is available", "no_eligible_node", 2);
+      }
+      throw new ApiError(503, "no capacity for this model", "no_capacity", 2);
+    }
+    const job = new Job(key.id, canon.model, trust); this.jobs.set(job.id, job);
     while (this.jobs.size > 500) this.jobs.delete(this.jobs.keys().next().value as string);
     this.globalInflight++; this.keyInflight.set(key.id, (this.keyInflight.get(key.id) ?? 0) + 1);
     const ac = new AbortController();
@@ -536,6 +575,19 @@ export class Gateway {
       this.globalInflight--; this.keyInflight.set(key.id, (this.keyInflight.get(key.id) ?? 1) - 1);
       this.keys.record(key.id, pt, ct);
     }
+  }
+
+  /**
+   * The level this request needs: the key's min_trust, raised (never lowered) by an `X-P2P-Trust` header.
+   * Security: allow-listed header (CWE-20); an unknown value is a 400 rather than silently ignored, so a client
+   * that asked for `private` with a typo does not get `trusted` routing it did not intend.
+   */
+  private requiredTrust(c: Ctx, key: ApiKey): Trust {
+    const raw = c.req.headers["x-p2p-trust"];
+    if (raw === undefined || raw === "") return key.minTrust;
+    const t = parseTrust(raw);
+    if (!t) throw new ApiError(400, "X-P2P-Trust must be private, trusted or public", "invalid_request");
+    return stricterTrust(key.minTrust, t);
   }
 
   private formatFull(c: Ctx, canon: Canon, job: Job, text: string, calls: Json[], r: Json, tp: number, tc: number): void {

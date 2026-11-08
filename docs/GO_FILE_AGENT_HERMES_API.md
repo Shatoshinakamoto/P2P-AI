@@ -318,11 +318,12 @@ Already specified:
 Implemented in the Go gateway (2026-11-08, [features/upload-sessions.md](features/upload-sessions.md)):
 - Resumable upload sessions (`/v1/uploads`) with per-part and whole-file SHA-256, per-key and global quotas, a file-type allow-list checked by content sniffing, quarantine with optional clamd scanning, and `GET/HEAD /v1/files/{id}/content` with Range and ETag. Owner = API key; filesystem blobs on one replica.
 - Artifact registry (`/v1/artifacts`, `GET /v1/jobs/{id}/files`) and ZIP exports (`POST /v1/exports`) with a `SHA256SUMS` manifest and export expiry ([features/artifacts-and-exports.md](features/artifacts-and-exports.md)).
+- Projects with owner/editor/viewer roles, versioned workspace manifests with `base_version` commits, snapshots, restore, project ZIP export and session records (section 7 routes, plus `DELETE /v1/projects/{id}/snapshots/{id}`; [features/projects-and-workspaces.md](features/projects-and-workspaces.md)). Records are immutable and owned by the project; storage is per replica.
 
 Still required (order and decisions: [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md)):
-- Project-level ACLs and durable shared blob storage for several replicas.
-- Artifacts produced by jobs (node result path), share links, project ZIP export.
-- Project/session/workspace lifecycle, snapshots/deltas and failover.
+- Durable shared blob storage for several replicas.
+- Artifacts produced by jobs (node result path), share links.
+- Workspace deltas from nodes, session history, node affinity and failover.
 - Safe archive inspection/extraction and filesystem sandbox.
 - Durable agent run lifecycle, approvals and event replay.
 - Node.js MCP host, fixed tools and remote gateway MCP endpoint.

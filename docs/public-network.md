@@ -1,7 +1,8 @@
 # Public Network Design: Trust Levels, Bad Output, Fake Identities, Reputation and Quotas
 
 Status: **design, accepted for implementation** (2026-11-08). Nothing on this page is built yet unless a line says
-so. It covers [MASTER-TODO.md](MASTER-TODO.md) section 12 and roadmap milestone M8
+so. Built so far: trust levels (section 2) in the TypeScript and Rust gateways, 2026-11-08; see
+[features/gateway-trust-levels.md](features/gateway-trust-levels.md). It covers [MASTER-TODO.md](MASTER-TODO.md) section 12 and roadmap milestone M8
 ([../distributed-ai-model-network/docs/ROADMAP.md](../distributed-ai-model-network/docs/ROADMAP.md)). The policies that
 go with it are in [policies/](policies/README.md).
 
@@ -53,12 +54,15 @@ not rest on a value the untrusted party controls, CWE-807, CWE-639).
 |---|---|
 | The static local node from `GATEWAY_OLLAMA_URL` | `private` |
 | A node that enrolls with the enrollment token (HTTP `POST /v1/nodes/register` or the node port) | `GATEWAY_NODE_TRUST`, default `trusted` |
-| A node approved by an admin (`POST /v1/admin/nodes/approve`) | the `trust` field of the approval, else `GATEWAY_NODE_TRUST` |
+| A node an admin set with `POST /v1/admin/nodes/{id}/trust` (HTTP-registered nodes; built in TypeScript and Rust) | the `trust` field; a re-registration resets it to `GATEWAY_NODE_TRUST` |
+| A node approved by an admin (`POST /v1/admin/nodes/approve`, Go node port) | the `trust` field of the approval, else `GATEWAY_NODE_TRUST` |
 | A node in quarantine (section 4) | none: it gets no traffic until an admin clears it |
 
 The default `trusted` keeps today's behaviour: an operator who hands out the enrollment token is already vouching for
 those nodes. An operator who opens the network to strangers sets `GATEWAY_NODE_TRUST=public` and promotes known
-contributors one by one through approval. Levels can be lowered automatically (quarantine) but only raised by an admin.
+contributors one by one (approval, or the admin call above). Levels can be lowered automatically (quarantine) but only
+raised by an admin. `GATEWAY_NODE_TRUST=private` is refused at start-up: everyone with the shared enrollment token
+would get it.
 
 ### 2.3 How a request gets its required level
 
@@ -85,7 +89,7 @@ warning" rule from the threat model: the web app shows the warning when a user a
 
 | Part | Change |
 |---|---|
-| Gateways (Go first, then Python, TypeScript, Rust) | `Node.trust`; `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST`; key field `min_trust` (state file and Redis); header `X-P2P-Trust`; filter in routing; error `no_eligible_node`; `trust` in approvals and in `GET /v1/status` |
+| Gateways | `Node.trust`; `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST`; key field `min_trust` (state file and Redis); header `X-P2P-Trust`; filter in routing; error `no_eligible_node`; `POST /v1/admin/nodes/{id}/trust`; `trust` in approvals and in `GET /v1/status`. **Built in TypeScript and Rust (2026-11-08); Go (with approvals and Redis) and Python next**, after the open routing pull requests #45, #47 and #49 |
 | Plan signing | a signed plan names only peers whose level meets the plan's required level; the level is written into the plan |
 | Web app | "sensitive" switch per conversation; warning before a public-level key is issued |
 | Nodes | nothing: nodes cannot influence their level |
@@ -203,7 +207,10 @@ This design does not make the network "compliant" with any standard; that needs 
 export GATEWAY_NODE_TRUST=public
 export GATEWAY_DEFAULT_MIN_TRUST=trusted
 
-# Promote a known contributor's node after they accepted the contributor terms.
+# Promote a known contributor's node after they accepted the contributor terms (TypeScript and Rust today).
+curl -H "Authorization: Bearer $ADMIN_KEY" -d '{"trust":"trusted"}' \
+  https://gateway.example/v1/admin/nodes/<node id>/trust
+# Go gateway node port, once built there: the approval carries the level.
 curl -H "Authorization: Bearer $ADMIN_KEY" -d '{"peer_id":"<peer id>","trust":"trusted"}' \
   https://gateway.example/v1/admin/nodes/approve
 
@@ -234,5 +241,5 @@ None. Every piece uses what the gateways already have (key store, registry, appr
 | Symptom | Cause | Fix |
 |---|---|---|
 | 503 `no_eligible_node` | no online node at the required level | add or approve a node at that level, or (if acceptable) create a key with a lower `min_trust` |
-| A contributor's node gets no traffic | it is `public` and keys are `trusted`, or it is quarantined | check `GET /v1/status`; approve it as `trusted` or clear the quarantine |
+| A contributor's node gets no traffic | it is `public` and keys are `trusted`, or it is quarantined | check `GET /v1/status`; raise it to `trusted` (`POST /v1/admin/nodes/{id}/trust` or an approval) or clear the quarantine |
 | `X-P2P-Trust: public` has no effect | the key's `min_trust` is higher | expected: the header can only raise the requirement |

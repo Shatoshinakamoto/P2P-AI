@@ -126,7 +126,7 @@ func (g *Gateway) uploadFile(w http.ResponseWriter, r *http.Request, ip string) 
 			return newErr(415, "file type not allowed", "unsupported_media_type")
 		}
 		// SECURITY: simple uploads count against the same per-key storage quota (CWE-770).
-		if g.AttachmentStore.UsedBytes(k.ID)+int64(len(data)) > g.Cfg.UploadOwnerQuotaBytes {
+		if g.ownerUsedBytes(k.ID)+int64(len(data)) > g.Cfg.UploadOwnerQuotaBytes {
 			e := newErr(429, "upload quota exceeded", "quota_exceeded")
 			e.retry = 60
 			return e
@@ -186,13 +186,14 @@ func (g *Gateway) downloadFile(w http.ResponseWriter, r *http.Request, ip string
 	if e != nil {
 		return e
 	}
-	return g.serveAttachment(w, r, k, id, false)
+	return g.serveAttachment(w, r, k.ID, id, false)
 }
 
-// serveAttachment streams the caller's file id. artifactOnly restricts it to artifacts
-// (job outputs and exports), for the /v1/artifacts routes.
-func (g *Gateway) serveAttachment(w http.ResponseWriter, r *http.Request, k *APIKey, id string, artifactOnly bool) *apiErr {
-	path, rec, err := g.AttachmentStore.ContentPath(k.ID, id)
+// serveAttachment streams file id of owner (an API key id, or a project's record owner after
+// the caller's project role was checked). artifactOnly restricts it to artifacts (job
+// outputs and exports), for the /v1/artifacts routes.
+func (g *Gateway) serveAttachment(w http.ResponseWriter, r *http.Request, owner, id string, artifactOnly bool) *apiErr {
+	path, rec, err := g.AttachmentStore.ContentPath(owner, id)
 	if rec != nil && artifactOnly && !rec.isArtifact() {
 		return newErr(404, "artifact not found", "not_found")
 	}

@@ -3,6 +3,8 @@
 
 use std::collections::HashMap;
 
+use crate::core::Trust;
+
 /// One routing tier.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cluster {
@@ -44,6 +46,10 @@ pub struct Config {
     pub context_budget_tokens: usize,
     pub allow_private_nodes: bool,
     pub model_vram_gb: HashMap<String, f64>,
+    /// GATEWAY_NODE_TRUST: level of every node that enrolls with the shared token (trusted or public, never private).
+    pub node_trust: Trust,
+    /// GATEWAY_DEFAULT_MIN_TRUST: lowest node level a key may use when its admin did not set `min_trust`.
+    pub default_min_trust: Trust,
 }
 
 impl Default for Config {
@@ -92,6 +98,8 @@ impl Default for Config {
             context_budget_tokens: 32768,
             allow_private_nodes: true,
             model_vram_gb: HashMap::new(),
+            node_trust: Trust::Trusted,
+            default_min_trust: Trust::Trusted,
         }
     }
 }
@@ -225,6 +233,11 @@ impl Config {
             g("ALLOW_INSECURE_HTTP", "false").to_lowercase().as_str(),
             "1" | "true" | "yes" | "on"
         );
+        // SECURITY: allow-listed levels; an unknown value stops start-up instead of guessing (fail closed, CWE-20).
+        c.node_trust = Trust::parse(&g("NODE_TRUST", "trusted"))
+            .ok_or("GATEWAY_NODE_TRUST must be trusted or public")?;
+        c.default_min_trust = Trust::parse(&g("DEFAULT_MIN_TRUST", "trusted"))
+            .ok_or("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public")?;
         c.validate()?;
         Ok(c)
     }
@@ -259,6 +272,11 @@ impl Config {
         }
         if self.routing_mode != "climb" && self.routing_mode != "tiered" {
             return Err("GATEWAY_ROUTING_MODE must be climb or tiered".into());
+        }
+        // SECURITY: anyone holding the shared enrollment token would get this level, so it can never be private; an
+        // admin raises single nodes instead (docs/public-network.md 2.2, CWE-807, NIST AC-6).
+        if self.node_trust == Trust::Private {
+            return Err("GATEWAY_NODE_TRUST must be trusted or public".into());
         }
         if self.clusters.is_empty() || self.clusters.len() > 16 {
             return Err("cluster count must be 1..16".into());
