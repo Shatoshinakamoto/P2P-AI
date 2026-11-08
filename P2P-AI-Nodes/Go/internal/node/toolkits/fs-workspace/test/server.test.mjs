@@ -19,6 +19,7 @@ let root;
 before(async () => {
   root = await mkdtemp(join(tmpdir(), "fsws-srv-"));
   await mkdir(join(root, "ws1"));
+  await mkdir(join(root, ".hidden")); // a private folder of the node: never a workspace
   await writeFile(join(root, "ws1", "a.txt"), "alpha\n");
   await symlink(join(root, "ws1"), join(root, "ws-link"));
 });
@@ -27,12 +28,12 @@ after(async () => {
 });
 
 /** start runs the server with the supervisor's flags and returns a small client. */
-function start(extra = []) {
+function start(extra = [], maxOut = "1048576") {
   const p = spawn(process.execPath, [
     "--permission", `--allow-fs-read=${kit}`, `--allow-fs-read=${root}`, `--allow-fs-write=${root}`,
     "--disallow-code-generation-from-strings", "--disable-proto=throw", join(kit, "server.mjs"),
     "--root", root, "--max-file-bytes", "1048576", "--max-workspace-bytes", "8388608", "--max-entries", "100",
-    "--max-output-bytes", "1048576", ...extra,
+    "--max-output-bytes", maxOut, ...extra,
   ], { stdio: ["pipe", "pipe", "pipe"], env: {} });
   let buf = "";
   const waiters = new Map();
@@ -132,6 +133,17 @@ test("an oversized message line ends the process", async () => {
   await c.req("initialize", { protocolVersion: "2025-06-18", capabilities: {} });
   c.raw("x".repeat(9 * 1024 * 1024));
   assert.equal(await c.exited, 3);
+});
+
+test("a result over --max-output-bytes becomes an error", async () => {
+  await writeFile(join(root, "ws1", "big.txt"), "y".repeat(4096));
+  const c = start([], "2048");
+  await c.req("initialize", { protocolVersion: "2025-06-18", capabilities: {} });
+  const r = await c.req("tools/call", { name: "read_file", arguments: { path: "big.txt" }, _meta: meta("ws1") });
+  assert.equal(r.result.isError, true);
+  assert.equal(r.result.structuredContent.error.code, "resource_exhausted");
+  c.end();
+  await c.exited;
 });
 
 test("a bad command line exits with code 2", async () => {

@@ -94,10 +94,7 @@ func (n *Node) runWorkspaceTool(body map[string]any) (map[string]any, error) {
 			return nil, failSync("invalid_argument", "invalid path in argument "+key)
 		}
 	}
-	timeout := time.Duration(h.cfg.CallTimeoutS) * time.Second
-	if ms := intField(body, "timeout_ms", 0); ms > 0 {
-		timeout = min(timeout, max(minToolTimeout, time.Duration(ms)*time.Millisecond))
-	}
+	timeout := toolTimeout(h.cfg.CallTimeoutS, intField(body, "timeout_ms", 0))
 	// SECURITY: lstat, so a link standing in for a workspace is refused (CWE-59).
 	st, err := os.Lstat(filepath.Join(n.Workspaces.rootPath, wsID))
 	if err != nil || !st.IsDir() {
@@ -141,6 +138,16 @@ func (n *Node) runWorkspaceTool(body map[string]any) (map[string]any, error) {
 		out["text"] = res.Text
 	}
 	return out, nil
+}
+
+// toolTimeout is the deadline of one call: the command's timeout_ms when given, at least
+// one second, and never more than call_timeout_s (CWE-400).
+func toolTimeout(callTimeoutS, timeoutMS int) time.Duration {
+	limit := time.Duration(callTimeoutS) * time.Second
+	if timeoutMS <= 0 {
+		return limit
+	}
+	return min(limit, max(minToolTimeout, time.Duration(timeoutMS)*time.Millisecond))
 }
 
 // validToolPath reports whether p is an acceptable path argument: "" when rootOK, otherwise

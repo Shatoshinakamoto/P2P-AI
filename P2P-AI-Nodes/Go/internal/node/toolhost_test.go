@@ -116,7 +116,7 @@ process.stdin.on("data", (d) => {
 });
 function handle(m) {
   if (m.method === undefined) { if (m.id === "ask-1") asked = m; return; }
-  if (m.method === "initialize") return send({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "fake-kit", version: "9.9.9" } } });
+  if (m.method === "initialize") return send({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: "__PROTO__", capabilities: { tools: {} }, serverInfo: { name: "fake-kit", version: "9.9.9" } } });
   if (m.method === "ping") return send({ jsonrpc: "2.0", id: m.id, result: {} });
   if (m.method === "tools/list") return send({ jsonrpc: "2.0", id: m.id, result: { tools: TOOLS } });
   if (m.method === "notifications/cancelled") { cancelled.push(m.params.requestId); return; }
@@ -134,12 +134,13 @@ function handle(m) {
     case "net": { const s = net.connect(a.port, "127.0.0.1"); s.on("connect", () => { s.destroy(); res(m.id, { connected: true }); }); s.on("error", (e) => res(m.id, { error: e.code })); return; }
     case "rpcerr": return send({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "bad" } });
     case "text": return send({ jsonrpc: "2.0", id: m.id, result: { content: [{ type: "text", text: "a" }, { type: "text", text: "b" }] } });
+    case "many": return send({ jsonrpc: "2.0", id: m.id, result: { content: Array.from({ length: 17 }, () => ({ type: "text", text: "x" })) } });
     case "stderr": process.stderr.write("line\u0007with\u001bcontrol\n".repeat(30)); return res(m.id, {});
   }
 }
 `
 
-var fakeToolNames = []string{"ask", "big", "crash", "echo", "env", "image", "net", "readfile", "rpcerr", "sleep", "stderr", "text"}
+var fakeToolNames = []string{"ask", "big", "crash", "echo", "env", "image", "many", "net", "readfile", "rpcerr", "sleep", "stderr", "text"}
 
 // fakeKit builds the fake toolkit; manifest "" pins its real digest.
 func fakeKit(t *testing.T, manifest, server string) *toolkit {
@@ -160,6 +161,7 @@ func fakeKit(t *testing.T, manifest, server string) *toolkit {
 	}
 	list, _ := json.Marshal(tools)
 	js := strings.Replace(fakeKitJS, "__TOOLS__", string(list), 1)
+	js = strings.Replace(js, "__PROTO__", "2025-06-18", 1)
 	return &toolkit{Name: "fake", Version: "9.9.9", ServerName: server, Entry: "fake.mjs",
 		Files: map[string][]byte{"fake.mjs": []byte(js)}, Manifest: manifest, Tools: specs}
 }
@@ -209,8 +211,12 @@ func TestToolHostNodeChecks(t *testing.T) {
 		"veryold":   script("veryold", "echo v20.11.1", 0o755),
 		"directory": dir,
 	} {
-		if _, err := NewToolHost(toolCfg(p), wm, fsWorkspaceKit()); err == nil {
+		_, err := NewToolHost(toolCfg(p), wm, fsWorkspaceKit())
+		if err == nil {
 			t.Fatalf("%s node binary accepted", name)
+		}
+		if strings.HasSuffix(name, "old") && !strings.Contains(err.Error(), "needs Node.js 22.13") {
+			t.Fatalf("%s: %v", name, err)
 		}
 	}
 	if _, err := NewToolHost(MCPHostConfig{NodePath: "/x", CallTimeoutS: 1, MaxConcurrent: 1, MaxOutputBytes: 1 << 16, NetworkIsolation: "required"}, nil, fsWorkspaceKit()); err == nil {
@@ -238,8 +244,14 @@ func TestToolHostHandshakeChecks(t *testing.T) {
 		t.Fatal(err)
 	}
 	owm, _ := NewWorkspaceManager(odd, DefaultWorkspaceLimits())
-	if _, err := NewToolHost(toolCfg(bin), owm, fsWorkspaceKit()); err == nil {
-		t.Fatal("workspace root with a comma accepted")
+	if _, err := NewToolHost(toolCfg(bin), owm, fsWorkspaceKit()); err == nil || !strings.Contains(err.Error(), "must not contain") {
+		t.Fatalf("workspace root with a comma: %v", err)
+	}
+	// An MCP version the node does not speak is refused.
+	old := fakeKit(t, "", "fake-kit")
+	old.Files["fake.mjs"] = []byte(strings.Replace(string(old.Files["fake.mjs"]), `"2025-06-18"`, `"2024-11-05"`, 1))
+	if _, err := NewToolHost(toolCfg(bin), wm, old); err == nil || !strings.Contains(err.Error(), "MCP version") {
+		t.Fatalf("old protocol: %v", err)
 	}
 }
 
@@ -326,6 +338,17 @@ func TestToolHostSupervision(t *testing.T) {
 	}
 	if r, err = call(t, h, "text", nil, 5*time.Second); err != nil || r.Text != "ab" || r.Structured != nil {
 		t.Fatalf("text content: %v %v", r, err)
+	}
+	if _, err = call(t, h, "many", nil, 5*time.Second); codeOf(err) != "internal" {
+		t.Fatalf("17 content blocks: %v", err)
+	}
+	// The toolkit's files cannot be changed by anyone but the owner, and not even by it.
+	if runtime.GOOS != "windows" {
+		st, _ := os.Stat(kitDir)
+		fst, _ := os.Stat(filepath.Join(kitDir, "fake.mjs"))
+		if st.Mode().Perm() != 0o700 || fst.Mode().Perm() != 0o400 {
+			t.Fatalf("toolkit folder %v, file %v", st.Mode(), fst.Mode())
+		}
 	}
 	if _, err = call(t, h, "stderr", nil, 5*time.Second); err != nil {
 		t.Fatalf("stderr flood: %v", err)
@@ -565,6 +588,18 @@ func TestWorkspaceToolReadOnlyAndPolicy(t *testing.T) {
 	gw2, n2, _ := setupTools(t, "PRIVATE", nil)
 	if res = run(t, gw2, n2, "p1", "workspace_tool", toolBody("ws1", "list_files", map[string]any{})); syncErrCode(res) != "permission_denied" {
 		t.Fatalf("policy: %v", res)
+	}
+	// A toolkit that is down is not advertised.
+	n.Tools.setState("failed")
+	if f := n.workspaceCaps()["features"].([]string); f[len(f)-1] == workspaceToolsFeature {
+		t.Fatalf("advertised while down: %v", f)
+	}
+	n.Tools.setState("ready")
+	// The command's deadline: at least 1 s, at most call_timeout_s.
+	for _, c := range [][3]int{{30, 0, 30000}, {30, 50, 1000}, {30, 5000, 5000}, {30, 999999, 30000}, {2, -1, 2000}} {
+		if got := toolTimeout(c[0], c[1]); got != time.Duration(c[2])*time.Millisecond {
+			t.Fatalf("toolTimeout(%d, %d) = %v", c[0], c[1], got)
+		}
 	}
 	// With the host off, the command is refused and nothing is advertised.
 	gw3, n3, _ := setupSync(t, "")
