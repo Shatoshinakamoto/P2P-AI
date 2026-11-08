@@ -1,5 +1,7 @@
 "use client";
 // Projects: shared instructions/model/temperature for a group of chats (like ChatGPT/Claude Projects).
+// The same project can be used from the OpenAI- and Ollama-compatible APIs with the X-P2P-Project header (R-030,
+// docs/features/project-instructions.md); each card shows the id to use.
 import { useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
@@ -57,10 +59,11 @@ export default function ProjectsPage() {
       <div className="grid gap-3 sm:grid-cols-2">
         {(projects.data?.projects ?? []).map((p) => (
           <Card key={p.id} title={p.name} right={<span className="text-xs text-slate-500">{p.chats} chats</span>}>
-            <p className="mb-3 text-sm text-slate-400">{p.description || "No description"}</p>
+            <p className="mb-2 text-sm text-slate-400">{p.description || "No description"}</p>
+            <p className="mb-3 text-xs text-slate-500">API header: <code data-testid="project-header" className="select-all break-all text-slate-300">X-P2P-Project: {p.id}</code></p>
             <div className="flex gap-2">
               <Button variant="ghost" onClick={() => edit(p)}>Settings</Button>
-              <Button variant="ghost" onClick={() => router.push("/app")}>Open chat</Button>
+              <Button variant="ghost" onClick={() => router.push(`/app?project=${encodeURIComponent(p.id)}`)}>Open chat</Button>
               <Button variant="danger" onClick={async () => { if (confirm(`Delete project "${p.name}"? Its chats are kept.`)) { await api(`/api/projects/${p.id}`, { method: "DELETE" }); await projects.reload(); } }}>Delete</Button>
             </div>
           </Card>

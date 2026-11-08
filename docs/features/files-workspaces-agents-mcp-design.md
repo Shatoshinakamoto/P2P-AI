@@ -112,12 +112,13 @@ never exposed to MCP clients directly.
 |---|---|---|
 | A | Upload sessions, quotas, part and file digests, type allow-list, quarantine with optional clamd, Range/HEAD/ETag downloads | done, PR #48 ([upload-sessions.md](upload-sessions.md)) |
 | B | Artifact registry, job artifact listing, ZIP export with checksum manifest, export expiry ([artifacts-and-exports.md](artifacts-and-exports.md)) | done, PR #57 (web download button moved after per-user web keys) |
-| C | Projects, manifests, snapshots, restore, project ACLs, project export, session records ([projects-and-workspaces.md](projects-and-workspaces.md)) | done |
+| C | Projects, manifests, snapshots, restore, project ACLs, project export, session records ([projects-and-workspaces.md](projects-and-workspaces.md)) | done, PR #67 |
 | D | Signed workspace and archive commands to the Go node; deltas committed with version checks | after C |
 | E | Durable agent runs, events with replay, cancellation, approvals | after D |
 | F | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit | after D |
 | G | Remote MCP endpoint on the gateway for Hermes | after E and F |
-| H | Text extraction, search, retention and deletion jobs | after C |
+| H1 | Retention of uploads and job outputs, operator view and purge of a key's data, orphaned projects, ownership transfer ([retention-and-data-deletion.md](retention-and-data-deletion.md)) | done (gateway) |
+| H2 | Text extraction and search, on the node next to the MCP host | with F |
 
 Each slice is a separate pull request with unit tests for the hostile cases and a Docker run on the maintainer's PC
 where it touches the node or Compose.
@@ -136,7 +137,7 @@ Following these controls does not by itself make the system compliant with any s
 
 ## 5. Open questions
 
-- Retention defaults and who pays for storage ([platform-roadmap.md](../platform-roadmap.md) section 10) are not decided; slice H will make
-  retention configurable with a conservative default.
+- Retention defaults and who pays for storage ([platform-roadmap.md](../platform-roadmap.md) section 10) are not decided. Slice H1 made
+  retention configurable and left it off by default, so an operator sets it from their published policy.
 - Encryption at rest for blobs is left to the volume (disk encryption) for now; per-blob keys separate from node
   identity keys are a later option.

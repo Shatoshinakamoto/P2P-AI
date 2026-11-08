@@ -29,6 +29,34 @@
 - **Why it is secure now:** the resource owner's limit is enforced where the resource is (NIST SP 800-53 SC-6, SC-5; OWASP API4:2023 unrestricted resource consumption), fails closed on bad input, and does not depend on the backend honouring the option.
 - **Verification:** shared `max_tokens` vectors and config tests in all five languages, plus an integration test per language against a mock Ollama that ignores `num_predict` (the job completes with exactly the cap; a `-1` job never reaches Ollama; a job without `max_tokens` sends 4096). Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
 
+## 2026-11-08 — Web app: owner-checked project selection on the APIs; public support page without live data
+- **Type:** hardening (plus one data-loss fix)
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through a user-controlled key), CWE-204 (response discrepancy), CWE-20, CWE-200, CWE-79, CWE-338. No CVE.
+- **Severity:** not scored (new features designed with these controls; the project-delete bug lost the user's own data only).
+- **Affected:** `p2p-ai-model-network/web`: `src/lib/projects.ts`, the compatible-API routes, `src/app/api/projects/[id]/route.ts`, `src/lib/onboarding.ts`, `src/app/api/onboarding/route.ts`, `src/app/support/page.tsx`, `src/lib/config.ts`, `src/lib/compat.ts`.
+- **What changed:** API clients can name a project (`X-P2P-Project` or `p2p_project`). The id must be a UUID and the project must belong to the caller; another user's project answers exactly like an unknown id (404, same body), so ids cannot be probed. `GET /api/onboarding` returns only booleans for the caller's own rows. The public `/support` page shows only the cluster catalog and fixed text: no counts, peers, addresses or users. Its optional `SUPPORT_CONTACT` link is limited to `https:` and `mailto:`. Deleting a project no longer cascades to its chats. Default tool-call ids use a CSPRNG.
+- **Why it is secure now:** object-level authorization on every project lookup (OWASP API1:2023, ASVS V4.2.1); data minimization for the progress API and the public page (OWASP API3:2023, NIST SP 800-53 AC-3); allow-listed URL schemes in operator-set links (ASVS V5.1.4). Accepted limit: project instructions are a prompt, not a security boundary (OWASP LLM01:2025), and they are visible to the machine that answers.
+- **Verification:** `tests/unit/projects-onboarding.test.ts` (14 cases incl. BOLA, equal 404 bodies, malformed ids, header/body conflict, unsafe link schemes); Playwright 16/16 incl. the public page with no CSP violations and no live data; 6/6 mutants caught.
+
+## 2026-11-08 — Retention and operator data deletion (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-269 and NIST AC-6 (who may own a project), CWE-636 (fail closed), CWE-532 (log content), CWE-400 and CWE-770 (bounded listings, project cap). No CVE.
+- **Severity:** not scored. Before this change, deleting an API key revoked access but left its files, upload sessions and projects on disk with no supported way to find or remove them, so an erasure request could not be met through the API; files had no lifetime at all.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/admin_data_api.go` (new), `config.go`, `server.go`, `uploads_api.go`, `attachments_api.go`, `artifacts_api.go`, `attachments.go`, `projects.go`, `projects_api.go`; `internal/uploads/manager.go`.
+- **What changed:**
+  - Optional retention for uploads and job outputs, off by default, with a one-hour minimum so a typo cannot delete files minutes after upload; workspace copies keep no expiry.
+  - Admin-only routes to see, purge and hand over a key's data. Ids are pattern-checked before lookup; a transfer target must be an existing user key and is held to the project cap.
+  - The purge removes content files, not only index entries, keeps and counts what it could not remove, and answers `complete: false` until everything is gone; memory is rolled back when a project file cannot be saved.
+  - Purges and transfers are logged with ids and counts, never file names or contents.
+- **Why it is secure now:** NIST SP 800-53 AC-3, AC-6 (admin-only, owner checks), SI-12 (information retention), MP-6 intent for logical deletion, AU-2/AU-3 (audit records), SI-10 (input checks); OWASP API5:2023 (function-level authorization). Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Deletion unlinks files; it does not overwrite them. Copy-on-write and SSD storage may keep blocks until reused; encrypted volumes and key destruction (NIST SP 800-88 cryptographic erase) are the media-level control. Backups keep data until they age out.
+  - Per-replica storage: the purge must be run on each replica.
+  - Retention applies to files stored after it is set, not to older files.
+  - Purging a key that still exists can race with its own uploads; the docs say to revoke the key first.
+- **Dependencies & CVE status:** standard library only; `go.mod` unchanged. Live `govulncheck` not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Output length and generation options bounded; rejected local models never routed; Python gateway routes
 - **Type:** hardening (and a fix for a fail-open edge case in the new `/api/pull`)
 - **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-20 (input validation), CWE-494 (download without integrity check), CWE-636 (not failing securely), CWE-639 and CWE-204 (Python allow-lists, as in the Go entry below). No CVE.
@@ -249,6 +277,58 @@
 - **What changed:** `GET /metrics` exists only when `GATEWAY_METRICS_TOKEN` is set (404 otherwise) and accepts only that token, compared in constant time (`hmac.compare_digest`, `timingSafeEqual` through `safeEqual`, `subtle` through `safe_equal`). API keys and the admin key are refused. A wrong token is an authentication failure that feeds the per-IP lockout. Start-up refuses a token shorter than 16 characters or equal to the admin key or the enrollment token. Labels are fixed route and status classes and the gateway's own error codes, capped at 64 distinct codes; no key ids, IPs, model names, prompts, paths or node endpoints are written. All auth failures (API key, node token, enrollment token, node delete, metrics token) are counted.
 - **Why it is secure now:** deny by default (NIST AC-3); the scrape credential can do nothing else (AC-6); no tenant or request data leaves through metrics (CWE-200); a client cannot grow memory through label values (CWE-400). This is not a compliance claim.
 - **Verification (2026-11-08, cloud Linux container):** Python `python3 -m pytest -q` 35 passed, 1 skipped (8 new tests); TypeScript `npm test` 24/24 (4 new); Rust `cargo test` 3 new unit tests and 21/21 e2e (3 new), `cargo fmt --check` clean. The new tests check 404 when off, 401 for no token, the admin key and a wrong token, the content type and `no-store`, that the counters move, the 64-code cap, and that a secret prompt, model names, keys, tokens, the node port and the request path never appear. Mutation checks: removing the token check, the error-code cap or the route classification in any of the three languages makes a test fail. `cargo clippy --all-targets -- -D warnings` reported 10 findings with Rust 1.97 in older code (for example `manual_div_ceil` in `core.rs`, a guard held across an await in a test); fixed in the same PR, so clippy is clean again. Tests also pass with Rust 1.88, the version in `deploy/Dockerfile.gateway.rust`.
+
+## 2026-11-08 — Web app: two-factor authentication, Argon2id password hashing
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-308 (single-factor authentication), CWE-307, CWE-294 (replay), CWE-384, CWE-916 (weak password hash parameters: scrypt N=2^15, r=8, p=1 was below the OWASP minimum), CWE-400 (unbounded stored KDF parameters). No CVE.
+- **Severity:** not scored. Closes MASTER-TODO section 7 "MFA; written evaluation of Argon2id versus the current scrypt".
+- **Affected:** `p2p-ai-model-network/web/src/lib/{totp,mfa,crypto,http,config,db}.ts`, `src/app/api/auth/login`, `src/app/api/auth/me`, `src/app/api/auth/mfa/**`, `src/app/api/users/**`, `src/app/login/page.tsx`, `src/app/app/security/page.tsx`, `src/app/app/admin/users/page.tsx`, `src/components/shell.tsx`; `.github/workflows/ci-cd.yml` (web job on Node 26).
+- **What changed:** optional TOTP second factor with sealed seeds, SHA-256-hashed recovery codes and challenges, replay guard, per-user/per-challenge/per-IP limits, password re-check for changes, session-only management, sign-out of other sessions, admin reset and admin policy. New password hashes use Argon2id (m=19 MiB, t=2, p=1); stored parameters are range-checked; old hashes are upgraded at sign-in.
+- **Why it is secure now:** two factors for accounts that opt in, and for all admins with the policy (NIST SP 800-63B AAL2; SP 800-53 IA-2(1), IA-2(2), AC-7, AU-2; ASVS V2.2, V2.5, V2.8, V3.3.3). Password storage now meets the OWASP minimum and ASVS V2.4. These are engineering controls, not a compliance claim.
+- **Accepted risks / conflicts:**
+  - TOTP uses HMAC-SHA-1 by default. The project standard prohibits SHA-1 "for security", but authenticator apps implement HMAC-SHA-1 interoperably. It remains approved for HMAC (NIST SP 800-131A Rev. 2), and SHA-1's collision weakness does not affect HMAC. `MFA_TOTP_ALGORITHM=SHA256` is available. Recorded as a standards conflict, resolved for interoperability.
+  - TOTP is phishable; WebAuthn is a `TODO(security)`. API keys are not asked for a second factor (separate credential).
+  - `MFA_REQUIRE_ADMIN` is off by default, so the bootstrap admin can enroll first. DEPLOYMENT.md says to turn it on.
+  - Argon2id and scrypt are not FIPS-approved; FIPS deployments set `PASSWORD_HASH=pbkdf2`.
+- **Verification:** vitest 79/79 on Node 26 and Node 22; Playwright 15/15 (browser MFA enrollment and code sign-in under the nonce CSP); the mutation checks in the changelog.
+
+## 2026-11-08 — Accepted risk: `node:sqlite` as the web app's datastore driver
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none. CWE-1104 (use of components that are not yet stable) considered.
+- **Severity:** low. The module is part of Node itself, and the image's Node is digest-pinned and patched with Node releases.
+- **Affected:** `p2p-ai-model-network/web/src/lib/db.ts`.
+- **What changed:** nothing in code. Decision ADR-018 ([DECISIONS.md](DECISIONS.md)): keep `node:sqlite` rather than add the native `better-sqlite3` addon or a PostgreSQL service. On Node 26.13.0 (the image) the module prints no experimental warning. Upstream nodejs/node#61262 marks it a release candidate.
+- **Why it is acceptable:** no third-party native code (smaller supply chain, NIST SP 800-161, SA-12), all SQL bound-parameter (CWE-89) behind one module, the CI web job on the same Node major as the image.
+- **Verification:** the module loaded in the web image without a warning (2026-11-08); unit and e2e suites pass on Node 26.13.0.
+
+## 2026-11-08 — Web app: per-user gateway keys, secrets encrypted at rest
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-639 / OWASP API4:2023 (shared credential, no per-user limits at the gateway), CWE-311 / CWE-312 (secret storage), CWE-613 (key outliving the account), CWE-636 (fail closed), CWE-269, CWE-532. No CVE.
+- **Severity:** not scored. Closes "Per-user gateway credentials instead of one shared service key" (MASTER-TODO section 7, NEXT_TODO P0.3).
+- **Affected:** `p2p-ai-model-network/web/src/lib/gateway-credentials.ts` (new), `src/lib/secretbox.ts` (new), `src/lib/gateway.ts`, `src/lib/db.ts`, `src/lib/config.ts`, `src/lib/engine.ts`, `src/lib/completion.ts`, `src/lib/readiness.ts`, `src/app/api/users/route.ts`, `src/app/api/users/[id]/route.ts`; root `docker-compose.yml` (`web`).
+- **What changed:** each web user gets their own role-`user` gateway key with their own cap. Keys are sealed with AES-256-GCM (random 96-bit IV, AAD = user id, key fingerprint) using a data key from `WEB_DATA_KEY`/`WEB_DATA_KEY_FILE`. They are rotated on cap change, replaced once on 401/403, and revoked at once in the web app on disable; the gateway-side delete is queued by a trigger and retried. Required mode (`GATEWAY_PER_USER_KEYS=true`, also for unknown values) refuses chat instead of falling back to the shared key. Audit records carry key ids only.
+- **Why it is secure now:** gateway-side least privilege, separation and accountability per user (NIST SP 800-53 AC-6, AU-3, AU-10, IA-4; OWASP API4:2023), confidentiality of stored secrets (SC-28, SC-13 with an approved algorithm from Node's OpenSSL), and account-disable reaching the gateway (AC-2(3)). Engineering controls, not a compliance claim.
+- **Accepted risks:** the web app still holds the gateway admin key (as before) to issue keys; `TODO(security)`: a gateway role limited to managing `user` keys. Rotation starts a new gateway-side monthly count (the web cap still applies). Default mode is `auto` for compatibility with the development stacks; DEPLOYMENT.md says to use `true`.
+- **Dependencies:** none added. `npm audit --omit=dev`: 0 vulnerabilities (2026-11-08).
+- **Verification:** vitest 64/64 including 13 new cases and the mutation checks in the changelog; a run against the real Go gateway binary (issue, authenticate, disable/delete, re-issue after gateway state loss).
+
+## 2026-11-08 — Web app: nonce CSP, read-only root filesystem, liveness split from inference health
+- **Type:** hardening (plus one accepted risk)
+- **CVE / CWE / advisory:** CWE-79 (XSS), CWE-693 (protection mechanism failure), CWE-113 (header injection), CWE-807 (untrusted input in a security decision), CWE-1021 (clickjacking), CWE-200 / CWE-209 (information exposure), CWE-400 (resource exhaustion), CWE-732. No CVE.
+- **Severity:** not scored. Closes `SECURITY-WARNING: script-src needs 'unsafe-inline'` in `web/next.config.ts` and the read-only `TODO(security)` in configuration/docker-compose.md.
+- **Affected:** `p2p-ai-model-network/web/src/proxy.ts` (new), `src/lib/csp.ts` (new), `src/lib/readiness.ts` (new), `src/app/api/health/inference/route.ts` (new), `src/app/api/health/route.ts`, `src/app/layout.tsx`, `next.config.ts`; root `docker-compose.yml` (`web`).
+- **What changed:**
+  - Page CSP uses a fresh 128-bit CSPRNG nonce per request with `'strict-dynamic'`; no `'unsafe-inline'`/`'unsafe-eval'` for scripts in production. The proxy overwrites any client-sent `Content-Security-Policy` / `x-nonce` request header. The nonce is format-checked before it goes into the header.
+  - API and asset responses get `default-src 'none'; frame-ancestors 'none'`.
+  - The web container runs with a read-only root filesystem; `/tmp` and `.next/cache` are size-capped `noexec,nosuid,nodev` tmpfs mounts.
+  - `scripts/compose-hardening-check.py` no longer allow-lists `web` for a writable root filesystem, so the check fails if `read_only` is dropped again (closes the `TODO(security)` in docs/commands/compose-hardening-check.md).
+  - Liveness (`/api/health`) no longer depends on anything outside the web container; `/api/health/inference` reports downstream readiness with verdicts only, cached and rate-limited, contacting only operator-configured URLs.
+- **Why it is secure now:** an HTML-injection bug can no longer run script (OWASP ASVS V3.4/V14.4.3, NIST SP 800-53 SI-10); the server code cannot be changed at run time (CIS Docker 5.12, NIST CM-5, SI-7); anonymous health callers learn no topology and cannot amplify load onto the gateway (SC-5, ASVS V14.3). Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - `style-src-attr 'unsafe-inline'`: three React `style` props (progress bars) render as attributes. Attribute styles cannot execute script; residual risk is CSS-only redress. Removal path in features/content-security-policy.md.
+  - No CSP violation reporting endpoint yet (`TODO(security)`).
+  - `npm audit` (2026-11-08) shows 8 moderate findings, all in the dev-only lint chain (`eslint-config-next` → `typescript-eslint` → `minimatch` 7.0.0–11.0.0, GHSA-g3hv-75wg-m249, ReDoS-type DoS via glob patterns). They were present before this change, are not in the runtime image (standalone output, no dev dependencies), and only process the repo's own glob patterns. The only offered fix downgrades `eslint-config-next` to 15.x. `npm audit --omit=dev`: 0 vulnerabilities. Revisit when typescript-eslint updates minimatch.
+- **Verification:** vitest 51/51 (new `csp.test.ts`), Playwright 14/14 against the production build (new CSP and inference-health checks), Chromium CSP-violation walk over all pages (0 violations; injected `onerror` blocked), standalone image under `--read-only` + tmpfs + `--cap-drop ALL` (app works, `/app` not writable), gateway-down case (`/api/health` 200, `/api/health/inference` 503).
 
 ## 2026-11-08 — Gateway-signed execution plans; separate plan key
 - **Type:** hardening (new security-relevant feature) and accepted risk

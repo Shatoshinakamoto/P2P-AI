@@ -123,7 +123,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [ ] Signed gateway-to-node workspace and archive commands; workspace changes during inference.
 - [ ] Durable agent runs: events, cancellation, deadlines, tool approvals, artifact tracking.
 - [ ] Node.js MCP host supervised by Go, fixed tools only; authenticated remote MCP endpoint on the gateway for Hermes.
-- [~] Text extraction, search, optional malware scanning, retention and deletion. Optional clamd scanning done (slice A). Open: extraction, search, retention (slice H).
+- [~] Text extraction, search, optional malware scanning, retention and deletion. Optional clamd scanning done (slice A). Retention and deletion done in the Go gateway (slice H1, [features/retention-and-data-deletion.md](features/retention-and-data-deletion.md)): file and job-output retention (off by default), operator summary and purge of a key's data, orphaned-project list and ownership transfer; unit and HTTP tests, mutation checks and a local run (2026-11-08). Open: text extraction and search (slice H2, on the node with slice F).
 
 ## 5. Nodes
 
@@ -156,13 +156,13 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 ## 7. Web app
 
-- [ ] Per-user gateway credentials instead of one shared service key. (production-readiness; NEXT_TODO P0.3)
-- [ ] MFA; written evaluation of Argon2id versus the current scrypt. (production-readiness AuthN/Z; REQUIREMENTS R-054)
-- [ ] CSP without `unsafe-inline` (nonces). (p2p-ai-model-network/docs/WEB_PLATFORM.md)
-- [ ] Read-only root filesystem for the web container (tmpfs for `.next/cache`). `TODO(security)` (configuration/docker-compose.md)
-- [ ] Web health separate from inference health (gateway, peer and model readiness). (NEXT_TODO P0.3)
-- [ ] Guided onboarding page and "how to support the network" page; per-project instructions in chat projects. (REQUIREMENTS R-030, R-031, R-036)
-- [ ] Replace the experimental `node:sqlite`, or record it as an accepted risk. (WEB_PLATFORM.md)
+- [x] Per-user gateway credentials instead of one shared service key. Done 2026-11-08, features/per-user-gateway-keys.md. (production-readiness; NEXT_TODO P0.3)
+- [x] MFA; written evaluation of Argon2id versus the current scrypt. Done 2026-11-08: features/mfa.md, features/password-hashing.md (Argon2id now the default). (production-readiness AuthN/Z; REQUIREMENTS R-054)
+- [x] CSP without `unsafe-inline` (nonces). Done 2026-11-08, features/content-security-policy.md. (p2p-ai-model-network/docs/WEB_PLATFORM.md)
+- [x] Read-only root filesystem for the web container (tmpfs for `.next/cache`). Done 2026-11-08 (configuration/docker-compose.md)
+- [x] Web health separate from inference health (gateway, peer and model readiness). Done 2026-11-08, features/health-endpoints.md.
+- [x] Guided onboarding page and "how to support the network" page; per-project instructions in chat projects. (REQUIREMENTS R-030, R-031, R-036) Done 2026-11-08: `/app/welcome`, public `/support`, `X-P2P-Project` on the compatible APIs ([features/onboarding.md](features/onboarding.md), [features/support-page.md](features/support-page.md), [features/project-instructions.md](features/project-instructions.md)).
+- [x] Replace the experimental `node:sqlite`, or record it as an accepted risk. Done 2026-11-08: kept, ADR-018 in [DECISIONS.md](DECISIONS.md) and SECURITY-LOG. (WEB_PLATFORM.md)
 
 ## 8. Operations and observability
 
