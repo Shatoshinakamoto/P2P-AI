@@ -1,3 +1,40 @@
+## 2026-11-08 — Workspace tools run confined, pinned and supervised on the Go node
+- **Type:** hardening (a new feature designed with these controls)
+- **CVE / CWE / advisory:** CWE-22, CWE-41 and CWE-67 (paths); CWE-59 and CWE-367 (links and swapped files); CWE-200, CWE-250 and CWE-526 (secrets and privileges reachable from the tool process); CWE-94 and CWE-1321 (code injection); CWE-494 (tampered code); CWE-400, CWE-770 and CWE-1333 (exhaustion and ReDoS); CWE-209, CWE-117 and CWE-532 (errors and logs); OWASP LLM01 (prompt injection through tool output). No CVE.
+- **Severity:** not scored. This is a new capability: model-written arguments can now read and change files on a contributor's node.
+- **Affected:** Go node `toolhost.go`, `toolhost_linux.go`, `toolhost_other.go`, `toolkits.go`, `workspace_tool.go` (all new); `config.go`, `node.go`, `workspace_sync.go`, `cmd/p2pnode/main.go`; the toolkit `toolkits/fs-workspace/*.mjs` (new); `deploy/node-native-entrypoint.sh`.
+- **What changed:**
+  - Tools are off unless an operator enables `mcp_host` and names an absolute Node.js binary. The binary's version must be 22.13 or later.
+  - The toolkit code ships inside the node binary and is written 0400 into a fresh 0700 folder. Its protocol version, server name and version, and tool-manifest SHA-256 must match pinned values.
+  - The toolkit process runs under the Node.js permission model:
+    - it can read only its own folder and the workspace root, and write only the workspace root;
+    - it cannot start child processes or workers, or load add-ons;
+    - code generation from strings is off and `__proto__` throws;
+    - it gets a two-variable environment;
+    - on Linux, it gets an empty network namespace when allowed;
+    - it dies with the node.
+  - The node checks every call before the toolkit sees it:
+    - the policy gate;
+    - the pinned tool list and the read-only rule;
+    - the workspace id, and that the workspace folder is not a link;
+    - every path argument, using the workspace-sync rules;
+    - an argument size cap and a deadline cap.
+    It holds the workspace lock while the call runs.
+  - The toolkit checks the arguments again against its schemas. It never follows links, writes atomically, and bounds every read, write, listing, search and delete.
+  - The node supervises the toolkit:
+    - oversized messages, non-text content, and requests from the toolkit are refused;
+    - a crash, a hang or three timeouts in a row restart it;
+    - a crash loop turns tools off.
+  - Results are marked untrusted. Logs carry only tool names, workspace ids, outcomes and durations.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (deny by default, least privilege for the tool process), SI-7 (pinned, embedded code), SI-10 (validation twice), SC-5 and SC-7 (bounded work, no network where the OS allows), AU-3 without sensitive content (AU-9 / CWE-532). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Without a network namespace (Docker with default seccomp, Windows, macOS), the toolkit process could open network connections if its code were changed or exploited. Its own code opens none.
+  - The toolkit runs as the node's user, so the separation from the node's key file rests on the Node.js permission model.
+  - A local user who can write into the workspace root can race intermediate folders.
+  - There are no approvals for write tools until agent runs (slice E). The gateway route itself comes in slice F2.
+- **Dependencies & CVE status:** Node.js 22.13+ is provided by the operator; tests ran with 22.23.4. A live CVE lookup for it was not performed from the cloud session. Check nodejs.org security releases and your OS vendor's errata. There are no npm packages, and the lockfile lists none. The Go standard library only; `go.mod` is unchanged. Run `govulncheck ./...` in `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Changes from node copies come back only checked, scanned and without silent overwrite
 - **Type:** hardening (new feature designed with these controls)
 - **CVE / CWE / advisory:** CWE-639 (a node writing into another project), CWE-345 (an answer naming files it did not send), CWE-362 (lost updates), CWE-434 (dangerous file types), CWE-59 and CWE-367 (links in the copy), CWE-400 and CWE-770 (disk exhaustion), CWE-459 (received files left behind), CWE-209. No CVE.

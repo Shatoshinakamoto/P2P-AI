@@ -1,3 +1,19 @@
+## 2026-11-08 - Go node: workspace tools in a supervised MCP host (slice F1)
+
+### Added
+- Go node: the `fs-workspace` MCP toolkit, eight file tools for coding agents confined to one workspace folder: `list_files`, `stat_file`, `read_file`, `search_text` (read-only) and `write_file`, `make_directory`, `move_path`, `delete_path`. Plain Node.js with no npm packages, embedded in the node binary (`P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/`). Guide: [features/node-workspace-tools.md](features/node-workspace-tools.md).
+- Go node: a supervisor and MCP client (`toolhost.go`). It starts the toolkit under the Node.js 22.13+ permission model with a minimal environment and, on Linux, an empty network namespace when allowed. It checks the protocol version, server identity and a pinned SHA-256 of the tool manifest, bounds messages, calls and time, pings the toolkit, and restarts it on crash with backoff and a crash-loop limit.
+- Go node: signed command `workspace_tool {workspace_id, tool, arguments, timeout_ms, origin}` (NODE-SPEC section 3.4). The feature `tools_v1` and the capability `workspace.tools` are advertised while the toolkit runs.
+- Go node config block `mcp_host` (`enabled`, `node_path`, `read_only`, `call_timeout_s`, `max_concurrent`, `max_output_bytes`, `network_isolation`). It is off by default.
+- Node image entrypoint: `P2P_NODE_MCP_NODE_PATH` and `P2P_NODE_MCP_READ_ONLY` (Go node only) write the `mcp_host` block ([commands/node-entrypoint.md](commands/node-entrypoint.md)).
+
+### Changed
+- Go node: `p2pnode` now shuts the node down on every exit path, including `--print-capabilities`, so the toolkit process and its folder never outlive it.
+- Docs: NODE-SPEC section 3.4 and section 10, the design record (decision D10 as built, slices F1 done and F2 next), [MASTER-TODO.md](MASTER-TODO.md) section 4, docs index.
+
+### Verification
+- VERIFICATION_PLACEHOLDER
+
 ## 2026-11-08 - Go gateway and Go node: bring a node copy's changes back as a new project version (slice D2b)
 
 ### Added
