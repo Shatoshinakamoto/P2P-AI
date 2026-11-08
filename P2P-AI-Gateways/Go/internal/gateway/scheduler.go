@@ -187,15 +187,24 @@ func (r *Registry) AddInflight(n *Node, d int) {
 	r.mu.Unlock()
 }
 
-// routableLocked reports whether n can take new work now (online, not quarantined or draining, under
-// GATEWAY_NODE_MAX_INFLIGHT); model catalogs use it so they list what routing would use.
-// Caller holds r.mu.
-func (r *Registry) routableLocked(n *Node) bool {
-	switch r.stateLocked(n, r.clock()) {
+// inServiceLocked reports whether n is in service: online (heartbeat within the timeout), not
+// quarantined after repeated failures and not drained by an admin. Busy and provisioning nodes
+// are in service. Model lists (api_models.go catalog) use it, so they list what routing could
+// use, without flapping as nodes reach GATEWAY_NODE_MAX_INFLIGHT. Caller holds r.mu.
+//
+// SECURITY: fail-safe (NIST SI-17): a failing or drained node leaves every list at once.
+func (r *Registry) inServiceLocked(n *Node, now float64) bool {
+	switch r.stateLocked(n, now) {
 	case StateOffline, StateQuarantined, StateDraining:
 		return false
 	}
-	return r.sched.MaxInflight == 0 || n.Inflight < r.sched.MaxInflight
+	return true
+}
+
+// routableLocked reports whether n can take new work now: in service and under
+// GATEWAY_NODE_MAX_INFLIGHT. Caller holds r.mu.
+func (r *Registry) routableLocked(n *Node) bool {
+	return r.inServiceLocked(n, r.clock()) && (r.sched.MaxInflight == 0 || n.Inflight < r.sched.MaxInflight)
 }
 
 // hasModel reports whether n lists model (an empty list means "any model": HTTP nodes that

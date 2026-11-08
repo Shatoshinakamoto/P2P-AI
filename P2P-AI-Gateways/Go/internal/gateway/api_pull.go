@@ -18,7 +18,9 @@ package gateway
 //
 // Request: {"model": "llama3.2:1b", "digest": "sha256:<64 hex>"?, "peer_ids": ["<40 hex>"]?,
 // "local": true?}. "name" is accepted for "model" (older Ollama clients). At least one target.
-// Without "digest", the digest an attached node already reports for that model is used.
+// Without "digest", the catalog's pinned digest is used, or, without a catalog, the digest an
+// attached node already reports for that model. A digest that differs from the pin is refused.
+// While a peer loads the model it shows as "provisioning" in the scheduler.
 // Response: {"status": "success"|"partial"|"failed", "model", "digest", "results": [{"target",
 // "ok", "error"?}]}; 200 when at least one target succeeded, otherwise 502.
 //
@@ -31,6 +33,8 @@ package gateway
 //     the local Ollama's digest the same way, keeps a mismatching model out of routing
 //     (rejectedLocal) and deletes it. When the delete fails the result says so
 //     ("digest_mismatch_not_removed") and the model stays out of routing.
+//   - CWE-494 / CWE-829: under GATEWAY_MODEL_CATALOG_FILE only allow-listed models can be pulled,
+//     always with the catalog's pinned digest (models_catalog.go).
 //   - CWE-345: commands are Ed25519-signed envelopes (node_attach.go sign).
 //   - CWE-20: model name, digest and peer ids are validated against strict patterns.
 //   - CWE-770 / NIST SC-5: one pull at a time per gateway (409 otherwise), at most 64 targets,
@@ -165,6 +169,18 @@ func (g *Gateway) pull(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	if len(peers) > 0 && g.attach == nil {
 		return newErr(404, "node attachment is off", "not_found")
 	}
+	// SECURITY: under the operator catalog (GATEWAY_MODEL_CATALOG_FILE) only allow-listed models
+	// can be pulled, and only with the pinned digest (CWE-494, CWE-345): the pin is the model's
+	// identity and is used instead of a digest that nodes report (untrusted). A listed name
+	// also has an allow-listed registry host (CWE-829), checked when the catalog was loaded.
+	if pin, listed := g.Reg.catalog.PinnedDigest(model); !listed {
+		return newErr(404, "model is not in the gateway catalog", "model_not_found")
+	} else if pin != "" {
+		if digest != "" && digest != pin {
+			return bad("digest differs from the gateway catalog")
+		}
+		digest = pin
+	}
 	if len(peers) > 0 && digest == "" {
 		digest = g.knownDigest(model)
 		if digest == "" {
@@ -186,7 +202,17 @@ func (g *Gateway) pull(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 		wg.Add(1)
 		go func(i int, id string) {
 			defer wg.Done()
+			// The node shows as "provisioning" while it downloads (GET /v1/status, explain), and
+			// automatic provisioning does not pick it for another load meanwhile.
+			n := g.Reg.attachedNode(id)
+			if n != nil {
+				g.Reg.SetProvisioning(n, 1)
+			}
 			okRes, code := g.attach.loadModel(r.Context(), id, model, digest, pullTimeout)
+			if n != nil {
+				g.Reg.SetProvisioning(n, -1)
+			}
+			g.provisioner.noteAdminLoad(id, model, digest, okRes, g.settleWindow())
 			results[i] = pullResult{Target: "peer:" + id, OK: okRes, Error: code}
 		}(i, id)
 	}

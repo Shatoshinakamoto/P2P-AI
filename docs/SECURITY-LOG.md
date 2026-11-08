@@ -1,3 +1,18 @@
+## 2026-11-08 — Model lists and admin pull follow node state and the model catalog (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-345 (insufficient verification of data authenticity), CWE-204 (observable response discrepancy), CWE-770 (duplicate downloads). NIST SI-17 (fail-safe). No CVE.
+- **Severity:** not scored. Before this change, with a catalog set, `/v1/models` and `/api/show` could still list models that routing refuses: models not in the catalog, or held with another digest. An admin `/api/pull` could sign a digest that a node reported instead of the operator's pin. Quarantined and drained nodes stayed listed.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/api_models.go` (`catalog`), `api_embeddings.go`, `api_pull.go` (`pull`), `models_catalog.go` (`provision`, `noteAdminLoad`, `attachedNode`), `scheduler.go` (`inServiceLocked`).
+- **What changed:**
+  - The model lists use the scheduler's node state and the catalog check that routing uses.
+  - Embeddings refuse models outside the catalog with the same 404 as an unknown model.
+  - `/api/pull` under a catalog accepts only listed models and always signs the pinned digest.
+  - Admin loads mark the node `provisioning` and settle the model, so automatic provisioning does not start a second download.
+- **Why it is secure now:** a model's identity is its pinned digest on every path that offers, routes or provisions it (ADR-005; NIST SI-7). Lists and routing cannot disagree, so clients are not offered models the gateway would refuse. Failing nodes leave every list (NIST SI-17). These are engineering controls, not a compliance claim.
+- **Accepted risks:** digests are still what nodes report. A node that lies about its digest can serve other content, so node approval decides which nodes are trusted (unchanged).
+- **Dependencies:** none added (Go standard library only).
+- **Verification:** `go vet ./...` and `go test -race ./...` pass. The 3 new tests in `catalog_routes_test.go` and 8 mutation checks are listed in the changelog. Docker run on the maintainer's PC: pending.
+
 ## 2026-11-08 — Model identity by digest and allow-listed, signed provisioning (Go gateway)
 - **Type:** hardening and accepted risk
 - **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-345 (insufficient verification of data authenticity; tag swap), CWE-829 / CWE-918 (untrusted sources, SSRF), CWE-732 / CWE-367 (allow-list file integrity), CWE-770 (provisioning floods), CWE-209 / CWE-117 (node error text). No CVE.

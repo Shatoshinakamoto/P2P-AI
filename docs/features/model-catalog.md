@@ -57,7 +57,7 @@ sequenceDiagram
     carries it. They still need the model to be in the catalog.
 - **Where it is checked.**
   - The scheduler's exclusion step (`catalogReasonLocked`) runs for every candidate. The reason
-    shows in `POST /v1/admin/scheduler/explain`.
+    shows in `POST /v1/admin/scheduler/explain`. The model lists use the same function.
   - Before a job is sent to an attached node, `dispatch` compares the node's current report with
     the pin again (defense in depth).
 - **Choosing a provisioning target.** The target must be an attached, approved node that can be
@@ -80,6 +80,7 @@ which are untrusted.
 | Other weights served under a known tag (malicious node, compromised registry account) | the digest is the identity; only nodes reporting the pinned digest get work; dispatch re-checks; nodes verify the digest after pulling | CWE-494, CWE-345, ADR-005 |
 | Downloads from arbitrary places (SSRF, untrusted registries) | registry host allow-list, default `registry.ollama.ai`; names cannot hold a scheme, port, IP or credentials | CWE-829, CWE-918 |
 | Tampered allow-list | the file must not be group/other writable; checked on the open handle; at most 1 MiB and 1024 models; unknown fields, duplicates and bad entries stop start-up | CWE-732, CWE-367, CWE-20, CWE-636 |
+| Clients offered models the gateway refuses, or an admin pull that signs a digest other than the pin | model lists, `/api/show` and embeddings apply the same catalog check as routing; `/api/pull` accepts only listed models and signs the pin | CWE-494, CWE-345, CWE-204 |
 | Forged or replayed provisioning commands | `load_model` uses the existing Ed25519-signed, 60 s, nonce-protected envelopes; only approved nodes receive them | CWE-345, CWE-294, CWE-284, NIST SC-13 |
 | Provisioning floods (a client asks for models over and over to make nodes download them) | opt-in; only catalog models marked `auto_provision`; one load per node, 8 in total; 10-minute back-off after a refusal; a settling window after success | CWE-770, NIST SC-5 |
 | Error text from nodes in responses or logs | only an allow-listed, length-limited error code is kept | CWE-209, CWE-117 |
@@ -117,9 +118,18 @@ These are engineering controls, not a compliance claim.
 | `GATEWAY_MODEL_CATALOG_FILE` | path | empty (off) | the allow-list; a bad or group/other-writable file stops start-up |
 | `GATEWAY_MODEL_AUTO_PROVISION` | `true`/`false` | `false` | send signed `load_model` for `auto_provision` catalog models that no node holds; needs the catalog and `GATEWAY_NODE_LISTEN` |
 
-Other gateway code can use `ModelCatalog.PinnedDigest(name)`, for example the admin `POST /api/pull`
-route before it signs a `load_model`. It returns the pinned digest, or `ok=false` when a catalog is
-set and does not list the name.
+Other gateway code can use `ModelCatalog.PinnedDigest(name)`. It returns the pinned digest, or
+`ok=false` when a catalog is set and does not list the name.
+
+The rest of the API follows the catalog too ([gateway-api-routes.md](gateway-api-routes.md)):
+
+- `GET /v1/models`, `GET /v1/models/{id}`, `GET /api/tags`, `GET /api/ps` and `POST /api/show` list a
+  model only when the catalog has it and a node in service proves the pinned digest.
+- Embeddings (`/v1/embeddings`, `/api/embed`, `/api/embeddings`) answer 404 for models outside the
+  catalog, like chat and completions.
+- The admin `POST /api/pull` refuses models outside the catalog (404). It always signs the pinned
+  digest: a request without `digest` uses the pin, and a different `digest` gets 400. The node shows
+  as `provisioning` while it loads, and a success counts as settling, as for auto-provisioning.
 
 ## 5. Dependencies
 
@@ -139,8 +149,6 @@ status are unchanged. `govulncheck` could not reach `vuln.go.dev` from the build
   node's policy limits what it may pull. The gateway only asks.
 - **One catalog per gateway, read at start.** Changing it means restarting the gateway. With
   several replicas, give every replica the same file.
-- `/v1/models` and the other catalog-style routes still list models by what nodes report. They are
-  aligned with this allow-list in a follow-up, once the gateway API-route work is merged.
 
 ## 7. Troubleshooting
 

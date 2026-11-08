@@ -47,6 +47,7 @@ package gateway
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -408,13 +409,15 @@ func (g *Gateway) provision(model string) bool {
 	g.Reg.SetProvisioning(n, 1)
 	log.Printf("provision: loading model %s (sha256:%s) on node %s", m.Name, m.Digest, n.Name)
 	go func() {
-		okLoad, code := g.attach.provisionModel(n.attachPeer, m.Name, m.Digest, time.Duration(g.Cfg.NodeTimeoutSec*float64(time.Second)))
+		// The same signed load_model helper the admin POST /api/pull uses (api_pull.go). No
+		// client waits on it, so it is bounded by the node timeout, not by a request context.
+		okLoad, code := g.attach.loadModel(context.Background(), n.attachPeer, m.Name, m.Digest, time.Duration(g.Cfg.NodeTimeoutSec*float64(time.Second)))
 		g.Reg.SetProvisioning(n, -1)
 		pv.mu.Lock()
 		delete(pv.pending, n.attachPeer)
 		if okLoad {
-			// Routable once the node's next heartbeat reports it; give that two heartbeat timeouts.
-			pv.settling[modelKey(m.Name)] = time.Now().Add(time.Duration(2 * g.Cfg.HeartbeatTimeoutSec * float64(time.Second)))
+			// Routable once the node's next heartbeat reports it (settleWindow).
+			pv.settling[modelKey(m.Name)] = time.Now().Add(g.settleWindow())
 		} else {
 			pv.refused[n.attachPeer+"\x00"+m.Digest] = time.Now().Add(provisionBackoff)
 		}
@@ -424,46 +427,35 @@ func (g *Gateway) provision(model string) bool {
 	return true
 }
 
-// provisionModel sends a signed load_model{model:{name,digest}} (NODE-SPEC 3.2) to an attached
-// peer and waits up to wait for its command_result. Returns ok and a bounded error code.
-//
-// Security: only approved peers get commands (CWE-284); the node's message is dropped and the
-// code is allow-listed and length-limited (CWE-209, CWE-117).
-func (a *nodeAttach) provisionModel(peerID, name, digest string, wait time.Duration) (bool, string) {
-	if !a.approved(peerID) {
-		return false, "not_approved"
+// settleWindow is how long a model that a node has just loaded counts as "provisioning": until
+// the node's next heartbeat reports it, which takes at most two heartbeat timeouts.
+func (g *Gateway) settleWindow() time.Duration {
+	return time.Duration(2 * g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
+}
+
+// noteAdminLoad records the outcome of a load_model an admin sent through POST /api/pull, so
+// automatic provisioning agrees with it. After a success the model counts as settling until
+// the node reports it, so a request in that gap does not start a second download (CWE-770),
+// and an earlier refusal by that node for that digest is forgotten. A failure is not recorded
+// as a refusal: an admin may retry on purpose.
+func (p *provisioner) noteAdminLoad(peerID, model, digest string, ok bool, settle time.Duration) {
+	if !ok {
+		return
 	}
-	a.mu.Lock()
-	p := a.peers[peerID]
-	if p == nil {
-		a.mu.Unlock()
-		return false, "not_attached"
-	}
-	cid, ch, queued := a.enqueueLocked(p, "load_model", Map{"model": Map{"name": name, "digest": digest}}, true)
-	a.mu.Unlock()
-	if !queued {
-		return false, "node_busy"
-	}
-	timer := time.NewTimer(wait)
-	defer timer.Stop()
-	select {
-	case res := <-ch:
-		if ok, _ := res["ok"].(bool); ok {
-			return true, ""
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.settling[modelKey(model)] = time.Now().Add(settle)
+	delete(p.refused, peerID+"\x00"+normDigest(digest))
+}
+
+// attachedNode returns the registry node of attached peer peerID, or nil when it is not routed.
+func (r *Registry) attachedNode(peerID string) *Node {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, n := range r.Nodes {
+		if n.Attached && n.attachPeer == peerID {
+			return n
 		}
-		code := "error"
-		if e, _ := res["error"].(Map); e != nil {
-			if c, _ := e["code"].(string); c != "" && len(c) <= 64 && explainModelRe.MatchString(c) {
-				code = c
-			}
-		}
-		return false, code
-	case <-timer.C:
-		a.mu.Lock()
-		if q := a.peers[peerID]; q != nil {
-			delete(q.results, cid)
-		}
-		a.mu.Unlock()
-		return false, "timeout"
 	}
+	return nil
 }

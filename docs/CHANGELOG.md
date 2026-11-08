@@ -1,3 +1,20 @@
+## 2026-11-08 - Go gateway: model lists, embeddings and admin pull follow the scheduler and the model catalog
+
+### Changed
+- `GET /v1/models`, `GET /v1/models/{id}`, `GET /api/tags`, `GET /api/ps` and `POST /api/show` now use the scheduler's node states ([features/gateway-scheduler.md](features/gateway-scheduler.md)). Offline, quarantined and drained nodes contribute no models. Busy nodes keep theirs, even at `GATEWAY_NODE_MAX_INFLIGHT`. The old "fewer than three failures" rule is replaced by the quarantine, so a node is listed again when its quarantine ends, the same moment routing uses it again.
+- With `GATEWAY_MODEL_CATALOG_FILE`, the same lists show only catalog models that a node in service holds with the pinned digest. Embeddings answer 404 for models outside the catalog, like chat ([features/model-catalog.md](features/model-catalog.md), [features/gateway-api-routes.md](features/gateway-api-routes.md)).
+- Admin `POST /api/pull` with a catalog: only catalog models (404 otherwise), and the pinned digest is always the one signed. A request without `digest` uses the pin, and a different `digest` gets 400.
+- Admin `POST /api/pull` to attached peers marks each peer `provisioning` while it loads. A success counts as settling for automatic provisioning, and it clears an earlier refusal by that node for that digest.
+- Automatic provisioning now sends `load_model` through the same helper as `/api/pull` (`nodeAttach.loadModel`). The duplicate helper was removed.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `catalog_routes_test.go` (3 tests) covers:
+  - lists that follow drain, clear, quarantine and the in-flight cap;
+  - lists, `/api/show`, `/api/tags` and embeddings under a catalog, including an HTTP node that reports no digest and a swapped local digest;
+  - pull under a catalog: unlisted model, a digest other than the pin, the pin used when none is given, `provisioning` during the load, settling afterwards, and the cleared refusal.
+- `TestModelCatalogStaleNodeExpiry` now quarantines the node with three real failures.
+- Mutation checks: removing the catalog filter, the node-state filter, the embeddings catalog check, either pull catalog check, the provisioning mark or the settling note makes a test fail (8 of 8).
+
 ## 2026-11-08 - Go gateway model catalog: identity by SHA-256 digest, allow-listed sources, signed provisioning
 
 ### Added

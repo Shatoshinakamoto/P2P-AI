@@ -75,13 +75,18 @@ If no candidate could be reserved the client gets `503 no_capacity` with `Retry-
 | `offline` | no heartbeat within `GATEWAY_HEARTBEAT_TIMEOUT_SEC` | no |
 | `quarantined` | 3 failures in a row (a success or a heartbeat resets the count), for `GATEWAY_NODE_QUARANTINE_SEC`; or set by an admin until cleared | no |
 | `draining` | set by an admin; running requests finish | no |
-| `provisioning` | a model load is in progress on the node (set by provisioning code); it still serves its loaded models | yes |
+| `provisioning` | a model load is in progress on the node (automatic provisioning, or an admin `POST /api/pull` to that peer); it still serves its loaded models | yes |
 | `busy` | requests in flight | yes, until `GATEWAY_NODE_MAX_INFLIGHT` |
 | `ready` | online, idle | yes |
 
 A heartbeat does **not** lift an automatic quarantine early (before, a heartbeat reset the failure
 count, so a node that answered heartbeats but failed every request kept getting work). Admin
 overrides are kept by node name, so a drained node stays drained if it re-registers.
+
+The model lists (`GET /v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, `/api/show`) use
+the same states ([gateway-api-routes.md](gateway-api-routes.md)). An `offline`, `quarantined` or
+`draining` node contributes no models. A `busy` node keeps its models listed, even at
+`GATEWAY_NODE_MAX_INFLIGHT`, so the lists do not change with load.
 
 ### 2.4 Scoring
 
@@ -211,8 +216,9 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
 - **HTTP nodes cannot be told to unload.** For them the idle TTL only releases the gateway's
   accounting; Ollama's own `keep_alive` decides when memory is really freed.
 - **Attached nodes only serve models they already have loaded**, unless the model catalog's opt-in
-  auto-provisioning is on ([model-catalog.md](model-catalog.md)): then the gateway sends a signed
-  `load_model` and marks the node `provisioning` through `Registry.SetProvisioning`.
+  auto-provisioning is on ([model-catalog.md](model-catalog.md)), or an admin uses `POST /api/pull`.
+  Both send a signed `load_model` through the same helper (`nodeAttach.loadModel`) and mark the node
+  `provisioning` through `Registry.SetProvisioning`.
 - The scoring weights are fixed constants; tune them only with measurements from a real fleet.
 
 ## 7. Troubleshooting
