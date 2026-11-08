@@ -43,7 +43,7 @@ flowchart LR
 
 In the Python, TypeScript and Rust gateways `p2p_gateway_shared_state_enabled` is always 0, because they have no Redis support (`GATEWAY_REDIS_URL` is Go only).
 
-Route classes: `inference` (`/v1/chat/completions`, `/api/chat`, `/api/generate`), `models` (`/v1/models`, `/api/tags`, `/api/version`), `admin` (`/v1/admin/*`), `nodes` (`/v1/nodes/*`), `jobs` (`/v1/jobs/*`), `files` (`/v1/files`, `/v1/files/*`, `/v1/uploads`, `/v1/uploads/*`), `account` (`/v1/usage`, `/v1/status`), `health`, `metrics`, `ui` (`/admin`), `other`.
+Route classes: `inference` (`/v1/chat/completions`, `/api/chat`, `/api/generate`), `models` (`/v1/models`, `/api/tags`, `/api/version`), `admin` (`/v1/admin/*`), `nodes` (`/v1/nodes/*`), `jobs` (`/v1/jobs/*`), `files` (`/v1/files*`, `/v1/uploads*`, `/v1/artifacts*`, `/v1/exports`), `account` (`/v1/usage`, `/v1/status`), `health`, `metrics`, `ui` (`/admin`), `other`.
 
 ## 3. How it is secure
 | Concern | Control | Reference |

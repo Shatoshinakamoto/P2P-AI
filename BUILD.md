@@ -17,9 +17,9 @@ P2P-AI/
 └── scripts/                        # build, lint, test and Docker test runners
 ```
 
-Removed: `p2p-ai-model-network/gateway` (legacy Go gateway that never compiled; deleted on 2026-11-08). The legacy
-worker in `p2p-ai-model-network/worker` is still unit-tested by `test-all` and CI; porting it is open in
-[docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 13.
+Removed on 2026-11-08: `p2p-ai-model-network/gateway` (legacy Go gateway that never compiled) and
+`p2p-ai-model-network/worker` (legacy policy gate; every rule is in `P2P-AI-Nodes/Go/internal/node/policy.go` and in the
+shared policy vectors all five nodes test). See [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 13.
 
 ---
 

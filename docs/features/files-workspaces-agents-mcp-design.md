@@ -66,8 +66,8 @@ INSTREAM protocol, so no ClamAV library is added.
 Artifacts are records in the same store with `source=generated` and provenance (`job_id`, `run_id`, node peer id,
 model digest). Nodes return artifacts through the existing signed result path as hash-verified uploads, bounded by
 the same quotas. `GET /v1/jobs/{id}/files`, `GET /v1/artifacts/{id}` and `GET/HEAD /v1/artifacts/{id}/download`
-reuse the hardened download (Range, ETag, attachment disposition, sandbox CSP). `POST /v1/projects/{id}/exports`
-builds a ZIP on the gateway with `archive/zip`: entries come from file records, never from filesystem walks, so
+reuse the hardened download (Range, ETag, attachment disposition, sandbox CSP). `POST /v1/exports` (selected file
+ids; `POST /v1/projects/{id}/exports` follows with projects in slice C) builds a ZIP on the gateway with `archive/zip`: entries come from file records, never from filesystem walks, so
 symlinks and host paths cannot enter, and entry count and total size are capped. The web app gets a download
 button that streams through its own server route (the browser never holds a gateway key).
 
@@ -111,7 +111,7 @@ never exposed to MCP clients directly.
 | Slice | Content | State |
 |---|---|---|
 | A | Upload sessions, quotas, part and file digests, type allow-list, quarantine with optional clamd, Range/HEAD/ETag downloads | done in this PR ([upload-sessions.md](upload-sessions.md)) |
-| B | Artifact registry, job artifact listing, ZIP export, web download button | next |
+| B | Artifact registry, job artifact listing, ZIP export with checksum manifest, export expiry ([artifacts-and-exports.md](artifacts-and-exports.md)) | done (web download button moved after per-user web keys) |
 | C | Projects, manifests, snapshots, restore, project ACLs | after B |
 | D | Signed workspace and archive commands to the Go node; deltas committed with version checks | after C |
 | E | Durable agent runs, events with replay, cancellation, approvals | after D |

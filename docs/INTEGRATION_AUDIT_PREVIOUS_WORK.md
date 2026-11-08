@@ -21,7 +21,7 @@ This is an audit and migration plan. The user supplied two source archives on 20
 | Web application | `p2p-ai-model-network/web/` | Keep as the frontend; reconcile its path with the documented `web/` convention separately. |
 | C++ distributed runtime | `distributed-ai-model-network/runtime/` | Keep as the native execution/data-plane foundation. |
 | Canonical Go node/worker | `P2P-AI-Nodes/Go/internal/node/` | Confirmed owner for worker lifecycle integration; already contains identity/crypto, policy, Ollama executor, model management, hardware discovery and tests. Extend this package. |
-| Legacy Go worker policy | `p2p-ai-model-network/worker/` | Do not treat as canonical; reconcile or retire after checking references. |
+| Legacy Go worker policy | `p2p-ai-model-network/worker/` | Removed 2026-11-08 after checking: every rule is in `P2P-AI-Nodes/Go/internal/node/policy.go` and the shared policy vectors. |
 | Legacy Go gateway | `p2p-ai-model-network/gateway/` | Removed 2026-11-08. It never compiled and is superseded by `P2P-AI-Gateways/Go`; do not revive it. |
 
 Relevant existing runtime sources include the pipeline/cluster planners, stage protocol, mTLS transport, llama adapter boundary, and runtime tests under `distributed-ai-model-network/runtime/`. These are already in this repository and should be integrated with the gateway/worker path rather than copied into a second runtime tree.
