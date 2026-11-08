@@ -36,6 +36,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-gateway-tls.md](features/node-gateway-tls.md) | C++ node https/mTLS/pin to the gateway |
 | [features/gateway-metrics.md](features/gateway-metrics.md) | Go gateway: Prometheus `/metrics` behind its own token; every metric and label |
 | [features/gateway-shared-state.md](features/gateway-shared-state.md) | Go gateway: Redis-shared rate limits, usage caps and API keys across replicas |
+| [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |

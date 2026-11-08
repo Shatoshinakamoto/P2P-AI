@@ -1,0 +1,408 @@
+package gateway
+
+// node_approval.go -- operator approval of attached nodes (GATEWAY_NODE_REQUIRE_APPROVAL).
+//
+// Purpose: an attached node (node_attach.go) proves it holds the enrollment token and its own
+// key, but everything else it says about itself is a claim: CPU cores, RAM, GPU VRAM. The
+// gateway tiers nodes by claimed VRAM, so a node that claims a large GPU attracts apex-tier
+// prompts. With approval turned on, a newly attached node gets no work until an operator
+// approves its peer id, and the approval pins the hardware the gateway will believe: later
+// claims above the approved limits are clamped to them and logged.
+//
+//	node attaches (token + key) --> listed as "awaiting approval", not routable
+//	admin: POST /v1/admin/nodes/approve {peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}
+//	  --> approval stored (GATEWAY_NODE_APPROVALS_FILE), node routed with min(claim, limit)
+//	admin: DELETE /v1/admin/nodes/approved/{peer_id} --> removed from routing at once
+//
+// Inputs / trust boundaries:
+//   - Node claims (capabilities) are untrusted network input; they are clamped (CWE-20).
+//   - The admin endpoints are on the API listener and need the admin key (Gateway.auth with
+//     admin=true). Their bodies are validated: 40-hex peer id, finite non-negative limits.
+//   - GATEWAY_NODE_APPROVALS_FILE is operator-controlled local state, read once at start.
+//
+// Security controls:
+//   - CWE-284 / NIST AC-3, IA-3: deny by default; an unapproved node is never routed, and
+//     dispatch refuses it again even if a registry entry were present (defense in depth).
+//   - CWE-345 / OWASP API3: claimed hardware above the approved limits is not believed.
+//   - NIST AU-2 / AU-12: approvals, revocations and over-claims are logged with the admin key
+//     id and peer id (never tokens or prompts, CWE-532).
+//   - CWE-636: an unreadable, oversized or invalid approvals file stops the gateway from
+//     starting instead of silently starting with no approvals and overwriting the file.
+//   - CWE-367 / CWE-732: the file is written atomically, owner-only (writeFileAtomic). On POSIX
+//     systems a file that group or others can write is refused at start, because whoever can
+//     write it decides which nodes get prompts.
+//   - CWE-770: at most maxNodeApprovals entries; the file is size-capped when read.
+//
+// Limitations: approvals are per gateway process, like attachment itself. Several replicas
+// each need the approval (their own file); shared approval state is a to-do.
+//
+// Dependencies: Go standard library only.
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"math"
+	"os"
+	"runtime"
+	"sort"
+	"sync"
+)
+
+const (
+	// maxNodeApprovals bounds the approval table (CWE-770); several times maxAttachedPeers so
+	// approvals of nodes that are offline for a while are kept.
+	maxNodeApprovals = 8 * maxAttachedPeers
+	// maxApprovalsFileBytes caps how much of GATEWAY_NODE_APPROVALS_FILE is read (CWE-400).
+	maxApprovalsFileBytes = 4 << 20
+	// Upper bounds for approved limits; they match the clamps applied to node claims.
+	maxApprovedVRAMGB = 1 << 20
+	maxApprovedRAMGB  = 1 << 20
+	maxApprovedCores  = 4096
+)
+
+// nodeApproval is one approved node and the hardware the gateway believes for it.
+type nodeApproval struct {
+	PeerID      string  `json:"peer_id"`
+	NodeName    string  `json:"node_name,omitempty"` // display only, as shown at approval time
+	MaxVRAMGB   float64 `json:"max_vram_gb"`
+	MaxRAMGB    float64 `json:"max_ram_gb"`
+	MaxCPUCores int     `json:"max_cpu_cores"`
+	ApprovedAt  int64   `json:"approved_at"` // Unix seconds
+	ApprovedBy  string  `json:"approved_by"` // admin key id (not the key)
+}
+
+// approvalStore holds approvals in memory and, when path is set, in an owner-only JSON file.
+type approvalStore struct {
+	mu     sync.Mutex
+	path   string
+	byPeer map[string]nodeApproval
+}
+
+type approvalsFile struct {
+	Approvals []nodeApproval `json:"approvals"`
+}
+
+// validApproval reports whether a is well formed: a NODE-SPEC peer id and finite limits in
+// range. Used for admin input and for every record read from the file.
+func validApproval(a nodeApproval) bool {
+	finite := func(f, max float64) bool { return !math.IsNaN(f) && !math.IsInf(f, 0) && f >= 0 && f <= max }
+	return peerIDRe.MatchString(a.PeerID) && finite(a.MaxVRAMGB, maxApprovedVRAMGB) &&
+		finite(a.MaxRAMGB, maxApprovedRAMGB) && a.MaxCPUCores >= 0 && a.MaxCPUCores <= maxApprovedCores &&
+		len(a.NodeName) <= 64 && len(a.ApprovedBy) <= 64
+}
+
+// loadNodeApprovals reads path once at start-up. An empty path keeps approvals in memory
+// only (they are lost on restart, so nodes wait for approval again: fail closed). A missing
+// file is a fresh start. Anything else wrong is an error, so the gateway refuses to start.
+func loadNodeApprovals(path string) (*approvalStore, error) {
+	s := &approvalStore{path: path, byPeer: map[string]nodeApproval{}}
+	if path == "" {
+		return s, nil
+	}
+	f, err := os.Open(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return s, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	// SECURITY: refuse an approvals file others may change (CWE-732). Checked on the open file,
+	// so the file checked is the file read (no TOCTOU, CWE-367). Windows has no POSIX mode bits;
+	// protect the file with an ACL there.
+	if runtime.GOOS != "windows" {
+		st, err := f.Stat()
+		if err != nil {
+			return nil, err
+		}
+		if st.Mode().Perm()&0o022 != 0 {
+			return nil, fmt.Errorf("%s must not be writable by group or others (chmod 600)", path)
+		}
+	}
+	b, err := io.ReadAll(io.LimitReader(f, maxApprovalsFileBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > maxApprovalsFileBytes {
+		return nil, fmt.Errorf("%s is larger than %d bytes", path, maxApprovalsFileBytes)
+	}
+	var d approvalsFile
+	if err := json.Unmarshal(b, &d); err != nil {
+		return nil, fmt.Errorf("%s is not valid JSON: %v", path, err)
+	}
+	for _, a := range d.Approvals {
+		// SECURITY: a record that fails validation is refused rather than skipped, because a
+		// skipped approval silently changes who gets work (CWE-20, CWE-636).
+		if !validApproval(a) {
+			return nil, fmt.Errorf("%s holds an invalid approval record", path)
+		}
+		if len(s.byPeer) >= maxNodeApprovals {
+			return nil, fmt.Errorf("%s holds more than %d approvals", path, maxNodeApprovals)
+		}
+		s.byPeer[a.PeerID] = a
+	}
+	return s, nil
+}
+
+func (s *approvalStore) get(peerID string) (nodeApproval, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a, ok := s.byPeer[peerID]
+	return a, ok
+}
+
+func (s *approvalStore) list() []nodeApproval {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]nodeApproval, 0, len(s.byPeer))
+	for _, a := range s.byPeer {
+		out = append(out, a)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].PeerID < out[j].PeerID })
+	return out
+}
+
+// saveLocked writes m to the file. Caller holds s.mu. Nothing changes in memory unless the
+// write succeeds, so the file and the running gateway never disagree.
+func (s *approvalStore) saveLocked(m map[string]nodeApproval) error {
+	if s.path == "" {
+		return nil
+	}
+	d := approvalsFile{Approvals: make([]nodeApproval, 0, len(m))}
+	for _, a := range m {
+		d.Approvals = append(d.Approvals, a)
+	}
+	sort.Slice(d.Approvals, func(i, j int) bool { return d.Approvals[i].PeerID < d.Approvals[j].PeerID })
+	b, err := json.MarshalIndent(d, "", "  ")
+	if err != nil {
+		return err
+	}
+	return writeFileAtomic(s.path, b) // SECURITY: owner-only temp file + fsync + rename
+}
+
+// put stores or replaces an approval. It fails, changing nothing, when the table is full or
+// the file cannot be written.
+func (s *approvalStore) put(a nodeApproval) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, exists := s.byPeer[a.PeerID]; !exists && len(s.byPeer) >= maxNodeApprovals {
+		return errors.New("approval table is full")
+	}
+	next := make(map[string]nodeApproval, len(s.byPeer)+1)
+	for k, v := range s.byPeer {
+		next[k] = v
+	}
+	next[a.PeerID] = a
+	if err := s.saveLocked(next); err != nil {
+		return err
+	}
+	s.byPeer = next
+	return nil
+}
+
+// remove deletes an approval; found=false when there was none.
+func (s *approvalStore) remove(peerID string) (found bool, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.byPeer[peerID]; !ok {
+		return false, nil
+	}
+	next := make(map[string]nodeApproval, len(s.byPeer))
+	for k, v := range s.byPeer {
+		if k != peerID {
+			next[k] = v
+		}
+	}
+	if err := s.saveLocked(next); err != nil {
+		return true, err
+	}
+	s.byPeer = next
+	return true, nil
+}
+
+// claimedHardware is what a node says about itself, already clamped to sane ranges.
+type claimedHardware struct {
+	VRAMGB   float64
+	RAMGB    float64
+	CPUCores int
+}
+
+// claimsOf extracts and clamps the hardware in a capabilities message (CWE-20).
+func claimsOf(caps Map) claimedHardware {
+	vram := 0.0
+	if devs, ok := caps["devices"].([]any); ok {
+		for _, d := range devs {
+			dm, _ := d.(Map)
+			vram = math.Max(vram, clampNum(dm["vram_total_bytes"], 1<<50)/(1<<30))
+		}
+	}
+	return claimedHardware{
+		VRAMGB:   math.Round(vram*100) / 100,
+		RAMGB:    math.Round(clampNum(caps["system_ram_bytes"], 1<<50)/(1<<30)*100) / 100,
+		CPUCores: int(clampNum(caps["cpu_cores"], maxApprovedCores)),
+	}
+}
+
+// limit returns the hardware the gateway believes: the claim, capped by the approval.
+// over=true when the node claimed more than it was approved for.
+func (h claimedHardware) limit(a nodeApproval) (claimedHardware, bool) {
+	out := h
+	over := false
+	if out.VRAMGB > a.MaxVRAMGB {
+		out.VRAMGB, over = a.MaxVRAMGB, true
+	}
+	if out.RAMGB > a.MaxRAMGB {
+		out.RAMGB, over = a.MaxRAMGB, true
+	}
+	if out.CPUCores > a.MaxCPUCores {
+		out.CPUCores, over = a.MaxCPUCores, true
+	}
+	return out, over
+}
+
+// approved reports whether peerID may receive work. Always true when approval is off.
+func (a *nodeAttach) approved(peerID string) bool {
+	if a.approvals == nil {
+		return true
+	}
+	_, ok := a.approvals.get(peerID)
+	return ok
+}
+
+// adminNodes lists attached nodes and, when approval is on, the stored approvals
+// (GET /v1/admin/nodes/attached). Values come from node claims and are labelled as such.
+func (a *nodeAttach) adminNodes() Map {
+	now := a.now()
+	a.mu.Lock()
+	nodes := make([]Map, 0, len(a.peers))
+	for _, p := range a.peers {
+		h := claimsOf(p.caps)
+		models := make([]string, 0, len(p.loaded))
+		for m := range p.loaded {
+			models = append(models, m)
+		}
+		sort.Strings(models)
+		e := Map{
+			"peer_id": p.peerID, "node_name": registryName(p.nodeName, p.peerID),
+			"capabilities_received": p.caps != nil, "routed": p.node != nil,
+			"claimed": Map{"vram_gb": h.VRAMGB, "ram_gb": h.RAMGB, "cpu_cores": h.CPUCores},
+			"models":  models, "last_seen_s": math.Round(now.Sub(p.lastSeen).Seconds()),
+		}
+		nodes = append(nodes, e)
+	}
+	a.mu.Unlock()
+	sort.Slice(nodes, func(i, j int) bool { return nodes[i]["peer_id"].(string) < nodes[j]["peer_id"].(string) })
+	out := Map{"approval_required": a.approvals != nil, "nodes": nodes}
+	if a.approvals != nil {
+		for _, n := range nodes {
+			_, ok := a.approvals.get(n["peer_id"].(string))
+			n["approved"] = ok
+		}
+		out["approvals"] = a.approvals.list()
+	}
+	return out
+}
+
+// approve handles POST /v1/admin/nodes/approve. Body: peer_id (40 hex) and optional
+// max_vram_gb, max_ram_gb, max_cpu_cores. A missing limit defaults to what the attached node
+// claims now, so approving pins today's claim; a node that is not attached needs all three.
+func (a *nodeAttach) approve(b Map, adminID string) (Map, *apiErr) {
+	if a.approvals == nil {
+		return nil, newErr(409, "node approval is off (set GATEWAY_NODE_REQUIRE_APPROVAL=true)", "failed_precondition")
+	}
+	pid, _ := b["peer_id"].(string)
+	if !peerIDRe.MatchString(pid) {
+		return nil, newErr(400, "peer_id must be 40 lowercase hex characters", "invalid_request")
+	}
+	a.mu.Lock()
+	var claim *claimedHardware
+	name := ""
+	if p := a.peers[pid]; p != nil && p.caps != nil {
+		h := claimsOf(p.caps)
+		claim, name = &h, registryName(p.nodeName, p.peerID)
+	}
+	a.mu.Unlock()
+	limit := func(key string, def float64, max float64) (float64, bool) {
+		v, has := b[key]
+		if !has || v == nil {
+			return def, claim != nil
+		}
+		f, isNum := v.(float64)
+		if !isNum || math.IsNaN(f) || math.IsInf(f, 0) || f < 0 || f > max {
+			return 0, false
+		}
+		return f, true
+	}
+	var def claimedHardware
+	if claim != nil {
+		def = *claim
+	}
+	vram, ok1 := limit("max_vram_gb", def.VRAMGB, maxApprovedVRAMGB)
+	ram, ok2 := limit("max_ram_gb", def.RAMGB, maxApprovedRAMGB)
+	cores, ok3 := limit("max_cpu_cores", float64(def.CPUCores), maxApprovedCores)
+	if !ok1 || !ok2 || !ok3 || cores != math.Trunc(cores) {
+		if claim == nil {
+			return nil, newErr(400, "node is not attached: give max_vram_gb, max_ram_gb and max_cpu_cores (finite, >= 0)", "invalid_request")
+		}
+		return nil, newErr(400, "invalid limit", "invalid_request")
+	}
+	rec := nodeApproval{PeerID: pid, NodeName: name, MaxVRAMGB: vram, MaxRAMGB: ram, MaxCPUCores: int(cores),
+		ApprovedAt: a.now().Unix(), ApprovedBy: adminID}
+	if !validApproval(rec) {
+		return nil, newErr(400, "invalid approval", "invalid_request")
+	}
+	if err := a.approvals.put(rec); err != nil {
+		log.Printf("node approval: storing approval for peer %s failed: %v", pid, err)
+		return nil, newErr(503, "approval could not be stored", "unavailable")
+	}
+	// SECURITY: audit record (NIST AU-2): who approved which node with which limits.
+	log.Printf("node approval: peer %s approved by key %s (max_vram_gb=%g max_ram_gb=%g max_cpu_cores=%d)",
+		pid, adminID, rec.MaxVRAMGB, rec.MaxRAMGB, rec.MaxCPUCores)
+	a.mu.Lock()
+	p := a.peers[pid]
+	a.mu.Unlock()
+	if p != nil {
+		if err := a.syncNode(p, true); err != nil {
+			log.Printf("node approval: routing peer %s failed: %v", pid, err)
+		}
+	}
+	return Map{"approved": rec}, nil
+}
+
+// revoke handles DELETE /v1/admin/nodes/approved/{peer_id}: the approval is deleted and the
+// node leaves routing at once. Its session stays, so it keeps polling and shows as awaiting
+// approval; running jobs finish.
+func (a *nodeAttach) revoke(pid, adminID string) (Map, *apiErr) {
+	if a.approvals == nil {
+		return nil, newErr(409, "node approval is off (set GATEWAY_NODE_REQUIRE_APPROVAL=true)", "failed_precondition")
+	}
+	found, err := a.approvals.remove(pid)
+	if err != nil {
+		log.Printf("node approval: removing approval for peer %s failed: %v", pid, err)
+		return nil, newErr(503, "approval could not be removed", "unavailable")
+	}
+	if !found {
+		return nil, newErr(404, "no approval for this peer", "not_found")
+	}
+	log.Printf("node approval: peer %s revoked by key %s", pid, adminID)
+	a.unroute(pid)
+	return Map{"revoked": true}, nil
+}
+
+// unroute removes peerID's routing entry, if any.
+func (a *nodeAttach) unroute(peerID string) {
+	a.mu.Lock()
+	var n *Node
+	if p := a.peers[peerID]; p != nil {
+		n, p.node = p.node, nil
+	}
+	a.mu.Unlock()
+	if n != nil {
+		if err := a.g.Reg.Remove(n.ID); err != nil {
+			log.Printf("node approval: removing peer %s from routing failed: %v", peerID, err)
+		}
+	}
+}

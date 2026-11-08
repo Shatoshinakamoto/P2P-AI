@@ -220,7 +220,9 @@ type attachedPeer struct {
 	jobs      map[string]*attachJob
 	active    int
 	lastSeen  time.Time
-	node      *Node // the registry entry routing uses; nil until capabilities arrive
+	node      *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
+	// awaitLogged / overClaimLogged keep the approval log lines to one per state change.
+	awaitLogged, overClaimLogged bool
 }
 
 // nodeAttach serves the node attachment protocol for one gateway.
@@ -232,8 +234,11 @@ type nodeAttach struct {
 	peers    map[string]*attachedPeer
 	sessions map[string]*attachedPeer // sha256(session token) -> peer
 	allowed  map[string]bool          // optional peer allow-list (GATEWAY_NODE_ALLOWED_PEERS)
-	now      func() time.Time
-	srv      *http.Server
+	// approvals is non-nil when GATEWAY_NODE_REQUIRE_APPROVAL is on (node_approval.go): only
+	// approved peers are routed, with their hardware capped at the approved limits.
+	approvals *approvalStore
+	now       func() time.Time
+	srv       *http.Server
 }
 
 func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
@@ -606,6 +611,23 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	if caps == nil {
 		return nil // no capabilities yet: nothing to route to
 	}
+	appr, isApproved := nodeApproval{}, true
+	if a.approvals != nil {
+		appr, isApproved = a.approvals.get(peerID)
+	}
+	if !isApproved {
+		// SECURITY: deny by default (CWE-284, NIST AC-3): an unapproved node gets no work.
+		if cur != nil {
+			a.unroute(peerID)
+		}
+		a.mu.Lock()
+		if q := a.peers[peerID]; q != nil && !q.awaitLogged {
+			q.awaitLogged, q.overClaimLogged = true, false
+			log.Printf("node attach: peer %s (%s) is awaiting operator approval (POST /v1/admin/nodes/approve)", peerID, registryName(name, peerID))
+		}
+		a.mu.Unlock()
+		return nil
+	}
 	if cur != nil && !full {
 		a.g.Reg.mu.Lock()
 		present := a.g.Reg.Nodes[cur.ID] == cur
@@ -614,27 +636,41 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 			return a.g.Reg.Heartbeat(cur, models)
 		}
 	}
-	vram := 0.0
-	if devs, ok := caps["devices"].([]any); ok {
-		for _, d := range devs {
-			dm, _ := d.(Map)
-			vram = math.Max(vram, clampNum(dm["vram_total_bytes"], 1<<50)/(1<<30))
+	h := claimsOf(caps)
+	if a.approvals != nil {
+		// SECURITY: believe no more hardware than the operator approved (CWE-345).
+		var over bool
+		if h, over = h.limit(appr); over {
+			a.mu.Lock()
+			if q := a.peers[peerID]; q != nil && !q.overClaimLogged {
+				q.overClaimLogged = true
+				log.Printf("node attach: peer %s claims more hardware than approved; using the approved limits (max_vram_gb=%g max_ram_gb=%g max_cpu_cores=%d)",
+					peerID, appr.MaxVRAMGB, appr.MaxRAMGB, appr.MaxCPUCores)
+			}
+			a.mu.Unlock()
 		}
 	}
 	kind := "cpu"
-	if vram > 0 {
+	if h.VRAMGB > 0 {
 		kind = "gpu"
 	}
-	n := &Node{Name: registryName(name, peerID), Kind: kind, VRAMGB: math.Round(vram*100) / 100,
-		RAMGB:    math.Round(clampNum(caps["system_ram_bytes"], 1<<50)/(1<<30)*100) / 100,
-		CPUCores: int(clampNum(caps["cpu_cores"], 4096)), Endpoint: "node-attach:" + peerID,
+	n := &Node{Name: registryName(name, peerID), Kind: kind, VRAMGB: h.VRAMGB, RAMGB: h.RAMGB,
+		CPUCores: h.CPUCores, Endpoint: "node-attach:" + peerID,
 		Models: models, Attached: true, attachPeer: peerID}
 	if _, err := a.g.Reg.Register(n); err != nil {
 		return err
 	}
 	a.mu.Lock()
+	// Re-check under a.mu: a revoke that ran while registering must not leave the node routed
+	// (revoke removes the approval first, then takes a.mu to unroute).
+	if !a.approved(peerID) {
+		a.mu.Unlock()
+		_ = a.g.Reg.Remove(n.ID)
+		return nil
+	}
 	if q := a.peers[peerID]; q != nil {
 		q.node = n
+		q.awaitLogged = false
 	}
 	a.mu.Unlock()
 	if cur == nil {
@@ -716,6 +752,11 @@ func (a *nodeAttach) dispatch(ctx context.Context, n *Node, body Map) (*http.Res
 	timeout := time.Duration(a.g.Cfg.NodeTimeoutSec * float64(time.Second))
 	offline := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
 
+	// SECURITY: defense in depth (CWE-284): never send work to an unapproved node, even if a
+	// stale registry entry still pointed at it.
+	if !a.approved(n.attachPeer) {
+		return errResponse(503, "node not approved"), nil
+	}
 	a.mu.Lock()
 	p := a.peers[n.attachPeer]
 	if p == nil || a.now().Sub(p.lastSeen) > offline {

@@ -45,10 +45,16 @@ type Config struct {
 	// optional, comma-separated 40-hex peer ids) restricts which node identities may attach.
 	NodeListen, NodeKeyFile, NodePubKeyFile string
 	NodeAllowedPeers                        []string
-	MaxAttachmentBytes                      int64
-	AttachmentDir                           string
-	WorkspaceDir                            string
-	ModelVRAMGB                             map[string]float64
+	// NodeRequireApproval (GATEWAY_NODE_REQUIRE_APPROVAL, default false) keeps every newly
+	// attached node out of routing until an admin approves its peer id; the approval caps the
+	// hardware the gateway believes (node_approval.go). NodeApprovalsFile
+	// (GATEWAY_NODE_APPROVALS_FILE, optional) stores approvals owner-only across restarts.
+	NodeRequireApproval bool
+	NodeApprovalsFile   string
+	MaxAttachmentBytes  int64
+	AttachmentDir       string
+	WorkspaceDir        string
+	ModelVRAMGB         map[string]float64
 	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
 	// usage and API keys across replicas; empty = single-replica, in-process state.
 	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
@@ -189,6 +195,11 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 		c.P2POnly = true
 	}
 	c.NodeListen, c.NodeKeyFile, c.NodePubKeyFile = g("NODE_LISTEN", ""), g("NODE_KEY_FILE", ""), g("NODE_PUBKEY_FILE", "")
+	switch strings.ToLower(g("NODE_REQUIRE_APPROVAL", "false")) {
+	case "1", "true", "yes", "on":
+		c.NodeRequireApproval = true
+	}
+	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
@@ -256,6 +267,14 @@ func (c *Config) Validate() error {
 		if c.NodeListen == c.Listen {
 			return errors.New("GATEWAY_NODE_LISTEN must differ from GATEWAY_LISTEN")
 		}
+	}
+	// SECURITY: refuse approval settings that would not do what the operator expects, rather
+	// than run with approval silently off (fail closed, CWE-636).
+	if c.NodeRequireApproval && c.NodeListen == "" {
+		return errors.New("GATEWAY_NODE_REQUIRE_APPROVAL needs GATEWAY_NODE_LISTEN")
+	}
+	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
+		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")
 	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {

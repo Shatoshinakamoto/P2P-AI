@@ -32,6 +32,8 @@ PostgreSQL is not part of the stack: the web app keeps its data in SQLite and no
 | `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key for requests the gateway forwards to HTTP-registered nodes. Not used by attached nodes (their jobs are Ed25519-signed). Use at least 16 random characters. |
 | `GATEWAY_ID` | `[A-Za-z0-9._-]{1,64}` | `p2p-gateway` | no | gateway, p2p-node | Name the gateway puts into every signed node command. The node is configured with the same value and refuses commands for any other gateway. |
 | `GATEWAY_NODE_ALLOWED_PEERS` | comma-separated 40-hex peer ids | empty | no | gateway | Optional allow-list of node identities. Empty: any node with the token may attach. |
+| `GATEWAY_NODE_REQUIRE_APPROVAL` | `true`, `false` | `false` | no | gateway | `true`: a new node gets no work until an admin approves it, and the gateway believes at most the approved hardware ([features/node-approval.md](../features/node-approval.md)). Recommended for any gateway that takes nodes from other people. Leave it off for `scripts/p2p.py docker-p2p`, whose smoke expects it off. |
+| `GATEWAY_NODE_APPROVALS_FILE` | path | empty | no | gateway | Where approvals are kept across restarts, for example `/data/node-approvals.json` (on `gateway_data`). Only with approval on; the gateway refuses to start otherwise. |
 | `GATEWAY_METRICS_TOKEN` | secret string | empty | no | gateway | Bearer token for Prometheus metrics at `/metrics`. Empty turns the endpoint off ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
 | `GATEWAY_REDIS_URL` | secret URL | empty | no | gateway | Shared state across gateway replicas. With `--profile cache`: `redis://redis:6379/0`. A URL with a password is a secret. Attached nodes are not shared through Redis (one replica holds each node). |
 | `WEB_GATEWAY_API_KEY` | secret string | empty | no | web (`GATEWAY_API_KEY`) | Gateway API key for chat through the gateway. Create one with `POST /v1/admin/keys`. |
@@ -57,7 +59,7 @@ PostgreSQL is not part of the stack: the web app keeps its data in SQLite and no
 | `environment.GATEWAY_NODE_LISTEN` | `0.0.0.0:8090` | Built-in node attachment (NODE-SPEC hello, auth, heartbeat, events, results). On `provider_control` only in practice: ingress forwards to 8080 alone and no host port maps 8090. `/v1/node/*` answers 404 on 8080. |
 | `environment.GATEWAY_NODE_KEY_FILE` | `/data/gateway-node.key` | **Secret.** Ed25519 seed that signs node commands. Created owner-only (0600) on first start; the gateway refuses to start if others can read it (NIST SP 800-57). Lives on `gateway_data`, never on `gateway_pub`. |
 | `environment.GATEWAY_NODE_PUBKEY_FILE` | `/pub/gateway_public_key_hex` | Public key only (64 hex), written atomically at start for nodes to mount. |
-| `environment.GATEWAY_ID`, `GATEWAY_NODE_ALLOWED_PEERS` | see variables | |
+| `environment.GATEWAY_ID`, `GATEWAY_NODE_ALLOWED_PEERS`, `GATEWAY_NODE_REQUIRE_APPROVAL`, `GATEWAY_NODE_APPROVALS_FILE` | see variables | Approval is off by default here: the one node is local. |
 | `environment.GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` | from the environment, required | See the variables table. |
 | `environment.GATEWAY_OLLAMA_URL` / `GATEWAY_P2P_ONLY` | empty / `true` | The gateway refuses to start with an Ollama URL: every answer must come from a node. |
 | `environment.GATEWAY_MAX_BODY_BYTES` | `16777216` | 16 MiB request body cap (CWE-770). |

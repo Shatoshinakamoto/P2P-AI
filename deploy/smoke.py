@@ -1,8 +1,14 @@
 """Smoke test for the compose stacks: gateway (built-in node attachment) + node + (mock) Ollama, stdlib only.
 
 Env: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (required), SMOKE_MODEL (required),
-SMOKE_NODE_NAME (the node's P2P_NODE_NAME; default docker-live-node, as in the root docker-compose.yml).
+SMOKE_NODE_NAME (the node's P2P_NODE_NAME; default docker-live-node, as in the root docker-compose.yml),
+SMOKE_NODE_APPROVAL ("true" or "1" when the gateway runs with GATEWAY_NODE_REQUIRE_APPROVAL=true: the
+smoke then checks that the new node gets no work, approves it with small hardware limits, checks that the
+gateway believes only those limits, and revokes the approval at the end).
 Exit 0 only if every check passes. Secrets are never printed.
+
+Security: this is a test client. It talks only to the gateway named in SMOKE_GATEWAY, sends the admin key
+only as a bearer header, and validates SMOKE_NODE_NAME before using it in a match (CWE-20).
 """
 import json
 import os
@@ -16,6 +22,11 @@ ADMIN = os.environ.get("GATEWAY_ADMIN_KEY", "")
 MODEL = os.environ.get("SMOKE_MODEL", "")
 EXPECT_UNAVAILABLE = os.environ.get("SMOKE_EXPECT_UNAVAILABLE", "0") == "1"
 EXPECT_NODE_OFFLINE = os.environ.get("SMOKE_EXPECT_NODE_OFFLINE", "0") == "1"
+NODE_APPROVAL = os.environ.get("SMOKE_NODE_APPROVAL", "0").strip().lower() in ("1", "true")
+# Limits the approval mode grants. They are below what any test host reports for RAM and cores, so
+# the check can see the gateway cap the claim, and RAM x 0.8 still fits a 1b model (1.6 GB estimate).
+APPROVE_RAM_GB = 3
+APPROVE_CPU_CORES = 1
 
 
 def call(method, path, key=None, body=None):
@@ -62,6 +73,25 @@ def is_live_node(node) -> bool:
     return name.startswith(prefix) and len(suffix) == 6 and all(c in "0123456789abcdef" for c in suffix)
 
 
+def attached_live_node(want_caps=True):
+    """Wait up to 60 s for exactly one attached node from this stack; return (doc, node) or (doc, None).
+
+    Reads GET /v1/admin/nodes/attached (admin only), which lists every node connected to the
+    gateway's node port, routed or not, with the hardware it claims. want_caps waits until the
+    node has sent its capabilities, because the claim is empty before that.
+    """
+    doc = {}
+    for _ in range(60):
+        s, raw = call("GET", "/v1/admin/nodes/attached", ADMIN)
+        doc = js(raw)
+        nodes = doc.get("nodes", []) if s == 200 else []
+        if len(nodes) == 1 and is_live_node({"name": nodes[0].get("node_name", "")}) and (
+                nodes[0].get("capabilities_received") or not want_caps):
+            return doc, nodes[0]
+        time.sleep(1)
+    return doc, None
+
+
 def check(name, ok, detail=""):
     results.append(bool(ok))
     print(("PASS " if ok else "FAIL ") + name + ((" :: " + str(detail)[:160]) if not ok and detail else ""), flush=True)
@@ -92,6 +122,27 @@ def main() -> int:
         check("only the expected P2P peer is registered during provider outage (no static Ollama peer)",
               len(nodes) <= 1 and all(is_live_node(n) for n in nodes), raw)
     else:
+        doc, att = attached_live_node()
+        claimed = (att or {}).get("claimed") or {}
+        # The node entrypoint reports cores and RAM (cgroup limit or the node's own detection)
+        # instead of the fixed 2 cores / 4 GB it used to write.
+        check("attached node reports its CPU cores and RAM",
+              att is not None and int(claimed.get("cpu_cores") or 0) >= 1 and float(claimed.get("ram_gb") or 0) > 0,
+              doc)
+        if NODE_APPROVAL:
+            s, raw = call("GET", "/v1/status", ADMIN)
+            check("new node awaits approval and is not routed",
+                  att is not None and doc.get("approval_required") is True and att.get("approved") is False
+                  and att.get("routed") is False and js(raw).get("nodes") == [], (doc, raw))
+            probe = {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "stream": False}
+            s, _ = call("POST", "/v1/chat/completions", ADMIN, probe)
+            check("unapproved node gets no work (503)", s == 503, s)
+            s, raw = call("POST", "/v1/admin/nodes/approve", ADMIN,
+                          {"peer_id": (att or {}).get("peer_id", ""), "max_vram_gb": 0,
+                           "max_ram_gb": APPROVE_RAM_GB, "max_cpu_cores": APPROVE_CPU_CORES})
+            check("admin approves the node with hardware limits", s == 200, raw)
+        else:
+            check("approval is off unless configured", doc.get("approval_required") is False, doc)
         for _ in range(60):
             s, raw = call("GET", "/v1/status", ADMIN)
             nodes = js(raw).get("nodes", [])
@@ -105,6 +156,13 @@ def main() -> int:
               len(nodes) == 1 and len(online) == 1 and is_live_node(online[0]), raw)
         advertised_models = online[0].get("models", []) if online else []
         check("provider node advertises selected model", MODEL in advertised_models, advertised_models)
+        if NODE_APPROVAL and online:
+            n = online[0]
+            want_ram = min(float(claimed.get("ram_gb") or 0), APPROVE_RAM_GB)
+            want_cores = min(int(claimed.get("cpu_cores") or 0), APPROVE_CPU_CORES)
+            check("gateway routes with the approved limits, not the claim",
+                  n.get("vram_gb") == 0 and abs(float(n.get("ram_gb") or 0) - want_ram) < 0.01
+                  and n.get("cpu_cores") == want_cores, (n, claimed))
     body = {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "stream": False}
     s, _ = call("POST", "/v1/chat/completions", None, body)
     check("request without key rejected (401)", s == 401, s)
@@ -132,6 +190,19 @@ def main() -> int:
             check("smoke API key revoked", s == 200, s)
             s, _ = call("GET", "/v1/usage", uk)
             check("revoked smoke key rejected", s == 401, s)
+    if NODE_APPROVAL and not EXPECT_UNAVAILABLE and not EXPECT_NODE_OFFLINE and online:
+        _, att = attached_live_node(want_caps=False)
+        pid = (att or {}).get("peer_id", "")
+        s, raw = call("DELETE", f"/v1/admin/nodes/approved/{pid}", ADMIN)
+        check("admin revokes the node's approval", s == 200, raw)
+        left = None
+        for _ in range(15):
+            s, raw = call("GET", "/v1/status", ADMIN)
+            left = js(raw).get("nodes")
+            if left == []:
+                break
+            time.sleep(1)
+        check("revoked node leaves routing at once", left == [], raw)
     print(f"{sum(results)}/{len(results)} checks passed")
     return 0 if all(results) else 1
 

@@ -1,3 +1,23 @@
+## 2026-11-08 — Node approval and approved hardware limits; root-run entrypoint removed
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-284 (improper access control), CWE-345 (insufficient verification of data authenticity), CWE-732 (incorrect permission assignment), CWE-636 (not failing securely), CWE-807 (untrusted input in a security decision), CWE-770 (allocation without limits), CWE-250 (unnecessary privileges, removed files). No CVE.
+- **Severity:** not scored. Closes the `TODO(security)` from the 2026-11-07 "Node attachment built into the Go gateway" entry: an enrolled node could claim a large GPU and attract apex-tier prompts.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_approval.go` (new), `node_attach.go`, `config.go`, `server.go`; `deploy/node-native-entrypoint.sh`; `deploy/Dockerfile.node.python`; `docker-compose.yml`, `deploy/compose.yml`, `deploy/peer-node/compose.yml`; `deploy/smoke.py`; `deploy/Dockerfile.gateway.fixed` and `deploy/entrypoint.sh` (removed).
+- **What changed:**
+  - With `GATEWAY_NODE_REQUIRE_APPROVAL=true` the gateway routes no work to an attached node until an admin approves its peer id. It checks this when routing, again after registering (in case of a revoke in between), and on every dispatch.
+  - The approval stores the most VRAM, RAM and CPU cores the gateway believes for that node; higher claims are capped and logged once.
+  - The admin endpoints need the admin key and validate the peer id (40 lowercase hex) and limits (finite, 0 or more, bounded). Approve, revoke and over-claim are logged with the admin key id and peer id, never secrets.
+  - `GATEWAY_NODE_APPROVALS_FILE` is written atomically and owner-only. At start the gateway refuses a file that group or others can write (POSIX), a file over 4 MiB, bad JSON or any invalid record, instead of starting with fewer approvals. At most 8192 approvals.
+  - The node entrypoint reports measured hardware instead of a fixed claim, and its new variables are allow-list checked like the others (no quotes, backslashes or control characters reach the JSON; globbing off while splitting GPU entries).
+  - The unused `deploy/entrypoint.sh` (ran `chown` and dropped privileges as root) and `deploy/Dockerfile.gateway.fixed` are deleted, so they cannot be picked up by mistake.
+- **Why it is secure now:** deny by default for who receives user prompts (NIST SP 800-53 AC-3, IA-3; CWE-807; OWASP API Security Top 10 2023 API5 for the admin-only endpoints), data from nodes treated as untrusted and bounded by an operator decision (SI-10), audit records for approval changes (AU-2, AU-12), protected configuration state (CM-5, SC-28 for integrity), least functionality (CM-7). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Approval is off by default, for compatibility and for the one-machine development stacks. DEPLOYMENT.md now lists it in the production checklist.
+  - Approval is not attestation: the limits are the operator's judgment, and a node can still claim less than its limit or lie about its models.
+  - Approvals are per gateway replica.
+  - The file-mode check is skipped on Windows (no POSIX mode bits); use an ACL there.
+- **Verification:** `go test -race ./...` with the new tests and the mutation checks listed in the changelog; the entrypoint hardware harness (35 cases); `deploy/smoke.py` against the real gateway and Go node, 11/11 with approval off and 16/16 with approval on; `docker compose config -q` for all three Compose files.
+
 ## 2026-11-07 — Development secrets committed in a root `.env`
 - **Type:** patch (secret exposure)
 - **CVE / CWE / advisory:** CWE-540 (sensitive information in source code), CWE-798 (hard-coded credentials). No CVE.

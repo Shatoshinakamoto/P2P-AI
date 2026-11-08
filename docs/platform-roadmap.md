@@ -273,6 +273,7 @@ Tracks that run beside the phases (details and sources in [MASTER-TODO.md](MASTE
 - How long artifacts and workspaces are retained, and who pays for storage, is not decided.
 - An attached node lives on one gateway replica (it is not shared through Redis). With several replicas behind a load
   balancer, a node's polls must reach the replica that holds it, or the attachment state must be shared. Not designed yet.
-- A node reports its own hardware. Until there is per-node approval or attestation, the enrollment token and
-  `GATEWAY_NODE_ALLOWED_PEERS` are the only controls (`TODO(security)` in SECURITY-LOG, 2026-11-07).
+- A node reports its own hardware. Since 2026-11-08 the Go gateway can require admin approval per node and believe at
+  most the approved hardware (`GATEWAY_NODE_REQUIRE_APPROVAL`, docs/features/node-approval.md). Still open: hardware
+  attestation (signed GPU reports), and sharing approvals across gateway replicas.
 - Whether the Python, TypeScript and Rust gateways get built-in node attachment or keep NodeBridge needs an ADR.

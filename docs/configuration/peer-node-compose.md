@@ -39,7 +39,9 @@ sequenceDiagram
 
 | Threat | Control | Reference |
 |---|---|---|
-| Someone attaches a fake node | The gateway requires the enrollment token on `hello`; optional `GATEWAY_NODE_ALLOWED_PEERS` on the gateway | NIST IA-3, CWE-306 |
+| Someone attaches a fake node | The gateway requires the enrollment token on `hello`; optional `GATEWAY_NODE_ALLOWED_PEERS` and `GATEWAY_NODE_REQUIRE_APPROVAL` on the gateway | NIST IA-3, AC-3, CWE-306 |
+| A node over-states its hardware | It reports measured values (or the operator's), never more than the gateway operator approved when approval is on | CWE-345 |
+| Hardware settings inject into the node config | `P2P_NODE_CPU_CORES`, `P2P_NODE_RAM_GB`, `P2P_NODE_GPUS` are allow-list checked before they are written | CWE-20, CWE-74 |
 | Someone sends the node fake jobs | Every job is Ed25519-signed by the gateway; the node checks signature, gateway id, expiry and nonce | CWE-345, CWE-294 |
 | Token or prompts read on the network | The node refuses a non-`https://` gateway URL (`P2P_NODE_REQUIRE_HTTPS=1`); certificates are verified, optionally pinned | CWE-319, CWE-295 |
 | Token leaked through the environment | The token is a Compose secret file, not an environment value | CWE-526 |
@@ -89,6 +91,9 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_NODE_TLS_PIN_SHA256` | hex | empty | 64 lowercase hex | no | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. Rotating the certificate needs a new pin. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | number | `95` | 1-100 | no | The node refuses new jobs above this host CPU use. |
 | `P2P_NODE_HEARTBEAT_S` | integer | `5` | 1-300 | no | How often the node polls the gateway. Lower is faster to pick up jobs and more traffic. |
+| `P2P_NODE_CPU_CORES` | integer | detected | 1-4096 | no | CPU cores reported to the gateway. Set it when the `ollama` container is limited: the node only sees its own container. |
+| `P2P_NODE_RAM_GB` | number | detected | above 0, up to 2 decimals | no | RAM in GiB reported to the gateway. Same reason as above. |
+| `P2P_NODE_GPUS` | list | empty (the node probes, and usually finds nothing in a container) | `none`, or `vendor:model:vram_gb[,...]`, vendor `nvidia`, `amd`, `intel`, `apple` or `other` | no | The GPUs Ollama has, for example `nvidia:RTX 4090:24`. Needed when you give Ollama the GPU (the `deploy` block), because the node container cannot see it. The gateway tiers nodes by VRAM, so an honest value matters; a gateway with approval on believes at most what its operator approved. |
 | `P2P_NODE_IMAGE` | image | `p2p-ai/node:<NODE_LANG>` | image reference | no | Use a published image instead of building; pin it by digest. |
 
 Fixed in the Compose file (not settable): `P2P_NODE_REQUIRE_HTTPS=1`, `P2P_NODE_ENROLL_TOKEN_FILE=/run/secrets/enroll_token`, `P2P_NODE_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex`, `P2P_NODE_OLLAMA_URL=http://ollama:11434`. The entrypoint and every value check are described in [commands/node-entrypoint.md](../commands/node-entrypoint.md).
@@ -101,6 +106,7 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 * `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (they cover the node port), and no `GATEWAY_ALLOW_INSECURE_HTTP`. The gateway refuses a non-loopback node listener without TLS unless that insecure flag is set.
 * Publish port 8090 to the network the nodes come from (firewall it to those networks where possible). The root dev Compose file does not publish it.
 * Optional: `GATEWAY_NODE_ALLOWED_PEERS` with each node's peer id.
+* Recommended when the nodes belong to other people: `GATEWAY_NODE_REQUIRE_APPROVAL=true` and `GATEWAY_NODE_APPROVALS_FILE`. Your node then shows as "awaiting approval" until the operator approves its peer id with hardware limits ([features/node-approval.md](../features/node-approval.md)). Send the operator your peer id and hardware by another channel.
 
 ## Dependencies
 
@@ -111,8 +117,8 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 
 ## Limitations and known risks
 
-* **CPU-only declaration.** The entrypoint tells the gateway the node has 2 CPU cores, 4 GB RAM and no GPU, whatever the machine has. Ollama can still use a GPU (uncomment the `deploy` block), but the gateway schedules the node as CPU-only. Declaring real hardware is a to-do.
-* The gateway trusts what a node reports (hardware, models). Per-node approval or attestation is a to-do (`TODO(security)` in SECURITY-LOG, 2026-11-07).
+* **GPU needs declaring.** The node reports its CPU cores and RAM (cgroup limit, else detected) but cannot see a GPU that belongs to the `ollama` container. Set `P2P_NODE_GPUS`, or the gateway schedules the node as CPU-only. Until 2026-11-08 every node reported a fixed 2 cores, 4 GB and no GPU.
+* Hardware is a claim. A gateway with `GATEWAY_NODE_REQUIRE_APPROVAL=true` caps it at what its operator approved; without approval it believes the node. Hardware attestation is still on the roadmap.
 * An attached node is held by one gateway replica. Several gateway replicas behind one address are not supported for nodes yet.
 * Not yet run against a remote gateway over a real network; the same path is tested on one machine.
 
@@ -123,3 +129,5 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 * **Gateway log `hello refused (bad enrollment token)`**: the token differs from the gateway's; ask the operator.
 * **TLS errors in the node log**: wrong CA or pin, or the gateway certificate does not name the host in `P2P_GATEWAY_NODE_URL`. Never work around it by switching to `http://`.
 * **`model not loaded on node`**: run `docker compose --profile init run --rm model-init`.
+* **Node attached but gets no jobs; gateway log `awaiting operator approval`**: the gateway requires approval. Give its operator your peer id.
+* **`P2P_NODE_GPUS is invalid`**: use `vendor:model:vram_gb` with one of the five vendors, for example `nvidia:RTX 4090:24`; separate several with commas, no spaces around them.

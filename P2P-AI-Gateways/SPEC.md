@@ -23,6 +23,8 @@ never calls them.
 | `NODE_KEY_FILE` | empty | **Go gateway.** Secret. File with the Ed25519 seed (64 hex) that signs node commands; created owner-only (0600) when missing, refused when group/other readable. Same format as NodeBridge's `BRIDGE_KEY_FILE`, so an existing bridge key can be reused. |
 | `NODE_PUBKEY_FILE` | empty | **Go gateway.** Optional file the gateway writes its public key to at start (for example a volume nodes mount read-only). Public; never contains the seed. |
 | `NODE_ALLOWED_PEERS` | empty | **Go gateway.** Optional comma-separated 40-hex peer ids; when set, only these node identities may attach. |
+| `NODE_REQUIRE_APPROVAL` | `false` | **Go gateway.** When `true`, an attached node gets no work until an admin approves its peer id (`POST /v1/admin/nodes/approve`), and the gateway believes at most the approved VRAM, RAM and CPU cores; higher claims are capped and logged. Needs `NODE_LISTEN`. See `docs/features/node-approval.md` in the repository root. |
+| `NODE_APPROVALS_FILE` | empty | **Go gateway.** JSON file keeping approvals across restarts, written owner-only and atomically. A file that group or others can write, bad JSON, an invalid record or a file over 4 MiB stops start-up. Empty: approvals are in memory only and nodes wait for approval again after a restart. Only valid with `NODE_REQUIRE_APPROVAL=true`. |
 | `LOCAL_VRAM_GB` | `24` | VRAM advertised for the built-in local node |
 | `CLUSTERS` | `edge:0,mid:16,apex:64` | ordered `name:min_vram_gb` tiers, ascending; **last = apex**. Any count ≥1 |
 | `APEX_MIN_VRAM_GB` | unset | overrides the apex tier minimum (e.g. 64–96) |
@@ -68,7 +70,10 @@ node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-nod
 | `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip,accelerator?}` (`accelerator` = optional informational `{vendor,backend,name,driver}`; tiering uses `vram_gb` only, never vendor) → 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
 | `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` → `{ok,cluster}` |
 | `DELETE /v1/nodes/{id}` | node token or admin | deregister |
-| `GET /v1/status` | admin | clusters, distributed, nodes, limits |
+| `GET /v1/status` | admin | clusters, distributed, nodes (each with `vram_gb`, `ram_gb`, `cpu_cores` as routing uses them), limits |
+| `GET /v1/admin/nodes/attached` | admin | **Go gateway.** Nodes on the node port: `peer_id`, `node_name`, `routed`, `claimed` hardware, `approved` and the stored approvals when approval is on. 404 when `NODE_LISTEN` is off |
+| `POST /v1/admin/nodes/approve` | admin | **Go gateway.** `{peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}` → `{approved:{...}}`. A missing limit defaults to the attached node's current claim; a node that is not attached needs all three. 409 when approval is off |
+| `DELETE /v1/admin/nodes/approved/{peer_id}` | admin | **Go gateway.** Revokes; the node leaves routing at once. 404 when there is no approval |
 | `POST /v1/admin/rebalance` | admin | `{moved:[{node,from,to}]}` |
 | `POST /v1/admin/keys` · `GET /v1/admin/keys` · `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once |
 | `GET /v1/admin/usage` | admin | per-key usage |
