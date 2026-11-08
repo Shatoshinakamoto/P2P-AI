@@ -15,6 +15,49 @@
   - Any API key can see which node names offer which toolchains and models. This is the same class of information as `/v1/models`; run the gateway privately if node names themselves are sensitive.
 - **Verification:** Go gateway tests with hostile records (HTML, newline, shell text in versions, oversized lists, bad digest) and hostile requirements (unknown key, injection text, oversized list); every node's tests run the shared `platform_file` vectors (oversized, non-object, wrong version, string version, invalid JSON); the probe's output is checked by a gateway test; entrypoint refusal of an unreadable or invalid path checked by hand. Docker run on the maintainer's PC pending.
 
+## 2026-11-08 — Gateway admin GUI: deny-by-default admin paths, stricter page
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-862 (missing authorization), CWE-79 (XSS), CWE-1021 (clickjacking), CWE-922 (insecure storage of sensitive information), CWE-22 and CWE-200 (file probing), CWE-532 (secrets in logs or responses). No CVE.
+- **Severity:** not scored. No known exploitable issue was fixed; the old routes each checked the admin key correctly. This removes the chance of a future admin route forgetting its check, and tightens the page.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/admin_ui.go` (new), `server.go`, `config.go`, `assets/admin.{html,js,css}`.
+- **What changed:**
+  - `adminGuard` runs before routing and refuses every `/v1/admin/*`, `/v1/status` and `/api/pull` request without an admin key; each route still checks again. Failed attempts count toward the per-IP lock-out.
+  - The page CSP is `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, plus `X-Frame-Options: DENY`, COOP/CORP `same-origin` and a closed `Permissions-Policy`. No inline code.
+  - The admin key moved from `sessionStorage` to page memory, and is cleared on Disconnect, on 401 and after 15 minutes idle.
+  - The new config validator accepts only known `GATEWAY_*` keys with bounded string values, does no file or network I/O, and never returns submitted values. The page replaces secrets with same-length placeholders before sending them, so generated secrets stay in the browser.
+- **Why it is secure now:** server-side, deny-by-default authorization (NIST SP 800-53 AC-3, AC-6; OWASP API Security Top 10 2023 API5), session limits (AC-11, AC-12; OWASP ASVS V3.3), output encoding and CSP (ASVS V5.3, V14.4), input validation (SI-10). Engineering controls, not a compliance claim.
+- **Accepted risks:** the page itself stays reachable without a key (it holds no data); an admin source-address allow-list is a follow-up. A malicious browser extension can read a typed key.
+- **Verification:** `go test ./...` with `admin_ui_test.go` (401 with no or a bad key and 403 with a user key on 11 admin paths including unknown ones; header and no-inline-code checks; validator rejects unknown keys, non-strings and oversize values, does not echo a secret, does not read `/etc/shadow` given as a TLS path). Headless Chromium against the real binary: no CSP violations on any tab. Docker (maintainer PC, `bac3a59`): docker-p2p 207/0 with the Python and Go nodes, and `deploy/compose.yml` with approval on 23/23, which uses the admin node approval routes through the guard.
+## 2026-11-08 — Workspace copies to nodes; policy gate on node workspace commands
+- **Type:** hardening (new feature designed with these controls, plus a missing policy check fixed)
+- **CVE / CWE / advisory:** CWE-639 and CWE-613 (fetch grants), CWE-306 (fetch needs the node session), CWE-345 and CWE-354 (integrity of copied files), CWE-22, CWE-41, CWE-59, CWE-67, CWE-178 (paths on the node), CWE-400 and CWE-770 (limits), CWE-209 (error text), CWE-532 (log content), CWE-862 (missing authorization). No CVE.
+- **Severity:** not scored. The fixed gap: the Go node ran `workspace_*` and `archive_*` commands from its trusted gateway without the policy decision every other command gets, so a node in `PRIVATE`, `TRUSTED` or `ADMIN_ONLY` mode did not apply its origin rule to them. Only the node's own trusted gateway can send signed commands, so this was not reachable by other parties.
+- **Affected:** Go gateway `node_workspace.go` (new), `node_attach.go`, `projects_api.go`, `admin_data_api.go`, `config.go`; Go node `workspace_sync.go` (new), `node.go`. Go node versions before this change (policy gap).
+- **What changed:**
+  - Copying is off by default and needs the node port; editors only may start a copy; only online, approved (when approval is on) nodes that advertise the feature and whose limits fit are chosen.
+  - Each copy gets a random 256-bit grant bound to one peer, one project's records and the exact file ids of one command, ending with the copy or after 15 minutes; only its hash is stored, fetches per grant are capped, and every fetch also needs the node's session token.
+  - Sizes and digests travel in the Ed25519-signed command; the gateway checks the stored record before sending, the node checks every byte and its manifest digest, and the gateway compares the node's result with what it sent.
+  - The node re-validates every path (canonical, no control characters, no Windows device names, no case-insensitive duplicates, no file used as a directory), enforces its limits, reads at most the declared size plus one byte, writes files `O_EXCL` with mode 0600 in a folder no command can address, and swaps in only a complete tree.
+  - A copy is tied to the node session, so a restarted node is not reported as holding files it may have lost.
+  - All workspace and archive commands on the Go node pass the `WORKSPACE` policy decision.
+  - Node error text is never shown to users; starts, results and refused fetches are logged with ids and counts only.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (role checks, least-privilege grants), IA-2 (node session), SI-7 (integrity), SI-10 (input checks on both sides), SC-5 (bounded work), AU-2/AU-3 (audit records); OWASP API1 and API5:2023. Engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - A node operator can read the files copied to their node; enable the feature only for trusted nodes and use node approval.
+  - A node that is offline when its project is deleted, or that held an older copy before the project moved, keeps those files until slice D2 adds a keep-list on attach (`TODO(security)` in `node_workspace.go`).
+  - Copy state is in gateway memory and per replica.
+- **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` was not possible from the cloud session (vuln.go.dev blocked); run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
+## 2026-11-08 — Web app: owner-checked project selection on the APIs; public support page without live data
+- **Type:** hardening (plus one data-loss fix)
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through a user-controlled key), CWE-204 (response discrepancy), CWE-20, CWE-200, CWE-79, CWE-338. No CVE.
+- **Severity:** not scored (new features designed with these controls; the project-delete bug lost the user's own data only).
+- **Affected:** `p2p-ai-model-network/web`: `src/lib/projects.ts`, the compatible-API routes, `src/app/api/projects/[id]/route.ts`, `src/lib/onboarding.ts`, `src/app/api/onboarding/route.ts`, `src/app/support/page.tsx`, `src/lib/config.ts`, `src/lib/compat.ts`.
+- **What changed:** API clients can name a project (`X-P2P-Project` or `p2p_project`). The id must be a UUID and the project must belong to the caller; another user's project answers exactly like an unknown id (404, same body), so ids cannot be probed. `GET /api/onboarding` returns only booleans for the caller's own rows. The public `/support` page shows only the cluster catalog and fixed text: no counts, peers, addresses or users. Its optional `SUPPORT_CONTACT` link is limited to `https:` and `mailto:`. Deleting a project no longer cascades to its chats. Default tool-call ids use a CSPRNG.
+- **Why it is secure now:** object-level authorization on every project lookup (OWASP API1:2023, ASVS V4.2.1); data minimization for the progress API and the public page (OWASP API3:2023, NIST SP 800-53 AC-3); allow-listed URL schemes in operator-set links (ASVS V5.1.4). Accepted limit: project instructions are a prompt, not a security boundary (OWASP LLM01:2025), and they are visible to the machine that answers.
+- **Verification:** `tests/unit/projects-onboarding.test.ts` (14 cases incl. BOLA, equal 404 bodies, malformed ids, header/body conflict, unsafe link schemes); Playwright 16/16 incl. the public page with no CSP violations and no live data; 6/6 mutants caught.
+
 ## 2026-11-08 — Retention and operator data deletion (Go gateway)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-459 (incomplete cleanup), CWE-269 and NIST AC-6 (who may own a project), CWE-636 (fail closed), CWE-532 (log content), CWE-400 and CWE-770 (bounded listings, project cap). No CVE.

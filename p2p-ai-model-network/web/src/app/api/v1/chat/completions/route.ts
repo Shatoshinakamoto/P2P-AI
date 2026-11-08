@@ -1,10 +1,13 @@
 // OpenAI-compatible /v1/chat/completions (stream + non-stream, tools, usage block).
+// Optional project (R-030): X-P2P-Project header or `p2p_project` body field selects one of the caller's projects;
+// its instructions, temperature and max tokens apply (src/lib/projects.ts, docs/features/project-instructions.md).
 import { z } from "zod";
 import { authed, json, readBody } from "@/lib/http";
 import { startRun } from "@/lib/completion";
 import { messageSchema, normToolChoice, toChatMessages, toolChoiceSchema, toolDefSchema } from "@/lib/compat";
 import { ApiError } from "@/lib/errors";
 import { getLimits } from "@/lib/usage";
+import { applyProject, projectBodyField, resolveProject } from "@/lib/projects";
 import type { ToolCall, Usage } from "@/lib/types";
 
 const schema = z.object({
@@ -17,6 +20,7 @@ const schema = z.object({
   tools: z.array(toolDefSchema).max(64).optional(),
   tool_choice: toolChoiceSchema.optional(),
   stream_options: z.object({ include_usage: z.boolean().optional() }).optional(),
+  p2p_project: projectBodyField,
 }).passthrough();
 
 const usageHeaders = (userId: string) => {
@@ -26,10 +30,12 @@ const usageHeaders = (userId: string) => {
 
 export const POST = authed(async (req, ctx) => {
   const b = await readBody(req, schema);
-  const events = startRun(ctx, {
+  // SECURITY: owner-scoped project lookup; another user's project id answers 404 (BOLA, CWE-639).
+  const project = resolveProject(req, ctx.id, b.p2p_project);
+  const events = startRun(ctx, applyProject(project, {
     model: b.model, messages: toChatMessages(b.messages), tools: b.tools, toolChoice: normToolChoice(b.tool_choice),
     temperature: b.temperature, maxTokens: b.max_completion_tokens ?? b.max_tokens, signal: req.signal,
-  }, { source: "openai" });
+  }), { source: "openai", projectId: project?.id ?? null });
   const id = `chatcmpl-${crypto.randomUUID().slice(0, 12)}`;
   const created = Math.floor(Date.now() / 1000);
   const mk = (delta: object, finish: string | null, extra: object = {}) => ({ id, object: "chat.completion.chunk", created, model: b.model, choices: [{ index: 0, delta, finish_reason: finish }], ...extra });

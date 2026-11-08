@@ -121,6 +121,7 @@ func (g *Gateway) purgeKeyData(w http.ResponseWriter, owner string) *apiErr {
 	doomed := map[string]bool{owner: true}
 	for _, pr := range projects {
 		doomed[pr.recordOwner()] = true
+		g.forgetProjectSync(pr.ID) // and the node's copy, if one was made
 	}
 	files, bytes, failed := g.AttachmentStore.DeleteOwners(func(o string) bool { return doomed[o] })
 	log.Printf("admin: purged data of key %s: %d file record(s), %d byte(s), %d upload session(s), %d project(s), %d membership(s); %d busy session(s), %d record(s) not removed",

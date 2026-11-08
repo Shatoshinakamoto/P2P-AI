@@ -191,7 +191,8 @@ func (n *Node) Capabilities() map[string]any {
 	}
 	caps := map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
-		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version}
+		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version,
+		"workspace": n.workspaceCaps()}
 	if n.platform != nil {
 		// Routing hint only; the gateway validates every field (NODE-SPEC section 10).
 		caps["platform"] = n.platform
@@ -267,7 +268,8 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 	cid, typ := str(cmd, "command_id"), str(cmd, "type")
 	body := sub(cmd, typ)
 	if strings.HasPrefix(typ, "workspace_") || strings.HasPrefix(typ, "archive_") {
-		n.handleWorkspaceCommand(cid, typ, body)
+		// SECURITY: policy-checked like every other command (workspace_sync.go).
+		n.handleWorkspaceFamily(cid, typ, body)
 		return
 	}
 	op := opNames[typ]
