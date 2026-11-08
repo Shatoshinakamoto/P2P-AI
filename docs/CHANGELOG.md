@@ -1,3 +1,21 @@
+## 2026-11-08 - TypeScript and Rust gateways: the same routes; pulls that cannot be checked fail closed
+
+### Added
+- TypeScript gateway (`src/api_routes.ts`, `src/options.ts`) and Rust gateway (`src/server/api_routes.rs`, `src/options.rs`): the live per-key catalog (`/v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, ETag), model allow-lists on keys (`models`), `/v1/completions`, `/v1/embeddings`, `/api/embed`, `/api/embeddings`, `/api/show` and admin `/api/pull` (local Ollama only), with the wire formats, controls and error codes of the Go and Python gateways. `GATEWAY_MAX_OUTPUT_TOKENS` (default 4096) caps every request's output, and generation options are type- and range-checked, as in Go and Python. All four gateways now have these routes ([features/gateway-api-routes.md](features/gateway-api-routes.md) section 2.9 lists the TypeScript and Rust differences).
+- `/api/pull` result `digest_unverified` in all four gateways (see Changed).
+
+### Changed
+- All four gateways: when `/api/pull` asked for a digest and the local Ollama's model list cannot be read afterwards, the pull now fails with `digest_unverified` and the name stays out of routing for every digest until a later pull of it passes. Before, the answer was `unreachable` and the unchecked model was routed by the next refresh. The Go gateway also runs the local pull with a context the admin's disconnect does not cancel; the Rust gateway runs it in its own task.
+- TypeScript gateway: the local Ollama refresh counts as a heartbeat (it recovers after transient errors), ignores error answers and keeps rejected models out of routing.
+- Rust gateway: the HTTP client no longer follows redirects from nodes or the local Ollama (as the Go gateway); the local Ollama refresh is read through a 4 MiB limit; embedding slots and node in-flight counts are released by drop guards when a client disconnects; a state-file record with the id `admin-root` is ignored. Metrics route classes cover the new routes in both gateways.
+- Docs: `P2P-AI-Gateways/README.md` parity matrix (all yes), `SPEC.md`, the TypeScript and Rust READMEs (route examples; the Rust key example used a wrong field name, `monthly_tokens`, now `monthly_token_cap`), [protocol-and-api.md](protocol-and-api.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) R-009 and R-020, [MASTER-TODO.md](MASTER-TODO.md) section 3.
+
+### Verification
+- TypeScript: `npm test` 34 tests pass (10 in `tests/api_routes.test.ts`). Seven mutation checks each make a test fail (the inference allow-list check, the output cap, the rejected-model filter, the vector validation, the catalog's online/failure filter, the show field filter, the unverified-pull rejection).
+- Rust: `cargo test` passes (11 new tests in `tests/api_routes.rs`, 8 unit tests, 21 e2e, 3 others), `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean. Eleven mutation checks each make a test fail, including running the pull without its own task (the disconnect test: the digest check must still run and delete the model when the admin's client gives up).
+- Go: `go vet` and `go test -race ./...` pass with the new unverified-pull case; removing the rejection makes it fail. Python: 47 tests pass (1 skipped); removing the rejection makes the new case fail.
+- Not yet run in Docker for the TypeScript and Rust gateways (the PC Docker runs use the Go gateway image).
+
 ## 2026-11-08 - Python gateway: the same routes; generation options bounded in Go and Python
 
 ### Added
