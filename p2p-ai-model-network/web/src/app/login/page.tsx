@@ -32,7 +32,8 @@ export default function LoginPage() {
         setChallenge(r.challenge); setPassword(""); return;
       }
       setCsrf(r.csrf ?? "");
-      router.replace("/app");
+      // A new account starts on the Getting started page (R-031); a returning user goes straight to the chat.
+      router.replace(mode === "register" ? "/app/welcome" : "/app");
     } catch (err) { setError(err instanceof Error ? err.message : "Failed"); } finally { setBusy(false); }
   }
 

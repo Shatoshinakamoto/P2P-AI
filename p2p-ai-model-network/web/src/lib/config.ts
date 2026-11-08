@@ -8,6 +8,24 @@ const num = (v: string | undefined, d: number) => {
   return Number.isFinite(n) && n > 0 ? n : d;
 };
 
+/**
+ * Validate the operator's public contact link for the support page (SUPPORT_CONTACT).
+ * @param v raw environment value
+ * @returns the normalized URL when it is `https:` or `mailto:` and at most 300 characters, otherwise "" (no link shown).
+ * Security: only these two schemes reach an href, so a value such as `javascript:` can never become a script URL
+ * (CWE-79, ASVS V5.1.4 / V5.3.5).
+ */
+export function contactLink(v: string | undefined): string {
+  const raw = (v ?? "").trim();
+  if (!raw || raw.length > 300) return "";
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" || u.protocol === "mailto:" ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
 export const config = {
   dbPath: process.env.DB_PATH || "./data/p2p.sqlite",
   ollamaUrl: (process.env.OLLAMA_URL || "").replace(/\/+$/, ""),
@@ -41,4 +59,6 @@ export const config = {
   // TOTP HMAC: SHA1 (default; what authenticator apps support everywhere) or SHA256. See totp.ts.
   mfaAlgorithm: (process.env.MFA_TOTP_ALGORITHM?.toUpperCase() === "SHA256" ? "SHA256" : "SHA1") as "SHA1" | "SHA256",
   simulatePeers: (process.env.SIMULATED_PEERS ?? "true") !== "false",
+  // Public contact for compute suppliers (enrollment tokens, questions), shown on /support. https: or mailto: only.
+  supportContact: contactLink(process.env.SUPPORT_CONTACT),
 };

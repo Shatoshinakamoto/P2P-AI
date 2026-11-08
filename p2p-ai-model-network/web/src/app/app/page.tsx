@@ -3,6 +3,7 @@
 // pipeline stage progress, ETA, logs and a compression/cluster summary per answer.
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, Send, Square, Trash2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { api, setCsrf, useApi, fmt, fmtBytes } from "@/lib/client";
 import { useMe } from "@/components/session";
 import { Badge, Button, ErrorText } from "@/components/ui";
@@ -21,7 +22,12 @@ export default function ChatPage() {
   const models = useApi<{ models: Model[] }>("/api/models");
   const [convId, setConvId] = useState<string | null>(null);
   const [chosen, setModel] = useState("");
-  const [projectId, setProjectId] = useState<string>("");
+  // "Open chat" on the Projects page links to /app?project=<id>. useSearchParams (not window.location) is already
+  // up to date during a client-side navigation.
+  const search = useSearchParams();
+  const [projectId, setProjectId] = useState<string>(() => search.get("project") ?? "");
+  // Only one of the user's own projects is ever sent; an unknown id from the URL falls back to "No project".
+  const validProject = projects.data?.projects.some((p) => p.id === projectId) ? projectId : "";
   const available = (models.data?.models ?? []).filter((m) => m.available);
   const model = chosen || available[0]?.tag || "";
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -61,7 +67,7 @@ export default function ChatPage() {
       const res = await fetch("/api/ui/chat", {
         method: "POST", credentials: "same-origin", signal: ac.signal,
         headers: { "Content-Type": "application/json", "x-csrf-token": csrf },
-        body: JSON.stringify({ conversationId: convId, projectId: convId ? null : projectId || null, model, prompt }),
+        body: JSON.stringify({ conversationId: convId, projectId: convId ? null : validProject || null, model, prompt }),
       });
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => ({}));
@@ -130,7 +136,7 @@ export default function ChatPage() {
             {available.length === 0 && <option value="">No models online</option>}
             {available.map((m) => <option key={m.tag} value={m.tag}>{m.name} ({m.params_b}B)</option>)}
           </select>
-          <select aria-label="Project" value={projectId} disabled={!!convId} onChange={(e) => pickProject(e.target.value)} className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 disabled:opacity-60">
+          <select aria-label="Project" value={validProject} disabled={!!convId} onChange={(e) => pickProject(e.target.value)} className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 disabled:opacity-60">
             <option value="">No project</option>
             {(projects.data?.projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
