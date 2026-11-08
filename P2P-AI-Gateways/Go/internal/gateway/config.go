@@ -89,6 +89,10 @@ type Config struct {
 	// docs/features/node-workspace-sync.md) lets project editors copy a workspace onto an
 	// attached node. Off by default because the files then leave the gateway.
 	WorkspaceSync bool
+	// WorkspaceTools (GATEWAY_WORKSPACE_TOOLS, default false; node_workspace_tools.go,
+	// docs/features/node-workspace-tools.md) lets project members run workspace tools on a
+	// project's node copy (viewers read tools, editors write tools). Needs WorkspaceSync.
+	WorkspaceTools bool
 
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
@@ -296,6 +300,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.WorkspaceSync = true
 	}
+	switch strings.ToLower(g("WORKSPACE_TOOLS", "false")) {
+	case "1", "true", "yes", "on":
+		c.WorkspaceTools = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
@@ -416,6 +424,9 @@ func (c *Config) validateRules() error {
 	}
 	if c.WorkspaceSync && c.NodeListen == "" {
 		return errors.New("GATEWAY_WORKSPACE_SYNC needs GATEWAY_NODE_LISTEN")
+	}
+	if c.WorkspaceTools && !c.WorkspaceSync {
+		return errors.New("GATEWAY_WORKSPACE_TOOLS needs GATEWAY_WORKSPACE_SYNC")
 	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {

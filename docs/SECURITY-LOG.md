@@ -170,6 +170,27 @@
   - The end-to-end test runs both stages on one host with mock compute. It has not run with a real model or between two machines.
 - **Verification:** `ctest` 13/13 and `test_mtls` 218/0 (g++ 14, `P2PGPU_WERROR=ON`), with five new cases and two new command-line tests. Mutation checks: removing the stage-0 check, the tail-key check, the head-equals-tail check, the `--prompt` refusal, the control-character filter or the end-of-input check of the base64 decoder makes a test fail.
 
+## 2026-11-08 — Workspace tool calls through the gateway follow the project role, never the node
+- **Type:** hardening (a new route designed with these controls)
+- **CVE / CWE / advisory:** CWE-862 and CWE-863 (missing or wrong authorization), CWE-20 and CWE-22 (hostile arguments and paths), CWE-362 (calls racing copies and deltas), CWE-400 and CWE-770 (exhaustion), CWE-209 and CWE-532 (errors and logs), OWASP LLM01 (tool output marked untrusted). No CVE.
+- **Severity:** not scored. This is a new capability: a project member's key, or a model holding it, can read and change the project's node copy.
+- **Affected:** Go gateway `node_workspace_tools.go` (new), `node_workspace.go`, `node_workspace_delta.go`, `projects_api.go`, `config.go`, `admin_ui.go`.
+- **What changed:**
+  - The routes are off unless `GATEWAY_WORKSPACE_TOOLS` is set, which needs `GATEWAY_WORKSPACE_SYNC`.
+  - Which tools exist and whether each writes comes from the gateway's own table. Viewers may run read tools, editors also write tools, outsiders get 404. A node cannot make a write tool look like a read tool, and tool names it lists that the gateway does not know are ignored.
+  - Before anything is sent: only the body fields `arguments` and `timeout_ms`; `arguments` an object of at most 2 MiB; every path argument a canonical project path without the toolkit's reserved prefix; a deadline of 1 to 300 seconds.
+  - One call per project and 32 per gateway; calls, copies and deltas of a project exclude each other; key rate limits apply to every call; the wait is bounded by the deadline plus the node's heartbeat allowance.
+  - A call goes only to the node that holds the copy, in the session that made it: a node that left, restarted or lost its approval gets no call, and the tool list stops offering its tools.
+  - The node's answer must name the workspace and tool sent and carry `untrusted: true`; only an object or a string is passed on; node error text is never shown.
+  - Logs carry key, project, tool, outcome and duration only.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (role-based, least privilege per tool), SI-10 (validation before the node is reached, then again by the node and the toolkit), SC-5 (bounded work), AU-3 without content (AU-9 / CWE-532). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - There are no approvals for write tools until agent runs (slice E). Nothing reaches the project until an editor runs the delta.
+  - Viewers read the node copy, which includes editors' uncommitted tool changes.
+  - The node's offered tools are read from its registration; a toolkit that stops later answers `unavailable`.
+- **Dependencies & CVE status:** Go standard library only; `go.mod` is unchanged. `govulncheck` was not run from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-08 — Workspace tools run confined, pinned and supervised on the Go node
 - **Type:** hardening (a new feature designed with these controls)
 - **CVE / CWE / advisory:** CWE-22, CWE-41 and CWE-67 (paths); CWE-59 and CWE-367 (links and swapped files); CWE-200, CWE-250 and CWE-526 (secrets and privileges reachable from the tool process); CWE-94 and CWE-1321 (code injection); CWE-494 (tampered code); CWE-400, CWE-770 and CWE-1333 (exhaustion and ReDoS); CWE-209, CWE-117 and CWE-532 (errors and logs); OWASP LLM01 (prompt injection through tool output). No CVE.
