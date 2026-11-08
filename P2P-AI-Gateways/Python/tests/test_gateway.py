@@ -366,6 +366,8 @@ class MetricsUnit(unittest.TestCase):
         cases = {"/v1/chat/completions": "inference", "/api/generate": "inference", "/api/tags": "models",
                  "/v1/admin/keys": "admin", "/v1/nodes/register": "nodes", "/v1/jobs/job-1": "jobs", "/v1/usage": "account",
                  "/health": "health", "/metrics": "metrics", "/admin": "ui", "/admin/app.js": "ui",
+                 "/v1/completions": "inference", "/v1/embeddings": "inference", "/api/embed": "inference",
+                 "/v1/models/m:1b": "models", "/api/ps": "models", "/api/show": "models", "/api/pull": "admin",
                  "/../../etc/passwd": "other", '/x"} 1\nfake 2': "other"}
         for path, want in cases.items():
             self.assertEqual(classify_route(path), want, path)

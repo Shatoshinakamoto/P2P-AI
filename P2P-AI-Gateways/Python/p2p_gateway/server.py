@@ -22,10 +22,12 @@ from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 import aiohttp
 from aiohttp import web
 
+from .api_routes import ApiRoutesMixin, completion_body, finish_reason, model_not_found
 from .config import Config
 from .metrics import Metrics, classify_route
+from .options import OPTION_KEYS, cap_output, check_options
 from .core import (AuthFailTracker, KeyStore, RateLimiter, Registry, check_endpoint, compress_messages, estimate_tokens,
-                   filter_tool_calls, gzip_body, model_vram_gb, sign_request, validate_messages, validate_tools)
+                   filter_tool_calls, gzip_body, may_use, model_vram_gb, sign_request, validate_messages, validate_tools)
 
 VERSION = "1.0.0"
 log = logging.getLogger("p2p-gateway")
@@ -58,6 +60,11 @@ class Canon:
     def __init__(self, model, messages, tools, stream, options, api, include_usage=False):
         self.model, self.messages, self.tools, self.stream = model, messages, tools, stream
         self.options, self.api, self.include_usage = options, api, include_usage
+
+    @property
+    def sse(self) -> bool:
+        """Whether a stream is OpenAI server-sent events (chat or legacy completions) rather than Ollama NDJSON."""
+        return self.api in ("openai", "completions")
 
     def node_body(self, messages=None, stream=None, tools="keep", options=None) -> Dict[str, Any]:
         b: Dict[str, Any] = {"model": self.model, "messages": messages if messages is not None else self.messages,
@@ -110,15 +117,24 @@ def parse_openai(body: Dict[str, Any]) -> Canon:
     err = validate_messages(msgs) or validate_tools(body.get("tools"))
     if err:
         raise ApiError(400, err, "invalid_request")
-    opts: Dict[str, Any] = {}
-    if isinstance(body.get("temperature"), (int, float)):
-        opts["temperature"] = body["temperature"]
-    mt = body.get("max_tokens") or body.get("max_completion_tokens")
-    if isinstance(mt, int) and mt > 0:
-        opts["num_predict"] = mt
-    if isinstance(body.get("top_p"), (int, float)):
-        opts["top_p"] = body["top_p"]
-    so = body.get("stream_options") or {}
+    # SECURITY: generation options are type- and range-checked (options.check_options) and the output length is capped
+    # in infer (cap_output); invalid values get 400 (CWE-20, CWE-770)
+    opts: Dict[str, Any] = {f: body[f] for f in ("temperature", "top_p", "seed") if body.get(f) is not None}
+    mt = body.get("max_tokens")
+    if mt is None:
+        mt = body.get("max_completion_tokens")
+    if mt is not None:
+        if isinstance(mt, bool) or not isinstance(mt, (int, float)) or mt != int(mt) or mt < 1:
+            raise ApiError(400, "max_tokens must be a positive integer", "invalid_request")
+        opts["num_predict"] = int(mt)
+    if body.get("stop") is not None:
+        if isinstance(body["stop"], list) and len(body["stop"]) > 4:  # OpenAI's own limit
+            raise ApiError(400, "invalid stop", "invalid_request")
+        opts["stop"] = body["stop"]
+    err = check_options(opts)
+    if err:
+        raise ApiError(400, err, "invalid_request")
+    so = body.get("stream_options") if isinstance(body.get("stream_options"), dict) else {}
     return Canon(model, msgs, body.get("tools"), bool(body.get("stream")), opts, "openai", bool(so.get("include_usage")))
 
 
@@ -149,7 +165,11 @@ def parse_ollama(body: Dict[str, Any], generate: bool) -> Canon:
     if err:
         raise ApiError(400, err)
     o = body.get("options") if isinstance(body.get("options"), dict) else {}
-    opts = {k: o[k] for k in ("temperature", "num_predict", "top_p", "top_k", "seed", "stop", "num_ctx") if k in o}
+    # SECURITY: only allow-listed keys are copied, then type- and range-checked; output capped in infer (CWE-20, CWE-770)
+    opts = {k: o[k] for k in OPTION_KEYS if k in o}
+    err = check_options(opts)
+    if err:
+        raise ApiError(400, err, "invalid_request")
     return Canon(model, msgs, body.get("tools"), body.get("stream", True) is not False, opts,
                  "generate" if generate else "ollama")
 
@@ -164,7 +184,9 @@ def now_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
 
 
-class Gateway:
+class Gateway(ApiRoutesMixin):
+    """The gateway. Model catalog, completions, embeddings, show and pull routes come from ApiRoutesMixin."""
+
     def __init__(self, cfg: Config):
         self.cfg = cfg
         self.keys = KeyStore(cfg.admin_key, cfg.default_monthly_tokens, cfg.state_file)
@@ -180,6 +202,9 @@ class Gateway:
         self.started = time.time()
         self.metrics = Metrics()
         self.session: Optional[aiohttp.ClientSession] = None
+        # Local Ollama model name -> digest that failed a /api/pull digest check (api_routes.pull_local). refresh_local
+        # keeps that name out of routing while Ollama still reports that digest, even if the delete failed (CWE-494).
+        self.rejected_local: Dict[str, str] = {}
         if cfg.ollama_url:
             self.registry.register("local-ollama", "gpu", cfg.local_vram_gb, 0, 0, cfg.ollama_url, [], False, static=True)
 
@@ -201,8 +226,7 @@ class Gateway:
         r.add_delete("/v1/admin/keys/{id}", self.key_delete)
         r.add_get("/v1/admin/usage", self.admin_usage)
         r.add_get("/v1/usage", self.usage)
-        r.add_get("/v1/models", self.models_openai)
-        r.add_get("/api/tags", self.models_ollama)
+        self.add_api_routes(r)  # /v1/models, /api/tags, /api/ps, /api/show, /v1/completions, embeddings, /api/pull
         r.add_get("/api/version", self.version)
         r.add_get("/v1/jobs/{id}", self.job_get)
         r.add_post("/v1/chat/completions", self.chat_openai)
@@ -239,8 +263,14 @@ class Gateway:
             if n.static and self.session:
                 try:
                     async with self.session.get(n.endpoint + "/api/tags", timeout=aiohttp.ClientTimeout(total=5)) as r:
+                        r.raise_for_status()  # an error answer is not a heartbeat
                         data = await r.json()
-                        n.models = [m["name"] for m in data.get("models", []) if isinstance(m, dict) and "name" in m]
+                        # SECURITY: content that failed a pull's digest check is never routed (CWE-494)
+                        models = [m["name"] for m in data.get("models", []) if isinstance(m, dict) and "name" in m
+                                  and not self.is_rejected_local(m["name"], str(m.get("digest", "")))]
+                        # A reachable local Ollama counts as a heartbeat, which also clears its failure count, as in the
+                        # Go gateway. Without it three transient errors took the local node out of routing for good.
+                        self.registry.heartbeat(n, models)
                 except Exception:  # noqa: BLE001
                     pass
 
@@ -377,7 +407,8 @@ class Gateway:
             rps = b.get("rps")
             if (cap is not None and (not isinstance(cap, int) or cap < 0)) or (rps is not None and not isinstance(rps, (int, float))):
                 raise ValueError("invalid cap or rps")
-            k, secret = self.keys.create(str(b.get("name", "")), b.get("role", "user"), cap, rps)
+            # SECURITY: optional per-key model allow-list, validated in KeyStore.create (CWE-20, OWASP API5)
+            k, secret = self.keys.create(str(b.get("name", "")), b.get("role", "user"), cap, rps, b.get("models"))
         except ValueError as e:
             raise ApiError(400, str(e), "invalid_request")
         return web.json_response({**self.keys.public(k), "key": secret}, status=201)
@@ -402,7 +433,7 @@ class Gateway:
         return web.json_response({
             "gateway": {"version": VERSION, "routing_mode": c.routing_mode, "uptime_s": int(time.time() - self.started)},
             "clusters": r.tiers_status(), "distributed": r.distributed_status(), "nodes": nodes,
-            "limits": {"max_body_bytes": c.max_body_bytes, "key_rate_rps": c.key_rate_rps, "ip_rate_rps": c.ip_rate_rps,
+            "limits": {"max_body_bytes": c.max_body_bytes, "max_output_tokens": c.max_output_tokens, "key_rate_rps": c.key_rate_rps, "ip_rate_rps": c.ip_rate_rps,
                        "default_monthly_tokens": c.default_monthly_tokens, "max_concurrent_per_key": c.max_concurrent_per_key}})
 
     async def rebalance(self, request):
@@ -471,23 +502,6 @@ class Gateway:
             raise ApiError(401, "not authorised", "unauthenticated")
         self.registry.nodes.pop(nid, None)
         return web.json_response({"deleted": True})
-
-    # ------------------------------------------------------------ models
-    def _all_models(self) -> List[str]:
-        s = set()
-        for n in self.registry.nodes.values():
-            if self.registry.online(n):
-                s.update(n.models)
-        return sorted(s)
-
-    async def models_openai(self, request):
-        self.auth(request)
-        return web.json_response({"object": "list", "data": [
-            {"id": m, "object": "model", "created": int(self.started), "owned_by": "p2p-network"} for m in self._all_models()]})
-
-    async def models_ollama(self, request):
-        self.auth(request)
-        return web.json_response({"models": [{"name": m, "model": m} for m in self._all_models()]})
 
     # ------------------------------------------------------------ routing
     def plan(self, c: Canon, mode: str, cluster_hdr: str) -> Tuple[List, List]:
@@ -628,6 +642,12 @@ class Gateway:
         return key, await self.json_body(request)
 
     async def infer(self, request: web.Request, key, c: Canon) -> web.StreamResponse:
+        # SECURITY: the key's model allow-list is checked before any capacity or routing work; a refused model answers
+        # like an unknown one (OWASP API5, CWE-639, CWE-204)
+        if not may_use(key, c.model):
+            raise model_not_found()
+        # SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS) (CWE-770, OWASP API4)
+        cap_output(c.options, self.cfg.max_output_tokens)
         if self.global_inflight >= self.cfg.max_concurrent_global:
             raise ApiError(503, "gateway busy", "overloaded", 1)
         if key.role != "admin" and self.key_inflight.get(key.id, 0) >= self.cfg.max_concurrent_per_key:
@@ -667,7 +687,7 @@ class Gateway:
                 return self.format_full(c, job, text, calls, r, p, k, prompt_tok, comp_tok)
             gen = self.call_stream(finals, body, job)
             first = await anext(gen, None)  # surfaces capacity/upstream errors as proper HTTP status
-            resp = web.StreamResponse(headers={"Content-Type": "text/event-stream" if c.api == "openai" else "application/x-ndjson",
+            resp = web.StreamResponse(headers={"Content-Type": "text/event-stream" if c.sse else "application/x-ndjson",
                                                "X-P2P-Job-Id": job.id, "Cache-Control": "no-store"})
             self.harden(resp)
             await resp.prepare(request)
@@ -675,8 +695,8 @@ class Gateway:
                 p, k = await self.stream_out(resp, c, job, gen, first, msgs, pre)
             except ApiError as e:  # headers already sent: terminate the stream with an error event
                 self.metrics.observe_error(e.code)
-                err = {"error": {"message": e.message, "type": e.code}} if c.api == "openai" else {"error": e.message}
-                await resp.write((("data: " if c.api == "openai" else "") + json.dumps(err) + "\n\n").encode())
+                err = {"error": {"message": e.message, "type": e.code}} if c.sse else {"error": e.message}
+                await resp.write((("data: " if c.sse else "") + json.dumps(err) + "\n\n").encode())
                 await resp.write_eof()
                 job.state = "failed"
                 return resp
@@ -695,6 +715,10 @@ class Gateway:
     def format_full(self, c: Canon, job: Job, text: str, calls: List[dict], r: Dict[str, Any], p: int, k: int,
                     total_p: int, total_c: int) -> web.Response:
         h = {"X-P2P-Job-Id": job.id}
+        if c.api == "completions":
+            return web.json_response(completion_body(c.model, "cmpl-" + secrets.token_hex(8), int(time.time()), text, finish_reason(r),
+                                                     {"prompt_tokens": total_p, "completion_tokens": total_c,
+                                                      "total_tokens": total_p + total_c}), headers=h)
         if c.api == "openai":
             msg: Dict[str, Any] = {"role": "assistant", "content": text or None}
             fr = "stop" if r.get("done_reason") != "length" else "length"
@@ -719,7 +743,7 @@ class Gateway:
                                        "eta_s": round(job.eta_s, 2)}) + "\n\n").encode()
 
     async def stream_out(self, resp, c: Canon, job: Job, gen, first, msgs, pre) -> Tuple[int, int]:
-        oid, created = "chatcmpl-" + secrets.token_hex(8), int(time.time())
+        oid, created = ("cmpl-" if c.api == "completions" else "chatcmpl-") + secrets.token_hex(8), int(time.time())
         text_acc, calls, final = [], [], {}
         n_chunks = 0
         budget = c.options.get("num_predict") or 512
@@ -731,8 +755,13 @@ class Gateway:
                 d["usage"] = usage
             return ("data: " + json.dumps(d) + "\n\n").encode()
 
-        if c.api == "openai":
+        def cmpl(text, fr=None):
+            # one legacy text_completion event; fr stays None until the last one
+            return ("data: " + json.dumps(completion_body(c.model, oid, created, text, fr, None)) + "\n\n").encode()
+
+        if c.sse:
             await resp.write(self.sse_status(job))
+        if c.api == "openai":
             await resp.write(oai({"role": "assistant", "content": ""}))
         chunk = first
         while chunk is not None:
@@ -746,9 +775,9 @@ class Gateway:
             job.progress = min(0.95, n_chunks / budget)
             if chunk.get("done"):
                 final = chunk
-            elif c.api == "openai":
+            elif c.sse:
                 if piece:
-                    await resp.write(oai({"content": piece}))
+                    await resp.write(oai({"content": piece}) if c.api == "openai" else cmpl(piece))
                 if n_chunks % 16 == 0:
                     await resp.write(self.sse_status(job))
             elif c.api == "ollama":
@@ -770,6 +799,13 @@ class Gateway:
             if c.include_usage:
                 u = {"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}
                 d = {"id": oid, "object": "chat.completion.chunk", "created": created, "model": c.model, "choices": [], "usage": u}
+                await resp.write(("data: " + json.dumps(d) + "\n\n").encode())
+            await resp.write(b"data: [DONE]\n\n")
+        elif c.api == "completions":
+            await resp.write(cmpl("", finish_reason(final)))
+            if c.include_usage:
+                u = {"prompt_tokens": p, "completion_tokens": k, "total_tokens": p + k}
+                d = {"id": oid, "object": "text_completion", "created": created, "model": c.model, "choices": [], "usage": u}
                 await resp.write(("data: " + json.dumps(d) + "\n\n").encode())
             await resp.write(b"data: [DONE]\n\n")
         else:
