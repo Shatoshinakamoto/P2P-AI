@@ -1,0 +1,59 @@
+<!doctype html>
+<!--
+  P2P-AI Node Manager dashboard page (served by p2pmanager/server.py on loopback only).
+  SECURITY: no inline script or style (the server's CSP forbids them, CWE-79); all data is filled in by app.js
+  with textContent, never innerHTML. No forms: this version cannot change anything on the node.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>P2P-AI Node Manager</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>P2P-AI Node</h1>
+    <span id="state" class="pill pill-unknown">Checking…</span>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="h-node">
+      <h2 id="h-node">Node</h2>
+      <dl>
+        <dt>Peer id</dt><dd id="peer_id" class="mono">–</dd>
+        <dt>Registered with gateway</dt><dd id="registered">–</dd>
+        <dt>Mode</dt><dd id="mode">–</dd>
+        <dt>Node version</dt><dd id="version">–</dd>
+        <dt>Active jobs</dt><dd id="active_jobs">–</dd>
+        <dt>Status address</dt><dd id="address" class="mono">–</dd>
+      </dl>
+      <p id="error" class="error" hidden></p>
+    </section>
+    <section class="card" aria-labelledby="h-models">
+      <h2 id="h-models">Loaded models (at most 2)</h2>
+      <ul id="loaded" class="list"></ul>
+    </section>
+    <section class="card" aria-labelledby="h-hw">
+      <h2 id="h-hw">Hardware</h2>
+      <dl>
+        <dt>CPU cores</dt><dd id="cpu_cores">–</dd>
+        <dt>RAM</dt><dd id="ram_gb">–</dd>
+      </dl>
+      <ul id="gpus" class="list"></ul>
+    </section>
+    <section class="card" aria-labelledby="h-counters">
+      <h2 id="h-counters">Counters</h2>
+      <table><tbody id="counters"></tbody></table>
+    </section>
+    <section class="card wide" aria-labelledby="h-config">
+      <h2 id="h-config">Configuration</h2>
+      <p class="muted">Read from <span id="config_path" class="mono">–</span>. Key and token files are shown by
+        path only; their contents are never read.</p>
+      <p id="config_error" class="error" hidden></p>
+      <table><tbody id="config"></tbody></table>
+    </section>
+  </main>
+  <footer class="muted">Updated <span id="updated">never</span> · manager <span id="manager_version">–</span></footer>
+</body>
+</html>

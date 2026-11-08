@@ -131,7 +131,8 @@ From [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) section 16 and [
 - [ ] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3)
 - [ ] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3)
 - [ ] Real GPU tests for AMD, Intel and Apple (mocked today); `amd-smi` and DXGI detection. (NODE-SPEC section 8; REQUIREMENTS R-067)
-- [ ] Node GUI: launch the Tkinter prototype; status dashboard; cross-platform tray app and installers. (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
+- [x] Node GUI status dashboard: Node Manager, read-only, every node language (2026-11-08, [features/node-manager.md](features/node-manager.md)).
+- [ ] Node GUI: tray app with start/stop of the node, config editor, log viewer; Windows installer (then macOS/Linux packages). (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
 - [x] Installer or one-command setup for compute suppliers: `deploy/peer-node/setup.sh` / `setup.ps1` (2026-11-08). Packaged installers (tray app, signed release packages) stay with the node GUI item above and platform phase 6. (REQUIREMENTS R-001; platform-roadmap section 5; docs/commands/peer-node-setup.md)
 
 ## 6. Models and scheduling
