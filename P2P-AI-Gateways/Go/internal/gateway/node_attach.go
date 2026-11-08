@@ -242,6 +242,7 @@ type attachedPeer struct {
 	pub       []byte
 	tokenHash string
 	caps      Map
+	platform  *PlatformCaps // validated capability record v1, nil when absent or invalid
 	nodeName  string
 	loaded    map[string]string  // model name -> digest, as the node last reported
 	loadedGB  map[string]float64 // model name -> reported VRAM in GB (scheduler accounting)
@@ -578,8 +579,14 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if b["peer_id"] != p.peerID {
 		return newErr(400, "invalid capabilities", "invalid_request")
 	}
+	// SECURITY: the platform record is validated whole (CWE-20). An invalid record is dropped,
+	// not refused: the node still serves plain chat, it just matches no requirements.
+	plat, perr := ParsePlatform(b["platform"])
+	if perr != nil {
+		log.Printf("node attach: peer %s sent an invalid platform record (%s); ignoring it", p.peerID, perr)
+	}
 	a.mu.Lock()
-	p.caps, p.lastSeen = b, a.now()
+	p.caps, p.lastSeen, p.platform = b, a.now(), plat
 	p.nodeName, _ = b["node_name"].(string)
 	setLoaded(p, b["loaded"])
 	a.mu.Unlock()
@@ -710,7 +717,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		models = append(models, name)
 	}
 	sort.Strings(models)
-	cur, caps, name, peerID := p.node, p.caps, p.nodeName, p.peerID
+	cur, caps, name, peerID, plat := p.node, p.caps, p.nodeName, p.peerID, p.platform
 	loaded := loadedList(p)
 	a.mu.Unlock()
 	est := func(m string) float64 { return ModelVRAMGB(m, a.g.Cfg.ModelVRAMGB) }
@@ -771,7 +778,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	maxLoaded := int(clampNum(caps["max_loaded_models"], 2)) // NODE-SPEC: at most 2 effective
 	n := &Node{Name: registryName(name, peerID), Kind: kind, VRAMGB: h.VRAMGB, RAMGB: h.RAMGB,
 		CPUCores: h.CPUCores, Endpoint: "node-attach:" + peerID,
-		Models: models, Attached: true, attachPeer: peerID,
+		Models: models, Attached: true, attachPeer: peerID, Platform: plat,
 		Devices: devicesOf(caps, capGB), MaxLoaded: maxLoaded}
 	if _, err := a.g.Reg.Register(n); err != nil {
 		return err

@@ -17,6 +17,8 @@ COPY --from=build /src/dist ./dist
 # SECURITY: the script is owned by root and read-only for the node user, so the node cannot
 # change how it is started (CIS Docker 4.x, NIST CM-5).
 COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+# Capability record v1 probe (docs/platform-roadmap.md phase 2): read-only, run by the entrypoint.
+COPY deploy/probe-platform.sh /app/probe-platform.sh
 ENV P2P_NODE_LANG=typescript
 USER 10001:10001
 ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]

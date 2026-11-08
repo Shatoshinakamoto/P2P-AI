@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import crypto, hardware, policy as pol
-from .config import HARD_MAX_MODELS, VERSION, read_enroll_token
+from .config import HARD_MAX_MODELS, VERSION, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import Http, HttpError
 from .models import DEFAULT_CATALOG, select_models
@@ -29,6 +29,8 @@ class Node:
         self.token = None
         # Sent only on hello; never logged (CWE-532).
         self._enroll_token = read_enroll_token(cfg.get("enroll_token_file", ""))
+        # Capability record v1 (routing hint; the gateway validates it), or None.
+        self.platform = read_platform(cfg.get("platform_file", ""))
         self.hw = hardware.detect(cfg["hardware"])
         self.executor = Executor(cfg, self.ollama, self.post_event)
         self.pool = ThreadPoolExecutor(max_workers=cfg["max_concurrent_jobs"])
@@ -95,12 +97,15 @@ class Node:
         if not devices:
             devices = [{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0,
                         "backend": "cpu"}]
-        return {"peer_id": self.ident.peer_id, "node_name": self.cfg["node_name"], "cpu_cores": self.hw["cpu_cores"],
+        caps = {"peer_id": self.ident.peer_id, "node_name": self.cfg["node_name"], "cpu_cores": self.hw["cpu_cores"],
                 "system_ram_bytes": int(self.hw["ram_gb"] * GB), "devices": devices,
                 "max_loaded_models": min(self.cfg["max_loaded_models"], HARD_MAX_MODELS),
                 "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
                 "mode": self.cfg["mode"], "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"],
                 "version": VERSION}
+        if self.platform is not None:
+            caps["platform"] = self.platform
+        return caps
 
     def recommended(self):
         return select_models(self.hw, DEFAULT_CATALOG, self.cfg["max_loaded_models"])

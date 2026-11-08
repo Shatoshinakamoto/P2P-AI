@@ -148,6 +148,29 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + ((" :: " + str(detail)[:160]) if not ok and detail else ""), flush=True)
 
 
+def check_platform(uk, body):
+    """Capability record v1 (docs/platform-roadmap.md phase 2): the node image probes its
+    toolchains, the gateway lists the record and routes requests that carry requirements.
+    Security checks: unmet requirements are refused (503), never sent to an arbitrary peer, and an
+    unknown requirements key is refused (400, strict schema, CWE-20)."""
+    s, raw = call("GET", "/v1/peers/capabilities", uk)
+    if s == 404:
+        # Only the Go gateway has capability records so far (MASTER-TODO section 11).
+        print("SKIP peer capability checks: this gateway has no /v1/peers/capabilities")
+        return
+    data = js(raw).get("data") or []
+    plat = (data[0].get("platform") if data else None) or {}
+    check("peer capability listing shows the node's platform record",
+          s == 200 and len(data) == 1 and plat.get("capabilities_version") == 1
+          and (plat.get("os") or {}).get("family") == "linux" and plat.get("verification") == "self_reported", raw)
+    s, raw = call("POST", "/v1/chat/completions", uk, dict(body, requirements={"os": "linux"}))
+    check("request with met requirements is routed (200)", s == 200, (s, raw))
+    s, raw = call("POST", "/v1/chat/completions", uk, dict(body, requirements={"languages": ["cobol>=99"]}))
+    check("request with unmet requirements is refused (503)", s == 503, (s, raw))
+    s, raw = call("POST", "/v1/chat/completions", uk, dict(body, requirements={"language": ["python"]}))
+    check("request with an unknown requirements key is refused (400)", s == 400, (s, raw))
+
+
 def api_route_checks(uk):
     """Checks for the Go gateway's catalog and API routes (docs/features/gateway-api-routes.md).
 
@@ -492,6 +515,8 @@ def main() -> int:
             else:
                 txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
                 check("non-empty completion routed gateway->node->ollama", s == 200 and bool(txt.strip()), (s, raw))
+                if not EXPECT_NODE_OFFLINE:
+                    check_platform(uk, body)
                 api_route_checks(uk)
                 stream_checks(uk)
                 cancellation_checks(uk)

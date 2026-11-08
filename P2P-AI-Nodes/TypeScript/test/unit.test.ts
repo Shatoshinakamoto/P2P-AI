@@ -122,3 +122,22 @@ test("enroll_token_file is read from its own file and fails closed", async () =>
     assert.throws(() => readEnrollToken(w("bad", bad)), ConfigError);
   assert.throws(() => readEnrollToken(path.join(dir, "missing")), ConfigError);
 });
+
+// platform_file (NODE-SPEC section 10): every node accepts and refuses the same files.
+// Security: oversized and malformed records fail closed at start-up (CWE-20, CWE-770).
+test("platform_file vectors", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const os = await import("node:os");
+  const { readPlatform, ConfigError } = await import("../src/config.js");
+  const vec = V.platform_file;
+  assert.ok(vec.length > 0);
+  const dir = mkdtempSync(path.join(os.tmpdir(), "p2pnode-platform-"));
+  vec.forEach((c: { name: string; content: string; ok: boolean }, i: number) => {
+    const p = path.join(dir, `p${i}.json`);
+    writeFileSync(p, c.content);
+    if (c.ok) assert.equal(typeof readPlatform(p), "object", c.name);
+    else assert.throws(() => readPlatform(p), ConfigError, c.name);
+  });
+  assert.equal(readPlatform(""), undefined);
+  assert.throws(() => readPlatform(path.join(dir, "missing")), ConfigError);
+});
