@@ -15,7 +15,7 @@ Today: the **Node Manager** dashboard (`P2P-AI-Nodes/Python/p2pmanager`, [featur
 
 ## P2P-AI-Gateways GUI (for operators)
 
-Today: `P2P-AI-Gateways/Python/gui/admin_dashboard.py` (dashboard, peers, models, settings tabs).
+Today: `P2P-AI-Gateways/Python/gui/admin_dashboard.py` (dashboard, peers, models, settings tabs), and the Go gateway's web page at `/admin` which covers phase 1 (config wizard with ranges and validation, presets) and phase 2 (cluster map, rebalance, node approvals, live jobs). See [features/gateway-admin-gui.md](features/gateway-admin-gui.md).
 
 | Phase | Features |
 |---|---|

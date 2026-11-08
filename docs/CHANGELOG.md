@@ -1,3 +1,22 @@
+## 2026-11-08 - Gateway admin GUI: cluster map, live jobs, node approvals, config wizard
+
+### Added
+- Go gateway `/admin` page rebuilt with six tabs: overview, cluster map (SVG of the tiers climbing to the apex and the distributed cluster, one dot per node by health and load), live jobs (refreshed every 2 s), node approvals (approve with limits, update, revoke; from PR #38), API keys, and a config wizard with home lab, small team and public presets that produces a `.env`. Documented in [features/gateway-admin-gui.md](features/gateway-admin-gui.md).
+- Admin API: `GET /v1/admin/jobs`, `GET /v1/admin/config/schema`, `POST /v1/admin/config/validate` (runs the start-up rules on proposed settings without reading files or applying anything). Listed in `P2P-AI-Gateways/SPEC.md`.
+- `admin_ui_test.go`: deny-by-default for known and unknown admin paths, page headers and no inline code, job list, schema-vs-config drift check, every preset validates, validator bad-input, no-echo and no-file-read cases.
+
+### Changed
+- Every `/v1/admin/*` path, `/v1/status` and `/api/pull` now needs an admin key before any route code runs (`adminGuard`); unknown admin paths answer 401/403 instead of 404 to non-admins.
+- Admin page CSP is now `default-src 'none'` with explicit `'self'` sources; CSS moved to `/admin/app.css` (the old inline `<style>` was blocked by the old CSP). The admin key is kept in page memory instead of `sessionStorage` and is cleared after 15 minutes without input.
+- `config.go`: `ConfigFromEnv` split into `parseEnv` and `Validate`, and `Validate` into `validateRules` (no I/O) plus the TLS file load; behaviour at start-up is unchanged.
+- Docs: GUI-PLAN.md, [gui-roadmap.md](gui-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md) (item ticked, follow-ups listed), `P2P-AI-Gateways/Go/README.md`, the docs index.
+
+### Verification
+- `go vet ./...` and `go test ./...` in `P2P-AI-Gateways/Go` pass (6 new tests).
+- The real gateway binary with three registered nodes and node approval on, driven by headless Chromium: all six tabs load with no console or CSP errors; the public preset with generated secrets passes the check; a negative rate is refused with its range; Disconnect clears the session.
+- Docker on the maintainer's Windows 11 / Docker Desktop, commit `bac3a59` (on main `a88c23c`): `scripts/p2p.py docker-p2p --model llama3.2:1b` 207 PASS / 0 FAIL with the Python node and 207 PASS / 0 FAIL with the Go node; `deploy/compose.yml` with the Go node and approval on 23/23. Cleanup checked.
+- Docker in a cloud container, same commit: `deploy/compose.yml` with the Python node, approval off 18/18 and approval on 23/23 (images built through the sandbox proxy with harness-only Dockerfile copies; the Go node image needs Alpine packages the sandbox cannot reach, so it ran on the PC).
+- Rebased onto main `62ffe2e` before merging (#68, #72; the wizard schema gained `GATEWAY_WORKSPACE_SYNC`); Go tests pass again on the merged code.
 ## 2026-11-08 - Go gateway and Go node: copy a project workspace to a node (slice D1)
 
 ### Added
