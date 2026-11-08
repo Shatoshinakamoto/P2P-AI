@@ -173,6 +173,7 @@ func TestRouteClassesAreFixed(t *testing.T) {
 		"/v1/admin/keys/k123": "admin", "/v1/nodes/heartbeat": "nodes", "/v1/jobs/j1": "jobs",
 		"/health": "health", "/metrics": "metrics", "/admin/app.js": "ui",
 		"/anything/" + strings.Repeat("x", 100): "other", "/v1/../../etc/passwd": "other",
+		"/v1/uploads/0123456789abcdef0123456789abcdef/parts/3": "files", "/v1/files": "files",
 	} {
 		eq(t, classifyRoute(p), want, p)
 	}

@@ -1,0 +1,142 @@
+# Design record: files, artifacts, workspaces, agent runs and MCP (Go gateway and node)
+
+Status: accepted 2026-11-08. Scope: [MASTER-TODO.md](../MASTER-TODO.md) section 4, following
+[GO_FILE_AGENT_HERMES_API.md](../GO_FILE_AGENT_HERMES_API.md) sections 4 to 16 and the MCP toolkits in
+[platform-roadmap.md](../platform-roadmap.md) section 7. This page records the decisions and the order of the
+work; each delivered slice gets its own feature page (the first is [upload-sessions.md](upload-sessions.md)).
+
+## 1. Context
+
+The Go gateway already had a small owner-scoped file store (`POST/GET/DELETE /v1/files`, files up to
+`GATEWAY_MAX_ATTACHMENT_BYTES`, default 8 MiB, buffered in memory) and workspace metadata records
+(`/v1/workspaces`). Chat requests can reference stored files, which the gateway gzips and sends to the node.
+The Go node has a workspace manager with traversal and ZIP-bomb defenses, but nothing on the gateway drives it.
+
+Missing: large and resumable uploads, quotas, type checking, quarantine and scanning, artifacts produced by jobs,
+ZIP export, durable project workspaces, agent runs with approvals, and the MCP tool host. The other gateway thread
+("Complete gateway API routes") edits the same Go package, so this work lives in new files and a new package and
+touches shared files (`server.go`, `config.go`) only to register routes and settings.
+
+## 2. Decisions
+
+### D1. Storage: filesystem blobs behind small interfaces, one replica for now
+
+Blobs are files named by random 128-bit ids under `GATEWAY_ATTACHMENT_DIR`, with a JSON index written atomically
+(temp file and rename, mode 0600). This matches the existing store, needs no new dependency, and works on the
+current Docker volume. Upload staging lives under the same volume (`<attachment dir>/staging`) so finalizing a file
+is a rename, not a copy.
+
+Consequence: files are per replica. A multi-replica deployment needs shared storage first; an object-store backend
+(S3-compatible, or PostgreSQL metadata plus object storage) is a later slice behind the same method set
+(`AddFile`, `ContentPath`, `Delete`, `UsedBytes`). Redis is never used for file bytes (spec section 13).
+
+### D2. Owner is the API key; projects come with the workspace slice
+
+Every file, upload session and (later) artifact is owned by the authenticated API key id, and every route checks it.
+Another key's id answers 404, the same as a missing id (OWASP API1, CWE-639). Project-level sharing arrives with
+D6, where a project record lists the keys allowed to use it. Per-user keys for the web app are tracked separately
+(MASTER-TODO section 7); until then the web app's service key is the owner of everything the web app uploads.
+
+### D3. Upload protocol: server-chosen fixed parts, digests required
+
+`POST /v1/uploads` declares name, size and SHA-256; the gateway answers with a fixed part size and part count.
+Each part is a raw `PUT` with its own SHA-256 header and must be exactly its expected size. Completion re-reads the
+parts, checks size and digest of the whole file and the type policy, then stores the file. This keeps every write
+bounded and verifiable, makes retries idempotent (same part, same digest) and makes conflicting writes an error.
+We did not adopt tus or the S3 multipart protocol: either would add a dependency or a much larger surface for the
+same guarantees. The routes are the ones in spec section 4.
+
+### D4. File types: allow-list of extensions bound to content sniffing
+
+A built-in table maps each allowed extension to the type that content sniffing must report (text and source files,
+PDF, PNG, JPEG, GIF, WebP, ZIP). Configuration can only narrow it. HTML, SVG, XML and Office formats are excluded:
+downloads are always attachments with `nosniff`, but active content is left out entirely in case a future client
+renders a file inline (CWE-79, CWE-434). Office formats can be added later with a ZIP-structure check.
+
+### D5. Quarantine and scanning: optional clamd, fail closed
+
+With `GATEWAY_SCAN_CLAMD_ADDR` set, new files are stored `quarantined` and are only served or sent to a node after
+clamd reports them clean. Infected files are rejected and their bytes deleted. Scanner errors keep the file
+quarantined and it is scanned again at the next start. Without a scanner, files are `available` and marked
+`not_scanned`, so clients and operators can see the difference. The clamd client is ~100 lines over the documented
+INSTREAM protocol, so no ClamAV library is added.
+
+### D6. Artifacts and ZIP export (next slice)
+
+Artifacts are records in the same store with `source=generated` and provenance (`job_id`, `run_id`, node peer id,
+model digest). Nodes return artifacts through the existing signed result path as hash-verified uploads, bounded by
+the same quotas. `GET /v1/jobs/{id}/files`, `GET /v1/artifacts/{id}` and `GET/HEAD /v1/artifacts/{id}/download`
+reuse the hardened download (Range, ETag, attachment disposition, sandbox CSP). `POST /v1/exports` (selected file
+ids; `POST /v1/projects/{id}/exports` follows with projects in slice C) builds a ZIP on the gateway with `archive/zip`: entries come from file records, never from filesystem walks, so
+symlinks and host paths cannot enter, and entry count and total size are capped. The web app gets a download
+button that streams through its own server route (the browser never holds a gateway key).
+
+### D7. Projects and workspaces
+
+The gateway is authoritative: a project has a manifest (path to file id and digest, version number) and immutable
+snapshots stored as blobs. A job gets a signed, expiring workspace command naming the manifest version and the
+file ids it may read. The node materializes them into a fresh job directory using its existing safe path code and
+returns a delta; the gateway commits the delta only if the base version still matches (optimistic locking, no
+silent overwrite). Node loss means the run resumes from the last committed version on another eligible node.
+Node affinity (prefer the node that already has the snapshot cached) is a scheduler hint, not a requirement.
+
+### D8. Signed gateway-to-node commands
+
+Workspace, archive and artifact commands use the Ed25519 node-command key the gateway already holds for attached
+nodes (`GATEWAY_NODE_KEY_FILE`), with expiry, a nonce and a job binding, verified by the node the same way as
+inference commands. File references inside a command carry digest and byte cap, so a node can refuse anything that
+does not match before writing it.
+
+### D9. Durable agent runs
+
+A run is a record plus a bounded append-only event log (JSON lines, one file per run, sequence numbers). Event types
+follow spec section 9. `GET /v1/agents/runs/{id}/events` is SSE with `Last-Event-ID` replay. Cancellation and
+deadlines propagate to the node job. A tool call proposed by the model is checked against the run's tool policy;
+writes, deletes and anything outside the workspace wait for `POST /v1/agents/runs/{id}/approvals`. Logs and events
+never contain prompts, file contents or secrets.
+
+### D10. MCP host on the node, remote MCP endpoint on the gateway
+
+The Go node supervises a separate Node.js MCP host process: pinned runtime and lockfile, no network, a minimal
+environment without secrets, its own low-privilege user, stdio JSON-RPC over a private pipe, per-tool timeouts and
+output caps, restart on crash. Its tool manifest is fixed and versioned; the first toolkit is `fs-workspace`
+(list, stat, read range, write atomically, search, ZIP inspect/extract/create) confined to the job workspace through
+the Go node's path checks. `exec-sandbox` (platform-roadmap section 7) waits for the sandbox runner and is opt-in.
+The gateway exposes an authenticated remote MCP endpoint (Streamable HTTP) for Hermes and other clients; a session is
+bound to one key, one project and the tools that key may use, and each call becomes a signed node command. Nodes are
+never exposed to MCP clients directly.
+
+## 3. Delivery order
+
+| Slice | Content | State |
+|---|---|---|
+| A | Upload sessions, quotas, part and file digests, type allow-list, quarantine with optional clamd, Range/HEAD/ETag downloads | done in this PR ([upload-sessions.md](upload-sessions.md)) |
+| B | Artifact registry, job artifact listing, ZIP export with checksum manifest, export expiry ([artifacts-and-exports.md](artifacts-and-exports.md)) | done (web download button moved after per-user web keys) |
+| C | Projects, manifests, snapshots, restore, project ACLs | after B |
+| D | Signed workspace and archive commands to the Go node; deltas committed with version checks | after C |
+| E | Durable agent runs, events with replay, cancellation, approvals | after D |
+| F | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit | after D |
+| G | Remote MCP endpoint on the gateway for Hermes | after E and F |
+| H | Text extraction, search, retention and deletion jobs | after C |
+
+Each slice is a separate pull request with unit tests for the hostile cases and a Docker run on the maintainer's PC
+where it touches the node or Compose.
+
+## 4. Security summary
+
+Threats considered (STRIDE): another tenant reading or overwriting files (object-level checks, random ids),
+path traversal through names or archive entries (names are metadata only; archive entries validated by the node's
+existing checks), disk and memory exhaustion (fixed part sizes, quotas, streaming, caps on every count), disguised
+or malicious content (type allow-list, quarantine, attachment-only downloads with a sandbox CSP), tampering in
+transit or at rest (SHA-256 on every part and file; signed node commands), prompt injection through files or tool
+output (always marked as untrusted data, never policy), and a compromised MCP host (no secrets, no network, Go node
+re-checks every path). Standards: OWASP API Security Top 10 2023 (API1, API4, API8), OWASP ASVS V5 and V12,
+NIST SP 800-53 AC-3, AU-2, SC-5, SI-3, SI-7, SI-10, CWE-22, CWE-79, CWE-400, CWE-434, CWE-639, CWE-770.
+Following these controls does not by itself make the system compliant with any standard; that needs an assessment.
+
+## 5. Open questions
+
+- Retention defaults and who pays for storage ([platform-roadmap.md](../platform-roadmap.md) section 10) are not decided; slice H will make
+  retention configurable with a conservative default.
+- Encryption at rest for blobs is left to the volume (disk encryption) for now; per-blob keys separate from node
+  identity keys are a later option.

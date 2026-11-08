@@ -22,7 +22,7 @@ flowchart LR
   gw -. gateway_pub volume, public key only .-> node
 ```
 
-PostgreSQL is not part of the stack: the web app keeps its data in SQLite and nothing uses a database server (removed 2026-11-02, NIST CM-7). It would only come back together with a service that uses it.
+PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): the web app keeps its data in SQLite and nothing connects to a database server yet. It is there for trying a feature that will need one; see the `postgres` service below. A public gateway that peer nodes on other machines attach to has its own Compose file, [gateway-compose.md](gateway-compose.md).
 
 ## Required and optional variables
 | Variable | Type | Default | Required | Used by | Description and security impact |
@@ -52,8 +52,9 @@ PostgreSQL is not part of the stack: the web app keeps its data in SQLite and no
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | 1–100 | `100` | no | p2p-node | Node overload threshold. 100 (off) suits a single dev machine that also builds the images; production nodes keep 95 or lower. |
 | `SMOKE_EXPECT_UNAVAILABLE`, `SMOKE_EXPECT_NODE_OFFLINE` | `0` or `1` | `0` | no | p2p-smoke | Test-only negative mode: require inference to fail with 5xx; the second flag waits for the node to be offline. |
 | `P2P_NODE_IMAGE`, `P2P_GATEWAY_IMAGE`, `P2P_WEB_IMAGE`, `P2P_INGRESS_IMAGE`, `P2P_RUNTIME_TEST_IMAGE` | image reference | `p2p-ai/<name>:<tag>` | no | the matching service | Image tags to build or pull. Pin a digest when pulling a published image. |
+| `POSTGRES_USER`, `POSTGRES_DB` | `[A-Za-z0-9_]` names | `p2p`, `p2p` | no | postgres | Database role and database created on first start (profile `postgres` only). |
 
-`POSTGRES_PASSWORD` is no longer used (2026-11-02).
+`POSTGRES_PASSWORD` is not used: the optional PostgreSQL reads its password from the Compose secret file `.secrets/postgres_password` (below).
 
 ## Services
 
@@ -132,6 +133,29 @@ Ingress exists because Docker internal-only networks cannot publish host ports r
 * `p2p-runtime-tests` (profile `test`): builds `distributed-ai-model-network/Dockerfile` and runs `./test_runtime` once.
 * `redis` (profile `cache`): pinned by digest, on `gateway_bridge` only, no password here: add `requirepass` or ACLs and TLS before any other host can reach it.
 
+### `postgres` (profile `postgres`, optional, off by default)
+Nothing in the stack connects to it yet. Start it only when you work on a feature that needs it:
+```bash
+python deploy/generate_env.py --postgres          # once: writes .secrets/postgres_password
+docker compose --profile postgres up -d --wait postgres
+```
+
+| Key | Value | Security note |
+|---|---|---|
+| `image` | `postgres:18.6-alpine@sha256:123b1799...7395` | Pinned by digest (index of all platforms, checked against Docker Hub on 2026-11-08). |
+| `profiles` | `[postgres]` | Never starts with `up` unless the profile is named (NIST CM-7). |
+| `user` | `70:70` | The image's `postgres` user from the start, so the entrypoint needs no root, `chown` or `gosu` and runs with no capabilities. The data volume inherits the image's ownership. |
+| `environment.POSTGRES_PASSWORD_FILE` | `/run/secrets/postgres_password` | Password from the secret file, never from the environment (CWE-526), no default (CWE-798). |
+| `environment.POSTGRES_INITDB_ARGS`, `POSTGRES_HOST_AUTH_METHOD` | `scram-sha-256` | Every local and network login needs the password, hashed with SCRAM-SHA-256 (NIST IA-5). `pg_hba.conf` has no `trust` line. |
+| `environment.POSTGRES_USER`, `POSTGRES_DB` | `p2p`, `p2p` | See the variables table. |
+| `secrets` | `postgres_password` from `./.secrets/postgres_password` | Git-ignored. `generate_env.py --postgres` makes the folder 0700 and the file 0644 (the container's UID 70 must read the bind-mounted file; the folder keeps other host users out). Compose only reads the file when the profile runs. |
+| `volumes` | `postgres_data:/var/lib/postgresql` | PostgreSQL 18 keeps its data under `/var/lib/postgresql/18/docker`. Back it up once something uses it. |
+| `cap_drop`, `security_opt`, `read_only`, `tmpfs` | `[ALL]`, `no-new-privileges:true`, `true`, `/tmp` and `/var/run/postgresql` | CIS Docker 5.3, 5.12, 5.25. The socket and lock files go to tmpfs. |
+| `networks` | `database` (internal) | No host port and no other member: a service that starts using it must join `database` on purpose (NIST SC-7). |
+| `healthcheck` | `pg_isready` | |
+
+Verified 2026-11-08 on Linux Docker Engine 29.9.2: healthy, runs as `uid=70`, read-only root, `CapDrop [ALL]`, no published port; a login without a password and one with a wrong password are refused; a login with the secret works.
+
 ## Networks
 | Network | Internal | Members | Purpose |
 |---|---|---|---|
@@ -140,13 +164,14 @@ Ingress exists because Docker internal-only networks cannot publish host ports r
 | `provider_backend` | yes | p2p-node, p2p-ollama, p2p-model-init | Provider-local Ollama only |
 | `gateway_bridge` | yes | gateway, redis | Gateway shared state (name kept from the NodeBridge era) |
 | `direct_ollama` | yes | ollama, ollama-model-init (and the gateway only with the direct overlay) | Legacy direct mode and the canary |
+| `database` | yes | postgres (profile `postgres`) | Optional PostgreSQL; nothing else joins it yet |
 | `model_egress` | no | p2p-model-init, ollama-model-init | One-shot model downloads only |
 | `host_access` | no | ingress | Loopback-published host ports |
 
 What this gives: the gateway and web cannot resolve or reach either Ollama; the node reaches only the gateway and its own Ollama, not web or ingress; nothing long-running has internet egress. The node can technically open the gateway's API port 8080 as well, because both ports are on one container address; that port still needs an API key, and the same API is already reachable through ingress. [scripts/p2p-network-check.py](../commands/p2p-docker-smoke.md) asserts the exact membership above plus 14 route probes and 3 host-port checks.
 
 ## Volumes
-* `gateway_data`: API key digests, usage and the node-signing seed. `gateway_pub`: the public node key (mounted read-only by the node). `p2p_node_data`: the node's identity key. `p2p_ollama_data` / `ollama_data`: model caches. `web_data`: web SQLite database. `redis_data`: Redis append-only file.
+* `gateway_data`: API key digests, usage and the node-signing seed. `gateway_pub`: the public node key (mounted read-only by the node). `p2p_node_data`: the node's identity key. `p2p_ollama_data` / `ollama_data`: model caches. `web_data`: web SQLite database. `redis_data`: Redis append-only file. `postgres_data`: the optional PostgreSQL (profile `postgres`).
 * Removed 2026-11-07 with NodeBridge: `p2p_bridge_key`, `p2p_bridge_pub`, `node_data`. Old copies are left alone by Compose; delete them with `docker volume rm <project>_p2p_bridge_key <project>_p2p_bridge_pub <project>_node_data` once unneeded.
 
 ## Examples

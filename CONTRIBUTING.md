@@ -79,9 +79,9 @@ Comment on the issue to claim it before starting work.
 4. Run `make test smoke`
 5. Update `docs/TODO.md`, `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md`
 
-### For the gateways and the Go worker
+### For the gateways and the Go node
 
-1. Make changes to `P2P-AI-Gateways/Go/internal/gateway/` or `p2p-ai-model-network/worker/internal/`
+1. Make changes to `P2P-AI-Gateways/Go/internal/gateway/` or `P2P-AI-Nodes/Go/internal/node/`
    (a gateway API change goes into all four gateway languages; see `P2P-AI-Gateways/SPEC.md`)
 2. Add `_test.go` files alongside your package
 3. Run `gofmt -l .`, `go vet ./...`, `go test ./...`
