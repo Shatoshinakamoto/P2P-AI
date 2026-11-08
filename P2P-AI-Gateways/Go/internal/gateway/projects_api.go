@@ -17,6 +17,9 @@
 //	GET    /v1/projects/{id}/workspace/sync             state of that copy                   (viewer)
 //	POST   /v1/projects/{id}/workspace/sync/delta       bring the copy's changes back        (editor)
 //	                                                    (node_workspace_delta.go)
+//	GET    /v1/projects/{id}/workspace/tools            tools of the copy (node_workspace_tools.go) (viewer)
+//	POST   /v1/projects/{id}/workspace/tools/{tool}     run a tool on the copy               (viewer: read tools,
+//	                                                    editor: write tools)
 //	POST   /v1/projects/{id}/snapshots                  {label?}                             (editor)
 //	GET    /v1/projects/{id}/snapshots                  list                                 (viewer)
 //	DELETE /v1/projects/{id}/snapshots/{snapshot id}    delete snapshot                      (editor)
@@ -125,6 +128,10 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 		return g.handleWorkspaceSync(w, r, k, id)
 	case sub == "/workspace/sync/delta" && m == http.MethodPost:
 		return g.handleWorkspaceDelta(w, r, k, id)
+	case sub == "/workspace/tools" && m == http.MethodGet:
+		return g.listWorkspaceTools(w, k, id)
+	case strings.HasPrefix(sub, "/workspace/tools/") && m == http.MethodPost:
+		return g.runWorkspaceTool(w, r, k, id, strings.TrimPrefix(sub, "/workspace/tools/"))
 	case sub == "/snapshots" && m == http.MethodPost:
 		return g.createSnapshot(w, r, k, id)
 	case sub == "/snapshots" && m == http.MethodGet:

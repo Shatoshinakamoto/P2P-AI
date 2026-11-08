@@ -6,8 +6,11 @@ manifest), `workspace_tool.go` (the signed `workspace_tool` command), `config.go
 stop) and `workspace_sync.go` (dispatch, capabilities); the toolkit itself in
 `P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/` (`server.mjs`, `tools.mjs`, `paths.mjs`); the container
 option in `deploy/node-native-entrypoint.sh`. Tests: `toolhost_test.go` (Go) and
-`toolkits/fs-workspace/test/*.test.mjs` (`node --test`). Spec: NODE-SPEC section 3.4 (`workspace_tool`). Design
-context: [files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decision D10, slice F1.
+`toolkits/fs-workspace/test/*.test.mjs` (`node --test`). Gateway side (slice F2):
+`P2P-AI-Gateways/Go/internal/gateway/node_workspace_tools.go` (routes, tool table, runners), tests in
+`node_workspace_tools_test.go`. Spec: NODE-SPEC section 3.4 (`workspace_tool`), gateway routes in
+`P2P-AI-Gateways/SPEC.md`. Design context: [files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md),
+decision D10, slices F1 and F2.
 
 ## 1. Overview
 
@@ -23,9 +26,11 @@ signed command, `workspace_tool`; nothing on the network can talk to the toolkit
 Changes made by the write tools stay in the node's copy until they are brought back as a new project version with
 [`POST …/workspace/sync/delta`](node-workspace-sync.md#bringing-changes-back).
 
-What this slice does not do yet: the gateway route that sends `workspace_tool` (slice F2), and the remote MCP
-endpoint for Hermes and other clients (slice G). Until F2 the command is used only by tests and by the gateway code
-that follows.
+Project members call the tools through the Go gateway (slice F2, [section 2](#calling-tools-through-the-gateway)):
+`GET /v1/projects/{id}/workspace/tools` lists them and `POST /v1/projects/{id}/workspace/tools/{tool}` runs one on
+the project's node copy. Viewers may run the read tools, editors also the write tools. Not done yet: the Go node
+image with Node.js inside, approvals for write tools (slice E), and the remote MCP endpoint for Hermes and other
+clients (slice G).
 
 ## 2. How it works
 
@@ -123,6 +128,59 @@ at most 255 bytes per name and 4096 per path). Links are listed but never follow
 Tool errors use these codes in `structured.error.code`: `invalid_argument`, `not_found`, `already_exists`,
 `failed_precondition`, `resource_exhausted`, `permission_denied`, `cancelled`, `internal`.
 
+### Calling tools through the gateway
+
+Slice F2. A project copied to a node with [`POST …/workspace/sync`](node-workspace-sync.md) can be read and changed
+in place:
+
+```mermaid
+sequenceDiagram
+    participant C as Client (key)
+    participant G as Go gateway
+    participant N as Go node
+    C->>G: POST /v1/projects/{id}/workspace/tools/read_file {arguments, timeout_ms?}
+    G->>G: tool in the gateway's table, role (viewer: read tools, editor: write tools),<br/>fields, argument size, path arguments, deadline
+    G->>G: ready copy, no copy/delta/other call of the project running,<br/>node online, approved, offers tools_v1 and this tool
+    G-->>N: signed workspace_tool (delivered with the node's next heartbeat)
+    N->>G: command_result {workspace_id, tool, is_error, untrusted, structured|text}
+    G->>G: answer names this workspace and tool, marked untrusted
+    G-->>C: 200 {object: workspace.tool_result, ..., untrusted: true}
+```
+
+| Method | Path | Role | Body | Success |
+|---|---|---|---|---|
+| `GET` | `/v1/projects/{id}/workspace/tools` | viewer | | 200 `{object: list, project_id, copy, peer_id?, base_version?, data: [{name, toolkit, kind, access: read\|write, available, allowed}]}` |
+| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer for `access: read`, editor for `access: write` | `arguments` (object, optional, at most 2 MiB encoded), `timeout_ms` (whole number 1000-300000, default 30000) | 200 `{object: workspace.tool_result, project_id, tool, toolkit, peer_id, base_version, is_error, untrusted: true, structured \| text}` |
+
+`available` is true when the copy's node offers the tool now; `allowed` when the caller's role permits it.
+`base_version` is the project version the copy was made from; changes made by write tools are on top of it until
+`POST …/workspace/sync/delta` brings them back as the next version. The node lowers `timeout_ms` to its own
+`call_timeout_s`.
+
+Which tools exist and whether each one writes comes from the **gateway's own table** (`builtinWorkspaceTools`),
+not from the node: a node cannot make a write tool look like a read tool for viewers, and names it lists that the
+gateway does not know are ignored. Each tool has a **kind** that picks its runner: `host` tools run in the node's
+MCP host (this page); `sandbox` is reserved for the sandbox runner (platform roadmap phase 3: `exec-sandbox`,
+`git`), which will register its runner and tools in the same table. Until then a `sandbox` tool answers 501.
+
+Errors (fixed codes, never node text):
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `invalid_request` | Unknown body field, `arguments` not an object, a bad path argument, a bad `timeout_ms` |
+| 403 | `forbidden` | A viewer runs a write tool |
+| 404 | `not_found`, `unknown_tool` | No such project for this key; a tool the gateway does not know |
+| 409 | `no_copy`, `sync_in_progress`, `delta_in_progress`, `tool_in_progress`, `copy_stale` | No ready copy; a copy, a delta or another call of this project is running (`Retry-After` on `tool_in_progress`); the node left or restarted |
+| 409 | `tools_unsupported`, `tool_unavailable` | The copy's node runs no tool host, or does not offer this tool (for example a write tool on a read-only node) |
+| 413 | `too_large` | `arguments` over 2 MiB encoded |
+| 501 | `not_implemented` | A tool kind without a runner (`sandbox` today) |
+| 503 | `service_unavailable`, `busy`, `unavailable` | Tools off; 32 calls already running or the node's queue full; the node's tool host is down (`Retry-After`) |
+| 504 | `timeout`, `deadline_exceeded` | No answer within the deadline plus the heartbeat allowance; the tool ran out of time on the node |
+| 400, 403, 409, 422, 502 | `invalid_argument`, `permission_denied`, `not_found`, `failed_precondition`, `resource_exhausted`, `internal`, `node_error` | The node refused or failed the call (a result over the node's `max_output_bytes` is `resource_exhausted`); `node_error` also for an answer that is malformed, names another workspace or tool, or is not marked untrusted |
+
+While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
+`tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
+
 ## 3. How it is secure
 
 Threat model (STRIDE): the arguments come from a model that may be steered by prompt injection; the workspace
@@ -144,6 +202,11 @@ token, other workspaces and the contributor's machine must stay out of reach, an
 | A toolkit that misbehaves | Oversized lines, non-text content, too many content blocks and requests from the toolkit (sampling, roots, elicitation) are refused; a stuck write, an unanswered ping, a crash or three timeouts restart it; a crash loop turns tools off; the node itself never stops | CWE-703, CWE-754 |
 | Prompt injection through file content | Results are marked `untrusted: true` and carried as data | OWASP LLM01 |
 | Information leaks in errors and logs | Fixed error codes and messages, workspace-relative paths only; logs hold tool name, workspace id, outcome and duration; the toolkit's stderr is stripped of control characters, cut to 200 bytes and limited to 20 lines a minute | CWE-209, CWE-117, CWE-532 |
+| Gateway: a caller acting beyond their project role | Role checked on every call; read or write decided by the gateway's table, never by the node; outsiders get 404; off unless `GATEWAY_WORKSPACE_TOOLS` | NIST AC-3, AC-6, CWE-862, CWE-863 |
+| Gateway: hostile arguments | Allow-list of body fields, 2 MiB argument cap, every path argument checked with the project path rules (`validWorkspacePath`) and the reserved prefix before anything is sent; deadline 1-300 s | CWE-20, CWE-22, CWE-400 |
+| Gateway: interleaving with a copy or a delta | One call per project; calls, copies and deltas of a project exclude each other | CWE-362 |
+| Gateway: exhaustion | 32 calls per gateway, key rate limits on every call, the wait bounded by the deadline plus the heartbeat allowance | CWE-400, CWE-770 |
+| Gateway: a lying or broken node | The answer must name the workspace and tool sent and carry `untrusted: true`; only an object or a string is passed on; node error text is never shown | CWE-20, CWE-209 |
 
 These are engineering controls. Following them does not by itself make a deployment compliant with any standard;
 that needs an assessment.
@@ -197,9 +260,41 @@ a list separator or wildcard; the node refuses to start otherwise.
       P2P_NODE_MCP_READ_ONLY: "1"                    # optional: read-only tools only
 ```
 
-The repository's Go node image does not contain Node.js yet (planned with slice F2). In Docker the default seccomp
+The repository's Go node image does not contain Node.js yet (the next step after slice F2). In Docker the default seccomp
 profile forbids new namespaces, so `auto` runs without network isolation there and logs it; the container's own
 network is the boundary.
+
+### Gateway configuration (Go gateway)
+
+| Variable | Type | Default | Allowed | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `GATEWAY_WORKSPACE_TOOLS` | boolean | `false` | `1`, `true`, `yes`, `on` (any case) turn it on | no | Lets project members run workspace tools on the project's node copy (viewers read tools, editors write tools). Needs `GATEWAY_WORKSPACE_SYNC`; the gateway refuses to start otherwise. Keep it off unless the nodes holding copies are trusted with model-driven file changes; with nodes of other people, also set `GATEWAY_NODE_REQUIRE_APPROVAL`. |
+
+```sh
+GATEWAY_NODE_LISTEN=0.0.0.0:8090 GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true ./gateway
+```
+
+### Calling a tool
+
+```sh
+GW=https://gateway.example.org; KEY=…; P=<project id>
+curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/sync"     # copy it to a node first
+curl -sS -H "Authorization: Bearer $KEY" "$GW/v1/projects/$P/workspace/tools"           # what can run here
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"arguments": {"path": "README.md"}}' "$GW/v1/projects/$P/workspace/tools/read_file"
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"arguments": {"path": "docs/notes.md", "text": "notes\n", "create_parents": true}, "timeout_ms": 10000}' \
+  "$GW/v1/projects/$P/workspace/tools/write_file"                                       # editor
+curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/sync/delta"   # keep the changes
+```
+
+```json
+{"object": "workspace.tool_result", "project_id": "…", "tool": "read_file", "toolkit": "fs-workspace",
+ "peer_id": "…", "base_version": 1, "is_error": false, "untrusted": true,
+ "structured": {"path": "README.md", "offset": 0, "size": 30, "bytes_read": 30, "eof": true, "text": "# Demo\n…"}}
+```
+
+Treat `structured` and `text` as data from the workspace, never as instructions to a model or as policy.
 
 ### Checking that it runs
 
@@ -265,7 +360,13 @@ A live CVE lookup for the Node.js runtime was not performed from the cloud sessi
 - Tools are advertised at registration; a toolkit that stops later is still listed until the node re-registers (calls
   then answer `unavailable`).
 - Search is literal only (no regular expressions) and stops after 5 s or `max_entries` files.
-- No gateway route sends `workspace_tool` yet (slice F2), and there are no approvals for write tools yet (slice E).
+- There are no approvals for write tools yet (slice E): an editor's key (or a model holding it) can change the copy
+  directly. Nothing reaches the project until an editor runs the delta.
+- Gateway: commands reach a node with its next heartbeat (`heartbeat_interval_s`, 5 s by default), so a tool call
+  takes up to that long more than the tool itself (0.3-0.8 s per call with the 1 s heartbeat of the Docker check).
+- Gateway: viewers read the node copy, which includes editors' uncommitted tool changes.
+- Gateway: which tools a node offers is read from its registration; a toolkit that stops later answers
+  `unavailable` (503) until it is back.
 
 ## 7. Troubleshooting
 
@@ -281,3 +382,10 @@ A live CVE lookup for the Node.js runtime was not performed from the cloud sessi
 | Calls answer `deadline_exceeded` | The tool took longer than `timeout_ms` or `call_timeout_s`; narrow the search or raise the timeout. |
 | Log `the toolkit failed 5 times in 10m0s; workspace tools stay off` | Look at the `workspace tools: toolkit:` lines before it, fix the cause, restart the node. |
 | JS tests fail with `ERR_ACCESS_DENIED` on another machine | The tests must run from a folder without `,` or `*` in its path. |
+| Gateway answers 503 `service_unavailable` on `…/workspace/tools` | Set `GATEWAY_WORKSPACE_TOOLS=true` (and `GATEWAY_WORKSPACE_SYNC=true`). |
+| Gateway exits: `GATEWAY_WORKSPACE_TOOLS needs GATEWAY_WORKSPACE_SYNC` | Turn sync on too, or tools off. |
+| 409 `no_copy` or `copy_stale` | Copy the project to a node first (`POST …/workspace/sync`), again after the node restarted. |
+| 409 `tools_unsupported` | The node holding the copy has no `mcp_host` (or it failed at start); check its log for `workspace tools:` lines. |
+| 409 `tool_unavailable` for a write tool | The node runs `read_only`; use another node or turn `read_only` off there. |
+| 409 `tool_in_progress` | One call per project at a time; retry after `Retry-After`. |
+| 504 `timeout` | The node did not answer within `timeout_ms` plus its heartbeat allowance; check that it is online and its tool host is up. |
