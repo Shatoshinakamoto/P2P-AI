@@ -1,3 +1,19 @@
+## 2026-11-08 - Resource limits and a hardening check for every Compose service
+
+### Added
+- `scripts/compose-hardening-check.py` and its unit tests: checks every service of a Compose file for `cap_drop: [ALL]`, `no-new-privileges`, no unconfined seccomp/AppArmor/SELinux option, not privileged, no host namespaces or Docker socket, a read-only root filesystem, memory and pids limits and loopback-only ports. `--running PROJECT` checks the running containers and reads `Seccomp: 2` and `NoNewPrivs: 1` from `/proc/1/status` in each. Documented in [commands/compose-hardening-check.md](commands/compose-hardening-check.md).
+- `P2P_OLLAMA_MEM_GB` (default 8) in the root `docker-compose.yml` and `deploy/peer-node/compose.yml` (and `.env.example`).
+
+### Changed
+- Every service in `docker-compose.yml` (including the optional `postgres`), `deploy/compose.yml`, `deploy/peer-node/compose.yml` and `deploy/gateway/compose.yml` has `mem_limit`, `memswap_limit` and `pids_limit`, and a `cpus` limit where a fixed value is safe (table in [configuration/docker-compose.md](configuration/docker-compose.md); the public gateway in [configuration/gateway-compose.md](configuration/gateway-compose.md)). CI checks all of them, including the peer-node GPU and TLS-test overlays.
+- The node services report `P2P_NODE_RAM_GB` = the Ollama limit by default in the real-Ollama stacks, and 4 in `deploy/compose.yml` (mock Ollama), because their own container is now limited to 512 MiB: reporting that limit made the gateway answer 503 `no_capacity` for a 1b model.
+- The legacy `ollama` and `ollama-model-init` services, `p2p-runtime-tests` and `redis` got `cap_drop: [ALL]` and `no-new-privileges`; `ollama`, `ollama-model-init` and `redis` also a read-only root filesystem. `redis` runs as the image's `redis` user.
+
+### Verification
+- `docker compose config` and the checker on every file and profile: root file with all profiles 166/0, `deploy/compose.yml` 56/0, peer-node 42/0 (also with the GPU and TLS-test overlays), `deploy/gateway/compose.yml` 13/0 with `--allow-public-ports`. Unit tests 13/13.
+- Docker on the maintainer's Windows 11 / Docker Desktop 29.9.2: `scripts/p2p.py docker-p2p --model llama3.2:1b` passed for all five node languages with `--running` on each live stack (`Seccomp: 2` and `NoNewPrivs: 1` in every container). `deploy/compose.yml` with `--running` and `smoke.py` passed for all five node languages with approval off and on (10/10). The first run of that stack failed with 503 `no_capacity` for every image because the node reported its 512 MiB limit as RAM, which is why the stack now sets `P2P_NODE_RAM_GB`.
+- After the rebase onto `main` (b3722e8): static checks, the python deploy stack with approval off and on, and the optional `postgres` (healthy, `--running` 7/0, 512 MiB / 256 pids / 2 CPUs, seccomp active).
+
 ## 2026-11-08 - Legacy worker policy gate removed
 
 ### Removed

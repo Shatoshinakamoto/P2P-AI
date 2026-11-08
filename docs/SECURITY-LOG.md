@@ -1,3 +1,17 @@
+## 2026-11-08 — Resource limits on every Compose service; seccomp and hardening checked
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-250 (unnecessary privileges). No CVE.
+- **Severity:** not scored. Before this change one container (for example Ollama with a large model, or a compromised web process) could take all host memory or processes, and four services kept their default capabilities.
+- **Affected:** `docker-compose.yml` (including the optional `postgres`), `deploy/compose.yml`, `deploy/peer-node/compose.yml`, `deploy/peer-node/.env.example`, `deploy/gateway/compose.yml`; new `scripts/compose-hardening-check.py`, `scripts/test_compose_hardening_check.py`.
+- **What changed:** memory (no swap), pids and, where safe, CPU limits on every service; `cap_drop: [ALL]` and `no-new-privileges` on the four services that lacked them; `redis` runs as its unprivileged user with a read-only root; a checker that fails when any service loses these settings or sets `seccomp=unconfined`, and that confirms the kernel's seccomp filter in running containers.
+- **Why it is secure now:** NIST SP 800-53 SC-5 (denial-of-service protection) and SC-6 (resource availability), AC-6 (least privilege), CM-6/CM-7 checked by a script instead of by review alone; CIS Docker Benchmark 5.3, 5.10, 5.12, 5.21, 5.25, 5.28. Not a compliance claim.
+- **Accepted risks:**
+  - No CPU limit on Ollama and the node containers by default: a fixed `cpus` above the host's CPU count stops the container from starting. Memory and pids are limited; operators add `cpus` in an override.
+  - No custom seccomp profile: the Docker default profile is used (it blocks about 44 syscalls, including `mount`, `kexec_load`, `bpf` without capabilities). A tighter per-service profile is a later step.
+  - AppArmor is not available inside Docker Desktop's VM; SELinux labels apply only with Podman or a SELinux-enabled Docker host.
+  - `web` and `p2p-runtime-tests` keep a writable root filesystem (allow-listed in the checker, `TODO(security)` for `web`).
+- **Verification:** see the CHANGELOG entry of the same date (`docker compose config -q`, the checker on all three files and every profile, its 13 unit tests, and the Docker runs on the maintainer's PC).
+
 ## 2026-11-08 — Legacy worker policy gate removed (one policy implementation per language)
 - **Type:** hardening (attack-surface and drift reduction)
 - **CVE / CWE / advisory:** none. CWE-1041 (redundant code: two copies of a security check that can drift apart).
