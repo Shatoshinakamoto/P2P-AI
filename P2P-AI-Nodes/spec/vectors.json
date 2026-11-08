@@ -1968,5 +1968,145 @@
    },
    "expect": 25.0
   }
+ ],
+ "max_tokens": [
+  {
+   "name": "absent uses the limit",
+   "options": {},
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "null uses the limit",
+   "options": {
+    "max_tokens": null
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "small value kept",
+   "options": {
+    "max_tokens": 100
+   },
+   "limit": 4096,
+   "expect": 100
+  },
+  {
+   "name": "limit kept",
+   "options": {
+    "max_tokens": 4096
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "above limit clamped",
+   "options": {
+    "max_tokens": 5000
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "huge clamped",
+   "options": {
+    "max_tokens": 1000000000000000.0
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "huge exponent clamped",
+   "options": {
+    "max_tokens": 1e+30
+   },
+   "limit": 4096,
+   "expect": 4096
+  },
+  {
+   "name": "integral float accepted",
+   "options": {
+    "max_tokens": 5.0
+   },
+   "limit": 4096,
+   "expect": 5
+  },
+  {
+   "name": "one",
+   "options": {
+    "max_tokens": 1
+   },
+   "limit": 4096,
+   "expect": 1
+  },
+  {
+   "name": "other limit",
+   "options": {
+    "max_tokens": 900
+   },
+   "limit": 512,
+   "expect": 512
+  },
+  {
+   "name": "zero refused",
+   "options": {
+    "max_tokens": 0
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "minus one refused",
+   "options": {
+    "max_tokens": -1
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "fraction refused",
+   "options": {
+    "max_tokens": 5.5
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "string refused",
+   "options": {
+    "max_tokens": "100"
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "bool refused",
+   "options": {
+    "max_tokens": true
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "list refused",
+   "options": {
+    "max_tokens": [
+     1
+    ]
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  },
+  {
+   "name": "object refused",
+   "options": {
+    "max_tokens": {
+     "n": 1
+    }
+   },
+   "limit": 4096,
+   "expect": "invalid_argument"
+  }
  ]
 }

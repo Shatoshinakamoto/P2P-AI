@@ -109,12 +109,11 @@ func (o *Ollama) Pull(name string) error {
 func (o *Ollama) Alive() bool { _, err := o.c.JSON("GET", "/api/version", nil, nil); return err == nil }
 
 // Stream maps a run_inference body to /api/chat (messages/tools) or /api/generate and calls fn per chunk.
-func (o *Ollama) Stream(name string, cmd map[string]any, fn func(map[string]any) bool) error {
+// numPredict is the output-token cap from OutputTokenLimit (>= 1); it is always sent because Ollama's own default
+// is to generate until the model stops (CWE-770). fn returning false stops reading and closes the response.
+func (o *Ollama) Stream(name string, cmd map[string]any, numPredict int, fn func(map[string]any) bool) error {
 	opt := sub(cmd, "options")
-	options := map[string]any{}
-	if v := num(opt, "max_tokens"); v != 0 {
-		options["num_predict"] = int(v)
-	}
+	options := map[string]any{"num_predict": numPredict}
 	if v, ok := opt["temperature"].(float64); ok {
 		options["temperature"] = v
 	}

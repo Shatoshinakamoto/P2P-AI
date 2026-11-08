@@ -63,12 +63,17 @@ export class Http {
     const res = await this.open(method, path, body, {});
     if ((res.statusCode ?? 0) >= 300) throw new HttpError(res.statusCode ?? 0);
     let buf = "";
-    for await (const c of res) {
-      buf += c.toString("utf8");
-      if (buf.length > MAX_RESPONSE) { res.destroy(); throw new HttpError(502, "line too large"); }
-      let i: number;
-      while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) yield JSON.parse(line); }
+    try {
+      for await (const c of res) {
+        buf += c.toString("utf8");
+        if (buf.length > MAX_RESPONSE) throw new HttpError(502, "line too large");
+        let i: number;
+        while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) yield JSON.parse(line); }
+      }
+      if (buf.trim()) yield JSON.parse(buf);
+    } finally {
+      // Runs on normal end, on error and when the caller stops early (output-token cap, cancel): free the socket.
+      res.destroy();
     }
-    if (buf.trim()) yield JSON.parse(buf);
   }
 }

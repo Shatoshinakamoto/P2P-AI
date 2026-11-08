@@ -229,3 +229,33 @@ def test_windows_cpu_util_live():
     [t.join() for t in ts]
     got = hardware.cpu_util_pct()
     assert 0 < got <= 100
+
+
+# --- Output-token cap (NODE-SPEC 7, vectors max_tokens; CWE-770) ---
+from p2pnode.executor import OptionsError, output_token_limit  # noqa: E402
+
+
+@pytest.mark.parametrize("c", V["max_tokens"], ids=lambda c: c["name"])
+def test_max_tokens_vectors(c):
+    if c["expect"] == "invalid_argument":
+        with pytest.raises(OptionsError):
+            output_token_limit(c["options"], c["limit"])
+    else:
+        got = output_token_limit(c["options"], c["limit"])
+        assert got == c["expect"] and type(got) is int
+
+
+def test_max_tokens_absent_options_and_non_object():
+    assert output_token_limit(None, 7) == 7
+    for bad in ([], "x", 3):
+        with pytest.raises(OptionsError):
+            output_token_limit(bad, 7)
+
+
+def test_config_max_output_tokens():
+    assert config.parse(_cfg())["max_output_tokens"] == 4096
+    assert config.parse(_cfg(max_output_tokens=256))["max_output_tokens"] == 256
+    assert config.parse(_cfg(max_output_tokens=256.0))["max_output_tokens"] == 256
+    for bad in (0, -1, 1.5, "4096", True, None, 1048577, [4096]):
+        with pytest.raises(config.ConfigError):
+            config.parse(_cfg(max_output_tokens=bad))

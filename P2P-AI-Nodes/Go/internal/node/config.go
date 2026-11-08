@@ -67,6 +67,7 @@ type Config struct {
 	CompressResults      bool           `json:"compress_results"`
 	MaxDecompressedBytes int            `json:"max_decompressed_bytes"`
 	MaxPromptBytes       int            `json:"max_prompt_bytes"`
+	MaxOutputTokens      int            `json:"max_output_tokens"` // NODE-SPEC 7 output cap, 1..MaxOutputTokensCap, default 4096
 	WorkspaceRoot        string         `json:"workspace_root"`
 	TLS                  TLSConfig      `json:"tls"`
 	OllamaTLS            TLSConfig      `json:"ollama_tls"`
@@ -81,7 +82,7 @@ func Defaults() Config {
 		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", Mode: "PUBLIC", MaxLoadedModels: 2,
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
-		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
+		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
 	}
 }
 
@@ -155,6 +156,11 @@ func ParseConfig(data []byte) (Config, error) {
 		if v <= 0 {
 			return c, cfgErr("%s must be > 0", k)
 		}
+	}
+	// SECURITY: the output cap must stay in range so a typo cannot lift or disable it (CWE-770). encoding/json
+	// already refuses strings, booleans and fractions for an int field.
+	if c.MaxOutputTokens < 1 || c.MaxOutputTokens > MaxOutputTokensCap {
+		return c, cfgErr("max_output_tokens must be a whole number from 1 to %d", MaxOutputTokensCap)
 	}
 	if c.WorkspaceRoot != "" {
 		if !filepath.IsAbs(c.WorkspaceRoot) {

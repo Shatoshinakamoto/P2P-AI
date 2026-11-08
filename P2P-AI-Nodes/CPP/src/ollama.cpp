@@ -38,12 +38,12 @@ bool Ollama::alive() {
   try { c_.call("GET", "/api/version", nullptr); return true; } catch (...) { return false; }
 }
 
-// Maps a run_inference body to /api/chat (messages/tools) or /api/generate.
-void Ollama::stream(const std::string& name, const json& cmd, const std::function<bool(const json&)>& f) {
+// Maps a run_inference body to /api/chat (messages/tools) or /api/generate. num_predict is always sent (CWE-770).
+void Ollama::stream(const std::string& name, const json& cmd, uint64_t num_predict, const std::function<bool(const json&)>& f) {
   json options = json::object();
   const json empty = json::object();
   const json& o = cmd.contains("options") && cmd["options"].is_object() ? cmd["options"] : empty;
-  if (num(o, "max_tokens") != 0) options["num_predict"] = (int64_t)num(o, "max_tokens");
+  options["num_predict"] = num_predict;
   if (o.contains("temperature") && o["temperature"].is_number()) options["temperature"] = o["temperature"];
   if (num(o, "context_tokens") != 0) options["num_ctx"] = (int64_t)num(o, "context_tokens");
   bool msgs = cmd.contains("messages") && cmd["messages"].is_array() && !cmd["messages"].empty();

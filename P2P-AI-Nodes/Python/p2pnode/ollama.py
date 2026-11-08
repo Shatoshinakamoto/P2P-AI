@@ -29,12 +29,14 @@ class OllamaClient:
     def pull(self, name):
         self.h.json("POST", "/api/pull", {"model": name, "stream": False})
 
-    def stream(self, name, cmd):
-        """Yield Ollama chunks for a run_inference command body. Uses /api/chat when messages/tools are given."""
+    def stream(self, name, cmd, num_predict):
+        """Yield Ollama chunks for a run_inference command body. Uses /api/chat when messages/tools are given.
+
+        :param num_predict: the output-token cap from ``executor.output_token_limit`` (an int >= 1). It is always
+            sent, because Ollama's own default is to generate until the model stops (CWE-770).
+        """
         opts = cmd.get("options") or {}
-        options = {}
-        if opts.get("max_tokens"):
-            options["num_predict"] = int(opts["max_tokens"])
+        options = {"num_predict": int(num_predict)}
         if opts.get("temperature") is not None:
             options["temperature"] = float(opts["temperature"])
         if opts.get("context_tokens"):

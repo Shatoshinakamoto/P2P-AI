@@ -1,4 +1,8 @@
 //! Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC 3.2, 3.3, 6, 7).
+//!
+//! Security controls: job admission limits (token bucket, concurrency), prompt size caps, and the output-token cap
+//! (`output_token_limit`; NODE-SPEC 7, vectors `max_tokens`), which bounds how long one job can hold the GPU no
+//! matter what the gateway asks for (CWE-770, NIST SP 800-53 SC-6).
 use crate::compression::{compress_b64, decompress_b64};
 use crate::config::Config;
 use crate::crypto::sha256_hex;
@@ -42,6 +46,35 @@ impl RateLimiter {
 }
 
 /// Decompresses prompt + files (hash-verified, size-capped) into one prompt string.
+/// Number of tokens a job may generate (NODE-SPEC 7, vectors `max_tokens`).
+///
+/// `options` is the run_inference `options` value (`Value::Null` when absent); `limit` is config
+/// `max_output_tokens`. Returns `limit` when `options.max_tokens` is absent or null, else `min(max_tokens, limit)`.
+/// Errors (reported as `invalid_argument`) when `options` is not an object or `max_tokens` is not a whole number >= 1.
+///
+/// SECURITY: the gateway (and the client behind it) chooses max_tokens; the node caps it with its own limit so a
+/// huge or negative value (Ollama treats -1 as "no limit") cannot keep the GPU busy forever (CWE-770). Strict types:
+/// `true`, `"100"` and `5.5` are refused rather than coerced (CWE-1287). Compared as f64 so 1e30 cannot overflow.
+pub fn output_token_limit(options: &Value, limit: u64) -> Result<u64, String> {
+    let m = match options {
+        Value::Null => return Ok(limit),
+        Value::Object(m) => m,
+        _ => return Err("options must be an object".into()),
+    };
+    let v = match m.get("max_tokens") {
+        None | Some(Value::Null) => return Ok(limit),
+        Some(v) => v,
+    };
+    let n = match v.as_f64() {
+        Some(n) if n.is_finite() && n.fract() == 0.0 => n,
+        _ => return Err("options.max_tokens must be a whole number".into()),
+    };
+    if n < 1.0 {
+        return Err("options.max_tokens must be at least 1".into());
+    }
+    Ok(if n >= limit as f64 { limit } else { n as u64 })
+}
+
 pub fn prepare_prompt(body: &Value, max_dec: usize, max_prompt: usize) -> Result<String, String> {
     let mut out = body["prompt"].as_str().unwrap_or("").to_string();
     if let Some(z) = body["prompt_gzip_b64"].as_str().filter(|z| !z.is_empty()) {
@@ -152,12 +185,17 @@ impl Executor {
             Ok(p) => body["prompt"] = Value::String(p),
             Err(e) => return self.fail(id, "invalid_argument", &e),
         }
+        // SECURITY: checked before Ollama is called; the result is always sent as num_predict (CWE-770).
+        let limit = match output_token_limit(&body["options"], self.cfg.max_output_tokens) {
+            Ok(n) => n,
+            Err(e) => return self.fail(id, "invalid_argument", &e),
+        };
         let mut text = String::new();
         let mut pending: Vec<String> = vec![];
         let mut tokens = 0u64;
         let mut last = Instant::now();
         let mut cancelled = false;
-        let r = self.ollama.stream(model, body, |ch| {
+        let r = self.ollama.stream(model, body, limit, |ch| {
             if self.is_cancelled(id) {
                 cancelled = true;
                 return false;
@@ -191,7 +229,8 @@ impl Executor {
                 }
                 return false;
             }
-            true
+            // SECURITY: the backend ignored num_predict; stop reading (the response is dropped) so the cap holds.
+            tokens < limit
         });
         if cancelled {
             return self.fail(id, "cancelled", "job cancelled");

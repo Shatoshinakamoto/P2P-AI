@@ -6,6 +6,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -179,7 +180,7 @@ func TestInferenceCompressedWithFiles(t *testing.T) {
 	cycle(t, n)
 	ol.setLoaded("llama3.2:1b")
 	gw.Send(cmd("r1", "run_inference", map[string]any{"job_id": "j1", "model_digest": d1, "prompt_gzip_b64": CompressB64([]byte(strings.Repeat("hello world ", 10))),
-		"options": map[string]any{"max_tokens": 5, "temperature": 0.1, "context_tokens": 512},
+		"options": map[string]any{"max_tokens": 64, "temperature": 0.1, "context_tokens": 512},
 		"files":   []any{map[string]any{"name": "f.txt", "gzip_b64": CompressB64([]byte("FILEBODY")), "sha256": SHA256Hex([]byte("FILEBODY"))}}}), EnvOpts{})
 	cycle(t, n)
 	waitFor(t, func() bool { return completed(gw.EventsFor("j1")) })
@@ -209,7 +210,7 @@ func TestInferenceCompressedWithFiles(t *testing.T) {
 		}
 	}
 	ol.mu.Unlock()
-	if !reflect.DeepEqual(opts, map[string]any{"num_predict": float64(5), "temperature": 0.1, "num_ctx": float64(512)}) {
+	if !reflect.DeepEqual(opts, map[string]any{"num_predict": float64(64), "temperature": 0.1, "num_ctx": float64(512)}) {
 		t.Fatalf("options %v", opts)
 	}
 }
@@ -324,5 +325,62 @@ func TestRealOllamaOptIn(t *testing.T) {
 		if len(tg.Digest) != 64 {
 			t.Fatal("digest")
 		}
+	}
+}
+
+// TestOutputTokenCap: NODE-SPEC 7. num_predict is always sent (the node's limit when the gateway sends none), a bad
+// max_tokens never reaches Ollama, and the node stops reading at the cap when the backend ignores num_predict.
+func TestOutputTokenCap(t *testing.T) {
+	gw, ol, n := setup(t)
+	cycle(t, n)
+	ol.setLoaded("llama3.2:1b")
+	words := make([]string, 40)
+	for i := range words {
+		words[i] = fmt.Sprintf("w%d", i)
+	}
+	long := strings.Join(words, " ")
+	gw.Send(cmd("c1", "run_inference", map[string]any{"job_id": "jcap", "model_digest": d1, "prompt": long, "options": map[string]any{"max_tokens": 3}}), EnvOpts{})
+	gw.Send(cmd("c2", "run_inference", map[string]any{"job_id": "jdef", "model_digest": d1, "prompt": "a b"}), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return completed(gw.EventsFor("jcap")) && completed(gw.EventsFor("jdef")) })
+	// Second round: max_concurrent_jobs is 2, so a third job sent at once could be refused as resource_exhausted.
+	gw.Send(cmd("c3", "run_inference", map[string]any{"job_id": "jbad", "model_digest": d1, "prompt": "a b", "options": map[string]any{"max_tokens": -1}}), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return completed(gw.EventsFor("jbad")) })
+	ev := gw.EventsFor("jcap")
+	var text strings.Builder
+	for _, e := range ev {
+		if s, ok := e["token"].(string); ok {
+			text.WriteString(s)
+		}
+	}
+	done := ev[len(ev)-1]
+	if done["type"] != "completed" || done["tokens"] != float64(3) || text.String() != "echo:w0 w1 w2 " {
+		t.Fatalf("cap not enforced: %v %q", done, text.String())
+	}
+	bad := gw.EventsFor("jbad")
+	if e, _ := bad[len(bad)-1]["error"].(map[string]any); e["code"] != "invalid_argument" {
+		t.Fatalf("max_tokens -1 not refused: %v", bad[len(bad)-1])
+	}
+	ol.mu.Lock()
+	defer ol.mu.Unlock()
+	short := 0
+	for _, r := range ol.Requests {
+		b := r["body"].(map[string]any)
+		np := b["options"].(map[string]any)["num_predict"]
+		switch b["prompt"] {
+		case long:
+			if np != float64(3) {
+				t.Fatalf("num_predict %v, want 3", np)
+			}
+		case "a b":
+			short++
+			if np != float64(4096) {
+				t.Fatalf("num_predict %v, want the 4096 default", np)
+			}
+		}
+	}
+	if short != 1 {
+		t.Fatalf("the refused job reached Ollama (%d requests)", short)
 	}
 }

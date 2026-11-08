@@ -1,3 +1,12 @@
+## 2026-11-08 — Nodes cap generated tokens per job
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-400 (uncontrolled resource consumption), CWE-1287 (improper validation of specified type of input). No CVE.
+- **Severity:** not scored. Found by the gateway fuzz tests: a `run_inference` with `max_tokens` absent, `0`, `-1` or huge left Ollama's default in place (generate until the model stops), so one job could hold a supplier's GPU indefinitely.
+- **Affected:** P2P-AI-Nodes Python (`p2pnode/executor.py`, `ollama.py`, `config.py`, GUI), TypeScript (`src/executor.ts`, `ollama.ts`, `http.ts`, `config.ts`), Go (`internal/node/output_limit.go` new, `executor.go`, `ollama.go`, `config.go`), Rust (`src/executor.rs`, `ollama.rs`, `config.rs`), C++ (`src/executor.cpp`, `ollama.cpp`, `config.cpp`, `p2p.hpp`); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`, `spec/node.example.json`.
+- **What changed:** new config `max_output_tokens` (1-1048576, default 4096). The node computes `min(options.max_tokens, max_output_tokens)` with strict whole-number typing, refuses anything else as `invalid_argument` before calling Ollama, always sends the result as `num_predict`, and stops reading the stream at the cap.
+- **Why it is secure now:** the resource owner's limit is enforced where the resource is (NIST SP 800-53 SC-6, SC-5; OWASP API4:2023 unrestricted resource consumption), fails closed on bad input, and does not depend on the backend honouring the option.
+- **Verification:** shared `max_tokens` vectors and config tests in all five languages, plus an integration test per language against a mock Ollama that ignores `num_predict` (the job completes with exactly the cap; a `-1` job never reaches Ollama; a job without `max_tokens` sends 4096). Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
+
 ## 2026-11-08 — Upload sessions with quotas, type allow-list and quarantine (Go gateway)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-434 (unrestricted upload of dangerous file types), CWE-400 and CWE-770 (resource exhaustion), CWE-79 (stored XSS via served uploads), CWE-639 (object-level authorization), CWE-22 (path traversal), CWE-345/NIST SI-7 (integrity), CWE-636 (fail closed). No CVE.

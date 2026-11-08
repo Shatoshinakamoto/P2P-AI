@@ -170,6 +170,22 @@ v["cpu_util_windows"] = [
        (2000000000750000, 4000000000800000, 500000000200000), 25.0),
 ]
 
+# Output-token cap (NODE-SPEC section 7; CWE-770). options.max_tokens -> the num_predict the node sends to Ollama,
+# given config max_output_tokens = limit. expect = the integer sent, or "invalid_argument".
+def mt(name, options, expect, limit=4096):
+    return {"name": name, "options": options, "limit": limit, "expect": expect}
+v["max_tokens"] = [
+    mt("absent uses the limit", {}, 4096), mt("null uses the limit", {"max_tokens": None}, 4096),
+    mt("small value kept", {"max_tokens": 100}, 100), mt("limit kept", {"max_tokens": 4096}, 4096),
+    mt("above limit clamped", {"max_tokens": 5000}, 4096), mt("huge clamped", {"max_tokens": 1e15}, 4096),
+    mt("huge exponent clamped", {"max_tokens": 1e30}, 4096), mt("integral float accepted", {"max_tokens": 5.0}, 5),
+    mt("one", {"max_tokens": 1}, 1), mt("other limit", {"max_tokens": 900}, 512, 512),
+    mt("zero refused", {"max_tokens": 0}, "invalid_argument"), mt("minus one refused", {"max_tokens": -1}, "invalid_argument"),
+    mt("fraction refused", {"max_tokens": 5.5}, "invalid_argument"), mt("string refused", {"max_tokens": "100"}, "invalid_argument"),
+    mt("bool refused", {"max_tokens": True}, "invalid_argument"), mt("list refused", {"max_tokens": [1]}, "invalid_argument"),
+    mt("object refused", {"max_tokens": {"n": 1}}, "invalid_argument"),
+]
+
 out = pathlib.Path(__file__).with_name("vectors.json")
 out.write_text(json.dumps(v, indent=1) + "\n")
 print("wrote", out, len(v["policy"]), "policy cases")

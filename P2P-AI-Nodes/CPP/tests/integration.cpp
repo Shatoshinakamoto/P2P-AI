@@ -35,7 +35,7 @@ struct MockOllama : Srv {
   std::mutex mu;
   std::vector<Running> loaded;
   std::vector<Tag> tags{{"llama3.2:1b", D1}, {"llama3.2:3b", D2}, {"qwen2.5:7b", D3}};
-  std::vector<json> chats;
+  std::vector<json> chats, gens;  // gens: /api/generate bodies with a prompt (inference requests)
   MockOllama() {
     s.Get("/api/tags", [this](const httplib::Request&, httplib::Response& r) {
       json a = json::array();
@@ -62,6 +62,7 @@ struct MockOllama : Srv {
         r.set_content("{\"done\":true}", "application/json");
         return;
       }
+      { std::lock_guard<std::mutex> g(mu); gens.push_back(b); }
       std::string out, w;
       std::vector<std::string> words;
       std::stringstream ss("echo:" + prompt);
@@ -89,6 +90,7 @@ struct MockOllama : Srv {
   void set_loaded(const std::vector<Running>& l) { std::lock_guard<std::mutex> g(mu); loaded = l; }
   size_t loaded_count() { std::lock_guard<std::mutex> g(mu); return loaded.size(); }
   size_t chat_count() { std::lock_guard<std::mutex> g(mu); return chats.size(); }
+  std::vector<json> generate_bodies() { std::lock_guard<std::mutex> g(mu); return gens; }
 };
 
 struct MockGateway : Srv {
@@ -304,6 +306,39 @@ TEST(inference_compressed_with_files) {
   auto raw = decompress_b64(st(done, "result_gzip_b64"), 1 << 20);
   CHECK_EQ(sha256_hex(raw), st(done, "result_sha256"));
   CHECK_EQ(std::string(raw.begin(), raw.end()), text);
+}
+
+// NODE-SPEC 7: num_predict is always sent (the node's limit when none is given), a bad max_tokens never reaches
+// Ollama, and the node stops reading at the cap when the backend ignores num_predict.
+TEST(output_token_cap) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  std::string long_prompt;
+  for (int i = 0; i < 40; i++) long_prompt += (i ? " w" : "w") + std::to_string(i);
+  g.push(run_cmd("c1", "jcap", D1, {{"prompt", long_prompt}, {"options", {{"max_tokens", 3}}}}));
+  g.push(run_cmd("c2", "jdef", D1, {{"prompt", "a b"}}));
+  n.cycle();
+  n.wait_jobs();
+  // Second round: max_concurrent_jobs is 2, so a third job sent at once could be refused as resource_exhausted.
+  g.push(run_cmd("c3", "jbad", D1, {{"prompt", "a b"}, {"options", {{"max_tokens", -1}}}}));
+  n.cycle();
+  n.wait_jobs();
+  json done;
+  std::string text;
+  for (auto& e : g.job_events("jcap")) { if (st(e, "type") == "completed") done = e; if (st(e, "type") == "token") text += st(e, "token"); }
+  CHECK(done.is_object() && done["tokens"] == 3);
+  CHECK_EQ(text, std::string("echo:w0 w1 w2 "));  // the mock prefixes "echo:"
+  bool bad_refused = false;
+  for (auto& e : g.job_events("jbad")) if (st(e, "type") == "error" && error_code(e) == "invalid_argument") bad_refused = true;
+  CHECK(bad_refused);
+  int short_reqs = 0;
+  for (auto& b : o.generate_bodies()) {
+    if (b["prompt"] == long_prompt) CHECK(b["options"]["num_predict"] == 3);
+    if (b["prompt"] == "a b") { short_reqs++; CHECK(b["options"]["num_predict"] == 4096); }
+  }
+  CHECK_EQ(short_reqs, 1);  // the -1 job never reached Ollama
 }
 
 TEST(tool_calls_and_chat) {

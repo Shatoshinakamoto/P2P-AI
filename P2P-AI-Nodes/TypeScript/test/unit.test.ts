@@ -8,7 +8,7 @@ import { Identity, EnvelopeVerifier, authBytes, envelopeBytes } from "../src/cry
 import { authorize } from "../src/policy.js";
 import { cpuUtilFromTimes, CpuSampler, DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
-import { preparePrompt, RateLimiter } from "../src/executor.js";
+import { preparePrompt, RateLimiter, outputTokenLimit, OptionsError } from "../src/executor.js";
 import { parse, ConfigError } from "../src/config.js";
 import { checkUrl, addressAllowed, PolicyError, policyLookup } from "../src/netpolicy.js";
 import dns from "node:dns";
@@ -169,4 +169,22 @@ test("cpu sampler keeps last value and throttles", () => {
   assert.equal(s.pct(2000), 50);
   assert.equal(s.pct(4000), 50);
   assert.equal(s.pct(6000), 50);
+});
+
+// --- Output-token cap (NODE-SPEC 7, vectors max_tokens; CWE-770) ---
+test("max_tokens vectors", () => {
+  for (const c of V.max_tokens) {
+    if (c.expect === "invalid_argument") assert.throws(() => outputTokenLimit(c.options, c.limit), OptionsError, c.name);
+    else assert.equal(outputTokenLimit(c.options, c.limit), c.expect, c.name);
+  }
+  assert.equal(outputTokenLimit(undefined, 7), 7);
+  for (const bad of [[], "x", 3]) assert.throws(() => outputTokenLimit(bad, 7), OptionsError);
+});
+
+test("config max_output_tokens", () => {
+  const base = { node_name: "n", gateway_url: "http://127.0.0.1:1", gateway_id: "g", gateway_public_key_hex: "0".repeat(64) };
+  assert.equal(parse(JSON.stringify(base)).max_output_tokens, 4096);
+  assert.equal(parse(JSON.stringify({ ...base, max_output_tokens: 256 })).max_output_tokens, 256);
+  for (const bad of [0, -1, 1.5, "4096", true, null, 1048577, [4096]])
+    assert.throws(() => parse(JSON.stringify({ ...base, max_output_tokens: bad })), ConfigError, String(bad));
 });

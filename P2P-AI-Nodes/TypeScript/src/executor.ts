@@ -1,4 +1,10 @@
-// Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC 3.2, 3.3, 6, 7).
+/**
+ * Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC 3.2, 3.3, 6, 7).
+ *
+ * Security controls: job admission limits (token bucket, concurrency), prompt size caps, and the output-token cap
+ * (`outputTokenLimit`; NODE-SPEC 7, vectors `max_tokens`), which bounds how long one job can hold the GPU no matter
+ * what the gateway asks for (CWE-770, NIST SP 800-53 SC-6).
+ */
 import type { Config } from "./config.js";
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "./compression.js";
 import type { OllamaLike } from "./ollama.js";
@@ -33,6 +39,30 @@ export function preparePrompt(body: any, cfg: Pick<Config, "max_decompressed_byt
   return out;
 }
 
+/** `options` in a run_inference body is invalid; the message is safe to return to the gateway. */
+export class OptionsError extends Error {}
+
+/**
+ * Number of tokens a job may generate (NODE-SPEC section 7, vectors `max_tokens`).
+ * @param options the `options` object of the run_inference body (undefined/null when absent).
+ * @param limit config `max_output_tokens` (already validated, 1-1048576).
+ * @returns `limit` when `options.max_tokens` is absent or null, else `min(max_tokens, limit)`.
+ * @throws OptionsError when `options` is not an object or `max_tokens` is not a whole number >= 1.
+ * SECURITY: the gateway (and the client behind it) chooses max_tokens; the node caps it with its own limit so a huge
+ * or negative value (Ollama treats -1 as "no limit") cannot keep the GPU busy forever (CWE-770). Strict types:
+ * `true`, `"100"` and `5.5` are refused rather than coerced (CWE-1287).
+ */
+export function outputTokenLimit(options: unknown, limit: number): number {
+  if (options === undefined || options === null) return limit;
+  if (typeof options !== "object" || Array.isArray(options)) throw new OptionsError("options must be an object");
+  const v = (options as Record<string, unknown>).max_tokens;
+  if (v === undefined || v === null) return limit;
+  // SECURITY: Number.isInteger is false for strings, booleans, NaN, Infinity and fractions.
+  if (typeof v !== "number" || !Number.isInteger(v)) throw new OptionsError("options.max_tokens must be a whole number");
+  if (v < 1) throw new OptionsError("options.max_tokens must be at least 1");
+  return Math.min(v, limit);
+}
+
 export type Emit = (jobId: string, ev: any) => void | Promise<void>;
 
 export class Executor {
@@ -58,11 +88,18 @@ export class Executor {
     const job = this.active.get(jobId) ?? { cancelled: false };
     try {
       await this.emit(jobId, { type: "scheduled" });
-      try { body = { ...body, prompt: preparePrompt(body, this.cfg) }; }
-      catch (e: any) { return await this.fail(jobId, "invalid_argument", e instanceof CompressionError ? e.message : "bad prompt"); }
+      let limit: number;
+      try {
+        body = { ...body, prompt: preparePrompt(body, this.cfg) };
+        // SECURITY: checked before Ollama is called; the result is always sent as num_predict (CWE-770).
+        limit = outputTokenLimit(body.options, this.cfg.max_output_tokens);
+      } catch (e: any) {
+        return await this.fail(jobId, "invalid_argument", e instanceof CompressionError || e instanceof OptionsError ? e.message : "bad prompt");
+      }
       const text: string[] = []; let pending: string[] = []; let tokens = 0; let last = Date.now();
       try {
-        for await (const chunk of this.ollama.stream(modelName, body)) {
+        // Leaving the loop early (break/return) calls the generator's return(), which destroys the HTTP response.
+        for await (const chunk of this.ollama.stream(modelName, body, limit)) {
           if (job.cancelled) return await this.fail(jobId, "cancelled", "job cancelled");
           const msg = chunk.message ?? {};
           const tok: string = chunk.response || msg.content || "";
@@ -70,6 +107,11 @@ export class Executor {
           if (tok) { text.push(tok); pending.push(tok); tokens++; }
           if (pending.length && (pending.length >= 8 || Date.now() - last > 200 || chunk.done)) { await this.emit(jobId, { type: "token", token: pending.join("") }); pending = []; last = Date.now(); }
           if (chunk.done) { tokens = chunk.eval_count ?? tokens; break; }
+          if (tokens >= limit) {
+            // SECURITY: the backend ignored num_predict; stop reading so the cap still holds (CWE-770).
+            if (pending.length) await this.emit(jobId, { type: "token", token: pending.join("") });
+            break;
+          }
         }
       } catch { return await this.fail(jobId, "internal", "inference backend error"); } // SECURITY: no internals leaked
       const raw = Buffer.from(text.join(""));

@@ -127,6 +127,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [ ] Gateway certificate: backup pin and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
 - [ ] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3)
 - [ ] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3)
+- [x] Cap generated tokens per job in every node (`max_output_tokens`, always sent as `num_predict`). Found by the gateway fuzz tests. Done 2026-11-08: NODE-SPEC 7, [features/node-output-token-cap.md](features/node-output-token-cap.md).
 - [x] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 10.1, [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md).
 - [ ] Real GPU tests for AMD, Intel and Apple (mocked today); `amd-smi` and DXGI detection. (NODE-SPEC section 8; REQUIREMENTS R-067)
 - [x] Node GUI status dashboard: Node Manager, read-only, every node language (2026-11-08, [features/node-manager.md](features/node-manager.md)).

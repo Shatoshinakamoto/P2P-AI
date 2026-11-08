@@ -7,7 +7,7 @@ export interface Running { name: string; digest: string; vram_bytes: number; siz
 
 export interface OllamaLike {
   tags(): Promise<Tag[]>; ps(): Promise<Running[]>; load(n: string): Promise<void>; unload(n: string): Promise<void>;
-  pull(n: string): Promise<void>; stream(name: string, body: any): AsyncGenerator<any>; alive(): Promise<boolean>;
+  pull(n: string): Promise<void>; stream(name: string, body: any, numPredict: number): AsyncGenerator<any>; alive(): Promise<boolean>;
 }
 
 export class OllamaClient implements OllamaLike {
@@ -29,10 +29,14 @@ export class OllamaClient implements OllamaLike {
   async load(name: string) { await this.h.json("POST", "/api/generate", { model: name, prompt: "", keep_alive: -1, stream: false }); }
   async unload(name: string) { await this.h.json("POST", "/api/generate", { model: name, prompt: "", keep_alive: 0, stream: false }); }
   async pull(name: string) { await this.h.json("POST", "/api/pull", { model: name, stream: false }); }
-  stream(name: string, cmd: any): AsyncGenerator<any> {
+  /**
+   * Stream Ollama chunks for a run_inference body (/api/chat when messages/tools are given).
+   * @param numPredict the output-token cap from `outputTokenLimit` (an integer >= 1). Always sent, because Ollama's
+   *   own default is to generate until the model stops (CWE-770).
+   */
+  stream(name: string, cmd: any, numPredict: number): AsyncGenerator<any> {
     const o = cmd.options ?? {};
-    const options: any = {};
-    if (o.max_tokens) options.num_predict = Math.trunc(o.max_tokens);
+    const options: any = { num_predict: numPredict };
     if (o.temperature !== undefined && o.temperature !== null) options.temperature = Number(o.temperature);
     if (o.context_tokens) options.num_ctx = Math.trunc(o.context_tokens);
     if (cmd.messages?.length || cmd.tools?.length) {

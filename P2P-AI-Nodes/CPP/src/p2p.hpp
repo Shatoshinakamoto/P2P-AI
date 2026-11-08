@@ -74,6 +74,8 @@ struct Config {
   double max_context_tokens = 8192, max_gpu_util_pct = 95, max_cpu_util_pct = 95, max_temp_c = 85, heartbeat_interval_s = 5;
   uint32_t rate_limit_per_min = 60;
   size_t max_concurrent_jobs = 2, compress_min_bytes = 1024, max_decompressed_bytes = 16u << 20, max_prompt_bytes = 1u << 20;
+  // Output-token cap per job (NODE-SPEC 7): 1..kMaxOutputTokensCap, default 4096.
+  uint64_t max_output_tokens = 4096;
   size_t hw_cpu_cores = 0;
   double hw_ram_gb = 0;
   std::vector<double> hw_gpu_vram_gb;
@@ -232,7 +234,9 @@ class Ollama {
   void unload(const std::string& name) { keep(name, 0); }
   void pull(const std::string& name);
   bool alive();
-  void stream(const std::string& name, const json& cmd, const std::function<bool(const json&)>& f);
+  // num_predict: the output-token cap from output_token_limit (>= 1); always sent, because Ollama's own default is
+  // to generate until the model stops (CWE-770). f returning false stops reading.
+  void stream(const std::string& name, const json& cmd, uint64_t num_predict, const std::function<bool(const json&)>& f);
 
  private:
   void keep(const std::string& name, int ka);
@@ -251,6 +255,12 @@ class RateLimiter {
   std::mutex mu_;
 };
 std::string prepare_prompt(const json& body, size_t max_dec, size_t max_prompt);  // throws std::runtime_error
+// Highest accepted max_output_tokens: far above any model's context, low enough to stop typos.
+constexpr uint64_t kMaxOutputTokensCap = 1048576;
+// Output-token cap (NODE-SPEC 7, vectors "max_tokens"): limit when options.max_tokens is absent/null, else
+// min(max_tokens, limit). Throws std::invalid_argument when options is not an object or max_tokens is not a whole
+// number >= 1. SECURITY: bounds GPU time per job whatever the gateway asks for (CWE-770); strict types (CWE-1287).
+uint64_t output_token_limit(const json& options, uint64_t limit);
 
 class Executor {
  public:

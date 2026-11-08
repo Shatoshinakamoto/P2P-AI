@@ -108,17 +108,19 @@ impl Ollama {
     }
 
     /// Maps a run_inference body to /api/chat (messages/tools) or /api/generate; f is called per chunk.
+    ///
+    /// `num_predict` is the output-token cap from `executor::output_token_limit` (>= 1). It is always sent, because
+    /// Ollama's own default is to generate until the model stops (CWE-770). `f` returning false stops reading.
     pub fn stream(
         &self,
         name: &str,
         cmd: &Value,
+        num_predict: u64,
         f: impl FnMut(Value) -> bool,
     ) -> Result<(), HttpErr> {
         let o = &cmd["options"];
         let mut options = serde_json::Map::new();
-        if let Some(v) = o["max_tokens"].as_f64().filter(|v| *v != 0.0) {
-            options.insert("num_predict".into(), json!(v as i64));
-        }
+        options.insert("num_predict".into(), json!(num_predict));
         if let Some(v) = o["temperature"].as_f64() {
             options.insert("temperature".into(), json!(v));
         }

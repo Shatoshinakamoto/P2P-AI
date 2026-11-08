@@ -1,5 +1,8 @@
 # Security log
 
+## 2026-11-08 — Output-token cap per job
+- **Type:** hardening. CWE-770, CWE-400, CWE-1287. A missing, zero, negative or huge `max_tokens` no longer leaves generation unbounded: the node caps it with `max_output_tokens`, always sends `num_predict`, refuses bad values and cuts the stream at the cap. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-08, "Nodes cap generated tokens per job").
+
 ## 2026-11-08 — Windows nodes: CPU overload policy works; C++ identity key owner-only ACL
 - **Type:** patch
 - **CVE / CWE / advisory:** CWE-732 (key readable by other local accounts), CWE-59 (link following), CWE-367, CWE-226; CWE-770 (overcommit: overload policy never fired on Windows). No CVE.

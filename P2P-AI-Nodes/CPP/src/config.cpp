@@ -4,6 +4,7 @@
 // assurance); pin_sha256 must be exactly 64 hex chars; a client key needs its certificate.
 #include <fstream>
 #include <sstream>
+#include <cmath>
 #include "p2p.hpp"
 
 namespace p2p {
@@ -94,6 +95,14 @@ Config parse_config(const std::string& text) {
   c.compress_results = B(v, "compress_results", true);
   c.max_decompressed_bytes = (size_t)F(v, "max_decompressed_bytes", 16.0 * 1024 * 1024);
   c.max_prompt_bytes = (size_t)F(v, "max_prompt_bytes", 1024.0 * 1024);
+  {
+    // SECURITY: a whole number in range only, so a typo ("4096", true, 0, 1.5) cannot lift or disable the output
+    // cap (CWE-770, CWE-1287). Checked as a double before the cast so 1e30 cannot overflow.
+    double mot = F(v, "max_output_tokens", 4096);
+    if (!(mot >= 1 && mot <= (double)kMaxOutputTokensCap) || std::floor(mot) != mot)
+      throw runtime_error("max_output_tokens must be a whole number from 1 to " + std::to_string(kMaxOutputTokensCap));
+    c.max_output_tokens = (uint64_t)mot;
+  }
   c.status_listen = S(v, "status_listen", "127.0.0.1:8081");
   c.hw_cpu_cores = (size_t)F(hw, "cpu_cores", 0);
   c.hw_ram_gb = F(hw, "ram_gb", 0);

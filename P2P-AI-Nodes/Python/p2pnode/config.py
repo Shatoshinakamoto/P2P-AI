@@ -7,6 +7,8 @@ from . import netpolicy
 VERSION = "0.1.0"
 MODES = ("PUBLIC", "PRIVATE", "TRUSTED", "ADMIN_ONLY", "DISABLED")
 HARD_MAX_MODELS = 2
+# Upper bound for max_output_tokens (NODE-SPEC section 7): far above any model's context, low enough to stop typos.
+MAX_OUTPUT_TOKENS_CAP = 1048576
 
 DEFAULTS = {
     "node_name": "", "gateway_url": "", "gateway_id": "", "gateway_public_key_hex": "",
@@ -15,7 +17,7 @@ DEFAULTS = {
     "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "auto_load": False, "max_context_tokens": 8192,
     "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "heartbeat_interval_s": 5.0,
     "rate_limit_per_min": 60, "max_concurrent_jobs": 2, "compress_min_bytes": 1024, "compress_results": True,
-    "max_decompressed_bytes": 16 * 1024 * 1024, "max_prompt_bytes": 1024 * 1024,
+    "max_decompressed_bytes": 16 * 1024 * 1024, "max_prompt_bytes": 1024 * 1024, "max_output_tokens": 4096,
     "tls": {"ca_file": "", "client_cert_file": "", "client_key_file": "", "pin_sha256": ""},
     "status_listen": "127.0.0.1:8081", "hardware": {"cpu_cores": 0, "ram_gb": 0, "gpus": []},
 }
@@ -52,6 +54,13 @@ def validate(cfg):
               "max_decompressed_bytes", "max_prompt_bytes"):
         if int(cfg[k]) <= 0:
             raise ConfigError(f"{k} must be > 0")
+    mot = cfg["max_output_tokens"]
+    # SECURITY: strict whole number (bool is an int subclass in Python; 4096.0 is the same JSON number as 4096, as in
+    # the other four nodes) so a typo cannot lift or disable the output cap (CWE-770, CWE-1287).
+    if isinstance(mot, float) and mot.is_integer():
+        mot = cfg["max_output_tokens"] = int(mot)
+    if isinstance(mot, bool) or not isinstance(mot, int) or not 1 <= mot <= MAX_OUTPUT_TOKENS_CAP:
+        raise ConfigError(f"max_output_tokens must be a whole number from 1 to {MAX_OUTPUT_TOKENS_CAP}")
     if float(cfg["heartbeat_interval_s"]) <= 0:
         raise ConfigError("heartbeat_interval_s must be > 0")
     if not isinstance(cfg["allowed_models"], list):

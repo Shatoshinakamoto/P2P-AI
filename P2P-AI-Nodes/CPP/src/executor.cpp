@@ -1,6 +1,12 @@
 // Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC 3.2, 3.3, 6, 7).
+//
+// Security controls: job admission limits (token bucket, concurrency), prompt size caps, and the output-token cap
+// (output_token_limit; NODE-SPEC 7, vectors "max_tokens"), which bounds how long one job can hold the GPU no matter
+// what the gateway asks for (CWE-770, NIST SP 800-53 SC-6).
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <stdexcept>
 #include "p2p.hpp"
 
 namespace p2p {
@@ -86,6 +92,20 @@ void Executor::fail(const std::string& id, const std::string& code, const std::s
   emit_(id, {{"type", "error"}, {"error", {{"code", code}, {"message", msg}}}});
 }
 
+uint64_t output_token_limit(const json& options, uint64_t limit) {
+  if (options.is_null()) return limit;
+  if (!options.is_object()) throw std::invalid_argument("options must be an object");
+  auto it = options.find("max_tokens");
+  if (it == options.end() || it->is_null()) return limit;
+  // SECURITY: nlohmann::json keeps booleans and strings out of is_number(), so true and "100" are refused here.
+  if (!it->is_number()) throw std::invalid_argument("options.max_tokens must be a whole number");
+  double v = it->get<double>();
+  if (!std::isfinite(v) || std::floor(v) != v) throw std::invalid_argument("options.max_tokens must be a whole number");
+  if (v < 1) throw std::invalid_argument("options.max_tokens must be at least 1");
+  // Compared as double before the cast so 1e30 cannot overflow uint64_t.
+  return v >= (double)limit ? limit : (uint64_t)v;
+}
+
 // Runs an admitted job to completion and always releases its slot.
 void Executor::run(const std::string& id, const std::string& model, json body) {
   try { run_inner(id, model, body); } catch (...) { fail(id, "internal", "job failed"); }
@@ -95,8 +115,11 @@ void Executor::run(const std::string& id, const std::string& model, json body) {
 
 void Executor::run_inner(const std::string& id, const std::string& model, json& body) {
   emit_(id, {{"type", "scheduled"}});
+  uint64_t limit = 0;
   try {
     body["prompt"] = prepare_prompt(body, cfg_.max_decompressed_bytes, cfg_.max_prompt_bytes);
+    // SECURITY: checked before Ollama is called; the result is always sent as num_predict (CWE-770).
+    limit = output_token_limit(body.contains("options") ? body["options"] : json(), cfg_.max_output_tokens);
   } catch (const std::exception& e) {
     return fail(id, "invalid_argument", e.what());
   }
@@ -113,7 +136,7 @@ void Executor::run_inner(const std::string& id, const std::string& model, json& 
     last = clk::now();
   };
   try {
-    ol_->stream(model, body, [&](const json& ch) {
+    ol_->stream(model, body, limit, [&](const json& ch) {
       if (is_cancelled(id)) { cancelled = true; return false; }
       json msg = ch.contains("message") && ch["message"].is_object() ? ch["message"] : json::object();
       std::string tok = st(ch, "response");
@@ -127,7 +150,8 @@ void Executor::run_inner(const std::string& id, const std::string& model, json& 
         if (ch.contains("eval_count") && ch["eval_count"].is_number_unsigned()) tokens = ch["eval_count"].get<uint64_t>();
         return false;
       }
-      return true;
+      // SECURITY: the backend ignored num_predict; stop reading (the request is aborted) so the cap holds.
+      return tokens < limit;
     });
   } catch (...) {
     return fail(id, "internal", "inference backend error");  // SECURITY: no internals leaked

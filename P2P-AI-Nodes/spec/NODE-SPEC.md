@@ -84,6 +84,13 @@ is verified after inflate.
 Token bucket for `run_inference` (`rate_limit_per_min`, default 60) and `max_concurrent_jobs` (default 2); excess ⇒
 `resource_exhausted`. `max_prompt_bytes` (default 1 MiB) caps the aggregate UTF-8 prompt, serialized chat messages, tool definitions and inflated file attachments. When files or an additional prompt accompany chat messages, the node appends that context to the final user turn; it must not silently drop attachments because the Ollama chat endpoint ignores a separate prompt field. Local limits apply regardless of gateway signature.
 
+**Output-token cap** (vectors `max_tokens`; CWE-770). Config `max_output_tokens` (integer 1-1048576, default 4096; anything else
+is a config error) bounds every generation. `options.max_tokens` absent or `null` ⇒ the limit; an integer ≥ 1 (an integral JSON number such as
+`5.0` counts) ⇒ `min(value, limit)`; anything else (0, negative, fractional, string, boolean, array, object) ⇒
+`invalid_argument` before Ollama is called. The node always sends the result to Ollama as `num_predict` (Ollama's own
+default is unlimited), and it also stops reading the stream once that many tokens have arrived, in case the backend
+ignores the option.
+
 ## 8. Hardware detection
 Vendor-neutral GPU detection (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, etc.). Order: config `hardware.gpus` override →
 detect: logical cores, RAM (OS API), then GPUs from, in order (all fixed argv, no shell, 5 s timeout):
@@ -114,7 +121,7 @@ Reported in every heartbeat and used by the `overloaded` policy check (`max_cpu_
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
-max_decompressed_bytes, max_prompt_bytes, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
+max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}.
 
 `enroll_token_file` (string, default empty; all five nodes): path of a file holding the gateway enrollment token

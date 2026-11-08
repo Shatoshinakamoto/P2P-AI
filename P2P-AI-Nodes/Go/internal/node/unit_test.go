@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"reflect"
 	"strings"
@@ -271,5 +272,61 @@ func TestParseWMIAndVendorNeutral(t *testing.T) {
 	}
 	if a := AppleGPU("darwin", "arm64", 16); len(a) != 1 || a[0].Backend != "metal" || a[0].VRAMGB != 12 || len(AppleGPU("linux", "amd64", 16)) != 0 {
 		t.Fatal("apple")
+	}
+}
+
+// TestMaxTokensVectors: NODE-SPEC 7 output-token cap, spec/vectors.json "max_tokens".
+func TestMaxTokensVectors(t *testing.T) {
+	b, err := os.ReadFile("../../../spec/vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw struct {
+		MaxTokens []struct {
+			Name    string `json:"name"`
+			Options any    `json:"options"`
+			Limit   int    `json:"limit"`
+			Expect  any    `json:"expect"`
+		} `json:"max_tokens"`
+	}
+	if err := json.Unmarshal(b, &raw); err != nil || len(raw.MaxTokens) == 0 {
+		t.Fatal("max_tokens vectors missing", err)
+	}
+	for _, c := range raw.MaxTokens {
+		got, err := OutputTokenLimit(c.Options, c.Limit)
+		if c.Expect == "invalid_argument" {
+			if !errors.Is(err, ErrOptions) {
+				t.Errorf("%s: want invalid_argument, got %d %v", c.Name, got, err)
+			}
+			continue
+		}
+		if err != nil || float64(got) != c.Expect.(float64) {
+			t.Errorf("%s: got %d %v, want %v", c.Name, got, err, c.Expect)
+		}
+	}
+	if got, err := OutputTokenLimit(nil, 7); err != nil || got != 7 {
+		t.Fatal("absent options", got, err)
+	}
+	for _, bad := range []any{[]any{}, "x", float64(3)} {
+		if _, err := OutputTokenLimit(bad, 7); !errors.Is(err, ErrOptions) {
+			t.Fatalf("options %v accepted", bad)
+		}
+	}
+}
+
+// TestConfigMaxOutputTokens: config max_output_tokens defaults to 4096 and must be 1..MaxOutputTokensCap.
+func TestConfigMaxOutputTokens(t *testing.T) {
+	base := `{"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":"` + strings.Repeat("0", 64) + `"`
+	c, err := ParseConfig([]byte(base + `}`))
+	if err != nil || c.MaxOutputTokens != 4096 {
+		t.Fatal("default", c.MaxOutputTokens, err)
+	}
+	if c, err := ParseConfig([]byte(base + `,"max_output_tokens":256}`)); err != nil || c.MaxOutputTokens != 256 {
+		t.Fatal("256", err)
+	}
+	for _, bad := range []string{"0", "-1", "1.5", `"4096"`, "true", "1048577", "[4096]"} {
+		if _, err := ParseConfig([]byte(base + `,"max_output_tokens":` + bad + `}`)); err == nil {
+			t.Errorf("max_output_tokens %s accepted", bad)
+		}
 	}
 }

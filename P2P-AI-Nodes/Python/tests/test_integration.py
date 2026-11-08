@@ -108,7 +108,7 @@ def test_inference_stream_compression_files(env):
     ol.loaded.add("llama3.2:1b")
     prompt = "hello world " * 10
     body = dict(job_id="j1", model_digest=D1, prompt_gzip_b64=compression.compress_b64(prompt.encode()),
-                options={"max_tokens": 5, "temperature": 0.1, "context_tokens": 512},
+                options={"max_tokens": 64, "temperature": 0.1, "context_tokens": 512},
                 files=[{"name": "f.txt", "gzip_b64": compression.compress_b64(b"FILEBODY"), "sha256": compression.sha256_hex(b"FILEBODY")}])
     gw.send(cmd("r1", "run_inference", **body))
     n.cycle()
@@ -121,7 +121,33 @@ def test_inference_stream_compression_files(env):
     assert compression.decompress_b64(done["result_gzip_b64"], 1 << 20).decode() == text
     assert done["result_sha256"] == compression.sha256_hex(text.encode())
     path, sent = [r for r in ol.requests if r[0] == "/api/generate" and r[1].get("prompt")][0]
-    assert sent["options"] == {"num_predict": 5, "temperature": 0.1, "num_ctx": 512}
+    assert sent["options"] == {"num_predict": 64, "temperature": 0.1, "num_ctx": 512}
+
+
+def test_output_token_cap(env):
+    """NODE-SPEC 7: num_predict is always sent, and the node stops reading at the cap if the backend ignores it."""
+    gw, ol, n = env
+    n.cycle()
+    ol.loaded.add("llama3.2:1b")
+    words = " ".join("w%d" % i for i in range(40))
+    gw.send(cmd("c1", "run_inference", job_id="jcap", model_digest=D1, prompt=words, options={"max_tokens": 3}))
+    gw.send(cmd("c2", "run_inference", job_id="jdef", model_digest=D1, prompt="a b"))
+    n.cycle()
+    ended = lambda j: bool(gw.events.get(j)) and gw.events[j][-1]["type"] in ("completed", "error")  # noqa: E731
+    assert wait_for(lambda: ended("jcap") and ended("jdef"))
+    # Second round: max_concurrent_jobs is 2, so a third job sent at once could be refused as resource_exhausted.
+    gw.send(cmd("c3", "run_inference", job_id="jbad", model_digest=D1, prompt="a b", options={"max_tokens": -1}))
+    n.cycle()
+    assert wait_for(lambda: ended("jbad"))
+    done = gw.events["jcap"][-1]
+    assert done["type"] == "completed" and done["tokens"] == 3
+    assert "".join(e.get("token", "") for e in gw.events["jcap"]) == "echo:w0 w1 w2 "  # mock prefixes "echo:"
+    sent = {r[1]["prompt"]: r[1] for r in ol.requests if r[0] == "/api/generate" and r[1].get("prompt")}
+    assert sent[words]["options"]["num_predict"] == 3
+    assert sent["a b"]["options"]["num_predict"] == 4096  # absent max_tokens: the node's own limit
+    bad = gw.events["jbad"][-1]
+    assert bad["type"] == "error" and bad["error"]["code"] == "invalid_argument"
+    assert len([1 for r in ol.requests if r[0] == "/api/generate" and r[1].get("prompt") == "a b"]) == 1
 
 
 def test_inference_tool_calls_and_chat(env):

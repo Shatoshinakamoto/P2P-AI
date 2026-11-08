@@ -1,4 +1,10 @@
-"""Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC sections 3.2, 3.3, 6, 7)."""
+"""Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC sections 3.2, 3.3, 6, 7).
+
+Security controls: job admission limits (token bucket, concurrency), prompt size caps, and the output-token cap
+(``output_token_limit``; NODE-SPEC 7, vectors ``max_tokens``), which bounds how long one job can hold the GPU no
+matter what the gateway asks for (CWE-770, NIST SP 800-53 SC-6).
+"""
+import math
 import threading
 import time
 
@@ -48,6 +54,39 @@ def prepare_prompt(body, cfg):
     return out
 
 
+class OptionsError(ValueError):
+    """``options`` in a run_inference body is invalid. ``str(err)`` is safe to return to the gateway."""
+
+
+def output_token_limit(options, limit):
+    """Return the number of tokens this job may generate (NODE-SPEC section 7, vectors ``max_tokens``).
+
+    :param options: the ``options`` object of the run_inference body (``None`` when absent).
+    :param limit: config ``max_output_tokens`` (already validated, 1-1048576).
+    :returns: ``limit`` when ``options.max_tokens`` is absent or null, else ``min(max_tokens, limit)``.
+    :raises OptionsError: ``options`` is not an object, or ``max_tokens`` is not a whole number >= 1.
+
+    Security: the gateway (and the client behind it) chooses ``max_tokens``; the node caps it with its own limit so
+    a huge or negative value (Ollama treats -1 as "no limit") cannot keep the GPU busy forever (CWE-770). The type
+    checks are strict, so ``true``, ``"100"`` and ``5.5`` are refused rather than coerced (CWE-1287).
+    """
+    if options is None:
+        options = {}
+    if not isinstance(options, dict):
+        raise OptionsError("options must be an object")
+    value = options.get("max_tokens")
+    if value is None:
+        return limit
+    # SECURITY: bool is an int subclass in Python, so refuse it explicitly before the numeric checks.
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise OptionsError("options.max_tokens must be a whole number")
+    if isinstance(value, float) and (not math.isfinite(value) or not value.is_integer()):
+        raise OptionsError("options.max_tokens must be a whole number")
+    if value < 1:
+        raise OptionsError("options.max_tokens must be at least 1")
+    return int(min(value, limit))
+
+
 class Executor:
     def __init__(self, cfg, ollama, emit):
         self.cfg, self.ollama, self.emit = cfg, ollama, emit
@@ -86,13 +125,17 @@ class Executor:
             self.emit(job_id, {"type": "scheduled"})
             try:
                 body = dict(body, prompt=prepare_prompt(body, self.cfg))
-            except (compression.CompressionError, UnicodeDecodeError) as e:
+                # SECURITY: checked before Ollama is called; the result is always sent as num_predict (CWE-770).
+                limit = output_token_limit(body.get("options"), self.cfg["max_output_tokens"])
+            except (compression.CompressionError, UnicodeDecodeError, OptionsError) as e:
                 self._fail(job_id, "invalid_argument", str(e))
                 return
             text, tokens, pending, last = [], 0, [], time.monotonic()
             tool_calls = []
+            chunks = None
             try:
-                for chunk in self.ollama.stream(model_name, body):
+                chunks = self.ollama.stream(model_name, body, limit)
+                for chunk in chunks:
                     if cancel.is_set():
                         self._fail(job_id, "cancelled", "job cancelled")
                         return
@@ -111,9 +154,18 @@ class Executor:
                     if chunk.get("done"):
                         tokens = chunk.get("eval_count", tokens)
                         break
+                    if tokens >= limit:
+                        # SECURITY: the backend ignored num_predict; stop reading so the cap still holds (CWE-770).
+                        if pending:
+                            self.emit(job_id, {"type": "token", "token": "".join(pending)})
+                        break
             except Exception:
                 self._fail(job_id, "internal", "inference backend error")  # SECURITY: no internals leaked
                 return
+            finally:
+                # Closing the generator closes the HTTP connection, so Ollama sees the client go away.
+                if chunks is not None and hasattr(chunks, "close"):
+                    chunks.close()
             result = "".join(text)
             ev = {"type": "completed", "tokens": tokens, "result_sha256": compression.sha256_hex(result.encode())}
             raw = result.encode()

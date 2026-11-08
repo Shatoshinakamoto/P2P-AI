@@ -1,3 +1,16 @@
+## 2026-11-08 - Nodes: output-token cap (`max_output_tokens`) in all five languages
+
+### Added
+- Config key `max_output_tokens` (whole number 1-1048576, default 4096) in the Python, TypeScript, Go, Rust and C++ nodes, `spec/node.example.json` and the Python Tkinter GUI. NODE-SPEC section 7 "Output-token cap" and 17 shared vectors (`spec/vectors.json`, key `max_tokens`). Details: [features/node-output-token-cap.md](features/node-output-token-cap.md).
+
+### Changed
+- Every node now always sends `num_predict` to Ollama: `min(options.max_tokens, max_output_tokens)`, or `max_output_tokens` when the gateway sends none. Before, a missing or zero `max_tokens` meant no limit at all.
+- `options.max_tokens` that is 0, negative, fractional, a string, a boolean, an array or an object, or an `options` value that is not an object, now fails the job with `invalid_argument` before Ollama is called.
+- Each node stops reading the Ollama stream (and closes it) once the cap is reached, in case the backend ignores `num_predict`. The TypeScript HTTP stream now always destroys its response when the reader stops, and the Python Ollama stream is closed on cancel too.
+
+### Verification
+- Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
+
 ## 2026-11-08 - Go gateway: resumable upload sessions, quarantine and Range downloads
 
 ### Added

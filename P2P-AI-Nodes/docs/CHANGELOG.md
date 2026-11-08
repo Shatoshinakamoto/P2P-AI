@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-08 - Output-token cap (`max_output_tokens`) in all five nodes
+
+### Added
+- Config `max_output_tokens` (1-1048576, default 4096), NODE-SPEC section 7 "Output-token cap", 17 shared vectors (`spec/vectors.json`, key `max_tokens`), and vector, config and integration tests in every language. See [../../docs/features/node-output-token-cap.md](../../docs/features/node-output-token-cap.md).
+
+### Changed
+- `num_predict` is always sent to Ollama (`min(options.max_tokens, max_output_tokens)`); invalid `max_tokens` values fail the job with `invalid_argument` before Ollama is called; the stream is cut at the cap if the backend ignores `num_predict`.
+
+### Verification
+- Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
+
 ## 2026-11-08 - Windows nodes: real CPU utilisation; owner-only C++ identity key
 
 ### Added

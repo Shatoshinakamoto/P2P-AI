@@ -35,11 +35,28 @@ pub struct Config {
     pub compress_results: bool,
     pub max_decompressed_bytes: usize,
     pub max_prompt_bytes: usize,
+    /// Output-token cap per job (NODE-SPEC 7): 1..=MAX_OUTPUT_TOKENS_CAP, default 4096.
+    pub max_output_tokens: u64,
     pub status_listen: String,
     pub hw_cpu_cores: usize,
     pub hw_ram_gb: f64,
     pub hw_gpu_vram_gb: Vec<f64>,
     pub hw_gpu_vendors: Vec<String>,
+}
+
+/// Highest accepted `max_output_tokens`: far above any model's context, low enough to stop typos.
+pub const MAX_OUTPUT_TOKENS_CAP: u64 = 1_048_576;
+
+/// Reads `max_output_tokens` (NODE-SPEC 7). SECURITY: a whole number in range only, so a typo ("4096", true, 0,
+/// 1.5) cannot lift or disable the output cap (CWE-770, CWE-1287).
+fn output_cap(v: &Value) -> Result<u64, String> {
+    let n = f(v, "max_output_tokens", 4096.0)?;
+    if n.fract() != 0.0 || !(1.0..=MAX_OUTPUT_TOKENS_CAP as f64).contains(&n) {
+        return Err(format!(
+            "max_output_tokens must be a whole number from 1 to {MAX_OUTPUT_TOKENS_CAP}"
+        ));
+    }
+    Ok(n as u64)
 }
 
 fn get<'a>(v: &'a Value, k: &str) -> Option<&'a Value> {
@@ -122,6 +139,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         compress_results: b(&v, "compress_results", true)?,
         max_decompressed_bytes: f(&v, "max_decompressed_bytes", 16.0 * 1024.0 * 1024.0)? as usize,
         max_prompt_bytes: f(&v, "max_prompt_bytes", 1024.0 * 1024.0)? as usize,
+        max_output_tokens: output_cap(&v)?,
         status_listen: s(&v, "status_listen", "127.0.0.1:8081")?,
         hw_cpu_cores: f(&hw, "cpu_cores", 0.0)? as usize,
         hw_ram_gb: f(&hw, "ram_gb", 0.0)?,

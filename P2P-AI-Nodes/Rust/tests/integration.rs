@@ -517,7 +517,7 @@ fn inference_compressed_with_files() {
     ol.set_loaded(&["llama3.2:1b"]);
     gw.send(
         cmd("r1", "run_inference", json!({"job_id": "j1", "model_digest": d('1'), "prompt_gzip_b64": compress_b64("hello world ".repeat(10).as_bytes()),
-            "options": {"max_tokens": 5, "temperature": 0.1, "context_tokens": 512},
+            "options": {"max_tokens": 64, "temperature": 0.1, "context_tokens": 512},
             "files": [{"name": "f.txt", "gzip_b64": compress_b64(b"FILEBODY"), "sha256": sha256_hex(b"FILEBODY")}]})),
         EnvOpts::default(),
     );
@@ -536,8 +536,58 @@ fn inference_compressed_with_files() {
     let opts = reqs.iter().find(|r| r["body"]["prompt"] != "").unwrap()["body"]["options"].clone();
     assert_eq!(
         opts,
-        json!({"num_predict": 5, "temperature": 0.1, "num_ctx": 512})
+        json!({"num_predict": 64, "temperature": 0.1, "num_ctx": 512})
     );
+}
+
+/// NODE-SPEC 7: num_predict is always sent (the node's limit when none is given), a bad max_tokens never reaches
+/// Ollama, and the node stops reading at the cap when the backend ignores num_predict.
+#[test]
+fn output_token_cap() {
+    let (gw, ol, n) = setup();
+    n.cycle().unwrap();
+    ol.set_loaded(&["llama3.2:1b"]);
+    let long = (0..40)
+        .map(|i| format!("w{i}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    gw.send(cmd("c1", "run_inference", json!({"job_id": "jcap", "model_digest": d('1'), "prompt": long, "options": {"max_tokens": 3}})), EnvOpts::default());
+    gw.send(
+        cmd(
+            "c2",
+            "run_inference",
+            json!({"job_id": "jdef", "model_digest": d('1'), "prompt": "a b"}),
+        ),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| done(&gw.events("jcap")) && done(&gw.events("jdef")));
+    // Second round: max_concurrent_jobs is 2, so a third job sent at once could be refused as resource_exhausted.
+    gw.send(
+        cmd(
+            "c3",
+            "run_inference",
+            json!({"job_id": "jbad", "model_digest": d('1'), "prompt": "a b", "options": {"max_tokens": -1}}),
+        ),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| done(&gw.events("jbad")));
+    let ev = gw.events("jcap");
+    let last = ev.last().unwrap();
+    assert_eq!(last["type"], "completed", "{last}");
+    assert_eq!(last["tokens"], 3);
+    assert_eq!(tokens(&ev), "echo:w0 w1 w2 "); // the mock prefixes "echo:"
+    assert_eq!(ecode(gw.events("jbad").last().unwrap()), "invalid_argument");
+    let reqs = ol.st.lock().unwrap().requests.clone();
+    let np = |p: &str| -> Vec<Value> {
+        reqs.iter()
+            .filter(|r| r["body"]["prompt"] == p)
+            .map(|r| r["body"]["options"]["num_predict"].clone())
+            .collect()
+    };
+    assert_eq!(np(&long), vec![json!(3)]);
+    assert_eq!(np("a b"), vec![json!(4096)]); // one request only: the -1 job never reached Ollama
 }
 
 #[test]

@@ -220,6 +220,12 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		e.fail(id, "invalid_argument", "invalid chat messages")
 		return
 	}
+	// SECURITY: checked before Ollama is called; the result is always sent as num_predict (CWE-770).
+	limit, err := OutputTokenLimit(body["options"], e.cfg.MaxOutputTokens)
+	if err != nil {
+		e.fail(id, "invalid_argument", err.Error())
+		return
+	}
 	var text strings.Builder
 	var pending []string
 	tokens := 0
@@ -232,7 +238,7 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		}
 	}
 	cancelled := false
-	err = e.ol.Stream(model, body, func(ch map[string]any) bool {
+	err = e.ol.Stream(model, body, limit, func(ch map[string]any) bool {
 		if e.isCancelled(id) {
 			cancelled = true
 			return false
@@ -260,7 +266,8 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 			}
 			return false
 		}
-		return true
+		// SECURITY: the backend ignored num_predict; stop reading (Stream closes the body) so the cap holds (CWE-770).
+		return tokens < limit
 	})
 	if cancelled {
 		e.fail(id, "cancelled", "job cancelled")

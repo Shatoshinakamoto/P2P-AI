@@ -2,7 +2,7 @@
 use p2pnode::compression::{compress_b64, decompress_b64};
 use p2pnode::config;
 use p2pnode::crypto::*;
-use p2pnode::executor::{prepare_prompt, RateLimiter};
+use p2pnode::executor::{output_token_limit, prepare_prompt, RateLimiter};
 use p2pnode::models::*;
 use p2pnode::policy::*;
 use serde_json::{json, Value};
@@ -435,4 +435,42 @@ fn windows_cpu_util_live() {
     }
     eprintln!("cpu_util_pct with all cores busy: {got:.1}");
     assert!(got > 10.0 && got <= 100.0, "cpu_util_pct = {got}");
+}
+
+// --- Output-token cap (NODE-SPEC 7, vectors max_tokens; CWE-770) ---
+#[test]
+fn max_tokens_vectors() {
+    let v = vectors();
+    let cases = v["max_tokens"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let got = output_token_limit(&c["options"], c["limit"].as_u64().unwrap());
+        if c["expect"] == "invalid_argument" {
+            assert!(got.is_err(), "{}: {got:?}", c["name"]);
+        } else {
+            assert_eq!(got, Ok(c["expect"].as_u64().unwrap()), "{}", c["name"]);
+        }
+    }
+    assert_eq!(output_token_limit(&Value::Null, 7), Ok(7));
+    for bad in [json!([]), json!("x"), json!(3)] {
+        assert!(output_token_limit(&bad, 7).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn config_max_output_tokens() {
+    let base = format!(
+        r#"{{"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":"{}""#,
+        "0".repeat(64)
+    );
+    let c = config::parse(&format!("{base}}}")).unwrap();
+    assert_eq!(c.max_output_tokens, 4096);
+    let c = config::parse(&format!(r#"{base},"max_output_tokens":256}}"#)).unwrap();
+    assert_eq!(c.max_output_tokens, 256);
+    for bad in ["0", "-1", "1.5", r#""4096""#, "true", "1048577", "[4096]"] {
+        assert!(
+            config::parse(&format!(r#"{base},"max_output_tokens":{bad}}}"#)).is_err(),
+            "{bad}"
+        );
+    }
 }

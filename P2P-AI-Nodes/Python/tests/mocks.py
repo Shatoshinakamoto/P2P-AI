@@ -44,9 +44,12 @@ class _H(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson")
         self.end_headers()
-        for o in objs:
-            self.wfile.write(json.dumps(o).encode() + b"\n")
-            self.wfile.flush()
+        try:
+            for o in objs:
+                self.wfile.write(json.dumps(o).encode() + b"\n")
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the node stopped reading early (output-token cap); that is the behaviour under test
 
 
 class OllamaHandler(_H):

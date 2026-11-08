@@ -108,7 +108,7 @@ test("inference streaming with compressed prompt and files", () => env(async (gw
   await n.cycle(); ol.loaded.add("llama3.2:1b");
   const prompt = "hello world ".repeat(10);
   gw.send(cmd("r1", "run_inference", { job_id: "j1", model_digest: D1, prompt_gzip_b64: compressB64(Buffer.from(prompt)),
-    options: { max_tokens: 5, temperature: 0.1, context_tokens: 512 },
+    options: { max_tokens: 64, temperature: 0.1, context_tokens: 512 },
     files: [{ name: "f.txt", gzip_b64: compressB64(Buffer.from("FILEBODY")), sha256: sha256Hex("FILEBODY") }] }));
   await n.cycle();
   assert.ok(await waitFor(() => (gw.events.j1 ?? []).some((e) => e.type === "completed")));
@@ -118,7 +118,29 @@ test("inference streaming with compressed prompt and files", () => env(async (gw
   assert.equal(decompressB64(done.result_gzip_b64, 1 << 20).toString(), text);
   assert.equal(done.result_sha256, sha256Hex(text));
   const sent = ol.requests.find((r) => r[0] === "/api/generate" && r[1].prompt)![1];
-  assert.deepEqual(sent.options, { num_predict: 5, temperature: 0.1, num_ctx: 512 });
+  assert.deepEqual(sent.options, { num_predict: 64, temperature: 0.1, num_ctx: 512 });
+}));
+
+test("output-token cap: num_predict always sent, stream cut at the cap", () => env(async (gw, ol, n) => {
+  await n.cycle(); ol.loaded.add("llama3.2:1b");
+  const words = Array.from({ length: 40 }, (_, i) => `w${i}`).join(" ");
+  gw.send(cmd("c1", "run_inference", { job_id: "jcap", model_digest: D1, prompt: words, options: { max_tokens: 3 } }));
+  gw.send(cmd("c2", "run_inference", { job_id: "jdef", model_digest: D1, prompt: "a b" }));
+  await n.cycle();
+  const end = (j: string) => { const e = gw.events[j] ?? []; return e.length > 0 && ["completed", "error"].includes(e[e.length - 1].type); };
+  assert.ok(await waitFor(() => ["jcap", "jdef"].every(end)));
+  // Second round: max_concurrent_jobs is 2, so a third job sent at once could be refused as resource_exhausted.
+  gw.send(cmd("c3", "run_inference", { job_id: "jbad", model_digest: D1, prompt: "a b", options: { max_tokens: -1 } }));
+  await n.cycle();
+  assert.ok(await waitFor(() => end("jbad")));
+  const cap = gw.events.jcap; const done = cap[cap.length - 1];
+  assert.equal(done.type, "completed"); assert.equal(done.tokens, 3);
+  assert.equal(cap.map((e) => e.token ?? "").join(""), "echo:w0 w1 w2 "); // the mock prefixes "echo:"
+  const gen = ol.requests.filter((r) => r[0] === "/api/generate" && r[1].prompt);
+  assert.equal(gen.find((r) => r[1].prompt === words)![1].options.num_predict, 3);
+  assert.equal(gen.find((r) => r[1].prompt === "a b")![1].options.num_predict, 4096);
+  assert.equal(gen.filter((r) => r[1].prompt === "a b").length, 1); // the -1 job never reached Ollama
+  const bad = gw.events.jbad; assert.equal(bad[bad.length - 1].error.code, "invalid_argument");
 }));
 
 test("tool calls and chat messages", () => env(async (gw, ol, n) => {

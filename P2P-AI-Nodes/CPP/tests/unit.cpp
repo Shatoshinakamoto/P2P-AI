@@ -390,3 +390,36 @@ TEST(windows_cpu_util_live) {
   CHECK(got > 10.0 && got <= 100.0);
 }
 #endif
+
+// --- Output-token cap (NODE-SPEC 7, vectors max_tokens; CWE-770) ---
+TEST(max_tokens_vectors) {
+  auto v = vectors();
+  CHECK(v.contains("max_tokens") && !v["max_tokens"].empty());
+  for (auto& c : v["max_tokens"]) {
+    const std::string name = c["name"];
+    if (c["expect"] == "invalid_argument") {
+      bool threw = false;
+      try { output_token_limit(c["options"], c["limit"].get<uint64_t>()); } catch (const std::invalid_argument&) { threw = true; }
+      if (!threw) throw std::runtime_error("accepted: " + name);
+    } else if (output_token_limit(c["options"], c["limit"].get<uint64_t>()) != c["expect"].get<uint64_t>()) {
+      throw std::runtime_error("wrong limit: " + name);
+    }
+  }
+  CHECK_EQ(output_token_limit(json(), 7), 7u);
+  for (const json& bad : {json::array(), json("x"), json(3)}) {
+    bool threw = false;
+    try { output_token_limit(bad, 7); } catch (const std::invalid_argument&) { threw = true; }
+    CHECK(threw);
+  }
+}
+
+TEST(config_max_output_tokens) {
+  std::string base = R"({"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, '0') + "\"";
+  CHECK_EQ(parse_config(base + "}").max_output_tokens, 4096u);
+  CHECK_EQ(parse_config(base + R"(,"max_output_tokens":256})").max_output_tokens, 256u);
+  for (std::string bad : {"0", "-1", "1.5", "\"4096\"", "true", "1048577", "[4096]", "1e30"}) {
+    bool threw = false;
+    try { parse_config(base + ",\"max_output_tokens\":" + bad + "}"); } catch (const std::exception&) { threw = true; }
+    if (!threw) throw std::runtime_error("accepted max_output_tokens " + bad);
+  }
+}
