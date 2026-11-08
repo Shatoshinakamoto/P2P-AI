@@ -1,13 +1,31 @@
 # Commands — P2P Network GPU CLI Reference
 
-This document describes the command-line interface for the P2P Network GPU.
-Commands are grouped by the binary they belong to.
+Updated 2026-11-08. The first section lists the commands that exist in this repository today. Everything after it is
+the **original design** for a future CLI (`ollama-p2p-gateway`, `ollama-p2p-worker`, `ollama-p2p`, SDKs). None of
+those binaries exist yet; keep that part as a design reference only.
 
-> **Note:** The CLI binaries are planned but not yet implemented in code.
-> This document specifies the intended interface. See `TODO.md` for
-> implementation status.
+## 0. Commands that exist today
+
+| Command | What it does | Options and details |
+|---|---|---|
+| `gateway` (`P2P-AI-Gateways/Go`, `go build -o gateway ./cmd/gateway`) | The reference gateway. No flags; configured only by `GATEWAY_*` environment variables. Exit 2 on a configuration error, 1 on a start-up or server error. | [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) section 1 |
+| `python -m p2p_gateway`, `cargo run --release`, `npm start` | The Python, Rust and TypeScript gateways, same `GATEWAY_*` variables (no node port; they use NodeBridge). | Each gateway's README |
+| `p2pnode --config node.json [--once] [--print-capabilities] [--version]` | Every node (Python: `python -m p2pnode`, TypeScript: `npm start --`). Exit 0 ok, 1 runtime failure, 2 bad config. | [P2P-AI-Nodes/spec/NODE-SPEC.md](../P2P-AI-Nodes/spec/NODE-SPEC.md) section 10 |
+| `deploy/node-native-entrypoint.sh` | Entrypoint of the node images: builds the node config from `P2P_NODE_*` variables. | [commands/node-entrypoint.md](commands/node-entrypoint.md) |
+| `python scripts/p2p.py <setup\|doctor\|test\|docker-node\|docker-p2p\|matrix\|stack-up\|stack-down>` | Developer runner: toolchains, checks, unit tests, the Docker integration tests and the dev stack. `scripts/p2p.sh` is the Linux/macOS wrapper. | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md), [../scripts/README.md](../scripts/README.md) |
+| `python scripts/compose-smoke.py` | Authenticated web and gateway smoke against a running Compose stack. | [commands/compose-smoke.md](commands/compose-smoke.md) |
+| `deploy/smoke.py`, `python deploy/generate_env.py` | Component-stack smoke (in the test image) and its throw-away secrets. | [deploy/README.md](../deploy/README.md) |
+| `bash scripts/dev-stack.sh`, `pwsh scripts/dev-stack.ps1` | Legacy direct gateway-to-Ollama stack with generated secrets. | [DEPLOYMENT.md](../DEPLOYMENT.md) |
+| `scripts/ci-install-scanners.sh` | Installs the pinned security scanners used by CI. | [commands/ci-install-scanners.md](commands/ci-install-scanners.md) |
+| `p2p_stage_worker` | Tail-stage worker of the C++ sharded runtime (not in the gateway's live path yet). | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) |
 
 ---
+
+# Design: planned CLI (not implemented)
+
+The rest of this page is the original interface design. Flags such as `--target-cluster-splits` or
+`--strict-max-models-per-peer` are not read by any current program; the gateway's real settings are the `GATEWAY_*`
+variables above.
 
 ## 1. Gateway Server — `ollama-p2p-gateway`
 
