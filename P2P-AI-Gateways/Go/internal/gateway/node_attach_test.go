@@ -80,6 +80,7 @@ type fakeNode struct {
 	token   string
 	mu      sync.Mutex
 	runs    []Map // run_inference bodies received
+	loads   []Map // load_model bodies received
 	cancels int
 	reply   []string // tokens to stream back
 	reject  bool
@@ -189,6 +190,17 @@ func (f *fakeNode) run() {
 func (f *fakeNode) exec(cmd Map) {
 	cid := cmd["command_id"].(string)
 	switch cmd["type"] {
+	case "load_model": // api_pull_test.go: record the request; reject when f.reject is set
+		f.mu.Lock()
+		f.loads = append(f.loads, cmd["load_model"].(Map))
+		reject := f.reject
+		f.mu.Unlock()
+		if reject {
+			f.post("/v1/node/command_result", f.token, Map{"command_id": cid, "ok": false,
+				"error": Map{"code": "permission_denied", "message": "allow_pull is off"}})
+			return
+		}
+		f.post("/v1/node/command_result", f.token, Map{"command_id": cid, "ok": true})
 	case "cancel_job":
 		f.mu.Lock()
 		f.cancels++
