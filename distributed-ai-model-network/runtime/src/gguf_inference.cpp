@@ -25,8 +25,6 @@
 namespace p2pgpu {
 
 namespace {
-constexpr size_t kMaxPromptBytes = 1u << 20;  // SECURITY: bound untrusted prompt size (CWE-770)
-
 std::string lower(std::string s) {
   for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
   return s;
@@ -163,6 +161,10 @@ Result<CompletionResult> GgufInferenceEngine::complete(const CompletionRequest&)
 #else  // ---- llama.cpp bridge ------------------------------------------------------------------
 
 namespace {
+// Only the llama.cpp path reads prompts, so the bound lives here: defined for every build, Clang's
+// -Wunused-const-variable (an error under P2PGPU_WERROR) broke Clang builds without llama.cpp.
+constexpr size_t kMaxPromptBytes = 1u << 20;  // SECURITY: bound untrusted prompt size (CWE-770)
+
 std::mutex g_log_mu;
 std::string g_last_error;
 

@@ -5,6 +5,8 @@
 //   and the full list of controls; the SECURITY comments below mark where each one is applied.
 // Dependencies: OpenSSL (OPENSSL_cleanse for wiping the seed), POSIX open()/fstat()/read() for the seed file.
 #include "p2pgpu/stage_worker.hpp"
+#include "p2pgpu/cli_args.hpp"
+#include "p2pgpu/spiffe_id.hpp"
 
 #include <fcntl.h>
 #include <openssl/crypto.h>
@@ -27,45 +29,12 @@
 namespace p2pgpu {
 namespace {
 
-// Strict decimal parser: digits only, no sign, no whitespace, value within [lo, hi] (CWE-20, CWE-190).
-bool parse_uint(const std::string& s, uint64_t lo, uint64_t hi, uint64_t& out) {
-  if (s.empty() || s.size() > 20) return false;
-  uint64_t v = 0;
-  for (char c : s) {
-    if (c < '0' || c > '9') return false;
-    const uint64_t d = static_cast<uint64_t>(c - '0');
-    if (v > (std::numeric_limits<uint64_t>::max() - d) / 10) return false;  // overflow
-    v = v * 10 + d;
-  }
-  if (v < lo || v > hi) return false;
-  out = v;
-  return true;
-}
-
-bool is_hex(const std::string& s, size_t len) {
-  if (s.size() != len) return false;
-  for (char c : s)
-    if (!std::isxdigit(static_cast<unsigned char>(c))) return false;
-  return true;
-}
-
-std::string lower(std::string s) {
-  for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-  return s;
-}
-
-// Peer and gateway ids share the trust-file signer-id alphabet; no spaces, quotes or control characters.
-bool valid_id(const std::string& s) {
-  static const std::regex re("^[A-Za-z0-9._:-]{1,128}$");  // anchored, linear (no nested quantifiers, CWE-1333)
-  return std::regex_match(s, re);
-}
-
-bool valid_ipv4(const std::string& s) {
-  unsigned a, b, c, d;
-  char tail;
-  if (std::sscanf(s.c_str(), "%3u.%3u.%3u.%3u%c", &a, &b, &c, &d, &tail) != 4) return false;
-  return a <= 255 && b <= 255 && c <= 255 && d <= 255 && s.size() <= 15;
-}
+// Value parsers (parse_uint, is_hex, lower, valid_id, valid_ipv4) are shared with p2p_stage_head: cli_args.hpp.
+using cli::is_hex;
+using cli::lower;
+using cli::parse_uint;
+using cli::valid_id;
+using cli::valid_ipv4;
 
 std::string utc_now() {
   const std::time_t t = std::time(nullptr);
@@ -114,8 +83,13 @@ Result<StageWorkerOptions> parse_stage_worker_args(const std::vector<std::string
     } else if (flag == "--key") { o.key_path = v;
     } else if (flag == "--crl") { o.crl_path = v;
     } else if (flag == "--peer-id") {
-      if (!valid_id(v)) return bad(flag, "must match [A-Za-z0-9._:-]{1,128}");
+      // SECURITY: the peer id is the <id> of this node's SPIFFE ID, so it uses the SPIFFE path alphabet
+      // (no ':'); an id the certificate cannot carry would never authenticate (CWE-20, spiffe_id.hpp).
+      if (!valid_spiffe_peer_id(v)) return bad(flag, "must match [A-Za-z0-9._-]{1,128}");
       o.peer_id = v;
+    } else if (flag == "--trust-domain") {
+      if (!valid_trust_domain(v)) return bad(flag, "must match [a-z0-9._-]{1,255}");
+      o.trust_domain = v;
     } else if (flag == "--identity-seed") { o.identity_seed_path = v;
     } else if (flag == "--trust") { o.trust_path = v;
     } else if (flag == "--trusted-gateway") {

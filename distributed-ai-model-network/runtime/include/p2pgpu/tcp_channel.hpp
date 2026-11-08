@@ -18,7 +18,7 @@
 //   - CWE-319: PlainTcpTransport is plaintext and labeled DEV ONLY. The production
 //     transport is MtlsTransport (mtls_transport.hpp), a drop-in Transport.
 //   - CWE-287: Transport::peer_identity() exposes the authenticated peer (mTLS
-//     certificate CN) so protocols can bind it to their own authorization data.
+//     certificate's SPIFFE peer id) so protocols can bind it to their own authorization data.
 //   - CWE-400: send() and recv() both take a deadline, so a peer that stops reading or
 //     writing cannot stall a worker forever.
 //   - CWE-362: race conditions avoided by single-threaded event loop per channel.
@@ -86,7 +86,7 @@ class Transport {
   // returns false; real mTLS implementations return true.
   virtual bool is_encrypted() const = 0;
 
-  // Authenticated identity of the remote peer (mTLS: the verified certificate's CN).
+  // Authenticated identity of the remote peer (mTLS: the peer id of the verified certificate's SPIFFE ID).
   // Empty when the transport does not authenticate peers (PlainTcpTransport).
   // SECURITY: unlike remote_address(), this MAY be used for authorization, but only
   // when is_encrypted() is true; protocols bind it to their own peer ids (CWE-287).

@@ -243,6 +243,23 @@ Status PlanLedger::add(const ExecutionPlan& p, int64_t now_s) {
   return Ok();
 }
 
+// Last ErrorCode value; codes are numbered in enum order on the wire, so new codes go at the end of the enum.
+static constexpr uint16_t kLastErrorCode = static_cast<uint16_t>(ErrorCode::ResourceExhausted);
+
+std::vector<uint8_t> encode_stage_error(ErrorCode c) {
+  std::vector<uint8_t> b;
+  put_u16(b, static_cast<uint16_t>(c));
+  return b;
+}
+
+Result<ErrorCode> decode_stage_error(const std::vector<uint8_t>& body) {
+  // SECURITY: exact size and a known code only; the value comes from the peer (CWE-20).
+  if (body.size() != 2) return Err(ErrorCode::Truncated, "error body size");
+  const uint16_t v = get_u16(body.data());
+  if (v > kLastErrorCode) return Err(ErrorCode::InvalidArgument, "unknown error code");
+  return static_cast<ErrorCode>(v);
+}
+
 // ---- StageServer --------------------------------------------------------------------------------------------
 StageServer::StageServer(StageServerConfig cfg) : cfg_(std::move(cfg)), ledger_(cfg_.ledger_path) {
   if (!cfg_.now_s) cfg_.now_s = system_now;
@@ -250,7 +267,8 @@ StageServer::StageServer(StageServerConfig cfg) : cfg_(std::move(cfg)), ledger_(
 
 namespace {
 void send_error(Channel& ch, uint64_t seq, ErrorCode c, int send_timeout_ms) {
-  // Unsigned and deliberately generic (CWE-209); the peer treats any Error frame as terminal.
+  // Unsigned: used only before the head's signed Open is verified, so an unauthenticated peer gets no signed
+  // statement from this node (no signing oracle). One code byte, no text (CWE-209); any Error frame is terminal.
   (void)ch.send_frame(MsgType::Error, seq, std::vector<uint8_t>{static_cast<uint8_t>(c)}, send_timeout_ms);
 }
 
@@ -282,7 +300,22 @@ Status StageServer::serve_session(Channel& ch) {
     ledger_loaded_ = true;
   }
   struct Reset { StageCompute* c; ~Reset() { (void)c->reset(); } } reset_guard{cfg_.compute};
-  auto fail = [&](Error e) -> Status { send_error(ch, 0, e.code, cfg_.send_timeout_ms); return e; };
+  // Set once the head's signed Open has verified: from then on refusals are signed (protocol-v0.2.md section 7)
+  // and answer the sequence of the frame that caused them, so the head can act on the reason.
+  bool head_authenticated = false;
+  uint64_t err_sid = 0, reply_seq = 0;
+  std::array<uint8_t, 32> err_phash{};
+  auto fail = [&](Error e) -> Status {
+    if (head_authenticated) {
+      (void)ch.send_frame(MsgType::Error, reply_seq,
+                          seal_message(*cfg_.identity, StageDir::TailToHead, MsgType::Error, err_sid, reply_seq,
+                                       err_phash, encode_stage_error(e.code)),
+                          cfg_.send_timeout_ms);
+    } else {
+      send_error(ch, 0, e.code, cfg_.send_timeout_ms);
+    }
+    return e;
+  };
 
   auto first = ch.recv_frame(cfg_.recv_timeout_ms);
   if (!first.ok()) return first.error();
@@ -307,6 +340,10 @@ Status StageServer::serve_session(Channel& ch) {
   auto opened = open_message(*cfg_.verifier, P.stages[0].peer_id, StageDir::HeadToTail, MsgType::Hello, sid, 0,
                              kZeroHash, f0.payload);
   if (!opened.ok()) return fail(opened.error());
+  // The head holding stage 0's key signed this Open for this session: its refusals may now be signed.
+  head_authenticated = true;
+  err_sid = sid;
+  err_phash = plan_hash(P);
   if (ledger_.contains(P)) return fail(Err(ErrorCode::PlanReplay, "ledger"));
   auto mine = authorize_plan(P, cfg_.policy, *cfg_.verifier, cache_, now);
   if (!mine.ok()) return fail(mine.error());
@@ -339,6 +376,7 @@ Status StageServer::serve_session(Channel& ch) {
     auto fr = ch.recv_frame(cfg_.recv_timeout_ms);
     if (!fr.ok()) return fr.error();
     const Frame& f = fr.value();
+    reply_seq = f.header.sequence;  // a refusal answers this frame
     if (f.header.session_id != sid) return fail(Err(ErrorCode::InvalidArgument, "session id"));
     if (auto s = guard.accept(sid, f.header.sequence); !s.ok()) return fail(s.error());  // replay / gap
     if (f.header.type == MsgType::Cancel) {
@@ -376,6 +414,17 @@ Status StageServer::serve_session(Channel& ch) {
 }
 
 // ---- StageHead ----------------------------------------------------------------------------------------------
+Error StageHead::tail_refusal(const Frame& f, uint64_t seq, const char* unsigned_detail) const {
+  // SECURITY: the reason is believed only when the plan's tail signed it for this session, this sequence and
+  // this plan (CWE-345); an unsigned or forged Error still ends the session, but only as InvalidTransition.
+  auto body = open_message(*cfg_.verifier, cfg_.plan.stages[1].peer_id, StageDir::TailToHead, MsgType::Error,
+                           cfg_.plan.session_id, seq, phash_, f.payload);
+  if (!body.ok()) return Err(ErrorCode::InvalidTransition, unsigned_detail);
+  auto code = decode_stage_error(body.value());
+  if (!code.ok()) return Err(ErrorCode::InvalidTransition, unsigned_detail);
+  return Err(code.value(), std::string("tail refused: ") + to_string(code.value()));
+}
+
 Status StageHead::check_config(const Channel& ch) const {
   const auto& c = cfg_;
   if (!c.verifier || !c.identity || !c.compute) return Err(ErrorCode::InvalidArgument, "config");
@@ -408,7 +457,7 @@ Status StageHead::open(Channel& ch) {
   auto r = ch.recv_frame(cfg_.recv_timeout_ms);
   if (!r.ok()) return r.error();
   const Frame& f = r.value();
-  if (f.header.type == MsgType::Error) return Err(ErrorCode::InvalidTransition, "tail rejected session");
+  if (f.header.type == MsgType::Error) return tail_refusal(f, 0, "tail rejected session");
   if (f.header.type != MsgType::Ack || f.header.sequence != 0 || f.header.session_id != sid)
     return Err(ErrorCode::InvalidTransition, "expected Ack");
   auto b = open_message(*cfg_.verifier, cfg_.plan.stages[1].peer_id, StageDir::TailToHead, MsgType::Ack, sid, 0,
@@ -434,7 +483,7 @@ Result<int32_t> StageHead::step(Channel& ch, const StageInput& in) {
   auto r = ch.recv_frame(cfg_.recv_timeout_ms);
   if (!r.ok()) return r.error();
   const Frame& f = r.value();
-  if (f.header.type == MsgType::Error) return Err(ErrorCode::InvalidTransition, "tail error");
+  if (f.header.type == MsgType::Error) return tail_refusal(f, seq, "tail error");
   if (f.header.type != MsgType::TokenEvent || f.header.sequence != seq || f.header.session_id != sid)
     return Err(ErrorCode::InvalidTransition, "unexpected reply");
   auto rb = open_message(*cfg_.verifier, cfg_.plan.stages[1].peer_id, StageDir::TailToHead, MsgType::TokenEvent,

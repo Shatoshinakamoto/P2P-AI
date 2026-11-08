@@ -140,6 +140,9 @@ services:
       SMOKE_NODE_NAME: compose-node
       # Same switch as the gateway's, so the smoke knows which path to test.
       SMOKE_NODE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
+      # The test-only mock's counters (GET /mock/stats), so the cancellation check can prove the node
+      # closed its Ollama request for each stream the client dropped. Private compose network only.
+      SMOKE_MOCK_OLLAMA_URL: http://mock-ollama:11434
 
 networks:
   p2p: {}

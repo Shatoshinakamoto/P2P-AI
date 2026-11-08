@@ -1,0 +1,473 @@
+// node_workspace_tools.go runs a workspace tool on the node that holds a project's copy
+// (MASTER-TODO section 4, slice F2; design record docs/features/files-workspaces-agents-mcp-design.md
+// decision D10; guide docs/features/node-workspace-tools.md, section "Calling tools through
+// the gateway"; NODE-SPEC section 3.4 workspace_tool).
+//
+//	GET  /v1/projects/{id}/workspace/tools          the tools of the project's copy     (viewer)
+//	POST /v1/projects/{id}/workspace/tools/{tool}   run one {arguments?, timeout_ms?}  (viewer: read tools;
+//	                                                                                    editor: write tools)
+//
+// How it works: a project copied to a node (POST .../workspace/sync, node_workspace.go) can
+// be read and changed in place by tools. The gateway looks the tool up in its own table,
+// checks the caller's project role against the tool's access (read or write), checks the
+// arguments, and runs the call with the runner of the tool's kind:
+//   - kind "host": the node's supervised MCP host (slice F1). The gateway sends the node a
+//     signed workspace_tool command and waits for its answer;
+//   - kind "sandbox": reserved for the sandbox runner (platform roadmap phase 3, for
+//     exec-sandbox and git). No runner is registered yet, so such tools are refused.
+//
+// Changes a write tool makes stay on the node until an editor brings them back with
+// POST .../workspace/sync/delta (node_workspace_delta.go), which commits a new version.
+//
+// Inputs / trust boundaries: the routes carry a user API key (project role checked on every
+// call). The tool arguments are written by a model or a client and are untrusted; the node's
+// answer is untrusted too (its fields are checked, and its content is passed on marked
+// untrusted, never interpreted).
+//
+// SECURITY controls:
+//   - Deny by default: off unless GATEWAY_WORKSPACE_TOOLS is set (it needs
+//     GATEWAY_WORKSPACE_SYNC); only tools in the gateway's own table run; whether a tool
+//     writes comes from that table, never from the node (a node cannot turn a write tool
+//     into a read tool for viewers) (NIST AC-3, AC-6, CWE-862, CWE-863).
+//   - Least privilege: viewers may run read tools only, editors also write tools; a node in
+//     read-only mode does not offer write tools and is not sent them.
+//   - Input validation: only the fields arguments and timeout_ms; arguments must be an
+//     object of at most 2 MiB encoded; every path argument must be a canonical workspace
+//     path (validWorkspacePath) and must not use the toolkit's temporary-file prefix; the
+//     deadline is 1 to 300 seconds (CWE-20, CWE-22, CWE-400). The node and the toolkit
+//     check again (defense in depth).
+//   - Bounded resources: one call per project at a time, at most 32 calls per gateway,
+//     key rate limits (enforce) on every call, and a wait bounded by the call's deadline
+//     plus the node's heartbeat allowance (CWE-400, CWE-770).
+//   - No interleaving: a call is refused while the project's copy or its delta is running,
+//     and a copy or delta is refused while a call runs (CWE-362).
+//   - Untrusted output: results are returned with untrusted:true, as data for the model,
+//     never as instructions or policy (OWASP LLM01).
+//   - Errors are fixed reason codes (CWE-209); logs carry key, project, tool, outcome and
+//     duration only, never arguments or results (NIST AU-2, AU-3, CWE-532).
+//
+// Dependencies: Go standard library only.
+package gateway
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"math"
+	"net/http"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+const (
+	// workspaceToolsFeature is what a node advertises in workspace.features while its tool
+	// host runs.
+	workspaceToolsFeature = "tools_v1"
+	// toolKindHost tools run in the node's supervised MCP host (workspace_tool command).
+	toolKindHost = "host"
+	// toolKindSandbox tools will run through the sandbox runner (no runner yet).
+	toolKindSandbox = "sandbox"
+	// maxToolArgBytes caps the encoded arguments of one call (a 1 MiB write_file fits).
+	maxToolArgBytes = 2 << 20
+	// defaultToolTimeout, minToolTimeout and maxToolTimeout bound a call's deadline. The
+	// node lowers it further to its own mcp_host.call_timeout_s.
+	defaultToolTimeout = 30 * time.Second
+	minToolTimeout     = time.Second
+	maxToolTimeout     = 300 * time.Second
+	// maxNodeTools bounds how many tool entries of a node's capabilities are read.
+	maxNodeTools = 64
+	// toolTempPrefix is the toolkit's reserved temporary-file prefix (never a user path).
+	toolTempPrefix = ".p2p-tmp-"
+)
+
+// toolResultMargin is added to a call's deadline for the command to reach the node and its
+// answer to come back (a variable so tests can shorten it).
+var toolResultMargin = 5 * time.Second
+
+// maxConcurrentToolCalls bounds the calls a gateway waits on at once, across all projects
+// (a variable so tests can lower it).
+//
+// SECURITY: each running call holds a goroutine and a result channel; the cap keeps a flood
+// of calls on many projects from exhausting the gateway (CWE-400, NIST SC-5).
+var maxConcurrentToolCalls = 32
+
+var toolNameRe = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
+
+// workspaceTool is the gateway's own description of one tool.
+type workspaceTool struct {
+	Name    string
+	Toolkit string // toolkit that provides it, e.g. "fs-workspace"
+	Kind    string // toolKindHost or toolKindSandbox: which runner runs it
+	Write   bool   // changes the workspace: needs the editor role
+	// PathArgs names the arguments holding workspace-relative paths; RootOK those that may
+	// be "" (the workspace itself).
+	PathArgs []string
+	RootOK   map[string]bool
+}
+
+// toolCall is one checked call handed to a runner.
+type toolCall struct {
+	ctx     context.Context // ends when the client goes away
+	pr      *Project
+	keyID   string
+	tool    workspaceTool
+	args    Map
+	timeout time.Duration
+}
+
+// toolRunner runs a checked call and returns the JSON answer for the client.
+type toolRunner func(a *nodeAttach, c *toolCall) (Map, *apiErr)
+
+var (
+	// workspaceTools is the tool table (name -> tool). Tools of a new kind are added here
+	// together with a runner in toolRunners.
+	workspaceTools = builtinWorkspaceTools()
+	// toolRunners maps a tool kind to its runner. "sandbox" has none yet: its tools are
+	// refused with 501 until the sandbox runner registers one.
+	toolRunners = map[string]toolRunner{toolKindHost: runHostTool}
+)
+
+// builtinWorkspaceTools is the fs-workspace toolkit of the Go node (slice F1). It must list
+// the same tools, path arguments and write flags as P2P-AI-Nodes/Go/internal/node/toolkits.go.
+func builtinWorkspaceTools() map[string]workspaceTool {
+	root := map[string]bool{"path": true}
+	list := []workspaceTool{
+		{Name: "list_files", PathArgs: []string{"path"}, RootOK: root},
+		{Name: "stat_file", PathArgs: []string{"path"}, RootOK: root},
+		{Name: "read_file", PathArgs: []string{"path"}},
+		{Name: "search_text", PathArgs: []string{"path"}, RootOK: root},
+		{Name: "write_file", Write: true, PathArgs: []string{"path"}},
+		{Name: "make_directory", Write: true, PathArgs: []string{"path"}},
+		{Name: "move_path", Write: true, PathArgs: []string{"from", "to"}},
+		{Name: "delete_path", Write: true, PathArgs: []string{"path"}},
+	}
+	m := make(map[string]workspaceTool, len(list))
+	for _, t := range list {
+		t.Toolkit, t.Kind = "fs-workspace", toolKindHost
+		m[t.Name] = t
+	}
+	return m
+}
+
+// toolsEnabled reports whether workspace tools are on.
+func (g *Gateway) toolsEnabled() *apiErr {
+	if g.attach == nil || !g.Cfg.WorkspaceSync || !g.Cfg.WorkspaceTools {
+		return newErr(503, "workspace tools are not enabled on this gateway", "service_unavailable")
+	}
+	return nil
+}
+
+// nodeToolNames reads the tool names a peer offers (capabilities.workspace.tools.tools),
+// keeping only names in the gateway's table. Caller holds a.mu.
+//
+// SECURITY: capabilities are node data: only known names are kept and the list is bounded;
+// the write flag a node reports is ignored (the gateway's table decides) (CWE-20).
+func nodeToolNames(p *attachedPeer) map[string]bool {
+	out := map[string]bool{}
+	if p == nil || !hasWorkspaceFeature(p, workspaceToolsFeature) {
+		return out
+	}
+	ws, _ := p.caps["workspace"].(Map)
+	desc, _ := ws["tools"].(Map)
+	list, _ := desc["tools"].([]any)
+	for i, v := range list {
+		if i >= maxNodeTools {
+			break
+		}
+		e, _ := v.(Map)
+		name, _ := e["name"].(string)
+		if t, ok := workspaceTools[name]; ok && t.Kind == toolKindHost {
+			out[name] = true
+		}
+	}
+	return out
+}
+
+// listWorkspaceTools serves GET /v1/projects/{id}/workspace/tools: every tool the gateway
+// knows, whether the copy's node offers it now, and whether the caller's role allows it.
+func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string) *apiErr {
+	if e := g.toolsEnabled(); e != nil {
+		return e
+	}
+	pr, role, err := g.projects.Get(k.ID, id)
+	if err != nil {
+		return projectErr(err)
+	}
+	a := g.attach
+	a.wsync.mu.Lock()
+	a.wsync.initLocked()
+	var cp *projectSync
+	if st := a.wsync.projects[pr.ID]; st != nil && st.State == "ready" {
+		c := *st
+		cp = &c
+	}
+	a.wsync.mu.Unlock()
+	offered := map[string]bool{}
+	out := Map{"object": "list", "project_id": pr.ID, "copy": false}
+	if cp != nil && a.peerState(cp.PeerID, cp.session, a.offlineAfter()) == "" {
+		a.mu.Lock()
+		p := a.peers[cp.PeerID]
+		if p != nil && a.approved(p.peerID) {
+			offered = nodeToolNames(p)
+		}
+		a.mu.Unlock()
+		out["copy"], out["peer_id"], out["base_version"] = true, cp.PeerID, cp.Version
+	}
+	names := make([]string, 0, len(workspaceTools))
+	for n := range workspaceTools {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	data := make([]Map, 0, len(names))
+	for _, n := range names {
+		t := workspaceTools[n]
+		access, need := "read", roleViewer
+		if t.Write {
+			access, need = "write", roleEditor
+		}
+		data = append(data, Map{"name": n, "toolkit": t.Toolkit, "kind": t.Kind, "access": access,
+			"available": offered[n] && toolRunners[t.Kind] != nil, "allowed": roleAtLeast(role, need)})
+	}
+	out["data"] = data
+	return ok(w, out)
+}
+
+// runWorkspaceTool serves POST /v1/projects/{id}/workspace/tools/{tool}.
+func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *APIKey, id, name string) *apiErr {
+	if e := g.toolsEnabled(); e != nil {
+		return e
+	}
+	t, known := workspaceTools[name]
+	if !toolNameRe.MatchString(name) || !known {
+		return newErr(404, "no such workspace tool", "unknown_tool")
+	}
+	pr, role, err := g.projects.Get(k.ID, id)
+	if err != nil {
+		return projectErr(err)
+	}
+	// SECURITY: the tool's access comes from the gateway's table (AC-3, AC-6).
+	need := roleViewer
+	if t.Write {
+		need = roleEditor
+	}
+	if !roleAtLeast(role, need) {
+		return projectErr(errForbiddenRole)
+	}
+	body, e := g.readBody(w, r)
+	if e != nil {
+		return e
+	}
+	args, timeout, e := parseToolRequest(body, t)
+	if e != nil {
+		return e
+	}
+	run := toolRunners[t.Kind]
+	if run == nil {
+		return newErr(501, "tools of this kind cannot run on this gateway yet", "not_implemented")
+	}
+	start := time.Now()
+	res, e := run(g.attach, &toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, tool: t, args: args, timeout: timeout})
+	ms := time.Since(start).Milliseconds()
+	switch {
+	case e != nil:
+		log.Printf("workspace tools: key %s ran %s on project %s: refused (%s) after %d ms", k.ID, name, pr.ID, e.code, ms)
+		return e
+	case res["is_error"] == true:
+		log.Printf("workspace tools: key %s ran %s on project %s: tool error in %d ms", k.ID, name, pr.ID, ms)
+	default:
+		log.Printf("workspace tools: key %s ran %s on project %s: ok in %d ms", k.ID, name, pr.ID, ms)
+	}
+	return ok(w, res)
+}
+
+// parseToolRequest checks a call's body and returns its arguments and deadline.
+//
+// SECURITY: allow-list of fields, bounded argument size, canonical paths, bounded deadline
+// (CWE-20, CWE-22, CWE-400).
+func parseToolRequest(body Map, t workspaceTool) (Map, time.Duration, *apiErr) {
+	for key := range body {
+		if key != "arguments" && key != "timeout_ms" {
+			return nil, 0, newErr(400, "unknown field "+safeField(key), "invalid_request")
+		}
+	}
+	args := Map{}
+	if raw, present := body["arguments"]; present && raw != nil {
+		m, isObj := raw.(Map)
+		if !isObj {
+			return nil, 0, newErr(400, "arguments must be an object", "invalid_request")
+		}
+		args = m
+	}
+	if b, err := json.Marshal(args); err != nil || len(b) > maxToolArgBytes {
+		return nil, 0, newErr(413, "the arguments are too large", "too_large")
+	}
+	for _, key := range t.PathArgs {
+		v, present := args[key]
+		if !present {
+			continue // the toolkit reports a missing required argument as a tool error
+		}
+		p, isStr := v.(string)
+		if !isStr || !validToolPath(p, t.RootOK[key]) {
+			return nil, 0, newErr(400, "invalid path in argument "+key, "invalid_request")
+		}
+	}
+	timeout := defaultToolTimeout
+	if v, present := body["timeout_ms"]; present {
+		f, isNum := v.(float64)
+		if !isNum || f != math.Trunc(f) || f < float64(minToolTimeout.Milliseconds()) || f > float64(maxToolTimeout.Milliseconds()) {
+			return nil, 0, newErr(400, "timeout_ms must be a whole number from 1000 to 300000", "invalid_request")
+		}
+		timeout = time.Duration(f) * time.Millisecond
+	}
+	return args, timeout, nil
+}
+
+// safeField returns a field name for an error message: short and printable, else "?".
+func safeField(s string) string {
+	if len(s) > 64 || !toolNameRe.MatchString(strings.ToLower(s)) {
+		return "?"
+	}
+	return s
+}
+
+// validToolPath reports whether p may be passed as a path argument: "" when rootOK,
+// otherwise a canonical workspace path with no segment using the toolkit's reserved prefix.
+func validToolPath(p string, rootOK bool) bool {
+	if p == "" {
+		return rootOK
+	}
+	if !validWorkspacePath(p) {
+		return false
+	}
+	for _, seg := range strings.Split(p, "/") {
+		if strings.HasPrefix(seg, toolTempPrefix) {
+			return false
+		}
+	}
+	return true
+}
+
+// toolErrorStatus maps the error codes a node returns for workspace_tool to an HTTP status.
+// Any other code becomes node_error (502).
+var toolErrorStatus = map[string]int{
+	"invalid_argument": 400, "permission_denied": 403, "not_found": 409, "failed_precondition": 409,
+	"resource_exhausted": 422, "unavailable": 503, "deadline_exceeded": 504, "internal": 502,
+}
+
+// runHostTool runs a call in the MCP host of the node that holds the project's ready copy.
+func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
+	id := c.pr.ID
+	offline := a.offlineAfter()
+	a.wsync.mu.Lock()
+	a.wsync.initLocked()
+	st := a.wsync.projects[id]
+	fail := func(e *apiErr) (Map, *apiErr) {
+		a.wsync.mu.Unlock()
+		return nil, e
+	}
+	switch {
+	case st != nil && st.State == "pending":
+		return fail(newErr(409, "a copy of this project is still running", "sync_in_progress"))
+	case st == nil || st.State != "ready":
+		return fail(newErr(409, "no copy of this project is on a node; start one with POST .../workspace/sync", "no_copy"))
+	case a.wsync.deltaRunningLocked(id):
+		return fail(newErr(409, "the copy's changes are being collected", "delta_in_progress"))
+	case a.wsync.tools[id]:
+		// SECURITY: one call per project at a time; the node would refuse a second one on
+		// the same workspace anyway (CWE-362).
+		e := newErr(409, "another tool call on this project is running", "tool_in_progress")
+		e.retry = 1
+		return fail(e)
+	case a.wsync.toolCalls >= maxConcurrentToolCalls:
+		e := newErr(503, "too many tool calls are running; retry shortly", "busy")
+		e.retry = 1
+		return fail(e)
+	case a.peerState(st.PeerID, st.session, offline) != "":
+		return fail(newErr(409, "the node that held the copy left or restarted; copy the project again", "copy_stale"))
+	}
+	a.mu.Lock()
+	p := a.peers[st.PeerID]
+	if p == nil || !a.approved(p.peerID) || !hasWorkspaceFeature(p, workspaceToolsFeature) {
+		a.mu.Unlock()
+		// SECURITY: a node whose approval was removed keeps its session and its copy, but
+		// gets no more calls (AC-3).
+		return fail(newErr(409, "the node that holds the copy is not approved or does not run workspace tools", "tools_unsupported"))
+	}
+	if !nodeToolNames(p)[c.tool.Name] {
+		// For example a write tool on a node that runs its tools read-only.
+		a.mu.Unlock()
+		return fail(newErr(409, "the node that holds the copy does not offer this tool", "tool_unavailable"))
+	}
+	cmd := Map{"workspace_id": st.WorkspaceID, "tool": c.tool.Name, "arguments": c.args,
+		"timeout_ms": c.timeout.Milliseconds(), "origin": "public"}
+	cid, ch, queued := a.enqueueLocked(p, "workspace_tool", cmd, true)
+	a.mu.Unlock()
+	if !queued {
+		e := newErr(503, "the node is busy; retry shortly", "busy")
+		e.retry = 5
+		return fail(e)
+	}
+	a.wsync.tools[id] = true
+	a.wsync.toolCalls++
+	cp := *st // the copy cannot change while the call runs (sync and delta refuse)
+	a.wsync.mu.Unlock()
+	defer func() {
+		a.wsync.mu.Lock()
+		delete(a.wsync.tools, id)
+		a.wsync.toolCalls--
+		a.wsync.mu.Unlock()
+	}()
+	// SECURITY: the wait is bounded by the call's deadline plus the time a command needs to
+	// reach a node (its heartbeat) and come back (CWE-400).
+	res, reason := a.waitResultUntil(c.ctx, ch, cp.PeerID, cp.session, cid, offline, c.timeout+offline+toolResultMargin)
+	switch reason {
+	case "":
+	case "timeout":
+		return nil, newErr(504, "the node did not answer in time", "timeout")
+	case "client_gone", "gateway_stopping":
+		return nil, newErr(503, "the call was abandoned", "unavailable")
+	default: // node_offline, node_restarted
+		return nil, newErr(409, "the node that held the copy left or restarted; copy the project again", "copy_stale")
+	}
+	return toolResultView(res, &cp, c)
+}
+
+// toolResultView checks a node's workspace_tool answer and builds the client's answer.
+//
+// SECURITY: node data is untrusted: the answer must name this workspace and tool and say
+// untrusted:true; only an object (structured) or a string (text) is passed on; error text
+// from the node is never shown (CWE-20, CWE-209, OWASP LLM01).
+func toolResultView(res Map, cp *projectSync, c *toolCall) (Map, *apiErr) {
+	if okv, _ := res["ok"].(bool); !okv {
+		e, _ := res["error"].(Map)
+		code, _ := e["code"].(string)
+		status, known := toolErrorStatus[code]
+		if !known {
+			return nil, newErr(502, "the node could not run the tool", "node_error")
+		}
+		ae := newErr(status, "the node refused or could not finish the call ("+code+")", code)
+		if code == "unavailable" {
+			ae.retry = 5
+		}
+		return nil, ae
+	}
+	ws, _ := res["workspace_id"].(string)
+	tool, _ := res["tool"].(string)
+	isErr, isBool := res["is_error"].(bool)
+	untrusted, _ := res["untrusted"].(bool)
+	if ws != cp.WorkspaceID || tool != c.tool.Name || !isBool || !untrusted {
+		return nil, newErr(502, "the node sent an invalid tool result", "node_error")
+	}
+	out := Map{"object": "workspace.tool_result", "project_id": c.pr.ID, "tool": tool, "toolkit": c.tool.Toolkit,
+		"peer_id": cp.PeerID, "base_version": cp.Version, "is_error": isErr, "untrusted": true}
+	if s, isObj := res["structured"].(Map); isObj {
+		out["structured"] = s
+	} else if t, isStr := res["text"].(string); isStr {
+		out["text"] = t
+	} else {
+		return nil, newErr(502, "the node sent an invalid tool result", "node_error")
+	}
+	return out, nil
+}

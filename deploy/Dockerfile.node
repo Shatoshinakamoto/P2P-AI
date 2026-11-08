@@ -1,5 +1,6 @@
-# Test-tools image (p2p-ai/node:dev): the test-only mock Ollama (deploy/mock_ollama.py), the smoke test
-# (deploy/smoke.py) and the Python probes the network checker runs inside the node's network namespace.
+# Test-tools image (p2p-ai/node:dev): the test-only mock Ollama (deploy/mock_ollama.py), the smoke tests
+# (deploy/smoke.py, and deploy/smoke_multi.py for the multi-node test) and the Python probes the network
+# checker runs inside the node's network namespace.
 # It contains the Python node package only because mock_ollama.py reuses its test mock. The node that
 # actually serves jobs is built from deploy/Dockerfile.node.<lang>. Build context: repository root.
 # SECURITY: non-root UID, no secrets baked in.
@@ -16,6 +17,6 @@ RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt &&
 COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
 # tests/mocks.py is reused (not duplicated) by deploy/mock_ollama.py
 COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
-COPY deploy/mock_ollama.py deploy/smoke.py ./
+COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py ./
 USER 10001:10001
 CMD ["python", "smoke.py"]
