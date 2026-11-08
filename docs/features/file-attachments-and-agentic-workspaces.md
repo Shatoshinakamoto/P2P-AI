@@ -16,6 +16,7 @@ Implemented and tested in Go:
 - Attachment store and lifecycle API under `/v1/files`, with Range/HEAD/ETag downloads.
 - Artifact registry (`/v1/artifacts`, `/v1/jobs/{id}/files`) and ZIP exports (`POST /v1/exports`) ([artifacts-and-exports.md](artifacts-and-exports.md)).
 - Resumable upload sessions under `/v1/uploads` with quotas, SHA-256 checks, a file-type allow-list and optional clamd quarantine ([upload-sessions.md](upload-sessions.md)).
+- Projects with roles, versioned workspaces, snapshots and project exports under `/v1/projects` ([projects-and-workspaces.md](projects-and-workspaces.md)).
 - Workspace metadata/config API under `/v1/workspaces`.
 - Chat intake accepts `attachments` and passes compressed, hash-protected file payloads to node execution.
 - Node runtime includes a secure workspace manager with traversal, archive, and size defenses.

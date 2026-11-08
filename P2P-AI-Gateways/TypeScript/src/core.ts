@@ -1,5 +1,7 @@
-// Core building blocks: rate limiting, keys, metering, compression, registry, validation.
+// Core building blocks: rate limiting, keys, metering, compression, registry, validation, trust levels.
 // Controls: CWE-770 (buckets/caps), CWE-307 (lockout), CWE-918 (SSRF), CWE-208 (constant-time), NIST SC-5, IA-5.
+// Trust levels (docs/public-network.md section 2): a node's level is set by the gateway, never by the node (CWE-807),
+// and routing only uses nodes at or above the level a request needs (NIST AC-4, SC-24 fail closed).
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -67,23 +69,41 @@ export const safeEqual = (a: string, b: string): boolean => {
   return timingSafeEqual(ha, hb);
 };
 
-export interface ApiKey { id: string; name: string; role: "admin" | "user"; hash: string; monthlyCap: number | null; rps: number | null; }
+// ---- trust levels
+/** Who may see a request: `private` (operator only) > `trusted` (approved contributors) > `public` (anyone). */
+export type Trust = "private" | "trusted" | "public";
+export const TRUST_LEVELS: readonly Trust[] = ["public", "trusted", "private"]; // ascending order of trust
+/** Allow-list parse (CWE-20): returns the level, or null for anything else (no trimming of case or spaces). */
+export const parseTrust = (v: unknown): Trust | null => (typeof v === "string" && (TRUST_LEVELS as readonly string[]).includes(v) ? v as Trust : null);
+export const trustRank = (t: Trust): number => TRUST_LEVELS.indexOf(t);
+/** True when a node at level `node` may serve a request that needs `required`. */
+export const meetsTrust = (node: Trust, required: Trust): boolean => trustRank(node) >= trustRank(required);
+/** The stricter of two requirements: a request header can only raise a key's requirement, never lower it. */
+export const stricterTrust = (a: Trust, b: Trust): Trust => (trustRank(a) >= trustRank(b) ? a : b);
+
+/** minTrust: the lowest node level this key's requests may use (docs/public-network.md 2.3). */
+export interface ApiKey { id: string; name: string; role: "admin" | "user"; hash: string; monthlyCap: number | null; rps: number | null; minTrust: Trust; }
 interface Usage { prompt_tokens: number; completion_tokens: number; requests: number; }
 
 export class KeyStore {
   keys = new Map<string, ApiKey>(); byHash = new Map<string, string>();
   usage: Record<string, Record<string, Usage>> = {}; dirty = false;
-  constructor(adminKey: string, private defaultCap: number, private stateFile = "") {
-    this.add({ id: "admin-root", name: "root", role: "admin", hash: sha256Hex(adminKey), monthlyCap: null, rps: null });
+  /** defaultMinTrust: GATEWAY_DEFAULT_MIN_TRUST, used for the root admin key, new keys without min_trust and stored
+   * keys written before trust levels existed. */
+  constructor(adminKey: string, private defaultCap: number, private stateFile = "", private defaultMinTrust: Trust = "trusted") {
+    this.add({ id: "admin-root", name: "root", role: "admin", hash: sha256Hex(adminKey), monthlyCap: null, rps: null, minTrust: defaultMinTrust });
     this.load();
   }
   private add(k: ApiKey): void { this.keys.set(k.id, k); this.byHash.set(k.hash, k.id); }
-  create(name: string, role = "user", cap?: number | null, rps?: number | null): [ApiKey, string] {
+  create(name: string, role = "user", cap?: number | null, rps?: number | null, minTrust?: unknown): [ApiKey, string] {
     if (role !== "user" && role !== "admin") throw new Error("role must be user or admin");
     if (!/^[\w .@-]{1,64}$/.test(name ?? "")) throw new Error("invalid name");
+    // SECURITY: allow-list (CWE-20); an absent value takes the operator's default, never the most permissive level.
+    const mt = minTrust === undefined || minTrust === null ? this.defaultMinTrust : parseTrust(minTrust);
+    if (!mt) throw new Error("min_trust must be private, trusted or public");
     const secret = "p2p-" + randomBytes(32).toString("base64url"); // CSPRNG, 256-bit
     const key: ApiKey = { id: "k" + sha256Hex(secret).slice(0, 10), name, role, hash: sha256Hex(secret),
-      monthlyCap: role === "admin" ? null : (cap ?? this.defaultCap), rps: rps ?? null };
+      monthlyCap: role === "admin" ? null : (cap ?? this.defaultCap), rps: rps ?? null, minTrust: mt };
     this.add(key); this.dirty = true;
     return [key, secret];
   }
@@ -111,7 +131,7 @@ export class KeyStore {
     return { key_id: id, name: k.name, role: k.role, period: monthKey(), ...u, monthly_cap: cap,
       remaining: cap === null ? null : Math.max(0, cap - u.total_tokens) };
   }
-  publicKey(k: ApiKey): Json { return { id: k.id, name: k.name, role: k.role, monthly_cap: k.monthlyCap, rps: k.rps }; }
+  publicKey(k: ApiKey): Json { return { id: k.id, name: k.name, role: k.role, monthly_cap: k.monthlyCap, rps: k.rps, min_trust: k.minTrust }; }
   save(): void {
     if (!this.stateFile || !this.dirty) return;
     this.dirty = false;
@@ -124,7 +144,12 @@ export class KeyStore {
   private load(): void {
     if (!this.stateFile || !existsSync(this.stateFile)) return;
     const d = JSON.parse(readFileSync(this.stateFile, "utf8"));
-    for (const k of d.keys ?? []) this.add(k);
+    for (const k of d.keys ?? []) {
+      // A key saved before trust levels existed has no minTrust: it gets the operator's default. An unknown value
+      // (a hand-edited file) also gets the default, so a bad file can never widen a key to public.
+      const stored = parseTrust(k.minTrust);
+      this.add({ ...k, minTrust: stored ?? this.defaultMinTrust });
+    }
     this.usage = d.usage ?? {};
   }
 }
@@ -213,10 +238,11 @@ export function signRequest(key: Buffer, body: Buffer | string, ts?: number, non
 }
 
 // ---- registry
+/** trust: set by the gateway (static node = private, enrolled = GATEWAY_NODE_TRUST, or an admin), never by the node. */
 export interface Node {
   id: string; name: string; kind: string; vramGb: number; ramGb: number; cpuCores: number; endpoint: string;
   models: string[]; acceptsGzip: boolean; tokenHash: string; cluster: string; lastSeen: number; inflight: number;
-  failures: number; isStatic: boolean;
+  failures: number; isStatic: boolean; trust: Trust;
 }
 export function canServe(n: Node, model: string, needGb: number): boolean {
   if (n.models.length && !n.models.includes(model) && !n.models.includes(model + ":latest")) return false;
@@ -234,11 +260,13 @@ export class Registry {
     for (const [name, mn] of this.clusters) if (n.vramGb >= mn) best = name;
     return best;
   }
+  /** trust comes from the caller (gateway config or the static-node rule), never from the node's request body. A
+   * re-registration under the same name starts again at that level, so an admin promotion never outlives the record. */
   register(name: string, kind: string, vram: number, ram: number, cores: number, endpoint: string, models: string[],
-    gz: boolean, isStatic = false): [Node, string] {
+    gz: boolean, isStatic = false, trust: Trust = "trusted"): [Node, string] {
     const token = randomBytes(32).toString("hex");
     const n: Node = { id: randomBytes(8).toString("hex"), name, kind, vramGb: vram, ramGb: ram, cpuCores: cores, endpoint, models,
-      acceptsGzip: gz, tokenHash: sha256Hex(token), cluster: "", lastSeen: this.clock(), inflight: 0, failures: 0, isStatic };
+      acceptsGzip: gz, tokenHash: sha256Hex(token), cluster: "", lastSeen: this.clock(), inflight: 0, failures: 0, isStatic, trust };
     n.cluster = this.assign(n);
     for (const [id, o] of this.nodes) if (o.name === name) this.nodes.delete(id);
     this.nodes.set(n.id, n);
@@ -260,15 +288,20 @@ export class Registry {
     }
     return moved;
   }
-  candidates(model: string, needGb: number, cluster?: string): Node[] {
+  /** Online normal-cluster nodes that can serve the model at or above minTrust, by (tier, inflight).
+   * SECURITY: minTrust is required so no caller can forget the trust filter (fail closed, NIST AC-4). */
+  candidates(model: string, needGb: number, minTrust: Trust, cluster?: string): Node[] {
     const order = new Map(this.tierNames.map((n, i) => [n, i]));
     return [...this.nodes.values()]
-      .filter((n) => this.online(n) && n.failures < 3 && n.cluster !== "distributed" && (!cluster || n.cluster === cluster) && canServe(n, model, needGb))
+      .filter((n) => this.online(n) && n.failures < 3 && n.cluster !== "distributed" && (!cluster || n.cluster === cluster) &&
+        meetsTrust(n.trust, minTrust) && canServe(n, model, needGb))
       .sort((a, b) => (order.get(a.cluster) ?? 99) - (order.get(b.cluster) ?? 99) || a.inflight - b.inflight);
   }
-  distributed(model: string): Node[] {
+  /** Online distributed-cluster nodes for the model at or above minTrust (same rule as candidates). */
+  distributed(model: string, minTrust: Trust): Node[] {
     return [...this.nodes.values()]
-      .filter((n) => this.online(n) && n.cluster === "distributed" && n.failures < 3 && (!n.models.length || n.models.includes(model)))
+      .filter((n) => this.online(n) && n.cluster === "distributed" && n.failures < 3 && meetsTrust(n.trust, minTrust) &&
+        (!n.models.length || n.models.includes(model)))
       .sort((a, b) => a.inflight - b.inflight);
   }
   tiersStatus(): Json[] {

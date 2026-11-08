@@ -50,6 +50,8 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `P2P_GATEWAY_HOST_PORT`, `P2P_WEB_HOST_PORT` | TCP ports | `8080`, `3000` | no | ingress | Loopback host ports. The P2P runner asks Docker for ephemeral ports and discovers the mappings after startup. The node port 8090 is never published. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | 1–100 | `100` | no | p2p-node | Node overload threshold. 100 (off) suits a single dev machine that also builds the images; production nodes keep 95 or lower. |
 | `SMOKE_EXPECT_UNAVAILABLE`, `SMOKE_EXPECT_NODE_OFFLINE` | `0` or `1` | `0` | no | p2p-smoke | Test-only negative mode: require inference to fail with 5xx; the second flag waits for the node to be offline. |
+| `P2P_OLLAMA_MEM_GB` | whole GiB | `8` | no | ollama, ollama-model-init, p2p-ollama, p2p-model-init, p2p-node | Memory limit of the Ollama containers (`mem_limit` and `memswap_limit`, so no swap). It must hold the model plus its context; llama3.2:1b needs about 3 GiB. The node reports it to the gateway as its RAM, because the node's own container has a 512 MiB limit. |
+| `P2P_NODE_RAM_GB` | number | `${P2P_OLLAMA_MEM_GB:-8}` | no | p2p-node | RAM the node reports. Set it when the model's real memory differs from the Ollama limit. |
 | `P2P_NODE_IMAGE`, `P2P_GATEWAY_IMAGE`, `P2P_WEB_IMAGE`, `P2P_INGRESS_IMAGE`, `P2P_RUNTIME_TEST_IMAGE` | image reference | `p2p-ai/<name>:<tag>` | no | the matching service | Image tags to build or pull. Pin a digest when pulling a published image. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `[A-Za-z0-9_]` names | `p2p`, `p2p` | no | postgres | Database role and database created on first start (profile `postgres` only). |
 
@@ -154,6 +156,40 @@ docker compose --profile postgres up -d --wait postgres
 | `healthcheck` | `pg_isready` | |
 
 Verified 2026-11-08 on Linux Docker Engine 29.9.2: healthy, runs as `uid=70`, read-only root, `CapDrop [ALL]`, no published port; a login without a password and one with a wrong password are refused; a login with the secret works.
+
+## Resource limits and seccomp
+Every service has a memory limit (`mem_limit`, with `memswap_limit` equal so it cannot swap), a
+process limit (`pids_limit`) and, where a fixed value is safe, a CPU limit (`cpus`). This bounds
+what one runaway or attacked container can take from the host (CIS Docker 5.10, 5.11, 5.28;
+NIST SP 800-53 SC-5).
+
+| Service | `mem_limit` | `cpus` | `pids_limit` |
+|---|---|---|---|
+| `ollama`, `ollama-model-init`, `p2p-ollama`, `p2p-model-init` | `${P2P_OLLAMA_MEM_GB:-8}g` | none | 1024 |
+| `gateway` | 512m | 2 | 256 |
+| `p2p-node` | 512m | none | 256 |
+| `web` | 1g | 2 | 512 |
+| `ingress` | 128m | 1 | 128 |
+| `p2p-smoke` | 256m | 1 | 64 |
+| `p2p-runtime-tests` | 1g | 2 | 256 |
+| `redis` | 256m | 1 | 128 |
+| `postgres` (optional profile) | 512m | 2 | 256 |
+
+No CPU limit on Ollama and the node: Docker refuses to start a container whose `cpus` is higher
+than the host's CPU count, and with no limit the node reports the host's CPU count, which is what
+Ollama can use. To cap them, add `cpus:` in an override file (`docker compose -f docker-compose.yml
+-f my-limits.yml ...`) and set `P2P_NODE_CPU_CORES` to the same number.
+
+Seccomp: no service sets `seccomp=unconfined`, so Docker applies its default seccomp profile to
+every container (CIS Docker 5.21). AppArmor's `docker-default` profile applies the same way on
+hosts that have AppArmor (not inside Docker Desktop's VM). On 2026-11-08 the legacy `ollama` and
+`ollama-model-init` services, `p2p-runtime-tests` and `redis` got the same `cap_drop: [ALL]` and
+`no-new-privileges` as the rest; `redis` now starts as the image's `redis` user (`user: redis`)
+with a read-only root filesystem.
+
+Check all of it with [scripts/compose-hardening-check.py](../commands/compose-hardening-check.md):
+statically from the file, or `--running p2p-ai` against a running stack (it also reads
+`Seccomp: 2` from `/proc/1/status` in every container).
 
 ## Networks
 | Network | Internal | Members | Purpose |

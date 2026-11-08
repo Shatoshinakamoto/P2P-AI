@@ -47,8 +47,13 @@ Artifacts also appear in `GET /v1/files`; uploaded files do not appear under `/v
 ### Export ZIP layout
 
 - One entry per selected file, at the top level, named by the file's stored (sanitized) name.
-- Names that collide ignoring case get ` (2)`, ` (3)`, ... before the extension. Windows device names
-  (`CON`, `NUL`, `COM1`, ...) get a `_` prefix.
+- Names that collide on a case-insensitive file system get ` (2)`, ` (3)`, ... before the extension. The comparison
+  combines lower-casing with Unicode simple case folding, so `s.txt` and `ſ.txt` also count as the same name.
+- Windows device names (`CON`, `NUL`, `COM0`-`COM9`, `COM¹`-`COM³`, `LPT0`-`LPT9`, `LPT¹`-`LPT³`, `PRN`, `AUX`) get a
+  `_` prefix. Windows judges them by the text before the first dot, ignoring trailing spaces, so `NUL.tar.gz` is one.
+- Letters with a second, equivalent Unicode spelling (such as the Angstrom sign) are replaced by `_`.
+- Project exports (`POST /v1/projects/{id}/exports`) keep the workspace paths (`src/main.go`) as entry names; those
+  paths already follow the rules in [projects-and-workspaces.md](projects-and-workspaces.md).
 - `SHA256SUMS` lists `<sha256>  <entry name>` for every entry (the `sha256sum -c` format). A user file with that
   exact name is renamed.
 - Entries are regular files (mode 0644). Text is deflated; PNG, JPEG, GIF, WebP, ZIP and PDF are stored.
@@ -124,7 +129,6 @@ Go standard library only (`archive/zip`, `crypto/sha256`). No new module. CVE st
   artifacts.
 - Exports are built synchronously in the request (up to `GATEWAY_UPLOAD_MAX_FILE_BYTES` of input). Large exports take
   as long as reading and writing that many bytes; a client timeout does not cancel the build.
-- Exports of a project's workspace (`POST /v1/projects/{id}/exports`) come with projects (slice C).
 - No share links yet (`POST /v1/artifacts/{id}/share` in the spec): downloads always need the owner's key.
 - The web app has no download button yet; it needs per-user ownership in the web database first, because the web
   app uses one service key for all users (MASTER-TODO section 7).
