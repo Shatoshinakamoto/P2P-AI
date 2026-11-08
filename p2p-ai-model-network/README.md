@@ -1,16 +1,22 @@
-# p2p-ai-model-network (Project B)
+# p2p-ai-model-network (legacy folder, was "Project B")
 
-Control plane and product layer: gateway (scheduler, registry, plan signing), workers, Ollama-compatible API,
-CLI/SDK, web UI. The language is chosen **per subsystem** (decision supersedes the earlier "Java primary").
+This folder held the first control-plane code. Most of it has moved (updated 2026-11-08):
 
-| Folder | Language | Status (v0.1.0) |
+- The gateways (scheduler, registry, plan signing, Ollama-compatible API) are in [`../P2P-AI-Gateways/`](../P2P-AI-Gateways/README.md).
+  The Go gateway that used to be in `gateway/` here never compiled and was removed on 2026-11-08.
+- Compute-supplier nodes are in [`../P2P-AI-Nodes/`](../P2P-AI-Nodes/README.md).
+- Architecture decisions are in one file for the whole repository: [`../docs/DECISIONS.md`](../docs/DECISIONS.md).
+
+What is still here, until it moves to the `<Project>/<Language>/` layout ([MASTER-TODO](../docs/MASTER-TODO.md) section 13):
+
+| Folder | Language | Status |
 |---|---|---|
-| `protocol/` | Protobuf (language-neutral) | control.proto drafted, **not compiled here (no protoc)** |
-| `gateway/` | Go | scheduler written + tests, **not compiled here (no Go toolchain)** |
-| `worker/` | Go (+ C/C++ adapters) | policy gate written + tests, **not compiled here** |
-| `adapters/` | C++ (llama.cpp/GGML, later vLLM/Ollama) | not started |
-| `cli/`, `sdk/` | Go (SDK also TypeScript/Python) | not started |
-| `web/` | TypeScript + React + Vite | not started |
+| `web/` | TypeScript + Next.js | web app; lint, typecheck, unit tests and build pass ([web/README.md](web/README.md)) |
+| `worker/` | Go | policy gate; `go vet` and `go test` pass in `test-all` and CI |
+| `protocol/` | Protobuf | `control.proto` drafted; never compiled or linted |
+| `cli/` | JavaScript (Node.js) | `peer-agent.mjs` heartbeat agent; the planned Go CLI is not started |
+| `database/` | SQL | PostgreSQL schema for later; the web app uses SQLite today |
+| `adapters/`, `sdk/` | — | not started |
 
-Verify Go code: `cd gateway && gofmt -l . && go vet ./... && go test ./...` (same for `worker/`).
-Read order: `../AI_INSTRUCTIONS.md`, `docs/PROJECT_MEMORY.md`, `docs/DECISIONS.md`, `docs/ROADMAP.md`, `docs/TODO.md`.
+Build and test: [BUILD.md](BUILD.md).
+Read order: `../AI_INSTRUCTIONS.md`, `docs/PROJECT_MEMORY.md`, `../docs/DECISIONS.md`, `../docs/MASTER-TODO.md`, `docs/TODO.md`.

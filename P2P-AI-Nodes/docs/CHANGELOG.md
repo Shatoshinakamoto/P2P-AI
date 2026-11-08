@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-08
+### Added
+- Node Manager (`Python/p2pmanager`): read-only local dashboard for a node of any language, over the loopback status server. `python -m p2pmanager --config node.json`. 39 tests in `Python/tests/test_manager.py`. Details: [`../../docs/features/node-manager.md`](../../docs/features/node-manager.md).
+
 ## 2026-11-02
 ### Fixed
 - C++ node: the identity key file was created with the process umask (often 0644, readable by every local user). It is now created 0600 with `O_EXCL` (a planted symlink is never followed) and fsynced. On load it is checked with `fstat`: it must be a regular file with 64 hex characters, a group/other-accessible file owned by this user is tightened to 0600 with a warning, and one owned by another user is refused. The seed and the signing key are wiped from memory after use. Three new unit tests (37/37 with TLS, 31/31 without).

@@ -4,14 +4,14 @@ Goal: visual tools that simplify configuration for both sides. The web app alrea
 
 ## P2P-AI-Nodes GUI (for people supplying compute)
 
-Today: Tkinter prototype `P2P-AI-Nodes/Python/gui/worker_gui.py` (peer info, 2 model slots, performance panel, log).
+Today: the **Node Manager** dashboard (`P2P-AI-Nodes/Python/p2pmanager`, [features/node-manager.md](features/node-manager.md)): a read-only page served on loopback that shows any node's status, hardware, counters and config. Older Tkinter prototype: `P2P-AI-Nodes/Python/gui/worker_gui.py` (never launched).
 
 | Phase | Features |
 |---|---|
 | 1 | First-run wizard: detect GPU/VRAM/CPU/RAM, enter gateway URL, show and confirm TLS pin, choose CPU/GPU/hybrid, set max models (<= 2), bandwidth and schedule limits. |
 | 2 | Live dashboard: status, jobs served, tokens, temperature, earnings/credit (if added), log viewer, pause/resume, start on boot. |
 | 3 | Tray app and auto-update; packaged installers (Windows/macOS/Linux). |
-| Tech | Phase 1 Tkinter/Qt; later a Tauri shell over the local node API so one GUI works for every node language. |
+| Tech | Chosen 2026-11-08: a Python standard-library manager on loopback that serves a browser page over the node's status API, plus a small tray icon, packaged with an installer. One GUI for every node language, no third-party runtime. (Tauri was the earlier idea; it needs Rust and MSVC on the build machine and cannot be built in CI here.) |
 
 ## P2P-AI-Gateways GUI (for operators)
 

@@ -23,6 +23,7 @@ import aiohttp
 from aiohttp import web
 
 from .config import Config
+from .metrics import Metrics, classify_route
 from .core import (AuthFailTracker, KeyStore, RateLimiter, Registry, check_endpoint, compress_messages, estimate_tokens,
                    filter_tool_calls, gzip_body, model_vram_gb, sign_request, validate_messages, validate_tools)
 
@@ -177,6 +178,7 @@ class Gateway:
         self.global_inflight = 0
         self.avg_stage_s = 2.0
         self.started = time.time()
+        self.metrics = Metrics()
         self.session: Optional[aiohttp.ClientSession] = None
         if cfg.ollama_url:
             self.registry.register("local-ollama", "gpu", cfg.local_vram_gb, 0, 0, cfg.ollama_url, [], False, static=True)
@@ -186,6 +188,7 @@ class Gateway:
         app = web.Application(middlewares=[self.mw], client_max_size=self.cfg.max_body_bytes)
         r = app.router
         r.add_get("/health", self.health)
+        r.add_get("/metrics", self.serve_metrics)
         r.add_get("/admin", self.admin_page)
         r.add_get("/admin/app.js", self.admin_js)
         r.add_post("/v1/nodes/register", self.node_register)
@@ -244,6 +247,7 @@ class Gateway:
     @web.middleware
     async def mw(self, request: web.Request, handler):
         ip = request.remote or "?"
+        t0 = time.monotonic()
         try:
             lock = self.fails.locked_for(ip)
             if lock > 0:
@@ -263,6 +267,9 @@ class Gateway:
             resp = self.error(request, ApiError(500, "internal error", "internal"))
         if not resp.prepared:
             self.harden(resp)
+        # Streaming handlers return only after the stream ends, so the duration includes the whole response.
+        # SECURITY: the route label is a fixed class, never the raw path (CWE-400).
+        self.metrics.observe_request(classify_route(request.path), resp.status, time.monotonic() - t0)
         return resp
 
     @staticmethod
@@ -272,6 +279,7 @@ class Gateway:
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
 
     def error(self, request: web.Request, e: ApiError) -> web.Response:
+        self.metrics.observe_error(e.code)  # the gateway's own error code constant, never request data
         body = {"error": e.message} if request.path.startswith("/api/") else \
                {"error": {"message": e.message, "type": e.code, "code": e.code}}
         h = {"Retry-After": str(max(1, int(e.retry_after + 0.999)))} if e.retry_after else {}
@@ -284,10 +292,15 @@ class Gateway:
             return h[7:].strip()
         return request.headers.get("x-api-key", "").strip()
 
+    def auth_failed(self, request: web.Request) -> None:
+        """Count a failed authentication: feeds the per-IP lockout (CWE-307) and the auth-failure metric."""
+        self.fails.failure(request.remote or "?")
+        self.metrics.observe_auth_failure()
+
     def auth(self, request: web.Request, admin: bool = False):
         key = self.keys.authenticate(self.bearer(request))
         if key is None:
-            self.fails.failure(request.remote or "?")
+            self.auth_failed(request)
             raise ApiError(401, "invalid or missing API key", "unauthenticated")
         self.fails.success(request.remote or "?")
         if admin and key.role != "admin":
@@ -316,6 +329,26 @@ class Gateway:
     async def health(self, request):
         n = sum(self.registry.online(x) for x in self.registry.nodes.values())
         return web.json_response({"status": "ok", "nodes_online": n})
+
+    async def serve_metrics(self, request):
+        """GET /metrics: Prometheus text format, readable only with GATEWAY_METRICS_TOKEN.
+
+        Security: 404 unless the token is configured (deny by default); constant-time comparison (CWE-208); a wrong
+        token counts as an authentication failure and feeds the per-IP lockout (CWE-307). API keys and the admin key
+        are not accepted, so the scrape credential cannot do anything else (NIST AC-6).
+        """
+        if not self.cfg.metrics_token:
+            raise ApiError(404, "not found", "not_found")
+        if not hmac.compare_digest(self.bearer(request).encode(), self.cfg.metrics_token.encode()):
+            self.auth_failed(request)
+            raise ApiError(401, "invalid or missing metrics token", "unauthenticated")
+        self.fails.success(request.remote or "?")
+        nodes = list(self.registry.nodes.values())
+        online = sum(1 for n in nodes if self.registry.online(n))
+        body = self.metrics.render(inflight=self.global_inflight, nodes_online=online, nodes_total=len(nodes),
+                                   shared_state=False, version=VERSION, start_time=self.started)
+        return web.Response(text=body, headers={"Content-Type": "text/plain; version=0.0.4; charset=utf-8",
+                                                "Cache-Control": "no-store"})
 
     async def admin_page(self, request):
         return web.Response(body=(ASSETS / "admin.html").read_bytes(), content_type="text/html", headers={
@@ -387,7 +420,7 @@ class Gateway:
     def _node_auth(self, request: web.Request):
         n = self.registry.by_token(self.bearer(request))
         if n is None:
-            self.fails.failure(request.remote or "?")
+            self.auth_failed(request)
             raise ApiError(401, "invalid node token", "unauthenticated")
         return n
 
@@ -395,7 +428,7 @@ class Gateway:
         tok = self.bearer(request)
         # SECURITY: constant-time compare of enrollment secret (CWE-208); disabled when unset
         if not self.cfg.enroll_token or not hmac.compare_digest(tok.encode(), self.cfg.enroll_token.encode()):
-            self.fails.failure(request.remote or "?")
+            self.auth_failed(request)
             raise ApiError(401, "invalid enrollment token", "unauthenticated")
         b = await self.json_body(request)
         name, kind = b.get("name"), b.get("kind", "gpu")
@@ -434,7 +467,7 @@ class Gateway:
         k = self.keys.authenticate(tok)
         n = self.registry.nodes.get(nid)
         if not (k and k.role == "admin") and not (n and self.registry.by_token(tok) is n):
-            self.fails.failure(request.remote or "?")
+            self.auth_failed(request)
             raise ApiError(401, "not authorised", "unauthenticated")
         self.registry.nodes.pop(nid, None)
         return web.json_response({"deleted": True})
@@ -641,6 +674,7 @@ class Gateway:
             try:
                 p, k = await self.stream_out(resp, c, job, gen, first, msgs, pre)
             except ApiError as e:  # headers already sent: terminate the stream with an error event
+                self.metrics.observe_error(e.code)
                 err = {"error": {"message": e.message, "type": e.code}} if c.api == "openai" else {"error": e.message}
                 await resp.write((("data: " if c.api == "openai" else "") + json.dumps(err) + "\n\n").encode())
                 await resp.write_eof()

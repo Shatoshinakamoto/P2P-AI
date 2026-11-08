@@ -1,4 +1,6 @@
 // Configuration (SPEC.md section 1). SECURITY: fail closed on weak/missing secrets (CWE-798).
+import { safeEqual } from "./core.js";
+
 export class ConfigError extends Error {}
 
 export interface Config {
@@ -9,6 +11,8 @@ export interface Config {
   heartbeatTimeoutSec: number; rebalanceIntervalSec: number; nodeTimeoutSec: number; compressMinBytes: number;
   contextBudgetTokens: number; allowPrivateNodes: boolean; modelVramGb: Record<string, number>; stateFile: string;
   tlsCert: string; tlsKey: string; allowInsecureHttp: boolean;
+  /** Bearer token for GET /metrics (secret, from a secrets manager). Empty: the endpoint does not exist (404). */
+  metricsToken: string;
 }
 
 export function parseClusters(spec: string, apex?: number): [string, number][] {
@@ -36,7 +40,7 @@ export function defaultConfig(): Config {
     maxBodyBytes: 4194304, ipRateRps: 20, ipRateBurst: 40, keyRateRps: 5, keyRateBurst: 10, maxConcurrentPerKey: 4,
     maxConcurrentGlobal: 256, authFailLimit: 10, defaultMonthlyTokens: 1000000, heartbeatTimeoutSec: 30,
     rebalanceIntervalSec: 15, nodeTimeoutSec: 300, compressMinBytes: 1024, contextBudgetTokens: 32768,
-    allowPrivateNodes: true, modelVramGb: {}, stateFile: "", tlsCert: "", tlsKey: "", allowInsecureHttp: false,
+    allowPrivateNodes: true, modelVramGb: {}, stateFile: "", tlsCert: "", tlsKey: "", allowInsecureHttp: false, metricsToken: "",
   };
 }
 
@@ -66,6 +70,7 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     allowPrivateNodes: !["0", "false", "no", "off"].includes(g("ALLOW_PRIVATE_NODES", "true").toLowerCase()),
     modelVramGb: mv, stateFile: g("STATE_FILE"), tlsCert: g("TLS_CERT"), tlsKey: g("TLS_KEY"),
     allowInsecureHttp: ["1", "true", "yes", "on"].includes(g("ALLOW_INSECURE_HTTP", "false").toLowerCase()),
+    metricsToken: g("METRICS_TOKEN"),
   };
   validateConfig(c);
   return c;
@@ -74,6 +79,12 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
 export function validateConfig(c: Config): void {
   if (c.adminKey.length < 16) throw new ConfigError("GATEWAY_ADMIN_KEY is required and must be at least 16 characters");
   if (c.enrollToken && c.enrollToken.length < 16) throw new ConfigError("GATEWAY_ENROLL_TOKEN must be at least 16 characters");
+  // SECURITY: the scrape token is its own least-privilege credential (NIST AC-6): long enough to resist guessing and
+  // never equal to a secret that can do more (same rule as the Go gateway). safeEqual is constant-time (CWE-208).
+  if (c.metricsToken && c.metricsToken.length < 16) throw new ConfigError("GATEWAY_METRICS_TOKEN must be at least 16 characters");
+  if (c.metricsToken && (safeEqual(c.metricsToken, c.adminKey) || (!!c.enrollToken && safeEqual(c.metricsToken, c.enrollToken)))) {
+    throw new ConfigError("GATEWAY_METRICS_TOKEN must differ from GATEWAY_ADMIN_KEY and GATEWAY_ENROLL_TOKEN");
+  }
   if (c.routingMode !== "climb" && c.routingMode !== "tiered") throw new ConfigError("GATEWAY_ROUTING_MODE must be climb or tiered");
   if (c.clusters.length < 1 || c.clusters.length > 16) throw new ConfigError("cluster count must be 1..16");
   if (c.maxBodyBytes < 1024) throw new ConfigError("GATEWAY_MAX_BODY_BYTES too small");

@@ -22,6 +22,8 @@ pub struct Config {
     pub tls_cert: String,
     pub tls_key: String,
     pub allow_insecure_http: bool,
+    /// Bearer token for GET /metrics (secret, from a secrets manager). Empty: the endpoint does not exist (404).
+    pub metrics_token: String,
     pub local_vram_gb: f64,
     pub clusters: Vec<Cluster>,
     pub distributed_models: Vec<String>,
@@ -56,6 +58,7 @@ impl Default for Config {
             tls_cert: String::new(),
             tls_key: String::new(),
             allow_insecure_http: false,
+            metrics_token: String::new(),
             local_vram_gb: 24.0,
             clusters: vec![
                 Cluster {
@@ -215,6 +218,7 @@ impl Config {
                 .map_err(|_| "GATEWAY_MODEL_VRAM_GB must be JSON".to_string())?;
         }
         c.state_file = g("STATE_FILE", "");
+        c.metrics_token = g("METRICS_TOKEN", "");
         c.tls_cert = g("TLS_CERT", "");
         c.tls_key = g("TLS_KEY", "");
         c.allow_insecure_http = matches!(
@@ -237,6 +241,21 @@ impl Config {
         }
         if !self.enroll_token.is_empty() && self.enroll_token.len() < 16 {
             return Err("GATEWAY_ENROLL_TOKEN must be at least 16 characters".into());
+        }
+        // SECURITY: the scrape token is its own least-privilege credential (NIST AC-6): long enough to resist
+        // guessing and never equal to a secret that can do more (same rule as the Go gateway).
+        if !self.metrics_token.is_empty() && self.metrics_token.len() < 16 {
+            return Err("GATEWAY_METRICS_TOKEN must be at least 16 characters".into());
+        }
+        if !self.metrics_token.is_empty()
+            && (crate::core::safe_equal(&self.metrics_token, &self.admin_key)
+                || (!self.enroll_token.is_empty()
+                    && crate::core::safe_equal(&self.metrics_token, &self.enroll_token)))
+        {
+            return Err(
+                "GATEWAY_METRICS_TOKEN must differ from GATEWAY_ADMIN_KEY and GATEWAY_ENROLL_TOKEN"
+                    .into(),
+            );
         }
         if self.routing_mode != "climb" && self.routing_mode != "tiered" {
             return Err("GATEWAY_ROUTING_MODE must be climb or tiered".into());

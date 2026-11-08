@@ -27,7 +27,7 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
 
 | Area | Required before public launch | State |
 |---|---|---|
-| Build | All components compile in CI on clean machines | ✅ every component builds in GitHub Actions on Ubuntu, and `test-all` also runs on Windows. Exception: the legacy `p2p-ai-model-network/gateway` does not compile and is excluded (R-063). |
+| Build | All components compile in CI on clean machines | ✅ every component builds in GitHub Actions on Ubuntu, and `test-all` also runs on Windows. The legacy `p2p-ai-model-network/gateway`, which never compiled, was removed on 2026-11-08 (R-063). |
 | Tests | Unit, integration, e2e, 2-machine distributed test | 🟡 unit and integration tests in CI; two container stacks smoke-tested in CI; live e2e recorded on one host. No 2-machine, load or soak test. |
 | AuthN/Z | Strong password hashing, server-side sessions, API keys, real roles | 🟡 **Web:** scrypt, opaque HttpOnly sessions, CSRF, roles in the database, no default accounts, registration closed by default. **Gateways:** hash-only API keys; the Go gateway's key store is written owner-only and atomically, and the gateway refuses to start on a damaged key file. Missing: MFA, an Argon2id evaluation, and per-user keys in the web's gateway mode (it uses one service key). |
 | Limits | Fail-closed rate limits, caps, per-IP flood control | 🟡 per-key and per-IP rate limits, auth-failure lockout, monthly caps and concurrency caps in every gateway. The Go gateway shares rate limits, usage, keys and per-key concurrency across replicas through Redis, and fails closed when Redis is down. The Python, TypeScript and Rust gateways and the web app keep limits per process. |
@@ -44,9 +44,9 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
 
 - Sharded inference is not bridged into the live request path (R-007), and there is no 2-machine test.
 - The runtime has no llama.cpp or GPU backends. AMD, Intel and Apple GPU detection is verified with mocks only (R-067).
-- No load or soak testing, and no tracing. Only the Go gateway publishes metrics.
+- No load or soak testing, and no tracing. All four gateways publish Prometheus metrics ([features/gateway-metrics.md](features/gateway-metrics.md)).
 - The C++ node uses plain HTTP on Windows, and its identity key file has no owner-only ACL there.
-- The legacy `p2p-ai-model-network/gateway` does not compile (R-063).
+- The web app, the legacy worker and the C++ runtime are still in the legacy folders (R-063).
 - The web uses one gateway service key instead of per-user keys, and has no MFA.
 - A node's hardware is a claim. The Go gateway can require admin approval and cap claims at the approved limits (`GATEWAY_NODE_REQUIRE_APPROVAL`, off by default, [features/node-approval.md](features/node-approval.md)); there is no hardware attestation.
 - No Linux Docker run. All five node images were run on Windows 11 / Docker Desktop (2026-11-07).
