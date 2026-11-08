@@ -1,0 +1,149 @@
+# Public gateway: `deploy/gateway/compose.yml`
+
+The gateway that peer nodes on other machines attach to. It is the counterpart of the peer-node file ([peer-node-compose.md](peer-node-compose.md)): an operator runs this, compute suppliers run that.
+
+## Overview
+
+The development stack (root `docker-compose.yml`) keeps the gateway's node port private and plain HTTP on an internal network. A real network needs the opposite: nodes come from other machines, over networks nobody controls. This file runs the Go gateway alone, with:
+
+* TLS on both listeners: the API (8080) and the node port (8090);
+* node approval on by default, with approvals kept across restarts;
+* the node port published to the network, the API on loopback unless you open it;
+* the same least-privilege container settings as every other service.
+
+No node, Ollama, web app or database runs here.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Supplier A
+    na[p2p-node] --> oa[ollama]
+  end
+  subgraph Supplier B
+    nb[p2p-node] --> ob[ollama]
+  end
+  subgraph Gateway host
+    gw["gateway<br/>:8090 nodes (TLS)<br/>:8080 API (TLS)"]
+  end
+  na -- "https :8090, outbound only" --> gw
+  nb -- "https :8090, outbound only" --> gw
+  client[API client / web / reverse proxy] -- "https :8080" --> gw
+```
+
+1. On first start the gateway creates its command-signing key in `gateway_data` (owner-only) and writes only the public key to `gateway_pub`.
+2. The operator hands each supplier the node address (`https://<host>:8090`), `GATEWAY_ID`, the public key and the enrollment token, by a channel other than the network the node will use.
+3. The supplier runs `deploy/peer-node/setup.sh` ([peer-node-setup.md](../commands/peer-node-setup.md)). Their node connects out, proves the token and its own key, and waits.
+4. With approval on, the operator approves the node with hardware limits ([features/node-approval.md](../features/node-approval.md)). Only then does it get work.
+
+## How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Prompts, answers or the token read on the network | TLS on both listeners; the gateway refuses a non-loopback listener without TLS because `GATEWAY_ALLOW_INSECURE_HTTP` is absent; TLS 1.2 minimum (TLS 1.1 refused, checked 2026-11-08) | CWE-319, NIST SC-8, SP 800-52r2 |
+| Unknown node attaches | Enrollment token on hello, proof of the node's key, optional peer allow-list | CWE-306, NIST IA-3 |
+| Node over-states its hardware to attract prompts | Approval on by default; the gateway believes at most what the operator approved | CWE-345, NIST AC-3 |
+| Fake jobs sent to nodes | Ed25519-signed jobs, key in `gateway_data` (0600), public key only in `gateway_pub` | NIST SP 800-57 |
+| Admin API exposed to the internet | API published on `127.0.0.1` by default; put a reverse proxy, VPN or firewall in front before opening it | CIS Docker 5.13, NIST SC-7 |
+| Container breakout impact | UID 10001, all capabilities dropped, no privilege escalation, read-only root, tmpfs `/tmp` | CIS Docker 5.3, 5.12, 5.25 |
+| HTTP-registered node pointing at internal hosts | `GATEWAY_ALLOW_PRIVATE_NODES=false` | CWE-918 |
+
+**SECURITY-WARNING:** the gateway reads `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN` and `GATEWAY_SIGNING_KEY` from environment variables only, so `docker inspect` shows them to anyone who may use Docker on the host (CWE-526). Restrict Docker access on the gateway host (the `docker` group is root-equivalent). `TODO(security)`: `*_FILE` variants in the gateway, so they can be Compose secrets.
+
+Following these controls does not make a deployment compliant with any standard by itself; that needs an assessment.
+
+## How to use it
+
+```bash
+cd deploy/gateway
+cp .env.example .env && chmod 600 .env
+# Fill in the three secrets, for example with: python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+mkdir -p tls
+cp /etc/letsencrypt/live/gw.example.org/fullchain.pem tls/gateway.crt
+cp /etc/letsencrypt/live/gw.example.org/privkey.pem  tls/gateway.key
+sudo chown 10001:10001 tls/gateway.key && chmod 600 tls/gateway.key   # the gateway's UID must read it
+docker compose up -d --build --wait
+docker compose exec gateway cat /pub/gateway_public_key_hex            # give this to node owners
+```
+
+Without `sudo` for the `chown`, keep `tls/` at 0700 and make the key file 0644 inside it: the folder then keeps other host users out, the same pattern the peer-node secret uses.
+
+Open the node port in the host firewall for the networks your nodes come from, for example `sudo firewall-cmd --add-port=8090/tcp --permanent && sudo firewall-cmd --reload` on RHEL. Keep SELinux enforcing; on an SELinux host, add `:Z` to the `./tls` mount only if Docker reports a permission error on it.
+
+Approve a node (admin API, on the gateway host):
+
+```bash
+curl --fail -sS https://gw.example.org:8080/v1/admin/nodes/attached --resolve gw.example.org:8080:127.0.0.1 \
+     -H "Authorization: Bearer $GATEWAY_ADMIN_KEY"
+curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --resolve gw.example.org:8080:127.0.0.1 \
+     -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
+     -d '{"peer_id":"<40 hex>","max_vram_gb":24,"max_ram_gb":32,"max_cpu_cores":8}'
+```
+
+(`--resolve` lets curl check the certificate's real name while connecting to loopback.)
+
+## Configuration keys (`deploy/gateway/.env`)
+
+| Key | Type | Default | Allowed values | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `GATEWAY_ID` | string | none | `[A-Za-z0-9._-]{1,64}` | yes | Signed into every job; suppliers set the same value as `P2P_GATEWAY_ID`. |
+| `GATEWAY_ADMIN_KEY` | **secret** | none | 16+ characters | yes | Admin API key. From a secrets manager; never commit. |
+| `GATEWAY_ENROLL_TOKEN` | **secret** | none | 16-512 printable | yes | What a node must present to attach. Give it to suppliers by a separate channel; rotate it when someone should no longer be able to add nodes (existing nodes need the new one when they reconnect). |
+| `GATEWAY_SIGNING_KEY` | **secret** | none | 16+ characters | yes | HMAC key for HTTP-registered nodes (not used by attached nodes). |
+| `GATEWAY_NODE_REQUIRE_APPROVAL` | boolean | `true` | `true`, `false` | no | Keep `true` when nodes belong to other people. |
+| `GATEWAY_NODE_ALLOWED_PEERS` | list | empty | 40-hex peer ids, comma-separated | no | Optional allow-list on top of approval. |
+| `GATEWAY_METRICS_TOKEN` | **secret** | empty | 16+ characters, not the admin key | no | Turns on `/metrics` behind this token ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
+| `GATEWAY_API_BIND` | IP | `127.0.0.1` | an address of this host | no | Where the API is published. Open it (`0.0.0.0`) only behind a firewall or reverse proxy. |
+| `GATEWAY_API_PORT` | port | `8080` | 1-65535 | no | Host port for the API. |
+| `GATEWAY_NODE_BIND` | IP | `0.0.0.0` | an address of this host | no | Where the node port is published. Narrow it to one interface where you can. |
+| `GATEWAY_NODE_PORT` | port | `8090` | 1-65535 | no | Host port nodes use: `https://<host>:<port>`. |
+| `GATEWAY_TLS_DIR` | path | `./tls` | a folder with `gateway.crt` and `gateway.key` | no | Mounted read-only at `/tls`. The TLS attach test points it at a temporary folder. |
+| `P2P_GATEWAY_IMAGE` | image | `p2p-ai/gateway:go` | image reference | no | Use a published image instead of building; pin it by digest. |
+
+Fixed in the file: `GATEWAY_LISTEN=0.0.0.0:8080`, `GATEWAY_NODE_LISTEN=0.0.0.0:8090`, `GATEWAY_TLS_CERT=/tls/gateway.crt`, `GATEWAY_TLS_KEY=/tls/gateway.key`, `GATEWAY_NODE_KEY_FILE=/data/gateway-node.key`, `GATEWAY_NODE_PUBKEY_FILE=/pub/gateway_public_key_hex`, `GATEWAY_NODE_APPROVALS_FILE=/data/node-approvals.json`, `GATEWAY_STATE_FILE=/data/gateway-state.json`, `GATEWAY_P2P_ONLY=true`, `GATEWAY_ALLOW_PRIVATE_NODES=false`, `GATEWAY_MAX_BODY_BYTES=16777216`. There is no `GATEWAY_ALLOW_INSECURE_HTTP`.
+
+Load order: shell environment, then `deploy/gateway/.env`. Changes need `docker compose up -d` (recreate), not a restart. A new certificate (renewal) needs `docker compose restart gateway`; if suppliers pinned the old certificate, they need the new pin first.
+
+Complete example `.env` with placeholders:
+
+```dotenv
+GATEWAY_ID=p2p-gateway
+GATEWAY_ADMIN_KEY=<from your secrets manager>
+GATEWAY_ENROLL_TOKEN=<from your secrets manager>
+GATEWAY_SIGNING_KEY=<from your secrets manager>
+GATEWAY_NODE_REQUIRE_APPROVAL=true
+GATEWAY_API_BIND=127.0.0.1
+GATEWAY_NODE_BIND=0.0.0.0
+GATEWAY_NODE_PORT=8090
+```
+
+## Files
+
+| Path | Secret | What it is |
+|---|---|---|
+| `deploy/gateway/.env` | **yes** | Settings and the three secrets. Git-ignored. `chmod 600`. |
+| `deploy/gateway/tls/gateway.crt` | no | Certificate chain (leaf first). Its names must include the host suppliers use. |
+| `deploy/gateway/tls/gateway.key` | **yes** | Private key. Git-ignored. Readable by UID 10001 only. |
+| volume `gateway_data` | **yes** | Signing key, approvals, API key digests, usage. Back it up: a new signing key means every node needs the new public key. |
+| volume `gateway_pub` | no | `gateway_public_key_hex`. |
+
+## Dependencies
+
+| Component | Version | Purpose | CVE check |
+|---|---|---|---|
+| Go gateway image | built from `deploy/Dockerfile.gateway.go` (Go 1.27, `alpine:3.24`, both pinned by digest) | The gateway | Not re-scanned in this change; run `trivy image p2p-ai/gateway:go` and `govulncheck ./...` in `P2P-AI-Gateways/Go` |
+
+## Limitations and known risks
+
+* **One gateway replica for nodes.** An attached node is held by the replica it connected to. Do not run several replicas behind one address for the node port yet; see [features/gateway-replicas.md](../features/gateway-replicas.md).
+* Secrets in environment variables (see the warning above).
+* The healthcheck is a TCP check (`nc -z 127.0.0.1 8080`): an https check inside the container would need the CA in the image or verification off, and this file never turns verification off.
+* Not yet run on two separate machines with a public certificate: [testing/two-host-tls-test-plan.md](../testing/two-host-tls-test-plan.md). The same files pass the one-host TLS test ([commands/peer-node-tls-test.md](../commands/peer-node-tls-test.md)).
+
+## Troubleshooting
+
+* **Gateway exits: `cannot load TLS certificate/key pair`**: wrong paths, or the key is not readable by UID 10001 (see the `chown` above).
+* **Gateway exits: `public non-loopback HTTP is disabled`**: `GATEWAY_TLS_CERT`/`KEY` are missing; this file always sets them, so check that you did not override them.
+* **Nodes: `cannot reach .../v1/node/identity over verified https`**: firewall, wrong port, or the certificate does not name the host they use.
+* **Node attached but no work**: approval is on; approve its peer id.
+* **`curl: (60)` on the admin API from the host**: connect by the certificate's name with `--resolve`, as above, not by `127.0.0.1`.

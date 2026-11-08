@@ -1,0 +1,98 @@
+# deploy/gateway/compose.yml -- production "public gateway": the gateway that peer nodes on other
+# machines attach to. Counterpart of deploy/peer-node/compose.yml.
+#
+# Purpose: run the Go gateway alone, with TLS on both of its listeners: the API (8080, for the
+# web app, API clients or a reverse proxy) and the node port (8090, for remote peer nodes).
+# No node, Ollama or web app runs here; nodes bring their own compute.
+#
+#   cd deploy/gateway
+#   cp .env.example .env               # then set the three secrets (python ../generate_env.py helps)
+#   mkdir -p tls && cp /path/fullchain.pem tls/gateway.crt && cp /path/privkey.pem tls/gateway.key
+#   sudo chown 10001:10001 tls/gateway.key && chmod 600 tls/gateway.key   # the gateway's UID
+#   docker compose up -d --build
+#   docker compose exec gateway cat /pub/gateway_public_key_hex          # give this to node owners
+#
+# Trust boundaries: remote nodes and API clients (untrusted network, so TLS is required and the
+# gateway refuses to start without it); the operator's .env and tls/ (trusted configuration).
+# Security controls:
+#   - TLS on both listeners (GATEWAY_TLS_CERT/KEY cover the node port too). There is no
+#     GATEWAY_ALLOW_INSECURE_HTTP here, so the gateway refuses a plaintext non-loopback listener
+#     (CWE-319, NIST SC-8). Go's TLS server default minimum is TLS 1.2 (NIST SP 800-52r2).
+#   - Nodes need the enrollment token on hello and must prove their identity key; new nodes get no
+#     work until the operator approves them (GATEWAY_NODE_REQUIRE_APPROVAL=true by default here,
+#     CWE-306, CWE-345, NIST IA-3, AC-3).
+#   - Every job is Ed25519-signed with a key created owner-only in the gateway_data volume; only the
+#     public key is written to gateway_pub (NIST SP 800-57).
+#   - The API port is bound to loopback by default (put a reverse proxy or the web app in front, or
+#     set GATEWAY_API_BIND); only the node port is published to the network (CIS Docker 5.13).
+#   - Least privilege: non-root UID 10001, all capabilities dropped, no privilege escalation,
+#     read-only root filesystem with tmpfs /tmp (CIS Docker 5.3, 5.12, 5.25).
+#   - SECURITY-WARNING: the gateway reads its secrets from environment variables only, so
+#     `docker inspect` shows them to anyone who may use Docker on this host (CWE-526). Restrict
+#     Docker access. TODO(security): *_FILE variants in the gateway so these become Compose secrets.
+# Every setting: docs/configuration/gateway-compose.md.
+name: p2p-gateway
+
+services:
+  gateway:
+    image: ${P2P_GATEWAY_IMAGE:-p2p-ai/gateway:go}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.gateway.go
+    environment:
+      GATEWAY_LISTEN: 0.0.0.0:8080
+      GATEWAY_NODE_LISTEN: 0.0.0.0:8090
+      # The id signed into every job; node owners put the same value in their P2P_GATEWAY_ID.
+      GATEWAY_ID: ${GATEWAY_ID:?Set GATEWAY_ID in .env}
+      # SECURITY: required secrets, no defaults (CWE-798); the gateway rejects values under 16 chars.
+      GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?Set GATEWAY_ADMIN_KEY in .env}
+      GATEWAY_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?Set GATEWAY_ENROLL_TOKEN in .env}
+      GATEWAY_SIGNING_KEY: ${GATEWAY_SIGNING_KEY:?Set GATEWAY_SIGNING_KEY in .env}
+      # SECURITY: TLS for both listeners. The files come from ./tls (read-only mount).
+      GATEWAY_TLS_CERT: /tls/gateway.crt
+      GATEWAY_TLS_KEY: /tls/gateway.key
+      # SECURITY: command-signing seed, created 0600 on first start; the gateway refuses a file
+      # others can read. Back the volume up: a new key means every node needs the new public key.
+      GATEWAY_NODE_KEY_FILE: /data/gateway-node.key
+      GATEWAY_NODE_PUBKEY_FILE: /pub/gateway_public_key_hex
+      # SECURITY: nodes belong to other people, so approval is on by default (docs/features/node-approval.md).
+      GATEWAY_NODE_REQUIRE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-true}
+      GATEWAY_NODE_APPROVALS_FILE: /data/node-approvals.json
+      # Optional allow-list of node peer ids (40 hex, comma-separated). Empty = any node with the token.
+      GATEWAY_NODE_ALLOWED_PEERS: ${GATEWAY_NODE_ALLOWED_PEERS:-}
+      # Only attached nodes serve requests; the gateway never calls an Ollama itself.
+      GATEWAY_P2P_ONLY: "true"
+      # SECURITY: no HTTP-registered node may sit on a private address (SSRF guard, CWE-918).
+      GATEWAY_ALLOW_PRIVATE_NODES: "false"
+      GATEWAY_MAX_BODY_BYTES: "16777216"
+      GATEWAY_STATE_FILE: /data/gateway-state.json
+      # Optional Prometheus /metrics behind its own token (>= 16 chars, not the admin key).
+      GATEWAY_METRICS_TOKEN: ${GATEWAY_METRICS_TOKEN:-}
+    ports:
+      # API: loopback unless the operator opens it (a reverse proxy usually sits in front).
+      - "${GATEWAY_API_BIND:-127.0.0.1}:${GATEWAY_API_PORT:-8080}:8080"
+      # Node port: the address peer nodes use, https://<host>:<GATEWAY_NODE_PORT>.
+      # Firewall it to the networks your nodes come from where you can.
+      - "${GATEWAY_NODE_BIND:-0.0.0.0}:${GATEWAY_NODE_PORT:-8090}:8090"
+    volumes:
+      - gateway_data:/data
+      - gateway_pub:/pub
+      # Certificate and key. GATEWAY_TLS_DIR moves the folder (the TLS attach test uses a temp dir).
+      - ${GATEWAY_TLS_DIR:-./tls}:/tls:ro
+    healthcheck:
+      # TCP check only: an https check would need the CA inside the image or turning verification
+      # off, and this healthcheck never turns verification off.
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped
+
+volumes:
+  gateway_data:
+  gateway_pub:

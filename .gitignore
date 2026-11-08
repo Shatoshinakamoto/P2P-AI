@@ -35,4 +35,8 @@ dist/
 
 # Peer-node deployment files supplied by the gateway operator (token is a secret).
 deploy/peer-node/secrets/
+# Compose secret files for the root stack (optional postgres profile).
+/.secrets/
 deploy/peer-node/gateway/
+# Public gateway TLS certificate and private key (deploy/gateway/compose.yml).
+deploy/gateway/tls/
