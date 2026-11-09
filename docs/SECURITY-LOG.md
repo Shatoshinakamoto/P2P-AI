@@ -1,3 +1,12 @@
+## 2026-11-09 — Go gateway: Office upload check no longer fooled by namespaced or repeated XML attributes
+- **Type:** patch
+- **CVE / CWE / advisory:** none assigned. CWE-436 (interpretation conflict), CWE-829, CWE-434.
+- **Severity:** not scored. A crafted `.docx` could carry a relationship with an external OLE or template link that the check read as a hyperlink; opening it in Office would fetch the link. Found by writing the fuzz reference; not seen exploited. Found before any release.
+- **Affected:** `P2P-AI-Gateways/Go/internal/uploads/documents.go` (`attrValue`, `parseContentTypes`, `checkRelationships`), since slice H2.
+- **What changed:** only unqualified attributes are read; a repeated or namespaced twin of `Type`, `TargetMode`, `Extension`, `PartName` or `ContentType` refuses the file; conflicting content types for one key refuse the file.
+- **Why it is secure now:** the file is refused whenever two parsers could read an attribute differently (fail closed, CWE-436).
+- **Verification:** `TestDocumentsParserDifferentials` fails on the old code and passes now; fuzz seeds fail on the old code; 40 s coverage-guided runs of both targets found nothing else. Outside review of the parsers stays open.
+
 ## 2026-11-09 — Toolkit and gateway: two Windows file handling bugs from the #97 Windows test run
 - **Type:** patch
 - **CVE / CWE / advisory:** none assigned. CWE-178 (improper handling of case sensitivity) and CWE-176 (improper handling of Unicode encoding) in the toolkit; CWE-459 (incomplete cleanup) in the gateway.

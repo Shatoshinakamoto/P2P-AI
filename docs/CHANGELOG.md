@@ -1,3 +1,15 @@
+## 2026-11-09 - Office upload check: two parser differentials closed, coverage-guided fuzz tests
+
+### Fixed
+- Go gateway uploads (`internal/uploads/documents.go`): a `.rels` part could hide an external OLE link from the check with a namespaced twin of an attribute (`x:Type="…/hyperlink" Type="…/oleObject"`): Go read the first `Type`, Office reads the unqualified one. `attrValue` now reads only unqualified attributes, and a repeated `Type`, `TargetMode`, `Extension`, `PartName` or `ContentType` refuses the file (`the document has ambiguous XML attributes`).
+- Same file: two different content types for one extension or part (the second hid the first from the active-content check) refuse the file (`the document has conflicting content types`). Identical repeats are fine.
+
+### Added
+- `internal/uploads/documents_fuzz_test.go`: `FuzzCheckDocument` (whole archives) and `FuzzCheckDocumentParts` (fuzzed XML parts in a valid archive). Invariants: no hang, refusal only as `ErrType` with a fixed reason, and an accepted file has no external non-hyperlink relationship and no active content type when read again. The seed with the namespaced twin fails on the old code. Documented in [features/fuzz-testing.md](features/fuzz-testing.md). `TestDocumentsParserDifferentials` covers the cases.
+
+### Verification
+- `go test ./internal/uploads ./internal/gateway` pass. 40 s of coverage-guided fuzzing per target (about 250k and 500k inputs): no failure.
+
 ## 2026-11-09 - Agent runs keep the files they write as artifacts (slice E3)
 
 ### Added

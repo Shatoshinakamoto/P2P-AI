@@ -26,7 +26,7 @@ type ent struct {
 
 // mkZip builds an archive with archive/zip (which does not refuse odd names or flags, so the
 // hostile cases can be written).
-func mkZip(t *testing.T, ents ...ent) []byte {
+func mkZip(t testing.TB, ents ...ent) []byte {
 	t.Helper()
 	var b bytes.Buffer
 	w := zip.NewWriter(&b)
@@ -273,5 +273,39 @@ func TestDocumentsNeedTheWholeFileCheck(t *testing.T) {
 		if _, ok := knownTypes[e]; !ok {
 			t.Fatalf("%s not in the table", e)
 		}
+	}
+}
+
+// TestDocumentsParserDifferentials covers XML that Go and Office could read differently: a
+// prefixed twin of Type or TargetMode, a repeated attribute, and a second content type for a
+// part. Each used to hide an external OLE link or an active content type from the checks.
+func TestDocumentsParserDifferentials(t *testing.T) {
+	ns := ` xmlns:x="urn:x"`
+	rl := func(attrs string) ent {
+		return ent{name: "word/_rels/document.xml.rels", data: `<Relationships` + ns + `><Relationship Id="r1" Target="https://example.invalid/o" ` + attrs + `/></Relationships>`}
+	}
+	ole := relDoc + "oleObject"
+	hyper := relDoc + "hyperlink"
+	amb := "ambiguous XML attributes"
+	wantRefused(t, "prefixed hyperlink Type before the real Type", "a.docx", mkZip(t, append(docx()[:3], rl(`x:Type="`+hyper+`" Type="`+ole+`" TargetMode="External"`))...), amb)
+	wantRefused(t, "prefixed Internal before the real TargetMode", "a.docx", mkZip(t, append(docx()[:3], rl(`Type="`+ole+`" x:TargetMode="Internal" TargetMode="External"`))...), amb)
+	wantRefused(t, "repeated Type", "a.docx", mkZip(t, append(docx()[:3], rl(`Type="`+hyper+`" Type="`+ole+`" TargetMode="External"`))...), amb)
+	// A prefixed TargetMode alone is not the real attribute: the link is internal to Office.
+	if _, err := checkDoc(t, "a.docx", mkZip(t, append(docx()[:3], rl(`Type="`+ole+`" x:TargetMode="External"`))...)); err != nil {
+		t.Fatalf("prefixed TargetMode alone: %v", err)
+	}
+	override := func(typ string) string {
+		return `<Override PartName="/word/document.xml" ContentType="` + typ + `"/>`
+	}
+	dupCT := func(first, second string) ent {
+		e := contentTypes("word/document.xml", docxMain, "")
+		e.data = strings.Replace(e.data, `<Override PartName="/word/document.xml" ContentType="`+docxMain+`"/>`, first+second, 1)
+		return e
+	}
+	macro := "application/vnd.ms-word.document.macroEnabled.main+xml"
+	wantRefused(t, "macro type hidden by a later override", "a.docx", mkZip(t, append([]ent{dupCT(override(macro), override(docxMain))}, docx()[1:]...)...), "conflicting content types")
+	wantRefused(t, "main type first, macro type hidden", "a.docx", mkZip(t, append([]ent{dupCT(override(docxMain), override(macro))}, docx()[1:]...)...), "conflicting content types")
+	if _, err := checkDoc(t, "a.docx", mkZip(t, append([]ent{dupCT(override(docxMain), override(docxMain))}, docx()[1:]...)...)); err != nil {
+		t.Fatalf("identical duplicate override: %v", err)
 	}
 }

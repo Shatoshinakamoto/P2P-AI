@@ -337,14 +337,37 @@ func xmlTokens(data []byte, fn func(xml.StartElement) error) error {
 	}
 }
 
-// attrValue returns the value of the attribute with this local name, or "".
+// attrValue returns the value of the unqualified attribute with this name, or "". An attribute
+// in a namespace (x:Type) is a different attribute to Office, so it never stands for this one.
+//
+// SECURITY: a prefixed twin placed before the real attribute must not be read instead of it,
+// or an external OLE link could pass as a hyperlink (parser differential, CWE-436).
 func attrValue(e xml.StartElement, local string) string {
 	for _, a := range e.Attr {
-		if a.Name.Local == local {
+		if a.Name.Space == "" && a.Name.Local == local {
 			return a.Value
 		}
 	}
 	return ""
+}
+
+// ambiguousAttrs reports an element that carries one of these attribute names more than once,
+// in any namespace. Office reads one of them and Go may read another, so the part is refused.
+//
+// SECURITY: fail closed on attributes that two parsers could read differently (CWE-436).
+func ambiguousAttrs(e xml.StartElement, locals ...string) bool {
+	for _, l := range locals {
+		n := 0
+		for _, a := range e.Attr {
+			if a.Name.Local == l {
+				n++
+			}
+		}
+		if n > 1 {
+			return true
+		}
+	}
+	return false
 }
 
 // parseContentTypes reads [Content_Types].xml: extension defaults and part overrides (part
@@ -352,12 +375,25 @@ func attrValue(e xml.StartElement, local string) string {
 func parseContentTypes(data []byte) (defaults, overrides map[string]string, err error) {
 	defaults, overrides = map[string]string{}, map[string]string{}
 	err = xmlTokens(data, func(e xml.StartElement) error {
+		var m map[string]string
+		var key string
 		switch e.Name.Local {
 		case "Default":
-			defaults[strings.ToLower(attrValue(e, "Extension"))] = attrValue(e, "ContentType")
+			m, key = defaults, strings.ToLower(attrValue(e, "Extension"))
 		case "Override":
-			overrides[strings.ToLower(attrValue(e, "PartName"))] = attrValue(e, "ContentType")
+			m, key = overrides, strings.ToLower(attrValue(e, "PartName"))
+		default:
+			return nil
 		}
+		if ambiguousAttrs(e, "Extension", "PartName", "ContentType") {
+			return docErr("the document has ambiguous XML attributes")
+		}
+		// SECURITY: OPC allows one type per extension or part. A second, different declaration
+		// would hide the first from the checks below, which read the map (CWE-436).
+		if old, dup := m[key]; dup && old != attrValue(e, "ContentType") {
+			return docErr("the document has conflicting content types")
+		}
+		m[key] = attrValue(e, "ContentType")
 		return nil
 	})
 	return defaults, overrides, err
@@ -369,7 +405,13 @@ func parseContentTypes(data []byte) (defaults, overrides map[string]string, err 
 // SECURITY: opening the file fetches nothing from anywhere (CWE-829, CWE-918).
 func checkRelationships(data []byte) error {
 	return xmlTokens(data, func(e xml.StartElement) error {
-		if e.Name.Local != "Relationship" || !strings.EqualFold(attrValue(e, "TargetMode"), "External") {
+		if e.Name.Local != "Relationship" {
+			return nil
+		}
+		if ambiguousAttrs(e, "Type", "TargetMode") {
+			return docErr("the document has ambiguous XML attributes")
+		}
+		if !strings.EqualFold(attrValue(e, "TargetMode"), "External") {
 			return nil
 		}
 		if !strings.HasSuffix(attrValue(e, "Type"), "/hyperlink") {
