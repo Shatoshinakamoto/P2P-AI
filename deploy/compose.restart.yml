@@ -1,0 +1,63 @@
+# deploy/compose.restart.yml -- TEST-ONLY overlay on deploy/compose.yml for the restart and key-rotation
+# test (scripts/p2p.py docker-restart, docs/commands/p2p-docker-restart.md, docs/configuration/compose-restart.md).
+#
+#   gateway        keeps its API keys in GATEWAY_STATE_FILE on its own volume, so a user key survives a
+#                  restart, as in docker-compose.yml and deploy/gateway
+#   smoke-restart  deploy/smoke_restart.py, run once per phase; keeps the user key between phases on a
+#                  per-run volume
+#   keytool        deletes one key file between phases: the gateway's node-signing key or the node's
+#                  identity key, so the next start creates a new one
+#
+# Usage (from the repo root; the runner does all of this, with a fresh project and env file per run):
+#   docker compose -p <project> -f deploy/compose.yml -f deploy/compose.restart.yml --env-file <env> up --build --wait -d
+#   docker compose -p <project> -f deploy/compose.yml -f deploy/compose.restart.yml --env-file <env> \
+#     --profile test-restart run --rm --no-deps -e SMOKE_PHASE=before smoke-restart
+#
+# Security: every service keeps compose.yml's hardening (extends copies cap_drop ALL, no-new-privileges,
+# read-only root, tmpfs /tmp, the private p2p network and the resource limits). No host port is published
+# (the gateway's is reset), so the test cannot reach or collide with a stack already on the host. No secret
+# is defined here; the admin key, enrollment token and signing key come from the env file the runner
+# writes per run. The keytool runs as the images' unprivileged user 10001, can only remove one file named
+# on its command line, and sees only the two key volumes.
+
+services:
+  gateway:
+    # SECURITY: no host port; the smoke runs inside the compose network (CIS Docker 5.13).
+    ports: !reset []
+    environment:
+      # API key records (SHA-256 digests, never the keys) and usage, written owner-only and atomically by
+      # the gateway on its own volume; the admin root key is never stored (Go gateway KeyStore.Save).
+      GATEWAY_STATE_FILE: /data/gateway-state.json
+
+  smoke-restart:
+    # The test-tools image (p2p-ai/node:dev) with the smoke's hardening, limits and gateway settings.
+    extends: { file: compose.yml, service: smoke }
+    # !override: only the restart profile, so `--profile test` never starts this service.
+    profiles: !override [test-restart]
+    depends_on: !override
+      gateway: { condition: service_healthy }
+    command: ["python", "smoke_restart.py"]
+    environment:
+      SMOKE_NODE_PORT_URL: http://gateway:8090
+      # SECURITY: the user key lives only in this 0600 file on the per-run volume below, and is revoked
+      # in the last phase; `down --volumes` removes the volume with the project.
+      SMOKE_STATE_FILE: /data/smoke-restart.json
+    volumes: [restart_state:/data]
+
+  keytool:
+    extends: { file: compose.yml, service: smoke }
+    profiles: !override [test-restart]
+    depends_on: !reset {}
+    # SECURITY: no environment at all; the smoke's admin key is not copied into this container (CWE-526).
+    environment: !reset {}
+    # `rm --` without -f: a key file that does not exist fails the step, so a rotation is never assumed
+    # to have happened. The runner passes one fixed path per step (/gw/gateway-node.key or
+    # /node/node-<language>.key, the language from an allow-list); `--` stops option parsing.
+    entrypoint: ["rm", "--"]
+    command: []
+    # The gateway's and the node's key volumes, nothing else. Both are owned by user 10001 (the images'
+    # user), so the default unprivileged user can remove a file there.
+    volumes: [gateway_data:/gw, node_data:/node]
+
+volumes:
+  restart_state: {}
