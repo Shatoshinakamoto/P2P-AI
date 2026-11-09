@@ -158,19 +158,13 @@ func validFederationConfig(c *Config) error {
 	default:
 		return errors.New("GATEWAY_FEDERATION must be off or on")
 	}
-	if err := validHubURL(c.FederationURL); err != nil {
-		return err
-	}
-	if len(c.FederationHubKeys) < 1 || len(c.FederationHubKeys) > 2 {
-		return errors.New("GATEWAY_FEDERATION_HUB_KEYS must list one or two hub public keys (two only during a rotation)")
-	}
-	for _, k := range c.FederationHubKeys {
-		if b, err := hex.DecodeString(k); err != nil || len(b) != ed25519.PublicKeySize {
-			return errors.New("GATEWAY_FEDERATION_HUB_KEYS entries must be 64 hex characters")
+	if c.PublicOffer {
+		// The hub and its key come from verified discovery adverts, so no fixed hub setting may be present.
+		if err := validPublicOffer(c); err != nil {
+			return err
 		}
-	}
-	if len(c.FederationHubKeys) == 2 && c.FederationHubKeys[0] == c.FederationHubKeys[1] {
-		return errors.New("GATEWAY_FEDERATION_HUB_KEYS lists the same key twice")
+	} else if err := validFixedHub(c); err != nil {
+		return err
 	}
 	switch {
 	case c.FederationOpen && c.FederationTokenFile != "":
@@ -409,7 +403,12 @@ type fedMember struct {
 	verifier *fedVerifier
 	key      *APIKey // the internal federation key; it has no secret and never authenticates
 	minNode  Trust   // GATEWAY_FEDERATION_MIN_NODE_TRUST
-	leftFile string  // <GATEWAY_FEDERATION_KEY_FILE>.left: present = the operator left
+	// hubMu guards base, verifier and hubGWID, which a discovery-driven member (GATEWAY_PUBLIC_OFFER) rebinds
+	// from the loop goroutine while the admin API reads them.
+	hubMu    sync.RWMutex
+	offer    *offerSource // nil when the hub is fixed by configuration
+	hubGWID  string       // discovery id of the bound hub (offer mode)
+	leftFile string       // <GATEWAY_FEDERATION_KEY_FILE>.left: present = the operator left
 	now      func() time.Time
 	ctx      context.Context
 	stop     context.CancelFunc
@@ -459,9 +458,11 @@ func newFedMember(g *Gateway) (*fedMember, error) {
 	if g.plans != nil && strings.EqualFold(hex.EncodeToString(pub), g.plans.publicHex()) {
 		return nil, errors.New("the federation key must differ from the plan key")
 	}
-	v, err := newFedVerifier(c.FederationHubKeys, int(c.MaxBodyBytes))
-	if err != nil {
-		return nil, err
+	var v *fedVerifier
+	if !c.PublicOffer { // offer mode binds hub and key later, from a verified advert
+		if v, err = newFedVerifier(c.FederationHubKeys, int(c.MaxBodyBytes)); err != nil {
+			return nil, err
+		}
 	}
 	hc, err := fedHTTPClient(c)
 	if err != nil {
@@ -479,6 +480,9 @@ func newFedMember(g *Gateway) (*fedMember, error) {
 		leftFile: c.FederationKeyFile + ".left", now: time.Now, ctx: ctx, stop: stop,
 		reports: make(chan struct{}, fedReportSlots), state: "starting",
 		running: map[string]*fedJob{}, perUser: map[string]int{}}
+	if c.PublicOffer {
+		m.offer = newOfferSource(g)
+	}
 	if st, err := os.Lstat(m.leftFile); err == nil {
 		m.state, m.leftAt = "left", st.ModTime()
 		log.Printf("federation: this gateway left the federation (%s exists); remove that file and restart to join again", m.leftFile)
@@ -572,7 +576,7 @@ func (m *fedMember) call(ctx context.Context, path, bearer string, body any, lim
 	}
 	ctx, cancel := context.WithTimeout(ctx, fedCallTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "POST", m.base+path, bytes.NewReader(b))
+	req, err := http.NewRequestWithContext(ctx, "POST", m.hubBase()+path, bytes.NewReader(b))
 	if err != nil {
 		return 0, nil, errFed("bad_hub_url")
 	}
@@ -705,7 +709,7 @@ func (m *fedMember) heartbeat(ctx context.Context) error {
 // only the two allow-listed command types run (NIST AC-6, CWE-269); the payload may hold exactly
 // command_id, type and the body of that type.
 func (m *fedMember) handle(raw []byte, hubID string) {
-	cmd, code := m.verifier.verify(raw, hubID, m.now().Unix())
+	cmd, code := m.hubVerifier().verify(raw, hubID, m.now().Unix())
 	if code != "" {
 		m.mu.Lock()
 		m.counts.Rejected++
@@ -1113,7 +1117,9 @@ func (m *fedMember) loop() {
 			return
 		}
 		var err error
-		if tok == "" {
+		if m.offer != nil && m.hubBase() == "" {
+			err = m.bindHub(m.ctx) // choose a hub from discovery before anything is sent
+		} else if tok == "" {
 			err = m.connect(m.ctx)
 		} else {
 			err = m.heartbeat(m.ctx)
@@ -1121,6 +1127,7 @@ func (m *fedMember) loop() {
 		wait := fedHeartbeatEvery
 		switch {
 		case err == nil:
+			m.noteSuccess()
 			backoff = time.Second
 			if tok == "" {
 				wait = 0 // send the first heartbeat right after joining
@@ -1136,6 +1143,7 @@ func (m *fedMember) loop() {
 				m.state = "disconnected"
 			}
 			m.mu.Unlock()
+			m.noteFailure(code) // offer mode: after repeated failures, forget the hub and pick again
 			if changed {
 				m.audit("link_error", "", "", Map{"code": code}) // once per change, not per retry
 			}
@@ -1212,7 +1220,7 @@ func (m *fedMember) status() Map {
 	p, c, req, err := m.g.Keys.UsedChecked(fedKeyID)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	out := Map{"enabled": true, "state": m.state, "hub_url": m.base, "hub_id": m.hubID, "member_id": m.memberID,
+	out := Map{"enabled": true, "state": m.state, "hub_url": m.hubBase(), "hub_id": m.hubID, "member_id": m.memberID,
 		"member_public_key_hex": hex.EncodeToString(m.pub), "in_flight": len(m.running), "counts": m.counts,
 		"limits": Map{"max_concurrent": m.g.Cfg.FederationMaxConcurrent, "monthly_tokens": *m.key.MonthlyCap,
 			"min_node_trust": m.minNode.String(), "models": m.key.Models}}
@@ -1256,4 +1264,23 @@ func (m *fedMember) audit(event, cid, reqID string, fields Map) {
 	if m.g.log != nil {
 		m.g.log.Info("federation", attrs...)
 	}
+}
+
+// validFixedHub checks the operator-chosen hub address and pinned hub keys.
+func validFixedHub(c *Config) error {
+	if err := validHubURL(c.FederationURL); err != nil {
+		return err
+	}
+	if len(c.FederationHubKeys) < 1 || len(c.FederationHubKeys) > 2 {
+		return errors.New("GATEWAY_FEDERATION_HUB_KEYS must list one or two hub public keys (two only during a rotation)")
+	}
+	for _, k := range c.FederationHubKeys {
+		if b, err := hex.DecodeString(k); err != nil || len(b) != ed25519.PublicKeySize {
+			return errors.New("GATEWAY_FEDERATION_HUB_KEYS entries must be 64 hex characters")
+		}
+	}
+	if len(c.FederationHubKeys) == 2 && c.FederationHubKeys[0] == c.FederationHubKeys[1] {
+		return errors.New("GATEWAY_FEDERATION_HUB_KEYS lists the same key twice")
+	}
+	return nil
 }

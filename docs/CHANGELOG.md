@@ -1,3 +1,8 @@
+## 2026-11-09 - Gateway picks the open hub from discovery (phase 3d)
+
+### Added
+- `GATEWAY_PUBLIC_OFFER`, `_DIRECTORIES`, `_DENYLIST`, `_PROBES`, `_TOP`: the offering member finds an open hub from verified adverts, measures latency itself, joins one of the fastest at random and picks again after repeated failures. See [features/public-offer-auto.md](features/public-offer-auto.md).
+
 ## 2026-11-09 - Discovery suggest mode in the C++ node
 
 ### Added

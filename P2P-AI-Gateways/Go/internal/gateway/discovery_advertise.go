@@ -82,6 +82,18 @@ func canonWrite(b *strings.Builder, v any, depth int) error {
 		b.WriteString(strconv.FormatInt(x, 10))
 	case string:
 		canonString(b, x)
+	case []any:
+		// Parsed adverts hold arrays as []any (public_offer.go verifies received adverts).
+		b.WriteByte('[')
+		for i, e := range x {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			if err := canonWrite(b, e, depth+1); err != nil {
+				return err
+			}
+		}
+		b.WriteByte(']')
 	case []string:
 		b.WriteByte('[')
 		for i, s := range x {

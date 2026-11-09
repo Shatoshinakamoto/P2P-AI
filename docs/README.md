@@ -132,6 +132,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/discovery-advertise.md](features/discovery-advertise.md) | Phase 1c: the Go gateway publishes a signed advertisement to discovery directories and answers a signed latency probe (off by default); settings, routes, security |
 | [features/open-enrollment.md](features/open-enrollment.md) | Phase 3a: nodes may attach without the enrollment token, at public trust only and capped (off by default). |
 | [features/public-consume.md](features/public-consume.md) | Phase 3b: the federation hub accepts members without a token at public trust only, capped (off by default). |
+| [features/public-offer-auto.md](features/public-offer-auto.md) | Phase 3d: `GATEWAY_PUBLIC_OFFER` finds the open hub by itself from discovery (verified adverts, own latency probe, random among the fastest). |
 | [features/public-offer.md](features/public-offer.md) | Phase 3c-2: a gateway joins an open hub without a token; only nodes that opted in serve public work. |
 | [features/node-discovery.md](features/node-discovery.md) | Phase 1d (Go node): `discovery: suggest` and `p2pnode --discover`, and `serve_public_network` (default off) refusing public-network commands |
 | [features/federation-design.md](features/federation-design.md) | Design: federation v1 (gateway of gateways): opt-in members, outbound link, two-command allow-list, effective trust, slices and open questions (platform roadmap phase 7) |

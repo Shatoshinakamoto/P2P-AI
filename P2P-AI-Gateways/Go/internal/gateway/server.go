@@ -267,7 +267,7 @@ func New(cfg Config) *Gateway {
 			}
 		} else {
 			g.fed = fm
-			log.Printf("federation member on (hub %s, member_id=%s)", fm.base, fm.memberID)
+			log.Printf("federation member on (hub %s, member_id=%s)", fm.hubBase(), fm.memberID)
 		}
 	}
 	if cfg.FederationHub == "on" {
