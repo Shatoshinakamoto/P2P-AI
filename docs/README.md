@@ -64,6 +64,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-windows-hardening.md](features/node-windows-hardening.md) | Nodes on Windows: real CPU utilisation (NODE-SPEC 8.1) and the C++ owner-only identity key ACL |
 | [features/node-key-file.md](features/node-key-file.md) | Nodes: owner-only identity key file in all five languages (NODE-SPEC 2.1: 0600 or protected DACL at creation, no links, unsafe files tightened or refused) |
 | [features/node-command-envelopes.md](features/node-command-envelopes.md) | Nodes: signed command envelopes parsed the same way in all five languages (NODE-SPEC 3.1: strict fields, overflow-free TTL check, replay cache on the decoded nonce; 42 shared vectors) |
+| [features/node-model-disk-quota.md](features/node-model-disk-quota.md) | Nodes: `max_model_disk_gb`, the disk quota for `allow_pull` model downloads (NODE-SPEC 4.1) in all five languages |
 | [features/node-resource-admission.md](features/node-resource-admission.md) | Nodes: resource admission (RAM use limit, memory fit check on load, no load on a busy machine; NODE-SPEC 4 and 8.2) in all five languages |
 | [features/node-lifecycle.md](features/node-lifecycle.md) | Nodes: graceful shutdown, cancellation, bounded retries and jittered reconnect (NODE-SPEC 11) in all five languages |
 | [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md) | Nodes: `ollama_url` SSRF policy (URL grammar, address classes, `ollama_allow_remote`) in all five languages |

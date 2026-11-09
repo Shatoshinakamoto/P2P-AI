@@ -91,6 +91,10 @@ func NewNode(cfg Config) (*Node, error) {
 	}
 	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, platform: platform, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
+	if cfg.AllowPull && QuotaBytes(cfg.MaxModelDiskGB) == 0 {
+		// NODE-SPEC section 4.1: without a quota every pull is refused; say so once instead of failing silently.
+		fmt.Fprintln(os.Stderr, "warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set")
+	}
 	if cfg.MCPHost.Enabled {
 		// SECURITY: fail closed; an enabled but broken tool host stops the node from
 		// starting instead of running with tools silently missing.
@@ -459,11 +463,12 @@ func (n *Node) load(cid string, model map[string]any, tags []Tag) {
 			n.result(cid, false, "invalid_argument", "model not installed", nil)
 			return
 		}
-		if n.Ol.Pull(name) != nil {
-			n.result(cid, false, "internal", "pull failed", nil)
+		verdict, nt := n.pull(name, tags)
+		if verdict != "" {
+			code, msg := PullResult(verdict)
+			n.result(cid, false, code, msg, nil)
 			return
 		}
-		nt, _ := n.Ol.Tags()
 		for _, t := range nt {
 			if t.Name == name && t.Digest == digest {
 				local = name
@@ -479,6 +484,42 @@ func (n *Node) load(cid string, model map[string]any, tags []Tag) {
 		return
 	}
 	n.result(cid, true, "", "", map[string]any{"capabilities": n.Capabilities()})
+}
+
+// pull downloads name within the model disk quota (NODE-SPEC section 4.1). The caller holds modelMu.
+//
+// tags is /api/tags before the pull. It returns the verdict ("" = the pull finished inside the quota) and /api/tags
+// after the pull. Security: refuses without a quota, stops reading (which cancels the download) as soon as the
+// announced layer sizes would cross the quota, and deletes a finished model that still leaves the installed models
+// above it (CWE-400, CWE-770).
+func (n *Node) pull(name string, tags []Tag) (string, []Tag) {
+	q := NewPullQuota(QuotaBytes(n.Cfg.MaxModelDiskGB), UsedBytes(tags))
+	if v := q.Start(); v != "" {
+		return v, tags
+	}
+	verdict := ""
+	err := n.Ol.PullStream(name, func(ev map[string]any) bool {
+		verdict = q.Feed(ev)
+		return verdict == "" // false closes the stream, which cancels the download
+	})
+	if verdict != "" {
+		return verdict, tags
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "model pull failed")
+		return PullFailed, tags
+	}
+	after, err := n.Ol.Tags()
+	if err != nil {
+		return PullFailed, tags
+	}
+	verdict = q.Finish(UsedBytes(after))
+	if verdict == QuotaExceeded {
+		if n.Ol.Delete(name) != nil {
+			fmt.Fprintln(os.Stderr, "could not delete a pulled model that exceeds the disk quota")
+		}
+	}
+	return verdict, after
 }
 
 func (n *Node) Reconcile() {

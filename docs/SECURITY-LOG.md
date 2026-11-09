@@ -1,3 +1,12 @@
+## 2026-11-09 — Node disk quota for model pulls
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-770 (uncontrolled resource consumption), CWE-190, CWE-1284, CWE-1287. No CVE.
+- **Severity:** not scored. With `allow_pull`, a signed `load_model` could make a node download models without a disk bound.
+- **Affected:** all five nodes (`pull_quota` modules, `ollama`, `node`, `config`), NODE-SPEC 4.1.
+- **What changed:** `max_model_disk_gb` (default 0 = every pull refused), streamed pull stopped when announced layers would cross the quota, re-check and delete afterwards, strict progress-object typing, 64-layer cap, saturating sums, 30 minute idle limit.
+- **Why it is secure now:** deny by default and bounded resource use, checked before, during and after the download; engineering controls, not a compliance claim.
+- **Accepted risk:** the quota counts shared layers more than once (safe direction); hand-installed models are counted but never deleted.
+- **Verification:** shared vectors in five languages, end-to-end tests with a fake Ollama, mutation testing of the Python reference (all mutants killed after 4 added vectors), partial real-registry run on the PC (details in the changelog).
 ## 2026-11-09 — Toolkit and gateway: two Windows file handling bugs from the #97 Windows test run
 - **Type:** patch
 - **CVE / CWE / advisory:** none assigned. CWE-178 (improper handling of case sensitivity) and CWE-176 (improper handling of Unicode encoding) in the toolkit; CWE-459 (incomplete cleanup) in the gateway.

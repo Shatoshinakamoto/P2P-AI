@@ -10,6 +10,7 @@ import { cpuUtilFromTimes, CpuSampler, memFreeBytes, parseMeminfo, parseVmStat, 
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
 import { preparePrompt, RateLimiter, outputTokenLimit, OptionsError, backendTimings, BACKEND_TIMING_FIELDS } from "../src/executor.js";
 import { parse, ConfigError } from "../src/config.js";
+import { PullQuota, capSize, quotaBytes, usedBytes } from "../src/pull_quota.js";
 import { checkUrl, addressAllowed, PolicyError, policyLookup } from "../src/netpolicy.js";
 import dns from "node:dns";
 
@@ -280,6 +281,33 @@ test("platform_file vectors", async () => {
   });
   assert.equal(readPlatform(""), undefined);
   assert.throws(() => readPlatform(path.join(dir, "missing")), ConfigError);
+});
+
+// ---- NODE-SPEC 4.1: model disk quota (vectors "pull_quota") ----
+test("pull_quota vectors", () => {
+  assert.ok(V.pull_quota.length >= 20);
+  for (const c of V.pull_quota) {
+    const q = new PullQuota(c.quota_bytes, c.used_bytes);
+    let got = q.start(), stop = -1;
+    if (!got) for (let i = 0; i < c.events.length; i++) { got = q.feed(c.events[i]); if (got) { stop = i; break; } }
+    if (!got) { assert.notEqual(c.used_after, null, c.name + " has no used_after"); got = q.finish(c.used_after); }
+    assert.equal(got, c.expect === "ok" ? "" : c.expect, c.name);
+    assert.equal(stop, c.stop_at ?? -1, c.name + " stop_at");
+  }
+});
+
+test("pull_quota sizes and config", () => {
+  assert.equal(quotaBytes(1.5), 1610612736); assert.equal(quotaBytes(0), 0);
+  // SECURITY: a hostile size never counts negative, boolean, string or absurd (CWE-190, CWE-1287).
+  const sizes: [unknown, number][] = [[10, 10], [-5, 0], [true, 0], ["9", 0], [null, 0], [undefined, 0], [2.7, 2], [1e300, 2 ** 51]];
+  for (const [i, want] of sizes) assert.equal(capSize(i), want, String(i));
+  assert.equal(usedBytes(new Array(5000).fill(2 ** 51)), 2 ** 53);
+  assert.equal(usedBytes([10, -3, 2]), 12);
+  const base = { node_name: "t", gateway_url: "http://g", gateway_id: "g", gateway_public_key_hex: "0".repeat(64) };
+  assert.equal(parse(JSON.stringify(base)).max_model_disk_gb, 0);
+  for (const ok of [2.5, 1048576]) assert.equal(parse(JSON.stringify({ ...base, max_model_disk_gb: ok })).max_model_disk_gb, ok);
+  // SECURITY: a typo must not silently lift or break the quota (CWE-1287).
+  for (const bad of [-1, 1048577, "10", true, null, [10], {}]) assert.throws(() => parse(JSON.stringify({ ...base, max_model_disk_gb: bad })), /max_model_disk_gb/);
 });
 
 test("backend timings: only whole numbers in [0, 2^53-1] are forwarded (NODE-SPEC 3.3, CWE-20)", () => {

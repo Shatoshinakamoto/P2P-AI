@@ -22,6 +22,9 @@ Nodes are outbound-only (node-initiated HTTP), so contributors need no open inbo
 - Allowed models come from `allowed_models` (or the default catalog); digests must match Ollama's. `allow_pull` is off by default and a pulled digest must equal the signed one.
 - Optional `auto_load` (off by default, all five nodes): when Ollama has no model loaded, for example after it restarts, the node loads the first allowed model that is already installed, in the background. It never pulls.
 
+## Model disk quota
+`max_model_disk_gb` bounds the disk installed models may use when `allow_pull` downloads one (NODE-SPEC 4.1, all five nodes); 0 refuses every pull.
+
 ## Resource policy
 Modes `PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED` (origin gating), context-token limit, GPU/CPU/RAM/temperature ceilings (`max_ram_util_pct` added 2026-11-08), `max_concurrent_jobs`, token-bucket `rate_limit_per_min`, loopback-only status.
 
