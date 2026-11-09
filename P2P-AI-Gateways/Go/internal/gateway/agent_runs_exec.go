@@ -272,8 +272,16 @@ func (g *Gateway) agentRetry(ctx context.Context, fn func() *apiErr, retry ...st
 
 // agentComplete asks the model once on a node at or above need: the non-streaming path of
 // infer (server.go) without tiers, attachments or the client's response format. It returns
-// the node's answer, the job id and the tokens it charged to the key.
+// the node's answer, the job id and the tokens it charged to the key. A full gateway or key
+// is waited out (agentRetry), as a durable run should.
 func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts Map) (Map, string, int, int, *apiErr) {
+	return g.completeOnce(ctx, key, need, model, msgs, tools, opts, true)
+}
+
+// completeOnce is agentComplete with a choice: wait for a free slot (wait true, agent runs)
+// or answer a full gateway at once (wait false: federated requests, federation_member.go,
+// where the hub should try another member instead of holding the request here).
+func (g *Gateway) completeOnce(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts Map, wait bool) (Map, string, int, int, *apiErr) {
 	// SECURITY: the key's model allow-list (CWE-639) and the gateway's output cap (CWE-770).
 	if !key.MayUse(model) {
 		return nil, "", 0, 0, errModelNotFound()
@@ -284,11 +292,16 @@ func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, need Trust, mo
 	}
 	capOutput(o, g.Cfg.MaxOutputTokens)
 	var release func()
-	if e := g.agentRetry(ctx, func() *apiErr {
+	acquire := func() *apiErr {
 		var e *apiErr
 		release, e = g.acquireSlots(key, false)
 		return e
-	}, "overloaded", "concurrency_limit"); e != nil {
+	}
+	if !wait {
+		if e := acquire(); e != nil {
+			return nil, "", 0, 0, e
+		}
+	} else if e := g.agentRetry(ctx, acquire, "overloaded", "concurrency_limit"); e != nil {
 		return nil, "", 0, 0, e
 	}
 	defer release()

@@ -258,6 +258,21 @@ var configSchema = []configSetting{
 	{"RUN_MAX_REQUEST_BYTES", "limits", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
 	{"RUN_MAX_RESULT_BYTES", "limits", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
 	{"RUN_MAX_CONCURRENT", "limits", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
+	// Federation member (federation_member.go, docs/features/federation-member.md). SECURITY: off by
+	// default; the token and key are files, never values in this form (CWE-526).
+	{"FEDERATION", "federation", "enum", "off", nil, nil, []string{"off", "on"}, "Join a federation hub: it may send this gateway inference requests over an outbound HTTPS link."},
+	{"FEDERATION_URL", "federation", "string", "", nil, nil, nil, "The hub's member address, https:// only."},
+	{"FEDERATION_HUB_KEYS", "federation", "list", "", nil, nil, nil, "The hub's command public key (64 hex); two, comma-separated, only during a key rotation."},
+	{"FEDERATION_TOKEN_FILE", "federation", "string", "", nil, nil, nil, "Owner-only file holding the hub's member enrollment token."},
+	{"FEDERATION_KEY_FILE", "federation", "string", "", nil, nil, nil, "The member's Ed25519 seed file (0600), created on first start. Must differ from NODE_KEY_FILE and PLAN_KEY_FILE."},
+	{"FEDERATION_CA_FILE", "federation", "string", "", nil, nil, nil, "PEM CA bundle for a hub with a private CA. Empty = system roots."},
+	{"FEDERATION_TLS_PIN_SHA256", "federation", "string", "", nil, nil, nil, "SHA-256 of the hub's leaf certificate (64 hex). Empty = no pin."},
+	{"FEDERATION_CLIENT_CERT", "federation", "string", "", nil, nil, nil, "Client certificate for mutual TLS with the hub (set with FEDERATION_CLIENT_KEY)."},
+	{"FEDERATION_CLIENT_KEY", "federation", "string", "", nil, nil, nil, "Client private key for mutual TLS with the hub (owner-only file)."},
+	{"FEDERATION_MAX_CONCURRENT", "federation", "integer", "2", fp(1), fp(256), nil, "Federated requests in flight; at most MAX_CONCURRENT_PER_KEY."},
+	{"FEDERATION_MONTHLY_TOKENS", "federation", "integer", "1000000", fp(1), fp(1e15), nil, "Monthly token cap of the internal federation key."},
+	{"FEDERATION_MIN_NODE_TRUST", "federation", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level that serves federated requests."},
+	{"FEDERATION_MODELS", "federation", "list", "", nil, nil, nil, "Models offered to the federation, comma-separated. Empty = every model."},
 }
 
 // configPreset is a named set of values the wizard applies on top of the defaults.

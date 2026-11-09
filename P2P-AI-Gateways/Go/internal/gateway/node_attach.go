@@ -102,8 +102,16 @@ func authBytes(cn, sn []byte, gatewayID string) []byte {
 // envelopeBytes is the byte string a command signature covers (NODE-SPEC section 3.2):
 // tag || u16 len(gid) || gid || i64 issued || i64 expires || u16 len(nonce) || nonce || payload.
 func envelopeBytes(gid string, issued, expires int64, nonce, payload []byte) []byte {
+	return taggedEnvelopeBytes(cmdTag, gid, issued, expires, nonce, payload)
+}
+
+// taggedEnvelopeBytes is envelopeBytes with the domain tag as a parameter. Federation commands
+// (federation_member.go) use the same layout with their own tag, so a signature made for a node
+// can never verify as a hub command or the other way round (NIST SP 800-57 key and domain
+// separation).
+func taggedEnvelopeBytes(tag []byte, gid string, issued, expires int64, nonce, payload []byte) []byte {
 	var b bytes.Buffer
-	b.Write(cmdTag)
+	b.Write(tag)
 	_ = binary.Write(&b, binary.BigEndian, uint16(len(gid)))
 	b.WriteString(gid)
 	_ = binary.Write(&b, binary.BigEndian, issued)

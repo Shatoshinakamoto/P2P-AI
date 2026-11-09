@@ -113,7 +113,9 @@ type Gateway struct {
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
 	plans *planSigner
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
-	agents  *agentStore
+	agents *agentStore
+	// fed is the federation member client (GATEWAY_FEDERATION=on, federation_member.go); nil when off.
+	fed     *fedMember
 	stop    chan struct{}
 	handler http.Handler
 }
@@ -238,6 +240,19 @@ func New(cfg Config) *Gateway {
 			log.Printf("plan signing on (gateway_id=%s plan_public_key_hex=%s)", cfg.GatewayID, ps.publicHex())
 		}
 	}
+	if cfg.Federation == "on" {
+		// After the node and plan keys: the federation key must differ from both (key separation).
+		// SECURITY: a missing or unsafe token or key file stops start-up (fail closed, CWE-636).
+		fm, err := newFedMember(g)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("federation (GATEWAY_FEDERATION_*): %w", err)
+			}
+		} else {
+			g.fed = fm
+			log.Printf("federation member on (hub %s, member_id=%s)", fm.base, fm.memberID)
+		}
+	}
 	if cfg.RedisURL != "" {
 		s, err := NewSharedState(cfg.RedisURL, cfg.RedisPrefix)
 		if err == nil {
@@ -347,6 +362,9 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	if g.shared != nil {
 		go g.syncLoop()
 	}
+	if g.fed != nil {
+		g.fed.start() // outbound link to the hub (federation_member.go); no listener is opened
+	}
 	if g.Cfg.TLSCert != "" {
 		g.srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 		return g.srv.ServeTLS(ln, g.Cfg.TLSCert, g.Cfg.TLSKey)
@@ -364,6 +382,12 @@ func (g *Gateway) Close() {
 		// Active runs fail with gateway_stopping; their token use is recorded before the save.
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		g.agents.close(ctx)
+		cancel()
+	}
+	if g.fed != nil {
+		// Federated requests stop with the link; their token use is recorded before the save.
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		g.fed.close(ctx)
 		cancel()
 	}
 	g.Keys.Save()
@@ -999,6 +1023,30 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return newErr(404, "plan signing is off", "not_found")
 		}
 		return ok(w, g.plans.keyView())
+	case m == "GET" && p == "/v1/admin/federation":
+		// Federation link state, last capacity record and the federation key's usage.
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if g.fed == nil {
+			return newErr(404, "federation is off", "not_found")
+		}
+		return ok(w, g.fed.status())
+	case m == "POST" && p == "/v1/admin/federation/leave":
+		// SECURITY: admin only (adminGuard and auth); effective at once and kept across restarts
+		// (NIST AC-2(3)).
+		k, e := g.auth(ip, r, true)
+		if e != nil {
+			return e
+		}
+		if g.fed == nil {
+			return newErr(404, "federation is off", "not_found")
+		}
+		out, e := g.fed.leave(k.ID)
+		if e != nil {
+			return e
+		}
+		return ok(w, out)
 	case m == "GET" && p == "/v1/admin/usage":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
