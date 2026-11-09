@@ -109,6 +109,8 @@ services:
       # and shares the host with its own image builds, so it allows full load.
       # Real nodes keep the fail-closed 95% default.
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
+      # Same reasoning for host RAM use: this dev stack shares the host with its builds. Real nodes keep 95.
+      P2P_NODE_MAX_RAM_UTIL_PCT: ${P2P_NODE_MAX_RAM_UTIL_PCT:-100}
       # RAM the node advertises for models. Models run in (mock) Ollama, not in this container, so
       # the node must not report its own 512 MiB limit below: the gateway would then size every
       # model as too big (a 1b model needs 1.6 GB, a CPU node offers 80% of its RAM) and answer

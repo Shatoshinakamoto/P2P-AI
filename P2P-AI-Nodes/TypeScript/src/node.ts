@@ -1,11 +1,14 @@
 // Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
+// Lifecycle (NODE-SPEC section 11): jittered reconnect backoff, bounded retries for terminal events and command
+// results, and a bounded graceful shutdown that ends every running job with `unavailable` so the gateway can fail over.
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import { HARD_MAX_MODELS, VERSION, readEnrollToken, readPlatform, type Config } from "./config.js";
 import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
 import { Executor } from "./executor.js";
+import { SHUTDOWN_GRACE_S, TERMINAL_EVENTS, jittered, nextBackoff, sendWithRetry } from "./lifecycle.js";
 import { Http, HttpError } from "./http.js";
-import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, queryGpus, selectModels, type Hardware } from "./models.js";
+import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, memFreeBytes, queryGpus, ramStatus, selectModels, type Hardware } from "./models.js";
 import { OllamaClient, type OllamaLike } from "./ollama.js";
 import { authorize, type Policy } from "./policy.js";
 
@@ -15,6 +18,8 @@ const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "U
 export class Node {
   ident: Identity; ollama: OllamaLike; gw: Http; verifier: EnvelopeVerifier; hw: Hardware; executor: Executor;
   token = ""; registered = false; stopped = false; backoff = 1; private modelLock: Promise<void> = Promise.resolve();
+  /** False after a shutdown that had to abandon jobs still waiting for Ollama. */
+  drained = true;
   private httpd?: http.Server; private sleepTimer?: NodeJS.Timeout; private wake?: () => void;
   /** Gateway enrollment token, sent only on hello (never logged). */
   private enroll: string;
@@ -26,7 +31,7 @@ export class Node {
     this.ident = Identity.loadOrCreate(cfg.identity_key_file);
     this.enroll = readEnrollToken(cfg.enroll_token_file);
     this.platform = readPlatform(cfg.platform_file ?? "");
-    this.ollama = ollama ?? new OllamaClient(cfg.ollama_url);
+    this.ollama = ollama ?? new OllamaClient(cfg.ollama_url, cfg.ollama_allow_remote);
     this.gw = new Http(cfg.gateway_url, cfg.tls);
     this.verifier = new EnvelopeVerifier(cfg.gateway_id, Buffer.from(cfg.gateway_public_key_hex, "hex"));
     this.hw = detect(cfg.hardware);
@@ -54,7 +59,14 @@ export class Node {
     catch (e) { if (e instanceof HttpError && e.status === 401) this.registered = false; throw e; }
   }
 
-  async postEvent(jobId: string, event: any) { try { await this.authed("/v1/node/events", { job_id: jobId, event }); } catch { /* best effort */ } }
+  /** POST an authenticated request; with retry, follow the NODE-SPEC 11 retry rule (bounded, never during shutdown). */
+  private send(path: string, body: any, retry: boolean) {
+    if (!retry) return this.authed(path, body);
+    return sendWithRetry(() => this.authed(path, body), (e) => (e instanceof HttpError ? e.status : 0), () => this.stopped);
+  }
+
+  // Terminal events are retried: a lost "completed" would leave the user waiting for the job timeout.
+  async postEvent(jobId: string, event: any) { try { await this.send("/v1/node/events", { job_id: jobId, event }, TERMINAL_EVENTS.has(event?.type)); } catch { /* best effort */ } }
 
   private async loaded() { try { return await this.ollama.ps(); } catch { return []; } }
   private loadedWire(l: { digest: string; name: string; vram_bytes: number }[]) { return l.map((m) => ({ digest: m.digest, name: m.name, vram_bytes: m.vram_bytes })); }
@@ -73,7 +85,7 @@ export class Node {
     return caps;
   }
 
-  private liveGpu() { const g = this.hw.gpus.length ? queryGpus() : []; return { util: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), temp: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), free: g.reduce((a, x) => a + (x.vram_free_gb ?? 0), 0) }; }
+  private liveGpu() { const g = this.hw.gpus.length ? queryGpus() : []; return { gpus: g, util: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), temp: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), free: g.reduce((a, x) => a + (x.vram_free_gb ?? 0), 0) }; }
 
   async workerStatus() {
     const g = this.liveGpu();
@@ -81,20 +93,21 @@ export class Node {
       loaded: this.loadedWire(await this.loaded()), active_jobs: this.executor.activeJobs() };
   }
 
-  private async policy(extra: string[] = []): Promise<[Policy, { name: string; digest: string }[]]> {
+  private async policy(extra: string[] = []): Promise<[Policy, { name: string; digest: string; size: number }[]]> {
     const names = new Set(this.cfg.allowed_models.length ? this.cfg.allowed_models : DEFAULT_CATALOG.map((m) => m.name));
     let tags: { name: string; digest: string; size: number }[] = [];
     try { tags = await this.ollama.tags(); } catch { /* none */ }
     const digests = new Set(tags.filter((t) => names.has(t.name)).map((t) => t.digest)); extra.forEach((d) => digests.add(d));
     const c = this.cfg;
     return [{ enabled: true, mode: c.mode, trusted_gateways: [c.gateway_id], allowed_digests: [...digests], max_loaded_models: c.max_loaded_models,
-      max_context_tokens: c.max_context_tokens, max_gpu_util_pct: c.max_gpu_util_pct, max_cpu_util_pct: c.max_cpu_util_pct, max_temp_c: c.max_temp_c }, tags];
+      max_context_tokens: c.max_context_tokens, max_gpu_util_pct: c.max_gpu_util_pct, max_cpu_util_pct: c.max_cpu_util_pct, max_temp_c: c.max_temp_c,
+      max_ram_util_pct: c.max_ram_util_pct }, tags];
   }
 
   async result(commandId: string, ok: boolean, code?: string, msg = "", extra: any = {}) {
     const body: any = { command_id: commandId, ok, ...extra };
     if (!ok) body.error = { code, message: msg };
-    try { await this.authed("/v1/node/command_result", body); } catch { /* best effort */ }
+    try { await this.send("/v1/node/command_result", body, true); } catch { /* best effort */ }
   }
 
   async handleEnvelope(env: any) {
@@ -123,11 +136,16 @@ export class Node {
     const loaded = await this.loaded();
     const g = this.liveGpu();
     const ctx = Number(body.options?.context_tokens ?? 0);
+    // SECURITY: resource readings and the model size are the node's own, never the gateway's (NODE-SPEC section 4).
+    const [ramPct, ramAvail] = ramStatus(this.hw.ram_gb * GB);
+    const size = type === "load_model" ? Number(tags.find((t) => t.digest === digest)?.size ?? 0) : 0;
     const verdict = authorize(pol, { gateway_id: this.cfg.gateway_id, op, model_digest: typeof digest === "string" ? digest : "",
-      context_tokens: Number.isFinite(ctx) ? ctx : 0, origin: body.origin ?? "public" },
-      { loaded: loaded.map((m) => m.digest), gpu_util_pct: g.util, cpu_util_pct: cpuUtilPct(), temp_c: g.temp });
+      context_tokens: Number.isFinite(ctx) ? ctx : 0, origin: body.origin ?? "public",
+      model_size_bytes: Number.isSafeInteger(size) && size > 0 ? size : 0 },
+      { loaded: loaded.map((m) => m.digest), gpu_util_pct: g.util, cpu_util_pct: cpuUtilPct(), temp_c: g.temp,
+        ram_util_pct: ramPct, mem_free_bytes: memFreeBytes(ramAvail, this.hw.ram_gb * GB, g.gpus) });
     if (verdict !== "ok") {
-      const code = ["too_many_models", "overloaded"].includes(verdict) ? "resource_exhausted" : ["bad_digest", "unknown_op", "context_too_large"].includes(verdict) ? "invalid_argument" : "permission_denied";
+      const code = ["too_many_models", "overloaded", "insufficient_memory"].includes(verdict) ? "resource_exhausted" : ["bad_digest", "unknown_op", "context_too_large"].includes(verdict) ? "invalid_argument" : "permission_denied";
       if (type === "run_inference") { this.executor.counters.jobs_rejected++; await this.postEvent(String(body.job_id ?? ""), { type: "error", error: { code, message: verdict } }); }
       return this.result(cid, false, code, verdict);
     }
@@ -139,7 +157,8 @@ export class Node {
       else if (type === "run_inference") {
         const jobId = String(body.job_id ?? ""); const m = loaded.find((x) => x.digest === digest);
         if (!jobId || !m) return this.result(cid, false, "invalid_argument", "bad job");
-        const err = this.executor.admit(jobId);
+        // NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
+        const err = this.stopped ? "unavailable" : this.executor.admit(jobId);
         if (err) { await this.postEvent(jobId, { type: "error", error: { code: err, message: "busy" } }); return this.result(cid, false, err, "busy"); }
         await this.postEvent(jobId, { type: "queued" });
         void this.executor.run(jobId, m.name, body);
@@ -218,13 +237,27 @@ export class Node {
     if (this.cfg.status_listen) this.startStatus();
     while (!this.stopped) {
       try { await this.cycle(); this.backoff = 1; if (once) return 0; }
-      catch { if (once) return 1; await this.sleep(this.backoff); this.backoff = Math.min(60, this.backoff * 2); continue; }
+      catch {
+        if (once) return 1;
+        // NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
+        await this.sleep(jittered(this.backoff)); this.backoff = nextBackoff(this.backoff); continue;
+      }
       await this.sleep(this.cfg.heartbeat_interval_s);
     }
+    this.drained = await this.drain();
     return 0;
   }
 
+  /** Ask the node to stop: no further heartbeat, the status server closes; run() then drains the jobs. */
   shutdown() { this.stopped = true; clearTimeout(this.sleepTimer); this.wake?.(); this.httpd?.close(); }
+
+  /** NODE-SPEC 11 shutdown steps 2-3: stop every job with unavailable, wait at most SHUTDOWN_GRACE_S. True when idle. */
+  private async drain(): Promise<boolean> {
+    this.executor.shutdown();
+    const idle = await this.executor.waitIdle(SHUTDOWN_GRACE_S);
+    if (!idle) console.error(`shutdown: ${this.executor.activeJobs()} job(s) still waiting for Ollama, abandoning them`);
+    return idle;
+  }
 
   async status() {
     return { peer_id: this.ident.peerId, mode: this.cfg.mode, registered: this.registered, version: VERSION, hardware: this.hw,

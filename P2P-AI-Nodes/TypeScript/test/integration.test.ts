@@ -8,6 +8,7 @@ import { parse } from "../src/config.js";
 import { Node } from "../src/node.js";
 import { compressB64, decompressB64, sha256Hex } from "../src/compression.js";
 import { OllamaClient } from "../src/ollama.js";
+import { ramStatus } from "../src/models.js";
 import { MockGateway, MockOllama, waitFor, generateKeyPairSync } from "./mocks.js";
 
 const D1 = "1".repeat(64), D2 = "2".repeat(64), D3 = "3".repeat(64);
@@ -21,7 +22,7 @@ async function env(fn: (gw: MockGateway, ol: MockOllama, n: Node) => Promise<voi
   const cfg = parse(JSON.stringify({ node_name: "t", gateway_url: gw.url, gateway_id: "gw-1", gateway_public_key_hex: gw.pub.toString("hex"),
     identity_key_file: path.join(dir, "k"), ollama_url: ol.url, status_listen: "", hardware: { cpu_cores: 4, ram_gb: 16, gpus: [] }, compress_min_bytes: 16,
     // real loadavg-based CPU sampling on a busy CI runner must not trip the overload policy (limit is exclusive; sample caps at 100)
-    max_cpu_util_pct: 100 }));
+    max_cpu_util_pct: 100, max_ram_util_pct: 100 }));
   const n = new Node(cfg);
   try { await fn(gw, ol, n); } finally { n.shutdown(); await gw.close(); await ol.close(); }
 }
@@ -108,7 +109,7 @@ test("inference streaming with compressed prompt and files", () => env(async (gw
   await n.cycle(); ol.loaded.add("llama3.2:1b");
   const prompt = "hello world ".repeat(10);
   gw.send(cmd("r1", "run_inference", { job_id: "j1", model_digest: D1, prompt_gzip_b64: compressB64(Buffer.from(prompt)),
-    options: { max_tokens: 5, temperature: 0.1, context_tokens: 512 },
+    options: { max_tokens: 64, temperature: 0.1, context_tokens: 512 },
     files: [{ name: "f.txt", gzip_b64: compressB64(Buffer.from("FILEBODY")), sha256: sha256Hex("FILEBODY") }] }));
   await n.cycle();
   assert.ok(await waitFor(() => (gw.events.j1 ?? []).some((e) => e.type === "completed")));
@@ -118,7 +119,54 @@ test("inference streaming with compressed prompt and files", () => env(async (gw
   assert.equal(decompressB64(done.result_gzip_b64, 1 << 20).toString(), text);
   assert.equal(done.result_sha256, sha256Hex(text));
   const sent = ol.requests.find((r) => r[0] === "/api/generate" && r[1].prompt)![1];
-  assert.deepEqual(sent.options, { num_predict: 5, temperature: 0.1, num_ctx: 512 });
+  assert.deepEqual(sent.options, { num_predict: 64, temperature: 0.1, num_ctx: 512 });
+}));
+
+test("output-token cap: num_predict always sent, stream cut at the cap", () => env(async (gw, ol, n) => {
+  await n.cycle(); ol.loaded.add("llama3.2:1b");
+  const words = Array.from({ length: 40 }, (_, i) => `w${i}`).join(" ");
+  gw.send(cmd("c1", "run_inference", { job_id: "jcap", model_digest: D1, prompt: words, options: { max_tokens: 3 } }));
+  gw.send(cmd("c2", "run_inference", { job_id: "jdef", model_digest: D1, prompt: "a b" }));
+  await n.cycle();
+  const end = (j: string) => { const e = gw.events[j] ?? []; return e.length > 0 && ["completed", "error"].includes(e[e.length - 1].type); };
+  assert.ok(await waitFor(() => ["jcap", "jdef"].every(end)));
+  // Second round: max_concurrent_jobs is 2, so a third job sent at once could be refused as resource_exhausted.
+  gw.send(cmd("c3", "run_inference", { job_id: "jbad", model_digest: D1, prompt: "a b", options: { max_tokens: -1 } }));
+  await n.cycle();
+  assert.ok(await waitFor(() => end("jbad")));
+  const cap = gw.events.jcap; const done = cap[cap.length - 1];
+  assert.equal(done.type, "completed"); assert.equal(done.tokens, 3);
+  assert.equal(cap.map((e) => e.token ?? "").join(""), "echo:w0 w1 w2 "); // the mock prefixes "echo:"
+  const gen = ol.requests.filter((r) => r[0] === "/api/generate" && r[1].prompt);
+  assert.equal(gen.find((r) => r[1].prompt === words)![1].options.num_predict, 3);
+  assert.equal(gen.find((r) => r[1].prompt === "a b")![1].options.num_predict, 4096);
+  assert.equal(gen.filter((r) => r[1].prompt === "a b").length, 1); // the -1 job never reached Ollama
+  const bad = gw.events.jbad; assert.equal(bad[bad.length - 1].error.code, "invalid_argument");
+}));
+
+test("resource admission refuses gateway overcommit (NODE-SPEC 4)", (t) => env(async (gw, ol, n) => {
+  if (ramStatus(16 * 2 ** 30)[1] < 0) { t.skip("no RAM reading on this host"); return; }
+  await n.cycle();
+  ol.sizes["qwen2.5:7b"] = 2 ** 52; // 4 PiB: larger than any test machine's free memory
+  gw.send(cmd("big", "load_model", { model: { name: "qwen2.5:7b", digest: D3 } }));
+  gw.send(cmd("fits", "load_model", { model: { name: "llama3.2:1b", digest: D1 } }));
+  await n.cycle();
+  assert.ok(await waitFor(() => "big" in gw.results && "fits" in gw.results));
+  assert.deepEqual(gw.results.big.error, { code: "resource_exhausted", message: "insufficient_memory" });
+  assert.ok(gw.results.fits.ok);
+  assert.deepEqual([...ol.loaded], ["llama3.2:1b"]); // the big model never reached Ollama
+  // RAM use above the limit: no new load and no job. 1 % is below any real reading.
+  n.cfg.max_ram_util_pct = 1;
+  gw.send(cmd("hot", "load_model", { model: { name: "llama3.2:3b", digest: D2 } }));
+  gw.send(cmd("job", "run_inference", { job_id: "jram", model_digest: D1, prompt: "a b" }));
+  gw.send(cmd("again", "load_model", { model: { name: "llama3.2:1b", digest: D1 } })); // already loaded: a no-op, allowed
+  await n.cycle();
+  assert.ok(await waitFor(() => ["hot", "job", "again"].every((k) => k in gw.results)));
+  assert.deepEqual(gw.results.hot.error, { code: "resource_exhausted", message: "overloaded" });
+  assert.deepEqual(gw.results.job.error, { code: "resource_exhausted", message: "overloaded" });
+  const ev = gw.events.jram; assert.equal(ev[ev.length - 1].error.code, "resource_exhausted");
+  assert.ok(gw.results.again.ok);
+  assert.deepEqual([...ol.loaded], ["llama3.2:1b"]);
 }));
 
 test("tool calls and chat messages", () => env(async (gw, ol, n) => {
@@ -170,6 +218,77 @@ test("run once exit codes", () => env(async (gw, ol, n) => {
   const n2 = new Node(n.cfg); assert.equal(await n2.run(true), 1); n2.shutdown();
   // gw.close() called again in finally; make it harmless
   gw.server.close = ((cb?: any) => { cb?.(); return gw.server; }) as any;
+}));
+
+// ---- NODE-SPEC 11: cancellation, shutdown, retry, reconnect ----
+const many = Array(200).fill("w").join(" ");
+
+test("cancel_job ends a running job with cancelled", () => env(async (gw, ol, n) => {
+  ol.loaded.add("llama3.2:1b"); ol.chunkDelay = 0.05;
+  await n.cycle();
+  gw.send(cmd("r", "run_inference", { job_id: "jc", model_digest: D1, prompt: many })); await n.cycle();
+  assert.ok(await waitFor(() => (gw.events.jc ?? []).some((e) => e.type === "token")));
+  gw.send(cmd("c", "cancel_job", { job_id: "jc" })); await n.cycle();
+  assert.ok(await waitFor(() => gw.events.jc.at(-1).type === "error"));
+  assert.deepEqual(gw.events.jc.at(-1).error, { code: "cancelled", message: "job cancelled" });
+}));
+
+test("shutdown ends running jobs with unavailable, stops heartbeats, closes the status server", () => env(async (gw, ol, n) => {
+  ol.loaded.add("llama3.2:1b"); ol.chunkDelay = 0.05;
+  const probe = (await import("node:net")).createServer(); await new Promise<void>((r) => probe.listen(0, "127.0.0.1", r));
+  const port = (probe.address() as any).port; await new Promise((r) => probe.close(r));
+  n.cfg.status_listen = `127.0.0.1:${port}`; n.cfg.heartbeat_interval_s = 0.05;
+  gw.send(cmd("r", "run_inference", { job_id: "js", model_digest: D1, prompt: many }));
+  const done = n.run();
+  assert.ok(await waitFor(() => (gw.events.js ?? []).some((e) => e.type === "token")));
+  const t0 = Date.now(); n.shutdown();
+  assert.equal(await done, 0);
+  assert.ok(Date.now() - t0 < 3000, "stopped at the next chunk, not after the grace period");
+  assert.equal(n.drained, true);
+  assert.deepEqual(gw.events.js.at(-1), { type: "error", error: { code: "unavailable", message: "node shutting down" } });
+  const beats = gw.heartbeats.length; await new Promise((r) => setTimeout(r, 200)); assert.equal(gw.heartbeats.length, beats);
+  const res = await fetch(`http://127.0.0.1:${port}/healthz`).then(() => "open", () => "closed"); assert.equal(res, "closed");
+  gw.send(cmd("late", "run_inference", { job_id: "jl", model_digest: D1, prompt: "x" }));
+  await n.handleEnvelope(gw.queue.pop());
+  assert.equal(gw.results.late.error.code, "unavailable"); assert.equal(gw.events.jl.at(-1).error.code, "unavailable");
+}));
+
+test("shutdown abandons a job still waiting for Ollama after the grace period", () => env(async (gw, ol, n) => {
+  ol.loaded.add("llama3.2:1b"); ol.hang = 3; n.cfg.heartbeat_interval_s = 0.05;
+  const ex: any = n.executor; const orig = ex.waitIdle.bind(ex); ex.waitIdle = () => orig(0.3); // shorter grace for the test
+  gw.send(cmd("r", "run_inference", { job_id: "jh", model_digest: D1, prompt: "x" }));
+  const done = n.run();
+  assert.ok(await waitFor(() => (gw.events.jh ?? []).some((e) => e.type === "scheduled")));
+  const t0 = Date.now(); n.shutdown();
+  assert.equal(await done, 0); assert.ok(Date.now() - t0 < 2000);
+  assert.equal(n.drained, false); assert.equal(n.executor.activeJobs(), 1);
+}));
+
+test("terminal events and command results are retried (bounded; 4xx final)", () => env(async (gw, ol, n) => {
+  const lc = await import("../src/lifecycle.js"); const sleep = lc.timing.sleep; lc.timing.sleep = async () => {};
+  try {
+    ol.loaded.add("llama3.2:1b"); await n.cycle();
+    gw.failTerminal = 1; gw.failResults = 1;
+    gw.send(cmd("r1", "run_inference", { job_id: "j1", model_digest: D1, prompt: "a b" })); await n.cycle();
+    assert.ok(await waitFor(() => (gw.events.j1 ?? []).some((e) => e.type === "completed")));
+    assert.equal(gw.terminalAttempts.j1, 2); assert.equal(gw.resultAttempts.r1, 2);
+    gw.failTerminal = 5; gw.failStatus = 503;
+    gw.send(cmd("r2", "run_inference", { job_id: "j2", model_digest: D1, prompt: "a b" })); await n.cycle();
+    assert.ok(await waitFor(() => gw.terminalAttempts.j2 === 3)); await new Promise((r) => setTimeout(r, 200));
+    assert.equal(gw.terminalAttempts.j2, 3); assert.ok(!gw.events.j2.some((e) => e.type === "completed"));
+    gw.failTerminal = 1; gw.failStatus = 404;
+    gw.send(cmd("r3", "run_inference", { job_id: "j3", model_digest: D1, prompt: "a b" })); await n.cycle();
+    assert.ok(await waitFor(() => gw.terminalAttempts.j3 === 1)); await new Promise((r) => setTimeout(r, 200));
+    assert.equal(gw.terminalAttempts.j3, 1);
+  } finally { lc.timing.sleep = sleep; gw.failTerminal = 0; }
+}));
+
+test("reconnect backoff is jittered and doubles", () => env(async (gw, ol, n) => {
+  await gw.close(); gw.server.close = ((cb?: any) => { cb?.(); return gw.server; }) as any;
+  const waits: number[] = []; const rnd = Math.random; Math.random = () => 0.5;
+  (n as any).sleep = async (s: number) => { waits.push(s); if (waits.length >= 4) n.shutdown(); };
+  try { assert.equal(await n.run(), 0); } finally { Math.random = rnd; }
+  assert.deepEqual(waits, [0.75, 1.5, 3, 6]);
 }));
 
 test("real ollama (opt-in)", { skip: !process.env.P2P_REAL_OLLAMA }, async () => {

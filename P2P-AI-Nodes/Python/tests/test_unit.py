@@ -1,6 +1,7 @@
 """Unit tests driven by the shared cross-language vectors (spec/vectors.json)."""
 import base64
 import json
+import os
 import pathlib
 import sys
 
@@ -31,6 +32,24 @@ def _env():
     e = V["envelope"]
     return e, {"payload_b64": e["payload_b64"], "signature_hex": e["signature_hex"], "gateway_id": e["gateway_id"],
                "issued_at_unix": e["issued_at_unix"], "expires_at_unix": e["expires_at_unix"], "nonce_hex": e["nonce_hex"]}
+
+
+@pytest.mark.parametrize("c", V["envelope_cases"]["cases"], ids=lambda c: c["name"])
+def test_envelope_cases(c):
+    """NODE-SPEC 3.1 parsing, shared with the other four nodes: each malformed field has its own error code, and the
+    replay cache keys on the decoded nonce, so re-cased hex can't replay an envelope (CWE-294)."""
+    ec = V["envelope_cases"]
+    v = crypto.EnvelopeVerifier(ec["gateway_id"], bytes.fromhex(ec["gateway_public_key_hex"]))
+    if "first" in c:
+        assert v.verify({**ec["base"], **c["first"]}, now=ec["now"])["type"] == "health_check"
+    env = {**ec["base"], **c["set"]}
+    for k in c["remove"]:
+        env.pop(k)
+    try:
+        got = "ok" if v.verify(env, now=ec["now"])["type"] == "health_check" else "wrong command"
+    except crypto.EnvelopeError as e:
+        got = e.code
+    assert got == c["expect"]
 
 
 def test_envelope_vector_and_failures():
@@ -155,3 +174,200 @@ def test_detect_override_infers_backend_from_vendor():
     hw = hardware.detect({"gpus": [{"vendor": "amd", "model": "RX 7900", "vram_gb": 24}], "ram_gb": 32, "cpu_cores": 8})
     assert hw["gpus"][0]["backend"] == "rocm"
 
+
+
+# --- ollama_url policy (NODE-SPEC 10.1, SSRF defence CWE-918) ---
+from p2pnode import netpolicy  # noqa: E402
+
+
+@pytest.mark.parametrize("c", V["ollama_url"]["urls"], ids=lambda c: c["url"] or "<empty>")
+def test_ollama_url_vectors(c):
+    if c["expect"] == "ok":
+        netpolicy.check_url(c["url"], c["allow_remote"])
+    else:
+        with pytest.raises(netpolicy.PolicyError):
+            netpolicy.check_url(c["url"], c["allow_remote"])
+
+
+@pytest.mark.parametrize("c", V["ollama_url"]["addresses"], ids=lambda c: f'{c["ip"]}-{c["scheme"]}-{c["allow_remote"]}')
+def test_ollama_address_vectors(c):
+    assert netpolicy.address_allowed(c["ip"], c["scheme"], c["allow_remote"]) == (c["expect"] == "allow")
+
+
+def _cfg(**kw):
+    base = {"node_name": "n", "gateway_url": "http://127.0.0.1:1", "gateway_id": "g", "gateway_public_key_hex": "0" * 64}
+    base.update(kw)
+    return json.dumps(base)
+
+
+def test_config_rejects_metadata_ollama_url():
+    with pytest.raises(config.ConfigError):
+        config.parse(_cfg(ollama_url="http://169.254.169.254"))
+    with pytest.raises(config.ConfigError):
+        config.parse(_cfg(ollama_url="https://8.8.8.8", ollama_allow_remote="yes"))
+    assert config.parse(_cfg(ollama_url="https://8.8.8.8", ollama_allow_remote=True))["ollama_allow_remote"] is True
+
+
+def test_connect_checked_refuses_resolved_metadata(monkeypatch):
+    # A name that passes the text check but resolves to a blocked address (DNS rebinding) must not be connected to.
+    import socket
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("169.254.169.254", 80))])
+    with pytest.raises(netpolicy.PolicyError):
+        netpolicy.connect_checked("rebind.example", 80, "http", False, 1)
+
+
+# --- Windows CPU utilisation math (NODE-SPEC 8.1) ---
+@pytest.mark.parametrize("c", V["cpu_util_windows"], ids=lambda c: c["name"])
+def test_cpu_util_windows_vectors(c):
+    t = lambda x: (x["idle"], x["kernel"], x["user"])  # noqa: E731
+    assert abs(hardware.cpu_util_from_times(t(c["prev"]), t(c["cur"])) - c["expect"]) < 1e-9
+
+
+# --- RAM readings for resource admission (NODE-SPEC 8.2) ---
+@pytest.mark.parametrize("c", V["meminfo"]["linux"], ids=lambda c: c["name"])
+def test_meminfo_linux_vectors(c):
+    assert hardware.parse_meminfo(c["text"]) == (c["expect"]["total_bytes"], c["expect"]["available_bytes"])
+
+
+@pytest.mark.parametrize("c", V["meminfo"]["vm_stat"], ids=lambda c: c["name"])
+def test_meminfo_vm_stat_vectors(c):
+    assert hardware.parse_vm_stat(c["text"]) == c["expect_available_bytes"]
+
+
+@pytest.mark.parametrize("c", V["meminfo"]["reading"], ids=lambda c: c["name"])
+def test_meminfo_reading_vectors(c):
+    pct, avail = hardware.ram_reading(c["total_bytes"], c["available_bytes"])
+    assert abs(pct - c["expect"]["ram_util_pct"]) < 1e-9 and avail == c["expect"]["available_bytes"]
+
+
+def test_ram_status_live_and_mem_free():
+    pct, avail = hardware.ram_status(16 * 2**30)
+    assert (avail == -1 and pct == 0.0) or (avail > 0 and 0.0 <= pct <= 100.0)
+    gpus = [{"backend": "cuda", "vram_free_gb": 2.0}, {"backend": "rocm", "vram_free_gb": 1.0},
+            {"backend": "metal", "vram_free_gb": 8.0}, {"backend": "directml", "vram_free_gb": 4.0}]
+    assert hardware.mem_free_bytes(1000, 0, gpus) == 1000 + 3 * 2**30  # static VRAM values are not counted
+    assert hardware.mem_free_bytes(1000, 600, []) == 600  # capped at the reported RAM (memory-limited Ollama)
+    assert hardware.mem_free_bytes(-1, 600, gpus) == -1
+
+
+def test_config_max_ram_util_pct():
+    assert config.parse(_cfg())["max_ram_util_pct"] == 95
+    assert config.parse(_cfg(max_ram_util_pct=100))["max_ram_util_pct"] == 100
+    assert config.parse(_cfg(max_ram_util_pct=1.5))["max_ram_util_pct"] == 1.5
+    for bad in (0, 0.5, 101, -1, "90", True, None, [90]):
+        with pytest.raises(config.ConfigError):
+            config.parse(_cfg(max_ram_util_pct=bad))
+
+
+def test_cpu_sampler_keeps_last_and_throttles():
+    seq = iter([(0, 0, 0), (50, 80, 20), (40, 90, 20), (90, 190, 20)])
+    s = hardware.CpuSampler(lambda: next(seq))
+    assert s.pct(0.0) == 0.0
+    assert s.pct(0.1) == 0.0  # too soon: no read
+    assert s.pct(2.0) == 50.0
+    assert s.pct(4.0) == 50.0  # backwards counter keeps last
+    assert s.pct(6.0) == 50.0
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows GetSystemTimes path")
+def test_windows_cpu_util_live():
+    import threading
+    import time
+    hardware.cpu_util_pct()
+    stop = time.monotonic() + 1.5
+    def spin():
+        while time.monotonic() < stop:
+            pass
+    ts = [threading.Thread(target=spin) for _ in range(os.cpu_count() or 1)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    got = hardware.cpu_util_pct()
+    assert 0 < got <= 100
+
+
+# --- Output-token cap (NODE-SPEC 7, vectors max_tokens; CWE-770) ---
+from p2pnode.executor import OptionsError, output_token_limit  # noqa: E402
+
+
+@pytest.mark.parametrize("c", V["max_tokens"], ids=lambda c: c["name"])
+def test_max_tokens_vectors(c):
+    if c["expect"] == "invalid_argument":
+        with pytest.raises(OptionsError):
+            output_token_limit(c["options"], c["limit"])
+    else:
+        got = output_token_limit(c["options"], c["limit"])
+        assert got == c["expect"] and type(got) is int
+
+
+def test_max_tokens_absent_options_and_non_object():
+    assert output_token_limit(None, 7) == 7
+    for bad in ([], "x", 3):
+        with pytest.raises(OptionsError):
+            output_token_limit(bad, 7)
+
+
+def test_config_max_output_tokens():
+    assert config.parse(_cfg())["max_output_tokens"] == 4096
+    assert config.parse(_cfg(max_output_tokens=256))["max_output_tokens"] == 256
+    assert config.parse(_cfg(max_output_tokens=256.0))["max_output_tokens"] == 256
+    for bad in (0, -1, 1.5, "4096", True, None, 1048577, [4096]):
+        with pytest.raises(config.ConfigError):
+            config.parse(_cfg(max_output_tokens=bad))
+
+
+# ---- NODE-SPEC 11: lifecycle (vectors "backoff") ----
+from p2pnode import lifecycle  # noqa: E402
+
+
+@pytest.mark.parametrize("c", V["backoff"]["delay"])
+def test_backoff_delay_vectors(c):
+    assert lifecycle.backoff_delay(c["backoff_s"], c["r"]) == pytest.approx(c["delay_s"], abs=1e-9)
+
+
+@pytest.mark.parametrize("c", V["backoff"]["next"])
+def test_next_backoff_vectors(c):
+    assert lifecycle.next_backoff(c["backoff_s"]) == c["next_s"]
+
+
+@pytest.mark.parametrize("c", V["backoff"]["retry"])
+def test_retryable_vectors(c):
+    assert lifecycle.retryable(c["status"]) is c["retry"]
+
+
+def test_lifecycle_constants_match_vectors():
+    b = V["backoff"]
+    assert lifecycle.ATTEMPTS == b["attempts"]
+    assert list(lifecycle.RETRY_DELAYS_S) == b["retry_delays_s"]
+    assert lifecycle.SHUTDOWN_GRACE_S == b["shutdown_grace_s"]
+    for _ in range(200):  # jitter stays within [b/2, b)
+        assert 30.0 <= lifecycle.jittered(60.0) < 60.0
+
+
+def test_send_with_retry(monkeypatch):
+    monkeypatch.setattr(lifecycle.time, "sleep", lambda s: None)
+
+    class E(Exception):
+        def __init__(self, status):
+            super().__init__(status)
+            self.status = status
+
+    def runner(statuses, stopping=lambda: False):
+        calls = []
+
+        def send():
+            calls.append(1)
+            s = statuses[len(calls) - 1] if len(calls) <= len(statuses) else None
+            if s is not None:
+                raise E(s)
+            return "ok"
+        try:
+            return lifecycle.send_with_retry(send, lambda e: e.status, stopping), len(calls)
+        except E as e:
+            return e.status, len(calls)
+
+    assert runner([503]) == ("ok", 2)            # one retry after 5xx
+    assert runner([0, 429]) == ("ok", 3)         # network error, then 429, then success
+    assert runner([503, 503, 503]) == (503, 3)   # at most 3 attempts
+    assert runner([404]) == (404, 1)             # 4xx is final
+    assert runner([401]) == (401, 1)
+    assert runner([503], stopping=lambda: True) == (503, 1)  # never retried during shutdown

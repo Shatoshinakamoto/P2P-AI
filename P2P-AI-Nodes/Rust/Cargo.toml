@@ -22,9 +22,21 @@ base64 = "0.22"
 hex = "0.4"
 rand = "0.8"
 ureq = { version = "2", features = ["json"] }
+# Gateway TLS settings (src/tls.rs). Same rustls version, provider (ring) and features that ureq already uses, so
+# no second TLS stack is pulled in. webpki-roots: Mozilla roots when no tls.ca_file is set (also used by ureq).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "1"
+
+# Identity key file (src/keyfile.rs): O_NONBLOCK, O_NOFOLLOW and geteuid, whose values differ between Unix
+# platforms. Already in the build through ring and getrandom; pinned to the version in Cargo.lock.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"
 
 [dev-dependencies]
 tiny_http = "0.12"
+# Test-only: generates a throwaway CA, server and client certificates at test time (tests/tls.rs), so no key
+# material is committed. ring backend, matching rustls.
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
 
 [profile.release]
 lto = true

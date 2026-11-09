@@ -1,5 +1,131 @@
 # Changelog
 
+## 2026-11-08 - Windows PC run of PR #44; Rust tests made host-independent
+
+### Fixed
+- Rust tests only: the integration tests no longer probe the host GPU (`P2P_NODE_GPU_PROBE=0`, as in the other nodes), the TLS path test uses a drive path on Windows, and the mTLS test server closes a refused handshake gracefully so Windows delivers the alert instead of a reset.
+
+### Verification
+- Owner's Windows 11 PC, head `3ed78e9`: `docker-p2p` passes with all five node images (233/0 each). Native Windows: Python 314 passed / 4 skipped, TypeScript 190 pass / 5 skipped, Go 84 pass with 4 failures that main `2feddea` has too (workspace and MCP host tests). Windows key file tests pass in Go, Rust, Python and TypeScript.
+- Rust at `e400e2a` on the PC, without `P2P_NODE_GPU_PROBE`: integration 26, keyfile 5, tls 10, unit 28 pass.
+
+## 2026-11-08 - Signed envelopes: one parser for all five nodes
+
+### Fixed
+- Replay cache keyed on the decoded nonce in Go, TypeScript, Rust and C++ (a re-cased nonce hex replayed a signed envelope before). Overflow-free TTL check in Go, Rust and C++. Strict envelope fields in every node: Go no longer reads a missing field as `""` or `0`; Python and TypeScript no longer turn strings or booleans into times. See [../../docs/features/node-command-envelopes.md](../../docs/features/node-command-envelopes.md).
+
+### Added
+- NODE-SPEC 3.1 parsing rules and 42 `envelope_cases` vectors.
+
+### Verification
+- Python 428 passed / 5 skipped; TypeScript 189 pass / 4 skipped; Go `-race` ok; Rust unit 26, keyfile 6, tls 10, integration 25, clippy clean on both targets; C++ 53/53 and 59/59.
+
+## 2026-11-08 - Identity key file: owner-only in every node
+
+### Added
+- NODE-SPEC 2.1 in the Go, Rust, Python and TypeScript nodes, matching C++: the key is created owner-only (POSIX `O_CREAT|O_EXCL|O_NOFOLLOW` 0600; Windows `CREATE_NEW` with a protected owner-and-SYSTEM DACL), loaded through one fd or handle that refuses links, directories and FIFOs, tightened with a warning when this account owns an unsafe file and refused otherwise. New modules `p2pnode/keyfile.py`, `internal/node/keyfile*.go`, `src/keyfile.rs`, `src/keyfile.ts`. See [../../docs/features/node-key-file.md](../../docs/features/node-key-file.md).
+
+### Changed
+- Rust: `libc` 0.2.191 is a direct Unix dependency (already in the lockfile).
+
+### Verification
+- Python: 386 passed, 5 skipped.
+- TypeScript: 147 pass, 4 skipped.
+- Go: `-race` ok; Windows vet and test build ok; darwin build ok.
+- Rust: unit 25, keyfile 6, tls 10, integration 25; clippy clean on both targets; `cargo audit` clean.
+- Windows tests: built, run on the PC with PR #44.
+
+## 2026-11-08 - Lifecycle: graceful shutdown, cancellation, retry and reconnect
+
+### Added
+- NODE-SPEC 11 in all five nodes:
+  - jittered reconnect backoff (1 s doubling to 60 s);
+  - at most 3 attempts for terminal events and command results (0.5 s, then 1 s; only after a network error, 429 or 5xx; never during shutdown);
+  - cancellation checked before the Ollama call;
+  - a bounded graceful shutdown that ends running jobs with `unavailable` and exits within 5 s.
+- New `backoff` vectors. See [../../docs/features/node-lifecycle.md](../../docs/features/node-lifecycle.md).
+
+### Verification
+- Python: 379 passed, 2 skipped.
+- TypeScript: 140 pass, 1 skipped.
+- Go: `-race` ok; Windows vet and darwin build ok.
+- Rust: unit 25, integration 25, tls 10; clippy clean on both targets.
+- C++: 52/52 and 58/58.
+
+## 2026-11-08 - Resource admission: refuse gateway overcommit
+
+### Added
+- NODE-SPEC 4 "Resource admission" and 8.2 "RAM use" in all five nodes: `load_model` is refused as `overloaded` on a busy machine and as `insufficient_memory` when the model can't fit in free RAM plus live free VRAM; `run_inference` `overloaded` also covers RAM. New config `max_ram_util_pct` (1-100, default 95). New vectors: 20 `policy` cases and the `meminfo` key. See [../../docs/features/node-resource-admission.md](../../docs/features/node-resource-admission.md).
+
+### Verification
+- Python 342 passed / 2 skipped; TypeScript 133 pass / 1 skip; Go ok (Windows vet, darwin build); Rust unit 23, integration 21, tls 10, clippy clean on both targets; C++ 46/46 and 52/52.
+
+## 2026-11-08 - Rust: gateway CA file, client certificate (mTLS) and pin
+
+### Added
+- Rust `tls{ca_file, client_cert_file, client_key_file, pin_sha256}` with the same meaning as the other nodes (`src/tls.rs`, rustls). `tests/tls.rs`: 10 tests against a local rustls gateway with certificates generated per run. See [../../docs/features/node-gateway-tls.md](../../docs/features/node-gateway-tls.md).
+
+### Changed
+- The Rust config loader accepts `tls.*` (it rejected it) and validates it as the Go node does. Rust HTTP clients never follow redirects, and a 3xx is an error.
+
+### Verification
+- Rust `cargo test` unit 20, integration 20, tls 10; clippy `-D warnings` clean (Linux and Windows targets); `cargo audit` no findings.
+
+## 2026-11-08 - Rust and C++: full `/status` with a GPU list
+
+### Changed
+- Rust node `GET /status` now returns every NODE-SPEC section 9 key (`peer_id`, `mode`, `registered`, `version`, `loaded`, `hardware`, `counters`, `active_jobs`) instead of only `peer_id`, `mode` and `version`. It serves the snapshot from the last heartbeat cycle, so a local client cannot make the node query Ollama on every request.
+- C++ node `GET /status` now includes `hardware` (it was removed before sending).
+- Rust and C++ report `hardware.gpus` as a list of `{vendor, model, vram_gb, backend}` instead of a count, like the Go, Python and TypeScript nodes. A `hardware.gpus[].model` override in `node.json` is now kept (it was dropped).
+- NODE-SPEC section 9 lists the status keys and the GPU object shape.
+
+### Fixed
+- Rust status server: reads the request until the end of its headers (up to 1 KiB, 2 s timeout). It used to act on whatever arrived in the first TCP segment, so a request split over two segments could get a 404.
+
+### Verification
+- Rust `cargo test` unit 20, integration 19, clippy `-D warnings` clean (Linux and Windows targets); C++ `p2pnode_tests` 42/42 without TLS, 48/48 with OpenSSL.
+
+## 2026-11-08 - Output-token cap (`max_output_tokens`) in all five nodes
+
+### Added
+- Config `max_output_tokens` (1-1048576, default 4096), NODE-SPEC section 7 "Output-token cap", 17 shared vectors (`spec/vectors.json`, key `max_tokens`), and vector, config and integration tests in every language. See [../../docs/features/node-output-token-cap.md](../../docs/features/node-output-token-cap.md).
+
+### Changed
+- `num_predict` is always sent to Ollama (`min(options.max_tokens, max_output_tokens)`); invalid `max_tokens` values fail the job with `invalid_argument` before Ollama is called; the stream is cut at the cap if the backend ignores `num_predict`.
+
+### Fixed
+- Rust node: `cargo clippy --all-targets -- -D warnings` is clean again on Rust 1.97 (four `map_or` calls, one `sort_by`, `base64_decode` now returns `base64::DecodeError` instead of `()`, one unused test import). It had stopped `scripts/lint-all.sh` before the C++, Python, web and protocol checks.
+
+### Verification
+- Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
+
+## 2026-11-08 - Windows nodes: real CPU utilisation; owner-only C++ identity key
+
+### Added
+- NODE-SPEC section 8.1 and 8 shared vectors (`spec/vectors.json`, key `cpu_util_windows`). On Windows all five nodes now report real CPU utilisation from two `GetSystemTimes` samples at least 1 s apart (TypeScript: `os.cpus()`), so `max_cpu_util_pct` can refuse work on a busy Windows machine. Before, every node reported 0 on Windows. See [../../docs/features/node-windows-hardening.md](../../docs/features/node-windows-hardening.md).
+- C++ node on Windows: the identity key file is created with a protected owner-only DACL (node account + SYSTEM) using `CREATE_NEW`. On load, reparse points are refused, and an unsafe DACL is tightened (if this account owns the file) or refused. The Windows build now links `advapi32`.
+- Windows-only live tests: Go `TestWindowsCPUUtilLive`, Rust `windows_cpu_util_live`, C++ `windows_cpu_util_live` and three `windows_identity_key_file_*` tests; Python and TypeScript Windows branches covered by sampler and vector tests.
+
+### Changed
+- The C++ integration tests set `P2P_NODE_GPU_PROBE=0` themselves. `register_and_capabilities` failed on a Windows PC with a graphics card because the real GPU changed the recommended models.
+
+### Verification
+- Linux: Python 179 passed, 2 skipped; TypeScript 75/0; Go and Rust suites ok; C++ 38/38 (g++, no-TLS build).
+- Windows 11 PC (the owner's), cross-built with MinGW-w64 and Go/Rust cross-compilers. C++ `p2pnode_tests.exe` 39/39, including the ACL tests and the full integration suite. Go `node_test.exe` PASS (all tests). TypeScript `node --test` 75 pass, 0 fail, 1 skipped (unit + integration). Live "every core busy" readings: Go 98.2 %, Rust 100 %, C++ 99.6 %, Python 30.4 %, TypeScript 23.9 %. All were 0 before.
+
+## 2026-11-08 - `ollama_url` SSRF policy in all five nodes
+
+### Added
+- NODE-SPEC section 10.1 and 94 shared conformance vectors (`spec/vectors.json`, key `ollama_url`): a strict URL grammar checked at start, and a check of every resolved address at connect time. Metadata, link-local, unspecified, multicast and reserved addresses are always refused; loopback and private ranges are allowed; any other (public) address needs the new `ollama_allow_remote: true` **and** `https://`. Implemented in Python (`netpolicy.py`), TypeScript (`netpolicy.ts`), Go (`netpolicy.go`), Rust (`netpolicy.rs`) and C++ (`netpolicy.cpp`), each with vector tests and a DNS-rebinding test. See [../../docs/features/node-ollama-url-policy.md](../../docs/features/node-ollama-url-policy.md).
+- Config key `ollama_allow_remote` (bool, default `false`) in all five nodes, `spec/node.example.json` and the Python GUI.
+
+### Changed
+- The Python and TypeScript nodes now validate `ollama_url` at all (before, any string was accepted).
+- C++ `HttpClient` takes an optional address policy; with it, each request resolves the host, picks an allowed address and pins httplib to it with a fresh client (thread-safe).
+
+### Verification
+- Python `pytest` 170 passed (+ ~98 new parametrised cases), TypeScript `npm test` 73/0, Go `go test ./...` ok, Rust `cargo test` ok, C++ `p2pnode_tests` 37/37 without TLS and 43/43 with OpenSSL (built by hand with g++ and the pinned httplib 0.62.0 header, hash checked; CMake FetchContent cannot download in the cloud sandbox).
+
 ## 2026-11-08
 ### Added
 - Go node: workspace tools (`workspace_tool`, feature `tools_v1`, config `mcp_host`, NODE-SPEC section 3.4). The built-in `fs-workspace` MCP toolkit (list, stat, read, search, write, mkdir, move, delete; plain Node.js, no npm packages, embedded in the binary) runs in a supervised child process under the Node.js permission model with a pinned tool manifest. It is off by default. Guide: `docs/features/node-workspace-tools.md` in the repository root.
