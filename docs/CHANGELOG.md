@@ -1,3 +1,9 @@
+## 2026-11-09 - Design: prebundled developer MCP toolkits and the context pool (ADR-019, ADR-020)
+
+### Added
+- [DECISIONS.md](DECISIONS.md) ADR-019: every MCP toolkit has one manifest in `deploy/toolkits/` (name, version, kind `host` | `sandbox` | `gateway`, tools with their access class, which images bundle it); the gateway's tool table must equal the registry; models reach tools only through the gateway-mediated loop (agent runs, later an inline form in chat completions for read tools), never through a node-local loop; `mcp_toolkits` list in the capability record; `GET /v1/toolkits`. Slices T1 to T4 with owners.
+- [DECISIONS.md](DECISIONS.md) ADR-020: a persistent, project-scoped context pool on the gateway (chunks keyed by file digest, lexical BM25 with optional dense retrieval, outline plus file, folder and project summary tiers built by bounded model calls at the caller's trust level), exposed as four read tools of the `gateway` kind and `/v1/projects/{id}/context` routes; derived data deleted with the project and with a key purge.
+
 ## 2026-11-09 - Text extraction and search in project files, and Office uploads (slice H2)
 
 ### Added

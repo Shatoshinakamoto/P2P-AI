@@ -33,7 +33,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [production-readiness.md](production-readiness.md) | Launch checklist |
 | [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) | Every requirement → owner → status → evidence |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal in the project, grouped, with the document it came from (scan of all Markdown files, 2026-11-07) |
-| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-018 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-020 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
 | [public-network.md](public-network.md) | Design for strangers' nodes: trust levels and the sensitive-prompt rule, bad-output checks, fake identities, reputation, quotas |
 | [policies/README.md](policies/README.md) | Templates: acceptable use, contributor terms, incident response |
 | [CHANGELOG.md](CHANGELOG.md) | Every addition, change, fix and removal, dated, newest first (Keep a Changelog) |
