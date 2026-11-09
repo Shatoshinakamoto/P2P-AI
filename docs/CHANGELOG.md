@@ -1,3 +1,20 @@
+## 2026-11-09 - Federation Compose test: a hub and two member gateways (platform roadmap phase 7, slice 7c)
+
+### Added
+- `deploy/compose.federation.yml`: a test-only overlay on `deploy/compose.yml` with a federation hub (`federation-hub` command, HTTPS only, no nodes of its own), member A (`compose.yml`'s gateway and node, nodes trusted) and member B (`gateway-b`, `node-b`, `mock-ollama-b`, nodes public), the one-shot services `fed-init` and `fed-setup`, and `smoke-fed` ([configuration/compose-federation.md](configuration/compose-federation.md)).
+- `deploy/fed_init.py`: the run's throw-away CA (P-256, key kept in memory only, path length 0) and the hub's certificate for the one name `hub` (serverAuth, two days), written owner-only with `O_EXCL`.
+- `deploy/smoke_federation.py`: phases `setup` (verified HTTPS only, admin routes need the key, token issue and owner-only token files, prints the hub key), `pending` (connected members get no work until approved), `routed` (one `trusted` entry for A, one `public` entry for B although approved trusted; model A at level trusted from A, also streamed; model B from B; model B at level trusted 503; tools never leave the hub; per-member counters), `revoke` and `restart` (approvals and the revocation survive a hub restart).
+- `scripts/p2p.py docker-federation` (`--node-lang`, `--no-build`, `--keep`, `--report`, `--logs`): per-run project and eight secrets in an owner-only env file; reads the hub's public key from `fed-setup` only as exactly 64 hex ([commands/p2p-docker-federation.md](commands/p2p-docker-federation.md)). `scripts/test_p2p_runner.py` `DockerFederationTests`.
+- `deploy/Dockerfile.gateway` also builds and ships the `federation-hub` binary; `deploy/Dockerfile.node` ships the two new test scripts.
+
+### Changed
+- `scripts/compose-hardening-check.py --placeholders` knows the federation secrets, so the static check renders the overlay.
+- Hub messages and docs name the TLS settings `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (the `GATEWAY_` prefix was missing in the 7b text).
+- Docs: [features/federation-design.md](features/federation-design.md) (7c status), [features/federation-hub.md](features/federation-hub.md), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md), the docs index.
+
+### Verification
+- Cloud Linux container, 2026-11-09 (Docker 29.9.2, images built offline from the repository's Dockerfiles with the pinned base digests, `--no-build`): Python nodes 13/13, 12/12, 13/13, 8/8, 6/6 (52 checks); Go nodes the same 52 checks, `compose-hardening-check.py --running` 49/0, key and token files 0600 on the volumes; phase `routed` rerun after `revoke` fails exactly the four checks that need member B. Static `compose-hardening-check.py ... --profile test-fed --placeholders` 140/0. `scripts/test_p2p_runner.py` 37 passed. Cleanup left no containers, volumes or env file.
+
 ## 2026-11-09 - Federation hub in the Go gateway (platform roadmap phase 7, slice 7b)
 
 ### Added

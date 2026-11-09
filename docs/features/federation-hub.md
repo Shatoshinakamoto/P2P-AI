@@ -187,6 +187,9 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
   `GATEWAY_NODE_QUARANTINE_SEC`.
 * **Request size**: a member refuses commands larger than its own `GATEWAY_MAX_BODY_BYTES` without an answer, so the
   hub's limit should not exceed the members'.
+* **Tested end to end in Compose**, not yet with a real model: `scripts/p2p.py docker-federation` runs a hub and two
+  members with mock Ollamas ([../commands/p2p-docker-federation.md](../commands/p2p-docker-federation.md)). Hostile
+  members are covered by the Go tests only.
 
 ## 7. Troubleshooting
 
