@@ -57,7 +57,7 @@ import urllib.request
 from pathlib import Path
 from typing import NoReturn
 
-# ---- Pinned test model (also in distributed-ai-model-network/docs/features/gguf-inference.md) ----------
+# ---- Pinned test model (also in P2P-AI-Distributed/CPP/docs/features/gguf-inference.md) ----------
 MODEL_FILE = "qwen2.5-0.5b-instruct-q4_0.gguf"
 MODEL_SHA256 = "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed"
 MODEL_REVISION = "9217f5db79a29953eb74d5343926648285ec7e67"

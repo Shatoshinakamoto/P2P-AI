@@ -104,3 +104,28 @@ func TestAgentRunTrustLevel(t *testing.T) {
 		}
 	}
 }
+
+func TestAgentRunApprovalTrust(t *testing.T) {
+	// SECURITY: an approval does not override the trust level: a write approved while the copy's
+	// node was lowered is refused before the node sees the file text (NIST AC-4).
+	ae := agentEnv(t, nil)
+	f, tn := newToolNode(t, ae, toolCaps(false))
+	owner, _, pid := copiedProject(t, ae)
+	nodes := attachedNodes(ae.gw)
+	if len(nodes) != 1 {
+		t.Fatalf("attached nodes: %d", len(nodes))
+	}
+	m := newScript(f, callTools(toolCallOf("write_file", Map{"path": "b.txt", "text": "x"})))
+	id := startRun(t, ae, owner, runBody(pid, "write_file"))
+	a := pendingOf(t, ae, owner, id)
+	nodes[0].SetTrust(TrustPublic) // an admin lowers the node while the call waits
+	mustStatus(t, decide(ae, owner, id, Map{"approval_id": a["id"], "decision": "approve", "arguments_sha256": a["arguments_sha256"]}), 200, "approve")
+	run := waitRun(t, ae, owner, id)
+	if run["state"] != agentFailed || runErr(run) != "no_eligible_node" || tn.count() != 0 || m.count() != 1 {
+		t.Fatalf("approved write on a lowered node: %v (tool calls %d, model calls %d)", run, tn.count(), m.count())
+	}
+	calls := mustStatus(t, ae.call("GET", "/v1/agents/runs/"+id+"/tools", owner, nil), 200, "tools").json["calls"].([]any)
+	if len(calls) != 1 || calls[0].(map[string]any)["code"] != "no_eligible_node" {
+		t.Fatalf("calls: %v", calls)
+	}
+}

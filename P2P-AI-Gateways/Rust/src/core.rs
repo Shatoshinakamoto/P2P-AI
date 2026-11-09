@@ -4,6 +4,8 @@
 //! CWE-639) that fail closed when a stored list is malformed (CWE-636).
 //! Trust levels (docs/public-network.md section 2): a node's level is set by the gateway, never by the node
 //! (CWE-807), and routing only uses nodes at or above the level a request needs (NIST AC-4, SC-24 fail closed).
+//! Model catalog (model_catalog.rs, GATEWAY_MODEL_CATALOG_FILE): under a catalog, `Registry::catalog_reason` keeps
+//! every unlisted model and every node that does not prove the pinned digest out of routing (CWE-494, CWE-345).
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -20,6 +22,7 @@ use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
 use crate::config::Cluster;
+use crate::model_catalog::{model_key, ModelCatalog};
 
 /// Seconds source; injectable for tests.
 pub type Clock = Arc<dyn Fn() -> f64 + Send + Sync>;
@@ -962,6 +965,9 @@ pub struct Node {
     pub failures: i64,
     /// Set by the gateway (static node = private, enrolled = GATEWAY_NODE_TRUST, or an admin), never by the node.
     pub trust: Trust,
+    /// model_key(name) -> sha256 hex of the content the node holds. Only the gateway fills it, from the local
+    /// Ollama's /api/tags (`Gateway::refresh_local`); HTTP-registered nodes report names only, so theirs stays empty.
+    pub digests: HashMap<String, String>,
 }
 
 impl Node {
@@ -986,6 +992,9 @@ pub struct Registry {
     pub clusters: Vec<Cluster>,
     timeout: f64,
     pub clock: Clock,
+    /// The operator's model allow-list (GATEWAY_MODEL_CATALOG_FILE); None = the catalog rules are off. Set once
+    /// before the registry is shared (Gateway::new).
+    pub model_catalog: Option<Arc<ModelCatalog>>,
 }
 
 impl Registry {
@@ -995,6 +1004,33 @@ impl Registry {
             clusters,
             timeout,
             clock,
+            model_catalog: None,
+        }
+    }
+
+    /// Why `n` may not serve `model` under the model catalog ("" = it may; always "" without a catalog).
+    /// SECURITY: the digest is the model's identity (CWE-494, CWE-345, ADR-005). A node is used for a catalog model
+    /// only when it proves exactly the pinned digest, so a node serving other weights under the same tag gets no
+    /// work. Distributed workers get no signed execution plan in this gateway, so they cannot prove a digest either.
+    pub fn catalog_reason(&self, n: &Node, model: &str) -> &'static str {
+        let Some(cat) = &self.model_catalog else {
+            return "";
+        };
+        let Some(m) = cat.lookup(model) else {
+            return "model not in the gateway catalog";
+        };
+        match n.digests.get(model_key(model)) {
+            None => "node does not report the model's digest",
+            Some(d) if d.is_empty() => "node does not report the model's digest",
+            Some(d) if *d != m.digest => "node's model digest differs from the catalog",
+            Some(_) => "",
+        }
+    }
+
+    /// Replaces the digests a node proves (the local Ollama's /api/tags, read by Gateway::refresh_local).
+    pub fn set_digests(&self, id: &str, digests: HashMap<String, String>) {
+        if let Some(n) = lock(&self.nodes).get_mut(id) {
+            n.digests = digests;
         }
     }
 
@@ -1127,6 +1163,7 @@ impl Registry {
                     && n.cluster != "distributed"
                     && n.trust.meets(min_trust)
                     && n.can_serve(model, need)
+                    && self.catalog_reason(n, model).is_empty() // SECURITY: digest pin (CWE-494)
             })
             .cloned()
             .collect();
@@ -1151,6 +1188,7 @@ impl Registry {
                     && n.failures < 3
                     && n.trust.meets(min_trust)
                     && (n.models.is_empty() || n.models.iter().any(|m| m == model))
+                    && self.catalog_reason(n, model).is_empty() // SECURITY: digest pin (CWE-494)
             })
             .cloned()
             .collect();

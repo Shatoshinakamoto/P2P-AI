@@ -1,9 +1,9 @@
 # `p2p_stage_worker`
 
 ## Purpose
-Serves the **tail stage** of a two-node layer-sharded model over mutually authenticated TLS 1.3. It loads only its own layer range of a pinned GGUF file once, listens with `MtlsListener`, and serves one head node session at a time until it is stopped. Each session must carry an `ExecutionPlan` signed by a trusted gateway (the Go gateway signs them with `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](../features/gateway-plan-signing.md)). The head side is [`p2p_stage_head`](p2p-stage-head.md). The protocol is described in [`distributed-ai-model-network/docs/features/sharded-inference.md`](../../distributed-ai-model-network/docs/features/sharded-inference.md), and the transport in [`mtls-transport.md`](../../distributed-ai-model-network/docs/features/mtls-transport.md).
+Serves the **tail stage** of a two-node layer-sharded model over mutually authenticated TLS 1.3. It loads only its own layer range of a pinned GGUF file once, listens with `MtlsListener`, and serves one head node session at a time until it is stopped. Each session must carry an `ExecutionPlan` signed by a trusted gateway (the Go gateway signs them with `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](../features/gateway-plan-signing.md)). The head side is [`p2p_stage_head`](p2p-stage-head.md). The protocol is described in [`P2P-AI-Distributed/CPP/docs/features/sharded-inference.md`](../../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md), and the transport in [`mtls-transport.md`](../../P2P-AI-Distributed/CPP/docs/features/mtls-transport.md).
 
-Source: `distributed-ai-model-network/runtime/src/stage_worker_main.cpp` (binary), `runtime/src/stage_worker.cpp` and `runtime/include/p2pgpu/stage_worker.hpp` (library code, unit-tested by `test_mtls` cases 15-20).
+Source: `P2P-AI-Distributed/CPP/runtime/src/stage_worker_main.cpp` (binary), `runtime/src/stage_worker.cpp` and `runtime/include/p2pgpu/stage_worker.hpp` (library code, unit-tested by `test_mtls` cases 15-20).
 
 ## Synopsis
 ```
@@ -20,7 +20,7 @@ p2p_stage_worker --help
 ## Build
 The binary is built when OpenSSL is found on a POSIX host (`P2PGPU_ENABLE_MTLS=ON`, the default). Real compute needs `-DP2PGPU_WITH_LLAMA=ON`. Without it the binary still builds, and exits 1 with `built without llama.cpp/ggml` when it tries to load the model.
 ```
-cmake -S distributed-ai-model-network -B build -DP2PGPU_WITH_LLAMA=ON
+cmake -S P2P-AI-Distributed/CPP -B build -DP2PGPU_WITH_LLAMA=ON
 cmake --build build --target p2p_stage_worker
 ```
 
@@ -37,7 +37,7 @@ Every flag takes exactly one value (`--flag value`). Flags marked "repeatable" c
 |---|---|---|---|---|---|
 | `--listen` | `IPV4:PORT` | none | IPv4 literal, port 1-65535 | yes | Address to bind. `127.0.0.1` accepts local heads only. `0.0.0.0` accepts every interface; firewall the port to the head nodes' addresses (NIST SC-7). Hostnames and IPv6 are not supported yet. |
 | `--ca` | path | none | PEM file | yes | Cluster CA that issues node certificates. This is the trust anchor for client certificates: only heads with a certificate from this CA can connect (CWE-295). |
-| `--cert` | path | none | PEM file, chain allowed | yes | This node's certificate. Its one URI SAN must be `spiffe://<trust-domain>/peer/<--peer-id>`, because heads check the tail's SPIFFE peer id against the plan. The CN is ignored. Requirements: [mtls-transport.md](../../distributed-ai-model-network/docs/features/mtls-transport.md) section 4. |
+| `--cert` | path | none | PEM file, chain allowed | yes | This node's certificate. Its one URI SAN must be `spiffe://<trust-domain>/peer/<--peer-id>`, because heads check the tail's SPIFFE peer id against the plan. The CN is ignored. Requirements: [mtls-transport.md](../../P2P-AI-Distributed/CPP/docs/features/mtls-transport.md) section 4. |
 | `--key` | path | none | PEM private key | yes | Private key for `--cert`. Secret: keep it 0600 and supply it from your secrets store. |
 | `--trust-domain` | string | empty (any) | `[a-z0-9._-]{1,255}` | no | SPIFFE trust domain a head's certificate must be in. Empty accepts any trust domain under `--ca`, which is enough when that CA serves one network only. Set it when the CA issues certificates for more than one network or workload family (CWE-295). |
 | `--crl` | path | empty (off) | PEM CRL | no | Turns certificate revocation checking on (`X509_V_FLAG_CRL_CHECK`). Strongly recommended in production (CWE-299). The CRL is read once at start, so restart the worker to pick up a new one. |
