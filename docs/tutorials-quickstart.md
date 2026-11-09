@@ -81,3 +81,5 @@ Any OpenAI-compatible client works with base URL `http://localhost:8080/v1`. Eve
 | `503 no capacity for this model` | No node serves that model: pull it into the node's Ollama and list it in the node's models. |
 | `go: command not found` | Install Go from https://go.dev/dl/. |
 | Web shows made-up peers | `ENGINE_MODE=simulated`; see step 4 for real answers. |
+
+More: [tutorials index](tutorials/README.md) (contributor setup, per-language guide, all Docker layouts, running the signed release).

@@ -1,3 +1,12 @@
+## 2026-11-09 - Tutorials: contributor setup, per-language dev, Docker layouts, signed release
+
+### Added
+- [tutorials/](tutorials/README.md): [contributor-setup.md](tutorials/contributor-setup.md) (toolchains per OS, network needs, first build, daily workflow), [language-dev-guide.md](tutorials/language-dev-guide.md) (install, build, test, run, lint and scan for every gateway, node, the C++ runtime and the web app, plus a native gateway-and-node run), [docker-environments.md](tutorials/docker-environments.md) (all nine Docker layouts and every test command) and [run-signed-release.md](tutorials/run-signed-release.md) (verify and run the signed products and executables as an end user).
+- Pointers from `docs/README.md`, `BUILD.md`, `CONTRIBUTING.md` and `docs/tutorials-quickstart.md`.
+
+### Notes
+- Documentation only; no code or security change, so no SECURITY-LOG entry. The release guide says plainly that no signed release has been published yet.
+
 ## 2026-11-09 - Peer node setup presets
 
 ### Added

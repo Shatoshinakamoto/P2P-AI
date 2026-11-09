@@ -1,0 +1,34 @@
+# Tutorials: index
+
+Step-by-step guides, written 2026-11-09 at the maintainer's request (Pheonix). Pick the one that matches what you want
+to do. Every command was taken from the scripts and Compose files in this repository; when a guide and the script
+disagree, the script wins and the guide is a bug (please open an issue).
+
+| I want to... | Guide |
+|---|---|
+| Set up a machine so I can compile, test and change the code (contributors) | [contributor-setup.md](contributor-setup.md) |
+| Build, run and test one project in one language (Go, Python, Rust, TypeScript, C++, web) in the development space | [language-dev-guide.md](language-dev-guide.md) |
+| Run every Docker layout: dev stack, real Ollama, peer node, peer gateway, everything bundle, sandboxes, federation, test suites | [docker-environments.md](docker-environments.md) |
+| Download a signed release, check it, and run it as a service (end users) | [run-signed-release.md](run-signed-release.md) |
+| Produce a signed release (maintainers) | [../features/release-process.md](../features/release-process.md) |
+
+Older tutorials stay where they are: [../tutorials-quickstart.md](../tutorials-quickstart.md) (first run in 10 minutes),
+[../tutorials.md](../tutorials.md) (adapters, C++ channel, tiers). Terms: [../glossary.md](../glossary.md).
+
+## Which path am I on?
+
+```mermaid
+flowchart TD
+  A[What do you have?] -->|a computer with a GPU or CPU to lend| B[Peer node: run-signed-release.md section 5]
+  A -->|a server to run a network| C[Peer gateway: run-signed-release.md section 6]
+  A -->|one machine, want to try everything| D[Everything bundle: run-signed-release.md section 7]
+  A -->|I want to change the code| E[contributor-setup.md, then language-dev-guide.md]
+  A -->|I want to test the Docker layouts| F[docker-environments.md]
+```
+
+## Security notes that apply to every guide
+
+* Secrets (admin key, enrollment token, signing key, cosign key) are never typed on a command line, never committed and
+  never pasted into a chat or an issue. The scripts read them from files, standard input or the environment.
+* Plain HTTP between machines is for local development only and is labelled **INSECURE - DEV ONLY** wherever it appears.
+* Writing these guides does not by itself make a deployment compliant with any framework; that needs an assessment.

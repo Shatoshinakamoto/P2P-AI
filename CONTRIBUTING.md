@@ -46,7 +46,7 @@ Read these in order:
 
 ### 2. Set Up Your Environment
 
-See `BUILD.md` for build instructions.
+See `BUILD.md` for build instructions and [docs/tutorials/contributor-setup.md](docs/tutorials/contributor-setup.md) for a full walk-through (toolchains per OS, first build, workflow); per-language commands are in [docs/tutorials/language-dev-guide.md](docs/tutorials/language-dev-guide.md).
 
 **Project A (C++20 Runtime):**
 ```bash
