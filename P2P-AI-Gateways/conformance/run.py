@@ -56,6 +56,10 @@ sys.path.insert(0, str(HERE))
 import mock_node  # local module next to this file, found through sys.path above
 
 ALL_GATEWAYS = ("go", "python", "ts", "rust")
+# "dts" = decentralized/gateway (the TypeScript gateway plus the decentralized layer). Opt-in: it is not in the default
+# set, and it follows the same per-gateway case rules as "ts" because it adds routes without changing the base ones.
+OPT_IN_GATEWAYS = ("dts",)
+KNOWN_GATEWAYS = ALL_GATEWAYS + OPT_IN_GATEWAYS
 EXE = ".exe" if os.name == "nt" else ""
 
 # Allowed keys in cases.json (SECURITY: allow-list the fixture format, so a typo is an error and not a skipped check).
@@ -138,7 +142,7 @@ def load_suite(path: Path) -> dict:
         if "format" in c["expect"] and c["expect"]["format"] not in FORMATS:
             raise SuiteError(f"{cid}: format must be one of {sorted(FORMATS)}")
         for g in c.get("gateways", []):
-            if g not in ALL_GATEWAYS:
+            if g not in ALL_GATEWAYS:  # cases name the four base gateways; dts follows "ts"
                 raise SuiteError(f"{cid}: unknown gateway {g!r}")
         if c.get("gateways") and not c.get("skip_reason"):
             raise SuiteError(f"{cid}: a case limited to some gateways needs skip_reason")
@@ -428,6 +432,17 @@ def build(lang: str, work: Path, do_build: bool) -> tuple[list[str], Path]:
         if not (ts / "dist" / "src" / "main.js").exists():
             raise SuiteError("TypeScript gateway not built (run without --no-build)")
         return ["node", "dist/src/main.js"], ts
+    if lang == "dts":
+        dts = ROOT.parent / "decentralized" / "gateway"
+        if do_build:
+            # The decentralized gateway links the base TypeScript gateway and the protocol library from this repository.
+            for sub in (ROOT.parent / "decentralized" / "protocol", ROOT / "TypeScript", dts):
+                if not (sub / "node_modules").is_dir():
+                    subprocess.run(["npm", "ci"], cwd=sub, check=True, shell=os.name == "nt")
+                subprocess.run(["npm", "run", "build"], cwd=sub, check=True, shell=os.name == "nt")
+        if not (dts / "dist" / "src" / "main.js").exists():
+            raise SuiteError("decentralized gateway not built (run without --no-build)")
+        return ["node", "dist/src/main.js"], dts
     if lang == "rust":
         binary = ROOT / "Rust" / "target" / "release" / ("p2p-gateway" + EXE)
         if do_build:
@@ -581,7 +596,7 @@ def run_gateway(lang: str, suite: dict, cmd, cwd, work: Path, only: str | None, 
         try:
             with Gateway(cmd, cwd, env, log_path, port) as gw:
                 for c in cases:
-                    if c.get("gateways") and lang not in c["gateways"]:
+                    if c.get("gateways") and ("ts" if lang == "dts" else lang) not in c["gateways"]:
                         results.append({"gateway": lang, "profile": pname, "id": c["id"], "status": "SKIP",
                                         "detail": c["skip_reason"], "ms": 0})
                         continue
@@ -634,9 +649,9 @@ def main(argv=None) -> int:
     try:
         suite = load_suite(args.cases)
         langs = [g.strip() for g in args.gateway.split(",") if g.strip()]
-        bad = [g for g in langs if g not in ALL_GATEWAYS]
+        bad = [g for g in langs if g not in KNOWN_GATEWAYS]
         if bad or not langs:
-            raise SuiteError(f"unknown gateway(s) {bad}; choose from {', '.join(ALL_GATEWAYS)}")
+            raise SuiteError(f"unknown gateway(s) {bad}; choose from {', '.join(KNOWN_GATEWAYS)}")
         if args.list:
             for c in suite["cases"]:
                 only = f" [only {','.join(c['gateways'])}]" if c.get("gateways") else ""

@@ -1,3 +1,12 @@
+## 2026-11-09 — Decentralized main gateway (discovery layer)
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none (CWE-732, CWE-200, CWE-918, CWE-20, CWE-347)
+- **Severity:** not scored.
+- **Affected:** `decentralized/gateway/`, `P2P-AI-Gateways/conformance/run.py` (opt-in `dts`).
+- **What changed:** new package that adds two routes to the base gateway; key file owner-only, summary limited to names and counts, redirects refused, probe nonce validated.
+- **Why it is secure now:** deny by default, base routes untouched (conformance 129/129), no new third-party dependency (NIST CM-7, SC-13, AC-6).
+- **Verification:** `npm test` in decentralized/gateway (6 tests), TypeScript gateway tests 54 pass, `run.py --gateway dts` 129 passed, `npm audit` 0 vulnerabilities.
+
 ## 2026-11-09 — Discovery-driven hub choice in the gateway
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none (CWE-345, CWE-347, CWE-918, CWE-295, CWE-636, CWE-770)
