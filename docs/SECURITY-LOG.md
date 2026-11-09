@@ -1,3 +1,12 @@
+## 2026-11-09 — Gateway opt-in presets
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (NIST CM-7, AC-6; CWE-1188 insecure default avoided)
+- **Severity:** not scored.
+- **Affected:** `deploy/gateway/presets/*.env` (new), `scripts/release.py` (more release images).
+- **What changed:** optional features are enabled by appending a reviewed preset instead of hand-editing `.env`. The exec presets use `GATEWAY_EXEC=admin`. A unit test refuses unknown keys, secret-looking keys and a looser exec default. The three other-language gateways become signed, scanned release images.
+- **Why it is secure now:** defaults stay off; each preset is a documented, minimal diff; nothing in a preset is a secret.
+- **Verification:** `scripts/test_release.py` 22 OK.
+
 ## 2026-11-09 — dev-core sandbox image on Ubuntu 26.04
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-494 mitigation: base by digest, APT snapshot, hash-locked pytest)

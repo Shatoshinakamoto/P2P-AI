@@ -1,3 +1,9 @@
+## 2026-11-09 - Gateway presets and language gateway images
+
+### Added
+- `deploy/gateway/presets/*.env` (minimal, exec, workspace, context-pool, agents, all-dev) and [features/gateway-presets.md](features/gateway-presets.md).
+- Release images `gateway-python`, `gateway-rust`, `gateway-typescript` in `release.py`.
+
 ## 2026-11-09 - Windows test fixes (test-only)
 
 ### Fixed
