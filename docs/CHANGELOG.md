@@ -1,3 +1,18 @@
+## 2026-11-09 - Latency baseline tool (latency stage 0)
+
+### Added
+- `scripts/latency_baseline.py` ([commands/latency-baseline.md](commands/latency-baseline.md)): reads the gateway's `/metrics`, sends N streamed and N non-streamed fixed chat requests one at a time with a throwaway API key limited to the model, reads `/metrics` again and reports, for exactly those requests, count, mean, p50 and p95 of each of the six latency histograms per cluster (Prometheus `histogram_quantile` interpolation), plus the client's own time to first token and total times. It deletes the key in a `finally` block, prints a table and writes JSON with `--out`. Exit 1 when a request fails or the dispatch, time-to-first-token, node-first-chunk or generation-speed histogram stays empty.
+- `scripts/p2p.py docker-p2p --latency-baseline N` (0 = off, the default; 1-200): turns on the run's `/metrics` with a new random token and runs the baseline after the web smoke, before the negative checks. With `--report` the numbers become the report fact `latency_baseline` ([commands/p2p-test-report.md](commands/p2p-test-report.md)).
+- `scripts/test_latency_baseline.py` (7 tests: URL allow-list, strict parser, difference and quantiles, a live run against a fake gateway, the empty-histogram failure, missing secrets) and two `LatencyBaselineTests` in `scripts/test_p2p_runner.py`.
+
+### Changed
+- Docs: [latency-roadmap.md](latency-roadmap.md) (how to take the baseline; the heartbeat wait an attached node adds to the time to first token), MASTER-TODO section 11 (left: the first run on real hardware, then targets), [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md), [commands.md](commands.md), [README.md](README.md), `scripts/README.md`.
+
+### Verification
+- `python3 -m pytest scripts/`: 97 passed. No new ruff findings.
+- Real Go gateway and Go node binaries on loopback with `deploy/mock_ollama.py`: the smoke passed 32 of 32 and then the baseline (5 + 5 requests) passed, with samples in all six histograms. The output is in [commands/latency-baseline.md](commands/latency-baseline.md); with the mock the numbers mean nothing except that the node's 1 s poll interval dominates the time to first token. The metrics token was in no file of the run.
+- The run on real hardware (`docker-p2p --latency-baseline 20` for each node language on the maintainer's PC) is pending; its numbers go into [latency-roadmap.md](latency-roadmap.md).
+
 ## 2026-11-09 - Nodes forward Ollama's timings to the gateway (latency stage 0)
 
 ### Added

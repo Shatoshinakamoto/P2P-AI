@@ -1,3 +1,13 @@
+## 2026-11-09 — Latency baseline tool keeps its secrets out of command lines and output
+- **Type:** hardening (new test tool)
+- **CVE / CWE / advisory:** CWE-532 (secrets in logs), CWE-319 (cleartext credentials), CWE-918 (arbitrary request target), CWE-400 (unbounded reads), CWE-20 (untrusted metrics text); none published
+- **Severity:** not scored; new code, no prior exposure.
+- **Affected:** `scripts/latency_baseline.py` (new), `scripts/p2p.py` (`docker-p2p --latency-baseline`, `latency_baseline`).
+- **What changed:** the tool needs the admin key (to create and delete one throwaway key) and the metrics token. Both come from the environment only, never from argv, and are never printed or written. The target must be https, or http on a loopback host. Reads are capped (4 MiB metrics, 1 MiB otherwise), and the metrics text is parsed with a strict pattern for the six latency families only. The throwaway key is limited to one model and deleted in a `finally` block. `docker-p2p` keeps `/metrics` off unless `--latency-baseline` is given; then it makes a new random token for the run, registers it with the report redactor, and writes the baseline JSON to an owner-only temporary file that it removes.
+- **Why it is secure now:** least privilege and short-lived credentials (NIST AC-2, AC-6), no secrets in process lists, logs or reports (CWE-532, NIST AU-9), no cleartext credentials off the host (CWE-319, NIST SC-8), bounded and validated input (CWE-400, CWE-20). Following these controls does not by itself make a deployment compliant.
+- **Accepted risk:** the tool is meant for test gateways. Pointed at a production gateway it would add 2 × N requests to that model's load and create (then delete) one key; it sends them one at a time.
+- **Verification:** `python3 -m pytest scripts/test_latency_baseline.py scripts/test_p2p_runner.py` (the live test checks that neither secret reaches stdout, stderr or the JSON, and that the key is deleted even when the run fails).
+
 ## 2026-11-09 — Node-reported Ollama timings are checked at the node and again at the gateway
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (improper input validation), CWE-345 (insufficient verification of data authenticity); none published
