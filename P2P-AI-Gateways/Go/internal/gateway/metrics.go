@@ -68,6 +68,9 @@ func classifyRoute(p string) string {
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		// One class for project routes; ids and paths stay out of labels (CWE-400).
 		return "projects"
+	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/"):
+		// One class for agent run routes; run ids stay out of labels (CWE-400).
+		return "agents"
 	case p == "/v1/usage" || p == "/v1/status":
 		return "account"
 	case p == "/health":

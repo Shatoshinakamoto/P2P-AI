@@ -204,6 +204,19 @@ services:
       # scripts/p2p.py docker-p2p expects approval off; deploy/compose.yml tests it on.
       GATEWAY_NODE_REQUIRE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
       GATEWAY_NODE_APPROVALS_FILE: ${GATEWAY_NODE_APPROVALS_FILE:-}
+      # Projects on attached Go nodes (Go gateway only; both off by default). WORKSPACE_SYNC lets editors
+      # copy a project's files to a node; WORKSPACE_TOOLS (needs WORKSPACE_SYNC) lets members run the
+      # node's workspace tools on that copy: viewers the read tools, editors the write tools.
+      # SECURITY: the node holding a copy can read every file in it; keep sync off unless the nodes are
+      # trusted with the files, and use node approval when they belong to other people (NIST AC-3).
+      # The node needs P2P_NODE_MCP_NODE_PATH for tools (docs/features/node-workspace-tools.md).
+      GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
+      GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
+      # Durable agent runs (/v1/agents/runs; Go gateway only; off by default): a model works on a
+      # project for several steps with the read workspace tools. SECURITY: the run uses its key's own
+      # limits and project role, re-checked at every step; the tool policy, not the model, decides
+      # what runs (NIST AC-3, OWASP LLM06; docs/features/agent-runs.md).
+      GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
       # Trust levels (docs/features/gateway-trust-levels.md): private > trusted > public.
       # GATEWAY_NODE_TRUST is the level a node that enrolls or attaches gets ("trusted" or
       # "public"; never "private", which only the gateway's own GATEWAY_OLLAMA_URL node has).
@@ -340,6 +353,12 @@ services:
       # The node container is memory-limited below, so the entrypoint would report that small cgroup
       # limit as the node's RAM. The model runs in p2p-ollama, so report its limit instead.
       P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-${P2P_OLLAMA_MEM_GB:-8}}
+      # Workspace tools (Go node only; off when empty). /usr/local/bin/node is the Node.js 22 runtime in
+      # the Go node image. P2P_NODE_MCP_READ_ONLY=1 offers only the read tools.
+      # SECURITY: the tools run confined to the node's workspace copies under Node.js's permission
+      # model, supervised by the node (docs/features/node-workspace-tools.md).
+      P2P_NODE_MCP_NODE_PATH: ${P2P_NODE_MCP_NODE_PATH:-}
+      P2P_NODE_MCP_READ_ONLY: ${P2P_NODE_MCP_READ_ONLY:-}
     volumes:
       # SECURITY: only the gateway's PUBLIC key is shared, read-only. /data holds the node's own
       # identity key, created owner-only on first start.
