@@ -89,7 +89,7 @@ Optional:
   --gpus SPEC           GPUs to report: "none" or vendor:model:vram_gb[,...]
   --nvidia              Give Ollama the NVIDIA GPU (needs the NVIDIA Container Toolkit)
   --sandbox TOOLKIT     Also run the sandbox runner, so the gateway can run signed jobs here
-                        (Go node only): base, dev-core-debian12 or dev-core-ubi9
+                        (Go node only): base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604
   --sandbox-image REF   Use this runner image instead of building one (pin it by digest)
   --compose-file FILE   Extra Compose override in this folder, added after compose.yml
                         (repeatable; used by the TLS attach test to swap in a mock Ollama)
@@ -217,7 +217,7 @@ if [ -n "$image" ]; then
 fi
 
 # The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, Go node only.
-case "$sandbox" in "" | base | dev-core-debian12 | dev-core-ubi9) ;; *) die 2 "--sandbox must be base, dev-core-debian12 or dev-core-ubi9" ;; esac
+case "$sandbox" in "" | base | dev-core-debian12 | dev-core-ubi9 | dev-core-ubuntu2604) ;; *) die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604" ;; esac
 if [ -n "$sandbox" ] && [ "$lang" != "go" ]; then
     die 2 "--sandbox needs the Go node (--lang go); the other node languages cannot forward jobs yet"
 fi

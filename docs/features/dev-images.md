@@ -11,14 +11,14 @@ image only has `sh`, coreutils and Python 3.13, so a job could not compile C, ru
 The `dev-core` images are the same runner with the tools a coding job needs already inside, because a job cannot
 download anything:
 
-| Tool | `dev-core-debian12` | `dev-core-ubi9` |
-|---|---|---|
-| Base | `python:3.13-slim-bookworm` (Debian 12) | `redhat/ubi9-minimal` 9.8 |
-| Python | 3.13 (from the base); pip is removed after the pytest install | 3.12 (`python3.12` RPM, as `python3`) with pip (`python3.12-pip` RPM) |
-| pytest | 9.2.0, hash-locked | 9.2.0, hash-locked (same lock) |
-| Node.js, npm | 22 (official binary from the pinned `node:22-bookworm-slim`) | 22 (the same binary) |
-| C, C++, make | `build-essential` (GCC 12) | `gcc`, `gcc-c++`, `make` (GCC 11) |
-| git | `git` | `git-core` |
+| Tool | `dev-core-debian12` | `dev-core-ubi9` | `dev-core-ubuntu2604` |
+|---|---|---|---|
+| Base | `python:3.13-slim-bookworm` (Debian 12) | `redhat/ubi9-minimal` 9.8 | `ubuntu:26.04` |
+| Python | 3.13 (from the base); pip is removed after the pytest install | 3.12 (`python3.12` RPM, as `python3`) with pip (`python3.12-pip` RPM) | Ubuntu's `python3`; pip is purged after the pytest install |
+| pytest | 9.2.0, hash-locked | 9.2.0, hash-locked (same lock) | 9.2.0, hash-locked (same lock) |
+| Node.js, npm | 22 (official binary from the pinned `node:22-bookworm-slim`) | 22 (the same binary) | 22 (the same binary) |
+| C, C++, make | `build-essential` (GCC 12) | `gcc`, `gcc-c++`, `make` (GCC 11) | `build-essential` (Ubuntu's GCC) |
+| git | `git` | `git-core` | `git` |
 
 The node does not change. A Go node points `sandbox_socket` at whichever runner runs next to it; the node's own
 language (how the node is written) and the toolkit (what jobs can use) are separate choices.
@@ -52,9 +52,10 @@ Files:
 |---|---|
 | `deploy/Dockerfile.sandbox.dev-core-debian12` | Debian 12 image |
 | `deploy/Dockerfile.sandbox.dev-core-ubi9` | UBI 9 image |
+| `deploy/Dockerfile.sandbox.dev-core-ubuntu2604` | Ubuntu 26.04 image (APT snapshot, same pinning as the Debian one) |
 | `deploy/requirements/sandbox-dev-core.in`, `.txt` | pytest and its four dependencies, exact versions and SHA-256 hashes ([files/deploy-requirements.md](../files/deploy-requirements.md)) |
 | `deploy/compose.yml` (`SANDBOX_TOOLKIT`) | Picks the image for the `sandbox` service ([configuration/deploy-compose.md](../configuration/deploy-compose.md)) |
-| `scripts/release.py` (`IMAGES`) | `sandbox`, `sandbox-dev-core-debian12`, `sandbox-dev-core-ubi9` are release images ([commands/release.md](../commands/release.md)) |
+| `scripts/release.py` (`IMAGES`) | `sandbox`, `sandbox-dev-core-debian12`, `sandbox-dev-core-ubi9`, `sandbox-dev-core-ubuntu2604` are release images ([commands/release.md](../commands/release.md)) |
 | `deploy/smoke.py` (`SMOKE_SANDBOX_DEV_CORE=1`) | Builds C and C++ through make, runs Node.js, pytest and git in one job, and checks routing by requirements |
 
 ## 3. How it is secure
@@ -88,7 +89,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --
 docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile test down -v
 ```
 
-Use `SANDBOX_TOOLKIT=dev-core-ubi9` for the UBI image, or leave it empty for the base runner.
+Use `SANDBOX_TOOLKIT=dev-core-ubi9` for the UBI image, `dev-core-ubuntu2604` for Ubuntu, or leave it empty for the base runner.
 
 A run that needs the toolkit (the user key comes from `POST /v1/admin/keys`):
 
@@ -143,7 +144,7 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 
 | Symptom | Fix |
 |---|---|
-| Build fails: `failed to read dockerfile: open deploy/Dockerfile.sandbox.<x>` | `SANDBOX_TOOLKIT` names no image; use `dev-core-debian12`, `dev-core-ubi9` or leave it empty |
+| Build fails: `failed to read dockerfile: open deploy/Dockerfile.sandbox.<x>` | `SANDBOX_TOOLKIT` names no image; use `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604` or leave it empty |
 | A run with `requirements` gets 503 "no peer meets the requirements" | The runner's record lacks them: run `docker compose ... run --rm sandbox --check` and read `platform.toolchains` |
 | `Permission denied` running a program the job built | The `/work` tmpfs lost its `exec` option (Docker's default is `noexec`); keep `rw,exec,nosuid,nodev` |
 | pip is missing (Debian) or fails to download (UBI) | Jobs have no network by design, and the Debian image removes pip after installing pytest; use what the image has, or add the package to the lock and rebuild |

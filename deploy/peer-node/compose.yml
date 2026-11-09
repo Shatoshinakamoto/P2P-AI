@@ -202,7 +202,7 @@ services:
   # else. The same container settings as deploy/compose.yml, which the cloud and PC tests check.
   sandbox:
     # SANDBOX_TOOLKIT picks the image (docs/features/dev-images.md): empty is the base runner
-    # (deploy/Dockerfile.sandbox: sh, coreutils, Python); dev-core-debian12 or dev-core-ubi9 add
+    # (deploy/Dockerfile.sandbox: sh, coreutils, Python); dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604 add
     # git, gcc/g++/make, Python with pytest and Node.js. P2P_SANDBOX_IMAGE uses a prebuilt image
     # instead (pin it by digest).
     image: ${P2P_SANDBOX_IMAGE:-p2p-ai/sandbox:${SANDBOX_TOOLKIT:-dev}}

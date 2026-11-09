@@ -17,7 +17,8 @@
   ],
   "images": [
     "p2p-sandbox:dev-core-debian12",
-    "p2p-sandbox:dev-core-ubi9"
+    "p2p-sandbox:dev-core-ubi9",
+    "p2p-sandbox:dev-core-ubuntu2604"
   ],
   "docs": "docs/features/sandbox-workspace-tools.md",
   "owner": "thread: Build platform roadmap phases 2 to 7 (exec-tools branch)",
