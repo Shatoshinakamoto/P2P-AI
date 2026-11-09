@@ -11,6 +11,33 @@ Found by the audit of main while the threads' open pull requests were merged (20
 - Relative link check over every tracked Markdown file: 0 broken links in 194 files. Every page under `docs/` except the `policies/` templates (indexed through [policies/README.md](policies/README.md)) is linked from the index.
 - `git grep -nE '(^|[^A-Za-z0-9_./-])web/(src|package|Dockerfile|next\.config)' -- docs .github` finds nothing outside the changelog and security logs, which keep their history. Every new path exists in `P2P-AI-Web/TypeScript/`.
 
+## 2026-11-09 - Sandbox runner and `POST /v1/runs` (platform roadmap phase 3)
+
+### Added
+- `p2psandbox` (`P2P-AI-Nodes/Go/cmd/p2psandbox`, package `internal/sandbox`, Linux only): a runner that serves gateway-signed `run_job` commands on a Unix socket, one job at a time. It verifies each envelope itself (gateway id, TTL, clock skew, Ed25519 signature, its own replay cache), writes the job's files into a fresh workspace, runs each step as an `argv` array with no shell and a clean environment, and returns evidence for every step (argv, exit code, signal, duration, stdout and stderr with caps, `timed_out`) plus an optional ZIP of collected files with its SHA-256. It refuses to start as root, when it is not PID 1, or when its namespace has a network interface other than `lo`. After each job it kills every leftover process and checks that its socket was not replaced (exit 3 if it was). Documented in [commands/p2psandbox.md](commands/p2psandbox.md).
+- `deploy/Dockerfile.sandbox` and a `sandbox` service (profile `sandbox`) in `deploy/compose.yml`: `network_mode: none`, read-only root, `cap_drop: ALL`, `no-new-privileges`, UID 10002 (not the node's 10001), `pids_limit`, memory and CPU limits, size-bounded tmpfs workspace. The socket directory is a tmpfs volume the node mounts read-only. Documented in [configuration/deploy-compose.md](configuration/deploy-compose.md) (new page for the whole file).
+- Go node: `sandbox_socket` (`P2P_NODE_SANDBOX_SOCKET` in the entrypoint). With it set, the node applies its own origin policy to `run_job`, forwards the signed envelope unchanged to the runner, relays the evidence, and adds a `sandbox` record (runner version, `network`, limits, platform) to its capabilities. It re-checks the runner every 30 s and re-sends its capabilities when the runner comes or goes. Without it, `run_job` is refused. The other four node languages refuse `run_job`, and the entrypoint refuses the setting for them.
+- Go gateway: `POST /v1/runs` (`GATEWAY_EXEC=off|admin|all`, default `off`, which answers 404). It validates the request against a strict schema (files, steps, env, collect, wall_s, stop_on_failure, requirements), picks an idle attached peer whose sandbox record says `network: "none"`, whose limits fit and whose `mode` serves the caller's origin, sends a signed `run_job`, re-validates the answer field by field, and stores the archive in the artifact registry under the caller's key (download at `/v1/artifacts/{id}/download`). New settings `GATEWAY_RUN_MAX_REQUEST_BYTES`, `GATEWAY_RUN_MAX_RESULT_BYTES`, `GATEWAY_RUN_MAX_CONCURRENT`; metrics class `runs`. Documented in [features/sandbox-runner.md](features/sandbox-runner.md) and `P2P-AI-Gateways/SPEC.md`.
+- Run archives list every file as `{path, bytes, sha256}` (the file-reference shape workspace sync uses, so outputs can go into a workspace commit). The gateway opens the archive and checks every member against the list (no missing, extra, duplicate, non-regular or `..` members; sizes and digests must match; decompression bounded to 64 MiB).
+- `deploy/smoke.py`: with `SMOKE_SANDBOX=1`, runs a job with a file and an archive, downloads the archive from the registry (or takes it inline when the registry refused it) and checks its contents, SHA-256 and file list, that the job has no network, cannot write the root filesystem and runs as `10002:10001`, that a timed-out step is killed and leaves no process behind, that a program the job writes can run from its workspace (the `/work` tmpfs is mounted with an explicit `exec`, since Docker's tmpfs default is `noexec`), and that a shell string is refused (400).
+
+### Changed
+- Admin GUI config wizard (`admin_ui.go` schema): lists `GATEWAY_EXEC`, `GATEWAY_RUN_MAX_REQUEST_BYTES`, `GATEWAY_RUN_MAX_RESULT_BYTES` and `GATEWAY_RUN_MAX_CONCURRENT` with their ranges.
+- `P2P-AI-Nodes/spec/NODE-SPEC.md`: `run_job` in the command set (section 3.2), the `sandbox` capabilities record, and `sandbox_socket` in section 10.
+- The gateway's slot handling is one function (`acquireSlots`) shared by inference and runs; `readBody` takes a limit. Runs read `wall_s` and `timeout_s` with the agent runs' `wholeIn` helper, so an explicit `null` is a 400 like any other non-number.
+- `POST /v1/runs` follows the trust levels of PR #76: it takes `X-P2P-Trust` like chat, and a run goes only to a peer whose node meets the caller's level (the key's `min_trust`, raised by the header, never lowered). When only lower peers match, the answer is `503 no_eligible_node`. Documented in [features/gateway-trust-levels.md](features/gateway-trust-levels.md) item 7.
+- CI: the Compose hardening check of `deploy/compose.yml` includes the `sandbox` profile ([commands/compose-hardening-check.md](commands/compose-hardening-check.md)).
+- Docs: [platform-roadmap.md](platform-roadmap.md) phase 3, [MASTER-TODO.md](MASTER-TODO.md) section 11, [commands/node-entrypoint.md](commands/node-entrypoint.md), [features/gateway-metrics.md](features/gateway-metrics.md), [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md) (D10) and the docs index.
+
+### Verification
+- Go gateway: `go vet ./...` and `go test -race ./...` pass. New `runs_test.go`: configuration limits, 33 hostile requests (shell strings, `..` and absolute paths, reserved and `LD_*` variables, oversized lists, unknown keys), the sandbox record parser (a record with a network is dropped), peer answers re-validated (foreign job id, wrong step count, bad hash, oversized output, unknown fields dropped), and end to end over the real attachment protocol (inline fallback, registry storage and download, a foreign key gets 404, 413 without a run, requirements, foreign evidence 502, busy 503, `ADMIN_ONLY` peers, the three `GATEWAY_EXEC` modes).
+- Go gateway, `TestRunsTrustLevels`: a trusted key on a trusted peer runs; the header raised to `private` gets `no_eligible_node`; `public` cannot lower the level; bad headers (`secret`, `PRIVATE`, a repeated value) get 400 without echoing the value; a private key gets `no_eligible_node`; after an admin lowers the peer to `public`, the trusted key gets `no_eligible_node` and a public key runs. The peer sees a `run_job` only for the runs that were allowed. 4 mutation checks (no filter, the level always `public`, a bad header accepted, `no_eligible_node` replaced by `no_capacity`) each fail the test.
+- Go node: `go vet ./...` and `go test -race ./...` pass. `internal/sandbox`: hostile job specs, evidence and archives, the clean environment, process-group kill at a timeout, output caps, symlink escapes during collection, archive limits, envelope checks (replay, foreign key, foreign gateway id, tampered payload, other command types), one job at a time, the info record, the socket-replacement stop, and the network check. `internal/node`: forwarding and relaying, refusal without a runner, origin policy before forwarding, one job at a time, five runner failures that fail closed, an unreachable runner, the configuration check and the capabilities record following the runner.
+- `deploy/node-native-entrypoint.sh` run by hand: `sandbox_socket` is written for the Go node; a bad path or another language exits 2. `docker compose -f deploy/compose.yml config` passes with and without the `sandbox` profile.
+- Docker in the cloud Linux container (2026-11-08, Docker 29.9.2, cgroup v1): images built from the repository's Dockerfiles with the same pinned base-image digests pulled from `mirror.gcr.io`, and dependencies supplied offline (Go modules and the hash-pinned Python wheels copied in; the Go node image's `apk add` line left out, which the static binary does not need and which main has since removed (PR #66)). `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `GATEWAY_EXEC=all`, `SMOKE_SANDBOX=1`: smoke 41/41 on 2026-11-09 after main 0f22627 was merged in (the 32 base checks plus 9 sandbox checks; 24/24 on the first head, before main added its streaming checks). The workspace `exec` check is new: the first run of the phase 4 dev-core image showed that a compiled program could not run, because Docker mounts a tmpfs `noexec` unless `exec` is written out. Without the sandbox profile: 32/32 for the Go and the Python node, 37/37 for each with node approval on. The runner image exits 2 when started with a network. `scripts/compose-hardening-check.py --running`: every container passes, and the sandbox has seccomp filter mode and `no_new_privs` active. A run by hand stored its archive in the registry, listed both files with the right digests, and the download matched the SHA-256.
+- `scripts/check-dockerfile-pins.py` (PR #66): `deploy/Dockerfile.sandbox` passes unchanged (digest-pinned bases, no OS packages installed).
+- Docker on the maintainer's PC, 2026-11-09 03:30 to 03:43 UTC, on `987de8e` (the head with main `dbcbeb7` and the trust filter): `scripts/p2p.py docker-p2p --model llama3.2:1b` with the Python node 233 PASS / 0 FAIL and with the Go node 233 PASS / 0 FAIL (each: smoke 31/31 twice, compose smoke 21/21, outage phases 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases). An earlier run on `77023c1` passed for Python; its Go run could not download the model (a network problem on the PC). Main `02c3921` (#81, with its own PC run) was merged on top and checked in the cloud: Go tests, sandbox smoke 41/41, compose 32/32 and 37/37 for both nodes, with the Go node on #81's `node:22-alpine` base.
+
 ## 2026-11-09 - Agent runs follow trust levels (Go gateway)
 
 ### Changed
@@ -127,6 +154,47 @@ Found by the audit of main while the threads' open pull requests were merged (20
   process left). The tray icon itself has not yet been looked at on a desktop.
 - Fixed during the first Windows run: `build.ps1` passed the icon code as two arguments (inside `@(...)` the comma
   binds tighter than `+`); it is now built in a variable.
+
+## 2026-11-08 - Restart and key-rotation Docker test
+
+### Added
+- `scripts/p2p.py docker-restart [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`, with `deploy/compose.restart.yml` and `deploy/smoke_restart.py`. See [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md) and [configuration/compose-restart.md](configuration/compose-restart.md). The smoke runs once per phase and the runner changes the stack in between:
+  - **Gateway restarted** with its volumes: the node attaches again under the same name (same identity, new session), the gateway's node key is unchanged, and a user key created before the restart still works.
+  - **Gateway key rotated** (its node-signing seed deleted): the node, which still trusts the old key, refuses every job of the new gateway; requests get 5xx and nothing reaches its Ollama.
+  - **Node restarted:** it reads the new gateway key, keeps its identity and serves again.
+  - **Node key rotated** (its identity seed deleted): it is a new peer with another name, the old record goes offline and stays offline, and the new peer serves.
+  - In every phase after the first, the mock Ollama's generation count must not have moved while the stack was changed, so no job is replayed across a restart.
+- Suite F in [manual-test-procedure.md](manual-test-procedure.md); five runner tests in `scripts/test_p2p_runner.py`.
+
+### Changed
+- `deploy/Dockerfile.node` (test-tools image): copies `deploy/smoke_restart.py`.
+- NEXT_TODO P0.2 restart and key-rotation items and MASTER-TODO section 2 "Restart and key-rotation tests": in progress ([~]) when added, done ([x]) after the PC run on all five node images (2026-11-09).
+
+### Verification
+- Docker in the cloud container, Python node, `--no-build`: all five phases passed (34 checks), and nothing was left behind.
+- Natively (real Go gateway, mock and node as processes, same phases and steps): 34/34 with each of the five nodes (Python, Go, Rust, TypeScript, C++).
+- Four mutants each fail the test, each in the phase meant to catch it: the gateway without `GATEWAY_STATE_FILE` (gateway restarted: the old user key gets 401), a gateway that makes a new node key at every start (gateway restarted), a Python node without the signature check (gateway key rotated: the jobs get 200 and reach Ollama), and a Python node that makes a new identity at every start (node restarted).
+- PC run, 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (`main` `02c3921`): 34/34 (all five phases) with each of the five node images in Docker, nothing left behind.
+
+## 2026-11-08 - Negative Docker test: forged commands, rogue nodes and a stale node
+
+### Added
+- `scripts/p2p.py docker-negative [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`, with `deploy/compose.negative.yml`, `deploy/rogue_gateway.py` and `deploy/smoke_negative.py`. See [commands/p2p-docker-negative.md](commands/p2p-docker-negative.md) and [configuration/compose-negative.md](configuration/compose-negative.md).
+  - **Node side:** the node under test attaches to a test-only rogue gateway that holds the key the node trusts. The node must stop at a hello from another gateway id and refuse 16 commands with the NODE-SPEC code: wrong key, changed payload, expired, from the future, lifetime over 300 s, another gateway id, short nonce, payload not base64, no `signature_hex` (`invalid_argument`), replay, the same replay with the nonce hex in upper case (`replay`, the PR #44 fix), a model it does not have, a malformed digest, a model it may not load, an unknown command type, a context over its limit. It must still serve two valid jobs, and only those may reach its Ollama.
+  - **Gateway side:** the smoke acts as a rogue node. A hello without or with a wrong enrollment token, a peer id that is not the key's hash, an auth signed by another key, a replayed auth and a made-up session token are refused.
+  - **Stale node:** a node that stops polling fails its job within the heartbeat timeout, is then shown offline, and the next request gets 503 at once. A model no node offers is refused.
+- Suite E in [manual-test-procedure.md](manual-test-procedure.md); three runner tests in `scripts/test_p2p_runner.py`.
+
+### Changed
+- `scripts/p2p.py`: `docker-multi` and `docker-negative` share `isolated_project` and `isolated_teardown`, the per-run project, secrets, environment and cleanup.
+- `deploy/Dockerfile.node` (test-tools image): copies the two new scripts and creates `/pub` owned by UID 10001 for the rogue's public key.
+
+### Verification
+- Natively (real Go gateway, rogue gateway, mock and node as processes): 35/35 with each of the five nodes (Python, Go, Rust, TypeScript, C++).
+- Docker in the cloud container, Python node: 35/35, and nothing was left behind.
+- After merging `main` `75aa79b` (PR #44) and adding the two cases above: Docker in the cloud container, Python node, 37/37, and the restart test 34/34, with nothing left behind; natively with the Python node 37/37. Two more mutants of the Python node fail it: a replay cache keyed on the received nonce text (the upper-case replay runs and reaches Ollama), and a missing `signature_hex` read as empty (the node then answers `bad_signature`).
+- Nine mutants each fail the test: five in the Python node (no signature check, no replay cache, no expiry check, ignoring the hello's gateway id, no context limit) and four in the gateway (no enrollment token check, peer id not checked, reusable auth nonce, stale node held for the full job timeout).
+- PC run, 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (`main` `02c3921`): 37/37 with each of the five node images in Docker (Python, Go, Rust, TypeScript, C++), nothing left behind.
 
 ## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review
 

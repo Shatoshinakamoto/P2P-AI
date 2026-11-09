@@ -84,8 +84,13 @@ type fakeNode struct {
 	cancels int
 	reply   []string // tokens to stream back
 	reject  bool
-	stop    chan struct{}
-	done    chan struct{}
+	// runJob, when set, answers run_job commands (runs_test.go): it gets the run_job body and
+	// returns the command_result body without command_id. Unset = refused like a node without
+	// a sandbox.
+	runJob func(body Map) Map
+	jobs   []Map // run_job bodies received
+	stop   chan struct{}
+	done   chan struct{}
 	// extraCaps are added to the capabilities; onCmd handles command types exec does not
 	// (node_workspace_test.go).
 	extraCaps Map
@@ -220,6 +225,21 @@ func (f *fakeNode) exec(cmd Map) {
 		f.cancels++
 		f.mu.Unlock()
 		f.post("/v1/node/command_result", f.token, Map{"command_id": cid, "ok": true})
+	case "run_job":
+		body := cmd["run_job"].(Map)
+		f.mu.Lock()
+		f.jobs = append(f.jobs, body)
+		h := f.runJob
+		f.mu.Unlock()
+		// Answered off the heartbeat loop, as a real node does, so heartbeats keep going.
+		go func() {
+			res := Map{"ok": false, "error": Map{"code": "permission_denied", "message": "sandbox_disabled"}}
+			if h != nil {
+				res = h(body)
+			}
+			res["command_id"] = cid
+			f.post("/v1/node/command_result", f.token, res)
+		}()
 	case "run_inference":
 		body := cmd["run_inference"].(Map)
 		f.mu.Lock()
