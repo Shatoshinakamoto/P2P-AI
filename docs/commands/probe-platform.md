@@ -27,11 +27,12 @@ It takes no arguments or flags. **Privileges:** none; it runs as the image's non
 | `clang --version` | `{"language": "c", "runtime": "clang"}` | `make`, `cmake` |
 | `java -version` | `{"language": "java"}` (only the line with `version "` is read, because Java first prints `JAVA_TOOL_OPTIONS`) | |
 
-The released node images do not ship package managers: `Dockerfile.node.python` removes pip and
-`Dockerfile.node.typescript` removes npm, npx and corepack (2026-11-09, fixable image findings in
-their vendored packages; [files/image-vulnerability-review.md](../files/image-vulnerability-review.md)).
+The released node images and the base sandbox image do not ship package managers:
+`Dockerfile.node.python` and `Dockerfile.sandbox` remove pip, and `Dockerfile.node.typescript`
+and `Dockerfile.node.go` remove npm, npx and corepack (2026-11-09, fixable image findings in their
+vendored packages; [files/image-vulnerability-review.md](../files/image-vulnerability-review.md)).
 Their records therefore list the language without a `tools` field. A job that needs pip or npm
-should ask for a toolchain image that has them, not the node image.
+should ask for a toolchain image that has them, not the node or base sandbox image.
 
 The version is the first dotted number (`N.N[.N[.N]]`) in the first five lines of output. A tool whose version cannot
 be read is left out. The OS comes from `uname -s` (lower-cased), the architecture from `uname -m` (`x86_64` and `amd64`
