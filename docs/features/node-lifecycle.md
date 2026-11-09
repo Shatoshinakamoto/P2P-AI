@@ -135,11 +135,12 @@ None added or changed. Each node uses only its standard library:
 
 ## 6. Limitations and known risks
 
-- **The Windows Node Manager stops a node hard.** The Node Manager (`p2pmanager`) stops a node with Python's
-  `Popen.terminate()`. On Linux and macOS that sends SIGTERM, and the manager waits 10 s before it kills the node, so
-  the node shuts down gracefully. On Windows, `terminate()` is `TerminateProcess`, a hard stop. The node's jobs then end
-  on the gateway only at the heartbeat timeout. A fix needs the node started in its own process group and sent
-  `CTRL_BREAK_EVENT`. It is listed for the tray and installer work.
+- **Node Manager stop.** The Node Manager (`p2pmanager`) asks the node to shut down and kills it only if it is still
+  running after 10 s. On Linux and macOS it sends SIGTERM. On Windows (since PR #65) it starts the node in its own
+  process group and sends `CTRL_BREAK_EVENT`; the windowed manager briefly attaches to the node's hidden console to do
+  so. If that cannot be delivered it stops the node hard (`TerminateProcess`), and the node's jobs then end on the
+  gateway only at the heartbeat timeout; the manager logs "graceful stop not possible" when that happens. The
+  uninstaller always stops the node hard. See [node-manager.md](node-manager.md).
 - **Closing the console window.** In Python, Rust and C++, closing the console window, logging off or shutting Windows
   down is not handled. Windows ends the process after a few seconds without the graceful steps. Go and TypeScript do
   handle closing the console.
@@ -158,7 +159,7 @@ None added or changed. Each node uses only its standard library:
 | Symptom | Cause | Fix |
 |---|---|---|
 | `shutdown: N job(s) still waiting for Ollama, abandoning them` | Ollama didn't send the first chunk within 5 s (a model loading from disk, or a hung backend) | Nothing is needed; the gateway fails the job over. Check `ollama ps` and the Ollama log if it happens often |
-| The gateway shows jobs open for a minute after a node stopped on Windows | The Node Manager stopped the node with `TerminateProcess` (hard stop) | Stop the node with Ctrl+C or Ctrl+Break in its console, or wait for the Node Manager fix |
+| The gateway shows jobs open for a minute after a node stopped on Windows | The node was stopped hard: by the uninstaller, by Task Manager, or by the Node Manager after "graceful stop not possible" in its node log | Stop the node from the dashboard or tray, or with Ctrl+C or Ctrl+Break in its console |
 | The gateway log shows the same `completed` event twice | The first attempt reached the gateway but its answer was lost, so the node sent it again | Expected; the duplicate is ignored |
 | Nodes reconnect at different times after a gateway restart | Jitter: each node waits between half and all of its backoff | Expected |
 | A node waits up to a minute before reconnecting | The backoff doubled to its 60 s cap during a long outage | Expected; it goes back to 1 s after the first cycle that works. Restart the node to reconnect at once |
