@@ -1,3 +1,8 @@
+## 2026-11-09 - Release variants plan
+
+### Added
+- [release-variants.md](release-variants.md): the variants (language, sandbox OS single or multi, web) and opt-in presets of the peer node and peer gateway products, their build status and the order of work.
+
 ## 2026-11-09 - Release executables (`release.py binaries`)
 
 ### Added
