@@ -2,7 +2,7 @@
 
 One list of every open goal in the project, collected from all 122 Markdown files in the repository on 2026-11-07
 (root files, `docs/`, `docs/features/`, `docs/commands/`, `docs/configuration/`, `docs/files/`, `P2P-AI-Gateways/`,
-`P2P-AI-Nodes/`, `distributed-ai-model-network/`, `p2p-ai-model-network/`, `deploy/`, `scripts/`). Each item names the
+`P2P-AI-Nodes/`, `P2P-AI-Distributed/` (then `distributed-ai-model-network/`), `p2p-ai-model-network/`, `deploy/`, `scripts/`). Each item names the
 document it came from, so it can be checked against the detail there. The scan method and the list of source documents are
 at the end ([Scan record](#scan-record)).
 
@@ -189,18 +189,18 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 ## 10. Distributed (sharded) inference
 
-From [../distributed-ai-model-network/docs/TODO.md](../distributed-ai-model-network/docs/TODO.md), its ROADMAP (M1-M8) and NEXT_TODO section 5. Not to start until the P0/P1 gates pass.
+From [../P2P-AI-Distributed/CPP/docs/TODO.md](../P2P-AI-Distributed/CPP/docs/TODO.md), its ROADMAP (M1-M8) and NEXT_TODO section 5. Not to start until the P0/P1 gates pass.
 
 - [~] Head-side driver that runs the first stage and drives the tail-stage worker: `p2p_stage_head` takes a gateway-signed plan (`plan_b64` from `POST /v1/admin/plans`) and is tested with mock stages over loopback mTLS (2026-11-08; commands/p2p-stage-head.md). A two-container Docker test with the real model and a gateway-signed plan is written (`scripts/p2p.py docker-sharded`, commands/p2p-docker-sharded.md) and waits for its first run on the maintainer's PC. Open: that run, a real-model run on two machines, and the gateway starting it for the distributed tier. (REQUIREMENTS R-007, R-050)
 - [~] Gateway signs execution plans (Ed25519), with leases and a journal; the gateway never carries tensors. Signing done in the Go gateway (admin endpoint, separate plan key, shared Go/C++ vector, 2026-11-08). Open: the gateway choosing stages from attached and approved nodes (only peers at the request's trust level, public-network.md 2.4), leases, a journal of issued plans, KMS/HSM for the plan key `TODO(security)`. (NEXT_TODO P3.2; features/gateway-plan-signing.md)
-- [~] Protocol version negotiation (HELLO/CHALLENGE); token streaming and cancellation over the network; error frames on the wire. Error frames done 2026-11-08: the tail signs its refusal code once the head's Open has verified, and the head reports it ([protocol-v0.2.md](../distributed-ai-model-network/protocol/protocol-v0.2.md) section 7). Open: version negotiation in the stage Open, streaming tokens to the caller, cancellation from the caller. (runtime TODO; protocol-v0.1.md; REQUIREMENTS R-053)
+- [~] Protocol version negotiation (HELLO/CHALLENGE); token streaming and cancellation over the network; error frames on the wire. Error frames done 2026-11-08: the tail signs its refusal code once the head's Open has verified, and the head reports it ([protocol-v0.2.md](../P2P-AI-Distributed/CPP/protocol/protocol-v0.2.md) section 7). Open: version negotiation in the stage Open, streaming tokens to the caller, cancellation from the caller. (runtime TODO; protocol-v0.1.md; REQUIREMENTS R-053)
 - [ ] KV-cache per stage; several sessions per worker. (runtime TODO)
 - [ ] Verify the GGUF loader and stage tensor loading with real model files; digest check on every worker. (runtime TODO; gguf-inference.md)
 - [~] mTLS on Windows; peer identity from SAN/URI (SPIFFE style) instead of the subject CN. Identity done 2026-11-08: the peer id is the `<id>` of the certificate's one URI SAN `spiffe://<trust-domain>/peer/<id>`, the CN is ignored, and both stage binaries take `--trust-domain`. Open: Windows. (features/mtls-transport.md)
 - [ ] Two-machine CPU test over a LAN, then two machines with one NVIDIA GPU each. (NEXT_TODO P3.3; runtime TODO definition of done)
 - [ ] GPU backends: CUDA, then ROCm/HIP, Vulkan, Metal; evaluate llama.cpp/ggml kernels. (NEXT_TODO P3.4; REQUIREMENTS R-067)
 - [ ] Later milestones: 3+ stages, tensor parallelism, faster transport (QUIC, RDMA), checkpoints and session migration. (ROADMAP M2-M6)
-- [x] Runtime threat-model checklist completed (actors, assets, boundaries, controls, accepted risks). Reviewed 2026-11-08 against the code: three overclaims corrected (TLS 1.3 at the client edge, an HSM for plan keys, tamper-evident logs), each control has its evidence, and the open gaps are listed there (no Windows stage build, trust levels not in the Go and Python gateways, CI scans off, logs not tamper-evident, old dev secrets in git history). (distributed-ai-model-network/docs/THREAT-MODEL.md)
+- [x] Runtime threat-model checklist completed (actors, assets, boundaries, controls, accepted risks). Reviewed 2026-11-08 against the code: three overclaims corrected (TLS 1.3 at the client edge, an HSM for plan keys, tamper-evident logs), each control has its evidence, and the open gaps are listed there (no Windows stage build, trust levels not in the Go and Python gateways, CI scans off, logs not tamper-evident, old dev secrets in git history). (P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md)
 
 ## 11. Platform roadmap (product)
 
@@ -216,7 +216,7 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 - [ ] Phase 6: peer-node and peer-gateway release packages and installers.
 - [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website.
 - [x] Language plan: shared conformance suite (golden frames, signed plans, API fixtures) that every language must pass. Done 2026-11-08: node golden frames in `P2P-AI-Nodes/spec/vectors.json` (read by all five nodes' tests), the Go/C++ signed-plan vector, and the gateway API fixtures in `P2P-AI-Gateways/conformance/` (118 cases, including the routes PR #71 brought to TypeScript and Rust; Go, Python, TypeScript and Rust all pass; run by `scripts/test-all`). Follow-up: cases for `tiered` routing. ([features/gateway-conformance.md](features/gateway-conformance.md); language-roadmap.md)
-- [ ] Latency stage 0: measure first-token time, tokens/s, per-hop latency and queue wait before tuning. (latency-roadmap.md; REQUIREMENTS R-016)
+- [~] Latency stage 0: measure first-token time, tokens/s, per-hop latency and queue wait before tuning. (latency-roadmap.md; REQUIREMENTS R-016) Done 2026-11-09 in all four gateways (Go, Python, TypeScript, Rust, same names): dispatch wait, time to first token, node first chunk, node-reported load, prompt evaluation and tokens/s histograms on `/metrics`; `ttft_ms` in the Go access log ([features/gateway-metrics.md](features/gateway-metrics.md)). Left: attached nodes (Go gateway) forwarding Ollama's `load_duration`, `prompt_eval_duration` and `eval_duration` in their `completed` event (today only the token count arrives, so the node-reported histograms fill only for the static local Ollama and HTTP-registered nodes; a NODE-SPEC change in all five nodes); and a first baseline run to set targets.
 - [ ] Clients: CLI, SDKs (Go, then TypeScript and Python). (p2p-ai-model-network/cli, sdk READMEs; commands.md)
 
 ## 12. Public network (before strangers can join)
@@ -230,9 +230,9 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 ## 13. Clean-up of legacy code
 
 - [x] Legacy `p2p-ai-model-network/gateway` did not compile: removed 2026-11-08, with every doc, script and CI comment that pointed at it. Its scheduler ideas (affinity, caps, eviction) are already items in section 6; the old code is in git history at `d3d57a6`. (REQUIREMENTS R-063)
-- [~] Move the web app and C++ runtime out of the legacy folders (`<Project>/<Language>/` convention). (REQUIREMENTS R-063; README.md) Web app done 2026-11-08: `p2p-ai-model-network/web` is now `P2P-AI-Web/TypeScript`, with the Compose file, CI paths, Dependabot, `scripts/*-all.*`, `scripts/p2p.py`, `scripts/release.py` and the docs updated. The C++ runtime (`distributed-ai-model-network/`) moves after PR #52 merges, because #52 changes 39 files there.
+- [x] Move the web app and C++ runtime out of the legacy folders (`<Project>/<Language>/` convention). (REQUIREMENTS R-063; README.md) Web app done 2026-11-08: `p2p-ai-model-network/web` is now `P2P-AI-Web/TypeScript`, with the Compose file, CI paths, Dependabot, `scripts/*-all.*`, `scripts/p2p.py`, `scripts/release.py` and the docs updated. C++ runtime done 2026-11-08 after #52 merged: `distributed-ai-model-network/` is now `P2P-AI-Distributed/CPP/` (a new `P2P-AI-Distributed/` project), with both Dockerfiles, the Compose file, CI, Dependabot, `scripts/*-all.*`, the shared plan vector's path in the Go test, and the docs updated.
 - [x] Project B leftovers: the gateway schedulers went with the legacy gateway; the worker policy gate in `p2p-ai-model-network/worker` was removed on 2026-11-08 after checking that every rule is in `P2P-AI-Nodes/Go/internal/node/policy.go` and in the shared policy vectors (`P2P-AI-Nodes/spec/vectors.json`) all five nodes test; `control.proto` stays as the schema NODE-SPEC and SPEC refer to, and since 2026-11-08 it compiles, passes `buf lint` and has a `buf breaking` check ([commands/proto-lint.md](commands/proto-lint.md)). (p2p-ai-model-network/docs/TODO.md)
-- [x] One copy of the shared ROADMAP and DECISIONS files: the two DECISIONS files (whose ADR-011 to ADR-013 disagreed) are merged into [DECISIONS.md](DECISIONS.md) with a renumbering table; the identical ROADMAP copy in `p2p-ai-model-network/docs` is removed and `distributed-ai-model-network/docs/ROADMAP.md` kept (2026-11-08).
+- [x] One copy of the shared ROADMAP and DECISIONS files: the two DECISIONS files (whose ADR-011 to ADR-013 disagreed) are merged into [DECISIONS.md](DECISIONS.md) with a renumbering table; the identical ROADMAP copy in `p2p-ai-model-network/docs` is removed and `distributed-ai-model-network/docs/ROADMAP.md` (now `P2P-AI-Distributed/CPP/docs/ROADMAP.md`) kept (2026-11-08).
 - [ ] Delete `P2P-AI-Gateways/NodeBridge` once no test needs it: the Python, TypeScript and Rust gateways attach nodes natively, or the host matrix stops sending node traffic through them. (DECISIONS.md ADR-017)
 
 ## 14. Documentation that is out of date

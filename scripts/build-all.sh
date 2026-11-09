@@ -14,9 +14,9 @@ while IFS= read -r -d '' manifest; do
   cargo build --manifest-path "$manifest" --all-targets
 done < <(find . -type d \( -name .git -o -name node_modules -o -name target \) -prune -o -name Cargo.toml -type f -print0)
 
-if [[ -f distributed-ai-model-network/Makefile ]]; then
+if [[ -f P2P-AI-Distributed/CPP/Makefile ]]; then
   echo "==> C++ build"
-  make -C distributed-ai-model-network all
+  make -C P2P-AI-Distributed/CPP all
 fi
 
 for project in P2P-AI-Nodes/Python P2P-AI-Gateways/Python; do

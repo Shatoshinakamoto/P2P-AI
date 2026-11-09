@@ -4,7 +4,7 @@ Status: **design, accepted for implementation** (2026-11-08). Nothing on this pa
 so. Built so far: trust levels (section 2) in all four gateways (TypeScript, Rust, Python and Go), 2026-11-08,
 except the plan-signing rule; see
 [features/gateway-trust-levels.md](features/gateway-trust-levels.md). It covers [MASTER-TODO.md](MASTER-TODO.md) section 12 and roadmap milestone M8
-([../distributed-ai-model-network/docs/ROADMAP.md](../distributed-ai-model-network/docs/ROADMAP.md)). The policies that
+([../P2P-AI-Distributed/CPP/docs/ROADMAP.md](../P2P-AI-Distributed/CPP/docs/ROADMAP.md)). The policies that
 go with it are in [policies/](policies/README.md).
 
 ## 1. Overview

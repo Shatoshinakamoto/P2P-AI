@@ -13,6 +13,35 @@
 - **Dependencies:** none added (go-redis v9.23.0 and miniredis v2.40.0 were already pinned).
 - **Verification:** `go vet ./...` and `go test -race ./...` pass; 5 new tests in `shared_sched_test.go` and 3 in `shared_sched_redis_test.go`, which run on a real Redis 7.0.15 when `P2P_TEST_REDIS_URL` is set (see the changelog). 18 code mutants against miniredis and 5 script mutants against the real server were each caught.
 
+## 2026-11-09 — Latency metrics treat node-reported timings as untrusted (Python, TypeScript and Rust gateways)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (improper input validation), CWE-400 (uncontrolled resource consumption), CWE-200 (exposure of sensitive information), CWE-74 (injection into the text format, Rust label escaping); none published
+- **Severity:** not scored; new code, no prior exposure.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/metrics.py` and `server.py` (`observe_latency`, `observe_node_stats`); `P2P-AI-Gateways/TypeScript/src/metrics.ts` and `src/server.ts` (`observeLatency`, `observeNodeStats`); `P2P-AI-Gateways/Rust/src/metrics.rs` and `src/server.rs` (`observe_latency`, `node_seconds`, `observe_node_stats`, `escape_label`)
+- **What changed:** the same latency histograms and the same controls as the Go gateway entry below. Node-reported numbers must be numbers (not strings or booleans) in [0, `GATEWAY_NODE_TIMEOUT_SEC`], speeds at most 100,000 tokens/s; negative, NaN and infinite samples are dropped; at most 128 latency series; the only label is the gateway's own cluster name.
+- **Why it is secure now:** untrusted numbers are range-checked before use (CWE-20, NIST SI-10), and the label set is bounded and comes from operator configuration (CWE-400, CWE-200). The endpoint stays behind `GATEWAY_METRICS_TOKEN` (NIST AC-3). Following these controls does not by itself make a deployment compliant.
+- **Accepted risk:** as for Go, a node can report false timings within the allowed ranges, which skews only its own cluster's node-reported histograms.
+- **Verification:** the new tests in each gateway and the mutation checks listed in the CHANGELOG entry of the same date.
+
+## 2026-11-09 — Latency metrics treat node-reported timings as untrusted (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (improper input validation), CWE-400 (uncontrolled resource consumption), CWE-200 (exposure of sensitive information); none published
+- **Severity:** not scored; new code, no prior exposure.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/metrics.go` (`observeLatency`, `writeHistogram`), `server.go` (`nodeSeconds`, `observeNodeStats`, `streamOut.firstToken`), `logging.go` (`ttft_ms`)
+- **What changed:** new latency histograms. The node-reported ones (model load, prompt evaluation, tokens/s) accept only numbers in [0, `GATEWAY_NODE_TIMEOUT_SEC`] and speeds up to 100,000 tokens/s. `observeLatency` also drops negative, NaN and infinite values. The only label is `cluster`, the gateway's own cluster name, and there are at most 128 latency series. No model names, keys, prompts or node names are labels.
+- **Why it is secure now:** untrusted numbers are range-checked before use (CWE-20). The label set is bounded and comes from operator configuration, so neither clients nor nodes can grow memory or read data through labels (CWE-400, CWE-200, NIST SI-10). The endpoint is still behind `GATEWAY_METRICS_TOKEN` (NIST AC-3).
+- **Accepted risk:** a node can still report false timings within the allowed ranges. That skews only its own cluster's node-reported histograms. The gateway-timed histograms are measured by the gateway itself.
+- **Verification:** `TestMetricsLatency` and `TestMetricsLatencyBounds` pass; mutation checks listed in the changelog.
+
+## 2026-11-09 — Workspace tool calls need at least the calling key's trust level
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-636 (not failing securely), CWE-1188 (an unsafe default: the zero trust level is the least strict). No CVE.
+- **Severity:** not scored. No caller was affected: the only caller (`POST /v1/projects/{id}/workspace/tools/{tool}`) sets the level. Agent runs (PR #81) will add a second caller.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_workspace_tools.go` (`runHostTool`).
+- **What changed:** a tool call needs the stricter of the level its caller passes and the min_trust of the key that makes it; a key that no longer exists counts as `private`.
+- **Why it is secure now:** NIST SP 800-53 AC-4 (the flow rule is enforced where the call leaves for the node, whoever builds the call) and SC-24 (fail closed). Following these controls does not by itself make a deployment compliant.
+- **Verification:** `TestTrustWorkspaceToolsFailClosed`; mutation check (fallback removed) makes it fail. See the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Long-context requests reserve their KV-cache memory (Go gateway scheduler)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-20 (input validation of the new settings and `context_tokens`). NIST SC-5. No CVE.
@@ -1270,8 +1299,6 @@
 
 - **Verification:** `go test ./internal/gateway/` passed; `TestAttachmentLifecycle`, `TestAttachmentLimits`, `TestAttachmentFilenameSafety` passed.
 
-
-
 ## 2026-11-04 — Go gateway/node agent enrollment contract made end-to-end capable (Go-only validation)
 
 - **Type:** hardening
@@ -1630,8 +1657,6 @@
 
 - **What changed / why secure / verification:** see distributed-ai-model-network/docs/SECURITY-LOG.md (2026-11-02 entry). Verified by the new `mtls_loopback` ctest (32/32).
 
-
-
 ## 2026-11-02 — Runtime test image rebuilt on the verified CMake path
 
 - **Type:** hardening
@@ -1652,8 +1677,6 @@
 
 - **Verification:** the same CMake Release build plus CTest passes 8/8 locally (system libs) and in the CI `C++20 runtime` job (fetched libs). The Docker build itself runs in CI `build-images` (no Docker daemon in the authoring sandbox).
 
-
-
 ## 2026-11-02 — mTLS I/O length clamp
 
 - **Type:** hardening
@@ -1669,8 +1692,6 @@
 - **Why it is secure now:** a length above 2 GiB can no longer wrap into a negative or truncated length passed to OpenSSL (NIST SI-10, CWE-190).
 
 - **Verification:** `g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -DHAVE_OPENSSL -c runtime/src/mtls_transport.cpp` OK; runtime CTest via CMake (see PR). No new dependencies.
-
-
 
 ## 2026-11-02 — Root compose gateway: required secrets, least privilege, supported toolchain
 
@@ -1690,8 +1711,6 @@
 
 - **Verification:** `docker compose config --quiet` passes with the four variables set and fails closed without them; `docker compose -f deploy/compose.yml config --quiet` OK; `bash -n scripts/dev-stack.sh` OK; the bash secret loader produces a 48-char value in a 0600 file. The stack itself is started and smoke-tested by the CI `component-stack` job (no Docker daemon in the authoring sandbox).
 
-
-
 ## 2026-11-01 — Hardened dev/integration container stack
 
 - **Type:** hardening
@@ -1708,8 +1727,6 @@
 
 - **Verification:** `docker compose -f deploy/compose.yml config` fails without secrets; `up --build --wait` + `--profile test run --rm smoke` 6/6 pass locally. Dependency CVE scan not performed (run `trivy image p2p-ai/gateway:dev`).
 
-
-
 ## 2026-11-01 — GPU probing hardening (vendor-neutral detection)
 
 - **Type:** hardening
@@ -1725,8 +1742,6 @@
 - **Why it is secure now:** no untrusted input reaches a command line (CWE-78); vendor is informational and never used for authorization or tiering.
 
 - **Verification:** mocked-output unit tests in each language, bridge pytest 15 pass.
-
-
 
 ## 2026-11-01 — NodeBridge added (hardening notes + accepted risks)
 
@@ -1746,8 +1761,6 @@
 
 - **Verification:** e2e matrix 20/20 incl. 401/403, 429 checks; run `pip-audit`, `npm audit`, `cargo audit`, `govulncheck` (not run).
 
-
-
 ## 2026-11-01 — Release-gate dependency scans (live, local run)
 
 - **Type:** CVE remediation + accepted risk
@@ -1764,8 +1777,6 @@
 
 - **Verification:** `npm audit` (1 high -> 0 high, 16 moderate), `npm audit --omit=dev` 0; `cargo audit` Gateways/Rust (192 crates) and Nodes/Rust (110 crates): no vulnerabilities; `pip-audit` on the three requirements.txt: none; `govulncheck`: worker none called; Gateways/Go and Nodes/Go call 10 Go stdlib vulns **on go1.27.0** -> build with go >= 1.27.3 (CI uses `1.27.x`, resolves to latest). osv-scanner, gitleaks, trivy, syft not installed locally; not run.
 
-
-
 ## 2026-11-02 -- Ollama host port disabled to avoid conflict with host Ollama instance
 
 - **Type:** hardening
@@ -1781,8 +1792,6 @@
 - **Why it is secure now:** Eliminates risk of port contention between host and container Ollama instances, ensuring reliable service startup and avoiding accidental exposure of internal Ollama to unintended networks.
 
 - **Verification:** docker compose up ollama starts successfully; healthcheck passes; internal gateway can reach Ollama via service name.
-
-
 
 ## 2026-11-02 -- Ollama host port disabled to avoid conflict with host Ollama instance
 
@@ -1816,8 +1825,6 @@
 
 - **Verification:** docker compose ps shows gateway service healthy after restart; gateway logs show successful chown and startup.
 
-
-
 ## 2026-11-03 — Added CHOWN capability to gateway container for /data chown
 
 - **Type:** hardening
@@ -1833,8 +1840,6 @@
 - **Why it is secure now:** The gateway still drops all unnecessary capabilities (following CIS Docker 5.x) but retains the minimal CAP_CHOWN required for its entrypoint to set ownership of the persistent volume. No new dependencies introduced.
 
 - **Verification:** docker compose logs gateway shows no more "chown: /data: Operation not permitted" messages; service starts healthy.
-
-
 
 ## 2026-11-03 — Added SETUID and SETGID capabilities to gateway container for su-exec
 
@@ -1852,8 +1857,6 @@
 
 - **Verification:** docker compose logs gateway shows no more "su-exec: setgroups(10001): Operation not permitted" messages; service starts healthy and runs as p2p user.
 
-
-
 ## 2026-11-03 — Fixed web gateway auth header (missing Bearer prefix)
 
 - **Type:** hardening
@@ -1869,8 +1872,6 @@
 - **Why it is secure now:** The gateway expects the exact admin/user key via the standard Authorization: Bearer *** header; the frontend now supplies it, so only clients possessing the key can access protected endpoints. No new dependencies introduced.
 
 - **Verification:** docker compose logs gateway shows "Authorized admin request" when accessing /app/admin/gateway; admin UI loads without 401/502.
-
-
 
 ## 2026-11-03 — Added GATEWAY_LANG variable to docker-compose.yml for language selection
 
@@ -1888,8 +1889,6 @@
 
 - **Verification:** Variable added; docker compose config shows default; can override.
 
-
-
 ## 2026-11-03 — Tested multi-language gateway Docker images
 
 - **Type:** testing
@@ -1906,8 +1905,6 @@
 
 - **Verification:** Built images with Dockerfile templates, ran with required env vars, checked /health endpoint.
 
-
-
 ## 2026-11-03 - Language-selectable gateway and node images
 
 - **Type:** hardening
@@ -1923,6 +1920,4 @@
 - **Why it is secure now:** Language selection uses allow-list values with defaults, image base digests remain pinned, and gateway credentials retain `${VAR:?}` fail-closed interpolation. Gateway/node Dockerfiles use dedicated non-root users; Rust uses a glibc runtime, while Go and Python remain digest-pinned.
 
 - **Verification:** Matrix `GATEWAY_LANG`/`NODE_LANG` invocations (`go/cpp`, `python/go`, `rust/typescript`, `typescript/rust`) parsed with `docker compose --profile node config`; gateway `/health` returned `200` for Go, Python, Rust, and TypeScript; native node images returned `p2pnode-go/cpp/rust/typescript/python 0.1.0` when run.
-
-
 
