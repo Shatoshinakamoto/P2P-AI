@@ -17,6 +17,7 @@
 ### Verification
 - Go gateway: `go vet ./...` and `go test -race ./...` pass. New `probe_test.go`: the fixed plan and its step limit, version reading (including the five-line and `version "` rules), honest, stale (upgraded node, removed pytest, other architecture) and hostile answers (shell text, unasked tools, failed, timed-out and unstarted steps, a short answer), end to end over the attachment protocol (pending, passed, partial, refused, foreign evidence, busy then retried, runner gone), no probe before approval, listing access by exec mode, the result size bound during a probe, and `GATEWAY_RUN_PROBE=off`.
 - Docker in the cloud Linux container (2026-11-08, Docker 29.9.2, images built offline from the repository's Dockerfiles as for phase 3): `deploy/compose.yml` with the Go node and `--profile sandbox`: base runner 25/25 (probe passed, 1 toolchain), dev-core Debian 12 stand-in 31/31 (probe passed, all 4 toolchains and their tools confirmed).
+- Again on 2026-11-09 after the merge onto main `d8e2be9` (PR #77, with #76 trust levels and #81), Go node on #81's `node:22-alpine` base: base runner 42/42 and dev-core Debian 12 stand-in 48/48 (probe passed in both), `deploy/compose.yml` without the sandbox 32/32 and 37/37 (node approval on) for the Go and the Python node, `compose-hardening-check.py --running` 28/28 and 21/21. Go gateway and node `go test -race ./...` pass, with `TestProbeTrustLevels`.
 
 ## 2026-11-09 - dev-core sandbox images for Debian 12 and UBI 9 (platform roadmap phase 4, part 1)
 
