@@ -11,17 +11,26 @@
 #     (SLSA / NIST SP 800-161 supply-chain integrity); OpenSSL comes from the distro.
 #   - The build fails if any CTest fails, so a broken runtime never becomes an image.
 #   - Runtime stage: no compiler, non-root UID, only shared libs actually needed (CWE-250).
-# TODO(security): pin ubuntu base images by digest.
+#   - Base images pinned by digest; APT packages from a dated archive snapshot (APT_SNAPSHOT).
 
 # ---- Stage 1: build and test ----------------------------------------------------
 # SECURITY: base image pinned by digest (tag kept for readability), so a re-pushed tag cannot change
 # what is built (SLSA, CIS Docker 4.2, NIST CM-2). Dependabot proposes digest updates; trivy scans in CI.
+# SECURITY: APT packages come from the Ubuntu archive snapshot of this date, so every build of this
+# Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
+# NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261107T000000Z
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS builder
+ARG APT_SNAPSHOT
 
 # Build toolchain only; --no-install-recommends keeps the attack surface small.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        g++ cmake ninja-build python3 libssl-dev ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+# SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
+# distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
+# snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
+# digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh g++ cmake ninja-build python3 libssl-dev ca-certificates
 
 WORKDIR /build
 COPY distributed-ai-model-network/ ./distributed-ai-model-network/
@@ -33,11 +42,16 @@ RUN cmake -S distributed-ai-model-network -B out -G Ninja -DCMAKE_BUILD_TYPE=Rel
 
 # ---- Stage 2: minimal runtime ---------------------------------------------------
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS runtime
+ARG APT_SNAPSHOT
 
 # Only the OpenSSL runtime is dynamic (zstd/lz4/sodium are linked statically).
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        libssl3t64 ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+# SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
+# distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
+# snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
+# digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh libssl3t64 ca-certificates
 
 WORKDIR /app
 COPY --from=builder /build/out/test_runtime ./test_runtime

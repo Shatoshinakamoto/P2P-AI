@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from mocks import MockGateway, MockOllama, wait_for  # noqa: E402
-from p2pnode import compression, config  # noqa: E402
+from p2pnode import compression, config, hardware  # noqa: E402
 from p2pnode.node import Node  # noqa: E402
 
 D1, D2, D3 = "1" * 64, "2" * 64, "3" * 64
@@ -24,7 +24,7 @@ def env(tmp_path):
         "identity_key_file": str(tmp_path / "k"), "ollama_url": ol.url, "status_listen": "",
         "hardware": {"cpu_cores": 4, "ram_gb": 16, "gpus": []}, "compress_min_bytes": 16,
         # real loadavg-based CPU sampling on a busy CI runner must not trip the overload policy (limit is exclusive; sample caps at 100)
-        "max_cpu_util_pct": 100}))
+        "max_cpu_util_pct": 100, "max_ram_util_pct": 100}))
     node = Node(cfg)
     yield gw, ol, node
     node.shutdown()
@@ -108,7 +108,7 @@ def test_inference_stream_compression_files(env):
     ol.loaded.add("llama3.2:1b")
     prompt = "hello world " * 10
     body = dict(job_id="j1", model_digest=D1, prompt_gzip_b64=compression.compress_b64(prompt.encode()),
-                options={"max_tokens": 5, "temperature": 0.1, "context_tokens": 512},
+                options={"max_tokens": 64, "temperature": 0.1, "context_tokens": 512},
                 files=[{"name": "f.txt", "gzip_b64": compression.compress_b64(b"FILEBODY"), "sha256": compression.sha256_hex(b"FILEBODY")}])
     gw.send(cmd("r1", "run_inference", **body))
     n.cycle()
@@ -121,7 +121,62 @@ def test_inference_stream_compression_files(env):
     assert compression.decompress_b64(done["result_gzip_b64"], 1 << 20).decode() == text
     assert done["result_sha256"] == compression.sha256_hex(text.encode())
     path, sent = [r for r in ol.requests if r[0] == "/api/generate" and r[1].get("prompt")][0]
-    assert sent["options"] == {"num_predict": 5, "temperature": 0.1, "num_ctx": 512}
+    assert sent["options"] == {"num_predict": 64, "temperature": 0.1, "num_ctx": 512}
+
+
+def test_output_token_cap(env):
+    """NODE-SPEC 7: num_predict is always sent, and the node stops reading at the cap if the backend ignores it."""
+    gw, ol, n = env
+    n.cycle()
+    ol.loaded.add("llama3.2:1b")
+    words = " ".join("w%d" % i for i in range(40))
+    gw.send(cmd("c1", "run_inference", job_id="jcap", model_digest=D1, prompt=words, options={"max_tokens": 3}))
+    gw.send(cmd("c2", "run_inference", job_id="jdef", model_digest=D1, prompt="a b"))
+    n.cycle()
+    ended = lambda j: bool(gw.events.get(j)) and gw.events[j][-1]["type"] in ("completed", "error")  # noqa: E731
+    assert wait_for(lambda: ended("jcap") and ended("jdef"))
+    # Second round: max_concurrent_jobs is 2, so a third job sent at once could be refused as resource_exhausted.
+    gw.send(cmd("c3", "run_inference", job_id="jbad", model_digest=D1, prompt="a b", options={"max_tokens": -1}))
+    n.cycle()
+    assert wait_for(lambda: ended("jbad"))
+    done = gw.events["jcap"][-1]
+    assert done["type"] == "completed" and done["tokens"] == 3
+    assert "".join(e.get("token", "") for e in gw.events["jcap"]) == "echo:w0 w1 w2 "  # mock prefixes "echo:"
+    sent = {r[1]["prompt"]: r[1] for r in ol.requests if r[0] == "/api/generate" and r[1].get("prompt")}
+    assert sent[words]["options"]["num_predict"] == 3
+    assert sent["a b"]["options"]["num_predict"] == 4096  # absent max_tokens: the node's own limit
+    bad = gw.events["jbad"][-1]
+    assert bad["type"] == "error" and bad["error"]["code"] == "invalid_argument"
+    assert len([1 for r in ol.requests if r[0] == "/api/generate" and r[1].get("prompt") == "a b"]) == 1
+
+
+def test_resource_admission_refuses_overcommit(env):
+    """NODE-SPEC 4: a model that can't fit in free RAM + VRAM, or any load or job while RAM use is above the limit, is
+    refused with resource_exhausted before Ollama is asked to do anything."""
+    gw, ol, n = env
+    if hardware.ram_status(16 * 2**30)[1] < 0:
+        pytest.skip("no RAM reading on this host")
+    n.cycle()
+    ol.sizes["qwen2.5:7b"] = 1 << 52  # 4 PiB: larger than any test machine's free memory
+    gw.send(cmd("big", "load_model", model={"name": "qwen2.5:7b", "digest": D3}))
+    gw.send(cmd("fits", "load_model", model={"name": "llama3.2:1b", "digest": D1}))
+    n.cycle()
+    assert wait_for(lambda: "big" in gw.results and "fits" in gw.results)
+    assert gw.results["big"]["error"] == {"code": "resource_exhausted", "message": "insufficient_memory"}
+    assert gw.results["fits"]["ok"]
+    assert ol.loaded == {"llama3.2:1b"}  # the big model was never sent to Ollama
+    # RAM use above the limit: no new load and no job. 1 % is below any real reading.
+    n.cfg["max_ram_util_pct"] = 1
+    gw.send(cmd("hot", "load_model", model={"name": "llama3.2:3b", "digest": D2}))
+    gw.send(cmd("job", "run_inference", job_id="jram", model_digest=D1, prompt="a b"))
+    gw.send(cmd("again", "load_model", model={"name": "llama3.2:1b", "digest": D1}))  # already loaded: a no-op, allowed
+    n.cycle()
+    assert wait_for(lambda: all(k in gw.results for k in ("hot", "job", "again")))
+    assert gw.results["hot"]["error"] == {"code": "resource_exhausted", "message": "overloaded"}
+    assert gw.results["job"]["error"] == {"code": "resource_exhausted", "message": "overloaded"}
+    assert gw.events["jram"][-1]["error"]["code"] == "resource_exhausted"
+    assert gw.results["again"]["ok"]
+    assert ol.loaded == {"llama3.2:1b"}
 
 
 def test_inference_tool_calls_and_chat(env):
@@ -191,6 +246,128 @@ def test_run_once_exit_codes(env, tmp_path):
     gw.close()
     n2 = Node(n.cfg)
     assert n2.run(once=True) == 1
+
+
+def _run_in_thread(n):
+    """Start n.run() in a thread; returns (thread, result list) so a test can call shutdown() and join."""
+    import threading
+    out = []
+    t = threading.Thread(target=lambda: out.append(n.run()), daemon=True)
+    t.start()
+    return t, out
+
+
+def test_cancel_job_ends_running_job(env):
+    """NODE-SPEC 11: cancel_job stops a streaming job with error{cancelled}."""
+    gw, ol, n = env
+    ol.loaded.add("llama3.2:1b")
+    ol.chunk_delay = 0.05
+    n.cycle()
+    gw.send(cmd("r", "run_inference", job_id="jc", model_digest=D1, prompt=" ".join(["w"] * 200)))
+    n.cycle()
+    assert wait_for(lambda: any(e["type"] == "token" for e in gw.events.get("jc", [])))
+    gw.send(cmd("c", "cancel_job", job_id="jc"))
+    n.cycle()
+    assert wait_for(lambda: gw.events["jc"][-1]["type"] == "error")
+    assert gw.events["jc"][-1]["error"] == {"code": "cancelled", "message": "job cancelled"}
+
+
+def test_shutdown_ends_running_jobs_with_unavailable(env):
+    """NODE-SPEC 11 shutdown: no more heartbeats, every running job ends with error{unavailable} at once (so the
+    gateway can fail over), run() returns 0 well inside the grace period, and the status server closes."""
+    import socket
+    gw, ol, n = env
+    ol.loaded.add("llama3.2:1b")
+    ol.chunk_delay = 0.05  # 200 words take ~10 s, far longer than the test
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    n.cfg["status_listen"] = "127.0.0.1:%d" % port
+    n.cfg["heartbeat_interval_s"] = 0.05
+    gw.send(cmd("r", "run_inference", job_id="js", model_digest=D1, prompt=" ".join(["w"] * 200)))
+    t, out = _run_in_thread(n)
+    assert wait_for(lambda: any(e["type"] == "token" for e in gw.events.get("js", [])))
+    started = time.monotonic()
+    n.shutdown()
+    t.join(4)
+    assert not t.is_alive() and out == [0]
+    assert time.monotonic() - started < 3  # the job stopped at its next chunk, not after the grace period
+    assert n.drained
+    assert gw.events["js"][-1] == {"type": "error", "error": {"code": "unavailable", "message": "node shutting down"}}
+    beats = len(gw.heartbeats)
+    time.sleep(0.2)
+    assert len(gw.heartbeats) == beats  # no heartbeat after shutdown
+    with pytest.raises(OSError):
+        socket.create_connection(("127.0.0.1", port), timeout=1).close()
+    # A command still being handled after shutdown began starts no job.
+    gw.send(cmd("late", "run_inference", job_id="jl", model_digest=D1, prompt="x"))
+    n.handle_envelope(gw.queue.pop())
+    assert gw.results["late"]["error"]["code"] == "unavailable"
+    assert gw.events["jl"][-1]["error"]["code"] == "unavailable"
+
+
+def test_shutdown_abandons_jobs_stuck_in_ollama(env, monkeypatch):
+    """A job still waiting for Ollama's first chunk after the grace period is abandoned; run() still returns."""
+    from p2pnode import lifecycle
+    gw, ol, n = env
+    monkeypatch.setattr(lifecycle, "SHUTDOWN_GRACE_S", 0.3)
+    ol.loaded.add("llama3.2:1b")
+    ol.hang = 3.0
+    n.cfg["heartbeat_interval_s"] = 0.05
+    gw.send(cmd("r", "run_inference", job_id="jh", model_digest=D1, prompt="x"))
+    t, out = _run_in_thread(n)
+    assert wait_for(lambda: any(e["type"] == "scheduled" for e in gw.events.get("jh", [])))
+    started = time.monotonic()
+    n.shutdown()
+    t.join(3)
+    assert out == [0] and time.monotonic() - started < 2
+    assert n.drained is False
+    assert n.executor.active_jobs() == 1
+
+
+def test_terminal_events_and_results_are_retried(env, monkeypatch):
+    """NODE-SPEC 11 retry: a 5xx on a terminal event or command result is retried (at most 3 attempts); a 4xx is not;
+    token events are never retried."""
+    from p2pnode import lifecycle
+    monkeypatch.setattr(lifecycle.time, "sleep", lambda s: None)
+    gw, ol, n = env
+    ol.loaded.add("llama3.2:1b")
+    n.cycle()
+    gw.fail_terminal, gw.fail_results = 1, 1
+    gw.send(cmd("r1", "run_inference", job_id="j1", model_digest=D1, prompt="a b"))
+    n.cycle()
+    assert wait_for(lambda: any(e["type"] == "completed" for e in gw.events.get("j1", [])))
+    assert gw.terminal_attempts["j1"] == 2 and gw.result_attempts["r1"] == 2
+    gw.fail_terminal, gw.fail_status = 5, 503
+    gw.send(cmd("r2", "run_inference", job_id="j2", model_digest=D1, prompt="a b"))
+    n.cycle()
+    assert wait_for(lambda: gw.terminal_attempts.get("j2") == 3)
+    time.sleep(0.2)
+    assert gw.terminal_attempts["j2"] == 3 and not any(e["type"] == "completed" for e in gw.events["j2"])
+    gw.fail_terminal, gw.fail_status = 1, 404
+    gw.send(cmd("r3", "run_inference", job_id="j3", model_digest=D1, prompt="a b"))
+    n.cycle()
+    assert wait_for(lambda: gw.terminal_attempts.get("j3") == 1)
+    time.sleep(0.2)
+    assert gw.terminal_attempts["j3"] == 1  # a 404 is final
+
+
+def test_reconnect_backoff_is_jittered(env, monkeypatch):
+    """NODE-SPEC 11 reconnect: failed cycles wait b*(0.5+r/2) with b = 1, 2, 4, ... and run() keeps going."""
+    from p2pnode import lifecycle
+    gw, ol, n = env
+    gw.close()  # gateway down: every cycle fails
+    waits = []
+    monkeypatch.setattr(lifecycle.random, "random", lambda: 0.5)
+
+    def fake_wait(s):
+        waits.append(s)
+        if len(waits) >= 4:
+            n.stop.set()
+        return n.stop.is_set()
+    monkeypatch.setattr(n.stop, "wait", fake_wait)
+    assert n.run() == 0
+    assert waits == [0.75, 1.5, 3.0, 6.0]
 
 
 @pytest.mark.skipif(not __import__("os").environ.get("P2P_REAL_OLLAMA"), reason="set P2P_REAL_OLLAMA=1 with Ollama running")

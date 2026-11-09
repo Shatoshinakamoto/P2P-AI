@@ -2,12 +2,16 @@
 
 SECURITY: TLS verification is always on for https (CWE-295); optional SHA-256 certificate pin and client
 certificate (mTLS) per NODE-SPEC section 10. Response bodies are size-capped (CWE-770).
+Optional ``addr_policy`` (NODE-SPEC 10.1): when given, the client resolves the host itself and connects only to
+an address the policy allows, so the provider-Ollama client cannot be pointed at metadata or remote hosts (CWE-918).
 """
 import hashlib
 import http.client
 import json
 import ssl
 import urllib.parse
+
+from . import netpolicy
 
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 
@@ -28,7 +32,9 @@ def make_ssl_context(tls):
 
 
 class Http:
-    def __init__(self, base_url, tls=None, timeout=30):
+    def __init__(self, base_url, tls=None, timeout=30, addr_policy=None):
+        """:param addr_policy: ``None`` (no address filter, e.g. the remote gateway) or the config
+        ``ollama_allow_remote`` bool, which turns on the NODE-SPEC 10.1 connect-time address check."""
         u = urllib.parse.urlparse(base_url)
         if u.scheme not in ("http", "https") or not u.hostname:
             raise ValueError("invalid url")
@@ -37,11 +43,25 @@ class Http:
         self.timeout = timeout
         self.tls = tls or {}
         self.ctx = make_ssl_context(self.tls) if u.scheme == "https" else None
+        self.addr_policy = addr_policy
+
+    def _socket(self):
+        """Return a pre-connected socket that passed the address policy, or None when no policy applies."""
+        if self.addr_policy is None:
+            return None
+        # SECURITY: resolve + check + connect to the same address (CWE-918, CWE-367).
+        return netpolicy.connect_checked(self.host, self.port or (443 if self.scheme == "https" else 80),
+                                         self.scheme, self.addr_policy, self.timeout)
 
     def _conn(self):
         if self.scheme == "https":
             c = http.client.HTTPSConnection(self.host, self.port, timeout=self.timeout, context=self.ctx)
-            c.connect()
+            raw = self._socket()
+            if raw is None:
+                c.connect()
+            else:
+                # SECURITY: TLS still verifies the certificate against the configured host name (CWE-295).
+                c.sock = self.ctx.wrap_socket(raw, server_hostname=self.host)
             pin = (self.tls.get("pin_sha256") or "").lower().replace(":", "")
             if pin:
                 der = c.sock.getpeercert(binary_form=True)
@@ -49,7 +69,9 @@ class Http:
                     c.close()
                     raise ssl.SSLError("certificate pin mismatch")
             return c
-        return http.client.HTTPConnection(self.host, self.port, timeout=self.timeout)
+        c = http.client.HTTPConnection(self.host, self.port, timeout=self.timeout)
+        c.sock = self._socket()  # None => http.client connects itself (no policy)
+        return c
 
     def _send(self, method, path, obj, headers):
         c = self._conn()

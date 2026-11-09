@@ -1,4 +1,8 @@
 # Rust node image selected by NODE_LANG=rust (docker-compose.yml p2p-node, deploy/peer-node/compose.yml).
+# SECURITY: APT packages come from the Ubuntu archive snapshot of this date, so every build of this
+# Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
+# NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261107T000000Z
 FROM rust:1.88-bookworm@sha256:4727898c104ecd2e22d780925832502faee9fe4e70581b8572af081370b315a0 AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/Rust/ ./
@@ -6,8 +10,14 @@ RUN cargo build --release
 
 # SECURITY: glibc-linked Rust runtime; non-root execution only.
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
- && rm -rf /var/lib/apt/lists/*
+ARG APT_SNAPSHOT
+# SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
+# distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
+# snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
+# digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh ca-certificates
 RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
 WORKDIR /app
 COPY --from=build /src/target/release/p2pnode /usr/local/bin/p2pnode

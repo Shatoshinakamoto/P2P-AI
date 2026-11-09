@@ -43,6 +43,20 @@
 //  19. trust file: comments skipped, duplicates and bad keys refused, group/other
 //      writable and oversized files refused (CWE-732, CWE-770)
 //  20. log sanitizer replaces control characters and caps length (CWE-117)
+//  21. head argument parsing: required flags, ranges, formats; a prompt on the
+//      command line is refused and never echoed (CWE-20, CWE-214)
+//  22. plan_b64 decoding: strict base64, whitespace tolerated, trailing data,
+//      oversized text, the JSON answer instead of the value and non-regular
+//      files refused (CWE-20, CWE-770)
+//  23. the head's own plan authorization: wrong stage, untrusted gateway, other
+//      model digest, expired, forged or tampered plan, bad device and a tail
+//      without a pinned key are refused (CWE-345, CWE-347)
+//  24. prompt input bounds (empty, oversized, directory, FIFO) and the terminal
+//      filter for model output (CWE-770, CWE-150)
+//  25. head driver end to end: run_stage_head_session with a plan that travelled
+//      as plan_b64 against run_stage_worker over mTLS matches the reference; the
+//      same plan again is refused by the tail's ledger (CWE-294); a plan that
+//      names another tail fails the handshake (CWE-287)
 //
 // Dependencies: OpenSSL >= 3.0 (EVP_EC_gen), already required by the runtime
 // for mTLS; libsodium (via the runtime) for the stage-protocol keys. Built only
@@ -64,6 +78,8 @@
 #include <thread>
 
 #include "p2pgpu/mtls_transport.hpp"
+#include "p2pgpu/spiffe_id.hpp"
+#include "p2pgpu/stage_head.hpp"
 #include "p2pgpu/stage_protocol.hpp"
 #include "p2pgpu/stage_worker.hpp"
 #include "stage_test_rig.hpp"
@@ -100,11 +116,30 @@ bool add_ext(X509* cert, X509* issuer, int nid, const char* value) {
   return ok;
 }
 
+// Add a subjectAltName extension holding one URI whose bytes are `uri` exactly (it may contain NUL,
+// which OpenSSL's config syntax cannot express). Used to test CWE-170 handling.
+bool add_raw_uri_san(X509* cert, const std::string& uri) {
+  GENERAL_NAMES* names = GENERAL_NAMES_new();
+  GENERAL_NAME* gn = GENERAL_NAME_new();
+  ASN1_IA5STRING* ia5 = ASN1_IA5STRING_new();
+  if (!names || !gn || !ia5 || ASN1_STRING_set(ia5, uri.data(), static_cast<int>(uri.size())) != 1) {
+    GENERAL_NAMES_free(names); GENERAL_NAME_free(gn); ASN1_IA5STRING_free(ia5);
+    return false;
+  }
+  GENERAL_NAME_set0_value(gn, GEN_URI, ia5);  // gn owns ia5
+  sk_GENERAL_NAME_push(names, gn);            // names owns gn
+  const bool ok = X509_add1_ext_i2d(cert, NID_subject_alt_name, names, 0, X509V3_ADD_APPEND) == 1;
+  GENERAL_NAMES_free(names);
+  return ok;
+}
+
 // Issue a certificate for `key` with subject CN=`cn`, signed by issuer/issuer_key
 // (self-signed when issuer is null). `san` is an OpenSSL subjectAltName string
-// or empty. Valid from now-60s for one day, SHA-256 signature.
+// or empty. `san2`, when set, adds a second subjectAltName extension (an invalid
+// certificate, for the duplicate-extension test). `raw_uri`, when set, adds a SAN
+// extension with that exact URI. Valid from now-60s for one day, SHA-256 signature.
 X509* make_cert(const char* cn, EVP_PKEY* key, X509* issuer, EVP_PKEY* issuer_key, bool is_ca,
-                const char* san, long serial) {
+                const char* san, long serial, const char* san2 = nullptr, const std::string* raw_uri = nullptr) {
   X509* c = X509_new();
   if (!c) return nullptr;
   X509_set_version(c, 2);
@@ -121,6 +156,8 @@ X509* make_cert(const char* cn, EVP_PKEY* key, X509* issuer, EVP_PKEY* issuer_ke
             add_ext(c, iss, NID_subject_key_identifier, "hash");
   if (ok && !is_ca) ok = add_ext(c, iss, NID_ext_key_usage, "serverAuth,clientAuth");
   if (ok && san && *san) ok = add_ext(c, iss, NID_subject_alt_name, san);
+  if (ok && san2 && *san2) ok = add_ext(c, iss, NID_subject_alt_name, san2);
+  if (ok && raw_uri) ok = add_raw_uri_san(c, *raw_uri);
   if (ok) ok = X509_sign(c, issuer_key ? issuer_key : key, EVP_sha256()) > 0;
   if (!ok) { X509_free(c); return nullptr; }
   return c;
@@ -176,7 +213,19 @@ struct Pki {
   std::string ca, rogue_ca, crl;
   Pem server, client, rogue_server, rogue_client, wrong_san_server, revoked_client;
   Pem other_server, other_client;  // valid CA-issued certificates for a third node, node-c
+  // Identity cases (SPIFFE ID in the URI SAN, spiffe_id.hpp). All are issued by the trusted CA.
+  Pem cn_only_client;      // CN=node-a, no URI SAN: refused (the CN is not an identity)
+  Pem two_uri_client;      // two SPIFFE IDs: refused (ambiguous)
+  Pem extra_uri_client;    // a SPIFFE ID plus an https URI: refused (exactly one URI SAN)
+  Pem other_domain_client; // spiffe://other.test/peer/node-a: refused when the trust domain is pinned
+  Pem cn_differs_client;   // CN=node-c but SPIFFE ID node-a: the identity is node-a
+  Pem bad_path_client;     // spiffe://p2p-ai.test/node/node-a: refused (path must be /peer/<id>)
+  Pem nul_uri_client;      // spiffe://p2p-ai.test/peer/node-a<NUL>x: refused (CWE-170)
+  Pem dup_san_client;      // two subjectAltName extensions: refused
 };
+
+// The trust domain every test certificate uses.
+constexpr const char* kTd = "p2p-ai.test";
 
 // Builds every certificate the cases need. Returns false on any OpenSSL failure.
 bool build_pki(Pki& p) {
@@ -195,9 +244,9 @@ bool build_pki(Pki& p) {
   bool ok = write_cert(p.ca, ca) && write_cert(p.rogue_ca, rogue);
 
   auto leaf = [&](const char* name, const char* cn, X509* iss, EVP_PKEY* iss_key, const char* san,
-                  long serial, Pem& out) {
+                  long serial, Pem& out, const char* san2 = nullptr, const std::string* raw_uri = nullptr) {
     EVP_PKEY* k = make_key();
-    X509* c = k ? make_cert(cn, k, iss, iss_key, false, san, serial) : nullptr;
+    X509* c = k ? make_cert(cn, k, iss, iss_key, false, san, serial, san2, raw_uri) : nullptr;
     out.cert = p.dir + "/" + name + ".pem";
     out.key = p.dir + "/" + name + ".key";
     const bool r = c && write_cert(out.cert, c) && write_key(out.key, k);
@@ -205,14 +254,35 @@ bool build_pki(Pki& p) {
     EVP_PKEY_free(k);
     return r;
   };
-  ok = ok && leaf("server", "node-b", ca, ca_key, "IP:127.0.0.1", 10, p.server);
-  ok = ok && leaf("client", "node-a", ca, ca_key, "DNS:node-a", 11, p.client);
-  ok = ok && leaf("rogue-server", "node-b", rogue, rogue_key, "IP:127.0.0.1", 12, p.rogue_server);
-  ok = ok && leaf("rogue-client", "node-a", rogue, rogue_key, "DNS:node-a", 13, p.rogue_client);
-  ok = ok && leaf("wrong-san", "node-b", ca, ca_key, "DNS:other.example", 14, p.wrong_san_server);
-  ok = ok && leaf("revoked", "node-a", ca, ca_key, "DNS:node-a", 15, p.revoked_client);
-  ok = ok && leaf("other-server", "node-c", ca, ca_key, "IP:127.0.0.1", 16, p.other_server);
-  ok = ok && leaf("other-client", "node-c", ca, ca_key, "DNS:node-c", 17, p.other_client);
+  // Node certificates: the identity is the SPIFFE ID in the URI SAN; servers also name the dialed IP.
+  ok = ok && leaf("server", "node-b", ca, ca_key, "IP:127.0.0.1,URI:spiffe://p2p-ai.test/peer/node-b", 10, p.server);
+  ok = ok && leaf("client", "node-a", ca, ca_key, "URI:spiffe://p2p-ai.test/peer/node-a", 11, p.client);
+  ok = ok && leaf("rogue-server", "node-b", rogue, rogue_key, "IP:127.0.0.1,URI:spiffe://p2p-ai.test/peer/node-b",
+                  12, p.rogue_server);
+  ok = ok && leaf("rogue-client", "node-a", rogue, rogue_key, "URI:spiffe://p2p-ai.test/peer/node-a", 13,
+                  p.rogue_client);
+  ok = ok && leaf("wrong-san", "node-b", ca, ca_key, "DNS:other.example,URI:spiffe://p2p-ai.test/peer/node-b", 14,
+                  p.wrong_san_server);
+  ok = ok && leaf("revoked", "node-a", ca, ca_key, "URI:spiffe://p2p-ai.test/peer/node-a", 15, p.revoked_client);
+  ok = ok && leaf("other-server", "node-c", ca, ca_key, "IP:127.0.0.1,URI:spiffe://p2p-ai.test/peer/node-c", 16,
+                  p.other_server);
+  ok = ok && leaf("other-client", "node-c", ca, ca_key, "URI:spiffe://p2p-ai.test/peer/node-c", 17, p.other_client);
+  ok = ok && leaf("cn-only", "node-a", ca, ca_key, "DNS:node-a", 18, p.cn_only_client);
+  ok = ok && leaf("two-uri", "node-a", ca, ca_key,
+                  "URI:spiffe://p2p-ai.test/peer/node-a,URI:spiffe://p2p-ai.test/peer/node-c", 19, p.two_uri_client);
+  ok = ok && leaf("extra-uri", "node-a", ca, ca_key, "URI:spiffe://p2p-ai.test/peer/node-a,URI:https://example.com/",
+                  20, p.extra_uri_client);
+  ok = ok && leaf("other-domain", "node-a", ca, ca_key, "URI:spiffe://other.test/peer/node-a", 21,
+                  p.other_domain_client);
+  ok = ok && leaf("cn-differs", "node-c", ca, ca_key, "URI:spiffe://p2p-ai.test/peer/node-a", 22,
+                  p.cn_differs_client);
+  ok = ok && leaf("bad-path", "node-a", ca, ca_key, "URI:spiffe://p2p-ai.test/node/node-a", 23, p.bad_path_client);
+  {
+    const std::string nul_uri("spiffe://p2p-ai.test/peer/node-a\0x", 34);
+    ok = ok && leaf("nul-uri", "node-a", ca, ca_key, "", 24, p.nul_uri_client, nullptr, &nul_uri);
+  }
+  ok = ok && leaf("dup-san", "node-a", ca, ca_key, "URI:spiffe://p2p-ai.test/peer/node-a", 25, p.dup_san_client,
+                  "DNS:node-a");
   p.crl = p.dir + "/ca.crl";
   ok = ok && write_crl(p.crl, ca, ca_key, 15);
 
@@ -348,6 +418,23 @@ Result<p2pgpu::StageGeneration> head_session(const Pki& p, const p2pgpu_test::Ri
 bool write_file(const std::string& path, const std::string& body, mode_t mode) {
   { std::ofstream f(path, std::ios::binary | std::ios::trunc); if (!f) return false; f << body; }
   return ::chmod(path.c_str(), mode) == 0;
+}
+
+// Standard base64 (what the gateway returns as plan_b64).
+std::string b64(const std::vector<uint8_t>& v) {
+  std::string out(sodium_base64_encoded_len(v.size(), sodium_base64_VARIANT_ORIGINAL), '\0');
+  sodium_bin2base64(out.data(), out.size(), v.data(), v.size(), sodium_base64_VARIANT_ORIGINAL);
+  out.resize(std::strlen(out.c_str()));
+  return out;
+}
+
+bool fails_with(const Result<StageAssignment>& r, ErrorCode c) { return !r.ok() && r.error().code == c; }
+
+// Re-signs a modified plan with the rig's gateway key (a legitimately signed plan with that content).
+ExecutionPlan resigned(const p2pgpu_test::Rig& r, ExecutionPlan x) {
+  const auto sig = r.gw.sign(canonical_bytes(x));
+  x.signature.assign(sig.begin(), sig.end());
+  return x;
 }
 
 }  // namespace
@@ -688,6 +775,285 @@ int main() {
     CHECK(sanitize_for_log("node-a\nevent=session_ok\x01") == "node-a?event=session_ok?");
     CHECK(sanitize_for_log(std::string(300, 'x')).size() == 128);
     CHECK(sanitize_for_log("caf\xc3\xa9") == "caf??");
+  }
+
+  {  // 21. head argument parsing
+    const std::vector<std::string> base = {
+        "--connect", "10.0.0.2:7400", "--ca", "ca.pem", "--cert", "a.pem", "--key", "a.key",
+        "--peer-id", "node-a", "--identity-seed", "seed.hex", "--trust", "trust.txt",
+        "--trusted-gateway", "gw-1", "--plan", "plan.b64", "--model", "m.gguf",
+        "--model-sha256", std::string(64, 'A'), "--prompt-file", "-"};
+    auto good = parse_stage_head_args(base);
+    CHECK(good.ok());
+    if (good.ok()) {
+      const auto& o = good.value();
+      CHECK(o.connect_host == "10.0.0.2" && o.connect_port == 7400 && o.peer_id == "node-a");
+      CHECK(o.model_sha256 == std::string(64, 'a') && o.max_new_tokens == 64 && o.prompt_path == "-");
+      CHECK(o.trusted_gateways.count("gw-1") == 1);
+    }
+    for (size_t i = 0; i < base.size(); i += 2) {  // every flag in base is required
+      auto a = base;
+      a.erase(a.begin() + static_cast<std::ptrdiff_t>(i), a.begin() + static_cast<std::ptrdiff_t>(i + 2));
+      CHECK(!parse_stage_head_args(a).ok());
+    }
+    auto with = [&](const std::vector<std::string>& extra) {
+      auto a = base;
+      a.insert(a.end(), extra.begin(), extra.end());
+      return parse_stage_head_args(a);
+    };
+    auto argv_prompt = with({"--prompt", "my secret question"});
+    CHECK(!argv_prompt.ok() && argv_prompt.error().detail.find("secret") == std::string::npos);
+    CHECK(with({"--max-new-tokens", "4096"}).ok());
+    CHECK(!with({"--max-new-tokens", "0"}).ok());
+    CHECK(!with({"--max-new-tokens", "4097"}).ok());
+    CHECK(!with({"--max-new-tokens", "-1"}).ok());
+    CHECK(!with({"--connect", "tail.example.org:7400"}).ok());
+    CHECK(!with({"--connect", "10.0.0.2:0"}).ok());
+    CHECK(!with({"--connect", "10.0.0.256:7400"}).ok());
+    CHECK(!with({"--peer-id", "node a"}).ok());
+    CHECK(!with({"--trusted-gateway", "gw\n1"}).ok());
+    CHECK(!with({"--model-sha256", "abc"}).ok());
+    CHECK(!with({"--n-ctx", "8"}).ok());
+    CHECK(!with({"--recv-timeout-ms", "99"}).ok());
+    CHECK(!with({"--connect-timeout-ms", "60001"}).ok());
+    CHECK(!with({"--prompt-file", ""}).ok());
+    CHECK(!with({"--bogus", "1"}).ok());
+    CHECK(!with({"stray"}).ok());
+    CHECK(!with({"--threads"}).ok());
+  }
+  {  // 22. plan_b64 decoding
+    using namespace p2pgpu_test;
+    Rig r;
+    const auto plan = r.plan(710, 9710, 4, 2, Rig::digest());
+    const auto enc = encode_plan(plan);
+    const std::string s = b64(enc);
+    auto d = decode_plan_b64(s);
+    CHECK(d.ok() && encode_plan(d.value()) == enc);
+    CHECK(decode_plan_b64("\n" + s.substr(0, 40) + "\r\n" + s.substr(40) + "\n\n").ok());  // line breaks
+    CHECK(!decode_plan_b64("").ok());
+    CHECK(!decode_plan_b64(" \n").ok());
+    CHECK(!decode_plan_b64(s.substr(0, s.size() - 1)).ok());  // truncated
+    std::string bad = s;
+    bad[10] = '*';
+    CHECK(!decode_plan_b64(bad).ok());                        // not base64
+    CHECK(!decode_plan_b64(s + "AAAA").ok());                 // data after the plan
+    CHECK(!decode_plan_b64(s + "!").ok());                    // a valid plan followed by junk
+    CHECK(!decode_plan_b64(s + " # note").ok());
+    CHECK(!decode_plan_b64(std::string(kMaxPlanFileBytes + 1, 'A')).ok());
+    CHECK(!decode_plan_b64("{\"plan_b64\":\"" + s + "\"}").ok());  // the whole JSON answer, not the value
+    CHECK(!decode_plan_b64(b64({1, 2, 3, 4, 5, 6})).ok());      // base64, but not a plan
+    CHECK(write_file(p.dir + "/plan.b64", s + "\n", 0644));
+    auto f = load_plan_file(p.dir + "/plan.b64");
+    CHECK(f.ok() && f.value().plan_id == 710);
+    CHECK(!load_plan_file(p.dir).ok());                       // a directory
+    CHECK(!load_plan_file(p.dir + "/missing.b64").ok());
+  }
+  {  // 23. the head's own plan authorization
+    using namespace p2pgpu_test;
+    Rig r;
+    StageHeadOptions o;
+    o.peer_id = "node-a";
+    o.trusted_gateways = {"gateway-1"};
+    o.model_sha256 = Rig::digest();
+    const auto plan = r.plan(720, 9720, 4, 2, Rig::digest());
+    const int64_t now = Rig::now();
+    auto mine = authorize_head_plan(plan, o, r.ver, now);
+    CHECK(mine.ok() && mine.value().index == 0 && mine.value().layer_begin == 0 && mine.value().layer_end == 2);
+    CHECK(authorize_head_plan(plan, o, r.ver, now).ok());  // no replay state at the head: the tail keeps it
+    auto q = o;
+    q.peer_id = "node-b";
+    auto tail_stage = authorize_head_plan(plan, q, r.ver, now);  // the tail's stage: refused as "not stage 0"
+    CHECK(fails_with(tail_stage, ErrorCode::NotAssigned) && tail_stage.error().detail.find("not stage 0") != std::string::npos);
+    q.peer_id = "node-z";
+    CHECK(fails_with(authorize_head_plan(plan, q, r.ver, now), ErrorCode::NotAssigned));
+    q = o;
+    q.trusted_gateways = {"gateway-2"};
+    CHECK(fails_with(authorize_head_plan(plan, q, r.ver, now), ErrorCode::UntrustedSigner));
+    q = o;
+    q.model_sha256 = std::string(64, 'b');
+    CHECK(fails_with(authorize_head_plan(plan, q, r.ver, now), ErrorCode::ModelNotAllowed));
+    CHECK(fails_with(authorize_head_plan(plan, o, r.ver, plan.expires_at_s), ErrorCode::PlanExpired));
+    CHECK(fails_with(authorize_head_plan(r.plan(721, 9721, 4, 2, Rig::digest(), &r.rogue), o, r.ver, now),
+                     ErrorCode::BadSignature));
+    auto tampered = plan;
+    tampered.stages[0].layer_end = 3;
+    tampered.stages[1].layer_begin = 3;
+    CHECK(fails_with(authorize_head_plan(tampered, o, r.ver, now), ErrorCode::BadSignature));
+    auto dev = plan;
+    dev.stages[0].device_index = 1;
+    CHECK(fails_with(authorize_head_plan(resigned(r, dev), o, r.ver, now), ErrorCode::DeviceInvalid));
+    auto same = plan;
+    same.stages[1].peer_id = "node-a";
+    CHECK(!authorize_head_plan(resigned(r, same), o, r.ver, now).ok());  // head and tail the same peer
+    Ed25519Verifier no_tail;  // gateway and head keys, but no key for the tail
+    CHECK(no_tail.set_trusted_key("gateway-1", r.gw.public_key_hex()).ok());
+    CHECK(fails_with(authorize_head_plan(plan, o, no_tail, now), ErrorCode::UntrustedSigner));
+  }
+  {  // 24. prompt input and output filter
+    CHECK(write_file(p.dir + "/prompt.txt", "Hello there\n", 0600));
+    auto pr = read_prompt(p.dir + "/prompt.txt");
+    CHECK(pr.ok() && pr.value() == "Hello there\n");
+    CHECK(write_file(p.dir + "/blank.txt", " \n\t", 0600));
+    CHECK(!read_prompt(p.dir + "/blank.txt").ok());
+    CHECK(write_file(p.dir + "/big.txt", std::string(kMaxPromptBytes + 1, 'x'), 0600));
+    CHECK(!read_prompt(p.dir + "/big.txt").ok());
+    CHECK(!read_prompt(p.dir).ok());
+    const std::string fifo = p.dir + "/prompt.fifo";
+    CHECK(::mkfifo(fifo.c_str(), 0600) == 0);
+    CHECK(!read_prompt(fifo).ok());  // refused without blocking
+    CHECK(sanitize_model_output("ok\x1b[31mred\x07\n\tend\x7f caf\xc3\xa9") == "ok[31mred\n\tend caf\xc3\xa9");
+  }
+  {  // 25. head driver end to end against the stage worker over mTLS
+    using namespace p2pgpu_test;
+    Rig r;
+    MockStage tail(2, 4);
+    auto scfg = r.server_cfg(&tail, 0);
+    scfg.allow_plaintext_dev_only = false;
+    scfg.recv_timeout_ms = 1500;
+    scfg.ledger_path = p.dir + "/head-e2e-ledger";
+    MtlsListener l;
+    CHECK(l.listen(cfg(p.ca, p.server, ""), "127.0.0.1", 0).ok());
+    std::atomic<bool> stop{false};
+    Result<StageWorkerStats> stats = Err(ErrorCode::InvalidArgument, "not run");
+    std::thread worker([&] { stats = run_stage_worker(l, scfg, 0, 200, stop, nullptr); });
+    StageHeadOptions ho;
+    ho.connect_host = "127.0.0.1";
+    ho.connect_port = l.port();
+    ho.ca_path = p.ca;
+    ho.cert_path = p.client.cert;
+    ho.key_path = p.client.key;
+    ho.peer_id = "node-a";
+    ho.trusted_gateways = {"gateway-1"};
+    ho.model_sha256 = Rig::digest();
+    ho.max_new_tokens = 6;
+    ho.connect_timeout_ms = 3000;
+    ho.recv_timeout_ms = 3000;
+    // The plan travels as plan_b64 text, as the gateway answers it.
+    auto plan = decode_plan_b64(b64(encode_plan(r.plan(730, 9730, 4, 2, Rig::digest()))) + "\n");
+    CHECK(plan.ok());
+    if (plan.ok()) {
+      CHECK(authorize_head_plan(plan.value(), ho, r.ver, Rig::now()).ok());
+      MockStage head(0, 2);
+      auto g1 = run_stage_head_session(ho, plan.value(), r.a, r.ver, &head, {5, 9, 2}, [](int32_t) { return false; });
+      CHECK(g1.ok() && g1.value().tokens == local_reference({5, 9, 2}, 6) && g1.value().remote_steps == 6);
+      if (!g1.ok()) std::printf("  head e2e: %s\n", g1.error().detail.c_str());
+      MockStage head2(0, 2);
+      auto g2 = run_stage_head_session(ho, plan.value(), r.a, r.ver, &head2, {5, 9, 2}, [](int32_t) { return false; });
+      CHECK(!g2.ok());  // the same plan again: the tail's ledger refuses it (CWE-294)
+      auto other = plan.value();
+      other.plan_id = 731;
+      other.stages[1].peer_id = "node-c";  // a plan for another tail: the worker's certificate is node-b
+      MockStage head3(0, 2);
+      auto g3 = run_stage_head_session(ho, resigned(r, other), r.a, r.ver, &head3, {5, 9, 2}, [](int32_t) { return false; });
+      CHECK(!g3.ok());
+    }
+    stop = true;
+    worker.join();
+    CHECK(stats.ok() && stats.value().sessions_ok == 1 && stats.value().steps == 6);
+  }
+
+  {  // 26. SPIFFE ID parser (spiffe_id.hpp): accepted and refused forms, without a handshake
+    CHECK(parse_spiffe_peer_id("spiffe://p2p-ai.test/peer/node-a", "").ok());
+    CHECK(parse_spiffe_peer_id("spiffe://p2p-ai.test/peer/node-a", kTd).value() == "node-a");
+    CHECK(parse_spiffe_peer_id("spiffe://a/peer/Node_1.x-Y", "").value() == "Node_1.x-Y");
+    CHECK(parse_spiffe_peer_id("spiffe://p2p-ai.test/peer/" + std::string(128, 'a'), "").ok());
+    const char* refused[] = {
+        "", "spiffe://", "spiffe:///peer/a", "spiffe://p2p-ai.test", "spiffe://p2p-ai.test/",
+        "SPIFFE://p2p-ai.test/peer/a", "Spiffe://p2p-ai.test/peer/a", "https://p2p-ai.test/peer/a",
+        "spiffe://P2P-AI.test/peer/a", "spiffe://p2p-ai.test:443/peer/a", "spiffe://user@p2p-ai.test/peer/a",
+        "spiffe://[::1]/peer/a", "spiffe://p2p-ai.test/peer", "spiffe://p2p-ai.test/peer/",
+        "spiffe://p2p-ai.test/peer/a/", "spiffe://p2p-ai.test/peer/a/b", "spiffe://p2p-ai.test/peer/a?x=1",
+        "spiffe://p2p-ai.test/peer/a#f", "spiffe://p2p-ai.test/peer/%61", "spiffe://p2p-ai.test/peer/a:b",
+        "spiffe://p2p-ai.test/peer/.", "spiffe://p2p-ai.test/peer/..", "spiffe://p2p-ai.test/./peer/a",
+        "spiffe://p2p-ai.test//peer/a", "spiffe://p2p-ai.test/node/a", "spiffe://p2p-ai.test/Peer/a",
+        "spiffe://p2p-ai.test/peer/a b", "spiffe://p2p-ai.test/peer/\xc3\xa9", " spiffe://p2p-ai.test/peer/a",
+    };
+    for (const char* u : refused) {
+      const bool bad = !parse_spiffe_peer_id(u, "").ok();
+      CHECK(bad);
+      if (!bad) std::printf("  accepted: %s\n", u);
+    }
+    CHECK(!parse_spiffe_peer_id("spiffe://p2p-ai.test/peer/" + std::string(129, 'a'), "").ok());
+    CHECK(!parse_spiffe_peer_id("spiffe://" + std::string(256, 'a') + "/peer/a", "").ok());
+    CHECK(!parse_spiffe_peer_id(std::string("spiffe://p2p-ai.test/peer/a\0b", 30), "").ok());  // CWE-170
+    CHECK(!parse_spiffe_peer_id("spiffe://other.test/peer/a", kTd).ok());
+    CHECK(!parse_spiffe_peer_id("spiffe://p2p-ai.test.evil/peer/a", kTd).ok());
+    // The error never echoes the input (CWE-117).
+    auto e = parse_spiffe_peer_id("spiffe://p2p-ai.test/peer/\x1b[31mX", "");
+    CHECK(!e.ok() && e.error().detail.find('\x1b') == std::string::npos);
+    CHECK(valid_trust_domain("p2p-ai.test") && !valid_trust_domain("") && !valid_trust_domain("A.test") &&
+          !valid_trust_domain(std::string(256, 'a')));
+  }
+  {  // 27. the CN is not an identity: a certificate without a URI SAN is refused on both sides
+    auto o = run_pair(cfg(p.ca, p.server, ""), cfg(p.ca, p.cn_only_client, "node-b"));
+    CHECK(!o.server_ok);
+    CHECK(!o.client_usable);
+    CHECK(o.server_err.find("no URI SAN") != std::string::npos);
+  }
+  {  // 28. ambiguous identities: two SPIFFE IDs, a SPIFFE ID plus another URI, two SAN extensions
+    for (const Pem* c : {&p.two_uri_client, &p.extra_uri_client}) {
+      auto o = run_pair(cfg(p.ca, p.server, ""), cfg(p.ca, *c, "node-b"));
+      CHECK(!o.server_ok);
+      CHECK(o.server_err.find("more than one URI SAN") != std::string::npos);
+    }
+    auto d = run_pair(cfg(p.ca, p.server, ""), cfg(p.ca, p.dup_san_client, "node-b"));
+    CHECK(!d.server_ok);
+    CHECK(!d.client_usable);
+  }
+  {  // 29. trust domain: any domain under the CA when unset, exactly the configured one when set
+    auto any = run_pair(cfg(p.ca, p.server, ""), cfg(p.ca, p.other_domain_client, "node-b"));
+    CHECK(any.server_ok && any.server_peer == "node-a");
+    auto scfg = cfg(p.ca, p.server, "");
+    scfg.trust_domain = kTd;
+    auto pinned = run_pair(scfg, cfg(p.ca, p.other_domain_client, "node-b"));
+    CHECK(!pinned.server_ok);
+    CHECK(pinned.server_err.find("trust domain") != std::string::npos);
+    auto good = run_pair(scfg, cfg(p.ca, p.client, "node-b"));
+    CHECK(good.server_ok && good.client_usable && good.server_peer == "node-a");
+    auto ccfg = cfg(p.ca, p.client, "node-b");
+    ccfg.trust_domain = "other.test";  // the client pins a domain the server's certificate is not in
+    auto client_side = run_pair(cfg(p.ca, p.server, ""), ccfg);
+    CHECK(!client_side.client_connected);
+    // A malformed trust domain is a configuration error, refused before any connection.
+    auto bad = cfg(p.ca, p.server, "");
+    bad.trust_domain = "P2P.test";
+    MtlsListener l;
+    CHECK(!l.listen(bad, "127.0.0.1", 0).ok());
+    MtlsTransport t;
+    CHECK(!t.initialize(bad).ok());
+  }
+  {  // 30. the SAN wins over the CN; a bad path and an embedded NUL are refused
+    auto o = run_pair(cfg(p.ca, p.server, ""), cfg(p.ca, p.cn_differs_client, "node-b"));
+    CHECK(o.server_ok && o.server_peer == "node-a");
+    auto bp = run_pair(cfg(p.ca, p.server, ""), cfg(p.ca, p.bad_path_client, "node-b"));
+    CHECK(!bp.server_ok);
+    auto nul = run_pair(cfg(p.ca, p.server, ""), cfg(p.ca, p.nul_uri_client, "node-b"));
+    CHECK(!nul.server_ok);
+    CHECK(nul.server_err.find("NUL") != std::string::npos);
+  }
+  {  // 31. stage binaries: --trust-domain and the SPIFFE peer id alphabet
+    auto base = std::vector<std::string>{"--connect", "127.0.0.1:7400", "--ca", "c", "--cert", "c", "--key", "k",
+                                         "--peer-id", "node-a", "--identity-seed", "s", "--trust", "t",
+                                         "--trusted-gateway", "gw", "--plan", "p", "--model", "m",
+                                         "--model-sha256", std::string(64, 'a'), "--prompt-file", "-"};
+    auto with = [&](std::vector<std::string> extra) { auto v = base; v.insert(v.end(), extra.begin(), extra.end()); return v; };
+    auto h = parse_stage_head_args(with({"--trust-domain", kTd}));
+    CHECK(h.ok() && h.value().trust_domain == kTd);
+    CHECK(!parse_stage_head_args(with({"--trust-domain", "Bad.Domain"})).ok());
+    CHECK(!parse_stage_head_args(with({"--trust-domain", ""})).ok());
+    auto colon = base;
+    colon[9] = "node:a";  // valid in plans, but a SPIFFE path segment cannot carry ':'
+    CHECK(!parse_stage_head_args(colon).ok());
+    auto w = std::vector<std::string>{"--listen", "127.0.0.1:7400", "--ca", "c", "--cert", "c", "--key", "k",
+                                      "--peer-id", "node-b", "--identity-seed", "s", "--trust", "t",
+                                      "--trusted-gateway", "gw", "--model", "m", "--model-sha256",
+                                      std::string(64, 'a'), "--layers", "2:4", "--ledger", "l"};
+    auto wt = w;
+    wt.insert(wt.end(), {"--trust-domain", kTd});
+    auto pw = parse_stage_worker_args(wt);
+    CHECK(pw.ok() && pw.value().trust_domain == kTd);
+    w[9] = "node:b";
+    CHECK(!parse_stage_worker_args(w).ok());
   }
 
   std::error_code ec;

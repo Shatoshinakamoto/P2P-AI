@@ -1,0 +1,103 @@
+# Dockerfile.stage -- C++ distributed runtime with real GGUF compute (llama.cpp/ggml), for the
+# two-container sharded inference test (deploy/sharded/compose.yml, `scripts/p2p.py docker-sharded`).
+#
+# Purpose: build `p2p_stage_head` and `p2p_stage_worker` with -DP2PGPU_WITH_LLAMA=ON, run the runtime's
+#   CTest suite at build time, and ship two small non-root images:
+#     target `stage`: the two stage binaries only (what the tail worker runs);
+#     target `tools`: `stage` plus OpenSSL CLI, Python and the real-model test binaries, for the one-shot
+#       setup, the head-side checks and the in-process model tests of the test harness.
+# Build context: repository root. Docs: docs/configuration/sharded-compose.md.
+# Inputs / trust boundaries: the source tree (trusted), pinned base images, and llama.cpp, zstd, lz4 and
+#   libsodium tarballs that CMake downloads from pinned URLs and checks against SHA-256 pins before use.
+#   No model and no key material is baked into an image; both come from volumes at run time.
+# Security controls:
+#   - Base images pinned by digest (SLSA, CIS Docker 4.2, NIST CM-2); every third-party source tarball is
+#     pinned by SHA-256 in CMakeLists.txt (NIST SP 800-161, SLSA source integrity, CWE-494); APT packages
+#     come from a dated archive snapshot (APT_SNAPSHOT, deploy/apt-install-pinned.sh).
+#   - Hardened compiler and linker flags come from CMakeLists.txt p2pgpu_harden() (-fstack-protector-strong,
+#     _FORTIFY_SOURCE=3 in Release, PIE, full RELRO; CWE-121/122 mitigation).
+#   - The build fails if any CTest fails, so a broken runtime never becomes an image (NIST SSDF PW.8).
+#   - Runtime images: no compiler, fixed unprivileged UID 10001, only the shared libraries needed (CWE-250,
+#     CIS Docker 4.1). Mount points are created owner-only so a new named volume copies that ownership and
+#     the containers can keep a read-only root filesystem.
+# Dependencies: Ubuntu 26.04 (g++, CMake, Ninja, OpenSSL 3, Python 3), llama.cpp v0.8.0 (MIT, pinned commit),
+#   libsodium 1.0.20, zstd, lz4 (all pinned in CMakeLists.txt).
+
+# ---- Stage 1: build and test ----------------------------------------------------------------------
+# SECURITY: APT packages come from the Ubuntu archive snapshot of this date, so every build of this
+# Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
+# NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261107T000000Z
+# SECURITY: same digest-pinned base as distributed-ai-model-network/Dockerfile (one image to patch).
+FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS build
+ARG APT_SNAPSHOT
+
+# Build toolchain only; --no-install-recommends keeps the attack surface small. python3 runs the
+# runtime's Python interop test during ctest.
+# SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
+# distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
+# snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
+# digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh g++ cmake ninja-build python3 libssl-dev ca-certificates
+
+WORKDIR /build
+COPY distributed-ai-model-network/ ./distributed-ai-model-network/
+
+# Release build so _FORTIFY_SOURCE=3 applies. P2PGPU_WITH_LLAMA=ON fetches llama.cpp at the pinned commit
+# and checks its SHA-256 (CMake fails on a mismatch). CPU backend only: no GPU SDK in this image, and the
+# GPU options fail the configure step instead of silently falling back (CWE-755).
+RUN cmake -S distributed-ai-model-network -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -DP2PGPU_WITH_LLAMA=ON \
+    && cmake --build out \
+    && ctest --test-dir out --output-on-failure
+
+# ---- Stage 2: stage binaries only (the tail worker runs this) ------------------------------------
+FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS stage
+ARG APT_SNAPSHOT
+
+# Only the OpenSSL runtime is dynamic (llama.cpp, zstd, lz4 and libsodium are linked statically).
+# SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
+# distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
+# snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
+# digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh libssl3t64 ca-certificates
+
+# SECURITY: fixed unprivileged UID with no login shell (CWE-250, CIS Docker 4.1). The directories below are
+# the volume mount points; Docker copies their owner and mode into a new named volume, so the files the
+# setup step writes there belong to UID 10001 and stay private (0700) where they hold secrets.
+#   /secrets  this node's TLS key, identity seed and trust file (0700)
+#   /state    the worker's plan ledger (0700)
+#   /shared   public material: the CA certificate and the signed plans (0755)
+#   /models   the pinned GGUF file (0755, mounted read-only by the stages)
+#   /out/head, /out/tail  where the one-shot setup writes each node's /secrets volume (0700)
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin p2p \
+    && mkdir -p /secrets /state /shared /models /out/head /out/tail \
+    && chown 10001:10001 /secrets /state /shared /models /out/head /out/tail \
+    && chmod 0700 /secrets /state /out/head /out/tail \
+    && chmod 0755 /shared /models
+
+COPY --from=build /build/out/p2p_stage_worker /build/out/p2p_stage_head /usr/local/bin/
+USER 10001:10001
+# No ENTRYPOINT: the Compose file names the command and every flag explicitly.
+
+# ---- Stage 3: test harness tools ------------------------------------------------------------------
+FROM stage AS tools
+ARG APT_SNAPSHOT
+USER root
+# openssl: issues the test-only CA and node certificates. python3: runs deploy/sharded/shard_e2e.py.
+# SECURITY: same snapshot as the stage above (CWE-494). The script always asks for the bootstrap CA on
+# Ubuntu (it never falls back to an unverified fetch), so the same digest-pinned bundle is mounted here.
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh openssl python3
+# infer_cli: whole-model llama.cpp baseline. test_sharded / test_inference: the runtime's own real-model
+# tests, run against the pinned model (P2PGPU_TEST_MODEL).
+COPY --from=build /build/out/infer_cli /build/out/test_sharded /build/out/test_inference /usr/local/bin/
+COPY deploy/sharded/shard_e2e.py /app/shard_e2e.py
+# SECURITY: no bytecode writes (the root filesystem is read-only at run time) and unbuffered output so
+# results reach `docker compose logs` in order.
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+USER 10001:10001
