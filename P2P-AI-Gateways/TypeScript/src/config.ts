@@ -1,5 +1,6 @@
 // Configuration (SPEC.md section 1). SECURITY: fail closed on weak/missing secrets (CWE-798).
 import { Trust, parseTrust, safeEqual } from "./core.js";
+import { CatalogError, ModelCatalog, loadModelCatalog } from "./model_catalog.js";
 
 export class ConfigError extends Error {}
 
@@ -19,6 +20,12 @@ export interface Config {
   defaultMinTrust: Trust;
   /** Default and cap for the tokens one request may generate (options.ts capOutput; CWE-770). */
   maxOutputTokens: number;
+  /** GATEWAY_MODEL_CATALOG_FILE: the operator's model allow-list with pinned digests (model_catalog.ts). Empty: off. */
+  modelCatalogFile: string;
+  /** GATEWAY_MODEL_AUTO_PROVISION: Go gateway only (needs attached nodes); validateConfig refuses true here. */
+  modelAutoProvision: boolean;
+  /** The loaded catalog (configFromEnv loads it, so a bad file is a configuration error at start-up); not an env var. */
+  modelCatalog?: ModelCatalog;
 }
 
 export function parseClusters(spec: string, apex?: number): [string, number][] {
@@ -48,7 +55,7 @@ export function defaultConfig(): Config {
     rebalanceIntervalSec: 15, nodeTimeoutSec: 300, compressMinBytes: 1024, contextBudgetTokens: 32768,
     allowPrivateNodes: true, modelVramGb: {}, stateFile: "", tlsCert: "", tlsKey: "", allowInsecureHttp: false, metricsToken: "",
     nodeTrust: "trusted", defaultMinTrust: "trusted",
-    maxOutputTokens: 4096,
+    maxOutputTokens: 4096, modelCatalogFile: "", modelAutoProvision: false,
   };
 }
 
@@ -81,8 +88,16 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     metricsToken: g("METRICS_TOKEN"), maxOutputTokens: num("MAX_OUTPUT_TOKENS", 4096),
     // Parsed by validateConfig; an unknown value stays as typed so the error names it (fail closed, CWE-20).
     nodeTrust: g("NODE_TRUST", "trusted") as Trust, defaultMinTrust: g("DEFAULT_MIN_TRUST", "trusted") as Trust,
+    modelCatalogFile: g("MODEL_CATALOG_FILE"),
+    modelAutoProvision: ["1", "true", "yes", "on"].includes(g("MODEL_AUTO_PROVISION", "false").toLowerCase()),
   };
   validateConfig(c);
+  // SECURITY: an unreadable, unsafe or invalid catalog stops start-up instead of serving without the allow-list
+  // (fail closed, CWE-636). The message names the problem, never file content (CWE-117).
+  try { c.modelCatalog = loadModelCatalog(c.modelCatalogFile); } catch (e) {
+    if (e instanceof CatalogError) throw new ConfigError("GATEWAY_MODEL_CATALOG_FILE: " + e.message);
+    throw e;
+  }
   return c;
 }
 
@@ -100,6 +115,9 @@ export function validateConfig(c: Config): void {
   // raises single nodes instead (docs/public-network.md 2.2, CWE-807, NIST AC-6).
   if (c.nodeTrust !== "trusted" && c.nodeTrust !== "public") throw new ConfigError("GATEWAY_NODE_TRUST must be trusted or public");
   if (!parseTrust(c.defaultMinTrust)) throw new ConfigError("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public");
+  // Auto-provisioning sends signed load_model commands to attached NODE-SPEC nodes; this gateway has none, so the
+  // setting is refused rather than silently ignored (docs/features/model-catalog.md).
+  if (c.modelAutoProvision) throw new ConfigError("GATEWAY_MODEL_AUTO_PROVISION needs attached nodes, which only the Go gateway has");
   if (c.clusters.length < 1 || c.clusters.length > 16) throw new ConfigError("cluster count must be 1..16");
   if (c.maxBodyBytes < 1024) throw new ConfigError("GATEWAY_MAX_BODY_BYTES too small");
   if (!Number.isInteger(c.maxOutputTokens) || c.maxOutputTokens < 1 || c.maxOutputTokens > 1000000) throw new ConfigError("GATEWAY_MAX_OUTPUT_TOKENS must be 1..1000000");

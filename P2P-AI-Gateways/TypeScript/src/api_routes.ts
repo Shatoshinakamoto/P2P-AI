@@ -27,6 +27,9 @@
 //   - CWE-494 / NIST SI-7: a pulled model whose digest does not match, or cannot be read back, is kept out of routing
 //     and deleted again (fail closed).
 //   - NIST AC-6, AU-2: /api/pull is admin only, one at a time, and logged with the admin key id (never the key).
+//   - CWE-494 / CWE-345: under GATEWAY_MODEL_CATALOG_FILE (model_catalog.ts) the lists show a model only where
+//     routing would use it (listed, and the node proves the pinned digest); embeddings refuse unlisted models;
+//     /api/pull pulls only catalog models and always checks the pinned digest (a different "digest" is 400).
 //
 // Dependencies: Node.js built-ins only (fetch, crypto).
 import { createHash } from "node:crypto";
@@ -200,6 +203,7 @@ export function catalog(g: Host, key: ApiKey): CatalogEntry[] {
     if (!meetsTrust(n.trust, key.minTrust)) continue; // SECURITY: trust filter, same rule as routing
     for (const m of n.models) {
       if (n.cluster !== "distributed" && !canServe(n, m, modelVramGb(m, g.cfg.modelVramGb))) continue;
+      if (g.registry.catalogReason(n, m)) continue; // SECURITY: under the model catalog, the routing digest rule (CWE-494)
       const a = agg.get(m) ?? { providers: 0, clusters: new Set<string>(), http: 0 };
       a.providers++; a.clusters.add(n.cluster); if (n.cluster !== "distributed") a.http++;
       agg.set(m, a);
@@ -288,6 +292,9 @@ async function embeddings(g: Host, c: Ctx): Promise<void> {
   const key = g.auth(c); g.enforce(key); const b = await g.body(c);
   const q = parseEmbed(b, c.url.pathname);
   if (!mayUse(key, q.model)) throw modelNotFound();
+  // SECURITY: an unlisted model is not served under the model catalog (CWE-494); candidates() below also keeps only
+  // nodes that prove the pinned digest.
+  if (g.registry.modelCatalog && !g.registry.modelCatalog.lookup(q.model)) throw modelNotFound();
   if (g.globalInflight >= g.cfg.maxConcurrentGlobal) throw new ApiError(503, "gateway busy", "overloaded", 1);
   if (key.role !== "admin" && (g.keyInflight.get(key.id) ?? 0) >= g.cfg.maxConcurrentPerKey) throw new ApiError(429, "too many concurrent requests", "concurrency_limit", 1);
   // SECURITY: embedding inputs are prompts too, so they go only to nodes at or above the required level (the same
@@ -352,6 +359,16 @@ async function pull(g: Host, c: Ctx): Promise<void> {
   let digest = b.digest || "";
   if (digest && (typeof digest !== "string" || !DIGEST_RE.test(digest))) throw bad("digest must be sha256 hex");
   if (digest.startsWith("sha256:")) digest = digest.slice(7);
+  // SECURITY: under the model catalog only allow-listed models can be pulled, and always with the pinned digest, which
+  // is then checked after the pull (CWE-494, CWE-345). A listed name also has an allow-listed registry host (CWE-829),
+  // checked when the catalog was loaded.
+  const cat = g.registry.modelCatalog;
+  if (cat) {
+    const entry = cat.lookup(model);
+    if (!entry) throw new ApiError(404, "model is not in the gateway catalog", "model_not_found");
+    if (digest && digest !== entry.digest) throw bad("digest differs from the gateway catalog");
+    digest = entry.digest;
+  }
   if (Array.isArray(b.peer_ids) ? b.peer_ids.length : b.peer_ids) throw new ApiError(404, "node attachment is off", "not_found"); // no attached nodes here
   if (b.local !== true) throw bad("no target: give local=true");
   if (g.pulling) throw new ApiError(409, "a pull is already running", "conflict", 30); // SECURITY: one pull at a time (CWE-770)

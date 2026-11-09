@@ -24,6 +24,9 @@ Security controls:
     and the model stays out of routing (fail closed). aiohttp does not cancel a handler when its client
     disconnects (handler_cancellation is off), so the check also runs when the admin goes away.
   - NIST AC-6, AU-2: /api/pull is admin only, one at a time, and logged with the admin key id (never the key).
+  - CWE-494 / CWE-345: under GATEWAY_MODEL_CATALOG_FILE (model_catalog.py) the lists show a model only where routing
+    would use it (listed, and the node proves the pinned digest); embeddings refuse unlisted models; /api/pull pulls
+    only catalog models and always checks the pinned digest (a different "digest" is 400).
 
 Dependencies: aiohttp (already the gateway's HTTP stack); standard library otherwise.
 """
@@ -256,6 +259,8 @@ class ApiRoutesMixin:
             for m in n.models:
                 if n.cluster != "distributed" and not n.can_serve(m, model_vram_gb(m, self.cfg.model_vram_gb)):
                     continue
+                if self.registry.catalog_reason(n, m):
+                    continue  # SECURITY: under the model catalog, the same digest rule as routing (CWE-494)
                 a = agg.setdefault(m, {"providers": 0, "clusters": set(), "http": 0})
                 a["providers"] += 1
                 a["clusters"].add(n.cluster)
@@ -354,6 +359,10 @@ class ApiRoutesMixin:
         q = parse_embed(b, request.path)
         if not may_use(key, q["model"]):
             raise model_not_found()
+        # SECURITY: an unlisted model is not served under the model catalog (CWE-494); candidates() below also keeps
+        # only nodes that prove the pinned digest.
+        if self.registry.model_catalog is not None and self.registry.model_catalog.lookup(q["model"]) is None:
+            raise model_not_found()
         if self.global_inflight >= self.cfg.max_concurrent_global:
             raise ApiError(503, "gateway busy", "overloaded", 1)
         if key.role != "admin" and self.key_inflight.get(key.id, 0) >= self.cfg.max_concurrent_per_key:
@@ -438,6 +447,17 @@ class ApiRoutesMixin:
         if digest and (not isinstance(digest, str) or not DIGEST_RE.match(digest)):
             raise ApiError(400, "digest must be sha256 hex", "invalid_request")
         digest = digest[7:] if digest.startswith("sha256:") else digest
+        # SECURITY: under the model catalog only allow-listed models can be pulled, and always with the pinned digest,
+        # which is then checked after the pull (CWE-494, CWE-345). A listed name also has an allow-listed registry host
+        # (CWE-829), checked when the catalog was loaded.
+        cat = self.registry.model_catalog
+        if cat is not None:
+            entry = cat.lookup(model)
+            if entry is None:
+                raise ApiError(404, "model is not in the gateway catalog", "model_not_found")
+            if digest and digest != entry.digest:
+                raise ApiError(400, "digest differs from the gateway catalog", "invalid_request")
+            digest = entry.digest
         peers = b.get("peer_ids")
         if peers:
             raise ApiError(404, "node attachment is off", "not_found")  # no attached nodes in this gateway

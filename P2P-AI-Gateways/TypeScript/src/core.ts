@@ -2,10 +2,13 @@
 // Controls: CWE-770 (buckets/caps), CWE-307 (lockout), CWE-918 (SSRF), CWE-208 (constant-time), NIST SC-5, IA-5.
 // Trust levels (docs/public-network.md section 2): a node's level is set by the gateway, never by the node (CWE-807),
 // and routing only uses nodes at or above the level a request needs (NIST AC-4, SC-24 fail closed).
+// Model catalog (model_catalog.ts, GATEWAY_MODEL_CATALOG_FILE): under a catalog, Registry.catalogReason keeps every
+// unlisted model and every node that does not prove the pinned digest out of routing (CWE-494, CWE-345).
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { isIP } from "node:net";
+import { ModelCatalog, modelKey } from "./model_catalog.js";
 
 export type Clock = () => number; // seconds
 export const monoClock: Clock = () => performance.now() / 1000;
@@ -291,6 +294,9 @@ export interface Node {
   id: string; name: string; kind: string; vramGb: number; ramGb: number; cpuCores: number; endpoint: string;
   models: string[]; acceptsGzip: boolean; tokenHash: string; cluster: string; lastSeen: number; inflight: number;
   failures: number; isStatic: boolean; trust: Trust;
+  /** modelKey(name) -> sha256 hex of the content the node holds. Only the gateway fills it, from the local Ollama's
+   * /api/tags (Gateway.refreshLocal); HTTP-registered nodes report names only, so theirs stays empty. */
+  digests: Map<string, string>;
 }
 export function canServe(n: Node, model: string, needGb: number): boolean {
   if (n.models.length && !n.models.includes(model) && !n.models.includes(model + ":latest")) return false;
@@ -299,7 +305,23 @@ export function canServe(n: Node, model: string, needGb: number): boolean {
 
 export class Registry {
   nodes = new Map<string, Node>();
+  /** The operator's model allow-list (GATEWAY_MODEL_CATALOG_FILE); undefined = the catalog rules are off. */
+  modelCatalog?: ModelCatalog;
   constructor(public clusters: [string, number][], private timeout: number, public clock: Clock = monoClock) {}
+  /** Why n may not serve model under the model catalog ("" = it may; always "" without a catalog).
+   * SECURITY: the digest is the model's identity (CWE-494, CWE-345, ADR-005). A node is used for a catalog model only
+   * when it proves exactly the pinned digest, so a node serving other weights under the same tag gets no work.
+   * Distributed workers get no signed execution plan in this gateway, so they cannot prove a digest either. */
+  catalogReason(n: Node, model: string): string {
+    const cat = this.modelCatalog;
+    if (!cat) return "";
+    const m = cat.lookup(model);
+    if (!m) return "model not in the gateway catalog";
+    const d = n.digests.get(modelKey(model)) ?? "";
+    if (!d) return "node does not report the model's digest";
+    if (d !== m.digest) return "node's model digest differs from the catalog";
+    return "";
+  }
   get tierNames(): string[] { return this.clusters.map((c) => c[0]); }
   assign(n: { kind: string; vramGb: number }): string {
     if (n.kind === "distributed") return "distributed";
@@ -314,7 +336,8 @@ export class Registry {
     gz: boolean, isStatic = false, trust: Trust = "trusted"): [Node, string] {
     const token = randomBytes(32).toString("hex");
     const n: Node = { id: randomBytes(8).toString("hex"), name, kind, vramGb: vram, ramGb: ram, cpuCores: cores, endpoint, models,
-      acceptsGzip: gz, tokenHash: sha256Hex(token), cluster: "", lastSeen: this.clock(), inflight: 0, failures: 0, isStatic, trust };
+      acceptsGzip: gz, tokenHash: sha256Hex(token), cluster: "", lastSeen: this.clock(), inflight: 0, failures: 0, isStatic, trust,
+      digests: new Map() };
     n.cluster = this.assign(n);
     for (const [id, o] of this.nodes) if (o.name === name) this.nodes.delete(id);
     this.nodes.set(n.id, n);
@@ -342,14 +365,14 @@ export class Registry {
     const order = new Map(this.tierNames.map((n, i) => [n, i]));
     return [...this.nodes.values()]
       .filter((n) => this.online(n) && n.failures < 3 && n.cluster !== "distributed" && (!cluster || n.cluster === cluster) &&
-        meetsTrust(n.trust, minTrust) && canServe(n, model, needGb))
+        meetsTrust(n.trust, minTrust) && canServe(n, model, needGb) && !this.catalogReason(n, model)) // SECURITY: digest pin
       .sort((a, b) => (order.get(a.cluster) ?? 99) - (order.get(b.cluster) ?? 99) || a.inflight - b.inflight);
   }
   /** Online distributed-cluster nodes for the model at or above minTrust (same rule as candidates). */
   distributed(model: string, minTrust: Trust): Node[] {
     return [...this.nodes.values()]
       .filter((n) => this.online(n) && n.cluster === "distributed" && n.failures < 3 && meetsTrust(n.trust, minTrust) &&
-        (!n.models.length || n.models.includes(model)))
+        (!n.models.length || n.models.includes(model)) && !this.catalogReason(n, model)) // SECURITY: digest pin
       .sort((a, b) => a.inflight - b.inflight);
   }
   tiersStatus(): Json[] {

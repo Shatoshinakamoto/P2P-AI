@@ -114,6 +114,7 @@ type Gateway struct {
 	plans *planSigner
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents  *agentStore
+	mcp     *mcpStore // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
 	stop    chan struct{}
 	handler http.Handler
 }
@@ -131,6 +132,9 @@ func New(cfg Config) *Gateway {
 		} else if err := g.initAgentRuns(); err != nil {
 			// SECURITY: fail closed on an unreadable run store (CWE-636).
 			g.initErr = fmt.Errorf("agent runs: %w", err)
+		}
+		if cfg.MCPEndpoint {
+			g.mcp = newMCPStore() // sessions live in memory only (mcp_endpoint.go)
 		}
 		if ws, err := NewWorkspaceStore(cfg.WorkspaceDir, 30*24*time.Hour); err != nil {
 			g.initErr = fmt.Errorf("workspace store: %w", err)
@@ -360,6 +364,9 @@ func (g *Gateway) Close() {
 	case <-g.stop:
 	default:
 		close(g.stop)
+	}
+	if g.mcp != nil {
+		g.mcp.closeAll() // ends every MCP session and cancels its calls in flight
 	}
 	if g.agents != nil {
 		// Active runs fail with gateway_stopping; their token use is recorded before the save.
@@ -863,7 +870,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if !nameRe.MatchString(name) || (state != StateDraining && state != StateQuarantined && state != StateReady) {
 			return newErr(400, "node must be a node name and state one of draining, quarantined, ready", "invalid_request")
 		}
-		if !g.Reg.SetAdminState(name, state) {
+		found, serr := g.Reg.SetAdminState(name, state)
+		if serr != nil {
+			// SECURITY: fail closed; the change reached no replica (shared_sched.go, CWE-636).
+			return sharedUnavailable(serr)
+		}
+		if !found {
 			return newErr(404, "node not found", "not_found")
 		}
 		// NIST AU-2: operator state changes are security-relevant events. The name passed nameRe.

@@ -1,2 +1,2 @@
-{"name":"p2p-gateway","version":"1.0.0","license":"Apache-2.0","private":true,"type":"module","engines":{"node":">=20"},"scripts":{"build":"tsc -p .","test":"tsc -p . && node --test dist/tests/gateway.test.js dist/tests/api_routes.test.js","start":"node dist/src/main.js"},"devDependencies":{"@types/node":"^22.0.0","typescript":"^5.6.0"}}
+{"name":"p2p-gateway","version":"1.0.0","license":"Apache-2.0","private":true,"type":"module","engines":{"node":">=20"},"scripts":{"build":"tsc -p .","test":"tsc -p . && node --test dist/tests/gateway.test.js dist/tests/api_routes.test.js dist/tests/model_catalog.test.js","start":"node dist/src/main.js"},"devDependencies":{"@types/node":"^22.0.0","typescript":"^5.6.0"}}
 
