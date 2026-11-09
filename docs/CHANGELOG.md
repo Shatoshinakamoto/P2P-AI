@@ -1,3 +1,50 @@
+## 2026-11-09 - Python, TypeScript and Rust gateways: latency metrics, same as the Go gateway
+
+### Added
+- The six latency stage 0 histograms in the Python, TypeScript and Rust gateways, with the Go names, help text, buckets and bounds ([features/gateway-metrics.md](features/gateway-metrics.md), [latency-roadmap.md](latency-roadmap.md) stage 0, MASTER-TODO section 11): `p2p_gateway_inference_dispatch_seconds`, `p2p_gateway_time_to_first_token_seconds{cluster}`, `p2p_gateway_node_first_chunk_seconds{cluster}`, `p2p_gateway_node_load_seconds{cluster}`, `p2p_gateway_node_prompt_eval_seconds{cluster}` and `p2p_gateway_generation_tokens_per_second{cluster}`. One dashboard now works for every gateway language.
+- These three gateways have no attached nodes, so all three node-reported histograms fill for every node there.
+
+### Changed
+- Python `metrics.py`, TypeScript `src/metrics.ts`, Rust `src/metrics.rs`: a latency histogram type with its own bounds, rendered after `p2p_gateway_auth_failures_total` as in Go. The request arrival time is kept per request (Python request key `p2p_t0`, TypeScript `Ctx.t0`, Rust request extension `Arrival`, set only by the gateway).
+- Rust: label values (cluster names and the version) go through one escaping helper.
+
+### Verification
+- Python: `pytest` 57 passed, 1 skipped; new `test_latency` (mock node reporting timings, streamed and not, then out-of-range values) and `test_latency_bounds`. 7 of 7 mutation checks fail a test. No new ruff findings.
+- TypeScript: `npm test` 45/45 and `tsc --noEmit` clean; two new tests of the same shape. 7 of 7 mutation checks fail a test.
+- Rust: `cargo test` 50/50, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean; new `metrics_latency_histograms_and_untrusted_node_timings` (end to end) and `latency_bounds_buckets_and_series_cap`. 10 of 10 mutation checks fail a test (time limit, speed cap, series cap, first token, first chunk, dispatch, rate buckets, non-streamed node stats, label escaping, NaN and infinity).
+- Conformance suite on all four gateways (see the PR).
+
+## 2026-11-09 - Go gateway: latency metrics (latency roadmap stage 0)
+
+### Added
+- Six histograms on `GET /metrics` ([features/gateway-metrics.md](features/gateway-metrics.md)), so latency can be measured before it is tuned ([latency-roadmap.md](latency-roadmap.md) stage 0, MASTER-TODO section 11, R-016):
+  - `p2p_gateway_inference_dispatch_seconds`: arrival at the gateway to the final stage handed to a node (slots, planning, tiered drafts, attachments);
+  - `p2p_gateway_time_to_first_token_seconds{cluster}`: streamed requests, arrival to the first token written to the client;
+  - `p2p_gateway_node_first_chunk_seconds{cluster}`: streamed node attempts, request sent to the first chunk read back;
+  - `p2p_gateway_node_load_seconds{cluster}`, `p2p_gateway_node_prompt_eval_seconds{cluster}` and `p2p_gateway_generation_tokens_per_second{cluster}`: what the node reports (Ollama `load_duration`, `prompt_eval_duration`, `eval_count / eval_duration`), range-checked.
+- `ttft_ms` in the access log line of a streamed request.
+- Example queries for each, including the per-hop remainder (first chunk minus load and prompt evaluation).
+
+### Changed
+- `metrics.go`: histograms take their own bucket bounds and share one renderer (`writeHistogram`); the request-duration output is unchanged.
+
+### Verification
+- `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go`. New `TestMetricsLatency` (non-streamed chat, streamed chat and streamed generate against a mock node that reports timings; then a node reporting negative, non-numeric, too long and too fast values, which are ignored) and `TestMetricsLatencyBounds` (invalid samples, the 128-series cap, token-rate buckets). `TestAccessLogInference` checks `ttft_ms` for streams only. The existing format check covers the new lines.
+- Mutation checks: removing the non-streamed node stats, the upper time limit, the speed cap, the first-token hook, the dispatch observation or the first-chunk observation each fails a test (6 of 6). Removing the negative check in `nodeSeconds` alone is caught by the second check in `observeLatency`.
+- PC Docker run of PR #86 (`docker-p2p --node-lang go`, 233 PASS / 0 FAIL, plus the runtime and sharded tests): see the C++ runtime move entry of 2026-11-08.
+
+## 2026-11-09 - Go gateway: workspace tool calls fail closed on the trust level
+
+### Changed
+- `runHostTool` (`node_workspace_tools.go`) now requires the stricter of the level its caller passes and the min_trust
+  of the calling key; a key that no longer exists counts as `private`. A caller that leaves the level unset, such as
+  a future agent run, can no longer reach a node below the key's level ([features/gateway-trust-levels.md](features/gateway-trust-levels.md) item 6).
+
+### Verification
+- New test `TestTrustWorkspaceToolsFailClosed` (a call without a level on a lowered node, and a call for a deleted key,
+  both refused with `no_eligible_node` before the node sees them). With the fallback removed the test fails.
+  `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go`.
+
 ## 2026-11-09 - Go gateway scheduler: long-context requests reserve their KV-cache memory
 
 ### Added
@@ -536,6 +583,36 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
 - Four mutants each fail the test: no failover after a 5xx, a node that always counts as online, a scheduler that gives every node every model, and node B back with a new identity key. Five runner mutants each fail the runner tests.
 - Docker in the cloud container, Python nodes, images built offline from the same Dockerfiles and pinned base digests: all four phases pass (9/9, 6/6, 6/6, 5/5), and cleanup left no containers, volumes or env file. Not yet run: the other node languages and the PC.
 
+## 2026-11-08 - C++ runtime moved to `P2P-AI-Distributed/CPP`
+
+### Changed
+- The C++20 sharded-inference runtime (stage worker, head driver, mTLS transport, GGUF loader, fuzz targets, protocol
+  spec and its docs) moved from the legacy folder `distributed-ai-model-network/` to `P2P-AI-Distributed/CPP/`, a new
+  project folder in the `<Project>/<Language>/` layout ([MASTER-TODO.md](MASTER-TODO.md) section 13, R-063). The code
+  is unchanged; all 94 files are renames, so `git log --follow` keeps each file's history.
+- Every path to the old folder now points at the new one: `P2P-AI-Distributed/CPP/Dockerfile` (runtime test image) and
+  `deploy/Dockerfile.stage` (stage worker and head image), the `p2p-runtime-tests` build in `docker-compose.yml`, the CI
+  runtime job, Dependabot's Docker directory (base-image alerts keep covering the runtime image),
+  `scripts/{build,lint,test}-all.{sh,ps1}`, the Go gateway's plan-vector test and the vector file's regeneration note
+  (`protocol/examples/plan-v1.txt`; the vector data is unchanged), `.vscode/settings.json`, and the docs.
+- New `P2P-AI-Distributed/README.md` project page. README, STATUS, DECISIONS, REQUIREMENTS_TRACEABILITY R-063,
+  production-readiness and MASTER-TODO section 13 say the runtime has moved; only `p2p-ai-model-network/{protocol,cli,
+  database}` is still in a legacy folder.
+- History entries in this changelog and the security log, and the 2026-11 integration audit, keep the old path in their
+  text; links in them point at the new folder so they still resolve.
+
+### Verification
+- `go test ./internal/gateway -run TestPlan` in `P2P-AI-Gateways/Go` passes: the test reads the shared plan vector from
+  the new path and rebuilds the file byte for byte.
+- `docker compose -f docker-compose.yml --profile test config` resolves the runtime test image to
+  `P2P-AI-Distributed/CPP/Dockerfile`; `scripts/compose-hardening-check.py`: 42 passed, 0 failed; `bash -n` on the
+  changed shell scripts; no broken relative Markdown links.
+- Not run in the cloud: the C++ build itself, because CMake fetches zstd, lz4 and libsodium from GitHub archives, which
+  the cloud proxy refuses (403). The CMake files did not change. The PC run builds both runtime images
+  (`docker compose --profile test build p2p-runtime-tests`, then `run --rm p2p-runtime-tests`) and runs
+  `scripts/p2p.py docker-sharded`.
+- Docker run on the maintainer's PC for all of PR #86, 2026-11-09 04:25 to 04:36 UTC, on `6bda07b`: the runtime test image built from `P2P-AI-Distributed/CPP` and its tests exited 0 (ctest 19/19, 162 checks passed, 0 failed); `scripts/p2p.py docker-sharded` exit 0 (ctest 19/19, shard e2e 14/0, test_inference 61/0, test_sharded 115/0, model tests 2/0); `scripts/p2p.py docker-p2p --node-lang go --model llama3.2:1b` exit 0 with 233 PASS / 0 FAIL (smoke 31/31 twice, compose smoke 21/21, outage 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases). Projects and networks removed afterwards. The merges of main `05f85ca` (#87) and `69b19d6` (#85) after that head were checked in the cloud (Go race tests, conformance on Go, real-binary smoke 32/32, 37/37 with approval, 32/32 with a catalog).
+
 ## 2026-11-08 - Docker smoke test: streaming, /api/generate and dropped streams
 
 ### Added
@@ -570,7 +647,7 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
 ## 2026-11-08 - Runtime threat model reviewed against the code
 
 ### Changed
-- [distributed-ai-model-network/docs/THREAT-MODEL.md](../distributed-ai-model-network/docs/THREAT-MODEL.md): corrected three overclaims (TLS 1.3 at the client edge, an HSM for the plan-signing key, tamper-evident logs), added the on-path and local-user actors and an operator-files boundary, and replaced the unchecked checklist with a dated status, evidence and the open gaps. New Accepted Risks table. [MASTER-TODO.md](MASTER-TODO.md) section 10 item ticked; the runtime TODO's signature, transport and digest entries refreshed.
+- [distributed-ai-model-network/docs/THREAT-MODEL.md](../P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md): corrected three overclaims (TLS 1.3 at the client edge, an HSM for the plan-signing key, tamper-evident logs), added the on-path and local-user actors and an operator-files boundary, and replaced the unchecked checklist with a dated status, evidence and the open gaps. New Accepted Risks table. [MASTER-TODO.md](MASTER-TODO.md) section 10 item ticked; the runtime TODO's signature, transport and digest entries refreshed.
 
 ## 2026-11-08 - Sharded inference test: memory and process caps
 
@@ -584,7 +661,7 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
 ## 2026-11-08 - Distributed inference: the head learns why the tail refused
 
 ### Added
-- Signed Error frames in the head/tail stage protocol ([protocol-v0.2.md](../distributed-ai-model-network/protocol/protocol-v0.2.md) section 7). Once the tail has verified the head's signed Open, it signs its refusal code for that session, sequence and plan. `p2p_stage_head` then prints the reason, for example `session failed [PlanReplay]`, instead of only "tail rejected session". Forged, replayed or unsigned Error frames still end the session but are reported as `InvalidTransition`. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/sharded-inference.md`.
+- Signed Error frames in the head/tail stage protocol ([protocol-v0.2.md](../P2P-AI-Distributed/CPP/protocol/protocol-v0.2.md) section 7). Once the tail has verified the head's signed Open, it signs its refusal code for that session, sequence and plan. `p2p_stage_head` then prints the reason, for example `session failed [PlanReplay]`, instead of only "tail rejected session". Forged, replayed or unsigned Error frames still end the session but are reported as `InvalidTransition`. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/sharded-inference.md`.
 
 ### Changed
 - `scripts/p2p.py docker-sharded` (`deploy/sharded/shard_e2e.py`): the replay step also checks that the head names `PlanReplay`.
@@ -1615,7 +1692,6 @@ Planned capabilities are documented as future work. They do not change active ru
 ### Verification
 - Docker Compose core stack passed and gateway /health reported nodes_online 1.
 - test-all.ps1 passes through all component suites including Node C++ and Runtime C++ (8/8).
-
 
 ## 2026-11-02
 ### Changed

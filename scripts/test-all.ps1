@@ -36,7 +36,7 @@ Step "Node C++"       "P2P-AI-Nodes\CPP"       {
     cmake -S . -B build -G Ninja; if ($LASTEXITCODE -eq 0) { cmake --build build }
     if ($LASTEXITCODE -eq 0) { ctest --test-dir build --output-on-failure } }
 # CMake is the supported runtime build on Windows/MinGW (the Makefile needs OpenSSL headers).
-Step "Runtime C++"    "distributed-ai-model-network" {
+Step "Runtime C++"    "P2P-AI-Distributed\CPP" {
     cmake -S . -B build-ci -G Ninja; if ($LASTEXITCODE -eq 0) { cmake --build build-ci }
     if ($LASTEXITCODE -eq 0) { ctest --test-dir build-ci --output-on-failure } }
 Step "Web"            "P2P-AI-Web\TypeScript" {

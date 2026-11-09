@@ -11,13 +11,42 @@
 //     gateway's own error codes, so a client cannot create new time series or read other tenants' data from labels.
 //
 // Security controls:
-//   - CWE-400 / CWE-770: fixed label sets, plus a cap of 64 distinct error codes (more are counted as "other").
+//   - CWE-400 / CWE-770: fixed label sets, plus a cap of 64 distinct error codes (more are counted as "other") and of
+//     128 latency series.
 //   - CWE-200 / CWE-359: no key ids, client IPs, model names, prompts or node endpoints in the output.
+//   - CWE-20: latency numbers a node reports (load, prompt evaluation, tokens/s) are untrusted; out-of-range values are
+//     dropped (nodeSeconds / observeNodeStats in server.ts, observeLatency below).
+//
+// Latency metrics (docs/latency-roadmap.md stage 0): dispatch wait, time to first token, the node's first chunk, and
+// node-reported load, prompt evaluation and generation speed, labelled only by the gateway's own cluster names. Same
+// names, buckets and meaning as the Go gateway.
 //
 // Dependencies: none (Node.js built-ins only).
 
 /** Upper bounds (seconds) of the request duration histogram, identical to the Go gateway. */
 export const DURATION_BUCKETS: readonly number[] = [0.005, 0.025, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300];
+
+/** Upper bounds (tokens per second) of the generation-speed histogram, identical to the Go gateway. */
+export const TOKEN_RATE_BUCKETS: readonly number[] = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
+
+/** Latency metrics (docs/latency-roadmap.md stage 0). Names and help text match the Go gateway. */
+export const LAT_DISPATCH = "p2p_gateway_inference_dispatch_seconds";
+export const LAT_FIRST_TOKEN = "p2p_gateway_time_to_first_token_seconds";
+export const LAT_NODE_FIRST_CHUNK = "p2p_gateway_node_first_chunk_seconds";
+export const LAT_NODE_LOAD = "p2p_gateway_node_load_seconds";
+export const LAT_NODE_PROMPT_EVAL = "p2p_gateway_node_prompt_eval_seconds";
+export const LAT_TOKEN_RATE = "p2p_gateway_generation_tokens_per_second";
+const LATENCY_FAMILIES: ReadonlyArray<readonly [string, string]> = [
+  [LAT_DISPATCH, "Time from accepting an inference request to handing its final stage to a node: slot reservation, planning, tiered draft stages, attachments. The gateway refuses rather than queues."],
+  [LAT_FIRST_TOKEN, "Streamed requests: time from accepting the request to writing the first token to the client, by the cluster of the node that answered."],
+  [LAT_NODE_FIRST_CHUNK, "Streamed node attempts: time from sending the request to the first chunk read back, by cluster (network, node queue, model load, prompt evaluation)."],
+  [LAT_NODE_LOAD, "Model load time reported by the node (Ollama load_duration), by cluster. Node-reported, clamped."],
+  [LAT_NODE_PROMPT_EVAL, "Prompt evaluation time reported by the node (Ollama prompt_eval_duration), by cluster. Node-reported, clamped."],
+  [LAT_TOKEN_RATE, "Generation speed reported by the node (eval_count / eval_duration), by cluster. Node-reported, clamped."],
+];
+
+/** Cap on distinct {metric, cluster} latency series (CWE-400); cluster names come from GATEWAY_CLUSTERS plus "distributed". */
+export const MAX_LATENCY_SERIES = 128;
 
 /** Cap on distinct error-code label values (CWE-400). */
 export const MAX_ERROR_CODES = 64;
@@ -57,7 +86,7 @@ export function formatFloat(v: number): string {
   return s || "0";
 }
 
-interface Histogram { buckets: number[]; sum: number; count: number; }
+interface Histogram { buckets: number[]; sum: number; count: number; bounds?: readonly number[]; }
 
 /** Gauges read from the gateway at scrape time. */
 export interface MetricGauges {
@@ -73,6 +102,28 @@ export class Metrics {
   durations = new Map<string, Histogram>();
   errors = new Map<string, number>();
   authFailures = 0;
+  latency = new Map<string, Histogram>(); // key `${metric}|${cluster}` ("" cluster for unlabelled metrics)
+
+  /**
+   * Record one latency sample; cluster is "" for unlabelled metrics. A negative, NaN or infinite value is dropped;
+   * node-reported values are range-checked by the caller.
+   * Security: cluster label values are the gateway's own cluster names, never request data, and the series count is
+   * capped (CWE-400).
+   */
+  observeLatency(name: string, cluster: string, value: number): void {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return;
+    const k = `${name}|${cluster}`;
+    let h = this.latency.get(k);
+    if (!h) {
+      if (this.latency.size >= MAX_LATENCY_SERIES) return; // SECURITY: bounded series set (CWE-400)
+      const bounds = name === LAT_TOKEN_RATE ? TOKEN_RATE_BUCKETS : DURATION_BUCKETS;
+      h = { buckets: bounds.map(() => 0), sum: 0, count: 0, bounds };
+      this.latency.set(k, h);
+    }
+    const i = h.bounds!.findIndex((ub) => value <= ub);
+    if (i >= 0) h.buckets[i]++;
+    h.sum += value; h.count++;
+  }
 
   /** Record one finished request (route must come from classifyRoute). */
   observeRequest(route: string, status: number, seconds: number): void {
@@ -125,6 +176,20 @@ export class Metrics {
     for (const code of [...this.errors.keys()].sort(cmp)) out.push(`p2p_gateway_errors_total{code="${code}"} ${this.errors.get(code)}\n`);
     family("p2p_gateway_auth_failures_total", "counter", "Requests with a missing or wrong API key, admin key or metrics token.");
     out.push(`p2p_gateway_auth_failures_total ${this.authFailures}\n`);
+    for (const [name, help] of LATENCY_FAMILIES) {
+      family(name, "histogram", help);
+      const clusters = [...this.latency.keys()].filter((k) => k.startsWith(name + "|")).map((k) => k.slice(name.length + 1)).sort(cmp);
+      for (const cluster of clusters) {
+        const h = this.latency.get(`${name}|${cluster}`)!;
+        const lbl = cluster ? `cluster="${cluster}",` : "";
+        const sel = cluster ? `{cluster="${cluster}"}` : "";
+        let cum = 0;
+        h.bounds!.forEach((ub, i) => { cum += h.buckets[i]; out.push(`${name}_bucket{${lbl}le="${formatFloat(ub)}"} ${cum}\n`); });
+        out.push(`${name}_bucket{${lbl}le="+Inf"} ${h.count}\n`);
+        out.push(`${name}_sum${sel} ${formatFloat(h.sum)}\n`);
+        out.push(`${name}_count${sel} ${h.count}\n`);
+      }
+    }
 
     family("p2p_gateway_inflight_requests", "gauge", "Inference requests running on this replica.");
     out.push(`p2p_gateway_inflight_requests ${g.inflight}\n`);

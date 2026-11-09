@@ -23,7 +23,7 @@ import (
 )
 
 // planVectorPath is the shared vector, also read by the C++ test_runtime.
-var planVectorPath = filepath.Join("..", "..", "..", "..", "distributed-ai-model-network", "protocol", "examples", "plan-v1.txt")
+var planVectorPath = filepath.Join("..", "..", "..", "..", "P2P-AI-Distributed", "CPP", "protocol", "examples", "plan-v1.txt")
 
 // planVectorSHA256 pins the vector's plan_sha256, so the Go side is checked even in a build
 // context that does not contain the C++ tree.
@@ -57,7 +57,7 @@ func vectorText(p *ExecutionPlan, priv ed25519.PrivateKey) string {
 	b.WriteString("# runtime (test_runtime: decode_plan, Ed25519Verifier, authorize_plan) must both reproduce it.\n")
 	b.WriteString("# SECURITY-WARNING: TEST ONLY. seed_hex is public (SHA-256 of a fixed label); never use it for a\n")
 	b.WriteString("# real gateway. Regenerate (only when the format changes on purpose) from P2P-AI-Gateways/Go with:\n")
-	b.WriteString("#   PLAN_VECTOR_OUT=$PWD/../../distributed-ai-model-network/protocol/examples/plan-v1.txt \\\n")
+	b.WriteString("#   PLAN_VECTOR_OUT=$PWD/../../P2P-AI-Distributed/CPP/protocol/examples/plan-v1.txt \\\n")
 	b.WriteString("#     go test ./internal/gateway -run TestPlanVector\n")
 	fmt.Fprintf(&b, "seed_hex=%s\n", hex.EncodeToString(priv.Seed()))
 	fmt.Fprintf(&b, "public_key_hex=%s\n", hex.EncodeToString(priv.Public().(ed25519.PublicKey)))
