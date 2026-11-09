@@ -711,3 +711,79 @@ fn platform_file_vectors() {
         .is_none());
     assert!(config::read_platform(&dir.join("missing")).is_err());
 }
+
+// ---- NODE-SPEC 4.1: model disk quota (vectors "pull_quota") ----
+#[test]
+fn pull_quota_vectors() {
+    use p2pnode::pull_quota::PullQuota;
+    let v = vectors();
+    let cases = v["pull_quota"].as_array().unwrap();
+    assert!(cases.len() >= 20);
+    for c in cases {
+        let mut q = PullQuota::new(
+            c["quota_bytes"].as_i64().unwrap(),
+            c["used_bytes"].as_i64().unwrap(),
+        );
+        let mut got = q.start();
+        let mut stop: i64 = -1;
+        if got.is_empty() {
+            for (i, ev) in c["events"].as_array().unwrap().iter().enumerate() {
+                got = q.feed(ev);
+                if !got.is_empty() {
+                    stop = i as i64;
+                    break;
+                }
+            }
+        }
+        if got.is_empty() {
+            got = q.finish(c["used_after"].as_i64().expect("vector has used_after"));
+        }
+        let want = match c["expect"].as_str().unwrap() {
+            "ok" => "",
+            w => w,
+        };
+        assert_eq!(got, want, "{}", c["name"]);
+        assert_eq!(
+            stop,
+            c["stop_at"].as_i64().unwrap_or(-1),
+            "{} stop_at",
+            c["name"]
+        );
+    }
+}
+
+#[test]
+fn pull_quota_sizes_and_config() {
+    use p2pnode::pull_quota::*;
+    assert_eq!(quota_bytes(1.5), 1610612736);
+    assert_eq!(quota_bytes(0.0), 0);
+    // SECURITY: a hostile size never wraps or goes negative before the i64 conversion (CWE-190).
+    for (in_, want) in [
+        (json!(10), 10),
+        (json!(-5), 0),
+        (json!(true), 0),
+        (json!("9"), 0),
+        (json!(null), 0),
+        (json!(2.7), 2),
+        (json!(1e300), 1i64 << 51),
+    ] {
+        assert_eq!(cap_size(&in_), want, "{in_}");
+    }
+    assert_eq!(used_bytes(vec![1i64 << 51; 5000]), 1i64 << 62);
+    assert_eq!(used_bytes(vec![10, -3, 2]), 12);
+    let good = format!(
+        r#"{{"node_name":"n","gateway_url":"http://x","gateway_id":"g","gateway_public_key_hex":"{}"}}"#,
+        "a".repeat(64)
+    );
+    assert_eq!(config::parse(&good).unwrap().max_model_disk_gb, 0.0);
+    for ok in ["2.5", "1048576"] {
+        let c =
+            config::parse(&good.replace('}', &format!(r#","max_model_disk_gb":{ok}}}"#))).unwrap();
+        assert_eq!(c.max_model_disk_gb, ok.parse::<f64>().unwrap());
+    }
+    // SECURITY: a typo must not silently lift or break the quota (CWE-1287).
+    for bad in ["-1", "1048577", r#""10""#, "true", "[10]", "{}"] {
+        let b = good.replace('}', &format!(r#","max_model_disk_gb":{bad}}}"#));
+        assert!(config::parse(&b).is_err(), "accepted {bad}");
+    }
+}

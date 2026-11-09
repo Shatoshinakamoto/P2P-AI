@@ -18,8 +18,14 @@ pub struct Running {
     pub size: i64,
 }
 
+/// How long a pull may go without a progress line before the node gives up (NODE-SPEC 4.1).
+pub const PULL_IDLE: Duration = Duration::from_secs(300);
+
+/// Provider-Ollama client. `c` has a 10 minute whole-request timeout; `pc` (pulls only) has none and fails after
+/// `PULL_IDLE` without data instead, because a large model download can take hours.
 pub struct Ollama {
     c: Client,
+    pc: Client,
 }
 
 fn name_of(m: &Value) -> String {
@@ -45,8 +51,15 @@ impl Ollama {
     /// Provider-Ollama client with the NODE-SPEC 10.1 connect-time address policy.
     /// The URL text itself is checked in `config::parse` (`netpolicy::check_url`).
     pub fn with_policy(base: &str, allow_remote: bool) -> Self {
+        Self::with_pull_idle(base, allow_remote, PULL_IDLE)
+    }
+
+    /// Same as `with_policy` with another pull idle limit (tests use a short one).
+    pub fn with_pull_idle(base: &str, allow_remote: bool, idle: Duration) -> Self {
         Ollama {
             c: Client::new_with_policy(base, Duration::from_secs(600), allow_remote),
+            // SECURITY: the same address policy; only the timeout differs.
+            pc: Client::new_with_policy_idle(base, idle, allow_remote),
         }
     }
     pub fn tags(&self) -> Result<Vec<Tag>, HttpErr> {
@@ -58,7 +71,8 @@ impl Ollama {
                     .map(|m| Tag {
                         name: name_of(m),
                         digest: digest_of(m),
-                        size: m["size"].as_i64().filter(|s| *s > 0).unwrap_or(0),
+                        // SECURITY: 0..=2^51, floored, before the i64 conversion (CWE-190; NODE-SPEC 4.1).
+                        size: crate::pull_quota::cap_size(&m["size"]),
                     })
                     .collect()
             })
@@ -96,14 +110,21 @@ impl Ollama {
     pub fn unload(&self, name: &str) -> Result<(), HttpErr> {
         self.keep(name, 0)
     }
-    pub fn pull(&self, name: &str) -> Result<(), HttpErr> {
+    /// Pulls `name` with `"stream": true` and calls `f` per progress object (NODE-SPEC section 4.1). `f` returning
+    /// false stops reading and drops the connection, which makes Ollama stop the download. A status >= 300, a read
+    /// error, a line that is not JSON or `PULL_IDLE` without data is an error.
+    pub fn pull_stream(&self, name: &str, f: impl FnMut(Value) -> bool) -> Result<(), HttpErr> {
+        self.pc.stream(
+            "POST",
+            "/api/pull",
+            Some(&json!({"model": name, "stream": true})),
+            f,
+        )
+    }
+    /// Removes an installed model (used when a finished pull leaves the models above the disk quota).
+    pub fn delete(&self, name: &str) -> Result<(), HttpErr> {
         self.c
-            .json(
-                "POST",
-                "/api/pull",
-                Some(&json!({"model": name, "stream": false})),
-                None,
-            )
+            .json("DELETE", "/api/delete", Some(&json!({"model": name})), None)
             .map(|_| ())
     }
     pub fn alive(&self) -> bool {
