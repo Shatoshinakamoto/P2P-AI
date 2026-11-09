@@ -24,10 +24,21 @@ Language images: `gateway` (Go) is the product image. `gateway-python`, `gateway
 node port, so remote peer nodes can only attach to the Go gateway. Use them where you want that implementation
 behind your own routing; they are signed and scanned like the others.
 
+### Web app (HTTPS)
+The web app is an opt-in Compose profile: `docker compose --profile web up -d`. It adds `web` (the app) and
+`web-tls` (an ingress that serves the web app on port 3000 over HTTPS with the gateway's own certificate,
+`WEB_BIND`/`WEB_PORT`). The web app calls the gateway over TLS under its public name: set
+`GATEWAY_PUBLIC_HOST` to a name in the gateway certificate; Compose gives the gateway that name as a network
+alias, so the certificate verifies. For a private CA put `ca.pem` in `tls-ca/` (or `WEB_GATEWAY_CA_DIR`) and set
+`WEB_GATEWAY_CA_FILE=/ca/ca.pem`; the web process then trusts that CA (verification stays on). The web app uses
+the admin key from `.env` for its server-side calls; set `WEB_ADMIN_EMAIL`, `WEB_ADMIN_PASSWORD` and `WEB_DATA_KEY`
+for the first administrator and encrypted storage ([../configuration/gateway-compose.md](../configuration/gateway-compose.md)).
+
 ## 3. How it is secure
 * Presets contain settings only, no secrets (a test refuses key names with KEY, TOKEN, SECRET, PASSWORD).
 * `exec` and `all-dev` use `GATEWAY_EXEC=admin`, the stricter value (NIST AC-6, CM-7). Set `all` yourself only
   with per-key quotas you trust ([sandbox-runner.md](sandbox-runner.md)).
+* The web profile adds no published port except 3000 (bound to loopback by default), keeps TLS 1.2+, never mounts the TLS key into the web app, and runs read-only with all capabilities dropped (CIS Docker 5.3, 5.12, 5.25). The `web-tls` proxy runs as the gateway's UID because `tls/gateway.key` is readable only by it.
 * Each preset widens the attack surface; `all-dev` the most. Enable only what you use. Node approval stays on.
 
 ## 4. How to use it
