@@ -103,6 +103,8 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_METRICS_TOKEN` | **secret** | empty | 16+ characters, not the admin key | no | Turns on `/metrics` behind this token ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
 | `GATEWAY_LOG_FORMAT` | string | `json` | `json`, `text` | no | Log line format. JSON suits a log collector (NIST AU-3). |
 | `GATEWAY_ACCESS_LOG` | boolean | `true` | `true`, `false` | no | One line per request with method, path, status, duration and request id (`X-Request-Id`). Keep it on for audit (AU-12). |
+| `GATEWAY_EXEC` | string | `off` | `off`, `admin`, `all` | no | `POST /v1/runs`: code jobs in the sandbox runner of an approved peer ([features/sandbox-runner.md](../features/sandbox-runner.md)). `off` answers 404. `admin` allows only the admin key; `all` any API key, so every key holder can use volunteers' machines: choose it only with per-key quotas you trust. Peers offer a runner only with `setup.sh --sandbox` ([peer-node-compose.md](peer-node-compose.md)). NIST CM-7, AC-6. |
+| `GATEWAY_RUN_PROBE` | string | `on` | `on`, `off` | no | Runs with `requirements` match only what the gateway's probe job confirmed on the runner ([features/probe-jobs.md](../features/probe-jobs.md)). `off` matches the runner's self-reported record (CWE-345). |
 | `GATEWAY_API_BIND` | IP | `127.0.0.1` | an address of this host | no | Where the API is published. Open it (`0.0.0.0`) only behind a firewall or reverse proxy. |
 | `GATEWAY_API_PORT` | port | `8080` | 1-65535 | no | Host port for the API. |
 | `GATEWAY_NODE_BIND` | IP | `0.0.0.0` | an address of this host | no | Where the node port is published. Narrow it to one interface where you can. |

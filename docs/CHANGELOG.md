@@ -19,6 +19,81 @@
 - [DECISIONS.md](DECISIONS.md) ADR-019: every MCP toolkit has one manifest in `deploy/toolkits/` (name, version, kind `host` | `sandbox` | `gateway`, tools with their access class, which images bundle it); the gateway's tool table must equal the registry; models reach tools only through the gateway-mediated loop (agent runs, later an inline form in chat completions for read tools), never through a node-local loop; `mcp_toolkits` list in the capability record; `GET /v1/toolkits`. Slices T1 to T4 with owners.
 - [DECISIONS.md](DECISIONS.md) ADR-020: a persistent, project-scoped context pool on the gateway (chunks keyed by file digest, lexical BM25 with optional dense retrieval, outline plus file, folder and project summary tiers built by bounded model calls at the caller's trust level), exposed as four read tools of the `gateway` kind and `/v1/projects/{id}/context` routes; derived data deleted with the project and with a key purge.
 
+
+## 2026-11-09 - First latency baseline on real hardware, and a compose-smoke metrics fix
+
+### Added
+- [latency-roadmap.md](latency-roadmap.md): the stage 0 baseline taken on the maintainer's PC (Windows 11, Docker Desktop on WSL2, Ollama on the CPU) with `llama3.2:1b` and each of the five node languages, 20 streamed and 20 non-streamed requests per run: client time to first token p50 0.66 to 0.80 s and p95 0.80 to 0.86 s; streamed total p50 1.19 to 1.25 s; non-streamed total p50 1.02 to 1.06 s; gateway dispatch about 0.1 ms; node first chunk mean 0.69 to 0.75 s, of which prompt evaluation is about 0.05 s; generation mean about 21.5 tok/s. The five node languages are within noise of each other, and the poll wait of the attached node is most of the time to first token.
+- Targets set from it: regression bounds for this hardware class (for example time to first token p50 ≤ 1.0 s, p95 ≤ 1.5 s; dispatch mean ≤ 1 ms) and stage 1 improvement targets (time to first token p50 ≤ 0.3 s by taking the poll wait out of the attached-node path). MASTER-TODO section 11 and [commands/latency-baseline.md](commands/latency-baseline.md) point to them.
+- `scripts/test_compose_smoke.py`: the smoke's status-class helper matches the gateway's (`metrics.go` `statusClass`).
+
+### Fixed
+- `scripts/compose-smoke.py` ([commands/compose-smoke.md](commands/compose-smoke.md), check 5a): with `GATEWAY_METRICS_TOKEN` set, the `/metrics` check required the inference counter for `code="2xx"` in every phase. With `docker-p2p --latency-baseline` the token is set for the whole run, so the check also ran in the outage phases, where the chat fails closed with 5xx and, after the previous phase's gateway restart had cleared the in-memory counters, no 2xx line existed: every language's run on the PC failed that one check (183 passed, 1 failed, later phases skipped). The check now expects the smoke's own chat counted under its status class (`2xx`, or `5xx` with `--expect-unavailable`) and still checks that neither the user key nor its id appears.
+
+### Verification
+- PC run on `6555189`, 2026-11-09 05:31 to 06:02 UTC, `docker-p2p --latency-baseline 20` for go, python, typescript, rust and cpp: the baseline passed in all five (0 failed requests, samples in all six histograms); each run then failed the compose-smoke check above in its second outage phase. The re-run with the fix is recorded below when it has passed.
+- `python3 -m pytest scripts/` passes with the new test; no new ruff findings.
+
+## 2026-11-09 - Latency baseline tool (latency stage 0)
+
+### Added
+- `scripts/latency_baseline.py` ([commands/latency-baseline.md](commands/latency-baseline.md)): reads the gateway's `/metrics`, sends N streamed and N non-streamed fixed chat requests one at a time with a throwaway API key limited to the model, reads `/metrics` again and reports, for exactly those requests, count, mean, p50 and p95 of each of the six latency histograms per cluster (Prometheus `histogram_quantile` interpolation), plus the client's own time to first token and total times. It deletes the key in a `finally` block, prints a table and writes JSON with `--out`. Exit 1 when a request fails or the dispatch, time-to-first-token, node-first-chunk or generation-speed histogram stays empty.
+- `scripts/p2p.py docker-p2p --latency-baseline N` (0 = off, the default; 1-200): turns on the run's `/metrics` with a new random token and runs the baseline after the web smoke, before the negative checks. With `--report` the numbers become the report fact `latency_baseline` ([commands/p2p-test-report.md](commands/p2p-test-report.md)).
+- `scripts/test_latency_baseline.py` (7 tests: URL allow-list, strict parser, difference and quantiles, a live run against a fake gateway, the empty-histogram failure, missing secrets) and two `LatencyBaselineTests` in `scripts/test_p2p_runner.py`.
+
+### Changed
+- Docs: [latency-roadmap.md](latency-roadmap.md) (how to take the baseline; the heartbeat wait an attached node adds to the time to first token), MASTER-TODO section 11 (left: the first run on real hardware, then targets), [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md), [commands.md](commands.md), [README.md](README.md), `scripts/README.md`.
+
+### Verification
+- `python3 -m pytest scripts/`: 97 passed. No new ruff findings.
+- Real Go gateway and Go node binaries on loopback with `deploy/mock_ollama.py`: the smoke passed 32 of 32 and then the baseline (5 + 5 requests) passed, with samples in all six histograms. The output is in [commands/latency-baseline.md](commands/latency-baseline.md); with the mock the numbers mean nothing except that the node's 1 s poll interval dominates the time to first token. The metrics token was in no file of the run.
+- The run on real hardware (`docker-p2p --latency-baseline 20` for each node language on the maintainer's PC) was taken on 2026-11-09; its numbers and the targets set from them are in [latency-roadmap.md](latency-roadmap.md) (entry above).
+
+## 2026-11-09 - Nodes forward Ollama's timings to the gateway (latency stage 0)
+
+### Added
+- NODE-SPEC 3.3: the `completed` job event may carry `load_duration`, `prompt_eval_duration` and `eval_duration`, Ollama's model load, prompt evaluation and generation times in nanoseconds, copied from its final (`done`) chunk. A node sends a field only when Ollama reported it as a whole number in [0, 2^53−1], as an integer, and leaves anything else out. A job stopped by the output-token cap ends before the final chunk and sends none.
+- All five nodes do this the same way: Go `addBackendTimings`, Python `backend_timings`, TypeScript `backendTimings`, Rust `backend_timings` and C++ `backend_timings`, each with a bounds test (whole numbers, 0, 2^53−1 and whole floats pass; negative, fractional, 2^53 and above, infinite, NaN, strings, booleans, null, objects and arrays are left out) and an end-to-end test against the language's mock Ollama (good timings arrive, bad ones are left out, a capped job sends none).
+- Go gateway: `chatChunk` copies the three fields from an attached node's `completed` event into its final chunk (new `nodeTiming`: whole numbers in [0, 2^53−1] only, dropped rather than clamped). `observeNodeStats` then records them, so `p2p_gateway_node_load_seconds`, `p2p_gateway_node_prompt_eval_seconds` and `p2p_gateway_generation_tokens_per_second` fill for attached nodes too ([features/gateway-metrics.md](features/gateway-metrics.md)). Before this only the token count arrived and the three histograms stayed empty for attached nodes. Clients still get the same fixed answer fields as before; the timings are not passed on.
+- `deploy/mock_ollama.py` reports fixed stand-in timings (2 ms load, 1 ms prompt evaluation, 4 ms generation), and the Python node test mock can add timings to its final `/api/generate` and `/api/chat` chunks, so stack runs exercise this path.
+
+### Changed
+- Go gateway `genStats`: a node-reported `eval_duration` that implies more than 100,000 tokens/s (the bound the metrics already use) is ignored, and the scheduler uses its own wall-clock time for that request instead ([features/gateway-scheduler.md](features/gateway-scheduler.md), `speed`). Attached nodes now report `eval_duration`, so this bound applies to them as to HTTP-registered nodes.
+- Docs: [latency-roadmap.md](latency-roadmap.md) stage 0 and MASTER-TODO section 11 (only the baseline run is left), [features/gateway-metrics.md](features/gateway-metrics.md) sections 3 and 6, `P2P-AI-Nodes/docs/FEATURES.md` (Latency).
+
+### Verification
+- Go node `go test -race ./...`, Python node `pytest` (454 passed, 5 skipped; no new ruff findings), TypeScript node `npm test` (193 pass, 0 fail), Rust node `cargo test`, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check`, and the C++ node test binary (63 of 63, built with the pinned dependency versions) all pass.
+- Go gateway: `go vet ./...` and `go test -race ./...` pass, with the new `TestNodeTimingBounds`, `TestGenStatsSpeedBound`, `TestChatChunkCarriesNodeTimings` and `TestNodeAttachRecordsBackendTimings` (an attached node's good timings fill the three histograms; negative, fractional, string, too large, beyond-timeout and too-fast values are not recorded; clients do not get the fields). Gateway conformance on Go: 129 of 129. `scripts/test_mock_ollama.py`: 9 passed.
+- Real Go gateway and Go node binaries on loopback with `deploy/mock_ollama.py`: `deploy/smoke.py` 32 of 32, and the scrape showed 9 samples each in `p2p_gateway_node_load_seconds`, `p2p_gateway_node_prompt_eval_seconds` and `p2p_gateway_generation_tokens_per_second` (`cluster="edge"`), which stayed empty for attached nodes before. The metrics token was in no log.
+- Seeded faults, one at a time and reverted: 24 mutants across the five nodes and the gateway (the forwarding call removed, each bound or type check removed, the `genStats` speed bound removed); 23 make a test fail. The one left (C++: the `v >= 0` check on a signed integer) is equivalent, because the unsigned cast after it already refuses negative values.
+
+## 2026-11-09 - Base images: current digests, TypeScript images on Debian 13, Dependabot limited to digest and patch updates
+
+### Changed
+- Every pinned base image is on the current digest of its tag (Docker Hub tags API, 2026-11-09 08:30 UTC): `alpine:3.24` (12 references, including the CA bundle mounted into the Ubuntu apt steps), `golang:1.27-alpine` (two older digests unified), `rust:1.88-bookworm`, `python:3.13-slim` (two older digests unified), `node:26-alpine` (web image) and `node:22-bookworm-slim` (the Node stage of the two dev-core sandbox images). `ubuntu:26.04`, `python:3.13-slim-bookworm`, `node:22-alpine` and `redhat/ubi9-minimal` were already current. No tag line changed.
+- `deploy/Dockerfile.gateway.typescript` and `deploy/Dockerfile.node.typescript` build and run on `node:22-trixie-slim` (Debian 13) instead of `node:22-bookworm-slim` (Debian 12), the move planned in [files/image-vulnerability-review.md](files/image-vulnerability-review.md): Debian 12's zlib1g carries CVE-2023-45853 (CRITICAL, will_not_fix) and util-linux and gzip findings that Debian 13 has fixed. The TypeScript gateway and node are `tsc` output with no runtime npm packages and no native modules, so only the OS layer changes.
+- `.github/dependabot.yml`: the docker ecosystem ignores major and minor tag updates, so Dependabot's base-image PRs carry digest and patch updates only. A new toolchain or distribution line (Node 22 → 26, Rust 1.88 → 1.98 and Python 3.13 → 3.15, which PR #98 proposed in one grouped PR) is a deliberate change by the component owner, with that component's tests and an image scan. Documented in [features/ci-security-scanning.md](features/ci-security-scanning.md) and [features/release-process.md](features/release-process.md) 4.1 step 5.
+- [files/os-package-pinning.md](files/os-package-pinning.md): the TypeScript rows and the Debian snapshot note name the trixie base.
+
+### Verification
+- Local, 2026-11-09: `scripts/check-dockerfile-pins.py` 19 Dockerfiles, 0 violations, and its 12 unit tests pass; the TypeScript gateway and node test suites pass on Node 22.23.4, the version in the images; each new digest was read from the Docker Hub tags API for its tag (the three tags that were already current confirm the API returns the same index digests the Dockerfiles pin).
+- Not run yet, by decision: per-PR Docker runs on the maintainer's PC are paused to save usage (2026-11-09). This change is merged on the static and unit checks above and waits for the batched Docker pass after about 20 merges (`python3 scripts/p2p.py docker-p2p`, and the image harness: all 20 images built, apt settings restored, pip and npm absent, the five node stacks and the sandbox stack, the four gateways, trivy on 18 images). Its risk is a Dockerfile that builds differently on the new digests or on Debian 13 (the apt installer and the npm removal paths are the same as in the Python images that passed on 2026-11-09). The rescan results then go into [files/image-vulnerability-review.md](files/image-vulnerability-review.md), with a SECURITY-LOG entry.
+
+## 2026-11-09 - Sandbox runner for peer nodes (platform roadmap phase 3 follow-up)
+
+### Added
+- `deploy/peer-node/compose.yml`: optional `sandbox` service (profile `sandbox`) with the same container settings as `deploy/compose.yml` (no network, UID 10002, read-only root, no capabilities, `no-new-privileges`, `pids_limit`, memory and CPU limits, tmpfs workspaces, the runner as PID 1). It mounts only the gateway's public key and the socket volume. New `.env` keys `COMPOSE_PROFILES`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT`, `P2P_SANDBOX_IMAGE`, `P2P_SANDBOX_MEM_GB`, `P2P_SANDBOX_CPUS`, `P2P_SANDBOX_MAX_WALL_S` (in `.env.example`, commented out). Off unless the profile and the socket are both set.
+- `deploy/gateway/compose.yml` passes `GATEWAY_EXEC` (default `off`) and `GATEWAY_RUN_PROBE` (default `on`), so a public gateway can offer runs ([configuration/gateway-compose.md](configuration/gateway-compose.md)).
+- `scripts/peer-node-tls-test.sh --sandbox`: the peer node also runs the sandbox runner, and the smoke runs its sandbox checks over https ([commands/peer-node-tls-test.md](commands/peer-node-tls-test.md)).
+- `setup.sh --sandbox base|dev-core-debian12|dev-core-ubi9` and `--sandbox-image REF` (`setup.ps1 -Sandbox`, `-SandboxImage`): write those keys, refuse any other value or a non-Go node (exit 2), and check after start that the runner is running.
+
+### Changed
+- Docs: [configuration/peer-node-compose.md](configuration/peer-node-compose.md) (overview, threats, keys, fixed settings, troubleshooting), [commands/peer-node-setup.md](commands/peer-node-setup.md) (options, security, example, verification), [features/sandbox-runner.md](features/sandbox-runner.md) ("Give a peer a sandbox", limitations), [platform-roadmap.md](platform-roadmap.md) phase 3, [MASTER-TODO.md](MASTER-TODO.md) section 11.
+
+### Verification
+- `docker compose config -q` for `deploy/peer-node/compose.yml` with and without the `sandbox` profile; `scripts/compose-hardening-check.py -f deploy/peer-node/compose.yml --profile sandbox --placeholders`: 42 passed, 0 failed (14 for `sandbox`).
+- `scripts/peer-node-tls-test.sh --no-build --sandbox` (new option) in the cloud Linux container: the public TLS gateway (`deploy/gateway/compose.yml`, now passing `GATEWAY_EXEC` and `GATEWAY_RUN_PROBE`) and a peer node set up by `setup.sh --sandbox base`: **ALL PASS**, 16 checks (the runner is running and has only loopback) plus smoke 38/38 over https with approval on (a job through gateway → node → runner, no network, read-only root, sandbox user, step timeout, no leftover process, refused shell string, cancel after the client leaves, toolchain probe). The sandbox service alone also started healthy as UID 10002 with only `lo`, and `compose-hardening-check.py --running` passed 7/7 on it.
+- `setup.sh --no-start --no-gateway-check -y` in a scratch copy: `--sandbox dev-core-debian12` writes the four keys and Compose then lists `sandbox`; without it they stay commented out; `--sandbox evil` and `--sandbox base --lang rust` exit 2. `setup.ps1` was not run (no PowerShell in the cloud container).
 ## 2026-11-09 - Text extraction and search in project files, and Office uploads (slice H2)
 
 ### Added

@@ -728,6 +728,27 @@ func registryName(nodeName, peerID string) string {
 	return name
 }
 
+// nodeTimingFields are the backend timings an attached node may send in its completed event
+// (NODE-SPEC 3.3): Ollama's model load, prompt evaluation and generation times, in nanoseconds.
+var nodeTimingFields = [...]string{"load_duration", "prompt_eval_duration", "eval_duration"}
+
+// maxNodeTimingNs is 2^53-1, the largest whole number every node language holds exactly.
+const maxNodeTimingNs = 1<<53 - 1
+
+// nodeTiming returns a node-reported backend timing as whole nanoseconds; ok is false for
+// anything that is not a whole number in [0, 2^53-1].
+//
+// SECURITY: the value comes from the node, so it is untrusted. A bad value is dropped, not
+// clamped (a clamped 0 would be a false sample), and observeNodeStats checks it against the
+// node timeout on top (CWE-20).
+func nodeTiming(v any) (int64, bool) {
+	f, ok := v.(float64)
+	if !ok || math.IsNaN(f) || f < 0 || f > maxNodeTimingNs || f != math.Trunc(f) {
+		return 0, false
+	}
+	return int64(f), true
+}
+
 // clampNum keeps a node-reported number finite and inside [0, max] (CWE-20).
 func clampNum(v any, max float64) float64 {
 	f, _ := v.(float64)
@@ -1061,7 +1082,9 @@ func (a *nodeAttach) dispatch(ctx context.Context, n *Node, body Map) (*http.Res
 	}
 }
 
-// chatChunk is one Ollama /api/chat response object.
+// chatChunk is one Ollama /api/chat response object. The final chunk (done) carries the token
+// counts and, when the node sent them in its completed event, the backend timings, so the latency
+// histograms and the speed estimate treat attached nodes like HTTP-registered ones.
 func chatChunk(model, text string, calls []any, done bool, final Map, promptTokens int) Map {
 	msg := Map{"role": "assistant", "content": text}
 	if len(calls) > 0 {
@@ -1073,6 +1096,11 @@ func chatChunk(model, text string, calls []any, done bool, final Map, promptToke
 		o["eval_count"] = 0
 		if final != nil {
 			o["eval_count"] = int(clampNum(final["tokens"], 1e9))
+			for _, f := range nodeTimingFields {
+				if ns, ok := nodeTiming(final[f]); ok {
+					o[f] = ns
+				}
+			}
 		}
 	}
 	return o
