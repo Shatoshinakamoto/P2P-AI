@@ -179,7 +179,10 @@ commit `live` (check D7 fails on it), and rebuild with a dated snapshot afterwar
   `could not point ... at the snapshot` (fails closed). The released images are amd64 today
   (multi-arch is a MASTER-TODO item). Debian snapshots cover every architecture.
 * Packages that come with a base image are pinned by the base image digest, not by this snapshot;
-  they change only when Dependabot proposes a new digest.
+  they change only when Dependabot proposes a new digest. The 2026-11-09 scan found fixable HIGH
+  findings in such packages (apt in every Debian and Ubuntu image, zlib1g in the Python images);
+  the planned fix is to upgrade them from the same dated snapshot. See
+  [image-vulnerability-review.md](image-vulnerability-review.md).
 * A build needs the snapshot service. If it is down, the build fails (closed); retry later or use
   the emergency `live` build above.
 * Language package managers (pip, npm, cargo, Go modules) are pinned by their own locks, not by

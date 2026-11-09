@@ -215,5 +215,6 @@ only). Paste the CHANGELOG section and the SHA-256 of `release-signing-key.pub` 
 * `deploy/compose.yml` cannot bind 8080: your own stack holds it; use the override described in 4.4.
 * `release.py scan` fails: read `dist/<version>/scan/<image>.trivy.json`; update the base image or
   package, rebuild, and start again from 4.2. A finding without a fix may be accepted only with a
-  SECURITY-LOG entry naming it.
+  SECURITY-LOG entry naming it and a row in [files/image-vulnerability-review.md](../files/image-vulnerability-review.md),
+  which is reviewed again at every release (a CISA KEV-listed finding is never accepted).
 * For `release.py` errors see [commands/release.md](../commands/release.md#troubleshooting).
