@@ -877,6 +877,10 @@ type Node struct {
 	// reported). Both feed the per-device accounting in scheduler.go.
 	Devices   []float64
 	MaxLoaded int
+	// Digests maps modelKey(name) to the sha256 digest the node reports for an installed model
+	// (the local Ollama's /api/tags). Attached nodes report digests per loaded model instead
+	// (scheduler residents). Used for catalog digest pinning (models_catalog.go).
+	Digests map[string]string
 	// sched is the scheduler's per-node state (residents, quarantine, speed); guarded by Registry.mu.
 	sched nodeSched
 }
@@ -906,6 +910,10 @@ type Registry struct {
 	sched    SchedulerConfig
 	admin    map[string]string
 	onUnload func(n *Node, m resident)
+	// catalog is the operator's model allow-list (GATEWAY_MODEL_CATALOG_FILE); nil = off.
+	catalog *ModelCatalog
+	// quarantines and unloads count scheduler events for /metrics (guarded by mu).
+	quarantines, unloads uint64
 }
 
 func NewRegistry(cl []Cluster, timeout float64, clock Clock) *Registry {
