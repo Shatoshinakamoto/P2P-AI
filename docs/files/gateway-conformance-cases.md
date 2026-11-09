@@ -11,7 +11,8 @@ The file was added on 2026-11-08 by the "Finish the Master-TODO" work stream (MA
 with 92 cases written from `P2P-AI-Gateways/SPEC.md` and checked against all four gateways. Later the same day the
 same work stream added 26 cases for the routes PR #71 brought to all four gateways (one model, `ETag`/304, loaded
 models, model metadata, legacy text completions, embeddings, the output-token cap) and for their trust rules: 118
-cases in all.
+cases in all. On 2026-11-09 the same work stream added the `tiered` and `tiered-broken` profiles (11 cases for
+`tiered` routing, MASTER-TODO section 11 follow-up) and the `absent` key of `mock_expect`: 129 cases.
 
 ## Format
 
@@ -70,7 +71,7 @@ case without `expect.status` stops the run with exit 2.
 | `save` | object | no | `{"variable": "json.path"}`: store values from the answer for later cases, as strings. A name ending in `_key` or `_token` is treated as a secret and redacted. |
 | `save_headers` | object | no | `{"variable": "header-name"}`. |
 | `retry` | object | no | `{"attempts": n, "interval_s": s}` (no other keys): repeat until the expectations hold (for start-up). |
-| `mock_expect` | object | no | Checks on the newest POST a mock received: `mock` (name, required, one of the profile's mocks), `path`, `headers_present`, `headers_absent` (lower-case names), `json` (dotted path → value in the request body the node got, compared like `expect.json`; for example `{"options.num_predict": 256}` checks the output-token cap). |
+| `mock_expect` | object | no | Checks on the newest POST a mock received: `mock` (name, required, one of the profile's mocks), `path`, `headers_present`, `headers_absent` (lower-case names), `json` (dotted path → value in the request body the node got, compared like `expect.json`; for example `{"options.num_predict": 256}` checks the output-token cap), `absent` (list of dotted paths that must not exist in that body; for example `["tools"]` for a `tiered` draft request). |
 
 ### Request
 
