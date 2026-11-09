@@ -1,3 +1,8 @@
+## 2026-11-09 - serve_public_network in capabilities (Python, TypeScript, Rust, C++ nodes)
+
+### Added
+- The four other nodes now send `serve_public_network` in their `capabilities` message like the Go node, so the gateway can route public-network work to them once they opt in ([features/public-offer.md](features/public-offer.md)).
+
 ## 2026-11-09 - Phase 3c-2: offering member joins an open hub
 
 ### Added

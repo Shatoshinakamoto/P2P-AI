@@ -595,6 +595,7 @@ fn register_and_capabilities() {
     assert!(g.auth_ok);
     assert_eq!(g.caps["peer_id"], n.ident.peer_id.as_str());
     assert_eq!(g.caps["max_loaded_models"], 2);
+    assert_eq!(g.caps["serve_public_network"], false);
     assert_eq!(
         g.caps["recommended_models"],
         json!(["llama3.1:8b", "llama3.2:3b"])
