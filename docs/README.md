@@ -11,6 +11,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [protocol-and-api.md](protocol-and-api.md) | Ollama/OpenAI/tool-call APIs, auth, rate limits, metering, control/data plane |
 | [security-model.md](security-model.md) | Threats, controls, known vulnerabilities |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
+| [features/release-products.md](features/release-products.md) | The peer-node and peer-gateway release archives: product files from the release commit, images pinned by digest, signed with the release (platform roadmap phase 6) |
 | [features/compression.md](features/compression.md) | Compression design, and the gzip the gateways do today |
 | [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md) | Attachment lifecycle, workspace API, and agentic file I/O design |
 | [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md) | Design record and delivery order for uploads, artifacts, workspaces, agent runs and the MCP host |
@@ -64,6 +65,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-windows-hardening.md](features/node-windows-hardening.md) | Nodes on Windows: real CPU utilisation (NODE-SPEC 8.1) and the C++ owner-only identity key ACL |
 | [features/node-key-file.md](features/node-key-file.md) | Nodes: owner-only identity key file in all five languages (NODE-SPEC 2.1: 0600 or protected DACL at creation, no links, unsafe files tightened or refused) |
 | [features/node-command-envelopes.md](features/node-command-envelopes.md) | Nodes: signed command envelopes parsed the same way in all five languages (NODE-SPEC 3.1: strict fields, overflow-free TTL check, replay cache on the decoded nonce; 42 shared vectors) |
+| [features/node-model-disk-quota.md](features/node-model-disk-quota.md) | Nodes: `max_model_disk_gb`, the disk quota for `allow_pull` model downloads (NODE-SPEC 4.1) in all five languages |
 | [features/node-resource-admission.md](features/node-resource-admission.md) | Nodes: resource admission (RAM use limit, memory fit check on load, no load on a busy machine; NODE-SPEC 4 and 8.2) in all five languages |
 | [features/node-lifecycle.md](features/node-lifecycle.md) | Nodes: graceful shutdown, cancellation, bounded retries and jittered reconnect (NODE-SPEC 11) in all five languages |
 | [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md) | Nodes: `ollama_url` SSRF policy (URL grammar, address classes, `ollama_allow_remote`) in all five languages |
@@ -74,6 +76,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
 | [features/peer-capabilities.md](features/peer-capabilities.md) | Go gateway + all nodes: capability record v1 (OS, toolchains), `GET /v1/peers/capabilities`, and `requirements` routing |
 | [features/sandbox-runner.md](features/sandbox-runner.md) | Go gateway `POST /v1/runs` + Go node + `p2psandbox`: run commands on a peer with no network, full execution evidence, archive in the artifact registry |
+| [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md) | `exec-sandbox` and `git` workspace tools: run commands, tests and read-only git on a project's node copy in its sandbox runner (editors, `GATEWAY_EXEC`) |
 | [features/dev-images.md](features/dev-images.md) | dev-core sandbox images (Debian 12, UBI 9): git, gcc/g++/make, Python with pytest, Node.js for jobs; release SBOM and signing |
 | [features/probe-jobs.md](features/probe-jobs.md) | Go gateway: toolchain probe jobs check a runner's claimed toolchains before runs with requirements go to it (`GATEWAY_RUN_PROBE`) |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
@@ -120,7 +123,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/ci-install-scanners.md](commands/ci-install-scanners.md) | `scripts/ci-install-scanners.sh`: install pinned, hash-verified gitleaks and trivy |
 | [commands/gateway-conformance.md](commands/gateway-conformance.md) | `P2P-AI-Gateways/conformance/run.py`: run the gateway conformance suite; every option, exit codes, examples |
 | [commands/compose-hardening-check.md](commands/compose-hardening-check.md) | `scripts/compose-hardening-check.py`: check every Compose service for capabilities, seccomp, read-only root and resource limits (static or running) |
-| [commands/release.md](commands/release.md) | `scripts/release.py`: build, package (image tarballs, SBOMs, source), trivy-scan, publish, cosign-sign and verify a release |
+| [commands/release.md](commands/release.md) | `scripts/release.py`: build, package (image tarballs, SBOMs, source), trivy-scan, publish, product archives, cosign-sign and verify a release |
 | [commands/backup.md](commands/backup.md) | `scripts/backup.py`: back up, verify and restore a stack's Docker volumes (gateway keys and state, web database, node identity) |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
 | [commands/proto-lint.md](commands/proto-lint.md) | `npm run lint` / `npm run breaking` in `p2p-ai-model-network/protocol`: compile, lint and breaking-change check of `control.proto` with the pinned buf CLI |

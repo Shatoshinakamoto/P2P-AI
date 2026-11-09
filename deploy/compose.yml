@@ -72,6 +72,11 @@ services:
       # fixed job and routes runs with requirements only on what the probe confirmed
       # (docs/features/probe-jobs.md). "off" routes on the self-reported record (CWE-345).
       GATEWAY_RUN_PROBE: ${GATEWAY_RUN_PROBE:-on}
+      # Project copies on the attached Go node and the workspace tools on them
+      # (docs/features/node-workspace-sync.md, sandbox-workspace-tools.md). Off by default; the
+      # sandbox tools also need GATEWAY_EXEC and the sandbox profile (NIST CM-7).
+      GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
+      GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
     # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5); same values as docker-compose.yml.
     mem_limit: 512m
     memswap_limit: 512m
@@ -212,6 +217,9 @@ services:
       # "1" also runs the dev-core checks (gcc, g++, make, Node.js, pytest, git, and requirements
       # routing for runs); needs SANDBOX_TOOLKIT=dev-core-*.
       SMOKE_SANDBOX_DEV_CORE: ${SMOKE_SANDBOX_DEV_CORE:-0}
+      # "1" (with SMOKE_SANDBOX=1, GATEWAY_WORKSPACE_SYNC and GATEWAY_WORKSPACE_TOOLS) also runs
+      # the sandbox workspace tool checks on a project copied to the node.
+      SMOKE_WORKSPACE_TOOLS: ${SMOKE_WORKSPACE_TOOLS:-0}
       # The test-only mock's counters (GET /mock/stats), so the cancellation check can prove the node
       # closed its Ollama request for each stream the client dropped. Private compose network only.
       SMOKE_MOCK_OLLAMA_URL: http://mock-ollama:11434

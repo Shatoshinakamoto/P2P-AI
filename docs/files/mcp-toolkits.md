@@ -41,7 +41,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 |---|---|---|
 | `read` | Reads project data, no side effects | any project member; usable in runs and the remote MCP endpoint |
 | `write` | Changes project files | editor or owner; every call in an agent run needs an approval |
-| `exec` | Runs code on a node | planned (slice T2): off unless `GATEWAY_EXEC`, signed plan, sandbox runner, approval |
+| `exec` | Runs code chosen by the caller on a node (`run_command`, `run_tests`) | available (slice T2, sandbox kind): off unless `GATEWAY_EXEC`, editor role, signed `run_job`, sandbox runner; approval `required`. Models cannot call sandbox tools yet (`modelToolKinds` is host and gateway only) |
 
 ## Entries
 
@@ -49,8 +49,8 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 |---|---|---|---|---|---|
 | `fs-workspace` | host | available | Workspace file tools for models: list, read, search, extract text, write with approval | Pheonix (files and MCP slice) | 2026-11-09 |
 | `context-pool` | gateway | planned | Search and summaries over a project's whole content across many context windows (ADR-020) | Pheonix | 2026-11-09 |
-| `exec-sandbox` | sandbox | planned | `run_command` and `run_tests` in the dev images (platform roadmap, slice T2) | Pheonix | 2026-11-09 |
-| `git` | sandbox | planned | `git_status`, `git_diff`, `git_log` read tools in the dev images (slice T2) | Pheonix | 2026-11-09 |
+| `exec-sandbox` | sandbox | available | `run_command` and `run_tests` in the dev images (platform roadmap, slice T2); built 2026-11-09, access class `exec` | Pheonix | 2026-11-09 |
+| `git` | sandbox | available | `git_status`, `git_diff`, `git_log` read tools in the dev images (slice T2); built 2026-11-09. They run under the exec policy but only one fixed read-only program, so the class is `read` | Pheonix | 2026-11-09 |
 
 ## The route `GET /v1/toolkits`
 

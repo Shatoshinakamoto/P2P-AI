@@ -3,7 +3,7 @@
   "name": "git",
   "version": "0.1.0",
   "kind": "sandbox",
-  "status": "planned",
+  "status": "available",
   "description": "Read-only git views of the project copy, run in the sandbox runner: status, diff and log. No credentials, no push.",
   "tools": [
     {

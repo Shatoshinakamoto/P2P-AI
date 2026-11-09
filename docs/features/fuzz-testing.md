@@ -9,6 +9,7 @@ promises. The repository has fuzz tests for two components so far:
 |---|---|---|
 | C++ distributed runtime | `P2P-AI-Distributed/CPP/runtime/fuzz/` | six libFuzzer-compatible targets (plans, frames, messages, GGUF, decompression, plan and trust files, command lines): [runtime fuzzing page](../../P2P-AI-Distributed/CPP/docs/features/fuzzing.md), [command page](../commands/runtime-fuzz-targets.md) |
 | Go gateway | `P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go` | five native Go fuzz tests for the untrusted JSON inputs (this page) |
+| Go gateway uploads | `P2P-AI-Gateways/Go/internal/uploads/documents_fuzz_test.go` | `FuzzCheckDocument` (whole archives) and `FuzzCheckDocumentParts` (fuzzed XML parts in a valid archive) for the Office and OpenDocument check: no hang, refusal only with a fixed reason, and an accepted file has no external non-hyperlink relationship and no active content type. Run: `go test ./internal/uploads -run '^$' -fuzz '^FuzzCheckDocument$' -fuzztime 60s` |
 | Go node `fs-workspace` toolkit | `P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/test/fuzz.test.mjs` | fixed-seed mutation tests of the document parsers (damaged docx, xlsx, pptx, ods, odt and HTML, XML-level and byte-level) and a reference check of the glob matcher, run by `node --test` ([text-extraction-and-search.md](text-extraction-and-search.md)) |
 
 Not covered yet: the Python, TypeScript and Rust gateways, and the five node implementations (apart from the Go

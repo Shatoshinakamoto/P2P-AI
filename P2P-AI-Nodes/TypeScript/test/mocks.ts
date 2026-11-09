@@ -31,6 +31,10 @@ export class MockOllama extends Srv {
   sizes: Record<string, number> = {}; // model name -> /api/tags size in bytes (default 1000)
   chunkDelay = 0; // seconds between /api/generate chunks
   hang = 0; // seconds before /api/generate answers at all
+  // NODE-SPEC 4.1 tests: a streamed /api/pull sends pullEvents (null = just success) with pullDelay seconds between
+  // them. Like Ollama, the model (with /api/tags size pullSize, 0 = 1000) is installed just before the "success" line,
+  // so a stream the node closes earlier installs nothing. { __raw: text } sends text as a line that is not JSON.
+  pullEvents: any[] | null = null; pullDelay = 0; pullSize = 0;
   timings: Record<string, unknown> = {}; // added to the final /api/generate chunk (Ollama's backend timings; NODE-SPEC 3.3 tests)
   constructor(public installed: Record<string, string>) {
     super((req, res, b) => {
@@ -52,9 +56,23 @@ export class MockOllama extends Srv {
         if (b.tools) return nd(res, [{ message: { role: "assistant", content: "", tool_calls: [{ function: { name: b.tools[0].function.name, arguments: { x: 1 } } }] }, done: false }, { done: true, eval_count: 1 }]);
         return nd(res, [{ message: { content: "hi " }, done: false }, { message: { content: "there" }, done: false }, { done: true, eval_count: 2 }]);
       }
-      if (req.url === "/api/pull") { this.installed[b.model] = "e".repeat(64); return reply(res, { status: "success" }); }
+      if (req.url === "/api/delete") { delete this.installed[b.model]; delete this.sizes[b.model]; return reply(res, {}); }
+      if (req.url === "/api/pull") {
+        if (b.stream !== true) { this.installed[b.model] = "e".repeat(64); return reply(res, { status: "success" }); }
+        void this.pullNd(res, b.model); return;
+      }
       reply(res, {}, 404);
     });
+  }
+  private async pullNd(res: http.ServerResponse, name: string) {
+    res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+    for (const ev of this.pullEvents ?? [{ status: "success" }]) {
+      if (res.destroyed || res.writableEnded) return; // the node closed the stream: the download stops
+      if (ev.status === "success") { this.installed[name] = "e".repeat(64); if (this.pullSize) this.sizes[name] = this.pullSize; }
+      res.write(typeof ev.__raw === "string" ? ev.__raw + "\n" : JSON.stringify(ev) + "\n");
+      await new Promise((r) => setTimeout(r, this.pullDelay * 1000));
+    }
+    res.end();
   }
 }
 

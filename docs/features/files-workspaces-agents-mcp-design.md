@@ -163,7 +163,9 @@ As built (slice F2, 2026-11-08): `GET /v1/projects/{id}/workspace/tools` and
 arguments); the project role is checked against it (viewers read tools, editors write tools), never against what a
 node reports. Each kind has a runner: `host` sends the signed `workspace_tool` to the node holding the project's
 ready copy and waits for its answer; `sandbox` has no runner yet and answers 501 until the sandbox runner registers
-one. One call per project at a time, excluded with copies and deltas of the same project. The node, not the tool
+one (registered since platform roadmap phase 5: `run_command`, `run_tests`, `git_status`, `git_diff`, `git_log`
+on a snapshot of the copy, [sandbox-workspace-tools.md](sandbox-workspace-tools.md)). One call per project at a
+time, excluded with copies and deltas of the same project. The node, not the tool
 call, still holds the changes until a delta brings them back. The Hermes MCP endpoint (slice G) will call these
 runners.
 

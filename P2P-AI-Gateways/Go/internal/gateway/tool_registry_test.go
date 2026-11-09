@@ -258,12 +258,33 @@ func TestToolkitsRoute(t *testing.T) {
 	// A tool of a kind without a runner (as the sandbox runner's) shows runner false and no
 	// agent runs; the route still describes it.
 	probe := workspaceTools["list_files"]
-	probe.Name, probe.Kind, probe.Toolkit = "sandbox_probe", toolKindSandbox, "probe-kit"
-	workspaceTools["sandbox_probe"] = probe
-	t.Cleanup(func() { delete(workspaceTools, "sandbox_probe") })
-	pk := toolkitEntry(t, mustStatus(t, ae.call("GET", "/v1/toolkits", key, nil), 200, "toolkits"), "probe-kit")
-	if pk["runner"] != false || pk["kind"] != toolKindSandbox || pk["tools"].([]any)[0].(map[string]any)["agent_runs"] != false {
+	const kindWithoutRunner = "kind-without-runner"
+	probe.Name, probe.Kind, probe.Toolkit = "probe_tool", kindWithoutRunner, "probe-kit"
+	workspaceTools["probe_tool"] = probe
+	t.Cleanup(func() { delete(workspaceTools, "probe_tool") })
+	all := mustStatus(t, ae.call("GET", "/v1/toolkits", key, nil), 200, "toolkits")
+	pk := toolkitEntry(t, all, "probe-kit")
+	if pk["runner"] != false || pk["kind"] != kindWithoutRunner || pk["tools"].([]any)[0].(map[string]any)["agent_runs"] != false {
 		t.Fatalf("probe-kit: %v", pk)
+	}
+	// The sandbox toolkits have a runner (the node's sandbox runner) but models cannot call them
+	// yet: exec tools are class exec with an approval, git tools are read tools, and none is
+	// offered to agent runs until the sandbox kind joins modelToolKinds.
+	ex := toolkitEntry(t, all, "exec-sandbox")
+	if ex["kind"] != toolKindSandbox || ex["runner"] != true || ex["version"] != "0.1.0" {
+		t.Fatalf("exec-sandbox: %v", ex)
+	}
+	for _, x := range ex["tools"].([]any) {
+		m := x.(map[string]any)
+		if m["access"] != "exec" || m["approval"] != "required" || m["agent_runs"] != false {
+			t.Fatalf("exec-sandbox tool: %v", m)
+		}
+	}
+	for _, x := range toolkitEntry(t, all, "git")["tools"].([]any) {
+		m := x.(map[string]any)
+		if m["access"] != "read" || m["agent_runs"] != false {
+			t.Fatalf("git tool: %v", m)
+		}
 	}
 	// With workspace tools off the listing still works and says so.
 	off := syncEnv(t, nil)

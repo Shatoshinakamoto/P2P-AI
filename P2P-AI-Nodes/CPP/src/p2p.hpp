@@ -68,6 +68,8 @@ struct Config {
   size_t max_loaded_models = 2;
   std::vector<std::string> allowed_models;
   bool allow_pull = false, compress_results = true;
+  // Disk the installed models may use when allow_pull downloads one (NODE-SPEC 4.1); 0 = no quota, every pull refused.
+  double max_model_disk_gb = 0;
   // Re-load one allowed, already-installed model when Ollama has none loaded (never pulls).
   bool auto_load = false;
   // Permit a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
@@ -240,6 +242,7 @@ class HttpClient {
 };
 
 // ---- ollama ----
+constexpr int kPullIdleS = 1800;  // NODE-SPEC 4.1: longest a pull may go without data
 struct Tag {
   std::string name, digest;
   int64_t size = 0;  // /api/tags size in bytes; 0 when missing or not a positive whole number
@@ -252,12 +255,15 @@ class Ollama {
  public:
   // SECURITY: the provider-Ollama client always applies the NODE-SPEC 10.1 connect-time address policy (CWE-918).
   explicit Ollama(const std::string& base, bool allow_remote = false)
-      : c_(base, 600, {}, AddrPolicy{true, allow_remote}) { check_ollama_url(base, allow_remote); }
+      : c_(base, 600, {}, AddrPolicy{true, allow_remote}), pc_(base, kPullIdleS, {}, AddrPolicy{true, allow_remote}) { check_ollama_url(base, allow_remote); }
   std::vector<Tag> tags();
   std::vector<Running> ps();
   void load(const std::string& name) { keep(name, -1); }
   void unload(const std::string& name) { keep(name, 0); }
-  void pull(const std::string& name);
+  // POST /api/pull with stream=true; f gets each progress object and returns false to stop (closes the stream, which
+  // cancels the download). Throws HttpErr on a transport error, bad status or a line that is not JSON.
+  void pull_stream(const std::string& name, const std::function<bool(const json&)>& f);
+  void remove(const std::string& name);  // DELETE /api/delete
   bool alive();
   // num_predict: the output-token cap from output_token_limit (>= 1); always sent, because Ollama's own default is
   // to generate until the model stops (CWE-770). f returning false stops reading.
@@ -265,7 +271,34 @@ class Ollama {
 
  private:
   void keep(const std::string& name, int ka);
-  HttpClient c_;
+  HttpClient c_, pc_;  // pc_: pulls only, read timeout = idle limit (no whole-request timeout)
+};
+
+// ---- model disk quota (NODE-SPEC 4.1; src/pull_quota.cpp) ----
+constexpr double MAX_MODEL_DISK_GB = 1048576.0;   // config upper bound (2^50 bytes)
+constexpr int64_t PQ_TOTAL_CAP = int64_t(1) << 51;  // above every quota
+constexpr int64_t PQ_USED_CAP = int64_t(1) << 62;   // where used_bytes stops adding
+constexpr size_t PQ_MAX_LAYERS = 64;
+extern const char* const PQ_UNSET;     // "disk_quota_unset"
+extern const char* const PQ_EXCEEDED;  // "disk_quota_exceeded"
+extern const char* const PQ_FAILED;    // "pull_failed"
+// Verdict -> {code, message} of the command result.
+std::pair<std::string, std::string> pull_result(const std::string& verdict);
+int64_t quota_bytes(double gb);                  // floor(gb * 2^30), 0 when gb is not positive
+int64_t used_bytes(const std::vector<Tag>& tags);  // saturating sum of the (already capped) sizes
+// The quota steps for one pull: start(), feed() per progress object, finish() after the stream. Each returns "" to
+// go on, or PQ_UNSET / PQ_EXCEEDED / PQ_FAILED.
+class PullQuota {
+ public:
+  PullQuota(int64_t quota, int64_t used) : quota_(quota), used_(used) {}
+  std::string start();
+  std::string feed(const json& ev);
+  std::string finish(int64_t used_after);
+
+ private:
+  int64_t quota_, used_;
+  std::map<std::string, int64_t> layers_;
+  bool success_ = false;
 };
 
 // ---- executor ----
@@ -379,6 +412,8 @@ class Node {
   void handle_envelope(const json& env);
   void handle_command(const json& cmd);
   void load_model(const std::string& cid, const json& model, const std::vector<Tag>& tags);
+  // Quota-checked pull (NODE-SPEC 4.1); returns a verdict ("" = pulled and kept) and refreshes `tags`.
+  std::string pull(const std::string& name, std::vector<Tag>& tags);
   void reconcile();
   json loaded_wire(const std::vector<Running>& l);
   std::vector<Running> loaded();

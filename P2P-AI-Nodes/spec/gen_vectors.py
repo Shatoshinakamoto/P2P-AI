@@ -342,6 +342,57 @@ v["platform_file"] = [
     {"name": "oversized", "content": '{"capabilities_version": 1, "pad": "' + "x" * 16384 + '"}', "ok": False},
 ]
 
+# pull_quota (NODE-SPEC section 4.1; CWE-400, CWE-770): the model disk quota for load_model pulls.
+# Each case runs the quota steps in order: start(quota_bytes, used_bytes), then feed() each Ollama /api/pull
+# progress object until a verdict, then finish(used_after). "stop_at" is the index of the event that stopped the
+# pull (null when no event did). quota_bytes = floor(max_model_disk_gb * 2^30); 0 means no quota (pulls refused).
+GIB = 1 << 30
+def pq(name, quota, used, events, expect, stop_at=None, used_after=None):
+    return {"name": name, "quota_bytes": quota, "used_bytes": used, "events": events, "used_after": used_after,
+            "expect": expect, "stop_at": stop_at}
+def layer(d, total, done=0):
+    return {"status": "pulling " + d[:12], "digest": "sha256:" + d, "total": total, "completed": done}
+MANIFEST, VERIFY, WRITE, OK = ({"status": "pulling manifest"}, {"status": "verifying sha256 digest"},
+                               {"status": "writing manifest"}, {"status": "success"})
+LA, LB, LC = "a" * 64, "b" * 64, "c" * 64
+v["pull_quota"] = [
+    pq("no quota refuses every pull", 0, 0, [MANIFEST, OK], "disk_quota_unset", used_after=0),
+    pq("installed models already at the quota", 10 * GIB, 10 * GIB, [MANIFEST, OK], "disk_quota_exceeded", used_after=10 * GIB),
+    pq("installed models above the quota", 10 * GIB, 11 * GIB, [MANIFEST, OK], "disk_quota_exceeded", used_after=11 * GIB),
+    pq("fits", 10 * GIB, 1 * GIB, [MANIFEST, layer(LA, 2 * GIB), layer(LA, 2 * GIB, GIB), layer(LA, 2 * GIB, 2 * GIB),
+                                   layer(LB, 1024, 1024), VERIFY, WRITE, OK], "ok", used_after=3 * GIB + 1024),
+    pq("first layer alone exceeds", 2 * GIB, 1 * GIB, [MANIFEST, layer(LA, GIB + GIB // 2), OK], "disk_quota_exceeded", 1),
+    pq("second layer crosses the quota", 4 * GIB, 1 * GIB, [MANIFEST, layer(LA, 2 * GIB), layer(LB, GIB + 1), OK],
+       "disk_quota_exceeded", 2),
+    pq("exact fit is allowed", 4 * GIB, 1 * GIB, [MANIFEST, layer(LA, 2 * GIB), layer(LB, GIB), VERIFY, WRITE, OK], "ok",
+       used_after=4 * GIB),
+    pq("repeated reports of one layer count once", 3 * GIB // 2, 0, [layer(LA, GIB), layer(LA, GIB, GIB // 2),
+                                                                   layer(LA, GIB, GIB), OK], "ok", used_after=GIB),
+    pq("a layer's largest total counts", 3 * GIB // 2, 0, [layer(LA, GIB), layer(LA, 2 * GIB), OK], "disk_quota_exceeded", 1),
+    pq("a smaller later total does not shrink a layer", 3 * GIB // 2, 0, [layer(LA, GIB), layer(LA, GIB // 4),
+                                                                        layer(LB, GIB // 2 + 1), OK], "disk_quota_exceeded", 2),
+    pq("error line fails the pull", 10 * GIB, 0, [MANIFEST, layer(LA, GIB), {"error": "pull model manifest: file does not exist"}],
+       "pull_failed", 2),
+    pq("stream without success fails", 10 * GIB, 0, [MANIFEST, layer(LA, GIB), VERIFY], "pull_failed", used_after=GIB),
+    pq("empty stream fails", 10 * GIB, 0, [], "pull_failed", used_after=0),
+    pq("more than 64 layers fails", 10 * GIB, 0, [layer("%064x" % i, 1) for i in range(65)] + [OK], "pull_failed", 64),
+    pq("64 layers are allowed", 10 * GIB, 0, [layer("%064x" % i, 1) for i in range(64)] + [OK], "ok", used_after=64),
+    pq("negative total does not lower the sum", 2 * GIB, GIB, [{"digest": "sha256:" + LA, "total": -5 * GIB}, layer(LB, GIB + 1),
+                                                               OK], "disk_quota_exceeded", 1),
+    pq("string total is ignored", 2 * GIB, GIB, [{"digest": "sha256:" + LA, "total": "99999999999"}, OK], "ok", used_after=GIB),
+    pq("boolean total is ignored", 2 * GIB, GIB, [{"digest": "sha256:" + LA, "total": True}, OK], "ok", used_after=GIB),
+    pq("non-string digest is ignored", 2 * GIB, GIB, [{"digest": 7, "total": 5 * GIB}, OK], "ok", used_after=GIB),
+    pq("fractional total is floored", 10, 0, [{"digest": "sha256:" + LA, "total": 10.9}, OK], "ok", used_after=10),
+    pq("huge total exceeds every quota", 1 << 50, 0, [{"digest": "sha256:" + LA, "total": 1e300}], "disk_quota_exceeded", 0),
+    pq("error after success still fails", 10 * GIB, 0, [OK, {"error": "late"}], "pull_failed", 1),
+    pq("empty error string fails", 10 * GIB, 0, [MANIFEST, {"error": ""}, OK], "pull_failed", 1),
+    pq("null error is not an error", 10 * GIB, 0, [{"status": "pulling manifest", "error": None}, OK], "ok", used_after=0),
+    pq("models after the pull above the quota", 4 * GIB, 1 * GIB, [MANIFEST, layer(LA, GIB), OK], "disk_quota_exceeded",
+       used_after=4 * GIB + 1),
+    pq("models after the pull at the quota", 4 * GIB, 1 * GIB, [MANIFEST, layer(LA, GIB), OK], "ok", used_after=4 * GIB),
+    pq("status other than success is not success", 10 * GIB, 0, [{"status": "Success"}], "pull_failed", used_after=0),
+]
+
 out = pathlib.Path(__file__).with_name("vectors.json")
 out.write_text(json.dumps(v, indent=1) + "\n")
 print("wrote", out, len(v["policy"]), "policy cases")

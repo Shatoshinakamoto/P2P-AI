@@ -1,3 +1,75 @@
+## 2026-11-09 - Release archives for the peer-node and peer-gateway products (platform roadmap phase 6, part 1)
+
+### Added
+- `scripts/release.py products` (after `publish`, before `sign`): writes `dist/<version>/products/p2p-ai-peer-node-<version>.tar.gz` (`deploy/peer-node`, `LICENSE`, `NOTICE`) and `p2p-ai-peer-gateway-<version>.tar.gz` (`deploy/gateway`, `deploy/generate_env.py`, `LICENSE`, `NOTICE`), each from the release commit through `git archive`, plus `RELEASE-IMAGES.env` (every image of the product pinned to its published registry digest) and `README-RELEASE.txt` (verification steps and the start command with the digest filled in). Option `--products`. The archives are reproducible: sorted entries, owner 0:0, fixed modes, every date the commit time. `sign` lists them in `SHA256SUMS` with no change. Documented in [features/release-products.md](features/release-products.md) and [commands/release.md](commands/release.md).
+
+### Changed
+- [features/release-process.md](features/release-process.md) section 4.5: the `products` step; [platform-roadmap.md](platform-roadmap.md) phase 6 and [MASTER-TODO.md](MASTER-TODO.md) section 11 (phase 6 partly done); docs index.
+
+### Verification
+- `python3 -I scripts/test_release.py`: 16 passed (7 new: member-name allow-list, `published.txt` parsing, both archives built twice from the repository's HEAD with identical bytes and the expected members, modes, owner and dates, links, devices and secret files refused, each product gets only its own images). 10 mutations of the new code, all caught by the tests.
+
+## 2026-11-09 - Sandbox workspace tools: commands, tests and git on a project's node copy (platform roadmap phase 5)
+
+### Added
+- Registry (ADR-019 slice T2, on the toolkit registry of #101): `deploy/toolkits/exec-sandbox.json` and `git.json` are `available` and match the gateway's tool table (`TestToolkitRegistryMatchesTable`); `toolkitVersions` carries `exec-sandbox` and `git` 0.1.0; `workspaceTool.ExecFixed` marks the git tools (access class `read` in the registry, the exec policy still applies); `toolAccessClass` and `toolApproval` report `exec` and `required` for `run_command` and `run_tests`. `TestToolkitsRoute` checks both sandbox toolkits and that models cannot call them yet; the older-toolkit and route tests no longer assume sandbox tools are absent.
+- Go gateway: the `exec-sandbox` tools `run_command` (`argv` list, no shell) and `run_tests` (`pytest`, `unittest`, `go`, `npm`, `cargo`, `make`), and the read-only `git` tools `git_status`, `git_diff` and `git_log`, behind the workspace tool routes (`POST /v1/projects/{id}/workspace/tools/{tool}`). They have `access: exec`: the editor role and `GATEWAY_EXEC` for the key (`403 exec_not_allowed` otherwise). The gateway signs a `run_job` with one fixed step and `workspace: {workspace_id, max_files, max_bytes}` for the node that holds the project's ready copy, and answers with the step's evidence and the snapshot's record (`files`, `bytes`, `manifest_sha256`, `matches_copy_version`), marked `untrusted` and `self_reported`. Unknown arguments, a string `argv`, a `path` outside `cwd` and non-ASCII paths are 400; git runs with hooks, fsmonitor, external diff, textconv, pager and system/global config off.
+- Go node: `run_job.workspace` sends a snapshot of the named copy to the runner as `workspace_files` (read under the copy's workspace lock, links and special files refused, each file re-opened and re-hashed, signed bounds and the runner's name rule checked first). Advertises `sandbox.node_features: [..., "workspace_v1"]`.
+- p2psandbox 0.3.0: `workspace_files` for a signed `workspace` (count and bytes within the signed bounds and `P2P_SANDBOX_MAX_WORKSPACE_FILES` / `P2P_SANDBOX_MAX_WORKSPACE_BYTES`, defaults 4096 and 32 MiB, `0` = off; canonical paths; no repeats or file/folder collisions with `files` and `inputs`), `evidence.workspace`, `features: ["inputs_v1", "workspace_v1"]`, limits `max_workspace_files` and `max_workspace_bytes` in `GET /v1/sandbox/info`.
+- `deploy/compose.yml`: `GATEWAY_WORKSPACE_SYNC` and `GATEWAY_WORKSPACE_TOOLS` passed to the gateway (default off), `SMOKE_WORKSPACE_TOOLS` to the smoke; `deploy/smoke.py` checks the sandbox workspace tools on a copied project (8 checks; 43/43 with the sandbox profile in Docker).
+- Tests: gateway `node_workspace_sandbox_test.go` (end to end, hostile arguments, deny by default, peer answers, cancel when the client leaves, real `git` with planted fsmonitor/pager/external diff), node `sandbox_workspace_test.go`, runner `TestWorkspaceSnapshot` and `TestServerWorkspaceSnapshot`.
+
+### Changed
+- Go gateway: the sandbox tools run through the agent runs' `execWorkspaceTool` (#81) and carry a description and argument schema for models; agent runs still refuse them until approvals (E2). New `TestSandboxToolSchemas`: each schema lists exactly the arguments the tool accepts.
+- Go gateway: sandbox tool calls follow the trust levels of PR #76 like host tool calls: each call checks the copy's node against the caller's level (the key's `min_trust`, raised by `X-P2P-Trust`) and answers `503 no_eligible_node` with no job sent when it is lower. New `TestSandboxToolsTrustLevels` (a raised header, a node an admin lowered, the listing), which fails when the check is removed.
+- Go gateway: the workspace tool list shows `access: exec` for sandbox tools and `allowed` takes `GATEWAY_EXEC` into account; the sandbox kind now has a runner (a kind without one still answers 501). The F2 tests were fitted to the registered kind.
+- Docs: new [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md); updated [features/node-workspace-tools.md](features/node-workspace-tools.md), [features/sandbox-runner.md](features/sandbox-runner.md), [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md), [commands/p2psandbox.md](commands/p2psandbox.md), `P2P-AI-Nodes/spec/NODE-SPEC.md` (sections 3 and 3.2), `P2P-AI-Gateways/SPEC.md`, [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md), docs index.
+
+## 2026-11-09 - Office upload check: two parser differentials closed, coverage-guided fuzz tests
+
+### Fixed
+- Go gateway uploads (`internal/uploads/documents.go`): a `.rels` part could hide an external OLE link from the check with a namespaced twin of an attribute (`x:Type="…/hyperlink" Type="…/oleObject"`): Go read the first `Type`, Office reads the unqualified one. `attrValue` now reads only unqualified attributes, and a repeated `Type`, `TargetMode`, `Extension`, `PartName` or `ContentType` refuses the file (`the document has ambiguous XML attributes`).
+- Same file: two different content types for one extension or part (the second hid the first from the active-content check) refuse the file (`the document has conflicting content types`). Identical repeats are fine.
+
+### Added
+- `internal/uploads/documents_fuzz_test.go`: `FuzzCheckDocument` (whole archives) and `FuzzCheckDocumentParts` (fuzzed XML parts in a valid archive). Invariants: no hang, refusal only as `ErrType` with a fixed reason, and an accepted file has no external non-hyperlink relationship and no active content type when read again. The seed with the namespaced twin fails on the old code. Documented in [features/fuzz-testing.md](features/fuzz-testing.md). `TestDocumentsParserDifferentials` covers the cases.
+
+### Verification
+- `go test ./internal/uploads ./internal/gateway` pass. 40 s of coverage-guided fuzzing per target (about 250k and 500k inputs): no failure.
+
+## 2026-11-09 - Run inputs by reference (platform roadmap phase 3 follow-up)
+
+### Added
+- `POST /v1/runs` accepts `inputs: [{name, file_id}]`: files the calling key already stored (uploads, earlier run archives) are used by the job without being sent again. The Go gateway resolves each id among the key's own records (404 for another key's or an unknown id, 409 for a quarantined, rejected or unscanned record), signs their size and SHA-256 from its records into `run_job.inputs` with a grant token `input_grant` for exactly those files and the chosen peer (`grantFiles`, revoked when the run ends), and lists them in the answer (`inputs: [{name, file_id, sha256, bytes}]`).
+- Go node: downloads the inputs with the grant from the node listener's `GET /v1/node/files/{file_id}` (the workspace-sync download: size cap, SHA-256 check, retries), into a private temporary folder removed after the job, and sends them to the runner as `input_data` next to the unchanged envelope. It advertises `sandbox.node_features: ["inputs_v1"]`; failures are `invalid_argument` (bad list, before any download), `aborted` (an input changed or the grant was refused; the gateway answers 409) or `unavailable`.
+- p2psandbox 0.2.0: `POST /v1/sandbox/run` takes `input_data` and checks each entry against the signed `inputs` (count, order, exact size, SHA-256) before writing them with the inline `files` (one count, byte budget and path namespace; paths must be canonical). `GET /v1/sandbox/info` lists `features: ["inputs_v1"]`.
+- Gateway peer choice: a run with inputs goes only to a peer whose node and runner both list `inputs_v1` and whose runner's `max_files` and `max_files_bytes` cover it (`503 no sandbox peer accepts these inputs by reference`). Inputs follow the caller's trust level like inline files: the grant is made only for the chosen peer, which is never below that level (`503 no_eligible_node` otherwise, checked in `TestRunsInputsByReference`).
+- `deploy/smoke.py` (with `SMOKE_SANDBOX=1`): uploads a file, runs `sha256sum` on it as an input, and checks that another key cannot use it (404).
+
+### Changed
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) (new "Inputs by reference" section, request field, threats, limitations, troubleshooting), [commands/p2psandbox.md](commands/p2psandbox.md) (API), `P2P-AI-Nodes/spec/NODE-SPEC.md` (sections 3 and 3.2), `P2P-AI-Gateways/SPEC.md` (`POST /v1/runs`), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- Gateway: `go vet ./...` and `go test -race ./...` pass. New `TestParseRunRequestInputs` (11 hostile input lists, a name reused from `files`, client size and digest never accepted), `TestRunsInputsByReference` (peers without the feature or budget are not chosen, the node downloads the input with the signed grant and not without it, signed refs come from the record, the grant is revoked after the run, another key's record is 404 without echoing the id, quarantined is 409, a node's `aborted` is 409 without peer text), `TestParseSandboxCaps` (feature on both sides, limits clamped). Four mutations of the new code (no revoke, no budget check, no quarantine check, `||` for `&&` on the features) each fail the tests.
+- Node: `TestRunJobInputsAreDownloadedAndSupplied` (content in order, an empty file, unchanged envelope, nothing left in the temporary folder, no `input_data` without inputs), `TestRunJobInputsRefusedBeforeTheRunner` (9 cases: bad or missing grant, bad digest, id, size, too large, too many, content changed, grant refused; the runner never called; the node not left busy).
+- Runner: `TestInputsByReference` (9 withheld or changed contents refused, 15 hostile lists, shared count; a real job reads the inputs and an inline file), `TestServerSuppliesInputs` (forged, missing, and unexpected content are 400).
+- Cloud Linux container, Docker 29.9.2: `deploy/compose.yml --profile sandbox --profile test` with the Go node, `GATEWAY_EXEC=all`, `SMOKE_SANDBOX=1`: 35/35 (the two new inputs checks included); `compose-hardening-check.py --running` 28/28.
+
+## 2026-11-09 - Nodes: model disk quota for pulls (`max_model_disk_gb`)
+
+### Added
+- Config `max_model_disk_gb` in all five nodes (NODE-SPEC 4.1, 28 shared `pull_quota` vectors). A `load_model` that pulls now streams `/api/pull`, refuses with `permission_denied` (`disk_quota_unset`) when no quota is set, stops the download with `resource_exhausted` (`disk_quota_exceeded`) when the layers would cross the quota, re-checks `/api/tags` afterwards and deletes an over-quota result. Guide: [features/node-model-disk-quota.md](features/node-model-disk-quota.md).
+- Nodes log a warning at start when `allow_pull` is on and no quota is set.
+
+### Changed
+- Model pulls have no whole-request timeout; they fail after 30 minutes without data (was the 10 minute request timeout; a first 5 minute idle limit was cut off by Ollama's silent checksum phase on a real 40 GB model).
+- C++ node: `Ollama` gets `pull_stream` and `remove`; `HttpClient` supports DELETE.
+- Previously an `allow_pull` node had no disk bound at all, so with `allow_pull` set you must now set `max_model_disk_gb` or pulls are refused.
+
+### Verification
+- Cloud: Python 471 pass, TypeScript 201 pass, Rust all pass, Go pull tests pass, C++ 65/65 (new: vectors, size/config rules, end-to-end quota cases with a streamed fake Ollama including early stop and delete, a silent-checksum test).
+- Partial apex check on the PC (private Ollama, real `llama3.3:70b` registry, apex threshold lowered to 20 GB): no-quota refusal and the 5 GB stop at the first layer report passed (no growth). The full 60 GB download hit the old 5 minute idle limit; the 30 minute limit fixes it. Q2/Q3/A1-A3 re-run is queued for the batched PC pass. The real 64 GB single-device apex test remains open (PC has 20 GB + 8 GB GPUs).
+
 ## 2026-11-09 - Agent runs keep the files they write as artifacts (slice E3)
 
 ### Added

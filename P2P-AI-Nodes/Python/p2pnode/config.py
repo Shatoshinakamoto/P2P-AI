@@ -9,12 +9,14 @@ MODES = ("PUBLIC", "PRIVATE", "TRUSTED", "ADMIN_ONLY", "DISABLED")
 HARD_MAX_MODELS = 2
 # Upper bound for max_output_tokens (NODE-SPEC section 7): far above any model's context, low enough to stop typos.
 MAX_OUTPUT_TOKENS_CAP = 1048576
+# Upper bound for max_model_disk_gb (NODE-SPEC section 4.1): 2^50 bytes, far above any disk.
+MAX_MODEL_DISK_GB = 1048576
 
 DEFAULTS = {
     "node_name": "", "gateway_url": "", "gateway_id": "", "gateway_public_key_hex": "",
     "identity_key_file": "node.key", "enroll_token_file": "", "platform_file": "", "ollama_url": "http://127.0.0.1:11434",
     "ollama_allow_remote": False, "mode": "PUBLIC",
-    "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "auto_load": False, "max_context_tokens": 8192,
+    "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "max_model_disk_gb": 0, "auto_load": False, "max_context_tokens": 8192,
     "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "max_ram_util_pct": 95.0,
     "heartbeat_interval_s": 5.0,
     "rate_limit_per_min": 60, "max_concurrent_jobs": 2, "compress_min_bytes": 1024, "compress_results": True,
@@ -67,6 +69,12 @@ def validate(cfg):
     # that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns the check off on purpose.
     if isinstance(mru, bool) or not isinstance(mru, (int, float)) or not 1 <= mru <= 100:
         raise ConfigError("max_ram_util_pct must be a number from 1 to 100")
+    mdq = cfg["max_model_disk_gb"]
+    # SECURITY: the model disk quota bounds what a gateway can make the node download (NODE-SPEC section 4.1;
+    # CWE-400, CWE-770). A number only: a string or boolean must not silently change it. 0 = no quota, so pulls are
+    # refused (deny by default).
+    if isinstance(mdq, bool) or not isinstance(mdq, (int, float)) or not 0 <= mdq <= MAX_MODEL_DISK_GB:
+        raise ConfigError(f"max_model_disk_gb must be a number from 0 to {MAX_MODEL_DISK_GB}")
     if float(cfg["heartbeat_interval_s"]) <= 0:
         raise ConfigError("heartbeat_interval_s must be > 0")
     if not isinstance(cfg["allowed_models"], list):

@@ -55,9 +55,14 @@ mode, recommended_models:[name], compression:["gzip"]}`.
 Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 Optional `sandbox` (Go node, when `sandbox_socket` is set and the runner answers): the runner's own
-`GET /v1/sandbox/info` record `{version, network, limits{max_wall_s, max_steps, ...}, platform}`. The Go gateway sends
-`run_job` only to a peer whose record has `network: "none"` (`docs/features/sandbox-runner.md`). The node re-sends its
-capabilities within 30 s when the runner appears or goes away.
+`GET /v1/sandbox/info` record `{version, network, limits{max_wall_s, max_steps, ...}, features, platform}`, to which the
+node adds `node_features` (what the node itself handles: `inputs_v1` for inputs by reference, `workspace_v1` for
+snapshots of a project copy when its workspace manager is on). The Go gateway sends
+`run_job` only to a peer whose record has `network: "none"`, a `run_job` with `inputs` only when both `features` and
+`node_features` list `inputs_v1` (`docs/features/sandbox-runner.md`), and one with `workspace` only when both list
+`workspace_v1` and `limits.max_workspace_files` and `limits.max_workspace_bytes` are at least 1
+(`docs/features/sandbox-workspace-tools.md`). The node re-sends its capabilities within 30 s
+when the runner appears or goes away.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 
 ### 3.1 SignedEnvelope
@@ -89,8 +94,8 @@ file operation for a command):
 `load_model{model:{name,digest}}`, `unload_model{digest}`,
 `run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
 messages?, tools?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
-`run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}], env?{}, collect?[],
-stop_on_failure?, origin?}`, `cancel_run{job_id}`.
+`run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
+inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`.
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `origin` ∈ public|owner|trusted|admin (default `public`).
 
@@ -106,6 +111,33 @@ by path; the gateway checks each one against the archive), or `ok:false` with on
 `invalid_argument, permission_denied, unauthenticated, expired, replay, resource_exhausted, internal, unavailable`
 (any other runner code becomes `internal`; the runner's message is kept only up to 200 bytes). The node bounds the
 runner's answer at 96 MiB and waits at most `wall_s` + 30 s.
+
+Inputs by reference (`inputs` with `input_grant`, a 64-hex grant token): before forwarding, the node checks the list
+(at most 256 entries; `sha256` 64 hex, `file_id` 32 hex, `bytes` a whole number ≥ 0, total at most 64 MiB; otherwise
+`invalid_argument`), downloads each file from the gateway's node listener `GET /v1/node/files/{file_id}` with the
+session token and `X-P2P-Grant: <input_grant>` (the workspace-sync download, section 3.4: size cap, SHA-256 check,
+retries after 429/503) into a private temporary folder, and sends the content as `input_data` (one standard base64
+string per input, in list order) next to the unchanged envelope: `POST /v1/sandbox/run {"envelope": …, "input_data": […]}`.
+A download refused (403), gone (404/409) or not matching its digest is `aborted` / `a run input changed or is no longer
+granted`; any other failure is `unavailable` / `run inputs could not be downloaded`. The temporary folder is removed
+after the job. The runner checks each entry against the signed `inputs` (count, order, exact size, SHA-256) and writes
+them with `files`; both share one count, byte budget and path namespace, and `path` must be canonical.
+
+Workspace snapshots (`workspace: {workspace_id, max_files, max_bytes}`, Go node and runner 0.3.0+, for the gateway's
+sandbox workspace tools): the steps run on a copy of the project copy `workspace_id` that this node holds (section 3.4).
+The node checks the field (`workspace_id` a workspace-sync copy id, `prj-` and 32 hex; `max_files` 1-65536 and
+`max_bytes` 1-268435456, whole numbers; otherwise `invalid_argument`). Without a workspace manager it answers
+`failed_precondition`. It then takes the copy's workspace lock (busy: `aborted` / `workspace is busy`), lists every
+regular file of the copy (a missing copy is `not_found`; a link, special file or name the runner refuses is
+`failed_precondition`; more files or bytes than signed is `resource_exhausted`), re-opens each as the file it listed and
+checks it still has the listed size and SHA-256 (`aborted` if not), releases the lock, and sends the files as
+`workspace_files` (`[{path, data}]`, `data` standard base64, in path order; an empty copy is `[]`) next to the unchanged
+envelope. The copy itself is never written: changes the steps make stay in the sandbox. The runner refuses a signed
+`workspace` without `workspace_files`, and `workspace_files` without a signed `workspace`; it checks the count and
+decoded size against the signed bounds and its own `P2P_SANDBOX_MAX_WORKSPACE_FILES` / `_BYTES`, canonical paths, no
+repeats and no path that is also a folder of another one (against `files` and `inputs` too), and reports
+`evidence.workspace: {workspace_id, files, bytes, manifest_sha256}` (the workspace-sync manifest digest of what it
+received). Snapshot content cannot be checked against a signed hash (the node holds the copy); it is self-reported.
 
 `cancel_run{job_id}` (Go node only so far): the gateway sends it when it stops waiting for a `run_job` (client gone,
 timeout, peer offline). Without `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node
@@ -230,6 +262,36 @@ never takes them from the gateway:
 `insufficient_memory` and `overloaded` are sent as error code `resource_exhausted`. The check is a lower bound (Ollama
 also needs room for the context), so it refuses loads that cannot fit, not every load that might not.
 
+### 4.1 Model disk quota (`max_model_disk_gb`; vectors `pull_quota`; CWE-400, CWE-770)
+A `load_model` whose digest is not in Ollama's `/api/tags` makes the node pull the model, but only with `allow_pull`
+and after the section 4 policy passed. Config `max_model_disk_gb` (number 0-1048576, default 0; all five nodes; a
+boolean, string or anything outside the range is a config error) bounds the disk the installed models may use.
+`quota_bytes = floor(max_model_disk_gb × 2^30)`. `used_bytes` is the sum of the `size` of every model in `/api/tags`
+(a missing, boolean, negative or non-numeric size counts 0; a size is floored and counts at most 2^51; a node with
+fixed-width integers may stop the sum at 2^62, which changes no verdict because every quota is below 2^51). The node:
+1. `quota_bytes` 0 ⇒ `disk_quota_unset` (`permission_denied`): with no quota, every pull is refused and Ollama is not
+   called. Nodes log a warning at start when `allow_pull` is on without a quota.
+2. `used_bytes ≥ quota_bytes` ⇒ `disk_quota_exceeded` (`resource_exhausted`), Ollama not called.
+3. Pulls with `POST /api/pull {"model": name, "stream": true}` and reads the NDJSON progress objects in order. For each:
+   - an `error` field that is not null ⇒ `pull_failed` (`internal`, message `pull failed`), stop;
+   - `status` exactly `"success"` marks the pull as finished;
+   - a string `digest` with a numeric (not boolean) `total ≥ 0` is a layer: `t = min(floor(total), 2^51)`,
+     `layer[digest] = max(layer[digest], t)`. A 65th distinct digest ⇒ `pull_failed`, stop. When
+     `used_bytes + Σ layer > quota_bytes` ⇒ `disk_quota_exceeded`, stop reading, which cancels the download (Ollama keeps
+     the partial file for a later resume; it is not counted);
+   - anything else is ignored.
+   A stream that ends without `"success"`, a read error or a line that is not JSON ⇒ `pull_failed`.
+   A pull has no whole-request timeout. It fails with `pull_failed` after 30 minutes without any data (Ollama sends
+   no progress while it checksums a large download, which took more than 5 minutes for a 40 GB model), so a stalled
+   backend cannot hold the node's model lock forever.
+4. After success the node reads `/api/tags` again. `used_bytes > quota_bytes` ⇒ it deletes the pulled model
+   (`DELETE /api/delete {"model": name}`) and answers `disk_quota_exceeded`.
+5. Then the digest check: the pulled model must have the signed digest (`digest mismatch`, ADR-005).
+
+The quota counts every installed model at its full `size`, so models that share layers count more than once (the safe
+direction). It covers what the gateway can make the node download; models the operator installs by hand are counted
+but never deleted.
+
 ## 5. Model selection (vectors `select`)
 Budget: GPU present → `0.9 × max single-GPU VRAM GB`; else `0.5 × RAM GB` and only models ≤14 B params.
 Candidates: `size_gb ≤ budget`, sorted params desc then name asc. Primary = first. If cap ≥ 2: secondary = first remaining
@@ -300,7 +362,7 @@ returns all of these keys. No mutation endpoints; never secrets (no key, token o
 
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
-mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
+mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. Go node only: workspace_root (section 3.4), sandbox_socket,

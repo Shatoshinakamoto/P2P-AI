@@ -183,12 +183,16 @@ python3 -I scripts/release.py scan    --version v1.0.0
 #     -SignThumbprint <code-signing certificate thumbprint> -TimestampUrl <CA's RFC 3161 URL>
 docker login ghcr.io                             # token with write:packages
 REGISTRY_USERNAME=<user> REGISTRY_PASSWORD=<token> python3 -I scripts/release.py publish --version v1.0.0 --prefix $P
+python3 -I scripts/release.py products --version v1.0.0   # peer-node and peer-gateway archives, digests pinned
 python3 -I scripts/release.py sign    --version v1.0.0
 python3 -I scripts/release.py verify  --version v1.0.0 --public-key docs/files/release-signing-key.pub --images
 ```
 
 `publish` is optional: without a registry the release is the `dist/v1.0.0/` folder, and users
 `docker load` the tarballs after verifying them.
+
+`products` needs `publish` (it pins each image by its registry digest) and must run before `sign`, so
+`SHA256SUMS` covers the two archives ([release-products.md](release-products.md)).
 
 The Windows node installer is built on a Windows PC from the same signed tag with
 [`build.ps1`](../commands/build-node-windows.md), which Authenticode-signs it when given a certificate thumbprint.

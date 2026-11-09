@@ -18,7 +18,7 @@ root filesystem, Docker's default seccomp profile and cgroup limits, as `deploy/
 
 | Flag | Argument | Default | What it does |
 |---|---|---|---|
-| `--check` | none | off | Runs every start-up check (OS, UID, PID 1, network, configuration, platform probe), prints the info record (`version`, `network`, `limits`, `platform`) as JSON and exits 0, without opening the socket. Use it to see what the gateway will be told |
+| `--check` | none | off | Runs every start-up check (OS, UID, PID 1, network, configuration, platform probe), prints the info record (`version`, `network`, `limits`, `features`, `platform`) as JSON and exits 0, without opening the socket. Use it to see what the gateway will be told |
 | `--version` | none | off | Prints `p2psandbox <version>` and exits 0 |
 
 There are no other flags. Unknown flags exit 2.
@@ -37,6 +37,8 @@ There are no other flags. Unknown flags exit 2.
 | `P2P_SANDBOX_MAX_OUTPUT_BYTES` | no | 1024-1048576 | 131072 | Bytes of stdout and of stderr kept per step (the rest is counted, `truncated: true`) |
 | `P2P_SANDBOX_MAX_FILES_BYTES` | no | 0-67108864 | 8388608 | Decoded input bytes per job (also bounds decompression) |
 | `P2P_SANDBOX_MAX_ARTIFACT_BYTES` | no | 0-67108864 | 8388608 | Content bytes in the output ZIP. Keep it under the gateway's `GATEWAY_RUN_MAX_RESULT_BYTES` |
+| `P2P_SANDBOX_MAX_WORKSPACE_FILES` | no | 0-65536 | 4096 | Files in one project-copy snapshot (`run_job.workspace`, the gateway's sandbox workspace tools). `0` turns snapshots off: such jobs are refused and the gateway does not offer the tools for this peer. Higher values make the runner accept larger request bodies |
+| `P2P_SANDBOX_MAX_WORKSPACE_BYTES` | no | 0-268435456 | 33554432 | Decoded bytes of one snapshot. `0` turns snapshots off. Keep it well under the `/work` tmpfs size (512 MiB in `deploy/compose.yml`), since the steps also write there |
 | `P2P_SANDBOX_MAX_PROCS` | no | 16-65536 | 256 | `RLIMIT_NPROC` for the runner's UID (counted per UID per host) |
 | `P2P_SANDBOX_MAX_OPEN_FILES` | no | 64-65536 | 1024 | `RLIMIT_NOFILE` |
 | `P2P_SANDBOX_MAX_FILE_BYTES` | no | 1048576-17179869184 | 268435456 | `RLIMIT_FSIZE`: largest file a job may write |
@@ -47,8 +49,8 @@ There are no other flags. Unknown flags exit 2.
 
 | Request | Answer |
 |---|---|
-| `GET /v1/sandbox/info` | `{version, network: "none"\|"present", limits: {max_wall_s, max_step_s, max_steps, max_output_bytes, max_files, max_files_bytes, max_artifact_bytes, max_artifact_files}, platform}` |
-| `POST /v1/sandbox/run` `{"envelope": SignedEnvelope}` | `200 {ok: true, evidence, artifact_zip_b64?}`; `400 invalid_argument` (the message names the field); `403 unauthenticated\|permission_denied\|expired\|replay` (the envelope was refused); `429 resource_exhausted` (a job is running) |
+| `GET /v1/sandbox/info` | `{version, network: "none"\|"present", limits: {max_wall_s, max_step_s, max_steps, max_output_bytes, max_files, max_files_bytes, max_artifact_bytes, max_artifact_files, max_workspace_files, max_workspace_bytes}, features: ["inputs_v1", "workspace_v1"], platform}` |
+| `POST /v1/sandbox/run` `{"envelope": SignedEnvelope, "input_data"?: [base64, ...], "workspace_files"?: [{path, data}, ...]}` | `200 {ok: true, evidence, artifact_zip_b64?}` (`evidence.workspace: {workspace_id, files, bytes, manifest_sha256}` for a job with a snapshot); `400 invalid_argument` (the message names the field; also when `input_data` does not match the signed `inputs` in count, order, size or SHA-256, or is sent for a job without inputs; when `workspace_files` is missing for a signed `workspace`, sent without one, over its signed or configured bounds, or has a bad, repeated or colliding path); `403 unauthenticated\|permission_denied\|expired\|replay` (the envelope was refused); `429 resource_exhausted` (a job is running) |
 | `POST /v1/sandbox/cancel` `{"envelope": SignedEnvelope of a cancel_run}` | `200 {ok: true, cancelled: true}` (the job with that id was running and is being stopped; its own answer has `status: "cancelled"`) or `{ok: true, cancelled: false}` (no such job is running; the id is remembered for 2 minutes so the job does not start later); `400 invalid_argument` (not a `cancel_run`, or a bad `job_id`); `403` as for `/run`. Body at most 64 KiB |
 
 The body is bounded before it is parsed. Error messages are fixed texts that never echo input.
