@@ -23,6 +23,16 @@
 - **Dependencies & CVE status:** Go standard library only; no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
 
+## 2026-11-09 — Peer-node sandbox runner: off by default, same isolation as the tested stack
+- **Type:** hardening (new opt-in feature for compute suppliers)
+- **CVE / CWE / advisory:** CWE-668 (exposure of resource to wrong sphere, prevented), CWE-250 (unnecessary privileges, prevented), CWE-345, CWE-400. No CVE.
+- **Severity:** not scored. New, opt-in; a peer node without `--sandbox` behaves as before and refuses every code job.
+- **Affected:** `deploy/peer-node/compose.yml`, `.env.example`, `setup.sh`, `setup.ps1`; `deploy/gateway/compose.yml` (`GATEWAY_EXEC`, default off); `scripts/peer-node-tls-test.sh`.
+- **What changed:** an optional `sandbox` service (profile `sandbox`, Go node) runs gateway-signed jobs on a supplier's machine. `setup.sh --sandbox` turns it on.
+- **Why it is secure now:** deny by default (NIST CM-7): the profile and the node's socket must both be set, and the gateway must have `GATEWAY_EXEC` on. The container has no network (NIST SC-7), runs as its own non-root UID with a read-only root and no capabilities (CIS Docker 5.3, 5.12, 5.25; CWE-250), has memory, CPU and process limits (CIS Docker 5.10, 5.11, 5.28; CWE-400), mounts only the gateway's public key and its socket (the node key and enrollment token are never visible to it, CWE-668), and verifies every job's gateway signature itself (CWE-345). Setup values are allow-listed (CWE-20).
+- **Accepted risks:** jobs share the runner's UID and Docker's default seccomp profile, as documented for the runner ([features/sandbox-runner.md](features/sandbox-runner.md)); a supplier who turns the sandbox on runs other people's code inside that boundary. It has run end to end only on one host (the TLS test below), not yet across two machines.
+- **Verification (2026-11-08, cloud Linux container):** `scripts/peer-node-tls-test.sh --no-build --sandbox`: ALL PASS (16 checks, smoke 38/38 over https with approval on, including no network, read-only root, sandbox user, cancel and probe); `scripts/compose-hardening-check.py --profile sandbox` (42 passed, 0 failed) and `--running` on the sandbox container (7/7); the `setup.sh` option checks in the changelog.
+
 ## 2026-11-09 — Go gateway: Office and OpenDocument uploads behind a whole-file check
 - **Type:** hardening (a new accepted file type built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against CWE-434 (unrestricted upload of a dangerous file type), CWE-829 (inclusion of functionality from an untrusted control sphere: macros, ActiveX, OLE objects, remote templates), CWE-918, CWE-611 and CWE-776 (XML external entities, entity expansion), CWE-409 (decompression bombs), CWE-436 (ZIP polyglots and duplicate names), CWE-22, CWE-117 and CWE-532. The linked-OLE-object refusal covers the delivery used by CVE-2022-30190.

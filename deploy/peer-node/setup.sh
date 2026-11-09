@@ -5,7 +5,8 @@
 # https node address, its public key and an enrollment token) into a running peer node:
 # it checks the host, validates every value, writes deploy/peer-node/.env, gateway/ and
 # secrets/, cross-checks the key against the live gateway, downloads the model once and
-# starts p2p-node + ollama with deploy/peer-node/compose.yml. Windows twin: setup.ps1.
+# starts p2p-node + ollama with deploy/peer-node/compose.yml. With --sandbox it also starts the
+# optional sandbox runner (Go node only; docs/features/sandbox-runner.md). Windows twin: setup.ps1.
 #
 # Synopsis:
 #   deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
@@ -34,6 +35,9 @@
 #     what a man-in-the-middle or a wrong address looks like (CWE-345).
 #   - Files are written to a temporary file in the same directory and renamed, so a half-written
 #     .env or token never exists (CWE-367); existing config is kept unless --force.
+#   - The sandbox runner is off unless --sandbox is given: without it the node refuses every
+#     run_job and never runs code for the gateway (NIST CM-7). With it, jobs run only in the
+#     runner's own no-network, non-root container, and only when the gateway signed them.
 #   - Runs as the invoking user; it needs only permission to use Docker, never sudo/root.
 #   - No `curl | bash`: the script is run from a checked-out copy of the repository.
 # Dependencies: bash 4+, docker with the Compose v2 plugin; curl (optional, for the gateway
@@ -57,6 +61,7 @@ readonly token_re='^[!-~]+$'
 gateway_url="" gateway_id="" pubkey="" pubkey_file="" token_file="" token_stdin=0
 node_name="" models="llama3.2:1b" lang="go" ca_file="" pin="" gpus="" cpu_cores="" ram_gb=""
 image="" nvidia=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
+sandbox="" sandbox_image=""
 
 usage() {
     cat <<'EOF'
@@ -83,6 +88,9 @@ Optional:
   --pin HEX             SHA-256 of the gateway's leaf certificate (64 hex), checked as well
   --gpus SPEC           GPUs to report: "none" or vendor:model:vram_gb[,...]
   --nvidia              Give Ollama the NVIDIA GPU (needs the NVIDIA Container Toolkit)
+  --sandbox TOOLKIT     Also run the sandbox runner, so the gateway can run signed jobs here
+                        (Go node only): base, dev-core-debian12 or dev-core-ubi9
+  --sandbox-image REF   Use this runner image instead of building one (pin it by digest)
   --compose-file FILE   Extra Compose override in this folder, added after compose.yml
                         (repeatable; used by the TLS attach test to swap in a mock Ollama)
   --cpu-cores N         CPU cores to report (1-4096); default: detected
@@ -123,6 +131,8 @@ while [ "$#" -gt 0 ]; do
         --pin) need_arg "$@"; pin="$2"; shift 2 ;;
         --gpus) need_arg "$@"; gpus="$2"; shift 2 ;;
         --nvidia) nvidia=1; shift ;;
+        --sandbox) need_arg "$@"; sandbox="$2"; shift 2 ;;
+        --sandbox-image) need_arg "$@"; sandbox_image="$2"; shift 2 ;;
         --compose-file) need_arg "$@"; extra_compose+=("$2"); shift 2 ;;
         --cpu-cores) need_arg "$@"; cpu_cores="$2"; shift 2 ;;
         --ram-gb) need_arg "$@"; ram_gb="$2"; shift 2 ;;
@@ -204,6 +214,20 @@ if [ -n "$image" ]; then
     # registry/name[:tag][@sha256:digest]; no spaces or shell characters (CWE-20).
     match "$image" '^[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?$' || die 2 "--image is not a valid image reference"
     case "$image" in *@sha256:*) ;; *) printf 'setup: warning: --image is not pinned by digest; a re-pushed tag could change what runs.\n' >&2 ;; esac
+fi
+
+# The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, Go node only.
+case "$sandbox" in "" | base | dev-core-debian12 | dev-core-ubi9) ;; *) die 2 "--sandbox must be base, dev-core-debian12 or dev-core-ubi9" ;; esac
+if [ -n "$sandbox" ] && [ "$lang" != "go" ]; then
+    die 2 "--sandbox needs the Go node (--lang go); the other node languages cannot forward jobs yet"
+fi
+if [ -n "$sandbox_image" ]; then
+    [ -n "$sandbox" ] || die 1 "--sandbox-image needs --sandbox"
+    match "$sandbox_image" '^[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?$' || die 2 "--sandbox-image is not a valid image reference"
+    case "$sandbox_image" in *@sha256:*) ;; *) printf 'setup: warning: --sandbox-image is not pinned by digest; a re-pushed tag could change what runs.\n' >&2 ;; esac
+fi
+if [ -n "$image" ] && [ -n "$sandbox" ] && [ -z "$sandbox_image" ]; then
+    die 1 "--image starts without building, so --sandbox then needs --sandbox-image too"
 fi
 
 if [ -n "$pin" ]; then
@@ -313,6 +337,21 @@ token=""
 compose_files="compose.yml"
 [ "$nvidia" -eq 1 ] && compose_files="$compose_files:compose.gpu.yml"
 for f in "${extra_compose[@]}"; do compose_files="$compose_files:$f"; done
+# The sandbox runner: on only with --sandbox (deny by default, NIST CM-7).
+sandbox_env="# Sandbox runner off (setup.sh --sandbox turns it on).
+# COMPOSE_PROFILES=sandbox
+# P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock
+# SANDBOX_TOOLKIT=
+# P2P_SANDBOX_IMAGE="
+if [ -n "$sandbox" ]; then
+    toolkit="$sandbox"
+    [ "$toolkit" = "base" ] && toolkit=""
+    sandbox_env="# Sandbox runner on (setup.sh --sandbox $sandbox): runs gateway-signed jobs, no network.
+COMPOSE_PROFILES=sandbox
+P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock
+SANDBOX_TOOLKIT=$toolkit
+P2P_SANDBOX_IMAGE=${sandbox_image:-p2p-ai/sandbox:${toolkit:-dev}}"
+fi
 # Values are allow-listed above (no quote, no newline). P2P_NODE_GPUS may hold spaces, so it is
 # single-quoted, which Compose reads literally.
 env_body="# Written by deploy/peer-node/setup.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ). No secret here:
@@ -329,7 +368,8 @@ $ca_env
 P2P_NODE_TLS_PIN_SHA256=$pin
 P2P_NODE_CPU_CORES=$cpu_cores
 P2P_NODE_RAM_GB=$ram_gb
-P2P_NODE_GPUS='$gpus'"
+P2P_NODE_GPUS='$gpus'
+$sandbox_env"
 # .env is read only by docker compose on the host, so it stays owner-only.
 write_file "$here/.env" 600 "$env_body"
 info "Wrote $here/.env, gateway/ and secrets/enroll_token (secrets/ is owner-only)"
@@ -345,11 +385,13 @@ fi
 cd "$here"
 info "Downloading $models (first run only; can take a while)"
 docker compose --profile init run --rm model-init || die 5 "model download failed (see the output above)"
+services="p2p-node and ollama"
+[ -n "$sandbox" ] && services="p2p-node, ollama and the sandbox runner"
 if [ -n "$image" ]; then
-    info "Starting p2p-node ($image) and ollama"
+    info "Starting $services ($image)"
     docker compose up -d --no-build || die 5 "docker compose up failed (see the output above)"
 else
-    info "Building and starting p2p-node and ollama"
+    info "Building and starting $services"
     docker compose up -d --build || die 5 "docker compose up failed (see the output above)"
 fi
 
@@ -360,6 +402,12 @@ for _ in $(seq 1 30); do
     sleep 2
 done
 [ "${state:-}" = "running" ] || { docker compose logs --tail 40 p2p-node >&2 || true; die 5 "p2p-node is not running (log above)"; }
+if [ -n "$sandbox" ]; then
+    # compose up waited for the runner to be healthy (p2p-node depends on it), so a stopped runner
+    # here means it refused to start (for example: it found a network interface).
+    sb_state="$(docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk '$1=="sandbox"{print $2}')"
+    [ "$sb_state" = "running" ] || { docker compose logs --tail 40 sandbox >&2 || true; die 5 "the sandbox runner is not running (log above)"; }
+fi
 
 cat <<EOF
 
