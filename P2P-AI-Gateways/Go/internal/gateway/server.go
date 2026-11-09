@@ -1037,6 +1037,14 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, g.Keys.Report(k.ID))
+	case m == "GET" && p == "/v1/toolkits":
+		// The toolkit registry as the gateway sees it (ADR-019, tool_registry.go): static tool
+		// names, access classes and argument schemas. Any API key may read it, like
+		// /v1/peers/capabilities; it carries no node data and no secrets.
+		if _, e := g.auth(ip, r, false); e != nil {
+			return e
+		}
+		return g.listToolkits(w)
 	case m == "GET" && p == "/v1/peers/capabilities":
 		// Capability record v1 listing (docs/platform-roadmap.md section 3). Any API key may
 		// read it: it shows what a request can ask for, like /v1/models. Peer ids, endpoints and
