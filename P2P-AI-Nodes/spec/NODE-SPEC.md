@@ -178,8 +178,8 @@ origin}` (feature `delta_v1`) sends the changes made to a copy back to the gatew
 `workspace_tool{workspace_id, tool, arguments, timeout_ms?, origin}` (feature `tools_v1`; Go config block `mcp_host`,
 off by default) runs one tool of the node's built-in MCP toolkit in one workspace folder. While the toolkit runs,
 capabilities add `workspace.tools:{toolkit, version, manifest_sha256, read_only, network_isolated, tools:[{name,
-write}]}` (write tools are left out when `read_only`). The toolkit is `fs-workspace` 1.0.0: `list_files`, `stat_file`,
-`read_file`, `search_text` (read-only) and `write_file`, `make_directory`, `move_path`, `delete_path`; argument schemas
+write}]}` (write tools are left out when `read_only`). The toolkit is `fs-workspace` 1.1.0: `list_files`, `stat_file`,
+`read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (read-only) and `write_file`, `make_directory`, `move_path`, `delete_path`; argument schemas
 are the MCP `inputSchema` of each tool (guide `docs/features/node-workspace-tools.md`).
 - Refused with `invalid_argument` unless `workspace_id` matches `[A-Za-z0-9][A-Za-z0-9._-]{0,79}` and does not start
   with `.`, `tool` is in the pinned manifest, `arguments` is an object, and every path argument is a canonical portable

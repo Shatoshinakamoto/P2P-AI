@@ -54,7 +54,8 @@ sequenceDiagram
   `2025-06-18`. An `MCP-Protocol-Version` header on later messages must match the session's version. In `2025-06-18`
   sessions tool results also carry `structuredContent`.
 - **Tools.** `tools/list` returns the host-kind workspace tools the session may call now: in a read session
-  `list_files`, `read_file`, `search_text`, `stat_file`; in a write session of an editor also `delete_path`,
+  `extract_text`, `file_info`, `find_files`, `list_files`, `read_file`, `search_text`, `stat_file`
+  ([text-extraction-and-search.md](text-extraction-and-search.md)); in a write session of an editor also `delete_path`,
   `make_directory`, `move_path`, `write_file`. Each has the toolkit's description and JSON schema as `inputSchema`,
   and annotations: `readOnlyHint` for read tools, `destructiveHint` for every write tool, `openWorldHint: false`.
 - **Calls.** `tools/call` runs the tool on the project's node copy exactly as
@@ -62,7 +63,9 @@ sequenceDiagram
   the same 30 s deadline, the same runner. A refused call is a tool result with `isError: true` and the
   text `{"error": {"code": …, "message": …}}`, so the model can correct itself; an unknown tool name is a JSON-RPC
   error `-32602`. A call the node ran but that failed (for example `not_found`) is also `isError: true`, with the
-  tool route's answer as text and `structuredContent`; its `structured.error.code` is the toolkit's code.
+  tool route's answer as text and `structuredContent`; its `structured.error.code` is the toolkit's code. On a copy
+  whose node still runs toolkit 1.0.0, `extract_text`, `file_info` and `find_files` are listed but a call is a tool
+  error `tool_unavailable`.
 - **Cancellation.** `notifications/cancelled` with the `requestId` of a call in flight cancels it; the call's
   answer is then a JSON-RPC error `-32800`. Ending the session or stopping the gateway cancels its calls too.
 - **Trust levels.** A session keeps the level of its `initialize` request (the key's `min_trust`, raised by
