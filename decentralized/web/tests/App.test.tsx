@@ -1,0 +1,73 @@
+// File: decentralized/web/tests/App.test.tsx
+// Purpose: UI tests: sign-in flow, key storage and sign-out, chat streaming rendered as text (an XSS attempt stays text),
+//   draft kept after a failed send, tabs by role, rejected key.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { App } from "../src/App";
+
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
+function gateway(opts: { admin?: boolean; reply?: string; chatStatus?: number } = {}) {
+  const calls: string[] = [];
+  const f = (async (url: string, init?: RequestInit) => {
+    calls.push(`${init?.method ?? "GET"} ${url}`);
+    if (url === "/v1/models") return json({ data: [{ id: "llama3.2:1b" }] });
+    if (url === "/v1/projects") return json({ data: [] });
+    if (url === "/v1/admin/keys") return opts.admin ? json({ keys: [] }) : json({ error: { message: "admin key required", code: "forbidden" } }, 403);
+    if (url === "/v1/admin/overview") return json({ gateway: { id: null, discovery: false, projects: true, uptime_s: 120 }, own: { nodes_total: 1, nodes_online: 1, inflight: 0, nodes: [{ id: "n1", name: "gpu-box", kind: "gpu", tier: "mid", trust: "private", online: true, models: 2, inflight: 0, failures: 0 }] }, peers: { enabled: false, last_refresh_unix: 0, errors: {}, list: [] } });
+    if (url === "/v1/chat/completions") {
+      if (opts.chatStatus) return json({ error: { message: "rate limit exceeded", code: "rate_limit_exceeded" } }, opts.chatStatus);
+      const text = opts.reply ?? "Hello there";
+      return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`)); c.close(); } }), { status: 200 });
+    }
+    return json({ error: { message: "nope" } }, 404);
+  }) as unknown as typeof fetch;
+  return { f, calls };
+}
+const signIn = async (key = "user-key-1234567890") => { fireEvent.change(screen.getByLabelText(/api key/i), { target: { value: key } }); fireEvent.click(screen.getByRole("button", { name: /sign in/i })); };
+
+beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
+afterEach(cleanup);
+
+describe("App", () => {
+  it("shows sign-in first, then Chat and Projects for a normal key (no Admin tab)", async () => {
+    const g = gateway(); render(<App fetcher={g.f} />);
+    await signIn();
+    await screen.findByRole("button", { name: "Projects" });
+    expect(screen.queryByRole("button", { name: "Admin" })).toBeNull();
+    expect(sessionStorage.getItem("p2p.key")).toBe("user-key-1234567890"); expect(localStorage.getItem("p2p.key")).toBeNull();
+  });
+  it("shows the Admin tab and the own nodes for an admin key", async () => {
+    const g = gateway({ admin: true }); render(<App fetcher={g.f} />); await signIn("admin-key-1234567890abc");
+    fireEvent.click(await screen.findByRole("button", { name: "Admin" }));
+    await screen.findByText("gpu-box"); expect(screen.getByText(/Peer discovery is off/)).toBeTruthy();
+  });
+  it("streams an answer and renders hostile markup as plain text", async () => {
+    const hostile = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
+    const g = gateway({ reply: hostile }); const { container } = render(<App fetcher={g.f} />); await signIn();
+    await waitFor(() => expect((screen.getByLabelText("Message") as HTMLTextAreaElement)).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /model/i })).toHaveProperty("value", "llama3.2:1b"));
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "hi" } }); fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText(hostile);
+    expect(container.querySelector("img")).toBeNull(); expect(container.querySelector("script")).toBeNull();
+  });
+  it("gives the text back and keeps it as a draft when the send fails", async () => {
+    const g = gateway({ chatStatus: 429 }); render(<App fetcher={g.f} />); await signIn();
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /model/i })).toHaveProperty("value", "llama3.2:1b"));
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "important question" } }); fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText("rate limit exceeded");
+    expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe("important question"); expect(localStorage.getItem("p2p.draft")).toBe("important question");
+  });
+  it("remembers the key on the device only when asked, and sign-out clears everything", async () => {
+    const g = gateway(); render(<App fetcher={g.f} />);
+    fireEvent.click(screen.getByLabelText(/remember/i)); await signIn();
+    await screen.findByRole("button", { name: "Projects" });
+    expect(localStorage.getItem("p2p.key")).toBe("user-key-1234567890");
+    fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
+    expect(sessionStorage.getItem("p2p.key")).toBeNull(); expect(localStorage.getItem("p2p.key")).toBeNull(); screen.getByLabelText(/api key/i);
+  });
+  it("returns to sign-in with a message when the gateway rejects the key", async () => {
+    const f = (async () => json({ error: { message: "invalid or missing API key", code: "unauthenticated" } }, 401)) as unknown as typeof fetch;
+    render(<App fetcher={f} />); await signIn("wrong-key-1234567890");
+    await screen.findByText(/was not accepted/i); expect(sessionStorage.getItem("p2p.key")).toBeNull();
+  });
+});

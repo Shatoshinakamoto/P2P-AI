@@ -23,10 +23,12 @@ export interface DecentralizedConfig {
   projectsDir: string;
   /** DGW_PEER_DIRECTORIES: directories read for the admin overview of other gateways. Empty = no peer view. */
   peerDirectories: string[];
+  /** DGW_WEB_DIR: folder with the built web app (decentralized/web/dist). Empty = the gateway serves no web pages. */
+  webDir: string;
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [] });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "" });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -35,7 +37,7 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   const mode = (g("DISCOVERY_ADVERTISE") || "off").toLowerCase();
   if (mode !== "off" && mode !== "on") throw new DConfigError("DGW_DISCOVERY_ADVERTISE must be off or on");
   c.advertise = mode === "on";
-  c.projectsDir = g("PROJECTS_DIR");
+  c.projectsDir = g("PROJECTS_DIR"); c.webDir = g("WEB_DIR");
   c.peerDirectories = g("PEER_DIRECTORIES").split(",").map((x) => x.trim()).filter(Boolean);
   if (c.peerDirectories.length > 8) throw new DConfigError("DGW_PEER_DIRECTORIES must list at most 8 https URLs");
   for (const d of c.peerDirectories) if (validateEndpoint(d, allowPrivate) === null) throw new DConfigError("DGW_PEER_DIRECTORIES entries must be public https URLs");

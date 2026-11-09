@@ -15,6 +15,7 @@ import { Advertiser } from "./advertiser.js";
 import { type DecentralizedConfig, defaultDConfig } from "./config.js";
 import { ProjectStore, ProjectError } from "./projects.js";
 import { PeerView } from "./peers.js";
+import { WebApp } from "./static.js";
 import { projectContext } from "./project_routes.js";
 import { isProjectPath, projectRoute } from "./project_routes.js";
 
@@ -22,8 +23,10 @@ export class DecentralizedGateway extends Gateway {
   advertiser?: Advertiser;
   projects?: ProjectStore;
   peers?: PeerView;
+  web?: WebApp;
   constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, clock?: () => number) {
     super(cfg);
+    if (dcfg.webDir) this.web = new WebApp(dcfg.webDir);
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
     if (dcfg.peerDirectories.length) this.peers = new PeerView(dcfg.peerDirectories, () => this.advertiser?.key.id ?? "", allowPrivate, 3, clock);
     if (dcfg.advertise) {
@@ -49,6 +52,7 @@ export class DecentralizedGateway extends Gateway {
 
   override async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const url = new URL(req.url ?? "/", "http://x");
+    if (this.web && (req.method === "GET" || req.method === "HEAD") && this.web.owns(url.pathname)) return this.web.serve(req, res, url.pathname);
     if (isProjectPath(url.pathname)) return this.guarded(req, res, url, (c) => projectRoute(this, this.projects, c));
     if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview")) ||
         (req.method === "POST" && url.pathname === "/v1/admin/overview/refresh")) {

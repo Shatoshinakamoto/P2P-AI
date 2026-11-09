@@ -1,0 +1,33 @@
+// File: decentralized/web/src/pages/Admin.tsx
+// Purpose: operator overview: this gateway's own nodes and the other gateways found through discovery (advertised data plus
+//   latency this gateway measured). Shown only for admin keys; the server enforces the role on every call regardless.
+// Security controls: text rendering only (CWE-79); no endpoints or tokens are ever shown because the API does not send them.
+import { useEffect, useState } from "react";
+import { Api, ApiError, type Overview } from "../api";
+
+export function Admin({ api }: { api: Api }) {
+  const [o, setO] = useState<Overview | null>(null); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const load = (refresh: boolean) => { setBusy(true); (refresh ? api.refreshOverview() : api.overview()).then((x) => { setO(x); setErr(""); }).catch((e) => setErr(e instanceof ApiError ? e.message : "Could not reach the gateway.")).finally(() => setBusy(false)); };
+  useEffect(() => { load(false); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [api]);
+  if (!o) return <section><h2>Admin</h2>{err ? <p role="alert" className="error">{err}</p> : <p className="muted">Loading…</p>}</section>;
+  return (
+    <section>
+      <h2>Admin</h2>
+      {err && <p role="alert" className="error">{err}</p>}
+      <div className="stats"><div className="card"><strong>{o.own.nodes_online}/{o.own.nodes_total}</strong><span className="muted">nodes online</span></div>
+        <div className="card"><strong>{o.own.inflight}</strong><span className="muted">requests running</span></div>
+        <div className="card"><strong>{Math.round(o.gateway.uptime_s / 60)} min</strong><span className="muted">uptime</span></div></div>
+      <h3>Your nodes</h3>
+      <ul className="cards">{o.own.nodes.map((n) => <li key={n.id} className="card"><strong>{n.name}</strong> <span className={n.online ? "ok" : "bad"}>{n.online ? "online" : "offline"}</span>
+        <span className="muted">{n.kind} · {n.tier} · {n.trust} · {n.models} models · {n.inflight} running · {n.failures} failures</span></li>)}</ul>
+      <h3>Other gateways</h3>
+      {!o.peers.enabled ? <p className="muted">Peer discovery is off on this gateway.</p> : <>
+        <button onClick={() => load(true)} disabled={busy}>{busy ? "Refreshing…" : "Refresh"}</button>
+        {Object.keys(o.peers.errors).length > 0 && <p className="muted">{Object.keys(o.peers.errors).length} directory or advert problems (see logs).</p>}
+        <ul className="cards">{o.peers.list.map((p) => <li key={p.gateway_id} className="card"><strong>{p.gateway_id.slice(0, 12)}…</strong>
+          <span>{p.median_ms === null ? "probe failed" : `${p.median_ms} ms`}{p.region ? ` · ${p.region}` : ""} · enrollment {p.enrollment}{p.offers_public ? " · public hub" : ""}</span>
+          <span className="muted">nodes private {p.nodes.private} / trusted {p.nodes.trusted} / public {p.nodes.public} · {p.models.length} models · probes {p.probe_ok} ok, {p.probe_fail} failed</span></li>)}</ul>
+        {o.peers.list.length === 0 && <p className="muted">No other gateways found yet.</p>}</>}
+    </section>
+  );
+}

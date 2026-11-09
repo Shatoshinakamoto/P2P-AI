@@ -60,6 +60,7 @@ Add the discovery settings to advertise:
 | Setting | Default | Meaning |
 |---|---|---|
 | `DGW_PROJECTS_DIR` | none (off) | Data folder for projects, files and memory; created 0700. |
+| `DGW_WEB_DIR` | none (off) | Folder with the built web app ([decentralized-web.md](decentralized-web.md)); loaded into memory at start-up. |
 | `DGW_PEER_DIRECTORIES` | none (off) | Up to 8 public https directories read for the admin peer view. |
 | `DGW_DISCOVERY_ADVERTISE` | `off` | `on` publishes adverts and answers probes. |
 | `DGW_DISCOVERY_DIRECTORIES` | none | 1-8 public https directory URLs. |

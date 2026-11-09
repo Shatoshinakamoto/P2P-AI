@@ -1,6 +1,6 @@
 # decentralized/
 
-**Status: design, phases 1a (`protocol/`), 1b (`directory/`), 1c (Go gateway advertising), 1d (discovery in all five nodes), phase 3 (public network) and 4a (`gateway/`, the TypeScript main gateway skeleton) built.** This folder will hold the opt-in decentralized project: a
+**Status: design, phases 1a (`protocol/`), 1b (`directory/`), 1c (Go gateway advertising), 1d (discovery in all five nodes), phase 3 (public network) 4a-4c (`gateway/`, the TypeScript main gateway with projects, memory and admin overview) and 5 (`web/`, the React app) built.** This folder will hold the opt-in decentralized project: a
 TypeScript gateway (`gateway/`), a discovery directory (`directory/`), a React mobile-first web app (`web/`) and shared
 protocol vectors (`protocol/`). Everything is off by default.
 

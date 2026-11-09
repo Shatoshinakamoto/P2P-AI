@@ -1,3 +1,9 @@
+## 2026-11-09 - Web app and static serving (phase 5)
+
+### Added
+- `decentralized/web`: React 19 mobile-first app (sign-in, streamed chat with optional project, projects with files/memory/search, admin overview), 14 unit tests and a phone-width browser check script. See [features/decentralized-web.md](features/decentralized-web.md).
+- `DGW_WEB_DIR` in the main gateway: serves the built app from memory with a strict CSP and security headers.
+
 ## 2026-11-09 - Admin overview across own nodes and discovered gateways (phase 4c-1)
 
 ### Added
