@@ -2,11 +2,14 @@
 
 Trust boundaries: clients (untrusted, API key), nodes (untrusted contributors, enrolled), operator (admin key).
 Controls: per-IP/per-key rate limits, quotas, body caps, SSRF checks, signed node requests, tool-call filtering,
-no tool execution anywhere (CWE-78/94), trust-level routing (docs/features/gateway-trust-levels.md). See ../../SPEC.md.
+no tool execution anywhere (CWE-78/94), trust-level routing (docs/features/gateway-trust-levels.md), and the optional
+model catalog (model_catalog.py: unlisted models 404, catalog models only from nodes proving the pinned digest,
+CWE-494/CWE-345). See ../../SPEC.md.
 """
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import hmac
 import json
 import logging
@@ -24,13 +27,17 @@ from aiohttp import web
 
 from .api_routes import ApiRoutesMixin, completion_body, finish_reason, model_not_found
 from .config import Config
-from .metrics import Metrics, classify_route
+from .metrics import (LAT_DISPATCH, LAT_FIRST_TOKEN, LAT_NODE_FIRST_CHUNK, LAT_NODE_LOAD, LAT_NODE_PROMPT_EVAL,
+                      LAT_TOKEN_RATE, Metrics, classify_route)
 from .options import OPTION_KEYS, cap_output, check_options
 from .core import (AuthFailTracker, KeyStore, RateLimiter, Registry, check_endpoint, compress_messages, estimate_tokens,
                    filter_tool_calls, gzip_body, may_use, model_vram_gb, parse_trust, sign_request, stricter_trust,
                    validate_messages, validate_tools)
+from .model_catalog import load_model_catalog, model_key, norm_digest
 
 VERSION = "1.0.0"
+#: Highest generation speed recorded in the latency metrics (tokens/s); a node reporting more is ignored (CWE-20).
+MAX_TOKEN_RATE = 100000
 log = logging.getLogger("p2p-gateway")
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 NAME_RE = re.compile(r"^[\w .@-]{1,64}$")
@@ -191,9 +198,16 @@ class Gateway(ApiRoutesMixin):
     """The gateway. Model catalog, completions, embeddings, show and pull routes come from ApiRoutesMixin."""
 
     def __init__(self, cfg: Config):
+        # The operator's model allow-list: loaded by Config.from_env, or here for a Config built in code (tests). A bad
+        # file raises CatalogError, so the gateway does not start without it (fail closed, CWE-636).
+        catalog = cfg.model_catalog if cfg.model_catalog is not None else load_model_catalog(cfg.model_catalog_file)
+        if catalog is not None:
+            # A catalog entry's vram_gb sizes the model unless GATEWAY_MODEL_VRAM_GB already does (as in Go).
+            cfg = dataclasses.replace(cfg, model_catalog=catalog, model_vram_gb={**catalog.sizes(), **cfg.model_vram_gb})
         self.cfg = cfg
         self.keys = KeyStore(cfg.admin_key, cfg.default_monthly_tokens, cfg.state_file, cfg.default_min_trust)
         self.registry = Registry(cfg.clusters, cfg.heartbeat_timeout_sec)
+        self.registry.model_catalog = catalog
         self.ip_limit = RateLimiter(cfg.ip_rate_rps, cfg.ip_rate_burst)
         self.key_limit = RateLimiter(cfg.key_rate_rps, cfg.key_rate_burst)
         self.fails = AuthFailTracker(cfg.auth_fail_limit)
@@ -231,6 +245,7 @@ class Gateway(ApiRoutesMixin):
         r.add_delete("/v1/admin/keys/{id}", self.key_delete)
         r.add_get("/v1/admin/usage", self.admin_usage)
         r.add_post("/v1/admin/nodes/{id}/trust", self.node_set_trust)
+        r.add_get("/v1/admin/models/catalog", self.model_catalog_get)
         r.add_get("/v1/usage", self.usage)
         self.add_api_routes(r)  # /v1/models, /api/tags, /api/ps, /api/show, /v1/completions, embeddings, /api/pull
         r.add_get("/api/version", self.version)
@@ -274,8 +289,17 @@ class Gateway(ApiRoutesMixin):
                         r.raise_for_status()  # an error answer is not a heartbeat
                         data = await r.json()
                         # SECURITY: content that failed a pull's digest check is never routed (CWE-494)
-                        models = [m["name"] for m in data.get("models", []) if isinstance(m, dict) and "name" in m
+                        listed = [m for m in data.get("models", []) if isinstance(m, dict) and isinstance(m.get("name"), str)
                                   and not self.is_rejected_local(m["name"], str(m.get("digest", "")))]
+                        models = [m["name"] for m in listed]
+                        # The digests the model catalog compares with its pins (Registry.catalog_reason). Only values
+                        # shaped like a sha256 digest are kept; anything else counts as "no digest" (CWE-20).
+                        digests = {}
+                        for m in listed:
+                            d = norm_digest(str(m.get("digest", "")))
+                            if len(d) == 64 and all(ch in "0123456789abcdef" for ch in d):
+                                digests[model_key(m["name"])] = d
+                        n.digests = digests
                         # A reachable local Ollama counts as a heartbeat, which also clears its failure count, as in the
                         # Go gateway. Without it three transient errors took the local node out of routing for good.
                         self.registry.heartbeat(n, models)
@@ -286,6 +310,7 @@ class Gateway(ApiRoutesMixin):
     async def mw(self, request: web.Request, handler):
         ip = request.remote or "?"
         t0 = time.monotonic()
+        request["p2p_t0"] = t0  # arrival time, for the latency metrics (time to first token, dispatch wait)
         try:
             lock = self.fails.locked_for(ip)
             if lock > 0:
@@ -455,6 +480,18 @@ class Gateway(ApiRoutesMixin):
         self.auth(request, admin=True)
         return web.json_response({"moved": self.registry.rebalance()})
 
+    async def model_catalog_get(self, request):
+        """GET /v1/admin/models/catalog: the operator's model allow-list (admin only, NIST AC-6).
+
+        The same shape as the Go gateway's route. auto_provision is always false and provisioning always empty here:
+        this gateway has no attached nodes to provision.
+        """
+        self.auth(request, admin=True)
+        cat = self.registry.model_catalog
+        return web.json_response({"enabled": cat is not None, "auto_provision": False,
+                                  "allowed_sources": cat.sources if cat else [], "models": cat.public() if cat else [],
+                                  "provisioning": []})
+
     async def node_set_trust(self, request):
         """POST /v1/admin/nodes/{id}/trust {trust}: an admin sets one node's level (raise or lower).
 
@@ -579,6 +616,32 @@ class Gateway(ApiRoutesMixin):
         # SECURITY: client Authorization is never forwarded to nodes (CWE-200)
         return await self.session.post(node.endpoint + "/api/chat", data=data, headers=h)
 
+    def observe_node_stats(self, node, answer: Dict[str, Any]) -> None:
+        """Record the timings a node reported in its final answer (model load, prompt evaluation, generation speed).
+
+        Security: the numbers come from the node, so they are untrusted (CWE-20). A field that is missing, not a
+        number, negative or longer than GATEWAY_NODE_TIMEOUT_SEC is skipped, and so is a speed above 100,000 tokens/s.
+        The label is the node's cluster, one of the gateway's own cluster names.
+        """
+        if not isinstance(answer, dict):
+            return
+        limit = float(self.cfg.node_timeout_sec or 3600)
+
+        def seconds(field: str) -> Optional[float]:
+            v = answer.get(field)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or v < 0:
+                return None
+            sec = v / 1e9  # Ollama durations are nanoseconds
+            return sec if sec <= limit else None
+
+        for field, name in (("load_duration", LAT_NODE_LOAD), ("prompt_eval_duration", LAT_NODE_PROMPT_EVAL)):
+            v = seconds(field)
+            if v is not None:
+                self.metrics.observe_latency(name, node.cluster, v)
+        gen, k = seconds("eval_duration"), answer.get("eval_count")
+        if gen and isinstance(k, (int, float)) and not isinstance(k, bool) and k > 0 and k / gen <= MAX_TOKEN_RATE:
+            self.metrics.observe_latency(LAT_TOKEN_RATE, node.cluster, k / gen)
+
     def note_stage(self, job: Job, stage: str, remaining: int) -> None:
         job.stage = stage
         job.eta_s = self.avg_stage_s * remaining
@@ -596,7 +659,9 @@ class Gateway(ApiRoutesMixin):
                     if r.status >= 400:
                         raise ApiError(502, f"upstream rejected request ({r.status})", "upstream_error")
                     job.tier = n.cluster
-                    return await r.json(content_type=None)
+                    out = await r.json(content_type=None)
+                    self.observe_node_stats(n, out)
+                    return out
             except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError):
                 n.failures += 1
                 last = "node unreachable"
@@ -610,6 +675,7 @@ class Gateway(ApiRoutesMixin):
         for n in nodes:
             n.inflight += 1
             started = False
+            sent = time.monotonic()  # latency: this attempt's time to its first chunk
             try:
                 async with await self.post_node(n, body, job) as r:
                     if r.status >= 500:
@@ -623,8 +689,13 @@ class Gateway(ApiRoutesMixin):
                         line = line.strip()
                         if not line:
                             continue
+                        obj = json.loads(line)
+                        if not started:
+                            self.metrics.observe_latency(LAT_NODE_FIRST_CHUNK, n.cluster, time.monotonic() - sent)
                         started = True
-                        yield json.loads(line)
+                        if isinstance(obj, dict) and obj.get("done"):
+                            self.observe_node_stats(n, obj)
+                        yield obj
                     return
             except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError):
                 n.failures += 1
@@ -701,6 +772,10 @@ class Gateway(ApiRoutesMixin):
         # like an unknown one (OWASP API5, CWE-639, CWE-204)
         if not may_use(key, c.model):
             raise model_not_found()
+        # SECURITY: under the model catalog an unlisted model is not served at all, with the same answer as an unknown
+        # one (CWE-494, CWE-204). Listed models still reach only digest-proving nodes (Registry.catalog_reason).
+        if self.registry.model_catalog is not None and self.registry.model_catalog.lookup(c.model) is None:
+            raise model_not_found()
         # SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS) (CWE-770, OWASP API4)
         cap_output(c.options, self.cfg.max_output_tokens)
         if self.global_inflight >= self.cfg.max_concurrent_global:
@@ -735,6 +810,8 @@ class Gateway(ApiRoutesMixin):
             msgs = self.final_messages(c, notes)
             self.note_stage(job, "final", 1)
             body = c.node_body(msgs)
+            t0 = request.get("p2p_t0", time.monotonic())
+            self.metrics.observe_latency(LAT_DISPATCH, "", time.monotonic() - t0)
             if not c.stream:
                 r = await self.call_nonstream(finals, body, job)
                 msg = r.get("message") or {"content": r.get("response", "")}
@@ -753,7 +830,7 @@ class Gateway(ApiRoutesMixin):
             self.harden(resp)
             await resp.prepare(request)
             try:
-                p, k = await self.stream_out(resp, c, job, gen, first, msgs, pre)
+                p, k = await self.stream_out(resp, c, job, gen, first, msgs, pre, t0)
             except ApiError as e:  # headers already sent: terminate the stream with an error event
                 self.metrics.observe_error(e.code)
                 err = {"error": {"message": e.message, "type": e.code}} if c.sse else {"error": e.message}
@@ -803,10 +880,11 @@ class Gateway(ApiRoutesMixin):
         return (": p2p " + json.dumps({"job": job.id, "stage": job.stage, "progress": round(job.progress, 3),
                                        "eta_s": round(job.eta_s, 2)}) + "\n\n").encode()
 
-    async def stream_out(self, resp, c: Canon, job: Job, gen, first, msgs, pre) -> Tuple[int, int]:
+    async def stream_out(self, resp, c: Canon, job: Job, gen, first, msgs, pre, t0: float) -> Tuple[int, int]:
         oid, created = ("cmpl-" if c.api == "completions" else "chatcmpl-") + secrets.token_hex(8), int(time.time())
         text_acc, calls, final = [], [], {}
         n_chunks = 0
+        first_token_seen = False
         budget = c.options.get("num_predict") or 512
 
         def oai(delta, fr=None, usage=None):
@@ -829,6 +907,10 @@ class Gateway(ApiRoutesMixin):
             msg = chunk.get("message") or {"content": chunk.get("response", "")}
             piece = msg.get("content") or ""
             tc = filter_tool_calls(msg.get("tool_calls"), c.tools)
+            if (piece or tc) and not first_token_seen:
+                # The first text or tool call is about to be written: time to first token, by the answering cluster.
+                first_token_seen = True
+                self.metrics.observe_latency(LAT_FIRST_TOKEN, job.tier or "", time.monotonic() - t0)
             if piece:
                 text_acc.append(piece)
             calls.extend(tc)

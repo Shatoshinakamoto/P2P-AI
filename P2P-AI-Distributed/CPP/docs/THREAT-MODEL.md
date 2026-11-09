@@ -2,8 +2,8 @@
 
 Scope: the distributed runtime in this folder (stage head and stage worker, the stage protocol, mTLS transport,
 GGUF loading) and the parts of the Go gateway it relies on (plan signing, node approval). The gateway's own API
-threats are in [../../P2P-AI-Gateways/SPEC.md](../../P2P-AI-Gateways/SPEC.md) and [../../P2P-AI-Gateways/docs/TLS.md](../../P2P-AI-Gateways/docs/TLS.md) and the network-wide trust
-levels in [../../docs/public-network.md](../../docs/public-network.md).
+threats are in [../../P2P-AI-Gateways/SPEC.md](../../../P2P-AI-Gateways/SPEC.md) and [../../P2P-AI-Gateways/docs/TLS.md](../../../P2P-AI-Gateways/docs/TLS.md) and the network-wide trust
+levels in [../../docs/public-network.md](../../../docs/public-network.md).
 
 Last reviewed: 2026-11-08, against main 2cf97ab plus PR #52 (signed Error frames). Earlier versions of this page
 claimed TLS 1.3 at the client edge, plan keys in an HSM and tamper-evident audit logs. None of those were true;
@@ -33,7 +33,7 @@ the rows below say what the code does today.
 | Prompts and attached files | High. Encrypted in transit (TLS at the gateway when configured, mTLS between stages). Treated as untrusted input. Visible in plaintext to the assigned workers. |
 | Activations/KV state (in-flight) | High. mTLS 1.3 between stages; held in worker memory only, never written to disk by the runtime. |
 | Device resources (VRAM, RAM, CPU) | Medium. Context and session caps in the worker, frame size bounds, credit flow control; container memory and PID caps in the Compose files. |
-| User accounts and API keys | High. Gateway authentication, per-key quotas, rate limits and concurrency caps ([../../P2P-AI-Gateways/SPEC.md](../../P2P-AI-Gateways/SPEC.md)). |
+| User accounts and API keys | High. Gateway authentication, per-key quotas, rate limits and concurrency caps ([../../P2P-AI-Gateways/SPEC.md](../../../P2P-AI-Gateways/SPEC.md)). |
 | Plan-signing key | Critical. A dedicated Ed25519 key in `GATEWAY_PLAN_KEY_FILE`, created 0600 by the gateway and refused if it equals the node key. A file on the gateway host, **not** offline or in an HSM. |
 | Audit events | Medium. Structured JSON logs (`GATEWAY_LOG_FORMAT=json`; `plan signed`, node approvals, auth failures) with allow-listed ids and no bodies or keys. **Not tamper-evident**: anyone with write access to the log store can change them. |
 
@@ -71,8 +71,8 @@ the rows below say what the code does today.
 | **public** | Independently operated peers; user explicitly opts in | Warning that assigned peers can inspect inputs/state |
 
 The gateway-side design (how levels are assigned and enforced on every stage) is in
-[../../docs/public-network.md](../../docs/public-network.md). As of 2026-11-08 the TypeScript and Rust gateways
-enforce it ([../../docs/features/gateway-trust-levels.md](../../docs/features/gateway-trust-levels.md)); the Go and
+[../../docs/public-network.md](../../../docs/public-network.md). As of 2026-11-08 the TypeScript and Rust gateways
+enforce it ([../../docs/features/gateway-trust-levels.md](../../../docs/features/gateway-trust-levels.md)); the Go and
 Python gateways still route to every approved node, so do not open them to strangers.
 
 ## What Is NOT Provided

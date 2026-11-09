@@ -31,8 +31,9 @@ node that runs the job, so the node needs an exact copy of a given workspace ver
   happened, or whose project moved to another node, deletes the copy when it next attaches (the keep-list).
 
 It is **off by default** (`GATEWAY_WORKSPACE_SYNC`), because it sends project files to a contributor's machine.
-Nothing on the node writes into the copy yet: slice E runs agents on it and slice F gives them tools that write into
-it; they bring their changes back with the delta described here.
+The workspace tools (slice F) and agent runs with approved write calls (slice E2,
+[agent-runs.md](agent-runs.md#approvals)) write into the copy; an editor brings the changes back with the delta
+described here.
 
 ## 2. How it works
 
@@ -380,7 +381,7 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
   copies it started; a node that moves to another replica deletes copies the first one made.
 - **Collect when nothing writes to the copy.** A change made after the node walked the folder is either refused (the
   upload's digest no longer matches, `aborted`) or lost when the new version is copied back after the commit. Agent
-  runs with write tools (slice E2) will collect at the end of a run. A `workspace_write` to the folder while a copy runs is also lost
+  runs with write tools (slice E2) change the copy the same way: run the delta after the run has finished. A `workspace_write` to the folder while a copy runs is also lost
   when the new tree is swapped in.
 - **Conflicts are resolved by hand.** The merge works per path; two changes to the same file are a conflict, never
   merged line by line.

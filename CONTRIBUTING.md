@@ -40,7 +40,7 @@ Read these in order:
 2. `PROJECT_MEMORY.md` (each project) — durable facts and status
 3. `docs/DECISIONS.md` — architecture decisions (ADRs), one copy for the whole repository
 4. `docs/MASTER-TODO.md` — everything still to do, with who is working on what;
-   `distributed-ai-model-network/docs/ROADMAP.md` — milestones of the sharded runtime
+   `P2P-AI-Distributed/CPP/docs/ROADMAP.md` — milestones of the sharded runtime
 5. `TODO.md` (each project) — implementation progress
 6. `STATUS.md` — current status and handoff log
 
@@ -50,7 +50,7 @@ See `BUILD.md` for build instructions.
 
 **Project A (C++20 Runtime):**
 ```bash
-cd distributed-ai-model-network
+cd P2P-AI-Distributed/CPP
 make test smoke
 ```
 

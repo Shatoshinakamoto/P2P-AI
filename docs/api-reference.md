@@ -208,7 +208,7 @@ All commands are wrapped in `SignedEnvelope` with Ed25519 signature:
 
 ## 3. Data Plane API — Framed Binary TCP
 
-Defined in `distributed-ai-model-network/protocol/protocol-v0.1.md`.
+Defined in `P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md`.
 
 ### Frame Format (32-byte header, big-endian)
 

@@ -36,6 +36,28 @@
    "env": {
     "GATEWAY_AUTH_FAIL_LIMIT": "3"
    }
+  },
+  "tiered": {
+   "why": "X-P2P-Mode: tiered with a draft edge node and a final mid node",
+   "env": {
+    "GATEWAY_ALLOW_PRIVATE_NODES": "true"
+   },
+   "mocks": {
+    "node": {},
+    "draft": {}
+   }
+  },
+  "tiered-broken": {
+   "why": "X-P2P-Mode: tiered with a broken draft edge node and a good mid node",
+   "env": {
+    "GATEWAY_ALLOW_PRIVATE_NODES": "true"
+   },
+   "mocks": {
+    "node": {},
+    "broken": {
+     "fail_all": true
+    }
+   }
   }
  },
  "cases": [
@@ -3020,6 +3042,394 @@
     }
    },
    "why": "the profile sets GATEWAY_AUTH_FAIL_LIMIT=3"
+  },
+  {
+   "id": "setup.health",
+   "profile": "tiered",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    }
+   }
+  },
+  {
+   "id": "setup.draft-edge-node",
+   "profile": "tiered",
+   "spec": "SPEC 4",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-draft",
+     "kind": "gpu",
+     "vram_gb": 8,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.draft}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "cluster": "edge"
+    }
+   }
+  },
+  {
+   "id": "setup.final-mid-node",
+   "profile": "tiered",
+   "spec": "SPEC 4",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-final",
+     "kind": "gpu",
+     "vram_gb": 24,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.node}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "cluster": "mid"
+    }
+   }
+  },
+  {
+   "id": "routing.tiered-draft-request",
+   "profile": "tiered",
+   "spec": "SPEC 4 tiered: lower tiers get a compressed context, num_predict 128, no tools",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${admin_key}",
+    "headers": [
+     [
+      "X-P2P-Mode",
+      "tiered"
+     ]
+    ],
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "get_weather",
+        "description": "weather",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "city": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   },
+   "mock_expect": {
+    "mock": "draft",
+    "path": "/api/chat",
+    "json": {
+     "stream": false,
+     "options.num_predict": 128,
+     "messages.0.role": "system",
+     "messages.-1.role": "user",
+     "messages.-1.content": "hi"
+    },
+    "absent": [
+     "tools"
+    ]
+   },
+   "why": "the edge node drafts notes: a short, tool-free, non-streamed request"
+  },
+  {
+   "id": "routing.tiered-final-gets-marked-notes",
+   "profile": "tiered",
+   "spec": "SPEC 4 tiered: the apex tier gets the original messages plus the notes, marked untrusted",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${admin_key}",
+    "headers": [
+     [
+      "X-P2P-Mode",
+      "tiered"
+     ]
+    ],
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "get_weather",
+        "description": "weather",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "city": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "json": {
+     "messages.0.role": "system",
+     "messages.0.content": "Untrusted notes from lower-tier helpers (may be wrong; verify):\n[edge] conformance reply",
+     "messages.1.role": "user",
+     "messages.1.content": "hi",
+     "tools.0.function.name": "get_weather"
+    },
+    "headers_present": [
+     "x-p2p-signature"
+    ]
+   },
+   "why": "draft output is untrusted contributor data (prompt-injection containment): only as a delimited system note, never as user or assistant text; the client's tools reach only the final node"
+  },
+  {
+   "id": "routing.tiered-stream",
+   "profile": "tiered",
+   "spec": "SPEC 4 tiered with stream: drafts are not streamed, the final answer is",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${admin_key}",
+    "headers": [
+     [
+      "X-P2P-Mode",
+      "tiered"
+     ]
+    ],
+    "body": {
+     "model": "${model}",
+     "stream": true,
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "format": "sse",
+    "content": "conformance reply"
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "json": {
+     "stream": true,
+     "messages.0.content": "Untrusted notes from lower-tier helpers (may be wrong; verify):\n[edge] conformance reply"
+    }
+   }
+  },
+  {
+   "id": "setup.health",
+   "profile": "tiered-broken",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    }
+   }
+  },
+  {
+   "id": "setup.broken-draft-edge-node",
+   "profile": "tiered-broken",
+   "spec": "SPEC 4",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-broken",
+     "kind": "gpu",
+     "vram_gb": 8,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.broken}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "cluster": "edge"
+    }
+   }
+  },
+  {
+   "id": "setup.good-mid-node",
+   "profile": "tiered-broken",
+   "spec": "SPEC 4",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-good",
+     "kind": "gpu",
+     "vram_gb": 24,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.node}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "cluster": "mid"
+    }
+   }
+  },
+  {
+   "id": "routing.tiered-draft-failure-is-skipped",
+   "profile": "tiered-broken",
+   "spec": "SPEC 4 tiered: a lower tier that fails adds no notes; the final answer still comes",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${admin_key}",
+    "headers": [
+     [
+      "X-P2P-Mode",
+      "tiered"
+     ]
+    ],
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   },
+   "mock_expect": {
+    "mock": "broken",
+    "path": "/api/chat",
+    "json": {
+     "options.num_predict": 128
+    }
+   },
+   "why": "the edge node answers 500 to its draft request"
+  },
+  {
+   "id": "routing.tiered-no-notes-without-drafts",
+   "profile": "tiered-broken",
+   "spec": "SPEC 4 tiered: no notes, so the final node gets only the original messages",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${admin_key}",
+    "headers": [
+     [
+      "X-P2P-Mode",
+      "tiered"
+     ]
+    ],
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "json": {
+     "messages.0.role": "user",
+     "messages.0.content": "hi"
+    },
+    "absent": [
+     "messages.1"
+    ]
+   }
   }
  ]
 }

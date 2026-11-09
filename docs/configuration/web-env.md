@@ -2,7 +2,7 @@
 
 ## Location, format and precedence
 The web app is configured only through environment variables (12-factor). They are read in
-`web/src/lib/config.ts` (and `src/lib/secretbox.ts` for the data key) once, when the server process starts.
+`P2P-AI-Web/TypeScript/src/lib/config.ts` (and `src/lib/secretbox.ts` for the data key) once, when the server process starts.
 To apply a change, restart the process or recreate the container.
 
 Sources, highest precedence first:

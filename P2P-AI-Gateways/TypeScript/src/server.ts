@@ -1,7 +1,9 @@
 // HTTP server: OpenAI + Ollama compatible agentic API, node enrollment, tiered routing, admin.
 // Trust boundaries: clients (API key), nodes (enrolled contributors), operator (admin key).
 // Controls: per-IP/per-key limits, quotas, body caps, SSRF checks, signed node requests, tool-call filtering,
-// no tool execution anywhere (CWE-78/94), trust-level routing (docs/public-network.md section 2). See ../../SPEC.md.
+// no tool execution anywhere (CWE-78/94), trust-level routing (docs/public-network.md section 2), and the optional
+// model catalog (model_catalog.ts: unlisted models 404, catalog models only from nodes proving the pinned digest,
+// CWE-494/CWE-345). See ../../SPEC.md.
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
@@ -14,11 +16,14 @@ import {
   filterToolCalls, gzipBody, mayUse, modelVramGb, parseTrust, safeEqual, signRequest, stricterTrust, validateMessages,
   validateTools,
 } from "./core.js";
-import { Metrics, classifyRoute } from "./metrics.js";
+import { LAT_DISPATCH, LAT_FIRST_TOKEN, LAT_NODE_FIRST_CHUNK, LAT_NODE_LOAD, LAT_NODE_PROMPT_EVAL, LAT_TOKEN_RATE, Metrics, classifyRoute } from "./metrics.js";
 import { completionBody, finishReason, isRejectedLocal, modelNotFound, routeApi } from "./api_routes.js";
 import { OPTION_KEYS, capOutput, checkOptions } from "./options.js";
+import { loadModelCatalog, modelKey, normDigest } from "./model_catalog.js";
 
 export const VERSION = "1.0.0";
+/** Highest generation speed recorded in the latency metrics (tokens/s); a node reporting more is ignored (CWE-20). */
+const MAX_TOKEN_RATE = 100000;
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets");
 const NAME_RE = /^[\w .@-]{1,64}$/;
 
@@ -134,7 +139,8 @@ const toOpenAICalls = (calls: Json[]): Json[] => calls.map((c, i) => ({
 const nowIso = (): string => new Date().toISOString();
 const msgText = (msgs: Json[]): string => msgs.map((m) => m.content ?? "").join(" ");
 
-export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; }
+/** t0: arrival time (performance.now()), for the latency metrics (time to first token, dispatch wait). */
+export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; t0?: number; }
 
 export class Gateway {
   keys: KeyStore; registry: Registry; ipLimit: RateLimiter; keyLimit: RateLimiter; fails: AuthFailTracker;
@@ -146,8 +152,15 @@ export class Gateway {
   /** Set while POST /api/pull runs: one pull at a time (CWE-770). */
   pulling = false;
   constructor(public cfg: Config) {
+    // The operator's model allow-list: loaded by configFromEnv, or here for a Config built in code (tests). A bad file
+    // throws CatalogError, so the gateway does not start without it (fail closed, CWE-636).
+    const catalog = cfg.modelCatalog ?? loadModelCatalog(cfg.modelCatalogFile);
+    // A catalog entry's vram_gb sizes the model unless GATEWAY_MODEL_VRAM_GB already does (as in Go). A copy, so the
+    // caller's Config is not changed.
+    if (catalog) this.cfg = cfg = { ...cfg, modelCatalog: catalog, modelVramGb: { ...catalog.sizes(), ...cfg.modelVramGb } };
     this.keys = new KeyStore(cfg.adminKey, cfg.defaultMonthlyTokens, cfg.stateFile, cfg.defaultMinTrust);
     this.registry = new Registry(cfg.clusters, cfg.heartbeatTimeoutSec);
+    this.registry.modelCatalog = catalog;
     this.ipLimit = new RateLimiter(cfg.ipRateRps, cfg.ipRateBurst);
     this.keyLimit = new RateLimiter(cfg.keyRateRps, cfg.keyRateBurst);
     this.fails = new AuthFailTracker(cfg.authFailLimit);
@@ -216,7 +229,17 @@ export class Gateway {
         if (!r.ok) { await r.arrayBuffer(); continue; } // an error answer is not a heartbeat
         const d: any = await r.json();
         // SECURITY: content that failed a pull's digest check is never routed (CWE-494)
-        const models = (d.models ?? []).filter((m: any) => m?.name && !isRejectedLocal(this, String(m.name), String(m.digest ?? ""))).map((m: any) => String(m.name));
+        const listed = (Array.isArray(d?.models) ? d.models : []).filter((m: any) => typeof m?.name === "string" && m.name &&
+          !isRejectedLocal(this, m.name, String(m.digest ?? "")));
+        const models = listed.map((m: any) => String(m.name));
+        // The digests the model catalog compares with its pins (Registry.catalogReason). Only values shaped like a
+        // sha256 digest are kept; anything else counts as "no digest" (CWE-20).
+        const digests = new Map<string, string>();
+        for (const m of listed) {
+          const dg = normDigest(String(m.digest ?? ""));
+          if (/^[0-9a-f]{64}$/.test(dg)) digests.set(modelKey(String(m.name)), dg);
+        }
+        n.digests = digests;
         // A reachable local Ollama counts as a heartbeat, which also clears its failure count, as in the Go gateway.
         // Without it three transient errors took the local node out of routing for good.
         this.registry.heartbeat(n, models);
@@ -243,8 +266,8 @@ export class Gateway {
 
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const ip = req.socket.remoteAddress ?? "?";
-    const c: Ctx = { ip, req, res, url: new URL(req.url ?? "/", "http://x") };
     const t0 = performance.now();
+    const c: Ctx = { ip, req, res, url: new URL(req.url ?? "/", "http://x"), t0 };
     try {
       const lock = this.fails.lockedFor(ip);
       if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
@@ -342,6 +365,12 @@ export class Gateway {
     }
     if (m === "GET" && p === "/v1/status") { this.auth(c, true); return ok(this.status()); }
     if (m === "POST" && p === "/v1/admin/rebalance") { this.auth(c, true); return ok({ moved: r.rebalance() }); }
+    if (m === "GET" && p === "/v1/admin/models/catalog") {
+      // The operator's model allow-list (admin only, NIST AC-6), the same shape as the Go gateway's route.
+      // auto_provision is always false and provisioning always empty: this gateway has no attached nodes.
+      this.auth(c, true); const cat = r.modelCatalog;
+      return ok({ enabled: !!cat, auto_provision: false, allowed_sources: cat ? cat.sources : [], models: cat ? cat.public() : [], provisioning: [] });
+    }
     if (m === "POST" && p === "/v1/admin/keys") {
       this.auth(c, true); const b = await this.body(c);
       if ((b.monthly_token_cap != null && (!Number.isInteger(b.monthly_token_cap) || b.monthly_token_cap < 0)) || (b.rps != null && typeof b.rps !== "number")) throw new ApiError(400, "invalid cap or rps", "invalid_request");
@@ -459,6 +488,29 @@ export class Gateway {
     return fetch(n.endpoint + "/api/chat", { method: "POST", body: new Uint8Array(data), headers: h, signal: sig });
   }
 
+  /**
+   * Record the timings a node reported in its final answer (model load, prompt evaluation, generation speed).
+   * Security: the numbers come from the node, so they are untrusted (CWE-20). A field that is missing, not a number,
+   * negative or longer than GATEWAY_NODE_TIMEOUT_SEC is skipped, and so is a speed above 100,000 tokens/s. The label
+   * is the node's cluster, one of the gateway's own cluster names.
+   */
+  private observeNodeStats(n: Node, answer: Json): void {
+    if (!answer || typeof answer !== "object") return;
+    const limit = this.cfg.nodeTimeoutSec || 3600;
+    const seconds = (field: string): number | null => {
+      const v = answer[field];
+      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
+      const sec = v / 1e9; // Ollama durations are nanoseconds
+      return sec <= limit ? sec : null;
+    };
+    const load = seconds("load_duration"); if (load !== null) this.metrics.observeLatency(LAT_NODE_LOAD, n.cluster, load);
+    const pe = seconds("prompt_eval_duration"); if (pe !== null) this.metrics.observeLatency(LAT_NODE_PROMPT_EVAL, n.cluster, pe);
+    const gen = seconds("eval_duration"); const k = answer.eval_count;
+    if (gen && typeof k === "number" && Number.isFinite(k) && k > 0 && k / gen <= MAX_TOKEN_RATE) {
+      this.metrics.observeLatency(LAT_TOKEN_RATE, n.cluster, k / gen);
+    }
+  }
+
   private noteStage(job: Job, stage: string, remaining: number): void { job.stage = stage; job.etaS = this.avgStageS * remaining; }
   private failErr(nodes: Node[], last: string): ApiError {
     return nodes.length ? new ApiError(502, last, "upstream_error") : new ApiError(503, "no capacity for this model", "no_capacity", 2);
@@ -473,7 +525,9 @@ export class Gateway {
         if (r.status >= 500) { n.failures++; last = `node error ${r.status}`; await r.arrayBuffer(); continue; }
         if (r.status >= 400) { await r.arrayBuffer(); throw new ApiError(502, `upstream rejected request (${r.status})`, "upstream_error"); }
         job.tier = n.cluster;
-        return (await r.json()) as Json;
+        const out = (await r.json()) as Json;
+        this.observeNodeStats(n, out);
+        return out;
       } catch (e) {
         if (e instanceof ApiError) throw e;
         n.failures++; last = "node unreachable";
@@ -482,11 +536,19 @@ export class Gateway {
     throw this.failErr(nodes, last);
   }
 
+  /** Latency bookkeeping for one parsed node chunk: the first chunk's time, and the node's stats on the final one. */
+  private nodeChunk(n: Node, obj: Json, started: boolean, sent: number): Json {
+    if (!started) this.metrics.observeLatency(LAT_NODE_FIRST_CHUNK, n.cluster, (performance.now() - sent) / 1000);
+    if (obj && typeof obj === "object" && obj.done) this.observeNodeStats(n, obj);
+    return obj;
+  }
+
   // Failover only until the first chunk; afterwards errors propagate.
   async *callStream(nodes: Node[], body: Json, job: Job, signal?: AbortSignal): AsyncGenerator<Json> {
     let last = "no capacity";
     for (const n of nodes) {
       n.inflight++; let started = false;
+      const sent = performance.now(); // latency: this attempt's time to its first chunk
       try {
         const r = await this.postNode(n, body, job, signal);
         if (r.status >= 500) { n.failures++; last = `node error ${r.status}`; await r.arrayBuffer(); continue; }
@@ -498,10 +560,10 @@ export class Gateway {
           let i: number;
           while ((i = buf.indexOf("\n")) >= 0) {
             const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-            if (line) { started = true; yield JSON.parse(line); }
+            if (line) { yield this.nodeChunk(n, JSON.parse(line), started, sent); started = true; }
           }
         }
-        if (buf.trim()) { started = true; yield JSON.parse(buf); }
+        if (buf.trim()) { yield this.nodeChunk(n, JSON.parse(buf), started, sent); started = true; }
         return;
       } catch (e) {
         if (e instanceof ApiError) throw e;
@@ -543,6 +605,9 @@ export class Gateway {
     // SECURITY: the key's model allow-list is checked before any capacity or routing work; a refused model answers
     // like an unknown one (OWASP API5, CWE-639, CWE-204)
     if (!mayUse(key, canon.model)) throw modelNotFound();
+    // SECURITY: under the model catalog an unlisted model is not served at all, with the same answer as an unknown one
+    // (CWE-494, CWE-204). Listed models still reach only digest-proving nodes (Registry.catalogReason).
+    if (this.registry.modelCatalog && !this.registry.modelCatalog.lookup(canon.model)) throw modelNotFound();
     // SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS) (CWE-770, OWASP API4)
     capOutput(canon.options, this.cfg.maxOutputTokens);
     if (this.globalInflight >= this.cfg.maxConcurrentGlobal) throw new ApiError(503, "gateway busy", "overloaded", 1);
@@ -574,6 +639,8 @@ export class Gateway {
       const msgs = this.finalMessages(canon, notes);
       this.noteStage(job, "final", 1);
       const body = nodeBody(canon, msgs);
+      const t0 = c.t0 ?? performance.now();
+      this.metrics.observeLatency(LAT_DISPATCH, "", (performance.now() - t0) / 1000);
       if (!canon.stream) {
         const r = await this.callNonStream(finals, body, job, ac.signal);
         const msg = r.message ?? { content: r.response ?? "" }; const txt: string = msg.content ?? "";
@@ -587,7 +654,7 @@ export class Gateway {
       c.res.writeHead(200, { "Content-Type": isSse(canon) ? "text/event-stream" : "application/x-ndjson", "X-P2P-Job-Id": job.id,
         "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
       try {
-        const [p, k] = await this.streamOut(c, canon, job, gen, first, msgs);
+        const [p, k] = await this.streamOut(c, canon, job, gen, first, msgs, t0);
         pt += p; ct += k; job.state = "done"; job.progress = 1;
       } catch (e) {
         if (!(e instanceof ApiError)) throw e;
@@ -641,9 +708,10 @@ export class Gateway {
     return ": p2p " + JSON.stringify({ job: job.id, stage: job.stage, progress: Math.round(job.progress * 1000) / 1000, eta_s: Math.round(job.etaS * 100) / 100 }) + "\n\n";
   }
 
-  private async streamOut(c: Ctx, canon: Canon, job: Job, gen: AsyncGenerator<Json>, first: IteratorResult<Json>, msgs: Json[]): Promise<[number, number]> {
+  private async streamOut(c: Ctx, canon: Canon, job: Job, gen: AsyncGenerator<Json>, first: IteratorResult<Json>, msgs: Json[], t0: number): Promise<[number, number]> {
     const oid = (canon.api === "completions" ? "cmpl-" : "chatcmpl-") + randomBytes(8).toString("hex"); const created = Math.floor(Date.now() / 1000);
     const acc: string[] = []; const calls: Json[] = []; let final: Json = {}; let n = 0; const budget = canon.options.num_predict || 512;
+    let firstTokenSeen = false;
     const w = (s: string) => c.res.write(s);
     const oai = (delta: Json, fr: string | null = null) => "data: " + JSON.stringify({ id: oid, object: "chat.completion.chunk", created, model: canon.model, choices: [{ index: 0, delta, finish_reason: fr }] }) + "\n\n";
     // one legacy text_completion event; fr stays null until the last one
@@ -654,6 +722,11 @@ export class Gateway {
     while (!it.done) {
       const chunk = it.value; const msg = chunk.message ?? { content: chunk.response ?? "" };
       const piece: string = msg.content ?? ""; const tc = filterToolCalls(msg.tool_calls, canon.tools);
+      if ((piece || tc.length) && !firstTokenSeen) {
+        // The first text or tool call is about to be written: time to first token, by the answering cluster.
+        firstTokenSeen = true;
+        this.metrics.observeLatency(LAT_FIRST_TOKEN, job.tier ?? "", (performance.now() - t0) / 1000);
+      }
       if (piece) acc.push(piece);
       calls.push(...tc); n++; job.progress = Math.min(0.95, n / budget);
       if (chunk.done) final = chunk;

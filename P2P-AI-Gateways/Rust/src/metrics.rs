@@ -12,8 +12,15 @@
 //!     gateway's own error codes, so a client cannot create new time series or read other tenants' data from labels.
 //!
 //! Security controls:
-//!   - CWE-400 / CWE-770: fixed label sets, plus a cap of 64 distinct error codes (more are counted as "other").
+//!   - CWE-400 / CWE-770: fixed label sets, plus a cap of 64 distinct error codes (more are counted as "other") and
+//!     of 128 latency series.
 //!   - CWE-200 / CWE-359: no key ids, client IPs, model names, prompts or node endpoints in the output.
+//!   - CWE-20: latency numbers a node reports (load, prompt evaluation, tokens/s) are untrusted; out-of-range values
+//!     are dropped (`node_seconds` and `observe_node_stats` in server.rs, `observe_latency` below).
+//!
+//! Latency metrics (docs/latency-roadmap.md stage 0): dispatch wait, time to first token, the node's first chunk,
+//! and node-reported load, prompt evaluation and generation speed, labelled only by the gateway's own cluster names.
+//! Same names, buckets and meaning as the Go gateway.
 //!
 //! Dependencies: Rust standard library only.
 
@@ -30,6 +37,33 @@ pub const DURATION_BUCKETS: [f64; 13] = [
 
 /// Cap on distinct error-code label values (CWE-400).
 pub const MAX_ERROR_CODES: usize = 64;
+
+/// Upper bounds (tokens per second) of the generation-speed histogram, identical to the Go gateway.
+pub const TOKEN_RATE_BUCKETS: [f64; 11] = [
+    1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0,
+];
+
+/// Latency metric names (docs/latency-roadmap.md stage 0), the same as the Go gateway.
+pub const LAT_DISPATCH: &str = "p2p_gateway_inference_dispatch_seconds";
+pub const LAT_FIRST_TOKEN: &str = "p2p_gateway_time_to_first_token_seconds";
+pub const LAT_NODE_FIRST_CHUNK: &str = "p2p_gateway_node_first_chunk_seconds";
+pub const LAT_NODE_LOAD: &str = "p2p_gateway_node_load_seconds";
+pub const LAT_NODE_PROMPT_EVAL: &str = "p2p_gateway_node_prompt_eval_seconds";
+pub const LAT_TOKEN_RATE: &str = "p2p_gateway_generation_tokens_per_second";
+
+/// Render order and help text of each latency metric, the same as the Go gateway.
+pub const LATENCY_FAMILIES: [(&str, &str); 6] = [
+    (LAT_DISPATCH, "Time from accepting an inference request to handing its final stage to a node: slot reservation, planning, tiered draft stages, attachments. The gateway refuses rather than queues."),
+    (LAT_FIRST_TOKEN, "Streamed requests: time from accepting the request to writing the first token to the client, by the cluster of the node that answered."),
+    (LAT_NODE_FIRST_CHUNK, "Streamed node attempts: time from sending the request to the first chunk read back, by cluster (network, node queue, model load, prompt evaluation)."),
+    (LAT_NODE_LOAD, "Model load time reported by the node (Ollama load_duration), by cluster. Node-reported, clamped."),
+    (LAT_NODE_PROMPT_EVAL, "Prompt evaluation time reported by the node (Ollama prompt_eval_duration), by cluster. Node-reported, clamped."),
+    (LAT_TOKEN_RATE, "Generation speed reported by the node (eval_count / eval_duration), by cluster. Node-reported, clamped."),
+];
+
+/// Cap on distinct {metric, cluster} latency series (CWE-400). Cluster names come from GATEWAY_CLUSTERS plus
+/// "distributed", so the cap is only a backstop.
+pub const MAX_LATENCY_SERIES: usize = 128;
 
 /// Map a request path to a fixed route class used as a label value.
 ///
@@ -90,12 +124,29 @@ struct Histogram {
     count: u64,
 }
 
+/// One latency histogram; its bounds are DURATION_BUCKETS, or TOKEN_RATE_BUCKETS for the speed metric.
+struct LatHist {
+    bounds: &'static [f64],
+    buckets: Vec<u64>, // per bucket, not cumulative; cumulated when rendered
+    sum: f64,
+    count: u64,
+}
+
 #[derive(Default)]
 struct Inner {
     requests: BTreeMap<(&'static str, &'static str), u64>, // sorted, so the output order is stable
     durations: BTreeMap<&'static str, Histogram>,
     errors: BTreeMap<String, u64>,
     auth_failures: u64,
+    latency: BTreeMap<(&'static str, String), LatHist>, // (latency metric, cluster or "")
+}
+
+/// Escape a label value (backslash, quote, newline) for the text format (CWE-74). Cluster names and the version
+/// come from the gateway's own configuration, so this is defence in depth.
+fn escape_label(v: &str) -> String {
+    v.replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
 }
 
 /// Gauges read from the gateway at scrape time.
@@ -138,6 +189,45 @@ impl Metrics {
             code
         };
         *m.errors.entry(code.to_string()).or_insert(0) += 1;
+    }
+
+    /// Record one latency sample for `name` (one of the `LAT_*` constants); `cluster` is "" for unlabelled metrics.
+    ///
+    /// A negative, NaN or infinite value is dropped; node-reported values are range-checked by the caller too.
+    /// SECURITY: cluster label values are the gateway's own cluster names, never request data, and the series
+    /// count is capped (CWE-400, CWE-770).
+    pub fn observe_latency(&self, name: &'static str, cluster: &str, v: f64) {
+        if !v.is_finite() || v < 0.0 {
+            return;
+        }
+        let mut m = lock(&self.inner);
+        let k = (name, cluster.to_string());
+        if !m.latency.contains_key(&k) && m.latency.len() >= MAX_LATENCY_SERIES {
+            return; // SECURITY: bounded series set (CWE-400)
+        }
+        let h = m.latency.entry(k).or_insert_with(|| {
+            let bounds: &'static [f64] = if name == LAT_TOKEN_RATE {
+                &TOKEN_RATE_BUCKETS
+            } else {
+                &DURATION_BUCKETS
+            };
+            LatHist {
+                bounds,
+                buckets: vec![0; bounds.len()],
+                sum: 0.0,
+                count: 0,
+            }
+        });
+        if let Some(i) = h.bounds.iter().position(|ub| v <= *ub) {
+            h.buckets[i] += 1;
+        }
+        h.sum += v;
+        h.count += 1;
+    }
+
+    /// Number of distinct latency series recorded (for tests of the cardinality cap).
+    pub fn latency_series_count(&self) -> usize {
+        lock(&self.inner).latency.len()
     }
 
     /// Record a request with a missing or wrong API key, admin key, node token or metrics token.
@@ -209,6 +299,30 @@ impl Metrics {
                 "Requests with a missing or wrong API key, admin key or metrics token.",
             );
             let _ = writeln!(b, "p2p_gateway_auth_failures_total {}", m.auth_failures);
+            for (name, help) in LATENCY_FAMILIES {
+                family(&mut b, name, "histogram", help);
+                // BTreeMap order: the clusters of one metric come out sorted, as in the Go gateway.
+                for ((_, cluster), h) in m.latency.iter().filter(|((n, _), _)| *n == name) {
+                    let (lbl, sel) = if cluster.is_empty() {
+                        (String::new(), String::new())
+                    } else {
+                        let c = escape_label(cluster);
+                        (format!("cluster=\"{c}\","), format!("{{cluster=\"{c}\"}}"))
+                    };
+                    let mut cum = 0u64;
+                    for (i, ub) in h.bounds.iter().enumerate() {
+                        cum += h.buckets[i];
+                        let _ = writeln!(
+                            b,
+                            "{name}_bucket{{{lbl}le=\"{}\"}} {cum}",
+                            format_float(*ub)
+                        );
+                    }
+                    let _ = writeln!(b, "{name}_bucket{{{lbl}le=\"+Inf\"}} {}", h.count);
+                    let _ = writeln!(b, "{name}_sum{sel} {}", format_float(h.sum));
+                    let _ = writeln!(b, "{name}_count{sel} {}", h.count);
+                }
+            }
         }
         family(
             &mut b,
@@ -250,11 +364,7 @@ impl Metrics {
             "gauge",
             "Gateway version.",
         );
-        let v = g
-            .version
-            .replace('\\', "\\\\")
-            .replace('"', "\\\"")
-            .replace('\n', "\\n");
+        let v = escape_label(g.version);
         let _ = writeln!(b, "p2p_gateway_build_info{{version=\"{v}\"}} 1");
         family(
             &mut b,
@@ -344,5 +454,57 @@ mod tests {
         assert!(out.contains(
             "p2p_gateway_http_request_duration_seconds_bucket{route=\"inference\",le=\"+Inf\"} 4\n"
         ));
+    }
+
+    fn gauges() -> Gauges<'static> {
+        Gauges {
+            inflight: 0,
+            nodes_online: 0,
+            nodes_total: 0,
+            shared_state: false,
+            version: "1",
+            start_time_unix: 0,
+        }
+    }
+
+    #[test]
+    fn latency_bounds_buckets_and_series_cap() {
+        let m = Metrics::default();
+        // SECURITY: negative, NaN and infinite samples are dropped (CWE-20).
+        for v in [-0.1, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            m.observe_latency(LAT_DISPATCH, "", v);
+        }
+        assert_eq!(m.latency_series_count(), 0);
+        m.observe_latency(LAT_DISPATCH, "", 0.2);
+        m.observe_latency(LAT_TOKEN_RATE, "large", 15.0);
+        m.observe_latency(LAT_TOKEN_RATE, "large", 5000.0); // above the last bucket: only +Inf
+        m.observe_latency(LAT_FIRST_TOKEN, "a\"b", 1.0);
+        let out = m.render(&gauges());
+        for want in [
+            "p2p_gateway_inference_dispatch_seconds_bucket{le=\"0.25\"} 1\n",
+            "p2p_gateway_inference_dispatch_seconds_bucket{le=\"0.1\"} 0\n",
+            "p2p_gateway_inference_dispatch_seconds_count 1\n",
+            "p2p_gateway_generation_tokens_per_second_bucket{cluster=\"large\",le=\"10\"} 0\n",
+            "p2p_gateway_generation_tokens_per_second_bucket{cluster=\"large\",le=\"20\"} 1\n",
+            "p2p_gateway_generation_tokens_per_second_bucket{cluster=\"large\",le=\"2000\"} 1\n",
+            "p2p_gateway_generation_tokens_per_second_bucket{cluster=\"large\",le=\"+Inf\"} 2\n",
+            "p2p_gateway_generation_tokens_per_second_sum{cluster=\"large\"} 5015\n",
+            // SECURITY: a quote in a label value is escaped (CWE-74).
+            "p2p_gateway_time_to_first_token_seconds_count{cluster=\"a\\\"b\"} 1\n",
+        ] {
+            assert!(out.contains(want), "missing {want:?} in:\n{out}");
+        }
+        assert!(!out.contains(
+            "p2p_gateway_generation_tokens_per_second_bucket{cluster=\"large\",le=\"300\"}"
+        ));
+        // SECURITY: at most MAX_LATENCY_SERIES series; new ones are dropped, existing ones still count (CWE-400).
+        for i in 0..MAX_LATENCY_SERIES + 20 {
+            m.observe_latency(LAT_NODE_LOAD, &format!("c{i}"), 1.0);
+        }
+        assert_eq!(m.latency_series_count(), MAX_LATENCY_SERIES);
+        m.observe_latency(LAT_DISPATCH, "", 0.2);
+        assert!(m
+            .render(&gauges())
+            .contains("p2p_gateway_inference_dispatch_seconds_count 2\n"));
     }
 }
