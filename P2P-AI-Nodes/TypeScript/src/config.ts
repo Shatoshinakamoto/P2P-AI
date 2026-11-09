@@ -2,6 +2,7 @@
 import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 import path from "node:path";
 import { checkUrl, PolicyError } from "./netpolicy.js";
+import { validateDiscoveryConfig } from "./discovery.js";
 import { MAX_MODEL_DISK_GB } from "./pull_quota.js";
 
 export const VERSION = "0.1.0";
@@ -16,7 +17,8 @@ export interface Config {
   allowed_models: string[]; allow_pull: boolean;
   /** Disk the installed models may use when allow_pull downloads one, in GB (NODE-SPEC 4.1). 0 = no quota: every pull is refused. */
   max_model_disk_gb: number;
-  auto_load: boolean; serve_public_network: boolean; max_context_tokens: number; max_gpu_util_pct: number;
+  auto_load: boolean; serve_public_network: boolean;
+  discovery: string; discovery_directories: string[]; discovery_denylist: string[]; discovery_allow_regions: string[]; discovery_require_terms: boolean; discovery_probes: number; max_context_tokens: number; max_gpu_util_pct: number;
   max_cpu_util_pct: number; max_temp_c: number; max_ram_util_pct: number; heartbeat_interval_s: number; rate_limit_per_min: number;
   max_concurrent_jobs: number; compress_min_bytes: number; compress_results: boolean;
   max_decompressed_bytes: number; max_prompt_bytes: number; max_output_tokens: number;
@@ -31,6 +33,7 @@ export function defaults(): Config {
   return {
     node_name: "", gateway_url: "", gateway_id: "", gateway_public_key_hex: "", identity_key_file: "node.key", enroll_token_file: "", platform_file: "",
     ollama_url: "http://127.0.0.1:11434", ollama_allow_remote: false, mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false, max_model_disk_gb: 0, auto_load: false, serve_public_network: false,
+    discovery: "off", discovery_directories: [], discovery_denylist: [], discovery_allow_regions: [], discovery_require_terms: false, discovery_probes: 5,
     max_context_tokens: 8192, max_gpu_util_pct: 95, max_cpu_util_pct: 95, max_temp_c: 85, max_ram_util_pct: 95, heartbeat_interval_s: 5,
     rate_limit_per_min: 60, max_concurrent_jobs: 2, compress_min_bytes: 1024, compress_results: true,
     max_decompressed_bytes: 16 * 1024 * 1024, max_prompt_bytes: 1024 * 1024, max_output_tokens: 4096,
@@ -78,6 +81,8 @@ export function parse(text: string): Config {
   if (typeof cfg.auto_load !== "boolean") throw new ConfigError("auto_load must be true or false");
   // SECURITY: strict type check so a string such as "true" cannot turn public-network serving on (CWE-20).
   if (typeof cfg.serve_public_network !== "boolean") throw new ConfigError("serve_public_network must be true or false");
+  const dErr = validateDiscoveryConfig(cfg); // SECURITY: strict discovery keys, "auto" refused until it exists (CWE-1188)
+  if (dErr) throw new ConfigError(dErr);
   if (typeof cfg.enroll_token_file !== "string") throw new ConfigError("enroll_token_file must be a string");
   if (typeof cfg.platform_file !== "string") throw new ConfigError("platform_file must be a string");
   return cfg as Config;

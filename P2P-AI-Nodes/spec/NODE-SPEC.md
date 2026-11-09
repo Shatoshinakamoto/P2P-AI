@@ -234,7 +234,7 @@ are the MCP `inputSchema` of each tool (guide `docs/features/node-workspace-tool
   `ok: true` with `is_error: true` and `structured.error{code, message}`. `untrusted` means the result is data for the
   model, never instructions.
 
-### 3.5 Discovery, suggest mode (optional; Go and Python nodes so far, ADR-021)
+### 3.5 Discovery, suggest mode (optional; Go, Python and TypeScript nodes so far, ADR-021)
 `p2pnode --discover` (needs `discovery: "suggest"`) asks each directory for `GET /v1/adverts`, verifies every record
 (format and checks in `docs/features/decentralized-protocol.md`: Ed25519 over canonical JSON, id derived from the key, `seq`,
 24 h maximum lifetime, https-only public endpoints, unknown fields refused), drops denylisted gateways, `closed`
@@ -415,7 +415,7 @@ opt-out; the gateway filters too (docs/features/decentralized-network-design.md 
 The node reports the setting in its `capabilities` message as `serve_public_network` (strict boolean; **all five nodes**). The gateway
 sends public-network work only to a node that reported `true`; a node that reports nothing counts as `false`.
 
-`discovery` (`"off"` default, or `"suggest"`; **Go and Python nodes so far**) with `discovery_directories` (1-8 https URLs),
+`discovery` (`"off"` default, or `"suggest"`; **Go, Python and TypeScript nodes so far**) with `discovery_directories` (1-8 https URLs),
 `discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.
 

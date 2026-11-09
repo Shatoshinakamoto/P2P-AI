@@ -1,3 +1,12 @@
+## 2026-11-09 — TypeScript node discovery client
+- **Type:** hardening (new opt-in client, off by default)
+- **CVE / CWE / advisory:** none (CWE-347, CWE-694, CWE-918, CWE-295, CWE-770)
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/discovery.ts`, `src/protocol/*`, config, CLI.
+- **What changed:** same controls as the Go and Python nodes; the address is checked in the DNS lookup used for the socket (IPv4 public only), no redirects, size and time caps; never connects for work.
+- **Why it is secure now:** protocol code is a verbatim copy checked against the shared vector (NIST SC-7, SI-10).
+- **Verification:** `npm test` in P2P-AI-Nodes/TypeScript: 209 passed, including 5 discovery tests.
+
 ## 2026-11-09 — Python node discovery client
 - **Type:** hardening (new opt-in client, off by default)
 - **CVE / CWE / advisory:** none (CWE-347, CWE-694, CWE-918, CWE-295, CWE-770)
