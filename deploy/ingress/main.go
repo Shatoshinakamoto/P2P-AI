@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
+	"flag"
 	"log"
 	"net"
 	"net/http"
@@ -58,6 +60,23 @@ func proxyHandler(rawTarget string) (http.Handler, error) {
 }
 
 func main() {
+	// `ingress gencert --dir D --names localhost,127.0.0.1 [--days N]` makes a local CA and a server
+	// certificate for the everything bundle (gencert.go), then exits.
+	if len(os.Args) > 1 && os.Args[1] == "gencert" {
+		fs := flag.NewFlagSet("gencert", flag.ExitOnError)
+		dir := fs.String("dir", "", "output folder (ca/ and server/ are created in it)")
+		names := fs.String("names", "localhost,127.0.0.1", "comma list of DNS names and IP addresses")
+		days := fs.Int("days", 365, "server certificate lifetime in days (1-397)")
+		_ = fs.Parse(os.Args[2:])
+		if *dir == "" {
+			log.Fatal("gencert: --dir is required")
+		}
+		if err := generateLocalCA(*dir, *names, *days, time.Now()); err != nil {
+			log.Fatalf("gencert: %v", err)
+		}
+		log.Printf("gencert: wrote %s/ca/ca.pem (trust this) and %s/server/", *dir, *dir)
+		return
+	}
 	gatewayTarget := strings.TrimSpace(os.Getenv("INGRESS_GATEWAY_UPSTREAM"))
 	if gatewayTarget == "" {
 		gatewayTarget = "http://gateway:8080"
@@ -79,12 +98,32 @@ func main() {
 		{Addr: ":8080", Handler: gateway, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second},
 		{Addr: ":3000", Handler: web, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second},
 	}
+	// Optional TLS: when INGRESS_TLS_CERT and INGRESS_TLS_KEY are both set, both listeners serve
+	// HTTPS (TLS 1.2 minimum, NIST SP 800-52r2, SC-8). Setting only one is a configuration error.
+	// SECURITY: the key file is read by this process only; the upstream hops stay on the internal
+	// network (the proxy only accepts fixed http upstreams).
+	certFile, keyFile := os.Getenv("INGRESS_TLS_CERT"), os.Getenv("INGRESS_TLS_KEY")
+	if (certFile == "") != (keyFile == "") {
+		log.Fatal("set both INGRESS_TLS_CERT and INGRESS_TLS_KEY, or neither")
+	}
+	useTLS := certFile != ""
+	if useTLS {
+		for _, server := range servers {
+			server.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+		}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	errCh := make(chan error, len(servers))
 	for _, server := range servers {
 		s := server
-		go func() { errCh <- s.ListenAndServe() }()
+		go func() {
+			if useTLS {
+				errCh <- s.ListenAndServeTLS(certFile, keyFile)
+			} else {
+				errCh <- s.ListenAndServe()
+			}
+		}()
 	}
 	select {
 	case <-ctx.Done():

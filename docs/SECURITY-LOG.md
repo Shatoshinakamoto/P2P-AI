@@ -1,3 +1,12 @@
+## 2026-11-09 — Local HTTPS for the single-host bundle
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-319 mitigation: TLS on the ingress; CWE-522/CWE-732: CA key kept out of containers, owner-only)
+- **Severity:** not scored.
+- **Affected:** `deploy/ingress` (gencert, optional TLS), `deploy/everything/*`, `release.py` product `everything`.
+- **What changed:** the ingress can terminate TLS 1.2+; a local CA and server certificate are generated with Go's crypto (ECDSA P-256, SHA-256), server cert valid 365 days, CA path length 0. The setup script never changes the system trust store.
+- **Why it is secure now:** browser and API traffic on the machine is encrypted and the server is authenticated by a CA the user chose to trust (NIST SC-8, SC-12, SC-13, SP 800-52r2). Accepted risk: gateway-node and ingress-upstream hops stay HTTP on internal Docker networks (as in the root stack); whoever holds `ca.key` can issue certificates for a user who imported `ca.pem` (documented, delete the key when not needed).
+- **Verification:** Go unit tests for gencert (chain verifies, wrong name rejected, key modes, no overwrite, bad input); `scripts/test_release.py` 20 OK. Docker run on the PC pending (see the PR).
+
 ## 2026-11-09 — Reproducible, signed release executables
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-494 and CWE-829 mitigation: pinned build image, go.sum-verified modules; CWE-22/CWE-59: only plain files with safe names are unpacked or packed)

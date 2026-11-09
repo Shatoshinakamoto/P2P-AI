@@ -237,7 +237,14 @@ class Products(unittest.TestCase):
             with tarfile.open(d / "products" / f"p2p-ai-{product}-v1.2.3.tar.gz", "r:gz") as tar:
                 text = tar.extractfile(f"p2p-ai-{product}-v1.2.3/RELEASE-IMAGES.env").read().decode()
             envs[product] = [line.split("=")[0] for line in text.splitlines() if not line.startswith("#")]
-        self.assertEqual(envs, {"peer-node": ["P2P_NODE_IMAGE_GO"], "peer-gateway": ["P2P_GATEWAY_IMAGE"]})
+        self.assertEqual(envs, {"peer-node": ["P2P_NODE_IMAGE_GO"], "peer-gateway": ["P2P_GATEWAY_IMAGE"],
+                                "everything": ["P2P_GATEWAY_IMAGE", "P2P_NODE_IMAGE", "P2P_WEB_IMAGE"]})
+        with tarfile.open(d / "products" / "p2p-ai-everything-v1.2.3.tar.gz", "r:gz") as tar:
+            names = tar.getnames()
+        for need in ("docker-compose.yml", "deploy/everything/setup.sh", "deploy/everything/setup.ps1",
+                     "deploy/everything/compose.tls.yml", "deploy/generate_env.py"):
+            self.assertIn(f"p2p-ai-everything-v1.2.3/{need}", names)
+        self.assertFalse([n for n in names if ".local-tls" in n or n.endswith((".key", ".pem"))])
 
 
 class Binaries(unittest.TestCase):

@@ -1,0 +1,59 @@
+<#
+.SYNOPSIS
+  First-time setup of the single-host "everything" bundle on Windows (PowerShell 5.1 or 7).
+.DESCRIPTION
+  From the repository (or release archive) root: (1) writes deploy\.env with fresh random secrets,
+  (2) creates a LOCAL certificate authority and server certificate in .local-tls\ with the
+  project's own ingress image (no openssl needed), (3) prints the start command and how to trust
+  the CA. Starts nothing and changes no system trust store. Same behavior as setup.sh.
+.PARAMETER Names
+  DNS names and IP addresses the certificate is valid for (default localhost,127.0.0.1).
+.PARAMETER Image
+  Ingress image to run gencert with (default p2p-ai/ingress:dev, built here if missing).
+.NOTES
+  Needs Docker Desktop (Compose v2) and Python 3. Exit codes: 0 done, 1 usage, 2 a file exists, 3 tool missing.
+  Security: secrets come from generate_env.py (OS CSPRNG, never printed); the CA key stays on the
+  host and is never mounted into a container; gencert runs with no network, no capabilities and a
+  read-only root (CIS Docker 5.3, 5.12, 5.21; NIST SC-12, SC-13).
+#>
+[CmdletBinding()]
+param(
+    [string]$Names = "localhost,127.0.0.1",
+    [string]$Image = ""
+)
+$ErrorActionPreference = "Stop"
+function Stop-Setup([int]$Code, [string]$Msg) { [Console]::Error.WriteLine("setup: $Msg"); exit $Code }
+
+# SECURITY: names reach a container command line, so allow only host-name characters (CWE-88).
+if ($Names -notmatch '^[A-Za-z0-9.,:-]+$') { Stop-Setup 1 "-Names may hold only letters, digits, . , : -" }
+foreach ($t in "docker", "python") { if (-not (Get-Command $t -ErrorAction SilentlyContinue)) { Stop-Setup 3 "missing tool: $t" } }
+if (-not ((Test-Path docker-compose.yml) -and (Test-Path deploy\generate_env.py))) { Stop-Setup 1 "run this from the folder that holds docker-compose.yml" }
+
+if (Test-Path deploy\.env) { Write-Host "setup: deploy\.env exists, keeping it" } else { python deploy\generate_env.py; if ($LASTEXITCODE) { Stop-Setup 3 "generate_env.py failed" } }
+
+if (Test-Path .local-tls) { Stop-Setup 2 ".local-tls exists; remove it to create a new certificate" }
+if (-not $Image) {
+    $Image = "p2p-ai/ingress:dev"
+    docker image inspect $Image *> $null
+    if ($LASTEXITCODE) { docker compose --env-file deploy\.env build ingress; if ($LASTEXITCODE) { Stop-Setup 3 "ingress build failed" } }
+}
+New-Item -ItemType Directory .local-tls | Out-Null
+$dir = (Resolve-Path .local-tls).Path
+docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges `
+    --mount "type=bind,source=$dir,target=/certs" `
+    --entrypoint /usr/local/bin/ingress $Image gencert --dir /certs --names $Names --days 365
+if ($LASTEXITCODE) { Stop-Setup 3 "certificate creation failed" }
+
+Write-Host @"
+
+Done. Start everything (HTTPS on this machine):
+  docker compose --env-file deploy\.env -f docker-compose.yml -f deploy\everything\compose.tls.yml --profile p2p-node up -d --build
+  (a release archive: add --no-build and the P2P_*_IMAGE lines from RELEASE-IMAGES.env to deploy\.env)
+Then open https://localhost:3000 (web app) or call https://localhost:8080 (API).
+
+Browsers warn until they trust the local CA. To trust it (current user only):
+  certutil -addstore -user Root "$dir\ca\ca.pem"
+For command-line clients: curl.exe --cacert "$dir\ca\ca.pem" https://localhost:8080/...
+The CA key ($dir\ca\ca.key) is only needed to issue more certificates; delete it if you do not need them.
+The certificate is valid 365 days: remove .local-tls and run this script again to renew.
+"@

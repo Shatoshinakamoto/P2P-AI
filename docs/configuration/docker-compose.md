@@ -74,6 +74,7 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `SMOKE_EXPECT_UNAVAILABLE`, `SMOKE_EXPECT_NODE_OFFLINE` | `0` or `1` | `0` | no | p2p-smoke | Test-only negative mode: require inference to fail with 5xx; the second flag waits for the node to be offline. |
 | `P2P_OLLAMA_MEM_GB` | whole GiB | `8` | no | ollama, ollama-model-init, p2p-ollama, p2p-model-init, p2p-node | Memory limit of the Ollama containers (`mem_limit` and `memswap_limit`, so no swap). It must hold the model plus its context; llama3.2:1b needs about 3 GiB. The node reports it to the gateway as its RAM, because the node's own container has a 512 MiB limit. |
 | `P2P_NODE_RAM_GB` | number | `${P2P_OLLAMA_MEM_GB:-8}` | no | p2p-node | RAM the node reports. Set it when the model's real memory differs from the Ollama limit. |
+| `INGRESS_TLS_CERT`, `INGRESS_TLS_KEY` | file path | empty (plain HTTP) | no | ingress | Serve both ingress ports over HTTPS (TLS 1.2+). Both or neither; set by `deploy/everything/compose.tls.yml` ([features/everything-bundle.md](../features/everything-bundle.md)). The key is a secret: mount it read-only. |
 | `P2P_NODE_IMAGE`, `P2P_GATEWAY_IMAGE`, `P2P_WEB_IMAGE`, `P2P_INGRESS_IMAGE`, `P2P_RUNTIME_TEST_IMAGE` | image reference | `p2p-ai/<name>:<tag>` | no | the matching service | Image tags to build or pull. Pin a digest when pulling a published image. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `[A-Za-z0-9_]` names | `p2p`, `p2p` | no | postgres | Database role and database created on first start (profile `postgres` only). |
 
