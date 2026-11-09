@@ -190,7 +190,7 @@ func (g *Gateway) registerArtifact(info ArtifactInfo, r io.Reader) (*Attachment,
 	if err != nil {
 		return nil, err
 	}
-	mediaType, err := g.uploads.policy.Check(name, head)
+	mediaType, err := g.uploads.policy.CheckPath(name, head, tmpName)
 	if err != nil {
 		return nil, err
 	}

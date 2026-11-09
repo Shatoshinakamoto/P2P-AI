@@ -1,3 +1,42 @@
+## 2026-11-09 — Go gateway: Office and OpenDocument uploads behind a whole-file check
+- **Type:** hardening (a new accepted file type built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-434 (unrestricted upload of a dangerous file type), CWE-829 (inclusion of functionality from an untrusted control sphere: macros, ActiveX, OLE objects, remote templates), CWE-918, CWE-611 and CWE-776 (XML external entities, entity expansion), CWE-409 (decompression bombs), CWE-436 (ZIP polyglots and duplicate names), CWE-22, CWE-117 and CWE-532. The linked-OLE-object refusal covers the delivery used by CVE-2022-30190.
+- **Severity:** not scored (no vulnerability). Documents uploaded by one member are downloaded and opened in Office or LibreOffice by others, so the gateway must not become a channel for active content.
+- **Affected:** `P2P-AI-Gateways/Go/internal/uploads/documents.go` (new), `policy.go`, `manager.go`; `internal/gateway/attachments_api.go`, `artifacts_api.go`, `node_workspace_delta.go`, `uploads_api.go`.
+- **What changed:**
+  - `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods` and `.odp` are in the built-in allow-list (configuration can still only narrow it). They must sniff as ZIP and then pass a whole-file check on every route that stores files: upload sessions, `POST /v1/files`, generated artifacts and node workspace deltas.
+  - The check proves the type: the OOXML main part must exist and be declared with the macro-free document content type of the extension; an OpenDocument file must start with a stored `mimetype` entry naming its type and hold `content.xml` and a manifest.
+  - It refuses active content: VBA projects and VBA data, macro-enabled, VBA and ActiveX content types, ActiveX parts, OLE objects (`embeddings/*.bin`), OpenDocument `Basic/` and `Scripts/`, and every external relationship that is not a hyperlink.
+  - It refuses archive tricks: data after the End Of Central Directory record, more than 10000 entries, ZIP-encrypted entries, methods other than stored and deflated, absolute, `..`, backslash, `:` and control-character names, names equal without regard to case; and XML with a DTD or that is not well-formed.
+  - Only `[Content_Types].xml` and `.rels` parts are decompressed, each at most 1 MiB and 8 MiB per file, with sizes and CRC-32 verified.
+  - `Policy.Check`, which sees only the first bytes, refuses the six types, so no caller can store one unchecked. Refusals log a fixed reason, quoted, never the file name or content.
+- **Why it is secure now:** allow-list validation of file type and structure (OWASP ASVS V12.1, V12.2; NIST SP 800-53 SI-10), deny by default for active content (CISA Secure by Design), resource limits (SC-5), and audit records without content (AU-3).
+- **Accepted risks:**
+  - The check does not read the document XML itself: Word field codes (DDE, `INCLUDEPICTURE` with a URL), OpenDocument `xlink:href` links and OpenDocument event bindings to installed macros still pass. Office and LibreOffice ask before running or updating them; clamd scanning (`GATEWAY_SCAN_CLAMD_ADDR`) is the further layer.
+  - Some legitimate documents are refused (OLE objects, linked pictures). Operators who do not want documents at all narrow `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS`.
+  - Files inside an uploaded `.zip` are not checked one by one.
+- **Dependencies & CVE status:** Go standard library only (`archive/zip`, `encoding/xml`); no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date (6 test functions in `documents_test.go`, mutation check, cloud Docker check with real and hostile documents).
+
+## 2026-11-09 — Go node: text extraction and search in the fs-workspace toolkit (1.1.0)
+- **Type:** hardening (a new capability built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-409 and CWE-400 (decompression bombs, resource exhaustion), CWE-611 and CWE-776 (XML external entities, entity expansion), CWE-674 (deep nesting), CWE-1333 (ReDoS in file patterns), CWE-20 and CWE-130 (lying ZIP headers), CWE-436 (duplicate entry names), CWE-22, CWE-150 (control characters in output), CWE-209, and OWASP LLM01 (document text marked untrusted).
+- **Severity:** not scored (no vulnerability). The parsers read attacker-controlled bytes (any project member, a model with write tools, an uploaded file) inside the node's toolkit process.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/` (`extract.mjs`, `zip.mjs`, `glob.mjs` new; `tools.mjs`, `package.json`), `toolkits.go`; `P2P-AI-Gateways/Go/internal/gateway/node_workspace_tools.go`, `agent_runs_exec.go`.
+- **What changed:**
+  - New read tools `find_files`, `file_info`, `extract_text` and `search_text` `include_documents`, in the same supervised process as the other tools (Node.js permission model, 256 MB heap, timeouts, restart on crash), with Node.js built-ins only.
+  - ZIP: one End Of Central Directory record ending the file, no ZIP64 or multi-disk archives, local headers must repeat the central directory's name and method, data must lie before the central directory, duplicate names refuse the file; parts are capped (8 MiB each, 24 MiB per file, ratio 200 over 1 MiB) before and while inflating, and size and CRC-32 must match.
+  - XML: a small scanner that refuses any DTD or entity declaration, expands only the predefined and numeric entities, and caps nesting at 256.
+  - Output: control characters removed from text and labels, labels cut to 64 characters, at most 100 parts per page, a 4 Mi-character cap per document, pages never cut a surrogate pair; one document is parsed at a time per toolkit process, and search opens at most 50 documents per call; cancellation reaches the parser.
+  - File patterns are matched without regular expressions, with a single backtrack point per level (names, then folders), so the time is polynomial in the pattern and path lengths; `..`, absolute paths and backslashes are refused.
+  - Errors carry fixed codes (`encrypted`, `unsupported_format`, `invalid_format`, `resource_exhausted`) and messages, never document content. The gateway's agent runs use smaller caps; results stay marked `untrusted`.
+- **Why it is secure now:** input validation and bounded parsing of untrusted content (NIST SP 800-53 SI-10, SC-5; OWASP ASVS V5.5 deserialization and V12 file handling), least privilege (AC-6: read tools only, inside the existing sandboxed process).
+- **Accepted risks:**
+  - The parsers are new code without an outside review; the fuzz tests are fixed-seed mutation tests, not coverage-guided. `TODO(security)`: a coverage-guided fuzz target and a review.
+  - Extracted text can carry prompt injection; it is marked untrusted, and approvals guard every write in agent runs.
+- **Dependencies & CVE status:** no packages: Node.js built-ins (`node:zlib` with `maxOutputLength`, `crc32`) on the node image's pinned Node.js 22; Go standard library. Advisories were not checked live (the cloud session cannot reach osv.dev or vuln.go.dev).
+- **Verification:** see the CHANGELOG entry of the same date (43 toolkit tests including the fuzz tests, Go node and gateway tests, mutation check, cloud Docker check).
+
 ## 2026-11-09 — Sandbox runs are stopped when the gateway stops waiting
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-284 (improper access control, prevented), CWE-345 and CWE-294 (signature and replay checks on the new command). No CVE.

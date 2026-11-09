@@ -195,6 +195,8 @@ gives the same guarantee for the accepted names. CVE status as in [upload-sessio
 
 ## 6. Limitations and known risks
 
+- **Windows (native gateway)**: project records get no POSIX modes there (0700 and 0600 elsewhere); protect the
+  gateway's data folder with an owner-only ACL, as for the gateway's key files.
 - **One replica**: projects and records are files on the gateway's volume (design D1). Several replicas need shared
   storage first.
 - **Members are API keys**, not web users. The web app uses one service key for everyone until per-user keys exist
