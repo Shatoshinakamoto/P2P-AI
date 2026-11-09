@@ -288,6 +288,13 @@ jobs:
           python -m pip install pip-audit==2.10.1
       - name: Install trivy (pinned, SHA-256 verified)
         run: scripts/ci-install-scanners.sh "$RUNNER_TEMP/scanners" trivy
+      - name: Dockerfile pins (digest-pinned images, OS packages from a dated snapshot)
+        # SECURITY: fails on any FROM / COPY --from / --mount from= without a digest, apt outside
+        # deploy/apt-install-pinned.sh, apk without exact versions, pip without hashes, npm install
+        # and curl|sh (CWE-494, CWE-1357, NIST CM-2, SLSA). docs/commands/check-dockerfile-pins.md.
+        run: |
+          python3 -I scripts/test_check_dockerfile_pins.py
+          python3 -I scripts/check-dockerfile-pins.py
       - name: trivy config (Dockerfile and IaC misconfigurations, high and above)
         # SECURITY: flags root containers, unpinned package installs and similar
         # misconfigurations before an image is built (CIS Docker Benchmark 4.x, NIST CM-6).

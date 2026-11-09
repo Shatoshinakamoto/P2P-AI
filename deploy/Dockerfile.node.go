@@ -15,6 +15,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pn
 # node checks the version again when its tool host starts. The image already has the CA bundle
 # (ca-certificates-bundle) the node uses for an https gateway, and libgcc/libstdc++ for Node.js, so
 # nothing is installed at build time.
+# SECURITY: nothing is installed from the live package index, so the image is exactly the pinned
+# base plus the binary (NIST CM-2, CM-7 least functionality; scripts/check-dockerfile-pins.py).
 FROM node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
 # SECURITY: remove what the node never runs: the package managers (npm, npx, corepack, yarn) and
 # their bundled modules, so no tool can install packages and their CVEs leave the image (CIS
