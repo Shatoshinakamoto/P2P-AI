@@ -49,9 +49,13 @@ same guarantees. The routes are the ones in spec section 4.
 ### D4. File types: allow-list of extensions bound to content sniffing
 
 A built-in table maps each allowed extension to the type that content sniffing must report (text and source files,
-PDF, PNG, JPEG, GIF, WebP, ZIP). Configuration can only narrow it. HTML, SVG, XML and Office formats are excluded:
-downloads are always attachments with `nosniff`, but active content is left out entirely in case a future client
-renders a file inline (CWE-79, CWE-434). Office formats can be added later with a ZIP-structure check.
+PDF, PNG, JPEG, GIF, WebP, ZIP, and since slice H2 docx, xlsx, pptx, odt, ods, odp). Configuration can only narrow
+it. HTML, SVG, XML and macro-enabled or legacy Office formats are excluded: downloads are always attachments with
+`nosniff`, but active content is left out entirely in case a future client renders a file inline (CWE-79,
+CWE-434). The six document types pass only a whole-file ZIP structure check that proves the type and refuses
+macros, ActiveX, OLE objects and external content other than hyperlinks (slice H2,
+[upload-sessions.md](upload-sessions.md#office-and-opendocument-files)); `Policy.Check`, which sees only the first
+bytes, refuses them, so no route can store one unchecked.
 
 ### D5. Quarantine and scanning: optional clamd, fail closed
 
@@ -117,8 +121,18 @@ shows the run's key the exact arguments and their SHA-256. `POST …/approvals` 
 digest, so a stale or swapped view cannot approve another call; `reject` and expiry (`approval_timeout_s`, default
 600 s) go back to the model as tool errors. Only the run's own key decides (admins can cancel, not approve). The key,
 its access and its editor role are checked before asking and again after the approval. Arguments stay in memory;
-records keep only the approval's id, tool, step and times. There is no rule to approve writes automatically yet;
-artifacts from runs come with the Hermes endpoint (slice G).
+records keep only the approval's id, tool, step and times. There is no rule to approve writes automatically yet.
+
+As built (slice E3, 2026-11-09, [agent-runs.md](agent-runs.md#artifacts)): a run that may use `write_file` keeps
+what it writes as artifacts (D6), unless started with `"keep_artifacts": false`. After an approved `write_file`
+succeeds, the gateway compares the node's answer with the bytes it sent (path, length, SHA-256) and only then stores
+those bytes through `registerArtifact`: owned by the run's key, `job_id` = run id, the node's peer id and the run's
+model as provenance, and the same type allow-list, size cap, quota, scan and retention as any artifact. A rewrite of
+the same path replaces the artifact (one per path, at most 64 per run); the record lists ids and workspace paths, the
+events `artifact.created` and the call's `artifact_id` or `artifact_skipped`. `GET /v1/agents/runs/{id}/artifacts`
+(the run's key only) and `GET /v1/jobs/{run id}/files` list them. The gateway keeps its own copy of the bytes rather
+than fetching the file from the node, because it already holds them and a second transfer would add a path to check;
+the delta stays the way changes reach the project.
 
 ### D10. MCP host on the node, remote MCP endpoint on the gateway
 
@@ -149,7 +163,9 @@ As built (slice F2, 2026-11-08): `GET /v1/projects/{id}/workspace/tools` and
 arguments); the project role is checked against it (viewers read tools, editors write tools), never against what a
 node reports. Each kind has a runner: `host` sends the signed `workspace_tool` to the node holding the project's
 ready copy and waits for its answer; `sandbox` has no runner yet and answers 501 until the sandbox runner registers
-one. One call per project at a time, excluded with copies and deltas of the same project. The node, not the tool
+one (registered since platform roadmap phase 5: `run_command`, `run_tests`, `git_status`, `git_diff`, `git_log`
+on a snapshot of the copy, [sandbox-workspace-tools.md](sandbox-workspace-tools.md)). One call per project at a
+time, excluded with copies and deltas of the same project. The node, not the tool
 call, still holds the changes until a delta brings them back. The Hermes MCP endpoint (slice G) will call these
 runners.
 
@@ -181,6 +197,29 @@ unless `GATEWAY_MCP_ENDPOINT` (needs `GATEWAY_WORKSPACE_TOOLS`). Choices:
 - **No OAuth for now.** Clients send a gateway API key as a bearer header; the MCP authorization flow is left for
   later.
 
+### D12. Text extraction and search in the node's toolkit (slice H2, as built 2026-11-09)
+
+[text-extraction-and-search.md](text-extraction-and-search.md). `fs-workspace` 1.1.0 adds `find_files`,
+`file_info`, `extract_text` and `include_documents` in `search_text`. Choices:
+
+- **On the node, inside the toolkit.** The files are on the node copy, and the toolkit already runs under the
+  Node.js permission model with a bounded heap, no network and no child processes. Parsing hostile documents there
+  keeps it off the gateway and inside the sandbox that the other tools have. Documents are parsed one at a time.
+- **Own parsers, no packages.** A ZIP reader on `node:zlib`, a small XML scanner and one handler per format, rather
+  than npm packages: the toolkit stays dependency-free (no supply chain to pin and patch) and every limit is visible
+  in a few hundred lines. The cost is new code without outside review, covered by mutation fuzz tests for now.
+- **Explicit formats and codes.** Text, HTML, docx, xlsx, pptx, odt, ods, odp. PDF, legacy Office, EPUB, RTF and
+  images are detected but answer `unsupported_format`; encrypted documents `encrypted`; damage `invalid_format`.
+  Nothing is guessed from the file name alone.
+- **No DTDs.** Office and OpenDocument parts never need one, so any `<!DOCTYPE` or `<!ENTITY` refuses the document
+  (no XXE, no entity expansion).
+- **Literal search, wildcard file patterns.** No regular expressions from users or models (ReDoS); patterns use a
+  linear wildcard matcher.
+- **Offsets for citations.** `extract_text` returns the SHA-256 of the bytes it read and character offsets with the
+  sheet or slide, and document hits in `search_text` carry the same offsets, so a model can cite and reopen a place.
+- **Mixed node versions.** The gateway's tool table lists the new tools; a copy on a 1.0.0 node marks them
+  unavailable and refuses calls with `tool_unavailable` before the node sees them.
+
 ## 3. Delivery order
 
 | Slice | Content | State |
@@ -193,12 +232,13 @@ unless `GATEWAY_MCP_ENDPOINT` (needs `GATEWAY_WORKSPACE_TOOLS`). Choices:
 | D2b | Deltas from the node committed with version checks (`workspace_delta`, upload route on the node port, per-path merge, conflicts commit nothing) ([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)) | done (Go gateway and Go node) |
 | E1 | Durable agent runs with the read workspace tools: run records, event log with SSE replay, cancellation, deadlines, tool policy, per-step access checks, limits, restart handling ([agent-runs.md](agent-runs.md)) | done (Go gateway) |
 | E2 | Write tools in agent runs behind approvals (`GET` and `POST /v1/agents/runs/{id}/approvals`); the writes change the node copy, and the delta brings them back ([agent-runs.md](agent-runs.md#approvals)) | done (Go gateway) |
+| E3 | Artifacts of agent runs: what approved `write_file` calls wrote, kept after a digest check against the node's answer, `GET /v1/agents/runs/{id}/artifacts`, event `artifact.created` ([agent-runs.md](agent-runs.md#artifacts)) | done (Go gateway) |
 | F1 | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit, signed `workspace_tool` ([node-workspace-tools.md](node-workspace-tools.md)) | done (Go node) |
 | F2 | Gateway route for tool calls on a project's node copy (read tools for viewers, write tools for editors; open to a second "sandbox" toolkit kind) ([node-workspace-tools.md](node-workspace-tools.md#calling-tools-through-the-gateway)) | done (Go gateway) |
 | F3 | Go node image with a pinned Node.js runtime, so `mcp_host` works in the shipped container; Compose pass-through of the tool settings ([node-workspace-tools.md](node-workspace-tools.md#in-a-container)) | done |
 | G | Remote MCP endpoint on the gateway for Hermes (`/v1/projects/{id}/mcp`, Streamable HTTP, tools only) ([remote-mcp-endpoint.md](remote-mcp-endpoint.md)) | done (Go gateway) |
 | H1 | Retention of uploads and job outputs, operator view and purge of a key's data, orphaned projects, ownership transfer ([retention-and-data-deletion.md](retention-and-data-deletion.md)) | done (gateway) |
-| H2 | Text extraction and search, on the node next to the MCP host | with F |
+| H2 | Text extraction and search in the node's toolkit: `find_files`, `file_info`, `extract_text`, documents in `search_text` (fs-workspace 1.1.0, [text-extraction-and-search.md](text-extraction-and-search.md)); Office and OpenDocument uploads behind a whole-file check (D4, [upload-sessions.md](upload-sessions.md#office-and-opendocument-files)) | done (Go node and Go gateway) |
 
 Each slice is a separate pull request with unit tests for the hostile cases and a Docker run on the maintainer's PC
 where it touches the node or Compose.

@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -426,7 +427,8 @@ func TestDamagedSnapshotIsRefused(t *testing.T) {
 	sid := e.call("POST", "/v1/projects/"+pid+"/snapshots", owner, Map{}).json["id"].(string)
 	rec := liveProject(t, e, ownerID, pid).Files["a.txt"].FileID
 	file := e.gw.projects.snapshotPath(pid, sid)
-	if fi, err := os.Stat(file); err != nil || fi.Mode().Perm() != 0o600 {
+	// Windows has no POSIX modes; the data folder's ACL protects the file there.
+	if fi, err := os.Stat(file); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Fatalf("snapshot file mode: %v %v", fi, err)
 	}
 
@@ -613,10 +615,10 @@ func TestProjectStorePersistence(t *testing.T) {
 	if _, err := s.Update(member, p.ID, roleEditor, func(*Project) error { return nil }); err != errForbiddenRole {
 		t.Fatalf("viewer update: %v", err)
 	}
-	if fi, err := os.Stat(filepath.Join(dir, p.ID+".json")); err != nil || fi.Mode().Perm() != 0o600 {
+	if fi, err := os.Stat(filepath.Join(dir, p.ID+".json")); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Fatalf("project file mode: %v %v", fi, err)
 	}
-	if fi, err := os.Stat(dir); err != nil || fi.Mode().Perm() != 0o700 {
+	if fi, err := os.Stat(dir); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o700) {
 		t.Fatalf("project dir mode: %v %v", fi, err)
 	}
 

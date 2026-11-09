@@ -1,0 +1,31 @@
+{
+  "registry_version": 1,
+  "name": "context-pool",
+  "version": "0.1.0",
+  "kind": "gateway",
+  "status": "planned",
+  "description": "Project-scoped context pool on the gateway (ADR-020): search chunks of the project's files, read the outline and the file, folder and project summaries, fetch a chunk by id.",
+  "tools": [
+    {
+      "name": "context_search",
+      "access": "read"
+    },
+    {
+      "name": "context_outline",
+      "access": "read"
+    },
+    {
+      "name": "context_summary",
+      "access": "read"
+    },
+    {
+      "name": "context_chunk",
+      "access": "read"
+    }
+  ],
+  "images": [],
+  "docs": "docs/DECISIONS.md#adr-020",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-09",
+  "requested_by": "maintainer, 2026-11-09 (context pooling for large projects)"
+}

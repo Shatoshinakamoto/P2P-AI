@@ -276,6 +276,7 @@ var configSchema = []configSetting{
 	{"FEDERATION_MONTHLY_TOKENS", "federation", "integer", "1000000", fp(1), fp(1e15), nil, "Monthly token cap of the internal federation key."},
 	{"FEDERATION_MIN_NODE_TRUST", "federation", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level that serves federated requests."},
 	{"FEDERATION_MODELS", "federation", "list", "", nil, nil, nil, "Models offered to the federation, comma-separated. Empty = every model."},
+	{"RUN_PROBE", "nodes", "enum", "on", nil, nil, []string{"on", "off"}, "Probe each runner's claimed toolchains; runs with requirements use only what the probe confirmed (docs/features/probe-jobs.md)."},
 }
 
 // configPreset is a named set of values the wizard applies on top of the defaults.

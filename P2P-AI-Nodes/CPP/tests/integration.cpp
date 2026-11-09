@@ -39,7 +39,41 @@ struct MockOllama : Srv {
   // Lifecycle knobs (NODE-SPEC 11): chunk_delay_ms streams one line at a time with a pause between lines; hang_ms
   // waits before the first line (a job stuck inside Ollama).
   std::atomic<int> chunk_delay_ms{0}, hang_ms{0};
+  // Streamed /api/pull (NODE-SPEC 4.1): pull_events are sent one line at a time; the model pull_name is installed
+  // (size pull_size) when the "success" line goes out. pull_silence_ms pauses before "success" (a checksum phase).
+  std::vector<json> pull_events;
+  std::string pull_name = "llama3.1:8b", pull_digest = std::string(64, 'e');
+  int64_t pull_size = 1000;
+  std::atomic<int> pull_silence_ms{0}, pulls{0}, deletes{0};
+  // Added to the final /api/generate chunk (Ollama's backend timings; NODE-SPEC 3.3 tests). Guarded by mu.
+  json timings = json::object();
   MockOllama() {
+    s.Post("/api/pull", [this](const httplib::Request&, httplib::Response& r) {
+      pulls++;
+      std::vector<json> ev;
+      { std::lock_guard<std::mutex> g(mu); ev = pull_events; }
+      auto idx = std::make_shared<size_t>(0);  // the provider's offset argument counts bytes, not lines
+      r.set_chunked_content_provider("application/x-ndjson", [this, ev, idx](size_t, httplib::DataSink& sink) {
+        if (*idx >= ev.size()) { sink.done(); return true; }
+        const json& e = ev[(*idx)++];
+        if (e.value("status", "") == "success") {
+          std::this_thread::sleep_for(std::chrono::milliseconds(pull_silence_ms.load()));
+          std::lock_guard<std::mutex> g(mu);
+          tags.push_back({pull_name, pull_digest, pull_size});
+        }
+        std::string line = e.dump() + "\n";
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        if (!sink.is_writable() || !sink.write(line.data(), line.size())) return false;
+        return true;
+      });
+    });
+    s.Delete("/api/delete", [this](const httplib::Request& q, httplib::Response& r) {
+      deletes++;
+      json b = json::parse(q.body);
+      std::lock_guard<std::mutex> g(mu);
+      tags.erase(std::remove_if(tags.begin(), tags.end(), [&](const Tag& t) { return t.name == b["model"]; }), tags.end());
+      r.set_content("{}", "application/json");
+    });
     s.Get("/api/tags", [this](const httplib::Request&, httplib::Response& r) {
       json a = json::array();
       std::lock_guard<std::mutex> g(mu);
@@ -72,7 +106,9 @@ struct MockOllama : Srv {
       std::stringstream ss("echo:" + prompt);
       while (ss >> w) words.push_back(w + " ");
       for (auto& x : words) out += json{{"response", x}, {"done", false}}.dump() + "\n";
-      out += json{{"response", ""}, {"done", true}, {"eval_count", words.size()}}.dump() + "\n";
+      json fin = {{"response", ""}, {"done", true}, {"eval_count", words.size()}};
+      { std::lock_guard<std::mutex> g(mu); fin.update(timings); }
+      out += fin.dump() + "\n";
       int delay = chunk_delay_ms, hang = hang_ms;
       if (!delay && !hang) return r.set_content(out, "application/x-ndjson");
       // Slow stream: one chunk per line, so the node sees each token as it is sent and can stop mid-stream.
@@ -394,6 +430,38 @@ TEST(inference_compressed_with_files) {
   auto raw = decompress_b64(st(done, "result_gzip_b64"), 1 << 20);
   CHECK_EQ(sha256_hex(raw), st(done, "result_sha256"));
   CHECK_EQ(std::string(raw.begin(), raw.end()), text);
+}
+
+// NODE-SPEC 3.3: Ollama's backend timings reach the gateway in the completed event, checked (CWE-20).
+TEST(completed_event_carries_backend_timings) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  const json good = {{"load_duration", 1500000}, {"prompt_eval_duration", 2500000}, {"eval_duration", 3500000}};
+  auto run = [&](const std::string& job, const json& extra) {
+    json body = {{"prompt", "a b"}};
+    body.update(extra);
+    g.push(run_cmd("c-" + job, job, D1, body));
+    n.cycle();
+    n.wait_jobs();
+    json done;
+    for (auto& e : g.job_events(job)) if (st(e, "type") == "completed") done = e;
+    CHECK(done.is_object());
+    json picked = json::object();
+    for (auto& [k, v] : good.items()) if (done.is_object() && done.contains(k)) picked[k] = done[k];
+    return picked;
+  };
+  { std::lock_guard<std::mutex> l(o.mu); o.timings = good; }
+  CHECK(run("jtime", json::object()) == good);
+  // Hostile or broken backend numbers are left out; the job itself still completes.
+  { std::lock_guard<std::mutex> l(o.mu); o.timings = {{"load_duration", -5}, {"prompt_eval_duration", "soon"}, {"eval_duration", 0.5}}; }
+  CHECK(run("jbad", json::object()) == json::object());
+  // The output-token cap stops the stream before Ollama's final chunk: no timings are sent.
+  { std::lock_guard<std::mutex> l(o.mu); o.timings = good; }
+  std::string long_prompt;
+  for (int i = 0; i < 40; i++) long_prompt += (i ? " w" : "w") + std::to_string(i);
+  CHECK(run("jcap", {{"prompt", long_prompt}, {"options", {{"max_tokens", 3}}}}) == json::object());
 }
 
 // NODE-SPEC 7: num_predict is always sent (the node's limit when none is given), a bad max_tokens never reaches
@@ -764,4 +832,62 @@ TEST(platform_file_in_capabilities) {
   bool threw = false;
   try { Node n(c); } catch (...) { threw = true; }
   CHECK(threw);
+}
+
+namespace {
+json pq_layer(const std::string& d, int64_t total) { return {{"status", "pulling x"}, {"digest", "sha256:" + d}, {"total", total}, {"completed", 0}}; }
+}  // namespace
+
+TEST(pull_disk_quota) {
+  const int64_t GiB = 1LL << 30;
+  const std::string pd(64, 'e'), la(64, 'a');
+  json success = {{"status", "success"}};
+  struct Case { const char* name; double quota_gb; std::vector<json> ev; int64_t size; const char* code; const char* msg; bool installed, gone, pulled; };
+  std::vector<json> crossing = {{{"status", "pulling manifest"}}, pq_layer(la, GiB + 1)};
+  for (int i = 0; i < 40; i++) crossing.push_back(pq_layer(la, GiB + 1));
+  crossing.push_back(success);
+  std::vector<Case> cases = {
+    {"no quota", 0, {success}, 1000, "permission_denied", "disk_quota_unset", false, false, false},
+    {"layer crosses the quota", 1, crossing, 1000, "resource_exhausted", "disk_quota_exceeded", false, false, true},
+    {"ollama error", 5, {{{"status", "pulling manifest"}}, {{"error", "boom"}}}, 1000, "internal", "pull failed", false, false, true},
+    {"result above the quota is deleted", 1, {pq_layer(la, 10), success}, 2 * GiB, "resource_exhausted", "disk_quota_exceeded", false, true, true},
+    {"no success line", 5, {pq_layer(la, 10)}, 1000, "internal", "pull failed", false, false, true},
+    {"fits", 5, {pq_layer(la, GiB / 2), success}, GiB / 2, "", "", true, false, true},
+  };
+  for (auto& c : cases) {
+    MockGateway g; MockOllama o;
+    o.pull_events = c.ev; o.pull_size = c.size;
+    Config cfg = make_cfg(g, o);
+    cfg.allow_pull = true; cfg.max_model_disk_gb = c.quota_gb;
+    Node n(cfg);
+    auto t0 = std::chrono::steady_clock::now();
+    g.push(load_cmd("p", "llama3.1:8b", pd));
+    n.cycle();
+    double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    json r = g.result("p");
+    if (std::string(c.code).empty()) CHECK(is_ok(r) && o.loaded_count() == 1);
+    else if (is_ok(r) || error_code(r) != c.code || st(r["error"], "message") != c.msg || o.loaded_count() != 0)
+      throw std::runtime_error(std::string("case ") + c.name + ": " + r.dump());
+    bool inst = false;
+    { std::lock_guard<std::mutex> lk(o.mu); for (auto& t : o.tags) if (t.name == "llama3.1:8b") inst = true; }
+    if (inst != c.installed) throw std::runtime_error(std::string("case ") + c.name + ": installed mismatch");
+    if ((o.pulls.load() == 1) != c.pulled || (o.deletes.load() == 1) != c.gone) throw std::runtime_error(std::string("case ") + c.name + ": pull/delete count");
+    // SECURITY: stopped at the first layer report, not after the 40 progress lines that follow (CWE-400).
+    if (std::string(c.name) == "layer crosses the quota" && secs > 0.6) throw std::runtime_error("node read the whole stream");
+  }
+}
+
+// A pull that is silent for a while (Ollama checksumming a big download) is not cut off, as long as it stays under
+// the idle limit; the apex run on a real 40 GB model went quiet for over 5 minutes.
+TEST(pull_silent_checksum_phase_survives) {
+  MockGateway g; MockOllama o;
+  o.pull_events = {pq_layer(std::string(64, 'a'), 100), json{{"status", "success"}}};
+  o.pull_silence_ms = 1500;
+  Config cfg = make_cfg(g, o);
+  cfg.allow_pull = true; cfg.max_model_disk_gb = 5;
+  Node n(cfg);
+  g.push(load_cmd("s", "llama3.1:8b", std::string(64, 'e')));
+  n.cycle();
+  CHECK(is_ok(g.result("s")));
+  CHECK_EQ(o.pulls.load(), 1);
 }

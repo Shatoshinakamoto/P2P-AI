@@ -10,6 +10,37 @@ import time
 
 from . import compression
 
+# Backend timings a completed event may carry (NODE-SPEC 3.3): Ollama's model load, prompt evaluation and
+# generation times, in nanoseconds.
+BACKEND_TIMING_FIELDS = ("load_duration", "prompt_eval_duration", "eval_duration")
+# 2^53-1: the largest whole number every node and gateway language holds exactly.
+MAX_TIMING_NS = 2**53 - 1
+
+
+def backend_timings(final):
+    """Return the backend timings of Ollama's final (done) chunk as a dict of integers (NODE-SPEC 3.3).
+
+    :param final: the decoded final chunk, or None when the stream ended without one (nothing is returned).
+    :returns: a dict holding only the fields that passed the check below; it may be empty.
+
+    SECURITY: the backend's answer is input, so a field is kept only when it is a whole JSON number in
+    [0, 2^53-1]; anything else (negative, fractional, too large, a string, a boolean) is left out rather than
+    clamped or guessed (CWE-20). The gateway range-checks the values again.
+    """
+    out = {}
+    if not isinstance(final, dict):
+        return out
+    for field in BACKEND_TIMING_FIELDS:
+        v = final.get(field)
+        # SECURITY: bool is a subclass of int in Python, so it is refused explicitly.
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            continue
+        if isinstance(v, float) and (not math.isfinite(v) or not v.is_integer()):
+            continue
+        if 0 <= v <= MAX_TIMING_NS:
+            out[field] = int(v)
+    return out
+
 
 class RateLimiter:
     """Token bucket, thread-safe. SECURITY: bounds job admission regardless of gateway behaviour (CWE-770)."""
@@ -182,6 +213,7 @@ class Executor:
             text, tokens, pending, last = [], 0, [], time.monotonic()
             tool_calls = []
             chunks = None
+            final = None  # Ollama's done chunk, for the backend timings (NODE-SPEC 3.3)
             try:
                 chunks = self.ollama.stream(model_name, body, limit)
                 for chunk in chunks:
@@ -202,6 +234,7 @@ class Executor:
                         pending, last = [], time.monotonic()
                     if chunk.get("done"):
                         tokens = chunk.get("eval_count", tokens)
+                        final = chunk
                         break
                     if tokens >= limit:
                         # SECURITY: the backend ignored num_predict; stop reading so the cap still holds (CWE-770).
@@ -217,6 +250,7 @@ class Executor:
                     chunks.close()
             result = "".join(text)
             ev = {"type": "completed", "tokens": tokens, "result_sha256": compression.sha256_hex(result.encode())}
+            ev.update(backend_timings(final))
             raw = result.encode()
             if self.cfg["compress_results"] and len(raw) >= self.cfg["compress_min_bytes"]:
                 ev["result_gzip_b64"] = compression.compress_b64(raw)

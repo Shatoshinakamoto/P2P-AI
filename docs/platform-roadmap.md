@@ -10,7 +10,7 @@ is [../NEXT_TODO.md](../NEXT_TODO.md). Existing groundwork: [features/file-attac
 
 | Document | What it plans | Status (2026-11-07) |
 |---|---|---|
-| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done except probe jobs, phase 3 built except the web button (2026-11-08) |
+| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done (probe jobs came with phase 4), phase 3 built except the web button, phase 4 parts 1 and 2 built (2026-11-08) and Docker-tested on the PC (2026-11-09) |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal from every document, grouped, with its source | Refreshed 2026-11-07 |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Ordered test ladder and release gates G0-G9, Docker profiles, evidence format, non-goals | G0-G3 met on one Windows host for the Python node |
 | [../P2P-AI-Distributed/CPP/docs/ROADMAP.md](../P2P-AI-Distributed/CPP/docs/ROADMAP.md) | Sharded runtime milestones M0-M8 (two-GPU pipeline to public network) | M0 done; M1 partly (tail-stage worker, no head driver) |
@@ -112,7 +112,9 @@ release split is just "the node half" and "the gateway half" of the dev stack.
 the proposal below: the record travels as `platform` in the capabilities message (not in every heartbeat; it is read
 once at start-up); `sandbox` and `artifacts` are left out of v1 until the sandbox runner exists (phase 3), so no node
 can advertise limits nobody enforces; the gateway listing is `GET /v1/peers/capabilities` (no `/v1/models` filter yet);
-and probe jobs are not built yet, so every record is `self_reported`.
+and probe jobs were not built then, so every record is `self_reported`. Since phase 4 part 2 the gateway probes a sandbox
+runner's record before routing runs with requirements to it ([features/probe-jobs.md](features/probe-jobs.md)); the
+node's own record stays `self_reported`.
 
 A node adds a `capabilities` block to its existing enrollment / heartbeat. Proposed shape:
 
@@ -224,6 +226,11 @@ The detailed design (protocol, command set, effective trust, settings, threat mo
 
 Curated, versioned sets of MCP servers that ship inside the dev images so coding agents get the same tools on every peer.
 
+**Decided 2026-11-09:** [DECISIONS.md](DECISIONS.md) ADR-019 (one toolkit registry in `deploy/toolkits/`, models reach
+tools only through the gateway-mediated loop, slices T1 to T4 and their owners) and ADR-020 (the context pool, the first
+`gateway`-kind toolkit). The table below is the original plan; the registry page
+[files/mcp-toolkits.md](files/mcp-toolkits.md) is the current list.
+
 | Toolkit | Tools (examples) | Scope |
 |---|---|---|
 | `fs-workspace` | read, write, list, search, zip/unzip | the job workspace only |
@@ -243,10 +250,10 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 | 0 (done) | Per-language gateway/node Dockerfiles, `GATEWAY_LANG`/`NODE_LANG`, attachments store, Go workspace + ZIP engine; first real-Ollama Docker run (201/0, Windows); Go gateway built-in node attachment and node enrollment tokens (`34121eb`) | — |
 | 1 | 4-container dev stack (gateway, p2p-node, ollama, web; no bridge); peer-node Compose file for a remote gateway; `p2p.py dev up --lang <x>`; Docker test matrix runs all 5 node languages; Linux run | current Docker tests green |
 | 2 (done 2026-11-08, except probe jobs) | Capability record v1 in enrollment/heartbeat (all node languages); gateway listing + `requirements` routing. Built: `platform` in the capabilities message from `platform_file`, written by `deploy/probe-platform.sh`; Go gateway validation, `GET /v1/peers/capabilities`, `requirements` routing ([features/peer-capabilities.md](features/peer-capabilities.md)). Probe jobs move to phase 4 with the signed manifests | 1 |
-| 3 (built 2026-11-08, except the web button) | Signed job command + sandbox runner + execution evidence; artifact upload and web download button. Built: `POST /v1/runs` in the Go gateway, signed `run_job` forwarded by the Go node to `p2psandbox` (no network, non-root, no capabilities, read-only root, cgroup and rlimit bounds), evidence for every step, the output ZIP stored in the artifact registry ([features/sandbox-runner.md](features/sandbox-runner.md)). Follow-ups: the web download button, other node languages, cancel, the sandbox in the peer-node Compose file | 2, workspace wiring |
-| 4 | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs | 3 |
-| 5 | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first) | 3, 4 |
-| 6 | Release packaging: peer-node and peer-gateway products, installers | 1–4 |
+| 3 (built 2026-11-08, except the web button) | Signed job command + sandbox runner + execution evidence; artifact upload and web download button. Built: `POST /v1/runs` in the Go gateway, signed `run_job` forwarded by the Go node to `p2psandbox` (no network, non-root, no capabilities, read-only root, cgroup and rlimit bounds), evidence for every step, the output ZIP stored in the artifact registry ([features/sandbox-runner.md](features/sandbox-runner.md)). Follow-ups: the web download button, other node languages. Done since: cancel (`cancel_run`), the sandbox in the peer-node Compose file (`setup.sh --sandbox`) and run inputs by reference (`inputs: [{name, file_id}]`, the caller's stored files through a per-run grant) | 2, workspace wiring |
+| 4 (parts 1 and 2 built 2026-11-08) | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs. Built: `dev-core` runner images for Debian 12 and UBI 9 as release images (SBOM, trivy gate, cosign signature through `scripts/release.py`), `SANDBOX_TOOLKIT` in `deploy/compose.yml` ([features/dev-images.md](features/dev-images.md)). Part 2: probe jobs check a runner's claimed toolchains, and runs with requirements match only what they confirmed ([features/probe-jobs.md](features/probe-jobs.md)). Still to build: signed toolchain manifests, the other presets (`dev-web`, `dev-systems`, `dev-data`) | 3 |
+| 5 (part 1 built 2026-11-08) | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first). Built: `fs-workspace` in the Go node's MCP host (files stream, slices F1 and F2); `exec-sandbox` (`run_command`, `run_tests`) and read-only `git` (`git_status`, `git_diff`, `git_log`) as sandbox tools behind the same gateway route, run on a snapshot of the project's node copy in the copy's runner ([features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md)). Still to build: a git write tool, `lang-<x>`, the toolkit manifest in the capability record | 3, 4 |
+| 6 (part 1 built 2026-11-09) | Release packaging: peer-node and peer-gateway products, installers. Built: one archive per product in the signed release (`release.py products`: the product's Compose folder from the release commit, images pinned to their published digests, start commands; [features/release-products.md](features/release-products.md)), next to the peer-node setup scripts, the public gateway Compose file and the Windows node installer. Still to build: setup scripts that read the pinned images themselves, the web app and sandbox runner in the archives, Linux and macOS installers | 1–4 |
 | 7 (designed 2026-11-09; 7a built) | Federation v1 (opt-in, scoped role) and the operator website. Design: [features/federation-design.md](features/federation-design.md) (member client, hub, Compose test, admin pages as slices 7a to 7d). Slice 7a, the member client in the Go gateway, is built: [features/federation-member.md](features/federation-member.md) | 6 |
 
 Tracks that run beside the phases (details and sources in [MASTER-TODO.md](MASTER-TODO.md)):

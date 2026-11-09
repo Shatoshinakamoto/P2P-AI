@@ -21,6 +21,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -295,8 +296,14 @@ func (g *gw) envelope(cmd map[string]any, id string) *node.Envelope {
 
 func post(t *testing.T, url string, env *node.Envelope) (int, map[string]any) {
 	t.Helper()
+	return postTo(t, url+"/v1/sandbox/run", env)
+}
+
+// postTo sends {"envelope": env} to the full URL u and decodes the JSON answer.
+func postTo(t *testing.T, u string, env *node.Envelope) (int, map[string]any) {
+	t.Helper()
 	b, _ := json.Marshal(map[string]any{"envelope": env})
-	res, err := http.Post(url+"/v1/sandbox/run", "application/json", bytes.NewReader(b))
+	res, err := http.Post(u, "application/json", bytes.NewReader(b))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -394,8 +401,425 @@ func TestServerAfterJobTamperStops(t *testing.T) {
 	}
 }
 
+// TestServerCancel checks POST /v1/sandbox/cancel: a gateway-signed cancel_run for the running
+// job stops it quickly with status "cancelled"; a cancel for another id, a replay, a foreign
+// signature, a run_job sent to /cancel and a bad job id all fail without touching the job.
+func TestServerCancel(t *testing.T) {
+	g := newGW()
+	r := newRunner(t)
+	srv := &Server{Runner: r, Verifier: node.NewEnvelopeVerifier(g.id, g.pub), Network: "none"}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	cancelURL := ts.URL + "/v1/sandbox/cancel"
+	cancelOf := func(cid, id string) map[string]any {
+		return map[string]any{"command_id": cid, "type": "cancel_run", "cancel_run": map[string]any{"job_id": id}}
+	}
+
+	// Nothing running: a late cancel is harmless.
+	if st, m := postTo(t, cancelURL, g.envelope(cancelOf("k0", "run-none"), g.id)); st != 200 || m["cancelled"] != false {
+		t.Fatalf("cancel with no job: %d %v", st, m)
+	}
+
+	type out struct {
+		st int
+		m  map[string]any
+	}
+	done := make(chan out, 1)
+	go func() {
+		st, m := post(t, ts.URL, g.envelope(map[string]any{"command_id": "c1", "type": "run_job", "run_job": map[string]any{
+			"job_id": "run-long", "wall_s": 60.0,
+			"steps": steps([]string{"sleep", "30"}, []string{"sh", "-c", "echo should-not-run"})}}, g.id))
+		done <- out{st, m}
+	}()
+	// Wait until the job is registered as running.
+	for i := 0; ; i++ {
+		r.mu.Lock()
+		cur := r.curJob
+		r.mu.Unlock()
+		if cur == "run-long" {
+			break
+		}
+		if i > 200 {
+			t.Fatal("job did not start")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	// A cancel for another job id does not stop it.
+	if st, m := postTo(t, cancelURL, g.envelope(cancelOf("k1", "run-other"), g.id)); st != 200 || m["cancelled"] != false {
+		t.Fatalf("cancel of another id: %d %v", st, m)
+	}
+	// SECURITY: a cancel signed by another key, or for another gateway id, is refused (CWE-345).
+	other := newGW()
+	if st, _ := postTo(t, cancelURL, other.envelope(cancelOf("k2", "run-long"), g.id)); st != 403 {
+		t.Fatalf("foreign key cancel: %d", st)
+	}
+	// A run_job sent to /cancel is refused by type, and a bad job id is refused.
+	if st, _ := postTo(t, cancelURL, g.envelope(map[string]any{"command_id": "k3", "type": "run_job",
+		"run_job": map[string]any{"job_id": "run-long"}}, g.id)); st != 400 {
+		t.Fatalf("run_job on /cancel: %d", st)
+	}
+	if st, _ := postTo(t, cancelURL, g.envelope(cancelOf("k4", "../x"), g.id)); st != 400 {
+		t.Fatalf("bad job id: %d", st)
+	}
+	select {
+	case o := <-done:
+		t.Fatalf("job ended before the real cancel: %v", o.m)
+	default:
+	}
+
+	// The real cancel.
+	env := g.envelope(cancelOf("k5", "run-long"), g.id)
+	started := time.Now()
+	if st, m := postTo(t, cancelURL, env); st != 200 || m["cancelled"] != true {
+		t.Fatalf("cancel: %d %v", st, m)
+	}
+	var o out
+	select {
+	case o = <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("job did not stop after cancel")
+	}
+	if time.Since(started) > 5*time.Second {
+		t.Fatalf("cancel took %v", time.Since(started))
+	}
+	ev, _ := o.m["evidence"].(map[string]any)
+	if o.st != 200 || ev == nil || ev["status"] != "cancelled" {
+		t.Fatalf("cancelled job: %d %v", o.st, o.m)
+	}
+	if n := len(ev["steps"].([]any)); n != 1 {
+		t.Fatalf("steps after cancel: %d, want 1 (the second step must not run)", n)
+	}
+	// SECURITY: the same cancel envelope cannot be replayed (CWE-294).
+	if st, m := postTo(t, cancelURL, env); st != 403 || m["error"].(map[string]any)["code"] != "replay" {
+		t.Fatalf("replayed cancel: %d %v", st, m)
+	}
+	// A cancel that overtakes its job: the job then does not run at all.
+	if st, m := postTo(t, cancelURL, g.envelope(cancelOf("k6", "run-early"), g.id)); st != 200 || m["cancelled"] != false {
+		t.Fatalf("early cancel: %d %v", st, m)
+	}
+	st, m := post(t, ts.URL, g.envelope(map[string]any{"command_id": "c3", "type": "run_job", "run_job": map[string]any{
+		"job_id": "run-early", "steps": steps([]string{"sh", "-c", "echo ran"})}}, g.id))
+	if ev, _ := m["evidence"].(map[string]any); st != 200 || ev["status"] != "cancelled" || len(ev["steps"].([]any)) != 0 {
+		t.Fatalf("job after an early cancel: %d %v", st, m)
+	}
+	// The runner is free again and the next job is not affected by the old cancels.
+	st, m = post(t, ts.URL, g.envelope(map[string]any{"command_id": "c2", "type": "run_job", "run_job": map[string]any{
+		"job_id": "run-after", "steps": steps([]string{"true"})}}, g.id))
+	if st != 200 || m["evidence"].(map[string]any)["status"] != "succeeded" {
+		t.Fatalf("job after cancel: %d %v", st, m)
+	}
+}
+
+// TestEarlyCancelBounds checks the memory of early cancels stays bounded and expires.
+func TestEarlyCancelBounds(t *testing.T) {
+	r := &Runner{}
+	now := time.Now()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := 0; i < maxEarlyCancels+10; i++ {
+		r.rememberEarlyLocked(fmt.Sprintf("run-%d", i), now.Add(time.Duration(i)*time.Millisecond))
+	}
+	if len(r.early) != maxEarlyCancels {
+		t.Fatalf("early cancels kept: %d, want %d", len(r.early), maxEarlyCancels)
+	}
+	if _, ok := r.early["run-0"]; ok {
+		t.Fatal("the oldest early cancel should have been dropped")
+	}
+	if !r.takeEarlyLocked(fmt.Sprintf("run-%d", maxEarlyCancels+9), now) || r.takeEarlyLocked(fmt.Sprintf("run-%d", maxEarlyCancels+9), now) {
+		t.Fatal("an early cancel must be taken once")
+	}
+	r.early = map[string]time.Time{"run-old": now.Add(-earlyCancelTTL - time.Second)}
+	if r.takeEarlyLocked("run-old", now) {
+		t.Fatal("an expired early cancel must not stop a job")
+	}
+}
+
 func TestCheckNoNetworkSeesInterfaces(t *testing.T) {
 	// On a normal test host there is at least one non-loopback interface; inside the sandbox
 	// container (network_mode: none) there is none. Either way the function must not panic.
 	_ = CheckNoNetwork()
+}
+
+// ref is an inputs[] entry for content.
+func ref(path string, content []byte) map[string]any {
+	id := sum([]byte(path))[:32]
+	return map[string]any{"path": path, "sha256": sum(content), "bytes": float64(len(content)), "file_id": id}
+}
+
+func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
+
+func TestInputsByReference(t *testing.T) {
+	lim := DefaultLimits()
+	a, b := []byte("alpha\n"), []byte("bravo")
+	body := map[string]any{"job_id": "in1", "steps": steps([]string{"cat", "in/a.txt", "b.txt", "inline.txt"}),
+		"files":  []any{file(t, "inline.txt", []byte("inline\n"))},
+		"inputs": []any{ref("in/a.txt", a), ref("b.txt", b)}}
+	j := mustJob(t, body, lim)
+	if len(j.Inputs) != 2 || len(j.Files) != 1 {
+		t.Fatalf("parsed: %d inputs, %d files", len(j.Inputs), len(j.Files))
+	}
+	// SECURITY: the node can withhold or change content; both are refused (CWE-345).
+	bad := map[string][]string{
+		"missing":       nil,
+		"one short":     {b64(a)},
+		"one extra":     {b64(a), b64(b), b64(b)},
+		"swapped":       {b64(b), b64(a)},
+		"changed":       {b64([]byte("alphA\n")), b64(b)},
+		"longer":        {b64(append(append([]byte{}, a...), 'x')), b64(b)},
+		"not base64":    {"%%%", b64(b)},
+		"padded wrong":  {b64(a), strings.TrimRight(b64(b), "=")},
+		"way too large": {b64(bytes.Repeat([]byte("x"), 1<<16)), b64(b)},
+	}
+	for name, data := range bad {
+		jb := mustJob(t, body, lim)
+		if err := jb.SupplyInputs(data); err == nil || !strings.Contains(err.Error(), "invalid run_job") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := j.SupplyInputs([]string{b64(a), b64(b)}); err != nil {
+		t.Fatal(err)
+	}
+	if len(j.Files) != 3 || j.Files[0].Path != "b.txt" || j.Files[1].Path != "in/a.txt" || j.Files[2].Path != "inline.txt" {
+		t.Fatalf("files after supply = %v", j.Files)
+	}
+	ev, err := newRunner(t).Run(context.Background(), j)
+	if err != nil || ev.Status != "succeeded" || ev.Steps[0].Stdout != "alpha\nbravoinline\n" {
+		t.Fatalf("run: %v %+v", err, ev)
+	}
+	// Hostile lists.
+	refusals := map[string]any{
+		"not a list":         "x",
+		"not an object":      []any{"x"},
+		"absolute":           []any{ref("/etc/passwd", a)},
+		"traversal":          []any{ref("../a", a)},
+		"not canonical":      []any{ref("in//a.txt", a)},
+		"trailing slash":     []any{ref("in/", a)},
+		"empty":              []any{ref("", a)},
+		"repeats":            []any{ref("x", a), ref("x", b)},
+		"repeats a file":     []any{ref("inline.txt", a)},
+		"file and directory": []any{ref("inline.txt/x", a)},
+		"bad digest":         []any{map[string]any{"path": "x", "sha256": "ABC", "bytes": 1.0, "file_id": strings.Repeat("a", 32)}},
+		"bad id":             []any{map[string]any{"path": "x", "sha256": sum(a), "bytes": 1.0, "file_id": "../x"}},
+		"fraction":           []any{map[string]any{"path": "x", "sha256": sum(a), "bytes": 1.5, "file_id": strings.Repeat("a", 32)}},
+		"negative":           []any{map[string]any{"path": "x", "sha256": sum(a), "bytes": -1.0, "file_id": strings.Repeat("a", 32)}},
+		"over budget":        []any{map[string]any{"path": "x", "sha256": sum(a), "bytes": float64(lim.MaxFilesBytes), "file_id": strings.Repeat("a", 32)}},
+	}
+	for name, v := range refusals {
+		bb := map[string]any{"job_id": "in2", "steps": steps([]string{"true"}), "files": []any{file(t, "inline.txt", []byte("inline\n"))}, "inputs": v}
+		if _, err := ParseJob(bb, lim); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// Files and inputs share one count.
+	small := lim
+	small.MaxFiles = 2
+	bb := map[string]any{"job_id": "in3", "steps": steps([]string{"true"}), "files": []any{file(t, "f", a)}, "inputs": []any{ref("x", a), ref("y", b)}}
+	if _, err := ParseJob(bb, small); err == nil {
+		t.Error("count limit shared by files and inputs not applied")
+	}
+}
+
+func TestServerSuppliesInputs(t *testing.T) {
+	g := newGW()
+	srv := &Server{Runner: newRunner(t), Verifier: node.NewEnvelopeVerifier(g.id, g.pub), Network: "none"}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	content := []byte("from the gateway\n")
+	job := func(id string, inputs ...any) *node.Envelope {
+		return g.envelope(map[string]any{"command_id": id, "type": "run_job", "run_job": map[string]any{
+			"job_id": "run-" + id, "steps": steps([]string{"cat", "in.txt"}), "inputs": inputs, "input_grant": strings.Repeat("a", 64)}}, g.id)
+	}
+	send := func(env *node.Envelope, data any) (int, map[string]any) {
+		b, _ := json.Marshal(map[string]any{"envelope": env, "input_data": data})
+		res, err := http.Post(ts.URL+"/v1/sandbox/run", "application/json", bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var m map[string]any
+		_ = json.NewDecoder(res.Body).Decode(&m)
+		return res.StatusCode, m
+	}
+	st, m := send(job("s1", ref("in.txt", content)), []string{b64(content)})
+	if st != 200 || m["evidence"].(map[string]any)["steps"].([]any)[0].(map[string]any)["stdout"] != string(content) {
+		t.Fatalf("with inputs: %d %v", st, m)
+	}
+	// Content that does not match, missing content, and content for a job without inputs.
+	if st, m = send(job("s2", ref("in.txt", content)), []string{b64([]byte("forged\n"))}); st != 400 {
+		t.Fatalf("forged content: %d %v", st, m)
+	}
+	if st, _ = send(job("s3", ref("in.txt", content)), nil); st != 400 {
+		t.Fatalf("missing content: %d", st)
+	}
+	if st, _ = send(job("s4"), []string{b64(content)}); st != 400 {
+		t.Fatalf("content without inputs: %d", st)
+	}
+	// Info lists the features.
+	if f, _ := srv.Info()["features"].([]string); len(f) != 2 || f[0] != "inputs_v1" || f[1] != "workspace_v1" {
+		t.Fatalf("features = %v", srv.Info()["features"])
+	}
+}
+
+// wsFile is one workspace_files entry.
+func wsFile(path string, content []byte) WorkspaceFile {
+	return WorkspaceFile{Path: path, Data: b64(content)}
+}
+
+// wsBody is a run_job body with a signed workspace of at most maxFiles files and maxBytes bytes.
+func wsBody(id string, maxFiles, maxBytes float64, argv ...string) map[string]any {
+	return map[string]any{"job_id": id, "steps": steps(argv), "workspace": map[string]any{
+		"workspace_id": "prj-" + strings.Repeat("a", 32), "max_files": maxFiles, "max_bytes": maxBytes}}
+}
+
+// TestWorkspaceSnapshot covers run_job.workspace (phase 5 sandbox tools): the signed bounds,
+// the snapshot checks, the manifest in the evidence, and a run on the snapshot.
+func TestWorkspaceSnapshot(t *testing.T) {
+	lim := DefaultLimits()
+	src, readme := []byte("print('hi')\n"), []byte("# notes\n")
+	j := mustJob(t, wsBody("ws1", 8, 1024, "cat", "src/main.py"), lim)
+	if j.Workspace == nil || j.Workspace.MaxFiles != 8 || j.Workspace.MaxBytes != 1024 {
+		t.Fatalf("workspace = %+v", j.Workspace)
+	}
+	if err := j.SupplyWorkspace([]WorkspaceFile{wsFile("src/main.py", src), wsFile("README.md", readme)}); err != nil {
+		t.Fatal(err)
+	}
+	// The manifest uses the workspace-sync formula: path, sha256, size, newline-separated, in path order.
+	want := sha256.Sum256([]byte("README.md\n" + sum(readme) + "\n8\nsrc/main.py\n" + sum(src) + "\n12\n"))
+	if s := j.Snapshot; s == nil || s.Files != 2 || s.Bytes != 20 || s.Manifest != hex.EncodeToString(want[:]) || s.ID != "prj-"+strings.Repeat("a", 32) {
+		t.Fatalf("snapshot = %+v", j.Snapshot)
+	}
+	ev, err := newRunner(t).Run(context.Background(), j)
+	if err != nil || ev.Status != "succeeded" || ev.Steps[0].Stdout != string(src) || ev.Workspace != j.Snapshot {
+		t.Fatalf("run: %v %+v", err, ev)
+	}
+	// An empty copy is a valid snapshot.
+	je := mustJob(t, wsBody("ws2", 8, 1024, "true"), lim)
+	if err := je.SupplyWorkspace([]WorkspaceFile{}); err != nil || je.Snapshot.Files != 0 {
+		t.Fatalf("empty snapshot: %v %+v", err, je.Snapshot)
+	}
+	// Signed bounds and the operator's switch.
+	off := lim
+	off.MaxWorkspaceFiles = 0
+	for name, c := range map[string]struct {
+		body map[string]any
+		lim  Limits
+	}{
+		"not an object": {map[string]any{"job_id": "x", "steps": steps([]string{"true"}), "workspace": "prj"}, lim},
+		"bad id": {func() map[string]any {
+			b := wsBody("x", 1, 1, "true")
+			b["workspace"].(map[string]any)["workspace_id"] = "../etc"
+			return b
+		}(), lim},
+		"node folder id": {func() map[string]any {
+			b := wsBody("x", 1, 1, "true")
+			b["workspace"].(map[string]any)["workspace_id"] = ".meta"
+			return b
+		}(), lim},
+		"too many files": {wsBody("x", float64(lim.MaxWorkspaceFiles+1), 1, "true"), lim},
+		"too many bytes": {wsBody("x", 1, float64(lim.MaxWorkspaceBytes+1), "true"), lim},
+		"zero files":     {wsBody("x", 0, 1, "true"), lim},
+		"fraction":       {wsBody("x", 1.5, 1, "true"), lim},
+		"snapshots off":  {wsBody("x", 1, 1, "true"), off},
+	} {
+		if _, err := ParseJob(c.body, c.lim); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// Hostile snapshots: each is refused and nothing is added to the job's files.
+	big := bytes.Repeat([]byte("x"), 600)
+	for name, files := range map[string][]WorkspaceFile{
+		"over the count":     {wsFile("a", src), wsFile("b", src), wsFile("c", src)},
+		"over the bytes":     {wsFile("a", big), wsFile("b", big)},
+		"one over the bytes": {wsFile("a", bytes.Repeat([]byte("x"), 1025))},
+		"absolute":           {wsFile("/etc/passwd", src)},
+		"traversal":          {wsFile("../x", src)},
+		"not canonical":      {wsFile("src//main.py", src)},
+		"trailing slash":     {wsFile("src/", src)},
+		"empty path":         {wsFile("", src)},
+		"dot":                {wsFile("./x", src)},
+		"non-ASCII":          {wsFile("caf\u00e9.txt", src)},
+		"backslash":          {wsFile("a\\b", src)},
+		"repeats":            {wsFile("a", src), wsFile("a", readme)},
+		"file and folder":    {wsFile("a", src), wsFile("a/b", readme)},
+		"folder then file":   {wsFile("a/b/c", src), wsFile("a/b", readme)},
+		"not base64":         {{Path: "a", Data: "%%%"}},
+		"padded wrong":       {{Path: "a", Data: strings.TrimRight(b64([]byte("ab")), "=")}},
+	} {
+		jb := mustJob(t, wsBody("x", 2, 1024, "true"), lim)
+		if err := jb.SupplyWorkspace(files); err == nil || !strings.Contains(err.Error(), "invalid run_job") || len(jb.Files) != 0 || jb.Snapshot != nil {
+			t.Errorf("%s: %v (files %d)", name, err, len(jb.Files))
+		}
+	}
+	// A snapshot can never replace or nest under a signed input or inline file (CWE-345).
+	in := []byte("signed\n")
+	for name, p := range map[string]string{"same path as a file": "inline.txt", "same path as an input": "in/a.txt",
+		"under a file": "inline.txt/x", "folder of an input": "in/a.txt/y", "parent of an input": "in"} {
+		b := wsBody("x", 4, 1024, "true")
+		b["files"] = []any{file(t, "inline.txt", in)}
+		b["inputs"] = []any{ref("in/a.txt", in)}
+		b["input_grant"] = strings.Repeat("a", 64)
+		jb := mustJob(t, b, lim)
+		if err := jb.SupplyInputs([]string{b64(in)}); err != nil {
+			t.Fatal(err)
+		}
+		if err := jb.SupplyWorkspace([]WorkspaceFile{wsFile(p, src)}); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// Content for a job that signed no workspace.
+	plain := mustJob(t, map[string]any{"job_id": "x", "steps": steps([]string{"true"})}, lim)
+	if err := plain.SupplyWorkspace([]WorkspaceFile{wsFile("a", src)}); err == nil {
+		t.Error("snapshot without a signed workspace accepted")
+	}
+}
+
+// TestServerWorkspaceSnapshot checks the socket API: a signed workspace needs its snapshot, and
+// a snapshot needs a signed workspace.
+func TestServerWorkspaceSnapshot(t *testing.T) {
+	g := newGW()
+	srv := &Server{Runner: newRunner(t), Verifier: node.NewEnvelopeVerifier(g.id, g.pub), Network: "none"}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	content := []byte("from the copy\n")
+	job := func(id string, withWS bool) *node.Envelope {
+		b := map[string]any{"job_id": "run-" + id, "steps": steps([]string{"cat", "notes.txt"})}
+		if withWS {
+			b = wsBody("run-"+id, 4, 4096, "cat", "notes.txt")
+		}
+		return g.envelope(map[string]any{"command_id": id, "type": "run_job", "run_job": b}, g.id)
+	}
+	send := func(env *node.Envelope, files any) (int, map[string]any) {
+		req := map[string]any{"envelope": env}
+		if files != nil {
+			req["workspace_files"] = files
+		}
+		b, _ := json.Marshal(req)
+		res, err := http.Post(ts.URL+"/v1/sandbox/run", "application/json", bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var m map[string]any
+		_ = json.NewDecoder(res.Body).Decode(&m)
+		return res.StatusCode, m
+	}
+	st, m := send(job("w1", true), []WorkspaceFile{wsFile("notes.txt", content)})
+	ev, _ := m["evidence"].(map[string]any)
+	ws, _ := ev["workspace"].(map[string]any)
+	if st != 200 || ev["steps"].([]any)[0].(map[string]any)["stdout"] != string(content) || ws["files"] != 1.0 || ws["bytes"] != float64(len(content)) {
+		t.Fatalf("with a snapshot: %d %v", st, m)
+	}
+	if st, m = send(job("w2", true), nil); st != 400 {
+		t.Fatalf("signed workspace without a snapshot: %d %v", st, m)
+	}
+	if st, m = send(job("w3", false), []WorkspaceFile{wsFile("notes.txt", content)}); st != 400 {
+		t.Fatalf("snapshot without a signed workspace: %d %v", st, m)
+	}
+	if st, m = send(job("w4", true), []WorkspaceFile{}); st != 200 || m["evidence"].(map[string]any)["status"] != "failed" {
+		t.Fatalf("empty snapshot (cat finds nothing): %d %v", st, m)
+	}
+	if l, _ := srv.Info()["limits"].(map[string]any); l["max_workspace_files"] != 4096 || l["max_workspace_bytes"] != int64(32<<20) {
+		t.Fatalf("limits = %v", srv.Info()["limits"])
+	}
 }

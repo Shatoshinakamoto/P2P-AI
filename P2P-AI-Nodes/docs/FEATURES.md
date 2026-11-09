@@ -22,6 +22,9 @@ Nodes are outbound-only (node-initiated HTTP), so contributors need no open inbo
 - Allowed models come from `allowed_models` (or the default catalog); digests must match Ollama's. `allow_pull` is off by default and a pulled digest must equal the signed one.
 - Optional `auto_load` (off by default, all five nodes): when Ollama has no model loaded, for example after it restarts, the node loads the first allowed model that is already installed, in the background. It never pulls.
 
+## Model disk quota
+`max_model_disk_gb` bounds the disk installed models may use when `allow_pull` downloads one (NODE-SPEC 4.1, all five nodes); 0 refuses every pull.
+
 ## Resource policy
 Modes `PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED` (origin gating), context-token limit, GPU/CPU/RAM/temperature ceilings (`max_ram_util_pct` added 2026-11-08), `max_concurrent_jobs`, token-bucket `rate_limit_per_min`, loopback-only status.
 
@@ -43,7 +46,9 @@ Prompts and files travel as gzip+base64 with a decompression cap (`max_decompres
 Ollama-style: `/api/generate` for plain prompts, `/api/chat` when `messages`/`tools` are present; tool calls from the model are streamed back as token events carrying `tool_calls`. Options map `max_tokens→num_predict`, `temperature`, `context_tokens→num_ctx`. OpenAI-style `/v1/chat/completions` translation is a **gateway** responsibility; the node's job payload (messages, tools, options) is the superset it needs.
 
 ## Latency
-Streaming with token batching (8 tokens or 200 ms), models kept resident (`keep_alive:-1`), heartbeat default 5 s (commands are picked up on the next heartbeat; lower `heartbeat_interval_s` for latency at the cost of traffic). No latency benchmarks have been run against real Ollama.
+Streaming with token batching (8 tokens or 200 ms), models kept resident (`keep_alive:-1`), heartbeat default 5 s (commands are picked up on the next heartbeat; lower `heartbeat_interval_s` for latency at the cost of traffic). First measurements against real Ollama (2026-11-09, the Docker P2P stack, whose node images poll every second): time to first token p50 0.66 to 0.80 s for a 1B model on the CPU, of which about 0.6 s is the poll wait; see [../../docs/latency-roadmap.md](../../docs/latency-roadmap.md).
+
+The `completed` event also carries Ollama's own `load_duration`, `prompt_eval_duration` and `eval_duration` (nanoseconds) from its final chunk, the same in all five nodes (NODE-SPEC 3.3, added 2026-11-09). A field is sent only when Ollama reported it as a whole number in [0, 2^53−1]; anything else is left out (CWE-20). The gateway range-checks them again and uses them for its latency histograms and speed estimate only ([../../docs/features/gateway-metrics.md](../../docs/features/gateway-metrics.md)).
 
 ## Troubleshooting
 - Exit 2: invalid config (message on stderr). Exit 1 with `--once`: gateway unreachable/auth failed.

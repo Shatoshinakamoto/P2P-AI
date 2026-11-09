@@ -2,10 +2,12 @@
 // (docs/GO_FILE_AGENT_HERMES_API.md section 4, docs/features/upload-sessions.md).
 //
 // This file holds the file-type policy: an allow-list of file extensions, each bound to
-// the content types that byte sniffing must agree with.
+// the content types that byte sniffing must agree with. Office and OpenDocument files also
+// get a whole-file structure check (documents.go).
 //
 // Inputs: a client-supplied (already sanitized) display filename and the first bytes of
-// the assembled file. Output: the canonical media type to store, or ErrType.
+// the assembled file (and, for documents, the whole file). Output: the canonical media type
+// to store, or ErrType.
 //
 // SECURITY:
 //   - Allow-list, not deny-list (CLAUDE.md section 3, OWASP ASVS V12.1, CWE-434). An
@@ -13,16 +15,23 @@
 //   - The extension alone is never trusted: net/http's content sniffer (WHATWG MIME
 //     sniffing) must agree, so a PE/ELF binary renamed to .txt or an HTML page renamed to
 //     .png is refused (CWE-434, CWE-646).
-//   - HTML, SVG, XML and script-bearing office formats are deliberately absent. Files are
-//     always served as attachments with nosniff, but leaving active content out removes the
-//     stored-XSS path entirely if a future client ever renders a file inline (CWE-79).
+//   - HTML, SVG, XML and macro-enabled office formats (docm, xlsm, pptm, legacy doc/xls/ppt)
+//     are deliberately absent. Files are always served as attachments with nosniff, but
+//     leaving active content out removes the stored-XSS path entirely if a future client ever
+//     renders a file inline (CWE-79).
+//   - docx, xlsx, pptx, odt, ods and odp are accepted only through CheckFile, which proves
+//     the archive is that document and holds no macros, ActiveX, OLE objects or external
+//     content (documents.go). Check alone refuses them, so a caller that has only the first
+//     bytes can never store one unchecked (fail closed).
 //
 // Dependencies: Go standard library only (net/http for DetectContentType).
 package uploads
 
 import (
 	"fmt"
+	"io"
 	"net/http"
+	"os"
 	"path"
 	"sort"
 	"strings"
@@ -68,6 +77,13 @@ var knownTypes = map[string]typeRule{
 	".gif":   {"image/gif", "image/gif"},
 	".webp":  {"image/webp", "image/webp"},
 	".zip":   {"application/zip", "application/zip"},
+	// Office Open XML and OpenDocument: ZIP archives, checked whole by CheckFile (docRules).
+	".docx": {"application/zip", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
+	".xlsx": {"application/zip", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
+	".pptx": {"application/zip", "application/vnd.openxmlformats-officedocument.presentationml.presentation"},
+	".odt":  {"application/zip", "application/vnd.oasis.opendocument.text"},
+	".ods":  {"application/zip", "application/vnd.oasis.opendocument.spreadsheet"},
+	".odp":  {"application/zip", "application/vnd.oasis.opendocument.presentation"},
 }
 
 // KnownExtensions lists every extension the policy table supports, sorted.
@@ -145,8 +161,18 @@ func (p *Policy) AllowsName(filename string) bool {
 //
 // SECURITY: both the extension and the sniffed content must match the same allow-list
 // rule (CWE-434). An empty head sniffs as text/plain and is accepted only for text types.
+// Document types (docx, odt, ...) are refused here: they need CheckFile, which sees the whole
+// file (fail closed for callers that have only the first bytes).
 func (p *Policy) Check(filename string, head []byte) (string, error) {
 	ext := strings.ToLower(path.Ext(filename))
+	if _, doc := docRules[ext]; doc {
+		return "", fmt.Errorf("%w: %s files need the whole-file check", ErrType, ext)
+	}
+	return p.checkHead(ext, head)
+}
+
+// checkHead applies the extension and sniffing rule to the first bytes of a file.
+func (p *Policy) checkHead(ext string, head []byte) (string, error) {
 	rule, ok := p.allowed[ext]
 	if !ok {
 		return "", fmt.Errorf("%w: extension %q is not allowed", ErrType, ext)
@@ -159,4 +185,45 @@ func (p *Policy) Check(filename string, head []byte) (string, error) {
 		return "", fmt.Errorf("%w: content looks like %s, not %s", ErrType, strings.TrimSpace(base), ext)
 	}
 	return rule.canonical, nil
+}
+
+// CheckFile validates a file's type from its name, its first bytes and, for Office and
+// OpenDocument files, the whole file.
+//
+// Parameters: filename — sanitized display name; head — the first bytes of the content;
+// ra and size — the whole content (read only for document types).
+// Returns the canonical media type, or an error wrapping ErrType.
+//
+// SECURITY: the same allow-list as Check, plus the document structure and active-content
+// checks of documents.go (CWE-434, CWE-829, CWE-409).
+func (p *Policy) CheckFile(filename string, head []byte, ra io.ReaderAt, size int64) (string, error) {
+	ext := strings.ToLower(path.Ext(filename))
+	media, err := p.checkHead(ext, head)
+	if err != nil {
+		return "", err
+	}
+	if _, doc := docRules[ext]; doc {
+		if err := checkDocument(ext, ra, size); err != nil {
+			return "", err
+		}
+	}
+	return media, nil
+}
+
+// CheckPath is CheckFile for a file on disk; the file is opened only for document types.
+func (p *Policy) CheckPath(filename string, head []byte, name string) (string, error) {
+	ext := strings.ToLower(path.Ext(filename))
+	if _, doc := docRules[ext]; !doc {
+		return p.checkHead(ext, head)
+	}
+	f, err := os.Open(name)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	return p.CheckFile(filename, head, f, st.Size())
 }

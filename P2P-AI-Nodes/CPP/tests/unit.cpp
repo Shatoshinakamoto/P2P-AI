@@ -1,6 +1,8 @@
 // Unit tests driven by the shared cross-language vectors (../spec/vectors.json).
 #include <cmath>
 #include <atomic>
+#include <cstdint>
+#include <limits>
 #include <chrono>
 #include <cstdio>
 #include <thread>
@@ -495,6 +497,22 @@ TEST(config_max_output_tokens) {
 }
 
 // NODE-SPEC 11, vectors "backoff": jittered reconnect delay, doubling backoff, the retry rule and the constants.
+// NODE-SPEC 3.3: only whole numbers in [0, 2^53-1] are forwarded, as integers; the rest is left out (CWE-20).
+TEST(backend_timings_bounds) {
+  auto all = [](const json& v) { return json{{"load_duration", v}, {"prompt_eval_duration", v}, {"eval_duration", v}}; };
+  for (const json& v : {json(1500000), json(0), json(kMaxTimingNs), json(2.5e9)}) {
+    json got = backend_timings(all(v));
+    CHECK(got.size() == 3);
+    for (auto& [k, x] : got.items()) CHECK(x.is_number_unsigned() && x.get<uint64_t>() == v.get<uint64_t>());
+  }
+  for (const json& v : {json(-1), json(1.5), json(kMaxTimingNs + 1), json(std::pow(2.0, 54)), json(UINT64_MAX),
+                        json(std::numeric_limits<double>::infinity()), json("1500000"), json(true), json(nullptr),
+                        json::object({{"ns", 1}}), json::array({1})}) {
+    CHECK(backend_timings(all(v)).empty());
+  }
+  CHECK(backend_timings(json("done")).empty() && backend_timings(json{{"done", true}}).empty());
+}
+
 TEST(backoff_vectors) {
   json v = vectors()["backoff"];
   CHECK(!v["delay"].empty() && !v["retry"].empty());
@@ -556,4 +574,44 @@ TEST(platform_file_vectors) {
   bool threw = false;
   try { p2p::read_platform("/nonexistent/p2pnode-platform.json"); } catch (...) { threw = true; }
   CHECK(threw);
+}
+
+TEST(pull_quota_vectors) {
+  json v = vectors()["pull_quota"];
+  CHECK(v.size() >= 20);
+  for (auto& c : v) {
+    PullQuota q(c["quota_bytes"].get<int64_t>(), c["used_bytes"].get<int64_t>());
+    std::string got = q.start();
+    int stop = -1;
+    if (got.empty())
+      for (size_t i = 0; i < c["events"].size(); i++)
+        if (!(got = q.feed(c["events"][i])).empty()) { stop = (int)i; break; }
+    if (got.empty()) {
+      CHECK(!c["used_after"].is_null());
+      got = q.finish(c["used_after"].get<int64_t>());
+    }
+    std::string want = st(c, "expect");
+    if (want == "ok") want = "";
+    if (got != want) throw std::runtime_error("pull_quota vector " + st(c, "name") + ": got '" + got + "' want '" + want + "'");
+    if (c["stop_at"].is_null()) { if (stop != -1) throw std::runtime_error(st(c, "name") + ": stopped early"); }
+    else if (stop != c["stop_at"].get<int>()) throw std::runtime_error(st(c, "name") + ": wrong stop index");
+  }
+}
+
+TEST(pull_quota_sizes_and_config) {
+  CHECK_EQ(quota_bytes(1.5), 1610612736);
+  CHECK_EQ(quota_bytes(0), 0);
+  CHECK_EQ(quota_bytes(-1), 0);
+  CHECK_EQ(used_bytes({{"a", "d", 5}, {"b", "d", 0}, {"c", "d", -3}}), 5);
+  CHECK_EQ(used_bytes({{"a", "d", INT64_MAX}, {"b", "d", INT64_MAX}}), 2 * PQ_TOTAL_CAP);  // each size counts at most 2^51
+  CHECK_EQ(used_bytes(std::vector<Tag>(5000, Tag{"a", "d", INT64_MAX})), PQ_USED_CAP);       // the sum saturates
+  std::string good = R"({"node_name":"n","gateway_url":"http://x","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, 'a') + "\"";
+  CHECK_EQ(parse_config(good + "}").max_model_disk_gb, 0.0);
+  CHECK_EQ(parse_config(good + R"(,"max_model_disk_gb":12.5})").max_model_disk_gb, 12.5);
+  CHECK_EQ(parse_config(good + R"(,"max_model_disk_gb":1048576})").max_model_disk_gb, 1048576.0);
+  for (const char* bad : {"-1", "1048577", "true", "\"5\"", "1e30"}) {
+    bool threw = false;
+    try { parse_config(good + ",\"max_model_disk_gb\":" + bad + "}"); } catch (const std::exception&) { threw = true; }
+    if (!threw) throw std::runtime_error(std::string("accepted max_model_disk_gb ") + bad);
+  }
 }

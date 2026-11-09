@@ -6,8 +6,10 @@
 package gateway
 
 import (
+	"bytes"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"regexp"
@@ -122,7 +124,9 @@ func (g *Gateway) uploadFile(w http.ResponseWriter, r *http.Request, ip string) 
 	var mediaType string
 	if g.uploads != nil {
 		// SECURITY: same extension + content-sniffing allow-list as upload sessions (CWE-434).
-		if mediaType, err = g.uploads.policy.Check(name, data); err != nil {
+		if mediaType, err = g.uploads.policy.CheckFile(name, data, bytes.NewReader(data), int64(len(data))); err != nil {
+			// SECURITY: fixed reason and extension only, quoted (CWE-117, CWE-532).
+			log.Printf("files: upload by key %s refused: %q", k.ID, err.Error())
 			return newErr(415, "file type not allowed", "unsupported_media_type")
 		}
 		// SECURITY: simple uploads count against the same per-key storage quota (CWE-770).
