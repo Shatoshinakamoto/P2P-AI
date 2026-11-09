@@ -1,7 +1,7 @@
 # Web app: Content-Security-Policy with per-request nonces
 
 ## Overview
-The web app (`p2p-ai-model-network/web`) sends a Content-Security-Policy (CSP) on every response. Until
+The web app (`P2P-AI-Web/TypeScript`) sends a Content-Security-Policy (CSP) on every response. Until
 2026-11-08 the policy was static and had to allow `script-src 'unsafe-inline'`, because Next.js puts inline
 bootstrap scripts into every page. That meant an HTML-injection bug would have become a working XSS.
 

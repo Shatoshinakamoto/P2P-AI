@@ -60,6 +60,14 @@ type Config struct {
 	NodeApprovalsFile   string
 	MaxAttachmentBytes  int64
 	AttachmentDir       string
+	// Trust levels (trust.go, docs/features/gateway-trust-levels.md). NodeTrust
+	// (GATEWAY_NODE_TRUST, "trusted" or "public", default "trusted") is the level of every node
+	// that enrolls or attaches without an approval level; "private" is refused because every
+	// holder of the shared enrollment token would get it. DefaultMinTrust
+	// (GATEWAY_DEFAULT_MIN_TRUST, "private", "trusted" or "public", default "trusted") is the
+	// level of keys without their own min_trust.
+	NodeTrust       string
+	DefaultMinTrust string
 	// Upload sessions (uploads_api.go, docs/features/upload-sessions.md). UploadDir
 	// (GATEWAY_UPLOAD_DIR, default <AttachmentDir>/staging) must be on the same filesystem as
 	// AttachmentDir. Byte sizes and counts are bounded in Validate (CWE-770).
@@ -148,6 +156,7 @@ func DefaultConfig() Config {
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30,
+		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 	}
 }
 
@@ -303,6 +312,9 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	// SECURITY: read verbatim (no trimming or case folding) and allow-listed in validateRules,
+	// so "Public " is a start-up error rather than some level (CWE-20).
+	c.NodeTrust, c.DefaultMinTrust = g("NODE_TRUST", "trusted"), g("DEFAULT_MIN_TRUST", "trusted")
 	switch strings.ToLower(g("WORKSPACE_SYNC", "false")) {
 	case "1", "true", "yes", "on":
 		c.WorkspaceSync = true
@@ -387,6 +399,12 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_P2P_ONLY forbids GATEWAY_OLLAMA_URL; direct Ollama fallback is disabled")
 	case c.RoutingMode != "climb" && c.RoutingMode != "tiered":
 		return errors.New("GATEWAY_ROUTING_MODE must be climb or tiered")
+	// SECURITY: "private" is the operator's own node only; giving it to every holder of the
+	// shared enrollment token would defeat the level (NIST AC-6). Raise single nodes instead.
+	case c.NodeTrust != "" && c.NodeTrust != "trusted" && c.NodeTrust != "public":
+		return errors.New("GATEWAY_NODE_TRUST must be trusted or public")
+	case c.DefaultMinTrust != "" && !validTrustName(c.DefaultMinTrust):
+		return errors.New("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public")
 	case c.LogFormat != "" && validLogFormat(c.LogFormat) != nil:
 		return validLogFormat(c.LogFormat)
 	case len(c.Clusters) < 1 || len(c.Clusters) > 16:
@@ -537,4 +555,31 @@ func (c *Config) uploadLimitsErr() error {
 		}
 	}
 	return nil
+}
+
+// validTrustName reports whether s is exactly one of the trust level names (trust.go).
+func validTrustName(s string) bool { _, ok := ParseTrust(s); return ok }
+
+// nodeTrustLevel is GATEWAY_NODE_TRUST as a level. An empty value (a Config built in code
+// without DefaultConfig) is the documented default, trusted; Validate refuses anything else
+// that is not trusted or public, and a private value that skipped Validate is still never
+// handed to enrolled nodes (it maps to trusted).
+func (c Config) nodeTrustLevel() Trust {
+	if t, ok := ParseTrust(c.NodeTrust); ok && t != TrustPrivate {
+		return t
+	}
+	return TrustTrusted
+}
+
+// defaultMinTrustLevel is GATEWAY_DEFAULT_MIN_TRUST as a level (empty: trusted, the
+// documented default). A value that skipped Validate and is not a level maps to private, the
+// strictest level (fail closed).
+func (c Config) defaultMinTrustLevel() Trust {
+	if c.DefaultMinTrust == "" {
+		return TrustTrusted
+	}
+	if t, ok := ParseTrust(c.DefaultMinTrust); ok {
+		return t
+	}
+	return TrustPrivate
 }

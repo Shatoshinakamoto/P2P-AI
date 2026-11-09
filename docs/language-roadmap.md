@@ -18,6 +18,9 @@ C++ 5/5/3/2/3/2, Go 3/2/5/4/4/5, Rust 5/3/4/5/3/4, Python 1/5/3/3/5/3, TypeScrip
 
 1. Finish Nodes/C++ and Gateways/Go to production (reference implementations; define conformance tests).
 2. Shared **conformance suite**: golden frames, signed plans, API request/response fixtures all languages must pass.
+   Built 2026-11-08: node golden frames in `P2P-AI-Nodes/spec/vectors.json` (all five nodes), the shared Go/C++
+   signed-plan vector ([features/gateway-plan-signing.md](features/gateway-plan-signing.md)), and gateway API fixtures
+   in `P2P-AI-Gateways/conformance/` that all four gateways pass ([features/gateway-conformance.md](features/gateway-conformance.md)).
 3. Gateways Python (make it actually serve HTTP) and TypeScript; Nodes Python (real inference via llama.cpp bindings).
 4. Rust for both.
 5. Nodes Go (control-plane-only helper) and Nodes TypeScript last.

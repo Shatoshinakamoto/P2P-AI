@@ -1,3 +1,13 @@
+## 2026-11-09 — Automatic model provisioning follows the request's trust level (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-284 (improper access control); none published
+- **Severity:** not scored. Low: found while merging #75 into the trust-level branch, before either shipped together. A private request for an `auto_provision` catalog model could make the gateway send a signed `load_model` to a trusted (lower) node. The prompt never reached that node (routing still filtered it out), but the node spent bandwidth and disk on a request it could not serve, and the client was told "provisioning" for capacity it could not use.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/models_catalog.go` (`provision`, `pickProvisionTarget`), `server.go` (`infer`)
+- **What changed:** `provision` takes the request's required level, and `pickProvisionTarget` skips nodes below it, like `Registry.Candidates`.
+- **Why it is secure now:** every path that acts on a node on a request's behalf (routing, failover, workspace copy and tools, provisioning) uses the same required-level filter (NIST AC-4, deny by default). Downloads are only started where they can serve the request (CWE-770, NIST SC-5).
+- **Accepted risk:** a load already running for a model counts as "provisioning" for every request, whatever its node's level, so one download runs per model at a time. A private request can see `503 model_provisioning` until that load settles and then gets `no_eligible_node`.
+- **Verification:** `go vet` and `go test -race ./...` pass; `TestTrustAutoProvision` fails when the new check is removed.
+
 ## 2026-11-08 — Model lists and admin pull follow node state and the model catalog (Go gateway)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-345 (insufficient verification of data authenticity), CWE-204 (observable response discrepancy), CWE-770 (duplicate downloads). NIST SI-17 (fail-safe). No CVE.
@@ -492,6 +502,39 @@
 - **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (scoped, per-collection authorization), SI-7 (integrity end to end), SI-3 (malware scan before use), SI-10 (validation of the untrusted answer), SC-5 (bounded work), SI-12 (no lasting leftovers). Engineering controls, not a compliance claim.
 - **Accepted risks:** a gateway crash between clearing the expiry and the commit can leave unreferenced records until an operator purge (never a loss of committed content); conflicts are per path and resolved by hand; a change made while the node uploads is refused or overwritten by the refresh, so collections should run when nothing writes to the copy (agent runs will do so at the end of a run).
 - **Dependencies & CVE status:** standard library only; neither `go.mod` changed. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
+
+## 2026-11-08 — Security controls checked the same way on all four gateways
+- **Type:** hardening (verification control)
+- **CVE / CWE / advisory:** none fixed; the suite checks controls for CWE-287/306 (authentication), CWE-307 (lockout), CWE-639 (job access), CWE-918 (SSRF), CWE-522 (credentials forwarded to nodes), CWE-770 and CWE-400 (body, quota and output-token limits), CWE-807 and CWE-636 (trust levels, also for one model, loaded models, metadata, completions and embeddings), CWE-200 (keys, nodes, modelfiles and licenses not disclosed).
+- **Severity:** not scored. No vulnerability was found; one inconsistency (Python's error code for unknown routes) was fixed.
+- **Affected:** `P2P-AI-Gateways/conformance/` (new), `P2P-AI-Gateways/Python/p2p_gateway/server.py`, `scripts/test-all.sh`, `scripts/test-all.ps1`.
+- **What changed:** one fixture file now states what every gateway must answer, including for its security controls, and `scripts/test-all` runs it against all four. Before, each gateway's controls were tested only by its own suite, so a control could exist in one language and silently be missing in another.
+- **Why it is secure now:** NIST SP 800-218 PW.8 (test executable code) and SP 800-53 SA-11 (developer testing), applied across implementations; a failing case blocks `test-all`. The runner keeps its own secrets out of output, logs and reports (CWE-532), binds to loopback only (SC-7) and removes inherited `GATEWAY_*` settings.
+- **Accepted risks:** routes only the Go gateway has, `tiered` routing, the distributed cluster, per-key request rates and native TLS are not in the suite yet (listed in the feature page). Passing it is not a security assessment.
+- **Dependencies & CVE status:** standard library only; nothing added.
+- **Verification:** see the CHANGELOG entry of the same date.
+
+## 2026-11-08 — Go gateway: prompts and project files reach only nodes at the required trust level
+- **Type:** hardening (security feature completed in the last gateway)
+- **CVE / CWE / advisory:** CWE-807 and CWE-639 (a node choosing its own level), CWE-636 (fallback to a weaker node), CWE-20 (level names), CWE-1188 (unsafe defaults for stored records), CWE-285 (a client lowering its key's level), CWE-200 (job records naming nodes). No CVE.
+- **Severity:** not scored. Before this change the Go gateway, which the Compose stacks run, sent any request to any node that fit the model, so it could not be opened to strangers' nodes safely.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/trust.go` (new), `scheduler.go`, `server.go`, `core.go`, `config.go`, `shared_registry.go`, `node_approval.go`, `node_attach.go`, `node_workspace.go`, `node_workspace_tools.go`, `api_embeddings.go`, `api_models.go`, `admin_ui.go`; `docker-compose.yml`, `deploy/gateway/compose.yml`, `deploy/gateway/.env.example`.
+- **What changed:**
+  - A node's level comes only from the gateway: the static node is `private`, enrolled and attached nodes get `GATEWAY_NODE_TRUST` (`private` refused at start-up), an approval or an admin can set one node's level. A `trust` field from a node is ignored.
+  - The routing functions take the required level as an argument; every stage (finals, tiered drafts, failover, distributed cluster), embeddings, model lists and workspace copies are planned from the filtered lists. No eligible node is a 503 `no_eligible_node`, never a fallback.
+  - Workspace tool calls (slice F2, merged just before) send the caller's arguments to the node holding the project's copy; each call now checks that node against the caller's level, so a member who needs more than the member who made the copy, or a node an admin lowered after the copy, gets 503 `no_eligible_node` before the node sees anything.
+  - `X-P2P-Trust` can only raise the key's level; an unknown or repeated value is a 400 that does not echo it.
+  - Stored levels (state file, Redis records and the `nodetrust` hash, approvals file) are re-checked with the exact allow-list on every read; a bad Redis level skips the node, a bad approvals file stops start-up, a key with a bad or missing level gets `GATEWAY_DEFAULT_MIN_TRUST`, a node record without a level is `public`.
+  - In shared mode an admin change is written to Redis before it applies anywhere; if Redis refuses, nothing changes (503).
+  - Level changes and approvals with a level are logged with the admin key id and gateway-validated values only.
+- **Why it is secure now:** NIST SP 800-53 AC-4 (information flow enforced at one point used by every route), AC-3 and AC-6 (only an admin sets levels), SC-24 (fail closed), SI-10 and ASVS V5.1 (allow-listed input), AU-2 and AU-3 (audit of changes). Following these controls does not by itself make a deployment compliant; that needs an assessment.
+- **Accepted risks:**
+  - The plan-signing rule (every peer in a signed execution plan at the level) is not built; the plan's peers are runtime peer ids the gateway does not map to levels. `TODO(security)`: add it with the head-side driver (MASTER-TODO section 10).
+  - Approvals, and so approval levels, are per replica; with several replicas the admin approves on each.
+  - A public node reads every prompt it is given; trust levels choose who that is.
+  - Admin promotions of HTTP-registered nodes end when the node registers again (the safe direction).
+- **Dependencies & CVE status:** standard library, plus `go-redis` and (tests) `miniredis`, already pinned; `go.mod` unchanged. Live `govulncheck` not possible from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
 
 ## 2026-11-08 — Peer capability records: validated routing hints, never permissions

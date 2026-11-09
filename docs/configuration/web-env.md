@@ -1,4 +1,4 @@
-# Web app environment (`p2p-ai-model-network/web`)
+# Web app environment (`P2P-AI-Web/TypeScript`)
 
 ## Location, format and precedence
 The web app is configured only through environment variables (12-factor). They are read in
@@ -10,7 +10,7 @@ Sources, highest precedence first:
 2. For `next dev` / `next start` only: `.env.local`, `.env.production` / `.env.development`, `.env` in the web
    folder (Next.js rules). The container image never contains `.env*` files (`.dockerignore`).
 
-Template: [`web/.env.example`](../../p2p-ai-model-network/web/.env.example) with safe placeholder values.
+Template: [`web/.env.example`](../../P2P-AI-Web/TypeScript/.env.example) with safe placeholder values.
 In the root `docker-compose.yml` some variables are renamed with a `WEB_` prefix (see the last column).
 
 ## Keys

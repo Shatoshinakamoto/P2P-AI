@@ -48,7 +48,7 @@ The node checks the gateway's signature on every job and runs only the models yo
 You need Node.js 22 or newer.
 
 ```bash
-cd p2p-ai-model-network/web && npm ci && cp .env.example .env
+cd P2P-AI-Web/TypeScript && npm ci && cp .env.example .env
 npm run dev                                       # open http://localhost:3000
 ```
 The example `.env` runs a **simulated** network (`ENGINE_MODE=simulated`), so you can click through without any model. For real answers, set `GATEWAY_URL` and `GATEWAY_API_KEY` (gateway mode, a key from step 2) or `OLLAMA_URL` with `ENGINE_MODE=ollama`. There are no default accounts: put `ADMIN_EMAIL` and a 12+ character `ADMIN_PASSWORD` in `.env` for the first start, then remove them. Data is kept in SQLite at `DB_PATH`. Do not expose it to other machines without HTTPS; see [DEPLOYMENT.md](../DEPLOYMENT.md#production-checklist).
