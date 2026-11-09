@@ -1,3 +1,12 @@
+## 2026-11-09 — Python node discovery client
+- **Type:** hardening (new opt-in client, off by default)
+- **CVE / CWE / advisory:** none (CWE-347, CWE-694, CWE-918, CWE-295, CWE-770)
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/discovery.py`, config, CLI.
+- **What changed:** signature before time, strict JSON, https-only public hosts, address check after DNS resolution at connect time, no redirects, size and time caps; never connects for work.
+- **Why it is secure now:** same controls as the Go node, shown against the shared vectors (NIST SC-7, SI-10).
+- **Verification:** `pytest` in P2P-AI-Nodes/Python: 520 passed, including 29 discovery tests.
+
 ## 2026-11-09 — Public-network work only on opted-in nodes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-636, CWE-807, CWE-345)

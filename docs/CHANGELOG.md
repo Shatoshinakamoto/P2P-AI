@@ -1,3 +1,8 @@
+## 2026-11-09 - Discovery suggest mode in the Python node
+
+### Added
+- `discovery` (suggest), `discovery_directories`, `discovery_denylist`, `discovery_allow_regions`, `discovery_require_terms`, `discovery_probes` and `python -m p2pnode --discover` in the Python node, the same behaviour as the Go node (strict parsing, SSRF checks after DNS resolution, node-timed probes, shared protocol vectors). See [features/node-discovery.md](features/node-discovery.md).
+
 ## 2026-11-09 - serve_public_network in capabilities (Python, TypeScript, Rust, C++ nodes)
 
 ### Added
