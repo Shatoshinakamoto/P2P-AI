@@ -1,6 +1,6 @@
 # Go gateway image selected by GATEWAY_LANG=go.
 # SECURITY: build from the pinned Go toolchain, emit a static binary and run as non-root (CIS Docker 5.2, 5.5).
-FROM golang:1.27-alpine@sha256:bff16a94c0b4b6d9642581e2a3aa81beb3edb940b2f5a3aac1d22c6a68cb7747 AS build
+FROM golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS build
 WORKDIR /src
 COPY P2P-AI-Gateways/Go/ ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
