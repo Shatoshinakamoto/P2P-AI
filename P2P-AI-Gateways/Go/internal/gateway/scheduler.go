@@ -66,6 +66,7 @@ package gateway
 
 import (
 	"fmt"
+	"log"
 	"math"
 	"regexp"
 	"sort"
@@ -96,6 +97,9 @@ const (
 	maxResidents = 16
 	// maxAdminStates caps stored admin overrides (CWE-770).
 	maxAdminStates = 4096
+	// sharedWarnEvery is the shortest gap (registry clock, seconds) between two log lines
+	// about unavailable shared memory reservations, so an outage does not flood the log.
+	sharedWarnEvery = 30.0
 	// Score weights. Tier order is applied before the score (see Candidates), so these only
 	// order nodes inside one tier. They add up to 100 for a perfect node.
 	// Affinity is worth less than an empty queue: a warm node with several requests queued
@@ -165,6 +169,9 @@ type NodeLease struct {
 	kv       float64   // extra context memory this request holds on res's device
 	start    float64
 	released bool
+	// shared is the request's memory reservation in Redis on a shared (HTTP-registered) node
+	// when several replicas share state (shared_sched.go); nil otherwise.
+	shared *Lease
 	// Why is the explanation of this placement (score breakdown, device, evictions).
 	Why Map
 }
@@ -618,7 +625,12 @@ func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, boo
 // idle residents are returned through the unload hook.
 //
 // SECURITY: the check and the reservation happen in one critical section (CWE-362, CWE-770);
-// the context memory is held on the model's device until Release (CWE-400).
+// the context memory is held on the model's device until Release (CWE-400). On a node that
+// several replicas share (GATEWAY_REDIS_URL, HTTP-registered), the request must also get a
+// memory reservation in Redis for that device, so replicas cannot together promise a GPU
+// more than it has; if Redis says the device is full, the node is refused. If Redis cannot
+// answer, this replica's ledger alone decides (fail safe, like the shared rate limits). The
+// network call runs without the lock, and the fit is checked again after it.
 func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLease, bool) {
 	r.mu.Lock()
 	now := r.clock()
@@ -635,6 +647,47 @@ func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLeas
 	if !f.ok {
 		r.mu.Unlock()
 		return nil, false
+	}
+	var shared *Lease
+	if s := r.shared; s != nil && !n.IsStatic && !n.Attached {
+		modelGB := need
+		if f.resident != nil {
+			modelGB = f.resident.GB
+		}
+		dev, size := f.device, f.total
+		r.mu.Unlock()
+		l, ok, err := s.AcquireVRAM(n.ID, dev, model, modelGB, kv, size)
+		r.mu.Lock()
+		switch {
+		case err != nil:
+			// SECURITY: fail safe, the same rule as the shared rate limits (shared.go): while
+			// Redis cannot answer, this replica's own ledger still limits the node (per
+			// replica, never unaccounted), so routing keeps working on the last good view.
+			// The error is logged at most every sharedWarnEvery, without request data (CWE-532).
+			r.sharedUnavailable++
+			if t := r.clock(); t-r.sharedWarnAt >= sharedWarnEvery {
+				r.sharedWarnAt = t
+				log.Printf("gateway: shared memory reservations unavailable (%s); using this replica's ledger only", sanitizeRedisErr(err))
+			}
+		case !ok:
+			r.sharedNoRoom++
+			r.mu.Unlock()
+			return nil, false
+		}
+		// The registry may have changed while Redis answered: re-check state and fit, and
+		// give the reservation back if the request no longer lands on the same device.
+		now = r.clock()
+		if r.Nodes[n.ID] == n && r.excludeReason(n, model, now) == "" {
+			f = r.fitLocked(n, model, need, kv, now)
+		} else {
+			f = fit{}
+		}
+		if !f.ok || f.device != dev {
+			r.mu.Unlock()
+			l.Release()
+			return nil, false
+		}
+		shared = l
 	}
 	_, why := r.scoreLocked(n, f, r.maxTPSLocked(), now)
 	var evicted []resident
@@ -660,7 +713,7 @@ func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLeas
 			hook(n, x)
 		}
 	}
-	return &NodeLease{n: n, res: res, kv: kv, start: now, Why: why}, true
+	return &NodeLease{n: n, res: res, kv: kv, start: now, Why: why, shared: shared}, true
 }
 
 // Release ends a lease and records what happened. Safe to call once per lease; extra calls
@@ -669,6 +722,9 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 	if l == nil {
 		return
 	}
+	// The shared memory reservation goes first, without the lock (network I/O). Lease.Release
+	// is idempotent, so a second Release of the same lease is still harmless.
+	l.shared.Release()
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if l.released {
@@ -860,35 +916,74 @@ func (r *Registry) SweepIdle() int {
 
 // SetAdminState sets an operator override for the node called name: StateDraining,
 // StateQuarantined, or StateReady (clears the override and any automatic quarantine).
-// Overrides are kept by name so they survive a node re-registering. Returns false when no
-// node has that name or the state is not allowed.
+// Overrides are kept by name so they survive a node re-registering. found is false when no
+// node has that name, the state is not allowed, or maxAdminStates overrides are stored.
+//
+// With shared state (GATEWAY_REDIS_URL) the change is written to Redis first and every
+// replica applies it on its next refresh (shared_sched.go); err is set when Redis cannot
+// store it, and then nothing changed anywhere (the route answers 503).
 //
 // Precondition: the caller is an authenticated admin (checked in server.go, NIST AC-3).
-func (r *Registry) SetAdminState(name, state string) bool {
+func (r *Registry) SetAdminState(name, state string) (found bool, err error) {
+	if state != StateReady && state != StateDraining && state != StateQuarantined {
+		return false, nil
+	}
+	r.mu.Lock()
+	s := r.shared
+	if s == nil {
+		defer r.mu.Unlock()
+		return r.setAdminLocked(name, state, 0), nil
+	}
+	known := r.knownNameLocked(name)
+	r.mu.Unlock()
+	if !known {
+		return false, nil
+	}
+	// SECURITY: Redis first, so every replica gets the change or none does (CWE-636). The
+	// network call runs without the lock.
+	at, ok, err := s.SetAdminState(name, state)
+	if err != nil || !ok {
+		return false, err
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	found := false
+	return r.setAdminLocked(name, state, at), nil
+}
+
+// knownNameLocked reports whether a node called name is in the registry. Caller holds r.mu.
+func (r *Registry) knownNameLocked(name string) bool {
 	for _, n := range r.Nodes {
 		if n.Name == name {
-			found = true
-			if state == StateReady {
+			return true
+		}
+	}
+	return false
+}
+
+// setAdminLocked applies an operator state on this replica. at is the Redis time of the
+// change in shared mode (0 otherwise). Caller holds r.mu.
+func (r *Registry) setAdminLocked(name, state string, at int64) bool {
+	if !r.knownNameLocked(name) {
+		return false
+	}
+	r.adminGen++
+	switch state {
+	case StateReady:
+		for _, n := range r.Nodes {
+			if n.Name == name {
 				n.sched.quarantinedUntil, n.Failures = 0, 0
 			}
 		}
-	}
-	if !found {
-		return false
-	}
-	switch state {
-	case StateReady:
 		delete(r.admin, name)
-	case StateDraining, StateQuarantined:
+		if r.adminCleared != nil && at > 0 {
+			r.adminCleared[name] = max(r.adminCleared[name], at)
+		}
+	default:
+		// SECURITY: bounded (CWE-770); in shared mode Redis enforces the same cap.
 		if _, has := r.admin[name]; !has && len(r.admin) >= maxAdminStates {
 			return false
 		}
 		r.admin[name] = state
-	default:
-		return false
 	}
 	return true
 }
@@ -957,6 +1052,7 @@ func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, ty
 		}
 	}
 	quarantines, unloads := r.quarantines, r.unloads
+	noRoom, unavailable, sharedMode := r.sharedNoRoom, r.sharedUnavailable, r.shared != nil
 	r.mu.Unlock()
 	family("p2p_gateway_scheduler_nodes", "gauge", "Nodes known to this replica, by scheduler state.")
 	for _, st := range []string{StateReady, StateBusy, StateProvisioning, StateDraining, StateQuarantined, StateOffline} {
@@ -977,4 +1073,10 @@ func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, ty
 	}
 	family("p2p_gateway_model_provisioning", "gauge", "Signed load_model commands in progress (model catalog auto-provisioning).")
 	fmt.Fprintf(b, "p2p_gateway_model_provisioning %d\n", prov)
+	if sharedMode {
+		// Shared memory reservations (shared_sched.go); fixed labels only, no node names (CWE-200).
+		family("p2p_gateway_scheduler_shared_reservations_total", "counter", "Shared-node placements refused because the device is full across replicas (no_room), or made on this replica's ledger alone because Redis could not answer (unavailable).")
+		fmt.Fprintf(b, "p2p_gateway_scheduler_shared_reservations_total{result=\"no_room\"} %d\n", noRoom)
+		fmt.Fprintf(b, "p2p_gateway_scheduler_shared_reservations_total{result=\"unavailable\"} %d\n", unavailable)
+	}
 }
