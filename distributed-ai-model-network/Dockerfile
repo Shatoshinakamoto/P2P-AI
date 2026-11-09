@@ -19,7 +19,7 @@
 # SECURITY: APT packages come from the Ubuntu archive snapshot of this date, so every build of this
 # Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
 # NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
-ARG APT_SNAPSHOT=20261107T000000Z
+ARG APT_SNAPSHOT=20261109T000000Z
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS builder
 ARG APT_SNAPSHOT
 

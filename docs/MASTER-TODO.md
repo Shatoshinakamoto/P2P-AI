@@ -181,7 +181,7 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 - [ ] Per-dependency licence review from the SBOM; CLA or DCO policy for contributors. (REQUIREMENTS R-017)
 - [x] Pin or otherwise control OS packages installed in Dockerfiles. Debian/Ubuntu packages come from a dated archive snapshot (`deploy/apt-install-pinned.sh`, `ARG APT_SNAPSHOT`); the Go node installs nothing; `scripts/check-dockerfile-pins.py` in CI (2026-11-08; files/os-package-pinning.md)
 - [x] Review unfixed HIGH/CRITICAL image findings that `--ignore-unfixed` lets through. (docs/SECURITY-LOG.md accepted risk) Done 2026-11-09: [files/image-vulnerability-review.md](files/image-vulnerability-review.md); re-review at every release.
-- [ ] Fix the fixable HIGH image findings before the first release (apt CVE-2026-109518 in every Debian/Ubuntu image, zlib1g in the Python images, pip and npm in the runtime stages). Listed in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
+- [x] Fix the fixable HIGH image findings before the first release (apt CVE-2026-109518 in every Debian/Ubuntu image, zlib1g in the Python images, pip and npm in the runtime stages). Done 2026-11-09 in PR #83: the rescan of all 15 images has no fixable HIGH or CRITICAL finding ([files/image-vulnerability-review.md](files/image-vulnerability-review.md)).
 - [x] Signed images (cosign), an SBOM per image, release checksums. Done 2026-11-08: `scripts/release.py` and [features/release-process.md](features/release-process.md); offline path tested on Docker Desktop. (NEXT_TODO section 6; platform-roadmap section 5)
 - [ ] Run `release.py publish` / `verify --images` against a real registry (GHCR) once, and commit the maintainer's `cosign.pub` as `docs/files/release-signing-key.pub`.
 - [ ] SLSA provenance attestation and multi-arch release images.
@@ -246,7 +246,7 @@ Found in the scan. Each one states something the code no longer matches:
 - [x] `docs/commands.md`: now starts with the commands that exist today; the planned CLI is marked as a design (2026-11-08).
 - [x] `docs/build-matrix.md`: rewritten 2026-11-08 from every component's README; the made-up gateway variables are gone.
 - [x] `P2P-AI-Gateways/SPEC.md`: linked to `docs/ROADMAP.md`, which does not exist; now points at the root `docs/platform-roadmap.md` and `docs/MASTER-TODO.md` (2026-11-07).
-- [x] `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 risk is recorded as closed (`zod ^4.6.7` in `web/package.json`, 2026-11-08).
+- [x] `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 risk is recorded as closed (`zod ^4.6.7` in `P2P-AI-Web/TypeScript/package.json`, 2026-11-08).
 - [x] `docs/REQUIREMENTS_TRACEABILITY.md` header: now records the green CI run (2026-11-02) and the Docker pass (2026-11-07); checked 2026-11-08.
 - [x] `README.md`, `DEPLOYMENT.md`, `docs/universal-architecture.md`, `docs/configuration/docker-compose.md`, `deploy/README.md`, `scripts/README.md`, NEXT_TODO: rewritten for nodes attaching to the gateway directly (2026-11-07). Historical run records in STATUS.md still name NodeBridge, which is correct for those runs.
 
