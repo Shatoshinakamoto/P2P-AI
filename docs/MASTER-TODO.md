@@ -183,7 +183,7 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 - [x] Review unfixed HIGH/CRITICAL image findings that `--ignore-unfixed` lets through. (docs/SECURITY-LOG.md accepted risk) Done 2026-11-09: [files/image-vulnerability-review.md](files/image-vulnerability-review.md); re-review at every release.
 - [x] Fix the fixable HIGH image findings before the first release (apt CVE-2026-109518 in every Debian/Ubuntu image, zlib1g in the Python images, pip and npm in the runtime stages). Done 2026-11-09 in PR #83: the rescan of all 15 images has no fixable HIGH or CRITICAL finding ([files/image-vulnerability-review.md](files/image-vulnerability-review.md)).
 - [x] Signed images (cosign), an SBOM per image, release checksums. Done 2026-11-08: `scripts/release.py` and [features/release-process.md](features/release-process.md); offline path tested on Docker Desktop. (NEXT_TODO section 6; platform-roadmap section 5)
-- [ ] Run `release.py publish` / `verify --images` against a real registry (GHCR) once, and commit the maintainer's `cosign.pub` as `docs/files/release-signing-key.pub`.
+- [ ] Run `release.py publish` / `verify --images` against a real registry (GHCR) once. (The maintainer's `cosign.pub` is committed as `docs/files/release-signing-key.pub`, 2026-11-09.)
 - [ ] SLSA provenance attestation and multi-arch release images.
 - [ ] Run gitleaks and dependency scans after each dependency change. (previous MASTER-TODO P3)
 
