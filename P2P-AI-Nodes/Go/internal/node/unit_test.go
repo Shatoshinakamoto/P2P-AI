@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -60,6 +61,19 @@ type vectors struct {
 		BombB64     string `json:"bomb_gzip_b64"`
 		BombLimit   int    `json:"bomb_limit"`
 	} `json:"compression"`
+	EnvelopeCases struct {
+		GatewayPublicKeyHex string                     `json:"gateway_public_key_hex"`
+		GatewayID           string                     `json:"gateway_id"`
+		Now                 int64                      `json:"now"`
+		Base                map[string]json.RawMessage `json:"base"`
+		Cases               []struct {
+			Name   string                     `json:"name"`
+			Set    map[string]json.RawMessage `json:"set"`
+			Remove []string                   `json:"remove"`
+			First  map[string]json.RawMessage `json:"first"`
+			Expect string                     `json:"expect"`
+		} `json:"cases"`
+	} `json:"envelope_cases"`
 }
 
 func loadVectors(t *testing.T) vectors {
@@ -144,6 +158,129 @@ func TestEnvelopeVector(t *testing.T) {
 		if got := code(c.mod, c.now, c.gid); got != c.want {
 			t.Errorf("case %d: got %s want %s", i, got, c.want)
 		}
+	}
+}
+
+// TestEnvelopeCases: NODE-SPEC 3.1 parsing, shared with the other four nodes (vectors "envelope_cases"). Values stay
+// raw JSON, so each envelope goes through Envelope.UnmarshalJSON as it does on the wire; a decode error counts as
+// invalid_argument, as in pollCommands.
+func TestEnvelopeCases(t *testing.T) {
+	ec := loadVectors(t).EnvelopeCases
+	pub, _ := hex.DecodeString(ec.GatewayPublicKeyHex)
+	build := func(set map[string]json.RawMessage, remove []string) []byte {
+		m := map[string]json.RawMessage{}
+		for k, x := range ec.Base {
+			m[k] = x
+		}
+		for k, x := range set {
+			m[k] = x
+		}
+		for _, k := range remove {
+			delete(m, k)
+		}
+		b, _ := json.Marshal(m)
+		return b
+	}
+	verify := func(ver *EnvelopeVerifier, raw []byte) string {
+		var e Envelope
+		if json.Unmarshal(raw, &e) != nil {
+			return "invalid_argument"
+		}
+		cmd, err := ver.Verify(&e, ec.Now)
+		if err != nil {
+			return err.Error()
+		}
+		if cmd["type"] != "health_check" {
+			return "wrong command"
+		}
+		return "ok"
+	}
+	if len(ec.Cases) < 30 {
+		t.Fatalf("only %d envelope cases", len(ec.Cases))
+	}
+	for _, c := range ec.Cases {
+		ver := NewEnvelopeVerifier(ec.GatewayID, pub)
+		if c.First != nil {
+			if got := verify(ver, build(c.First, nil)); got != "ok" {
+				t.Errorf("%s: first envelope got %s", c.Name, got)
+				continue
+			}
+		}
+		if got := verify(ver, build(c.Set, c.Remove)); got != c.Expect {
+			t.Errorf("%s: got %s, want %s", c.Name, got, c.Expect)
+		}
+	}
+}
+
+// TestEnvelopeFieldsRequired: a SignedEnvelope with a required field missing, null, of the wrong type or under a
+// differently cased key is refused as invalid_argument, as in the Python, TypeScript, Rust and C++ nodes (NODE-SPEC
+// 3.1: each failure has its own code). Before, Go read a missing signature_hex as "" and answered bad_signature.
+func TestEnvelopeFieldsRequired(t *testing.T) {
+	v := loadVectors(t).Envelope
+	pub, _ := hex.DecodeString(v.GatewayPublicKeyHex)
+	valid := func() map[string]any {
+		return map[string]any{"payload_b64": v.PayloadB64, "signature_hex": v.SignatureHex, "gateway_id": v.GatewayID,
+			"issued_at_unix": 1000, "expires_at_unix": 1100, "nonce_hex": v.NonceHex, "command_id": "c1"}
+	}
+	verify := func(m map[string]any) (string, error) {
+		raw, _ := json.Marshal(m)
+		var e Envelope
+		if err := json.Unmarshal(raw, &e); err != nil {
+			return "", err
+		}
+		if _, err := NewEnvelopeVerifier("gw-1", pub).Verify(&e, 1010); err != nil {
+			return err.Error(), nil
+		}
+		return "none", nil
+	}
+	if got, err := verify(valid()); got != "none" || err != nil {
+		t.Fatalf("valid envelope: %s %v", got, err)
+	}
+	m := valid()
+	delete(m, "command_id") // optional: it only labels the result
+	if got, _ := verify(m); got != "none" {
+		t.Fatalf("without command_id: %s", got)
+	}
+	for _, k := range []string{"payload_b64", "signature_hex", "gateway_id", "issued_at_unix", "expires_at_unix", "nonce_hex"} {
+		m := valid()
+		delete(m, k)
+		if got, _ := verify(m); got != "invalid_argument" {
+			t.Errorf("missing %s: got %s", k, got)
+		}
+		m = valid()
+		m[k] = nil
+		if got, _ := verify(m); got != "invalid_argument" {
+			t.Errorf("null %s: got %s", k, got)
+		}
+		m = valid()
+		m[strings.ToUpper(k)] = m[k] // encoding/json alone would accept this key
+		delete(m, k)
+		if got, _ := verify(m); got != "invalid_argument" {
+			t.Errorf("%s under another case: got %s", k, got)
+		}
+	}
+	for k, bad := range map[string]any{"issued_at_unix": "1000", "expires_at_unix": 1100.5, "signature_hex": 7, "command_id": 1} {
+		m := valid()
+		m[k] = bad
+		if _, err := verify(m); err == nil {
+			t.Errorf("%s=%v: want a decode error (reported as invalid_argument)", k, bad)
+		}
+	}
+	// A present but empty signature is well formed and simply wrong, as in the other nodes.
+	m = valid()
+	m["signature_hex"] = ""
+	if got, _ := verify(m); got != "bad_signature" {
+		t.Errorf("empty signature_hex: got %s", got)
+	}
+	var e Envelope
+	if json.Unmarshal([]byte("null"), &e) != nil {
+		t.Fatal("null envelope should decode")
+	}
+	if _, err := NewEnvelopeVerifier("gw-1", pub).Verify(&e, 1010); err == nil || err.Error() != "invalid_argument" {
+		t.Errorf("null envelope: got %v", err)
+	}
+	if json.Unmarshal([]byte("[1]"), &e) == nil {
+		t.Error("an array is not an envelope")
 	}
 }
 
@@ -273,6 +410,62 @@ func TestParseWMIAndVendorNeutral(t *testing.T) {
 	}
 	if a := AppleGPU("darwin", "arm64", 16); len(a) != 1 || a[0].Backend != "metal" || a[0].VRAMGB != 12 || len(AppleGPU("linux", "amd64", 16)) != 0 {
 		t.Fatal("apple")
+	}
+}
+
+// TestMaxTokensVectors: NODE-SPEC 7 output-token cap, spec/vectors.json "max_tokens".
+func TestMaxTokensVectors(t *testing.T) {
+	b, err := os.ReadFile("../../../spec/vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw struct {
+		MaxTokens []struct {
+			Name    string `json:"name"`
+			Options any    `json:"options"`
+			Limit   int    `json:"limit"`
+			Expect  any    `json:"expect"`
+		} `json:"max_tokens"`
+	}
+	if err := json.Unmarshal(b, &raw); err != nil || len(raw.MaxTokens) == 0 {
+		t.Fatal("max_tokens vectors missing", err)
+	}
+	for _, c := range raw.MaxTokens {
+		got, err := OutputTokenLimit(c.Options, c.Limit)
+		if c.Expect == "invalid_argument" {
+			if !errors.Is(err, ErrOptions) {
+				t.Errorf("%s: want invalid_argument, got %d %v", c.Name, got, err)
+			}
+			continue
+		}
+		if err != nil || float64(got) != c.Expect.(float64) {
+			t.Errorf("%s: got %d %v, want %v", c.Name, got, err, c.Expect)
+		}
+	}
+	if got, err := OutputTokenLimit(nil, 7); err != nil || got != 7 {
+		t.Fatal("absent options", got, err)
+	}
+	for _, bad := range []any{[]any{}, "x", float64(3)} {
+		if _, err := OutputTokenLimit(bad, 7); !errors.Is(err, ErrOptions) {
+			t.Fatalf("options %v accepted", bad)
+		}
+	}
+}
+
+// TestConfigMaxOutputTokens: config max_output_tokens defaults to 4096 and must be 1..MaxOutputTokensCap.
+func TestConfigMaxOutputTokens(t *testing.T) {
+	base := `{"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":"` + strings.Repeat("0", 64) + `"`
+	c, err := ParseConfig([]byte(base + `}`))
+	if err != nil || c.MaxOutputTokens != 4096 {
+		t.Fatal("default", c.MaxOutputTokens, err)
+	}
+	if c, err := ParseConfig([]byte(base + `,"max_output_tokens":256}`)); err != nil || c.MaxOutputTokens != 256 {
+		t.Fatal("256", err)
+	}
+	for _, bad := range []string{"0", "-1", "1.5", `"4096"`, "true", "1048577", "[4096]"} {
+		if _, err := ParseConfig([]byte(base + `,"max_output_tokens":` + bad + `}`)); err == nil {
+			t.Errorf("max_output_tokens %s accepted", bad)
+		}
 	}
 }
 

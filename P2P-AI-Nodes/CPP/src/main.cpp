@@ -1,10 +1,19 @@
 // CLI: p2pnode --config node.json [--once] [--print-capabilities] [--version]. Exit: 0 ok, 1 runtime failure, 2 bad config/usage.
+//
+// Shutdown (NODE-SPEC section 11): SIGINT and SIGTERM (Windows: Ctrl+C and Ctrl+Break) ask the node to stop. The
+// run loop then ends every running job with "unavailable" and waits at most the grace period (5 s). When a job is
+// still stuck waiting for Ollama after that, the process exits at once without joining it.
+//
+// SECURITY: the signal handler only does a lock-free atomic store (async-signal-safe, CWE-479, CWE-364).
 #include <csignal>
+#include <cstdio>
+#include <cstdlib>
 #include <iostream>
 #include "p2p.hpp"
 
 static std::atomic<p2p::Node*> g_node{nullptr};
 static void on_signal(int) {
+  // SECURITY: only atomic loads and stores here (Node::stop is a std::atomic<bool> store).
   if (auto n = g_node.load()) n->stop();
 }
 
@@ -30,7 +39,18 @@ int main(int argc, char** argv) {
   g_node = node.get();
   std::signal(SIGINT, on_signal);
   std::signal(SIGTERM, on_signal);
+#ifdef SIGBREAK
+  std::signal(SIGBREAK, on_signal);  // Windows Ctrl+Break
+#endif
   int code = node->run(once);
+  if (!node->drained()) {
+    // A job is still blocked inside an Ollama call: joining its thread could take minutes, so exit now
+    // (NODE-SPEC 11 step 3). _Exit skips destructors, so flush the output streams first.
+    std::cout.flush();
+    std::cerr.flush();
+    std::fflush(nullptr);
+    std::_Exit(code);
+  }
   node->wait_jobs();
   g_node = nullptr;
   return code;

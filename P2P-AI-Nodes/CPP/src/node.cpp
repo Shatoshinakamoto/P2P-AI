@@ -1,4 +1,8 @@
 // Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, loopback status server.
+//
+// Lifecycle (NODE-SPEC section 11, src/lifecycle.cpp): jittered reconnect backoff, bounded retries for terminal events
+// and command results, and a bounded graceful shutdown that ends every running job with "unavailable" so the gateway
+// can fail over at once instead of waiting for the heartbeat timeout.
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -31,7 +35,7 @@ struct Node::StatusSrv {
 };
 
 Node::Node(const Config& c)
-    : cfg(c), ident(new Identity(Identity::load_or_create(c.identity_key_file))), ollama(std::make_shared<Ollama>(c.ollama_url)),
+    : cfg(c), ident(new Identity(Identity::load_or_create(c.identity_key_file))), ollama(std::make_shared<Ollama>(c.ollama_url, c.ollama_allow_remote)),
       gw_(new HttpClient(c.gateway_url, 30, c.tls)), verifier_(c.gateway_id, must_hex(c.gateway_public_key_hex)) {
   enroll_ = read_enroll_token(cfg.enroll_token_file);  // fail closed on a bad token file
   platform_ = read_platform(cfg.platform_file);        // fail closed on a bad platform file
@@ -40,8 +44,15 @@ Node::Node(const Config& c)
 }
 Node::~Node() {
   stop_ = true;
-  if (status_) { status_->srv.stop(); if (status_->th.joinable()) status_->th.join(); }
+  stop_status();  // idempotent: drain() may have stopped it already
   wait_jobs();
+}
+
+void Node::stop_status() {
+  if (!status_) return;
+  status_->srv.stop();
+  if (status_->th.joinable()) status_->th.join();
+  status_.reset();
 }
 
 json Node::authed(const std::string& path, const json& body) {
@@ -55,7 +66,14 @@ json Node::authed(const std::string& path, const json& body) {
   }
 }
 void Node::post_event(const std::string& job, const json& ev) {
-  try { authed("/v1/node/events", {{"job_id", job}, {"event", ev}}); } catch (...) {}  // best effort
+  json body = {{"job_id", job}, {"event", ev}};
+  auto send = [&] { authed("/v1/node/events", body); };
+  try {
+    // NODE-SPEC 11: a terminal event is retried (bounded, never during shutdown), because a lost "completed" would
+    // leave the user waiting for the job timeout. Progress events stay best effort.
+    if (is_terminal(ev)) send_with_retry(send, [this] { return stop_.load(); });
+    else send();
+  } catch (...) {}  // best effort; the job's end is also visible in the heartbeat's active_jobs
 }
 std::vector<Running> Node::loaded() {
   try { return ollama->ps(); } catch (...) { return {}; }
@@ -101,10 +119,12 @@ json Node::capabilities() {
   return caps;
 }
 
-void Node::live_gpu(double& util, double& temp, double& free_gb) {
+void Node::live_gpu(double& util, double& temp, double& free_gb, std::vector<Gpu>* live) {
   util = temp = free_gb = 0;
   if (hw.gpus.empty()) return;
-  for (auto& g : query_gpus()) { util = std::max(util, g.util_pct); temp = std::max(temp, g.temp_c); free_gb += g.free_gb; }
+  auto gpus = query_gpus();
+  for (auto& g : gpus) { util = std::max(util, g.util_pct); temp = std::max(temp, g.temp_c); free_gb += g.free_gb; }
+  if (live) *live = std::move(gpus);
 }
 
 std::vector<std::string> Node::allowed_names() {
@@ -118,7 +138,8 @@ void Node::result(const std::string& id, bool ok, const std::string& code, const
   json b = {{"command_id", id}, {"ok", ok}};
   if (extra_key) b[extra_key] = extra;
   if (!ok) b["error"] = {{"code", code}, {"message", msg}};
-  try { authed("/v1/node/command_result", b); } catch (...) {}
+  // NODE-SPEC 11: command results are retried like terminal events (bounded, never during shutdown).
+  try { send_with_retry([&] { authed("/v1/node/command_result", b); }, [this] { return stop_.load(); }); } catch (...) {}
 }
 
 void Node::handle_envelope(const json& env) {
@@ -153,19 +174,28 @@ void Node::handle_command(const json& cmd) {
   pol.max_gpu_util_pct = cfg.max_gpu_util_pct;
   pol.max_cpu_util_pct = cfg.max_cpu_util_pct;
   pol.max_temp_c = cfg.max_temp_c;
+  pol.max_ram_util_pct = cfg.max_ram_util_pct;
 
   auto ld = loaded();
   double u, t, fg;
-  live_gpu(u, t, fg);
+  std::vector<Gpu> live;
+  live_gpu(u, t, fg, &live);
   PRequest rq;
   rq.gateway_id = cfg.gateway_id; rq.op = op; rq.model_digest = digest; rq.origin = st(body, "origin");
   if (body.contains("options") && body["options"].is_object()) rq.context_tokens = num(body["options"], "context_tokens");
+  if (typ == "load_model")
+    for (auto& tg : tags)
+      if (tg.digest == digest) { rq.model_size_bytes = tg.size; break; }
   PState ps;
   for (auto& m : ld) ps.loaded.push_back(m.digest);
   ps.gpu_util_pct = u; ps.cpu_util_pct = cpu_util_pct(); ps.temp_c = t;
+  // SECURITY: resource readings and the model size are the node's own, never the gateway's (NODE-SPEC section 4).
+  auto ram = ram_status((int64_t)(hw.ram_gb * GB));
+  ps.ram_util_pct = ram.first;
+  ps.mem_free_bytes = mem_free_bytes(ram.second, (int64_t)(hw.ram_gb * GB), live);
   std::string verdict = authorize(pol, rq, ps);
   if (verdict != "ok") {
-    std::string code = (verdict == "too_many_models" || verdict == "overloaded") ? "resource_exhausted"
+    std::string code = (verdict == "too_many_models" || verdict == "overloaded" || verdict == "insufficient_memory") ? "resource_exhausted"
                        : (verdict == "bad_digest" || verdict == "unknown_op" || verdict == "context_too_large") ? "invalid_argument" : "permission_denied";
     if (typ == "run_inference") {
       exec->count("jobs_rejected");
@@ -190,7 +220,8 @@ void Node::handle_command(const json& cmd) {
     auto it = std::find_if(ld.begin(), ld.end(), [&](const Running& m) { return m.digest == digest; });
     if (it == ld.end()) return;
     if (job.empty()) return result(cid, false, "invalid_argument", "bad job");
-    std::string code = exec->admit(job);
+    // NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
+    std::string code = stop_ ? "unavailable" : exec->admit(job);
     if (!code.empty()) {
       post_event(job, {{"type", "error"}, {"error", {{"code", code}, {"message", "busy"}}}});
       return result(cid, false, code, "busy");
@@ -305,6 +336,7 @@ void Node::wait_jobs() {
 
 // Loops until shutdown. With once: 0 after a successful cycle, 1 otherwise.
 int Node::run(bool once) {
+  prime_cpu_util();  // first CPU sample now, so the first heartbeat has a Windows reading (NODE-SPEC 8.1)
   if (!cfg.status_listen.empty()) {
     try { start_status(); } catch (...) { return 1; }
   }
@@ -314,22 +346,47 @@ int Node::run(bool once) {
       cycle();
     } catch (...) {
       if (once) return 1;
-      if (!sleep_s(backoff)) return 0;
-      backoff = std::min(backoff * 2, 60.0);
+      // NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
+      if (!sleep_s(jittered(backoff))) break;
+      backoff = next_backoff(backoff);
       continue;
     }
     backoff = 1;
     if (once) { wait_jobs(); return 0; }
     if (!sleep_s(cfg.heartbeat_interval_s)) break;
   }
+  drained_ = drain();
   return 0;
 }
 
+// NODE-SPEC 11 shutdown steps 1-3: no further heartbeat (the loop has ended), close the status server, stop every
+// job with "unavailable" and wait at most the grace period for them (and for a background auto-load) to end.
+// Returns true when nothing is left running, so the job threads can be joined.
+// SECURITY: a job or auto-load stuck waiting for Ollama is abandoned, never waited for past the grace period
+// (CWE-400); the caller then exits without joining it.
+bool Node::drain() {
+  stop_status();
+  exec->shutdown();
+  double grace = grace_s_.load();
+  auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(grace);
+  bool idle = exec->wait_idle(grace);
+  while (autoload_busy_ && std::chrono::steady_clock::now() < end) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  idle = idle && !autoload_busy_;
+  if (idle) wait_jobs();
+  else std::fprintf(stderr, "shutdown: %lu job(s) or an auto-load still waiting for Ollama, abandoning them\n", (unsigned long)exec->active_jobs());
+  std::fprintf(stderr, "stopped\n");
+  return idle;
+}
+
+// Node status for the loopback status server (same keys as the other four nodes). hardware.gpus lists each GPU's
+// vendor, model, VRAM and backend; nothing secret is included.
 json Node::status() {
   json l = json::array();
   for (auto& m : loaded()) l.push_back(m.name);
+  json gpus = json::array();
+  for (auto& g : hw.gpus) gpus.push_back({{"vendor", g.vendor}, {"model", g.model}, {"vram_gb", g.vram_gb}, {"backend", g.backend}});
   return {{"peer_id", ident->peer_id}, {"mode", cfg.mode}, {"registered", registered_.load()}, {"version", VERSION},
-          {"hardware", {{"cpu_cores", hw.cpu_cores}, {"ram_gb", hw.ram_gb}, {"gpus", hw.gpus.size()}}}, {"loaded", l},
+          {"hardware", {{"cpu_cores", hw.cpu_cores}, {"ram_gb", hw.ram_gb}, {"gpus", gpus}}}, {"loaded", l},
           {"counters", exec->counters()}, {"active_jobs", exec->active_jobs()}};
 }
 
@@ -342,11 +399,7 @@ void Node::start_status() {
   if (host != "127.0.0.1" && host != "localhost" && host != "::1" && host != "[::1]") throw std::runtime_error("status_listen must be loopback");
   status_.reset(new StatusSrv);
   status_->srv.Get("/healthz", [](const httplib::Request&, httplib::Response& r) { r.set_content("{\"ok\":true}", "application/json"); });
-  status_->srv.Get("/status", [this](const httplib::Request&, httplib::Response& r) {
-    json s = status();
-    s.erase("hardware");
-    r.set_content(dumps(s), "application/json");
-  });
+  status_->srv.Get("/status", [this](const httplib::Request&, httplib::Response& r) { r.set_content(dumps(status()), "application/json"); });
   if (!status_->srv.bind_to_port(host, port)) throw std::runtime_error("cannot bind status port");
   status_->th = std::thread([this] { status_->srv.listen_after_bind(); });
 }

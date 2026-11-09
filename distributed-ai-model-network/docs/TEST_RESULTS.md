@@ -1,3 +1,26 @@
+# SPIFFE peer identity (2026-11-08, Ubuntu 24.04 container, GCC 14 and Clang 18.1.3)
+- GCC 14, `P2PGPU_WERROR=ON`, no llama.cpp: `ctest` 19/19; `test_mtls` 284/0 (was 218 checks; new cases 26 to 31).
+- Mutation checks, each caught by `test_mtls`: a second URI SAN allowed, the NUL check removed, the trust domain not compared, the scheme not checked, `/` allowed in the id, `.` and `..` ids allowed, the trust-domain alphabet not checked, the `/peer/` prefix not checked, a fixed id when the certificate has no URI SAN (the old CN behaviour), `initialize` skipping trust-domain validation, and the head's `--peer-id` allowing `:`.
+- `fuzz_text` replay: 11 seeds, 35,754 inputs, all pass. libFuzzer with ASan + UBSan, `-malloc_limit_mb=16`, 150 s: 4,126,948 runs, no finding.
+- Certificates from `deploy/sharded/shard_e2e.py` (`issue_node_cert`, OpenSSL CLI): `openssl verify` passes; over `MtlsTransport` they authenticate with the trust domain `p2p-ai-shard.test` pinned and are refused when the server pins `other.test`.
+
+# Fuzzing (2026-11-08, Ubuntu 24.04 container, GCC 14 and Clang 18.1.3)
+- GCC 14, `P2PGPU_WERROR=ON`, no llama.cpp: `fuzz_plan`, `fuzz_frame`, `fuzz_messages`, `fuzz_gguf`, `fuzz_decompress` and `fuzz_text` pass (seeds, truncations, bit flips, 2000 mutations per seed, 16 MiB allocation guard). Before the GGUF fix, `fuzz_gguf` aborted on a 20,971,680-byte allocation.
+- `test_integration`: 255/0. The new GGUF tensor-count check fails without the fix (254/1).
+- Clang 18 with ASan, UBSan and libFuzzer (`-malloc_limit_mb=16`, 180 s per target), no findings:
+
+| Target | Runs | Coverage (edges) | Corpus |
+|---|---|---|---|
+| plan | 21,387,159 | 292 | 91 files |
+| frame | 82,977,113 | 157 | 28 files |
+| messages | 51,454,881 | 676 | 131 files |
+| gguf | 1,213,167 | 606 | 380 files |
+| decompress | 8,371,980 | 265 | 31 files |
+| text | 2,516,724 | 1547 | 772 files |
+
+- The libFuzzer corpora pass the GCC replay binaries. A probe build showed that the seeds reach every `FUZZ_CHECK` in every target.
+- Not run: a libFuzzer run longer than 3 minutes per target, and the replays on MinGW or MSVC.
+
 # GPU backend milestone (2026-11-01, Windows, MinGW g++, Ninja, no CUDA/ROCm/Vulkan SDK, no NVIDIA/ROCm GPU)
 - Default build and `-DP2PGPU_WITH_LLAMA=ON` (CPU, local pinned source) build: ctest 7/7 passed, including `gpu_option_configure`.
 - `test_inference --gpu-smoke cuda|rocm` on the non-GPU binary: SKIPPED, exit 77 (backend not compiled).

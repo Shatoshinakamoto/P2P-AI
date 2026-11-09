@@ -12,7 +12,7 @@
 //   CWE-20/CWE-770 (length/range checks BEFORE allocation; per-frame token cap, context cap, finite floats),
 //   CWE-319 (plaintext transports refused unless the caller opts in with allow_plaintext_dev_only),
 //   CWE-287/CWE-290 (on an authenticated transport such as MtlsTransport, the transport peer identity, i.e. the
-//   certificate CN, must equal the plan's peer id for the other stage, so a valid certificate for one node cannot
+//   certificate's SPIFFE peer id, must equal the plan's peer id for the other stage, so a valid certificate for one node cannot
 //   carry another node's session), CWE-400 (every send and receive has a deadline),
 //   NIST SP 800-53 SC-8/SC-13/IA-3/SI-10, ASVS V4/V9. This is NOT a compliance claim.
 // Non-goals: no confidentiality on PlainTcpTransport (activations leak prompt information; use mTLS in
@@ -90,6 +90,14 @@ Result<std::vector<uint8_t>> open_message(const Ed25519Verifier& v, const std::s
                                           MsgType type, uint64_t session, uint64_t seq,
                                           const std::array<uint8_t, 32>& phash,
                                           const std::vector<uint8_t>& payload);
+
+// Error frame body (protocol-v0.2.md section 7): the ErrorCode as u16 big-endian, its enum order (append only).
+// Once the head's signed Open has been verified, the tail seals this body like any other message, bound to the
+// session, the sequence of the frame it answers and the plan hash, so the head can tell an authenticated refusal
+// (PlanReplay, PlanExpired, ModelNotAllowed, ...) from a forged or stray one. Before that the tail sends a bare
+// one-byte code that the head treats as unauthenticated. The body never carries text (CWE-209).
+std::vector<uint8_t> encode_stage_error(ErrorCode c);
+Result<ErrorCode> decode_stage_error(const std::vector<uint8_t>& body);  // rejects a wrong size or unknown code
 
 std::vector<uint8_t> encode_activation(uint32_t n_past, uint32_t n_tokens, uint32_t n_embd,
                                        const std::vector<float>& hidden);
@@ -183,6 +191,9 @@ class StageHead {
   uint64_t next_seq() const { return seq_; }
  private:
   Status check_config(const Channel& ch) const;
+  // The Error frame `f` answers the head's frame `seq`: an authenticated refusal keeps the tail's ErrorCode,
+  // anything that does not verify becomes InvalidTransition with `unsigned_detail` (CWE-345).
+  Error tail_refusal(const Frame& f, uint64_t seq, const char* unsigned_detail) const;
   StageHeadConfig cfg_;
   std::array<uint8_t, 32> phash_{};
   uint64_t seq_ = 0;

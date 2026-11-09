@@ -127,6 +127,8 @@ services:
       # every run_job. With --profile sandbox and NODE_LANG=go, set it to
       # /run/p2p-sandbox/sandbox.sock; the entrypoint refuses it for the other node languages.
       P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
+      # Same reasoning for host RAM use: this dev stack shares the host with its builds. Real nodes keep 95.
+      P2P_NODE_MAX_RAM_UTIL_PCT: ${P2P_NODE_MAX_RAM_UTIL_PCT:-100}
       # RAM the node advertises for models. Models run in (mock) Ollama, not in this container, so
       # the node must not report its own 512 MiB limit below: the gateway would then size every
       # model as too big (a 1b model needs 1.6 GB, a CPU node offers 80% of its RAM) and answer
@@ -218,6 +220,9 @@ services:
       # "1" (with SMOKE_SANDBOX=1, GATEWAY_WORKSPACE_SYNC and GATEWAY_WORKSPACE_TOOLS) also runs
       # the sandbox workspace tool checks on a project copied to the node.
       SMOKE_WORKSPACE_TOOLS: ${SMOKE_WORKSPACE_TOOLS:-0}
+      # The test-only mock's counters (GET /mock/stats), so the cancellation check can prove the node
+      # closed its Ollama request for each stream the client dropped. Private compose network only.
+      SMOKE_MOCK_OLLAMA_URL: http://mock-ollama:11434
 
 networks:
   p2p: {}

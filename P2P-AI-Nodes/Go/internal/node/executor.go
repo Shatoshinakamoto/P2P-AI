@@ -152,7 +152,15 @@ func appendPromptToMessages(body map[string]any, prompt string) error {
 
 type Emit func(jobID string, ev map[string]any)
 
-type job struct{ cancelled bool }
+// job is the cancellation state of one admitted job: cancelled stops it, code says why ("cancelled" for cancel_job,
+// "unavailable" for shutdown; NODE-SPEC 11).
+type job struct {
+	cancelled bool
+	code      string
+}
+
+// stopMessages are the fixed messages for the two ways a running job is stopped (no internals, ASVS V7.4).
+var stopMessages = map[string]string{"cancelled": "job cancelled", "unavailable": "node shutting down"}
 
 type Executor struct {
 	cfg      Config
@@ -161,6 +169,7 @@ type Executor struct {
 	Limiter  *RateLimiter
 	mu       sync.Mutex
 	active   map[string]*job
+	closing  bool // set by Shutdown: every new job is refused
 	Counters map[string]int
 }
 
@@ -171,16 +180,21 @@ func NewExecutor(cfg Config, ol *Ollama, emit Emit) *Executor {
 
 func (e *Executor) count(k string) { e.mu.Lock(); e.Counters[k]++; e.mu.Unlock() }
 
-// Admit returns "" or an error code ("resource_exhausted").
+// Admit returns "" or an error code ("resource_exhausted", or "unavailable" after Shutdown).
 func (e *Executor) Admit(id string) string {
 	e.mu.Lock()
+	if e.closing {
+		e.Counters["jobs_rejected"]++
+		e.mu.Unlock()
+		return "unavailable"
+	}
 	_, dup := e.active[id]
 	if len(e.active) >= e.cfg.MaxConcurrentJobs || dup || !e.Limiter.Allow() {
 		e.Counters["jobs_rejected"]++
 		e.mu.Unlock()
 		return "resource_exhausted"
 	}
-	e.active[id] = &job{}
+	e.active[id] = &job{code: "cancelled"}
 	e.mu.Unlock()
 	return ""
 }
@@ -188,18 +202,43 @@ func (e *Executor) Admit(id string) string {
 func (e *Executor) Cancel(id string) {
 	e.mu.Lock()
 	if j := e.active[id]; j != nil {
-		j.cancelled = true
+		j.cancelled, j.code = true, "cancelled"
 	}
 	e.mu.Unlock()
 }
 
+// Shutdown refuses new jobs and stops every admitted one with "unavailable" (NODE-SPEC 11, shutdown step 2).
+func (e *Executor) Shutdown() {
+	e.mu.Lock()
+	e.closing = true
+	for _, j := range e.active {
+		j.cancelled, j.code = true, "unavailable"
+	}
+	e.mu.Unlock()
+}
+
+// WaitIdle waits until no job is active, at most d. It reports whether the executor is idle.
+func (e *Executor) WaitIdle(d time.Duration) bool {
+	end := time.Now().Add(d)
+	for e.ActiveJobs() > 0 {
+		if time.Now().After(end) {
+			return false
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return true
+}
+
 func (e *Executor) ActiveJobs() int { e.mu.Lock(); defer e.mu.Unlock(); return len(e.active) }
 
-func (e *Executor) isCancelled(id string) bool {
+// stopCode returns "" while the job may run, else why it was stopped ("cancelled" or "unavailable").
+func (e *Executor) stopCode(id string) string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	j := e.active[id]
-	return j != nil && j.cancelled
+	if j := e.active[id]; j != nil && j.cancelled {
+		return j.code
+	}
+	return ""
 }
 
 func (e *Executor) fail(id, code, msg string) {
@@ -210,6 +249,11 @@ func (e *Executor) fail(id, code, msg string) {
 // Run executes an admitted job; it always releases the slot.
 func (e *Executor) Run(id, model string, body map[string]any) {
 	defer func() { e.mu.Lock(); delete(e.active, id); e.mu.Unlock() }()
+	// Cancelled or shutting down before it started: never call Ollama (NODE-SPEC 11).
+	if c := e.stopCode(id); c != "" {
+		e.fail(id, c, stopMessages[c])
+		return
+	}
 	e.emit(id, map[string]any{"type": "scheduled"})
 	prompt, err := PreparePrompt(body, e.cfg.MaxDecompressedBytes, e.cfg.MaxPromptBytes)
 	if err != nil {
@@ -218,6 +262,12 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	}
 	if err := appendPromptToMessages(body, prompt); err != nil {
 		e.fail(id, "invalid_argument", "invalid chat messages")
+		return
+	}
+	// SECURITY: checked before Ollama is called; the result is always sent as num_predict (CWE-770).
+	limit, err := OutputTokenLimit(body["options"], e.cfg.MaxOutputTokens)
+	if err != nil {
+		e.fail(id, "invalid_argument", err.Error())
 		return
 	}
 	var text strings.Builder
@@ -231,10 +281,10 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 			last = time.Now()
 		}
 	}
-	cancelled := false
-	err = e.ol.Stream(model, body, func(ch map[string]any) bool {
-		if e.isCancelled(id) {
-			cancelled = true
+	stopped := ""
+	err = e.ol.Stream(model, body, limit, func(ch map[string]any) bool {
+		if c := e.stopCode(id); c != "" {
+			stopped = c
 			return false
 		}
 		msg := sub(ch, "message")
@@ -260,10 +310,11 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 			}
 			return false
 		}
-		return true
+		// SECURITY: the backend ignored num_predict; stop reading (Stream closes the body) so the cap holds (CWE-770).
+		return tokens < limit
 	})
-	if cancelled {
-		e.fail(id, "cancelled", "job cancelled")
+	if stopped != "" {
+		e.fail(id, stopped, stopMessages[stopped])
 		return
 	}
 	if err != nil {

@@ -24,7 +24,7 @@ MAX_CONFIG_BYTES = 1024 * 1024
 DISPLAY_KEYS = (
     "node_name", "gateway_url", "gateway_id", "gateway_public_key_hex", "identity_key_file", "enroll_token_file",
     "ollama_url", "mode", "max_loaded_models", "allowed_models", "allow_pull", "auto_load", "max_context_tokens",
-    "max_gpu_util_pct", "max_cpu_util_pct", "max_temp_c", "heartbeat_interval_s", "rate_limit_per_min",
+    "max_gpu_util_pct", "max_cpu_util_pct", "max_temp_c", "max_ram_util_pct", "heartbeat_interval_s", "rate_limit_per_min",
     "max_concurrent_jobs", "status_listen",
 )
 

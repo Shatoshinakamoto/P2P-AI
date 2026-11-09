@@ -1,4 +1,6 @@
 // HTTP client with optional mTLS / SHA-256 certificate pin; size-capped responses (CWE-770); NDJSON streaming.
+// Optional `lookup` (NODE-SPEC 10.1): a resolver filter that only returns policy-allowed addresses, used for the
+// provider-Ollama client so it cannot be pointed at metadata or remote hosts (CWE-918).
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
@@ -13,7 +15,8 @@ export class Http {
   private u: URL;
   private agentOpts: https.RequestOptions = {};
   private pin: string;
-  constructor(base: string, tls?: Config["tls"], private timeoutMs = 30000) {
+  /** @param lookup optional `net` lookup function (see netpolicy.policyLookup); undefined = system resolver. */
+  constructor(base: string, tls?: Config["tls"], private timeoutMs = 30000, private lookup?: any) {
     this.u = new URL(base);
     if (this.u.protocol !== "http:" && this.u.protocol !== "https:") throw new Error("invalid url");
     this.pin = (tls?.pin_sha256 ?? "").toLowerCase().replace(/:/g, "");
@@ -32,6 +35,8 @@ export class Http {
         hostname: this.u.hostname, port: this.u.port || undefined, method, path: this.u.pathname.replace(/\/$/, "") + path,
         headers: { "Content-Type": "application/json", Accept: "application/json", ...(data ? { "Content-Length": String(data.length) } : {}), ...headers },
         timeout: this.timeoutMs, ...this.agentOpts,
+        // SECURITY: the socket connects only to addresses returned by the policy lookup (CWE-918, CWE-367).
+        ...(this.lookup ? { lookup: this.lookup, agent: false } : {}),
       }, resolve);
       req.on("socket", (s: any) => {
         if (this.pin && this.u.protocol === "https:") s.on("secureConnect", () => {
@@ -58,12 +63,17 @@ export class Http {
     const res = await this.open(method, path, body, {});
     if ((res.statusCode ?? 0) >= 300) throw new HttpError(res.statusCode ?? 0);
     let buf = "";
-    for await (const c of res) {
-      buf += c.toString("utf8");
-      if (buf.length > MAX_RESPONSE) { res.destroy(); throw new HttpError(502, "line too large"); }
-      let i: number;
-      while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) yield JSON.parse(line); }
+    try {
+      for await (const c of res) {
+        buf += c.toString("utf8");
+        if (buf.length > MAX_RESPONSE) throw new HttpError(502, "line too large");
+        let i: number;
+        while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) yield JSON.parse(line); }
+      }
+      if (buf.trim()) yield JSON.parse(buf);
+    } finally {
+      // Runs on normal end, on error and when the caller stops early (output-token cap, cancel): free the socket.
+      res.destroy();
     }
-    if (buf.trim()) yield JSON.parse(buf);
   }
 }

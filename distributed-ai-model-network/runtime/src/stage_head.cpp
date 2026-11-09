@@ -1,0 +1,267 @@
+// stage_head.cpp -- implementation of stage_head.hpp (head-side driver building blocks).
+//
+// Purpose: argument parsing, plan file decoding and the head's own plan authorization, prompt input, output
+//   filtering, and one StageHead session over MtlsTransport. See stage_head.hpp for the trust boundaries and the
+//   full list of controls; the SECURITY comments below mark where each one is applied.
+// Dependencies: libsodium (sodium_base642bin: vetted, constant-time strict base64), OpenSSL via MtlsTransport,
+//   POSIX open()/fstat()/read() for the plan and prompt files.
+#include "p2pgpu/stage_head.hpp"
+
+#include <fcntl.h>
+#include <sodium.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <cerrno>
+#include <iostream>
+#include <memory>
+
+#include "p2pgpu/cli_args.hpp"
+#include "p2pgpu/spiffe_id.hpp"
+#include "p2pgpu/mtls_transport.hpp"
+
+namespace p2pgpu {
+namespace {
+
+using cli::is_hex;
+using cli::lower;
+using cli::parse_ipv4_port;
+using cli::parse_uint;
+using cli::valid_id;
+
+// Replaces non-printable ASCII with '?' and caps the length (CWE-117). Same rule as the worker's
+// sanitize_for_log, kept local so this file does not depend on the worker library.
+std::string safe_log(const std::string& s, size_t max_len = 128) {
+  std::string out;
+  for (char ch : s) {
+    if (out.size() >= max_len) break;
+    const auto c = static_cast<unsigned char>(ch);
+    out.push_back(c >= 0x20 && c < 0x7f ? static_cast<char>(c) : '?');
+  }
+  return out;
+}
+
+// Reads a whole regular file of at most max_bytes. SECURITY: open first and check the open descriptor with
+// fstat (no check-then-open race, CWE-367); O_NONBLOCK so a FIFO at the path cannot block before the check;
+// the size is bounded before and while reading (CWE-770).
+Result<std::string> read_bounded_file(const std::string& path, size_t max_bytes, const char* what) {
+  const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+  if (fd < 0) return Err(ErrorCode::InvalidArgument, std::string(what) + " file not found or unreadable");
+  struct FdCloser { int fd; ~FdCloser() { ::close(fd); } } closer{fd};
+  struct stat st{};
+  if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode))
+    return Err(ErrorCode::InvalidArgument, std::string(what) + " is not a regular file");
+  if (st.st_size < 0 || static_cast<uint64_t>(st.st_size) > max_bytes)
+    return Err(ErrorCode::PayloadTooLarge, std::string(what) + " file too large");
+  std::string out;
+  out.reserve(static_cast<size_t>(st.st_size));
+  char buf[4096];
+  for (;;) {
+    const ssize_t n = ::read(fd, buf, sizeof buf);
+    if (n < 0) {
+      if (errno == EINTR) continue;
+      return Err(ErrorCode::InvalidArgument, std::string(what) + " file unreadable");
+    }
+    if (n == 0) break;
+    if (out.size() + static_cast<size_t>(n) > max_bytes)  // the file grew after fstat
+      return Err(ErrorCode::PayloadTooLarge, std::string(what) + " file too large");
+    out.append(buf, static_cast<size_t>(n));
+  }
+  return out;
+}
+
+}  // namespace
+
+Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& args) {
+  StageHeadOptions o;
+  auto bad = [](const std::string& flag, const char* why) {
+    return Err(ErrorCode::InvalidArgument, flag + ": " + why);
+  };
+  for (size_t i = 0; i < args.size(); ++i) {
+    const std::string& flag = args[i];
+    if (flag.rfind("--", 0) != 0) return bad(safe_log(flag), "unexpected argument");
+    if (i + 1 >= args.size()) return bad(safe_log(flag), "missing value");
+    const std::string& v = args[++i];
+    uint64_t n = 0;
+    if (flag == "--connect") {
+      if (!parse_ipv4_port(v, o.connect_host, o.connect_port)) return bad(flag, "expected IPV4:PORT, port 1-65535");
+    } else if (flag == "--ca") { o.ca_path = v;
+    } else if (flag == "--cert") { o.cert_path = v;
+    } else if (flag == "--key") { o.key_path = v;
+    } else if (flag == "--crl") { o.crl_path = v;
+    } else if (flag == "--peer-id") {
+      // SECURITY: the peer id is the <id> of this node's SPIFFE ID, so it uses the SPIFFE path alphabet
+      // (no ':'); an id the certificate cannot carry would never authenticate (CWE-20, spiffe_id.hpp).
+      if (!valid_spiffe_peer_id(v)) return bad(flag, "must match [A-Za-z0-9._-]{1,128}");
+      o.peer_id = v;
+    } else if (flag == "--trust-domain") {
+      if (!valid_trust_domain(v)) return bad(flag, "must match [a-z0-9._-]{1,255}");
+      o.trust_domain = v;
+    } else if (flag == "--identity-seed") { o.identity_seed_path = v;
+    } else if (flag == "--trust") { o.trust_path = v;
+    } else if (flag == "--trusted-gateway") {
+      if (!valid_id(v)) return bad(flag, "must match [A-Za-z0-9._:-]{1,128}");
+      o.trusted_gateways.insert(v);
+    } else if (flag == "--plan") { o.plan_path = v;
+    } else if (flag == "--model") { o.model_path = v;
+    } else if (flag == "--model-sha256") {
+      if (!is_hex(v, 64)) return bad(flag, "must be 64 hex characters");
+      o.model_sha256 = lower(v);  // plans carry the digest in lower case
+    } else if (flag == "--prompt-file") {
+      if (v.empty()) return bad(flag, "must be a path or - for stdin");
+      o.prompt_path = v;
+    } else if (flag == "--max-new-tokens") {
+      if (!parse_uint(v, 1, 4096, n)) return bad(flag, "must be 1-4096");
+      o.max_new_tokens = static_cast<uint32_t>(n);
+    } else if (flag == "--n-ctx") {
+      if (!parse_uint(v, 16, 32768, n)) return bad(flag, "must be 16-32768");
+      o.n_ctx = static_cast<uint32_t>(n);
+    } else if (flag == "--threads") {
+      if (!parse_uint(v, 0, 1024, n)) return bad(flag, "must be 0-1024 (0 = all cores)");
+      o.threads = static_cast<int32_t>(n);
+    } else if (flag == "--connect-timeout-ms") {
+      if (!parse_uint(v, 100, 60000, n)) return bad(flag, "must be 100-60000");
+      o.connect_timeout_ms = static_cast<int>(n);
+    } else if (flag == "--recv-timeout-ms") {
+      if (!parse_uint(v, 100, 600000, n)) return bad(flag, "must be 100-600000");
+      o.recv_timeout_ms = static_cast<int>(n);
+    } else if (flag == "--send-timeout-ms") {
+      if (!parse_uint(v, 100, 600000, n)) return bad(flag, "must be 100-600000");
+      o.send_timeout_ms = static_cast<int>(n);
+    } else if (flag == "--prompt") {
+      // SECURITY: a prompt on the command line is visible to every local user in the process list (CWE-214).
+      return bad(flag, "is not supported: put the prompt in a file and use --prompt-file (or - for stdin)");
+    } else {
+      return bad(safe_log(flag), "unknown flag");
+    }
+  }
+  // SECURITY: every control is mandatory; there are no insecure defaults (deny by default).
+  struct Req { const char* flag; bool present; };
+  const Req required[] = {
+      {"--connect", o.connect_port != 0},     {"--ca", !o.ca_path.empty()},
+      {"--cert", !o.cert_path.empty()},       {"--key", !o.key_path.empty()},
+      {"--peer-id", !o.peer_id.empty()},      {"--identity-seed", !o.identity_seed_path.empty()},
+      {"--trust", !o.trust_path.empty()},     {"--trusted-gateway", !o.trusted_gateways.empty()},
+      {"--plan", !o.plan_path.empty()},       {"--model", !o.model_path.empty()},
+      {"--model-sha256", !o.model_sha256.empty()}, {"--prompt-file", !o.prompt_path.empty()},
+  };
+  for (const auto& r : required)
+    if (!r.present) return bad(r.flag, "is required");
+  return o;
+}
+
+Result<ExecutionPlan> decode_plan_b64(const std::string& raw) {
+  if (raw.size() > kMaxPlanFileBytes) return Err(ErrorCode::PayloadTooLarge, "plan text");
+  // Leading and trailing whitespace (a final newline from `jq -r` or an editor) is not part of the value.
+  const auto first = raw.find_first_not_of(" \t\r\n");
+  if (first == std::string::npos) return Err(ErrorCode::InvalidPlan, "plan file is empty");
+  const std::string text = raw.substr(first, raw.find_last_not_of(" \t\r\n") - first + 1);
+  if (sodium_init() < 0) return Err(ErrorCode::InvalidArgument, "libsodium init");
+  // SECURITY: strict standard base64 via libsodium (padding required, non-canonical trailing bits refused);
+  // only whitespace may be ignored, and the whole text must be consumed (CWE-20).
+  std::vector<uint8_t> bin(text.size() / 4 * 3 + 3);
+  size_t bin_len = 0;
+  const char* end = nullptr;
+  if (sodium_base642bin(bin.data(), bin.size(), text.data(), text.size(), " \t\r\n", &bin_len, &end,
+                        sodium_base64_VARIANT_ORIGINAL) != 0 ||
+      end != text.data() + text.size() || bin_len == 0)
+    return Err(ErrorCode::InvalidPlan, "plan is not valid base64 (expected the plan_b64 value)");
+  bin.resize(bin_len);
+  // decode_plan bounds the size and accepts only canonical encodings (signed bytes == parsed fields).
+  return decode_plan(bin);
+}
+
+Result<ExecutionPlan> load_plan_file(const std::string& path) {
+  auto text = read_bounded_file(path, kMaxPlanFileBytes, "plan");
+  if (!text.ok()) return text.error();
+  return decode_plan_b64(text.value());
+}
+
+Result<StageAssignment> authorize_head_plan(const ExecutionPlan& plan, const StageHeadOptions& o,
+                                            const Ed25519Verifier& verifier, int64_t now_s) {
+  WorkerPolicy pol;
+  pol.local_peer_id = o.peer_id;
+  pol.local_device_count = 1;              // CPU stage; the plan must name device 0
+  pol.allowed_digests = {o.model_sha256};  // SECURITY: only the model this head loads and verifies (ADR-005)
+  pol.trusted_gateways = o.trusted_gateways;
+  // A fresh cache: the head does not keep a ledger. The tail is the replay enforcement point (CWE-294) and the
+  // head never retries a plan.
+  PlanReplayCache cache;
+  // SECURITY: structure, trusted signer, TTL, clock skew, expiry, signature, digest, own stage and device, all
+  // before the model is loaded or the network is touched (CWE-345, NIST AC-3).
+  auto mine = authorize_plan(plan, pol, verifier, cache, now_s);
+  if (!mine.ok()) return mine.error();
+  if (plan.stages.size() != 2) return Err(ErrorCode::NotAssigned, "only two-stage plans are supported");
+  if (mine.value().index != 0) return Err(ErrorCode::NotAssigned, "this node is not stage 0 (the head) of the plan");
+  if (plan.stages[1].peer_id == o.peer_id) return Err(ErrorCode::NotAssigned, "head and tail are the same peer");
+  // The tail signs every frame it sends; without its pinned key nothing it says could be verified.
+  if (!verifier.has_key(plan.stages[1].peer_id))
+    return Err(ErrorCode::UntrustedSigner, "the tail peer '" + safe_log(plan.stages[1].peer_id) + "' has no key in the trust file");
+  return mine.value();
+}
+
+Result<std::string> read_prompt(const std::string& path) {
+  std::string p;
+  if (path == "-") {
+    // stdin: bounded read (CWE-770).
+    char buf[4096];
+    while (std::cin.read(buf, sizeof buf) || std::cin.gcount() > 0) {
+      if (p.size() + static_cast<size_t>(std::cin.gcount()) > kMaxPromptBytes)
+        return Err(ErrorCode::PayloadTooLarge, "prompt larger than 1 MiB");
+      p.append(buf, static_cast<size_t>(std::cin.gcount()));
+    }
+  } else {
+    auto f = read_bounded_file(path, kMaxPromptBytes, "prompt");
+    if (!f.ok()) return f.error();
+    p = std::move(f.value());
+  }
+  if (p.find_first_not_of(" \t\r\n") == std::string::npos) return Err(ErrorCode::InvalidArgument, "prompt is empty");
+  return p;
+}
+
+std::string sanitize_model_output(const std::string& s) {
+  std::string out;
+  out.reserve(s.size());
+  for (char ch : s) {
+    const auto c = static_cast<unsigned char>(ch);
+    // SECURITY: no ESC or other controls reach the terminal (CWE-150); newline and tab are text.
+    if ((c < 0x20 && c != '\n' && c != '\t') || c == 0x7f) continue;
+    out.push_back(ch);
+  }
+  return out;
+}
+
+Result<StageGeneration> run_stage_head_session(const StageHeadOptions& o, const ExecutionPlan& plan,
+                                               const NodeIdentity& identity, const Ed25519Verifier& verifier,
+                                               StageCompute* compute, const std::vector<int32_t>& prompt,
+                                               const std::function<bool(int32_t)>& is_eos) {
+  if (plan.stages.size() != 2) return Err(ErrorCode::NotAssigned, "only two-stage plans are supported");
+  MtlsTransport::Config tls;
+  tls.ca_cert_path = o.ca_path;
+  tls.client_cert_path = o.cert_path;
+  tls.client_key_path = o.key_path;
+  tls.crl_path = o.crl_path;  // a non-empty path turns CRL checking on
+  tls.verify_peer = true;     // SECURITY: the tail must present a certificate from --ca (CWE-295)
+  tls.trust_domain = o.trust_domain;  // empty: any trust domain under --ca
+  // SECURITY: the tail's SPIFFE ID must name the plan's stage-1 peer (CWE-287, CWE-290). StageHead checks
+  // the bound identity against the plan again before it sends anything.
+  tls.expected_peer_id = plan.stages[1].peer_id;
+  auto t = std::make_unique<MtlsTransport>();
+  if (auto s = t->initialize(tls); !s.ok()) return s.error();
+  if (auto c = t->connect(o.connect_host, o.connect_port, o.connect_timeout_ms); !c.ok()) return c.error();
+
+  StageHeadConfig hcfg;
+  hcfg.plan = plan;
+  hcfg.local_peer_id = o.peer_id;
+  hcfg.verifier = &verifier;
+  hcfg.identity = &identity;
+  hcfg.compute = compute;
+  hcfg.allow_plaintext_dev_only = false;  // SECURITY: never (CWE-319)
+  hcfg.recv_timeout_ms = o.recv_timeout_ms;
+  hcfg.send_timeout_ms = o.send_timeout_ms;
+  Channel ch(std::move(t), plan.session_id, stage_max_payload(hcfg.limits));
+  StageHead head(hcfg);
+  return head.generate(ch, prompt, o.max_new_tokens, is_eos);
+}
+
+}  // namespace p2pgpu

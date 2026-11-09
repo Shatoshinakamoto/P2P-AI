@@ -6,13 +6,19 @@
 # Node.js 22 with npm. Jobs still run with no network, as UID 10002, under every control of the
 # compose `sandbox` service (docs/configuration/deploy-compose.md); this image only adds tools.
 #
-# Inputs and trust: every base image is pinned by digest; Debian packages come from Debian's
-# signed archive (apt checks each .deb against the signed Release/Packages indexes); Python
-# packages are hash-locked (deploy/requirements/sandbox-dev-core.txt). The release pipeline
-# (scripts/release.py) adds the SBOM, the trivy gate and the cosign signature.
+# Inputs and trust: every base image is pinned by digest; Debian packages come from a dated
+# snapshot of Debian's signed archive (apt checks each .deb against the signed Release/Packages
+# indexes); Python packages are hash-locked (deploy/requirements/sandbox-dev-core.txt). The release
+# pipeline (scripts/release.py) adds the SBOM, the trivy gate and the cosign signature.
 #
 # Build: docker compose -f deploy/compose.yml --profile sandbox build sandbox
 #        with SANDBOX_TOOLKIT=dev-core-debian12, or scripts/release.py build.
+
+# SECURITY: Debian packages come from the Debian archive snapshot of this date, so every build of
+# this Dockerfile installs the same versions (deploy/apt-install-pinned.sh,
+# docs/files/os-package-pinning.md; NIST CM-2, SLSA). Bump it at every release
+# (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261107T000000Z
 
 # Build stage: the same pinned Go toolchain image as deploy/Dockerfile.sandbox.
 FROM golang:1.27-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb AS build
@@ -27,13 +33,16 @@ FROM node:22-bookworm-slim@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778
 
 # Runtime: Debian 12 (bookworm) slim with Python 3.13, pinned by digest.
 FROM python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+ARG APT_SNAPSHOT
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
-# git and the C/C++ toolchain from Debian's signed archive. --no-install-recommends keeps the set
-# minimal (CIS Docker 4.3: only needed packages); the package lists are removed afterwards.
-# SECURITY: apt verifies every package against the archive's signed indexes (CWE-494).
-RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git build-essential \
-    && rm -rf /var/lib/apt/lists/*
+# git and the C/C++ toolchain from the APT_SNAPSHOT date of Debian's signed archive. The installer
+# uses --no-install-recommends (CIS Docker 4.3: only needed packages), removes the package lists
+# and records every installed package in /usr/share/p2p-ai/apt-packages.txt.
+# SECURITY: apt verifies every package against the archive's signed indexes with the keyring in
+# the pinned base (CWE-494). The installer is bind-mounted, so it is not left in a layer, and it
+# restores the base image's apt sources afterwards.
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh git build-essential
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
