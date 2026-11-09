@@ -1,0 +1,482 @@
+// agent_runs_api.go serves the agent run routes (slice E1; spec docs/GO_FILE_AGENT_HERMES_API.md
+// section 9; guide docs/features/agent-runs.md):
+//
+//	POST /v1/agents/runs               start a run                       202 (any key; project viewer)
+//	GET  /v1/agents/runs               the key's runs, newest first      (?limit=1..200)
+//	GET  /v1/agents/runs/{id}          state, counters, final answer
+//	GET  /v1/agents/runs/{id}/events   the event log as SSE, with Last-Event-ID or ?after= replay
+//	POST /v1/agents/runs/{id}/cancel   stop the run (and the node job it waits on)
+//	GET  /v1/agents/runs/{id}/tools    the run's tool policy and every call's outcome
+//
+// Inputs / trust boundaries: every route needs an API key; a run is visible to the key that
+// started it and to admin keys only. Request bodies are untrusted client input.
+//
+// SECURITY controls:
+//   - Deny by default: off unless GATEWAY_AGENT_RUNS is set; tools additionally need
+//     GATEWAY_WORKSPACE_TOOLS; only read tools may be named until approvals exist (slice E2)
+//     (CISA Secure by Design, NIST CM-7, AC-6).
+//   - Object-level access: another key's run answers the same 404 as an unknown id
+//     (CWE-639, OWASP API1); the project role is checked at creation and at every step.
+//   - Input validation: allow-listed fields, types and ranges; roles system/user/assistant
+//     with string content only; bounded message count and size; model names as for chat
+//     (CWE-20, CWE-400, OWASP API4, API8).
+//   - Rate limits: starting and cancelling count like other writes (enforce); event streams
+//     are capped per key and per gateway, keep-alive every 15 s and closed after 30 min.
+//   - Errors are fixed codes (CWE-209); logs carry key, run, project and counts, never the
+//     prompt or the answer (NIST AU-3, CWE-532).
+//
+// Dependencies: Go standard library only.
+package gateway
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"math"
+	"net/http"
+	"os"
+	"regexp"
+	"strconv"
+	"time"
+)
+
+// Stream timing. Variables so tests can shorten them.
+var (
+	agentKeepalive = 15 * time.Second
+	agentStreamMax = 30 * time.Minute
+)
+
+const (
+	// agentMaxInputMessages and agentMaxInputBytes bound the conversation a run starts with.
+	agentMaxInputMessages = 256
+	agentMaxInputBytes    = 256 << 10
+	// agentMaxRunTools bounds the tool names of one run.
+	agentMaxRunTools = 16
+)
+
+// agentRunPathRe is /v1/agents/runs/{id}[/events|/cancel|/tools]; the id is checked by the store.
+var agentRunPathRe = regexp.MustCompile(`^/v1/agents/runs/([^/]{1,64})(/events|/cancel|/tools)?$`)
+
+// handleAgentRuns routes /v1/agents/runs and its sub-paths.
+func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	if g.agents == nil || g.projects == nil {
+		return newErr(503, "agent runs are not enabled on this gateway", "service_unavailable")
+	}
+	k, e := g.auth(ip, r, false)
+	if e != nil {
+		return e
+	}
+	p, m := r.URL.Path, r.Method
+	if p == "/v1/agents/runs" {
+		switch m {
+		case http.MethodPost:
+			if e := g.enforce(k); e != nil {
+				return e
+			}
+			return g.createAgentRun(w, r, k)
+		case http.MethodGet:
+			return g.listAgentRuns(w, r, k)
+		}
+		return newErr(405, "method not allowed", "method_not_allowed")
+	}
+	sm := agentRunPathRe.FindStringSubmatch(p)
+	if sm == nil {
+		return newErr(404, "not found", "not_found")
+	}
+	run, err := g.agents.get(k, sm[1])
+	if err != nil {
+		return newErr(404, "no such agent run", "not_found")
+	}
+	switch sub := sm[2]; {
+	case sub == "" && m == http.MethodGet:
+		return ok(w, run.view(true))
+	case sub == "/events" && m == http.MethodGet:
+		return g.streamAgentEvents(w, r, k, run)
+	case sub == "/tools" && m == http.MethodGet:
+		return g.agentRunTools(w, run)
+	case sub == "/cancel" && m == http.MethodPost:
+		if e := g.enforce(k); e != nil {
+			return e
+		}
+		if !g.agents.cancel(run.ID, errAgentCancelled) {
+			return newErr(409, "the run has already finished", "run_finished")
+		}
+		log.Printf("agent runs: key %s cancelled %s", k.ID, run.ID)
+		// The executor ends the run as soon as its current model or tool call returns; wait a
+		// moment so the answer usually shows the final state.
+		wait := time.After(time.Second)
+	waiting:
+		for {
+			_, terminal, changed := g.agents.watch(run.ID)
+			if terminal {
+				break
+			}
+			select {
+			case <-changed:
+			case <-wait:
+				break waiting
+			}
+		}
+		cur, err := g.agents.get(k, run.ID)
+		if err != nil {
+			return newErr(404, "no such agent run", "not_found")
+		}
+		send(w, 202, cur.view(true), nil)
+		return nil
+	}
+	return newErr(405, "method not allowed", "method_not_allowed")
+}
+
+// createAgentRun serves POST /v1/agents/runs.
+//
+// Body: {project_id, model, messages, tools?, max_steps?, timeout_s?, temperature?, max_tokens?}.
+//
+// SECURITY: allow-list of fields and value ranges (CWE-20); project access checked before
+// anything is stored (CWE-639); only read tools (AC-6; approvals come with slice E2).
+func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIKey) *apiErr {
+	body, e := g.readBody(w, r)
+	if e != nil {
+		return e
+	}
+	bad := func(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
+	for key := range body {
+		switch key {
+		case "project_id", "model", "messages", "tools", "max_steps", "timeout_s", "temperature", "max_tokens":
+		default:
+			return bad("unknown field " + safeField(key))
+		}
+	}
+	pid, _ := body["project_id"].(string)
+	if pid == "" {
+		return bad("project_id is required")
+	}
+	pr, _, err := g.projects.Get(k.ID, pid)
+	if err != nil {
+		return projectErr(err)
+	}
+	model, _ := body["model"].(string)
+	if !modelNameRe.MatchString(model) {
+		return bad("model must be a model name")
+	}
+	if !k.MayUse(model) {
+		return errModelNotFound() // SECURITY: same answer as an unknown model (CWE-639)
+	}
+	// SECURITY: the run's prompt, the files it reads and the arguments it writes are the
+	// caller's data, so the whole run keeps the level this request needs: the key's min_trust,
+	// raised by X-P2P-Trust (an unknown or repeated header is a 400; trust.go, NIST AC-4).
+	trust, e := g.requiredTrust(r, k)
+	if e != nil {
+		return e
+	}
+	msgs, msg := agentMessages(body["messages"])
+	if msg != "" {
+		return bad(msg)
+	}
+	tools, names, e := g.parseRunTools(body["tools"])
+	if e != nil {
+		return e
+	}
+	steps, okSteps := wholeIn(body, "max_steps", 1, agentMaxSteps, agentDefaultSteps)
+	timeout, okTimeout := wholeIn(body, "timeout_s", int(agentMinTimeout.Seconds()), int(agentMaxTimeout.Seconds()), int(agentDefaultTimeout.Seconds()))
+	maxTok, okTok := wholeIn(body, "max_tokens", 1, max(1, g.Cfg.MaxOutputTokens), 0)
+	switch {
+	case !okSteps:
+		return bad(fmt.Sprintf("max_steps must be a whole number from 1 to %d", agentMaxSteps))
+	case !okTimeout:
+		return bad(fmt.Sprintf("timeout_s must be a whole number from %d to %d", int(agentMinTimeout.Seconds()), int(agentMaxTimeout.Seconds())))
+	case !okTok:
+		return bad(fmt.Sprintf("max_tokens must be a whole number from 1 to %d", max(1, g.Cfg.MaxOutputTokens)))
+	}
+	opts := Map{}
+	if v, present := body["temperature"]; present {
+		f, isNum := v.(float64)
+		if !isNum || math.IsNaN(f) || f < 0 || f > 2 {
+			return bad("temperature must be a number from 0 to 2")
+		}
+		opts["temperature"] = f
+	}
+	if maxTok > 0 {
+		opts["num_predict"] = float64(maxTok)
+	}
+	if EstimateTokens(msgText(msgs)) > g.Cfg.ContextBudgetTokens {
+		return bad("the messages are longer than the gateway's context budget")
+	}
+	run := &agentRun{ID: "run_" + randHex(16), KeyID: k.ID, ProjectID: pr.ID, Model: model, Tools: names,
+		State: agentQueued, MaxSteps: steps, TimeoutS: timeout, Trust: trust.String(), CreatedAt: time.Now().Unix()}
+	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools}); err != nil {
+		switch {
+		case errors.Is(err, errAgentKeyLimit):
+			e := newErr(429, "this key already has the most active agent runs allowed", "agent_run_limit")
+			e.retry = 5
+			return e
+		case errors.Is(err, errAgentLimit), errors.Is(err, errAgentClosed):
+			e := newErr(503, "the gateway is running the most agent runs it allows; retry shortly", "busy")
+			e.retry = 5
+			return e
+		}
+		log.Printf("agent runs: storing a new run failed")
+		return newErr(500, "the run could not be stored", "server_error")
+	}
+	log.Printf("agent runs: key %s started %s on project %s with %d tool(s), %d step(s)", k.ID, run.ID, pr.ID, len(names), steps)
+	cur, err := g.agents.get(k, run.ID)
+	if err != nil {
+		cur = run
+	}
+	send(w, 202, cur.view(true), nil)
+	return nil
+}
+
+// wholeIn reads an optional whole-number field in [lo, hi]; def when absent.
+func wholeIn(body Map, key string, lo, hi, def int) (int, bool) {
+	v, present := body[key]
+	if !present {
+		return def, true
+	}
+	f, isNum := v.(float64)
+	if !isNum || f != math.Trunc(f) || f < float64(lo) || f > float64(hi) {
+		return 0, false
+	}
+	return int(f), true
+}
+
+// agentMessages checks a run's starting conversation and returns a copy of it.
+//
+// SECURITY: only the roles system, user and assistant with string content and no other
+// fields (tool messages and tool calls are made by the gateway, never by the client), at
+// least one user message, bounded count and size (CWE-20, CWE-400).
+func agentMessages(v any) ([]Map, string) {
+	l, isList := v.([]any)
+	if !isList || len(l) == 0 || len(l) > agentMaxInputMessages {
+		return nil, fmt.Sprintf("messages must be a list of 1 to %d messages", agentMaxInputMessages)
+	}
+	if b, err := json.Marshal(l); err != nil || len(b) > agentMaxInputBytes {
+		return nil, fmt.Sprintf("messages must be at most %d bytes", agentMaxInputBytes)
+	}
+	out := make([]Map, 0, len(l))
+	user := false
+	for _, x := range l {
+		m, isObj := x.(Map)
+		if !isObj {
+			return nil, "each message must be an object"
+		}
+		for key := range m {
+			if key != "role" && key != "content" {
+				return nil, "messages may only have role and content"
+			}
+		}
+		role, _ := m["role"].(string)
+		content, isStr := m["content"].(string)
+		if (role != "system" && role != "user" && role != "assistant") || !isStr {
+			return nil, "each message needs a role (system, user or assistant) and string content"
+		}
+		user = user || role == "user"
+		out = append(out, Map{"role": role, "content": content})
+	}
+	if !user {
+		return nil, "messages need at least one user message"
+	}
+	return out, ""
+}
+
+// parseRunTools checks the tools field: unique names from the gateway's tool table, read
+// tools only, and workspace tools enabled when any is named.
+func (g *Gateway) parseRunTools(v any) ([]workspaceTool, []string, *apiErr) {
+	if v == nil {
+		return nil, []string{}, nil
+	}
+	l, isList := v.([]any)
+	if !isList || len(l) > agentMaxRunTools {
+		return nil, nil, newErr(400, fmt.Sprintf("tools must be a list of at most %d tool names", agentMaxRunTools), "invalid_request")
+	}
+	tools, names, seen := []workspaceTool{}, []string{}, map[string]bool{}
+	for _, x := range l {
+		name, _ := x.(string)
+		t, known := workspaceTools[name]
+		if !toolNameRe.MatchString(name) || !known {
+			return nil, nil, newErr(400, "unknown tool "+safeField(name), "unknown_tool")
+		}
+		if t.Write || t.Kind != toolKindHost {
+			// SECURITY: write tools and other tool kinds (sandbox, exec) wait for the approval
+			// step of slice E2 (NIST AC-6, OWASP LLM06).
+			return nil, nil, newErr(400, "only read tools of the workspace toolkit can be used in agent runs for now", "tool_not_allowed")
+		}
+		if seen[name] {
+			return nil, nil, newErr(400, "tool "+name+" is named twice", "invalid_request")
+		}
+		seen[name] = true
+		tools, names = append(tools, t), append(names, name)
+	}
+	if len(tools) > 0 {
+		if e := g.toolsEnabled(); e != nil {
+			return nil, nil, e
+		}
+	}
+	return tools, names, nil
+}
+
+// listAgentRuns serves GET /v1/agents/runs: the key's own runs (admins too see only theirs
+// here), newest first, without the answers.
+func (g *Gateway) listAgentRuns(w http.ResponseWriter, r *http.Request, k *APIKey) *apiErr {
+	limit := 50
+	if q := r.URL.Query().Get("limit"); q != "" {
+		n, err := strconv.Atoi(q)
+		if err != nil || n < 1 || n > agentMaxStoredPerKey {
+			return newErr(400, fmt.Sprintf("limit must be a whole number from 1 to %d", agentMaxStoredPerKey), "invalid_request")
+		}
+		limit = n
+	}
+	runs := g.agents.list(k, limit)
+	data := make([]Map, 0, len(runs))
+	for _, run := range runs {
+		data = append(data, run.view(false))
+	}
+	return ok(w, Map{"object": "list", "data": data})
+}
+
+// readAgentEvents reads up to n whole lines of a run's event log.
+//
+// SECURITY: lines are read with a fixed buffer, so a damaged log cannot make the gateway
+// buffer without bound (CWE-400).
+func readAgentEvents(br *bufio.Reader, n int, fn func(line []byte, seq int, typ string) error) (int, error) {
+	read := 0
+	for read < n {
+		line, err := br.ReadSlice('\n')
+		if err != nil {
+			return read, err
+		}
+		read++
+		var ev struct {
+			Sequence int    `json:"sequence"`
+			Type     string `json:"type"`
+		}
+		if json.Unmarshal(line, &ev) != nil || !agentEventTypes[ev.Type] {
+			continue
+		}
+		if err := fn(bytes.TrimRight(line, "\n"), ev.Sequence, ev.Type); err != nil {
+			return read, err
+		}
+	}
+	return read, nil
+}
+
+// streamAgentEvents serves GET /v1/agents/runs/{id}/events: the events after Last-Event-ID
+// (or ?after=), then new ones as they happen, until the run ends.
+func (g *Gateway) streamAgentEvents(w http.ResponseWriter, r *http.Request, k *APIKey, run *agentRun) *apiErr {
+	after, src := 0, r.Header.Get("Last-Event-ID")
+	if src == "" {
+		src = r.URL.Query().Get("after")
+	}
+	if src != "" {
+		n, err := strconv.Atoi(src)
+		if err != nil || n < 0 || n > agentMaxEvents {
+			return newErr(400, fmt.Sprintf("Last-Event-ID and after must be a whole number from 0 to %d", agentMaxEvents), "invalid_request")
+		}
+		after = n
+	}
+	release, err := g.agents.openStream(k)
+	if err != nil {
+		e := newErr(429, "too many open event streams", "too_many_streams")
+		e.retry = 5
+		return e
+	}
+	defer release()
+	f, err := os.Open(g.agents.eventsPath(run.ID))
+	if err != nil {
+		return newErr(404, "no such agent run", "not_found") // swept between the lookup and now
+	}
+	defer f.Close()
+	h := w.Header()
+	h.Set("Content-Type", "text/event-stream")
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("X-Accel-Buffering", "no") // proxies must not hold the stream back
+	w.WriteHeader(200)
+	rc := http.NewResponseController(w)
+	_ = rc.Flush()
+	br := bufio.NewReaderSize(f, agentMaxEventBytes+64)
+	keep := time.NewTicker(agentKeepalive)
+	defer keep.Stop()
+	end := time.NewTimer(agentStreamMax)
+	defer end.Stop()
+	read := 0
+	for {
+		count, terminal, changed := g.agents.watch(run.ID)
+		n, err := readAgentEvents(br, count-read, func(line []byte, seq int, typ string) error {
+			if seq <= after {
+				return nil
+			}
+			// The line is this gateway's own JSON: one line, no raw newline (json.Marshal).
+			_, err := fmt.Fprintf(w, "id: %d\nevent: %s\ndata: %s\n\n", seq, typ, line)
+			return err
+		})
+		read += n
+		if err != nil || rc.Flush() != nil || terminal {
+			return nil
+		}
+		select {
+		case <-changed:
+		case <-keep.C:
+			if _, err := fmt.Fprint(w, ": keep-alive\n\n"); err != nil || rc.Flush() != nil {
+				return nil
+			}
+		case <-r.Context().Done():
+			return nil
+		case <-end.C:
+			return nil
+		case <-g.stop:
+			return nil
+		}
+	}
+}
+
+// agentRunTools serves GET /v1/agents/runs/{id}/tools: the run's tool policy and each
+// proposed call with its last state, from the event log.
+func (g *Gateway) agentRunTools(w http.ResponseWriter, run *agentRun) *apiErr {
+	policy := make([]Map, 0, len(run.Tools))
+	for _, name := range run.Tools {
+		access := "read"
+		if workspaceTools[name].Write {
+			access = "write"
+		}
+		policy = append(policy, Map{"name": name, "access": access, "approval": "auto"})
+	}
+	calls := []Map{}
+	byKey := map[string]Map{}
+	f, err := os.Open(g.agents.eventsPath(run.ID))
+	if err != nil {
+		return newErr(404, "no such agent run", "not_found")
+	}
+	defer f.Close()
+	count, _, _ := g.agents.watch(run.ID)
+	_, _ = readAgentEvents(bufio.NewReaderSize(f, agentMaxEventBytes+64), count, func(line []byte, _ int, typ string) error {
+		if len(typ) < 5 || typ[:5] != "tool." {
+			return nil
+		}
+		var ev agentEvent
+		if json.Unmarshal(line, &ev) != nil {
+			return nil
+		}
+		step, n := asInt(ev.Payload["step"]), asInt(ev.Payload["call"])
+		id := fmt.Sprintf("%d.%d", step, n)
+		c := byKey[id]
+		if c == nil {
+			c = Map{"step": step, "call": n, "tool": ev.Payload["tool"]}
+			if a, has := ev.Payload["access"]; has {
+				c["access"] = a
+			}
+			byKey[id] = c
+			calls = append(calls, c)
+		}
+		c["state"] = typ[5:]
+		for _, key := range []string{"code", "is_error", "bytes", "too_large"} {
+			if v, has := ev.Payload[key]; has {
+				c[key] = v
+			}
+		}
+		return nil
+	})
+	return ok(w, Map{"object": "agent.run.tools", "run_id": run.ID, "policy": policy, "calls": calls})
+}

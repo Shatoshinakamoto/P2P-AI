@@ -69,6 +69,15 @@ services:
       GATEWAY_DEFAULT_MIN_TRUST: ${GATEWAY_DEFAULT_MIN_TRUST:-trusted}
       # Optional allow-list of node peer ids (40 hex, comma-separated). Empty = any node with the token.
       GATEWAY_NODE_ALLOWED_PEERS: ${GATEWAY_NODE_ALLOWED_PEERS:-}
+      # Projects on attached Go nodes, both off by default: WORKSPACE_SYNC lets editors copy a project's
+      # files to a node; WORKSPACE_TOOLS (needs WORKSPACE_SYNC) lets members run workspace tools there.
+      # SECURITY: a node holding a copy can read every file in it. Turn sync on only for nodes trusted
+      # with the files, and keep approval on (NIST AC-3; docs/features/node-workspace-sync.md).
+      GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
+      GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
+      # Durable agent runs, off by default. SECURITY: runs use the key's own limits and project role,
+      # re-checked at every step, and only read tools (NIST AC-3; docs/features/agent-runs.md).
+      GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
       # Only attached nodes serve requests; the gateway never calls an Ollama itself.
       GATEWAY_P2P_ONLY: "true"
       # SECURITY: no HTTP-registered node may sit on a private address (SSRF guard, CWE-918).
