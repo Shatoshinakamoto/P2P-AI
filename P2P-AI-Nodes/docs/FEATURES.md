@@ -45,6 +45,8 @@ Ollama-style: `/api/generate` for plain prompts, `/api/chat` when `messages`/`to
 ## Latency
 Streaming with token batching (8 tokens or 200 ms), models kept resident (`keep_alive:-1`), heartbeat default 5 s (commands are picked up on the next heartbeat; lower `heartbeat_interval_s` for latency at the cost of traffic). No latency benchmarks have been run against real Ollama.
 
+The `completed` event also carries Ollama's own `load_duration`, `prompt_eval_duration` and `eval_duration` (nanoseconds) from its final chunk, the same in all five nodes (NODE-SPEC 3.3, added 2026-11-09). A field is sent only when Ollama reported it as a whole number in [0, 2^53−1]; anything else is left out (CWE-20). The gateway range-checks them again and uses them for its latency histograms and speed estimate only ([../../docs/features/gateway-metrics.md](../../docs/features/gateway-metrics.md)).
+
 ## Troubleshooting
 - Exit 2: invalid config (message on stderr). Exit 1 with `--once`: gateway unreachable/auth failed.
 - `unauthenticated` results: wrong `gateway_public_key_hex`, clock skew >30 s, or TTL >300 s.

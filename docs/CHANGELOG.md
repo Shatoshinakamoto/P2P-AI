@@ -1,3 +1,21 @@
+## 2026-11-09 - Nodes forward Ollama's timings to the gateway (latency stage 0)
+
+### Added
+- NODE-SPEC 3.3: the `completed` job event may carry `load_duration`, `prompt_eval_duration` and `eval_duration`, Ollama's model load, prompt evaluation and generation times in nanoseconds, copied from its final (`done`) chunk. A node sends a field only when Ollama reported it as a whole number in [0, 2^53−1], as an integer, and leaves anything else out. A job stopped by the output-token cap ends before the final chunk and sends none.
+- All five nodes do this the same way: Go `addBackendTimings`, Python `backend_timings`, TypeScript `backendTimings`, Rust `backend_timings` and C++ `backend_timings`, each with a bounds test (whole numbers, 0, 2^53−1 and whole floats pass; negative, fractional, 2^53 and above, infinite, NaN, strings, booleans, null, objects and arrays are left out) and an end-to-end test against the language's mock Ollama (good timings arrive, bad ones are left out, a capped job sends none).
+- Go gateway: `chatChunk` copies the three fields from an attached node's `completed` event into its final chunk (new `nodeTiming`: whole numbers in [0, 2^53−1] only, dropped rather than clamped). `observeNodeStats` then records them, so `p2p_gateway_node_load_seconds`, `p2p_gateway_node_prompt_eval_seconds` and `p2p_gateway_generation_tokens_per_second` fill for attached nodes too ([features/gateway-metrics.md](features/gateway-metrics.md)). Before this only the token count arrived and the three histograms stayed empty for attached nodes. Clients still get the same fixed answer fields as before; the timings are not passed on.
+- `deploy/mock_ollama.py` reports fixed stand-in timings (2 ms load, 1 ms prompt evaluation, 4 ms generation), and the Python node test mock can add timings to its final `/api/generate` and `/api/chat` chunks, so stack runs exercise this path.
+
+### Changed
+- Go gateway `genStats`: a node-reported `eval_duration` that implies more than 100,000 tokens/s (the bound the metrics already use) is ignored, and the scheduler uses its own wall-clock time for that request instead ([features/gateway-scheduler.md](features/gateway-scheduler.md), `speed`). Attached nodes now report `eval_duration`, so this bound applies to them as to HTTP-registered nodes.
+- Docs: [latency-roadmap.md](latency-roadmap.md) stage 0 and MASTER-TODO section 11 (only the baseline run is left), [features/gateway-metrics.md](features/gateway-metrics.md) sections 3 and 6, `P2P-AI-Nodes/docs/FEATURES.md` (Latency).
+
+### Verification
+- Go node `go test -race ./...`, Python node `pytest` (454 passed, 5 skipped; no new ruff findings), TypeScript node `npm test` (193 pass, 0 fail), Rust node `cargo test`, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check`, and the C++ node test binary (63 of 63, built with the pinned dependency versions) all pass.
+- Go gateway: `go vet ./...` and `go test -race ./...` pass, with the new `TestNodeTimingBounds`, `TestGenStatsSpeedBound`, `TestChatChunkCarriesNodeTimings` and `TestNodeAttachRecordsBackendTimings` (an attached node's good timings fill the three histograms; negative, fractional, string, too large, beyond-timeout and too-fast values are not recorded; clients do not get the fields). Gateway conformance on Go: 129 of 129. `scripts/test_mock_ollama.py`: 9 passed.
+- Real Go gateway and Go node binaries on loopback with `deploy/mock_ollama.py`: `deploy/smoke.py` 32 of 32, and the scrape showed 9 samples each in `p2p_gateway_node_load_seconds`, `p2p_gateway_node_prompt_eval_seconds` and `p2p_gateway_generation_tokens_per_second` (`cluster="edge"`), which stayed empty for attached nodes before. The metrics token was in no log.
+- Seeded faults, one at a time and reverted: 24 mutants across the five nodes and the gateway (the forwarding call removed, each bound or type check removed, the `genStats` speed bound removed); 23 make a test fail. The one left (C++: the `v >= 0` check on a signed integer) is equivalent, because the unsigned cast after it already refuses negative values.
+
 ## 2026-11-09 - Gateway conformance suite: `tiered` routing cases
 
 ### Added

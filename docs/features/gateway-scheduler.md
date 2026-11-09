@@ -102,7 +102,7 @@ nodes are ordered by score (0-100, higher first; ties by name):
 | `affinity` | 25 | model already resident on the node (no load time, no eviction) |
 | `headroom` | 10 | share of the chosen device still free after placement |
 | `queue` | 30 | `30 / (1 + requests in flight)` |
-| `speed` | 25 | measured tokens/s (EWMA of Ollama `eval_count / eval_duration`) relative to the fastest online node; 12.5 until measured |
+| `speed` | 25 | measured tokens/s (EWMA of Ollama `eval_count / eval_duration`) relative to the fastest online node; 12.5 until measured. Without `eval_duration`, or when it implies more than 100,000 tokens/s, the gateway's own wall-clock time of the request is used instead. Attached nodes send `eval_duration` in their `completed` event since 2026-11-09 (NODE-SPEC 3.3) |
 | `health` | 10 | `10 × (1 − failure rate)`, failure rate an EWMA of request outcomes |
 
 Affinity is worth less than an empty queue: a warm node with four requests queued loses to an idle,

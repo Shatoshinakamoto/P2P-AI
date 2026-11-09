@@ -39,6 +39,8 @@ struct MockOllama : Srv {
   // Lifecycle knobs (NODE-SPEC 11): chunk_delay_ms streams one line at a time with a pause between lines; hang_ms
   // waits before the first line (a job stuck inside Ollama).
   std::atomic<int> chunk_delay_ms{0}, hang_ms{0};
+  // Added to the final /api/generate chunk (Ollama's backend timings; NODE-SPEC 3.3 tests). Guarded by mu.
+  json timings = json::object();
   MockOllama() {
     s.Get("/api/tags", [this](const httplib::Request&, httplib::Response& r) {
       json a = json::array();
@@ -72,7 +74,9 @@ struct MockOllama : Srv {
       std::stringstream ss("echo:" + prompt);
       while (ss >> w) words.push_back(w + " ");
       for (auto& x : words) out += json{{"response", x}, {"done", false}}.dump() + "\n";
-      out += json{{"response", ""}, {"done", true}, {"eval_count", words.size()}}.dump() + "\n";
+      json fin = {{"response", ""}, {"done", true}, {"eval_count", words.size()}};
+      { std::lock_guard<std::mutex> g(mu); fin.update(timings); }
+      out += fin.dump() + "\n";
       int delay = chunk_delay_ms, hang = hang_ms;
       if (!delay && !hang) return r.set_content(out, "application/x-ndjson");
       // Slow stream: one chunk per line, so the node sees each token as it is sent and can stop mid-stream.
@@ -394,6 +398,38 @@ TEST(inference_compressed_with_files) {
   auto raw = decompress_b64(st(done, "result_gzip_b64"), 1 << 20);
   CHECK_EQ(sha256_hex(raw), st(done, "result_sha256"));
   CHECK_EQ(std::string(raw.begin(), raw.end()), text);
+}
+
+// NODE-SPEC 3.3: Ollama's backend timings reach the gateway in the completed event, checked (CWE-20).
+TEST(completed_event_carries_backend_timings) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  const json good = {{"load_duration", 1500000}, {"prompt_eval_duration", 2500000}, {"eval_duration", 3500000}};
+  auto run = [&](const std::string& job, const json& extra) {
+    json body = {{"prompt", "a b"}};
+    body.update(extra);
+    g.push(run_cmd("c-" + job, job, D1, body));
+    n.cycle();
+    n.wait_jobs();
+    json done;
+    for (auto& e : g.job_events(job)) if (st(e, "type") == "completed") done = e;
+    CHECK(done.is_object());
+    json picked = json::object();
+    for (auto& [k, v] : good.items()) if (done.is_object() && done.contains(k)) picked[k] = done[k];
+    return picked;
+  };
+  { std::lock_guard<std::mutex> l(o.mu); o.timings = good; }
+  CHECK(run("jtime", json::object()) == good);
+  // Hostile or broken backend numbers are left out; the job itself still completes.
+  { std::lock_guard<std::mutex> l(o.mu); o.timings = {{"load_duration", -5}, {"prompt_eval_duration", "soon"}, {"eval_duration", 0.5}}; }
+  CHECK(run("jbad", json::object()) == json::object());
+  // The output-token cap stops the stream before Ollama's final chunk: no timings are sent.
+  { std::lock_guard<std::mutex> l(o.mu); o.timings = good; }
+  std::string long_prompt;
+  for (int i = 0; i < 40; i++) long_prompt += (i ? " w" : "w") + std::to_string(i);
+  CHECK(run("jcap", {{"prompt", long_prompt}, {"options", {{"max_tokens", 3}}}}) == json::object());
 }
 
 // NODE-SPEC 7: num_predict is always sent (the node's limit when none is given), a bad max_tokens never reaches

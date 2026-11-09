@@ -109,7 +109,16 @@ runner's answer at 96 MiB and waits at most `wall_s` + 30 s.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
-tokens?, error?{code,message}}`. Error codes = proto `ErrorCode` names (lower-case). Messages never leak internals.
+tokens?, load_duration?, prompt_eval_duration?, eval_duration?, error?{code,message}}`. Error codes = proto `ErrorCode` names
+(lower-case). Messages never leak internals.
+
+**Backend timings** (optional, `completed` only; latency stage 0). `load_duration`, `prompt_eval_duration` and `eval_duration`
+are copied from the backend's final (`done: true`) chunk: Ollama's model load, prompt evaluation and generation times, in
+nanoseconds. A node sends a field only when the backend reported it as a whole JSON number in [0, 2^53−1] (so every language
+holds it exactly), and sends it as an integer. Anything else (missing, negative, fractional, too large, a string or a boolean)
+is left out, never clamped or guessed. A job that ends without a final chunk (the output-token cap stopped the stream) sends
+none. The gateway treats all three as untrusted: it range-checks them again and uses them only for its latency metrics and
+its generation-speed estimate; they are not passed on to clients (CWE-20).
 
 ### 3.4 Go node workspace extension (optional; Go node only)
 Not part of the closed set above and not in `spec/vectors.json`: a node that does not implement it never advertises

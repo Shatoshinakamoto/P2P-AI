@@ -1744,10 +1744,17 @@ func (g *Gateway) served(j *job, l *NodeLease) {
 }
 
 // genStats reads Ollama's generation counters from a final response or stream chunk.
+//
+// SECURITY: eval_duration is reported by the node. A generation time that implies more than
+// maxTokenRate tokens/s is ignored, so the scheduler falls back to the wall-clock time it measured
+// itself and a node cannot claim an absurd speed this way to attract traffic (CWE-20).
 func genStats(m Map) Outcome {
 	o := Outcome{Tokens: asInt(m["eval_count"])}
 	if d, ok := m["eval_duration"].(float64); ok && d > 0 {
-		o.GenSeconds = d / 1e9 // nanoseconds
+		secs := d / 1e9 // nanoseconds
+		if float64(o.Tokens)/secs <= maxTokenRate {
+			o.GenSeconds = secs
+		}
 	}
 	return o
 }
