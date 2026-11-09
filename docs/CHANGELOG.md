@@ -1,3 +1,9 @@
+## 2026-11-09 - Decentralized discovery and public frontend design
+
+### Added
+- [features/decentralized-network-design.md](features/decentralized-network-design.md) and ADR-021: opt-in discovery over signed advertisements, node-measured latency, public network access (offer and consume, node `serve_public_network` opt-out), the `decentralized/` project and a phased plan. Design only, all off by default.
+- `decentralized/README.md` placeholder.
+
 ## 2026-11-09 - Tutorials: contributor setup, per-language dev, Docker layouts, signed release
 
 ### Added

@@ -368,3 +368,50 @@ Not in version 1: document parsing on the gateway, cross-project pools, memory o
 ### Security notes
 
 Project roles on every call and every build (NIST SP 800-53 AC-3; OWASP API1), summaries and hits marked untrusted and the summarization prompt told to describe, never to follow, file content (OWASP LLM01), trust levels on model calls with no fallback (AC-4, SC-24), caps on every count and size (CWE-400, CWE-770, SC-5), paths only from the project manifest (CWE-22), logs without content (AU-3, CWE-532), derived data deleted with its source (SI-12). The summaries are model output and can be wrong; the chunks are the ground truth and every summary names its sources. This is not a compliance claim.
+
+## ADR-021 — Decentralized Discovery, Public Network Access and the `decentralized/` Project
+
+* **Status:** Accepted 2026-11-09 on the recommended options by the project's default rule (as ADR-019 and ADR-020). Design only; nothing is built.
+* **Deciders:** the maintainer; thread "Design decentralized discovery and public frontend"
+* **Sources:** maintainer request 2026-11-09; [features/decentralized-network-design.md](features/decentralized-network-design.md); federation design (PRs #109, #111, #113); [public-network.md](public-network.md).
+
+### Context
+
+Gateways and nodes are connected by hand. The maintainer wants opt-in discovery (nodes find the best-latency gateway and
+connect), opt-in public network access (a request may run on another discovered gateway, and nodes may refuse to serve
+such requests), and a separate `decentralized/` project with a mobile-friendly React front end and a TypeScript gateway
+with project memory and an admin view across gateways.
+
+### Options (discovery)
+
+| | A. Central directory | B. Signed advertisements, several operator-chosen directories, gossip later | C. DHT |
+|---|---|---|---|
+| Spoofing | directory can lie | directory cannot forge (signatures), can only hide | Sybil and eclipse exposure, signed records |
+| Control | single | none | none |
+| New dependency | none | none | large |
+
+### Decision
+
+* Option B. Advertisements are Ed25519-signed with the gateway key, carry a sequence number and a 24 hour maximum
+  lifetime, and contain no user or node data. No hard-coded directory.
+* Latency is measured by the node with a signed, nonce-based probe and never taken from the advertisement.
+* Discovery never confers trust: a node attached through discovery is `public` at that gateway until an admin raises it.
+  Nodes never receive tokens from a directory.
+* Public network access is split into `offer` and `consume`, both off by default, built on the federation member
+  protocol. A node serves public-network requests only with `serve_public_network: true` (default false); the gateway
+  filters by it (a restriction a node may request) and signs an `origin` field the node also checks. Public requests
+  need a key with `min_trust: public`, never carry project content, and are never forwarded twice.
+* `decentralized/` is a new top-level folder (gateway and directory in TypeScript, React web app, shared protocol
+  vectors). Its gateway is a new server that must pass the existing conformance suite for the routes it claims; the
+  context pool is ported with format compatibility tests rather than reimplemented differently. The admin view shows
+  full data only for the maintainer's own gateways and advertised or observed data for others.
+* Coordinator gateways (model and cluster recommendations) come last and only recommend.
+
+### Consequences
+
+Phases and gates are in the design page, section 7. The large phases (public network, TypeScript gateway, web app)
+wait for the maintainer's go. Open questions are in section 9 with a recommended answer applied meanwhile.
+
+### Security notes
+
+Threat model T1 to T14 in the design page; ASVS V2, V4, V5, V13, V14; NIST SC-5, SC-8, SC-12, SC-23, IA-3, AC-6; CWE-295, CWE-345, CWE-807, CWE-636, CWE-770, CWE-918.

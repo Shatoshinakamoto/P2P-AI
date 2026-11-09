@@ -1,3 +1,12 @@
+## 2026-11-09 — Decentralized discovery and public network design
+- **Type:** hardening (design)
+- **CVE / CWE / advisory:** none (CWE-295, CWE-345, CWE-807, CWE-636, CWE-770, CWE-918)
+- **Severity:** not scored; no code changed.
+- **Affected:** docs only (`docs/features/decentralized-network-design.md`, ADR-021).
+- **What changed:** a threat model (T1 to T14) and fail-closed rules for discovery and public network access, written before any code.
+- **Why it is secure now:** advertisements are signed, latency is measured by the caller, discovery confers no trust, public-origin work needs a node opt-in that defaults to off, and requests are never forwarded twice (NIST SC-8, SC-23, IA-3, AC-6).
+- **Verification:** documentation review only; each control is tested in the phase that builds it.
+
 ## 2026-11-09 — Gateway opt-in presets
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (NIST CM-7, AC-6; CWE-1188 insecure default avoided)
