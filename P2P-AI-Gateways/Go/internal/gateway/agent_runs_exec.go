@@ -69,6 +69,10 @@ var agentReadCaps = map[string]map[string]float64{
 	"read_file":   {"length": 32 << 10},
 	"list_files":  {"max_entries": 200},
 	"search_text": {"max_results": 50},
+	// extract_text counts UTF-16 code units: 12000 of them encode to at most about 36 KiB of
+	// JSON (non-ASCII text is longer), leaving room for the other result fields.
+	"extract_text": {"max_chars": 12000},
+	"find_files":   {"max_results": 200},
 }
 
 // agentSystemNote is the gateway's system message for runs with tools.
@@ -527,7 +531,7 @@ func agentToolContent(name string, res Map) (string, int, bool) {
 	b, err := json.Marshal(out)
 	if err != nil || len(b) > agentMaxToolResultBytes {
 		return agentToolError(name, "result_too_large",
-			"the result is too large; ask for less, for example with a smaller length, max_entries or max_results"), len(b), true
+			"the result is too large; ask for less, for example with a smaller length, max_chars, max_entries or max_results"), len(b), true
 	}
 	return string(b), len(b), false
 }

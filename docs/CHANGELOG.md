@@ -31,6 +31,52 @@
 - Real Go gateway and Go node binaries on loopback with `deploy/mock_ollama.py`: `deploy/smoke.py` 32 of 32, and the scrape showed 9 samples each in `p2p_gateway_node_load_seconds`, `p2p_gateway_node_prompt_eval_seconds` and `p2p_gateway_generation_tokens_per_second` (`cluster="edge"`), which stayed empty for attached nodes before. The metrics token was in no log.
 - Seeded faults, one at a time and reverted: 24 mutants across the five nodes and the gateway (the forwarding call removed, each bound or type check removed, the `genStats` speed bound removed); 23 make a test fail. The one left (C++: the `v >= 0` check on a signed integer) is equivalent, because the unsigned cast after it already refuses negative values.
 
+## 2026-11-09 - Text extraction and search in project files, and Office uploads (slice H2)
+
+### Added
+- Go node, `fs-workspace` toolkit 1.1.0 ([features/text-extraction-and-search.md](features/text-extraction-and-search.md)): three read tools and one search option, all in the node's toolkit process, Node.js built-ins only.
+  - `find_files`: files whose path matches a pattern (`*`, `?`, `**`; no regular expressions), with their sizes; `max_results` up to 1000.
+  - `file_info`: format, media type, kind, encoding, size, SHA-256 and line count, detected from the content (the extension only picks among text formats), and whether the file can be extracted.
+  - `extract_text`: a page of the readable text of text, HTML, docx, xlsx, pptx, odt, ods and odp files, with the sheets or slides the page covers (at most 100 per page, `parts_total` for the whole file) and the SHA-256 of the bytes it came from. Word table rows are tab-separated lines; tracked changes read as accepted.
+  - `search_text` with `include_documents: true`: also searches the text of up to 50 documents per call; hits carry the offset and the sheet or slide.
+  - New files `extract.mjs` (detection, format handlers, an XML scanner without DTD support), `zip.mjs` (a bounded, read-only ZIP reader) and `glob.mjs`; the manifest digest is pinned in `toolkits.go`.
+- Go gateway: the three tools in the workspace tool table (`node_workspace_tools.go`), so they work through `POST /v1/projects/{id}/workspace/tools/{tool}`, agent runs (with smaller caps: `extract_text` 12000 characters, `find_files` 200 results) and the remote MCP endpoint. A node that still runs toolkit 1.0.0 gets 409 `tool_unavailable` for them.
+- Go gateway uploads: `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods` and `.odp` join the upload allow-list, behind a whole-file check (`internal/uploads/documents.go`) on every route that stores files: upload sessions, `POST /v1/files`, generated artifacts and node workspace deltas ([features/upload-sessions.md](features/upload-sessions.md#office-and-opendocument-files)).
+- Tests (the toolkit has 43 in all): `test/extract.test.mjs` and `test/fuzz.test.mjs` (fixed-seed mutation fuzzing of every format, about 10 000 damaged documents per run, and a glob check against a reference matcher); `toolhost_documents_test.go` (Go node with the real toolkit); `node_workspace_tools_documents_test.go` and `node_workspace_tools_table_test.go` (the gateway's tool table must equal the toolkit's, checked by running it); `documents_test.go` (6 test functions for the upload check).
+
+### Changed
+- `uploads.Policy.Check`, which sees only the first bytes, refuses the six document types; the four storing routes call `CheckFile` or `CheckPath`, which add the whole-file check for them. Type refusals on upload sessions, `POST /v1/files` and deltas now log the fixed reason, quoted.
+- Go gateway tests: the POSIX mode checks of run and project files are skipped on Windows, which has no such modes; a native Windows gateway's data folder needs an owner-only ACL (agent-runs and projects pages). Found by the Windows test run of #89.
+- Docs: new [features/text-extraction-and-search.md](features/text-extraction-and-search.md); [features/upload-sessions.md](features/upload-sessions.md) (the document check, the allowed extensions, limits, troubleshooting); [features/node-workspace-tools.md](features/node-workspace-tools.md), [features/agent-runs.md](features/agent-runs.md), [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md), [features/node-workspace-sync.md](features/node-workspace-sync.md), [features/projects-and-workspaces.md](features/projects-and-workspaces.md), [features/fuzz-testing.md](features/fuzz-testing.md), `P2P-AI-Nodes/spec/NODE-SPEC.md`, the design record (D4, D12, the H2 row), [MASTER-TODO.md](MASTER-TODO.md) section 4 and [README.md](README.md).
+
+### Verification
+- Toolkit: `node --test test/*.test.mjs` passes 43 tests, the fuzz tests included. Go node: `go vet` (Linux and Windows) and `go test ./...` pass, with the real toolkit in `toolhost_documents_test.go`. Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass, and the document, workspace tool, MCP and agent run tests also pass with `-race`.
+- Mutation check: 88 mutants of the toolkit, the gateway tool table and caps, and the upload check; all are killed. The first pass left 11 toolkit and 8 upload-check mutants alive. Tests were added for them (a cancellation in the middle of a parse, the 50-document cap, the parse gate, surrogate pairs, multi-disk and overlapping ZIPs, Word and ODF tracked changes, more than 10000 entries, each active content type), and two checks that could never fire were removed.
+- Cloud Docker check on `docker-compose.yml`, with the Go gateway and Go node built from this branch and hardened as in the repo, and documents made by python-docx 1.2.0, openpyxl 3.1.5, python-pptx 1.0.2 and odfpy 1.4.1 (msoffcrypto-tool 5.4.2 for an encrypted copy). 68 checks passed:
+  - Uploads: the five real documents got 201 with their Office and OpenDocument media types. Nine hostile files got 415: an XXE attempt, a 100 MiB bomb, a PDF named `.docx`, an encrypted `.docx`, a VBA project, a remote template, an OLE object, a `.docx` named `.xlsx`, and a `.docx` with HTML appended.
+  - Through the tool route as a viewer: `find_files` (`*.docx`, a case-insensitive `**` pattern, `../*` refused), `file_info` for all nine files written to the copy, `extract_text` with each document's marker, its sheets or slides and the SHA-256, a Word table row with tabs, six pages that join to the whole text, and `encrypted`, `resource_exhausted`, `unsupported_format` and `invalid_format` for the hostile files.
+  - `search_text` with documents: hits in all five, 9 scanned and 4 skipped, and a hit's offset opened the same text with `extract_text`.
+  - On the MCP endpoint, a viewer session listed the 7 read tools, extracted `sheet.ods`, and got `isError` with `invalid_format` for the XXE file. An agent run used `extract_text` and completed with the text marked untrusted.
+  - A delta with the hostile files still in the copy failed whole. After they were deleted, it committed the five documents as version 2.
+  - No gateway or node log line held document text or `/etc/passwd` content, the toolkit never restarted, and the smoke passed 31/31.
+- The check also found the remote MCP endpoint's `isError: false` for node tool errors, which was fixed in #89.
+
+## 2026-11-09 - Cancel sandbox runs the gateway no longer waits for (platform roadmap phase 3 follow-up)
+
+### Added
+- NODE-SPEC command `cancel_run{job_id}`. The Go gateway sends it, signed, when it stops waiting for a run: the client closed the request (499), the wait timed out (504) or the peer went offline (502); also when a probe job times out or is dropped. When the `run_job` is still in the peer's queue it is withdrawn instead and never delivered.
+- Go node: forwards `cancel_run` unchanged to the runner in every mode (`sandbox_client.go`); without a sandbox socket it answers `permission_denied` / `sandbox_disabled`. The answer is `{cancelled: bool}`; runner refusals keep a known code and a fixed message.
+- p2psandbox: `POST /v1/sandbox/cancel` (body at most 64 KiB). It verifies the gateway's envelope like `/run` (signature, replay cache), accepts only `cancel_run` and stops the job with that id: every step's process group is killed, the remaining steps are skipped and the evidence says `cancelled`. A cancel for a job that is not running is remembered for 2 minutes (at most 64 ids), so a `run_job` that arrives after its cancel does not run.
+
+### Changed
+- Evidence and the `POST /v1/runs` answer can have `status: "cancelled"` (only after a gateway cancel).
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) (new "Cancel" section, threat table, the "No cancel" limitation replaced), [features/probe-jobs.md](features/probe-jobs.md) (retries), [commands/p2psandbox.md](commands/p2psandbox.md), `P2P-AI-Nodes/spec/NODE-SPEC.md` section 3.2, `P2P-AI-Gateways/SPEC.md`.
+
+### Verification
+- Runner: `go test -race ./internal/sandbox/` with new `TestServerCancel` (a signed cancel stops a `sleep 30` job within seconds with status `cancelled` and skips the next step; a cancel for another id, a foreign key, a `run_job` sent to `/cancel`, a bad id and a replayed cancel are refused or do nothing; a cancel that overtakes its job stops it before any step; the next job runs normally) and `TestEarlyCancelBounds`.
+- Node: `go test -race ./...` with `TestCancelRunForwardsSignedEnvelope` (unchanged envelope, works in `DISABLED` mode), `TestCancelRunRefusedWithoutSandbox` and `TestCancelRunRunnerRefusalFailsClosed` (no runner text in the result).
+- Gateway: `go test -race ./...` with `TestRunsCancelAbandonedJob` (the client leaves after 1 s: one `cancel_run` naming exactly that job id, the run slot is freed; a queued `run_job` is withdrawn and never reaches the node).
+
 ## 2026-11-09 - Toolchain probe jobs for sandbox runners (platform roadmap phase 4, part 2)
 
 ### Added

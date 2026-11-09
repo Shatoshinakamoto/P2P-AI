@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -332,9 +333,12 @@ func TestAgentRunEndToEnd(t *testing.T) {
 		t.Fatalf("tool.completed: %v", p)
 	}
 
-	// SECURITY: nothing on disk holds the prompt; files are owner-only.
+	// SECURITY: nothing on disk holds the prompt; files are owner-only. Windows has no POSIX
+	// modes (Go reports 0777 and 0666 there); the data folder's ACL protects the files, as
+	// documented for the other gateway files.
+	posix := runtime.GOOS != "windows"
 	dir := filepath.Join(ae.gw.Cfg.WorkspaceDir, "agent-runs")
-	if st, _ := os.Stat(dir); st.Mode().Perm() != 0o700 {
+	if st, _ := os.Stat(dir); posix && st.Mode().Perm() != 0o700 {
 		t.Fatalf("run dir mode %v", st.Mode())
 	}
 	entries, _ := os.ReadDir(dir)
@@ -344,7 +348,7 @@ func TestAgentRunEndToEnd(t *testing.T) {
 	for _, e := range entries {
 		b, _ := os.ReadFile(filepath.Join(dir, e.Name()))
 		info, _ := e.Info()
-		if strings.Contains(string(b), "PROMPT-MARKER") || info.Mode().Perm() != 0o600 {
+		if strings.Contains(string(b), "PROMPT-MARKER") || (posix && info.Mode().Perm() != 0o600) {
 			t.Fatalf("%s: mode %v, holds the prompt: %v", e.Name(), info.Mode(), strings.Contains(string(b), "PROMPT-MARKER"))
 		}
 	}

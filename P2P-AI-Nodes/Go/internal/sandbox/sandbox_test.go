@@ -21,6 +21,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -295,8 +296,14 @@ func (g *gw) envelope(cmd map[string]any, id string) *node.Envelope {
 
 func post(t *testing.T, url string, env *node.Envelope) (int, map[string]any) {
 	t.Helper()
+	return postTo(t, url+"/v1/sandbox/run", env)
+}
+
+// postTo sends {"envelope": env} to the full URL u and decodes the JSON answer.
+func postTo(t *testing.T, u string, env *node.Envelope) (int, map[string]any) {
+	t.Helper()
 	b, _ := json.Marshal(map[string]any{"envelope": env})
-	res, err := http.Post(url+"/v1/sandbox/run", "application/json", bytes.NewReader(b))
+	res, err := http.Post(u, "application/json", bytes.NewReader(b))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,6 +398,140 @@ func TestServerAfterJobTamperStops(t *testing.T) {
 	case <-stopped:
 	case <-time.After(2 * time.Second):
 		t.Fatal("Fatal was not called after a failed AfterJob check")
+	}
+}
+
+// TestServerCancel checks POST /v1/sandbox/cancel: a gateway-signed cancel_run for the running
+// job stops it quickly with status "cancelled"; a cancel for another id, a replay, a foreign
+// signature, a run_job sent to /cancel and a bad job id all fail without touching the job.
+func TestServerCancel(t *testing.T) {
+	g := newGW()
+	r := newRunner(t)
+	srv := &Server{Runner: r, Verifier: node.NewEnvelopeVerifier(g.id, g.pub), Network: "none"}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	cancelURL := ts.URL + "/v1/sandbox/cancel"
+	cancelOf := func(cid, id string) map[string]any {
+		return map[string]any{"command_id": cid, "type": "cancel_run", "cancel_run": map[string]any{"job_id": id}}
+	}
+
+	// Nothing running: a late cancel is harmless.
+	if st, m := postTo(t, cancelURL, g.envelope(cancelOf("k0", "run-none"), g.id)); st != 200 || m["cancelled"] != false {
+		t.Fatalf("cancel with no job: %d %v", st, m)
+	}
+
+	type out struct {
+		st int
+		m  map[string]any
+	}
+	done := make(chan out, 1)
+	go func() {
+		st, m := post(t, ts.URL, g.envelope(map[string]any{"command_id": "c1", "type": "run_job", "run_job": map[string]any{
+			"job_id": "run-long", "wall_s": 60.0,
+			"steps": steps([]string{"sleep", "30"}, []string{"sh", "-c", "echo should-not-run"})}}, g.id))
+		done <- out{st, m}
+	}()
+	// Wait until the job is registered as running.
+	for i := 0; ; i++ {
+		r.mu.Lock()
+		cur := r.curJob
+		r.mu.Unlock()
+		if cur == "run-long" {
+			break
+		}
+		if i > 200 {
+			t.Fatal("job did not start")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	// A cancel for another job id does not stop it.
+	if st, m := postTo(t, cancelURL, g.envelope(cancelOf("k1", "run-other"), g.id)); st != 200 || m["cancelled"] != false {
+		t.Fatalf("cancel of another id: %d %v", st, m)
+	}
+	// SECURITY: a cancel signed by another key, or for another gateway id, is refused (CWE-345).
+	other := newGW()
+	if st, _ := postTo(t, cancelURL, other.envelope(cancelOf("k2", "run-long"), g.id)); st != 403 {
+		t.Fatalf("foreign key cancel: %d", st)
+	}
+	// A run_job sent to /cancel is refused by type, and a bad job id is refused.
+	if st, _ := postTo(t, cancelURL, g.envelope(map[string]any{"command_id": "k3", "type": "run_job",
+		"run_job": map[string]any{"job_id": "run-long"}}, g.id)); st != 400 {
+		t.Fatalf("run_job on /cancel: %d", st)
+	}
+	if st, _ := postTo(t, cancelURL, g.envelope(cancelOf("k4", "../x"), g.id)); st != 400 {
+		t.Fatalf("bad job id: %d", st)
+	}
+	select {
+	case o := <-done:
+		t.Fatalf("job ended before the real cancel: %v", o.m)
+	default:
+	}
+
+	// The real cancel.
+	env := g.envelope(cancelOf("k5", "run-long"), g.id)
+	started := time.Now()
+	if st, m := postTo(t, cancelURL, env); st != 200 || m["cancelled"] != true {
+		t.Fatalf("cancel: %d %v", st, m)
+	}
+	var o out
+	select {
+	case o = <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("job did not stop after cancel")
+	}
+	if time.Since(started) > 5*time.Second {
+		t.Fatalf("cancel took %v", time.Since(started))
+	}
+	ev, _ := o.m["evidence"].(map[string]any)
+	if o.st != 200 || ev == nil || ev["status"] != "cancelled" {
+		t.Fatalf("cancelled job: %d %v", o.st, o.m)
+	}
+	if n := len(ev["steps"].([]any)); n != 1 {
+		t.Fatalf("steps after cancel: %d, want 1 (the second step must not run)", n)
+	}
+	// SECURITY: the same cancel envelope cannot be replayed (CWE-294).
+	if st, m := postTo(t, cancelURL, env); st != 403 || m["error"].(map[string]any)["code"] != "replay" {
+		t.Fatalf("replayed cancel: %d %v", st, m)
+	}
+	// A cancel that overtakes its job: the job then does not run at all.
+	if st, m := postTo(t, cancelURL, g.envelope(cancelOf("k6", "run-early"), g.id)); st != 200 || m["cancelled"] != false {
+		t.Fatalf("early cancel: %d %v", st, m)
+	}
+	st, m := post(t, ts.URL, g.envelope(map[string]any{"command_id": "c3", "type": "run_job", "run_job": map[string]any{
+		"job_id": "run-early", "steps": steps([]string{"sh", "-c", "echo ran"})}}, g.id))
+	if ev, _ := m["evidence"].(map[string]any); st != 200 || ev["status"] != "cancelled" || len(ev["steps"].([]any)) != 0 {
+		t.Fatalf("job after an early cancel: %d %v", st, m)
+	}
+	// The runner is free again and the next job is not affected by the old cancels.
+	st, m = post(t, ts.URL, g.envelope(map[string]any{"command_id": "c2", "type": "run_job", "run_job": map[string]any{
+		"job_id": "run-after", "steps": steps([]string{"true"})}}, g.id))
+	if st != 200 || m["evidence"].(map[string]any)["status"] != "succeeded" {
+		t.Fatalf("job after cancel: %d %v", st, m)
+	}
+}
+
+// TestEarlyCancelBounds checks the memory of early cancels stays bounded and expires.
+func TestEarlyCancelBounds(t *testing.T) {
+	r := &Runner{}
+	now := time.Now()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := 0; i < maxEarlyCancels+10; i++ {
+		r.rememberEarlyLocked(fmt.Sprintf("run-%d", i), now.Add(time.Duration(i)*time.Millisecond))
+	}
+	if len(r.early) != maxEarlyCancels {
+		t.Fatalf("early cancels kept: %d, want %d", len(r.early), maxEarlyCancels)
+	}
+	if _, ok := r.early["run-0"]; ok {
+		t.Fatal("the oldest early cancel should have been dropped")
+	}
+	if !r.takeEarlyLocked(fmt.Sprintf("run-%d", maxEarlyCancels+9), now) || r.takeEarlyLocked(fmt.Sprintf("run-%d", maxEarlyCancels+9), now) {
+		t.Fatal("an early cancel must be taken once")
+	}
+	r.early = map[string]time.Time{"run-old": now.Add(-earlyCancelTTL - time.Second)}
+	if r.takeEarlyLocked("run-old", now) {
+		t.Fatal("an expired early cancel must not stop a job")
 	}
 }
 

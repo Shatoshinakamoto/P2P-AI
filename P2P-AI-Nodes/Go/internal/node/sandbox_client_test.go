@@ -2,7 +2,7 @@
 
 package node
 
-// sandbox_client_test.go -- run_job forwarding to a sandbox runner (sandbox_client.go).
+// sandbox_client_test.go -- run_job and cancel_run forwarding to a sandbox runner (sandbox_client.go).
 //
 // A fake runner listens on a Unix socket in a temp directory and records what the node sends.
 // The tests check that the node forwards the gateway's signed envelope unchanged, relays the
@@ -25,6 +25,8 @@ type fakeRunner struct {
 	envelopes []map[string]any
 	release   chan struct{} // when non-nil, run requests block until it is closed
 	answer    func(w http.ResponseWriter)
+	cancels   []map[string]any // envelopes posted to /v1/sandbox/cancel
+	cancelAns func(w http.ResponseWriter)
 }
 
 func (f *fakeRunner) got() []map[string]any {
@@ -74,6 +76,19 @@ func startRunnerAt(t *testing.T, f *fakeRunner, sock string) func() {
 			}
 			writeJSON(w, map[string]any{"ok": true, "evidence": map[string]any{"job_id": "j1", "status": "succeeded"},
 				"artifact_zip_b64": "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA=="})
+		case "/v1/sandbox/cancel":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			f.mu.Lock()
+			env, _ := body["envelope"].(map[string]any)
+			f.cancels = append(f.cancels, env)
+			ans := f.cancelAns
+			f.mu.Unlock()
+			if ans != nil {
+				ans(w)
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true, "cancelled": true})
 		default:
 			http.NotFound(w, r)
 		}
@@ -281,5 +296,73 @@ func TestSandboxRecordFollowsTheRunner(t *testing.T) {
 	cycle(t, n)
 	if hasSandbox() {
 		t.Fatal("runner went away but the gateway still sees a sandbox")
+	}
+}
+
+func cancelRun(id string) map[string]any {
+	return cmd(id, "cancel_run", map[string]any{"job_id": "j1"})
+}
+
+func (f *fakeRunner) gotCancels() []map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]map[string]any{}, f.cancels...)
+}
+
+func TestCancelRunForwardsSignedEnvelope(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	// Accepted in every mode: a node switched to DISABLED can still stop a running job.
+	n.Cfg.Mode = "DISABLED"
+	env := gw.Envelope(cancelRun("cr1"), EnvOpts{})
+	gw.mu.Lock()
+	gw.Queue = append(gw.Queue, env)
+	gw.mu.Unlock()
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("cr1") != nil })
+	r := gw.Result("cr1")
+	if r["ok"] != true || sub(r, "result")["cancelled"] != true {
+		t.Fatalf("result = %v", r)
+	}
+	// SECURITY: the runner sees the gateway's signed bytes unchanged and decides itself.
+	got := f.gotCancels()
+	if len(got) != 1 || str(got[0], "payload_b64") != env.PayloadB64 || str(got[0], "signature_hex") != env.SignatureHex {
+		t.Fatalf("forwarded cancel = %v", got)
+	}
+	if len(f.got()) != 0 {
+		t.Fatal("a cancel_run must not be sent to /v1/sandbox/run")
+	}
+}
+
+func TestCancelRunRefusedWithoutSandbox(t *testing.T) {
+	gw, _, n := setup(t)
+	gw.Send(cancelRun("cr0"), EnvOpts{})
+	cycle(t, n)
+	r := gw.Result("cr0")
+	if r["ok"] != false || errCode(r) != "permission_denied" || errMsg(r) != "sandbox_disabled" {
+		t.Fatalf("result = %v", r)
+	}
+}
+
+func TestCancelRunRunnerRefusalFailsClosed(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{cancelAns: func(w http.ResponseWriter) {
+		w.WriteHeader(403)
+		writeJSON(w, map[string]any{"ok": false, "error": map[string]any{"code": "replay", "message": "<script>raw</script>"}})
+	}}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	gw.Send(cancelRun("cr2"), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("cr2") != nil })
+	r := gw.Result("cr2")
+	// SECURITY: a known code passes through; the runner's own text does not (CWE-209).
+	if r["ok"] != false || errCode(r) != "replay" || errMsg(r) != "sandbox refused the cancel" {
+		t.Fatalf("result = %v", r)
+	}
+	// The forwarded call ends; the node is not left waiting.
+	n.wg.Wait()
+	if strings.Contains(errMsg(r), "script") {
+		t.Fatal("runner text leaked into the result")
 	}
 }

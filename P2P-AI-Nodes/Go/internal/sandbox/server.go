@@ -2,8 +2,9 @@ package sandbox
 
 // server.go -- the runner's HTTP API on a Unix socket shared with the node container.
 //
-//	GET  /v1/sandbox/info  -> {version, network, limits, platform}
-//	POST /v1/sandbox/run   {"envelope": SignedEnvelope} -> {ok, evidence | error}
+//	GET  /v1/sandbox/info    -> {version, network, limits, platform}
+//	POST /v1/sandbox/run     {"envelope": SignedEnvelope} -> {ok, evidence | error}
+//	POST /v1/sandbox/cancel  {"envelope": SignedEnvelope of a cancel_run} -> {ok, cancelled}
 //
 // Inputs / trust boundaries:
 //   - Only the node container can reach the socket (a tmpfs volume shared by the two containers,
@@ -80,33 +81,43 @@ func fail(w http.ResponseWriter, status int, code, msg string) {
 	writeJSON(w, status, map[string]any{"ok": false, "error": map[string]any{"code": code, "message": msg}})
 }
 
-// ServeHTTP implements the two routes; anything else is 404.
+// ServeHTTP implements the three routes; anything else is 404.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/v1/sandbox/info":
 		writeJSON(w, 200, s.Info())
 	case r.Method == http.MethodPost && r.URL.Path == "/v1/sandbox/run":
 		s.run(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/sandbox/cancel":
+		s.cancel(w, r)
 	default:
 		fail(w, 404, "not_found", "not found")
 	}
 }
 
-func (s *Server) run(w http.ResponseWriter, r *http.Request) {
-	// SECURITY: bounded body before decoding (CWE-770).
-	r.Body = http.MaxBytesReader(w, r.Body, s.maxRequestBytes())
+// maxCancelBytes bounds a cancel request: an envelope with a one-field body.
+const maxCancelBytes = 64 << 10
+
+// verified decodes {"envelope": ...} from r (at most limit bytes) and verifies the gateway's
+// signature. It returns the command when its type is want; otherwise it writes the error and
+// returns nil.
+//
+// SECURITY: the runner trusts only the gateway's signature, not the node (CWE-345), and the
+// verifier's replay cache allows each envelope once (CWE-294). The body is bounded before it is
+// decoded (CWE-770).
+func (s *Server) verified(w http.ResponseWriter, r *http.Request, limit int64, want string) map[string]any {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	var req struct {
 		Envelope *node.Envelope `json:"envelope"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Envelope == nil {
 		fail(w, 400, "invalid_argument", "body must be {\"envelope\": SignedEnvelope}")
-		return
+		return nil
 	}
 	now := time.Now
 	if s.Now != nil {
 		now = s.Now
 	}
-	// SECURITY: the runner trusts only the gateway's signature, not the node (CWE-345, CWE-294).
 	cmd, err := s.Verifier.Verify(req.Envelope, now().Unix())
 	if err != nil {
 		code := "unauthenticated"
@@ -118,10 +129,41 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		fail(w, 403, code, "envelope refused")
+		return nil
+	}
+	if t, _ := cmd["type"].(string); t != want {
+		fail(w, 400, "invalid_argument", "only "+want+" commands are accepted here")
+		return nil
+	}
+	return cmd
+}
+
+// cancel stops the running job named by a gateway-signed cancel_run. It answers
+// {"ok": true, "cancelled": false} when no job of that id is running (it already ended), so a
+// late cancel is harmless. SECURITY: a node, or a job that reaches the socket, cannot stop a job
+// without a cancel the gateway signed for that job id (CWE-345, CWE-284).
+func (s *Server) cancel(w http.ResponseWriter, r *http.Request) {
+	cmd := s.verified(w, r, maxCancelBytes, "cancel_run")
+	if cmd == nil {
 		return
 	}
-	if t, _ := cmd["type"].(string); t != "run_job" {
-		fail(w, 400, "invalid_argument", "only run_job commands are accepted")
+	body, _ := cmd["cancel_run"].(map[string]any)
+	id, _ := body["job_id"].(string)
+	if !jobIDRe.MatchString(id) {
+		fail(w, 400, "invalid_argument", "job_id is invalid")
+		return
+	}
+	stopped := s.Runner.Cancel(id)
+	if stopped {
+		log.Printf("sandbox: job %s cancelled by the gateway", id)
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "cancelled": stopped})
+}
+
+func (s *Server) run(w http.ResponseWriter, r *http.Request) {
+	// SECURITY: bounded body before decoding (CWE-770).
+	cmd := s.verified(w, r, s.maxRequestBytes(), "run_job")
+	if cmd == nil {
 		return
 	}
 	body, _ := cmd["run_job"].(map[string]any)
