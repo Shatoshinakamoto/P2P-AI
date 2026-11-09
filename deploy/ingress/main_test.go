@@ -93,3 +93,19 @@ func TestProxyReturnsBadGatewayWhenUpstreamIsDown(t *testing.T) {
 		t.Fatal("proxy leaked internal upstream URL in error response")
 	}
 }
+
+func TestBuildServersCanLeaveOutTheGatewayListener(t *testing.T) {
+	both, err := buildServers("http://gateway:8080", "http://web:3000")
+	if err != nil || len(both) != 2 || both[0].Addr != ":8080" || both[1].Addr != ":3000" {
+		t.Fatalf("both = %v, %v", both, err)
+	}
+	webOnly, err := buildServers("off", "http://web:3000")
+	if err != nil || len(webOnly) != 1 || webOnly[0].Addr != ":3000" {
+		t.Fatalf("webOnly = %v, %v", webOnly, err)
+	}
+	for _, bad := range [][2]string{{"https://gateway:8080", "http://web:3000"}, {"off", "ftp://x"}, {"", "http://web:3000"}} {
+		if _, err := buildServers(bad[0], bad[1]); err == nil {
+			t.Errorf("accepted %v", bad)
+		}
+	}
+}

@@ -30,10 +30,10 @@ Every variant image is built, scanned, SBOM'd and cosign-signed by the same `rel
 
 | Choice | Variants | Status |
 |---|---|---|
-| Gateway language | go (default), python, rust, typescript | only `gateway` (Go) is a release image today; the other three become `gateway-<lang>` images, step A |
+| Gateway language | go (default), python, rust, typescript | built: `gateway` (Go) plus `gateway-python`, `gateway-rust`, `gateway-typescript` release images (no node port: only Go takes remote nodes) |
 | Web app | `web` image behind the `ingress` image, opt-in Compose profile `web` | images released; the product Compose has no `web` profile yet, step A |
-| Opt-in presets (env files) | `minimal`, `web`, `exec` (GATEWAY_EXEC), `workspace` (sync + tools), `context-pool`, `federation-member`, `all-dev` | planned, step A (`deploy/gateway/presets/*.env`, copied into `.env` by the operator) |
-| Everything bundle | `p2p-ai-everything-<version>.tar.gz`: root stack + local HTTPS | built (PC check in the PR) |
+| Opt-in presets (env files) | `minimal`, `exec`, `workspace`, `context-pool`, `agents`, `all-dev` | built ([features/gateway-presets.md](features/gateway-presets.md)); `federation-member` waits for the Compose pass-through |
+| Everything bundle | `p2p-ai-everything-<version>.tar.gz`: root stack + local HTTPS | built and PC-tested (PR #127) |
 | Executables | `gateway`, `federation-hub` for linux/windows/darwin | built (PR #122) |
 
 ## 4. Security rules for every variant

@@ -1,3 +1,12 @@
+## 2026-11-09 — Gateway opt-in presets
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (NIST CM-7, AC-6; CWE-1188 insecure default avoided)
+- **Severity:** not scored.
+- **Affected:** `deploy/gateway/presets/*.env` (new), `scripts/release.py` (more release images).
+- **What changed:** optional features are enabled by appending a reviewed preset instead of hand-editing `.env`. The exec presets use `GATEWAY_EXEC=admin`. A unit test refuses unknown keys, secret-looking keys and a looser exec default. The three other-language gateways become signed, scanned release images.
+- **Why it is secure now:** defaults stay off; each preset is a documented, minimal diff; nothing in a preset is a secret.
+- **Verification:** `scripts/test_release.py` 22 OK, `compose-hardening-check.py` with profile web 39/0. PC (Docker Desktop, own project, throwaway CA): web over HTTPS 200 with CA verified, gateway HTTPS 200, the web container reached the gateway over TLS (private CA, status 200), presets visible in the gateway environment, plain HTTP to the web port refused (400). The first run failed because the TLS key was not readable by UID 10001, as the Compose header says (chown 10001).
+
 ## 2026-11-09 — Local HTTPS for the single-host bundle
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-319 mitigation: TLS on the ingress; CWE-522/CWE-732: CA key kept out of containers, owner-only)
