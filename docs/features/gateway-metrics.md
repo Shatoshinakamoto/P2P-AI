@@ -126,6 +126,7 @@ How each one measures a streamed response until its end: Go wraps the response w
 * The latency histograms exist only in the Go gateway so far; the Python, TypeScript and Rust gateways are a follow-up (MASTER-TODO section 11). Nodes publish no metrics of their own; the node-side numbers are what nodes report in their answers.
 * Time to first token is not measured for non-streamed requests: the client sees nothing until the whole answer is ready, so `p2p_gateway_http_request_duration_seconds{route="inference"}` is the number to watch there.
 * Node-reported histograms are only as honest as the nodes. They come from the same answers the scheduler already learns speed from.
+* Attached nodes do not forward Ollama's timing fields yet: their `completed` event carries only the token count. So the three node-reported histograms (`node_load`, `node_prompt_eval`, `generation_tokens_per_second`) fill only for the static local Ollama (`GATEWAY_OLLAMA_URL`) and HTTP-registered nodes, whose answers are Ollama's own. The gateway-timed histograms work for every node. Forwarding the fields is a NODE-SPEC change in all five nodes (MASTER-TODO section 11).
 * The route classes cover the routes each gateway has today. A route added later counts as `other` until it is added to `classifyRoute` / `classify_route` in every language.
 
 ## 7. Troubleshooting
