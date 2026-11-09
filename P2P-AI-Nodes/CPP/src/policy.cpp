@@ -27,6 +27,7 @@ Policy Policy::from_json(const json& v) {
   p.max_gpu_util_pct = num(v, "max_gpu_util_pct");
   p.max_cpu_util_pct = num(v, "max_cpu_util_pct");
   p.max_temp_c = num(v, "max_temp_c");
+  p.max_ram_util_pct = num(v, "max_ram_util_pct");
   return p;
 }
 PState PState::from_json(const json& v) {
@@ -35,6 +36,9 @@ PState PState::from_json(const json& v) {
   s.gpu_util_pct = num(v, "gpu_util_pct");
   s.cpu_util_pct = num(v, "cpu_util_pct");
   s.temp_c = num(v, "temp_c");
+  s.ram_util_pct = num(v, "ram_util_pct");
+  auto m = v.find("mem_free_bytes");
+  s.mem_free_bytes = m != v.end() && m->is_number_integer() ? m->get<int64_t>() : -1;
   return s;
 }
 PRequest PRequest::from_json(const json& v) {
@@ -44,6 +48,8 @@ PRequest PRequest::from_json(const json& v) {
   r.model_digest = st(v, "model_digest");
   r.origin = st(v, "origin");
   r.context_tokens = num(v, "context_tokens");
+  auto m = v.find("model_size_bytes");
+  r.model_size_bytes = m != v.end() && m->is_number_integer() ? m->get<int64_t>() : 0;
   return r;
 }
 
@@ -51,6 +57,14 @@ bool is_hex_digest(const std::string& s) {
   return s.size() == 64 && std::all_of(s.begin(), s.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
 }
 
+// GPU, CPU or RAM use, or temperature, above its limit (equal passes).
+static bool overloaded(const Policy& p, const PState& s) {
+  return s.gpu_util_pct > p.max_gpu_util_pct || s.cpu_util_pct > p.max_cpu_util_pct || s.temp_c > p.max_temp_c ||
+         s.ram_util_pct > p.max_ram_util_pct;
+}
+
+// SECURITY: resource admission refuses gateway overcommit: no new model is loaded on an overloaded host or when it
+// can't fit in free RAM + VRAM (NODE-SPEC section 4; CWE-770, CWE-400).
 std::string authorize(const Policy& p, const PRequest& r, const PState& s) {
   if (!p.enabled || p.mode == "DISABLED") return "disabled";
   if (!has(p.trusted_gateways, r.gateway_id)) return "untrusted_gateway";
@@ -60,6 +74,10 @@ std::string authorize(const Policy& p, const PRequest& r, const PState& s) {
     if (!is_hex_digest(r.model_digest)) return "bad_digest";
     if (!has(p.allowed_digests, r.model_digest)) return "model_not_allowed";
     if (!loaded && s.loaded.size() >= std::min(p.max_loaded_models, HARD_MAX_MODELS)) return "too_many_models";
+    if (!loaded) {  // loading an already loaded model is a no-op, so it needs no capacity
+      if (overloaded(p, s)) return "overloaded";
+      if (s.mem_free_bytes >= 0 && r.model_size_bytes > s.mem_free_bytes) return "insufficient_memory";
+    }
     return "ok";
   }
   if (r.op == "UNLOAD_MODEL") return loaded ? "ok" : "not_loaded";
@@ -74,7 +92,7 @@ std::string authorize(const Policy& p, const PRequest& r, const PState& s) {
     if (restrict_ && !has(allowed, o)) return "origin_denied";
     if (!loaded) return "not_loaded";
     if (r.context_tokens < 0 || r.context_tokens > p.max_context_tokens) return "context_too_large";
-    if (s.gpu_util_pct > p.max_gpu_util_pct || s.cpu_util_pct > p.max_cpu_util_pct || s.temp_c > p.max_temp_c) return "overloaded";
+    if (overloaded(p, s)) return "overloaded";
     return "ok";
   }
   return "unknown_op";  // SECURITY: anything outside the closed set is denied

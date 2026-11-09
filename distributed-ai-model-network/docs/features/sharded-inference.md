@@ -37,18 +37,27 @@ sequenceDiagram
 - Bounds before allocation: tokens/frame, context, embd, finite floats, channel payload cap.
 - Plaintext transport refused unless `allow_plaintext_dev_only` (INSECURE — DEV ONLY).
 - Over `MtlsTransport`/`MtlsListener` (the production transport) the certificate identity of the peer must equal the
-  plan's peer id for the other stage: the tail checks the head's certificate CN against `stages[0].peer_id`, and the
+  plan's peer id for the other stage: the tail checks the head's certificate peer id (its SPIFFE ID, mtls-transport.md) against `stages[0].peer_id`, and the
   head checks the tail's against `stages[1].peer_id` before sending the plan. A valid certificate for another node is
   refused even if that node holds the right message key (CWE-287/CWE-290, NIST IA-3). Tested by `mtls_loopback`
   cases 12-14.
 - Every frame send has a deadline (`send_timeout_ms`, default 10 s) as well as every receive, so a peer that stops
   reading cannot stall the other stage (CWE-400).
+- Refusals are Error frames ([protocol-v0.2.md](../../protocol/protocol-v0.2.md) section 7). Once the head's signed
+  Open has verified, the tail signs its refusal (the `ErrorCode` only, no text) for the session, the sequence it
+  answers and the plan, so the head reports the real reason (`PlanReplay`, `PlanExpired`, `NotAssigned`, ...).
+  Before that the tail sends an unsigned byte and signs nothing, so an unauthenticated peer cannot collect signed
+  statements (no signing oracle). The head believes only a signature from the plan's tail for its own session,
+  sequence and plan; a forged, replayed or unsigned Error still ends the session, as `InvalidTransition`
+  (CWE-345, CWE-209). Tested by `sharded_inference` (forged Error cases, signed refusals for replay, expiry, model,
+  layer split and context cap).
 - Standards referenced: CWE-20/294/319/345/347/770, NIST SP 800-53 SC-8/SC-13/IA-3/SI-10. Not a compliance claim.
 
 ## Limitations (honest)
 - **No confidentiality on the plaintext dev transport**: activations leak prompt content. Use `MtlsTransport` (verified
   end to end by `mtls_loopback` case 12, POSIX only). The tail runs as `p2p_stage_worker` (root
-  `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. No head binary yet: the gateway or a caller wires `StageHead`.
+  `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. The head runs as `p2p_stage_head` (root
+  `docs/commands/p2p-stage-head.md`) with a gateway-signed plan; it is not called by the gateway's routing yet.
 - Exactly 2 stages, qwen2 only, greedy only, CPU only. CUDA/ROCm/Vulkan not touched (still fail-closed in PR #11 path).
 - Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
 - Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
@@ -63,6 +72,15 @@ checks, this node's layer range and the head's Open signature have all been veri
 The ledger drops expired entries as it adds new ones, so a worker that runs for days never fills it up. Failed
 handshakes and rejected sessions are logged (sanitized, UTC timestamps) and never stop the loop. Tested by
 `mtls_loopback` cases 15-20 and `sharded_inference` (worker mode, ledger bounds).
+
+## Head driver (`p2p_stage_head`)
+`stage_head.hpp` holds the head side: strict decoding of the gateway's `plan_b64` (`decode_plan_b64`), the head's own
+authorization of the plan before it loads anything (`authorize_head_plan`: `authorize_plan` with this node's policy,
+plus exactly two stages, this node is stage 0, the tail's key is pinned), bounded prompt input, a terminal filter for
+model output, and one `StageHead` session over `MtlsTransport` (`run_stage_head_session`, the tail's SPIFFE peer id must be the
+plan's stage-1 peer). The binary loads only the plan's stage-0 layers (digest-checked) and the tokenizer. Tested by
+`mtls_loopback` cases 21-25, including a session against `run_stage_worker` with a plan that travelled as `plan_b64`,
+and ctest `stage_head_usage` and `stage_head_no_argv_prompt`. The two-container test with the real model and a plan signed by the Go gateway is root `scripts/p2p.py docker-sharded` (root `docs/commands/p2p-docker-sharded.md`).
 
 ## Use / tests
 `ctest -R sharded_inference` (protocol tests over loopback plaintext with mock stages), `ctest -R mtls_loopback` (the same

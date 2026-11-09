@@ -6,6 +6,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -28,7 +29,7 @@ func setup(t *testing.T) (*MockGateway, *MockOllama, *Node) {
 	cfgJSON, _ := json.Marshal(map[string]any{"node_name": "t", "gateway_url": gw.URL, "gateway_id": "gw-1",
 		"gateway_public_key_hex": hexStr(gw.Pub), "identity_key_file": filepath.Join(t.TempDir(), "k"), "ollama_url": ol.URL,
 		"status_listen": "", "hardware": map[string]any{"cpu_cores": 4, "ram_gb": 16}, "compress_min_bytes": 16,
-		"max_cpu_util_pct": 100}) // real Linux CPU sampling on a busy CI runner must not trip the overload policy
+		"max_cpu_util_pct": 100, "max_ram_util_pct": 100}) // real CPU/RAM readings on a busy CI runner must not trip the overload policy
 	cfg, err := ParseConfig(cfgJSON)
 	if err != nil {
 		t.Fatal(err)
@@ -165,6 +166,30 @@ func TestUnknownCommandRejected(t *testing.T) {
 	}
 }
 
+// TestMalformedEnvelopeRefusedWithItsCommandID: a forged envelope without signature_hex, or with a wrong field type,
+// is answered invalid_argument under its own command_id (NODE-SPEC 3.1), and no command runs.
+func TestMalformedEnvelopeRefusedWithItsCommandID(t *testing.T) {
+	gw, _, n := setup(t)
+	cycle(t, n)
+	e := gw.Envelope(map[string]any{"command_id": "nosig", "type": "health_check", "health_check": map[string]any{}}, EnvOpts{})
+	raw, _ := json.Marshal(e)
+	var noSig, badType map[string]any
+	_ = json.Unmarshal(raw, &noSig)
+	delete(noSig, "signature_hex")
+	_ = json.Unmarshal(raw, &badType)
+	badType["command_id"], badType["issued_at_unix"] = "badtype", "1000"
+	gw.mu.Lock()
+	gw.RawQueue = append(gw.RawQueue, noSig, badType)
+	gw.mu.Unlock()
+	cycle(t, n)
+	for _, id := range []string{"nosig", "badtype"} {
+		r := gw.Result(id)
+		if r["ok"] != false || errCode(r) != "unauthenticated" || str(sub(r, "error"), "message") != "invalid_argument" {
+			t.Errorf("%s: %v", id, r)
+		}
+	}
+}
+
 func completed(ev []map[string]any) bool {
 	for _, e := range ev {
 		if e["type"] == "completed" || e["type"] == "error" {
@@ -179,7 +204,7 @@ func TestInferenceCompressedWithFiles(t *testing.T) {
 	cycle(t, n)
 	ol.setLoaded("llama3.2:1b")
 	gw.Send(cmd("r1", "run_inference", map[string]any{"job_id": "j1", "model_digest": d1, "prompt_gzip_b64": CompressB64([]byte(strings.Repeat("hello world ", 10))),
-		"options": map[string]any{"max_tokens": 5, "temperature": 0.1, "context_tokens": 512},
+		"options": map[string]any{"max_tokens": 64, "temperature": 0.1, "context_tokens": 512},
 		"files":   []any{map[string]any{"name": "f.txt", "gzip_b64": CompressB64([]byte("FILEBODY")), "sha256": SHA256Hex([]byte("FILEBODY"))}}}), EnvOpts{})
 	cycle(t, n)
 	waitFor(t, func() bool { return completed(gw.EventsFor("j1")) })
@@ -209,7 +234,7 @@ func TestInferenceCompressedWithFiles(t *testing.T) {
 		}
 	}
 	ol.mu.Unlock()
-	if !reflect.DeepEqual(opts, map[string]any{"num_predict": float64(5), "temperature": 0.1, "num_ctx": float64(512)}) {
+	if !reflect.DeepEqual(opts, map[string]any{"num_predict": float64(64), "temperature": 0.1, "num_ctx": float64(512)}) {
 		t.Fatalf("options %v", opts)
 	}
 }
@@ -267,7 +292,7 @@ func TestConcurrencyLimitAndCancel(t *testing.T) {
 		t.Fatal("limit")
 	}
 	n.Exec.Cancel("a")
-	if !n.Exec.isCancelled("a") {
+	if n.Exec.stopCode("a") != "cancelled" {
 		t.Fatal("cancel")
 	}
 }
@@ -324,5 +349,121 @@ func TestRealOllamaOptIn(t *testing.T) {
 		if len(tg.Digest) != 64 {
 			t.Fatal("digest")
 		}
+	}
+}
+
+// TestOutputTokenCap: NODE-SPEC 7. num_predict is always sent (the node's limit when the gateway sends none), a bad
+// max_tokens never reaches Ollama, and the node stops reading at the cap when the backend ignores num_predict.
+// TestResourceAdmission: NODE-SPEC 4. A model that can't fit in free RAM + VRAM, or any new load or job while RAM use
+// is above the limit, is refused with resource_exhausted before Ollama is asked to do anything.
+func TestResourceAdmission(t *testing.T) {
+	if _, avail := ramStatus(16 << 30); avail < 0 {
+		t.Skip("no RAM reading on this host")
+	}
+	gw, ol, n := setup(t)
+	cycle(t, n)
+	ol.mu.Lock()
+	ol.Sizes["qwen2.5:7b"] = 1 << 52 // 4 PiB: larger than any test machine's free memory
+	ol.mu.Unlock()
+	gw.Send(cmd("big", "load_model", map[string]any{"model": map[string]any{"name": "qwen2.5:7b", "digest": d3}}), EnvOpts{})
+	gw.Send(cmd("fits", "load_model", map[string]any{"model": map[string]any{"name": "llama3.2:1b", "digest": d1}}), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("big") != nil && gw.Result("fits") != nil })
+	errOf := func(id string) map[string]any { e, _ := gw.Result(id)["error"].(map[string]any); return e }
+	if e := errOf("big"); e["code"] != "resource_exhausted" || e["message"] != "insufficient_memory" {
+		t.Fatalf("big: %v", gw.Result("big"))
+	}
+	if gw.Result("fits")["ok"] != true {
+		t.Fatalf("fits: %v", gw.Result("fits"))
+	}
+	loadedNames := func() []string {
+		ol.mu.Lock()
+		defer ol.mu.Unlock()
+		var l []string
+		for k, v := range ol.Loaded {
+			if v {
+				l = append(l, k)
+			}
+		}
+		return l
+	}
+	if l := loadedNames(); len(l) != 1 || l[0] != "llama3.2:1b" {
+		t.Fatalf("loaded %v: the big model must never reach Ollama", l)
+	}
+	// RAM use above the limit: no new load and no job. 1 % is below any real reading.
+	n.Cfg.MaxRAMUtilPct = 1
+	gw.Send(cmd("hot", "load_model", map[string]any{"model": map[string]any{"name": "llama3.2:3b", "digest": d2}}), EnvOpts{})
+	gw.Send(cmd("job", "run_inference", map[string]any{"job_id": "jram", "model_digest": d1, "prompt": "a b"}), EnvOpts{})
+	gw.Send(cmd("again", "load_model", map[string]any{"model": map[string]any{"name": "llama3.2:1b", "digest": d1}}), EnvOpts{}) // no-op, allowed
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("hot") != nil && gw.Result("job") != nil && gw.Result("again") != nil })
+	for _, id := range []string{"hot", "job"} {
+		if e := errOf(id); e["code"] != "resource_exhausted" || e["message"] != "overloaded" {
+			t.Fatalf("%s: %v", id, gw.Result(id))
+		}
+	}
+	if ev := gw.EventsFor("jram"); len(ev) == 0 || ev[len(ev)-1]["type"] != "error" {
+		t.Fatalf("jram events %v", ev)
+	}
+	if gw.Result("again")["ok"] != true {
+		t.Fatalf("again: %v", gw.Result("again"))
+	}
+	if l := loadedNames(); len(l) != 1 {
+		t.Fatalf("loaded %v", l)
+	}
+}
+
+func TestOutputTokenCap(t *testing.T) {
+	gw, ol, n := setup(t)
+	cycle(t, n)
+	ol.setLoaded("llama3.2:1b")
+	words := make([]string, 40)
+	for i := range words {
+		words[i] = fmt.Sprintf("w%d", i)
+	}
+	long := strings.Join(words, " ")
+	gw.Send(cmd("c1", "run_inference", map[string]any{"job_id": "jcap", "model_digest": d1, "prompt": long, "options": map[string]any{"max_tokens": 3}}), EnvOpts{})
+	gw.Send(cmd("c2", "run_inference", map[string]any{"job_id": "jdef", "model_digest": d1, "prompt": "a b"}), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return completed(gw.EventsFor("jcap")) && completed(gw.EventsFor("jdef")) })
+	// Second round: max_concurrent_jobs is 2, so a third job sent at once could be refused as resource_exhausted.
+	gw.Send(cmd("c3", "run_inference", map[string]any{"job_id": "jbad", "model_digest": d1, "prompt": "a b", "options": map[string]any{"max_tokens": -1}}), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return completed(gw.EventsFor("jbad")) })
+	ev := gw.EventsFor("jcap")
+	var text strings.Builder
+	for _, e := range ev {
+		if s, ok := e["token"].(string); ok {
+			text.WriteString(s)
+		}
+	}
+	done := ev[len(ev)-1]
+	if done["type"] != "completed" || done["tokens"] != float64(3) || text.String() != "echo:w0 w1 w2 " {
+		t.Fatalf("cap not enforced: %v %q", done, text.String())
+	}
+	bad := gw.EventsFor("jbad")
+	if e, _ := bad[len(bad)-1]["error"].(map[string]any); e["code"] != "invalid_argument" {
+		t.Fatalf("max_tokens -1 not refused: %v", bad[len(bad)-1])
+	}
+	ol.mu.Lock()
+	defer ol.mu.Unlock()
+	short := 0
+	for _, r := range ol.Requests {
+		b := r["body"].(map[string]any)
+		np := b["options"].(map[string]any)["num_predict"]
+		switch b["prompt"] {
+		case long:
+			if np != float64(3) {
+				t.Fatalf("num_predict %v, want 3", np)
+			}
+		case "a b":
+			short++
+			if np != float64(4096) {
+				t.Fatalf("num_predict %v, want the 4096 default", np)
+			}
+		}
+	}
+	if short != 1 {
+		t.Fatalf("the refused job reached Ollama (%d requests)", short)
 	}
 }

@@ -44,9 +44,14 @@ namespace p2pgpu {
 // MtlsTransport is a TLS 1.3 transport with mutual authentication.
 //
 // Both client and server present certificates. The peer's certificate is
-// verified against a pinned trust store, and the peer identity (derived from
-// the certificate subject or a custom extension) is checked against the
-// expected peer ID.
+// verified against a pinned trust store, and the peer identity is taken from
+// the certificate's one URI SAN, a SPIFFE ID spiffe://<trust-domain>/peer/<id>
+// (spiffe_id.hpp), and checked against the expected peer ID. The subject CN is
+// not an identity (RFC 9525).
+//
+// SECURITY: a certificate without exactly one URI SAN, or whose URI SAN is not
+// such a SPIFFE ID (in the configured trust domain, when one is set), fails
+// the handshake (CWE-295, CWE-290, NIST IA-3).
 //
 // SECURITY: This is the production transport. PlainTcpTransport remains for
 // development only and must not be used on untrusted networks.
@@ -58,6 +63,10 @@ class MtlsTransport final : public Transport {
     std::string client_cert_path;   // this peer's certificate
     std::string client_key_path;    // this peer's private key
     std::string expected_peer_id;   // expected peer identity (for auth)
+    // SECURITY: when non-empty, the peer's SPIFFE ID must be in this trust domain
+    // ([a-z0-9._-]{1,255}). Empty accepts any trust domain under the pinned CA,
+    // which is enough when that CA serves one network only.
+    std::string trust_domain;
     std::string crl_path;           // certificate revocation list (PEM, optional)
     bool verify_peer = true;        // require peer certificate verification
     // SECURITY: when true, crl_path is required and the leaf certificate is
@@ -103,8 +112,8 @@ class MtlsTransport final : public Transport {
   // Returns true if the transport is initialized and ready.
   bool is_initialized() const { return initialized_; }
 
-  // Returns the verified peer identity: the CN of the peer certificate that chained to
-  // ca_cert_path (empty until the handshake completes). Protocols bind it to their own
+  // Returns the verified peer identity: the <id> of the SPIFFE ID in the URI SAN of the
+  // peer certificate that chained to ca_cert_path (empty until the handshake completes). Protocols bind it to their own
   // peer ids, e.g. the stage protocol requires it to equal the plan's peer (CWE-287).
   std::string peer_identity() const override { return peer_identity_; }
 
@@ -126,7 +135,8 @@ class MtlsTransport final : public Transport {
   // of `fd` and shares `ctx` (reference counted) with the listener.
   Status adopt_accepted(int fd, SSL_CTX* ctx, const std::string& remote,
                         int handshake_timeout_ms);
-  std::string extract_peer_identity(SSL* ssl);
+  // The peer id from the peer certificate's SPIFFE ID, or an error (spiffe_id.hpp rules).
+  Result<std::string> extract_peer_identity(SSL* ssl) const;
 
   Config config_;
   bool initialized_ = false;
@@ -148,7 +158,7 @@ class MtlsTransport final : public Transport {
 //   MtlsListener l;
 //   l.listen(cfg, "127.0.0.1", 0);          // port 0 = ephemeral; see port()
 //   auto conn = l.accept(5000);             // verified peer or error
-//   conn.value()->peer_identity();          // certificate CN, for authorization
+//   conn.value()->peer_identity();          // SPIFFE peer id, for authorization
 //
 // SECURITY:
 //   - Client certificates are mandatory (SSL_VERIFY_FAIL_IF_NO_PEER_CERT); the

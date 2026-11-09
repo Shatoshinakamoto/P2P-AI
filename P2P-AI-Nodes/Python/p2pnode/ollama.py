@@ -1,10 +1,14 @@
 """Minimal Ollama HTTP client (tags/ps/load/unload/pull/chat/generate). Talks only to the configured ollama_url."""
+from . import netpolicy
 from .httpx import Http
 
 
 class OllamaClient:
-    def __init__(self, base_url, timeout=600):
-        self.h = Http(base_url, timeout=timeout)
+    def __init__(self, base_url, timeout=600, allow_remote=False):
+        """:param allow_remote: config ``ollama_allow_remote``; the NODE-SPEC 10.1 address policy is always on."""
+        # SECURITY: config-time URL check, then a connect-time check of every resolved address (CWE-918).
+        netpolicy.check_url(base_url, allow_remote)
+        self.h = Http(base_url, timeout=timeout, addr_policy=allow_remote)
 
     def tags(self):
         r = self.h.json("GET", "/api/tags")
@@ -25,12 +29,14 @@ class OllamaClient:
     def pull(self, name):
         self.h.json("POST", "/api/pull", {"model": name, "stream": False})
 
-    def stream(self, name, cmd):
-        """Yield Ollama chunks for a run_inference command body. Uses /api/chat when messages/tools are given."""
+    def stream(self, name, cmd, num_predict):
+        """Yield Ollama chunks for a run_inference command body. Uses /api/chat when messages/tools are given.
+
+        :param num_predict: the output-token cap from ``executor.output_token_limit`` (an int >= 1). It is always
+            sent, because Ollama's own default is to generate until the model stops (CWE-770).
+        """
         opts = cmd.get("options") or {}
-        options = {}
-        if opts.get("max_tokens"):
-            options["num_predict"] = int(opts["max_tokens"])
+        options = {"num_predict": int(num_predict)}
         if opts.get("temperature") is not None:
             options["temperature"] = float(opts["temperature"])
         if opts.get("context_tokens"):

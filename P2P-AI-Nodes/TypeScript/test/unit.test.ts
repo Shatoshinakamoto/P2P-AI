@@ -6,10 +6,12 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { Identity, EnvelopeVerifier, authBytes, envelopeBytes } from "../src/crypto.js";
 import { authorize } from "../src/policy.js";
-import { DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
+import { cpuUtilFromTimes, CpuSampler, memFreeBytes, parseMeminfo, parseVmStat, ramReading, ramStatus, DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
-import { preparePrompt, RateLimiter } from "../src/executor.js";
+import { preparePrompt, RateLimiter, outputTokenLimit, OptionsError } from "../src/executor.js";
 import { parse, ConfigError } from "../src/config.js";
+import { checkUrl, addressAllowed, PolicyError, policyLookup } from "../src/netpolicy.js";
+import dns from "node:dns";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const V = JSON.parse(readFileSync(path.resolve(here, "../../../spec/vectors.json"), "utf8"));
@@ -25,6 +27,19 @@ test("auth signature vector", () => {
   const sb = authBytes(Buffer.from(a.client_nonce_hex, "hex"), Buffer.from(a.server_nonce_hex, "hex"), a.gateway_id);
   assert.equal(sb.toString("hex"), a.signed_bytes_hex);
   assert.equal(i.sign(sb).toString("hex"), a.signature_hex);
+});
+
+// NODE-SPEC 3.1 parsing, shared with the other four nodes: each malformed field has its own error code, and the replay
+// cache keys on the decoded nonce, so re-cased hex can't replay an envelope (CWE-294).
+for (const c of V.envelope_cases.cases) test("envelope case: " + c.name, () => {
+  const ec = V.envelope_cases;
+  const v = new EnvelopeVerifier(ec.gateway_id, Buffer.from(ec.gateway_public_key_hex, "hex"));
+  if (c.first) assert.equal(v.verify({ ...ec.base, ...c.first }, ec.now).type, "health_check");
+  const env: any = { ...ec.base, ...c.set };
+  for (const k of c.remove) delete env[k];
+  let got: string;
+  try { got = v.verify(env, ec.now).type === "health_check" ? "ok" : "wrong command"; } catch (x: any) { got = x.code; }
+  assert.equal(got, c.expect);
 });
 
 test("envelope vector and failures", () => {
@@ -121,6 +136,131 @@ test("enroll_token_file is read from its own file and fails closed", async () =>
   for (const bad of ["short", "enroll token 0123456789", "enroll-token-0123\r\nX-Evil: 1"])
     assert.throws(() => readEnrollToken(w("bad", bad)), ConfigError);
   assert.throws(() => readEnrollToken(path.join(dir, "missing")), ConfigError);
+});
+
+// --- ollama_url policy (NODE-SPEC 10.1, SSRF defence CWE-918) ---
+test("ollama_url vectors", () => {
+  for (const c of V.ollama_url.urls) {
+    if (c.expect === "ok") assert.doesNotThrow(() => checkUrl(c.url, c.allow_remote), c.url);
+    else assert.throws(() => checkUrl(c.url, c.allow_remote), PolicyError, c.url);
+  }
+});
+
+test("ollama address vectors", () => {
+  for (const c of V.ollama_url.addresses)
+    assert.equal(addressAllowed(c.ip, c.scheme, c.allow_remote), c.expect === "allow", `${c.ip} ${c.scheme} ${c.allow_remote}`);
+});
+
+test("config rejects metadata ollama_url and non-boolean ollama_allow_remote", () => {
+  const base = { node_name: "n", gateway_url: "http://127.0.0.1:1", gateway_id: "g", gateway_public_key_hex: "0".repeat(64) };
+  assert.throws(() => parse(JSON.stringify({ ...base, ollama_url: "http://169.254.169.254" })), ConfigError);
+  assert.throws(() => parse(JSON.stringify({ ...base, ollama_url: "https://8.8.8.8", ollama_allow_remote: "yes" })), ConfigError);
+  assert.equal(parse(JSON.stringify({ ...base, ollama_url: "https://8.8.8.8", ollama_allow_remote: true })).ollama_allow_remote, true);
+});
+
+test("policy lookup refuses a name that resolves to metadata (DNS rebinding)", async (t) => {
+  t.mock.method(dns, "lookup", (_h: string, _o: any, cb: any) => cb(null, [{ address: "169.254.169.254", family: 4 }]));
+  const err: any = await new Promise((resolve) => policyLookup("http", false)("rebind.example", { all: true }, (e: any) => resolve(e)));
+  assert.ok(err instanceof PolicyError);
+  t.mock.method(dns, "lookup", (_h: string, _o: any, cb: any) => cb(null, [{ address: "169.254.169.254", family: 4 }, { address: "127.0.0.1", family: 4 }]));
+  const addr: any = await new Promise((resolve) => policyLookup("http", false)("mixed.example", {}, (_e: any, a: any) => resolve(a)));
+  assert.equal(addr, "127.0.0.1");
+});
+
+// --- Windows CPU utilisation math (NODE-SPEC 8.1) ---
+test("cpu_util_windows vectors", () => {
+  for (const c of V.cpu_util_windows) assert.ok(Math.abs(cpuUtilFromTimes(c.prev, c.cur) - c.expect) < 1e-9, c.name);
+});
+
+test("cpu sampler keeps last value and throttles", () => {
+  const seq = [{ idle: 0, kernel: 0, user: 0 }, { idle: 50, kernel: 80, user: 20 }, { idle: 40, kernel: 90, user: 20 }, { idle: 90, kernel: 190, user: 20 }];
+  let i = 0;
+  const s = new CpuSampler(() => seq[i++]);
+  assert.equal(s.pct(0), 0);
+  assert.equal(s.pct(100), 0);
+  assert.equal(i, 1);
+  assert.equal(s.pct(2000), 50);
+  assert.equal(s.pct(4000), 50);
+  assert.equal(s.pct(6000), 50);
+});
+
+// --- Output-token cap (NODE-SPEC 7, vectors max_tokens; CWE-770) ---
+test("max_tokens vectors", () => {
+  for (const c of V.max_tokens) {
+    if (c.expect === "invalid_argument") assert.throws(() => outputTokenLimit(c.options, c.limit), OptionsError, c.name);
+    else assert.equal(outputTokenLimit(c.options, c.limit), c.expect, c.name);
+  }
+  assert.equal(outputTokenLimit(undefined, 7), 7);
+  for (const bad of [[], "x", 3]) assert.throws(() => outputTokenLimit(bad, 7), OptionsError);
+});
+
+for (const c of V.meminfo.linux) test("meminfo linux: " + c.name, () =>
+  assert.deepEqual(parseMeminfo(c.text), [c.expect.total_bytes, c.expect.available_bytes]));
+for (const c of V.meminfo.vm_stat) test("meminfo vm_stat: " + c.name, () => assert.equal(parseVmStat(c.text), c.expect_available_bytes));
+for (const c of V.meminfo.reading) test("meminfo reading: " + c.name, () => {
+  const [pct, avail] = ramReading(c.total_bytes, c.available_bytes);
+  assert.ok(Math.abs(pct - c.expect.ram_util_pct) < 1e-9); assert.equal(avail, c.expect.available_bytes);
+});
+
+test("live RAM reading and mem_free_bytes", () => {
+  const [pct, avail] = ramStatus(16 * 2 ** 30);
+  assert.ok((avail === -1 && pct === 0) || (avail > 0 && pct >= 0 && pct <= 100));
+  const gpus = [{ backend: "cuda", vram_gb: 4, vram_free_gb: 2 }, { backend: "rocm", vram_gb: 4, vram_free_gb: 1 },
+    { backend: "metal", vram_gb: 8, vram_free_gb: 8 }, { backend: "directml", vram_gb: 4, vram_free_gb: 4 }];
+  assert.equal(memFreeBytes(1000, 0, gpus), 1000 + 3 * 2 ** 30); // static VRAM values are not counted
+  assert.equal(memFreeBytes(1000, 600, []), 600); // capped at the reported RAM (memory-limited Ollama)
+  assert.equal(memFreeBytes(-1, 600, gpus), -1);
+});
+
+test("config max_ram_util_pct", () => {
+  const base = { node_name: "n", gateway_url: "http://127.0.0.1:1", gateway_id: "g", gateway_public_key_hex: "0".repeat(64) };
+  assert.equal(parse(JSON.stringify(base)).max_ram_util_pct, 95);
+  assert.equal(parse(JSON.stringify({ ...base, max_ram_util_pct: 100 })).max_ram_util_pct, 100);
+  assert.equal(parse(JSON.stringify({ ...base, max_ram_util_pct: 1.5 })).max_ram_util_pct, 1.5);
+  for (const bad of [0, 0.5, 101, -1, "90", true, null, [90]])
+    assert.throws(() => parse(JSON.stringify({ ...base, max_ram_util_pct: bad })), ConfigError, String(bad));
+});
+
+test("config max_output_tokens", () => {
+  const base = { node_name: "n", gateway_url: "http://127.0.0.1:1", gateway_id: "g", gateway_public_key_hex: "0".repeat(64) };
+  assert.equal(parse(JSON.stringify(base)).max_output_tokens, 4096);
+  assert.equal(parse(JSON.stringify({ ...base, max_output_tokens: 256 })).max_output_tokens, 256);
+  for (const bad of [0, -1, 1.5, "4096", true, null, 1048577, [4096]])
+    assert.throws(() => parse(JSON.stringify({ ...base, max_output_tokens: bad })), ConfigError, String(bad));
+});
+
+// ---- NODE-SPEC 11: lifecycle (vectors "backoff") ----
+import * as lc from "../src/lifecycle.js";
+
+test("backoff vectors: delay, next, retryable, constants", () => {
+  const b = V.backoff;
+  for (const c of b.delay) assert.ok(Math.abs(lc.backoffDelay(c.backoff_s, c.r) - c.delay_s) < 1e-9, JSON.stringify(c));
+  for (const c of b.next) assert.equal(lc.nextBackoff(c.backoff_s), c.next_s);
+  for (const c of b.retry) assert.equal(lc.retryable(c.status), c.retry, String(c.status));
+  assert.equal(lc.ATTEMPTS, b.attempts);
+  assert.deepEqual(lc.RETRY_DELAYS_S, b.retry_delays_s);
+  assert.equal(lc.SHUTDOWN_GRACE_S, b.shutdown_grace_s);
+  for (let i = 0; i < 200; i++) { const d = lc.jittered(60); assert.ok(d >= 30 && d < 60); }
+});
+
+test("sendWithRetry: bounded, 4xx final, never during shutdown", async () => {
+  const sleep = lc.timing.sleep; lc.timing.sleep = async () => {};
+  try {
+    const run = async (statuses: number[], stopping = () => false): Promise<[any, number]> => {
+      let calls = 0;
+      try {
+        const r = await lc.sendWithRetry(async () => { calls++; const s = statuses[calls - 1]; if (s !== undefined) throw Object.assign(new Error(), { status: s }); return "ok"; },
+          (e: any) => e.status, stopping);
+        return [r, calls];
+      } catch (e: any) { return [e.status, calls]; }
+    };
+    assert.deepEqual(await run([503]), ["ok", 2]);
+    assert.deepEqual(await run([0, 429]), ["ok", 3]);
+    assert.deepEqual(await run([503, 503, 503]), [503, 3]);
+    assert.deepEqual(await run([404]), [404, 1]);
+    assert.deepEqual(await run([401]), [401, 1]);
+    assert.deepEqual(await run([503], () => true), [503, 1]);
+  } finally { lc.timing.sleep = sleep; }
 });
 
 // platform_file (NODE-SPEC section 10): every node accepts and refuses the same files.

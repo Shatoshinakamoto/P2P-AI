@@ -182,6 +182,9 @@ func (g *Gateway) handleWorkspaceDelta(w http.ResponseWriter, r *http.Request, k
 		return fail(newErr(409, "no copy of this project is on a node; start one with POST .../workspace/sync", "no_copy"))
 	case a.wsync.deltaRunningLocked(id):
 		return fail(newErr(409, "the copy's changes are already being collected", "delta_in_progress"))
+	case a.wsync.tools[id]:
+		// SECURITY: collect only once the running tool call has finished changing files (CWE-362).
+		return fail(newErr(409, "a tool call on this project is running; retry shortly", "tool_in_progress"))
 	case a.peerState(st.PeerID, st.session, offline) != "":
 		return fail(newErr(409, "the node that held the copy left or restarted; copy the project again", "copy_stale"))
 	case a.wsync.pending >= maxConcurrentSyncs:

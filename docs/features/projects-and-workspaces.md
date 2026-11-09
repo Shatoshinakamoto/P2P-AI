@@ -71,6 +71,8 @@ owner sees the member list.
 | `POST` | `/v1/projects/{id}/workspace/commit` | editor | `base_version`, `changes` (1-1000) | 200 `{version, file_count, bytes}` |
 | `POST`, `GET` | `/v1/projects/{id}/workspace/sync` | editor (`POST`), viewer (`GET`) | | Copy the current version to an attached Go node, or its state; off unless `GATEWAY_WORKSPACE_SYNC=true` ([node-workspace-sync.md](node-workspace-sync.md)) |
 | `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | | Bring the node copy's changes back as the next version, with the same `base_version` rule (a conflict commits nothing); state under `delta` in the `GET` above ([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)) |
+| `GET` | `/v1/projects/{id}/workspace/tools` | viewer | | The workspace tools, whether the copy's node offers each and whether your role allows it; off unless `GATEWAY_WORKSPACE_TOOLS=true` ([node-workspace-tools.md](node-workspace-tools.md#calling-tools-through-the-gateway)) |
+| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer (read tools), editor (write tools) | `arguments` (object), `timeout_ms` (1000-300000) | 200 `workspace.tool_result` (`untrusted: true`); runs the tool on the project's node copy |
 | `POST` | `/v1/projects/{id}/snapshots` | editor | `label` (optional, up to 128 bytes) | 201 snapshot |
 | `GET` | `/v1/projects/{id}/snapshots` | viewer | | 200 list, newest first |
 | `DELETE` | `/v1/projects/{id}/snapshots/{snapshot_id}` | editor | | 200 |

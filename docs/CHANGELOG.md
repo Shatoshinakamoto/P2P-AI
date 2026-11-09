@@ -1,4 +1,4 @@
-## 2026-11-08 - Sandbox runner for peer nodes (platform roadmap phase 3 follow-up)
+## 2026-11-09 - Sandbox runner for peer nodes (platform roadmap phase 3 follow-up)
 
 ### Added
 - `deploy/peer-node/compose.yml`: optional `sandbox` service (profile `sandbox`) with the same container settings as `deploy/compose.yml` (no network, UID 10002, read-only root, no capabilities, `no-new-privileges`, `pids_limit`, memory and CPU limits, tmpfs workspaces, the runner as PID 1). It mounts only the gateway's public key and the socket volume. New `.env` keys `COMPOSE_PROFILES`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT`, `P2P_SANDBOX_IMAGE`, `P2P_SANDBOX_MEM_GB`, `P2P_SANDBOX_CPUS`, `P2P_SANDBOX_MAX_WALL_S` (in `.env.example`, commented out). Off unless the profile and the socket are both set.
@@ -14,7 +14,7 @@
 - `scripts/peer-node-tls-test.sh --no-build --sandbox` (new option) in the cloud Linux container: the public TLS gateway (`deploy/gateway/compose.yml`, now passing `GATEWAY_EXEC` and `GATEWAY_RUN_PROBE`) and a peer node set up by `setup.sh --sandbox base`: **ALL PASS**, 16 checks (the runner is running and has only loopback) plus smoke 38/38 over https with approval on (a job through gateway → node → runner, no network, read-only root, sandbox user, step timeout, no leftover process, refused shell string, cancel after the client leaves, toolchain probe). The sandbox service alone also started healthy as UID 10002 with only `lo`, and `compose-hardening-check.py --running` passed 7/7 on it.
 - `setup.sh --no-start --no-gateway-check -y` in a scratch copy: `--sandbox dev-core-debian12` writes the four keys and Compose then lists `sandbox`; without it they stay commented out; `--sandbox evil` and `--sandbox base --lang rust` exit 2. `setup.ps1` was not run (no PowerShell in the cloud container).
 
-## 2026-11-08 - Cancel sandbox runs the gateway no longer waits for (platform roadmap phase 3 follow-up)
+## 2026-11-09 - Cancel sandbox runs the gateway no longer waits for (platform roadmap phase 3 follow-up)
 
 ### Added
 - NODE-SPEC command `cancel_run{job_id}`. The Go gateway sends it, signed, when it stops waiting for a run: the client closed the request (499), the wait timed out (504) or the peer went offline (502); also when a probe job times out or is dropped. When the `run_job` is still in the peer's queue it is withdrawn instead and never delivered.
@@ -30,7 +30,7 @@
 - Node: `go test -race ./...` with `TestCancelRunForwardsSignedEnvelope` (unchanged envelope, works in `DISABLED` mode), `TestCancelRunRefusedWithoutSandbox` and `TestCancelRunRunnerRefusalFailsClosed` (no runner text in the result).
 - Gateway: `go test -race ./...` with `TestRunsCancelAbandonedJob` (the client leaves after 1 s: one `cancel_run` naming exactly that job id, the run slot is freed; a queued `run_job` is withdrawn and never reaches the node).
 
-## 2026-11-08 - Toolchain probe jobs for sandbox runners (platform roadmap phase 4, part 2)
+## 2026-11-09 - Toolchain probe jobs for sandbox runners (platform roadmap phase 4, part 2)
 
 ### Added
 - Go gateway `probe.go`: when a routed peer's sandbox record (with a capability record v1) is new or changed, the gateway sends the runner one `run_job` of fixed commands: `uname -s -m`, a `command -v` check for each claimed tool, and the version command of each claimed toolchain (`python3 --version`, `node --version`, `go version`, `rustc --version`, `gcc`/`g++`/`clang --version`, `java -version`). It compares the output with the record and keeps the confirmed view (`"verification": "probed"`). States: `pending`, `passed`, `partial`, `failed` (with a reason code), `off` ([features/probe-jobs.md](features/probe-jobs.md)).
@@ -50,7 +50,7 @@
 - Go gateway: `go vet ./...` and `go test -race ./...` pass. New `probe_test.go`: the fixed plan and its step limit, version reading (including the five-line and `version "` rules), honest, stale (upgraded node, removed pytest, other architecture) and hostile answers (shell text, unasked tools, failed, timed-out and unstarted steps, a short answer), end to end over the attachment protocol (pending, passed, partial, refused, foreign evidence, busy then retried, runner gone), no probe before approval, listing access by exec mode, the result size bound during a probe, and `GATEWAY_RUN_PROBE=off`.
 - Docker in the cloud Linux container (2026-11-08, Docker 29.9.2, images built offline from the repository's Dockerfiles as for phase 3): `deploy/compose.yml` with the Go node and `--profile sandbox`: base runner 25/25 (probe passed, 1 toolchain), dev-core Debian 12 stand-in 31/31 (probe passed, all 4 toolchains and their tools confirmed).
 
-## 2026-11-08 - dev-core sandbox images for Debian 12 and UBI 9 (platform roadmap phase 4, part 1)
+## 2026-11-09 - dev-core sandbox images for Debian 12 and UBI 9 (platform roadmap phase 4, part 1)
 
 ### Added
 - `deploy/Dockerfile.sandbox.dev-core-debian12` and `deploy/Dockerfile.sandbox.dev-core-ubi9`: the sandbox runner with git, gcc/g++/make, Python (3.13 on Debian, 3.12 on UBI) with pip and pytest, and Node.js 22 with npm, so jobs can build and test code with no network. Base images pinned by digest; Debian and UBI packages from their signed archives; Node.js is the binary from the pinned official image. Each image reports its toolchains and tag in its capability record, and the gateway routes runs by them. Documented in [features/dev-images.md](features/dev-images.md).
@@ -69,7 +69,7 @@
 - Docker in the cloud Linux container (2026-11-08): `deb.debian.org` and Red Hat's registry and RPM repositories are blocked there. Debian: the stack ran with a stand-in for the apt step (`python:3.13-bookworm`, the same Debian 12 and Python 3.13 with git and build-essential already installed) and the rest of the Dockerfile unchanged. `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `SANDBOX_TOOLKIT=dev-core-debian12`, `SMOKE_SANDBOX=1`, `SMOKE_SANDBOX_DEV_CORE=1`: smoke 30/30; `compose-hardening-check.py --running` passes. The runner's record lists Python 3.13.18 (pip, pytest), Node.js 22.23.4 (npm, npx), gcc and g++ 12.2.0 (make), Debian 12. UBI: everything but the RPM, Python and pip steps was built and started (`--check`: no network, RHEL 9.8, Node.js 22.23.4, tag `dev-core-ubi9`).
 - Docker on the maintainer's PC: pending (both Dockerfiles unmodified, with the same smoke).
 
-## 2026-11-08 - Sandbox runner and `POST /v1/runs` (platform roadmap phase 3)
+## 2026-11-09 - Sandbox runner and `POST /v1/runs` (platform roadmap phase 3)
 
 ### Added
 - `p2psandbox` (`P2P-AI-Nodes/Go/cmd/p2psandbox`, package `internal/sandbox`, Linux only): a runner that serves gateway-signed `run_job` commands on a Unix socket, one job at a time. It verifies each envelope itself (gateway id, TTL, clock skew, Ed25519 signature, its own replay cache), writes the job's files into a fresh workspace, runs each step as an `argv` array with no shell and a clean environment, and returns evidence for every step (argv, exit code, signal, duration, stdout and stderr with caps, `timed_out`) plus an optional ZIP of collected files with its SHA-256. It refuses to start as root, when it is not PID 1, or when its namespace has a network interface other than `lo`. After each job it kills every leftover process and checks that its socket was not replaced (exit 3 if it was). Documented in [commands/p2psandbox.md](commands/p2psandbox.md).
@@ -90,8 +90,398 @@
 - Go gateway: `go vet ./...` and `go test -race ./...` pass. New `runs_test.go`: configuration limits, 33 hostile requests (shell strings, `..` and absolute paths, reserved and `LD_*` variables, oversized lists, unknown keys), the sandbox record parser (a record with a network is dropped), peer answers re-validated (foreign job id, wrong step count, bad hash, oversized output, unknown fields dropped), and end to end over the real attachment protocol (inline fallback, registry storage and download, a foreign key gets 404, 413 without a run, requirements, foreign evidence 502, busy 503, `ADMIN_ONLY` peers, the three `GATEWAY_EXEC` modes).
 - Go node: `go vet ./...` and `go test -race ./...` pass. `internal/sandbox`: hostile job specs, evidence and archives, the clean environment, process-group kill at a timeout, output caps, symlink escapes during collection, archive limits, envelope checks (replay, foreign key, foreign gateway id, tampered payload, other command types), one job at a time, the info record, the socket-replacement stop, and the network check. `internal/node`: forwarding and relaying, refusal without a runner, origin policy before forwarding, one job at a time, five runner failures that fail closed, an unreachable runner, the configuration check and the capabilities record following the runner.
 - `deploy/node-native-entrypoint.sh` run by hand: `sandbox_socket` is written for the Go node; a bad path or another language exits 2. `docker compose -f deploy/compose.yml config` passes with and without the `sandbox` profile.
-- Docker in the cloud Linux container (2026-11-08, Docker 29.9.2, cgroup v1): images built from the repository's Dockerfiles with the same pinned base-image digests pulled from `mirror.gcr.io`, and dependencies supplied offline (Go modules and the hash-pinned Python wheels copied in; the Go node image's `apk add` line left out, which the static binary does not need). `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `GATEWAY_EXEC=all`, `SMOKE_SANDBOX=1`: smoke 24/24. The workspace `exec` check is new: the first run of the phase 4 dev-core image showed that a compiled program could not run, because Docker mounts a tmpfs `noexec` unless `exec` is written out. Without the sandbox profile: 15/15. The runner image exits 2 when started with a network. `scripts/compose-hardening-check.py --running`: every container passes, and the sandbox has seccomp filter mode and `no_new_privs` active. A run by hand stored its archive in the registry, listed both files with the right digests, and the download matched the SHA-256.
-- Docker on the maintainer's PC: pending (the same profile with the unmodified Dockerfiles, plus the normal five-language matrix).
+- Docker in the cloud Linux container (2026-11-08, Docker 29.9.2, cgroup v1): images built from the repository's Dockerfiles with the same pinned base-image digests pulled from `mirror.gcr.io`, and dependencies supplied offline (Go modules and the hash-pinned Python wheels copied in; the Go node image's `apk add` line left out, which the static binary does not need and which main has since removed (PR #66)). `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `GATEWAY_EXEC=all`, `SMOKE_SANDBOX=1`: smoke 41/41 on 2026-11-09 after main 3edd974 was merged in (the 32 base checks plus 9 sandbox checks; 24/24 on the first head, before main added its streaming checks). The workspace `exec` check is new: the first run of the phase 4 dev-core image showed that a compiled program could not run, because Docker mounts a tmpfs `noexec` unless `exec` is written out. Without the sandbox profile: 32/32 for the Go and the Python node, 37/37 for each with node approval on. The runner image exits 2 when started with a network. `scripts/compose-hardening-check.py --running`: every container passes, and the sandbox has seccomp filter mode and `no_new_privs` active. A run by hand stored its archive in the registry, listed both files with the right digests, and the download matched the SHA-256.
+- `scripts/check-dockerfile-pins.py` (PR #66): `deploy/Dockerfile.sandbox` passes unchanged (digest-pinned bases, no OS packages installed).
+- Docker on the maintainer's PC: pending (`scripts/p2p.py docker-p2p` with the Python and Go node images and a real model).
+
+## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review
+
+### Added
+- [files/image-vulnerability-review.md](files/image-vulnerability-review.md): every HIGH and CRITICAL trivy finding in the 14 release and node images, with a decision for each. The 19 unfixed IDs (all in the four Debian-based images, none CISA KEV listed, EPSS at most 0.035) are accepted with the reason they are not reachable in these containers. The fixable ones (apt CVE-2026-109518 in every Debian/Ubuntu image, zlib1g in the Python images, pip's and npm's vendored packages) are listed with the planned fix; they already block a release through `release.py scan`.
+- `deploy/apt-install-pinned.sh`: installs Debian and Ubuntu packages from `snapshot.debian.org` / `snapshot.ubuntu.com` at the `APT_SNAPSHOT` date, verifies them with the distribution keyring as usual, records every installed package in `/usr/share/p2p-ai/apt-packages.txt` and restores the base image's apt configuration. Documented in [files/os-package-pinning.md](files/os-package-pinning.md).
+- `scripts/check-dockerfile-pins.py` and its 12 unit tests, run in the CI `security-scans` job: fails on an image without a digest (`FROM`, `COPY --from`, `RUN --mount from=`), apt outside the script, `apk add` without versions, pip without hashes, `npm install`, `curl | sh`, a missing snapshot date, and (for RPM bases such as Red Hat UBI) a `dnf`/`microdnf`/`yum` install without a full name-version-release or any `upgrade`. `--bump-snapshot` moves the date in every Dockerfile. Documented in [commands/check-dockerfile-pins.md](commands/check-dockerfile-pins.md).
+
+### Changed
+- The ten `apt-get` steps in `deploy/Dockerfile.gateway.{python,rust,typescript}`, `deploy/Dockerfile.node.{rust,cpp}` (build and runtime), `distributed-ai-model-network/Dockerfile` (builder and runtime) and `deploy/Dockerfile.stage` (build, stage and tools; the sharded test images) use the script with `ARG APT_SNAPSHOT=20261107T000000Z`. Ubuntu builds bind-mount the CA bundle of the digest-pinned `alpine:3.24` image for that step, because the Ubuntu snapshot service is HTTPS-only and the Ubuntu base has no CA certificates.
+- `deploy/Dockerfile.node.go` no longer runs `apk add ca-certificates gcompat libgcc`: the node binary is static (`CGO_ENABLED=0`) and the Alpine base already has the CA bundle.
+- [features/ci-security-scanning.md](features/ci-security-scanning.md): the limitation about unpinned OS packages now describes the snapshot and when to move it.
+- [features/release-process.md](features/release-process.md): moving the snapshot date is step 4 of "Before testing", and the pin check and the two Compose files added since are in the G0 gates.
+- [MASTER-TODO.md](MASTER-TODO.md) section 9: "Pin or otherwise control OS packages" and "Review unfixed HIGH/CRITICAL image findings" ticked.
+- `scripts/test_check_dockerfile_pins.py`: the bump test reads and writes bytes, so it passes on Python 3.12 and on Windows (it used `Path.read_text(newline=)`, which needs Python 3.13).
+
+### Removed
+- The `p2p-ai-model-network/gateway/Dockerfile` exception in the checker (that Dockerfile was deleted with the legacy gateway).
+
+### Verification
+- Maintainer's PC (Windows, Docker Desktop), 2026-11-09 00:05 to 00:18 UTC, PR #66 head `6636130` on main `75aa79b`, `APT_SNAPSHOT=20261107T000000Z`:
+  - static: `check-dockerfile-pins.py` 16 Dockerfiles, 0 violations; its 12 unit tests pass (Python 3.12).
+  - builds: all 16 images (14 release and node images plus `gateway-dev` and `node-dev`) build. The apt and compile layers came from the BuildKit cache of a build of the same Dockerfiles at 23:28 UTC on 2026-11-08.
+  - apt: in all 8 apt-based images the snapshot settings are gone (`CONFIG-RESTORED`), and `/usr/share/p2p-ai/apt-packages.txt` lists every package. The `gateway-rust` list has the same sha256 (`3e4dc5a9…`) as the two `--no-cache` probe builds earlier on 2026-11-08, so the same date gave the same versions.
+  - run: Go, Rust and C++ nodes through `deploy/compose.yml` with the smoke test, 32/32 each; the Python, Rust, TypeScript and Go gateways answer `/health` through their own health-check tool; the C++ runtime image runs `test_runtime` and `smoke`; the `stage` and `tools` images resolve every shared library and have `openssl`, `python3` and the test binaries.
+  - trivy 0.76.1 on 14 images: results in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
+  - cleanup: no container, image, volume or network of the run left behind.
+
+## 2026-11-08 - Nodes: PR #44 run on the owner's Windows PC; three Rust tests made host-independent
+
+### Fixed
+- **Rust tests that failed only on Windows (test code only; the node is unchanged).**
+  - `register_and_capabilities` probed the PC's GPU and got a different model list. The integration tests now set `P2P_NODE_GPU_PROBE=0` once, as the Go, C++ and TypeScript tests and CI already do.
+  - `config_load_resolves_tls_paths_next_to_node_json` used `/abs/c.pem` as an absolute path. It has no drive letter, so it is not absolute on Windows; the test uses `C:\abs\c.pem` there.
+  - `mutual_tls_requires_a_client_certificate` got `WSAECONNABORTED` (os error 10053) instead of the `certificate_required` alert. The test server closed with the client's request unread, so Windows sent a reset. It now shuts down its write side and drains at most 64 KiB before closing.
+
+### Changed
+- MASTER-TODO section 5: the Go, Rust, Python and TypeScript key file item is ticked. `docs/features/node-key-file.md`, `P2P-AI-Nodes/README.md` and the key file and Rust TLS entries in `docs/SECURITY-LOG.md` record the Windows run.
+
+### Verification
+- Owner's PC (Windows 11 build 26300, Docker Desktop 29.9.2 on WSL2), PR #44 head `3ed78e9`:
+  - `p2p.py docker-p2p` with each node image: Python, Go, Rust, TypeScript and C++ all pass, 233 PASS and 0 FAIL each, cleanup ok, source not dirty.
+  - Native Windows tests: Python 314 passed, 4 skipped; TypeScript 190 pass, 5 skipped, 0 fail; Go 84 pass, 1 skip. The Windows key file tests pass in all four languages.
+  - Go: 4 tests fail on Windows (`TestToolHostSupervision`, `TestMCPHostConfig`, `TestWorkspaceDelta`, `TestWorkspaceMaterializeReuseAndSwap`). They fail the same way on main `2feddea` without this PR. They come from the workspace and MCP host work and are reported to that work stream.
+- Rust on the PC at `e400e2a`, without `P2P_NODE_GPU_PROBE`: integration 26, keyfile 5, tls 10, unit 28, all pass. Before the fix, at `3ed78e9`, integration failed 1 (host GPU) and tls failed 2.
+- Rust in the Linux sandbox at `e400e2a`: integration 26, keyfile 6, tls 10 (15 repeated runs, no flakes), unit 27; clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; `cargo fmt --check` clean.
+
+## 2026-11-08 - Nodes: signed command envelopes parsed the same way in all five nodes (NODE-SPEC 3.1)
+
+### Fixed
+- **Replay through re-cased hex (Go, TypeScript, Rust, C++).** The replay cache now keys on the decoded nonce, not on the `nonce_hex` text. Before, the same signed envelope with its nonce hex in upper case was accepted again. Python already keyed on bytes. Details: [features/node-command-envelopes.md](features/node-command-envelopes.md).
+- **TTL difference overflow (Go, Rust, C++).** `expires - issued` is now computed without signed overflow. Before, `issued_at_unix = -2^63` made a debug Rust build panic, and in Go and C++ the wrapped difference passed the TTL check (the signature check still refused a forged envelope).
+- **Go:** a missing or `null` envelope field is `invalid_argument`, as in the other nodes. Before, a missing `signature_hex` was `bad_signature` and a missing `gateway_id` was `untrusted_gateway`. Keys now match exactly, and CR/LF inside `payload_b64` is refused. A refused envelope that fails to decode keeps its `command_id` in the result.
+- **Python and TypeScript:** times must be JSON integers. Before, `"1000"`, `true` and (Python) `1000.5` or (TypeScript) `null` were turned into times. Python refuses spaces inside hex and a non-string `gateway_id`. TypeScript refuses base64 without padding.
+- **Python, TypeScript and C++:** `payload_b64` must be canonical base64 (zero padding bits). **C++:** a time above 2^63 - 1 is `invalid_argument` instead of wrapping.
+
+### Added
+- NODE-SPEC 3.1 lists the parsing rules: required fields under exact keys, strict types and encodings, the overflow-free TTL rule and the replay cache key.
+- Shared vectors: a new `envelope_cases` key in `spec/vectors.json` with 42 cases, including three replay cases. It was patched in place and every other key is unchanged. `spec/gen_vectors.py` has the same block.
+- Tests: the `envelope_cases` vectors in all five nodes. Go also has `TestEnvelopeFieldsRequired` and `TestMalformedEnvelopeRefusedWithItsCommandID`, and the Go mock gateway a `RawQueue` for malformed envelopes.
+- `docs/features/node-command-envelopes.md`; rows in `docs/README.md` and `P2P-AI-Nodes/README.md`; a section in `P2P-AI-Nodes/docs/FEATURES.md`.
+
+### Verification
+- Before the fix, on the code of the previous commit, the 42 shared cases failed: Go 18, Python 10, TypeScript 10, C++ 6 and Rust 4 (two of them overflow panics). Python passed the three replay cases.
+- After the fix:
+  - Python `pytest`: 428 passed, 5 skipped.
+  - TypeScript `npm test`: 193 tests, 189 pass, 4 skipped.
+  - Go: `go test -race ./...` ok; `GOOS=windows go vet` and `GOOS=darwin go build` ok.
+  - Rust `cargo test`: unit 26, keyfile 6, tls 10, integration 25. clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; `cargo fmt --check` clean.
+  - C++ `p2pnode_tests`: 53/53 without TLS, 59/59 with OpenSSL. g++ `-Werror` and MinGW `-fsyntax-only` clean for `crypto.cpp`.
+- Mutation checks: Go tests fail when the missing-field check or the `command_id` echo is removed.
+
+## 2026-11-08 - Nodes: owner-only identity key file in the Go, Rust, Python and TypeScript nodes (NODE-SPEC 2.1)
+
+### Added
+- NODE-SPEC section 2.1 "Identity key file": the C++ node's rules, now followed by all five nodes. Details: [features/node-key-file.md](features/node-key-file.md).
+  - **Create:** POSIX `open(O_CREAT|O_EXCL|O_NOFOLLOW, 0600)` and fsync. Windows `CreateFileW(CREATE_NEW)` with the protected DACL `D:P(A;;FA;;;<user SID>)(A;;FA;;;SY)`, write-through and flush.
+  - **Load:** one fd or handle for every check and the read. POSIX opens with `O_NOFOLLOW|O_NONBLOCK` and needs a regular file. Windows opens with `FILE_FLAG_OPEN_REPARSE_POINT` and refuses directories and reparse points.
+  - **Unsafe permissions:** a group or other bit (POSIX), or an allow ACE for anyone but this user, SYSTEM or Administrators (Windows). The file is tightened with a warning to rotate the key when this account owns it, and refused otherwise.
+  - **Content:** 64 hex characters, trailing whitespace ignored, at most 256 bytes. Any key file error stops the node with exit code 2.
+- New modules: Python `p2pnode/keyfile.py` (`ctypes` on Windows), Go `internal/node/keyfile.go`, `keyfile_unix.go`, `keyfile_windows.go` (`syscall` and `advapi32`), Rust `src/keyfile.rs` (`libc` on Unix, `kernel32` and `advapi32` on Windows), TypeScript `src/keyfile.ts` (on Windows: fixed Windows PowerShell 5.1 scripts with .NET `FileSecurity`, since Node.js has no Win32 security API).
+- Tests that mirror the C++ cases: strict parsing, 0600 under umask 022, tightening of a 0644 file, refusal of a file another user owns (root only), bad contents, a directory, a dangling symlink (the target is never created), a FIFO (never blocks) and a missing parent folder. Windows tests: owner-only ACL after creation, tightening after `icacls /grant *S-1-1-0:R`, and refusal of a directory, bad contents and a symlink. TypeScript also tests the ACL report parser and its fail-closed cases.
+
+### Changed
+- `Identity.load_or_create` (Python), `LoadOrCreateIdentity` (Go), `Identity::load_or_create` (Rust) and `Identity.loadOrCreate` (TypeScript) use the new modules and wipe the seed buffer after use. The Python and TypeScript CLIs print `config error:` and exit 2 on a key file error; Go and Rust print `init error:` and exit 2.
+- Rust: `libc` 0.2.191 is now a direct dependency on Unix. It was already in `Cargo.lock` through `ring` and `getrandom`.
+- MASTER-TODO section 5: the key file item notes that code and POSIX tests are done; it is ticked after the Windows tests pass on the PC. `P2P-AI-Nodes/README.md`, `P2P-AI-Nodes/docs/FEATURES.md`, `docs/production-readiness.md` and `docs/features/node-windows-hardening.md` describe the new rules.
+
+### Verification
+- Python `pytest`: 386 passed, 5 skipped (3 Windows-only, 2 that need real Ollama or Windows). The root-only test ran (the sandbox runs as root).
+- TypeScript `npm test`: 151 tests, 147 pass, 4 skipped (3 Windows-only).
+- Go: `go test -race ./...` ok; `GOOS=windows go vet` and `GOOS=windows go test -c ./internal/node` ok; `GOOS=darwin go build` ok; gofmt clean.
+- Rust `cargo test`: unit 25, keyfile 6, tls 10, integration 25. clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; `cargo fmt --check` clean. `cargo audit --no-fetch` (RustSec database 309392b, 2026-11-06, 1422 advisories): 0 vulnerabilities and 0 warnings in 139 crates.
+- The Windows tests were built but not run in the Linux sandbox. They run on the owner's PC with PR #44's Windows run.
+
+## 2026-11-08 - Nodes: graceful shutdown, cancellation, retry and reconnect (NODE-SPEC 11, all five languages)
+
+### Added
+- NODE-SPEC section 11 "Lifecycle". It is the same in the Python, TypeScript, Go, Rust and C++ nodes. Details: [features/node-lifecycle.md](features/node-lifecycle.md).
+  - **Reconnect:** jittered backoff `b × (0.5 + r ÷ 2)`, with `b` from 1 s doubling to 60 s.
+  - **Retry:** terminal job events (`completed`, `error`) and command results get at most 3 attempts, 0.5 s and then 1 s apart. A retry happens only after a network error, 429 or 5xx, and never during shutdown.
+  - **Cancellation:** checked before the Ollama call and after every chunk.
+  - **Shutdown:** on SIGINT or SIGTERM (Windows: Ctrl+C or Ctrl+Break), heartbeats stop, the status server closes and new jobs are refused with `unavailable`. Running jobs end with `error{unavailable, "node shutting down"}`. The node waits at most 5 s, then exits with code 0. A job stuck before Ollama's first chunk is abandoned, not joined.
+- New module per language: `p2pnode/lifecycle.py`, `src/lifecycle.ts`, `internal/node/lifecycle.go`, `src/lifecycle.rs` (with the signal hook: C `signal()` on Unix, `SetConsoleCtrlHandler` on Windows), `src/lifecycle.cpp`.
+- Shared vectors: a new `backoff` key in `spec/vectors.json` with 9 delay, 5 doubling and 16 retry status cases, plus the constants. It was patched in place and the other keys are unchanged. `spec/gen_vectors.py` has the same block.
+- Tests in every language: the `backoff` vectors and `send_with_retry` (bounded, final on 4xx, no retry while stopping). Integration tests with a slow-streaming and a hanging mock Ollama, and a mock gateway that fails on purpose, cover four cases:
+  - `cancel_job` ends a running job with `cancelled`.
+  - Shutdown ends a running job with `unavailable`, sends no further heartbeat, closes the status server and refuses a late `run_inference`.
+  - A job stuck in Ollama is abandoned after the grace period.
+  - Terminal events and results are retried at most 3 times, and a 404 is final.
+
+### Changed
+- Executors keep a stop code per job (`cancelled` or `unavailable`) in place of a cancelled flag.
+- The CLIs install SIGBREAK where the runtime has it (Python, C++; TypeScript also SIGHUP on Windows, for a closed console). When jobs had to be abandoned, they exit at once: Python `os._exit`, Rust `process::exit`, C++ `std::_Exit`.
+- The Rust and C++ nodes also wait at most the grace period for a background `auto_load` before they join its thread.
+- MASTER-TODO section 5 and `NEXT_TODO.md` P1.3: the lifecycle item is done. New MASTER-TODO item: a graceful stop from the Node Manager on Windows (today `TerminateProcess`). `P2P-AI-Nodes/README.md` has a lifecycle row and `P2P-AI-Nodes/docs/FEATURES.md` a Lifecycle section.
+
+### Verification
+- Python `pytest`: 379 passed, 2 skipped.
+- TypeScript `npm test`: 141 tests, 140 pass, 1 skipped.
+- Go: `go test -race ./...` ok; `GOOS=windows go vet` and `GOOS=darwin go build` ok; gofmt clean.
+- Rust `cargo test`: unit 25, integration 25, tls 10. clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`.
+- C++ `p2pnode_tests` (built by hand with g++): 52/52 without TLS and 58/58 with OpenSSL. g++ `-Werror` and MinGW `-fsyntax-only` are clean for the changed files.
+
+## 2026-11-08 - Nodes: resource admission, refuse gateway overcommit (all five languages)
+
+### Added
+- NODE-SPEC section 4 "Resource admission" and section 8.2 "RAM use". Every node reads its own RAM use and free memory when a command is authorized: `/proc/meminfo` on Linux (strict line grammar, 64 KiB cap), `vm_stat` on macOS, `GlobalMemoryStatusEx` on Windows. Details: [features/node-resource-admission.md](features/node-resource-admission.md).
+- `load_model` is refused with `overloaded` when GPU, CPU or RAM use or GPU temperature is above its limit, and with `insufficient_memory` when the model's size in the node's own Ollama `/api/tags` is bigger than free RAM (capped at `hardware.ram_gb`) plus the live free VRAM of CUDA and ROCm GPUs. Both checks apply only to a model that is not loaded yet. Both reach the gateway as `resource_exhausted`.
+- Config `max_ram_util_pct` (number 1-100, default 95; 100 turns the RAM use check off) in all five nodes, `spec/node.example.json`, the Python Tkinter GUI and the Node Manager settings form (17 editable keys now). Docker: `P2P_NODE_MAX_RAM_UTIL_PCT` in `deploy/node-native-entrypoint.sh`; default 95 in `deploy/peer-node/compose.yml`, 100 in the development stacks (`docker-compose.yml`, `deploy/compose.yml`).
+- Shared vectors (`spec/vectors.json`): 20 new `policy` cases (51 in all) and a new `meminfo` key (13 `/proc/meminfo`, 10 `vm_stat` and 9 reading cases). The vectors were patched in place, not regenerated; every other key is unchanged. `spec/gen_vectors.py` has the same cases.
+- An integration test per language (`resource_admission_refuses_overcommit` and equivalents) against the mock Ollama: a model bigger than the node's memory is refused as `resource_exhausted`, a model that fits loads, and a node with a 1% RAM limit refuses a new load and a job but still accepts a repeated load of a model that is already loaded.
+
+### Changed
+- `run_inference` `overloaded` now also covers RAM use. Node integration tests set `max_ram_util_pct: 100`, as they already do for CPU, so a busy test machine does not trip the policy.
+- `docs/features/node-output-token-cap.md`: corrected the `null` note (Go, Rust and C++ keep the default for a `null` value; Python and TypeScript refuse it).
+- MASTER-TODO section 5 and `NEXT_TODO.md` P1.3: the local policy item is done. `P2P-AI-Nodes/README.md` feature table has a resource admission row.
+
+### Verification
+- Python `pytest` 342 passed / 2 skipped; TypeScript `npm test` 133 pass / 1 skip; Go `go test ./...` ok, `GOOS=windows go vet` and `GOOS=darwin go build` ok; Rust `cargo test` unit 23, integration 21, tls 10, clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`; C++ `p2pnode_tests` 46/46 without TLS and 52/52 with OpenSSL (built by hand with g++), MinGW `-fsyntax-only` clean for the changed files.
+
+## 2026-11-08 - Rust node: gateway CA file, client certificate (mTLS) and pin
+
+### Added
+- Rust node `tls{ca_file, client_cert_file, client_key_file, pin_sha256}` (NODE-SPEC section 10), with the same meaning as in the Go, Python, TypeScript and C++ nodes. New module `P2P-AI-Nodes/Rust/src/tls.rs` builds a rustls client config: `ca_file` replaces the Mozilla roots, a client certificate enables mTLS (the key may sit in the certificate file), and the pin is checked after the WebPKI chain and host-name check. Details: [features/node-gateway-tls.md](features/node-gateway-tls.md).
+- `P2P-AI-Nodes/Rust/tests/tls.rs`: 10 tests against a local rustls gateway with a CA and certificates generated per run (`rcgen`, dev only): private CA trusted, built-in roots and a wrong CA refused, host-name mismatch refused, pin match and mismatch, a correct pin on an untrusted chain refused, mTLS required (no certificate, rogue CA, separate and combined key files), bad files, config rules and path resolution.
+
+### Changed
+- The Rust config loader no longer rejects `tls.*`. It refuses non-string values, a malformed pin, a key without a certificate and TLS settings on an `http://` gateway; relative paths resolve next to `node.json`. Unreadable or empty PEM files and a key that does not match its certificate stop the node at start.
+- Rust HTTP clients never follow redirects (`redirects(0)`; ureq followed up to 5 before), and a 3xx answer is an error instead of a response body. New integration test `http_client_never_follows_redirects` (gateway, stream and Ollama clients; the redirect target is never hit).
+- `P2P-AI-Nodes/Rust/Cargo.toml`: `rustls` 0.23 (ring, std, tls12, logging, the features ureq already used) and `webpki-roots` 1 are direct dependencies now; `rcgen` 0.14 is a dev dependency.
+- Docs: the node feature table in `P2P-AI-Nodes/README.md` (Rust mTLS/CA/pin and `/status` rows), `P2P-AI-Nodes/Rust/README.md`, MASTER-TODO section 5, `NEXT_TODO.md`, `STATUS.md` and `REQUIREMENTS_TRACEABILITY.md` (R-010, R-051). The TLS feature page now covers C++ and Rust, and its example `node.json` is valid JSON again.
+
+### Verification
+- Rust `cargo test`: unit 20, integration 20, tls 10, all pass. Mutation checks: allowing redirects or accepting a 3xx makes the redirect test fail. `cargo clippy --all-targets -- -D warnings` clean for Linux and `x86_64-pc-windows-gnu`. `cargo audit` 0.22.2 (RustSec database 2026-11-06, 1422 advisories): no findings in 139 crates.
+
+## 2026-11-08 - Rust and C++ nodes: full `/status` with a GPU list
+
+### Changed
+- Rust node `GET /status` now returns every NODE-SPEC section 9 key (`peer_id`, `mode`, `registered`, `version`, `loaded`, `hardware`, `counters`, `active_jobs`) instead of only `peer_id`, `mode` and `version`. It serves the snapshot from the last heartbeat cycle, so a local client cannot make the node query Ollama on every request.
+- C++ node `GET /status` now includes `hardware` (it was removed before sending).
+- Rust and C++ report `hardware.gpus` as a list of `{vendor, model, vram_gb, backend}` instead of a count, like the Go, Python and TypeScript nodes. A `hardware.gpus[].model` override in `node.json` is now kept (it was dropped).
+- NODE-SPEC section 9 lists the status keys and the GPU object shape.
+
+### Fixed
+- Rust status server: reads the request until the end of its headers (up to 1 KiB, 2 s timeout). It used to act on whatever arrived in the first TCP segment, so a request split over two segments could get a 404.
+
+### Verification
+- Rust `cargo test` unit 20, integration 19, clippy `-D warnings` clean (Linux and Windows targets); C++ `p2pnode_tests` 42/42 without TLS, 48/48 with OpenSSL.
+
+## 2026-11-08 - Nodes: output-token cap (`max_output_tokens`) in all five languages
+
+### Added
+- Config key `max_output_tokens` (whole number 1-1048576, default 4096) in the Python, TypeScript, Go, Rust and C++ nodes, `spec/node.example.json` and the Python Tkinter GUI. NODE-SPEC section 7 "Output-token cap" and 17 shared vectors (`spec/vectors.json`, key `max_tokens`). Details: [features/node-output-token-cap.md](features/node-output-token-cap.md).
+
+### Changed
+- Every node now always sends `num_predict` to Ollama: `min(options.max_tokens, max_output_tokens)`, or `max_output_tokens` when the gateway sends none. Before, a missing or zero `max_tokens` meant no limit at all.
+- `options.max_tokens` that is 0, negative, fractional, a string, a boolean, an array or an object, or an `options` value that is not an object, now fails the job with `invalid_argument` before Ollama is called.
+- Each node stops reading the Ollama stream (and closes it) once the cap is reached, in case the backend ignores `num_predict`. The TypeScript HTTP stream now always destroys its response when the reader stops, and the Python Ollama stream is closed on cancel too.
+
+### Fixed
+- Rust node: `cargo clippy --all-targets -- -D warnings` is clean again on Rust 1.97 (four `map_or` calls, one `sort_by`, `base64_decode` now returns `base64::DecodeError` instead of `()`, one unused test import). It had stopped `scripts/lint-all.sh` before the C++, Python, web and protocol checks.
+
+### Verification
+- Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
+
+## 2026-11-08 - Two-node Docker test: routing per model, failover, node stop and restart
+
+### Added
+- `scripts/p2p.py docker-multi [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`: two nodes attach to the Go gateway, each with its own mock Ollama. Node A serves model A; node B serves models A and B. The runner checks four phases and changes the stack in between: both nodes up; node B's Ollama stopped; node B stopped; node B started again. See [commands/p2p-docker-multi.md](commands/p2p-docker-multi.md).
+- `deploy/compose.multi.yml`, the overlay that adds `mock-ollama-b`, `node-b` and `smoke-multi`, with no host port for the gateway ([configuration/compose-multi.md](configuration/compose-multi.md)).
+- `deploy/smoke_multi.py`, the phase checks. A model must be answered only by a node that offers it, failover must use node A when node B's Ollama is down, model B must fail closed, a stopped node must leave routing, and node B must come back under the same name with no extra node record.
+- `deploy/mock_ollama.py` (test only): per-model generation counts on `GET /mock/stats`, so the smoke can tell which node served a request; `MOCK_OLLAMA_PORT` for native runs of two mocks.
+- `scripts/test_p2p_runner.py`: four tests of the runner (phase order, the peer suffix hand-over, cleanup after a bad `PEER_B` line, `--no-build` and no secret on a command line).
+- Suite D in [manual-test-procedure.md](manual-test-procedure.md).
+
+### Changed
+- `deploy/mock_ollama.py` gives each model its own stand-in digest (the SHA-256 of its name) instead of one shared digest. The node picks a model by digest, so with one shared digest a node could run the wrong model for a signed job and a test would not see it.
+- `deploy/Dockerfile.node` copies `deploy/smoke_multi.py` into the test-tools image.
+
+### Verification
+- Natively, with the Go gateway on `main` `35fa921` (the PR #47 scheduler), two Python nodes and two mocks: 26/26. The gateway log shows the failover (`node_attempts=2`).
+- Four mutants each fail the test: no failover after a 5xx, a node that always counts as online, a scheduler that gives every node every model, and node B back with a new identity key. Five runner mutants each fail the runner tests.
+- Docker in the cloud container, Python nodes, images built offline from the same Dockerfiles and pinned base digests: all four phases pass (9/9, 6/6, 6/6, 5/5), and cleanup left no containers, volumes or env file. Not yet run: the other node languages and the PC.
+
+## 2026-11-08 - Docker smoke test: streaming, /api/generate and dropped streams
+
+### Added
+- `deploy/smoke.py` checks streamed answers: OpenAI SSE for `/v1/chat/completions` (text, `finish_reason`, the `include_usage` chunk, `data: [DONE]` last) and `/v1/completions`, Ollama NDJSON for `/api/chat` and `/api/generate` (last object `done: true`), and `/api/generate` without streaming.
+- `deploy/smoke.py` checks cancellation: it opens the per-key concurrency limit plus two streams one after another and drops each after its first text chunk. Each must get a slot within 8 s, the node's in-flight count must return to 0, and a normal request must then complete.
+- `deploy/mock_ollama.py` (test only): a slow-stream mode for requests containing `[mock-slow-stream]` (about 20 s), and `GET /mock/stats` with the slow streams started and closed early. `deploy/compose.yml` passes `SMOKE_MOCK_OLLAMA_URL` to the smoke, which then also requires the node to have closed its Ollama request for every dropped stream.
+- See [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
+
+### Verification
+- The real Go gateway, mock Ollama and each node run natively in the cloud container: 28/28 with the Python, Go, Rust and TypeScript nodes, 33/33 with node approval on. Without `SMOKE_MOCK_OLLAMA_URL` the mock check is an INFO line (27/27).
+- Four mutants each make the smoke fail: a gateway that never frees a key's slot, a gateway that sends no `cancel_job`, a Python node that ignores `cancel_job`, and a gateway that leaves out `data: [DONE]`.
+- Docker in the cloud container (`c5efb5f`, images built offline from the same Dockerfiles with the same pinned base digests and hash-pinned wheels): `deploy/compose.yml` with the Python node, 28/28 with approval off and 33/33 with approval on; cleanup left no containers or volumes. The C++ node and the real-model Docker run on the PC have not run yet.
+
+## 2026-11-08 - Distributed inference: node identity from a SPIFFE ID in the certificate
+
+### Changed
+- **Breaking for node certificates.** The stage-to-stage mTLS transport now takes a node's id from its certificate's one URI SAN, a SPIFFE ID `spiffe://<trust-domain>/peer/<node id>`, instead of the subject common name. Certificates with the id in the CN only are refused and must be reissued. `p2p_stage_worker` and `p2p_stage_head` take a new optional `--trust-domain`, and their `--peer-id` no longer allows `:`. See [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md), [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/mtls-transport.md` (certificate requirements and an OpenSSL example).
+- `scripts/p2p.py docker-sharded`: node certificates carry `spiffe://p2p-ai-shard.test/peer/<id>` and both stages pin that trust domain.
+
+### Verification
+- `test_mtls` 284/0, `ctest` 19/19, `fuzz_text` with a new SPIFFE case (4.1M libFuzzer runs, no finding), 11 of 11 mutants caught. The Docker test with the real model has not run with this change yet.
+
+## 2026-11-08 - Gateway fuzz test checks the generation option ranges
+
+### Changed
+- `FuzzParseChatRequest` (`P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go`) now checks every accepted generation option against the ranges PR #45 introduced, written out in the test rather than calling `checkOptions`. It also checks that `capOutput` always leaves `num_predict` between 1 and the cap. OpenAI requests may now carry `seed` and `stop`, as #45 allows. Nine new seeds: two at the edges of the ranges, and seven bodies that are each just outside one bound. See [features/fuzz-testing.md](features/fuzz-testing.md).
+
+### Verification
+- `go vet` clean, and `go test` passes. A 60 s `-fuzz` run made 1.66M runs with no finding.
+- Ten mutants each make the test fail: the temperature, `top_p`, `top_k`, `num_ctx` and seed bounds, `num_predict` 0, the stop count, the OpenAI stop limit, OpenAI `max_tokens` -1, and a cap that does not lower large values. With one combined out-of-range seed, eight of those mutants had survived.
+
+## 2026-11-08 - Runtime threat model reviewed against the code
+
+### Changed
+- [distributed-ai-model-network/docs/THREAT-MODEL.md](../distributed-ai-model-network/docs/THREAT-MODEL.md): corrected three overclaims (TLS 1.3 at the client edge, an HSM for the plan-signing key, tamper-evident logs), added the on-path and local-user actors and an operator-files boundary, and replaced the unchecked checklist with a dated status, evidence and the open gaps. New Accepted Risks table. [MASTER-TODO.md](MASTER-TODO.md) section 10 item ticked; the runtime TODO's signature, transport and digest entries refreshed.
+
+## 2026-11-08 - Sharded inference test: memory and process caps
+
+### Changed
+- `deploy/sharded/compose.yml`: every service now has `mem_limit` and `pids_limit` (1g / 256 for `model-init`, `gateway` and `shard-init`; 4g / 512 for `tail`, `head-check` and `model-tests`). Documented in [configuration/sharded-compose.md](configuration/sharded-compose.md), with an out-of-memory row in [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md).
+- `scripts/compose-hardening-check.py --placeholders` also fills `SHARD_ADMIN_KEY`, and CI checks `deploy/sharded/compose.yml` with the `init` and `test` profiles ([commands/compose-hardening-check.md](commands/compose-hardening-check.md)).
+
+### Verification
+- Before: the hardening check failed 12 of 84 checks on this file (no memory or PIDs cap on any of the six services). After: 84 passed, 0 failed. `docker compose config --quiet` passes and `test_compose_hardening_check.py` passes. The caps have not yet run against the real model; the PC run of PR #52 does that.
+
+## 2026-11-08 - Distributed inference: the head learns why the tail refused
+
+### Added
+- Signed Error frames in the head/tail stage protocol ([protocol-v0.2.md](../distributed-ai-model-network/protocol/protocol-v0.2.md) section 7). Once the tail has verified the head's signed Open, it signs its refusal code for that session, sequence and plan. `p2p_stage_head` then prints the reason, for example `session failed [PlanReplay]`, instead of only "tail rejected session". Forged, replayed or unsigned Error frames still end the session but are reported as `InvalidTransition`. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/sharded-inference.md`.
+
+### Changed
+- `scripts/p2p.py docker-sharded` (`deploy/sharded/shard_e2e.py`): the replay step also checks that the head names `PlanReplay`.
+- [MASTER-TODO.md](MASTER-TODO.md) section 10: error frames on the wire done; version negotiation, streaming and cancellation from the caller still open.
+
+### Verification
+- C++ runtime (GCC 14, `-Werror`, no llama.cpp): ctest 19/19; `test_sharded` 99/0 with new cases for signed refusals (replay, expiry, TTL, model, layer split, context cap), eight forged Error frames and the unsigned answer to an unauthenticated Open. 5 of 5 mutants of the new checks are caught.
+- Not run here: the Docker test with the real model. It runs on the PC with PR #52.
+
+## 2026-11-08 - Test reports and saved logs for the Docker tests
+
+### Added
+- `scripts/p2p.py docker-node|docker-p2p|docker-sharded --report FILE`: a JSON test report (schema `p2p-ai-test-report/1`). It records the commit, branch and whether the checkout was clean; the host OS and Python; the Docker client, Compose and engine versions with the backend (Docker Desktop WSL 2 or Hyper-V, or Docker Engine); the model with its weights SHA-256 (from Ollama for docker-p2p, the pinned file for docker-sharded); and every command with its exit code and duration. It also lists the sharded test's log checks, the first failed step and whether cleanup worked. The run's secrets and private paths are redacted. Documented in [commands/p2p-test-report.md](commands/p2p-test-report.md).
+- `--logs DIR` on the same commands: every container log of the run is saved to `DIR/<project>.log` before cleanup deletes the containers. Secrets are redacted, the file is owner-only, and the size is capped at 64 MiB.
+- `python scripts/p2p.py doctor` checks that the Docker daemon answers, and shows its version, CPUs, memory and backend, including WSL 2 / Hyper-V detection for Docker Desktop on Windows.
+- `scripts/test_p2p_runner.py`: 20 unit tests (no Docker needed), added to the `scripts` row of the [manual test procedure](manual-test-procedure.md) and to the CI workflow.
+
+### Changed
+- [manual-test-procedure.md](manual-test-procedure.md): Suites A and C are run with `--report` and `--logs`, and the PR quotes the report's result, commit and model digest.
+- [MASTER-TODO.md](MASTER-TODO.md) section 2: machine-readable test report done (JSON); runner options partly done (`--backend gpu` and `--no-pull` open).
+
+### Verification
+- `python3 -I scripts/test_p2p_runner.py`: 20/20. Mutation checks: removing the redaction of steps or of saved logs, the 0600 mode for an existing file, the symbolic-link check, the size caps, the strict `FROM` line match, the control-character filter or the WSL 2 detection, writing the report only on success, asking `docker info` for everything, or letting a pass without a written report exit 0, each makes a test fail (12 of 12).
+- Against a real Docker Engine 29.9.2 daemon in the cloud container: a small Compose project printed a per-run secret. The saved log and the report showed `[redacted]`. The report had the commit, the engine facts (`backend` `docker-engine`) and both steps, with `cleanup_ok: true`.
+- `ruff check --select E,F,W,B,S` on `scripts/p2p.py` and the new test: only S603 (each `subprocess` call takes an argument list from allow-listed values, the intended pattern) and E501 (line length, the file's existing style).
+- Not run here: a full `docker-p2p` or `docker-sharded` with `--report`. The cloud container cannot reach Docker Hub without a mirror, the Ollama registry or Hugging Face. They run on the PC with PR #52's Docker run.
+
+## 2026-11-08 - Fuzz tests for the Go gateway's untrusted JSON inputs
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go`: five native Go fuzz tests (`go test -fuzz`):
+  - `FuzzParseChatRequest`: OpenAI and Ollama chat and generate bodies;
+  - `FuzzPlanRequest`: `POST /v1/admin/plans`, with an independent reference decoder of `P2PGPU-PLAN-V1`;
+  - `FuzzNodeAttachMessages`: every node-port endpoint, against a real attached node session;
+  - `FuzzDecodeResult`: node job results, gzip and base64;
+  - `FuzzDecodeSharedNode`: node records read back from Redis.
+
+  Each test checks the parser's promises: fixed printable refusals, allow-listed options, no 500 on the node port, a session that survives every input, the 8 MiB result cap, the result digest, and the SSRF check on Redis records. The seed corpora run with every `go test`. Documented in [features/fuzz-testing.md](features/fuzz-testing.md).
+
+### Changed
+- [manual-test-procedure.md](manual-test-procedure.md): `go test` includes the gateway's fuzz seeds, and a PR that changes a gateway parser gets at least 60 s of `go test -fuzz` per affected test.
+- [MASTER-TODO.md](MASTER-TODO.md) section 2, the docs index and the Go gateway README.
+
+### Security
+- Writing the tests showed that nothing caps how many tokens one request may generate:
+  - an OpenAI `max_tokens` of any positive integer passes;
+  - an Ollama `options.num_predict` of any value passes, including -1 (no limit in Ollama);
+  - the nodes pass `max_tokens` to Ollama unchecked.
+
+  Only the job timeout bounds it. Reported to the gateway-API work, which is adding `GATEWAY_MAX_OUTPUT_TOKENS` and option ranges in PR #45, and to the node-hardening work. See [SECURITY-LOG.md](SECURITY-LOG.md).
+
+### Verification
+- `gofmt` and `go vet` are clean. The seed corpora pass with `go test ./internal/gateway`.
+- Each fuzz test ran for 60 s with 4 workers and found nothing (counts in [SECURITY-LOG.md](SECURITY-LOG.md)).
+
+## 2026-11-08 - Fuzz targets for the C++ runtime's decoders; GGUF parser over-allocation fixed
+
+### Added
+- Six fuzz targets in `distributed-ai-model-network/runtime/fuzz/` cover every C++ decoder that reads bytes from a peer, a model file or an operator file:
+  - `plan`: execution plans;
+  - `frame`: wire frames;
+  - `messages`: activation, handshake, policy and checkpoint bodies;
+  - `gguf`: GGUF model files;
+  - `decompress`: compressed payloads and the compress round trip;
+  - `text` (POSIX, mTLS builds): `plan_b64` and trust files, the command lines of `p2p_stage_head` and `p2p_stage_worker`, and the output filters.
+
+  Each target checks the decoder's promises, not only "no crash". Two ways to run them:
+  - regression replays built with any compiler and run by ctest (`fuzz_*`, about 2 seconds), with a 16 MiB single-allocation guard;
+  - libFuzzer binaries with AddressSanitizer and UBSan, built with `-DP2PGPU_FUZZ=ON` and Clang.
+
+  Documented in [commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md) and the runtime's `docs/features/fuzzing.md`.
+- `test_integration`: a GGUF header that claims 1 << 20 tensors on a small file must be refused before the tensor table is reserved.
+
+### Fixed
+- `GGUFFile::parse` reserved memory for the header's tensor count before comparing it with the file size. A 354-byte file with one flipped bit made it reserve 20 MiB, and the largest allowed count about 80 MiB. It now refuses a count the rest of the file cannot hold. Found by the fuzz replay's allocation guard. See [SECURITY-LOG.md](SECURITY-LOG.md).
+- Clang builds of the runtime without llama.cpp failed `-Werror` on an unused constant in `gguf_inference.cpp`. GCC does not warn about it.
+
+### Changed
+- [manual-test-procedure.md](manual-test-procedure.md): the `cpp` row says ctest includes the fuzz replays. A new row says that a PR changing a C++ decoder gets at least 3 minutes of libFuzzer per changed target.
+- [MASTER-TODO.md](MASTER-TODO.md) section 2: fuzzing is partly done. The C++ runtime is covered; the gateways' and nodes' JSON inputs are still open.
+- The runtime's `BUILD.md` lists the fuzz targets and the `P2PGPU_FUZZ` option, and now gives the right `_FORTIFY_SOURCE` level (3, release builds; it said 2). The runtime's TODO, CHANGELOG, SECURITY-LOG and docs index are updated.
+- [commands.md](commands.md) and the docs index list the fuzz targets.
+
+### Verification
+- GCC 14 with `-Werror`: full build passes, all six `fuzz_*` replays pass, and `test_integration` passes 255/0. The new GGUF check fails without the fix.
+- Clang 18 with ASan, UBSan and libFuzzer, `-malloc_limit_mb=16`, 3 minutes per target, found nothing after the fix:
+
+  | Target | Runs |
+  |---|---|
+  | plan | 21.4M |
+  | frame | 83.0M |
+  | messages | 51.5M |
+  | gguf | 1.2M |
+  | decompress | 8.4M |
+  | text | 2.5M |
+
+  The corpora libFuzzer built also pass the GCC replay binaries.
+- A probe build showed that the seeds reach every invariant check in every target.
+
+## 2026-11-08 - Head-side driver for two-stage sharded inference (`p2p_stage_head`) and a two-container Docker test
+
+### Added
+- `p2p_stage_head` (C++ runtime): the head-side driver of distributed inference (REQUIREMENTS R-007). It takes the plan the Go gateway signed (`plan_b64` from `POST /v1/admin/plans`, saved to a file) and checks it itself before it loads anything or opens a connection: the signer is pinned in the trust file and named with `--trusted-gateway`, the signature, lifetime and clock skew, the model digest equals `--model-sha256`, this node is stage 0 of exactly two stages on device 0, and the tail's key is pinned. It then loads only its stage-0 layers of the pinned GGUF file and the tokenizer, connects to the tail `p2p_stage_worker` over mutual TLS 1.3 (the tail's certificate CN must be the plan's stage-1 peer id), generates greedily and prints the text. The prompt comes from a file or stdin, never the command line. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the "Head driver" section of the runtime's `docs/features/sharded-inference.md`.
+- Library pieces in `runtime/include/p2pgpu/stage_head.hpp` (argument parsing, strict `plan_b64` decoding, plan file loading, head authorization, prompt reading, output filter, one session), so they are unit-tested without a model.
+- `runtime/include/p2pgpu/cli_args.hpp`: the strict value parsers (numbers, ids, digests, IPv4 address and port), now shared by the worker and the head so both accept exactly the same formats.
+- Two-container sharded inference test with the real model: `python scripts/p2p.py docker-sharded` ([commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md)), `deploy/sharded/compose.yml` and `deploy/Dockerfile.stage` ([configuration/sharded-compose.md](configuration/sharded-compose.md)), `deploy/sharded/shard_e2e.py`. The Go gateway signs the plans; the head and the tail run in separate containers on an internal network over mTLS with per-run certificates, seeds and trust files; the pinned Qwen2.5-0.5B-Instruct Q4_0 model is downloaded once and checked by SHA-256. It checks the generated text against single-process llama.cpp, replay refusal at the tail, the head's refusal of a tampered plan and of a plan for another model, a prompt on stdin, the runtime's own real-model tests, and the tail's and gateway's audit lines. Not run yet (see Verification).
+
+### Changed
+- `p2p_stage_worker` uses the shared parsers from `cli_args.hpp` instead of its own copies. No change in what it accepts.
+- [manual-test-procedure.md](manual-test-procedure.md): how every PR is tested while GitHub Actions is off. It maps each CI job to the command to run in the development session, lists the Docker suites on the maintainer's PC per kind of change with today's expected counts, sets the rules for those runs (own test folder, the maintainer's checkout and running stack untouched, no GitHub actions, no secrets in reports), explains the bundle transfer with its SHA-256 and `git bundle verify` checks, and the one-at-a-time queue and where results are recorded.
+- `scripts/p2p.py` has the new `docker-sharded` command; [../scripts/README.md](../scripts/README.md) and [../deploy/README.md](../deploy/README.md) list it.
+- Docs: [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) and [features/gateway-plan-signing.md](features/gateway-plan-signing.md) (how a signed plan reaches the head), [commands.md](commands.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) (R-007), [production-readiness.md](production-readiness.md), [MASTER-TODO.md](MASTER-TODO.md) (head driver in progress: built and tested with mock stages, not yet run with a real model on two machines), the runtime's TODO, CHANGELOG and sharded-inference page, and the docs index.
+
+### Verification
+- C++ runtime (g++ 14, libsodium 1.0.20, OpenSSL, `P2PGPU_WERROR=ON`, `P2PGPU_WITH_LLAMA=OFF`): full build passes, `ctest` 13/13 (new: `stage_head_usage`, `stage_head_no_argv_prompt`). `test_mtls` 218/0 with five new cases: argument parsing (every required flag, ranges, ids, `--prompt` refused without echoing it), `plan_b64` decoding (line breaks accepted; bad characters, truncation, data or junk after the plan, oversized or empty input, the whole JSON answer instead of the value, a directory and a missing file refused), the head's plan authorization (the tail's stage, an unknown peer, an untrusted gateway, another model, expired, wrong key, tampered, wrong device, head equal to tail, tail key missing), prompt bounds (empty, oversized, a directory, a FIFO) and the output filter, and a full head session over loopback mTLS against `run_stage_worker` with mock stages, including a refused second use of the same plan and a refused plan that names another tail than the one whose certificate answers.
+- Mutation checks on the head's checks: removing the stage-0 check, the tail-key check, the head-equals-tail check, the refusal of `--prompt`, the control-character filter, or the end-of-input check in the `plan_b64` decoder makes a test fail. The stage-0 and end-of-input mutants first survived; the tests now check the refusal reason and junk after a valid plan.
+- The Docker test's setup step ran outside Docker against the real gateway binary on loopback addresses: CA, certificates, seeds, trust files and three plans signed by the gateway (3 `plan signed` audit lines). The certificates passed `openssl verify` for server and client use and a TLS 1.3 mutual handshake (`openssl s_server`/`s_client`), and a wrong IP was refused. With those files the head accepted `plan-1` and stopped only at the model load (this build has no llama.cpp), refused the tampered plan (`BadSignature`) and the plan for another model (`ModelNotAllowed`), and the worker accepted its files and flags. `docker compose config` passes.
+- Not run: the Docker test itself, any real GGUF model (`P2PGPU_WITH_LLAMA=ON`) and a run between two machines. The cloud environment cannot download llama.cpp or the model.
+
+## 2026-11-08 - Go gateway: run workspace tools on a project's node copy (slice F2)
+
+### Added
+- Go gateway: `GET /v1/projects/{id}/workspace/tools` (viewer) lists the workspace tools, whether the copy's node offers each one now and whether the caller's role allows it. `POST /v1/projects/{id}/workspace/tools/{tool}` runs one on the project's node copy with `{arguments?, timeout_ms?}` and answers `workspace.tool_result` marked `untrusted: true`. Viewers may run read tools, editors also write tools. Guide: [features/node-workspace-tools.md](features/node-workspace-tools.md#calling-tools-through-the-gateway).
+- Go gateway: its own tool table (`node_workspace_tools.go`: name, toolkit, kind, read or write, path arguments) and a runner per tool kind. `host` sends the signed `workspace_tool` to the node holding the copy; `sandbox` is reserved for the sandbox runner (platform roadmap phase 3) and answers 501 until it registers a runner.
+- Go gateway setting `GATEWAY_WORKSPACE_TOOLS` (default `false`; needs `GATEWAY_WORKSPACE_SYNC`, the gateway refuses to start otherwise), also in the admin config wizard's schema.
+
+### Changed
+- Go gateway: a new copy or a delta of a project answers 409 `tool_in_progress` while a tool call on it runs; `waitResult` gained a deadline and context variant.
+- Docs: [features/node-workspace-tools.md](features/node-workspace-tools.md) (gateway section, configuration, examples, errors, limits), [features/projects-and-workspaces.md](features/projects-and-workspaces.md) and [features/node-workspace-sync.md](features/node-workspace-sync.md) route and error tables, `P2P-AI-Gateways/SPEC.md`, the design record (F2 as built; F3, the Go node image with Node.js, next), [MASTER-TODO.md](MASTER-TODO.md) section 4, docs index.
+
+### Verification
+- `go vet ./...` clean, `gofmt -l` empty and `go test -race ./...` passing in `P2P-AI-Gateways/Go` (gateway 26 s). Ten new tests in `node_workspace_tools_test.go`: end to end, request checks, states (copy, delta and call exclusion), node capabilities (no tool host, read-only node, a node that lies about a write tool or pads its list past 64 entries), node answers (failures, unknown codes, wrong workspace or tool, no untrusted mark, no content, no answer, node leaves), tool kinds, node restart, gateway-wide cap, revoked approval and a client that hangs up.
+- Mutation check: 41 faults seeded in the new gateway code and its hooks in copy, delta and config (6 rewritten so they compile). 40 make a test fail; 1 is equivalent (the reason code of a call whose client already left, seen only in the log). The first pass found 5 gaps (gateway-wide cap, restarted node, stale copy and unapproved node in the list, padded tool list), closed by the new tests.
+- Docker check, `docker-compose.yml` with the Go gateway from this branch and the Go node of slice F1 on Node.js 22 (both containers non-root, read-only root file system, all capabilities dropped, `no-new-privileges`): a viewer listed, read, stat-ed and searched; a viewer's write got 403; an editor wrote, made a folder, moved and deleted; `../../etc/passwd`, `/etc/passwd` and a reserved `.p2p-tmp-` name got 400 before reaching the node; a missing file came back as 200 `is_error`; the delta committed the tool changes as version 2 (2 added, 1 deleted); tools on the refreshed copy answered with `base_version` 2. Calls took 0.3 to 0.8 s with the check's 1-second heartbeat. No errors in either log. Re-run on the final commit with the same results.
+- `govulncheck` was not run (no new dependencies; standard library only).
 
 ## 2026-11-08 - Go node: workspace tools in a supervised MCP host (slice F1)
 
@@ -702,6 +1092,33 @@
 - `deploy/smoke.py` against the real gateway binary and the Go node through the entrypoint: 11/11 with approval off, 16/16 with approval on, and the approvals file was written 0600.
 - `docker compose config -q` passes for the root file, `deploy/compose.yml` and `deploy/peer-node/compose.yml`.
 - Docker on the maintainer's Windows 11 / Docker Desktop, commit `ca0e152`: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <lang>` passed for all five node images, 193 PASS / 0 FAIL each (189 before, plus the two new smoke checks in both of its normal smoke runs). `deploy/compose.yml` passed for all five images with approval off (11/11 each) and with `GATEWAY_NODE_REQUIRE_APPROVAL=true` (16/16 each: no work before approval, 503, approval with limits, routing with the limits, chat, revoke).
+
+## 2026-11-08 - Windows nodes: real CPU utilisation; owner-only C++ identity key
+
+### Added
+- NODE-SPEC section 8.1 and 8 shared vectors (`spec/vectors.json`, key `cpu_util_windows`). On Windows all five nodes now report real CPU utilisation from two `GetSystemTimes` samples at least 1 s apart (TypeScript: `os.cpus()`), so `max_cpu_util_pct` can refuse work on a busy Windows machine. Before, every node reported 0 on Windows. See [features/node-windows-hardening.md](features/node-windows-hardening.md).
+- C++ node on Windows: the identity key file is created with a protected owner-only DACL (node account + SYSTEM) using `CREATE_NEW`. On load, reparse points are refused, and an unsafe DACL is tightened (if this account owns the file) or refused. The Windows build now links `advapi32`.
+- Windows-only live tests: Go `TestWindowsCPUUtilLive`, Rust `windows_cpu_util_live`, C++ `windows_cpu_util_live` and three `windows_identity_key_file_*` tests; Python and TypeScript Windows branches covered by sampler and vector tests.
+
+### Changed
+- The C++ integration tests set `P2P_NODE_GPU_PROBE=0` themselves. `register_and_capabilities` failed on a Windows PC with a graphics card because the real GPU changed the recommended models.
+
+### Verification
+- Linux: Python 179 passed, 2 skipped; TypeScript 75/0; Go and Rust suites ok; C++ 38/38 (g++, no-TLS build).
+- Windows 11 PC (the owner's), cross-built with MinGW-w64 and Go/Rust cross-compilers. C++ `p2pnode_tests.exe` 39/39, including the ACL tests and the full integration suite. Go `node_test.exe` PASS (all tests). TypeScript `node --test` 75 pass, 0 fail, 1 skipped (unit + integration). Live "every core busy" readings: Go 98.2 %, Rust 100 %, C++ 99.6 %, Python 30.4 %, TypeScript 23.9 %. All were 0 before.
+
+## 2026-11-08 - `ollama_url` SSRF policy in all five nodes
+
+### Added
+- NODE-SPEC section 10.1 and 94 shared conformance vectors (`spec/vectors.json`, key `ollama_url`): a strict URL grammar checked at start, and a check of every resolved address at connect time. Metadata, link-local, unspecified, multicast and reserved addresses are always refused; loopback and private ranges are allowed; any other (public) address needs the new `ollama_allow_remote: true` **and** `https://`. Implemented in Python (`netpolicy.py`), TypeScript (`netpolicy.ts`), Go (`netpolicy.go`), Rust (`netpolicy.rs`) and C++ (`netpolicy.cpp`), each with vector tests and a DNS-rebinding test. See [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md).
+- Config key `ollama_allow_remote` (bool, default `false`) in all five nodes, `spec/node.example.json` and the Python GUI.
+
+### Changed
+- The Python and TypeScript nodes now validate `ollama_url` at all (before, any string was accepted).
+- C++ `HttpClient` takes an optional address policy; with it, each request resolves the host, picks an allowed address and pins httplib to it with a fresh client (thread-safe).
+
+### Verification
+- Python `pytest` 170 passed (+ ~98 new parametrised cases), TypeScript `npm test` 73/0, Go `go test ./...` ok, Rust `cargo test` ok, C++ `p2pnode_tests` 37/37 without TLS and 43/43 with OpenSSL (built by hand with g++ and the pinned httplib 0.62.0 header, hash checked; CMake FetchContent cannot download in the cloud sandbox).
 
 ## 2026-11-07 - Compose without NodeBridge: nodes attach to the gateway, peer-node file
 
