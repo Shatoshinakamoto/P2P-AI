@@ -3,7 +3,7 @@
 A persistent, per-project index on the Go gateway so a model (or a person) can find and read the right parts of a project
 that is far larger than one context window. Design: [ADR-020](../DECISIONS.md). Slice 1 is lexical search, the outline and exact chunk
 reading; slice 2 adds model-built summaries (`context_summary`); slice 3 adds the `context: {"pool": "auto"}` run
-option. Dense retrieval with embeddings is still to come.
+option; slice 4 adds chunk embeddings and hybrid (BM25 + vector) search.
 
 ## 1. Overview
 
@@ -65,12 +65,23 @@ caller's key (model allow-list, rate-limit slots, token use) and go only to node
 `missing` (none built, or built at a lower level than the caller requires), with `text`, `model`, `built_at`; always untrusted.
 Summaries are stored in `summaries.json` next to the index and deleted with the project.
 
+### Embeddings and hybrid search
+
+`POST …/context/build` with `{"embeddings": true, "embed_model": "<model>"}` (or `GATEWAY_CONTEXT_POOL_EMBED_MODEL`) first indexes, then embeds
+every chunk that has no vector yet (at most 5,000 per build, 16 per request, 3,000 bytes of a chunk, at most 20,000 vectors per project),
+through the gateway's embeddings path: HTTP nodes only (the gateway's local Ollama and registered HTTP nodes), at or above the building
+key's trust level, billed to that key. The pool stores only quantized vectors (8 bits per dimension, `vectors.json`), never chunk text.
+A search then embeds the query with the same model and fuses the cosine ranking with BM25 by reciprocal rank fusion; `retrieval` in the
+answer is `hybrid`. It stays `lexical` when there are no vectors, when the stored level is not met by the caller's required level, when
+the caller's key may not use the model, or when the query cannot be embedded (the search never fails for that). A different model or
+trust level on the next build starts the vectors again. `GET …/context` shows `embeddings: {model, dims, chunks, trust, at}`.
+
 ### Routes
 
 | Route | Role | Meaning |
 |---|---|---|
 | `GET /v1/projects/{id}/context` | viewer | State: `enabled`, `retrieval` (`lexical`), `project_version`, `index` (`null` or `project_version`, `built_at`, `stale`, `files`, `indexed`, `skipped`, `chunks`, `bytes`, `skipped_reasons`), `build` (`null` or `state` running/completed/failed/cancelled, `started_at`, `finished_at`, `files_done`, `files_total`, `error_code`) |
-| `POST /v1/projects/{id}/context/build` | editor | Start a build; body `{}` or empty, or `{summaries, model}` (400 `model_required` without a model); 202 with the build; 409 `build_running`; 429 `busy` |
+| `POST /v1/projects/{id}/context/build` | editor | Start a build; body `{}` or empty, or `{summaries, model, embeddings, embed_model}` (400 `model_required` without a model); 202 with the build; 409 `build_running`; 429 `busy` |
 | `DELETE /v1/projects/{id}/context/build` | editor | Cancel the running build; 409 `no_build` |
 | `POST /v1/projects/{id}/context/search` | viewer | Body `{query, max_results?, path_prefix?}`; 409 `index_missing` before the first build |
 | `DELETE /v1/projects/{id}/context` | editor | Delete the pool of the project (the project stays) |
@@ -141,9 +152,9 @@ OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-2
 ## 6. Limitations and known risks
 
 - **Summaries are model output.** They can be wrong or carry injected text; they are marked untrusted and name their model, level and time. They cost model calls, billed to the editor who builds them.
-- **Lexical only.** BM25 finds words, not meaning: a question phrased in other words than the files use can miss.
-  Summaries help; embeddings (not built yet) would address it further; attached nodes cannot serve embeddings until NODE-SPEC has an embed
-  command, so dense retrieval will need the gateway's local Ollama or an HTTP node.
+- **Lexical unless embedded.** BM25 finds words, not meaning; build with embeddings for hybrid search. Attached nodes cannot serve
+  embeddings until NODE-SPEC has an embed command, so an HTTP node or the gateway's local Ollama must serve the embedding model.
+  Embeddings are model-made and approximate; vectors only change ranking, and every hit is still checked against the file's digest.
 - **Text files only.** Office documents and PDFs are not parsed on the gateway; use `extract_text` on a node copy.
 - **Limits.** Files over 1 MiB, binary files and projects over the caps are indexed in part; `skipped_reasons` in the state
   says why (`too_large`, `not_text`, `pool_full`, `not_available`, `digest_mismatch`, `too_complex`, `unreadable`,
@@ -166,7 +177,8 @@ OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-2
 | 409 `build_running` / 429 `busy` | Wait, or cancel with `DELETE …/context/build`; two builds at most run on a gateway |
 | `stale: true` | The project changed after the build; build again |
 | Hit with `changed: true`, tool error `changed` | The file was edited since the build; build again |
-| 400 `model_required` | `summaries: true` without `model` and no `GATEWAY_CONTEXT_POOL_SUMMARY_MODEL` |
+| 400 `model_required` | `summaries: true` without `model` and no `GATEWAY_CONTEXT_POOL_SUMMARY_MODEL`, or `embeddings: true` without `embed_model` and no `GATEWAY_CONTEXT_POOL_EMBED_MODEL` |
+| `retrieval` stays `lexical` after an embeddings build | The caller's required trust level is stricter than the vectors' level, the key may not use the embedding model, or no HTTP node serves it; check `GET …/context` `embeddings` and `GET /v1/models` |
 | `context_summary` state `missing` | No summaries built yet, or built at a trust level lower than your request needs; build again at the stricter level |
 | `index_damaged` | A stored entry failed its checks; build again (or `DELETE …/context` first) |
 | A file is missing from results | See `skipped_reasons` in the state; the outline of that path shows `state` and `reason` |

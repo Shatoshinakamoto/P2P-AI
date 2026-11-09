@@ -14,7 +14,6 @@ package contextpool
 
 import (
 	"math"
-	"sort"
 	"strings"
 )
 
@@ -130,27 +129,6 @@ func (ix *Index) Search(query string, max int, prefix string) ([]Hit, []string) 
 		}
 		hits = append(hits, Hit{DocRef: d, Score: s})
 	}
-	sort.Slice(hits, func(i, j int) bool {
-		a, b := hits[i], hits[j]
-		if a.Score != b.Score {
-			return a.Score > b.Score
-		}
-		if a.Path != b.Path {
-			return a.Path < b.Path
-		}
-		return a.N < b.N
-	})
-	out := make([]Hit, 0, min(max, len(hits)))
-	perFile := map[string]int{}
-	for _, h := range hits {
-		if len(out) >= max {
-			break
-		}
-		if perFile[h.Path] >= maxPerFile {
-			continue
-		}
-		perFile[h.Path]++
-		out = append(out, h)
-	}
+	out := topHits(hits, max)
 	return out, terms
 }

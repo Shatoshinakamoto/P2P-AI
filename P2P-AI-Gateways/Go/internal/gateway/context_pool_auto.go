@@ -27,11 +27,11 @@ func (g *Gateway) injectPoolContext(ctx context.Context, run *agentRun, msgs []M
 			break
 		}
 	}
-	_, pr, _, e := g.agentAccess(ctx, run)
+	key, pr, _, e := g.agentAccess(ctx, run)
 	if e != nil || g.pool == nil || query == "" {
 		return msgs
 	}
-	res, e := g.poolSearch(pr, query, poolAutoHits, "")
+	res, e := g.poolSearch(ctx, key, g.agentTrust(run, key), pr, query, poolAutoHits, "")
 	if e != nil {
 		return msgs // no index yet (or damaged): the run goes on without hits
 	}

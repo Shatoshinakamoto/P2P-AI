@@ -107,7 +107,7 @@ func poolToolSearch(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 	if msg != "" {
 		return poolToolErr("invalid_argument", msg)
 	}
-	res, e := g.poolSearch(c.pr, args.query, args.max, args.prefix)
+	res, e := g.poolSearch(c.ctx, g.Keys.lookup(c.keyID), c.need, c.pr, args.query, args.max, args.prefix)
 	if e != nil {
 		return poolFail(e)
 	}
