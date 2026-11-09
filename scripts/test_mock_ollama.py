@@ -6,8 +6,11 @@ mocks.py) but has its own owner class (`Mock`). When one pull request taught the
 attributes (`sizes`, `chunk_delay`, `hang`, PR #44) after another rewrote `Mock` (PR #52), GET
 /api/tags and POST /api/generate raised AttributeError and dropped the connection on main. The smoke
 test still passed because chat does not touch them, so nothing caught it. These tests do:
-  1. parity: every attribute the node suite's MockOllama sets for the handler also exists on `Mock`;
-  2. live: every Ollama route the nodes call answers 200 with a well-formed body, served by the real
+  1. drift: every attribute OllamaHandler or ComposeOllamaHandler reads on `self.server.owner`
+     (found by parsing the two files with `ast`, nothing executed) exists on `Mock`, so the next
+     attribute someone adds to the handler fails here instead of in a Compose run;
+  2. parity: every attribute the node suite's MockOllama sets also exists on `Mock`;
+  3. live: every Ollama route the nodes call answers 200 with a well-formed body, served by the real
      ComposeOllamaHandler on a loopback port.
 
 Inputs: none from outside the repository; the server binds 127.0.0.1 on an ephemeral port and is shut
@@ -20,6 +23,7 @@ Run: python3 -I scripts/test_mock_ollama.py   (or python3 -m pytest -q scripts/t
 """
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import sys
@@ -52,8 +56,57 @@ MODEL = "llama3.2:1b"
 SERVER_ONLY = {"httpd", "url"}
 
 
+def _is_owner(node: ast.AST) -> bool:
+    """True for the expression `self.server.owner`."""
+    return (isinstance(node, ast.Attribute) and node.attr == "owner"
+            and isinstance(node.value, ast.Attribute) and node.value.attr == "server"
+            and isinstance(node.value.value, ast.Name) and node.value.value.id == "self")
+
+
+def owner_reads(path: Path, class_name: str) -> set[str]:
+    """Attribute names the handler class `class_name` in `path` reads on `self.server.owner`.
+
+    The handlers bind the owner to a short local (`s = self.server.owner` or
+    `s, b = self.server.owner, self.body()`), so per method this records those aliases and then
+    collects `<alias>.<name>` and `self.server.owner.<name>`. It only parses the file (ast.parse);
+    nothing in it runs. Idea from the production-ready thread's drift check (2026-11-09).
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name)
+    names: set[str] = set()
+    for fn in (n for n in cls.body if isinstance(n, ast.FunctionDef)):
+        aliases: set[str] = set()
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Assign):
+                for tgt in node.targets:
+                    if isinstance(tgt, ast.Name):
+                        pairs = [(tgt, node.value)]
+                    elif isinstance(tgt, ast.Tuple) and isinstance(node.value, ast.Tuple):
+                        # strict=False: a length mismatch is code that would raise anyway; skip it.
+                        pairs = list(zip(tgt.elts, node.value.elts, strict=False))
+                    else:
+                        pairs = []
+                    aliases.update(t.id for t, v in pairs if isinstance(t, ast.Name) and _is_owner(v))
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Attribute) and (
+                    _is_owner(node.value) or (isinstance(node.value, ast.Name) and node.value.id in aliases)):
+                names.add(node.attr)
+    return names
+
+
 class MockAttributeParity(unittest.TestCase):
-    def test_compose_mock_has_every_handler_attribute(self) -> None:
+    def test_compose_mock_has_every_attribute_the_handlers_read(self) -> None:
+        """Drift check: whatever either handler reads on its owner must exist on the compose Mock."""
+        shared = owner_reads(NODE_PY / "tests" / "mocks.py", "OllamaHandler")
+        compose = owner_reads(MOCK_FILE, "ComposeOllamaHandler")
+        # Guard against the parser silently finding nothing after a refactor of mocks.py.
+        self.assertIn("installed", shared, "owner_reads no longer matches tests/mocks.py")
+        self.assertIn("generations", compose, "owner_reads no longer matches deploy/mock_ollama.py")
+        mock = MOCK.Mock([MODEL])
+        missing = sorted(a for a in shared | compose if not hasattr(mock, a))
+        self.assertEqual(missing, [], f"deploy/mock_ollama.py Mock lacks {missing}; add them to Mock.__init__")
+
+    def test_compose_mock_has_every_attribute_the_node_suite_mock_sets(self) -> None:
         """Every owner attribute the node suite provides must exist on the compose Mock too."""
         ref = MockOllama({MODEL: "a" * 64})
         try:

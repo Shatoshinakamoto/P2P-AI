@@ -25,6 +25,39 @@
   - trivy 0.76.1 on 14 images: results in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
   - cleanup: no container, image, volume or network of the run left behind.
 
+## 2026-11-09 - Compose mock Ollama answers /api/tags and /api/generate again
+
+Found by the merge audit of main after the 2026-11-08 batch (two PRs that each passed on their own):
+PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`sizes`, `chunk_delay`,
+`hang`) after PR #52 rewrote the compose mock's owner class, which does not have them.
+
+### Fixed
+- `deploy/mock_ollama.py` (test only): `Mock` sets `sizes`, `chunk_delay` and `hang` with the defaults of
+  the node suite's `MockOllama`. On main `3edd974`, `GET /api/tags` and a non-empty `POST /api/generate`
+  raised `AttributeError` and dropped the connection, so anything in the `deploy/compose.yml` stack that
+  reads `/api/tags` failed (for example the node's check on a signed `load_model`, so an admin `/api/pull`
+  to the compose node answered `permission_denied`). `deploy/smoke.py` still passed because chat reads
+  neither.
+
+### Added
+- `scripts/test_mock_ollama.py` (9 tests, no Docker): a drift check that parses `OllamaHandler` and
+  `ComposeOllamaHandler` with `ast` and requires every attribute they read on their owner to exist on
+  `Mock` (idea from the production-ready thread's version of the fix), a parity check against the node
+  suite's `MockOllama`, and live calls to every route a node uses on a loopback port, including a 404 for
+  an unknown route. Documented in [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
+
+### Verification
+- `python3 -I scripts/test_mock_ollama.py`: 9 passed. With the old `deploy/mock_ollama.py`: 2 failures
+  and 2 errors (the attribute checks list `chunk_delay`, `hang`, `sizes`). With the handler changed to read
+  a new attribute: the drift check fails, naming it.
+- Native run of the `deploy/compose.yml` topology on loopback (cloud Linux container, 2026-11-09): real Go
+  gateway binary, `deploy/mock_ollama.py`, real Python node, `deploy/smoke.py` 32/32 with approval off and
+  37/37 with approval on, no exception in the mock log. The same run on main `3edd974` also passes 32/32
+  but the mock logs 22 `AttributeError`s on `/api/tags`.
+- Cloud Docker with the fixed mock (production-ready thread, Python node image rebuilt with the fix):
+  `p2p.py docker-negative` 37/37 and `docker-restart` 34/34, exit 0, nothing left behind.
+- `python3 -m pytest -q` over `scripts/test_*.py`: all pass.
+
 ## 2026-11-08 - Nodes: PR #44 run on the owner's Windows PC; three Rust tests made host-independent
 
 ### Fixed
