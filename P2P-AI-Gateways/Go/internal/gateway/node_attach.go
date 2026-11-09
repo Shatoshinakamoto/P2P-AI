@@ -802,6 +802,9 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		CPUCores: h.CPUCores, Endpoint: "node-attach:" + peerID,
 		Models: models, Attached: true, attachPeer: peerID, Platform: plat,
 		Devices: devicesOf(caps, capGB), MaxLoaded: maxLoaded}
+	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
+	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
+	n.SetTrust(a.trustFor(appr))
 	if _, err := a.g.Reg.Register(n); err != nil {
 		return err
 	}

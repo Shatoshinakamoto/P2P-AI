@@ -496,3 +496,51 @@ func TestRunsExecModes(t *testing.T) {
 	eq(t, adm.call("POST", "/v1/runs", k, runBody(nil)).status, 403, "user key in admin mode")
 	eq(t, adm.call("POST", "/v1/runs", adminKey, runBody(nil)).status, 503, "admin key, no peer")
 }
+
+// TestRunsTrustLevels: a run's argv, environment and files are request data, so a run reaches
+// only a peer whose node is at or above the caller's level (gateway-trust-levels.md; NIST AC-4):
+// a private key, a header raised to private and a peer an admin lowered all get 503
+// no_eligible_node with no run_job sent; a header cannot lower the level; a bad header is a 400
+// that does not echo the value.
+func TestRunsTrustLevels(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) {
+		c.Exec = "all"
+		c.KeyRateRPS, c.KeyRateBurst = 1000, 1000
+	})
+	f := newFakeNode(t, ae)
+	f.attach(enroll) // GATEWAY_NODE_TRUST default: trusted
+	f.run()
+	defer f.shutdown()
+	f.sendCapsWith(Map{"sandbox": sandboxRecord("none"), "mode": "PUBLIC"})
+	zip := zipOf(t, map[string]string{"out/a.txt": "ok\n"})
+	f.setRunJob(func(b Map) Map { return evidenceFor(b, zip, "") })
+	k := ae.userKey(-1) // needs trusted (GATEWAY_DEFAULT_MIN_TRUST default)
+
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil)).status, 200, "trusted key, trusted peer")
+	eq(t, len(f.runJobs()), 1, "run_jobs")
+
+	wantNoEligible(t, ae.call("POST", "/v1/runs", k, runBody(nil), "X-P2P-Trust", "private"), "header raised to private")
+	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil), "X-P2P-Trust", "public").status, 200, "header cannot lower")
+	for _, bad := range []string{"secret", "PRIVATE", "trusted,public"} {
+		r := ae.call("POST", "/v1/runs", k, runBody(nil), "X-P2P-Trust", bad)
+		eq(t, r.status, 400, "bad header "+bad)
+		if strings.Contains(r.text, bad) {
+			t.Fatalf("bad header echoed: %s", r.text)
+		}
+	}
+	priv := trustKey(t, ae.env, "private")
+	wantNoEligible(t, ae.call("POST", "/v1/runs", priv, runBody(nil)), "private key")
+	eq(t, len(f.runJobs()), 2, "run_jobs after the refusals")
+
+	// An admin lowers the peer: trusted callers stop reaching it, public callers still do.
+	nodes := attachedNodes(ae.gw)
+	if len(nodes) != 1 {
+		t.Fatalf("attached nodes: %d", len(nodes))
+	}
+	eq(t, setTrust(ae.env, adminKey, nodes[0].ID, "public").status, 200, "lower")
+	wantNoEligible(t, ae.call("POST", "/v1/runs", k, runBody(nil)), "trusted key, lowered peer")
+	eq(t, len(f.runJobs()), 2, "no run_job to the lowered peer")
+	pub := trustKey(t, ae.env, "public")
+	eq(t, ae.call("POST", "/v1/runs", pub, runBody(nil)).status, 200, "public key, public peer")
+	eq(t, len(f.runJobs()), 3, "run_jobs at the end")
+}

@@ -1,4 +1,4 @@
-# .dockerignore for the web image (p2p-ai-model-network/web/Dockerfile).
+# .dockerignore for the web image (P2P-AI-Web/TypeScript/Dockerfile).
 # Keeps the build context to source files only. Docs: docs/files/web-dockerignore.md.
 
 # SECURITY: never send local environment files or keys into the build. Next.js reads .env* files at

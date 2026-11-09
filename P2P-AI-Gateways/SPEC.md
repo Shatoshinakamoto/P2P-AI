@@ -117,7 +117,7 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `POST /api/pull` | admin | All four gateways (Python, TypeScript and Rust: `local` only). `{model, digest?, peer_ids?, local?}`: signed `load_model` to attached peers and/or local Ollama pull with digest check (a mismatching model is kept out of routing and deleted; `digest_mismatch_not_removed` when the delete fails, `digest_unverified` when the digest cannot be read back); one at a time (409). Go with `GATEWAY_MODEL_CATALOG_FILE`: only catalog models (404 otherwise), always the pinned digest (a different `digest` is 400), the peer shows `provisioning` while it loads → `{status, results[]}` |
 | `POST /v1/chat/completions` | key | OpenAI-compatible, `stream` SSE, `tools`, `tool_calls`, `role:"tool"`. **Go gateway:** optional `requirements` `{languages?:["python>=3.12"], tools?, os?, distro?, arch?, mcp_toolkit?}` (also on `/api/chat`, `/api/generate`) routes only to peers whose record meets all of them; 503 when none does, 400 for an unknown key or bad value |
 | `POST /api/chat` · `POST /api/generate` | key | Ollama-compatible, NDJSON streaming, `tools` |
-| `POST /v1/runs` | key (`EXEC=all`) or admin (`EXEC=admin`); 404 when `EXEC=off` | **Go gateway.** Runs a job in the sandbox runner of one attached peer and waits for it: `{steps:[{argv:[...], cwd?, timeout_s?}], files?:[{name, gzip_b64, sha256}], env?, collect?:[paths], wall_s? (1-3600, default 300), stop_on_failure?, requirements?}`. Unknown fields are refused (400). Answer: `{object:"run", id, status: succeeded\|failed\|timed_out, peer, verification:"self_reported", evidence:{job_id, runner_version, status, started_at, duration_ms, steps:[{index, argv, cwd, exit_code, signal?, timed_out, start_error?, duration_ms, stdout, stderr, stdout_bytes, stderr_bytes, truncated}], artifact?:{name, bytes, sha256, files:[{path, bytes, sha256}], skipped, truncated, id?, state?, download_path?, store_error?}}, artifact_zip_b64?}`. The archive goes to the artifact registry (download at `download_path`); every member is checked against `files`. 503 when no approved peer with a no-network runner meets the request (or all are busy), 502 when the peer's answer does not validate, 504 after `wall_s` + 60 s. See `docs/features/sandbox-runner.md` |
+| `POST /v1/runs` | key (`EXEC=all`) or admin (`EXEC=admin`); 404 when `EXEC=off` | **Go gateway.** Runs a job in the sandbox runner of one attached peer and waits for it: `{steps:[{argv:[...], cwd?, timeout_s?}], files?:[{name, gzip_b64, sha256}], env?, collect?:[paths], wall_s? (1-3600, default 300), stop_on_failure?, requirements?}`. Unknown fields are refused (400). Answer: `{object:"run", id, status: succeeded\|failed\|timed_out, peer, verification:"self_reported", evidence:{job_id, runner_version, status, started_at, duration_ms, steps:[{index, argv, cwd, exit_code, signal?, timed_out, start_error?, duration_ms, stdout, stderr, stdout_bytes, stderr_bytes, truncated}], artifact?:{name, bytes, sha256, files:[{path, bytes, sha256}], skipped, truncated, id?, state?, download_path?, store_error?}}, artifact_zip_b64?}`. The archive goes to the artifact registry (download at `download_path`); every member is checked against `files`. Takes `X-P2P-Trust` like chat: only a peer whose node meets the caller's trust level gets the run (503 `no_eligible_node` when only lower peers match). 503 when no approved peer with a no-network runner meets the request (or all are busy), 502 when the peer's answer does not validate, 504 after `wall_s` + 60 s. See `docs/features/sandbox-runner.md` |
 | `GET /v1/jobs/{id}` | owner/admin | `{id,state,stage,progress,eta_s,tier,bytes_raw,bytes_sent}`. **Go gateway:** with the admin key also `schedule`, the score breakdown of the node that served the job (not shown to the job owner) |
 
 Errors: `/v1/*` → `{"error":{"message","type","code"}}`; `/api/*` → `{"error":"msg"}`.
@@ -165,7 +165,7 @@ OpenAI SSE streams carry comment lines `: p2p {"job":"..","stage":"tier:edge","p
 standard clients). `X-P2P-Job-Id` is returned on every inference response; poll `/v1/jobs/{id}`.
 
 ## 9. Trust levels
-**TypeScript, Rust and Python gateways since 2026-11-08; Go follows.** Design and threat model:
+**All four gateways since 2026-11-08.** Design and threat model:
 [docs/public-network.md](../docs/public-network.md) section 2; how to use it:
 [docs/features/gateway-trust-levels.md](../docs/features/gateway-trust-levels.md).
 
@@ -181,6 +181,15 @@ than the level the request needs.
   node sends is ignored. `POST /v1/admin/nodes/{id}/trust` (admin) with `{"trust":"private|trusted|public"}` →
   `{id,name,trust}` sets one node's level (400 for another value, 404 for an unknown node). A node that registers
   again under the same name starts again at `NODE_TRUST`.
+* **Go gateway only.** A node that attaches over the node port gets `NODE_TRUST`, or, with `NODE_REQUIRE_APPROVAL`, the
+  `trust` of its approval (`POST /v1/admin/nodes/approve` accepts an optional `trust`, else 400; kept in
+  `NODE_APPROVALS_FILE`). With `REDIS_URL`, an admin level change for an HTTP-registered node is written to the
+  `<prefix>:nodetrust` hash before it applies (503 `service_unavailable` when Redis refuses), and a stored level that is
+  not an exact name makes the record invalid. `POST /v1/admin/scheduler/explain` accepts an optional `trust`.
+  Embeddings and workspace copies (`POST /v1/projects/{id}/workspace/sync`) use only nodes at or above the key's
+  `min_trust` (503 `no_eligible_node` otherwise). A workspace tool call (`POST /v1/projects/{id}/workspace/tools/{tool}`)
+  checks the copy's node against the caller's level (key `min_trust`, raised by `X-P2P-Trust`) on every call, and
+  answers 503 `no_eligible_node` when the node is lower.
 * **Required level.** `POST /v1/admin/keys` accepts `min_trust` (`private|trusted|public`, else 400); keys show
   `min_trust` in `GET /v1/admin/keys`. The request header `X-P2P-Trust: private|trusted|public` raises the level for
   one request and never lowers it below the key's `min_trust`; any other value, or the header twice, is a 400.
