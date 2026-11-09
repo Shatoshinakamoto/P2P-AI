@@ -35,7 +35,7 @@ None new.
 
 ## 6. Limitations and known risks
 - Choosing the hub from discovery automatically (ranking by latency) is not built yet; the operator copies the hub address and key.
-- Only the Go node reports `serve_public_network` today; the other four nodes will not receive public work until they report it.
+- All five nodes report `serve_public_network`; a node that is too old to report counts as false and gets no public work.
 - A hub is a stranger: it sees prompts in plain text, and a malicious hub can send abusive prompts. Quotas and the federation caps bound the load.
 
 ## 7. Troubleshooting

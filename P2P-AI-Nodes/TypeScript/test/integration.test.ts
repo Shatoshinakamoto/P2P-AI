@@ -31,6 +31,7 @@ test("register and capabilities", () => env(async (gw, ol, n) => {
   await n.cycle();
   assert.ok(gw.authOk); assert.equal(gw.capabilities.peer_id, n.ident.peerId);
   assert.equal(gw.capabilities.max_loaded_models, 2);
+  assert.equal(gw.capabilities.serve_public_network, false);
   assert.deepEqual(gw.capabilities.recommended_models, ["llama3.1:8b", "llama3.2:3b"]);
   assert.equal(gw.heartbeats.length, 1);
 }));

@@ -118,6 +118,8 @@ class Node:
         caps = {"peer_id": self.ident.peer_id, "node_name": self.cfg["node_name"], "cpu_cores": self.hw["cpu_cores"],
                 "system_ram_bytes": int(self.hw["ram_gb"] * GB), "devices": devices,
                 "max_loaded_models": min(self.cfg["max_loaded_models"], HARD_MAX_MODELS),
+                # The node's own opt-in to public-network work; the gateway routes such work only to nodes saying true.
+                "serve_public_network": self.cfg["serve_public_network"],
                 "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
                 "mode": self.cfg["mode"], "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"],
                 "version": VERSION}

@@ -41,6 +41,7 @@ def test_register_and_capabilities(env):
     n.cycle()
     assert gw.auth_ok and gw.capabilities["peer_id"] == n.ident.peer_id
     assert gw.capabilities["max_loaded_models"] == 2 and gw.capabilities["recommended_models"] == ["llama3.1:8b", "llama3.2:3b"]
+    assert gw.capabilities["serve_public_network"] is False  # default: the node did not opt in
     assert len(gw.heartbeats) == 1
 
 

@@ -83,7 +83,7 @@ export class Node {
       vram_total_bytes: Math.trunc(g.vram_gb * GB), vram_free_bytes: Math.trunc((g.vram_free_gb ?? g.vram_gb) * GB), backend: g.backend || defaultBackend(g.vendor ?? ""), driver: g.driver ?? "" }));
     if (!devices.length) devices.push({ index: 0, vendor: "", model: "cpu", vram_total_bytes: 0, vram_free_bytes: 0, backend: "cpu", driver: "" });
     const caps: Record<string, unknown> = { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
-      devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), loaded: this.loadedWire(await this.loaded()),
+      devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), serve_public_network: this.cfg.serve_public_network, loaded: this.loadedWire(await this.loaded()),
       mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION };
     if (this.platform) caps.platform = this.platform;
     return caps;

@@ -339,6 +339,7 @@ TEST(register_and_capabilities) {
   CHECK_EQ(g.caps.size(), 1u);
   CHECK_EQ(st(g.caps[0], "peer_id"), n.ident->peer_id);
   CHECK(g.caps[0]["max_loaded_models"] == 2);
+  CHECK(g.caps[0]["serve_public_network"] == false);
   CHECK(g.caps[0]["recommended_models"] == json::array({"llama3.1:8b", "llama3.2:3b"}));
   CHECK_EQ(g.heartbeats.load(), 1);
 }
