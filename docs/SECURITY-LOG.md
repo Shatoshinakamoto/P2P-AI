@@ -5,7 +5,7 @@
 - **Affected:** `deploy/ingress` (gencert, optional TLS), `deploy/everything/*`, `release.py` product `everything`.
 - **What changed:** the ingress can terminate TLS 1.2+; a local CA and server certificate are generated with Go's crypto (ECDSA P-256, SHA-256), server cert valid 365 days, CA path length 0. The setup script never changes the system trust store.
 - **Why it is secure now:** browser and API traffic on the machine is encrypted and the server is authenticated by a CA the user chose to trust (NIST SC-8, SC-12, SC-13, SP 800-52r2). Accepted risk: gateway-node and ingress-upstream hops stay HTTP on internal Docker networks (as in the root stack); whoever holds `ca.key` can issue certificates for a user who imported `ca.pem` (documented, delete the key when not needed).
-- **Verification:** Go unit tests for gencert (chain verifies, wrong name rejected, key modes, no overwrite, bad input); `scripts/test_release.py` 20 OK. Docker run on the PC pending (see the PR).
+- **Verification:** Go unit tests for gencert (chain verifies, wrong name rejected, key modes, no overwrite, bad input); `scripts/test_release.py` 20 OK. On the PC (Docker Desktop, Windows, `setup.ps1`, 2026-11-09): stack healthy over HTTPS; web 3000 and gateway /health 8080 answered 200 with the local CA verified; without the CA verification failed (untrusted root); plain HTTP got 400.
 
 ## 2026-11-09 — Reproducible, signed release executables
 - **Type:** hardening
