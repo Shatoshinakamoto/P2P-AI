@@ -73,6 +73,9 @@ var agentReadCaps = map[string]map[string]float64{
 	// JSON (non-ASCII text is longer), leaving room for the other result fields.
 	"extract_text": {"max_chars": 12000},
 	"find_files":   {"max_results": 200},
+	// The context pool's answers: 8 hits of about 0.6 KiB, 100 outline entries of about 0.15 KiB.
+	"context_search":  {"max_results": 8},
+	"context_outline": {"max_entries": 100},
 }
 
 // agentSystemNote is the gateway's system message for runs with tools.
@@ -428,6 +431,9 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		// it so if any other kind (sandbox, exec) ever reaches here without its own policy
 		// (defense in depth).
 		return refuse("policy_denied", "this kind of tool cannot be used in agent runs")
+	}
+	if !g.toolOffered(t) {
+		return refuse("policy_denied", "this toolkit is not enabled on this gateway")
 	}
 	if c.args == nil {
 		return refuse("invalid_arguments", "the arguments must be a JSON object")

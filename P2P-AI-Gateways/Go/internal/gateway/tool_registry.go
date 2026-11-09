@@ -76,6 +76,21 @@ type gatewayToolHandler func(g *Gateway, c *toolCall) (result Map, isError bool,
 // gatewayToolHandlers maps a gateway tool name to its handler (filled by registerGatewayToolkit).
 var gatewayToolHandlers = map[string]gatewayToolHandler{}
 
+// toolkitGates says, per toolkit, whether this gateway offers it (a feature switch such as
+// GATEWAY_CONTEXT_POOL). The table is filled at init for every gateway in the process, so a
+// toolkit with a gate is listed, run and offered to models only where its gate says yes. A
+// toolkit without a gate is always on.
+var toolkitGates = map[string]func(*Gateway) bool{}
+
+// toolOffered reports whether this gateway offers tool t (its toolkit's gate, if any).
+//
+// SECURITY: deny by default for a feature that is switched off: such a tool is not listed, cannot
+// be named in a run or MCP session, and is refused if called (NIST AC-3, CM-7).
+func (g *Gateway) toolOffered(t workspaceTool) bool {
+	gate := toolkitGates[t.Toolkit]
+	return gate == nil || gate(g)
+}
+
 func init() {
 	// The one runner of the kind; execWorkspaceTool picks it by c.tool.Kind.
 	toolRunners[toolKindGateway] = runGatewayTool
@@ -145,6 +160,9 @@ func runGatewayTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		// (fail closed, CWE-862).
 		return nil, newErr(501, "this tool has no handler on this gateway", "not_implemented")
 	}
+	if !a.g.toolOffered(c.tool) {
+		return nil, newErr(503, "this toolkit is not enabled on this gateway", "service_unavailable")
+	}
 	// SECURITY: the handler sees the caller's context (a client that leaves or a cancelled run
 	// stops it) and the call's deadline (CWE-400).
 	ctx, cancel := context.WithTimeout(c.ctx, c.timeout)
@@ -181,6 +199,9 @@ func (g *Gateway) listToolkits(w http.ResponseWriter) *apiErr {
 	data := make([]Map, 0, len(names))
 	for _, name := range names {
 		tools := byKit[name]
+		if !g.toolOffered(tools[0]) {
+			continue // a toolkit this gateway has switched off is not listed
+		}
 		sort.Slice(tools, func(i, j int) bool { return tools[i].Name < tools[j].Name })
 		kind := tools[0].Kind
 		list := make([]Map, 0, len(tools))

@@ -302,12 +302,19 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 	data := make([]Map, 0, len(names))
 	for _, n := range names {
 		t := workspaceTools[n]
+		if !g.toolOffered(t) {
+			continue // a toolkit this gateway has switched off (ADR-019 gates)
+		}
 		access, need := "read", roleViewer
 		if t.Write {
 			access, need = "write", roleEditor
 		}
+		avail := offered[n] && toolRunners[t.Kind] != nil
+		if t.Kind == toolKindGateway {
+			avail = toolRunners[t.Kind] != nil // runs in the gateway: no node needed
+		}
 		data = append(data, Map{"name": n, "toolkit": t.Toolkit, "kind": t.Kind, "access": access,
-			"available": offered[n] && toolRunners[t.Kind] != nil, "allowed": roleAtLeast(role, need)})
+			"available": avail, "allowed": roleAtLeast(role, need)})
 	}
 	out["data"] = data
 	return ok(w, out)

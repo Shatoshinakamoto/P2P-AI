@@ -132,6 +132,8 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 		return g.handleWorkspaceSync(w, r, k, id)
 	case sub == "/workspace/sync/delta" && m == http.MethodPost:
 		return g.handleWorkspaceDelta(w, r, k, id)
+	case sub == "/context" || strings.HasPrefix(sub, "/context/"):
+		return g.handleContext(w, r, k, id, strings.TrimPrefix(sub, "/context")) // context pool (context_pool.go)
 	case sub == "/workspace/tools" && m == http.MethodGet:
 		return g.listWorkspaceTools(w, k, id)
 	case strings.HasPrefix(sub, "/workspace/tools/") && m == http.MethodPost:
@@ -321,7 +323,8 @@ func (g *Gateway) deleteProject(w http.ResponseWriter, k *APIKey, id string) *ap
 		log.Printf("projects: %d record(s) of deleted project %s could not be removed; an operator purge retries them", failed, id)
 	}
 	log.Printf("projects: key %s deleted project %s (%d record(s))", k.ID, id, n)
-	g.forgetProjectSync(id) // and the node's copy, if one was made
+	g.forgetProjectSync(id)    // and the node's copy, if one was made
+	g.forgetProjectContext(id) // and its context pool (derived data)
 	return ok(w, Map{"id": id, "object": "project.deleted", "deleted": true})
 }
 

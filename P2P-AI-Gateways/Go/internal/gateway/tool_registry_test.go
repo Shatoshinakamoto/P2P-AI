@@ -405,3 +405,43 @@ func TestRegisterGatewayToolkitRefuses(t *testing.T) {
 	}
 	eq(t, tn.count(), 0, "node calls")
 }
+
+// TestToolkitGate: a toolkit with a gate that says no is invisible and refuses everywhere, even
+// though its tools are in the process-wide table (CM-7, AC-3). A gate that says yes changes nothing.
+func TestToolkitGate(t *testing.T) {
+	registerEchoKit(t)
+	on := false
+	toolkitGates["test-kit"] = func(*Gateway) bool { return on }
+	t.Cleanup(func() { delete(toolkitGates, "test-kit") })
+	ae := agentEnv(t, func(c *Config) { c.MCPEndpoint = true })
+	newToolNode(t, ae, toolCaps(false))
+	_, viewer, pid := copiedProject(t, ae)
+	route := "/v1/projects/" + pid + "/workspace/tools/test_echo"
+	check := func(offered bool) {
+		t.Helper()
+		kits := mustStatus(t, ae.call("GET", "/v1/toolkits", viewer, nil), 200, "toolkits")
+		listed := false
+		for _, x := range kits.json["data"].([]any) {
+			listed = listed || x.(map[string]any)["name"] == "test-kit"
+		}
+		eq(t, listed, offered, "listed in /v1/toolkits")
+		if offered {
+			mustStatus(t, ae.call("POST", route, viewer, Map{"arguments": Map{"q": "x"}}), 200, "tool route")
+		} else if r := ae.call("POST", route, viewer, Map{"arguments": Map{"q": "x"}}); r.status != 503 || errCode(r) != "service_unavailable" {
+			t.Fatalf("tool route while off: %d %s", r.status, r.text)
+		}
+		r := ae.call("POST", "/v1/agents/runs", viewer, runBody(pid, "test_echo"))
+		if offered {
+			eq(t, r.status, 202, "run creation")
+		} else if r.status != 400 || errCode(r) != "unknown_tool" {
+			t.Fatalf("run while off: %d %s", r.status, r.text)
+		}
+		cl := newMCP(t, ae, viewer, pid, "")
+		cl.initialize("2025-06-18")
+		in := strings.Contains(","+strings.Join(toolNames(t, cl.request("tools/list", nil)), ",")+",", ",test_echo,")
+		eq(t, in, offered, "listed in MCP")
+	}
+	check(false)
+	on = true
+	check(true)
+}
