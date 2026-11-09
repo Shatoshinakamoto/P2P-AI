@@ -1,6 +1,6 @@
 # P2P-AI — Documentation Index
 
-Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Project B), `web/`. New here? Start with the [glossary](glossary.md) and [beginner tutorials](tutorials-quickstart.md).
+Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Project B), **P2P-AI-Web** (`P2P-AI-Web/TypeScript/`, was `p2p-ai-model-network/web/`). New here? Start with the [glossary](glossary.md) and [beginner tutorials](tutorials-quickstart.md).
 
 ## Universal docs (apply to every language)
 
@@ -30,14 +30,19 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [production-readiness.md](production-readiness.md) | Launch checklist |
 | [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) | Every requirement → owner → status → evidence |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal in the project, grouped, with the document it came from (scan of all Markdown files, 2026-11-07) |
-| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-017 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-018 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
 | [public-network.md](public-network.md) | Design for strangers' nodes: trust levels and the sensitive-prompt rule, bad-output checks, fake identities, reputation, quotas |
 | [policies/README.md](policies/README.md) | Templates: acceptable use, contributor terms, incident response |
+| [CHANGELOG.md](CHANGELOG.md) | Every addition, change, fix and removal, dated, newest first (Keep a Changelog) |
+| [SECURITY-LOG.md](SECURITY-LOG.md) | Every security patch, hardening change, CVE remediation and accepted risk |
 
 ## Reference and older docs
 
 | Document | Description |
 |---|---|
+| [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) | Requirements baseline for files, workspaces, agent runs and the Hermes integration in the Go gateway and Go node (what is built is in the `features/` pages) |
+| [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md) | 2026-11-04 audit of the earlier P2P work that was consolidated into this repository (historical) |
+| [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md) | License decision R-017: Apache 2.0 chosen 2026-11-02, with the original proposal kept for history |
 | [architecture.md](architecture.md) | Detailed architecture (some parts describe planned behaviour) |
 | [api-reference.md](api-reference.md), [API_SPECIFICATION.md](API_SPECIFICATION.md), [network-api.md](network-api.md) | API detail and curl examples |
 | [commands.md](commands.md) | CLI commands |

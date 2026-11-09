@@ -25,7 +25,7 @@ Decision:
    neither Argon2 nor scrypt is FIPS-approved. The CLAUDE.md standard allows PBKDF2 in FIPS contexts.
 
 ## How it works
-`web/src/lib/crypto.ts`:
+`P2P-AI-Web/TypeScript/src/lib/crypto.ts`:
 * `hashPassword` writes a self-describing string:
   `argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>`, `scrypt$32768,8,3$<salt>$<hash>`,
   `pbkdf2-sha256$600000$<salt>$<hash>`. The original format `scrypt$32768$<salt>$<hash>` (r=8, p=1) still verifies.

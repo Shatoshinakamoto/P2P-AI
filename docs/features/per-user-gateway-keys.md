@@ -33,11 +33,11 @@ sequenceDiagram
 
 | Piece | File |
 |---|---|
-| Issue, rotate, revoke, retry queue | `web/src/lib/gateway-credentials.ts` |
-| Encryption at rest | `web/src/lib/secretbox.ts` (also used for MFA seeds) |
-| Tables + revoke trigger | `web/src/lib/db.ts`: `gateway_credentials`, `gateway_key_revocations`, trigger `gateway_credentials_revoke` |
-| Chat path | `web/src/lib/gateway.ts` `gatewayRun` (with the user id from `completion.ts`) |
-| Revoke on disable | `web/src/app/api/users/[id]/route.ts` |
+| Issue, rotate, revoke, retry queue | `P2P-AI-Web/TypeScript/src/lib/gateway-credentials.ts` |
+| Encryption at rest | `P2P-AI-Web/TypeScript/src/lib/secretbox.ts` (also used for MFA seeds) |
+| Tables + revoke trigger | `P2P-AI-Web/TypeScript/src/lib/db.ts`: `gateway_credentials`, `gateway_key_revocations`, trigger `gateway_credentials_revoke` |
+| Chat path | `P2P-AI-Web/TypeScript/src/lib/gateway.ts` `gatewayRun` (with the user id from `completion.ts`) |
+| Revoke on disable | `P2P-AI-Web/TypeScript/src/app/api/users/[id]/route.ts` |
 | Admin view | `GET /api/users` shows `gatewayKey: {keyId, createdAt}` or `null` (never the secret) |
 
 Rules:

@@ -245,7 +245,7 @@ Found in the scan. Each one states something the code no longer matches:
 - [x] `docs/commands.md`: now starts with the commands that exist today; the planned CLI is marked as a design (2026-11-08).
 - [x] `docs/build-matrix.md`: rewritten 2026-11-08 from every component's README; the made-up gateway variables are gone.
 - [x] `P2P-AI-Gateways/SPEC.md`: linked to `docs/ROADMAP.md`, which does not exist; now points at the root `docs/platform-roadmap.md` and `docs/MASTER-TODO.md` (2026-11-07).
-- [x] `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 risk is recorded as closed (`zod ^4.6.7` in `web/package.json`, 2026-11-08).
+- [x] `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 risk is recorded as closed (`zod ^4.6.7` in `P2P-AI-Web/TypeScript/package.json`, 2026-11-08).
 - [x] `docs/REQUIREMENTS_TRACEABILITY.md` header: now records the green CI run (2026-11-02) and the Docker pass (2026-11-07); checked 2026-11-08.
 - [x] `README.md`, `DEPLOYMENT.md`, `docs/universal-architecture.md`, `docs/configuration/docker-compose.md`, `deploy/README.md`, `scripts/README.md`, NEXT_TODO: rewritten for nodes attaching to the gateway directly (2026-11-07). Historical run records in STATUS.md still name NodeBridge, which is correct for those runs.
 

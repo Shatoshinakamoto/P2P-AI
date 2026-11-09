@@ -177,7 +177,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          # Same major version as the runtime image (node:26-alpine in web/Dockerfile), so CI tests the code
+          # Same major version as the runtime image (node:26-alpine in P2P-AI-Web/TypeScript/Dockerfile), so CI tests the code
           # paths production runs, e.g. argon2id password hashing (crypto.argon2Sync, Node >= 24.7).
           # scripts/test-all still runs the web tests on Node 22 (scrypt fallback).
           node-version: "26"
