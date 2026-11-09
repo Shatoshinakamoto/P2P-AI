@@ -1,3 +1,8 @@
+## 2026-11-09 - Discovery suggest mode in the C++ node
+
+### Added
+- The same `discovery*` keys and `--discover` in the C++ node (`src/discovery.cpp`); discovery suggest mode is now in all five nodes. See [features/node-discovery.md](features/node-discovery.md).
+
 ## 2026-11-09 - Discovery suggest mode in the Rust node
 
 ### Added

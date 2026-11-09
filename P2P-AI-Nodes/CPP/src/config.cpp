@@ -87,6 +87,23 @@ Config parse_config(const std::string& text) {
   c.auto_load = B(v, "auto_load", false);
   // SECURITY: B() accepts only a JSON boolean, so "true" as a string cannot turn the opt-in on (CWE-20).
   c.serve_public_network = B(v, "serve_public_network", false);
+  c.discovery = S(v, "discovery", "off");
+  for (const char* k : {"discovery_directories", "discovery_denylist", "discovery_allow_regions"}) {
+    auto& dst = std::string(k) == "discovery_directories" ? c.discovery_directories : std::string(k) == "discovery_denylist" ? c.discovery_denylist : c.discovery_allow_regions;
+    if (auto a = get(v, k)) {
+      if (!a->is_array()) throw runtime_error(std::string(k) + " must be a list");
+      for (auto& x : *a) {
+        if (!x.is_string()) throw runtime_error(std::string(k) + " must list strings");
+        dst.push_back(x.get<std::string>());
+      }
+    }
+  }
+  c.discovery_require_terms = B(v, "discovery_require_terms", false);
+  {
+    double pr = F(v, "discovery_probes", 5);
+    c.discovery_probes = (pr == std::floor(pr) && pr >= 0 && pr <= 1000) ? (int)pr : 0;
+  }
+  validate_discovery(c);  // SECURITY: strict discovery keys, "auto" refused until it exists (CWE-1188)
   // SECURITY: a number from 0 to MAX_MODEL_DISK_GB only; a boolean, string or out-of-range value could silently lift
   // the disk bound (NODE-SPEC 4.1; CWE-770, CWE-1287). 0 = no quota, every pull refused.
   c.max_model_disk_gb = F(v, "max_model_disk_gb", 0);

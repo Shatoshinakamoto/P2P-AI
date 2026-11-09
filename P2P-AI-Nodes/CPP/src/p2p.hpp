@@ -75,6 +75,11 @@ struct Config {
   // Serve requests that came from the public network (command origin "public_network"). Default false: such
   // commands are refused with origin_denied (docs/features/decentralized-network-design.md section 4.1).
   bool serve_public_network = false;
+  // Discovery, suggest mode (discovery.cpp, NODE-SPEC 3.5): lists gateways, never connects.
+  std::string discovery = "off";
+  std::vector<std::string> discovery_directories, discovery_denylist, discovery_allow_regions;
+  bool discovery_require_terms = false;
+  int discovery_probes = 5;
   // Permit a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
   bool ollama_allow_remote = false;
   double max_context_tokens = 8192, max_gpu_util_pct = 95, max_cpu_util_pct = 95, max_temp_c = 85, heartbeat_interval_s = 5;
@@ -90,6 +95,7 @@ struct Config {
   std::vector<std::string> hw_gpu_models;  // hardware.gpus[].model overrides, same order ("" when not given)
   TlsConfig tls;
 };
+void validate_discovery(const Config& c);  // throws std::runtime_error (discovery.cpp)
 Config parse_config(const std::string& text);  // throws std::runtime_error
 Config load_config(const std::string& file);
 // Reads the enrollment token from path ("" when path is empty). Throws on an unreadable or malformed file.
@@ -439,4 +445,26 @@ class Node {
   struct StatusSrv;
   std::unique_ptr<StatusSrv> status_;
 };
+
+// ---- Discovery, suggest mode (discovery.cpp; NODE-SPEC 3.5, ADR-021) ----
+struct Advert {
+  std::string gateway_id, public_key, enrollment, region, terms_url, api, attach, probe;
+  std::string node_gateway_id, node_public_key, hub_url, hub_public_key;
+  std::vector<std::string> models;
+  int64_t seq = 0;
+  std::vector<uint8_t> key;
+};
+// Fetches url (GET) and returns false on any failure; the body is capped at max bytes.
+using Fetch = std::function<bool(const std::string& url, size_t max, std::string& body)>;
+std::string canon_json(const json& v, int depth = 0);  // throws runtime_error
+json parse_strict(const std::string& text);            // throws runtime_error (duplicate keys, floats, depth)
+bool valid_ad_url(const std::string& raw, bool allow_private);
+bool private_ipv4(const std::string& ip);
+// Returns "" on success (adv filled) or an error code.
+std::string verify_advert(const std::string& text, int64_t now, bool allow_private, Advert& adv);
+bool verify_probe_reply(const std::string& body, const std::string& nonce, const Advert& a, int64_t now);
+Fetch real_fetch(bool allow_private);
+json discover(const Config& cfg, int64_t now, const Fetch& fetch);  // {"gateways": [...], "rejected": {...}}
+// The gateway to use from a ranked list (entries with gateway_id and median_ms), "" for none.
+std::string select_gateway(const std::string& current, const json& ranked);
 }  // namespace p2p

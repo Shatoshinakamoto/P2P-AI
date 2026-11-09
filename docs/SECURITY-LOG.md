@@ -1,3 +1,12 @@
+## 2026-11-09 — C++ node discovery client
+- **Type:** hardening (new opt-in client, off by default)
+- **CVE / CWE / advisory:** none (CWE-347, CWE-694, CWE-918, CWE-295, CWE-770)
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/CPP/src/discovery.cpp`, config, CLI.
+- **What changed:** same controls as the other nodes; the name is resolved here (IPv4 only), checked, and the connection is pinned to that address with TLS host verification on; duplicate keys are scanned for before nlohmann parses.
+- **Why it is secure now:** checked against the shared vector (NIST SC-7, SI-10).
+- **Verification:** C++ build with the cloud recipe; `p2pnode_tests` 76/76 including 6 discovery tests.
+
 ## 2026-11-09 — Rust node discovery client
 - **Type:** hardening (new opt-in client, off by default)
 - **CVE / CWE / advisory:** none (CWE-347, CWE-694, CWE-918, CWE-295, CWE-770)
