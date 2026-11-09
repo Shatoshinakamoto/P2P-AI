@@ -790,6 +790,66 @@ fn completed_event_carries_backend_timings() {
     assert_eq!(picked(&capped), json!({}));
 }
 
+/// serve_public_network (default false): a command with origin `public_network` is refused with origin_denied,
+/// also with an error event for inference; other origins and health checks are unaffected; opted in, it is served.
+#[test]
+fn public_network_origin_refused_unless_opted_in() {
+    let (gw, ol, n) = setup();
+    n.cycle().unwrap();
+    ol.set_loaded(&["llama3.2:1b"]);
+    let pn = |id: &str, job: &str, origin: &str| {
+        cmd(
+            id,
+            "run_inference",
+            json!({"job_id": job, "model_digest": d('1'), "prompt": "a b", "origin": origin}),
+        )
+    };
+    gw.send(pn("pn1", "jpn1", "public_network"), EnvOpts::default());
+    n.cycle().unwrap();
+    let r = gw.result("pn1");
+    assert_eq!(r["ok"], false, "{r}");
+    assert_eq!(r["error"]["message"], "origin_denied");
+    assert_eq!(r["error"]["code"], "permission_denied");
+    wait_for(|| gw.events("jpn1").iter().any(|e| e["type"] == "error"));
+    gw.send(pn("pn3", "jpn3", "owner"), EnvOpts::default());
+    gw.send(
+        cmd("pn4", "health_check", json!({"origin": "public_network"})),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| done(&gw.events("jpn3")));
+    assert_eq!(gw.events("jpn3").last().unwrap()["type"], "completed");
+    assert_eq!(gw.result("pn4")["ok"], true);
+}
+
+#[test]
+fn public_network_origin_served_when_opted_in() {
+    let gw = MockGateway::new();
+    let ol = MockOllama::new(&[("llama3.2:1b", d('1'))]);
+    let mut j = cfg_json(&gw, &ol);
+    j["serve_public_network"] = json!(true);
+    let n = Node::new(config::parse(&j.to_string()).unwrap()).unwrap();
+    n.cycle().unwrap();
+    ol.set_loaded(&["llama3.2:1b"]);
+    gw.send(
+        cmd("pn2", "run_inference", json!({"job_id": "jpn2", "model_digest": d('1'), "prompt": "a b", "origin": "public_network"})),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| done(&gw.events("jpn2")));
+    assert_eq!(gw.events("jpn2").last().unwrap()["type"], "completed");
+}
+
+#[test]
+fn serve_public_network_config_is_strict() {
+    let gw = MockGateway::new();
+    let ol = MockOllama::new(&[("llama3.2:1b", d('1'))]);
+    let mut j = cfg_json(&gw, &ol);
+    assert!(!config::parse(&j.to_string()).unwrap().serve_public_network);
+    j["serve_public_network"] = json!("true");
+    assert!(config::parse(&j.to_string()).is_err());
+}
+
 /// NODE-SPEC 7: num_predict is always sent (the node's limit when none is given), a bad max_tokens never reaches
 /// Ollama, and the node stops reading at the cap when the backend ignores num_predict.
 #[test]

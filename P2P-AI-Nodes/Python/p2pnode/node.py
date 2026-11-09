@@ -161,6 +161,17 @@ class Node:
             code = {"untrusted_gateway": "permission_denied", "expired": "expired", "replay": "replay"}.get(e.code, "unauthenticated")
             self._result(str((env or {}).get("command_id", "")) if isinstance(env, dict) else "", False, code, e.code)
             return
+        # SECURITY: a node that did not opt in never runs public-network work (serve_public_network, default
+        # false). One gate for every command type, before any handler; the gateway filters too, this is the
+        # node's own enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
+        ctype = cmd.get("type", "")
+        body = cmd.get(ctype) if isinstance(cmd.get(ctype), dict) else {}
+        if body.get("origin") == "public_network" and not self.cfg["serve_public_network"] and ctype not in ("health_check", "cancel_job"):
+            if ctype == "run_inference":
+                self.executor.counters["jobs_rejected"] += 1
+                self.post_event(str(body.get("job_id", "")), {"type": "error", "error": {"code": "permission_denied", "message": "origin_denied"}})
+            self._result(str(cmd.get("command_id", "")), False, "permission_denied", "origin_denied")
+            return
         self.handle_command(cmd)
 
     def _result(self, command_id, ok, code=None, msg="", **extra):

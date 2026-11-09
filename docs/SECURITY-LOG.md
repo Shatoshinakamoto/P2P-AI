@@ -1,3 +1,12 @@
+## 2026-11-09 — Public-network opt-out in three more nodes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-636, CWE-20)
+- **Severity:** not scored; default-deny gate for a feature that does not send traffic yet.
+- **Affected:** Python, TypeScript and Rust nodes (`node`, `config`).
+- **What changed:** one gate after envelope verification refuses `public_network` origin unless `serve_public_network` is true; the setting is a strict boolean.
+- **Why it is secure now:** fail closed in every language before any handler runs (NIST AC-6).
+- **Verification:** Python 491 passed, TypeScript 204 passed, Rust 30 integration tests passed (cloud, 2026-11-09), including refusal by default, served when opted in, other origins and health checks unaffected, strict config.
+
 ## 2026-11-09 — Node-side discovery checks and public-network opt-out
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-918 DNS rebinding closed in the node dialer, CWE-345, CWE-294, CWE-636)

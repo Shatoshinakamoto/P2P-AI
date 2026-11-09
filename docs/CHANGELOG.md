@@ -1,3 +1,8 @@
+## 2026-11-09 - serve_public_network in the Python, TypeScript and Rust nodes
+
+### Added
+- `serve_public_network` (default false, strict boolean) in the Python, TypeScript and Rust nodes: commands with `origin: public_network` are refused with `origin_denied` before any handler, with an error event for inference; health checks and cancels stay allowed. Same behaviour as the Go node ([features/node-discovery.md](features/node-discovery.md)). C++ follows.
+
 ## 2026-11-09 - Go node discovery (suggest) and serve_public_network (phase 1d)
 
 ### Added

@@ -122,6 +122,15 @@ export class Node {
       const wire = ({ untrusted_gateway: "permission_denied", expired: "expired", replay: "replay" } as any)[code] ?? "unauthenticated";
       return this.result(String(env?.command_id ?? ""), false, wire, code);
     }
+    // SECURITY: a node that did not opt in never runs public-network work (serve_public_network, default false).
+    // One gate for every command type, before any handler; the gateway filters too, this is the node's own
+    // enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
+    const ctype = String(cmd?.type ?? "");
+    const cbody = cmd?.[ctype] && typeof cmd[ctype] === "object" ? cmd[ctype] : {};
+    if (cbody.origin === "public_network" && !this.cfg.serve_public_network && ctype !== "health_check" && ctype !== "cancel_job") {
+      if (ctype === "run_inference") { this.executor.counters.jobs_rejected++; await this.postEvent(String(cbody.job_id ?? ""), { type: "error", error: { code: "permission_denied", message: "origin_denied" } }); }
+      return this.result(String(cmd.command_id ?? ""), false, "permission_denied", "origin_denied");
+    }
     await this.handleCommand(cmd);
   }
 
