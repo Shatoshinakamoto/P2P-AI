@@ -7,6 +7,15 @@
 - **Why it is secure now:** the same release gate applies (SBOM, trivy fixable HIGH/CRITICAL fails, cosign-signed SHA256SUMS); `--break-system-packages` is used only inside the image build and pip is removed afterwards (NIST CM-7, CM-2).
 - **Verification:** `check-dockerfile-pins.py` PASS. Docker build, scan and sandbox smoke on the PC pending (see the PR).
 
+## 2026-11-09 — Rescan after base digest refresh and Debian 13 TypeScript images (PR #102 verified)
+- **Type:** CVE remediation (verification)
+- **CVE / CWE / advisory:** the 13 unfixed IDs listed in `files/image-vulnerability-review.md`, no new ID
+- **Severity:** unchanged; EPSS values from the earlier review (at most 0.035); KEV listed: no (catalog 2026.11.06, read 19:57 UTC)
+- **Affected:** all release images built from main `43973cb`.
+- **What changed:** nothing in code. The Docker pass that PR #102 deferred ran on the maintainer's PC: 20-image build, compose smoke, sandbox runs, restart/negative/federation checks and trivy all passed (75 checks, 0 failures).
+- **Why it is secure now:** 0 fixable HIGH/CRITICAL in the 15 release and node images (the release gate); the TypeScript images on Debian 13 add no new finding.
+- **Verification:** `run_pins.py` summary (status file) and `pins-trivy-*.json`; counts in the review page. `bridge` (not released) has 7 fixable findings and is noted there.
+
 ## 2026-11-09 — Reproducible, signed release executables
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-494 and CWE-829 mitigation: pinned build image, go.sum-verified modules; CWE-22/CWE-59: only plain files with safe names are unpacked or packed)
