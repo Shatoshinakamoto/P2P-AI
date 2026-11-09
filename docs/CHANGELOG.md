@@ -1,3 +1,8 @@
+## 2026-11-09 - Decentralized protocol library (phase 1a)
+
+### Added
+- `decentralized/protocol`: signed gateway advertisement, signed latency probe, canonical JSON, endpoint validation, replace rule and shared vectors; 7 tests. See [features/decentralized-protocol.md](features/decentralized-protocol.md). Not used by any gateway or node yet.
+
 ## 2026-11-09 - Decentralized discovery and public frontend design
 
 ### Added

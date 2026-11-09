@@ -1,3 +1,12 @@
+## 2026-11-09 — Discovery protocol library with hostile-input tests
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-294, CWE-290, CWE-918, CWE-20)
+- **Severity:** not scored; new, unused code.
+- **Affected:** `decentralized/protocol`.
+- **What changed:** signature, replay, SSRF and parsing rules for advertisements and probes, built and tested before any caller exists.
+- **Why it is secure now:** Ed25519 over canonical bytes, id from key, seq and expiry, fresh probe nonce, HTTPS-only non-private endpoints (NIST SC-13, SC-23, IA-3). Open: resolved-address check in clients.
+- **Verification:** `npm test` 7/7; `npm audit` 0 vulnerabilities (2026-11-09).
+
 ## 2026-11-09 — Decentralized discovery and public network design
 - **Type:** hardening (design)
 - **CVE / CWE / advisory:** none (CWE-295, CWE-345, CWE-807, CWE-636, CWE-770, CWE-918)
