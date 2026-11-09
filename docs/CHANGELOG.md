@@ -52,6 +52,45 @@
   - A rejected write told the model `approval_rejected` and left no file.
   - No run file or log held the file text. The E1 checks and the smoke (31/31) passed again.
 
+## 2026-11-09 - Go gateway scheduler: long-context requests reserve their KV-cache memory
+
+### Added
+- A request whose `options.num_ctx` is above `GATEWAY_DEFAULT_CONTEXT_TOKENS` (new, default 4096) now also reserves its extra context memory on the model's device while it runs: `GATEWAY_KV_CACHE_RATIO` (new, default 0.025, `0` = off) GB per 1,000 extra tokens per GB of model estimate. Planning leaves out nodes without room, and the reservation checks again right before sending. Concurrent long-context requests add up, and the memory is freed when each request ends ([features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.7).
+- `POST /v1/admin/scheduler/explain` takes an optional `context_tokens` (1-131072) and returns `context_gb`. `GET /v1/status` shows `context_gb` on resident models that running requests hold extra memory for.
+- Both settings are in the admin GUI's config wizard, the root `docker-compose.yml`, `docs/configuration/docker-compose.md` and `P2P-AI-Gateways/SPEC.md`.
+
+### Changed
+- Requests without `num_ctx`, or with one at or below the default context, reserve exactly what they did before.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `kv_cache_test.go` (7 tests) covers:
+  - the estimate: nothing at or below the default context or with the ratio off, then linear;
+  - a long context refused for a new load and for a resident model, with the explain reason;
+  - concurrent long-context requests filling a device exactly and the memory coming back on release;
+  - placement on the device that has room;
+  - HTTP: `num_ctx` 32k served on a 10 GB node and 128k refused with 503, and `context_tokens` validated on the explain route;
+  - planning and the reservation each applying it on their own;
+  - config ranges, including NaN.
+- After main `dbcbeb7` (#76, trust levels) was merged in: `rankLocked`, `CandidatesKV` and `ExplainKV` take the request's required trust level as well, so the long-context path keeps the trust filter; `TestKVPlanAndAcquireUseContext` checks that an 8k-context request on a node below the request's level gets no node. `go test -race ./...` and the gateway conformance suite (Go, 118/118) pass on the merge.
+- Mutation checks: removing any of 10 parts makes a test fail (10 of 10). The parts are the context memory in device usage, the resident check, the new-load check, the release, the reservation, the server's reservation and planning calls, and the ratio validation.
+- Real binaries in the cloud build container, not Docker (first 2026-11-08 with this change on top of `e338169`, again 2026-11-09 on top of main `0f22627` and on the merge of main `dbcbeb7` with #76's trust levels, `b15cd21`). The Go gateway and Go node were set up as `deploy/compose.yml` with node approval on and the default settings. `deploy/smoke.py` passed 36/36 without and with a model catalog. On the approved 3 GB CPU node, requests without `num_ctx` and with 8192 are served, 131072 gets 503, and the explain route names the requested context. A short request still works afterwards.
+- Main `02c3921` (#81), `d8e2be9` (#77), `52019f6` (#82) and `05f85ca` (#83, #87) were merged in. On `a22163e` (with `d8e2be9`) `go test -race ./...`, the Go conformance suite 118/118 and the real-binary run (smoke 36/36 without and with a catalog, 25/25 driver checks) passed again; on the final merge `f08562d` `go vet`, `go test -race ./...`, the Go conformance suite 118/118 and `scripts/check-dockerfile-pins.py` (17 Dockerfiles, 0 violations) pass.
+- Docker on the maintainer's PC, 2026-11-09 04:17 to 04:23 UTC, on `a22163e`: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python` with default settings: exit 0, 233 PASS / 0 FAIL (smoke 31/31 before and after the outage phases, compose smoke 21/21, provider-outage phases 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases). The run removed its own containers, volumes and networks. The later main merges change only test tooling, images (#83, with its own PC run) and docs.
+
+## 2026-11-09 - Docs: index and paths fixed after the merge of all open pull requests
+
+Found by the audit of main while the threads' open pull requests were merged (2026-11-08 18:55 to 2026-11-09 04:20 UTC, #71 to #83; each merge redone with `git merge-tree` and compared; every line ever added to this changelog, SECURITY-LOG.md and MASTER-TODO.md checked to still be there). No code or log entry was lost in a merge; these are documents that went stale because several pull requests landed one after another.
+
+### Fixed
+- [README.md](README.md) (docs index): [CHANGELOG.md](CHANGELOG.md), [SECURITY-LOG.md](SECURITY-LOG.md), [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md), [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md) and [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md) were not listed; they are now. The DECISIONS row said ADR-001 to ADR-017; ADR-018 exists (web app store). The project names line still named `web/`.
+- Paths to the web app after its move to `P2P-AI-Web/TypeScript/` (#76): 24 references to `web/src/...`, `web/package.json`, `web/next.config.ts` and `web/Dockerfile` in 11 docs pages and a `.github/workflows/ci-cd.yml` comment now name the new folder. The line numbers in the R-033 evidence (`usage.ts:39-42`) were stale and are replaced by the function name. [universal-architecture.md](universal-architecture.md) names `P2P-AI-Web/TypeScript/` instead of `web/`.
+- [production-readiness.md](production-readiness.md) and the root `STATUS.md` still called PR #37 open; it was merged on 2026-11-08 at 01:58 UTC. `STATUS.md`, the handoff log, also gets a 2026-11-09 entry: the pull requests merged in this round with their merge commits, and the audit results.
+
+### Verification
+- Relative link check over every tracked Markdown file: 0 broken links in 202 files. Every page under `docs/` except the `policies/` templates (indexed through [policies/README.md](policies/README.md)) is linked from the index.
+- `git grep -nE '(^|[^A-Za-z0-9_./-])web/(src|package|Dockerfile|next\.config)' -- docs .github` finds nothing outside the changelog and security logs, which keep their history. Every new path exists in `P2P-AI-Web/TypeScript/`.
+- Final audit of main `8f528fd` (after #83): `scripts/check-dockerfile-pins.py` 17 Dockerfiles, 0 violations; `scripts/compose-hardening-check.py --placeholders` 0 failed for every profile set; every Compose build and bind path exists (only `deploy/peer-node/gateway/`, which `setup.sh` creates, is absent in a fresh checkout); no merge markers. All component suites pass on `52019f6` (the same code; #83 changed only images and docs), except C++, which cannot fetch its dependencies in the cloud runner.
+
 ## 2026-11-09 - Fixable HIGH image findings fixed (snapshot upgrade, no pip or npm in the runtimes)
 
 ### Changed
@@ -1630,7 +1669,6 @@ Planned capabilities are documented as future work. They do not change active ru
 ### Verification
 - Docker Compose core stack passed and gateway /health reported nodes_online 1.
 - test-all.ps1 passes through all component suites including Node C++ and Runtime C++ (8/8).
-
 
 ## 2026-11-02
 ### Changed

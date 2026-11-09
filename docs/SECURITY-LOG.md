@@ -43,6 +43,20 @@
 - **Dependencies & CVE status:** Go standard library only; no module added or changed. `govulncheck` was not reachable from the cloud session (vuln.go.dev 403); run it in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date (6 test functions, `-race`, 43 of 43 mutants killed, cloud Docker check).
 
+## 2026-11-09 — Long-context requests reserve their KV-cache memory (Go gateway scheduler)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-20 (input validation of the new settings and `context_tokens`). NIST SC-5. No CVE.
+- **Severity:** not scored. Before this change, any API key could send `num_ctx` up to 131072. The gateway reserved the same memory as for a short request, so it could place the request on a GPU that cannot hold the model's KV cache for that context. The node would then run out of memory, fail the request, or evict other work. This was a denial of service against the provider, within the key's normal rights.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/scheduler.go` (`KVExtraGB`, `fitLocked`, `usedOn`, `AcquireKV`, `CandidatesKV`, `ExplainKV`, `Release`), `server.go` (`plan`, `acquire`, `contextTokens`, the explain route), `config.go`, `admin_ui.go`, `models_catalog.go`; `docker-compose.yml`.
+- **What changed:** a request above `GATEWAY_DEFAULT_CONTEXT_TOKENS` reserves `GATEWAY_KV_CACHE_RATIO × model estimate × extra tokens / 1000` GB on the model's device. This happens both at planning and in the same critical section as the model reservation, and the memory is freed at release. Both settings are range-checked (NaN refused), as is the explain route's `context_tokens`.
+- **Why it is secure now:** the memory a request can make a node allocate is accounted for before the request is sent, so the over-allocation guard covers the request's context as well as the model weights (NIST SC-5; CWE-770). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - One ratio for all models. It may under-reserve for models with unusually large KV caches, which operators can fix by raising the ratio. Nodes still enforce their own limits.
+  - It can over-reserve, because Ollama shares one KV allocation between parallel requests and node reports may already include it. This is the safe direction.
+  - Per replica, like the rest of the ledger.
+- **Dependencies:** none added (Go standard library only).
+- **Verification:** `go vet ./...` and `go test -race ./...` pass; 7 new tests and 10 of 10 mutation checks (see the changelog). Real binaries in the cloud container with `deploy/compose.yml` settings: smoke 36/36, and a 128k-context request refused on a node without room while 8k is served. PC Docker run 2026-11-09 on `a22163e`: `docker-p2p` with the Python node and a real model 233 PASS / 0 FAIL; `go test -race ./...` and the Go conformance suite 118/118 pass again on the final merge with main `05f85ca`.
+
 ## 2026-11-09 — Fixable HIGH image findings fixed
 - **Type:** CVE remediation and hardening
 - **CVE / CWE / advisory:** CVE-2026-109518 (apt, libapt-pkg); CVE-2026-85091 and CVE-2026-76844 (zlib1g, Debian 13); CVE-2026-97687, CVE-2026-97689 (urllib3), CVE-2026-114613, GHSA-6v7p-g79w-8964 (msgpack), CVE-2025-47273 (setuptools), all vendored in pip; CVE-2026-9496, CVE-2026-69192, CVE-2026-48815, CVE-2026-33671, CVE-2026-13149, CVE-2026-14257, CVE-2026-69152, CVE-2026-102276, CVE-2026-102278 (packages bundled with npm). CWE-1395 (dependency on a vulnerable third-party component).
@@ -1287,7 +1301,6 @@
 - **Verification:** `go test ./internal/gateway/` passed; `TestAttachmentLifecycle`, `TestAttachmentLimits`, `TestAttachmentFilenameSafety` passed.
 
 
-
 ## 2026-11-04 — Go gateway/node agent enrollment contract made end-to-end capable (Go-only validation)
 
 - **Type:** hardening
@@ -1647,7 +1660,6 @@
 - **What changed / why secure / verification:** see distributed-ai-model-network/docs/SECURITY-LOG.md (2026-11-02 entry). Verified by the new `mtls_loopback` ctest (32/32).
 
 
-
 ## 2026-11-02 — Runtime test image rebuilt on the verified CMake path
 
 - **Type:** hardening
@@ -1669,7 +1681,6 @@
 - **Verification:** the same CMake Release build plus CTest passes 8/8 locally (system libs) and in the CI `C++20 runtime` job (fetched libs). The Docker build itself runs in CI `build-images` (no Docker daemon in the authoring sandbox).
 
 
-
 ## 2026-11-02 — mTLS I/O length clamp
 
 - **Type:** hardening
@@ -1685,7 +1696,6 @@
 - **Why it is secure now:** a length above 2 GiB can no longer wrap into a negative or truncated length passed to OpenSSL (NIST SI-10, CWE-190).
 
 - **Verification:** `g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -DHAVE_OPENSSL -c runtime/src/mtls_transport.cpp` OK; runtime CTest via CMake (see PR). No new dependencies.
-
 
 
 ## 2026-11-02 — Root compose gateway: required secrets, least privilege, supported toolchain
@@ -1707,7 +1717,6 @@
 - **Verification:** `docker compose config --quiet` passes with the four variables set and fails closed without them; `docker compose -f deploy/compose.yml config --quiet` OK; `bash -n scripts/dev-stack.sh` OK; the bash secret loader produces a 48-char value in a 0600 file. The stack itself is started and smoke-tested by the CI `component-stack` job (no Docker daemon in the authoring sandbox).
 
 
-
 ## 2026-11-01 — Hardened dev/integration container stack
 
 - **Type:** hardening
@@ -1725,7 +1734,6 @@
 - **Verification:** `docker compose -f deploy/compose.yml config` fails without secrets; `up --build --wait` + `--profile test run --rm smoke` 6/6 pass locally. Dependency CVE scan not performed (run `trivy image p2p-ai/gateway:dev`).
 
 
-
 ## 2026-11-01 — GPU probing hardening (vendor-neutral detection)
 
 - **Type:** hardening
@@ -1741,7 +1749,6 @@
 - **Why it is secure now:** no untrusted input reaches a command line (CWE-78); vendor is informational and never used for authorization or tiering.
 
 - **Verification:** mocked-output unit tests in each language, bridge pytest 15 pass.
-
 
 
 ## 2026-11-01 — NodeBridge added (hardening notes + accepted risks)
@@ -1763,7 +1770,6 @@
 - **Verification:** e2e matrix 20/20 incl. 401/403, 429 checks; run `pip-audit`, `npm audit`, `cargo audit`, `govulncheck` (not run).
 
 
-
 ## 2026-11-01 — Release-gate dependency scans (live, local run)
 
 - **Type:** CVE remediation + accepted risk
@@ -1781,7 +1787,6 @@
 - **Verification:** `npm audit` (1 high -> 0 high, 16 moderate), `npm audit --omit=dev` 0; `cargo audit` Gateways/Rust (192 crates) and Nodes/Rust (110 crates): no vulnerabilities; `pip-audit` on the three requirements.txt: none; `govulncheck`: worker none called; Gateways/Go and Nodes/Go call 10 Go stdlib vulns **on go1.27.0** -> build with go >= 1.27.3 (CI uses `1.27.x`, resolves to latest). osv-scanner, gitleaks, trivy, syft not installed locally; not run.
 
 
-
 ## 2026-11-02 -- Ollama host port disabled to avoid conflict with host Ollama instance
 
 - **Type:** hardening
@@ -1797,7 +1802,6 @@
 - **Why it is secure now:** Eliminates risk of port contention between host and container Ollama instances, ensuring reliable service startup and avoiding accidental exposure of internal Ollama to unintended networks.
 
 - **Verification:** docker compose up ollama starts successfully; healthcheck passes; internal gateway can reach Ollama via service name.
-
 
 
 ## 2026-11-02 -- Ollama host port disabled to avoid conflict with host Ollama instance
@@ -1833,7 +1837,6 @@
 - **Verification:** docker compose ps shows gateway service healthy after restart; gateway logs show successful chown and startup.
 
 
-
 ## 2026-11-03 — Added CHOWN capability to gateway container for /data chown
 
 - **Type:** hardening
@@ -1849,7 +1852,6 @@
 - **Why it is secure now:** The gateway still drops all unnecessary capabilities (following CIS Docker 5.x) but retains the minimal CAP_CHOWN required for its entrypoint to set ownership of the persistent volume. No new dependencies introduced.
 
 - **Verification:** docker compose logs gateway shows no more "chown: /data: Operation not permitted" messages; service starts healthy.
-
 
 
 ## 2026-11-03 — Added SETUID and SETGID capabilities to gateway container for su-exec
@@ -1869,7 +1871,6 @@
 - **Verification:** docker compose logs gateway shows no more "su-exec: setgroups(10001): Operation not permitted" messages; service starts healthy and runs as p2p user.
 
 
-
 ## 2026-11-03 — Fixed web gateway auth header (missing Bearer prefix)
 
 - **Type:** hardening
@@ -1885,7 +1886,6 @@
 - **Why it is secure now:** The gateway expects the exact admin/user key via the standard Authorization: Bearer *** header; the frontend now supplies it, so only clients possessing the key can access protected endpoints. No new dependencies introduced.
 
 - **Verification:** docker compose logs gateway shows "Authorized admin request" when accessing /app/admin/gateway; admin UI loads without 401/502.
-
 
 
 ## 2026-11-03 — Added GATEWAY_LANG variable to docker-compose.yml for language selection
@@ -1905,7 +1905,6 @@
 - **Verification:** Variable added; docker compose config shows default; can override.
 
 
-
 ## 2026-11-03 — Tested multi-language gateway Docker images
 
 - **Type:** testing
@@ -1923,7 +1922,6 @@
 - **Verification:** Built images with Dockerfile templates, ran with required env vars, checked /health endpoint.
 
 
-
 ## 2026-11-03 - Language-selectable gateway and node images
 
 - **Type:** hardening
@@ -1939,6 +1937,5 @@
 - **Why it is secure now:** Language selection uses allow-list values with defaults, image base digests remain pinned, and gateway credentials retain `${VAR:?}` fail-closed interpolation. Gateway/node Dockerfiles use dedicated non-root users; Rust uses a glibc runtime, while Go and Python remain digest-pinned.
 
 - **Verification:** Matrix `GATEWAY_LANG`/`NODE_LANG` invocations (`go/cpp`, `python/go`, `rust/typescript`, `typescript/rust`) parsed with `docker compose --profile node config`; gateway `/health` returned `200` for Go, Python, Rust, and TypeScript; native node images returned `p2pnode-go/cpp/rust/typescript/python 0.1.0` when run.
-
 
 

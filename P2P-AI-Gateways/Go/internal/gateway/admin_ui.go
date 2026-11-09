@@ -229,6 +229,8 @@ var configSchema = []configSetting{
 	{"MODEL_IDLE_TTL_SEC", "nodes", "number", "900", fp(0), fp(7 * 86400), nil, "Unload a model after this long unused (a node keeps its last model); 0 = never."},
 	{"NODE_QUARANTINE_SEC", "nodes", "number", "30", fp(1), fp(86400), nil, "A node that fails 3 requests in a row gets no work for this long."},
 	{"NODE_MAX_INFLIGHT", "nodes", "integer", "0", fp(0), fp(100000), nil, "Most requests in flight per node; 0 = no cap."},
+	{"KV_CACHE_RATIO", "nodes", "number", "0.025", fp(0), fp(1), nil, "GB of context memory reserved per 1,000 tokens above the default context, per GB of model; 0 = off."},
+	{"DEFAULT_CONTEXT_TOKENS", "nodes", "integer", "4096", fp(256), fp(131072), nil, "Context the model memory estimates already cover; longer requests reserve more."},
 	{"STATE_FILE", "storage", "string", "", nil, nil, nil, "Keys and usage file. Empty = in memory only."},
 	{"ATTACHMENT_DIR", "storage", "string", "/data/attachments", nil, nil, nil, "Uploaded file storage."},
 	{"WORKSPACE_DIR", "storage", "string", "/data/workspaces", nil, nil, nil, "Agent workspace storage."},

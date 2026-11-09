@@ -1,6 +1,6 @@
 # Universal Architecture
 
-One picture of the whole system, valid for every implementation language. Names: **P2P-AI-Nodes** (compute suppliers), **P2P-AI-Gateways** (coordinator), **web** (frontend). Older detail: [architecture.md](architecture.md).
+One picture of the whole system, valid for every implementation language. Names: **P2P-AI-Nodes** (compute suppliers), **P2P-AI-Gateways** (coordinator), **P2P-AI-Web** (frontend, `P2P-AI-Web/TypeScript/`). Older detail: [architecture.md](architecture.md).
 
 ```mermaid
 flowchart LR
@@ -67,4 +67,4 @@ evidence for P2P acceptance.
 
 ## Repository layout
 
-`P2P-AI-Nodes/<Lang>/` and `P2P-AI-Gateways/<Lang>/` hold one implementation per language; `web/` is TypeScript only. Legacy `distributed-ai-model-network/` and `p2p-ai-model-network/` hold code not yet migrated. Status per requirement: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
+`P2P-AI-Nodes/<Lang>/` and `P2P-AI-Gateways/<Lang>/` hold one implementation per language; `P2P-AI-Web/TypeScript/` is the only web implementation (moved from `p2p-ai-model-network/web/` on 2026-11-08). Legacy `distributed-ai-model-network/` and `p2p-ai-model-network/` hold code not yet migrated. Status per requirement: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
