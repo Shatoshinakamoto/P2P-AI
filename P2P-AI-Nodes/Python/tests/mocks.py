@@ -79,19 +79,35 @@ class OllamaHandler(_H):
             if s.hang:
                 time.sleep(s.hang)  # Ollama still loading the model: no chunk at all for a while
             words = ("echo:" + b["prompt"]).split(" ")
-            return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words)}],
+            return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words), **s.timings}],
                                s.chunk_delay)
         if self.path == "/api/chat":
             if b.get("tools"):
                 return self.ndjson([{"message": {"role": "assistant", "content": "", "tool_calls": [
                     {"function": {"name": b["tools"][0]["function"]["name"], "arguments": {"x": 1}}}]}, "done": False},
-                    {"done": True, "eval_count": 1}])
+                    {"done": True, "eval_count": 1, **s.timings}])
             return self.ndjson([{"message": {"content": "hi "}, "done": False}, {"message": {"content": "there"}, "done": False},
-                                {"done": True, "eval_count": 2}])
+                                {"done": True, "eval_count": 2, **s.timings}])
         if self.path == "/api/pull":
+            if b.get("stream") is True and s.pull_events is not None:
+                # NODE-SPEC 4.1: progress objects as Ollama streams them; the model counts as installed only when the
+                # whole stream (with "success") was written, as a cancelled Ollama pull installs nothing.
+                self.ndjson(s.pull_events, s.pull_delay)
+                if {"status": "success"} in s.pull_events:
+                    s.installed[b["model"]] = s.pull_digest
+                    s.sizes[b["model"]] = s.pull_size
+                return
             s.installed[b["model"]] = s.pull_digest
             return self.reply({"status": "success"})
         self.reply({}, 404)
+
+    def do_DELETE(self):
+        s, b = self.server.owner, self.body()
+        s.requests.append((self.path, b))
+        if self.path == "/api/delete" and b.get("model") in s.installed:
+            del s.installed[b["model"]]
+            return self.reply({})
+        self.reply({"error": "model not found"}, 404)
 
 
 class MockOllama(_Srv):
@@ -103,6 +119,10 @@ class MockOllama(_Srv):
         self.sizes = {}  # model name -> /api/tags size in bytes (default 1000)
         self.chunk_delay = 0.0  # seconds between /api/generate chunks
         self.hang = 0.0  # seconds before /api/generate answers at all
+        self.pull_events = None  # list of /api/pull progress objects for stream:true pulls (None = old one-shot answer)
+        self.pull_delay = 0.0  # seconds between pull progress objects
+        self.pull_size = 1000  # /api/tags size of a model a streamed pull installs
+        self.timings = {}  # added to the final /api/generate and /api/chat chunks (Ollama's backend timings; NODE-SPEC 3.3)
         super().__init__(OllamaHandler)
 
 

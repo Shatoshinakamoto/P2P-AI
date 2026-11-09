@@ -9,10 +9,13 @@
 # deploy/smoke.py runs against the gateway API over https (approval, limits, chat, auth checks).
 # It is the one-machine stage of docs/testing/two-host-tls-test-plan.md.
 #
-# Synopsis: scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG]
+# Synopsis: scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox]
 #   --no-build   use the existing images p2p-ai/gateway:go, p2p-ai/node:<lang>, p2p-ai/node:dev
 #   --keep       leave both Compose projects and the temp dir running for inspection
 #   --lang LANG  node implementation (default go)
+#   --sandbox    also run the peer's sandbox runner (setup.sh --sandbox base, Go node only) with
+#                GATEWAY_EXEC=all, and the smoke's sandbox run and probe checks over https
+#                (with --no-build it needs the image p2p-ai/sandbox:dev too)
 # Needs: Linux Docker Engine with Compose v2, openssl, curl. Runs as a user that may use Docker.
 # Exit: 0 all checks passed, 1 a check failed, 2 usage, 3 missing tool.
 #
@@ -29,17 +32,19 @@ export LC_ALL=C
 umask 077
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-build=1 keep=0 lang=go
+build=1 keep=0 lang=go sandbox=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --no-build) build=0; shift ;;
         --keep) keep=1; shift ;;
         --lang) [ "$#" -ge 2 ] || exit 2; lang="$2"; shift 2 ;;
+        --sandbox) sandbox=1; shift ;;
         -h | --help) sed -n '2,25p' "$0"; exit 0 ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
 done
 case "$lang" in go | rust | cpp | typescript | python) ;; *) echo "--lang: go, rust, cpp, typescript or python" >&2; exit 2 ;; esac
+if [ "$sandbox" -eq 1 ] && [ "$lang" != "go" ]; then echo "--sandbox needs --lang go" >&2; exit 2; fi
 for t in docker openssl curl; do command -v "$t" >/dev/null || { echo "missing tool: $t" >&2; exit 3; }; done
 
 work="$(mktemp -d)"
@@ -81,6 +86,9 @@ if [ "$build" -eq 1 ]; then
     docker build -q -f "$repo/deploy/Dockerfile.gateway.go" -t p2p-ai/gateway:go "$repo" >/dev/null
     docker build -q -f "$repo/deploy/Dockerfile.node.$lang" -t "p2p-ai/node:$lang" "$repo" >/dev/null
     docker build -q -f "$repo/deploy/Dockerfile.node" -t p2p-ai/node:dev "$repo" >/dev/null
+    if [ "$sandbox" -eq 1 ]; then
+        docker build -q -f "$repo/deploy/Dockerfile.sandbox" -t p2p-ai/sandbox:dev "$repo" >/dev/null
+    fi
 fi
 
 echo "== test CA and gateway certificate for $host_ip"
@@ -116,6 +124,8 @@ GATEWAY_API_PORT=$api_port
 GATEWAY_NODE_BIND=$host_ip
 GATEWAY_NODE_PORT=$node_port
 EOF
+# --sandbox: code jobs on (the default is off). Test material only.
+if [ "$sandbox" -eq 1 ]; then printf 'GATEWAY_EXEC=all\n' >> "$work/gw.env"; fi
 
 echo "== public gateway (deploy/gateway/compose.yml)"
 docker compose -p "$gw_project" -f "$repo/deploy/gateway/compose.yml" --env-file "$work/gw.env" up -d --no-build --wait
@@ -149,19 +159,28 @@ expect_exit 4 "setup refuses a wrong certificate pin" \
     "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --pin "$(printf 'f%.0s' $(seq 64))" --no-start
 expect_exit 1 "setup refuses the token as an argument" \
     "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --token "$enroll"
+sandbox_args=()
+[ "$sandbox" -eq 1 ] && sandbox_args=(--sandbox base --sandbox-image p2p-ai/sandbox:dev)
 expect_exit 0 "setup.sh sets up and starts the peer node" \
-    "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --pin "$pin"
+    "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --pin "$pin" "${sandbox_args[@]}"
 [ "$(stat -c %a "$pn_dir/secrets")" = "700" ] && pass "secrets/ is owner-only" || fail "secrets/ mode"
 grep -q "$enroll" "$pn_dir/.env" && fail "token leaked into .env" || pass "token is not in .env"
 (cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q '^p2p-node running' &&
     pass "p2p-node is running" || fail "p2p-node not running"
+if [ "$sandbox" -eq 1 ]; then
+    (cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q '^sandbox running' &&
+        pass "the sandbox runner is running" || fail "the sandbox runner is not running"
+    # SECURITY: the runner must have no network interface but loopback (NIST SC-7).
+    nets="$(cd "$pn_dir" && docker compose exec -T sandbox python3 -c "import os; print(' '.join(sorted(os.listdir('/sys/class/net'))))" 2>/dev/null | tr -d '\r')"
+    [ "$nets" = "lo" ] && pass "the sandbox runner has only loopback" || fail "the sandbox runner sees network interfaces: $nets"
+fi
 
 echo "== smoke over https (approval on)"
 # smoke.py uses Python's default TLS context, which honours SSL_CERT_FILE: the test CA, verified.
 if docker run --rm --network host --read-only --cap-drop ALL --security-opt no-new-privileges:true \
     -v "$work/ca.pem:/ca.pem:ro" -e SSL_CERT_FILE=/ca.pem \
     -e SMOKE_GATEWAY="https://$host_ip:$api_port" -e GATEWAY_ADMIN_KEY="$admin_key" \
-    -e SMOKE_MODEL=mock-model:1b -e SMOKE_NODE_NAME=tls-test-node -e SMOKE_NODE_APPROVAL=true \
+    -e SMOKE_MODEL=mock-model:1b -e SMOKE_NODE_NAME=tls-test-node -e SMOKE_NODE_APPROVAL=true -e SMOKE_SANDBOX="$sandbox" \
     p2p-ai/node:dev python smoke.py > "$work/smoke.log" 2>&1; then
     pass "smoke.py over https: $(grep -c '^PASS' "$work/smoke.log") checks"
 else

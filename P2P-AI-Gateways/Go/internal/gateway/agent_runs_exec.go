@@ -1,4 +1,4 @@
-// agent_runs_exec.go runs an agent run (slices E1 and E2; design record decision D9; spec
+// agent_runs_exec.go runs an agent run (slices E1, E2 and E3; design record decision D9; spec
 // docs/GO_FILE_AGENT_HERMES_API.md section 9 "Tool policy"; guide docs/features/agent-runs.md).
 //
 // One goroutine per run. Each step it re-checks the run's key and project access, asks the
@@ -69,6 +69,10 @@ var agentReadCaps = map[string]map[string]float64{
 	"read_file":   {"length": 32 << 10},
 	"list_files":  {"max_entries": 200},
 	"search_text": {"max_results": 50},
+	// extract_text counts UTF-16 code units: 12000 of them encode to at most about 36 KiB of
+	// JSON (non-ASCII text is longer), leaving room for the other result fields.
+	"extract_text": {"max_chars": 12000},
+	"find_files":   {"max_results": 200},
 }
 
 // agentSystemNote is the gateway's system message for runs with tools.
@@ -419,9 +423,10 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	if !enabled {
 		return refuse("policy_denied", "this tool is not enabled for this run")
 	}
-	if t.Kind != toolKindHost {
-		// Runs start with host tools only (parseRunTools); this keeps it so if any other kind
-		// (sandbox, exec) ever reaches here without its own policy (defense in depth).
+	if !modelToolKindOK(t.Kind) {
+		// Runs start with host and gateway tools only (parseRunTools, modelToolKinds); this keeps
+		// it so if any other kind (sandbox, exec) ever reaches here without its own policy
+		// (defense in depth).
 		return refuse("policy_denied", "this kind of tool cannot be used in agent runs")
 	}
 	if c.args == nil {
@@ -487,7 +492,22 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	}
 	content, size, tooLarge := agentToolContent(c.name, res)
 	isErr, _ := res["is_error"].(bool)
-	g.agents.emit(run.ID, "tool.completed", "", ev(Map{"is_error": isErr || tooLarge, "bytes": size, "too_large": tooLarge}), nil)
+	done := Map{"is_error": isErr || tooLarge, "bytes": size, "too_large": tooLarge}
+	// Slice E3: what a successful write_file wrote is kept as an artifact of the run
+	// (agent_runs_artifacts.go); not keeping it never fails the call.
+	var kept Map
+	if t.Name == "write_file" && !isErr && run.KeepArtifacts {
+		var skipped string
+		if kept, skipped = g.keepRunArtifact(run, step, n, args, res); kept != nil {
+			done["artifact_id"] = kept["artifact_id"]
+		} else {
+			done["artifact_skipped"] = skipped
+		}
+	}
+	g.agents.emit(run.ID, "tool.completed", "", ev(done), nil)
+	if kept != nil {
+		g.agents.emit(run.ID, "artifact.created", "", kept, nil)
+	}
 	return content, nil
 }
 
@@ -527,7 +547,7 @@ func agentToolContent(name string, res Map) (string, int, bool) {
 	b, err := json.Marshal(out)
 	if err != nil || len(b) > agentMaxToolResultBytes {
 		return agentToolError(name, "result_too_large",
-			"the result is too large; ask for less, for example with a smaller length, max_entries or max_results"), len(b), true
+			"the result is too large; ask for less, for example with a smaller length, max_chars, max_entries or max_results"), len(b), true
 	}
 	return string(b), len(b), false
 }

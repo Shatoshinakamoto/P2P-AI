@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -246,6 +247,28 @@ func (e *Executor) fail(id, code, msg string) {
 	e.emit(id, map[string]any{"type": "error", "error": map[string]any{"code": code, "message": msg}})
 }
 
+// backendTimingFields are the backend timings a completed event may carry (NODE-SPEC 3.3): Ollama's
+// model load, prompt evaluation and generation times, in nanoseconds.
+var backendTimingFields = [...]string{"load_duration", "prompt_eval_duration", "eval_duration"}
+
+// maxTimingNs is 2^53-1, the largest whole number every node and gateway language holds exactly.
+const maxTimingNs = 1<<53 - 1
+
+// addBackendTimings copies the backend timings from Ollama's final (done) chunk into the completed
+// event ev, as integers. final may be nil (the stream ended without a final chunk): nothing is added.
+//
+// SECURITY: the backend's answer is input, so a field is copied only when it is a whole number in
+// [0, 2^53-1]; anything else (negative, fractional, too large, a string, a boolean) is left out rather
+// than clamped or guessed (CWE-20). The gateway range-checks the values again.
+func addBackendTimings(ev, final map[string]any) {
+	for _, f := range backendTimingFields {
+		v, ok := final[f].(float64)
+		if ok && v >= 0 && v <= maxTimingNs && v == math.Trunc(v) {
+			ev[f] = int64(v)
+		}
+	}
+}
+
 // Run executes an admitted job; it always releases the slot.
 func (e *Executor) Run(id, model string, body map[string]any) {
 	defer func() { e.mu.Lock(); delete(e.active, id); e.mu.Unlock() }()
@@ -282,6 +305,7 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		}
 	}
 	stopped := ""
+	var final map[string]any // Ollama's done chunk, for the backend timings (NODE-SPEC 3.3)
 	err = e.ol.Stream(model, body, limit, func(ch map[string]any) bool {
 		if c := e.stopCode(id); c != "" {
 			stopped = c
@@ -308,6 +332,7 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 			if n := num(ch, "eval_count"); n > 0 {
 				tokens = int(n)
 			}
+			final = ch
 			return false
 		}
 		// SECURITY: the backend ignored num_predict; stop reading (Stream closes the body) so the cap holds (CWE-770).
@@ -324,6 +349,7 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	flush()
 	raw := []byte(text.String())
 	ev := map[string]any{"type": "completed", "tokens": tokens, "result_sha256": SHA256Hex(raw)}
+	addBackendTimings(ev, final)
 	if e.cfg.CompressResults && len(raw) >= e.cfg.CompressMinBytes {
 		ev["result_gzip_b64"] = CompressB64(raw)
 	}

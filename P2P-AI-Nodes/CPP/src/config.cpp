@@ -85,6 +85,11 @@ Config parse_config(const std::string& text) {
   }
   c.allow_pull = B(v, "allow_pull", false);
   c.auto_load = B(v, "auto_load", false);
+  // SECURITY: a number from 0 to MAX_MODEL_DISK_GB only; a boolean, string or out-of-range value could silently lift
+  // the disk bound (NODE-SPEC 4.1; CWE-770, CWE-1287). 0 = no quota, every pull refused.
+  c.max_model_disk_gb = F(v, "max_model_disk_gb", 0);
+  if (!(c.max_model_disk_gb >= 0 && c.max_model_disk_gb <= MAX_MODEL_DISK_GB))
+    throw runtime_error("max_model_disk_gb must be a number from 0 to 1048576");
   c.max_context_tokens = F(v, "max_context_tokens", 8192);
   c.max_gpu_util_pct = F(v, "max_gpu_util_pct", 95);
   c.max_cpu_util_pct = F(v, "max_cpu_util_pct", 95);

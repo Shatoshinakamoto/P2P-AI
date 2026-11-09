@@ -2,7 +2,10 @@
 use p2pnode::compression::{compress_b64, decompress_b64};
 use p2pnode::config;
 use p2pnode::crypto::*;
-use p2pnode::executor::{output_token_limit, prepare_prompt, RateLimiter};
+use p2pnode::executor::{
+    backend_timings, output_token_limit, prepare_prompt, RateLimiter, BACKEND_TIMING_FIELDS,
+    MAX_TIMING_NS,
+};
 use p2pnode::models::*;
 use p2pnode::policy::*;
 use serde_json::{json, Value};
@@ -710,4 +713,121 @@ fn platform_file_vectors() {
         .unwrap()
         .is_none());
     assert!(config::read_platform(&dir.join("missing")).is_err());
+}
+
+// ---- NODE-SPEC 4.1: model disk quota (vectors "pull_quota") ----
+#[test]
+fn pull_quota_vectors() {
+    use p2pnode::pull_quota::PullQuota;
+    let v = vectors();
+    let cases = v["pull_quota"].as_array().unwrap();
+    assert!(cases.len() >= 20);
+    for c in cases {
+        let mut q = PullQuota::new(
+            c["quota_bytes"].as_i64().unwrap(),
+            c["used_bytes"].as_i64().unwrap(),
+        );
+        let mut got = q.start();
+        let mut stop: i64 = -1;
+        if got.is_empty() {
+            for (i, ev) in c["events"].as_array().unwrap().iter().enumerate() {
+                got = q.feed(ev);
+                if !got.is_empty() {
+                    stop = i as i64;
+                    break;
+                }
+            }
+        }
+        if got.is_empty() {
+            got = q.finish(c["used_after"].as_i64().expect("vector has used_after"));
+        }
+        let want = match c["expect"].as_str().unwrap() {
+            "ok" => "",
+            w => w,
+        };
+        assert_eq!(got, want, "{}", c["name"]);
+        assert_eq!(
+            stop,
+            c["stop_at"].as_i64().unwrap_or(-1),
+            "{} stop_at",
+            c["name"]
+        );
+    }
+}
+
+#[test]
+fn pull_quota_sizes_and_config() {
+    use p2pnode::pull_quota::*;
+    assert_eq!(quota_bytes(1.5), 1610612736);
+    assert_eq!(quota_bytes(0.0), 0);
+    // SECURITY: a hostile size never wraps or goes negative before the i64 conversion (CWE-190).
+    for (in_, want) in [
+        (json!(10), 10),
+        (json!(-5), 0),
+        (json!(true), 0),
+        (json!("9"), 0),
+        (json!(null), 0),
+        (json!(2.7), 2),
+        (json!(1e300), 1i64 << 51),
+    ] {
+        assert_eq!(cap_size(&in_), want, "{in_}");
+    }
+    assert_eq!(used_bytes(vec![1i64 << 51; 5000]), 1i64 << 62);
+    assert_eq!(used_bytes(vec![10, -3, 2]), 12);
+    let good = format!(
+        r#"{{"node_name":"n","gateway_url":"http://x","gateway_id":"g","gateway_public_key_hex":"{}"}}"#,
+        "a".repeat(64)
+    );
+    assert_eq!(config::parse(&good).unwrap().max_model_disk_gb, 0.0);
+    for ok in ["2.5", "1048576"] {
+        let c =
+            config::parse(&good.replace('}', &format!(r#","max_model_disk_gb":{ok}}}"#))).unwrap();
+        assert_eq!(c.max_model_disk_gb, ok.parse::<f64>().unwrap());
+    }
+    // SECURITY: a typo must not silently lift or break the quota (CWE-1287).
+    for bad in ["-1", "1048577", r#""10""#, "true", "[10]", "{}"] {
+        let b = good.replace('}', &format!(r#","max_model_disk_gb":{bad}}}"#));
+        assert!(config::parse(&b).is_err(), "accepted {bad}");
+    }
+}
+
+/// NODE-SPEC 3.3: only whole numbers in [0, 2^53-1] are forwarded, as integers; the rest is left out (CWE-20).
+#[test]
+fn backend_timings_bounds() {
+    let all = |v: Value| -> Value {
+        Value::Object(
+            BACKEND_TIMING_FIELDS
+                .iter()
+                .map(|f| (f.to_string(), v.clone()))
+                .collect(),
+        )
+    };
+    for (v, want) in [
+        (json!(1500000), json!(1500000)),
+        (json!(0), json!(0)),
+        (json!(MAX_TIMING_NS), json!(MAX_TIMING_NS)),
+        (json!(2.5e9), json!(2500000000u64)),
+    ] {
+        assert_eq!(
+            Value::Object(backend_timings(&all(v.clone()))),
+            all(want),
+            "{v}"
+        );
+    }
+    for v in [
+        json!(-1),
+        json!(1.5),
+        json!(MAX_TIMING_NS + 1),
+        json!(2f64.powi(54)),
+        json!(u64::MAX),
+        json!("1500000"),
+        json!(true),
+        json!(null),
+        json!({"ns": 1}),
+        json!([1]),
+    ] {
+        assert!(backend_timings(&all(v.clone())).is_empty(), "{v} forwarded");
+    }
+    assert!(backend_timings(&json!("done")).is_empty());
+    assert!(backend_timings(&json!({"done": true})).is_empty());
 }

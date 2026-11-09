@@ -45,6 +45,10 @@ sequenceDiagram
   G->>G: rebuild the evidence from allow-listed fields, check job id, size and SHA-256
   G->>G: store the archive in the artifact registry (owner = the caller's key)
   G-->>C: {object: "run", status, evidence, artifact: {id, download_path, ...}}
+  Note over C,R: If the client leaves, the wait times out or the peer goes offline
+  G->>N: signed cancel_run {job_id} (or the queued run_job is withdrawn)
+  N->>R: POST /v1/sandbox/cancel {"envelope": unchanged}
+  R->>R: verify again, stop the job with that id (status "cancelled")
 ```
 
 ### Components
@@ -72,26 +76,75 @@ sequenceDiagram
    so nothing from one job survives into the next.
 5. **Collect.** Paths in `collect` are walked without following symlinks; only regular files go into the ZIP, up to
    8 MiB and 1024 files. Symlinks, devices and anything over the limits are counted in `skipped`.
-6. **Evidence.** `{job_id, runner_version, status: succeeded|failed|timed_out, started_at, duration_ms, steps[...],
+6. **Evidence.** `{job_id, runner_version, status: succeeded|failed|timed_out|cancelled, started_at, duration_ms, steps[...],
    artifact?}`; each step has `argv, cwd, exit_code, signal, timed_out, start_error, duration_ms, stdout, stderr,
    stdout_bytes, stderr_bytes, truncated`.
+
+### Cancel
+
+The gateway stops a job it no longer waits for: the client closed the request (499), the wait passed `wall_s` + 60 s
+(504), the peer went offline (502), or a probe job timed out or was dropped ([probe-jobs.md](probe-jobs.md)).
+
+- If the signed `run_job` is still in the peer's queue, the gateway removes it, so it is never delivered.
+- Otherwise it queues a signed `cancel_run {job_id}`. The node passes the envelope unchanged to
+  `POST /v1/sandbox/cancel`; the runner verifies it (signature, replay cache) and stops the job with that id. Every
+  step's process group is killed, the remaining steps are skipped, the workspace is cleaned up as after any job, and
+  the evidence says `cancelled`.
+- A cancel can overtake its job (the node forwards both at once). The runner remembers a cancel for a job that is not
+  running for 2 minutes (at most 64 ids), so that job then does not run at all.
+- Best effort: the gateway does not wait for the answer. A job that cannot be reached still ends by its own wall clock.
+
+### Inputs by reference
+
+A run can use files the caller already stored on the gateway (uploads through `POST /v1/files`, or a previous run's
+archive) without sending them again: `"inputs": [{"name": "data/in.csv", "file_id": "<32 hex>"}]`.
+
+1. The gateway looks up each `file_id` among the calling key's own records. A record of another key, or an unknown id,
+   is `404`; a quarantined, rejected or not yet scanned record is `409`. The size and SHA-256 come from the gateway's
+   record, never from the client.
+2. It picks a peer whose node and runner both list `inputs_v1` (`sandbox.node_features` and `sandbox.features` in the
+   capabilities) and whose runner's input limits (`max_files`, `max_files_bytes`) cover the inline files plus the
+   inputs. No such peer is a `503`.
+3. It puts the references `{path, sha256, bytes, file_id}` in the signed `run_job` (`inputs`) together with a grant
+   token (`input_grant`). The grant lets only that peer read only those records, through the node listener's
+   `GET /v1/node/files/{file_id}` (the workspace-sync download), until the run can no longer be running; the gateway
+   revokes it as soon as the run ends.
+4. The node downloads each input with the grant, checks its size and SHA-256, and sends the content to the runner as
+   `input_data` next to the unchanged envelope.
+5. The runner checks every entry against the signed list (count, order, exact size, SHA-256) before it writes the files
+   with the inline ones. Inline files and inputs share one count, one byte budget and one path namespace.
+
+The answer lists the inputs (`inputs: [{name, file_id, sha256, bytes}]`) from the gateway's own records.
+
+### Workspace snapshots
+
+`POST /v1/runs` does not take them; the gateway's sandbox workspace tools do (`run_command`, `run_tests`, `git_status`,
+`git_diff`, `git_log` on a project's node copy). Their signed `run_job` carries `workspace: {workspace_id, max_files,
+max_bytes}`; the node holding that copy sends its files as `workspace_files`, and the runner (0.3.0+, feature
+`workspace_v1`) writes them into the job's workspace and reports `evidence.workspace` (count, bytes, manifest digest).
+See [sandbox-workspace-tools.md](sandbox-workspace-tools.md).
 
 ### Peer choice
 
 The gateway sends a run only to an attached peer that is approved and routed (with `GATEWAY_NODE_REQUIRE_APPROVAL`),
 online, whose `mode` serves the request's origin (`admin` for the admin key, otherwise `public`), whose `sandbox`
 record reports `network: "none"`, whose runner limits cover `wall_s` and the number of steps, whose runner platform
-record meets `requirements` ([peer-capabilities.md](peer-capabilities.md)), whose node is at or above the caller's
-trust level ([gateway-trust-levels.md](gateway-trust-levels.md): the key's `min_trust`, raised by `X-P2P-Trust`; the
-job's argv, environment and files are request data), and that has no run in progress. Among those it takes the least
-busy. There is no fallback: no match is a `503`, and when only peers below the level match, `503 no_eligible_node`.
+record meets `requirements` ([peer-capabilities.md](peer-capabilities.md)), that handles inputs by reference when the
+run has `inputs` (see above), whose node is at or above the caller's trust level
+([gateway-trust-levels.md](gateway-trust-levels.md): the key's `min_trust`, raised by `X-P2P-Trust`; the job's argv,
+environment and files are request data), and that has no run in progress. Among those it takes the least busy. There
+is no fallback: no match is a `503`, and when only peers below the level match, `503 no_eligible_node`.
+
+With `GATEWAY_RUN_PROBE=on` (the default), `requirements` are matched only against what the gateway's own toolchain
+probe of that runner confirmed, not against the record as written; a runner whose probe is still pending or failed
+matches no requirements ([probe-jobs.md](probe-jobs.md)). Runs without `requirements` are not affected.
 
 ### Answer
 
 ```json
 {"object": "run", "id": "run-3f2a9c1e5b7d4a60", "status": "succeeded", "peer": "compose-node-1a2b3c",
  "verification": "self_reported",
- "evidence": {"job_id": "run-3f2a9c1e5b7d4a60", "runner_version": "0.1.0", "status": "succeeded",
+ "evidence": {"job_id": "run-3f2a9c1e5b7d4a60", "runner_version": "0.3.0", "status": "succeeded",
    "started_at": "2026-11-08T12:00:00.123Z", "duration_ms": 812,
    "steps": [{"index": 0, "argv": ["python3", "main.py"], "cwd": "", "exit_code": 0, "timed_out": false,
      "duration_ms": 640, "stdout": "hello\n", "stderr": "", "stdout_bytes": 6, "stderr_bytes": 0, "truncated": false}],
@@ -123,7 +176,7 @@ says why (`quota`, `too_large`, `type`, `unavailable`).
 | 413 | Body over `GATEWAY_RUN_MAX_REQUEST_BYTES` |
 | 429 | Per-key rate or concurrency limit |
 | 502 | The peer refused the job for another reason, went offline, or its answer did not validate |
-| 503 | No peer meets the request, all matching peers are busy, `GATEWAY_RUN_MAX_CONCURRENT` runs are in flight, or (code `no_eligible_node`) only peers below the caller's trust level match |
+| 503 | No peer meets the request, all matching peers are busy, the runners that claim the requirements are still being probed, `GATEWAY_RUN_MAX_CONCURRENT` runs are in flight, or (code `no_eligible_node`) only peers below the caller's trust level match |
 | 504 | No answer within `wall_s` + 60 s |
 
 ## 3. How it is secure
@@ -137,7 +190,9 @@ persist, and a dishonest peer that fakes results.
 |---|---|---|
 | The job reaches the network (exfiltration, attacks on the LAN, SSRF) | `network_mode: none` in Compose; the runner checks `/sys/class/net` has only `lo` and refuses to start otherwise; the gateway refuses a runner whose record is not `network: "none"` | NIST SC-7, CWE-918 |
 | The job escapes to the host or the node | Separate container; read-only root; `cap_drop: ALL`; `no-new-privileges`; Docker's default seccomp profile (never unconfined); non-root UID 10002, a different user from the node (10001); `PR_SET_NO_NEW_PRIVS`; tmpfs `nosuid,nodev` | CIS Docker 5.3, 5.12, 5.21, 5.25; CWE-250; NSA/CISA Kubernetes Hardening |
-| A compromised node or a job runs code the gateway did not sign | The runner verifies the gateway's Ed25519 envelope itself (gateway id, TTL, skew, signature) with its own replay cache; only `run_job` is accepted | CWE-345, CWE-294, NIST SC-8(1) |
+| A compromised node or a job runs code the gateway did not sign | The runner verifies the gateway's Ed25519 envelope itself (gateway id, TTL, skew, signature) with its own replay cache; `/v1/sandbox/run` accepts only `run_job` | CWE-345, CWE-294, NIST SC-8(1) |
+| A node or a job stops someone else's job | `/v1/sandbox/cancel` accepts only a gateway-signed `cancel_run`, once (replay cache), and stops only the job id it names; the gateway only names its own job ids | CWE-284, CWE-345, CWE-294 |
+| Abandoned jobs keep a volunteer's machine busy | The gateway withdraws or cancels every run and probe it stops waiting for; the runner stops it at once | CWE-400, NIST SC-5 |
 | The job leaves a process behind to watch or tamper with the next job | Each step has its own process group, killed at its timeout; after the job the runner (PID 1) kills every other process and reaps them; it refuses to start when it is not PID 1 | CWE-668, CWE-404 |
 | The job replaces the runner's socket to intercept the node | After each job the runner checks the socket inode; if it changed it answers, then exits with code 3 so the container restarts clean | CWE-693 |
 | The job reads the runner's memory (the current envelope) through `ptrace` or `/proc` | `PR_SET_DUMPABLE=0` on the runner; the job only has the runner's UID, not `CAP_SYS_PTRACE` | CWE-200 |
@@ -148,6 +203,9 @@ persist, and a dishonest peer that fakes results.
 | A dishonest peer fakes or replays results | The evidence must name this run's job id; it is rebuilt from allow-listed fields (unknown fields dropped); strings are bounded and must be UTF-8; the archive's size and SHA-256 are recomputed; the answer is labelled `self_reported` | CWE-345, CWE-354, ASVS V5.1 |
 | Hostile text from a peer reaches logs or the client's error | Peer error text passes only for `invalid_argument` and only when it matches a short allow-list; logs carry ids and codes, never argv, env, files or output | CWE-117, CWE-209, CWE-532 |
 | Anyone with a key uses volunteer machines to run code | Off by default (`GATEWAY_EXEC=off` answers 404); `admin` allows only the admin key; the node and runner are both opt-in; the peer's `mode` decides which origins it serves; with approval on, only approved peers get runs | NIST CM-7, AC-3, AC-6 |
+| A run reads another tenant's stored files through `inputs` | Inputs resolve only among the calling key's own records (others are 404, so ids cannot be probed); the grant names one peer, exact file ids with their digests and sizes, a fetch cap and an expiry, and is revoked when the run ends | CWE-639, CWE-204, CWE-613, NIST AC-3 |
+| A node changes an input on its way to the runner | `input_data` is outside the signature, so the runner checks each entry's exact size and SHA-256 against the signed `inputs` list; the node can withhold an input (the job is refused) but not change one | CWE-345, NIST SI-7 |
+| Input downloads fill the node's memory or disk | Count (256) and total (64 MiB at the node, the runner's `max_files_bytes` at the gateway) are checked before any download; each download reads at most the signed size plus one byte; the files live in a private 0700 temporary folder that is removed after the job | CWE-400, CWE-770, CWE-377, CWE-459 |
 | One tenant reads another tenant's archive | Archives are owned by the calling key; the registry checks the owner on every id (foreign ids are 404) and applies its type allow-list, quota and quarantine | OWASP API1, CWE-639, CWE-434 |
 | No record of who ran what | One gateway log line per run (job id, key id, peer, status, duration) plus the access log line with the job id and node | NIST AU-2, AU-3, AU-12 |
 
@@ -192,11 +250,28 @@ Request fields:
 | `collect` | list of at most 32 paths | none | clean relative paths (files or directories) to put in the archive |
 | `wall_s` | whole number 1-3600 | 300 | the whole job; the peer's runner must allow it (`P2P_SANDBOX_MAX_WALL_S`, default 600) |
 | `stop_on_failure` | bool | true | stop after the first step that does not exit 0 |
+| `inputs` | list of objects | none | exactly `{name, file_id}`: `name` a clean relative path, unique among `files` and `inputs`; `file_id` 32 lower-case hex, a record of the calling key (see "Inputs by reference"). `files` plus `inputs` at most 256; the inputs' total at most 64 MiB and within the chosen runner's `max_files_bytes` |
 | `requirements` | object | none | as for chat ([peer-capabilities.md](peer-capabilities.md)), matched against the runner's own platform record |
 
 Any other field is a `400`.
 
+A run with an uploaded file as input:
+
+```sh
+FID=$(curl -sS http://127.0.0.1:8080/v1/files -H "Authorization: Bearer $KEY" -F file=@table.csv | jq -r .id)
+curl -sS http://127.0.0.1:8080/v1/runs -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d "{\"inputs\":[{\"name\":\"in/table.csv\",\"file_id\":\"$FID\"}],
+       \"steps\":[{\"argv\":[\"python3\",\"-c\",\"print(open('in/table.csv').read())\"]}],\"wall_s\":60}"
+```
+
 ### Give a peer a sandbox
+
+With the peer-node Compose file (Go node), one option does it:
+`deploy/peer-node/setup.sh ... --sandbox base` (or `dev-core-debian12`, `dev-core-ubi9`; `setup.ps1 -Sandbox` on
+Windows). It turns on the `sandbox` profile of `deploy/peer-node/compose.yml` and sets the node's socket
+([configuration/peer-node-compose.md](../configuration/peer-node-compose.md), [commands/peer-node-setup.md](../commands/peer-node-setup.md)).
+
+By hand, for any other set-up:
 
 1. Run the runner container next to the Go node with the settings of `deploy/compose.yml`'s `sandbox` service (no
    network, read-only, `cap_drop: ALL`, `no-new-privileges`, limits, tmpfs `/work`, `init: false`).
@@ -228,17 +303,25 @@ Any other field is a `400`.
 - **Go node only.** The Python, TypeScript, Rust and C++ nodes refuse `run_job` (`permission_denied`), and the entrypoint
   refuses `P2P_NODE_SANDBOX_SOCKET` for them.
 - **Go gateway only.** The Python, TypeScript and Rust gateways have no `/v1/runs`.
-- **No cancel.** If the client disconnects or the gateway times out, the job still runs to its own wall clock on the
-  peer. The peer's run slot is freed at the gateway at that point; a new run sent there meanwhile gets `503` busy.
+- **Cancel is best effort.** The gateway frees the peer's run slot when it gives up and sends `cancel_run` at the
+  next heartbeat. Until the runner has stopped the job, a new run sent there gets `503` busy. A cancel that cannot be
+  delivered (peer offline for more than the envelope's 60 s) does nothing; the job then ends by its own wall clock.
 - **Envelopes are not bound to one peer.** As for every node command, a signed `run_job` names the gateway, not the
   peer. Each node only receives its own commands, and the runner's replay cache allows each envelope once.
 - **`RLIMIT_NPROC` counts per UID per host.** Several sandbox containers on one host share the count of UID 10002.
+- **Inputs by reference: own records only.** A run can use the calling key's uploads and archives, not a project's
+  files yet (projects have their own access rules; a follow-up). The inputs must arrive within the signed envelope's
+  60 s life: the node downloads them before it forwards the job, so very large inputs on a slow link can make the runner
+  refuse the envelope as `expired`. Keep inputs within the runner's default 8 MiB budget, or raise
+  `P2P_SANDBOX_MAX_FILES_BYTES` on fast links only.
 - **The archive is a ZIP of untrusted content.** The gateway checks its member names, types, sizes and digests, but
   the content itself is whatever the job wrote. Treat it like any download from an untrusted source.
 - **No download button in the web app yet.** The archive is downloadable through the API
   (`GET /v1/artifacts/{id}/download`); the web UI part belongs to the web app's work stream.
-- **Not in the production Compose files yet.** `deploy/peer-node/compose.yml` and the root `docker-compose.yml` have no
-  `sandbox` service; adding it there is a follow-up with the peer-node thread.
+- **The base image has few tools** (sh, coreutils, Python 3.13). The dev-core images add git, gcc/g++/make, pytest and
+  Node.js ([dev-images.md](dev-images.md)).
+- **Not in the root `docker-compose.yml`.** The dev stack there has no `sandbox` service; use `deploy/compose.yml`
+  (tests) or `deploy/peer-node/compose.yml` (a real peer, profile `sandbox`).
 
 ## 7. Troubleshooting
 
@@ -246,12 +329,17 @@ Any other field is a `400`.
 |---|---|
 | `POST /v1/runs` answers 404 | `GATEWAY_EXEC` is `off` (the default). Set `admin` or `all`; it needs `GATEWAY_NODE_LISTEN` |
 | 503 "no sandbox peer is available" | No attached peer advertises a runner. Check the node has `P2P_NODE_SANDBOX_SOCKET`, the runner is healthy, and wait up to 30 s (the node re-sends its capabilities when the runner appears). The gateway logs `sent an invalid sandbox record` when the record was refused, for example `network is not none` |
-| 503 with the requirements in the message | The runner's platform record does not meet them; see `GET /v1/peers/capabilities` and the runner's `p2psandbox --check` output |
+| 503 with the requirements in the message | The runner's platform record does not meet them, or its toolchain probe did not confirm them; see `sandbox.probe` in `GET /v1/peers/capabilities` ([probe-jobs.md](probe-jobs.md)) and the runner's `p2psandbox --check` output |
+| 503 "still being probed" | The runner just started and its toolchain probe is in flight; retry after `Retry-After` |
 | 503 "every matching sandbox peer is busy" | Each runner takes one job at a time; retry after `Retry-After` |
 | Runner exits 2 at start | Read its log line: running as root, not PID 1 (remove `init: true`), network present (use `network_mode: none`), or a missing gateway key file |
 | Runner exits 3 | A job replaced its socket. The container must be restarted; investigate the job that ran last |
 | Step `start_error: not_found` | `argv[0]` is not on the runner's `PATH` (`/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`) |
 | Step `exit_code: -1`, `signal: killed` | The step hit its timeout or a cgroup limit (memory, pids) |
+| 503 "no sandbox peer accepts these inputs by reference" | No peer's node and runner both list `inputs_v1` (update both images), or the inputs are larger than the runner's `max_files_bytes` |
+| 404 or 409 for `inputs[N]` | 404: the file id is not one of the calling key's records. 409: the record is quarantined, rejected or still being scanned |
+| 409 "an input changed on the gateway" | The record was deleted or replaced after the run was signed, or the grant was refused; retry |
+| Runner refuses with `expired` on a run with inputs | The node took longer than the envelope's 60 s to download the inputs; use smaller inputs or a faster link |
 | `artifact.store_error: type` | The archive was empty or not a valid ZIP; it is returned inline |
 | Node entrypoint exits 2 "supported by the Go node only" | `P2P_NODE_SANDBOX_SOCKET` with `NODE_LANG` other than `go` |
 

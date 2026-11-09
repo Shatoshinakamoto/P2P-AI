@@ -1,5 +1,6 @@
 // agent_runs.go keeps durable agent runs: the run records and their append-only event logs
-// (MASTER-TODO section 4, slices E1 and E2 (approvals, agent_runs_approvals.go); design record docs/features/files-workspaces-agents-mcp-design.md
+// (MASTER-TODO section 4, slices E1, E2 (approvals, agent_runs_approvals.go) and E3 (artifacts,
+// agent_runs_artifacts.go); design record docs/features/files-workspaces-agents-mcp-design.md
 // decision D9; spec docs/GO_FILE_AGENT_HERMES_API.md section 9; guide docs/features/agent-runs.md).
 //
 // A run is a model working on a project for several steps: the gateway asks the model, runs
@@ -95,7 +96,7 @@ var agentRunIDRe = regexp.MustCompile(`^run_[0-9a-f]{32}$`)
 var agentEventTypes = map[string]bool{
 	"run.created": true, "run.queued": true, "inference.started": true, "inference.completed": true,
 	"tool.proposed": true, "tool.approval_required": true, "tool.started": true, "tool.completed": true, "tool.failed": true,
-	"run.completed": true, "run.failed": true, "run.cancelled": true,
+	"artifact.created": true, "run.completed": true, "run.failed": true, "run.cancelled": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.
@@ -130,6 +131,11 @@ type agentRun struct {
 	// Trust is the node level the run needs (trust.go): the key's min_trust, raised by the
 	// start request's X-P2P-Trust. Every model call and tool call of the run uses at least it.
 	Trust string `json:"trust,omitempty"`
+	// KeepArtifacts: the files the run writes are kept as artifacts (slice E3; on by default
+	// for runs with write_file). Artifacts lists them (ids and workspace paths, never
+	// content); the list is replaced, never changed in place (addArtifact).
+	KeepArtifacts bool            `json:"keep_artifacts,omitempty"`
+	Artifacts     []agentArtifact `json:"artifacts,omitempty"`
 }
 
 func (r *agentRun) terminal() bool {
@@ -169,6 +175,9 @@ func (r *agentRun) view(withResult bool) Map {
 	if r.Pending != nil && !r.terminal() {
 		p := *r.Pending
 		m["pending_approval"] = p
+	}
+	if r.KeepArtifacts {
+		m["keep_artifacts"], m["artifacts"] = true, len(r.Artifacts)
 	}
 	return m
 }
