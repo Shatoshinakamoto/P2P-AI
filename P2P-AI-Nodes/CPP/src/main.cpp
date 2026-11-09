@@ -8,6 +8,7 @@
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <iostream>
 #include "p2p.hpp"
 
@@ -19,14 +20,24 @@ static void on_signal(int) {
 
 int main(int argc, char** argv) {
   std::string cfg_path;
-  bool once = false, caps = false;
+  bool once = false, caps = false, disc = false;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     if (a == "--version") { std::cout << "p2pnode-cpp " << p2p::VERSION << "\n"; return 0; }
     else if (a == "--config" && i + 1 < argc) cfg_path = argv[++i];
     else if (a == "--once") once = true;
     else if (a == "--print-capabilities") caps = true;
-    else { std::cerr << "usage: p2pnode --config <file> [--once] [--print-capabilities] [--version]\n"; return 2; }
+    else if (a == "--discover") disc = true;
+    else { std::cerr << "usage: p2pnode --config <file> [--once] [--print-capabilities] [--discover] [--version]\n"; return 2; }
+  }
+  if (disc) {
+    // Suggest mode only: list, never connect (docs/features/node-discovery.md).
+    try {
+      p2p::Config cfg = p2p::load_config(cfg_path);
+      if (cfg.discovery != "suggest") { std::cerr << "discovery is off: set \"discovery\": \"suggest\" and \"discovery_directories\" in the config\n"; return 2; }
+      std::cout << p2p::discover(cfg, (int64_t)std::time(nullptr), p2p::real_fetch(false)).dump(1) << "\n";
+      return 0;
+    } catch (const std::exception& e) { std::cerr << "config error: " << e.what() << "\n"; return 2; }
   }
   std::unique_ptr<p2p::Node> node;
   try {
