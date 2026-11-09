@@ -14,7 +14,7 @@ Commands come from each component's README (checked 2026-11-08). Run them from t
 | Node / Rust `P2P-AI-Nodes/Rust` | Rust (cargo) | fetched by cargo | `cargo build --release` | `cargo test` | `cargo run --release -- --config node.json` |
 | Node / TypeScript `P2P-AI-Nodes/TypeScript` | Node.js 20+ | `npm ci` | `npm run build` | `npm test` | `npm start -- --config node.json` |
 | Node / C++17 `P2P-AI-Nodes/CPP` | CMake, Ninja, g++; OpenSSL 3 for TLS (not on Windows) | fetched by CMake as SHA-256-pinned tarballs | `cmake -S . -B build -G Ninja && cmake --build build` | `ctest --test-dir build --output-on-failure` | `build/p2pnode --config node.json` |
-| Web app `p2p-ai-model-network/web` | Node.js 22+ (built-in `node:sqlite`); no database server | `npm ci` | `npm run build` | `npm run typecheck && npm run lint && npm test` (`npm run test:e2e` for Playwright) | `cp .env.example .env && npm run dev` (port 3000) |
+| Web app `P2P-AI-Web/TypeScript` | Node.js 22+ (built-in `node:sqlite`); no database server | `npm ci` | `npm run build` | `npm run typecheck && npm run lint && npm test` (`npm run test:e2e` for Playwright) | `cp .env.example .env && npm run dev` (port 3000) |
 | Full stack (Docker) | Docker + Compose v2 | | `docker compose --profile p2p-node build` | `python scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang <python\|go\|rust\|typescript\|cpp>` | `docker compose --profile p2p-node up -d` (see [DEPLOYMENT.md](../DEPLOYMENT.md)) |
 | Component stack (Docker, mock Ollama) | Docker + Compose v2 | `python deploy/generate_env.py` | `docker compose -f deploy/compose.yml --env-file deploy/.env build` | `... --profile test run --rm smoke` | see [deploy/README.md](../deploy/README.md) |
 

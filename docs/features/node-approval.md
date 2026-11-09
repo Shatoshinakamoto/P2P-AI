@@ -41,18 +41,20 @@ sequenceDiagram
 | Method and path | Body | Answer |
 |---|---|---|
 | `GET /v1/admin/nodes/attached` | none | `{approval_required, nodes:[{peer_id, node_name, capabilities_received, routed, approved?, claimed:{vram_gb, ram_gb, cpu_cores}, models, last_seen_s}], approvals?:[...]}`. Works with approval off too (lists attached nodes and their claims). |
-| `POST /v1/admin/nodes/approve` | `{peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}` | 200 `{approved:{peer_id, node_name, max_vram_gb, max_ram_gb, max_cpu_cores, approved_at, approved_by}}`. Approving again replaces the limits. |
+| `POST /v1/admin/nodes/approve` | `{peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?, trust?}` | 200 `{approved:{peer_id, node_name, max_vram_gb, max_ram_gb, max_cpu_cores, approved_at, approved_by, trust?}}`. Approving again replaces the limits and the level. `trust` (`private`, `trusted` or `public`, exact) is the node's trust level while the approval stands; without it the node gets `GATEWAY_NODE_TRUST` ([gateway-trust-levels.md](gateway-trust-levels.md)). |
 | `DELETE /v1/admin/nodes/approved/{peer_id}` | none | 200 `{revoked:true}`; 404 when there is no approval. |
 
-Errors: 401/403 without a valid admin key; 400 for a bad peer id (it must be 40 lowercase hex) or limit; 409 when approval is off; 503 when the approvals file cannot be written (nothing changes then); 404 "node attachment is off" when `GATEWAY_NODE_LISTEN` is not set.
+Errors: 401/403 without a valid admin key; 400 for a bad peer id (it must be 40 lowercase hex), limit or `trust`; 409 when approval is off; 503 when the approvals file cannot be written (nothing changes then); 404 "node attachment is off" when `GATEWAY_NODE_LISTEN` is not set.
 
 ### Approvals file format
 ```json
 {"approvals": [
   {"peer_id": "<40 lowercase hex>", "node_name": "alice-gpu-4ca169", "max_vram_gb": 24, "max_ram_gb": 64,
-   "max_cpu_cores": 16, "approved_at": 1794700000, "approved_by": "admin-root"}
+   "max_cpu_cores": 16, "approved_at": 1794700000, "approved_by": "admin-root", "trust": "public"}
 ]}
 ```
+`trust` is optional; a record without it gives the node `GATEWAY_NODE_TRUST`. A value that is not exactly `private`,
+`trusted` or `public` fails validation like a bad limit.
 The gateway writes this file itself. Edit it only while the gateway is stopped; a record that fails validation stops the gateway from starting.
 
 ## 3. How it is secure

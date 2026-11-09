@@ -14,6 +14,7 @@ package node
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
 	"os"
 	"os/exec"
@@ -303,10 +304,15 @@ func TestToolHostSupervision(t *testing.T) {
 	}
 	pid := r.Structured["pid"]
 
-	// The environment is the fixed minimal one.
+	// The environment is the fixed minimal one (toolEnv): LANG and TZ, and on Windows also
+	// SystemRoot, which the C runtime needs. The toolkit reports the names sorted.
+	want := []any{"LANG", "TZ"}
+	if runtime.GOOS == "windows" && os.Getenv("SystemRoot") != "" {
+		want = []any{"LANG", "SystemRoot", "TZ"}
+	}
 	r, _ = call(t, h, "env", nil, 5*time.Second)
-	if env := r.Structured["env"].([]any); len(env) != 2 || env[0] != "LANG" || env[1] != "TZ" {
-		t.Fatalf("environment: %v", env)
+	if env := r.Structured["env"].([]any); fmt.Sprint(env) != fmt.Sprint(want) {
+		t.Fatalf("environment: %v, want %v", env, want)
 	}
 	// The permission model: the workspace root is readable, a key file elsewhere is not.
 	if r, _ = call(t, h, "readfile", map[string]any{"path": inside}, 5*time.Second); r.Structured["read"] != true {
@@ -667,7 +673,9 @@ func TestMCPHostConfig(t *testing.T) {
 	if c, err := ParseConfig([]byte(base + `}`)); err != nil || c.MCPHost.Enabled || c.MCPHost.CallTimeoutS != 30 || c.MCPHost.NetworkIsolation != "auto" {
 		t.Fatalf("defaults: %+v %v", c.MCPHost, err)
 	}
-	if c, err := ParseConfig([]byte(base + `,"mcp_host":{"enabled":true,"node_path":"/usr/bin/node","read_only":true}}`)); err != nil || !c.MCPHost.ReadOnly || c.MCPHost.MaxConcurrent != 4 {
+	// An absolute path on this OS ("/usr/bin/node" is not absolute on Windows, which needs a drive).
+	nodePath, _ := json.Marshal(filepath.Join(t.TempDir(), "node"))
+	if c, err := ParseConfig([]byte(base + `,"mcp_host":{"enabled":true,"node_path":` + string(nodePath) + `,"read_only":true}}`)); err != nil || !c.MCPHost.ReadOnly || c.MCPHost.MaxConcurrent != 4 {
 		t.Fatalf("partial block keeps defaults: %+v %v", c.MCPHost, err)
 	}
 	for _, bad := range []string{

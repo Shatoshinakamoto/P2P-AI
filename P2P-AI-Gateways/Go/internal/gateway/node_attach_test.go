@@ -84,12 +84,20 @@ type fakeNode struct {
 	cancels int
 	reply   []string // tokens to stream back
 	reject  bool
-	stop    chan struct{}
-	done    chan struct{}
+	// runJob, when set, answers run_job commands (runs_test.go): it gets the run_job body and
+	// returns the command_result body without command_id. Unset = refused like a node without
+	// a sandbox.
+	runJob func(body Map) Map
+	jobs   []Map // run_job bodies received
+	stop   chan struct{}
+	done   chan struct{}
 	// extraCaps are added to the capabilities; onCmd handles command types exec does not
 	// (node_workspace_test.go).
 	extraCaps Map
 	onCmd     func(cmd Map)
+	// onRun, when set, answers run_inference with the events it returns (agent_runs_test.go:
+	// tool calls); it runs off the heartbeat loop, so it may block.
+	onRun func(body Map) []Map
 }
 
 func newFakeNode(t *testing.T, ae *attachEnv) *fakeNode {
@@ -217,11 +225,26 @@ func (f *fakeNode) exec(cmd Map) {
 		f.cancels++
 		f.mu.Unlock()
 		f.post("/v1/node/command_result", f.token, Map{"command_id": cid, "ok": true})
+	case "run_job":
+		body := cmd["run_job"].(Map)
+		f.mu.Lock()
+		f.jobs = append(f.jobs, body)
+		h := f.runJob
+		f.mu.Unlock()
+		// Answered off the heartbeat loop, as a real node does, so heartbeats keep going.
+		go func() {
+			res := Map{"ok": false, "error": Map{"code": "permission_denied", "message": "sandbox_disabled"}}
+			if h != nil {
+				res = h(body)
+			}
+			res["command_id"] = cid
+			f.post("/v1/node/command_result", f.token, res)
+		}()
 	case "run_inference":
 		body := cmd["run_inference"].(Map)
 		f.mu.Lock()
 		f.runs = append(f.runs, body)
-		reject, reply := f.reject, append([]string{}, f.reply...)
+		reject, reply, onRun := f.reject, append([]string{}, f.reply...), f.onRun
 		f.mu.Unlock()
 		if reject {
 			f.post("/v1/node/command_result", f.token, Map{"command_id": cid, "ok": false,
@@ -230,6 +253,14 @@ func (f *fakeNode) exec(cmd Map) {
 		}
 		f.post("/v1/node/command_result", f.token, Map{"command_id": cid, "ok": true})
 		job := body["job_id"].(string)
+		if onRun != nil {
+			go func() {
+				for _, ev := range onRun(body) {
+					f.post("/v1/node/events", f.token, Map{"job_id": job, "event": ev})
+				}
+			}()
+			return
+		}
 		for _, tok := range reply {
 			f.post("/v1/node/events", f.token, Map{"job_id": job, "event": Map{"type": "token", "token": tok}})
 		}

@@ -12,7 +12,7 @@ P2P-AI/
 ├── P2P-AI-Gateways/                # gateways: Go (reference, used in Docker), Python, TypeScript, Rust; NodeBridge (legacy)
 ├── P2P-AI-Nodes/                   # compute-supplier nodes: Python, Go, Rust, TypeScript, C++
 ├── distributed-ai-model-network/   # C++20 sharded-inference runtime (stage worker, mTLS, GGUF)
-├── p2p-ai-model-network/web/       # Next.js web app
+├── P2P-AI-Web/TypeScript/       # Next.js web app
 ├── deploy/                         # Dockerfiles, component Compose stack, peer-node Compose file
 └── scripts/                        # build, lint, test and Docker test runners
 ```
@@ -50,8 +50,9 @@ scripts/lint-all.sh         # Windows: scripts\lint-all.ps1
 scripts/test-all.sh         # Windows: scripts\test-all.ps1
 ```
 
-`test-all` runs every component's unit tests: the four gateways, NodeBridge, the five nodes, the C++ runtime, the web app
-and the legacy worker. Flags
+`test-all` runs every component's unit tests: the four gateways, then the gateway conformance suite (the same requests
+against all four, [docs/commands/gateway-conformance.md](docs/commands/gateway-conformance.md)), NodeBridge, the five
+nodes, the C++ runtime and the web app. Flags
 and environment variables: [scripts/README.md](scripts/README.md).
 
 ## Build one component

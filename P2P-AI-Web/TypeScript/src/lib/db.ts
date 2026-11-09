@@ -1,5 +1,5 @@
 // SQLite persistence (Node's built-in node:sqlite - zero native deps, WAL, FK enforcement).
-// Production Postgres DDL lives in ../../database/schema.sql; this store is the single-node default.
+// Production Postgres DDL lives in p2p-ai-model-network/database/schema.sql (from the repository root); this store is the single-node default.
 // SECURITY: all SQL uses bound parameters (CWE-89); the 2-model-per-peer policy is also enforced by a
 // DB trigger so no code path can bypass it (defense in depth).
 import { DatabaseSync } from "node:sqlite";

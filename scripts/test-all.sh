@@ -13,6 +13,8 @@ step "Gateway Go";     (cd P2P-AI-Gateways/Go && go vet ./... && go test ./...)
 step "Gateway Rust";   (cd P2P-AI-Gateways/Rust && cargo test)
 step "Gateway Python"; (cd P2P-AI-Gateways/Python && python3 -m pytest -q)
 step "Gateway TS";     (cd P2P-AI-Gateways/TypeScript && npm ci && npm test)
+# Same requests against all four gateways on loopback with a mock node (docs/commands/gateway-conformance.md).
+step "Gateway conformance"; python3 -m unittest P2P-AI-Gateways/conformance/test_run.py && python3 P2P-AI-Gateways/conformance/run.py
 step "NodeBridge";     (cd P2P-AI-Gateways/NodeBridge && python3 -m pytest -q)
 # Deterministic node tests: no host GPU probing; mocked nvidia-smi/rocm-smi/WMI output is tested.
 export P2P_NODE_GPU_PROBE=0
@@ -22,7 +24,7 @@ step "Node Python";    (cd P2P-AI-Nodes/Python && python3 -m pytest -q)
 step "Node TS";        (cd P2P-AI-Nodes/TypeScript && npm ci && npm test)
 step "Node C++";       (cd P2P-AI-Nodes/CPP && cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure)
 step "Runtime C++";    (cd distributed-ai-model-network && cmake -S . -B build-ci -G Ninja && cmake --build build-ci && ctest --test-dir build-ci --output-on-failure)
-step "Web";            (cd p2p-ai-model-network/web && npm ci && npm run typecheck && npm run lint && npm test && npm run build)
+step "Web";            (cd P2P-AI-Web/TypeScript && npm ci && npm run typecheck && npm run lint && npm test && npm run build)
 
 if [[ "${1:-}" == "--e2e" ]]; then
   step "E2E matrix"
