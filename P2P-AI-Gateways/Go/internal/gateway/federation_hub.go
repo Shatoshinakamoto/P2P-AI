@@ -117,6 +117,9 @@ const (
 	hubMaxMembersFile = 4 << 20
 	// hubTokenPrefix marks enrollment tokens so a leaked one is recognisable (secret scanning).
 	hubTokenPrefix = "p2pfed_"
+	// hubOpenTokenID is the reserved token id of members that joined by open enrollment. It matches
+	// the token id form so the members file stays valid; no real token ever has it.
+	hubOpenTokenID = "t000000000000"
 )
 
 var (
@@ -297,6 +300,9 @@ func validFederationHubConfig(c *Config) error {
 		if other != "" && (filepath.Clean(other) == kf || filepath.Clean(other) == mf) {
 			return errors.New("GATEWAY_FEDERATION_HUB_KEY_FILE and GATEWAY_FEDERATION_HUB_MEMBERS_FILE must differ from the other key, approval and public key files")
 		}
+	}
+	if c.FederationHubOpen && (c.FederationHubOpenMax < 1 || c.FederationHubOpenMax > 1000) {
+		return errors.New("GATEWAY_FEDERATION_HUB_OPEN_MAX must be 1..1000")
 	}
 	if c.RedisURL != "" {
 		// Member sessions live in one process; several replicas would each see some members.
@@ -500,6 +506,12 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	}
 	t, found := h.tokens[tid]
 	h.mu.Unlock()
+	// SECURITY: without a valid token the hello is admitted only when the operator turned on open
+	// joining; such a member is auto-approved at public trust only and capped (CWE-306, CWE-770).
+	open := false
+	if !found && h.g.Cfg.FederationHubOpen {
+		t, found, open = hubToken{ID: hubOpenTokenID}, true, true
+	}
 	if !found || t.Revoked {
 		h.g.fails.Failure(ip)
 		log.Printf("federation hub: hello refused (unknown or revoked enrollment token) from %s", ip)
@@ -545,6 +557,11 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	h.pruneLinksLocked(now)
 	_, known := h.members[mid]
 	_, waiting := h.pending[mid]
+	if open && !known && h.openCountLocked() >= h.g.Cfg.FederationHubOpenMax {
+		e := newErr(503, "open joining is full", "registry_full")
+		e.retry = 60
+		return e
+	}
 	if (!known && len(h.members) >= hubMaxMembers) || (!waiting && len(h.pending) >= hubMaxPending) {
 		e := newErr(503, "member capacity reached", "registry_full")
 		e.retry = 60
@@ -582,19 +599,35 @@ func (h *fedHub) auth(w http.ResponseWriter, r *http.Request, ip string) *apiErr
 	now := h.now()
 	h.mu.Lock()
 	t, okTok := h.tokens[p.tokenID]
+	open := p.tokenID == hubOpenTokenID
+	if open {
+		t, okTok = hubToken{ID: hubOpenTokenID}, true
+	}
 	rec, known := h.members[mid]
 	// Re-check under the lock: the token may have been revoked or bound since hello.
 	if !okTok || t.Revoked || (t.MemberID != "" && t.MemberID != mid) || (known && (rec.Status == "revoked" || rec.TokenID != t.ID)) {
 		h.mu.Unlock()
 		return newErr(403, "member not allowed", "permission_denied")
 	}
-	if !known || t.MemberID == "" {
+	if open && !known && h.openCountLocked() >= h.g.Cfg.FederationHubOpenMax {
+		h.mu.Unlock()
+		e := newErr(503, "open joining is full", "registry_full")
+		e.retry = 60
+		return e
+	}
+	if !known || (!open && t.MemberID == "") {
 		err := h.commitLocked(func() {
-			t.MemberID = mid
-			h.tokens[t.ID] = t
+			if !open {
+				t.MemberID = mid
+				h.tokens[t.ID] = t
+			}
 			if !known {
 				rec = hubMember{MemberID: mid, PublicKeyHex: hex.EncodeToString(p.pub), TokenID: t.ID, Label: t.Label,
 					Status: "pending", Trust: "public", FirstSeen: now.Unix()}
+				if open {
+					// SECURITY: never above public; an operator can still revoke (CWE-269).
+					rec.Status, rec.ApprovedAt, rec.ApprovedBy = "approved", now.Unix(), "open-joining"
+				}
 				h.members[mid] = rec
 			}
 		})
@@ -626,6 +659,17 @@ func (h *fedHub) auth(w http.ResponseWriter, r *http.Request, ip string) *apiErr
 	}
 	send(w, 200, Map{"session_token": token}, nil)
 	return nil
+}
+
+// openCountLocked counts members that joined by open joining and are not revoked. Caller holds h.mu.
+func (h *fedHub) openCountLocked() int {
+	n := 0
+	for _, m := range h.members {
+		if m.TokenID == hubOpenTokenID && m.Status != "revoked" {
+			n++
+		}
+	}
+	return n
 }
 
 // pruneLinksLocked forgets sessions of members silent for ten heartbeat timeouts with nothing in

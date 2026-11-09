@@ -1,0 +1,38 @@
+# Public network, consume side: open joining on the federation hub
+
+Phase 3b of the decentralized network ([ADR-021](../DECISIONS.md), [design](decentralized-network-design.md) section 4).
+
+## 1. Overview
+The federation hub ([federation-hub.md](federation-hub.md)) normally needs an enrollment token per member and an admin approval.
+With `GATEWAY_FEDERATION_HUB_OPEN=true` a member gateway may join **without a token**; it is approved automatically at trust
+`public` only. This is the consuming gateway's door in the public network: gateways that offer capacity dial in, and requests
+whose key allows `min_trust: public` can run on them. The offering side (a member that finds hubs by discovery) is the next slice.
+
+## 2. How it works
+- A hello without a valid token is admitted when open joining is on. The member keeps the normal proof of key possession.
+- New open members are recorded as `approved`, trust `public`, `approved_by: open-joining`, with the reserved token id `t000000000000`.
+- At most `GATEWAY_FEDERATION_HUB_OPEN_MAX` (default 20, 1..1000) non-revoked open members exist; more get 503 `registry_full`.
+- A member that joined with a token cannot be re-joined tokenless (403), and a revoked member stays out.
+- The existing rules stay: plain chat only, pseudonym per user, answers rebuilt and token-capped, entries only at the member's level.
+- Admins can revoke any member (`DELETE /v1/admin/federation/members/{id}`).
+
+## 3. How it is secure
+Opt-in and default off; fail closed config (cap 1..1000, CWE-636); never above `public` (CWE-269, NIST AC-6); bounded (CWE-770);
+no token downgrade or hijack (CWE-287); key proof still required (NIST IA-3). Public requests run only for keys created with `min_trust: public`.
+
+## 4. How to use it
+```
+GATEWAY_FEDERATION_HUB=on        # plus the usual hub settings
+GATEWAY_FEDERATION_HUB_OPEN=true
+GATEWAY_FEDERATION_HUB_OPEN_MAX=20
+```
+
+## 5. Dependencies
+None new (no package change).
+
+## 6. Limitations and known risks
+Open members are strangers: they can give wrong answers or read prompts. Use only for `min_trust: public` keys and say so to users
+(design section 4.4). They can fill the cap (availability only). Advertising the hub and the offering member are not built yet.
+
+## 7. Troubleshooting
+401 on hello: open joining is off. 503: cap reached. 403: the key is revoked, or joined with a token before.

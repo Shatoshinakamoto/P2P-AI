@@ -224,6 +224,11 @@ type Config struct {
 	FederationHubKeyFile     string
 	FederationHubPubKeyFile  string
 	FederationHubMembersFile string
+	// FederationHubOpen (GATEWAY_FEDERATION_HUB_OPEN, default false) lets member gateways join without
+	// an enrollment token: auto-approved at trust public, at most FederationHubOpenMax
+	// (GATEWAY_FEDERATION_HUB_OPEN_MAX, default 20) at a time (docs/features/public-consume.md).
+	FederationHubOpen    bool
+	FederationHubOpenMax int
 	// Discovery advertising (discovery_advertise.go, docs/features/discovery-advertise.md). Off by
 	// default. DiscoveryAdvertise (GATEWAY_DISCOVERY_ADVERTISE) publishes a signed advertisement to
 	// DiscoveryDirectories (GATEWAY_DISCOVERY_DIRECTORIES, https only) every DiscoveryIntervalSec
@@ -261,7 +266,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20,
+		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, FederationHubOpenMax: 20,
 	}
 }
 
@@ -521,6 +526,11 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.FederationHubKeyFile = strings.TrimSpace(g("FEDERATION_HUB_KEY_FILE", ""))
 	c.FederationHubPubKeyFile = strings.TrimSpace(g("FEDERATION_HUB_PUBKEY_FILE", ""))
 	c.FederationHubMembersFile = strings.TrimSpace(g("FEDERATION_HUB_MEMBERS_FILE", ""))
+	switch strings.ToLower(g("FEDERATION_HUB_OPEN", "false")) {
+	case "1", "true", "yes", "on":
+		c.FederationHubOpen = true
+	}
+	c.FederationHubOpenMax = int(num("FEDERATION_HUB_OPEN_MAX", float64(c.FederationHubOpenMax)))
 	// Discovery advertising (discovery_advertise.go); checked in validDiscoveryConfig (CWE-20).
 	c.DiscoveryAdvertise = strings.ToLower(strings.TrimSpace(g("DISCOVERY_ADVERTISE", c.DiscoveryAdvertise)))
 	for _, d := range strings.Split(g("DISCOVERY_DIRECTORIES", ""), ",") {
