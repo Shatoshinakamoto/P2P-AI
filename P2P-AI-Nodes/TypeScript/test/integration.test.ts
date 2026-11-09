@@ -312,3 +312,57 @@ test("platform_file is sent as platform in capabilities", () => env(async (gw, o
   writeFileSync(pf, '{"capabilities_version": 2}');
   assert.throws(() => new Node({ ...n.cfg, platform_file: pf, identity_key_file: path.join(dir, "k3") }));
 }));
+
+// ---- NODE-SPEC 4.1: model disk quota on the load_model pull path ----
+const GIB = 2 ** 30;
+async function pullEnv(quotaGb: number, used: number, fn: (gw: MockGateway, ol: MockOllama, n: Node) => Promise<void>) {
+  const gw = await new MockGateway().start();
+  const ol = await new MockOllama({ "llama3.2:1b": D1 }).start();
+  ol.sizes["llama3.2:1b"] = used;
+  const dir = mkdtempSync(path.join(os.tmpdir(), "p2pnode-"));
+  const cfg = parse(JSON.stringify({ node_name: "t", gateway_url: gw.url, gateway_id: "gw-1", gateway_public_key_hex: gw.pub.toString("hex"),
+    identity_key_file: path.join(dir, "k"), ollama_url: ol.url, status_listen: "", hardware: { cpu_cores: 4, ram_gb: 16, gpus: [] },
+    max_cpu_util_pct: 100, max_ram_util_pct: 100, allow_pull: true, max_model_disk_gb: quotaGb }));
+  const n = new Node(cfg);
+  try { await fn(gw, ol, n); } finally { n.shutdown(); await gw.close(); await ol.close(); }
+}
+const layer = (d: string, total: number, done = 0) => ({ status: "pulling", digest: "sha256:" + d, total, completed: done });
+const LA = "a".repeat(64), PD = "e".repeat(64), OK = { status: "success" };
+const crossing = [{ status: "pulling manifest" }, layer(LA, GIB + 1), ...Array.from({ length: 20 }, (_, i) => layer(LA, GIB + 1, i)), OK];
+// Same cases as the Python node's test_pull_disk_quota and the Go node's TestPullDiskQuota:
+// [name, quota GB, used, events, pulled size, code, message, installed, deleted, pulled]
+const pullCases: [string, number, number, any[], number, string, string, boolean, boolean, boolean][] = [
+  ["no quota", 0, 0, [OK], 1000, "permission_denied", "disk_quota_unset", false, false, false],
+  ["installed models fill the quota", 1, GIB, [OK], 1000, "resource_exhausted", "disk_quota_exceeded", false, false, false],
+  ["layer crosses the quota", 2, GIB, crossing, 1000, "resource_exhausted", "disk_quota_exceeded", false, false, true],
+  ["ollama error", 5, 0, [{ status: "pulling manifest" }, { error: "pull model manifest: file does not exist" }], 1000, "internal", "pull failed", false, false, true],
+  ["result above the quota is deleted", 2, GIB, [layer(LA, 10), OK], GIB + 1, "resource_exhausted", "disk_quota_exceeded", false, true, true],
+  ["broken line after success", 5, 0, [OK, { __raw: "not json" }], 1000, "internal", "pull failed", true, false, true],
+  ["fits", 2, GIB, [layer(LA, GIB / 2), OK], GIB / 2, "", "", true, false, true],
+];
+for (const [name, quota, used, events, size, code, msg, installed, deleted, pulled] of pullCases)
+  test(`pull disk quota: ${name}`, () => pullEnv(quota, used, async (gw, ol, n) => {
+    ol.pullEvents = events; ol.pullSize = size; ol.pullDelay = 0.02;
+    await n.cycle();
+    const start = Date.now();
+    gw.send(cmd("p", "load_model", { model: { name: "llama3.1:8b", digest: PD } }));
+    await n.cycle();
+    assert.ok(await waitFor(() => gw.results.p !== undefined), "no result");
+    const elapsed = Date.now() - start;
+    const r = gw.results.p;
+    if (!code) { assert.equal(r.ok, true, JSON.stringify(r)); assert.ok(ol.loaded.has("llama3.1:8b"), "loaded"); }
+    else { assert.deepEqual(r.error, { code, message: msg }); assert.ok(!ol.loaded.has("llama3.1:8b"), "not loaded"); }
+    assert.equal("llama3.1:8b" in ol.installed, installed, "installed");
+    const pulls = ol.requests.filter(([p]) => p === "/api/pull");
+    assert.equal(pulls.length, pulled ? 1 : 0, "pulls");
+    for (const [, b] of pulls) assert.deepEqual(b, { model: "llama3.1:8b", stream: true });
+    assert.equal(ol.requests.filter(([p]) => p === "/api/delete").length, deleted ? 1 : 0, "deletes");
+    // SECURITY: stopped at the first layer report, not after the 20 progress lines that follow (CWE-400).
+    if (name === "layer crosses the quota") assert.ok(elapsed < 20 * 20, `read the whole stream (${elapsed} ms)`);
+  }));
+
+test("allow_pull without max_model_disk_gb warns at start", async () => {
+  const lines: string[] = []; const orig = console.error; console.error = (...a: any[]) => { lines.push(a.join(" ")); };
+  try { await pullEnv(0, 0, async () => {}); } finally { console.error = orig; }
+  assert.ok(lines.some((l) => l.includes("max_model_disk_gb is 0")), JSON.stringify(lines));
+});
