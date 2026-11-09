@@ -239,7 +239,7 @@ hostile; other keys may try to read or steer runs; a client may try to exhaust t
 
 | Threat | Control | Standard |
 |---|---|---|
-| A model that tries tools it was not given or invents tools | Tool calls are proposals: each name is looked up in the run's own tool set (fixed at creation, from the gateway's table); only the node toolkit's tools (host kind) can be in a run, checked at creation and again before each call; anything else is refused with `policy_denied`, recorded, and told to the model as an error | spec section 9, NIST AC-3, AC-6, CWE-863, OWASP LLM06 |
+| A model that tries tools it was not given or invents tools | Tool calls are proposals: each name is looked up in the run's own tool set (fixed at creation, from the gateway's table); only tools of the host kind (the node toolkit) and the gateway kind (read-only tools that run inside the gateway, no node involved; ADR-019) can be in a run, checked at creation and again before each call; anything else is refused with `policy_denied`, recorded, and told to the model as an error | spec section 9, NIST AC-3, AC-6, CWE-863, OWASP LLM06 |
 | A model (perhaps steered by a file) that changes or deletes files | Write tools need the editor role at creation; every write call waits for an explicit approve of the run's own key for that exact call; the role and access are checked again before asking and after the approval; reject and expiry are told to the model as errors | spec section 9 ("writes and deletes require approval"), NIST AC-3, AC-6, CWE-862, OWASP LLM06 |
 | Approving something other than what was shown | The approve must carry the SHA-256 of the arguments the GET showed; a mismatch gets 409 `arguments_mismatch`; an approval is decided once, under a lock, and expires | CWE-345, CWE-367, CWE-362 |
 | A kept artifact that is not what the workspace holds | A file is kept only when the node's answer names the same path, length and SHA-256 as the bytes the gateway sent; otherwise `content_mismatch` and nothing is kept | NIST SI-7, CWE-345 |
@@ -404,7 +404,7 @@ cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun|WrittenConte
 |---|---|
 | 503 `service_unavailable` "agent runs are not enabled" | Set `GATEWAY_AGENT_RUNS=true`. |
 | 503 `service_unavailable` "workspace tools are not enabled" when naming tools | Set `GATEWAY_WORKSPACE_TOOLS=true` and `GATEWAY_WORKSPACE_SYNC=true`, or start the run without tools. |
-| 400 `tool_not_allowed` | Only tools of the `fs-workspace` toolkit can be used in runs for now. |
+| 400 `tool_not_allowed` | Only tools of the workspace toolkit (`fs-workspace`) and the gateway's own read toolkits (see `GET /v1/toolkits`, kind `gateway`) can be used in runs for now; sandbox-kind tools (slice T2) are not allowed yet. |
 | 403 `forbidden` when starting with a write tool | The key is a viewer of the project; write tools need the editor role. |
 | The run stays `running` with `pending_approval` | A write call waits for a decision: `GET …/approvals`, then `POST …/approvals`. |
 | 403 `forbidden` on `…/approvals` | Only the key that started the run can see and decide its approvals (admins cannot). |

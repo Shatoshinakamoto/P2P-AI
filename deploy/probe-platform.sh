@@ -14,6 +14,8 @@
 #   P2P_NODE_IMAGE_NAME  image name to report (default p2p-node)
 #   P2P_NODE_IMAGE_TAG   image tag to report (default: P2P_NODE_LANG, or left out)
 #   P2P_NODE_MCP_TOOLKIT optional "name:version" of a bundled MCP toolkit (phase 5)
+#   P2P_NODE_MCP_TOOLKITS optional comma-separated "name:version" list of every bundled MCP toolkit
+#                        (ADR-019; written as mcp_toolkits, P2P_NODE_MCP_TOOLKIT as its first entry)
 # Output: one JSON object on stdout. Exit 0 on success, 2 when no valid record can be written.
 #
 # Security:
@@ -122,12 +124,37 @@ if matches "$img_name" "$tag_re"; then
     if [ -n "$img_tag" ] && matches "$img_tag" "$tag_re"; then img="$img, \"tag\": \"$img_tag\""; fi
     extra="$extra, \"image\": $img}"
 fi
-if [ -n "${P2P_NODE_MCP_TOOLKIT:-}" ]; then
-    tk_name=${P2P_NODE_MCP_TOOLKIT%%:*}
-    tk_ver=${P2P_NODE_MCP_TOOLKIT#*:}
-    if matches "$tk_name" "$word_re" && matches "$tk_ver" "$ver_re"; then
-        extra="$extra, \"mcp_toolkit\": {\"name\": \"$tk_name\", \"version\": \"$tk_ver\"}"
-    fi
+# ---- MCP toolkits (ADR-019). P2P_NODE_MCP_TOOLKITS lists every bundled toolkit; the single
+# P2P_NODE_MCP_TOOLKIT stays for older images and readers and is written as the first entry. Each
+# entry is "name:version"; an entry that fails its pattern is left out (never escaped), a name is
+# written once, and at most 16 entries are written (the gateway's bound, CWE-770).
+kits="" first_name="" first_ver="" seen_names=" " n_kits=0
+add_kit() {
+    k_name=${1%%:*} k_ver=${1#*:}
+    [ "$1" != "$k_name" ] || return 0                       # no ":" in the entry
+    matches "$k_name" "$word_re" || return 0
+    matches "$k_ver" "$ver_re" || return 0
+    case "$seen_names" in *" $k_name "*) return 0 ;; esac   # SECURITY: one entry per name (CWE-20)
+    [ "$n_kits" -lt 16 ] || return 0
+    n_kits=$((n_kits + 1))
+    seen_names="$seen_names$k_name "
+    entry="{\"name\": \"$k_name\", \"version\": \"$k_ver\"}"
+    if [ -n "$kits" ]; then kits="$kits, $entry"; else kits="$entry"; first_name=$k_name; first_ver=$k_ver; fi
+}
+if [ -n "${P2P_NODE_MCP_TOOLKIT:-}" ]; then add_kit "$P2P_NODE_MCP_TOOLKIT"; fi
+if [ -n "${P2P_NODE_MCP_TOOLKITS:-}" ]; then
+    # The list is split on commas only; spaces around an entry are removed.
+    rest=$P2P_NODE_MCP_TOOLKITS,
+    while [ -n "$rest" ]; do
+        item=${rest%%,*}
+        rest=${rest#*,}
+        while [ "${item# }" != "$item" ]; do item=${item# }; done   # trim leading spaces
+        while [ "${item% }" != "$item" ]; do item=${item% }; done   # trim trailing spaces
+        [ -n "$item" ] && add_kit "$item"
+    done
+fi
+if [ -n "$kits" ]; then
+    extra="$extra, \"mcp_toolkit\": {\"name\": \"$first_name\", \"version\": \"$first_ver\"}, \"mcp_toolkits\": [$kits]"
 fi
 
 printf '{"capabilities_version": 1, "os": %s%s, "toolchains": [%s]}\n' "$os" "$extra" "$chains"

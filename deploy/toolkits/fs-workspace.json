@@ -1,0 +1,67 @@
+{
+  "registry_version": 1,
+  "name": "fs-workspace",
+  "version": "1.1.0",
+  "kind": "host",
+  "status": "available",
+  "description": "File tools confined to one workspace folder on the node that holds a project copy: list, find, stat, read, search, extract document text, write, mkdir, move, delete.",
+  "server": {
+    "name": "p2p-fs-workspace",
+    "entry": "P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/server.mjs",
+    "runtime": "node>=22.13",
+    "manifest_sha256": "e594d8f237f6b14f005cad6f7d5f2e4104784f0b5bd42d8a700fc295264f2872"
+  },
+  "tools": [
+    {
+      "name": "list_files",
+      "access": "read"
+    },
+    {
+      "name": "stat_file",
+      "access": "read"
+    },
+    {
+      "name": "read_file",
+      "access": "read"
+    },
+    {
+      "name": "search_text",
+      "access": "read"
+    },
+    {
+      "name": "find_files",
+      "access": "read"
+    },
+    {
+      "name": "file_info",
+      "access": "read"
+    },
+    {
+      "name": "extract_text",
+      "access": "read"
+    },
+    {
+      "name": "write_file",
+      "access": "write"
+    },
+    {
+      "name": "make_directory",
+      "access": "write"
+    },
+    {
+      "name": "move_path",
+      "access": "write"
+    },
+    {
+      "name": "delete_path",
+      "access": "write"
+    }
+  ],
+  "images": [
+    "p2p-node:go"
+  ],
+  "docs": "docs/features/node-workspace-tools.md",
+  "owner": "thread: Build file uploads, workspaces and MCP",
+  "added": "2026-11-09",
+  "requested_by": "maintainer, MASTER-TODO section 4 (slices F1, H2)"
+}
