@@ -1,3 +1,26 @@
+## 2026-11-09 - Fixable HIGH image findings fixed (snapshot upgrade, no pip or npm in the runtimes)
+
+### Changed
+- `deploy/apt-install-pinned.sh` runs `apt-get upgrade` from the same `APT_SNAPSHOT` date before it installs anything, so the base image's own packages get the archive's fixes up to that date and stay pinned and reproducible. Called with no packages, it only upgrades. Documented in [files/os-package-pinning.md](files/os-package-pinning.md).
+- The snapshot moved to `20261109T000000Z` in every Dockerfile, a date with the fixed apt (CVE-2026-109518).
+- `deploy/Dockerfile.node.python`, `deploy/Dockerfile.node.typescript` and `deploy/Dockerfile.sandbox` (which install no packages) call the script in upgrade-only mode; they declare `ARG APT_SNAPSHOT` like the others.
+- `deploy/Dockerfile.gateway.python`, `deploy/Dockerfile.node.python` and `deploy/Dockerfile.sandbox` uninstall pip after the hash-locked install; `deploy/Dockerfile.gateway.typescript` and `deploy/Dockerfile.node.typescript` delete npm, npx, corepack and yarn from the runtime stage.
+- [files/image-vulnerability-review.md](files/image-vulnerability-review.md): rescan results (no fixable HIGH or CRITICAL finding in any of the 15 images), the fixable table records each fix and the version after it, the sandbox image is in the unfixed entries, and the KEV catalog was read again.
+- [features/release-process.md](features/release-process.md) section 4.1: new step 5, move the base image digests at each release (the snapshot does not update packages inside the Alpine and language base images).
+- [commands/probe-platform.md](commands/probe-platform.md): the sandbox and Go node images also have no pip or npm, so their capability records have no `tools` field.
+- [MASTER-TODO.md](MASTER-TODO.md) section 9: "Fix the fixable HIGH image findings before the first release" ticked.
+
+### Verification
+- Maintainer's PC (Windows, Docker Desktop), 2026-11-09 04:00 to 04:12 UTC, PR #83 head `ecdc148` on main `d8e2be9`, `APT_SNAPSHOT=20261109T000000Z`:
+  - static: `check-dockerfile-pins.py` 17 Dockerfiles, 0 violations; its 12 unit tests pass (Python 3.12).
+  - builds: all 17 images (15 release, node and sandbox images plus `gateway-dev` and `node-dev`) build.
+  - apt: in all 11 apt-based images the snapshot settings are gone (`CONFIG-RESTORED`) and the package list is written; apt is 3.2.1ubuntu0.1 (Ubuntu), 3.0.4 (Debian 13) and 2.6.2 (Debian 12), zlib1g in the Debian 13 images is 1:1.3.dfsg+really1.3.1-1+deb13u1.
+  - package managers: pip is gone and `import p2p_gateway` / `import p2pnode` work in the Python images; pip is gone in the sandbox and `venv`, `socket` and the runner are there; npm and npx are gone and `node --version` works in the TypeScript images and the Go node image.
+  - run: Go, Rust, C++, Python and TypeScript nodes through `deploy/compose.yml` with the smoke test, 32/32 each; the Go node with `--profile sandbox`, `GATEWAY_EXEC=all` and `SMOKE_SANDBOX=1`, 41/41 (including the 8 sandbox checks); the Python, Rust, TypeScript and Go gateways answer `/health`; the C++ runtime image runs `test_runtime` and `smoke`; the `stage` and `tools` images pass their library and tool checks.
+  - trivy 0.76.1 on 15 images: 0 fixable HIGH or CRITICAL findings (before: 2 per Ubuntu image, 9 per Python image, 12 per TypeScript image); the same 19 unfixed IDs; no CISA KEV match (catalog 2026.11.06, read again 04:20 UTC). Details in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
+  - cleanup: no container, image or volume of the run left behind.
+- Main `52019f6` (PR #82, test files and the test-tools image only) was merged in after the run; the merge touched no file this change tests.
+
 ## 2026-11-09 - Sandbox runner and `POST /v1/runs` (platform roadmap phase 3)
 
 ### Added
