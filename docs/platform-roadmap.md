@@ -217,6 +217,9 @@ and it removes operators' ability to leave. The recommended design:
 - Every federation call is audit-logged on both sides (NIST AU-2, AU-12); operators can revoke at any time.
 - Cross-network files are not copied by default; the aggregator receives download links signed by the owning gateway.
 
+The detailed design (protocol, command set, effective trust, settings, threat model, slices and open questions) is
+[features/federation-design.md](features/federation-design.md).
+
 ## 7. Pre-bundled MCP toolkits
 
 Curated, versioned sets of MCP servers that ship inside the dev images so coding agents get the same tools on every peer.
@@ -244,7 +247,7 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 | 4 | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs | 3 |
 | 5 | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first) | 3, 4 |
 | 6 | Release packaging: peer-node and peer-gateway products, installers | 1–4 |
-| 7 | Federation v1 (opt-in, scoped role) and the operator website | 6 |
+| 7 (designed 2026-11-09) | Federation v1 (opt-in, scoped role) and the operator website. Design: [features/federation-design.md](features/federation-design.md) (member client, hub, Compose test, admin pages as slices 7a to 7d) | 6 |
 
 Tracks that run beside the phases (details and sources in [MASTER-TODO.md](MASTER-TODO.md)):
 

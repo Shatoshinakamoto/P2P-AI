@@ -213,7 +213,7 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 - [ ] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures.
 - [ ] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first).
 - [ ] Phase 6: peer-node and peer-gateway release packages and installers.
-- [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website.
+- [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website. Design written 2026-11-09 ([features/federation-design.md](features/federation-design.md)); its four open questions (section 8) wait for the maintainer; nothing built yet.
 - [ ] Language plan: shared conformance suite (golden frames, signed plans, API fixtures) that every language must pass. (language-roadmap.md)
 - [ ] Latency stage 0: measure first-token time, tokens/s, per-hop latency and queue wait before tuning. (latency-roadmap.md; REQUIREMENTS R-016)
 - [ ] Clients: CLI, SDKs (Go, then TypeScript and Python). (p2p-ai-model-network/cli, sdk READMEs; commands.md)
