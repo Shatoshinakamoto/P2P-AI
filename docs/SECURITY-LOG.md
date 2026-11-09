@@ -7,6 +7,24 @@
 - **Why it is secure now:** browser and API traffic on the machine is encrypted and the server is authenticated by a CA the user chose to trust (NIST SC-8, SC-12, SC-13, SP 800-52r2). Accepted risk: gateway-node and ingress-upstream hops stay HTTP on internal Docker networks (as in the root stack); whoever holds `ca.key` can issue certificates for a user who imported `ca.pem` (documented, delete the key when not needed).
 - **Verification:** Go unit tests for gencert (chain verifies, wrong name rejected, key modes, no overwrite, bad input); `scripts/test_release.py` 20 OK. On the PC (Docker Desktop, Windows, `setup.ps1`, 2026-11-09): stack healthy over HTTPS; web 3000 and gateway /health 8080 answered 200 with the local CA verified; without the CA verification failed (untrusted root); plain HTTP got 400.
 
+## 2026-11-09 — dev-core sandbox image on Ubuntu 26.04
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-494 mitigation: base by digest, APT snapshot, hash-locked pytest)
+- **Severity:** not scored.
+- **Affected:** `deploy/Dockerfile.sandbox.dev-core-ubuntu2604` (new), its wiring in `release.py`, setup scripts and toolkit manifests.
+- **What changed:** a third OS variant of the dev-core sandbox. Same controls as the Debian image: `ubuntu:26.04` by digest, packages from the dated Ubuntu snapshot (Alpine CA bundle for the one HTTPS bootstrap step), hash-locked pytest, pip purged, runner as UID 10002.
+- **Why it is secure now:** the same release gate applies (SBOM, trivy fixable HIGH/CRITICAL fails, cosign-signed SHA256SUMS); `--break-system-packages` is used only inside the image build and pip is removed afterwards (NIST CM-7, CM-2).
+- **Verification:** `check-dockerfile-pins.py` PASS. Docker build, scan and sandbox smoke on the PC pending (see the PR).
+
+## 2026-11-09 — Rescan after base digest refresh and Debian 13 TypeScript images (PR #102 verified)
+- **Type:** CVE remediation (verification)
+- **CVE / CWE / advisory:** the 13 unfixed IDs listed in `files/image-vulnerability-review.md`, no new ID
+- **Severity:** unchanged; EPSS values from the earlier review (at most 0.035); KEV listed: no (catalog 2026.11.06, read 19:57 UTC)
+- **Affected:** all release images built from main `43973cb`.
+- **What changed:** nothing in code. The Docker pass that PR #102 deferred ran on the maintainer's PC: 20-image build, compose smoke, sandbox runs, restart/negative/federation checks and trivy all passed (75 checks, 0 failures).
+- **Why it is secure now:** 0 fixable HIGH/CRITICAL in the 15 release and node images (the release gate); the TypeScript images on Debian 13 add no new finding.
+- **Verification:** `run_pins.py` summary (status file) and `pins-trivy-*.json`; counts in the review page. `bridge` (not released) has 7 fixable findings and is noted there.
+
 ## 2026-11-09 — Reproducible, signed release executables
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-494 and CWE-829 mitigation: pinned build image, go.sum-verified modules; CWE-22/CWE-59: only plain files with safe names are unpacked or packed)

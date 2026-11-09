@@ -108,6 +108,7 @@ IMAGES: dict[str, tuple[str, str]] = {
     "sandbox": (".", "deploy/Dockerfile.sandbox"),
     "sandbox-dev-core-debian12": (".", "deploy/Dockerfile.sandbox.dev-core-debian12"),
     "sandbox-dev-core-ubi9": (".", "deploy/Dockerfile.sandbox.dev-core-ubi9"),
+    "sandbox-dev-core-ubuntu2604": (".", "deploy/Dockerfile.sandbox.dev-core-ubuntu2604"),
 }
 
 # SECURITY: allow-lists for values that reach docker/git arguments or file names (CWE-88, CWE-22).

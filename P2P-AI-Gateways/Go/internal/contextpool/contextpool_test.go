@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -421,19 +422,23 @@ func TestStorePermissionsAndRemove(t *testing.T) {
 	if _, err := Build(context.Background(), st, pid, 1, fx.source(), fx.read, nil, DefaultLimits, nil); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{filepath.Join(st.root, pid), filepath.Join(st.root, pid, "files"), st.root} {
-		if fi, err := os.Stat(p); err != nil || fi.Mode().Perm() != 0o700 {
-			t.Errorf("%s: %v %v", p, fi, err)
+	// Unix permission bits do not exist on Windows (the pool relies on an owner-only ACL there,
+	// docs/files/context-pool-files.md), so the mode checks run on other systems only.
+	if runtime.GOOS != "windows" {
+		for _, p := range []string{filepath.Join(st.root, pid), filepath.Join(st.root, pid, "files"), st.root} {
+			if fi, err := os.Stat(p); err != nil || fi.Mode().Perm() != 0o700 {
+				t.Errorf("%s: %v %v", p, fi, err)
+			}
 		}
-	}
-	entries, _ := os.ReadDir(filepath.Join(st.root, pid, "files"))
-	for _, e := range entries {
-		if fi, _ := e.Info(); fi.Mode().Perm() != 0o600 {
-			t.Errorf("%s mode %v", e.Name(), fi.Mode().Perm())
+		entries, _ := os.ReadDir(filepath.Join(st.root, pid, "files"))
+		for _, e := range entries {
+			if fi, _ := e.Info(); fi.Mode().Perm() != 0o600 {
+				t.Errorf("%s mode %v", e.Name(), fi.Mode().Perm())
+			}
 		}
-	}
-	if fi, _ := os.Stat(filepath.Join(st.root, pid, "index.json")); fi.Mode().Perm() != 0o600 {
-		t.Errorf("index mode %v", fi.Mode().Perm())
+		if fi, _ := os.Stat(filepath.Join(st.root, pid, "index.json")); fi.Mode().Perm() != 0o600 {
+			t.Errorf("index mode %v", fi.Mode().Perm())
+		}
 	}
 	if err := RemoveProject(st.root, pid); err != nil {
 		t.Fatal(err)

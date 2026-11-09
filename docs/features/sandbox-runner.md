@@ -267,7 +267,7 @@ curl -sS http://127.0.0.1:8080/v1/runs -H "Authorization: Bearer $KEY" -H 'Conte
 ### Give a peer a sandbox
 
 With the peer-node Compose file (Go node), one option does it:
-`deploy/peer-node/setup.sh ... --sandbox base` (or `dev-core-debian12`, `dev-core-ubi9`; `setup.ps1 -Sandbox` on
+`deploy/peer-node/setup.sh ... --sandbox base` (or `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`; `setup.ps1 -Sandbox` on
 Windows). It turns on the `sandbox` profile of `deploy/peer-node/compose.yml` and sets the node's socket
 ([configuration/peer-node-compose.md](../configuration/peer-node-compose.md), [commands/peer-node-setup.md](../commands/peer-node-setup.md)).
 

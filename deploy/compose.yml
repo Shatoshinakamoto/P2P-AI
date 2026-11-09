@@ -148,8 +148,8 @@ services:
     # "sandbox" profile is on. Test it with NODE_LANG=go, GATEWAY_EXEC=all,
     # P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock and SMOKE_SANDBOX=1.
     # SANDBOX_TOOLKIT picks the image (docs/features/dev-images.md): empty (default) is the base
-    # runner (deploy/Dockerfile.sandbox: sh, coreutils, Python 3.13); "dev-core-debian12" or
-    # "dev-core-ubi9" adds git, gcc/g++/make, Python with pytest and Node.js with npm
+    # runner (deploy/Dockerfile.sandbox: sh, coreutils, Python 3.13); "dev-core-debian12",
+    # "dev-core-ubi9" or "dev-core-ubuntu2604" adds git, gcc/g++/make, Python with pytest and Node.js with npm
     # (deploy/Dockerfile.sandbox.<toolkit>). A value with no Dockerfile fails the build.
     image: p2p-ai/sandbox:${SANDBOX_TOOLKIT:-dev}
     build: { context: .., dockerfile: "deploy/Dockerfile.sandbox${SANDBOX_TOOLKIT:+.}${SANDBOX_TOOLKIT:-}" }

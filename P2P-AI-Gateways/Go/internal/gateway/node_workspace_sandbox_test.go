@@ -521,7 +521,10 @@ func TestSandboxGitArgvWithRealGit(t *testing.T) {
 	_ = os.Chmod(filepath.Join(repo, "a.txt"), 0o600)
 	// Planted side doors: an fsmonitor program, a pager, an external diff, and hooks.
 	pwned := filepath.Join(home, "pwned")
-	planted := "\n[core]\n\tfsmonitor = touch " + pwned + "\n\tpager = touch " + pwned + "\n[diff]\n\texternal = touch " + pwned + "\n"
+	// git config reads a backslash as an escape, so the path is written with forward slashes
+	// (a Windows path such as C:\Users\x would be "bad config line").
+	pwnedCfg := filepath.ToSlash(pwned)
+	planted := "\n[core]\n\tfsmonitor = touch " + pwnedCfg + "\n\tpager = touch " + pwnedCfg + "\n[diff]\n\texternal = touch " + pwnedCfg + "\n"
 	f, err := os.OpenFile(filepath.Join(repo, ".git", "config"), os.O_APPEND|os.O_WRONLY, 0)
 	if err != nil {
 		t.Fatal(err)

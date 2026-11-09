@@ -4,6 +4,21 @@
 - `release.py products` writes a third archive, `everything`: the root stack, `deploy/everything/` (setup scripts, HTTPS overlay) and signed image references. See [features/everything-bundle.md](features/everything-bundle.md).
 - `ingress gencert` (deploy/ingress/gencert.go) creates a local CA and server certificate; the ingress serves HTTPS when `INGRESS_TLS_CERT` and `INGRESS_TLS_KEY` are set.
 
+## 2026-11-09 - Windows test fixes (test-only)
+
+### Fixed
+- `TestStorePermissionsAndRemove`, `TestFederationHubMembersFile` and `TestFederationStartupChecks` skip their Unix file-mode checks on Windows (no mode bits there; an owner-only ACL protects the files). `TestSandboxGitArgvWithRealGit` writes the planted program path to `.git/config` with forward slashes, because git read a Windows backslash path as an escape ("bad config line"). Linux behaviour and the product code are unchanged.
+
+## 2026-11-09 - dev-core sandbox image on Ubuntu 26.04
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-core-ubuntu2604` (toolkit `dev-core-ubuntu2604`): the dev-core sandbox on Ubuntu 26.04 (git, build-essential, Ubuntu's Python with hash-locked pytest and pip purged, Node.js 22). Selectable with `SANDBOX_TOOLKIT`, `setup.sh --sandbox`, `setup.ps1 -Sandbox`; a release image (`sandbox-dev-core-ubuntu2604`); listed in the `exec-sandbox` and `git` toolkit manifests. See [features/dev-images.md](features/dev-images.md).
+
+## 2026-11-09 - Docker pass for PR #102 recorded
+
+### Changed
+- [files/image-vulnerability-review.md](files/image-vulnerability-review.md): rescan of main `43973cb`, 0 fixable HIGH/CRITICAL in the 15 release and node images; PR #102's deferred Docker pass passed.
+
 ## 2026-11-09 - Release variants plan
 
 ### Added

@@ -26,6 +26,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -909,7 +910,7 @@ func TestFederationHubMembersFile(t *testing.T) {
 	if strings.Contains(string(raw), tok) || !strings.Contains(string(raw), sha256Hex([]byte(tok))) {
 		t.Fatal("the members file must hold the token digest, never the token")
 	}
-	if st, _ := os.Stat(path); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(path); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // no Unix mode bits on Windows
 		t.Fatalf("members file mode %v", st.Mode().Perm())
 	}
 	// A restart keeps the approval and the pseudonym key.
@@ -936,6 +937,9 @@ func TestFederationHubMembersFile(t *testing.T) {
 			_ = os.WriteFile(p, []byte(`{"version":1,"pseudonym_key_hex":"00","tokens":[],"members":[]}`), 0o600)
 		},
 	} {
+		if name == "group readable" && runtime.GOOS == "windows" {
+			continue // Windows has no Unix mode bits; the folder's ACL protects the file there
+		}
 		dir := t.TempDir()
 		c := cfg
 		c.FederationHubKeyFile, c.FederationHubMembersFile = filepath.Join(dir, "k"), filepath.Join(dir, "m.json")
