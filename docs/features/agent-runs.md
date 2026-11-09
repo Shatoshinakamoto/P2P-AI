@@ -1,0 +1,290 @@
+# Agent runs (Go gateway)
+
+Code: `P2P-AI-Gateways/Go/internal/gateway/agent_runs.go` (run records, event logs, limits, retention),
+`agent_runs_exec.go` (the executor: model calls, tool policy, limits), `agent_runs_api.go` (the HTTP routes and the
+event stream); the tool table and the shared tool runner in `node_workspace_tools.go`. Tests: `agent_runs_test.go`.
+Spec: `docs/GO_FILE_AGENT_HERMES_API.md` section 9. Design context:
+[files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decision D9, slice E1.
+
+## 1. Overview
+
+A chat completion is one model call. An agent run is a model working on a project for several steps: the gateway
+asks the model, runs the workspace tools the model asks for on the project's node copy, gives it the results, and
+asks again, until the model answers without a tool call. The run lives on the gateway, not in the client: the client
+starts it, can go away, and later reads the state, the answer and an event log that it can replay.
+
+Slice E1 gives runs the read tools of the `fs-workspace` toolkit (`list_files`, `stat_file`, `read_file`,
+`search_text`). Write tools (with approvals), artifacts and the Hermes MCP endpoint come in later slices (E2, G).
+
+Runs are off by default (`GATEWAY_AGENT_RUNS`). Tools in a run also need workspace tools on
+(`GATEWAY_WORKSPACE_TOOLS`, which needs `GATEWAY_WORKSPACE_SYNC`) and a copy of the project on a node
+([node-workspace-sync.md](node-workspace-sync.md)).
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant G as Gateway (run executor)
+    participant N as Node (model)
+    participant T as Node holding the project copy (tools)
+    C->>G: POST /v1/agents/runs {project_id, model, messages, tools}
+    G-->>C: 202 {id, state: queued}
+    loop each step (at most max_steps)
+        G->>G: key still exists? project role? rate limit
+        G->>N: run_inference {messages, tool definitions}
+        N-->>G: answer, maybe with tool calls
+        alt no tool calls
+            G->>G: run completed, answer stored
+        else tool calls
+            G->>G: each call: enabled for this run? valid arguments?
+            G->>T: signed workspace_tool (read tools only)
+            T-->>G: result (untrusted)
+            G->>G: result wrapped {"untrusted": true} and added to the conversation
+        end
+    end
+    C->>G: GET /v1/agents/runs/{id}/events (SSE, Last-Event-ID)
+    G-->>C: run.created, inference.*, tool.*, run.completed
+```
+
+### A run's life
+
+| State | Meaning |
+|---|---|
+| `queued` | Stored; the executor has not started yet. |
+| `running` | The executor is working on it. |
+| `completed` | The model answered without a tool call; `result` holds the answer. |
+| `failed` | It stopped early; `error.code` says why (table below). |
+| `cancelled` | The client cancelled it. |
+
+At most 2 runs per key and 32 per gateway are `queued` or `running` at once.
+
+Each step:
+
+1. The run's key is looked up again (a deleted key stops the run), the key's project role is checked again (a removed
+   member stops the run), and the key's rate limit and monthly quota apply, as for the client's own requests. A rate
+   limit or a busy gateway makes the run wait and retry (up to 30 times, at most 1 s each).
+2. The model is called like `/v1/chat/completions` without streaming: the key's model allow-list, the gateway's
+   output cap (`GATEWAY_MAX_OUTPUT_TOKENS`), the key's concurrency slots, routing and failover, a job id
+   (`GET /v1/jobs/{id}`), and the tokens charged to the key. Lower tiers are not used. Only nodes at or above the
+   run's trust level serve it (see "Trust levels" below).
+3. No tool calls: the run is `completed` with the answer (at most 64 KiB; a longer answer is cut on a character
+   boundary and `result_truncated` is true).
+4. Tool calls: at most 8 per step and 64 per run, otherwise the run fails with `tool_call_limit`. Each call is
+   checked (section 3) and, if allowed, run on the project's node copy like `POST …/workspace/tools/{tool}` (also only
+   when the copy's node is at or above the run's trust level), with the same one-call-per-project rule (a busy project makes the run wait and retry). Read sizes are lowered for runs:
+   `read_file` length at most 32 KiB, `list_files` at most 200 entries, `search_text` at most 50 results. A result
+   larger than 48 KiB is replaced by a `result_too_large` error, so the model can ask for less.
+5. The conversation must stay within 2 MiB and `GATEWAY_CONTEXT_BUDGET_TOKENS`; otherwise the run fails with
+   `context_limit`.
+
+The model sees, in order: a system message from the gateway saying that tool results are untrusted data (only in
+runs with tools), the client's messages, then its own tool calls and one `tool` message per call. A tool message's
+content is JSON: `{"tool": "read_file", "is_error": false, "untrusted": true, "result": {…}}`, or
+`{"tool": …, "is_error": true, "untrusted": true, "error": {"code": …, "message": …}}` for a call that was refused or
+failed.
+
+### Trust levels
+
+A run keeps the trust level ([gateway-trust-levels.md](gateway-trust-levels.md)) of the request that started it: the
+key's `min_trust`, raised by an `X-P2P-Trust` header on `POST /v1/agents/runs` (a lower header value is ignored; an
+unknown or repeated one is a 400). The level is shown as `trust` on the run. Every model call and every tool call of
+the run uses the stricter of that level and the key's level at that moment:
+
+- A model call with no node at the level fails the run with `no_eligible_node`; it never falls back to a lower node.
+- A tool call whose copy is on a node below the level (for example, an admin lowered the node during the run) is
+  refused with `no_eligible_node` before the node sees it. The model is told, as for any failed call.
+
+### Failure codes
+
+| `error.code` | Why |
+|---|---|
+| `max_steps` | The model was still calling tools after `max_steps` model calls. |
+| `tool_call_limit` | More than 8 tool calls in one step, or more than 64 in the run. |
+| `context_limit` | The conversation grew past 2 MiB or `GATEWAY_CONTEXT_BUDGET_TOKENS`. |
+| `deadline_exceeded` | `timeout_s` passed. |
+| `key_revoked` | The run's key was deleted. |
+| `access_revoked` | The run's key is no longer a member of the project. |
+| `quota_exceeded`, `rate_limit_exceeded` | The key's monthly quota is used up, or its rate limit stayed exceeded through every retry. |
+| `model_not_found`, `no_capacity` | The model is not allowed for the key, or no node serves it now. |
+| `no_eligible_node` | Nodes serve the model, but none at the run's trust level (see "Trust levels"). |
+| `client_closed`, `upstream_error`, `unavailable`, … | The model call failed (the same codes as `/v1/chat/completions`). |
+| `gateway_stopping` | The gateway was stopped cleanly (for example `docker compose restart gateway`) while the run was active. |
+| `gateway_restarted` | The gateway stopped without a clean shutdown (a crash, or `SIGKILL`) while the run was active; the next start finds the run and fails it. The prompt is not stored, so a run cannot go on. |
+| `internal` | A bug; the gateway log has a line `agent runs: run_… stopped by an internal error`. |
+
+### Events
+
+Each run has an append-only event log. Every event has the envelope of spec section 9:
+
+```json
+{"event_id": "run_…-5", "run_id": "run_…", "sequence": 5, "timestamp": 1794178559123, "type": "tool.started",
+ "job_id": "", "model_id": "llama3.2:1b", "payload": {"step": 1, "call": 1, "tool": "read_file"}}
+```
+
+`sequence` counts from 1, `timestamp` is unix milliseconds. `job_id` is set on `inference.completed`.
+
+| Type | Payload |
+|---|---|
+| `run.created` | `project_id`, `tools`, `max_steps`, `timeout_s`, `messages` (the number of messages, not their text) |
+| `inference.started` | `step` |
+| `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count) |
+| `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
+| `tool.started` | `step`, `call`, `tool` |
+| `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large` |
+| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
+| `run.completed`, `run.failed`, `run.cancelled` | `steps`, `tool_calls`, `code` (failed only) |
+
+Events never hold the prompt, the model's text, tool arguments or tool results.
+
+### Storage
+
+`GATEWAY_WORKSPACE_DIR/agent-runs/` (folder 0700, files 0600):
+
+- `run_<32 hex>.json`: the record (state, counters, usage, the final answer), replaced atomically;
+- `run_<32 hex>.events`: the event log, one JSON object per line.
+
+The prompt and tool results are kept in memory only. At start the gateway reads every record back; a run that was
+`queued` or `running` is marked `failed` with `gateway_restarted`, an event log that ends in a partial line (a crash
+mid-write) is cut back to the last whole line, event logs without a record and temporary files are removed, and a
+record that cannot be read stops the start (fail closed). Finished runs are removed 7 days after they ended (checked
+at start and every hour), and a key keeps at most 200 runs (starting a new one removes the oldest finished one).
+
+## 3. How it is secure
+
+Threat model (STRIDE): the client's messages and the model's output are untrusted; the model may be steered by
+prompt injection from workspace files; the node holding the copy and the node running the model may be wrong or
+hostile; other keys may try to read or steer runs; a client may try to exhaust the gateway.
+
+| Threat | Control | Standard |
+|---|---|---|
+| A model that tries tools it was not given, invents tools, or writes | Tool calls are proposals: each name is looked up in the run's own tool set (fixed at creation, from the gateway's table); only host-kind read tools can be in a run, checked at creation and again before each call; anything else is refused with `policy_denied`, recorded, and told to the model as an error | spec section 9, NIST AC-3, AC-6, CWE-863, OWASP LLM06 |
+| Hostile tool arguments | Arguments must be an object (or a JSON string of one, at most 2 MiB); every path argument goes through the tool route's checks (canonical workspace path, reserved prefix) before anything reaches a node; read sizes lowered; the node and the toolkit check again | CWE-20, CWE-22, CWE-400 |
+| Prompt injection through file content | A gateway system message names the trust boundary; results are wrapped as JSON with `untrusted: true`; the tool policy above, not the model, limits what can happen | OWASP LLM01 |
+| Another key reading, replaying or cancelling a run | Every route checks the run's owner key (admins may read and cancel); other keys, project members included, get the same 404 as an unknown id; ids are 128 random bits | CWE-639, OWASP API1 |
+| A key deleted or a member removed during a run | Key and project role re-checked at every step and before every tool call | NIST AC-3 (on every access), CWE-613 |
+| Spoofed conversation turns | The client may send only `system`, `user` and `assistant` messages with string content; tool messages and tool calls are made by the gateway | CWE-20 |
+| A run's prompt, file reads or write arguments reaching a node below the caller's level | The run keeps the start request's level (`min_trust`, raised by `X-P2P-Trust`); every model call and tool call uses at least it and the key's current level; no node at the level fails closed with `no_eligible_node`; an unknown stored level counts as `private` | NIST AC-4, SC-24, CWE-636, CWE-1188 |
+| Exhaustion | Caps on active runs (2 per key, 32 per gateway), steps (1-32), deadline (10 s to 1 h), tool calls (8 per step, 64 per run), conversation (2 MiB and the token budget), input (256 messages, 256 KiB), tool results (48 KiB), answer (64 KiB), events (1024 per run, 4 KiB each), streams (4 per key, 64 per gateway, 30 min each), stored runs (200 per key, 7 days); the key's rate limit, quota and concurrency slots apply to every model and tool call; starting and cancelling count as writes | CWE-400, CWE-770, NIST SC-5, OWASP API4 |
+| Privacy of prompts and files | The prompt and tool results are never written to disk or logs; events and logs carry metadata only (step, tool name, codes, sizes, key and run ids) | NIST AU-3, CWE-532, spec section 12 |
+| Tampering with or losing run data | Owner-only files in an owner-only folder; records replaced with fsync and rename; a new run's log is created exclusively; damaged logs repaired, unreadable records stop the start | CWE-377, CWE-636, NIST SI-7 |
+| A bug in one run | A panic fails only that run (`internal`); fixed error codes, never internal error text | CWE-755, CWE-209 |
+| Cancellation that does not stop work | Cancel, the deadline and gateway shutdown cancel the run's context; a waiting model call sends `cancel_job` to its node; a waiting tool call is abandoned (the node ends it by its own deadline) | CWE-404 |
+
+These are engineering controls. Following them does not by itself make a deployment compliant with any standard;
+that needs an assessment.
+
+## 4. How to use it
+
+### Gateway configuration (Go gateway)
+
+| Variable | Type | Default | Allowed | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `GATEWAY_AGENT_RUNS` | boolean | `false` | `1`, `true`, `yes`, `on` (any case) turn it on | no | Turns on `/v1/agents/runs`. Runs use the key's own limits and project access. Tools in a run also need `GATEWAY_WORKSPACE_TOOLS`. Keep it off unless you want model-driven multi-step work on this gateway. |
+
+The limits in section 2 are fixed in this version. Runs are stored under `GATEWAY_WORKSPACE_DIR`, which must be on
+persistent, owner-only storage.
+
+```sh
+GATEWAY_NODE_LISTEN=0.0.0.0:8090 GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true GATEWAY_AGENT_RUNS=true ./gateway
+```
+
+### Routes
+
+| Method | Path | Body or query | Answer |
+|---|---|---|---|
+| `POST` | `/v1/agents/runs` | see below | 202 `agent.run` |
+| `GET` | `/v1/agents/runs` | `limit` (1-200, default 50) | the key's own runs, newest first, without `result` |
+| `GET` | `/v1/agents/runs/{id}` | | `agent.run` with `result` when completed |
+| `GET` | `/v1/agents/runs/{id}/events` | `Last-Event-ID` header or `after` (0-1024) | `text/event-stream`: `id: <sequence>`, `event: <type>`, `data: <event JSON>`; `: keep-alive` every 15 s; ends when the run has finished and every event was sent, or after 30 min (reconnect with `Last-Event-ID`) |
+| `POST` | `/v1/agents/runs/{id}/cancel` | | 202 `agent.run` (usually already `cancelled`); 409 `run_finished` |
+| `GET` | `/v1/agents/runs/{id}/tools` | | `agent.run.tools`: `policy` (each tool, `access`, `approval: "auto"`) and `calls` (each proposed call with its last state and code) |
+
+Start body:
+
+| Field | Type | Required | Allowed | Default |
+|---|---|---|---|---|
+| `project_id` | string | yes | a project the key is a member of (any role) | |
+| `model` | string | yes | a model name the key may use | |
+| `messages` | list | yes | 1-256 objects with only `role` (`system`, `user`, `assistant`) and `content` (string); at least one `user`; at most 256 KiB; within `GATEWAY_CONTEXT_BUDGET_TOKENS` | |
+| `tools` | list of strings | no | up to 16 distinct read tools: `list_files`, `stat_file`, `read_file`, `search_text` | none |
+| `max_steps` | whole number | no | 1-32 | 8 |
+| `timeout_s` | whole number | no | 10-3600 | 600 |
+| `temperature` | number | no | 0-2 | the model's |
+| `max_tokens` | whole number | no | 1-`GATEWAY_MAX_OUTPUT_TOKENS` | `GATEWAY_MAX_OUTPUT_TOKENS` |
+
+Any other field is refused with 400.
+
+### Example
+
+```sh
+GW=https://gateway.example.org; KEY=…; P=<project id>
+curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/sync"     # copy the project to a node
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{
+  "project_id": "'"$P"'", "model": "llama3.2:1b", "tools": ["list_files", "read_file", "search_text"],
+  "messages": [{"role": "user", "content": "What does this project do? Read the README first."}]}' \
+  "$GW/v1/agents/runs"
+# {"object":"agent.run","id":"run_5f0c…","state":"queued","max_steps":8,"timeout_s":600,…}
+curl -sS -N -H "Authorization: Bearer $KEY" "$GW/v1/agents/runs/run_5f0c…/events"       # follow it
+curl -sS -H "Authorization: Bearer $KEY" "$GW/v1/agents/runs/run_5f0c…"                 # the answer
+curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/agents/runs/run_5f0c…/cancel"  # stop it
+```
+
+```json
+{"object": "agent.run", "id": "run_5f0c…", "project_id": "…", "model": "llama3.2:1b",
+ "tools": ["list_files", "read_file", "search_text"], "state": "completed", "max_steps": 8, "timeout_s": 600, "trust": "trusted",
+ "steps": 3, "tool_calls": 2, "events": 12, "created_at": 1794178559, "started_at": 1794178559,
+ "finished_at": 1794178571, "usage": {"prompt_tokens": 2311, "completion_tokens": 187, "total_tokens": 2498},
+ "result": "The project is …", "result_truncated": false}
+```
+
+A run's answer is model output: treat it as untrusted data.
+
+### Running the tests
+
+```sh
+cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun' -race -count=1   # TestAgentRunTrust* for trust levels
+```
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| Go standard library | the module's Go toolchain | everything | no new module dependency; run `govulncheck ./...` |
+
+## 6. Limitations and known risks
+
+- Read tools only. Write tools need the approval step of slice E2 (`POST /v1/agents/runs/{id}/approvals`).
+- Runs are local to one gateway replica: with `GATEWAY_REDIS_URL` and several replicas, a run is visible only on the
+  replica that started it. Put a sticky route in front of `/v1/agents/runs` or run agent runs on one replica.
+- A run cannot survive a gateway restart (the prompt is not stored by design); it fails with `gateway_restarted`.
+- The model's answers are not streamed; the event log shows progress per step and per tool call.
+- A cancelled tool call keeps running on the node until its own deadline (at most 30 s).
+- When the gateway stops or crashes during a model call, the node is not told: it finishes that generation (within
+  the output cap) and the answer is dropped. A cancel or deadline while the gateway runs does stop the node's model
+  call (`cancel_job`).
+- The key's model allow-list is checked at every step against the key as stored now; keys cannot be changed in
+  place in this version, so this is defense in depth.
+- The system note is a mitigation for prompt injection, not a guarantee; the tool policy is what bounds a steered
+  model. A steered model can still give a wrong answer.
+- The limits are constants. If your models need more steps or a larger context, a later version can make them
+  configurable.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| 503 `service_unavailable` "agent runs are not enabled" | Set `GATEWAY_AGENT_RUNS=true`. |
+| 503 `service_unavailable` "workspace tools are not enabled" when naming tools | Set `GATEWAY_WORKSPACE_TOOLS=true` and `GATEWAY_WORKSPACE_SYNC=true`, or start the run without tools. |
+| 400 `tool_not_allowed` | Only `list_files`, `stat_file`, `read_file` and `search_text` can be used in runs for now. |
+| 400 "the messages are longer than the gateway's context budget" | Shorten the messages or raise `GATEWAY_CONTEXT_BUDGET_TOKENS`. |
+| 429 `agent_run_limit` | The key has 2 active runs; wait for one to finish or cancel it. |
+| 503 `busy` | The gateway has 32 active runs (or is stopping); retry after `Retry-After`. |
+| 429 `too_many_streams` | Close other event streams of this key (4 at most). |
+| Every tool call fails with `no_copy` or `copy_stale` | Copy the project to a node first (`POST /v1/projects/{id}/workspace/sync`), again after the node restarted. |
+| Tool calls fail with `tool_in_progress` | Another tool call on the project ran for a long time; the run retried and gave up. |
+| A run fails with `no_eligible_node`, or its tool calls do | No node at the run's trust level serves the model, or the copy's node is below it. Raise a node (`POST /v1/admin/nodes/{id}/trust`), copy the project again with this key, or start the run without a raising `X-P2P-Trust`. |
+| A run fails with `max_steps` | The model kept calling tools; raise `max_steps` (up to 32) or ask a narrower question. |
+| A run fails with `context_limit` | The tool results filled the context; ask for smaller reads or raise `GATEWAY_CONTEXT_BUDGET_TOKENS`. |
+| A run fails with `gateway_stopping` or `gateway_restarted` | The gateway was stopped or crashed during the run; start the run again. |
+| Gateway does not start: `agent runs: invalid agent run file …` | A record under `GATEWAY_WORKSPACE_DIR/agent-runs/` is damaged. Move it away (keep it for review) and start again. |

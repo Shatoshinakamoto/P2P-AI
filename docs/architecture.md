@@ -155,7 +155,7 @@ which never compiled and was removed; see [MASTER-TODO.md](MASTER-TODO.md) secti
 | Peer nodes | `P2P-AI-Nodes/<Language>/` | Compute suppliers that register with a gateway and serve models |
 | Node policy | `P2P-AI-Nodes/<Language>/` (Go: `internal/node/policy.go`), checked by `P2P-AI-Nodes/spec/vectors.json` | Closed op set, trusted gateways, digest allowlist, model cap, context and load limits, contribution mode |
 | Control proto | `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto` | Draft gRPC+Protobuf control schema (not linted yet) |
-| Web app | `p2p-ai-model-network/web/` | User-facing website and admin pages |
+| Web app | `P2P-AI-Web/TypeScript/` | User-facing website and admin pages |
 
 ### Key Design Decisions
 

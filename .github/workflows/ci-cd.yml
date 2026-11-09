@@ -170,7 +170,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: p2p-ai-model-network/web
+        working-directory: P2P-AI-Web/TypeScript
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -301,7 +301,7 @@ jobs:
         run: '"$RUNNER_TEMP/scanners/trivy" config --severity HIGH,CRITICAL --exit-code 1 .'
       - name: npm audit (production dependencies, high and above)
         run: |
-          for d in P2P-AI-Gateways/TypeScript P2P-AI-Nodes/TypeScript p2p-ai-model-network/web; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
+          for d in P2P-AI-Gateways/TypeScript P2P-AI-Nodes/TypeScript P2P-AI-Web/TypeScript; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
       - name: govulncheck
         run: for d in P2P-AI-Gateways/Go P2P-AI-Nodes/Go; do (cd "$d" && "$(go env GOPATH)/bin/govulncheck" ./...); done
       - name: cargo audit
@@ -380,7 +380,7 @@ jobs:
           python3 -I scripts/compose-hardening-check.py --placeholders -f docker-compose.yml \
             --profile p2p-node --profile p2p-test --profile test --profile cache --profile direct-ollama --profile init \
             --profile postgres
-          python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test
+          python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/compose.yml --profile test --profile sandbox
           python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml --profile init
           python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml \
             -f deploy/peer-node/compose.gpu.yml -f deploy/peer-node/compose.tls-test.yml --profile init

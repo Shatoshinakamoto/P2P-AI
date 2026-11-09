@@ -223,6 +223,8 @@ var configSchema = []configSetting{
 	{"NODE_ALLOWED_PEERS", "nodes", "list", "", nil, nil, nil, "Comma-separated 40-hex peer ids allowed to attach."},
 	{"NODE_REQUIRE_APPROVAL", "nodes", "bool", "false", nil, nil, nil, "New nodes wait for admin approval before routing."},
 	{"NODE_APPROVALS_FILE", "nodes", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
+	{"NODE_TRUST", "nodes", "enum", "trusted", nil, nil, []string{"trusted", "public"}, "Trust level of enrolled nodes; public for an open network."},
+	{"DEFAULT_MIN_TRUST", "nodes", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level for keys without min_trust."},
 	// Scheduler (scheduler.go); the ranges match Config.Validate.
 	{"MODEL_IDLE_TTL_SEC", "nodes", "number", "900", fp(0), fp(7 * 86400), nil, "Unload a model after this long unused (a node keeps its last model); 0 = never."},
 	{"NODE_QUARANTINE_SEC", "nodes", "number", "30", fp(1), fp(86400), nil, "A node that fails 3 requests in a row gets no work for this long."},
@@ -247,9 +249,15 @@ var configSchema = []configSetting{
 	{"ARTIFACT_RETENTION_SEC", "uploads", "integer", "0", fp(0), fp(315360000), nil, "Keep job outputs this long; 0 = until deleted, otherwise at least 3600."},
 	{"WORKSPACE_SYNC", "nodes", "bool", "false", nil, nil, nil, "Let project editors copy a workspace onto an attached node (files leave the gateway). Needs NODE_LISTEN."},
 	{"WORKSPACE_TOOLS", "nodes", "bool", "false", nil, nil, nil, "Let project members run workspace tools on a project's node copy (viewers read, editors write). Needs WORKSPACE_SYNC."},
+	{"AGENT_RUNS", "nodes", "bool", "false", nil, nil, nil, "Durable agent runs (/v1/agents/runs): a model works on a project for several steps. Tools in a run need WORKSPACE_TOOLS."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
 	{"PLAN_KEY_FILE", "nodes", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
+	// SECURITY: runs execute code on volunteer peers; off by default (docs/features/sandbox-runner.md).
+	{"EXEC", "nodes", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "POST /v1/runs: jobs in an attached peer's sandbox runner. off = 404, admin = admin key only, all = any key. Needs NODE_LISTEN."},
+	{"RUN_MAX_REQUEST_BYTES", "limits", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
+	{"RUN_MAX_RESULT_BYTES", "limits", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
+	{"RUN_MAX_CONCURRENT", "limits", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
 }
 
 // configPreset is a named set of values the wizard applies on top of the defaults.
@@ -281,7 +289,10 @@ var configPresets = []configPreset{
 			"MAX_CONCURRENT_PER_KEY": "2", "MAX_CONCURRENT_GLOBAL": "256", "AUTH_FAIL_LIMIT": "5",
 			"DEFAULT_MONTHLY_TOKENS": "200000", "ALLOW_PRIVATE_NODES": "false",
 			"NODE_LISTEN": "0.0.0.0:8090", "NODE_KEY_FILE": "/keys/gateway_node_key", "NODE_PUBKEY_FILE": "/keys/gateway_public_key_hex",
-			"NODE_REQUIRE_APPROVAL": "true", "NODE_APPROVALS_FILE": "/data/node_approvals.json", "STATE_FILE": "/data/state.json"}},
+			"NODE_REQUIRE_APPROVAL": "true", "NODE_APPROVALS_FILE": "/data/node_approvals.json", "STATE_FILE": "/data/state.json",
+			// Strangers' nodes start public; keys stay on trusted or better unless an admin
+			// creates one with min_trust public (docs/features/gateway-trust-levels.md).
+			"NODE_TRUST": "public", "DEFAULT_MIN_TRUST": "trusted"}},
 }
 
 var (

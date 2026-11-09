@@ -16,7 +16,7 @@ A skipped check is not a pass. A check that could not run is named as "not run" 
 | `cpp` | `cmake -S distributed-ai-model-network -B build-rt -G Ninja && cmake --build build-rt && ctest --test-dir build-rt --output-on-failure`, then the same for `P2P-AI-Nodes/CPP` | `P2PGPU_WERROR=ON` (the default). ctest includes the fuzz replays (`fuzz_*`). Real llama.cpp compute (`-DP2PGPU_WITH_LLAMA=ON`) needs a download, so it runs on the PC in `deploy/Dockerfile.stage`. |
 | (no CI job yet) fuzzing | When a PR changes a C++ decoder: the Clang build with `-DP2PGPU_FUZZ=ON`, then each changed target's `_libfuzzer` binary for at least 3 minutes, as in [commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md) | Record the `Done N runs` line per target in the PR. A crash file is fixed and turned into a unit test before merge. |
 | `rust` | For every `Cargo.toml`: `cargo fmt --all -- --check`, `cargo clippy --all-targets` (findings are warnings for now), `cargo test --all-targets`, `cargo build --all-targets` | |
-| `typescript`, `web` | `npm ci && npm test` in `P2P-AI-Gateways/TypeScript` and `P2P-AI-Nodes/TypeScript`; in `p2p-ai-model-network/web`: `npm ci --no-fund`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | |
+| `typescript`, `web` | `npm ci && npm test` in `P2P-AI-Gateways/TypeScript` and `P2P-AI-Nodes/TypeScript`; in `P2P-AI-Web/TypeScript`: `npm ci --no-fund`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | |
 | `python` | In `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` and `P2P-AI-Gateways/NodeBridge`: install its `requirements.txt`, then `python -m compileall -q .` and its tests | |
 | `test-all` | `bash scripts/test-all.sh` (Linux); `./scripts/test-all.ps1` on the PC (Windows) | |
 | `scripts` | `bash -n scripts/*.sh`; `python3 -I scripts/test_p2p_network_check.py`; `python3 -I scripts/test_p2p_runner.py`; `docker compose config --quiet` for the root file (with `--profile p2p-node`, and with the direct overlay), `deploy/compose.yml`, `deploy/peer-node/compose.yml` and `deploy/sharded/compose.yml` | `docker compose config` needs only the client, not a daemon. |
@@ -35,6 +35,8 @@ Which suites a change needs:
 | Gateway (Go), node images, entrypoint, root or `deploy/` Compose files | A, B | A: 193 PASS / 0 FAIL per node language. B: 11/11 with approval off and 16/16 with approval on, per node image. |
 | C++ stage runtime, `p2p_stage_head` / `p2p_stage_worker`, plan format | C | `SHARDED E2E: PASS` (not yet run for the first time). |
 | Gateway scheduler or routing, node attach or identity, `deploy/compose.multi.yml` | D | 9/9, 6/6, 6/6 and 5/5 for the four phases. Mock Ollamas, so it may run in a cloud container; record where. |
+| Node envelope verification or policy, the gateway's node port, `deploy/compose.negative.yml` | E | 37/37 per node language. Mock Ollama, so it may run in a cloud container; record where. |
+| Gateway or node key files, sessions, `GATEWAY_STATE_FILE`, the node entrypoint, `deploy/compose.restart.yml` | F | 6, 7, 7, 6 and 8 checks for the five phases, per node language. Mock Ollama, so it may run in a cloud container; record where. |
 | A feature with its own endpoint or file (for example plan signing) | A, B, plus a short scripted check of that feature in the built image | Listed in the PR. |
 | Docs only | none | |
 
@@ -42,8 +44,10 @@ Which suites a change needs:
 * **Suite B**, the component stack (`deploy/compose.yml`, mock Ollama): the smoke for each node image, with approval off and with `GATEWAY_NODE_REQUIRE_APPROVAL=true`. On the maintainer's PC the dev stack already holds `127.0.0.1:8080`, so the run uses a Compose override without host ports and runs the smoke inside the network. See [commands/compose-smoke.md](commands/compose-smoke.md).
 * **Suite C**, two-container sharded inference with the real model: `python scripts/p2p.py docker-sharded`. See [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md).
 * **Suite D**, two nodes with their own mock Ollamas: `python scripts/p2p.py docker-multi`. It needs no host port, so it can run next to the maintainer's dev stack. See [commands/p2p-docker-multi.md](commands/p2p-docker-multi.md).
+* **Suite E**, negative paths: `python scripts/p2p.py docker-negative --node-lang <lang>` for each node language. No host port either. See [commands/p2p-docker-negative.md](commands/p2p-docker-negative.md).
+* **Suite F**, restarts and key rotations: `python scripts/p2p.py docker-restart --node-lang <lang>` for each node language. No host port. See [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md).
 
-Add `--report <logs folder>\<run>.json --logs <logs folder>\<run>` to every Suite A, C and D command. The
+Add `--report <logs folder>\<run>.json --logs <logs folder>\<run>` to every Suite A, C, D, E and F command. The
 report records the commit, whether the checkout was clean, the host, the Docker version and backend, the model
 digest and each step's exit code, with the run's secrets redacted. Quote its `result`, `source.commit` and
 `model.weights_sha256` in the PR. See [commands/p2p-test-report.md](commands/p2p-test-report.md).

@@ -105,13 +105,18 @@ type workspaceTool struct {
 	// be "" (the workspace itself).
 	PathArgs []string
 	RootOK   map[string]bool
+	// Desc and Params describe the tool to a model in agent runs (agent_runs_exec.go): the
+	// toolkit's description and JSON schema (toolkits/fs-workspace/tools.mjs on the node).
+	Desc   string
+	Params Map
 }
 
 // toolCall is one checked call handed to a runner.
 type toolCall struct {
-	ctx     context.Context // ends when the client goes away
+	ctx     context.Context // ends when the client goes away (or the agent run that made the call stops)
 	pr      *Project
 	keyID   string
+	need    Trust // the caller's required level: the key's min_trust, raised by X-P2P-Trust (trust.go)
 	tool    workspaceTool
 	args    Map
 	timeout time.Duration
@@ -130,18 +135,69 @@ var (
 )
 
 // builtinWorkspaceTools is the fs-workspace toolkit of the Go node (slice F1). It must list
-// the same tools, path arguments and write flags as P2P-AI-Nodes/Go/internal/node/toolkits.go.
+// the same tools, path arguments and write flags as P2P-AI-Nodes/Go/internal/node/toolkits.go,
+// and the same descriptions and argument schemas as its tools.mjs (the toolkit checks the
+// arguments against its own copy, so a schema here that drifts only misleads the model).
 func builtinWorkspaceTools() map[string]workspaceTool {
 	root := map[string]bool{"path": true}
+	path := func(desc string) Map { return Map{"type": "string", "maxLength": 4096, "description": desc} }
+	boolean := func(desc string) Map { return Map{"type": "boolean", "description": desc} }
+	integer := func(lo, hi int, desc string) Map {
+		m := Map{"type": "integer", "minimum": lo, "description": desc}
+		if hi > 0 {
+			m["maximum"] = hi
+		}
+		return m
+	}
+	schema := func(props Map, required ...string) Map {
+		m := Map{"type": "object", "properties": props, "additionalProperties": false}
+		if len(required) > 0 {
+			m["required"] = required
+		}
+		return m
+	}
 	list := []workspaceTool{
-		{Name: "list_files", PathArgs: []string{"path"}, RootOK: root},
-		{Name: "stat_file", PathArgs: []string{"path"}, RootOK: root},
-		{Name: "read_file", PathArgs: []string{"path"}},
-		{Name: "search_text", PathArgs: []string{"path"}, RootOK: root},
-		{Name: "write_file", Write: true, PathArgs: []string{"path"}},
-		{Name: "make_directory", Write: true, PathArgs: []string{"path"}},
-		{Name: "move_path", Write: true, PathArgs: []string{"from", "to"}},
-		{Name: "delete_path", Write: true, PathArgs: []string{"path"}},
+		{Name: "list_files", PathArgs: []string{"path"}, RootOK: root,
+			Desc: "List the files and folders of a workspace folder. Links are shown but never followed.",
+			Params: schema(Map{"path": path("Folder to list, relative to the workspace root; empty for the root."),
+				"recursive":   boolean("Also list sub-folders."),
+				"max_entries": integer(1, 1000, "Most entries to return (default 200).")})},
+		{Name: "stat_file", PathArgs: []string{"path"}, RootOK: root,
+			Desc:   "Show the type, size, modification time and SHA-256 of one file or folder.",
+			Params: schema(Map{"path": path("File or folder, relative to the workspace root.")}, "path")},
+		{Name: "read_file", PathArgs: []string{"path"},
+			Desc: "Read part of a file as UTF-8 text or base64. Use offset and length to page through large files.",
+			Params: schema(Map{"path": path("File, relative to the workspace root."),
+				"offset":   integer(0, 0, "First byte to read (default 0)."),
+				"length":   integer(1, 256*1024, "Most bytes to read (default 65536)."),
+				"encoding": Map{"type": "string", "enum": []string{"utf8", "base64"}, "description": "utf8 (default) or base64 for binary files."}}, "path")},
+		{Name: "search_text", PathArgs: []string{"path"}, RootOK: root,
+			Desc: "Find lines containing a literal text (no regular expressions) in the workspace's text files.",
+			Params: schema(Map{"query": Map{"type": "string", "minLength": 1, "maxLength": 256, "description": "Text to find."},
+				"path":           path("Folder to search, relative to the workspace root; empty for the root."),
+				"case_sensitive": boolean("Match letter case (default true)."),
+				"max_results":    integer(1, 200, "Most matching lines to return (default 50).")}, "query")},
+		{Name: "write_file", Write: true, PathArgs: []string{"path"},
+			Desc: "Create or replace a file atomically with UTF-8 text or base64 content.",
+			Params: schema(Map{"path": path("File, relative to the workspace root."),
+				"text":            Map{"type": "string", "maxLength": 1 << 20, "description": "New content as UTF-8 text."},
+				"base64":          Map{"type": "string", "maxLength": (1<<20 + 2) / 3 * 4, "description": "New content as base64 (instead of text)."},
+				"create_parents":  boolean("Create missing folders (default false)."),
+				"expected_sha256": Map{"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Only write if the current file has this SHA-256."},
+				"must_not_exist":  boolean("Only write if the file does not exist yet.")}, "path")},
+		{Name: "make_directory", Write: true, PathArgs: []string{"path"},
+			Desc: "Create a folder in the workspace.",
+			Params: schema(Map{"path": path("Folder to create, relative to the workspace root."),
+				"parents": boolean("Also create missing parent folders; an existing folder is not an error (default false).")}, "path")},
+		{Name: "move_path", Write: true, PathArgs: []string{"from", "to"},
+			Desc: "Move or rename a file or folder inside the workspace.",
+			Params: schema(Map{"from": path("Current path, relative to the workspace root."),
+				"to":        path("New path, relative to the workspace root."),
+				"overwrite": boolean("Replace an existing file at the new path (default false).")}, "from", "to")},
+		{Name: "delete_path", Write: true, PathArgs: []string{"path"},
+			Desc: "Delete a file, or a folder (non-empty folders need recursive).",
+			Params: schema(Map{"path": path("File or folder to delete, relative to the workspace root."),
+				"recursive": boolean("Delete a folder and everything in it (default false).")}, "path")},
 	}
 	m := make(map[string]workspaceTool, len(list))
 	for _, t := range list {
@@ -195,6 +251,8 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 	if err != nil {
 		return projectErr(err)
 	}
+	// The caller's level, looked up before any lock (in shared mode the key store asks Redis).
+	need := g.Keys.TrustOf(k)
 	a := g.attach
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
@@ -209,7 +267,9 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 	if cp != nil && a.peerState(cp.PeerID, cp.session, a.offlineAfter()) == "" {
 		a.mu.Lock()
 		p := a.peers[cp.PeerID]
-		if p != nil && a.approved(p.peerID) {
+		// SECURITY: a node below the caller's level offers nothing to this caller, as
+		// runHostTool would refuse the call (trust.go, NIST AC-4).
+		if p != nil && a.approved(p.peerID) && p.node != nil && p.node.Trust().Meets(need) {
 			offered = nodeToolNames(p)
 		}
 		a.mu.Unlock()
@@ -263,23 +323,46 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	if e != nil {
 		return e
 	}
-	run := toolRunners[t.Kind]
+	// SECURITY: a tool call's arguments (a file's new text, a search pattern) are the caller's
+	// data like a prompt, so they go only to a node at or above the caller's level, which may
+	// be stricter than that of the member who started the copy. The header only raises the
+	// level; an unknown or repeated one is a 400 (trust.go, NIST AC-4, CWE-807).
+	trust, e := g.requiredTrust(r, k)
+	if e != nil {
+		return e
+	}
+	res, e := g.execWorkspaceTool(&toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, need: trust, tool: t, args: args, timeout: timeout}, "")
+	if e != nil {
+		return e
+	}
+	return ok(w, res)
+}
+
+// execWorkspaceTool runs a checked call with the runner of its tool's kind and logs the
+// outcome. via names the agent run that made the call ("" for a client's direct call).
+//
+// SECURITY: the log line carries key, project, tool, outcome and duration only, never the
+// arguments or the result (NIST AU-3, CWE-532).
+func (g *Gateway) execWorkspaceTool(c *toolCall, via string) (Map, *apiErr) {
+	run := toolRunners[c.tool.Kind]
 	if run == nil {
-		return newErr(501, "tools of this kind cannot run on this gateway yet", "not_implemented")
+		return nil, newErr(501, "tools of this kind cannot run on this gateway yet", "not_implemented")
+	}
+	if via != "" {
+		via = " for " + via
 	}
 	start := time.Now()
-	res, e := run(g.attach, &toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, tool: t, args: args, timeout: timeout})
+	res, e := run(g.attach, c)
 	ms := time.Since(start).Milliseconds()
 	switch {
 	case e != nil:
-		log.Printf("workspace tools: key %s ran %s on project %s: refused (%s) after %d ms", k.ID, name, pr.ID, e.code, ms)
-		return e
+		log.Printf("workspace tools: key %s ran %s on project %s%s: refused (%s) after %d ms", c.keyID, c.tool.Name, c.pr.ID, via, e.code, ms)
 	case res["is_error"] == true:
-		log.Printf("workspace tools: key %s ran %s on project %s: tool error in %d ms", k.ID, name, pr.ID, ms)
+		log.Printf("workspace tools: key %s ran %s on project %s%s: tool error in %d ms", c.keyID, c.tool.Name, c.pr.ID, via, ms)
 	default:
-		log.Printf("workspace tools: key %s ran %s on project %s: ok in %d ms", k.ID, name, pr.ID, ms)
+		log.Printf("workspace tools: key %s ran %s on project %s%s: ok in %d ms", c.keyID, c.tool.Name, c.pr.ID, via, ms)
 	}
-	return ok(w, res)
+	return res, e
 }
 
 // parseToolRequest checks a call's body and returns its arguments and deadline.
@@ -394,6 +477,16 @@ func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		// SECURITY: a node whose approval was removed keeps its session and its copy, but
 		// gets no more calls (AC-3).
 		return fail(newErr(409, "the node that holds the copy is not approved or does not run workspace tools", "tools_unsupported"))
+	}
+	if p.node == nil || !p.node.Trust().Meets(c.need) {
+		// SECURITY: checked at every call, not only when the copy was made: an admin may have
+		// lowered the node since, and the caller may need a stricter level than the member who
+		// started the copy. Never a fallback to the lower node; a new copy (POST .../sync with
+		// a key at the level) moves the project to an eligible node (trust.go, NIST AC-4).
+		a.mu.Unlock()
+		e := errNoEligibleNode()
+		e.msg = "the node that holds the copy is below the required trust level; copy the project again"
+		return fail(e)
 	}
 	if !nodeToolNames(p)[c.tool.Name] {
 		// For example a write tool on a node that runs its tools read-only.

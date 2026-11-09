@@ -14,6 +14,9 @@
 //	P:nodename    HASH   node name -> node ID             (re-registering replaces by name)
 //	P:nodemodels  HASH   node ID -> JSON []string         (updated by heartbeats)
 //	P:nodeseen    ZSET   node ID -> last heartbeat, Redis server clock (unix seconds)
+//	P:nodetrust   HASH   node ID -> trust level set by an admin (trust.go); overrides the
+//	                     level in the record, and is deleted with the node, so a node that
+//	                     registers again starts at GATEWAY_NODE_TRUST
 //	P:job:<h>     STRING JSON job status, expires after jobTTL (h = SHA-256(job ID))
 //
 // Inputs and trust boundaries: registration and heartbeat bodies are validated by the
@@ -32,6 +35,9 @@
 //     the cap is refused, which also bounds the size of every snapshot.
 //   - CWE-918: endpoints read back from Redis pass CheckEndpoint again before they enter
 //     the routing cache.
+//   - CWE-807 / NIST AC-4: a node's trust level is written only by a gateway (registration,
+//     admin change) and re-checked against the allow-list when read; a record with an unknown
+//     level is skipped, so it gets no traffic at all.
 //   - CWE-74: request-derived job IDs are hashed into key names (SharedState.name).
 //   - Fail closed (CWE-636, ASVS V1.14): if Redis cannot confirm a registration, heartbeat
 //     or removal, the request fails with 503 instead of creating state that only one
@@ -90,6 +96,10 @@ type nodeRecord struct {
 	RAMGB       float64 `json:"ram_gb"`
 	CPUCores    int     `json:"cpu_cores"`
 	AcceptsGzip bool    `json:"accepts_gzip"`
+	// Trust is the level the registering gateway gave the node (GATEWAY_NODE_TRUST). Empty in
+	// records written before trust levels; Registry.mergeShared then uses this replica's
+	// GATEWAY_NODE_TRUST.
+	Trust string `json:"trust,omitempty"`
 }
 
 // sharedNode is one node as read from Redis.
@@ -97,10 +107,14 @@ type sharedNode struct {
 	rec    nodeRecord
 	models []string
 	seen   float64 // last heartbeat on the Redis clock (unix seconds); 0 when missing
+	// trust is the level in force: the admin override from P:nodetrust when there is one,
+	// else rec.Trust ("" for a record from before trust levels).
+	trust string
 }
 
 // nodeLuaPrelude is shared by every node script. KEYS are always, in order:
-// [1] P:nodes, [2] P:nodetok, [3] P:nodename, [4] P:nodemodels, [5] P:nodeseen.
+// [1] P:nodes, [2] P:nodetok, [3] P:nodename, [4] P:nodemodels, [5] P:nodeseen,
+// [6] P:nodetrust.
 // drop(id) removes a node and the index entries that still point to it; an index entry
 // that already points to a newer registration is left alone.
 const nodeLuaPrelude = `
@@ -124,6 +138,7 @@ local function drop(id)
   redis.call('HDEL', KEYS[1], id)
   redis.call('HDEL', KEYS[4], id)
   redis.call('ZREM', KEYS[5], id)
+  redis.call('HDEL', KEYS[6], id)
 end
 `
 
@@ -153,6 +168,16 @@ if ARGV[2] == '1' then redis.call('HSET', KEYS[4], ARGV[1], ARGV[3]) end
 return {1, string.format('%.6f', t)}
 `)
 
+// nodeTrustLua stores an admin's trust level for an existing node. ARGV: [1] id, [2] level
+// (already allow-listed by the caller). Returns 1, or 0 when the node no longer exists, so a
+// level is never stored for a node that is gone (it would apply to nothing, and drop would
+// not clean it up).
+var nodeTrustLua = redis.NewScript(nodeLuaPrelude + `
+if redis.call('HEXISTS', KEYS[1], ARGV[1]) == 0 then return 0 end
+redis.call('HSET', KEYS[6], ARGV[1], ARGV[2])
+return 1
+`)
+
 // nodeRemoveLua deletes one node. ARGV: [1] id. Returns 1 when it existed.
 var nodeRemoveLua = redis.NewScript(nodeLuaPrelude + `
 local existed = redis.call('HEXISTS', KEYS[1], ARGV[1])
@@ -171,7 +196,7 @@ return #ids
 
 func (s *SharedState) nodeKeys() []string {
 	p := s.prefix
-	return []string{p + ":nodes", p + ":nodetok", p + ":nodename", p + ":nodemodels", p + ":nodeseen"}
+	return []string{p + ":nodes", p + ":nodetok", p + ":nodename", p + ":nodemodels", p + ":nodeseen", p + ":nodetrust"}
 }
 
 // parseSeen decodes a {flag, seen} script reply.
@@ -195,7 +220,7 @@ func parseSeen(res []any) (bool, float64, error) {
 // the same name. It returns the Redis-clock registration time, or ErrRegistryFull.
 func (s *SharedState) RegisterNode(n *Node, capacity int) (float64, error) {
 	rec, err := json.Marshal(nodeRecord{ID: n.ID, Name: n.Name, Kind: n.Kind, Endpoint: n.Endpoint, TokenHash: n.TokenHash,
-		VRAMGB: n.VRAMGB, RAMGB: n.RAMGB, CPUCores: n.CPUCores, AcceptsGzip: n.AcceptsGzip})
+		VRAMGB: n.VRAMGB, RAMGB: n.RAMGB, CPUCores: n.CPUCores, AcceptsGzip: n.AcceptsGzip, Trust: n.Trust().String()})
 	if err != nil {
 		return 0, err
 	}
@@ -217,6 +242,18 @@ func (s *SharedState) RegisterNode(n *Node, capacity int) (float64, error) {
 		return 0, ErrRegistryFull
 	}
 	return seen, nil
+}
+
+// SetNodeTrust stores an admin's level for node id, so every replica routes by it after its
+// next sync. found is false when Redis no longer has the node.
+func (s *SharedState) SetNodeTrust(id string, t Trust) (found bool, err error) {
+	if !storedNodeIDRe.MatchString(id) {
+		return false, nil
+	}
+	ctx, cancel := s.ctx()
+	defer cancel()
+	n, err := nodeTrustLua.Run(ctx, s.c, s.nodeKeys(), id, t.String()).Int()
+	return n == 1, err
 }
 
 // HeartbeatNode records a heartbeat for id. models == nil keeps the stored list.
@@ -287,6 +324,7 @@ func (s *SharedState) FetchNode(id string, allowPrivate bool) (*sharedNode, floa
 	rec := pipe.HGet(ctx, k[0], id)
 	models := pipe.HGet(ctx, k[3], id)
 	seen := pipe.ZScore(ctx, k[4], id)
+	trust := pipe.HGet(ctx, k[5], id)
 	if _, err := pipe.Exec(ctx); err != nil && !errors.Is(err, redis.Nil) {
 		return nil, 0, err
 	}
@@ -294,7 +332,7 @@ func (s *SharedState) FetchNode(id string, allowPrivate bool) (*sharedNode, floa
 	if errors.Is(rec.Err(), redis.Nil) {
 		return nil, now, nil
 	}
-	sn, err := decodeSharedNode(id, rec.Val(), models.Val(), seen.Val(), allowPrivate)
+	sn, err := decodeSharedNode(id, rec.Val(), models.Val(), seen.Val(), trust.Val(), allowPrivate)
 	if err != nil {
 		return nil, now, err
 	}
@@ -312,6 +350,7 @@ func (s *SharedState) SnapshotNodes(allowPrivate bool) (nodes []*sharedNode, now
 	recs := pipe.HGetAll(ctx, k[0])
 	models := pipe.HGetAll(ctx, k[3])
 	seen := pipe.ZRangeWithScores(ctx, k[4], 0, -1)
+	trusts := pipe.HGetAll(ctx, k[5])
 	if _, err = pipe.Exec(ctx); err != nil {
 		return nil, 0, 0, err
 	}
@@ -327,9 +366,9 @@ func (s *SharedState) SnapshotNodes(allowPrivate bool) (nodes []*sharedNode, now
 		// SECURITY: never load more than the cap, even if Redis was filled out of band (CWE-770).
 		return nil, now, 0, fmt.Errorf("shared registry holds %d nodes, above the cap of %d", len(all), maxSharedNodes)
 	}
-	mods := models.Val()
+	mods, levels := models.Val(), trusts.Val()
 	for id, raw := range all {
-		sn, derr := decodeSharedNode(id, raw, mods[id], seenBy[id], allowPrivate)
+		sn, derr := decodeSharedNode(id, raw, mods[id], seenBy[id], levels[id], allowPrivate)
 		if derr != nil {
 			skipped++
 			continue
@@ -341,7 +380,8 @@ func (s *SharedState) SnapshotNodes(allowPrivate bool) (nodes []*sharedNode, now
 
 // decodeSharedNode parses and re-validates one node read from Redis. The checks mirror
 // the registration handler, so Redis content can never widen what the HTTP API accepts.
-func decodeSharedNode(id, raw, modelsRaw string, seen float64, allowPrivate bool) (*sharedNode, error) {
+// override is the admin level from P:nodetrust ("" when none).
+func decodeSharedNode(id, raw, modelsRaw string, seen float64, override string, allowPrivate bool) (*sharedNode, error) {
 	var rec nodeRecord
 	if err := json.Unmarshal([]byte(raw), &rec); err != nil {
 		return nil, errors.New("corrupt node record in Redis")
@@ -357,6 +397,19 @@ func decodeSharedNode(id, raw, modelsRaw string, seen float64, allowPrivate bool
 		return nil, errors.New("invalid token digest in Redis")
 	case !(rec.VRAMGB >= 0 && rec.VRAMGB <= 4096) || !(rec.RAMGB >= 0 && rec.RAMGB <= 65536) || rec.CPUCores < 0 || rec.CPUCores > 4096:
 		return nil, errors.New("node hardware values out of range in Redis")
+	}
+	// SECURITY: a level that is not exactly one of the allow-listed names makes the whole
+	// record invalid, so the node gets no traffic (fail closed, CWE-20, CWE-636). Mapping it
+	// to some level instead could route sensitive prompts by a value nobody set.
+	if _, ok := ParseTrust(rec.Trust); rec.Trust != "" && !ok {
+		return nil, errors.New("invalid node trust level in Redis")
+	}
+	if _, ok := ParseTrust(override); override != "" && !ok {
+		return nil, errors.New("invalid node trust override in Redis")
+	}
+	level := rec.Trust
+	if override != "" {
+		level = override
 	}
 	// SECURITY: the SSRF guard runs again on every endpoint read from Redis (CWE-918).
 	if msg := CheckEndpoint(rec.Endpoint, allowPrivate); msg != "" {
@@ -378,7 +431,7 @@ func decodeSharedNode(id, raw, modelsRaw string, seen float64, allowPrivate bool
 	if math.IsNaN(seen) || math.IsInf(seen, 0) || seen < 0 {
 		seen = 0
 	}
-	return &sharedNode{rec: rec, models: models, seen: seen}, nil
+	return &sharedNode{rec: rec, models: models, seen: seen, trust: level}, nil
 }
 
 // jobRecord is a job's public status plus its owner, for the ownership check on read.

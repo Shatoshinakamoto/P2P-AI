@@ -60,6 +60,14 @@ type Config struct {
 	NodeApprovalsFile   string
 	MaxAttachmentBytes  int64
 	AttachmentDir       string
+	// Trust levels (trust.go, docs/features/gateway-trust-levels.md). NodeTrust
+	// (GATEWAY_NODE_TRUST, "trusted" or "public", default "trusted") is the level of every node
+	// that enrolls or attaches without an approval level; "private" is refused because every
+	// holder of the shared enrollment token would get it. DefaultMinTrust
+	// (GATEWAY_DEFAULT_MIN_TRUST, "private", "trusted" or "public", default "trusted") is the
+	// level of keys without their own min_trust.
+	NodeTrust       string
+	DefaultMinTrust string
 	// Upload sessions (uploads_api.go, docs/features/upload-sessions.md). UploadDir
 	// (GATEWAY_UPLOAD_DIR, default <AttachmentDir>/staging) must be on the same filesystem as
 	// AttachmentDir. Byte sizes and counts are bounded in Validate (CWE-770).
@@ -93,6 +101,9 @@ type Config struct {
 	// docs/features/node-workspace-tools.md) lets project members run workspace tools on a
 	// project's node copy (viewers read tools, editors write tools). Needs WorkspaceSync.
 	WorkspaceTools bool
+	// AgentRuns (GATEWAY_AGENT_RUNS, default false; agent_runs.go, docs/features/agent-runs.md)
+	// turns on durable agent runs (/v1/agents/runs). Tools in a run also need WorkspaceTools.
+	AgentRuns bool
 
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
@@ -118,6 +129,16 @@ type Config struct {
 	// if missing, that must differ from GATEWAY_NODE_KEY_FILE (key separation). The plans'
 	// gateway_id is GatewayID. Empty = plan signing is off and its endpoints answer 404.
 	PlanKeyFile string
+	// Exec (GATEWAY_EXEC: "off" default, "admin" or "all") turns on POST /v1/runs (runs.go):
+	// a job runs in the sandbox runner of an attached peer. "off" answers 404. Needs
+	// GATEWAY_NODE_LISTEN. RunMaxRequestBytes (GATEWAY_RUN_MAX_REQUEST_BYTES, 12 MiB) bounds the
+	// request, RunMaxResultBytes (GATEWAY_RUN_MAX_RESULT_BYTES, 24 MiB) bounds a peer's result
+	// for a run it was sent, and RunMaxConcurrent (GATEWAY_RUN_MAX_CONCURRENT, 4) caps runs in
+	// flight, which bounds the memory runs can use.
+	Exec               string
+	RunMaxRequestBytes int64
+	RunMaxResultBytes  int64
+	RunMaxConcurrent   int
 	// Scheduler knobs (scheduler.go). ModelIdleTTLSec (GATEWAY_MODEL_IDLE_TTL_SEC, default 900,
 	// 0 = never) unloads models idle that long; NodeQuarantineSec (GATEWAY_NODE_QUARANTINE_SEC,
 	// default 30) is how long a node is skipped after 3 failures in a row; NodeMaxInflight
@@ -147,7 +168,9 @@ func DefaultConfig() Config {
 		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
+		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4,
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30,
+		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 	}
 }
 
@@ -303,6 +326,9 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	// SECURITY: read verbatim (no trimming or case folding) and allow-listed in validateRules,
+	// so "Public " is a start-up error rather than some level (CWE-20).
+	c.NodeTrust, c.DefaultMinTrust = g("NODE_TRUST", "trusted"), g("DEFAULT_MIN_TRUST", "trusted")
 	switch strings.ToLower(g("WORKSPACE_SYNC", "false")) {
 	case "1", "true", "yes", "on":
 		c.WorkspaceSync = true
@@ -311,7 +337,15 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.WorkspaceTools = true
 	}
+	switch strings.ToLower(g("AGENT_RUNS", "false")) {
+	case "1", "true", "yes", "on":
+		c.AgentRuns = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
+	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
+	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
+	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))
+	c.RunMaxConcurrent = int(num("RUN_MAX_CONCURRENT", float64(c.RunMaxConcurrent)))
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
@@ -387,6 +421,12 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_P2P_ONLY forbids GATEWAY_OLLAMA_URL; direct Ollama fallback is disabled")
 	case c.RoutingMode != "climb" && c.RoutingMode != "tiered":
 		return errors.New("GATEWAY_ROUTING_MODE must be climb or tiered")
+	// SECURITY: "private" is the operator's own node only; giving it to every holder of the
+	// shared enrollment token would defeat the level (NIST AC-6). Raise single nodes instead.
+	case c.NodeTrust != "" && c.NodeTrust != "trusted" && c.NodeTrust != "public":
+		return errors.New("GATEWAY_NODE_TRUST must be trusted or public")
+	case c.DefaultMinTrust != "" && !validTrustName(c.DefaultMinTrust):
+		return errors.New("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public")
 	case c.LogFormat != "" && validLogFormat(c.LogFormat) != nil:
 		return validLogFormat(c.LogFormat)
 	case len(c.Clusters) < 1 || len(c.Clusters) > 16:
@@ -454,6 +494,9 @@ func (c *Config) validateRules() error {
 		}
 	}
 	if err := validPlanConfig(c); err != nil {
+		return err
+	}
+	if err := validRunConfig(c); err != nil {
 		return err
 	}
 	return c.validateRedis()
@@ -537,4 +580,31 @@ func (c *Config) uploadLimitsErr() error {
 		}
 	}
 	return nil
+}
+
+// validTrustName reports whether s is exactly one of the trust level names (trust.go).
+func validTrustName(s string) bool { _, ok := ParseTrust(s); return ok }
+
+// nodeTrustLevel is GATEWAY_NODE_TRUST as a level. An empty value (a Config built in code
+// without DefaultConfig) is the documented default, trusted; Validate refuses anything else
+// that is not trusted or public, and a private value that skipped Validate is still never
+// handed to enrolled nodes (it maps to trusted).
+func (c Config) nodeTrustLevel() Trust {
+	if t, ok := ParseTrust(c.NodeTrust); ok && t != TrustPrivate {
+		return t
+	}
+	return TrustTrusted
+}
+
+// defaultMinTrustLevel is GATEWAY_DEFAULT_MIN_TRUST as a level (empty: trusted, the
+// documented default). A value that skipped Validate and is not a level maps to private, the
+// strictest level (fail closed).
+func (c Config) defaultMinTrustLevel() Trust {
+	if c.DefaultMinTrust == "" {
+		return TrustTrusted
+	}
+	if t, ok := ParseTrust(c.DefaultMinTrust); ok {
+		return t
+	}
+	return TrustPrivate
 }

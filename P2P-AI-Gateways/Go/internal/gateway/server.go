@@ -58,11 +58,15 @@ type job struct {
 	// Schedule explains why the serving node was chosen (scheduler.go score breakdown).
 	// SECURITY: shown to admins only; it names nodes, which job owners do not need (CWE-200).
 	Schedule Map
+	// Trust is the level the request required (trust.go). The owner sees the level, never
+	// which node served it (CWE-200).
+	Trust string
 }
 
 func (j *job) pub() Map {
 	return Map{"id": j.ID, "state": j.State, "stage": j.Stage, "progress": math.Round(j.Progress*1000) / 1000,
-		"eta_s": math.Round(j.EtaS*100) / 100, "tier": j.Tier, "model": j.Model, "bytes_raw": j.BytesRaw, "bytes_sent": j.BytesSent}
+		"eta_s": math.Round(j.EtaS*100) / 100, "tier": j.Tier, "model": j.Model, "bytes_raw": j.BytesRaw, "bytes_sent": j.BytesSent,
+		"trust": j.Trust}
 }
 
 // Gateway is the server.
@@ -88,6 +92,7 @@ type Gateway struct {
 	jobPauseUntil atomic.Int64
 	keyIn         map[string]int
 	globalIn      int
+	runsIn        int          // POST /v1/runs in flight (runs.go), at most Cfg.RunMaxConcurrent
 	metrics       *Metrics     // GET /metrics counters (metrics.go)
 	log           *slog.Logger // access log (logging.go); slog.Default() unless a test sets it
 	avgStageS     float64
@@ -106,7 +111,9 @@ type Gateway struct {
 	// provisioner tracks signed load_model commands sent for auto-provisioning (models_catalog.go).
 	provisioner *provisioner
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
-	plans   *planSigner
+	plans *planSigner
+	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
+	agents  *agentStore
 	stop    chan struct{}
 	handler http.Handler
 }
@@ -121,6 +128,9 @@ func New(cfg Config) *Gateway {
 			// SECURITY: fail closed; a corrupt upload index or bad limits must not start a
 			// gateway that silently loses quota reservations (CWE-636).
 			g.initErr = fmt.Errorf("upload sessions: %w", err)
+		} else if err := g.initAgentRuns(); err != nil {
+			// SECURITY: fail closed on an unreadable run store (CWE-636).
+			g.initErr = fmt.Errorf("agent runs: %w", err)
 		}
 		if ws, err := NewWorkspaceStore(cfg.WorkspaceDir, 30*24*time.Hour); err != nil {
 			g.initErr = fmt.Errorf("workspace store: %w", err)
@@ -129,6 +139,7 @@ func New(cfg Config) *Gateway {
 		}
 	}
 	g.Keys = NewKeyStore(cfg.AdminKey, cfg.DefaultMonthlyTokens, cfg.StateFile)
+	g.Keys.SetDefaultMinTrust(cfg.defaultMinTrustLevel()) // GATEWAY_DEFAULT_MIN_TRUST (trust.go)
 	if err := g.Keys.loadErr; err != nil {
 		// SECURITY: fail closed. Starting without the stored keys would lock their owners out
 		// and the next save would overwrite the file (CWE-636).
@@ -136,6 +147,7 @@ func New(cfg Config) *Gateway {
 	}
 	g.Reg = NewRegistry(cfg.Clusters, cfg.HeartbeatTimeoutSec, MonoClock)
 	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight}
+	g.Reg.nodeTrust = cfg.nodeTrustLevel() // level of Redis node records written before trust levels
 	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
 	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
 	g.provisioner = newProvisioner()
@@ -173,7 +185,10 @@ func New(cfg Config) *Gateway {
 	g.client = &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 32, IdleConnTimeout: 90 * time.Second, ResponseHeaderTimeout: time.Duration(cfg.NodeTimeoutSec * float64(time.Second))}, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}
 	if cfg.OllamaURL != "" {
 		// Static nodes are replica-local and never written to Redis, so this cannot fail.
-		_, _ = g.Reg.Register(&Node{Name: "local-ollama", Kind: "gpu", VRAMGB: cfg.LocalVRAMGB, Endpoint: cfg.OllamaURL, IsStatic: true})
+		local := &Node{Name: "local-ollama", Kind: "gpu", VRAMGB: cfg.LocalVRAMGB, Endpoint: cfg.OllamaURL, IsStatic: true}
+		// The operator's own GATEWAY_OLLAMA_URL node is the private level (trust.go).
+		local.SetTrust(TrustPrivate)
+		_, _ = g.Reg.Register(local)
 	}
 	g.handler = http.HandlerFunc(g.handle)
 	if cfg.NodeListen != "" {
@@ -344,6 +359,12 @@ func (g *Gateway) Close() {
 	case <-g.stop:
 	default:
 		close(g.stop)
+	}
+	if g.agents != nil {
+		// Active runs fail with gateway_stopping; their token use is recorded before the save.
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		g.agents.close(ctx)
+		cancel()
 	}
 	g.Keys.Save()
 	if g.shared != nil {
@@ -607,7 +628,12 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 }
 
 func (g *Gateway) readBody(w http.ResponseWriter, r *http.Request) (Map, *apiErr) {
-	r.Body = http.MaxBytesReader(w, r.Body, g.Cfg.MaxBodyBytes) // streaming cap (CWE-770)
+	return g.readBodyLimit(w, r, g.Cfg.MaxBodyBytes)
+}
+
+// readBodyLimit reads a JSON object body of at most limit bytes (413 above it).
+func (g *Gateway) readBodyLimit(w http.ResponseWriter, r *http.Request, limit int64) (Map, *apiErr) {
+	r.Body = http.MaxBytesReader(w, r.Body, limit) // streaming cap (CWE-770)
 	b, err := io.ReadAll(r.Body)
 	if err != nil {
 		var mbe *http.MaxBytesError
@@ -626,6 +652,8 @@ func (g *Gateway) readBody(w http.ResponseWriter, r *http.Request) (Map, *apiErr
 var (
 	nodeIDRe = regexp.MustCompile(`^/v1/nodes/([\w-]+)$`)
 	keyIDRe  = regexp.MustCompile(`^/v1/admin/keys/([\w-]+)$`)
+	// nodeTrustRe is POST /v1/admin/nodes/{id}/trust; node ids are 16 hex (randHex(8)).
+	nodeTrustRe = regexp.MustCompile(`^/v1/admin/nodes/([0-9a-f]{16})/trust$`)
 	// approvedPeerRe is DELETE /v1/admin/nodes/approved/{peer_id}; the id is a NODE-SPEC peer id.
 	approvedPeerRe    = regexp.MustCompile(`^/v1/admin/nodes/approved/([0-9a-f]{40})$`)
 	jobIDRe           = regexp.MustCompile(`^/v1/jobs/([\w-]+)$`)
@@ -728,6 +756,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleExports(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		return g.handleProjects(w, r, ip)
+	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/"):
+		return g.handleAgentRuns(w, r, ip)
 	case isAdminDataRoute(p):
 		return g.handleAdminData(w, r, ip)
 	case m == "POST" && p == "/v1/files":
@@ -743,6 +773,9 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleWorkspaces(w, r, ip)
 	case m == "DELETE" && workspaceIDRe.MatchString(strings.TrimPrefix(p, "/v1/workspaces/")):
 		return g.handleWorkspaces(w, r, ip)
+
+	case m == "POST" && p == "/v1/runs":
+		return g.runs(w, r, ip)
 
 	case m == "GET" && p == "/v1/status":
 		if _, e := g.auth(ip, r, true); e != nil {
@@ -764,7 +797,28 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if !explainModelRe.MatchString(model) {
 			return newErr(400, "invalid model", "invalid_request")
 		}
-		return ok(w, g.Reg.Explain(model, ModelVRAMGB(model, g.Cfg.ModelVRAMGB)))
+		// Optional "trust": explain the decision for a request that needs this level (default
+		// public, so every node is shown; nodes below the level are listed with the reason).
+		lvl := TrustPublic
+		if v, has := b["trust"]; has && v != nil {
+			str, _ := v.(string)
+			var known bool
+			if lvl, known = ParseTrust(str); !known {
+				return newErr(400, "trust must be private, trusted or public", "invalid_request")
+			}
+		}
+		return ok(w, g.Reg.Explain(model, ModelVRAMGB(model, g.Cfg.ModelVRAMGB), lvl))
+	case m == "POST" && nodeTrustRe.MatchString(p):
+		// Admin: set one node's trust level (trust.go). Applies to the next request.
+		k, e := g.auth(ip, r, true)
+		if e != nil {
+			return e
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		return g.setNodeTrust(w, nodeTrustRe.FindStringSubmatch(p)[1], b, k.ID)
 	case m == "GET" && p == "/v1/admin/models/catalog":
 		// The operator's model allow-list and the provisioning in progress (models_catalog.go).
 		if _, e := g.auth(ip, r, true); e != nil {
@@ -844,7 +898,17 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 				return newErr(400, "invalid models", "invalid_request")
 			}
 		}
-		key, secret, err := g.Keys.Create(name, role, cap, rps, models...)
+		// min_trust (optional): the lowest node level the key's requests may use (trust.go).
+		// SECURITY: only a string is accepted; CreateWithTrust allow-lists it (CWE-20).
+		minTrust := ""
+		if v, has := b["min_trust"]; has && v != nil {
+			str, isStr := v.(string)
+			if !isStr || str == "" {
+				return newErr(400, "min_trust must be private, trusted or public", "invalid_request")
+			}
+			minTrust = str
+		}
+		key, secret, err := g.Keys.CreateWithTrust(name, role, cap, rps, minTrust, models...)
 		if err != nil {
 			return newErr(400, err.Error(), "invalid_request")
 		}
@@ -1090,7 +1154,7 @@ func (g *Gateway) Status() Map {
 	for _, n := range g.Reg.Nodes {
 		// ram_gb and cpu_cores are the values routing uses: for an attached node under approval
 		// (node_approval.go) they are already capped at the approved limits.
-		e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "vram_gb": n.VRAMGB,
+		e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "trust": n.Trust().String(), "vram_gb": n.VRAMGB,
 			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
 		// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)
 		for k, v := range g.Reg.schedStatusLocked(n) {
@@ -1101,7 +1165,8 @@ func (g *Gateway) Status() Map {
 	g.Reg.mu.Unlock()
 	c := g.Cfg
 	return Map{
-		"gateway":     Map{"version": Version, "routing_mode": c.RoutingMode, "uptime_s": int(time.Since(g.started).Seconds())},
+		"gateway": Map{"version": Version, "routing_mode": c.RoutingMode, "uptime_s": int(time.Since(g.started).Seconds()),
+			"node_trust": c.nodeTrustLevel().String(), "default_min_trust": c.defaultMinTrustLevel().String()},
 		"clusters":    g.Reg.TiersStatus(),
 		"distributed": g.Reg.DistributedStatus(),
 		"nodes":       nodes,
@@ -1165,6 +1230,10 @@ func (g *Gateway) nodeRegister(w http.ResponseWriter, r *http.Request, ip string
 	}
 	gz, _ := b["accepts_gzip"].(bool)
 	n := &Node{Name: name, Kind: kind, VRAMGB: vram, RAMGB: ram, CPUCores: int(cores), Endpoint: strings.TrimRight(ep, "/"), Models: models, AcceptsGzip: gz}
+	// SECURITY: the level comes from GATEWAY_NODE_TRUST only; a "trust" field in the body is
+	// never read (CWE-807, CWE-639). Registering again under the same name replaces the node,
+	// so an admin's earlier change does not carry over to the new registration.
+	n.SetTrust(g.Cfg.nodeTrustLevel())
 	token, err := g.Reg.Register(n)
 	if errors.Is(err, ErrRegistryFull) {
 		e := newErr(503, "node registry is full", "registry_full")
@@ -1512,20 +1581,26 @@ func meetsAll(ns []*Node, req *Requirements) []*Node {
 	return out
 }
 
-func (g *Gateway) plan(c *Canon, mode, clusterHdr string) (finals, pre []*Node) {
+// plan picks the final nodes (in failover order) and, in tiered mode, the lower-tier draft
+// nodes for one request that needs trust.
+//
+// SECURITY: every list is built from Registry.Candidates / Distributed with the required level,
+// so the drafts, every failover target and the distributed cluster are all at or above it
+// (NIST AC-4). The caller fails closed when the result is empty (no lower-level fallback).
+func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, pre []*Node) {
 	need := ModelVRAMGB(c.Model, g.Cfg.ModelVRAMGB)
 	// Requirements filter before tier planning, so every stage of a tiered request (pre and
 	// final) runs on a peer that meets them.
-	cands := meetsAll(g.Reg.Candidates(c.Model, need), c.Requirements)
+	cands := meetsAll(g.Reg.Candidates(c.Model, need, trust), c.Requirements)
 	useDist := clusterHdr == "distributed"
 	for _, m := range g.Cfg.DistributedModels {
 		useDist = useDist || m == c.Model
 	}
-	if !useDist && len(cands) == 0 && len(meetsAll(g.Reg.Distributed(c.Model), c.Requirements)) > 0 {
+	if !useDist && len(cands) == 0 && len(meetsAll(g.Reg.Distributed(c.Model, trust), c.Requirements)) > 0 {
 		useDist = true
 	}
 	if useDist {
-		return meetsAll(g.Reg.Distributed(c.Model), c.Requirements), nil
+		return meetsAll(g.Reg.Distributed(c.Model, trust), c.Requirements), nil
 	}
 	finals = cands
 	if mode == "tiered" && len(cands) > 0 {
@@ -1875,20 +1950,21 @@ func (g *Gateway) finalMessages(c *Canon, notes string) []Map {
 // ---------------------------------------------------------------- inference
 
 // acquireSlots reserves one global and one per-key concurrency slot for an inference-type
-// request (chat, completions, embeddings) and, with shared state, the deployment-wide per-key
-// lease. The returned release must be called exactly once when the request ends.
+// request (chat, completions, embeddings) or a run and, with shared state, the deployment-wide
+// per-key lease. With run it also reserves a run slot (GATEWAY_RUN_MAX_CONCURRENT). The returned
+// release must be called exactly once when the request ends.
 //
 // Security: limits are checked and reserved in one critical section (CWE-362); with shared
 // state the per-key limit holds across replicas, and a Redis failure refuses the request
 // (fail closed, CWE-636, CWE-770, NIST SC-5). Admin keys skip the per-key limit only.
-func (g *Gateway) acquireSlots(key *APIKey) (func(), *apiErr) {
+func (g *Gateway) acquireSlots(key *APIKey, run bool) (func(), *apiErr) {
 	busy := func(status int, msg, code string) *apiErr {
 		e := newErr(status, msg, code)
 		e.retry = 1
 		return e
 	}
 	g.mu.Lock()
-	if g.globalIn >= g.Cfg.MaxConcurrentGlobal {
+	if g.globalIn >= g.Cfg.MaxConcurrentGlobal || (run && g.runsIn >= g.Cfg.RunMaxConcurrent) {
 		g.mu.Unlock()
 		return nil, busy(503, "gateway busy", "overloaded")
 	}
@@ -1896,17 +1972,20 @@ func (g *Gateway) acquireSlots(key *APIKey) (func(), *apiErr) {
 		g.mu.Unlock()
 		return nil, busy(429, "too many concurrent requests", "concurrency_limit")
 	}
-	// SECURITY: reserve the slots in the same critical section as the check (CWE-362). The
-	// counters used to be raised only after planning, so concurrent requests could all pass
-	// the check and exceed both limits.
 	g.globalIn++
 	g.keyIn[key.ID]++
+	if run {
+		g.runsIn++
+	}
 	g.mu.Unlock()
 	var lease *Lease
 	release := func() {
 		lease.Release()
 		g.mu.Lock()
 		g.globalIn--
+		if run {
+			g.runsIn--
+		}
 		if g.keyIn[key.ID]--; g.keyIn[key.ID] <= 0 {
 			delete(g.keyIn, key.ID) // bounded map: only keys with requests in flight
 		}
@@ -1930,6 +2009,20 @@ func (g *Gateway) acquireSlots(key *APIKey) (func(), *apiErr) {
 	return release, nil
 }
 
+// addJob registers a job for GET /v1/jobs/{id} and the admin job list. Only the newest 500
+// jobs are kept (bounded memory, CWE-400).
+func (g *Gateway) addJob(j *job) {
+	g.mu.Lock()
+	g.jobs[j.ID] = j
+	g.jobOrder = append(g.jobOrder, j.ID)
+	for len(g.jobOrder) > 500 {
+		delete(g.jobs, g.jobOrder[0])
+		g.jobOrder = g.jobOrder[1:]
+	}
+	g.mu.Unlock()
+	g.saveJob(j)
+}
+
 func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
 	ri := infoOf(r.Context())
 	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
@@ -1938,13 +2031,18 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	if !key.MayUse(c.Model) {
 		return errModelNotFound()
 	}
+	// The trust level this request needs (key min_trust, raised by X-P2P-Trust; trust.go).
+	trust, te := g.requiredTrust(r, key)
+	if te != nil {
+		return te
+	}
 	// SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS), so one
 	// request cannot hold a node until the job timeout (CWE-770, OWASP API4).
 	if c.Options == nil {
 		c.Options = Map{}
 	}
 	capOutput(c.Options, g.Cfg.MaxOutputTokens)
-	release, slotErr := g.acquireSlots(key)
+	release, slotErr := g.acquireSlots(key, false)
 	if slotErr != nil {
 		return slotErr
 	}
@@ -1953,7 +2051,15 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	if mode != "climb" && mode != "tiered" {
 		mode = g.Cfg.RoutingMode
 	}
-	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"))
+	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"), trust)
+	if len(finals) == 0 && trust != TrustPublic {
+		// SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The
+		// planner is asked again without the filter only to choose the error code; that answer
+		// is never used for routing.
+		if lower, _ := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"), TrustPublic); len(lower) > 0 {
+			return errNoEligibleNode()
+		}
+	}
 	if len(finals) == 0 && c.Requirements != nil {
 		// Requirements are allow-listed text (platform_caps.go), safe to echo (CWE-79/117).
 		e := newErr(503, "no peer meets the requirements ("+c.Requirements.Describe()+") for this model", "no_capacity")
@@ -1965,7 +2071,8 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		if _, pinned := g.Reg.catalog.PinnedDigest(c.Model); !pinned {
 			return newErr(404, "model not found", "model_not_found")
 		}
-		if g.provision(c.Model) {
+		// SECURITY: only a node at the request's level is asked to load it (NIST AC-4).
+		if g.provision(c.Model, trust) {
 			e := newErr(503, "model is being provisioned; retry shortly", "model_provisioning")
 			e.retry = provisionRetryAfter
 			return e
@@ -1974,17 +2081,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		e.retry = 2
 		return e
 	}
-	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: c.Model, State: "running", Stage: "queued", Started: time.Now()}
+	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: c.Model, State: "running", Stage: "queued", Started: time.Now(), Trust: trust.String()}
 	ri.update(func(x *reqInfo) { x.jobID = j.ID })
-	g.mu.Lock()
-	g.jobs[j.ID] = j
-	g.jobOrder = append(g.jobOrder, j.ID)
-	for len(g.jobOrder) > 500 {
-		delete(g.jobs, g.jobOrder[0])
-		g.jobOrder = g.jobOrder[1:]
-	}
-	g.mu.Unlock()
-	g.saveJob(j)
+	g.addJob(j)
 	pt, ct := 0, 0
 	defer func() { g.Keys.Record(key.ID, pt, ct) }()
 	ctx := r.Context() // cancelled when the client disconnects

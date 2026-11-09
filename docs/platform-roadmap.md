@@ -10,7 +10,7 @@ is [../NEXT_TODO.md](../NEXT_TODO.md). Existing groundwork: [features/file-attac
 
 | Document | What it plans | Status (2026-11-07) |
 |---|---|---|
-| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done except probe jobs (2026-11-08) |
+| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done except probe jobs, phase 3 built except the web button (2026-11-08) |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal from every document, grouped, with its source | Refreshed 2026-11-07 |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Ordered test ladder and release gates G0-G9, Docker profiles, evidence format, non-goals | G0-G3 met on one Windows host for the Python node |
 | [../distributed-ai-model-network/docs/ROADMAP.md](../distributed-ai-model-network/docs/ROADMAP.md) | Sharded runtime milestones M0-M8 (two-GPU pipeline to public network) | M0 done; M1 partly (tail-stage worker, no head driver) |
@@ -201,7 +201,7 @@ flowchart TB
 ```
 
 Two website projects:
-1. **Public web** (the current `p2p-ai-model-network/web`): what each gateway operator runs, including file attachments
+1. **Public web** (the current `P2P-AI-Web/TypeScript`): what each gateway operator runs, including file attachments
    and artifact downloads.
 2. **Operator web**: a copy of the finished public web, extended to list all joined networks, their health, capacity and
    usage, and to route work across them.
@@ -240,7 +240,7 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 | 0 (done) | Per-language gateway/node Dockerfiles, `GATEWAY_LANG`/`NODE_LANG`, attachments store, Go workspace + ZIP engine; first real-Ollama Docker run (201/0, Windows); Go gateway built-in node attachment and node enrollment tokens (`34121eb`) | — |
 | 1 | 4-container dev stack (gateway, p2p-node, ollama, web; no bridge); peer-node Compose file for a remote gateway; `p2p.py dev up --lang <x>`; Docker test matrix runs all 5 node languages; Linux run | current Docker tests green |
 | 2 (done 2026-11-08, except probe jobs) | Capability record v1 in enrollment/heartbeat (all node languages); gateway listing + `requirements` routing. Built: `platform` in the capabilities message from `platform_file`, written by `deploy/probe-platform.sh`; Go gateway validation, `GET /v1/peers/capabilities`, `requirements` routing ([features/peer-capabilities.md](features/peer-capabilities.md)). Probe jobs move to phase 4 with the signed manifests | 1 |
-| 3 | Signed job command + sandbox runner + execution evidence; artifact upload and web download button | 2, workspace wiring |
+| 3 (built 2026-11-08, except the web button) | Signed job command + sandbox runner + execution evidence; artifact upload and web download button. Built: `POST /v1/runs` in the Go gateway, signed `run_job` forwarded by the Go node to `p2psandbox` (no network, non-root, no capabilities, read-only root, cgroup and rlimit bounds), evidence for every step, the output ZIP stored in the artifact registry ([features/sandbox-runner.md](features/sandbox-runner.md)). Follow-ups: the web download button, other node languages, cancel, the sandbox in the peer-node Compose file | 2, workspace wiring |
 | 4 | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs | 3 |
 | 5 | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first) | 3, 4 |
 | 6 (part 1 built 2026-11-09) | Release packaging: peer-node and peer-gateway products, installers. Built: one archive per product in the signed release (`release.py products`: the product's Compose folder from the release commit, images pinned to their published digests, start commands; [features/release-products.md](features/release-products.md)), next to the peer-node setup scripts, the public gateway Compose file and the Windows node installer. Still to build: setup scripts that read the pinned images themselves, the web app and sandbox runner in the archives, Linux and macOS installers | 1–4 |

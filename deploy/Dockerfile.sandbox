@@ -1,0 +1,46 @@
+# Sandbox runner image (docs/features/sandbox-runner.md, platform roadmap phase 3).
+#
+# Runs the steps of gateway-signed run_job commands for a Go node that has sandbox_socket set
+# (P2P_NODE_SANDBOX_SOCKET). The node forwards each signed envelope over a Unix socket on a
+# shared tmpfs volume; the runner verifies the gateway's signature itself, runs the steps in a
+# fresh workspace and returns the evidence. Job code never runs in the node's container.
+#
+# The container must be started the way deploy/compose.yml's `sandbox` service does it:
+# network_mode none, read-only root, cap_drop ALL, no-new-privileges, the default seccomp
+# profile, pids/memory/CPU limits and a tmpfs /work. The runner checks the network and its own
+# UID at start-up and refuses to run otherwise (docs/commands/p2psandbox.md).
+#
+# Toolchains in this image: POSIX sh (dash), coreutils and Python 3.13 from the pinned base.
+# Phase 4 (bundled developer images) adds more languages with an SBOM and signatures.
+
+# Build stage: the same pinned Go toolchain image as deploy/Dockerfile.node.go.
+FROM golang:1.27-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# CGO off: a static binary with no dependency on the runtime image's libc.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+
+# Runtime: the same pinned Debian slim Python base as deploy/Dockerfile.node.python.
+FROM python:3.13-slim@sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
+# SECURITY: the runner and its jobs run as UID 10002, a different user from the node (10001),
+# so a job cannot read the node's identity key or config. Its group is the node's group
+# (10001), which is how the node may connect to the 0660 socket; nothing else is shared.
+RUN groupadd --system --gid 10001 p2p \
+    && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox \
+    && mkdir -p /work /run/p2p-sandbox \
+    && chown 10002:10001 /work /run/p2p-sandbox \
+    && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+# SECURITY: root-owned, read-only for the runner: a job cannot replace the binary or the probe
+# (NIST CM-5).
+COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+# Capability record v1 probe (docs/commands/probe-platform.md), run by the runner at start-up
+# for P2P_SANDBOX_PLATFORM=auto. It reports this image's toolchains to the gateway.
+COPY deploy/probe-platform.sh /app/probe-platform.sh
+ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock \
+    P2P_SANDBOX_WORK_DIR=/work \
+    P2P_SANDBOX_PLATFORM=auto
+USER 10002:10001
+# SECURITY: exec form, so the runner is PID 1 and can kill every leftover job process after
+# each job (it refuses to start otherwise). Do not add an init wrapper (no `init: true`).
+ENTRYPOINT ["/usr/local/bin/p2psandbox"]

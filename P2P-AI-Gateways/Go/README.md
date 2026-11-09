@@ -40,5 +40,11 @@ Multiple replicas: set `GATEWAY_REDIS_URL` (secret; `rediss://` off loopback) to
 
 Monitoring: set `GATEWAY_METRICS_TOKEN` to publish Prometheus metrics at `/metrics`; only that token can read them. See [docs/features/gateway-metrics.md](../../docs/features/gateway-metrics.md).
 
+Trust levels: every node is `private` (the static `GATEWAY_OLLAMA_URL` node), `trusted` or `public`, and a request is
+routed only to nodes at or above its key's `min_trust` (or a stricter `X-P2P-Trust` header), never to a lower one
+(503 `no_eligible_node`). Enrolled and attached nodes get `GATEWAY_NODE_TRUST`; an approval can carry `trust`; an admin
+can change one node with `POST /v1/admin/nodes/{id}/trust`. Settings `GATEWAY_NODE_TRUST` and
+`GATEWAY_DEFAULT_MIN_TRUST`; see [docs/features/gateway-trust-levels.md](../../docs/features/gateway-trust-levels.md).
+
 Hash-only key storage, constant-time compares, per-IP/per-key rate limits, lockout, SSRF guard, HMAC-signed node requests,
 body caps, no tool execution. Verify with `govulncheck ./...`.

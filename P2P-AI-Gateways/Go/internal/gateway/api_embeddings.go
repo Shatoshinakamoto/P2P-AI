@@ -163,19 +163,34 @@ func (g *Gateway) embeddings(w http.ResponseWriter, r *http.Request, ip string) 
 	if _, listed := g.Reg.catalog.PinnedDigest(q.Model); !listed {
 		return errModelNotFound()
 	}
-	release, e := g.acquireSlots(k)
+	// Embedding inputs are prompt text, so they need the same trust level as a chat (trust.go).
+	trust, e := g.requiredTrust(r, k)
+	if e != nil {
+		return e
+	}
+	release, e := g.acquireSlots(k, false)
 	if e != nil {
 		return e
 	}
 	defer release()
 	var nodes []*Node
 	attachedOnly := false
-	for _, n := range g.Reg.Candidates(q.Model, ModelVRAMGB(q.Model, g.Cfg.ModelVRAMGB)) {
+	need := ModelVRAMGB(q.Model, g.Cfg.ModelVRAMGB)
+	for _, n := range g.Reg.Candidates(q.Model, need, trust) {
 		if n.Attached {
 			attachedOnly = true
 			continue
 		}
 		nodes = append(nodes, n)
+	}
+	if len(nodes) == 0 && trust != TrustPublic {
+		// SECURITY: fail closed (NIST SC-24, CWE-636); the unfiltered list only picks the
+		// error code and is never used for routing.
+		for _, n := range g.Reg.Candidates(q.Model, need, TrustPublic) {
+			if !n.Attached {
+				return errNoEligibleNode()
+			}
+		}
 	}
 	if len(nodes) == 0 {
 		msg := "no capacity for this model"
