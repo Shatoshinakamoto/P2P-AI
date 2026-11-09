@@ -114,7 +114,8 @@ type Gateway struct {
 	plans *planSigner
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents *agentStore
-	mcp    *mcpStore // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
+	pool   *poolState // context pool (context_pool.go); nil unless GATEWAY_CONTEXT_POOL
+	mcp    *mcpStore  // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
 	// fed is the federation member client (GATEWAY_FEDERATION=on, federation_member.go); nil when off.
 	fed     *fedMember
 	stop    chan struct{}
@@ -134,6 +135,9 @@ func New(cfg Config) *Gateway {
 		} else if err := g.initAgentRuns(); err != nil {
 			// SECURITY: fail closed on an unreadable run store (CWE-636).
 			g.initErr = fmt.Errorf("agent runs: %w", err)
+		} else if err := g.initContextPool(); err != nil {
+			// SECURITY: fail closed on an unusable pool folder (CWE-636).
+			g.initErr = fmt.Errorf("context pool: %w", err)
 		}
 		if cfg.MCPEndpoint {
 			g.mcp = newMCPStore() // sessions live in memory only (mcp_endpoint.go)

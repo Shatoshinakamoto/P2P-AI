@@ -15,6 +15,10 @@ asks the model, runs the workspace tools the model asks for on the project's nod
 asks again, until the model answers without a tool call. The run lives on the gateway, not in the client: the client
 starts it, can go away, and later reads the state, the answer and an event log that it can replay.
 
+Runs can also use the gateway's own read-only toolkits (`GET /v1/toolkits`, kind `gateway`): with `GATEWAY_CONTEXT_POOL` on,
+`context_search`, `context_outline` and `context_chunk` search a project's whole content ([context-pool.md](context-pool.md); a run caps
+`max_results` at 8 and `max_entries` at 100). They run inside the gateway, need no approval and their results are marked untrusted.
+
 Runs can use the tools of the `fs-workspace` toolkit. The read tools (`list_files`, `stat_file`, `read_file`,
 `search_text`, and since toolkit 1.1.0 `find_files`, `file_info`, `extract_text`,
 [text-extraction-and-search.md](text-extraction-and-search.md)) run at once (slice E1). The write tools (`write_file`, `make_directory`, `move_path`, `delete_path`)

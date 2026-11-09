@@ -355,6 +355,8 @@ A model working on a project sees at most `GATEWAY_CONTEXT_BUDGET_TOKENS` (and 2
 7. **Trust levels.** Index and chunks involve no model, so they carry no level. Summaries are built at the level of the key that started the build and record it; a caller whose required level is stricter than a summary's is not shown it (it reads as stale, and a build at the stricter level replaces it). Embedding and summary calls go only to nodes at or above the builder's level (no fallback).
 8. **Deletion.** Project deletion and the purge of a key's data remove the project's pool folder, next to the existing node-copy clean-up (H1 guarantee). Retention follows the project.
 
+**Implementation slices (2026-11-09).** Slice 1 (lexical): points 1, 2, the lexical part of 3, tier 0 of 4, 5 (builds without model calls), 6 (three tools: `context_search`, `context_outline`, `context_chunk`, and the search route), 8; documented in [features/context-pool.md](features/context-pool.md). Slice 2: embeddings, the summary tiers with `context_summary`, trust levels of summaries (point 7) and the `context: {"pool": "auto"}` run option.
+
 Not in version 1: document parsing on the gateway, cross-project pools, memory of past conversations (a later record), per-blob encryption beyond the volume, and sharing the pool between gateway replicas (it is per replica like files, D1).
 
 ### Consequences

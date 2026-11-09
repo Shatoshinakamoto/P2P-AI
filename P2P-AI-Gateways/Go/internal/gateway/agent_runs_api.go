@@ -346,6 +346,9 @@ func (g *Gateway) parseRunTools(v any) ([]workspaceTool, []string, *apiErr) {
 		if !toolNameRe.MatchString(name) || !known {
 			return nil, nil, newErr(400, "unknown tool "+safeField(name), "unknown_tool")
 		}
+		if !g.toolOffered(t) {
+			return nil, nil, newErr(400, "unknown tool "+safeField(name), "unknown_tool") // switched off here
+		}
 		if !modelToolKindOK(t.Kind) {
 			// SECURITY: other tool kinds (sandbox, exec) need their own policy before a model
 			// may call them (NIST AC-6, OWASP LLM06); modelToolKinds (tool_registry.go, ADR-019)

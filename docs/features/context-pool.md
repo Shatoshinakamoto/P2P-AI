@@ -1,0 +1,151 @@
+# Context pool
+
+A persistent, per-project index on the Go gateway so a model (or a person) can find and read the right parts of a project
+that is far larger than one context window. Design: [ADR-020](../DECISIONS.md). This is the first slice: lexical search,
+the outline and exact chunk reading. Model-built summaries, dense retrieval with embeddings and the
+`context: {"pool": "auto"}` run option are the next slice.
+
+## 1. Overview
+
+A model sees at most a few tens of thousands of tokens at a time, and every run starts from nothing. A project of
+hundreds of files cannot be read in one run, and what one run found out is lost for the next. The pool keeps, for each
+project, a searchable record of its text files that every run and every member shares:
+
+- **Search** (`context_search`, `POST …/context/search`): a question or keywords in, the best chunks out (path, line
+  range, score, a short snippet). Identifiers are matched by their parts (`validateBearerToken` is found by "bearer
+  token"); a file named like the question gets a bonus.
+- **Outline** (`context_outline`): the project, a folder or a file as a tree with sizes and, for a file, its
+  definitions (functions, types, classes, headings) with line numbers. No model is involved.
+- **Chunk** (`context_chunk`): the exact text of one chunk from a search.
+
+A model that wants more than a snippet reads the chunk, or the whole file with `read_file`. The pool is off unless
+`GATEWAY_CONTEXT_POOL` is set.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  E[editor: POST /context/build] --> B[background build]
+  B -->|each text file, once per digest| S[(context-pool/&lt;project&gt;/)]
+  S --> I[in-memory BM25 index]
+  V[viewer or model: search / outline / chunk] --> I
+  I -->|byte range| F[(the project's own stored file)]
+```
+
+- **Build.** One background build per project (at most two on the gateway), cancellable, with a 10 minute limit. For
+  every file of the project's current version: skip it if it is too large, a known binary type or not text; read the
+  stored file (only attachment records in state `available`), check that its SHA-256 equals the manifest's digest, check
+  that it is valid UTF-8 without NUL bytes; cut it into line-aligned chunks of about 1,200 tokens (4,800 bytes; split at
+  a blank line when one lies in the second half; three segments of overlap; lines over 2,048 bytes are cut on character
+  boundaries); count the terms of each chunk; find definitions with simple line patterns. The result is stored once per
+  file digest, so an unchanged file, or the same content at another path, is never processed again.
+- **Search.** The index is loaded from disk on first use (the four most recently used projects stay in memory) and
+  scored with Okapi BM25 (k1 1.2, b 0.75). At most three chunks per file appear in one answer. The snippet and the
+  chunk text are read back from the project's own stored file by byte range, after its digest is checked again. No file
+  text is copied into the pool.
+- **Staleness.** The index records the project version it was built from. When the project has changed, answers say
+  `stale: true`; a hit for a file that was deleted is dropped; a hit for a file that was edited is returned without
+  snippet and marked `changed`; `context_chunk` refuses it with code `changed`. A new build brings everything current
+  and deletes the derived data of old versions.
+- **Tools.** `context_search`, `context_outline` and `context_chunk` are read tools of the `gateway` kind
+  ([ADR-019](../DECISIONS.md), [files/mcp-toolkits.md](../files/mcp-toolkits.md)): they run inside the gateway, need no
+  node, and work through `POST /v1/projects/{id}/workspace/tools/{tool}`, agent runs and the remote MCP endpoint. They
+  are listed in `GET /v1/toolkits` and offered to models only where the pool is on. Like every tool route, these need
+  `GATEWAY_WORKSPACE_TOOLS`; the `/context` routes do not.
+
+### Routes
+
+| Route | Role | Meaning |
+|---|---|---|
+| `GET /v1/projects/{id}/context` | viewer | State: `enabled`, `retrieval` (`lexical`), `project_version`, `index` (`null` or `project_version`, `built_at`, `stale`, `files`, `indexed`, `skipped`, `chunks`, `bytes`, `skipped_reasons`), `build` (`null` or `state` running/completed/failed/cancelled, `started_at`, `finished_at`, `files_done`, `files_total`, `error_code`) |
+| `POST /v1/projects/{id}/context/build` | editor | Start a build; body `{}` or empty; 202 with the build; 409 `build_running`; 429 `busy` |
+| `DELETE /v1/projects/{id}/context/build` | editor | Cancel the running build; 409 `no_build` |
+| `POST /v1/projects/{id}/context/search` | viewer | Body `{query, max_results?, path_prefix?}`; 409 `index_missing` before the first build |
+| `DELETE /v1/projects/{id}/context` | editor | Delete the pool of the project (the project stays) |
+
+### Tools
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `context_search` | `query` (1-512 bytes), `max_results` (1-20, default 8; 8 at most in agent runs), `path_prefix` (a folder or file) | `hits[{chunk_id, path, start_line, end_line, score, snippet, snippet_line}]`, `retrieval`, `stale` |
+| `context_outline` | `path` (empty = project), `max_entries` (1-200, default 100; 100 at most in agent runs) | `kind` project/folder/file, `entries` (folders with counts, files with size, lines, chunks), for a file `definitions[{line, kind, name}]` |
+| `context_chunk` | `chunk_id` (`<sha256>:<n>` from a search), `path` (optional: which file when several have identical content) | `path`, `start_line`, `end_line`, `text` |
+
+A tool error (the tool ran but could not answer) has a fixed code: `index_missing`, `index_damaged`, `changed`,
+`not_found`, `invalid_argument`.
+
+## 3. How it is secure
+
+**Threat model (STRIDE).** Assets: project files and what is derived from them. Attackers: a project member or a model
+that writes hostile files; an API client with hostile queries; another project's member; a gateway disk reader.
+
+| Threat | Control | Reference |
+|---|---|---|
+| Reading another project's data (information disclosure) | The index folder is named by the project id and used only after the project store granted the caller a role; file paths and digests come only from the caller's own project manifest; an outsider gets the same 404 as for a missing project | NIST AC-3, OWASP API1, CWE-639 |
+| A viewer builds, cancels or deletes (elevation) | Viewers read; builds, cancel and delete need the editor role, checked on every call | NIST AC-3, AC-6 |
+| Path traversal through ids or prefixes | Project ids are 32 hex, digests 64 hex, checked before any path is built; prefixes and paths must be canonical workspace paths | CWE-22 |
+| A poisoned or mismatched entry (tampering) | A file is indexed only if its bytes hash to the manifest digest; a chunk or snippet is served only after the bytes hash to the digest again; stored entries are range-checked on load (offsets inside the file) | CWE-345, CWE-20 |
+| Quarantined or infected files indexed | Only attachment records in state `available` are read | NIST SI-3, CWE-636 |
+| Resource exhaustion (denial of service) | Limits: 5,000 files, 1 MiB per file, 64 MiB of text, 20,000 chunks per project; 200,000 line segments per file; 4,000 distinct terms per chunk; one build per project, two per gateway, 10 minutes, cancellable; queries of at most 512 bytes and 32 terms; linear-time tokenizer and RE2 patterns | CWE-400, CWE-770, CWE-1333, NIST SC-5 |
+| Old content served as current | Stale and changed markers; deleted files dropped; old entries pruned after each build | NIST SI-12 |
+| Prompt injection through file text | Everything the pool returns is project content: marked `untrusted: true`, passed through the same tool-result wrapping as other tools; snippets and chunks are plain text with control characters and bidirectional overrides removed; pool tools are read-only, writes still need an approval | OWASP LLM01, LLM06, CWE-150 |
+| Data left behind | The pool folder is deleted with the project, with an operator purge of the owner key, and by `DELETE …/context`, even when the pool is switched off at that moment | NIST SI-12 |
+| Disclosure of derived data from disk | Folders 0700, files 0600, written atomically; the files hold term counts and positions, no file text. They do reveal which words a file contains: they have the sensitivity of the files and are protected by the same volume and backups | CWE-732, NIST SC-28 |
+| Information in logs and errors | Logs hold key, project, counts and durations; errors have fixed codes and messages | NIST AU-3, CWE-532, CWE-209 |
+
+**Standards satisfied** (by design; formal compliance needs an assessment): NIST SP 800-53 AC-3, AC-6, SC-5, SI-10, SI-12;
+OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-20, CWE-22, CWE-345, CWE-400, CWE-639.
+
+## 4. How to use it
+
+1. Switch it on: `GATEWAY_CONTEXT_POOL=true` (compose files pass it through; [configuration](../configuration/gateway-compose.md)).
+   For tools in runs and MCP also `GATEWAY_WORKSPACE_TOOLS=true`.
+2. Build, as an editor:
+   ```
+   curl -sS -X POST -H "Authorization: Bearer $KEY" "$GW/v1/projects/$PID/context/build"
+   curl -sS -H "Authorization: Bearer $KEY" "$GW/v1/projects/$PID/context"      # until build.state is "completed"
+   ```
+3. Search, as any member:
+   ```
+   curl -sS -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+     -d '{"query":"where is the bearer token validated","max_results":5}' "$GW/v1/projects/$PID/context/search"
+   ```
+4. In an agent run, name the tools: `"tools": ["context_search", "context_outline", "context_chunk", "read_file"]`. The model
+   searches, reads chunks and opens files. MCP clients see the same tools in `tools/list` (read sessions too).
+5. After the project changes, build again (it only reprocesses changed files).
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| Go standard library | the toolchain in `go.mod` | everything (no module added) | `govulncheck` is not reachable from the cloud session (2026-11-09); run `govulncheck ./...` in `P2P-AI-Gateways/Go` |
+
+## 6. Limitations and known risks
+
+- **Lexical only.** BM25 finds words, not meaning: a question phrased in other words than the files use can miss.
+  Embeddings and summaries (next slice) address this; attached nodes cannot serve embeddings until NODE-SPEC has an embed
+  command, so dense retrieval will need the gateway's local Ollama or an HTTP node.
+- **Text files only.** Office documents and PDFs are not parsed on the gateway; use `extract_text` on a node copy.
+- **Limits.** Files over 1 MiB, binary files and projects over the caps are indexed in part; `skipped_reasons` in the state
+  says why (`too_large`, `not_text`, `pool_full`, `not_available`, `digest_mismatch`, `too_complex`, `unreadable`,
+  `reserved_name`).
+- **Per replica.** The pool lives under the replica's workspace folder like the project files; replicas do not share it.
+- **Derived data reveals words.** Treat the pool folder like the project files (volume encryption, backups).
+- **Identical content at two paths** shares one chunk id; `context_chunk` returns the first path and lists others in
+  `same_content_paths`.
+- **Prompt injection** in file text can reach a model through hits and chunks; they are marked untrusted and every write still
+  needs an approval.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| 503 `service_unavailable` on `/context` | `GATEWAY_CONTEXT_POOL` is off |
+| Tool unknown in a run or MCP | The pool is off, or `GATEWAY_WORKSPACE_TOOLS` is off for the tool route and runs |
+| 409 `index_missing` | No build has finished; `POST …/context/build` as an editor |
+| 403 on build | Viewers cannot build; ask an editor |
+| 409 `build_running` / 429 `busy` | Wait, or cancel with `DELETE …/context/build`; two builds at most run on a gateway |
+| `stale: true` | The project changed after the build; build again |
+| Hit with `changed: true`, tool error `changed` | The file was edited since the build; build again |
+| `index_damaged` | A stored entry failed its checks; build again (or `DELETE …/context` first) |
+| A file is missing from results | See `skipped_reasons` in the state; the outline of that path shows `state` and `reason` |

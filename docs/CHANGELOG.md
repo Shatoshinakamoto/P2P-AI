@@ -117,6 +117,24 @@
 - Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass; the agent run and MCP tests also pass with `-race`.
 - Mutation check of the artifact code: 29 mutants (the content comparison field by field, the cap before and after storing, replacement, deletion of a file that is not recorded, saving the record, the skip codes, provenance, listing access, the option, the events); the first pass left 4 alive (the cap in `addArtifact`, its off-by-one, a stored file left when the record is full, the record not saved), tests were added for them, and all 29 are killed.
 - Cloud Docker check on `docker-compose.yml` with the Go gateway and Go node built from this branch and the scripted mock model: 22 checks passed. A run with `read_file` and `write_file` wrote four files through four approvals (text, base64, a rewrite of the first path, a `.sh`): the listing holds the two kept paths with run id, peer id, model, the real toolkit's SHA-256 and sizes and the right media types; the downloads return the same bytes; `GET /v1/jobs/{run}/files` lists the same two; `tool.completed` carries three `artifact_id`s and `type_not_allowed` for the `.sh`; no `content_mismatch` against the real Go node; `artifact.created` three times with `replaced` on the rewrite and no paths; the replaced first version is gone (404); `GET …/tools` shows each call's outcome; a viewer gets 404 and an admin 403 on the run's files, and a viewer cannot download them; `POST /v1/exports` packs the two files with `SHA256SUMS`; the node copy holds the rewritten text and the `.sh`; a run with `keep_artifacts: false` keeps nothing. No file text or workspace path in the gateway or node logs; the smoke passed 31/31..
+## 2026-11-09 - Context pool, lexical part (ADR-020 slice 1)
+
+### Added
+- Go gateway: the context pool ([features/context-pool.md](features/context-pool.md), [files/context-pool-files.md](files/context-pool-files.md)), off unless `GATEWAY_CONTEXT_POOL` is set.
+  - `internal/contextpool` (standard library only): line-aligned chunks of about 1,200 tokens, an identifier-splitting tokenizer, definitions by line patterns, an on-disk store keyed by file digest (folders 0700, files 0600, atomic writes, range-checked on load) and an in-memory BM25 index.
+  - Routes under `/v1/projects/{id}/context`: state, `build` (editor, background, one per project, two per gateway, 10 minutes, cancellable), `build` cancel, `search` (viewer), and delete of the pool.
+  - Toolkit `context-pool` 0.1.0 of the `gateway` kind: `context_search`, `context_outline`, `context_chunk`, in agent runs (with read caps), the tool route and MCP sessions. Offered only where the pool is on (`toolkitGates`).
+  - Derived data is deleted with the project, with an operator purge of the owner key, and by `DELETE …/context`, also when the pool is off.
+- `GATEWAY_CONTEXT_POOL` in the compose files, `.env.example`, the admin settings schema and the configuration pages.
+- Tests: `contextpool_test.go` (tokenizer, chunker, definitions, build limits and refusals, store checks, cancellation, permissions, removal) and `context_pool_test.go` (off by default, roles, build and search, staleness, hostile arguments, tool route, runs, MCP, deletion, toolkit gate); mutation checks of the digest check, binary skip, id check, role check, stale and deleted handling, deletion hooks and the gate.
+
+### Changed
+- `GET /v1/toolkits`, the project's tool list, run creation, run calls and MCP sessions skip toolkits that a gateway has switched off.
+- Docs: [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/agent-runs.md](features/agent-runs.md), [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md), `P2P-AI-Gateways/SPEC.md`, [DECISIONS.md](DECISIONS.md) (ADR-020 slices), [MASTER-TODO.md](MASTER-TODO.md), [README.md](README.md).
+
+### Verification
+- `go vet ./...` clean; `go test ./... -race -count=1` in `P2P-AI-Gateways/Go`: all packages pass. Cloud run, no Docker (gateway-only change, nothing Windows-specific; the POSIX mode test skips on Windows).
+
 ## 2026-11-09 - MCP toolkit registry and the gateway tool kind (ADR-019 slice T1)
 
 ### Added
