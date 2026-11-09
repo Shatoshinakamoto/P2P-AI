@@ -142,6 +142,47 @@
 - Fixed during the first Windows run: `build.ps1` passed the icon code as two arguments (inside `@(...)` the comma
   binds tighter than `+`); it is now built in a variable.
 
+## 2026-11-08 - Restart and key-rotation Docker test
+
+### Added
+- `scripts/p2p.py docker-restart [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`, with `deploy/compose.restart.yml` and `deploy/smoke_restart.py`. See [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md) and [configuration/compose-restart.md](configuration/compose-restart.md). The smoke runs once per phase and the runner changes the stack in between:
+  - **Gateway restarted** with its volumes: the node attaches again under the same name (same identity, new session), the gateway's node key is unchanged, and a user key created before the restart still works.
+  - **Gateway key rotated** (its node-signing seed deleted): the node, which still trusts the old key, refuses every job of the new gateway; requests get 5xx and nothing reaches its Ollama.
+  - **Node restarted:** it reads the new gateway key, keeps its identity and serves again.
+  - **Node key rotated** (its identity seed deleted): it is a new peer with another name, the old record goes offline and stays offline, and the new peer serves.
+  - In every phase after the first, the mock Ollama's generation count must not have moved while the stack was changed, so no job is replayed across a restart.
+- Suite F in [manual-test-procedure.md](manual-test-procedure.md); five runner tests in `scripts/test_p2p_runner.py`.
+
+### Changed
+- `deploy/Dockerfile.node` (test-tools image): copies `deploy/smoke_restart.py`.
+- NEXT_TODO P0.2 restart and key-rotation items and MASTER-TODO section 2 "Restart and key-rotation tests": in progress ([~]) when added, done ([x]) after the PC run on all five node images (2026-11-09).
+
+### Verification
+- Docker in the cloud container, Python node, `--no-build`: all five phases passed (34 checks), and nothing was left behind.
+- Natively (real Go gateway, mock and node as processes, same phases and steps): 34/34 with each of the five nodes (Python, Go, Rust, TypeScript, C++).
+- Four mutants each fail the test, each in the phase meant to catch it: the gateway without `GATEWAY_STATE_FILE` (gateway restarted: the old user key gets 401), a gateway that makes a new node key at every start (gateway restarted), a Python node without the signature check (gateway key rotated: the jobs get 200 and reach Ollama), and a Python node that makes a new identity at every start (node restarted).
+- PC run, 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (`main` `02c3921`): 34/34 (all five phases) with each of the five node images in Docker, nothing left behind.
+
+## 2026-11-08 - Negative Docker test: forged commands, rogue nodes and a stale node
+
+### Added
+- `scripts/p2p.py docker-negative [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`, with `deploy/compose.negative.yml`, `deploy/rogue_gateway.py` and `deploy/smoke_negative.py`. See [commands/p2p-docker-negative.md](commands/p2p-docker-negative.md) and [configuration/compose-negative.md](configuration/compose-negative.md).
+  - **Node side:** the node under test attaches to a test-only rogue gateway that holds the key the node trusts. The node must stop at a hello from another gateway id and refuse 16 commands with the NODE-SPEC code: wrong key, changed payload, expired, from the future, lifetime over 300 s, another gateway id, short nonce, payload not base64, no `signature_hex` (`invalid_argument`), replay, the same replay with the nonce hex in upper case (`replay`, the PR #44 fix), a model it does not have, a malformed digest, a model it may not load, an unknown command type, a context over its limit. It must still serve two valid jobs, and only those may reach its Ollama.
+  - **Gateway side:** the smoke acts as a rogue node. A hello without or with a wrong enrollment token, a peer id that is not the key's hash, an auth signed by another key, a replayed auth and a made-up session token are refused.
+  - **Stale node:** a node that stops polling fails its job within the heartbeat timeout, is then shown offline, and the next request gets 503 at once. A model no node offers is refused.
+- Suite E in [manual-test-procedure.md](manual-test-procedure.md); three runner tests in `scripts/test_p2p_runner.py`.
+
+### Changed
+- `scripts/p2p.py`: `docker-multi` and `docker-negative` share `isolated_project` and `isolated_teardown`, the per-run project, secrets, environment and cleanup.
+- `deploy/Dockerfile.node` (test-tools image): copies the two new scripts and creates `/pub` owned by UID 10001 for the rogue's public key.
+
+### Verification
+- Natively (real Go gateway, rogue gateway, mock and node as processes): 35/35 with each of the five nodes (Python, Go, Rust, TypeScript, C++).
+- Docker in the cloud container, Python node: 35/35, and nothing was left behind.
+- After merging `main` `75aa79b` (PR #44) and adding the two cases above: Docker in the cloud container, Python node, 37/37, and the restart test 34/34, with nothing left behind; natively with the Python node 37/37. Two more mutants of the Python node fail it: a replay cache keyed on the received nonce text (the upper-case replay runs and reaches Ollama), and a missing `signature_hex` read as empty (the node then answers `bad_signature`).
+- Nine mutants each fail the test: five in the Python node (no signature check, no replay cache, no expiry check, ignoring the hello's gateway id, no context limit) and four in the gateway (no enrollment token check, peer id not checked, reusable auth nonce, stale node held for the full job timeout).
+- PC run, 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (`main` `02c3921`): 37/37 with each of the five node images in Docker (Python, Go, Rust, TypeScript, C++), nothing left behind.
+
 ## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review
 
 ### Added
