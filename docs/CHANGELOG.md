@@ -204,7 +204,7 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
   - The run folder and files were `0700`/`0600`, owned by the gateway user; no record or event log held the prompt or the file text, and neither did the gateway or node logs.
   - The smoke passed 31/31 with agent runs on. A clean gateway restart failed an active run with `gateway_stopping`, and a `SIGKILL` and start failed one with `gateway_restarted`.
 - `govulncheck` could not run (the vulnerability database at `vuln.go.dev` was not reachable from the cloud session); no module dependency was added.
-- Still to run: the Windows node tests natively on the PC (`go test -count=1 -v -run "TestToolHostSupervision|TestMCPHostConfig|TestWorkspaceDelta|TestWorkspaceMaterializeReuseAndSwap" ./internal/node`).
+- Maintainer's PC (Windows, Docker Desktop), 2026-11-09 03:14 to 03:21 UTC, PR #81 head `262d8e4` (main `dbcbeb7` merged in): the Windows node tests natively (`go test -count=1 -v -run "TestToolHostSupervision|TestMCPHostConfig|TestWorkspaceDelta|TestWorkspaceMaterializeReuseAndSwap" ./internal/node`) exit 0, all four pass. The Docker run is in the F3 entry below.
 
 ## 2026-11-08 - Go node image ships Node.js 22, so workspace tools work in the container (slice F3)
 
@@ -225,7 +225,9 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
   - After merging main 75aa79b (PR #44), all three runs were repeated with the same results (smoke 31/31 in both the default and the tool host run).
 - `scripts/compose-hardening-check.py --placeholders` passed for `docker-compose.yml` (98/0), `deploy/peer-node/compose.yml` (28/0) and `deploy/gateway/compose.yml` (13/0); `scripts/test_compose_hardening_check.py` and `scripts/test_release.py` pass.
 - CVE check, 2026-11-08: Node.js 22.23.4 is the newest 22.x release (a security release of 2026-10-20, per `nodejs.org/dist/index.json`). All 52 entries for 22.x in the Node.js security working group's core vulnerability index are patched in it. The Alpine packages were not checked live (the Alpine security database was not reachable from the cloud session); run `trivy image p2p-ai/node:go`.
-- Still to run: `python scripts/p2p.py docker-p2p --node-lang go` on the PC with a real model.
+- Maintainer's PC (Windows, Docker Desktop), 2026-11-09 03:14 to 03:21 UTC, PR #81 head `262d8e4` (main `dbcbeb7` merged in):
+  - `python scripts/p2p.py docker-p2p --node-lang go --model llama3.2:1b`: exit 0, 233 PASS and 0 FAIL (smoke 31/31 twice, compose smoke 21/21, outage phases 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases).
+  - Trivy 0.76.1 (pinned image) on the built `p2p-ai/node:go`, HIGH and CRITICAL: 0 findings in Alpine 3.24.4 (19 packages) and in the `p2pnode` Go binary.
 
 ## 2026-11-08 - Nodes: PR #44 run on the owner's Windows PC; three Rust tests made host-independent
 
