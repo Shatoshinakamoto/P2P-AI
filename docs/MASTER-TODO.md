@@ -208,10 +208,10 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 - [x] Phase 1: 4-container dev stack per language and a Docker test across all languages: done in section 1 (189/0, then 193/0, with each of the five node images, 2026-11-07 and 2026-11-08).
 - [x] Phase 2: nodes advertise the languages and toolchains of their image; routing by requirements (2026-11-08, [features/peer-capabilities.md](features/peer-capabilities.md)).
-- [ ] Phase 2 follow-ups: probe jobs that check a claim and raise it above `self_reported` (with phase 4 manifests); a `/v1/models` filter by requirements; records in the Python, TypeScript and Rust gateways.
+- [ ] Phase 2 follow-ups: ~~probe jobs~~ (done for sandbox runners 2026-11-08, [features/probe-jobs.md](features/probe-jobs.md)); signed image manifests that raise a record above `probed`; a `/v1/models` filter by requirements; records in the Python, TypeScript and Rust gateways.
 - [x] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download through the API (2026-11-08, [features/sandbox-runner.md](features/sandbox-runner.md)).
 - [ ] Phase 3 follow-ups: a download button in the web app; `run_job` in the Python, TypeScript, Rust and C++ nodes and `/v1/runs` in their gateways; cancelling a run; the sandbox service in `deploy/peer-node/compose.yml` and the root `docker-compose.yml`; a separate UID per job (or gVisor) so a job cannot touch the runner.
-- [ ] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures.
+- [~] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures. `dev-core` images for Debian 12 and UBI 9 written 2026-11-08 and added to the release images ([features/dev-images.md](features/dev-images.md)); toolchain probe jobs built 2026-11-08 ([features/probe-jobs.md](features/probe-jobs.md)); both built unmodified and tested on the maintainer's PC 2026-11-09 (sandbox smoke 48/48 each, docker-p2p python and go 233/0); still to do: signed toolchain manifests, the `dev-web`, `dev-systems` and `dev-data` presets.
 - [ ] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first).
 - [ ] Phase 6: peer-node and peer-gateway release packages and installers.
 - [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website.
