@@ -9,7 +9,7 @@ package gateway
 //
 // How it works:
 //
-//	plan() -> Registry.Candidates(model, need)       rank every node: filter, fit, score
+//	plan() -> Registry.Candidates(model, need, lvl)  rank every node: filter, fit, score
 //	call*() -> Registry.Acquire(node, model, need)   re-check the fit and reserve, atomically
 //	          ... request runs on the node ...
 //	          Registry.Release(lease, outcome)        drop the reservation, learn speed/faults
@@ -481,8 +481,12 @@ func (r *Registry) maxTPSLocked() float64 {
 
 // rankLocked filters, fits and scores every non-distributed node for model (need GB, plus kv
 // GB of extra context memory). The result is ordered by tier (smallest capable tier first, as
-// before) and then by score, highest first. Caller holds r.mu.
-func (r *Registry) rankLocked(model string, need, kv float64) (ranked []scored, excluded []Map) {
+// before) and then by score, highest first. Nodes below minTrust are left out first
+// (trust.go). Caller holds r.mu.
+//
+// SECURITY: minTrust is a required argument, so no routing path can forget the trust filter
+// (NIST AC-4, fail closed).
+func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust) (ranked []scored, excluded []Map) {
 	now := r.clock()
 	order := r.TierIndex()
 	maxTPS := r.maxTPSLocked()
@@ -495,7 +499,12 @@ func (r *Registry) rankLocked(model string, need, kv float64) (ranked []scored, 
 		if n.Cluster == "distributed" {
 			continue
 		}
-		reason := r.excludeReason(n, model, now)
+		reason := ""
+		if !n.Trust().Meets(minTrust) {
+			reason = "node trust " + n.Trust().String() + " is below " + minTrust.String()
+		} else {
+			reason = r.excludeReason(n, model, now)
+		}
 		var f fit
 		if reason == "" {
 			if f = r.fitLocked(n, model, need, kv, now); !f.ok {
@@ -503,13 +512,14 @@ func (r *Registry) rankLocked(model string, need, kv float64) (ranked []scored, 
 			}
 		}
 		if reason != "" {
-			excluded = append(excluded, Map{"node": n.Name, "cluster": n.Cluster, "reason": reason})
+			excluded = append(excluded, Map{"node": n.Name, "cluster": n.Cluster, "trust": n.Trust().String(), "reason": reason})
 			continue
 		}
 		ok = append(ok, pending{n, f})
 	}
 	for _, p := range ok {
 		s, why := r.scoreLocked(p.n, p.f, maxTPS, now)
+		why["trust"] = p.n.Trust().String()
 		why["_score"] = s
 		ranked = append(ranked, scored{p.n, p.f, why})
 	}
@@ -531,18 +541,18 @@ func (r *Registry) rankLocked(model string, need, kv float64) (ranked []scored, 
 	return ranked, excluded
 }
 
-// Candidates returns the nodes that can serve model now, best first (tier, then score), for
-// a request within the default context.
-func (r *Registry) Candidates(model string, need float64) []*Node {
-	return r.CandidatesKV(model, need, 0)
+// Candidates returns the nodes at or above minTrust that can serve model now, best first
+// (tier, then score), for a request within the default context.
+func (r *Registry) Candidates(model string, need float64, minTrust Trust) []*Node {
+	return r.CandidatesKV(model, need, 0, minTrust)
 }
 
 // CandidatesKV is Candidates for a request that also needs kv GB of extra context memory
-// (KVExtraGB).
-func (r *Registry) CandidatesKV(model string, need, kv float64) []*Node {
+// (KVExtraGB). minTrust is required here too (NIST AC-4).
+func (r *Registry) CandidatesKV(model string, need, kv float64, minTrust Trust) []*Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, _ := r.rankLocked(model, need, kv)
+	ranked, _ := r.rankLocked(model, need, kv, minTrust)
 	out := make([]*Node, 0, len(ranked))
 	for _, s := range ranked {
 		out = append(out, s.n)
@@ -550,17 +560,18 @@ func (r *Registry) CandidatesKV(model string, need, kv float64) []*Node {
 	return out
 }
 
-// Explain is the admin view of one scheduling decision: every candidate with its score
-// breakdown, in routing order, and every node that was left out with the reason.
-func (r *Registry) Explain(model string, need float64) Map {
-	return r.ExplainKV(model, need, 0)
+// Explain is the admin view of one scheduling decision for a request that needs minTrust:
+// every candidate with its score breakdown, in routing order, and every node that was left
+// out with the reason (a node below the level says so).
+func (r *Registry) Explain(model string, need float64, minTrust Trust) Map {
+	return r.ExplainKV(model, need, 0, minTrust)
 }
 
 // ExplainKV is Explain for a request that also needs kv GB of extra context memory.
-func (r *Registry) ExplainKV(model string, need, kv float64) Map {
+func (r *Registry) ExplainKV(model string, need, kv float64, minTrust Trust) Map {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, excluded := r.rankLocked(model, need, kv)
+	ranked, excluded := r.rankLocked(model, need, kv, minTrust)
 	cands := make([]Map, 0, len(ranked))
 	for _, s := range ranked {
 		cands = append(cands, s.why)
@@ -568,20 +579,21 @@ func (r *Registry) ExplainKV(model string, need, kv float64) Map {
 	if excluded == nil {
 		excluded = []Map{}
 	}
-	return Map{"model": model, "need_gb": round2(need), "context_gb": round2(kv), "candidates": cands, "excluded": excluded,
+	return Map{"model": model, "need_gb": round2(need), "context_gb": round2(kv), "trust": minTrust.String(), "candidates": cands, "excluded": excluded,
 		"weights": Map{"affinity": wAffinity, "headroom": wHeadroom, "queue": wQueue, "speed": wSpeed, "health": wHealth},
 		"order":   "tier (smallest capable first), then score (highest first)"}
 }
 
-// Distributed returns the online "distributed" (sharded) nodes that list model, least
-// loaded first. They do their own memory planning, so no per-device accounting applies.
-func (r *Registry) Distributed(model string) []*Node {
+// Distributed returns the online "distributed" (sharded) nodes at or above minTrust that list
+// model, least loaded first. They do their own memory planning, so no per-device accounting
+// applies. SECURITY: the same required trust filter as Candidates (NIST AC-4).
+func (r *Registry) Distributed(model string, minTrust Trust) []*Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	now := r.clock()
 	out := []*Node{}
 	for _, n := range r.Nodes {
-		if n.Cluster != "distributed" || r.excludeReason(n, model, now) != "" {
+		if n.Cluster != "distributed" || !n.Trust().Meets(minTrust) || r.excludeReason(n, model, now) != "" {
 			continue
 		}
 		out = append(out, n)

@@ -52,10 +52,10 @@ func TestKVLongContextNeedsRoom(t *testing.T) {
 	r := kvRegistry(t)
 	n := addTestNode(t, r, &Node{Name: "g10", VRAMGB: 10})
 	big := r.KVExtraGB(4, 131072) // 12.7 GB of context for a 4 GB model
-	if c := r.CandidatesKV("m", 4, big); len(c) != 0 {
+	if c := r.CandidatesKV("m", 4, big, TrustPublic); len(c) != 0 {
 		t.Fatalf("4 GB model + %.1f GB context placed on a 10 GB device: %s", big, names(c))
 	}
-	ex := r.ExplainKV("m", 4, big)
+	ex := r.ExplainKV("m", 4, big, TrustPublic)
 	kvNear(t, ex["context_gb"].(float64), round2(big), "explain shows the context memory")
 	if reasons := ex["excluded"].([]Map); len(reasons) != 1 || !strings.Contains(reasons[0]["reason"].(string), "requested context") {
 		t.Fatalf("exclusion reason: %v", reasons)
@@ -72,7 +72,7 @@ func TestKVLongContextNeedsRoom(t *testing.T) {
 	if _, ok := r.AcquireKV(n, "m", 4, 3.5); ok {
 		t.Fatal("resident model: 4 + 2.87 + 3.5 GB > 10 GB must be refused")
 	}
-	if c := r.CandidatesKV("m", 4, 3.5); len(c) != 0 {
+	if c := r.CandidatesKV("m", 4, 3.5, TrustPublic); len(c) != 0 {
 		t.Fatalf("planning must refuse it as well: %s", names(c))
 	}
 	r.Release(l, Outcome{})
@@ -130,10 +130,10 @@ func TestKVPicksADeviceWithRoom(t *testing.T) {
 	r := kvRegistry(t)
 	addTestNode(t, r, &Node{Name: "small", VRAMGB: 6})
 	addTestNode(t, r, &Node{Name: "large", VRAMGB: 24})
-	if c := names(r.CandidatesKV("m", 4, 0)); c != "large,small" && c != "small,large" {
+	if c := names(r.CandidatesKV("m", 4, 0, TrustPublic)); c != "large,small" && c != "small,large" {
 		t.Fatalf("both fit without context: %s", c)
 	}
-	if c := names(r.CandidatesKV("m", 4, 5)); c != "large" {
+	if c := names(r.CandidatesKV("m", 4, 5, TrustPublic)); c != "large" {
 		t.Fatalf("only the 24 GB node has room for 4 + 5 GB: %s", c)
 	}
 }
@@ -200,9 +200,13 @@ func TestKVPlanAndAcquireUseContext(t *testing.T) {
 	e := setup(t, nil)
 	e.addNode("n10", 10, nil)
 	long := Map{"num_ctx": 131072.0}
-	finals, _ := e.gw.plan(&Canon{Model: "m", Options: long}, "", "")
+	finals, _ := e.gw.plan(&Canon{Model: "m", Options: long}, "", "", TrustPublic)
 	eq(t, len(finals), 0, "plan: no node has room for a 128k context next to the model")
-	finals, _ = e.gw.plan(&Canon{Model: "m", Options: Map{"num_ctx": 8192.0}}, "", "")
+	// The long-context path keeps the trust filter: the node is "trusted" (the default level),
+	// so a request that needs "private" gets no node even though the context fits (NIST AC-4).
+	finals, _ = e.gw.plan(&Canon{Model: "m", Options: Map{"num_ctx": 8192.0}}, "", "", TrustPrivate)
+	eq(t, len(finals), 0, "plan: an 8k context on a node below the request's trust level")
+	finals, _ = e.gw.plan(&Canon{Model: "m", Options: Map{"num_ctx": 8192.0}}, "", "", TrustTrusted)
 	eq(t, len(finals), 1, "plan: an 8k context fits")
 	if l := e.gw.acquire(finals[0], Map{"model": "m", "options": long}); l != nil {
 		t.Fatal("acquire must refuse the 128k context on its own")

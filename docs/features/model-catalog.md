@@ -60,8 +60,10 @@ sequenceDiagram
     shows in `POST /v1/admin/scheduler/explain`. The model lists use the same function.
   - Before a job is sent to an attached node, `dispatch` compares the node's current report with
     the pin again (defense in depth).
-- **Choosing a provisioning target.** The target must be an attached, approved node that can be
-  routed to, is not already provisioning, and has not refused this digest in the last 10 minutes.
+- **Choosing a provisioning target.** The target must be an attached, approved node at or above the
+  request's trust level ([gateway-trust-levels.md](gateway-trust-levels.md)) that can be routed to,
+  is not already provisioning, and has not refused this digest in the last 10 minutes. With no node
+  at the level, the request gets `503 no_capacity` and nothing is loaded.
   It needs room on one GPU, where idle models may be evicted. The best scheduler score wins. The
   node shows as `provisioning` in `/v1/status` until it answers. The gateway runs at most one load
   per node and 8 in total. After a successful load the model counts as "settling" for two heartbeat

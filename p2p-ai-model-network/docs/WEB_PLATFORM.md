@@ -1,6 +1,6 @@
 # Web platform guide (frontend + API)
 
-Location: `p2p-ai-model-network/web` (Next 16, React 19, Tailwind 4, `node:sqlite`; Node 26 in the image and CI, Node >= 22.15 still runs with the scrypt fallback).
+Location: `P2P-AI-Web/TypeScript` (Next 16, React 19, Tailwind 4, `node:sqlite`; Node 26 in the image and CI, Node >= 22.15 still runs with the scrypt fallback).
 
 ## 1. Overview
 ChatGPT/Claude/Grok-style chat with per-project chats and settings, stage/ETA streaming, an admin console
@@ -11,7 +11,7 @@ Public pages: `/` and `/support` (how to contribute compute, docs/features/suppo
 (docs/features/onboarding.md).
 
 ## 2. Quick start (non-experts)
-1. `cd p2p-ai-model-network/web && npm install`
+1. `cd P2P-AI-Web/TypeScript && npm install`
 2. Copy `.env.example` to `.env`; set `ADMIN_EMAIL` and a long `ADMIN_PASSWORD` (required in production).
 3. `npm run dev` (or `npm run build` then `node .next/standalone/server.js`), open http://localhost:3000.
 4. Sign in as admin, or register (if `ALLOW_REGISTRATION=true`). Ask a question in **Chat**.

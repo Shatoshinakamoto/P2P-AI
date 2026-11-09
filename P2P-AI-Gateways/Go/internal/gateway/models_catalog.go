@@ -335,10 +335,16 @@ func (p *provisioner) inProgress(model string) bool {
 	return false
 }
 
-// pickProvisionTarget chooses the attached node that should load model: online, approved,
-// routable, not already provisioning, not recently refused, and with room on one device
-// (idle models may be evicted). The best scorer wins. Returns nil when none qualifies.
-func (r *Registry) pickProvisionTarget(model string, need float64, skip func(*Node) bool) *Node {
+// pickProvisionTarget chooses the attached node that should load model: at or above minTrust,
+// online, approved, routable, not already provisioning, not recently refused, and with room on
+// one device (idle models may be evicted). The best scorer wins. Returns nil when none
+// qualifies.
+//
+// SECURITY: minTrust is the level of the request that asked for the model (trust.go). A node
+// below it could never serve that request, so loading the model there would only spend the
+// node's bandwidth and disk on a request's behalf (CWE-770) and would answer "provisioning"
+// for capacity the request may not use (NIST AC-4).
+func (r *Registry) pickProvisionTarget(model string, need float64, minTrust Trust, skip func(*Node) bool) *Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	now := r.clock()
@@ -346,7 +352,7 @@ func (r *Registry) pickProvisionTarget(model string, need float64, skip func(*No
 	var best *Node
 	bestScore := math.Inf(-1)
 	for _, n := range r.Nodes {
-		if !n.Attached || n.Cluster == "distributed" || !r.routableLocked(n) || n.sched.provisioning > 0 || skip(n) {
+		if !n.Attached || n.Cluster == "distributed" || !n.Trust().Meets(minTrust) || !r.routableLocked(n) || n.sched.provisioning > 0 || skip(n) {
 			continue
 		}
 		f := r.fitLocked(n, model, need, 0, now) // placing a model: no request context yet
@@ -360,10 +366,13 @@ func (r *Registry) pickProvisionTarget(model string, need float64, skip func(*No
 	return best
 }
 
-// provision starts loading a catalog model onto one attached node when the catalog marks it
-// auto_provision and GATEWAY_MODEL_AUTO_PROVISION is on. It returns true when a load is running
-// (started now or earlier), so the caller answers 503 model_provisioning instead of no_capacity.
-func (g *Gateway) provision(model string) bool {
+// provision starts loading a catalog model onto one attached node at or above minTrust (the
+// request's required level) when the catalog marks it auto_provision and
+// GATEWAY_MODEL_AUTO_PROVISION is on. It returns true when a load is running (started now or
+// earlier), so the caller answers 503 model_provisioning instead of no_capacity. A load that is
+// already running counts whatever its node's level: one download per model at a time
+// (CWE-770); when it is done, a request that node cannot serve gets no_eligible_node.
+func (g *Gateway) provision(model string, minTrust Trust) bool {
 	if g.attach == nil || g.Reg.catalog == nil || !g.Cfg.ModelAutoProvision {
 		return false
 	}
@@ -395,7 +404,7 @@ func (g *Gateway) provision(model string) bool {
 	if m.VRAMGB > 0 {
 		need = m.VRAMGB
 	}
-	n := g.Reg.pickProvisionTarget(m.Name, need, func(n *Node) bool { return refused[n.attachPeer+"\x00"+m.Digest] })
+	n := g.Reg.pickProvisionTarget(m.Name, need, minTrust, func(n *Node) bool { return refused[n.attachPeer+"\x00"+m.Digest] })
 	if n == nil {
 		return false
 	}

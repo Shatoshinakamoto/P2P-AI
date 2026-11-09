@@ -90,7 +90,7 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` → `{ok,cluster}` |
 | `DELETE /v1/nodes/{id}` | node token or admin | deregister |
 | `GET /v1/status` | admin | clusters, distributed, nodes (each with `vram_gb`, `ram_gb`, `cpu_cores` as routing uses them), limits. **Go gateway:** each node also has `state` (`offline`, `quarantined`, `draining`, `provisioning`, `busy`, `ready`), `devices[]` (`index`, `total_gb`, `reserved_gb`, `free_gb`), `resident_models[]` (`model`, `digest`?, `gb`, `device`, `in_use`, `idle_s`, `unloading`?), `tokens_per_s`, `failure_rate`, `served`, and `admin_state` / `quarantined_for_s` when set |
-| `POST /v1/admin/scheduler/explain` | admin | **Go gateway.** `{model, context_tokens?}` (`context_tokens` 1-131072) → `{model, need_gb, context_gb, candidates:[{node, cluster, state, score, components:{affinity, headroom, queue, speed, health}, resident, device, device_gb, free_after_gb, inflight, tokens_per_s, failure_rate, evicts?}], excluded:[{node, cluster, reason}], weights, order}`. Dry run: reserves nothing. 400 for a model name outside `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}` |
+| `POST /v1/admin/scheduler/explain` | admin | **Go gateway.** `{model, context_tokens?, trust?}` (`context_tokens` 1-131072; `trust` private, trusted or public, default public) → `{model, need_gb, context_gb, trust, candidates:[{node, cluster, trust, state, score, components:{affinity, headroom, queue, speed, health}, resident, device, device_gb, free_after_gb, inflight, tokens_per_s, failure_rate, evicts?}], excluded:[{node, cluster, trust, reason}], weights, order}`. Dry run: reserves nothing. 400 for a model name outside `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}` |
 | `GET /v1/admin/models/catalog` | admin | **Go gateway.** `{enabled, auto_provision, allowed_sources, models:[{name, digest:"sha256:...", source, auto_provision, vram_gb?}], provisioning:[{peer_id, model}]}` |
 | `POST /v1/admin/nodes/state` | admin | **Go gateway.** `{node, state}` with state `draining` (finish running work, no new work), `quarantined` (no work until cleared) or `ready` (clears both and any automatic quarantine) → `{node, state}`. Kept by node name, so it survives re-registration. 404 unknown node, 400 other states |
 | `GET /v1/admin/nodes/attached` | admin | **Go gateway.** Nodes on the node port: `peer_id`, `node_name`, `routed`, `claimed` hardware, `approved` and the stored approvals when approval is on. 404 when `NODE_LISTEN` is off |
@@ -160,7 +160,7 @@ OpenAI SSE streams carry comment lines `: p2p {"job":"..","stage":"tier:edge","p
 standard clients). `X-P2P-Job-Id` is returned on every inference response; poll `/v1/jobs/{id}`.
 
 ## 9. Trust levels
-**TypeScript, Rust and Python gateways since 2026-11-08; Go follows.** Design and threat model:
+**All four gateways since 2026-11-08.** Design and threat model:
 [docs/public-network.md](../docs/public-network.md) section 2; how to use it:
 [docs/features/gateway-trust-levels.md](../docs/features/gateway-trust-levels.md).
 
@@ -176,6 +176,15 @@ than the level the request needs.
   node sends is ignored. `POST /v1/admin/nodes/{id}/trust` (admin) with `{"trust":"private|trusted|public"}` →
   `{id,name,trust}` sets one node's level (400 for another value, 404 for an unknown node). A node that registers
   again under the same name starts again at `NODE_TRUST`.
+* **Go gateway only.** A node that attaches over the node port gets `NODE_TRUST`, or, with `NODE_REQUIRE_APPROVAL`, the
+  `trust` of its approval (`POST /v1/admin/nodes/approve` accepts an optional `trust`, else 400; kept in
+  `NODE_APPROVALS_FILE`). With `REDIS_URL`, an admin level change for an HTTP-registered node is written to the
+  `<prefix>:nodetrust` hash before it applies (503 `service_unavailable` when Redis refuses), and a stored level that is
+  not an exact name makes the record invalid. `POST /v1/admin/scheduler/explain` accepts an optional `trust`.
+  Embeddings and workspace copies (`POST /v1/projects/{id}/workspace/sync`) use only nodes at or above the key's
+  `min_trust` (503 `no_eligible_node` otherwise). A workspace tool call (`POST /v1/projects/{id}/workspace/tools/{tool}`)
+  checks the copy's node against the caller's level (key `min_trust`, raised by `X-P2P-Trust`) on every call, and
+  answers 503 `no_eligible_node` when the node is lower.
 * **Required level.** `POST /v1/admin/keys` accepts `min_trust` (`private|trusted|public`, else 400); keys show
   `min_trust` in `GET /v1/admin/keys`. The request header `X-P2P-Trust: private|trusted|public` raises the level for
   one request and never lowers it below the key's `min_trust`; any other value, or the header twice, is a 400.

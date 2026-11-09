@@ -10,8 +10,9 @@ package gateway
 // claims above the approved limits are clamped to them and logged.
 //
 //	node attaches (token + key) --> listed as "awaiting approval", not routable
-//	admin: POST /v1/admin/nodes/approve {peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}
+//	admin: POST /v1/admin/nodes/approve {peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?, trust?}
 //	  --> approval stored (GATEWAY_NODE_APPROVALS_FILE), node routed with min(claim, limit)
+//	      at the approval's trust level (trust.go), else GATEWAY_NODE_TRUST
 //	admin: DELETE /v1/admin/nodes/approved/{peer_id} --> removed from routing at once
 //
 // Inputs / trust boundaries:
@@ -24,6 +25,8 @@ package gateway
 //   - CWE-284 / NIST AC-3, IA-3: deny by default; an unapproved node is never routed, and
 //     dispatch refuses it again even if a registry entry were present (defense in depth).
 //   - CWE-345 / OWASP API3: claimed hardware above the approved limits is not believed.
+//   - CWE-807: a node's trust level is the approval's (an admin's choice) or the gateway
+//     setting; the node has no say. An unknown level in the file stops start-up (CWE-20).
 //   - NIST AU-2 / AU-12: approvals, revocations and over-claims are logged with the admin key
 //     id and peer id (never tokens or prompts, CWE-532).
 //   - CWE-636: an unreadable, oversized or invalid approvals file stops the gateway from
@@ -72,6 +75,9 @@ type nodeApproval struct {
 	MaxCPUCores int     `json:"max_cpu_cores"`
 	ApprovedAt  int64   `json:"approved_at"` // Unix seconds
 	ApprovedBy  string  `json:"approved_by"` // admin key id (not the key)
+	// Trust is the node's trust level ("private", "trusted" or "public"; trust.go). Empty
+	// means GATEWAY_NODE_TRUST. Approvals written before trust levels have none.
+	Trust string `json:"trust,omitempty"`
 }
 
 // approvalStore holds approvals in memory and, when path is set, in an owner-only JSON file.
@@ -91,7 +97,19 @@ func validApproval(a nodeApproval) bool {
 	finite := func(f, max float64) bool { return !math.IsNaN(f) && !math.IsInf(f, 0) && f >= 0 && f <= max }
 	return peerIDRe.MatchString(a.PeerID) && finite(a.MaxVRAMGB, maxApprovedVRAMGB) &&
 		finite(a.MaxRAMGB, maxApprovedRAMGB) && a.MaxCPUCores >= 0 && a.MaxCPUCores <= maxApprovedCores &&
-		len(a.NodeName) <= 64 && len(a.ApprovedBy) <= 64
+		len(a.NodeName) <= 64 && len(a.ApprovedBy) <= 64 &&
+		(a.Trust == "" || validTrustName(a.Trust)) // SECURITY: exact level allow-list (CWE-20)
+}
+
+// trustFor is the level an attached node gets: its approval's level when approval is on and
+// the approval has one, else GATEWAY_NODE_TRUST.
+func (a *nodeAttach) trustFor(appr nodeApproval) Trust {
+	if a.approvals != nil {
+		if t, ok := ParseTrust(appr.Trust); ok {
+			return t
+		}
+	}
+	return a.g.Cfg.nodeTrustLevel()
 }
 
 // loadNodeApprovals reads path once at start-up. An empty path keeps approvals in memory
@@ -309,6 +327,8 @@ func (a *nodeAttach) adminNodes() Map {
 // approve handles POST /v1/admin/nodes/approve. Body: peer_id (40 hex) and optional
 // max_vram_gb, max_ram_gb, max_cpu_cores. A missing limit defaults to what the attached node
 // claims now, so approving pins today's claim; a node that is not attached needs all three.
+// Optional trust ("private", "trusted" or "public"; trust.go) is the node's level; without
+// it the node gets GATEWAY_NODE_TRUST. Approving again replaces the level.
 func (a *nodeAttach) approve(b Map, adminID string) (Map, *apiErr) {
 	if a.approvals == nil {
 		return nil, newErr(409, "node approval is off (set GATEWAY_NODE_REQUIRE_APPROVAL=true)", "failed_precondition")
@@ -349,8 +369,17 @@ func (a *nodeAttach) approve(b Map, adminID string) (Map, *apiErr) {
 		}
 		return nil, newErr(400, "invalid limit", "invalid_request")
 	}
+	trust := ""
+	if v, has := b["trust"]; has && v != nil {
+		str, _ := v.(string)
+		// SECURITY: exact allow-list; only an admin reaches this (CWE-20, NIST AC-6).
+		if !validTrustName(str) {
+			return nil, newErr(400, "trust must be private, trusted or public", "invalid_request")
+		}
+		trust = str
+	}
 	rec := nodeApproval{PeerID: pid, NodeName: name, MaxVRAMGB: vram, MaxRAMGB: ram, MaxCPUCores: int(cores),
-		ApprovedAt: a.now().Unix(), ApprovedBy: adminID}
+		ApprovedAt: a.now().Unix(), ApprovedBy: adminID, Trust: trust}
 	if !validApproval(rec) {
 		return nil, newErr(400, "invalid approval", "invalid_request")
 	}
@@ -359,8 +388,8 @@ func (a *nodeAttach) approve(b Map, adminID string) (Map, *apiErr) {
 		return nil, newErr(503, "approval could not be stored", "unavailable")
 	}
 	// SECURITY: audit record (NIST AU-2): who approved which node with which limits.
-	log.Printf("node approval: peer %s approved by key %s (max_vram_gb=%g max_ram_gb=%g max_cpu_cores=%d)",
-		pid, adminID, rec.MaxVRAMGB, rec.MaxRAMGB, rec.MaxCPUCores)
+	log.Printf("node approval: peer %s approved by key %s (max_vram_gb=%g max_ram_gb=%g max_cpu_cores=%d trust=%s)",
+		pid, adminID, rec.MaxVRAMGB, rec.MaxRAMGB, rec.MaxCPUCores, a.trustFor(rec))
 	a.mu.Lock()
 	p := a.peers[pid]
 	a.mu.Unlock()

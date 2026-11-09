@@ -36,7 +36,7 @@ flowchart LR
 
 | Component | Source | Port | Purpose |
 |---|---|---|---|
-| Web front-end | `p2p-ai-model-network/web` (Next.js 16, Node 22) | 3000 | Accounts, chat, admin pages. Stores users, sessions, keys and usage in **SQLite** (`node:sqlite`) at `DB_PATH`. |
+| Web front-end | `P2P-AI-Web/TypeScript` (Next.js 16, Node 22) | 3000 | Accounts, chat, admin pages. Stores users, sessions, keys and usage in **SQLite** (`node:sqlite`) at `DB_PATH`. |
 | Go gateway | `P2P-AI-Gateways/Go` (Go 1.26, standard library only) | 8080 (API), 8090 (nodes) | OpenAI and Ollama compatible API, API keys, rate limits, node registry and routing. Nodes attach to its node port directly; there is no separate bridge container. |
 | Provider Ollama | `ollama/ollama` image, pinned by digest | private container network | Provider-local model backend. Only its P2P node can reach it; gateway does not have direct network membership. |
 | Redis (optional) | `redis:7-alpine`, pinned by digest | 6379 (container only) | Shared gateway state for several replicas (`GATEWAY_REDIS_URL`). |
@@ -154,7 +154,7 @@ Reference: [docs/configuration/gateway-compose.md](docs/configuration/gateway-co
 | Component | Commands | Reference |
 |---|---|---|
 | Go gateway | `cd P2P-AI-Gateways/Go && go build -o gateway ./cmd/gateway`, then set `GATEWAY_ADMIN_KEY` and either `GATEWAY_OLLAMA_URL` (direct) or `GATEWAY_NODE_LISTEN`, `GATEWAY_NODE_KEY_FILE` and `GATEWAY_ENROLL_TOKEN` (nodes attach), and run `./gateway` | [P2P-AI-Gateways/Go/README.md](P2P-AI-Gateways/Go/README.md), [SPEC.md](P2P-AI-Gateways/SPEC.md) |
-| Web front-end | `cd p2p-ai-model-network/web && npm ci && cp .env.example .env && npm run dev` | [web README](p2p-ai-model-network/web/README.md) |
+| Web front-end | `cd P2P-AI-Web/TypeScript && npm ci && cp .env.example .env && npm run dev` | [web README](P2P-AI-Web/TypeScript/README.md) |
 | Ollama | install from ollama.com, `ollama serve`, `ollama pull llama3.2:1b` | https://ollama.com |
 | Nodes | per language | [P2P-AI-Nodes/README.md](P2P-AI-Nodes/README.md), [docs/tutorials-quickstart.md](docs/tutorials-quickstart.md) |
 | C++ runtime and stage worker | `cmake -S distributed-ai-model-network -B build && cmake --build build && ctest --test-dir build` | [distributed-ai-model-network/BUILD.md](distributed-ai-model-network/BUILD.md) |
@@ -165,7 +165,7 @@ The legacy Go gateway that used to be in `p2p-ai-model-network/gateway` never co
 
 * **Compose file:** every service, variable and security setting is documented in [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md). The peer-node file: [docs/configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md) and its installer [docs/commands/peer-node-setup.md](docs/commands/peer-node-setup.md). The public gateway file: [docs/configuration/gateway-compose.md](docs/configuration/gateway-compose.md). The node image entrypoint and its `P2P_NODE_*` variables: [docs/commands/node-entrypoint.md](docs/commands/node-entrypoint.md).
 * **Gateway:** `GATEWAY_*` variables, listed in [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md) and `P2P-AI-Gateways/.env.example`. Native TLS: [P2P-AI-Gateways/docs/TLS.md](P2P-AI-Gateways/docs/TLS.md). Shared state: [docs/features/gateway-shared-state.md](docs/features/gateway-shared-state.md).
-* **Web front-end** (read in `p2p-ai-model-network/web/src/lib/config.ts`):
+* **Web front-end** (read in `P2P-AI-Web/TypeScript/src/lib/config.ts`):
 
 | Variable | Default | Description and security impact |
 |---|---|---|
@@ -239,7 +239,7 @@ The gateway writes one access line per request with a request id that it also re
 
 ## API reference
 * Gateway HTTP API (OpenAI and Ollama compatible, admin, nodes): [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md), [docs/protocol-and-api.md](docs/protocol-and-api.md).
-* Web front-end routes: `p2p-ai-model-network/web/src/app/api/`.
+* Web front-end routes: `P2P-AI-Web/TypeScript/src/app/api/`.
 * Runtime protocol (sharded inference): `distributed-ai-model-network/protocol/protocol-v0.1.md`.
 
 ## License

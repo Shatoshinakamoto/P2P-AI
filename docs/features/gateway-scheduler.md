@@ -110,8 +110,10 @@ faster node that still has to load the model.
 
 ### 2.5 Explanations
 
-- `POST /v1/admin/scheduler/explain` `{"model": "llama3.2:1b", "context_tokens": 32768}` (`context_tokens`
-  optional, 1-131072, explains a request with that `num_ctx`) returns, without reserving anything,
+- `POST /v1/admin/scheduler/explain` `{"model": "llama3.2:1b", "context_tokens": 32768, "trust": "trusted"}`
+  (`context_tokens` optional, 1-131072, explains a request with that `num_ctx`; `trust` optional,
+  default `public`, explains a request that needs that level, and nodes below it are listed as
+  excluded with the reason) returns, without reserving anything,
   every candidate in routing order with its score breakdown, device, free memory after placement and
   models it would evict, plus every excluded node with the reason ("node is draining", "model does
   not fit on any single device", "no device has enough free memory (reserved by running requests)",
