@@ -9,6 +9,15 @@
 - **Accepted risks:** (1) snapshot content is self-reported: the node holds the copy, so the runner cannot check it against a signed hash; a compromised node gains nothing it did not have (it holds the copy and reports its own result) and the runner is less privileged than the node. (2) Repository configuration such as git `filter.*.clean` drivers and the project's own test code still run, inside the sandbox only; hence the editor requirement. (3) Jobs share the runner's UID, as recorded for the runner.
 - **Verification (2026-11-08, cloud Linux container):** `gofmt -l` clean, `go vet ./...` and `go test -race ./...` pass for the Go gateway, node and runner; 16 of 17 seeded faults in the new security checks are caught (the one missed is an equivalent mutant: the limit range check refuses the same input); the real-git test shows a planted `core.fsmonitor`, `core.pager` and `diff.external` do not run, and three seeded faults in the git flags are caught. Docker (Docker 29.9.2): `deploy/compose.yml --profile sandbox --profile test` with `GATEWAY_WORKSPACE_SYNC`, `GATEWAY_WORKSPACE_TOOLS`, `SMOKE_WORKSPACE_TOOLS=1` and the real runner: smoke 43/43 (copy visible, writes stay in the sandbox, no network, the project's tests, argv only, viewer 403); `compose-hardening-check.py --running` 28/28.
 
+## 2026-11-09 — Go gateway: Office upload check no longer fooled by namespaced or repeated XML attributes
+- **Type:** patch
+- **CVE / CWE / advisory:** none assigned. CWE-436 (interpretation conflict), CWE-829, CWE-434.
+- **Severity:** not scored. A crafted `.docx` could carry a relationship with an external OLE or template link that the check read as a hyperlink; opening it in Office would fetch the link. Found by writing the fuzz reference; not seen exploited. Found before any release.
+- **Affected:** `P2P-AI-Gateways/Go/internal/uploads/documents.go` (`attrValue`, `parseContentTypes`, `checkRelationships`), since slice H2.
+- **What changed:** only unqualified attributes are read; a repeated or namespaced twin of `Type`, `TargetMode`, `Extension`, `PartName` or `ContentType` refuses the file; conflicting content types for one key refuse the file.
+- **Why it is secure now:** the file is refused whenever two parsers could read an attribute differently (fail closed, CWE-436).
+- **Verification:** `TestDocumentsParserDifferentials` fails on the old code and passes now; fuzz seeds fail on the old code; 40 s coverage-guided runs of both targets found nothing else. Outside review of the parsers stays open.
+
 ## 2026-11-09 — Run inputs by reference: own records only, a per-run grant, content checked by the runner
 - **Type:** hardening (new feature on an opt-in route)
 - **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key, prevented), CWE-204 (observable response discrepancy, prevented), CWE-613 (insufficient session expiration, prevented), CWE-345 (insufficient verification of data authenticity, prevented), CWE-770, CWE-377, CWE-459. No CVE.
@@ -28,6 +37,7 @@
 - **Why it is secure now:** deny by default and bounded resource use, checked before, during and after the download; engineering controls, not a compliance claim.
 - **Accepted risk:** the quota counts shared layers more than once (safe direction); hand-installed models are counted but never deleted.
 - **Verification:** shared vectors in five languages, end-to-end tests with a fake Ollama, mutation testing of the Python reference (all mutants killed after 4 added vectors), partial real-registry run on the PC (details in the changelog).
+
 ## 2026-11-09 — Toolkit and gateway: two Windows file handling bugs from the #97 Windows test run
 - **Type:** patch
 - **CVE / CWE / advisory:** none assigned. CWE-178 (improper handling of case sensitivity) and CWE-176 (improper handling of Unicode encoding) in the toolkit; CWE-459 (incomplete cleanup) in the gateway.

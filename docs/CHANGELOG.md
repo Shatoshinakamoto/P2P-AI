@@ -14,6 +14,18 @@
 - Go gateway: the workspace tool list shows `access: exec` for sandbox tools and `allowed` takes `GATEWAY_EXEC` into account; the sandbox kind now has a runner (a kind without one still answers 501). The F2 tests were fitted to the registered kind.
 - Docs: new [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md); updated [features/node-workspace-tools.md](features/node-workspace-tools.md), [features/sandbox-runner.md](features/sandbox-runner.md), [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md), [commands/p2psandbox.md](commands/p2psandbox.md), `P2P-AI-Nodes/spec/NODE-SPEC.md` (sections 3 and 3.2), `P2P-AI-Gateways/SPEC.md`, [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md), docs index.
 
+## 2026-11-09 - Office upload check: two parser differentials closed, coverage-guided fuzz tests
+
+### Fixed
+- Go gateway uploads (`internal/uploads/documents.go`): a `.rels` part could hide an external OLE link from the check with a namespaced twin of an attribute (`x:Type="…/hyperlink" Type="…/oleObject"`): Go read the first `Type`, Office reads the unqualified one. `attrValue` now reads only unqualified attributes, and a repeated `Type`, `TargetMode`, `Extension`, `PartName` or `ContentType` refuses the file (`the document has ambiguous XML attributes`).
+- Same file: two different content types for one extension or part (the second hid the first from the active-content check) refuse the file (`the document has conflicting content types`). Identical repeats are fine.
+
+### Added
+- `internal/uploads/documents_fuzz_test.go`: `FuzzCheckDocument` (whole archives) and `FuzzCheckDocumentParts` (fuzzed XML parts in a valid archive). Invariants: no hang, refusal only as `ErrType` with a fixed reason, and an accepted file has no external non-hyperlink relationship and no active content type when read again. The seed with the namespaced twin fails on the old code. Documented in [features/fuzz-testing.md](features/fuzz-testing.md). `TestDocumentsParserDifferentials` covers the cases.
+
+### Verification
+- `go test ./internal/uploads ./internal/gateway` pass. 40 s of coverage-guided fuzzing per target (about 250k and 500k inputs): no failure.
+
 ## 2026-11-09 - Run inputs by reference (platform roadmap phase 3 follow-up)
 
 ### Added
@@ -46,6 +58,7 @@
 ### Verification
 - Cloud: Python 471 pass, TypeScript 201 pass, Rust all pass, Go pull tests pass, C++ 65/65 (new: vectors, size/config rules, end-to-end quota cases with a streamed fake Ollama including early stop and delete, a silent-checksum test).
 - Partial apex check on the PC (private Ollama, real `llama3.3:70b` registry, apex threshold lowered to 20 GB): no-quota refusal and the 5 GB stop at the first layer report passed (no growth). The full 60 GB download hit the old 5 minute idle limit; the 30 minute limit fixes it. Q2/Q3/A1-A3 re-run is queued for the batched PC pass. The real 64 GB single-device apex test remains open (PC has 20 GB + 8 GB GPUs).
+
 ## 2026-11-09 - Agent runs keep the files they write as artifacts (slice E3)
 
 ### Added
