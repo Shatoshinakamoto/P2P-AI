@@ -37,10 +37,10 @@ UI: **Security** page (`/app/security`) for setup, turning off and new recovery 
 sign-in page; a "2FA" badge and **Reset 2FA** button on *Users & caps*; a banner for admins when
 `MFA_REQUIRE_ADMIN=true` and MFA is off.
 
-Storage (`web/src/lib/db.ts`): `user_mfa` (sealed seed, algorithm, `enabled_at`, `last_step`),
+Storage (`P2P-AI-Web/TypeScript/src/lib/db.ts`): `user_mfa` (sealed seed, algorithm, `enabled_at`, `last_step`),
 `mfa_recovery_codes` (SHA-256 only), `mfa_challenges` (SHA-256 of the token, expiry, attempts).
 
-TOTP details (`web/src/lib/totp.ts`): RFC 6238, 6 digits, 30 seconds, one step of clock drift either side,
+TOTP details (`P2P-AI-Web/TypeScript/src/lib/totp.ts`): RFC 6238, 6 digits, 30 seconds, one step of clock drift either side,
 160-bit secret. Checked against the RFC 6238 and RFC 4226 test vectors.
 
 ## How it is secure
