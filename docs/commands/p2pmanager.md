@@ -7,11 +7,12 @@ node program. Feature page: [features/node-manager.md](../features/node-manager.
 ## Synopsis
 ```
 python -m p2pmanager --config FILE [--listen HOST:PORT] [--status HOST:PORT] [--no-browser]
-                     [--tray] [--start-node] [--node-exe PATH | --no-node-control]
+                     [--tray] [--start-node] [--node-exe PATH | --no-node-control] [--log-file FILE]
 python -m p2pmanager run-node --config FILE [--once] [--print-capabilities] [--version]
 python -m p2pmanager --version
 ```
-Run from `P2P-AI-Nodes/Python` (or with that folder on `PYTHONPATH`).
+Run from `P2P-AI-Nodes/Python` (or with that folder on `PYTHONPATH`). The Windows installer runs the same program as
+`p2p-node-manager.exe` with the same options ([features/node-windows-installer.md](../features/node-windows-installer.md)).
 
 ## Privileges
 Run as the normal user who runs the node. It needs no administrator or root rights: it binds an unprivileged
@@ -29,6 +30,7 @@ as root/Administrator: the node would then run elevated too.
 | `--start-node` | none | off | not with `--no-node-control` | Start the node when the manager starts | |
 | `--node-exe` | absolute path | bundled Python node | existing file | Node program of another language, run as `PATH --config FILE` | Must be absolute (no PATH or working-directory lookup, CWE-426). Fixed at launch; the browser cannot change it |
 | `--no-node-control` | none | off | not with `--node-exe` | View only: no start/stop, no log viewer | Use when the node runs as a service or in Docker |
+| `--log-file` | path | stderr; with no console (installed build) `<config folder>/logs/manager.log` | writable file path | Writes the manager's log to a rotating file (5 x 1 MiB) | Folder created owner-only (0700 on POSIX; under the user profile on Windows). The log never contains tokens, cookies or setting values |
 | `--version` | none | | | Print `p2pmanager 0.1.0` and exit 0 | |
 | `-h`, `--help` | none | | | Usage text | |
 
@@ -45,15 +47,16 @@ adds the bundled package folder to `PYTHONPATH` so `python -m p2pnode` works fro
 ## Output
 * stdout: `Dashboard: http://127.0.0.1:PORT` and, without `--tray`, `Sign-in link (single use, valid 2 minutes):
   http://...`. The link is a credential for 2 minutes: do not paste it into chats or tickets.
-* stderr: timestamped log lines: sign-in success/failure, refused requests (Host, Origin, CSRF), node start/stop,
-  config changes (key names only) and token changes. Tokens, cookies and setting values are never logged.
+* stderr (or the `--log-file` file; without a console, `<config folder>/logs/manager.log`): timestamped log lines:
+  sign-in success/failure, refused requests (Host, Origin, CSRF), node start/stop, config changes (key names only)
+  and token changes. Tokens, cookies and setting values are never logged.
 * The node's own output is not printed; it is shown in the dashboard's "Node log".
 
 ## Exit codes
 | Code | Meaning |
 |---|---|
-| 0 | Stopped normally (Ctrl+C, tray Quit) or `--version` |
-| 1 | Cannot listen on the address (port in use) |
+| 0 | Stopped normally (Ctrl+C, SIGTERM/SIGBREAK, tray Quit) or `--version` |
+| 1 | Cannot listen on the address (port in use). Without a console a message box says the manager is probably already running |
 | 2 | Bad usage: missing `--config`, non-loopback `--listen`/`--status`, malformed address, relative or missing `--node-exe`, `--start-node` with `--no-node-control` |
 With `run-node`, the node's exit codes apply (0 ok, 1 runtime failure, 2 invalid config/usage).
 

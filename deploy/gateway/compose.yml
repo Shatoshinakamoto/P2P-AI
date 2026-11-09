@@ -58,6 +58,15 @@ services:
       # SECURITY: nodes belong to other people, so approval is on by default (docs/features/node-approval.md).
       GATEWAY_NODE_REQUIRE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-true}
       GATEWAY_NODE_APPROVALS_FILE: /data/node-approvals.json
+      # Trust levels (docs/features/gateway-trust-levels.md): private > trusted > public.
+      # SECURITY: a node's level comes from the gateway, never from the node (CWE-807). New nodes
+      # get GATEWAY_NODE_TRUST ("trusted" or "public"); an approval can set a level per node
+      # ({"trust": "public"} in POST /v1/admin/nodes/approve). Keys made without min_trust need
+      # GATEWAY_DEFAULT_MIN_TRUST. "trusted" by default because approval is the vetting step
+      # here; for an open network, where you approve nodes you do not know, set
+      # GATEWAY_NODE_TRUST=public so those nodes only serve keys made with min_trust "public".
+      GATEWAY_NODE_TRUST: ${GATEWAY_NODE_TRUST:-trusted}
+      GATEWAY_DEFAULT_MIN_TRUST: ${GATEWAY_DEFAULT_MIN_TRUST:-trusted}
       # Optional allow-list of node peer ids (40 hex, comma-separated). Empty = any node with the token.
       GATEWAY_NODE_ALLOWED_PEERS: ${GATEWAY_NODE_ALLOWED_PEERS:-}
       # Only attached nodes serve requests; the gateway never calls an Ollama itself.

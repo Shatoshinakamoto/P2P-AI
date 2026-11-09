@@ -813,6 +813,9 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		CPUCores: h.CPUCores, Endpoint: "node-attach:" + peerID,
 		Models: models, Attached: true, attachPeer: peerID, Platform: plat,
 		Devices: devicesOf(caps, capGB), MaxLoaded: maxLoaded}
+	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
+	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
+	n.SetTrust(a.trustFor(appr))
 	if _, err := a.g.Reg.Register(n); err != nil {
 		return err
 	}
@@ -931,6 +934,12 @@ func (a *nodeAttach) dispatch(ctx context.Context, n *Node, body Map) (*http.Res
 	if digest == "" {
 		a.mu.Unlock()
 		return errResponse(503, "model not loaded on node"), nil
+	}
+	// SECURITY: defense in depth for digest pinning (CWE-494): the node's current report must
+	// still match the catalog, even if it changed after the scheduler checked it.
+	if pin, listed := a.g.Reg.catalog.PinnedDigest(model); !listed || (pin != "" && normDigest(digest) != pin) {
+		a.mu.Unlock()
+		return errResponse(503, "model digest not allowed"), nil
 	}
 	jobID := randHex(8)
 	job := &attachJob{events: make(chan Map, maxJobEvents)}

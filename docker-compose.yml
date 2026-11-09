@@ -204,6 +204,15 @@ services:
       # scripts/p2p.py docker-p2p expects approval off; deploy/compose.yml tests it on.
       GATEWAY_NODE_REQUIRE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
       GATEWAY_NODE_APPROVALS_FILE: ${GATEWAY_NODE_APPROVALS_FILE:-}
+      # Trust levels (docs/features/gateway-trust-levels.md): private > trusted > public.
+      # GATEWAY_NODE_TRUST is the level a node that enrolls or attaches gets ("trusted" or
+      # "public"; never "private", which only the gateway's own GATEWAY_OLLAMA_URL node has).
+      # GATEWAY_DEFAULT_MIN_TRUST is the level a key needs when it was made without min_trust.
+      # SECURITY: a node never chooses its own level (CWE-807), and a request never falls back
+      # to a lower level (503 no_eligible_node, NIST SC-24). Both "trusted" here: the one node
+      # is local. A gateway that takes nodes from strangers sets GATEWAY_NODE_TRUST=public.
+      GATEWAY_NODE_TRUST: ${GATEWAY_NODE_TRUST:-trusted}
+      GATEWAY_DEFAULT_MIN_TRUST: ${GATEWAY_DEFAULT_MIN_TRUST:-trusted}
       # Log format: "text" (default) or "json" (one JSON object per line, for a log pipeline).
       # The access log writes one line per request with a request id, key id, route, status,
       # job, model and node. SECURITY: never prompts, answers, keys or tokens (CWE-532); keep it
@@ -225,6 +234,14 @@ services:
       # SECURITY: optional per-node cap on concurrent requests (CWE-770). 0 = no cap; nodes still
       # enforce their own limits.
       GATEWAY_NODE_MAX_INFLIGHT: ${GATEWAY_NODE_MAX_INFLIGHT:-0}
+      # Optional model allow-list with pinned sha256 digests (docs/files/model-catalog.md). Empty = off.
+      # Mount the file read-only into the gateway and give its path here.
+      # SECURITY: with it, only listed models with the pinned digest are served (CWE-494); a file
+      # others can write stops start-up (CWE-732).
+      GATEWAY_MODEL_CATALOG_FILE: ${GATEWAY_MODEL_CATALOG_FILE:-}
+      # SECURITY: opt-in. "true" lets the gateway send attached nodes a signed load_model for
+      # auto_provision catalog models; nodes still decide (allow_pull) and verify the digest.
+      GATEWAY_MODEL_AUTO_PROVISION: ${GATEWAY_MODEL_AUTO_PROVISION:-false}
       # SECURITY: secrets are required and have no defaults (CWE-798); the gateway
       # itself rejects an admin key shorter than 16 characters. Generate them with
       # `python deploy/generate_env.py` or a secrets manager.
@@ -369,7 +386,7 @@ services:
     # used an unpinned base, ignored package-lock.json and shipped dev dependencies plus npm, which
     # failed the trivy image gate (CWE-494, CIS Docker 4.2/4.3). See docs/features/ci-security-scanning.md.
     build:
-      context: ./p2p-ai-model-network/web
+      context: ./P2P-AI-Web/TypeScript
       dockerfile: Dockerfile
     environment:
       # SQLite database file on the web_data volume (the app's only datastore).

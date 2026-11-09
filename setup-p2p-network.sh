@@ -202,7 +202,7 @@ echo ""
 print_header "Step 5: Build Web Frontend"
 
 if command_exists node && command_exists npm; then
-    cd "p2p-ai-model-network/web" 2>/dev/null || cd "$(dirname "$0")/p2p-ai-model-network/web" 2>/dev/null || true
+    cd "P2P-AI-Web/TypeScript" 2>/dev/null || cd "$(dirname "$0")/P2P-AI-Web/TypeScript" 2>/dev/null || true
     
     if [ -f package.json ]; then
         print_info "Installing Node.js dependencies..."

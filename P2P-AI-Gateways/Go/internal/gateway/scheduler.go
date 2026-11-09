@@ -9,7 +9,7 @@ package gateway
 //
 // How it works:
 //
-//	plan() -> Registry.Candidates(model, need)       rank every node: filter, fit, score
+//	plan() -> Registry.Candidates(model, need, lvl)  rank every node: filter, fit, score
 //	call*() -> Registry.Acquire(node, model, need)   re-check the fit and reserve, atomically
 //	          ... request runs on the node ...
 //	          Registry.Release(lease, outcome)        drop the reservation, learn speed/faults
@@ -57,6 +57,7 @@ package gateway
 // Dependencies: Go standard library only.
 
 import (
+	"fmt"
 	"math"
 	"regexp"
 	"sort"
@@ -186,15 +187,24 @@ func (r *Registry) AddInflight(n *Node, d int) {
 	r.mu.Unlock()
 }
 
-// routableLocked reports whether n can take new work now (online, not quarantined or draining, under
-// GATEWAY_NODE_MAX_INFLIGHT); model catalogs use it so they list what routing would use.
-// Caller holds r.mu.
-func (r *Registry) routableLocked(n *Node) bool {
-	switch r.stateLocked(n, r.clock()) {
+// inServiceLocked reports whether n is in service: online (heartbeat within the timeout), not
+// quarantined after repeated failures and not drained by an admin. Busy and provisioning nodes
+// are in service. Model lists (api_models.go catalog) use it, so they list what routing could
+// use, without flapping as nodes reach GATEWAY_NODE_MAX_INFLIGHT. Caller holds r.mu.
+//
+// SECURITY: fail-safe (NIST SI-17): a failing or drained node leaves every list at once.
+func (r *Registry) inServiceLocked(n *Node, now float64) bool {
+	switch r.stateLocked(n, now) {
 	case StateOffline, StateQuarantined, StateDraining:
 		return false
 	}
-	return r.sched.MaxInflight == 0 || n.Inflight < r.sched.MaxInflight
+	return true
+}
+
+// routableLocked reports whether n can take new work now: in service and under
+// GATEWAY_NODE_MAX_INFLIGHT. Caller holds r.mu.
+func (r *Registry) routableLocked(n *Node) bool {
+	return r.inServiceLocked(n, r.clock()) && (r.sched.MaxInflight == 0 || n.Inflight < r.sched.MaxInflight)
 }
 
 // hasModel reports whether n lists model (an empty list means "any model": HTTP nodes that
@@ -368,7 +378,8 @@ func (r *Registry) excludeReason(n *Node, model string, now float64) string {
 	if !n.hasModel(model) {
 		return "model not available on node"
 	}
-	return ""
+	// SECURITY: digest pinning against the operator catalog (CWE-494, CWE-345).
+	return r.catalogReasonLocked(n, model)
 }
 
 // scored is one ranked candidate.
@@ -430,8 +441,11 @@ func (r *Registry) maxTPSLocked() float64 {
 
 // rankLocked filters, fits and scores every non-distributed node for model. The result is
 // ordered by tier (smallest capable tier first, as before) and then by score, highest first.
-// Caller holds r.mu.
-func (r *Registry) rankLocked(model string, need float64) (ranked []scored, excluded []Map) {
+// Nodes below minTrust are left out first (trust.go). Caller holds r.mu.
+//
+// SECURITY: minTrust is a required argument, so no routing path can forget the trust filter
+// (NIST AC-4, fail closed).
+func (r *Registry) rankLocked(model string, need float64, minTrust Trust) (ranked []scored, excluded []Map) {
 	now := r.clock()
 	order := r.TierIndex()
 	maxTPS := r.maxTPSLocked()
@@ -444,7 +458,12 @@ func (r *Registry) rankLocked(model string, need float64) (ranked []scored, excl
 		if n.Cluster == "distributed" {
 			continue
 		}
-		reason := r.excludeReason(n, model, now)
+		reason := ""
+		if !n.Trust().Meets(minTrust) {
+			reason = "node trust " + n.Trust().String() + " is below " + minTrust.String()
+		} else {
+			reason = r.excludeReason(n, model, now)
+		}
 		var f fit
 		if reason == "" {
 			if f = r.fitLocked(n, model, need, now); !f.ok {
@@ -452,13 +471,14 @@ func (r *Registry) rankLocked(model string, need float64) (ranked []scored, excl
 			}
 		}
 		if reason != "" {
-			excluded = append(excluded, Map{"node": n.Name, "cluster": n.Cluster, "reason": reason})
+			excluded = append(excluded, Map{"node": n.Name, "cluster": n.Cluster, "trust": n.Trust().String(), "reason": reason})
 			continue
 		}
 		ok = append(ok, pending{n, f})
 	}
 	for _, p := range ok {
 		s, why := r.scoreLocked(p.n, p.f, maxTPS, now)
+		why["trust"] = p.n.Trust().String()
 		why["_score"] = s
 		ranked = append(ranked, scored{p.n, p.f, why})
 	}
@@ -480,11 +500,12 @@ func (r *Registry) rankLocked(model string, need float64) (ranked []scored, excl
 	return ranked, excluded
 }
 
-// Candidates returns the nodes that can serve model now, best first (tier, then score).
-func (r *Registry) Candidates(model string, need float64) []*Node {
+// Candidates returns the nodes at or above minTrust that can serve model now, best first
+// (tier, then score).
+func (r *Registry) Candidates(model string, need float64, minTrust Trust) []*Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, _ := r.rankLocked(model, need)
+	ranked, _ := r.rankLocked(model, need, minTrust)
 	out := make([]*Node, 0, len(ranked))
 	for _, s := range ranked {
 		out = append(out, s.n)
@@ -492,12 +513,13 @@ func (r *Registry) Candidates(model string, need float64) []*Node {
 	return out
 }
 
-// Explain is the admin view of one scheduling decision: every candidate with its score
-// breakdown, in routing order, and every node that was left out with the reason.
-func (r *Registry) Explain(model string, need float64) Map {
+// Explain is the admin view of one scheduling decision for a request that needs minTrust:
+// every candidate with its score breakdown, in routing order, and every node that was left
+// out with the reason (a node below the level says so).
+func (r *Registry) Explain(model string, need float64, minTrust Trust) Map {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, excluded := r.rankLocked(model, need)
+	ranked, excluded := r.rankLocked(model, need, minTrust)
 	cands := make([]Map, 0, len(ranked))
 	for _, s := range ranked {
 		cands = append(cands, s.why)
@@ -505,20 +527,21 @@ func (r *Registry) Explain(model string, need float64) Map {
 	if excluded == nil {
 		excluded = []Map{}
 	}
-	return Map{"model": model, "need_gb": round2(need), "candidates": cands, "excluded": excluded,
+	return Map{"model": model, "need_gb": round2(need), "trust": minTrust.String(), "candidates": cands, "excluded": excluded,
 		"weights": Map{"affinity": wAffinity, "headroom": wHeadroom, "queue": wQueue, "speed": wSpeed, "health": wHealth},
 		"order":   "tier (smallest capable first), then score (highest first)"}
 }
 
-// Distributed returns the online "distributed" (sharded) nodes that list model, least
-// loaded first. They do their own memory planning, so no per-device accounting applies.
-func (r *Registry) Distributed(model string) []*Node {
+// Distributed returns the online "distributed" (sharded) nodes at or above minTrust that list
+// model, least loaded first. They do their own memory planning, so no per-device accounting
+// applies. SECURITY: the same required trust filter as Candidates (NIST AC-4).
+func (r *Registry) Distributed(model string, minTrust Trust) []*Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	now := r.clock()
 	out := []*Node{}
 	for _, n := range r.Nodes {
-		if n.Cluster != "distributed" || r.excludeReason(n, model, now) != "" {
+		if n.Cluster != "distributed" || !n.Trust().Meets(minTrust) || r.excludeReason(n, model, now) != "" {
 			continue
 		}
 		out = append(out, n)
@@ -628,6 +651,7 @@ func (r *Registry) faultLocked(n *Node, now float64) {
 		// lift it early: a node that answers heartbeats but fails requests stays out.
 		n.sched.quarantinedUntil = now + math.Max(r.sched.QuarantineSec, 1)
 		n.Failures = 0
+		r.quarantines++
 	}
 }
 
@@ -757,6 +781,7 @@ func (r *Registry) SweepIdle() int {
 			todo = append(todo, unload{n, *x})
 		}
 	}
+	r.unloads += uint64(len(todo))
 	hook := r.onUnload
 	r.mu.Unlock()
 	if hook != nil {
@@ -840,4 +865,47 @@ func (r *Registry) schedStatusLocked(n *Node) Map {
 		out["quarantined_for_s"] = math.Ceil(n.sched.quarantinedUntil - now)
 	}
 	return out
+}
+
+// writeSchedulerMetrics adds the scheduler's gauges and counters to /metrics. Labels are a
+// fixed set (the six states), never node names, model names or ids: bounded cardinality
+// (CWE-400) and no topology in a scrape (CWE-200).
+func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, typ, help string)) {
+	r := g.Reg
+	byState := map[string]int{}
+	total, reserved := 0.0, 0.0
+	r.mu.Lock()
+	now := r.clock()
+	for _, n := range r.Nodes {
+		st := r.stateLocked(n, now)
+		byState[st]++
+		if st == StateOffline || n.Cluster == "distributed" {
+			continue
+		}
+		for d, size := range n.devices() {
+			total += size
+			reserved += math.Min(size, r.usedOn(n, d))
+		}
+	}
+	quarantines, unloads := r.quarantines, r.unloads
+	r.mu.Unlock()
+	family("p2p_gateway_scheduler_nodes", "gauge", "Nodes known to this replica, by scheduler state.")
+	for _, st := range []string{StateReady, StateBusy, StateProvisioning, StateDraining, StateQuarantined, StateOffline} {
+		fmt.Fprintf(b, "p2p_gateway_scheduler_nodes{state=%q} %d\n", st, byState[st])
+	}
+	family("p2p_gateway_scheduler_device_memory_gb", "gauge", "Device memory of online nodes, total and held by resident or reserved models (per-device sums; a model never spans devices).")
+	fmt.Fprintf(b, "p2p_gateway_scheduler_device_memory_gb{kind=\"total\"} %s\n", formatFloat(round2(total)))
+	fmt.Fprintf(b, "p2p_gateway_scheduler_device_memory_gb{kind=\"reserved\"} %s\n", formatFloat(round2(reserved)))
+	family("p2p_gateway_scheduler_quarantines_total", "counter", "Times a node was quarantined after repeated failures.")
+	fmt.Fprintf(b, "p2p_gateway_scheduler_quarantines_total %d\n", quarantines)
+	family("p2p_gateway_scheduler_idle_unloads_total", "counter", "Models released by the idle-TTL policy (attached nodes were sent unload_model).")
+	fmt.Fprintf(b, "p2p_gateway_scheduler_idle_unloads_total %d\n", unloads)
+	prov := 0
+	if g.provisioner != nil {
+		g.provisioner.mu.Lock()
+		prov = len(g.provisioner.pending)
+		g.provisioner.mu.Unlock()
+	}
+	family("p2p_gateway_model_provisioning", "gauge", "Signed load_model commands in progress (model catalog auto-provisioning).")
+	fmt.Fprintf(b, "p2p_gateway_model_provisioning %d\n", prov)
 }
