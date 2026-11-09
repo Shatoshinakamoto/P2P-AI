@@ -1,3 +1,53 @@
+## 2026-11-09 - Windows installer for the node and Node Manager
+
+### Added
+- `P2P-AI-Nodes/Python/packaging/windows/`: the recipe for a per-user Windows installer
+  (`P2P-AI-Node-Setup-<version>.exe`) and a portable zip of the Node Manager and the Python node (GUI-PLAN phase 3,
+  R-066, Windows part of R-001). `requirements-build.txt` pins every build and bundled package to an exact version
+  with the SHA-256 of every published file; `p2p-node.spec` (PyInstaller, one folder) builds the windowed
+  `p2p-node-manager.exe` and the console `p2pnode.exe`; `installer.iss` (Inno Setup 6) installs into
+  `%LOCALAPPDATA%\Programs\P2P-AI Node` without an administrator prompt, adds Start menu entries, an optional
+  sign-in entry (off by default), an Ollama check, and keeps the data folder on uninstall; `collect_notices.py`
+  writes `THIRD-PARTY-NOTICES.txt` and a CycloneDX 1.6 SBOM; `smoke_frozen.py` checks the frozen programs end to
+  end against a mock gateway before anything is signed; `build.ps1` runs the tests, freezes, optionally
+  Authenticode-signs, packages and writes SHA-256 checksums in the release layout (`dist\<version>\windows\`,
+  `dist\<version>\sbom\node-windows.cdx.json`). Docs: [features/node-windows-installer.md](features/node-windows-installer.md)
+  (including how to verify a download), [commands/build-node-windows.md](commands/build-node-windows.md),
+  [files/windows-installer-files.md](files/windows-installer-files.md).
+- Node Manager `--log-file`: the manager's log (sign-ins, refusals, start/stop, config changes) goes to a rotating
+  file (5 x 1 MiB). With no console (the installed build) it defaults to `<config folder>\logs\manager.log`.
+
+### Changed
+- Node Manager on Windows: the node now runs with its own hidden console instead of no console, so the tools it
+  runs for hardware detection (`nvidia-smi`, PowerShell) no longer flash windows. A frozen manager starts the
+  `p2pnode.exe` next to it (found by its own path, never PATH). SIGTERM (and SIGBREAK on Windows) stop the node
+  before the manager exits. When a second copy is started without a console it shows a message box ("already
+  running") instead of exiting silently. The dashboard and sign-in lines are flushed at once.
+- Node Manager Stop on Windows is graceful: CTRL_BREAK_EVENT to the node's own process group (attaching briefly to
+  the node's hidden console when the manager has none) instead of TerminateProcess, so a node with the NODE-SPEC
+  section 11 shutdown fails its jobs over at once; hard stop only if the request cannot be delivered, kill after
+  10 s as before. The frozen-build smoke test checks that the graceful request was delivered.
+- [features/release-process.md](features/release-process.md) section 4.5: build the Windows node installer at the
+  release tag and copy it into `dist/<version>/` before `release.py sign`, so the signed `SHA256SUMS` covers it.
+- [features/node-manager.md](features/node-manager.md), [commands/p2pmanager.md](commands/p2pmanager.md),
+  [MASTER-TODO.md](MASTER-TODO.md), [gui-roadmap.md](gui-roadmap.md), REQUIREMENTS_TRACEABILITY R-066, the node
+  project's GUI-PLAN, changelog and security log, and the Python node README.
+
+### Verification
+- 95 Node Manager tests pass (7 new: frozen and source node command, rotating owner-only log file, default log
+  file without a console, graceful stop on POSIX, the Windows stop-request paths, the Windows start flags). The build requirements install in a fresh venv with `--require-hashes --only-binary
+  :all:` and `pip-audit` reports no known vulnerabilities (2026-11-08). The PyInstaller recipe was built and run on
+  Linux: `smoke_frozen.py` ALL PASS (the frozen manager started the frozen node, which registered with the mock
+  gateway; sign-in, page, log and stop worked), and it fails as it should when a bundled package is removed.
+- Windows PC run (2026-11-09, head fa60f16, Python 3.12.0, Inno Setup 6.7.3 per user):
+  `build.ps1` exit 0; pytest 433 passed, 8 skipped; frozen smoke 9/9 PASS (node registered, graceful stop delivered,
+  exit 0); installer, portable zip and SBOM built (unsigned). Silent per-user install exit 0 (programs, notices,
+  licence, Start menu shortcut and data folder present, no autostart value); smoke test on the installed copy 9/9
+  PASS; silent uninstall exit 0 (program folder, shortcut and uninstall entry removed, data folder kept, no node
+  process left). The tray icon itself has not yet been looked at on a desktop.
+- Fixed during the first Windows run: `build.ps1` passed the icon code as two arguments (inside `@(...)` the comma
+  binds tighter than `+`); it is now built in a variable.
+
 ## 2026-11-08 - Restart and key-rotation Docker test
 
 ### Added
@@ -65,6 +115,39 @@
   - run: Go, Rust and C++ nodes through `deploy/compose.yml` with the smoke test, 32/32 each; the Python, Rust, TypeScript and Go gateways answer `/health` through their own health-check tool; the C++ runtime image runs `test_runtime` and `smoke`; the `stage` and `tools` images resolve every shared library and have `openssl`, `python3` and the test binaries.
   - trivy 0.76.1 on 14 images: results in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
   - cleanup: no container, image, volume or network of the run left behind.
+
+## 2026-11-09 - Compose mock Ollama answers /api/tags and /api/generate again
+
+Found by the merge audit of main after the 2026-11-08 batch (two PRs that each passed on their own):
+PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`sizes`, `chunk_delay`,
+`hang`) after PR #52 rewrote the compose mock's owner class, which does not have them.
+
+### Fixed
+- `deploy/mock_ollama.py` (test only): `Mock` sets `sizes`, `chunk_delay` and `hang` with the defaults of
+  the node suite's `MockOllama`. On main `3edd974`, `GET /api/tags` and a non-empty `POST /api/generate`
+  raised `AttributeError` and dropped the connection, so anything in the `deploy/compose.yml` stack that
+  reads `/api/tags` failed (for example the node's check on a signed `load_model`, so an admin `/api/pull`
+  to the compose node answered `permission_denied`). `deploy/smoke.py` still passed because chat reads
+  neither.
+
+### Added
+- `scripts/test_mock_ollama.py` (9 tests, no Docker): a drift check that parses `OllamaHandler` and
+  `ComposeOllamaHandler` with `ast` and requires every attribute they read on their owner to exist on
+  `Mock` (idea from the production-ready thread's version of the fix), a parity check against the node
+  suite's `MockOllama`, and live calls to every route a node uses on a loopback port, including a 404 for
+  an unknown route. Documented in [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
+
+### Verification
+- `python3 -I scripts/test_mock_ollama.py`: 9 passed. With the old `deploy/mock_ollama.py`: 2 failures
+  and 2 errors (the attribute checks list `chunk_delay`, `hang`, `sizes`). With the handler changed to read
+  a new attribute: the drift check fails, naming it.
+- Native run of the `deploy/compose.yml` topology on loopback (cloud Linux container, 2026-11-09): real Go
+  gateway binary, `deploy/mock_ollama.py`, real Python node, `deploy/smoke.py` 32/32 with approval off and
+  37/37 with approval on, no exception in the mock log. The same run on main `3edd974` also passes 32/32
+  but the mock logs 22 `AttributeError`s on `/api/tags`.
+- Cloud Docker with the fixed mock (production-ready thread, Python node image rebuilt with the fix):
+  `p2p.py docker-negative` 37/37 and `docker-restart` 34/34, exit 0, nothing left behind.
+- `python3 -m pytest -q` over `scripts/test_*.py`: all pass.
 
 ## 2026-11-08 - Nodes: PR #44 run on the owner's Windows PC; three Rust tests made host-independent
 

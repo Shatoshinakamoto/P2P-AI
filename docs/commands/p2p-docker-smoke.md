@@ -116,6 +116,15 @@ request for every stream the client dropped. Mutation checks (2026-11-08): a gat
 key's slot, a gateway that does not send `cancel_job` to the node, a Python node that ignores
 `cancel_job`, and a gateway that leaves out `data: [DONE]` each make the smoke fail.
 
+The mock reuses the node suite's `OllamaHandler` (`P2P-AI-Nodes/Python/tests/mocks.py`) with its own owner
+class, so the two can drift apart. `scripts/test_mock_ollama.py` (no Docker; `python3 -I
+scripts/test_mock_ollama.py`) parses both handlers and fails when the compose `Mock` lacks an attribute
+either one reads, then serves the mock on a loopback port and calls every route a node uses (`/api/tags`,
+`/api/ps`, `/api/version`, `/api/generate` load, unload and generate, `/api/chat`, `/api/pull`,
+`/mock/stats`, and an unknown route that must answer 404). It was added on 2026-11-09 after `/api/tags`
+and `/api/generate` raised `AttributeError` on main while this smoke still passed (chat does not read
+those attributes).
+
 ## Related tests
 
 | Command | Purpose |
