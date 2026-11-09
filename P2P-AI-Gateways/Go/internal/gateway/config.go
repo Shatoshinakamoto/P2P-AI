@@ -206,7 +206,16 @@ type Config struct {
 	// GATEWAY_FEDERATION_HUB_OPEN) without a token. Its work is public-network work: it runs only on
 	// nodes that opted in (serve_public_network) and carries origin public_network
 	// (docs/features/public-offer.md). No token file is used in this mode.
-	FederationOpen          bool
+	FederationOpen bool
+	// PublicOffer (GATEWAY_PUBLIC_OFFER, default false) picks the open hub itself from discovery
+	// (docs/features/public-offer-auto.md): it reads PublicOfferDirectories, keeps adverts that offer a
+	// hub, ranks them by latency it measures, and joins one of the best PublicOfferTop at random.
+	// It needs FederationOpen and no fixed hub address, hub keys, CA file or TLS pin.
+	PublicOffer             bool
+	PublicOfferDirectories  []string
+	PublicOfferProbes       int
+	PublicOfferTop          int
+	PublicOfferDenylist     []string
 	FederationKeyFile       string
 	FederationCAFile        string
 	FederationTLSPin        string
@@ -272,7 +281,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, FederationHubOpenMax: 20,
+		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, FederationHubOpenMax: 20, PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -517,6 +526,14 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.FederationOpen = true
 	}
+	switch strings.ToLower(g("PUBLIC_OFFER", "false")) {
+	case "1", "true", "yes", "on":
+		c.PublicOffer = true
+	}
+	c.PublicOfferDirectories = splitList(g("PUBLIC_OFFER_DIRECTORIES", ""))
+	c.PublicOfferDenylist = splitList(g("PUBLIC_OFFER_DENYLIST", ""))
+	c.PublicOfferProbes = int(num("PUBLIC_OFFER_PROBES", 3))
+	c.PublicOfferTop = int(num("PUBLIC_OFFER_TOP", 3))
 	c.FederationKeyFile = strings.TrimSpace(g("FEDERATION_KEY_FILE", ""))
 	c.FederationCAFile = strings.TrimSpace(g("FEDERATION_CA_FILE", ""))
 	c.FederationTLSPin = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(g("FEDERATION_TLS_PIN_SHA256", "")), ":", ""))
@@ -818,4 +835,15 @@ func (c Config) defaultMinTrustLevel() Trust {
 		return t
 	}
 	return TrustPrivate
+}
+
+// splitList splits a comma-separated setting into trimmed, non-empty entries.
+func splitList(v string) []string {
+	var out []string
+	for _, e := range strings.Split(v, ",") {
+		if e = strings.TrimSpace(e); e != "" {
+			out = append(out, e)
+		}
+	}
+	return out
 }

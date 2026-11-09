@@ -1,3 +1,12 @@
+## 2026-11-09 — Discovery-driven hub choice in the gateway
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none (CWE-345, CWE-347, CWE-918, CWE-295, CWE-636, CWE-770)
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/public_offer.go`, `federation_member.go`, config.
+- **What changed:** advert verification, node-style SSRF-safe client and signed latency probe in the gateway; the member binds the hub address and key from a verified advert; fixed-hub settings with `PUBLIC_OFFER` are refused.
+- **Why it is secure now:** hub and key come only from a signature-checked advert; latency is self-measured; a discovered hub still gets public trust and only opted-in nodes serve (NIST SC-7, SI-10, IA-5).
+- **Verification:** `go vet` and `go test -race ./internal/gateway` pass, including tampered, expired, duplicate-key, float, private-endpoint adverts, forged probes, ranking, denylist, self skip, drop and re-pick.
+
 ## 2026-11-09 — C++ node discovery client
 - **Type:** hardening (new opt-in client, off by default)
 - **CVE / CWE / advisory:** none (CWE-347, CWE-694, CWE-918, CWE-295, CWE-770)
