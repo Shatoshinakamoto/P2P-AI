@@ -77,6 +77,10 @@ flowchart LR
    (`POST /v1/agents/runs`, [agent-runs.md](agent-runs.md#trust-levels)) keeps the level of the request that started
    it, and each of its model calls and tool calls uses at least that level and the key's current one; with no node at
    the level the run fails with `no_eligible_node`.
+7. **Go gateway: sandbox runs.** `POST /v1/runs` sends the caller's `argv`, environment and files to a peer's
+   sandbox runner, so it uses only peers whose node is at or above the caller's level (the key's `min_trust`, raised by
+   `X-P2P-Trust`); a bad or repeated header is a 400 before anything else, and with only lower peers the answer is 503
+   `no_eligible_node` (Retry-After 2), never a lower peer ([sandbox-runner.md](sandbox-runner.md)).
 
 Code: `TypeScript/src/core.ts` (`Trust`, `parseTrust`, `meetsTrust`, `stricterTrust`, `KeyStore`, `Registry`),
 `TypeScript/src/server.ts` (`plan`, `requiredTrust`, `setNodeTrust`, `infer`); `Rust/src/core.rs` (`Trust`,
@@ -177,8 +181,8 @@ the header raising but never lowering; a refused unknown or repeated header; mod
 level changes, immediate lowering and reset on re-registration; the static node as `private`; tiered drafts and
 failover never reaching a lower node; the distributed cluster; and state-file loading of old and damaged keys. The Go
 tests also cover embeddings, Redis shared mode (an admin change reaching another replica, a re-registration clearing
-it, a bad stored level skipping the node), approvals with a level, the approvals file, workspace copies and workspace tool calls, and agent runs
-(`TestAgentRunTrust*`: the stored level, a raising header, a node lowered during a run).
+it, a bad stored level skipping the node), approvals with a level, the approvals file, workspace copies and workspace tool calls, agent runs
+(`TestAgentRunTrust*`: the stored level, a raising header, a node lowered during a run), and sandbox runs (`TestRunsTrustLevels`).
 
 ## 5. Dependencies
 
@@ -219,3 +223,4 @@ None added. The gateways use only what they already had (Node.js standard librar
 | Go: a Redis node is missing from `GET /v1/status` on every replica | Its stored level or override is not an exact level name (hand-edited Redis) | Delete the bad `<prefix>:nodetrust` entry or let the node register again |
 | Go: workspace copy answers 503 `no_eligible_node` | Only nodes below the key's `min_trust` can hold copies | Raise a node, or copy with a key that may use that level |
 | Go: workspace tool call answers 503 `no_eligible_node` | The copy's node is below the caller's level (lowered by an admin, or the caller needs more than the member who copied) | Raise the node, or copy the project again with the caller's key |
+| Go: `POST /v1/runs` answers 503 `no_eligible_node` | Every peer with a matching sandbox runner is below the caller's level | Raise the peer (`POST /v1/admin/nodes/{id}/trust`) if its owner may see the job, or run it with a key whose level that peer meets |

@@ -27,6 +27,28 @@
 - **Why it is secure now:** NIST SP 800-53 AC-4 (the flow rule is enforced where the call leaves for the node, whoever builds the call) and SC-24 (fail closed). Following these controls does not by itself make a deployment compliant.
 - **Verification:** `TestTrustWorkspaceToolsFailClosed`; mutation check (fallback removed) makes it fail. See the CHANGELOG entry of the same date.
 
+## 2026-11-09 — Sandbox runner: untrusted code on peers with no network, no privileges and verified commands
+- **Type:** hardening (new security-relevant feature) and accepted risk
+- **CVE / CWE / advisory:** CWE-78 and CWE-88 (command and argument injection), CWE-22 and CWE-59 (path traversal, symlinks), CWE-250 (unnecessary privileges), CWE-918 (SSRF through job network access), CWE-345 and CWE-294 (unverified or replayed commands), CWE-400, CWE-409 and CWE-770 (resource exhaustion, decompression bombs), CWE-427 (loader search path), CWE-117, CWE-209 and CWE-532 (log and error injection, sensitive data in logs), CWE-639 (access to another tenant's archive), CWE-284 (a run sent below the caller's trust level), CWE-693 (protection mechanism failure). No CVE.
+- **Severity:** not scored. New, opt-in feature: with `GATEWAY_EXEC=off` (the default) the route answers 404, and a node without `sandbox_socket` refuses `run_job`.
+- **Affected:** `P2P-AI-Nodes/Go/cmd/p2psandbox/` and `internal/sandbox/` (new), `internal/node/sandbox_client.go` (new), `internal/node/config.go`, `node.go`; `P2P-AI-Gateways/Go/internal/gateway/runs.go` (new), `config.go`, `server.go`, `node_attach.go`, `metrics.go`; `deploy/Dockerfile.sandbox` (new), `deploy/compose.yml`, `deploy/node-native-entrypoint.sh`, `deploy/smoke.py`.
+- **What changed:**
+  - Jobs run in their own container with no network (`network_mode: none`, and the runner refuses to start if it sees an interface other than `lo`), a read-only root, no capabilities, `no-new-privileges`, Docker's default seccomp profile, a UID that is neither root nor the node's, and cgroup limits for processes, memory and CPU.
+  - The runner verifies the gateway's signature on every command itself, so a compromised node cannot make it run anything the gateway did not sign; it keeps its own replay cache and accepts only `run_job`.
+  - Steps are `argv` arrays started with `execve`, never through a shell. The environment is built from scratch; `LD_*` and the runner's own variables are refused. Paths are allow-listed components with no `..`, written with `O_NOFOLLOW`, and collection never follows symlinks.
+  - `RLIMIT_CORE=0`, `NOFILE`, `FSIZE`, `NPROC`, `PR_SET_NO_NEW_PRIVS` and `PR_SET_DUMPABLE=0` are set before serving. Each step runs in its own process group, killed at its timeout; after each job the runner, as PID 1, kills and reaps every other process and checks its socket inode.
+  - Runs follow the gateway's trust levels (PR #76): the caller's level is the key's `min_trust`, raised but never lowered by `X-P2P-Trust`, and a peer whose node is below it is never chosen (`503 no_eligible_node`), so a key limited to private peers cannot send its code and files to a public peer (CWE-284, NIST AC-3, AC-4). An unknown or repeated header is a 400 that does not echo the value (CWE-20, CWE-117).
+  - The gateway allow-lists every request field, bounds the request, the signed command and the answer, sends runs only to peers whose record says `network: "none"`, rebuilds the evidence from allow-listed fields, recomputes the archive's size and SHA-256, opens the archive and checks every member against the per-file list (name, type, size, SHA-256; decompression bounded, CWE-409), labels the result `self_reported`, and stores the archive under the caller's key with the registry's owner check, type allow-list and quota. Peer error text reaches the client only for `invalid_argument` and only if it matches a short allow-list. Logs carry ids and codes, never argv, environment, files or output.
+- **Why it is secure now:** running untrusted code is the feature, so the design assumes the job is hostile and contains it with layered OS controls (NIST SC-39 process isolation, SC-7 boundary protection, AC-6 least privilege, CM-7 least functionality; CIS Docker 5.3, 5.10, 5.11, 5.12, 5.21, 5.25, 5.28), verifies the origin of every command (NIST SC-8(1), SI-7), validates every input at each trust boundary (ASVS V5.1, NIST SI-10) and records each run (NIST AU-2, AU-3, AU-12). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - Evidence is self-reported: a dishonest peer can fake output or an archive. The gateway checks only form and consistency. `TODO(security)`: signed runner images and attestations (phase 4).
+  - Jobs run as the runner's UID, so a job can replace the runner's socket (the runner then stops with exit 3) or trace its own processes (`ptrace` is allowed by the default seccomp profile). The runner is non-dumpable, so its memory is not readable. `TODO(security)`: a separate UID per job, or gVisor.
+  - No cancel: a job keeps running on the peer to its own wall clock after the client leaves or the gateway times out.
+  - `RLIMIT_NPROC` counts per UID per host, so several sandbox containers on one host share it.
+  - Only the Go node and the Go gateway support runs; the sandbox is not yet in the production Compose files, and the web app has no download button yet.
+  - `govulncheck` could not reach vuln.go.dev from the cloud container (403), and Trivy was not run (no Docker daemon there). No new third-party module or base image was added: the runner image reuses the digest-pinned `golang:1.27-alpine` and `python:3.13-slim` images of the node images.
+- **Verification (2026-11-08 and 2026-11-09, cloud Linux container):** `go vet` and `go test -race` pass for the Go gateway and the Go node, including the hostile-input, envelope, timeout, symlink, limit, archive-listing (14 hostile archives and file lists) and fail-closed tests listed in the changelog; `TestRunsTrustLevels` covers the trust filter (4 mutation checks caught); the entrypoint refusals were checked by hand; `docker compose config` passes with and without the `sandbox` profile. In Docker in the same container (pinned base images from a mirror, dependencies supplied offline): the sandbox smoke passes 41/41 after main 0f22627 was merged in (24/24 on the first head; the sandbox checks: no network, read-only root, UID 10002, timeout kill, no leftover process, a program the job writes runs from its workspace, shell string refused), `scripts/check-dockerfile-pins.py` passes for `deploy/Dockerfile.sandbox`, the runner exits 2 when started with a network interface, and `scripts/compose-hardening-check.py --running` confirms seccomp filter mode and `no_new_privs` inside the sandbox container. On the maintainer's PC (2026-11-09, `987de8e`): `scripts/p2p.py docker-p2p` with a real model passes 233/0 for the Python and the Go node. Still to run: `govulncheck ./...` in both Go modules and `trivy image p2p-ai/sandbox:dev`.
+
 ## 2026-11-09 — Go gateway: agent runs follow trust levels
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-636 (not failing securely), CWE-1188 (insecure default), CWE-807 (reliance on untrusted inputs, for the header).
@@ -1205,7 +1227,6 @@
 
 - **Verification:** `go test ./internal/gateway/` passed; `TestAttachmentLifecycle`, `TestAttachmentLimits`, `TestAttachmentFilenameSafety` passed.
 
-
 ## 2026-11-04 — Go gateway/node agent enrollment contract made end-to-end capable (Go-only validation)
 
 - **Type:** hardening
@@ -1564,7 +1585,6 @@
 
 - **What changed / why secure / verification:** see distributed-ai-model-network/docs/SECURITY-LOG.md (2026-11-02 entry). Verified by the new `mtls_loopback` ctest (32/32).
 
-
 ## 2026-11-02 — Runtime test image rebuilt on the verified CMake path
 
 - **Type:** hardening
@@ -1585,7 +1605,6 @@
 
 - **Verification:** the same CMake Release build plus CTest passes 8/8 locally (system libs) and in the CI `C++20 runtime` job (fetched libs). The Docker build itself runs in CI `build-images` (no Docker daemon in the authoring sandbox).
 
-
 ## 2026-11-02 — mTLS I/O length clamp
 
 - **Type:** hardening
@@ -1601,7 +1620,6 @@
 - **Why it is secure now:** a length above 2 GiB can no longer wrap into a negative or truncated length passed to OpenSSL (NIST SI-10, CWE-190).
 
 - **Verification:** `g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -DHAVE_OPENSSL -c runtime/src/mtls_transport.cpp` OK; runtime CTest via CMake (see PR). No new dependencies.
-
 
 ## 2026-11-02 — Root compose gateway: required secrets, least privilege, supported toolchain
 
@@ -1621,7 +1639,6 @@
 
 - **Verification:** `docker compose config --quiet` passes with the four variables set and fails closed without them; `docker compose -f deploy/compose.yml config --quiet` OK; `bash -n scripts/dev-stack.sh` OK; the bash secret loader produces a 48-char value in a 0600 file. The stack itself is started and smoke-tested by the CI `component-stack` job (no Docker daemon in the authoring sandbox).
 
-
 ## 2026-11-01 — Hardened dev/integration container stack
 
 - **Type:** hardening
@@ -1638,7 +1655,6 @@
 
 - **Verification:** `docker compose -f deploy/compose.yml config` fails without secrets; `up --build --wait` + `--profile test run --rm smoke` 6/6 pass locally. Dependency CVE scan not performed (run `trivy image p2p-ai/gateway:dev`).
 
-
 ## 2026-11-01 — GPU probing hardening (vendor-neutral detection)
 
 - **Type:** hardening
@@ -1654,7 +1670,6 @@
 - **Why it is secure now:** no untrusted input reaches a command line (CWE-78); vendor is informational and never used for authorization or tiering.
 
 - **Verification:** mocked-output unit tests in each language, bridge pytest 15 pass.
-
 
 ## 2026-11-01 — NodeBridge added (hardening notes + accepted risks)
 
@@ -1674,7 +1689,6 @@
 
 - **Verification:** e2e matrix 20/20 incl. 401/403, 429 checks; run `pip-audit`, `npm audit`, `cargo audit`, `govulncheck` (not run).
 
-
 ## 2026-11-01 — Release-gate dependency scans (live, local run)
 
 - **Type:** CVE remediation + accepted risk
@@ -1691,7 +1705,6 @@
 
 - **Verification:** `npm audit` (1 high -> 0 high, 16 moderate), `npm audit --omit=dev` 0; `cargo audit` Gateways/Rust (192 crates) and Nodes/Rust (110 crates): no vulnerabilities; `pip-audit` on the three requirements.txt: none; `govulncheck`: worker none called; Gateways/Go and Nodes/Go call 10 Go stdlib vulns **on go1.27.0** -> build with go >= 1.27.3 (CI uses `1.27.x`, resolves to latest). osv-scanner, gitleaks, trivy, syft not installed locally; not run.
 
-
 ## 2026-11-02 -- Ollama host port disabled to avoid conflict with host Ollama instance
 
 - **Type:** hardening
@@ -1707,7 +1720,6 @@
 - **Why it is secure now:** Eliminates risk of port contention between host and container Ollama instances, ensuring reliable service startup and avoiding accidental exposure of internal Ollama to unintended networks.
 
 - **Verification:** docker compose up ollama starts successfully; healthcheck passes; internal gateway can reach Ollama via service name.
-
 
 ## 2026-11-02 -- Ollama host port disabled to avoid conflict with host Ollama instance
 
@@ -1741,7 +1753,6 @@
 
 - **Verification:** docker compose ps shows gateway service healthy after restart; gateway logs show successful chown and startup.
 
-
 ## 2026-11-03 — Added CHOWN capability to gateway container for /data chown
 
 - **Type:** hardening
@@ -1757,7 +1768,6 @@
 - **Why it is secure now:** The gateway still drops all unnecessary capabilities (following CIS Docker 5.x) but retains the minimal CAP_CHOWN required for its entrypoint to set ownership of the persistent volume. No new dependencies introduced.
 
 - **Verification:** docker compose logs gateway shows no more "chown: /data: Operation not permitted" messages; service starts healthy.
-
 
 ## 2026-11-03 — Added SETUID and SETGID capabilities to gateway container for su-exec
 
@@ -1775,7 +1785,6 @@
 
 - **Verification:** docker compose logs gateway shows no more "su-exec: setgroups(10001): Operation not permitted" messages; service starts healthy and runs as p2p user.
 
-
 ## 2026-11-03 — Fixed web gateway auth header (missing Bearer prefix)
 
 - **Type:** hardening
@@ -1791,7 +1800,6 @@
 - **Why it is secure now:** The gateway expects the exact admin/user key via the standard Authorization: Bearer *** header; the frontend now supplies it, so only clients possessing the key can access protected endpoints. No new dependencies introduced.
 
 - **Verification:** docker compose logs gateway shows "Authorized admin request" when accessing /app/admin/gateway; admin UI loads without 401/502.
-
 
 ## 2026-11-03 — Added GATEWAY_LANG variable to docker-compose.yml for language selection
 
@@ -1809,7 +1817,6 @@
 
 - **Verification:** Variable added; docker compose config shows default; can override.
 
-
 ## 2026-11-03 — Tested multi-language gateway Docker images
 
 - **Type:** testing
@@ -1826,7 +1833,6 @@
 
 - **Verification:** Built images with Dockerfile templates, ran with required env vars, checked /health endpoint.
 
-
 ## 2026-11-03 - Language-selectable gateway and node images
 
 - **Type:** hardening
@@ -1842,5 +1848,4 @@
 - **Why it is secure now:** Language selection uses allow-list values with defaults, image base digests remain pinned, and gateway credentials retain `${VAR:?}` fail-closed interpolation. Gateway/node Dockerfiles use dedicated non-root users; Rust uses a glibc runtime, while Go and Python remain digest-pinned.
 
 - **Verification:** Matrix `GATEWAY_LANG`/`NODE_LANG` invocations (`go/cpp`, `python/go`, `rust/typescript`, `typescript/rust`) parsed with `docker compose --profile node config`; gateway `/health` returned `200` for Go, Python, Rust, and TypeScript; native node images returned `p2pnode-go/cpp/rust/typescript/python 0.1.0` when run.
-
 

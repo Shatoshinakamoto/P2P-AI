@@ -92,6 +92,7 @@ type Gateway struct {
 	jobPauseUntil atomic.Int64
 	keyIn         map[string]int
 	globalIn      int
+	runsIn        int          // POST /v1/runs in flight (runs.go), at most Cfg.RunMaxConcurrent
 	metrics       *Metrics     // GET /metrics counters (metrics.go)
 	log           *slog.Logger // access log (logging.go); slog.Default() unless a test sets it
 	avgStageS     float64
@@ -627,7 +628,12 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 }
 
 func (g *Gateway) readBody(w http.ResponseWriter, r *http.Request) (Map, *apiErr) {
-	r.Body = http.MaxBytesReader(w, r.Body, g.Cfg.MaxBodyBytes) // streaming cap (CWE-770)
+	return g.readBodyLimit(w, r, g.Cfg.MaxBodyBytes)
+}
+
+// readBodyLimit reads a JSON object body of at most limit bytes (413 above it).
+func (g *Gateway) readBodyLimit(w http.ResponseWriter, r *http.Request, limit int64) (Map, *apiErr) {
+	r.Body = http.MaxBytesReader(w, r.Body, limit) // streaming cap (CWE-770)
 	b, err := io.ReadAll(r.Body)
 	if err != nil {
 		var mbe *http.MaxBytesError
@@ -767,6 +773,9 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleWorkspaces(w, r, ip)
 	case m == "DELETE" && workspaceIDRe.MatchString(strings.TrimPrefix(p, "/v1/workspaces/")):
 		return g.handleWorkspaces(w, r, ip)
+
+	case m == "POST" && p == "/v1/runs":
+		return g.runs(w, r, ip)
 
 	case m == "GET" && p == "/v1/status":
 		if _, e := g.auth(ip, r, true); e != nil {
@@ -1994,20 +2003,21 @@ func (g *Gateway) finalMessages(c *Canon, notes string) []Map {
 // ---------------------------------------------------------------- inference
 
 // acquireSlots reserves one global and one per-key concurrency slot for an inference-type
-// request (chat, completions, embeddings) and, with shared state, the deployment-wide per-key
-// lease. The returned release must be called exactly once when the request ends.
+// request (chat, completions, embeddings) or a run and, with shared state, the deployment-wide
+// per-key lease. With run it also reserves a run slot (GATEWAY_RUN_MAX_CONCURRENT). The returned
+// release must be called exactly once when the request ends.
 //
 // Security: limits are checked and reserved in one critical section (CWE-362); with shared
 // state the per-key limit holds across replicas, and a Redis failure refuses the request
 // (fail closed, CWE-636, CWE-770, NIST SC-5). Admin keys skip the per-key limit only.
-func (g *Gateway) acquireSlots(key *APIKey) (func(), *apiErr) {
+func (g *Gateway) acquireSlots(key *APIKey, run bool) (func(), *apiErr) {
 	busy := func(status int, msg, code string) *apiErr {
 		e := newErr(status, msg, code)
 		e.retry = 1
 		return e
 	}
 	g.mu.Lock()
-	if g.globalIn >= g.Cfg.MaxConcurrentGlobal {
+	if g.globalIn >= g.Cfg.MaxConcurrentGlobal || (run && g.runsIn >= g.Cfg.RunMaxConcurrent) {
 		g.mu.Unlock()
 		return nil, busy(503, "gateway busy", "overloaded")
 	}
@@ -2015,17 +2025,20 @@ func (g *Gateway) acquireSlots(key *APIKey) (func(), *apiErr) {
 		g.mu.Unlock()
 		return nil, busy(429, "too many concurrent requests", "concurrency_limit")
 	}
-	// SECURITY: reserve the slots in the same critical section as the check (CWE-362). The
-	// counters used to be raised only after planning, so concurrent requests could all pass
-	// the check and exceed both limits.
 	g.globalIn++
 	g.keyIn[key.ID]++
+	if run {
+		g.runsIn++
+	}
 	g.mu.Unlock()
 	var lease *Lease
 	release := func() {
 		lease.Release()
 		g.mu.Lock()
 		g.globalIn--
+		if run {
+			g.runsIn--
+		}
 		if g.keyIn[key.ID]--; g.keyIn[key.ID] <= 0 {
 			delete(g.keyIn, key.ID) // bounded map: only keys with requests in flight
 		}
@@ -2083,7 +2096,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		c.Options = Map{}
 	}
 	capOutput(c.Options, g.Cfg.MaxOutputTokens)
-	release, slotErr := g.acquireSlots(key)
+	release, slotErr := g.acquireSlots(key, false)
 	if slotErr != nil {
 		return slotErr
 	}
