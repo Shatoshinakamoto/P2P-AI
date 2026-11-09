@@ -214,7 +214,7 @@ func (n *Node) Capabilities() map[string]any {
 		devices = append(devices, map[string]any{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu", "driver": ""})
 	}
 	caps := map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
-		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
+		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "serve_public_network": n.Cfg.ServePublicNetwork, "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
 		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version,
 		"workspace": n.workspaceCaps()}
 	if n.platform != nil {

@@ -61,6 +61,10 @@ type job struct {
 	// Trust is the level the request required (trust.go). The owner sees the level, never
 	// which node served it (CWE-200).
 	Trust string
+	// Origin is "" for an ordinary request and originPublicNetwork for one that came from the
+	// public network (federation_member.go in open mode); it picks the node filter and the signed
+	// command origin (node_attach.go dispatchOrigin).
+	Origin string
 }
 
 func (j *job) pub() Map {
@@ -1855,7 +1859,7 @@ func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*htt
 		j.BytesRaw += len(raw)
 		j.BytesSent += len(raw)
 		g.mu.Unlock()
-		return g.attach.dispatch(ctx, n, body)
+		return g.attach.dispatchOrigin(ctx, n, body, j.Origin)
 	}
 	raw, _ := json.Marshal(body)
 	data, gz := raw, false

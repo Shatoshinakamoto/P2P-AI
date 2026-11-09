@@ -4,6 +4,7 @@ package gateway
 // the public network. SECURITY: CWE-306, CWE-770, CWE-269.
 
 import (
+	"context"
 	"strings"
 	"testing"
 )
@@ -118,6 +119,102 @@ func TestAdvertCarriesHubOnlyWhenOpen(t *testing.T) {
 		mod(&c)
 		if validDiscoveryConfig(&c) == nil {
 			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// An offering member joins an open hub with no token. Its work runs only on nodes that opted in
+// (serve_public_network); a node that did not is never used, even when it is the only one.
+func TestOfferingMemberOnlyUsesOptedInNodes(t *testing.T) {
+	he := newHubEnv(t, openHub)
+	mg := he.realMemberWith(t, "", func(c *Config) {
+		c.FederationOpen, c.FederationTokenFile, c.FederationMinNodeTrust = true, "", "public"
+	})
+	if err := mg.m.connect(context.Background()); err != nil {
+		t.Fatalf("open connect: %v", err)
+	}
+	if err := mg.m.heartbeat(context.Background()); err != nil {
+		t.Fatalf("heartbeat: %v", err)
+	}
+	if m := he.member(t, mg.m.memberID); m == nil || m["status"] != "approved" || m["trust"] != "public" {
+		t.Fatalf("open member: %v", m)
+	}
+	user := he.keyWithTrust(t, "public")
+	// The node did not opt in: the request fails and the node gets no work.
+	r := mg.drive(t, he.chatAsync(user, chat("stranger", nil)))
+	if r.status == 200 {
+		t.Fatalf("a node that did not opt in served public work: %s", r.text)
+	}
+	mg.node.mu.Lock()
+	hits := mg.node.hits
+	mg.node.mu.Unlock()
+	if hits != 0 {
+		t.Fatalf("non-opted node got %d request(s)", hits)
+	}
+	// Once the node opts in, the same request is served.
+	mg.env.gw.Reg.mu.Lock()
+	for _, n := range mg.env.gw.Reg.Nodes {
+		n.ServesPublic = true
+	}
+	mg.env.gw.Reg.mu.Unlock()
+	r = mg.drive(t, he.chatAsync(user, chat("stranger", nil)))
+	if r.status != 200 {
+		t.Fatalf("opted-in node did not serve: %d %s", r.status, r.text)
+	}
+}
+
+func TestFederationOpenConfig(t *testing.T) {
+	base := func() Config {
+		c := DefaultConfig()
+		c.AdminKey, c.EnrollToken, c.SigningKey = adminKey, enroll, signKey
+		c.Federation, c.FederationURL = "on", "https://hub.example.org"
+		c.FederationHubKeys = []string{strings.Repeat("ab", 32)}
+		c.FederationKeyFile = "/tmp/fk"
+		c.FederationOpen = true
+		return c
+	}
+	if c := base(); c.Validate() != nil {
+		t.Fatalf("open member config refused: %v", c.Validate())
+	}
+	c := base()
+	c.FederationTokenFile = "/tmp/t"
+	if c.Validate() == nil {
+		t.Fatal("open join with a token file must be refused")
+	}
+	c = base()
+	c.FederationOpen = false
+	if c.Validate() == nil {
+		t.Fatal("a closed member without a token file must be refused")
+	}
+}
+
+// serve_public_network comes from the node's capabilities as a strict boolean; the gateway never
+// sends public-network work to a node that did not say true, and the command carries the origin.
+func TestAttachedNodePublicNetworkOptIn(t *testing.T) {
+	for name, tc := range map[string]struct {
+		caps Map
+		want bool
+	}{"absent": {nil, false}, "false": {Map{"serve_public_network": false}, false}, "string": {Map{"serve_public_network": "true"}, false}, "true": {Map{"serve_public_network": true}, true}} {
+		ae := setupAttach(t, nil)
+		f := newFakeNode(t, ae)
+		f.extraCaps = tc.caps
+		f.attach(enroll)
+		nodes := attachedNodes(ae.gw)
+		if len(nodes) != 1 {
+			t.Fatalf("%s: %d nodes", name, len(nodes))
+		}
+		want := tc.want
+		if name == "false" {
+			want = false
+		}
+		if nodes[0].ServesPublic != want {
+			t.Fatalf("%s: ServesPublic = %v, want %v", name, nodes[0].ServesPublic, want)
+		}
+		if !want {
+			resp, err := ae.gw.attach.dispatchOrigin(context.Background(), nodes[0], Map{"model": "m", "messages": []any{Map{"role": "user", "content": "x"}}}, originPublicNetwork)
+			if err != nil || resp.StatusCode != 503 {
+				t.Fatalf("%s: dispatch to a non-serving node = %v %v, want 503", name, resp, err)
+			}
 		}
 	}
 }

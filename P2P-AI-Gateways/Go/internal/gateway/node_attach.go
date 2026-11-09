@@ -874,6 +874,8 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		CPUCores: h.CPUCores, Endpoint: "node-attach:" + peerID,
 		Models: models, Attached: true, attachPeer: peerID, Platform: plat,
 		Devices: devicesOf(caps, capGB), MaxLoaded: maxLoaded}
+	// SECURITY: strict boolean, anything else (missing, string, number) means "does not serve" (CWE-20).
+	n.ServesPublic, _ = caps["serve_public_network"].(bool)
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
 	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
 	if a.isOpen(peerID) {
@@ -971,6 +973,18 @@ func (b *pipeBody) Close() error { b.cancel(); return b.PipeReader.Close() }
 // (JSON, or NDJSON when body["stream"] is true), so the existing routing, failover and
 // metering code treats it exactly like an HTTP node.
 func (a *nodeAttach) dispatch(ctx context.Context, n *Node, body Map) (*http.Response, error) {
+	return a.dispatchOrigin(ctx, n, body, "")
+}
+
+// dispatchOrigin is dispatch for a job with an origin: "" is an ordinary request of this gateway,
+// originPublicNetwork one that came from the public network (open federation hub). The latter goes
+// only to a node that opted in, and the signed command says so, so the node can refuse it too.
+// SECURITY: fail closed twice (CWE-636): the gateway never sends it to a node that did not report
+// serve_public_network, and a node that did not opt in refuses it locally.
+func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, origin string) (*http.Response, error) {
+	if origin == originPublicNetwork && !n.ServesPublic {
+		return errResponse(503, "node does not serve the public network"), nil
+	}
 	model, _ := body["model"].(string)
 	msgs, _ := body["messages"].([]any)
 	if msgs == nil {
@@ -1015,7 +1029,11 @@ func (a *nodeAttach) dispatch(ctx context.Context, n *Node, body Map) (*http.Res
 			runOpts[k] = v
 		}
 	}
-	run := Map{"job_id": jobID, "model_digest": digest, "messages": msgs, "origin": "public", "options": runOpts}
+	runOrigin := "public"
+	if origin == originPublicNetwork {
+		runOrigin = originPublicNetwork
+	}
+	run := Map{"job_id": jobID, "model_digest": digest, "messages": msgs, "origin": runOrigin, "options": runOpts}
 	for _, k := range []string{"tools", "files"} {
 		if v, ok := body[k]; ok && v != nil {
 			run[k] = v

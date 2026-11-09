@@ -1,3 +1,12 @@
+## 2026-11-09 — Public-network work only on opted-in nodes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-636, CWE-807, CWE-345)
+- **Severity:** not scored; off by default.
+- **Affected:** Go gateway (federation member, node attach dispatch), Go node capabilities.
+- **What changed:** nodes report `serve_public_network`; the gateway routes `public_network` work only to nodes that reported true and signs the origin; no eligible node means failure, never a fallback.
+- **Why it is secure now:** node owners' opt-out is enforced at the gateway and again at the node (NIST AC-6, AC-4).
+- **Verification:** `go test -race` for the Go gateway and Go node, including opt-in and no-fallback tests.
+
 ## 2026-11-09 — Advertised hub address and key
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-451, CWE-20, CWE-918)

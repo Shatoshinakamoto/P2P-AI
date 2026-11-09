@@ -296,6 +296,7 @@ var configSchema = []configSetting{
 	{"DISCOVERY_CONTACT", "discovery", "string", "", nil, nil, nil, "Optional public abuse contact (128 characters)."},
 	{"FEDERATION_HUB_KEY_FILE", "federation", "string", "", nil, nil, nil, "Hub command signing key, created owner-only on first start."},
 	{"FEDERATION_HUB_PUBKEY_FILE", "federation", "string", "", nil, nil, nil, "Optional file that receives the hub public key for member operators."},
+	{"FEDERATION_OPEN", "federation", "bool", "false", nil, nil, nil, "Join an open hub without a token (public network offer). Work runs only on nodes that opted in (serve_public_network). No token file."},
 	{"FEDERATION_HUB_OPEN", "federation", "bool", "false", nil, nil, nil, "Let member gateways join without a token: auto-approved at public trust, capped (FEDERATION_HUB_OPEN_MAX). Public network consume side."},
 	{"FEDERATION_HUB_OPEN_MAX", "federation", "integer", "20", fp(1), fp(1000), nil, "Most open-joined members at one time."},
 	{"FEDERATION_HUB_MEMBERS_FILE", "federation", "string", "", nil, nil, nil, "Enrollment token digests, member approvals and the pseudonym key (owner-only)."},

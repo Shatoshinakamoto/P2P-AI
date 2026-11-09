@@ -412,6 +412,8 @@ itself after its Ollama restarts.
 body has `origin: "public_network"` is refused with `permission_denied` / `origin_denied` before any handler runs
 (health checks and cancels excepted; `run_inference` also posts the error event). This is the node's own enforcement of the
 opt-out; the gateway filters too (docs/features/decentralized-network-design.md section 4.1). A non-boolean value is a config error.
+The node reports the setting in its `capabilities` message as `serve_public_network` (strict boolean; **Go node only for now**). The gateway
+sends public-network work only to a node that reported `true`; a node that reports nothing counts as `false`.
 
 `discovery` (`"off"` default, or `"suggest"`; **Go node only for now**) with `discovery_directories` (1-8 https URLs),
 `discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool) and `discovery_probes`
