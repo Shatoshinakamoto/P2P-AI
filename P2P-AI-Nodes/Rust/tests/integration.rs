@@ -56,6 +56,47 @@ fn slow_ndjson(req: tiny_http::Request, lines: Vec<String>, hang: Duration, dela
     }
 }
 
+/// The streamed mock /api/pull (see `OlState::pull_events`), on its own thread.
+fn pull_ndjson(
+    req: tiny_http::Request,
+    events: Vec<Value>,
+    delay: Duration,
+    st: Arc<Mutex<OlState>>,
+    name: String,
+) {
+    use std::io::Write;
+    let mut w = req.into_writer();
+    // Chunked, so the node's reader sees the end of the body as soon as the last line is written (tiny_http keeps
+    // the connection open after the raw writer is dropped, so "read until close" would wait for the idle limit).
+    if w.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n")
+        .and_then(|_| w.flush())
+        .is_err()
+    {
+        return;
+    }
+    for ev in events {
+        if ev["status"] == "success" {
+            let mut s = st.lock().unwrap();
+            s.installed.insert(name.clone(), d('e'));
+            let size = if s.pull_size != 0 { s.pull_size } else { 1000 };
+            s.sizes.insert(name.clone(), size);
+        }
+        let line = match ev["__raw"].as_str() {
+            Some(raw) => format!("{raw}\n"),
+            None => format!("{ev}\n"),
+        };
+        let chunk = format!("{:x}\r\n{line}\r\n", line.len());
+        if w.write_all(chunk.as_bytes())
+            .and_then(|_| w.flush())
+            .is_err()
+        {
+            return; // the node dropped the stream: the download stops
+        }
+        std::thread::sleep(delay);
+    }
+    let _ = w.write_all(b"0\r\n\r\n").and_then(|_| w.flush());
+}
+
 fn wait_for(f: impl Fn() -> bool) {
     let end = Instant::now() + Duration::from_secs(10);
     while Instant::now() < end {
@@ -76,6 +117,12 @@ struct OlState {
     /// NODE-SPEC 11 tests: pause between /api/generate lines, and before the first one.
     chunk_delay: Duration,
     hang: Duration,
+    /// NODE-SPEC 4.1 tests: a streamed /api/pull sends `pull_events` (None = just success) with `pull_delay` between
+    /// them. Like Ollama, the model (with /api/tags size `pull_size`, 0 = 1000) is installed just before the
+    /// "success" line, so a stream the node drops earlier installs nothing. `{"__raw": text}` sends a non-JSON line.
+    pull_events: Option<Vec<Value>>,
+    pull_delay: Duration,
+    pull_size: i64,
     /// Added to the final /api/generate chunk (Ollama's backend timings; NODE-SPEC 3.3 tests).
     timings: Value,
 }
@@ -95,6 +142,9 @@ impl MockOllama {
             sizes: HashMap::new(),
             chunk_delay: Duration::ZERO,
             hang: Duration::ZERO,
+            pull_events: None,
+            pull_delay: Duration::ZERO,
+            pull_size: 0,
             timings: json!({}),
         }));
         let srv = Server::http("127.0.0.1:0").unwrap();
@@ -148,8 +198,25 @@ impl MockOllama {
                         }
                     }
                     "/api/pull" => {
-                        s.installed.insert(b["model"].as_str().unwrap_or("").to_string(), d('e'));
-                        json!({"status": "success"}).to_string()
+                        s.requests.push(json!({"path": path, "body": b}));
+                        let name = b["model"].as_str().unwrap_or("").to_string();
+                        if b["stream"] != true {
+                            s.installed.insert(name, d('e'));
+                            json!({"status": "success"}).to_string()
+                        } else {
+                            let events = s.pull_events.clone().unwrap_or_else(|| vec![json!({"status": "success"})]);
+                            let (delay, st) = (s.pull_delay, s2.clone());
+                            drop(s);
+                            std::thread::spawn(move || pull_ndjson(req, events, delay, st, name));
+                            continue;
+                        }
+                    }
+                    "/api/delete" => {
+                        s.requests.push(json!({"path": path, "body": b}));
+                        let name = b["model"].as_str().unwrap_or("").to_string();
+                        s.installed.remove(&name);
+                        s.sizes.remove(&name);
+                        "{}".to_string()
                     }
                     _ => {
                         drop(s);
@@ -1211,4 +1278,256 @@ fn platform_file_in_capabilities() {
     assert_eq!(n2.capabilities()["platform"]["os"]["family"], "linux");
     std::fs::write(&pf, r#"{"capabilities_version": 2}"#).unwrap();
     assert!(Node::new(config::parse(&c.to_string()).unwrap()).is_err());
+}
+
+// ---- NODE-SPEC 4.1: model disk quota on the load_model pull path ----
+const GIB: i64 = 1 << 30;
+
+fn pull_node(quota_gb: f64, used: i64) -> (MockGateway, MockOllama, Node) {
+    let gw = MockGateway::new();
+    let ol = MockOllama::new(&[("llama3.2:1b", d('1'))]);
+    ol.st
+        .lock()
+        .unwrap()
+        .sizes
+        .insert("llama3.2:1b".into(), used);
+    let mut c = cfg_json(&gw, &ol);
+    c["allow_pull"] = json!(true);
+    c["max_model_disk_gb"] = json!(quota_gb);
+    let n = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    (gw, ol, n)
+}
+
+fn pull_layer(d_: &str, total: i64, done: i64) -> Value {
+    json!({"status": "pulling", "digest": format!("sha256:{d_}"), "total": total, "completed": done})
+}
+
+/// The same cases as the Python node's test_pull_disk_quota and the Go node's TestPullDiskQuota.
+#[test]
+fn pull_disk_quota() {
+    let la = "a".repeat(64);
+    let ok_ev = json!({"status": "success"});
+    let mut crossing = vec![
+        json!({"status": "pulling manifest"}),
+        pull_layer(&la, GIB + 1, 0),
+    ];
+    for i in 0..20 {
+        crossing.push(pull_layer(&la, GIB + 1, i));
+    }
+    crossing.push(ok_ev.clone());
+    // (name, quota GB, used, events, pulled size, code, message, installed, deleted, pulled)
+    let cases: Vec<(
+        &str,
+        f64,
+        i64,
+        Vec<Value>,
+        i64,
+        &str,
+        &str,
+        bool,
+        bool,
+        bool,
+    )> = vec![
+        (
+            "no quota",
+            0.0,
+            0,
+            vec![ok_ev.clone()],
+            1000,
+            "permission_denied",
+            "disk_quota_unset",
+            false,
+            false,
+            false,
+        ),
+        (
+            "installed models fill the quota",
+            1.0,
+            GIB,
+            vec![ok_ev.clone()],
+            1000,
+            "resource_exhausted",
+            "disk_quota_exceeded",
+            false,
+            false,
+            false,
+        ),
+        (
+            "layer crosses the quota",
+            2.0,
+            GIB,
+            crossing,
+            1000,
+            "resource_exhausted",
+            "disk_quota_exceeded",
+            false,
+            false,
+            true,
+        ),
+        (
+            "ollama error",
+            5.0,
+            0,
+            vec![
+                json!({"status": "pulling manifest"}),
+                json!({"error": "pull model manifest: file does not exist"}),
+            ],
+            1000,
+            "internal",
+            "pull failed",
+            false,
+            false,
+            true,
+        ),
+        (
+            "result above the quota is deleted",
+            2.0,
+            GIB,
+            vec![pull_layer(&la, 10, 0), ok_ev.clone()],
+            GIB + 1,
+            "resource_exhausted",
+            "disk_quota_exceeded",
+            false,
+            true,
+            true,
+        ),
+        (
+            "broken line after success",
+            5.0,
+            0,
+            vec![ok_ev.clone(), json!({"__raw": "not json"})],
+            1000,
+            "internal",
+            "pull failed",
+            true,
+            false,
+            true,
+        ),
+        (
+            "fits",
+            2.0,
+            GIB,
+            vec![pull_layer(&la, GIB / 2, 0), ok_ev.clone()],
+            GIB / 2,
+            "",
+            "",
+            true,
+            false,
+            true,
+        ),
+    ];
+    for (name, quota, used, events, size, code, msg, installed, deleted, pulled) in cases {
+        let (gw, ol, n) = pull_node(quota, used);
+        {
+            let mut s = ol.st.lock().unwrap();
+            s.pull_events = Some(events);
+            s.pull_size = size;
+            s.pull_delay = Duration::from_millis(20);
+        }
+        n.cycle().unwrap();
+        let start = Instant::now();
+        gw.send(
+            cmd(
+                "p",
+                "load_model",
+                json!({"model": {"name": "llama3.1:8b", "digest": d('e')}}),
+            ),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        wait_for(|| !gw.result("p").is_null());
+        let elapsed = start.elapsed();
+        let r = gw.result("p");
+        let s = ol.st.lock().unwrap();
+        if code.is_empty() {
+            assert_eq!(r["ok"], true, "{name}: {r}");
+            assert!(s.loaded.contains("llama3.1:8b"), "{name}");
+        } else {
+            assert_eq!(
+                r["error"],
+                json!({"code": code, "message": msg}),
+                "{name}: {r}"
+            );
+            assert!(!s.loaded.contains("llama3.1:8b"), "{name}");
+        }
+        assert_eq!(
+            s.installed.contains_key("llama3.1:8b"),
+            installed,
+            "{name} installed"
+        );
+        let pulls: Vec<&Value> = s
+            .requests
+            .iter()
+            .filter(|q| q["path"] == "/api/pull")
+            .collect();
+        let deletes = s
+            .requests
+            .iter()
+            .filter(|q| q["path"] == "/api/delete")
+            .count();
+        assert_eq!(pulls.len(), pulled as usize, "{name} pulls");
+        for p in pulls {
+            assert_eq!(
+                p["body"],
+                json!({"model": "llama3.1:8b", "stream": true}),
+                "{name}"
+            );
+        }
+        assert_eq!(deletes, deleted as usize, "{name} deletes");
+        if name == "layer crosses the quota" {
+            // SECURITY: stopped at the first layer report, not after the 20 progress lines that follow (CWE-400).
+            assert!(
+                elapsed < Duration::from_millis(20 * 20),
+                "{name}: read the whole stream ({elapsed:?})"
+            );
+        }
+    }
+}
+
+/// A pull that sends nothing for the idle limit fails instead of holding the model lock; one that keeps reporting
+/// progress may run longer than the limit (NODE-SPEC 4.1).
+#[test]
+fn pull_idle_limit() {
+    let ol = MockOllama::new(&[]);
+    let o = Ollama::with_pull_idle(&ol.url, false, Duration::from_millis(150));
+    {
+        let mut s = ol.st.lock().unwrap();
+        s.pull_events = Some(vec![
+            json!({"status": "pulling manifest"}),
+            json!({"status": "success"}),
+        ]);
+        s.pull_delay = Duration::from_millis(1500); // silent after the first line
+    }
+    let start = Instant::now();
+    let mut n = 0;
+    assert!(
+        o.pull_stream("m:1", |_| {
+            n += 1;
+            true
+        })
+        .is_err(),
+        "a stalled pull must fail"
+    );
+    assert!(
+        start.elapsed() < Duration::from_millis(1200) && n == 1,
+        "{:?} {n}",
+        start.elapsed()
+    );
+    {
+        let mut s = ol.st.lock().unwrap();
+        let mut ev: Vec<Value> = (0..6)
+            .map(|i| pull_layer(&"a".repeat(64), 1000, i * 100))
+            .collect();
+        ev.push(json!({"status": "success"}));
+        s.pull_events = Some(ev);
+        s.pull_delay = Duration::from_millis(80);
+    }
+    let mut seen = 0;
+    assert!(o
+        .pull_stream("m:2", |_| {
+            seen += 1;
+            true
+        })
+        .is_ok());
+    assert_eq!(seen, 7);
 }

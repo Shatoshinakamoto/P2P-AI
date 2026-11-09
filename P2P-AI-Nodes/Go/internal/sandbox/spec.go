@@ -17,7 +17,9 @@
 //   - CWE-22: file paths must be relative, clean, without ".." or backslashes or control bytes.
 //   - CWE-78: argv is an array passed to execve; no shell ever parses it.
 //   - CWE-409 / CWE-770: decoded and decompressed sizes are bounded before any byte is written.
-//   - CWE-345: each file's SHA-256 is checked against the value in the signed command.
+//   - CWE-345: each file's SHA-256 is checked against the value in the signed command, for
+//     inline files and for inputs by reference (whose content the node downloads and supplies
+//     next to the envelope, SupplyInputs) alike.
 //
 // Dependencies: Go standard library only.
 package sandbox
@@ -66,6 +68,16 @@ type File struct {
 	Data []byte
 }
 
+// InputRef is one input file the gateway lists by reference: the workspace-sync file reference
+// {path, sha256, bytes, file_id}. The node downloads the content from the gateway with a grant
+// from the same signed command and sends it next to the envelope; SupplyInputs checks it.
+type InputRef struct {
+	Path   string
+	SHA256 string
+	Bytes  int64
+	FileID string
+}
+
 // Step is one command. Argv[0] is looked up on the sandbox's fixed PATH; no shell is involved.
 type Step struct {
 	Argv     []string
@@ -77,6 +89,7 @@ type Step struct {
 type Job struct {
 	JobID         string
 	Files         []File
+	Inputs        []InputRef // signed references; their content joins Files in SupplyInputs
 	Steps         []Step
 	Env           map[string]string
 	Collect       []string
@@ -90,6 +103,8 @@ var (
 	envNameRe = regexp.MustCompile(`^[A-Z_][A-Z0-9_]{0,63}$`)
 	// A path component: printable ASCII without '/', '\\' or ':' (no drive letters), 1-255 bytes.
 	componentRe = regexp.MustCompile(`^[A-Za-z0-9 ._+@=,#%~()\[\]{}-]{1,255}$`)
+	sha256Re    = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	fileIDRe    = regexp.MustCompile(`^[0-9a-f]{32}$`)
 )
 
 // Environment names a job may not set: the runner fixes them, or they change how every binary
@@ -175,6 +190,62 @@ func decodeFile(m map[string]any, budget int64) (File, error) {
 	return File{Path: clean, Data: data}, nil
 }
 
+// parseInputRef validates one inputs[] entry {path, sha256, bytes, file_id}. budget is the
+// decoded byte budget left for the job.
+//
+// SECURITY: the path must already be canonical (CleanRel returns it unchanged), so the path the
+// gateway granted is the path written (CWE-22); the size is bounded before any content is read
+// (CWE-770).
+func parseInputRef(m map[string]any, budget int64) (InputRef, error) {
+	p, _ := m["path"].(string)
+	clean, err := CleanRel(p)
+	if err != nil || clean == "" || clean != p {
+		return InputRef{}, invalid("inputs[].path is invalid")
+	}
+	r := InputRef{Path: clean}
+	r.SHA256, _ = m["sha256"].(string)
+	r.FileID, _ = m["file_id"].(string)
+	if !sha256Re.MatchString(r.SHA256) || !fileIDRe.MatchString(r.FileID) {
+		return InputRef{}, invalid("inputs[] has an invalid sha256 or file_id")
+	}
+	size, isNum := m["bytes"].(float64)
+	if !isNum || size < 0 || size != float64(int64(size)) {
+		return InputRef{}, invalid("inputs[].bytes must be a whole number")
+	}
+	if r.Bytes = int64(size); r.Bytes > budget {
+		return InputRef{}, invalid("files are larger than the job limit")
+	}
+	return r, nil
+}
+
+// SupplyInputs adds the content the node downloaded for j.Inputs to j.Files. data holds one
+// standard base64 string per input, in the order of the signed list.
+//
+// SECURITY: the node is not trusted with the content: each entry must decode to exactly the
+// signed size and SHA-256, so a node can withhold an input (the job is refused) but never change
+// one (CWE-345, NIST SI-7). The decoded size is checked before decoding (CWE-770).
+func (j *Job) SupplyInputs(data []string) error {
+	if len(data) != len(j.Inputs) {
+		return invalid("input content does not match the signed inputs")
+	}
+	for i, ref := range j.Inputs {
+		if int64(base64.StdEncoding.DecodedLen(len(data[i]))) > ref.Bytes+3 {
+			return invalid("input content does not match its signed size")
+		}
+		b, err := base64.StdEncoding.Strict().DecodeString(data[i])
+		if err != nil {
+			return invalid("input content is not valid base64")
+		}
+		sum := sha256.Sum256(b)
+		if int64(len(b)) != ref.Bytes || hex.EncodeToString(sum[:]) != ref.SHA256 {
+			return invalid("inputs[] content does not match its signed sha256")
+		}
+		j.Files = append(j.Files, File{Path: ref.Path, Data: b})
+	}
+	sort.Slice(j.Files, func(a, b int) bool { return j.Files[a].Path < j.Files[b].Path })
+	return nil
+}
+
 // ParseJob validates a run_job body against lim.
 //
 // Parameters: body is the decoded "run_job" object of a verified GatewayCommand.
@@ -200,14 +271,15 @@ func ParseJob(body map[string]any, lim Limits) (*Job, error) {
 		}
 		j.StopOnFailure = b
 	}
-	// Files.
+	// Files (inline) and inputs (by reference) share one count, one byte budget and one path
+	// namespace: a path may not repeat, nor be both a file and a directory of another file.
+	budget := lim.MaxFilesBytes
+	seen := map[string]bool{}
 	if v, ok := body["files"]; ok && v != nil {
 		l, isList := v.([]any)
 		if !isList || len(l) > lim.MaxFiles {
 			return nil, invalid("files must be a list of at most %d", lim.MaxFiles)
 		}
-		budget := lim.MaxFilesBytes
-		seen := map[string]bool{}
 		for _, x := range l {
 			m, isMap := x.(map[string]any)
 			if !isMap {
@@ -217,7 +289,6 @@ func ParseJob(body map[string]any, lim Limits) (*Job, error) {
 			if err != nil {
 				return nil, err
 			}
-			// A path may not repeat, and may not be both a file and a directory of another file.
 			if seen[f.Path] {
 				return nil, invalid("files[].name repeats")
 			}
@@ -225,15 +296,37 @@ func ParseJob(body map[string]any, lim Limits) (*Job, error) {
 			budget -= int64(len(f.Data))
 			j.Files = append(j.Files, f)
 		}
-		for p := range seen {
-			for q := range seen {
-				if strings.HasPrefix(q, p+"/") {
-					return nil, invalid("files[].name is both a file and a directory")
-				}
+	}
+	if v, ok := body["inputs"]; ok && v != nil {
+		l, isList := v.([]any)
+		if !isList || len(l)+len(j.Files) > lim.MaxFiles {
+			return nil, invalid("files and inputs must be at most %d together", lim.MaxFiles)
+		}
+		for _, x := range l {
+			m, isMap := x.(map[string]any)
+			if !isMap {
+				return nil, invalid("inputs[] must be objects")
+			}
+			ref, err := parseInputRef(m, budget)
+			if err != nil {
+				return nil, err
+			}
+			if seen[ref.Path] {
+				return nil, invalid("inputs[].path repeats a file or input")
+			}
+			seen[ref.Path] = true
+			budget -= ref.Bytes
+			j.Inputs = append(j.Inputs, ref)
+		}
+	}
+	for p := range seen {
+		for q := range seen {
+			if strings.HasPrefix(q, p+"/") {
+				return nil, invalid("files[].name is both a file and a directory")
 			}
 		}
-		sort.Slice(j.Files, func(a, b int) bool { return j.Files[a].Path < j.Files[b].Path })
 	}
+	sort.Slice(j.Files, func(a, b int) bool { return j.Files[a].Path < j.Files[b].Path })
 	// Steps.
 	l, isList := body["steps"].([]any)
 	if !isList || len(l) == 0 || len(l) > lim.MaxSteps {

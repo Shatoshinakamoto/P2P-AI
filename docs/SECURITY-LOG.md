@@ -7,6 +7,26 @@
 - **Why it is secure now:** the file is refused whenever two parsers could read an attribute differently (fail closed, CWE-436).
 - **Verification:** `TestDocumentsParserDifferentials` fails on the old code and passes now; fuzz seeds fail on the old code; 40 s coverage-guided runs of both targets found nothing else. Outside review of the parsers stays open.
 
+## 2026-11-09 — Run inputs by reference: own records only, a per-run grant, content checked by the runner
+- **Type:** hardening (new feature on an opt-in route)
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key, prevented), CWE-204 (observable response discrepancy, prevented), CWE-613 (insufficient session expiration, prevented), CWE-345 (insufficient verification of data authenticity, prevented), CWE-770, CWE-377, CWE-459. No CVE.
+- **Severity:** not scored. New code paths, off unless `GATEWAY_EXEC` is on and the peer runs the updated node and runner.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `runs_test.go`; `P2P-AI-Nodes/Go/internal/node/sandbox_client.go`, `node.go`, `sandbox_client_test.go`; `P2P-AI-Nodes/Go/internal/sandbox/spec.go`, `server.go`, `runner.go` (version 0.2.0), `sandbox_test.go`; `deploy/smoke.py`.
+- **What changed:** `POST /v1/runs` accepts `inputs: [{name, file_id}]` that refer to the caller's stored files. The gateway signs their size and SHA-256 into the `run_job` and grants the chosen peer their download for the run; the node downloads and forwards them; the runner checks them.
+- **Why it is secure now:** object-level authorization on every id (OWASP API1, NIST AC-3): only the calling key's records resolve, and another key's id is the same 404 as an unknown one. Quarantined, rejected and unscanned records are refused (NIST SI-3). Inputs reach only a peer at the caller's trust level (PR #76 levels, NIST AC-4): the grant is created after the peer is chosen, and no peer below the level is ever chosen. The size and digest come from the gateway's record, never from the client. The grant is 256 random bits stored as a hash, for one peer, exact file ids with their digests and sizes, a fetch cap and an expiry, and it is revoked when the run ends. The grant is created before the command is signed, under the documented lock order, so the node never sees a command whose grant does not exist yet. The node checks count and total before downloading and verifies each download; its temporary folder is private and removed. The runner trusts neither the node nor the gateway's transport for the content: `input_data` is outside the signature, so each entry must match the signed size and SHA-256 (NIST SI-7). A node can withhold an input, which fails the job, but cannot change one.
+- **Accepted risks:** project files are not accepted as inputs yet (project access rules come first; a follow-up). Inputs must be downloaded within the envelope's 60 s life, so very large inputs on slow links fail as `expired` (fail closed). The grant token travels in the signed command, so the runner container sees it; the runner has no network, and the token is useless without that peer's node session.
+- **Verification (2026-11-08, cloud Linux container):** `go vet ./...` and `go test -race ./...` pass for the Go gateway, node and runner with the new tests listed in the changelog; four mutations of the gateway checks are caught; `deploy/compose.yml` sandbox smoke 35/35 with the Go node.
+
+## 2026-11-09 — Node disk quota for model pulls
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-770 (uncontrolled resource consumption), CWE-190, CWE-1284, CWE-1287. No CVE.
+- **Severity:** not scored. With `allow_pull`, a signed `load_model` could make a node download models without a disk bound.
+- **Affected:** all five nodes (`pull_quota` modules, `ollama`, `node`, `config`), NODE-SPEC 4.1.
+- **What changed:** `max_model_disk_gb` (default 0 = every pull refused), streamed pull stopped when announced layers would cross the quota, re-check and delete afterwards, strict progress-object typing, 64-layer cap, saturating sums, 30 minute idle limit.
+- **Why it is secure now:** deny by default and bounded resource use, checked before, during and after the download; engineering controls, not a compliance claim.
+- **Accepted risk:** the quota counts shared layers more than once (safe direction); hand-installed models are counted but never deleted.
+- **Verification:** shared vectors in five languages, end-to-end tests with a fake Ollama, mutation testing of the Python reference (all mutants killed after 4 added vectors), partial real-registry run on the PC (details in the changelog).
+
 ## 2026-11-09 — Toolkit and gateway: two Windows file handling bugs from the #97 Windows test run
 - **Type:** patch
 - **CVE / CWE / advisory:** none assigned. CWE-178 (improper handling of case sensitivity) and CWE-176 (improper handling of Unicode encoding) in the toolkit; CWE-459 (incomplete cleanup) in the gateway.

@@ -80,6 +80,9 @@ type Config struct {
 	MaxLoadedModels   int      `json:"max_loaded_models"`
 	AllowedModels     []string `json:"allowed_models"`
 	AllowPull         bool     `json:"allow_pull"`
+	// MaxModelDiskGB bounds the disk the installed models may use when allow_pull downloads one (NODE-SPEC 4.1).
+	// 0 (default) = no quota, so every pull is refused.
+	MaxModelDiskGB float64 `json:"max_model_disk_gb"`
 	// AutoLoad re-loads one allowed, already-installed model when Ollama has none loaded
 	// (e.g. after the provider Ollama restarts). Never pulls. Default false.
 	AutoLoad             bool    `json:"auto_load"`
@@ -197,6 +200,12 @@ func ParseConfig(data []byte) (Config, error) {
 	// disable the RAM check that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns it off.
 	if !(c.MaxRAMUtilPct >= 1 && c.MaxRAMUtilPct <= 100) {
 		return c, cfgErr("max_ram_util_pct must be a number from 1 to 100")
+	}
+	// SECURITY: the model disk quota bounds what a gateway can make the node download (NODE-SPEC section 4.1;
+	// CWE-400, CWE-770). encoding/json already refuses strings and booleans for a float64 field; the range check
+	// refuses negatives and typos far above any disk. 0 = no quota, so pulls are refused (deny by default).
+	if !(c.MaxModelDiskGB >= 0 && c.MaxModelDiskGB <= MaxModelDiskGB) {
+		return c, cfgErr("max_model_disk_gb must be a number from 0 to %d", MaxModelDiskGB)
 	}
 	if c.MaxOutputTokens < 1 || c.MaxOutputTokens > MaxOutputTokensCap {
 		return c, cfgErr("max_output_tokens must be a whole number from 1 to %d", MaxOutputTokensCap)

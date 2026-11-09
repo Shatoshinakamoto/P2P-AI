@@ -2,8 +2,8 @@ package sandbox
 
 // server.go -- the runner's HTTP API on a Unix socket shared with the node container.
 //
-//	GET  /v1/sandbox/info    -> {version, network, limits, platform}
-//	POST /v1/sandbox/run     {"envelope": SignedEnvelope} -> {ok, evidence | error}
+//	GET  /v1/sandbox/info    -> {version, network, limits, features, platform}
+//	POST /v1/sandbox/run     {"envelope": SignedEnvelope, "input_data"?: [base64, ...]} -> {ok, evidence | error}
 //	POST /v1/sandbox/cancel  {"envelope": SignedEnvelope of a cancel_run} -> {ok, cancelled}
 //
 // Inputs / trust boundaries:
@@ -15,7 +15,10 @@ package sandbox
 //
 // Security controls: request body bounded before parsing (CWE-770); one job at a time (429 when
 // busy); errors are fixed codes and short messages that never echo input (CWE-209, CWE-117);
-// evidence output is the only data returned.
+// evidence output is the only data returned. input_data (the content of the job's inputs by
+// reference, which the node downloaded from the gateway) is outside the signature, so every
+// entry is checked against the size and SHA-256 in the signed inputs list (spec.go SupplyInputs,
+// CWE-345).
 //
 // Dependencies: Go standard library; internal/node for the envelope verifier shared with the node.
 
@@ -52,10 +55,15 @@ type Server struct {
 }
 
 // maxRequestBytes bounds a run request: the envelope's payload is base64 JSON carrying gzip+
-// base64 files, so allow for two base64 expansions of the file budget plus 1 MiB of JSON.
+// base64 files (two base64 expansions of the file budget), input_data is base64 once, plus
+// 1 MiB of JSON.
 func (s *Server) maxRequestBytes() int64 {
-	return s.Runner.Limits.MaxFilesBytes*16/9 + (1 << 20)
+	return s.Runner.Limits.MaxFilesBytes*16/9 + s.Runner.Limits.MaxFilesBytes*4/3 + (1 << 20)
 }
+
+// Features are the optional parts of the API this runner implements, listed in info:
+// "inputs_v1" = run_job inputs by reference with their content in input_data.
+var Features = []string{"inputs_v1"}
 
 // Info is the body of GET /v1/sandbox/info.
 func (s *Server) Info() map[string]any {
@@ -68,7 +76,7 @@ func (s *Server) Info() map[string]any {
 		"limits": map[string]any{"max_wall_s": l.MaxWallS, "max_step_s": l.MaxStepS, "max_steps": l.MaxSteps,
 			"max_output_bytes": l.MaxOutputBytes, "max_files": l.MaxFiles, "max_files_bytes": l.MaxFilesBytes,
 			"max_artifact_bytes": l.MaxArtifact, "max_artifact_files": l.MaxArtifactN},
-		"platform": s.Platform}
+		"features": Features, "platform": s.Platform}
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -98,21 +106,22 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // maxCancelBytes bounds a cancel request: an envelope with a one-field body.
 const maxCancelBytes = 64 << 10
 
-// verified decodes {"envelope": ...} from r (at most limit bytes) and verifies the gateway's
-// signature. It returns the command when its type is want; otherwise it writes the error and
-// returns nil.
+// verified decodes {"envelope": ..., "input_data": [...]} from r (at most limit bytes) and
+// verifies the gateway's signature. It returns the command and input_data when the command's
+// type is want; otherwise it writes the error and returns nil.
 //
 // SECURITY: the runner trusts only the gateway's signature, not the node (CWE-345), and the
 // verifier's replay cache allows each envelope once (CWE-294). The body is bounded before it is
 // decoded (CWE-770).
-func (s *Server) verified(w http.ResponseWriter, r *http.Request, limit int64, want string) map[string]any {
+func (s *Server) verified(w http.ResponseWriter, r *http.Request, limit int64, want string) (map[string]any, []string) {
 	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	var req struct {
-		Envelope *node.Envelope `json:"envelope"`
+		Envelope  *node.Envelope `json:"envelope"`
+		InputData []string       `json:"input_data"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Envelope == nil {
 		fail(w, 400, "invalid_argument", "body must be {\"envelope\": SignedEnvelope}")
-		return nil
+		return nil, nil
 	}
 	now := time.Now
 	if s.Now != nil {
@@ -129,13 +138,13 @@ func (s *Server) verified(w http.ResponseWriter, r *http.Request, limit int64, w
 			}
 		}
 		fail(w, 403, code, "envelope refused")
-		return nil
+		return nil, nil
 	}
 	if t, _ := cmd["type"].(string); t != want {
 		fail(w, 400, "invalid_argument", "only "+want+" commands are accepted here")
-		return nil
+		return nil, nil
 	}
-	return cmd
+	return cmd, req.InputData
 }
 
 // cancel stops the running job named by a gateway-signed cancel_run. It answers
@@ -143,7 +152,7 @@ func (s *Server) verified(w http.ResponseWriter, r *http.Request, limit int64, w
 // late cancel is harmless. SECURITY: a node, or a job that reaches the socket, cannot stop a job
 // without a cancel the gateway signed for that job id (CWE-345, CWE-284).
 func (s *Server) cancel(w http.ResponseWriter, r *http.Request) {
-	cmd := s.verified(w, r, maxCancelBytes, "cancel_run")
+	cmd, _ := s.verified(w, r, maxCancelBytes, "cancel_run")
 	if cmd == nil {
 		return
 	}
@@ -162,12 +171,16 @@ func (s *Server) cancel(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 	// SECURITY: bounded body before decoding (CWE-770).
-	cmd := s.verified(w, r, s.maxRequestBytes(), "run_job")
+	cmd, inputData := s.verified(w, r, s.maxRequestBytes(), "run_job")
 	if cmd == nil {
 		return
 	}
 	body, _ := cmd["run_job"].(map[string]any)
 	job, err := ParseJob(body, s.Runner.Limits)
+	if err == nil && (len(job.Inputs) > 0 || inputData != nil) {
+		// SECURITY: content from the node, checked against the signed list (CWE-345).
+		err = job.SupplyInputs(inputData)
+	}
 	if err != nil {
 		// The message names the field only (spec.go), never its value.
 		fail(w, 400, "invalid_argument", err.Error())

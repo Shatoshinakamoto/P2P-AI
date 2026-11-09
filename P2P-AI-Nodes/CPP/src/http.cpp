@@ -135,6 +135,7 @@ json HttpClient::call(const std::string& method, const std::string& path, const 
   std::unique_ptr<httplib::Client> local;
   httplib::Client* cl = impl_->acquire(local);
   if (method == "GET") r = cl->Get(path, h);
+  else if (method == "DELETE") r = cl->Delete(path, h, body ? dumps(*body) : "{}", "application/json");
   else r = cl->Post(path, h, body ? dumps(*body) : "{}", "application/json");
   if (!r) throw HttpErr(0, err_text(r.error()));
   if (r->status < 200 || r->status >= 300) throw HttpErr(r->status, "http status");

@@ -10,6 +10,39 @@
 ### Verification
 - `go test ./internal/uploads ./internal/gateway` pass. 40 s of coverage-guided fuzzing per target (about 250k and 500k inputs): no failure.
 
+## 2026-11-09 - Run inputs by reference (platform roadmap phase 3 follow-up)
+
+### Added
+- `POST /v1/runs` accepts `inputs: [{name, file_id}]`: files the calling key already stored (uploads, earlier run archives) are used by the job without being sent again. The Go gateway resolves each id among the key's own records (404 for another key's or an unknown id, 409 for a quarantined, rejected or unscanned record), signs their size and SHA-256 from its records into `run_job.inputs` with a grant token `input_grant` for exactly those files and the chosen peer (`grantFiles`, revoked when the run ends), and lists them in the answer (`inputs: [{name, file_id, sha256, bytes}]`).
+- Go node: downloads the inputs with the grant from the node listener's `GET /v1/node/files/{file_id}` (the workspace-sync download: size cap, SHA-256 check, retries), into a private temporary folder removed after the job, and sends them to the runner as `input_data` next to the unchanged envelope. It advertises `sandbox.node_features: ["inputs_v1"]`; failures are `invalid_argument` (bad list, before any download), `aborted` (an input changed or the grant was refused; the gateway answers 409) or `unavailable`.
+- p2psandbox 0.2.0: `POST /v1/sandbox/run` takes `input_data` and checks each entry against the signed `inputs` (count, order, exact size, SHA-256) before writing them with the inline `files` (one count, byte budget and path namespace; paths must be canonical). `GET /v1/sandbox/info` lists `features: ["inputs_v1"]`.
+- Gateway peer choice: a run with inputs goes only to a peer whose node and runner both list `inputs_v1` and whose runner's `max_files` and `max_files_bytes` cover it (`503 no sandbox peer accepts these inputs by reference`). Inputs follow the caller's trust level like inline files: the grant is made only for the chosen peer, which is never below that level (`503 no_eligible_node` otherwise, checked in `TestRunsInputsByReference`).
+- `deploy/smoke.py` (with `SMOKE_SANDBOX=1`): uploads a file, runs `sha256sum` on it as an input, and checks that another key cannot use it (404).
+
+### Changed
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) (new "Inputs by reference" section, request field, threats, limitations, troubleshooting), [commands/p2psandbox.md](commands/p2psandbox.md) (API), `P2P-AI-Nodes/spec/NODE-SPEC.md` (sections 3 and 3.2), `P2P-AI-Gateways/SPEC.md` (`POST /v1/runs`), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- Gateway: `go vet ./...` and `go test -race ./...` pass. New `TestParseRunRequestInputs` (11 hostile input lists, a name reused from `files`, client size and digest never accepted), `TestRunsInputsByReference` (peers without the feature or budget are not chosen, the node downloads the input with the signed grant and not without it, signed refs come from the record, the grant is revoked after the run, another key's record is 404 without echoing the id, quarantined is 409, a node's `aborted` is 409 without peer text), `TestParseSandboxCaps` (feature on both sides, limits clamped). Four mutations of the new code (no revoke, no budget check, no quarantine check, `||` for `&&` on the features) each fail the tests.
+- Node: `TestRunJobInputsAreDownloadedAndSupplied` (content in order, an empty file, unchanged envelope, nothing left in the temporary folder, no `input_data` without inputs), `TestRunJobInputsRefusedBeforeTheRunner` (9 cases: bad or missing grant, bad digest, id, size, too large, too many, content changed, grant refused; the runner never called; the node not left busy).
+- Runner: `TestInputsByReference` (9 withheld or changed contents refused, 15 hostile lists, shared count; a real job reads the inputs and an inline file), `TestServerSuppliesInputs` (forged, missing, and unexpected content are 400).
+- Cloud Linux container, Docker 29.9.2: `deploy/compose.yml --profile sandbox --profile test` with the Go node, `GATEWAY_EXEC=all`, `SMOKE_SANDBOX=1`: 35/35 (the two new inputs checks included); `compose-hardening-check.py --running` 28/28.
+
+## 2026-11-09 - Nodes: model disk quota for pulls (`max_model_disk_gb`)
+
+### Added
+- Config `max_model_disk_gb` in all five nodes (NODE-SPEC 4.1, 28 shared `pull_quota` vectors). A `load_model` that pulls now streams `/api/pull`, refuses with `permission_denied` (`disk_quota_unset`) when no quota is set, stops the download with `resource_exhausted` (`disk_quota_exceeded`) when the layers would cross the quota, re-checks `/api/tags` afterwards and deletes an over-quota result. Guide: [features/node-model-disk-quota.md](features/node-model-disk-quota.md).
+- Nodes log a warning at start when `allow_pull` is on and no quota is set.
+
+### Changed
+- Model pulls have no whole-request timeout; they fail after 30 minutes without data (was the 10 minute request timeout; a first 5 minute idle limit was cut off by Ollama's silent checksum phase on a real 40 GB model).
+- C++ node: `Ollama` gets `pull_stream` and `remove`; `HttpClient` supports DELETE.
+- Previously an `allow_pull` node had no disk bound at all, so with `allow_pull` set you must now set `max_model_disk_gb` or pulls are refused.
+
+### Verification
+- Cloud: Python 471 pass, TypeScript 201 pass, Rust all pass, Go pull tests pass, C++ 65/65 (new: vectors, size/config rules, end-to-end quota cases with a streamed fake Ollama including early stop and delete, a silent-checksum test).
+- Partial apex check on the PC (private Ollama, real `llama3.3:70b` registry, apex threshold lowered to 20 GB): no-quota refusal and the 5 GB stop at the first layer report passed (no growth). The full 60 GB download hit the old 5 minute idle limit; the 30 minute limit fixes it. Q2/Q3/A1-A3 re-run is queued for the batched PC pass. The real 64 GB single-device apex test remains open (PC has 20 GB + 8 GB GPUs).
+
 ## 2026-11-09 - Agent runs keep the files they write as artifacts (slice E3)
 
 ### Added
