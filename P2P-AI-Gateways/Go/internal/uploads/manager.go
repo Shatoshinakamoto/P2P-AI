@@ -706,7 +706,8 @@ func (m *Manager) assemble(s *Session, finalize Finalizer) (string, error) {
 	if total != s.Size || digest != s.SHA256 {
 		return "", ErrChecksum
 	}
-	mediaType, err := m.policy.Check(s.Filename, head)
+	// SECURITY: documents are checked whole (documents.go); other types by name and head.
+	mediaType, err := m.policy.CheckPath(s.Filename, head, out)
 	if err != nil {
 		return "", err
 	}

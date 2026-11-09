@@ -15,11 +15,12 @@ asks again, until the model answers without a tool call. The run lives on the ga
 starts it, can go away, and later reads the state, the answer and an event log that it can replay.
 
 Runs can use the tools of the `fs-workspace` toolkit. The read tools (`list_files`, `stat_file`, `read_file`,
-`search_text`) run at once (slice E1). The write tools (`write_file`, `make_directory`, `move_path`, `delete_path`)
+`search_text`, and since toolkit 1.1.0 `find_files`, `file_info`, `extract_text`,
+[text-extraction-and-search.md](text-extraction-and-search.md)) run at once (slice E1). The write tools (`write_file`, `make_directory`, `move_path`, `delete_path`)
 need the editor role, and every write call waits until the run's owner approves it ([approvals](#approvals), slice
 E2). Writes change the project's node copy; an editor brings them into the project with the delta
-([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)). Artifacts from runs and the Hermes MCP
-endpoint come later (slice G).
+([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)). Artifacts from runs come later; MCP
+clients such as Hermes use the same tools through the remote MCP endpoint ([remote-mcp-endpoint.md](remote-mcp-endpoint.md), slice G).
 
 Runs are off by default (`GATEWAY_AGENT_RUNS`). Tools in a run also need workspace tools on
 (`GATEWAY_WORKSPACE_TOOLS`, which needs `GATEWAY_WORKSPACE_SYNC`) and a copy of the project on a node
@@ -84,7 +85,8 @@ Each step:
    checked (section 3). A write call then waits for an approval ([approvals](#approvals)). An allowed call runs on
    the project's node copy like `POST …/workspace/tools/{tool}` (only when the copy's node is at or above the run's
    trust level), with the same one-call-per-project rule (a busy project makes the run wait and retry). Read sizes are lowered for runs:
-   `read_file` length at most 32 KiB, `list_files` at most 200 entries, `search_text` at most 50 results. A result
+   `read_file` length at most 32 KiB, `list_files` at most 200 entries, `search_text` at most 50 results, `extract_text`
+   at most 12 000 characters, `find_files` at most 200 results. A result
    larger than 48 KiB is replaced by a `result_too_large` error, so the model can ask for less.
 5. The conversation must stay within 2 MiB and `GATEWAY_CONTEXT_BUDGET_TOKENS`; otherwise the run fails with
    `context_limit`.
@@ -248,7 +250,7 @@ Start body:
 | `project_id` | string | yes | a project the key is a member of (any role) | |
 | `model` | string | yes | a model name the key may use | |
 | `messages` | list | yes | 1-256 objects with only `role` (`system`, `user`, `assistant`) and `content` (string); at least one `user`; at most 256 KiB; within `GATEWAY_CONTEXT_BUDGET_TOKENS` | |
-| `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
+| `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
 | `approval_timeout_s` | whole number | no | 10-3600; only with a write tool | 600 |
 | `max_steps` | whole number | no | 1-32 | 8 |
 | `timeout_s` | whole number | no | 10-3600 | 600 |
@@ -310,6 +312,9 @@ cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun' -race -coun
 
 ## 6. Limitations and known risks
 
+- On a gateway run natively on Windows (not in a container), the run folder and files get no POSIX modes (0700 and
+  0600 elsewhere): protect the gateway's data folder with an owner-only ACL (`icacls <dir> /inheritance:r /grant:r
+  "%USERNAME%":(OI)(CI)F`), as for the gateway's key files.
 - Every write call needs an approval; there is no rule to approve some writes automatically, and only the run's own
   key can decide (no hand-over to another project member).
 - Approved writes change the node copy only. The project gets them when an editor runs the delta

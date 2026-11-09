@@ -329,9 +329,12 @@ func (a *nodeAttach) receiveFile(w http.ResponseWriter, r *http.Request, ip stri
 		release("")
 		return newErr(409, "content does not match its digest", "conflict")
 	}
-	// SECURITY: the same type allow-list as user uploads, by name and content (CWE-434).
-	media, err := g.uploads.policy.Check(path.Base(wpath), head.b)
+	// SECURITY: the same type allow-list as user uploads, by name and content, with the
+	// whole-file check for Office and OpenDocument files (CWE-434, CWE-829).
+	media, err := g.uploads.policy.CheckPath(path.Base(wpath), head.b, tmpName)
 	if err != nil {
+		// SECURITY: fixed reason and extension only, quoted, never the path (CWE-117, CWE-532).
+		log.Printf("workspace sync: peer %s: a delta file was refused: %q", p.peerID, err.Error())
 		release("file_type_not_allowed")
 		return newErr(415, "file type not allowed", "unsupported_media_type")
 	}
