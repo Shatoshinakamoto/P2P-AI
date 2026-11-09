@@ -22,6 +22,33 @@
 - Docker in the cloud Linux container (2026-11-08, Docker 29.9.2, cgroup v1): images built from the repository's Dockerfiles with the same pinned base-image digests pulled from `mirror.gcr.io`, and dependencies supplied offline (Go modules and the hash-pinned Python wheels copied in; the Go node image's `apk add` line left out, which the static binary does not need). `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `GATEWAY_EXEC=all`, `SMOKE_SANDBOX=1`: smoke 24/24. The workspace `exec` check is new: the first run of the phase 4 dev-core image showed that a compiled program could not run, because Docker mounts a tmpfs `noexec` unless `exec` is written out. Without the sandbox profile: 15/15. The runner image exits 2 when started with a network. `scripts/compose-hardening-check.py --running`: every container passes, and the sandbox has seccomp filter mode and `no_new_privs` active. A run by hand stored its archive in the registry, listed both files with the right digests, and the download matched the SHA-256.
 - Docker on the maintainer's PC: pending (the same profile with the unmodified Dockerfiles, plus the normal five-language matrix).
 
+## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review
+
+### Added
+- [files/image-vulnerability-review.md](files/image-vulnerability-review.md): every HIGH and CRITICAL trivy finding in the 14 release and node images, with a decision for each. The 19 unfixed IDs (all in the four Debian-based images, none CISA KEV listed, EPSS at most 0.035) are accepted with the reason they are not reachable in these containers. The fixable ones (apt CVE-2026-109518 in every Debian/Ubuntu image, zlib1g in the Python images, pip's and npm's vendored packages) are listed with the planned fix; they already block a release through `release.py scan`.
+- `deploy/apt-install-pinned.sh`: installs Debian and Ubuntu packages from `snapshot.debian.org` / `snapshot.ubuntu.com` at the `APT_SNAPSHOT` date, verifies them with the distribution keyring as usual, records every installed package in `/usr/share/p2p-ai/apt-packages.txt` and restores the base image's apt configuration. Documented in [files/os-package-pinning.md](files/os-package-pinning.md).
+- `scripts/check-dockerfile-pins.py` and its 12 unit tests, run in the CI `security-scans` job: fails on an image without a digest (`FROM`, `COPY --from`, `RUN --mount from=`), apt outside the script, `apk add` without versions, pip without hashes, `npm install`, `curl | sh`, a missing snapshot date, and (for RPM bases such as Red Hat UBI) a `dnf`/`microdnf`/`yum` install without a full name-version-release or any `upgrade`. `--bump-snapshot` moves the date in every Dockerfile. Documented in [commands/check-dockerfile-pins.md](commands/check-dockerfile-pins.md).
+
+### Changed
+- The ten `apt-get` steps in `deploy/Dockerfile.gateway.{python,rust,typescript}`, `deploy/Dockerfile.node.{rust,cpp}` (build and runtime), `distributed-ai-model-network/Dockerfile` (builder and runtime) and `deploy/Dockerfile.stage` (build, stage and tools; the sharded test images) use the script with `ARG APT_SNAPSHOT=20261107T000000Z`. Ubuntu builds bind-mount the CA bundle of the digest-pinned `alpine:3.24` image for that step, because the Ubuntu snapshot service is HTTPS-only and the Ubuntu base has no CA certificates.
+- `deploy/Dockerfile.node.go` no longer runs `apk add ca-certificates gcompat libgcc`: the node binary is static (`CGO_ENABLED=0`) and the Alpine base already has the CA bundle.
+- [features/ci-security-scanning.md](features/ci-security-scanning.md): the limitation about unpinned OS packages now describes the snapshot and when to move it.
+- [features/release-process.md](features/release-process.md): moving the snapshot date is step 4 of "Before testing", and the pin check and the two Compose files added since are in the G0 gates.
+- [MASTER-TODO.md](MASTER-TODO.md) section 9: "Pin or otherwise control OS packages" and "Review unfixed HIGH/CRITICAL image findings" ticked.
+- `scripts/test_check_dockerfile_pins.py`: the bump test reads and writes bytes, so it passes on Python 3.12 and on Windows (it used `Path.read_text(newline=)`, which needs Python 3.13).
+
+### Removed
+- The `p2p-ai-model-network/gateway/Dockerfile` exception in the checker (that Dockerfile was deleted with the legacy gateway).
+
+### Verification
+- Maintainer's PC (Windows, Docker Desktop), 2026-11-09 00:05 to 00:18 UTC, PR #66 head `6636130` on main `75aa79b`, `APT_SNAPSHOT=20261107T000000Z`:
+  - static: `check-dockerfile-pins.py` 16 Dockerfiles, 0 violations; its 12 unit tests pass (Python 3.12).
+  - builds: all 16 images (14 release and node images plus `gateway-dev` and `node-dev`) build. The apt and compile layers came from the BuildKit cache of a build of the same Dockerfiles at 23:28 UTC on 2026-11-08.
+  - apt: in all 8 apt-based images the snapshot settings are gone (`CONFIG-RESTORED`), and `/usr/share/p2p-ai/apt-packages.txt` lists every package. The `gateway-rust` list has the same sha256 (`3e4dc5a9…`) as the two `--no-cache` probe builds earlier on 2026-11-08, so the same date gave the same versions.
+  - run: Go, Rust and C++ nodes through `deploy/compose.yml` with the smoke test, 32/32 each; the Python, Rust, TypeScript and Go gateways answer `/health` through their own health-check tool; the C++ runtime image runs `test_runtime` and `smoke`; the `stage` and `tools` images resolve every shared library and have `openssl`, `python3` and the test binaries.
+  - trivy 0.76.1 on 14 images: results in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
+  - cleanup: no container, image, volume or network of the run left behind.
+
 ## 2026-11-08 - Nodes: PR #44 run on the owner's Windows PC; three Rust tests made host-independent
 
 ### Fixed

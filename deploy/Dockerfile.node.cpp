@@ -1,13 +1,31 @@
 # C++ node image selected by NODE_LANG=cpp (docker-compose.yml p2p-node, deploy/peer-node/compose.yml).
+# SECURITY: APT packages come from the Ubuntu archive snapshot of this date, so every build of this
+# Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
+# NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261107T000000Z
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS build
+ARG APT_SNAPSHOT
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-build g++ ca-certificates libssl-dev && rm -rf /var/lib/apt/lists/*
+# SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
+# distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
+# snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
+# digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh cmake ninja-build g++ ca-certificates libssl-dev
 WORKDIR /src
 COPY P2P-AI-Nodes/CPP/ ./
 RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target p2pnode
 
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
-RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 libgcc-s1 zlib1g libssl3 ca-certificates && rm -rf /var/lib/apt/lists/*
+ARG APT_SNAPSHOT
+# SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
+# distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
+# snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
+# digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh libstdc++6 libgcc-s1 zlib1g libssl3 ca-certificates
 RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
 WORKDIR /app
 COPY --from=build /src/build/p2pnode /usr/local/bin/p2pnode
