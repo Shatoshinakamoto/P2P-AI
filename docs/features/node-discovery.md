@@ -27,7 +27,7 @@ The refusal gate sits in `HandleEnvelope`, right after the signed envelope verif
 
 Each list entry also carries `node_gateway_id` and `node_public_key`, the values to put in `gateway_id` and `gateway_public_key_hex` to attach.
 
-**Selection rule for auto mode (built, not wired).** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` is still a config error: see section 6.
+**Selection rule for auto mode (built, not wired).** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` (Go node) uses this rule once per start: see section 6.
 
 ## 3. How it is secure
 | Control | Reference |
@@ -38,7 +38,7 @@ Each list entry also carries `node_gateway_id` and `node_public_key`, the values
 | Directories and endpoints must be public https; denylist, region and terms filters; closed gateways dropped | NIST SC-7, CM-7 |
 | Never connects and never receives a token in this slice | CWE-798 |
 | Public-network origin refused by default for every command type, one gate before all handlers | CWE-636, NIST AC-6 |
-| `auto` is a config error until built, so a later config cannot silently behave differently | CWE-1188 |
+| `auto` requires `node_name` and forbids `gateway_url`, `gateway_id`, `gateway_public_key_hex` and `enroll_token_file`, so no token can reach a discovered gateway | CWE-522, CWE-1188 |
 
 ## 4. How to use it
 ```json
@@ -59,7 +59,7 @@ Exit code 2 when discovery is off or the config is invalid. The list is advice: 
 Go standard library only.
 
 ## 6. Limitations and known risks
-Suggest mode only. Auto-connect needs a credential path that does not exist yet: the Go gateway's node port requires an enrollment token on `hello`, and open (tokenless) enrollment is phase 3. Sending one shared token to every discovered gateway would leak it, so auto mode waits for phase 3; `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); only the Go node has `discovery`, so a config file that sets `discovery` is for the Go node until the others get it.
+Auto mode (Go node only, added with this change): the node resolves the fastest verified gateway whose advert says `enrollment: open`, attaches without a token at `public` trust, and retries with backoff (5 s to 5 min) until one qualifies. The gateway is chosen once per start; re-selection needs a restart. Earlier limitation, now lifted for open gateways: auto-connect needed a credential path: the Go gateway's node port requires an enrollment token on `hello`, and open (tokenless) enrollment is phase 3. Sending one shared token to every discovered gateway would leak it, so auto mode waits for phase 3; `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); only the Go node has `discovery`, so a config file that sets `discovery` is for the Go node until the others get it.
 
 ## 7. Troubleshooting
 | Symptom | Cause |

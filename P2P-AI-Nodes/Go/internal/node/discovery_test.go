@@ -259,7 +259,6 @@ func TestDiscoveryConfigValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	bad := map[string]func(c *Config){
-		"auto":         func(c *Config) { c.Discovery = "auto" },
 		"yes":          func(c *Config) { c.Discovery = "yes" },
 		"no directory": func(c *Config) { c.DiscoveryDirectories = nil },
 		"http":         func(c *Config) { c.DiscoveryDirectories = []string{"http://dir.example.org"} },
@@ -292,8 +291,52 @@ func TestDiscoveryConfigValidation(t *testing.T) {
 	if err != nil || c.ServePublicNetwork || c.Discovery != "off" {
 		t.Fatalf("defaults must be off: %+v %v", c, err)
 	}
-	if _, err := ParseConfig([]byte(base + `,"discovery":"auto"}`)); err == nil {
-		t.Error("auto accepted")
+	// auto picks the gateway itself: a fixed gateway, key or token beside it is refused; without them it parses.
+	if _, err := ParseConfig([]byte(base + `,"discovery":"auto","discovery_directories":["https://d.example.org"]}`)); err == nil {
+		t.Error("auto with a fixed gateway accepted")
+	}
+	auto := `{"node_name":"n","discovery":"auto","discovery_directories":["https://d.example.org"]`
+	if c, err := ParseConfig([]byte(auto + `}`)); err != nil || c.Discovery != "auto" {
+		t.Fatalf("auto config: %+v %v", c, err)
+	}
+	if _, err := ParseConfig([]byte(auto + `,"enroll_token_file":"/x"}`)); err == nil {
+		t.Error("auto with a token file accepted")
+	}
+	if _, err := ParseConfig([]byte(`{"node_name":"n","discovery":"auto"}`)); err == nil {
+		t.Error("auto without directories accepted")
+	}
+}
+
+// Auto mode joins only open gateways, the fastest one, with the identity from its verified advert.
+func TestResolveAutoPicksFastestOpenGateway(t *testing.T) {
+	open := func(g *testGW, id string) string {
+		return g.advert(t, func(m map[string]any) {
+			m["enrollment"] = "open"
+			m["node_gateway_id"] = id
+			m["node_public_key"] = strings.Repeat("ab", 32)
+		})
+	}
+	slow, fast, appr := newTestGW(t, 1, 60*time.Millisecond), newTestGW(t, 2, 0), newTestGW(t, 3, 0)
+	dir := dirServer(t, open(slow, "slow-gw"), open(fast, "fast-gw"), appr.advert(t, nil)) // appr: enrollment "approval"
+	cfg := discCfg(dir.URL)
+	cfg.Discovery, cfg.DiscoveryProbes = "auto", 2
+	got, pick, err := ResolveAuto(t.Context(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(dir, slow.srv, fast.srv, appr.srv), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pick.GatewayID != fast.id || got.GatewayID != "fast-gw" || got.GatewayPublicKeyHex != strings.Repeat("ab", 32) || got.GatewayURL != fast.srv.URL || got.EnrollTokenFile != "" {
+		t.Fatalf("wrong choice: %+v / %+v", got, pick)
+	}
+	// Nothing qualifies: an approval-only gateway is not joined (a node has no token for it).
+	only := dirServer(t, appr.advert(t, nil))
+	cfg.DiscoveryDirectories = []string{only.URL}
+	if _, _, err := ResolveAuto(t.Context(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(only, appr.srv), true); err == nil {
+		t.Fatal("joined a gateway that is not open")
+	}
+	// Not in auto mode: refused.
+	cfg.Discovery = "suggest"
+	if _, _, err := ResolveAuto(t.Context(), cfg, time.Now, nil, false); err == nil {
+		t.Fatal("resolved outside auto mode")
 	}
 }
 
