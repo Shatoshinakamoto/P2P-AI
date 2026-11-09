@@ -118,6 +118,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md) | `scripts/peer-node-tls-test.sh`: public gateway + installer-built peer node over TLS on one Linux host |
 | [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md) | Test plan: node and gateway on two machines over TLS (stages, steps, pass criteria) |
 | [features/gateway-replicas.md](features/gateway-replicas.md) | Design: several Go gateway replicas with attached nodes (options, recommended phases, controls) |
+| [features/federation-design.md](features/federation-design.md) | Design: federation v1 (gateway of gateways): opt-in members, outbound link, two-command allow-list, effective trust, slices and open questions (platform roadmap phase 7) |
+| [features/federation-member.md](features/federation-member.md) | Federation member in the Go gateway (phase 7a): outbound hub link, member protocol, signed `fed_infer` and `fed_cancel`, capacity records, effective trust, caps, admin status and leave |
 | [files/requirements-gui.md](files/requirements-gui.md) | Node Manager tray dependencies: pinned, hashed, licences, how to update |
 | [files/windows-installer-files.md](files/windows-installer-files.md) | `packaging/windows/`: hashed build requirements, PyInstaller spec, Inno Setup script; every entry and setting |
 | [files/stage-worker-files.md](files/stage-worker-files.md) | Stage worker identity seed, trust file and plan ledger: formats, permissions, rotation |

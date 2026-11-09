@@ -172,6 +172,34 @@ type Config struct {
 	// no node holds.
 	ModelCatalogFile   string
 	ModelAutoProvision bool
+	// Federation member (federation_member.go, docs/features/federation-member.md). Federation
+	// (GATEWAY_FEDERATION: "off" default or "on") lets a hub send this gateway inference
+	// requests over an outbound HTTPS link the gateway opens itself. FederationURL
+	// (GATEWAY_FEDERATION_URL) is the hub's member address, https:// only. FederationHubKeys
+	// (GATEWAY_FEDERATION_HUB_KEYS) are the hub's command public keys (64 hex each, one or two
+	// during a rotation). FederationTokenFile (GATEWAY_FEDERATION_TOKEN_FILE) holds the hub's
+	// member enrollment token; FederationKeyFile (GATEWAY_FEDERATION_KEY_FILE) the member's own
+	// Ed25519 seed, created 0600 on first start. FederationCAFile, FederationTLSPin
+	// (GATEWAY_FEDERATION_CA_FILE, GATEWAY_FEDERATION_TLS_PIN_SHA256) and FederationClientCert/Key
+	// (GATEWAY_FEDERATION_CLIENT_CERT, GATEWAY_FEDERATION_CLIENT_KEY) are a private CA, a leaf
+	// certificate pin and mutual TLS for the hub link. Federated requests run as the internal key
+	// "federation": at most FederationMaxConcurrent (GATEWAY_FEDERATION_MAX_CONCURRENT, 2) at a
+	// time, FederationMonthlyTokens (GATEWAY_FEDERATION_MONTHLY_TOKENS, 1000000) tokens a month,
+	// only on nodes at FederationMinNodeTrust (GATEWAY_FEDERATION_MIN_NODE_TRUST, trusted) or
+	// higher, and only for FederationModels (GATEWAY_FEDERATION_MODELS, empty = every model).
+	Federation              string
+	FederationURL           string
+	FederationHubKeys       []string
+	FederationTokenFile     string
+	FederationKeyFile       string
+	FederationCAFile        string
+	FederationTLSPin        string
+	FederationClientCert    string
+	FederationClientKey     string
+	FederationMaxConcurrent int
+	FederationMonthlyTokens int64
+	FederationMinNodeTrust  string
+	FederationModels        []string
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -191,6 +219,7 @@ func DefaultConfig() Config {
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
+		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
 	}
 }
 
@@ -412,6 +441,31 @@ func parseEnv(get func(string) string) (Config, error) {
 	default:
 		return c, errors.New("GATEWAY_MODEL_AUTO_PROVISION must be true or false")
 	}
+	// Federation member settings (federation_member.go). SECURITY: the enrollment token is read
+	// from a file only (GATEWAY_FEDERATION_TOKEN_FILE), never from an environment value that
+	// process listings and container inspection show (CWE-526). The level is read verbatim and
+	// allow-listed in validFederationConfig (CWE-20).
+	c.Federation = strings.ToLower(strings.TrimSpace(g("FEDERATION", c.Federation)))
+	c.FederationURL = strings.TrimSpace(g("FEDERATION_URL", ""))
+	for _, k := range strings.Split(g("FEDERATION_HUB_KEYS", ""), ",") {
+		if k = strings.ToLower(strings.TrimSpace(k)); k != "" {
+			c.FederationHubKeys = append(c.FederationHubKeys, k)
+		}
+	}
+	c.FederationTokenFile = strings.TrimSpace(g("FEDERATION_TOKEN_FILE", ""))
+	c.FederationKeyFile = strings.TrimSpace(g("FEDERATION_KEY_FILE", ""))
+	c.FederationCAFile = strings.TrimSpace(g("FEDERATION_CA_FILE", ""))
+	c.FederationTLSPin = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(g("FEDERATION_TLS_PIN_SHA256", "")), ":", ""))
+	c.FederationClientCert = strings.TrimSpace(g("FEDERATION_CLIENT_CERT", ""))
+	c.FederationClientKey = strings.TrimSpace(g("FEDERATION_CLIENT_KEY", ""))
+	c.FederationMaxConcurrent = int(num("FEDERATION_MAX_CONCURRENT", float64(c.FederationMaxConcurrent)))
+	c.FederationMonthlyTokens = int64(num("FEDERATION_MONTHLY_TOKENS", float64(c.FederationMonthlyTokens)))
+	c.FederationMinNodeTrust = g("FEDERATION_MIN_NODE_TRUST", c.FederationMinNodeTrust)
+	for _, m := range strings.Split(g("FEDERATION_MODELS", ""), ",") {
+		if m = strings.TrimSpace(m); m != "" {
+			c.FederationModels = append(c.FederationModels, m)
+		}
+	}
 	return c, firstErr
 }
 
@@ -536,6 +590,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validRunConfig(c); err != nil {
+		return err
+	}
+	if err := validFederationConfig(c); err != nil {
 		return err
 	}
 	return c.validateRedis()

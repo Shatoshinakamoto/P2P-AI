@@ -1,3 +1,23 @@
+## 2026-11-09 — Federation member: a hub can only ask for capped inference, and only with a verified command
+- **Type:** hardening (new security-relevant feature) and accepted risk
+- **CVE / CWE / advisory:** CWE-269 (improper privilege management), CWE-345 and CWE-294 (unverified or replayed commands), CWE-319 and CWE-295 (cleartext or unverified TLS), CWE-601 (token sent on a redirect), CWE-200 (contributor data), CWE-770 (resource exhaustion), CWE-532 and CWE-117 (log content). No CVE.
+- **Severity:** not scored. New, opt-in feature: with `GATEWAY_FEDERATION=off` (the default) nothing is started and the admin routes answer 404.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_member.go` (new), `config.go`, `server.go`, `admin_ui.go`, `agent_runs_exec.go`, `node_attach.go`.
+- **What changed:**
+  - The member connects out to an `https://` hub only; there is no plaintext option. TLS 1.2+, verification always on, optional private CA, leaf pin and mutual TLS; redirects are never followed.
+  - The enrollment token and the member key come from owner-only files (refused when group or others can read them); the key must differ from the node command key and the plan key, and its signatures use their own tag. Neither secret is logged or returned.
+  - Hub commands are verified like node commands (strict parser, pinned keys, 300 s lifetime, 30 s skew, overflow-safe TTL, tagged signature, decoded-nonce replay cache that keeps nonces until they expire and refuses when full). An envelope that fails verification is never answered or acted on.
+  - Only `fed_infer` and `fed_cancel` exist. Requests are allow-listed field by field, run as the internal `federation` key (no secret, cannot be used on the API) with its own concurrency, per-user share, rate limit and monthly cap, through the normal scheduler, model catalog and model scope, at the higher of the request's level and `GATEWAY_FEDERATION_MIN_NODE_TRUST` (default `trusted`); `private` requests are refused.
+  - Capacity records hold counts per level, never node ids, names, endpoints or hardware. Answers to the hub are rebuilt from allow-listed fields and cut at 4 MiB.
+  - Every federated request and link event is logged as a structured `federation` record without prompt or answer text. Leave is local and immediate and is remembered across restarts.
+- **Why it is secure now:** a hub, or a stolen hub key, can at most spend the federation key's quota on the nodes the operator allowed (NIST AC-6, AC-3, AC-4); commands are authenticated and fresh (NIST SC-8, SC-13, IA-3); the link is protected in transit (NIST SC-8, SC-23); load is bounded (NIST SC-5); federated work is auditable (NIST AU-2, AU-3, AU-12); the operator can leave at any time (NIST AC-2(3)). These are implemented controls, not a compliance assessment.
+- **Accepted risks:**
+  - The member's operator and the nodes that serve a federated request can read its prompt, as with any `trusted` node; effective trust limits who that can be.
+  - A result is sent once; if the hub cannot be reached at that moment it is lost (counted as `results_not_sent`), and its tokens stay charged.
+  - The capacity record and the answers are self-reported to the hub; the hub must treat them as untrusted (slice 7b).
+  - Federation should run on one gateway replica; several replicas with one key file would each run their own link.
+- **Verification (2026-11-09, cloud Linux container):** `go test -race ./...` in `P2P-AI-Gateways/Go` passes, including 11 `TestFederation*` tests against a fake TLS hub covering forged, replayed and malformed commands, unknown command types, hostile request bodies, effective trust, caps, cancel, leave, session and hub id changes, the TLS pin, the private CA and redirects; `go vet` and `gofmt -l` clean. No new dependency.
+
 ## 2026-11-09 — Product release archives: digest-pinned images, committed files only, no secrets
 - **Type:** hardening (supply chain)
 - **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-540 and CWE-798 (secrets in shipped files), CWE-22 and CWE-59 (path traversal and links in archives), CWE-20 (input validation of `published.txt`). No CVE.
