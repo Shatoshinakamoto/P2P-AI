@@ -1,3 +1,21 @@
+## 2026-11-09 - Go gateway: latency metrics (latency roadmap stage 0)
+
+### Added
+- Six histograms on `GET /metrics` ([features/gateway-metrics.md](features/gateway-metrics.md)), so latency can be measured before it is tuned ([latency-roadmap.md](latency-roadmap.md) stage 0, MASTER-TODO section 11, R-016):
+  - `p2p_gateway_inference_dispatch_seconds`: arrival at the gateway to the final stage handed to a node (slots, planning, tiered drafts, attachments);
+  - `p2p_gateway_time_to_first_token_seconds{cluster}`: streamed requests, arrival to the first token written to the client;
+  - `p2p_gateway_node_first_chunk_seconds{cluster}`: streamed node attempts, request sent to the first chunk read back;
+  - `p2p_gateway_node_load_seconds{cluster}`, `p2p_gateway_node_prompt_eval_seconds{cluster}` and `p2p_gateway_generation_tokens_per_second{cluster}`: what the node reports (Ollama `load_duration`, `prompt_eval_duration`, `eval_count / eval_duration`), range-checked.
+- `ttft_ms` in the access log line of a streamed request.
+- Example queries for each, including the per-hop remainder (first chunk minus load and prompt evaluation).
+
+### Changed
+- `metrics.go`: histograms take their own bucket bounds and share one renderer (`writeHistogram`); the request-duration output is unchanged.
+
+### Verification
+- `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go`. New `TestMetricsLatency` (non-streamed chat, streamed chat and streamed generate against a mock node that reports timings; then a node reporting negative, non-numeric, too long and too fast values, which are ignored) and `TestMetricsLatencyBounds` (invalid samples, the 128-series cap, token-rate buckets). `TestAccessLogInference` checks `ttft_ms` for streams only. The existing format check covers the new lines.
+- Mutation checks: removing the non-streamed node stats, the upper time limit, the speed cap, the first-token hook, the dispatch observation or the first-chunk observation each fails a test (6 of 6). Removing the negative check in `nodeSeconds` alone is caught by the second check in `observeLatency`.
+
 ## 2026-11-09 - Go gateway: workspace tool calls fail closed on the trust level
 
 ### Changed

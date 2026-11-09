@@ -1,3 +1,13 @@
+## 2026-11-09 — Latency metrics treat node-reported timings as untrusted (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (improper input validation), CWE-400 (uncontrolled resource consumption), CWE-200 (exposure of sensitive information); none published
+- **Severity:** not scored; new code, no prior exposure.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/metrics.go` (`observeLatency`, `writeHistogram`), `server.go` (`nodeSeconds`, `observeNodeStats`, `streamOut.firstToken`), `logging.go` (`ttft_ms`)
+- **What changed:** new latency histograms. The node-reported ones (model load, prompt evaluation, tokens/s) accept only numbers in [0, `GATEWAY_NODE_TIMEOUT_SEC`] and speeds up to 100,000 tokens/s. `observeLatency` also drops negative, NaN and infinite values. The only label is `cluster`, the gateway's own cluster name, and there are at most 128 latency series. No model names, keys, prompts or node names are labels.
+- **Why it is secure now:** untrusted numbers are range-checked before use (CWE-20). The label set is bounded and comes from operator configuration, so neither clients nor nodes can grow memory or read data through labels (CWE-400, CWE-200, NIST SI-10). The endpoint is still behind `GATEWAY_METRICS_TOKEN` (NIST AC-3).
+- **Accepted risk:** a node can still report false timings within the allowed ranges. That skews only its own cluster's node-reported histograms. The gateway-timed histograms are measured by the gateway itself.
+- **Verification:** `TestMetricsLatency` and `TestMetricsLatencyBounds` pass; mutation checks listed in the changelog.
+
 ## 2026-11-09 — Workspace tool calls need at least the calling key's trust level
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-636 (not failing securely), CWE-1188 (an unsafe default: the zero trust level is the least strict). No CVE.

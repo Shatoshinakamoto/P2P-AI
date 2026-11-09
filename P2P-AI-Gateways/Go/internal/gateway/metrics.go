@@ -19,7 +19,13 @@
 //     configuration refuses a metrics token equal to the admin key or the enrollment token.
 //   - CWE-200 / CWE-359: no key IDs, client IPs, model names, prompts or node endpoints in the
 //     output; only counts, durations and gauges.
-//   - CWE-400: fixed label sets, plus a cap on distinct error codes.
+//   - CWE-400: fixed label sets, plus a cap on distinct error codes and latency series.
+//   - CWE-20: latency numbers a node reports (load, prompt evaluation, tokens/s) are untrusted;
+//     out-of-range values are dropped (server.go nodeSeconds, observeLatency below).
+//
+// Latency metrics (docs/latency-roadmap.md stage 0): dispatch wait, time to first token, the
+// node's first chunk, and node-reported load, prompt evaluation and generation speed, labelled
+// only by the gateway's own cluster names (docs/features/gateway-metrics.md).
 //
 // Dependencies: Go standard library only.
 package gateway
@@ -89,18 +95,31 @@ func statusClass(code int) string {
 	return fmt.Sprintf("%dxx", code/100)
 }
 
+// tokenRateBuckets are the upper bounds (tokens per second) of the generation-speed
+// histogram: from slow CPU nodes (a few tokens/s) to fast GPUs.
+var tokenRateBuckets = []float64{1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000}
+
 type histogram struct {
-	buckets []uint64 // per bucket, not cumulative; cumulated when rendered
+	bounds  []float64 // upper bounds; nil means durationBuckets
+	buckets []uint64  // per bucket, not cumulative; cumulated when rendered
 	sum     float64
 	count   uint64
 }
 
-func (h *histogram) observe(v float64) {
-	if h.buckets == nil {
-		h.buckets = make([]uint64, len(durationBuckets))
+func (h *histogram) bucketBounds() []float64 {
+	if h.bounds == nil {
+		return durationBuckets
 	}
-	for i, ub := range durationBuckets {
-		if v <= ub {
+	return h.bounds
+}
+
+func (h *histogram) observe(v float64) {
+	ub := h.bucketBounds()
+	if h.buckets == nil {
+		h.buckets = make([]uint64, len(ub))
+	}
+	for i, b := range ub {
+		if v <= b {
 			h.buckets[i]++
 			break
 		}
@@ -109,6 +128,59 @@ func (h *histogram) observe(v float64) {
 	h.count++
 }
 
+// writeHistogram renders one histogram series. labels is "" or a rendered label list such
+// as `cluster="edge"` (label values come only from fixed or operator-configured sets).
+func writeHistogram(b *strings.Builder, name, labels string, h *histogram) {
+	sep := ""
+	if labels != "" {
+		sep = ","
+	}
+	var cum uint64
+	for i, ub := range h.bucketBounds() {
+		cum += h.buckets[i]
+		fmt.Fprintf(b, "%s_bucket{%s%sle=%q} %d\n", name, labels, sep, formatFloat(ub), cum)
+	}
+	fmt.Fprintf(b, "%s_bucket{%s%sle=\"+Inf\"} %d\n", name, labels, sep, h.count)
+	if labels == "" {
+		fmt.Fprintf(b, "%s_sum %s\n%s_count %d\n", name, formatFloat(h.sum), name, h.count)
+		return
+	}
+	fmt.Fprintf(b, "%s_sum{%s} %s\n%s_count{%s} %d\n", name, labels, formatFloat(h.sum), name, labels, h.count)
+}
+
+// Latency metrics (docs/latency-roadmap.md stage 0: measure before tuning). Each is a
+// histogram; the node ones are labelled by the cluster of the node that answered.
+const (
+	// From accepting an inference request to handing its final stage to the node-calling
+	// loop: slot reservation, planning, tiered draft stages, attachment preparation. The
+	// gateway does not queue (no capacity is refused at once), so this is its whole wait.
+	latDispatch = "p2p_gateway_inference_dispatch_seconds"
+	// From accepting a streamed request to writing its first token to the client.
+	latFirstToken = "p2p_gateway_time_to_first_token_seconds"
+	// One streamed node attempt: from sending the request to the first chunk read back
+	// (network both ways, the node's own queue, model load and prompt evaluation).
+	latNodeFirstChunk = "p2p_gateway_node_first_chunk_seconds"
+	// Reported by the node (Ollama's load_duration and prompt_eval_duration).
+	latNodeLoad       = "p2p_gateway_node_load_seconds"
+	latNodePromptEval = "p2p_gateway_node_prompt_eval_seconds"
+	// Reported by the node: eval_count / eval_duration of an answer.
+	latTokenRate = "p2p_gateway_generation_tokens_per_second"
+)
+
+// latencyFamilies is the render order with the help text of each latency metric.
+var latencyFamilies = []struct{ name, help string }{
+	{latDispatch, "Time from accepting an inference request to handing its final stage to a node: slot reservation, planning, tiered draft stages, attachments. The gateway refuses rather than queues."},
+	{latFirstToken, "Streamed requests: time from accepting the request to writing the first token to the client, by the cluster of the node that answered."},
+	{latNodeFirstChunk, "Streamed node attempts: time from sending the request to the first chunk read back, by cluster (network, node queue, model load, prompt evaluation)."},
+	{latNodeLoad, "Model load time reported by the node (Ollama load_duration), by cluster. Node-reported, clamped."},
+	{latNodePromptEval, "Prompt evaluation time reported by the node (Ollama prompt_eval_duration), by cluster. Node-reported, clamped."},
+	{latTokenRate, "Generation speed reported by the node (eval_count / eval_duration), by cluster. Node-reported, clamped."},
+}
+
+// maxLatencySeries caps distinct {metric, cluster} series. Cluster names come from
+// GATEWAY_CLUSTERS (at most 16) plus "distributed", so the cap is only a backstop (CWE-400).
+const maxLatencySeries = 128
+
 // Metrics holds the gateway's counters. All methods are safe for concurrent use.
 type Metrics struct {
 	mu           sync.Mutex
@@ -116,10 +188,38 @@ type Metrics struct {
 	durations    map[string]*histogram
 	errors       map[string]uint64 // error code -> count
 	authFailures uint64
+	latency      map[[2]string]*histogram // {latency metric, cluster or ""}
 }
 
 func newMetrics() *Metrics {
-	return &Metrics{requests: map[[2]string]uint64{}, durations: map[string]*histogram{}, errors: map[string]uint64{}}
+	return &Metrics{requests: map[[2]string]uint64{}, durations: map[string]*histogram{}, errors: map[string]uint64{},
+		latency: map[[2]string]*histogram{}}
+}
+
+// observeLatency records one latency sample. cluster is "" for unlabelled metrics. A value
+// that is negative, NaN or infinite is dropped; node-reported values are clamped by the caller.
+//
+// SECURITY: cluster label values are the gateway's own cluster names, never request data, and
+// the series count is capped (CWE-400).
+func (m *Metrics) observeLatency(name, cluster string, v float64) {
+	if v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	k := [2]string{name, cluster}
+	h := m.latency[k]
+	if h == nil {
+		if len(m.latency) >= maxLatencySeries {
+			return // SECURITY: bounded series set (CWE-400)
+		}
+		h = &histogram{}
+		if name == latTokenRate {
+			h.bounds = tokenRateBuckets
+		}
+		m.latency[k] = h
+	}
+	h.observe(v)
 }
 
 // observeRequest records one finished request.
@@ -232,15 +332,7 @@ func (g *Gateway) writeMetrics(b *strings.Builder) {
 	sort.Strings(routes)
 	family("p2p_gateway_http_request_duration_seconds", "histogram", "HTTP request duration by route class, including streamed responses.")
 	for _, r := range routes {
-		h := m.durations[r]
-		var cum uint64
-		for i, ub := range durationBuckets {
-			cum += h.buckets[i]
-			fmt.Fprintf(b, "p2p_gateway_http_request_duration_seconds_bucket{route=%q,le=%q} %d\n", r, formatFloat(ub), cum)
-		}
-		fmt.Fprintf(b, "p2p_gateway_http_request_duration_seconds_bucket{route=%q,le=\"+Inf\"} %d\n", r, h.count)
-		fmt.Fprintf(b, "p2p_gateway_http_request_duration_seconds_sum{route=%q} %s\n", r, formatFloat(h.sum))
-		fmt.Fprintf(b, "p2p_gateway_http_request_duration_seconds_count{route=%q} %d\n", r, h.count)
+		writeHistogram(b, "p2p_gateway_http_request_duration_seconds", fmt.Sprintf("route=%q", r), m.durations[r])
 	}
 	codes := make([]string, 0, len(m.errors))
 	for c := range m.errors {
@@ -253,6 +345,23 @@ func (g *Gateway) writeMetrics(b *strings.Builder) {
 	}
 	family("p2p_gateway_auth_failures_total", "counter", "Requests with a missing or wrong API key, admin key or metrics token.")
 	fmt.Fprintf(b, "p2p_gateway_auth_failures_total %d\n", m.authFailures)
+	for _, f := range latencyFamilies {
+		family(f.name, "histogram", f.help)
+		clusters := []string{}
+		for k := range m.latency {
+			if k[0] == f.name {
+				clusters = append(clusters, k[1])
+			}
+		}
+		sort.Strings(clusters)
+		for _, c := range clusters {
+			labels := ""
+			if c != "" {
+				labels = fmt.Sprintf("cluster=%q", c)
+			}
+			writeHistogram(b, f.name, labels, m.latency[[2]string{f.name, c}])
+		}
+	}
 	m.mu.Unlock()
 
 	g.mu.Lock()
