@@ -119,10 +119,11 @@ python scripts/p2p.py docker-restart --no-build
 * **Plain HTTP on the test network** (INSECURE — DEV ONLY), as in every mock stack.
 * **What it proves.** A node keeps its identity across restarts and gets a new session after a gateway restart (NIST SP 800-53 IA-3, SC-23). A node that was not given the gateway's new key refuses its jobs and runs nothing (SC-23, SI-10; fail closed, CWE-345). A new node key makes a new peer, and the old record stays offline (IA-5 key change). No job crosses a restart (SC-24, fail in a known state). These are engineering checks, not a compliance claim.
 
-## Verification (2026-11-08)
+## Verification (2026-11-08 and 2026-11-09)
+* On the maintainer's Windows PC (Docker Desktop), 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (this branch with `main` `02c3921`), images built from the repository's Dockerfiles: all five phases passed with each of the five node images (Python, Go, Rust, TypeScript, C++), 34 checks each (6, 7, 7, 6 and 8), exit 0, and nothing was left behind. After `main` `d8e2be9` was merged in (`036e170`), the cloud container ran it again with the Python node: 34/34.
 * Docker in the cloud container, Python node, `--no-build`: all five phases passed, 34 checks (6, 7, 7, 6 and 8), twice, and cleanup left no containers or volumes.
 * Natively, with the same five phases and steps (the real Go gateway with `GATEWAY_STATE_FILE`, the mock and the node as processes; the node's config written from the gateway's key file at each start, as `deploy/node-native-entrypoint.sh` does): 34/34 with each of the five nodes, Python, Go, Rust, TypeScript and C++. The Go and Rust nodes were built from this tree.
-* The other four node images have not run it in Docker yet: the cloud container cannot build them offline.
+* The cloud container cannot build the other four node images offline, so they ran it on the PC (first bullet).
 * Four mutants each make the test fail, in the phase meant to catch it:
   * the gateway without `GATEWAY_STATE_FILE`: phase `gateway-restarted`, the user key gets 401;
   * a gateway that makes a new node key at every start: phase `gateway-restarted`;

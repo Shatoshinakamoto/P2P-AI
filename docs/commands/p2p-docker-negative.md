@@ -137,10 +137,11 @@ for l in python go rust typescript cpp; do python scripts/p2p.py docker-negative
 * **Plain HTTP on the test network** (INSECURE — DEV ONLY), as in every mock stack.
 * **What it proves.** The shipped node images enforce the NODE-SPEC 3.1 envelope checks and the section 4 policy end to end, report each refusal, and never call Ollama for one (NIST SP 800-53 SC-23, SI-10, AC-3). The gateway enforces enrollment and key proof at the node port (IA-3, IA-5; CWE-287, CWE-294, CWE-306). A stale node fails fast instead of holding the request (SC-5; CWE-400). These are engineering checks, not a compliance claim.
 
-## Verification (2026-11-08)
-* With the two cases added after PR #44 (no `signature_hex`, upper-case replay), on `main` `75aa79b`: Docker in the cloud container, Python node, `--no-build`: 37/37, and nothing was left behind. The other four node images run it on the PC.
+## Verification (2026-11-08 and 2026-11-09)
+* On the maintainer's Windows PC (Docker Desktop), 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (this branch with `main` `02c3921`), images built from the repository's Dockerfiles: 37/37 with each of the five node images (Python, Go, Rust, TypeScript, C++), exit 0, and nothing was left behind. The same run passed `scripts/test_p2p_runner.py` (32 tests, 1 POSIX-only test skipped on Windows) and `scripts/test_mock_ollama.py` (9 tests). After `main` `d8e2be9` was merged in (`036e170`), the cloud container ran it again with the Python node: 37/37.
+* With the two cases added after PR #44 (no `signature_hex`, upper-case replay), on `main` `75aa79b`: Docker in the cloud container, Python node, `--no-build`: 37/37, and nothing was left behind. The other four node images ran it on the PC (first bullet).
 * Before those two cases (14 refusals, 35 checks): natively (the real Go gateway, the rogue gateway, the mock and the node as processes) 35/35 with each of the five nodes, Python, Go, Rust, TypeScript and C++.
-* Docker in the cloud container, Python node, `--no-build`: 35/35, and cleanup left no containers or volumes. The other four node images have not run it in Docker yet: the cloud container cannot build them offline.
+* Docker in the cloud container, Python node, `--no-build`: 35/35, and cleanup left no containers or volumes. At that point the other four node images had not run it in Docker: the cloud container cannot build them offline.
 * Nine mutants each make the test fail:
   * five in the Python node: no signature check, no replay cache, no expiry check, ignoring the hello's gateway id, no context limit;
   * four in the gateway: a hello without the enrollment token, an unchecked peer id, a reusable auth nonce, and a stale node that holds the job for the full job timeout.

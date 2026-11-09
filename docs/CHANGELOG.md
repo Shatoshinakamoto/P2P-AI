@@ -155,13 +155,13 @@
 
 ### Changed
 - `deploy/Dockerfile.node` (test-tools image): copies `deploy/smoke_restart.py`.
-- NEXT_TODO P0.2 restart and key-rotation items and MASTER-TODO section 2 "Restart and key-rotation tests" are now in progress ([~]).
+- NEXT_TODO P0.2 restart and key-rotation items and MASTER-TODO section 2 "Restart and key-rotation tests": in progress ([~]) when added, done ([x]) after the PC run on all five node images (2026-11-09).
 
 ### Verification
 - Docker in the cloud container, Python node, `--no-build`: all five phases passed (34 checks), and nothing was left behind.
 - Natively (real Go gateway, mock and node as processes, same phases and steps): 34/34 with each of the five nodes (Python, Go, Rust, TypeScript, C++).
 - Four mutants each fail the test, each in the phase meant to catch it: the gateway without `GATEWAY_STATE_FILE` (gateway restarted: the old user key gets 401), a gateway that makes a new node key at every start (gateway restarted), a Python node without the signature check (gateway key rotated: the jobs get 200 and reach Ollama), and a Python node that makes a new identity at every start (node restarted).
-- Not yet run: the Go, Rust, TypeScript and C++ node images in Docker, and the PC.
+- PC run, 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (`main` `02c3921`): 34/34 (all five phases) with each of the five node images in Docker, nothing left behind.
 
 ## 2026-11-08 - Negative Docker test: forged commands, rogue nodes and a stale node
 
@@ -181,7 +181,7 @@
 - Docker in the cloud container, Python node: 35/35, and nothing was left behind.
 - After merging `main` `75aa79b` (PR #44) and adding the two cases above: Docker in the cloud container, Python node, 37/37, and the restart test 34/34, with nothing left behind; natively with the Python node 37/37. Two more mutants of the Python node fail it: a replay cache keyed on the received nonce text (the upper-case replay runs and reaches Ollama), and a missing `signature_hex` read as empty (the node then answers `bad_signature`).
 - Nine mutants each fail the test: five in the Python node (no signature check, no replay cache, no expiry check, ignoring the hello's gateway id, no context limit) and four in the gateway (no enrollment token check, peer id not checked, reusable auth nonce, stale node held for the full job timeout).
-- Not yet run: the Go, Rust, TypeScript and C++ node images in Docker, and the PC.
+- PC run, 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (`main` `02c3921`): 37/37 with each of the five node images in Docker (Python, Go, Rust, TypeScript, C++), nothing left behind.
 
 ## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review
 
