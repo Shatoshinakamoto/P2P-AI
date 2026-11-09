@@ -164,8 +164,8 @@ sequenceDiagram
 
 | Method | Path | Role | Body | Success |
 |---|---|---|---|---|
-| `GET` | `/v1/projects/{id}/workspace/tools` | viewer | | 200 `{object: list, project_id, copy, peer_id?, base_version?, data: [{name, toolkit, kind, access: read\|write, available, allowed}]}` |
-| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer for `access: read`, editor for `access: write` | `arguments` (object, optional, at most 2 MiB encoded), `timeout_ms` (whole number 1000-300000, default 30000) | 200 `{object: workspace.tool_result, project_id, tool, toolkit, peer_id, base_version, is_error, untrusted: true, structured \| text}` |
+| `GET` | `/v1/projects/{id}/workspace/tools` | viewer | | 200 `{object: list, project_id, copy, peer_id?, base_version?, data: [{name, toolkit, kind, access: read\|write\|exec, available, allowed}]}` |
+| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer for `access: read`, editor for `access: write` and `exec` (`exec` also needs `GATEWAY_EXEC` for the key) | `arguments` (object, optional, at most 2 MiB encoded), `timeout_ms` (whole number 1000-300000, default 30000) | 200 `{object: workspace.tool_result, project_id, tool, toolkit, peer_id, base_version, is_error, untrusted: true, structured \| text}` |
 
 `available` is true when the copy's node offers the tool now and is at or above the caller's trust level (the key's
 `min_trust`, [gateway-trust-levels.md](gateway-trust-levels.md)); `allowed` when the caller's role permits it.
@@ -176,20 +176,21 @@ sequenceDiagram
 Which tools exist and whether each one writes comes from the **gateway's own table** (`builtinWorkspaceTools`),
 not from the node: a node cannot make a write tool look like a read tool for viewers, and names it lists that the
 gateway does not know are ignored. Each tool has a **kind** that picks its runner: `host` tools run in the node's
-MCP host (this page); `sandbox` is reserved for the sandbox runner (platform roadmap phase 3: `exec-sandbox`,
-`git`), which will register its runner and tools in the same table. Until then a `sandbox` tool answers 501.
+MCP host (this page); `sandbox` tools (`exec-sandbox`: `run_command`, `run_tests`; `git`: `git_status`, `git_diff`,
+`git_log`) run in the copy's node's sandbox runner on a snapshot of the copy, with `access: exec`
+([sandbox-workspace-tools.md](sandbox-workspace-tools.md)). A kind without a registered runner answers 501.
 
 Errors (fixed codes, never node text):
 
 | Status | Code | When |
 |---|---|---|
 | 400 | `invalid_request` | Unknown body field, `arguments` not an object, a bad path argument, a bad `timeout_ms`, an unknown or repeated `X-P2P-Trust` header |
-| 403 | `forbidden` | A viewer runs a write tool |
+| 403 | `forbidden`, `exec_not_allowed` | A viewer runs a write or exec tool; `GATEWAY_EXEC` does not let this key run code (sandbox tools) |
 | 404 | `not_found`, `unknown_tool` | No such project for this key; a tool the gateway does not know |
 | 409 | `no_copy`, `sync_in_progress`, `delta_in_progress`, `tool_in_progress`, `copy_stale` | No ready copy; a copy, a delta or another call of this project is running (`Retry-After` on `tool_in_progress`); the node left or restarted |
 | 409 | `tools_unsupported`, `tool_unavailable` | The copy's node runs no tool host or is no longer approved, or does not offer this tool (for example a write tool on a read-only node) |
 | 413 | `too_large` | `arguments` over 2 MiB encoded |
-| 501 | `not_implemented` | A tool kind without a runner (`sandbox` today) |
+| 501 | `not_implemented` | A tool kind without a runner |
 | 503 | `service_unavailable`, `busy`, `unavailable` | Tools off; 32 calls already running or the node's queue full; the node's tool host is down (`Retry-After`) |
 | 503 | `no_eligible_node` | The copy's node is below the caller's level (the key's `min_trust`, raised by `X-P2P-Trust`), for example after an admin lowered it; copy the project again with a key at the level (`Retry-After: 2`) |
 | 504 | `timeout`, `deadline_exceeded` | No answer within the deadline plus the heartbeat allowance; the tool ran out of time on the node |

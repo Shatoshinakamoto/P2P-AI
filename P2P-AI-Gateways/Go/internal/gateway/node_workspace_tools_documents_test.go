@@ -70,6 +70,9 @@ func TestWorkspaceToolsOlderToolkit(t *testing.T) {
 	}
 	for _, x := range mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", owner, nil), 200, "list").json["data"].([]any) {
 		e := x.(map[string]any)
+		if e["kind"] == toolKindSandbox {
+			continue // sandbox tools depend on the node's runner, not on the fs-workspace version
+		}
 		if e["available"] == added[e["name"].(string)] {
 			t.Fatalf("entry on a 1.0.0 node: %v", e)
 		}

@@ -224,8 +224,13 @@ func (n *Node) Capabilities() map[string]any {
 	sb := n.sandboxInfo()
 	if sb != nil {
 		// The runner's own limits and platform record: the gateway routes run_job by these.
-		// node_features is what this node adds on its side (inputs by reference).
-		sb["node_features"] = []string{runInputsFeature}
+		// node_features is what this node adds on its side: inputs by reference, and snapshots
+		// of project copies when workspace sync is on (sandbox_workspace.go).
+		nf := []string{runInputsFeature}
+		if n.Workspaces != nil {
+			nf = append(nf, runWorkspaceFeature)
+		}
+		sb["node_features"] = nf
 		caps["sandbox"] = sb
 	}
 	n.sandboxUp.Store(sb != nil)

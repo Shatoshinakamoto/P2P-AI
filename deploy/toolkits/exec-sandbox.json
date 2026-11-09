@@ -3,7 +3,7 @@
   "name": "exec-sandbox",
   "version": "0.1.0",
   "kind": "sandbox",
-  "status": "planned",
+  "status": "available",
   "description": "Run one command (argv list, never a shell string) or the project's tests in the sandbox runner next to the node that holds the project copy; evidence comes back, labelled self_reported.",
   "tools": [
     {

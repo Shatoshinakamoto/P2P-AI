@@ -81,10 +81,14 @@ func init() {
 	toolRunners[toolKindGateway] = runGatewayTool
 }
 
-// toolAccessClass is a tool's access class as the registry names it: "read" or "write" (the
-// sandbox kind adds "exec" with its own policy, ADR-019 T2).
+// toolAccessClass is a tool's access class as the registry names it: "read", "write", or "exec"
+// (a tool that runs code in the sandbox runner, ADR-019 T2). A tool that both writes and runs
+// code is "exec", the stricter class.
 func toolAccessClass(t workspaceTool) string {
-	if t.Write {
+	switch {
+	case t.Exec && !t.ExecFixed:
+		return "exec"
+	case t.Write:
 		return "write"
 	}
 	return "read"
@@ -93,7 +97,8 @@ func toolAccessClass(t workspaceTool) string {
 // toolApproval is the approval rule of a tool in agent runs: "auto" for read tools and
 // "required" for write tools (agent_runs_exec.go awaits an approval of the run's key).
 func toolApproval(t workspaceTool) string {
-	if t.Write {
+	// SECURITY: running code needs an approval like a write does (fail closed, ADR-019).
+	if t.Write || (t.Exec && !t.ExecFixed) {
 		return "required"
 	}
 	return "auto"
