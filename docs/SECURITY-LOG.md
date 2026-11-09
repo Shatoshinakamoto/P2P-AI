@@ -1,3 +1,12 @@
+## 2026-11-09 — Product release archives: digest-pinned images, committed files only, no secrets
+- **Type:** hardening (supply chain)
+- **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-540 and CWE-798 (secrets in shipped files), CWE-22 and CWE-59 (path traversal and links in archives), CWE-20 (input validation of `published.txt`). No CVE.
+- **Severity:** not scored. New, optional release step; no running component changes.
+- **Affected:** `scripts/release.py` (`products`), `scripts/test_release.py`.
+- **What changed:** each product archive takes its files from the release commit only (`git archive` of a fixed path list), copies only regular files, and refuses any `.env` other than `.env.example`, any `secrets/` or `tls/` path and any `.key`, `.pem`, `.p12`, `.pfx` or `.token` file. Images are named only by the registry digests `publish` signed; `published.txt` lines are allow-list checked first. The archives are reproducible and covered by the signed `SHA256SUMS`.
+- **Why it is secure now:** operators run exactly the signed images and reviewed files of the release (SLSA, NIST SI-7, SSDF PS.2, PS.3); a secret committed by mistake stops the release instead of shipping in it (NIST SC-28, CWE-540).
+- **Verification (2026-11-09, cloud Linux container):** `python3 -I scripts/test_release.py`: 16 passed; 10 mutations of the new code (type check, secret names, owner, sort order, gzip time, `published.txt` checks, image split, product names) caught.
+
 ## 2026-11-08 — Model lists and admin pull follow node state and the model catalog (Go gateway)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-345 (insufficient verification of data authenticity), CWE-204 (observable response discrepancy), CWE-770 (duplicate downloads). NIST SI-17 (fail-safe). No CVE.

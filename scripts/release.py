@@ -14,6 +14,10 @@ Purpose
       3b. scan     scans every saved image with trivy: a JSON report of all findings per image goes
                    into dist/<version>/scan/ (so users see them), and fixable HIGH/CRITICAL
                    findings fail the step, the same gate as CI.
+      3c. products (after publish) writes dist/<version>/products/: one archive per product
+                   (peer node, peer gateway) with that product's Compose folder from the release
+                   commit, its images pinned to the published registry digests, and the start
+                   commands (docs/features/release-products.md).
       4. sign      writes SHA256SUMS over every file in dist/<version>/ and signs it with
                    cosign (SHA256SUMS.sigstore.json). Signing the checksum file signs every
                    image tarball and SBOM it lists.
@@ -34,6 +38,8 @@ Inputs and trust boundaries
     * The key directory (default ~/.p2p-ai-release): holds cosign.key (encrypted private key) and
       cosign.pub. The script refuses a key directory inside the repository (CWE-540).
     * Tool output (docker, git, cosign, syft) is parsed, never executed.
+    * In `products`, published.txt (written by publish) is parsed with an allow-list; the bundled
+      files come from the release commit through `git archive`, never from the working tree.
     * In `verify`, dist/<version>/ and SHA256SUMS are untrusted until the signature checks;
       file names in SHA256SUMS are allow-list checked before use (path traversal, CWE-22).
 
@@ -58,13 +64,16 @@ from __future__ import annotations
 
 import argparse
 import base64
+import gzip
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -103,6 +112,41 @@ SUMS = "SHA256SUMS"
 # transparency log. Offline (private) signing switches that off and the log upload with it.
 NO_TLOG = ["--use-signing-config=false", "--tlog-upload=false"]
 SUMS_BUNDLE = "SHA256SUMS.sigstore.json"
+
+# The two release products (docs/platform-roadmap.md section 2, "Production packaging: two
+# products"; docs/features/release-products.md). Each archive holds these repository paths, taken
+# from the release commit with `git archive`, plus RELEASE-IMAGES.env and README-RELEASE.txt.
+# Paths keep their place in the repository, so the relative references inside them (the
+# compose files' ../.. build context, ../generate_env.py) still mean the same thing.
+#   paths:  fixed, reviewed list (no globbing of the working tree).
+#   images: release image name -> variable written to RELEASE-IMAGES.env.
+# SECURITY: only committed files can be bundled, and product_member_ok() also refuses any
+# secret-looking name, so a bundle never carries an operator's .env, keys or tokens (CWE-540).
+PRODUCTS: dict[str, dict[str, object]] = {
+    "peer-node": {
+        "paths": ["LICENSE", "NOTICE", "deploy/peer-node"],
+        "images": {
+            "node-go": "P2P_NODE_IMAGE_GO",
+            "node-python": "P2P_NODE_IMAGE_PYTHON",
+            "node-rust": "P2P_NODE_IMAGE_RUST",
+            "node-typescript": "P2P_NODE_IMAGE_TYPESCRIPT",
+            "node-cpp": "P2P_NODE_IMAGE_CPP",
+        },
+    },
+    "peer-gateway": {
+        "paths": ["LICENSE", "NOTICE", "deploy/gateway", "deploy/generate_env.py"],
+        "images": {"gateway": "P2P_GATEWAY_IMAGE"},
+    },
+}
+# A registry reference pinned by digest, as publish writes it to published.txt.
+PINNED_RE = re.compile(r"^[a-z0-9._/:-]{1,255}@sha256:[0-9a-f]{64}$")
+# Archive member names: repository-style relative paths only (CWE-22).
+MEMBER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(/[A-Za-z0-9._][A-Za-z0-9._-]{0,127}){0,15}$")
+# SECURITY: names that hold secrets in this project's layouts (.env, secrets/enroll_token,
+# tls/gateway.key, identity keys). They are git-ignored; refusing them here as well means a
+# mistakenly committed secret stops the release instead of shipping in it (CWE-540, CWE-798).
+SECRET_PARTS = {"secrets", "tls", ".env"}
+SECRET_SUFFIXES = (".key", ".pem", ".p12", ".pfx", ".token")
 
 
 class ReleaseError(Exception):
@@ -508,6 +552,146 @@ def cmd_publish(a: argparse.Namespace) -> None:
     print(f"published {len(published)} image(s); run `release.py sign` again so SHA256SUMS covers published.txt")
 
 
+def read_published(out: Path) -> dict[str, str]:
+    """Return {image name: registry reference pinned by digest} from dist/<version>/published.txt.
+
+    Raises:
+        ReleaseError: no published.txt (publish has not run), a malformed line, an unknown image
+            name or a name listed twice.
+    Security: every line is allow-list checked before its reference is written into a bundle
+    (CWE-20, CWE-88); a reference must carry a digest, never a tag alone.
+    """
+    listing = out / "published.txt"
+    if not listing.is_file():
+        raise ReleaseError("no published.txt: run `release.py publish` first (products pin images by registry digest)")
+    found: dict[str, str] = {}
+    for line in listing.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) != 2 or parts[0] not in IMAGES or not PINNED_RE.fullmatch(parts[1]) or parts[0] in found:
+            raise ReleaseError("published.txt has a malformed, unknown or repeated line")
+        found[parts[0]] = parts[1]
+    return found
+
+
+def product_member_ok(name: str) -> bool:
+    """Report whether a repository path may go into a product archive.
+
+    Security: relative, allow-listed characters, no "." or ".." component (CWE-22), and no
+    secret-looking name (SECRET_PARTS, SECRET_SUFFIXES; CWE-540). `.env.example` is allowed.
+    """
+    if not MEMBER_RE.fullmatch(name):
+        return False
+    for part in name.split("/"):
+        if part in (".", "..") or part in SECRET_PARTS or (part.startswith(".env.") and part != ".env.example"):
+            return False
+    return not name.lower().endswith(SECRET_SUFFIXES)
+
+
+def product_texts(product: str, version: str, commit: str, images: dict[str, str]) -> dict[str, str]:
+    """The two generated files of a product archive: RELEASE-IMAGES.env and README-RELEASE.txt.
+
+    Args:
+        product: key of PRODUCTS.
+        version, commit: the release (already validated).
+        images: {release image name: pinned reference} for this product's images.
+    Security: every value written here was allow-list checked (version, commit, PINNED_RE), so
+    the files cannot carry injected lines or shell syntax (CWE-93, CWE-78).
+    """
+    names = PRODUCTS[product]["images"]
+    env = [f"# P2P-AI {version} ({commit}): {product} images pinned by registry digest.",
+           "# Generated by scripts/release.py products. Each image is cosign-signed with the release key."]
+    env += [f"{names[n]}={ref}" for n, ref in images.items()]
+    head = [f"P2P-AI {version} {product} (commit {commit})", "",
+            "1. Verify the release before you run anything (the project's docs/features/release-process.md).",
+            "   With a checkout of the project at this version:",
+            "     python3 -I scripts/release.py verify --version " + version + " --public-key cosign.pub --images",
+            "   Or with cosign alone: cosign verify-blob on SHA256SUMS (with SHA256SUMS.sigstore.json),",
+            "   sha256sum -c SHA256SUMS, and for each image below: cosign verify --key cosign.pub <image>",
+            "   Get cosign.pub from the project, not from this archive.", ""]
+    if product == "peer-node":
+        steps = ["2. cd deploy/peer-node",
+                 ("3. Start the node with the image for your node language "
+                  "(the other options: ./setup.sh --help, docs/commands/peer-node-setup.md):")]
+        for n, ref in images.items():
+            lang = n.split("-", 1)[1]
+            steps += [f"     {lang}:",
+                      (f"       ./setup.sh --lang {lang} --image {ref} --gateway-url <url> "
+                       "--gateway-id <id> --pubkey <hex> --token-file <file>"),
+                      f"       Windows: .\\setup.ps1 -Lang {lang} -Image {ref} ..."]
+    else:
+        steps = ["2. cd deploy/gateway, then follow the steps at the top of compose.yml (.env, tls/).",
+                 "3. Add the line from RELEASE-IMAGES.env to .env, so Compose runs the signed image:",
+                 f"     P2P_GATEWAY_IMAGE={images['gateway']}",
+                 "4. docker compose up -d --no-build   (--no-build: never build from source here)"]
+    return {"RELEASE-IMAGES.env": "\n".join(env) + "\n", "README-RELEASE.txt": "\n".join(head + steps) + "\n"}
+
+
+def build_product(product: str, version: str, commit: str, when: int, images: dict[str, str], dest: Path) -> Path:
+    """Write dest/p2p-ai-<product>-<version>.tar.gz and return its path.
+
+    The archive holds PRODUCTS[product]["paths"] from the release commit (`git archive`), then
+    the two files from product_texts(), all under p2p-ai-<product>-<version>/.
+
+    Security and reproducibility: only regular files are copied; a link, device or any other
+    member type stops the build (CWE-59), as does a name product_member_ok() refuses. Entries
+    are sorted, owned by 0:0 with no user or group names, mode 0755 (executable in git) or 0644,
+    and dated `when` (the commit time, the build's SOURCE_DATE_EPOCH); the gzip header carries
+    the same time and no file name. The same commit therefore always gives the same bytes.
+    """
+    root = f"p2p-ai-{product}-{version}"
+    with tempfile.TemporaryDirectory(prefix="p2p-product-") as tmp:
+        raw = Path(tmp) / "src.tar"
+        run(["git", "archive", "--format=tar", "-o", str(raw), commit, "--", *PRODUCTS[product]["paths"]])
+        files: dict[str, tuple[bytes, int]] = {}
+        with tarfile.open(raw, "r:") as src:
+            for m in src.getmembers():
+                if m.isdir() or m.type in (tarfile.XGLTYPE, tarfile.XHDTYPE):
+                    continue  # directories are implied by the file paths; pax headers carry no content
+                if not m.isreg() or not product_member_ok(m.name):
+                    raise ReleaseError(f"{product}: refusing archive member {m.name!r} (not a plain, allowed file)")
+                fh = src.extractfile(m)
+                files[m.name] = (fh.read() if fh else b"", 0o755 if m.mode & 0o111 else 0o644)
+    for name, text in product_texts(product, version, commit, images).items():
+        files[name] = (text.encode("utf-8"), 0o644)
+    dest.mkdir(parents=True, exist_ok=True)
+    path = dest / f"{root}.tar.gz"
+    part = path.with_name(path.name + ".part")
+    with open(part, "wb") as fh, gzip.GzipFile(filename="", mode="wb", fileobj=fh, mtime=when) as gz, \
+            tarfile.open(fileobj=gz, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for name in sorted(files):
+            data, mode = files[name]
+            info = tarfile.TarInfo(f"{root}/{name}")
+            info.size, info.mode, info.mtime = len(data), mode, when
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            tar.addfile(info, io.BytesIO(data))
+    os.replace(part, path)
+    return path
+
+
+def cmd_products(a: argparse.Namespace) -> None:
+    """Write the product archives into dist/<version>/products/ (run after publish, before sign)."""
+    version = check_version(a.version)
+    commit, when = git_state(version, a.allow_dirty)
+    out = dist_dir(version)
+    published = read_published(out)
+    chosen = [p.strip() for p in (a.products or ",".join(PRODUCTS)).split(",") if p.strip()]
+    unknown = [p for p in chosen if p not in PRODUCTS]
+    if unknown or not chosen:
+        raise ReleaseError(f"unknown product(s): {', '.join(unknown) or '(none)'}; known: {', '.join(PRODUCTS)}")
+    for product in chosen:
+        wanted = PRODUCTS[product]["images"]
+        images = {n: published[n] for n in wanted if n in published}
+        if not images:
+            raise ReleaseError(f"{product}: none of its images ({', '.join(wanted)}) is in published.txt")
+        missing = [n for n in wanted if n not in images]
+        if missing:
+            print(f"NOTE: {product} without {', '.join(missing)} (not published in this release)")
+        path = build_product(product, version, commit, when, images, out / "products")
+        print(f"==> {out.name}/products/{path.name} ({path.stat().st_size} bytes, {len(images)} image(s))")
+    print("run `release.py sign` next, so SHA256SUMS and its signature cover the product archives")
+
+
 def verify_images(a: argparse.Namespace, out: Path, pub: Path) -> None:
     """Verify registry signatures and SBOM attestations for every digest in published.txt."""
     listing = out / "published.txt"
@@ -554,6 +738,11 @@ def main(argv: list[str] | None = None) -> int:
     common(pb)
     pb.add_argument("--key-dir", default="~/.p2p-ai-release")
     pb.add_argument("--tlog", action="store_true", help="also record signatures in the public Rekor log")
+    pr = sub.add_parser("products", help="write the peer-node and peer-gateway archives (after publish)")
+    pr.add_argument("--version", required=True, help="release version, e.g. v1.0.0 or v1.0.0-rc.1")
+    pr.add_argument("--products", help=f"comma-separated subset of: {', '.join(PRODUCTS)} (default: all)")
+    pr.add_argument("--allow-dirty", action="store_true",
+                    help="TEST RUNS ONLY: allow uncommitted changes and a missing tag")
     sc = sub.add_parser("scan", help="trivy-scan the saved images (fixable HIGH/CRITICAL fail)")
     sc.add_argument("--version", required=True)
     sc.add_argument("--images", help=f"comma-separated subset of: {', '.join(IMAGES)} (default: all)")
@@ -570,7 +759,8 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--tlog", action="store_true", help="require transparency-log entries")
     a = ap.parse_args(argv)
     handlers = {"keygen": cmd_keygen, "build": cmd_build, "package": cmd_package,
-                "publish": cmd_publish, "scan": cmd_scan, "sign": cmd_sign, "verify": cmd_verify}
+                "publish": cmd_publish, "products": cmd_products, "scan": cmd_scan, "sign": cmd_sign,
+                "verify": cmd_verify}
     try:
         handlers[a.cmd](a)
     except ReleaseError as exc:

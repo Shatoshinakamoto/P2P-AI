@@ -243,7 +243,7 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 | 3 | Signed job command + sandbox runner + execution evidence; artifact upload and web download button | 2, workspace wiring |
 | 4 | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs | 3 |
 | 5 | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first) | 3, 4 |
-| 6 | Release packaging: peer-node and peer-gateway products, installers | 1–4 |
+| 6 (part 1 built 2026-11-09) | Release packaging: peer-node and peer-gateway products, installers. Built: one archive per product in the signed release (`release.py products`: the product's Compose folder from the release commit, images pinned to their published digests, start commands; [features/release-products.md](features/release-products.md)), next to the peer-node setup scripts, the public gateway Compose file and the Windows node installer. Still to build: setup scripts that read the pinned images themselves, the web app and sandbox runner in the archives, Linux and macOS installers | 1–4 |
 | 7 | Federation v1 (opt-in, scoped role) and the operator website | 6 |
 
 Tracks that run beside the phases (details and sources in [MASTER-TODO.md](MASTER-TODO.md)):

@@ -212,7 +212,7 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 - [ ] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download.
 - [ ] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures.
 - [ ] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first).
-- [ ] Phase 6: peer-node and peer-gateway release packages and installers.
+- [~] Phase 6: peer-node and peer-gateway release packages and installers. Done: the peer-node setup scripts and public gateway Compose file (PR #54), signed release images and SBOMs (`scripts/release.py`), the Windows node installer (PR #65), and one signed, digest-pinned archive per product (`release.py products`, 2026-11-09, [features/release-products.md](features/release-products.md)). Open: `setup.sh`/`setup.ps1` reading `RELEASE-IMAGES.env` by themselves, the web app and the sandbox runner in the product archives, Linux and macOS installers.
 - [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website.
 - [ ] Language plan: shared conformance suite (golden frames, signed plans, API fixtures) that every language must pass. (language-roadmap.md)
 - [ ] Latency stage 0: measure first-token time, tokens/s, per-hop latency and queue wait before tuning. (latency-roadmap.md; REQUIREMENTS R-016)

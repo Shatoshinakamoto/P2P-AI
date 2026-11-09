@@ -1,3 +1,14 @@
+## 2026-11-09 - Release archives for the peer-node and peer-gateway products (platform roadmap phase 6, part 1)
+
+### Added
+- `scripts/release.py products` (after `publish`, before `sign`): writes `dist/<version>/products/p2p-ai-peer-node-<version>.tar.gz` (`deploy/peer-node`, `LICENSE`, `NOTICE`) and `p2p-ai-peer-gateway-<version>.tar.gz` (`deploy/gateway`, `deploy/generate_env.py`, `LICENSE`, `NOTICE`), each from the release commit through `git archive`, plus `RELEASE-IMAGES.env` (every image of the product pinned to its published registry digest) and `README-RELEASE.txt` (verification steps and the start command with the digest filled in). Option `--products`. The archives are reproducible: sorted entries, owner 0:0, fixed modes, every date the commit time. `sign` lists them in `SHA256SUMS` with no change. Documented in [features/release-products.md](features/release-products.md) and [commands/release.md](commands/release.md).
+
+### Changed
+- [features/release-process.md](features/release-process.md) section 4.5: the `products` step; [platform-roadmap.md](platform-roadmap.md) phase 6 and [MASTER-TODO.md](MASTER-TODO.md) section 11 (phase 6 partly done); docs index.
+
+### Verification
+- `python3 -I scripts/test_release.py`: 16 passed (7 new: member-name allow-list, `published.txt` parsing, both archives built twice from the repository's HEAD with identical bytes and the expected members, modes, owner and dates, links, devices and secret files refused, each product gets only its own images). 10 mutations of the new code, all caught by the tests.
+
 ## 2026-11-08 - Go gateway: model lists, embeddings and admin pull follow the scheduler and the model catalog
 
 ### Changed
