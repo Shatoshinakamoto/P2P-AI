@@ -11,6 +11,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [protocol-and-api.md](protocol-and-api.md) | Ollama/OpenAI/tool-call APIs, auth, rate limits, metering, control/data plane |
 | [security-model.md](security-model.md) | Threats, controls, known vulnerabilities |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
+| [release-variants.md](release-variants.md) | What ships and which choices are variants or opt-ins: node languages, sandbox OS (single and multi), Ollama and toolkit presets, gateway languages, web, presets, executables |
 | [features/release-products.md](features/release-products.md) | The peer-node and peer-gateway release archives: product files from the release commit, images pinned by digest, signed with the release (platform roadmap phase 6) |
 | [features/compression.md](features/compression.md) | Compression design, and the gzip the gateways do today |
 | [features/file-attachments-and-agentic-workspaces.md](features/file-attachments-and-agentic-workspaces.md) | Attachment lifecycle, workspace API, and agentic file I/O design |
