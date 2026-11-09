@@ -11,6 +11,7 @@ package node
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -201,45 +202,50 @@ func TestWorkspaceDelta(t *testing.T) {
 	// Entries that cannot be sent stop the collection before any upload.
 	outside := filepath.Join(t.TempDir(), "secret.txt")
 	must(os.WriteFile(outside, []byte("secret\n"), 0o600))
-	hostile := map[string]func() (undo func()){
-		"link to a file outside": func() func() {
-			p := filepath.Join(live, "link.txt")
-			must(os.Symlink(outside, p))
-			return func() { os.Remove(p) }
-		},
-		"link to a folder": func() func() {
-			p := filepath.Join(live, "dir-link")
-			must(os.Symlink(filepath.Dir(outside), p))
-			return func() { os.Remove(p) }
-		},
-		"name with a question mark": func() func() {
-			p := filepath.Join(live, "what?.txt")
-			must(os.WriteFile(p, []byte("x"), 0o600))
-			return func() { os.Remove(p) }
-		},
-		"name with a trailing dot": func() func() {
-			p := filepath.Join(live, "e", "trail.")
-			must(os.WriteFile(p, []byte("x"), 0o600))
-			return func() { os.Remove(p) }
-		},
-		"device name": func() func() {
-			p := filepath.Join(live, "con.txt")
-			must(os.WriteFile(p, []byte("x"), 0o600))
-			return func() { os.Remove(p) }
-		},
-		"names that differ only in case": func() func() {
-			p := filepath.Join(live, "A.TXT")
-			must(os.WriteFile(p, []byte("x"), 0o600))
-			return func() { os.Remove(p) }
-		},
-		"file that is also a folder": func() func() {
-			p := filepath.Join(live, "E")
-			must(os.WriteFile(p, []byte("x"), 0o600))
-			return func() { os.Remove(p) }
-		},
+	// place creates a hostile entry and reports whether this file system holds it under
+	// exactly that name. Windows cannot: it refuses "?", maps "con" to the console, drops
+	// trailing dots and folds case (so "A.TXT" would be a.txt and "E" the folder e), and it
+	// may refuse links without the privilege. Those cases cannot reach a Windows node's disk,
+	// so they are skipped there; on Linux every case must be placed.
+	place := func(p string, create func(string) error) (func(), bool) {
+		if _, err := os.Lstat(p); err == nil {
+			return nil, false // the name already resolves to another entry (case folding)
+		}
+		if err := create(p); err != nil {
+			return nil, false
+		}
+		undo := func() { os.Remove(p) }
+		ents, _ := os.ReadDir(filepath.Dir(p))
+		for _, e := range ents {
+			if e.Name() == filepath.Base(p) {
+				return undo, true
+			}
+		}
+		undo()
+		return nil, false
+	}
+	file := func(p string) error { return os.WriteFile(p, []byte("x"), 0o600) }
+	linkTo := func(target string) func(string) error {
+		return func(p string) error { return os.Symlink(target, p) }
+	}
+	hostile := map[string]func() (func(), bool){
+		"link to a file outside":         func() (func(), bool) { return place(filepath.Join(live, "link.txt"), linkTo(outside)) },
+		"link to a folder":               func() (func(), bool) { return place(filepath.Join(live, "dir-link"), linkTo(filepath.Dir(outside))) },
+		"name with a question mark":      func() (func(), bool) { return place(filepath.Join(live, "what?.txt"), file) },
+		"name with a trailing dot":       func() (func(), bool) { return place(filepath.Join(live, "e", "trail."), file) },
+		"device name":                    func() (func(), bool) { return place(filepath.Join(live, "con.txt"), file) },
+		"names that differ only in case": func() (func(), bool) { return place(filepath.Join(live, "A.TXT"), file) },
+		"file that is also a folder":     func() (func(), bool) { return place(filepath.Join(live, "E"), file) },
 	}
 	for name, setup := range hostile {
-		undo := setup()
+		undo, ok := setup()
+		if !ok {
+			if runtime.GOOS == "linux" {
+				t.Fatalf("%s: could not place the entry", name)
+			}
+			t.Logf("%s: this file system cannot hold the entry; skipped", name)
+			continue
+		}
 		res := run(t, gw, n, "h-"+strings.ReplaceAll(name, " ", "-"), "workspace_delta", body)
 		undo()
 		if syncErrCode(res) != "failed_precondition" {
