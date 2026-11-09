@@ -1,3 +1,12 @@
+## 2026-11-09 — Open enrollment at public trust with a cap
+- **Type:** hardening (new opt-in surface)
+- **CVE / CWE / advisory:** none (CWE-306, CWE-770, CWE-269, CWE-451)
+- **Severity:** not scored; off by default.
+- **Affected:** Go gateway node attach (`node_attach.go`), config, admin schema.
+- **What changed:** a tokenless hello is accepted only with `GATEWAY_NODE_OPEN_ENROLLMENT`; such peers are public trust only, capped, cannot replace a token session; start-up refuses open enrollment with an allow-list or without a node port; advertised enrollment must match.
+- **Why it is secure now:** explicit opt-in, least privilege, bounded, proof of key possession still required (NIST AC-6, SC-5, IA-3).
+- **Verification:** `go test -race ./internal/gateway` passes, including new open enrollment tests (off by default, public trust, cap, no downgrade, config rules).
+
 ## 2026-11-09 — Advertised node identity and flap-free selection
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345, CWE-20)

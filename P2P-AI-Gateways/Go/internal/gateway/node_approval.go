@@ -281,6 +281,14 @@ func (h claimedHardware) limit(a nodeApproval) (claimedHardware, bool) {
 	return out, over
 }
 
+// isOpen reports whether peerID enrolled without the token (open enrollment).
+func (a *nodeAttach) isOpen(peerID string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	p := a.peers[peerID]
+	return p != nil && p.open
+}
+
 // approved reports whether peerID may receive work. Always true when approval is off.
 func (a *nodeAttach) approved(peerID string) bool {
 	if a.approvals == nil {

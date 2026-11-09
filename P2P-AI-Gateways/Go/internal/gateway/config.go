@@ -57,9 +57,14 @@ type Config struct {
 	// hardware the gateway believes (node_approval.go). NodeApprovalsFile
 	// (GATEWAY_NODE_APPROVALS_FILE, optional) stores approvals owner-only across restarts.
 	NodeRequireApproval bool
-	NodeApprovalsFile   string
-	MaxAttachmentBytes  int64
-	AttachmentDir       string
+	// NodeOpenEnrollment (GATEWAY_NODE_OPEN_ENROLLMENT, default false) lets a node attach WITHOUT the
+	// enrollment token (docs/features/open-enrollment.md). Such nodes are always routed at the
+	// public trust level, at most NodeOpenMax (GATEWAY_NODE_OPEN_MAX, default 20) at a time.
+	NodeOpenEnrollment bool
+	NodeOpenMax        int
+	NodeApprovalsFile  string
+	MaxAttachmentBytes int64
+	AttachmentDir      string
 	// Trust levels (trust.go, docs/features/gateway-trust-levels.md). NodeTrust
 	// (GATEWAY_NODE_TRUST, "trusted" or "public", default "trusted") is the level of every node
 	// that enrolls or attaches without an approval level; "private" is refused because every
@@ -224,7 +229,7 @@ type Config struct {
 	// DiscoveryDirectories (GATEWAY_DISCOVERY_DIRECTORIES, https only) every DiscoveryIntervalSec
 	// seconds and answers GET /v1/probe. DiscoveryKeyFile is its own Ed25519 seed (0600, created on
 	// first start). DiscoveryPublicURL and DiscoveryAttachURL are this gateway's public https URLs for
-	// the API and the node port. DiscoveryEnrollment is closed or approval (open comes with the public
+	// the API and the node port. DiscoveryEnrollment is closed or approval (open is phase 3a, see open-enrollment.md; the public
 	// network phase). Region, TermsURL and Contact are optional public text.
 	DiscoveryAdvertise   string
 	DiscoveryDirectories []string
@@ -256,7 +261,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600,
+		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20,
 	}
 }
 
@@ -412,6 +417,11 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	switch strings.ToLower(g("NODE_OPEN_ENROLLMENT", "false")) {
+	case "1", "true", "yes", "on":
+		c.NodeOpenEnrollment = true
+	}
+	c.NodeOpenMax = int(num("NODE_OPEN_MAX", float64(c.NodeOpenMax)))
 	// SECURITY: read verbatim (no trimming or case folding) and allow-listed in validateRules,
 	// so "Public " is a start-up error rather than some level (CWE-20).
 	c.NodeTrust, c.DefaultMinTrust = g("NODE_TRUST", "trusted"), g("DEFAULT_MIN_TRUST", "trusted")
@@ -627,6 +637,18 @@ func (c *Config) validateRules() error {
 	// than run with approval silently off (fail closed, CWE-636).
 	if c.NodeRequireApproval && c.NodeListen == "" {
 		return errors.New("GATEWAY_NODE_REQUIRE_APPROVAL needs GATEWAY_NODE_LISTEN")
+	}
+	// SECURITY: open enrollment is explicit, bounded and never combined with a peer allow-list
+	// (an allow-list means "only these", open means "anyone"): fail closed (CWE-636).
+	if c.NodeOpenEnrollment {
+		switch {
+		case c.NodeListen == "":
+			return errors.New("GATEWAY_NODE_OPEN_ENROLLMENT needs GATEWAY_NODE_LISTEN")
+		case len(c.NodeAllowedPeers) > 0:
+			return errors.New("GATEWAY_NODE_OPEN_ENROLLMENT cannot be combined with GATEWAY_NODE_ALLOWED_PEERS")
+		case c.NodeOpenMax < 1 || c.NodeOpenMax > 1000:
+			return errors.New("GATEWAY_NODE_OPEN_MAX must be 1..1000")
+		}
 	}
 	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
 		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")
