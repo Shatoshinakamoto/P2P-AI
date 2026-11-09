@@ -218,6 +218,11 @@ services:
       # what runs, and every write call waits for the approval of the run's key (NIST AC-3, OWASP
       # LLM06; docs/features/agent-runs.md).
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
+      # Remote MCP endpoint (/v1/projects/{id}/mcp; Go gateway only; off by default; needs
+      # WORKSPACE_TOOLS): MCP clients such as Hermes use a project's workspace tools. SECURITY:
+      # sessions are bound to one key, project and access; read-only unless ?access=write by an
+      # editor; membership re-checked on every message (NIST AC-3; docs/features/remote-mcp-endpoint.md).
+      GATEWAY_MCP_ENDPOINT: ${GATEWAY_MCP_ENDPOINT:-false}
       # Trust levels (docs/features/gateway-trust-levels.md): private > trusted > public.
       # GATEWAY_NODE_TRUST is the level a node that enrolls or attaches gets ("trusted" or
       # "public"; never "private", which only the gateway's own GATEWAY_OLLAMA_URL node has).

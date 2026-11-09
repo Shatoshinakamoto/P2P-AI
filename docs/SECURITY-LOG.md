@@ -1,3 +1,26 @@
+## 2026-11-09 — Go gateway: remote MCP endpoint for project tools
+- **Type:** hardening (a new capability built with its controls; off by default)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-639 (authorization bypass through a user-controlled key), CWE-862, CWE-613 (insufficient session expiration), CWE-346 (origin validation error), CWE-352 (CSRF), CWE-20, CWE-22, CWE-400, CWE-770, CWE-209, CWE-532, CWE-117, and OWASP LLM01 and LLM06.
+- **Severity:** not scored (no vulnerability). The endpoint lets outside MCP clients and their models read, and with write sessions change, a project's node copy, so its session binding and tool policy are the security boundary.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/mcp_endpoint.go` (new), `config.go`, `server.go`, `projects_api.go`, `admin_ui.go`; `docker-compose.yml`, `deploy/gateway/compose.yml`, `deploy/gateway/.env.example`.
+- **What changed:**
+  - Off unless `GATEWAY_MCP_ENDPOINT`; the gateway refuses to start with it on and the workspace tools off.
+  - Every message is authenticated with the gateway API key. A session is bound to one key, one project and one access value (128 random bits in the id); any mismatch gets the same 404 as an unknown id and leaves the owner's session alone.
+  - Project membership is checked again on every message (a removed member's session ends); write tools need the editor role when listed and when called; write tools exist only in sessions opened with `?access=write`.
+  - Only host-kind workspace tools are offered. Arguments go through the tool route's checks (object of at most 2 MiB, canonical workspace paths); the node and its toolkit check again.
+  - Requests with an `Origin` header are refused, so a web page cannot drive the endpoint through a user's browser (DNS rebinding, CSRF). Only `application/json` bodies, one JSON-RPC message each, with allow-listed fields and bounded ids; error messages never echo input.
+  - Caps on sessions per key and per gateway, idle time, lifetime and calls in flight; every POST and DELETE counts against the key's rate limit.
+  - A session keeps the trust level of its `initialize` request, and each call uses at least that, with no lower fallback.
+  - `initialize` tells the client that tool results are untrusted data. Logs carry key, session, project and tool names and the outcome only.
+- **Why it is secure now:** deny by default and least privilege for every message and call (NIST SP 800-53 AC-3, AC-6; OWASP API1, API4; OWASP LLM06), session lifetime limits (AC-12, CWE-613), resource limits (SC-5), audit records without content (AU-2, AU-3), and the MCP transport's origin rule. These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - No OAuth: clients send a gateway API key as a bearer header. Give MCP clients their own key with the lowest project role they need.
+  - Write calls in a write session run at once, without the gateway approvals of agent runs; the client must ask its user. Read sessions are the default.
+  - The changes stay on the node copy until an editor runs the delta; the node holding the copy can read and change it (accepted in D1).
+  - Sessions are memory-only and local to one replica. The newer protocol revisions (`2025-11-25`, `2026-07-28`) are not implemented; clients fall back to the handshake.
+- **Dependencies & CVE status:** Go standard library only; no module added or changed. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`. The MCP Python SDK 1.30.0 and 2.3.0 were test clients only, not added to the repository (advisories not checked live: osv.dev not reachable).
+- **Verification:** see the CHANGELOG entry of the same date (10 test functions, `-race`, 63 of 64 mutants killed with 1 equivalent, cloud Docker check with both SDKs: 49 checks passed, smoke 31/31).
+
 ## 2026-11-09 — Go gateway: human approval for every write call in agent runs
 - **Type:** hardening (a new capability built with its controls; off by default)
 - **CVE / CWE / advisory:** none fixed. Designed against CWE-862 (missing authorization), CWE-863, CWE-345 (insufficient verification of data authenticity), CWE-367 (time-of-check time-of-use), CWE-362 (race condition), CWE-639, CWE-613, CWE-532, and OWASP LLM06 (excessive agency).

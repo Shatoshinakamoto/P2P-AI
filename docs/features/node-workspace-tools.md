@@ -31,8 +31,9 @@ Project members call the tools through the Go gateway (slice F2, [section 2](#ca
 the project's node copy. Viewers may run the read tools, editors also the write tools. The Go node image ships
 Node.js (slice F3, [in a container](#in-a-container)). Agent runs use the read tools through the same runner (slice
 E1, [agent-runs.md](agent-runs.md)). Agent runs can use the write tools
-too, each call behind an approval of the run's key (slice E2, [agent-runs.md](agent-runs.md#approvals)). Not done
-yet: the remote MCP endpoint for Hermes and other clients (slice G).
+too, each call behind an approval of the run's key (slice E2, [agent-runs.md](agent-runs.md#approvals)). MCP clients such
+as Hermes use the same tools through the gateway's remote MCP endpoint (slice G,
+[remote-mcp-endpoint.md](remote-mcp-endpoint.md)).
 
 ## 2. How it works
 

@@ -1,3 +1,25 @@
+## 2026-11-09 - Remote MCP endpoint for Hermes in the Go gateway (slice G)
+
+### Added
+- Go gateway: `POST` and `DELETE /v1/projects/{id}/mcp`, an MCP server (Streamable HTTP transport, protocol `2025-06-18` and `2025-03-26`) that offers a project's workspace tools to MCP clients such as Hermes ([features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md)). Off unless `GATEWAY_MCP_ENDPOINT` (needs `GATEWAY_WORKSPACE_TOOLS`).
+  - `initialize` opens a session bound to the key, the project and the access value; the id comes back in `Mcp-Session-Id`. `ping`, `tools/list`, `tools/call` and `notifications/cancelled` work in the session; `DELETE` ends it.
+  - Read sessions list `list_files`, `read_file`, `search_text`, `stat_file`. Sessions opened with `?access=write` by an editor also list `write_file`, `make_directory`, `move_path`, `delete_path`, annotated `destructiveHint`.
+  - Calls run on the project's node copy through the same checks and runner as `POST /v1/projects/{id}/workspace/tools/{tool}`; a refused call is a tool result with `isError: true`, so the model can correct itself.
+  - Limits: 8 sessions per key (the least recently used one ends), 256 per gateway, 30 min idle, 12 h lifetime, 4 calls in flight per session; every POST and DELETE counts against the key's rate limit.
+- `GATEWAY_MCP_ENDPOINT` in the admin GUI's settings schema, the Compose pass-through of `docker-compose.yml` and `deploy/gateway/compose.yml` (default `false`), and a commented example in `deploy/gateway/.env.example`.
+- Docs: [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md) (new, with the Hermes `mcp_servers` setup); the compose configuration rows; `P2P-AI-Gateways/SPEC.md`; the design record (D11, the G row); [MASTER-TODO.md](MASTER-TODO.md) section 4; mentions in [features/node-workspace-tools.md](features/node-workspace-tools.md) and [features/gateway-trust-levels.md](features/gateway-trust-levels.md); [README.md](README.md) index.
+
+### Verification
+- `go vet` and `go test ./...` pass for the Go gateway; the MCP tests also pass with `-race`.
+- 10 new test functions (`TestMCPEndpoint*`): the flow end to end; version negotiation (including the refused `server/discover` probe); every request check (methods, media types, batches, ids, unknown fields, `Origin`, the session header and the version header); access changes during a session (an editor downgraded to viewer, a member removed, a key deleted); the rate limit; the session caps and lifetimes on a fake clock; the store; cancellation; trust levels; gateway shutdown.
+- Mutation check: 64 mutants of the new code; 63 fail the tests, and the last one (the session id pattern checked before the map lookup) does not change behaviour.
+- Docker check on `docker-compose.yml` of this branch, in the cloud test container: the Go gateway and Go node built from it, hardened as in the repo, the node's tool host on the image's Node.js, and the official MCP Python SDK 1.30.0 and 2.3.0 (test clients only) in a hardened container on the control network. 49 checks passed:
+  - Both SDKs negotiated `2025-06-18`. A viewer's session listed the 4 read tools, read `README.md` through the node's real tool host, and searched it; `../../etc/passwd` came back as `invalid_arguments`, and `write_file` was an unknown tool.
+  - SDK 2.3.0's high-level client in its default `auto` mode probed `server/discover`, got 400 and fell back to the handshake.
+  - An owner's write session listed 8 tools with the right annotations and wrote a file on the node copy; the delta committed both clients' files as version 2. A viewer's write session was refused.
+  - Raw HTTP: an `Origin` header got 403, a batch 400, `GET` 405, an unknown session 404, a bad key 401, `access=admin` 400.
+  - No gateway or node log line held the file text. The smoke passed 31/31 with the endpoint on, and a session opened before a gateway restart got 404 after it.
+
 ## 2026-11-09 - Agent runs: write tools behind approvals in the Go gateway (slice E2)
 
 ### Added
