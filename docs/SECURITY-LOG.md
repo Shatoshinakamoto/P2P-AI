@@ -1,3 +1,12 @@
+## 2026-11-09 — Projects and memory in the main gateway
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none (CWE-22, CWE-639, CWE-770, CWE-354, CWE-79, CWE-434)
+- **Severity:** not scored.
+- **Affected:** `decentralized/gateway/src/projects.ts`, `project_routes.ts`, `search.ts`.
+- **What changed:** per-project roles, path validation after decoding, digest-named blobs with integrity check on read, caps, attachment downloads with nosniff, erasure with the owner key.
+- **Why it is secure now:** deny by default (404 when off or not visible), least privilege by role, no request text joins a filesystem path (NIST AC-3, AC-6, SI-10, SI-12).
+- **Verification:** `npm test` in decentralized/gateway (12 tests: roles, hostile paths and ids, size/count caps, restart, tampered blob, erasure); conformance `--gateway dts` 129 passed.
+
 ## 2026-11-09 — Decentralized main gateway (discovery layer)
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none (CWE-732, CWE-200, CWE-918, CWE-20, CWE-347)

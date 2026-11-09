@@ -1,3 +1,8 @@
+## 2026-11-09 - Projects, files and persistent memory in the TypeScript main gateway (phase 4b)
+
+### Added
+- `DGW_PROJECTS_DIR` turns on `/v1/projects`: projects with owner/editor/viewer roles, file blobs by SHA-256, persistent memory notes and lexical context search, erased with the project or the owner's key. See [features/decentralized-gateway.md](features/decentralized-gateway.md).
+
 ## 2026-11-09 - Decentralized main gateway skeleton (phase 4a)
 
 ### Added

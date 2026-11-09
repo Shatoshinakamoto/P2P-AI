@@ -12,11 +12,15 @@ import { Gateway, ApiError, type Ctx } from "p2p-gateway";
 import type { Config } from "p2p-gateway/config";
 import { Advertiser } from "./advertiser.js";
 import { type DecentralizedConfig, defaultDConfig } from "./config.js";
+import { ProjectStore } from "./projects.js";
+import { isProjectPath, projectRoute } from "./project_routes.js";
 
 export class DecentralizedGateway extends Gateway {
   advertiser?: Advertiser;
+  projects?: ProjectStore;
   constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, clock?: () => number) {
     super(cfg);
+    if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
     if (dcfg.advertise) {
       // The HTTP-registration node port has no signed attach identity yet: the advert names this gateway's discovery id
       // and key so the fields are well formed; nodes learn the enrollment token from the operator (enrollment is closed).
@@ -38,22 +42,30 @@ export class DecentralizedGateway extends Gateway {
 
   override async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const url = new URL(req.url ?? "/", "http://x");
+    if (isProjectPath(url.pathname)) return this.guarded(req, res, url, (c) => projectRoute(this, this.projects, c));
     if (req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized")) {
-      const ip = req.socket.remoteAddress ?? "?";
-      const c: Ctx = { ip, req, res, url };
-      try {
-        const lock = this.fails.lockedFor(ip);
-        if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
-        const [ok, ra] = this.ipLimit.allow(ip);
-        if (!ok) throw new ApiError(429, "rate limit exceeded", "rate_limit_exceeded", ra);
-        this.decentralizedRoute(c);
-      } catch (e) {
-        if (e instanceof ApiError) this.send(res, e.status, { error: { message: e.message, type: e.code, code: e.code } }, e.retryAfter ? { "Retry-After": String(Math.max(1, Math.ceil(e.retryAfter))) } : {});
-        else { console.error("unhandled error", e); this.send(res, 500, { error: { message: "internal error", type: "internal", code: "internal" } }); }
-      }
-      return;
+      return this.guarded(req, res, url, (c) => this.decentralizedRoute(c));
     }
-    return super.handle(req, res);
+    const revoke = this.projects && req.method === "DELETE" ? /^\/v1\/admin\/keys\/([^/]+)$/.exec(url.pathname) : null;
+    await super.handle(req, res);
+    // Right to erasure: when the operator deletes a key and the base gateway accepted it, the key's projects go too (NIST SI-12).
+    if (revoke && res.statusCode === 200) { try { this.projects!.purgeOwner(decodeURIComponent(revoke[1])); } catch { /* malformed id: nothing to purge */ } }
+  }
+
+  /** Runs a decentralized route behind the base gateway's lockout and per-IP limiter, with its error answer format. */
+  private async guarded(req: http.IncomingMessage, res: http.ServerResponse, url: URL, fn: (c: Ctx) => void | Promise<void>): Promise<void> {
+    const ip = req.socket.remoteAddress ?? "?";
+    const c: Ctx = { ip, req, res, url };
+    try {
+      const lock = this.fails.lockedFor(ip);
+      if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
+      const [ok, ra] = this.ipLimit.allow(ip);
+      if (!ok) throw new ApiError(429, "rate limit exceeded", "rate_limit_exceeded", ra);
+      await fn(c);
+    } catch (e) {
+      if (e instanceof ApiError) this.send(res, e.status, { error: { message: e.message, type: e.code, code: e.code } }, e.retryAfter ? { "Retry-After": String(Math.max(1, Math.ceil(e.retryAfter))) } : {});
+      else { console.error("unhandled error", e); this.send(res, 500, { error: { message: "internal error", type: "internal", code: "internal" } }); }
+    }
   }
 
   private decentralizedRoute(c: Ctx): void {

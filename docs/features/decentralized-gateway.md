@@ -1,11 +1,11 @@
 # Decentralized main gateway (`decentralized/gateway`)
 
-Phase 4a of the decentralized network ([ADR-021](../DECISIONS.md), [design](decentralized-network-design.md) section 5.1).
+Phases 4a and 4b (projects and memory) of the decentralized network ([ADR-021](../DECISIONS.md), [design](decentralized-network-design.md) section 5.1).
 
 ## 1. Overview
 The maintainer's own gateway, written in TypeScript. Phase 4a is the skeleton: the proven TypeScript gateway
 (`P2P-AI-Gateways/TypeScript`, zero runtime dependencies, passes the shared conformance suite) plus the decentralized layer in a new package.
-Later slices add projects and persistent memory (4b), load balancing and the cross-gateway admin view (4c).
+Phase 4b adds projects, files and persistent memory (section 2.1). Later slices add chat that uses a project's instructions and memory, load balancing and the cross-gateway admin view (4c).
 
 ## 2. How it works
 - `DecentralizedGateway extends Gateway` and overrides only `handle`: two extra routes are answered first, everything else goes to the base gateway unchanged,
@@ -19,12 +19,27 @@ Later slices add projects and persistent memory (4b), load balancing and the cro
 | `GET /v1/probe?nonce=<32 hex>` | none (fixed-form signed answer) | 404 |
 | `GET /v1/admin/decentralized` | admin key | 404 |
 
+### 2.1 Projects, files and persistent memory (4b)
+Off unless `DGW_PROJECTS_DIR` is set (independent of discovery); then `/v1/projects` answers, otherwise 404. Any API key can create projects; the admin key acts as operator on all.
+
+| Route | Role | What it does |
+|---|---|---|
+| `POST /v1/projects` `{name, instructions}` / `GET /v1/projects` | any key | create (201) / list owned and shared projects |
+| `GET`, `PATCH`, `DELETE /v1/projects/{id}` | viewer / editor / owner | view / rename or set instructions / delete with everything derived |
+| `GET /v1/projects/{id}/files`, `PUT`, `GET`, `DELETE .../files/{path}` | viewer / editor / viewer / editor | raw bytes (2 MiB each, 500 files, 64 MiB per project); download is `attachment` + `nosniff` |
+| `GET`, `POST .../memory`, `DELETE .../memory/{note}` | viewer / editor / editor | persistent notes (title, text up to 8 KiB, 1000 per project) |
+| `POST`, `DELETE .../members` `{key_id, role}` | owner | share as `editor` or `viewer` (20 members) |
+| `POST .../context/search` `{query, k}` | viewer | BM25 over files and notes (identifier-aware), hits marked `untrusted`, `retrieval: "lexical"` |
+
+Storage: `<DGW_PROJECTS_DIR>/prj-<16 hex>/` with `project.json` (manifest path -> SHA-256, members, version), `memory.json` and `blobs/<sha256>` (folder 0700, files 0600, atomic replace). Identical content is stored once; a blob is removed when no path uses it; every read re-checks the digest. Deleting a project, or the operator deleting its owner's key, removes the whole folder.
+
 ## 3. How it is secure
 - Deny by default: everything is off until `DGW_DISCOVERY_ADVERTISE=on`; a bad value stops start-up (CWE-20, CWE-636).
 - The key file is created `0600` with `wx` and refused when group or others can read it; its content is never echoed (CWE-732, CWE-532).
 - Only model names and node counts per trust level leave the gateway; node ids and endpoints never do (CWE-200). A test checks this.
 - Directory POSTs refuse redirects, time out after 10 s, and only the status code is kept (CWE-918, CWE-601, CWE-400).
 - Probe nonces are validated (exactly 32 lowercase hex) before signing (CWE-20); the base gateway's per-IP limiter and lockout apply (CWE-307, CWE-770).
+- Projects: a project you cannot see answers 404 like a missing one, roles are checked on every call (CWE-639, OWASP API1); file paths are validated after percent-decoding and are only manifest keys, blobs are named by digest (CWE-22); streaming body caps and per-project counts (CWE-770); digest re-check on read (CWE-354); search hits and downloads are untrusted data (OWASP LLM01, CWE-79); erasure with the key and the project (NIST SI-12).
 - Same canonical bytes as the Go gateway and the directory, checked by the shared vectors (CWE-347).
 
 ## 4. How to use it
@@ -37,6 +52,7 @@ GATEWAY_ADMIN_KEY=... GATEWAY_ENROLL_TOKEN=... node dist/src/main.js
 Add the discovery settings to advertise:
 | Setting | Default | Meaning |
 |---|---|---|
+| `DGW_PROJECTS_DIR` | none (off) | Data folder for projects, files and memory; created 0700. |
 | `DGW_DISCOVERY_ADVERTISE` | `off` | `on` publishes adverts and answers probes. |
 | `DGW_DISCOVERY_DIRECTORIES` | none | 1-8 public https directory URLs. |
 | `DGW_DISCOVERY_KEY_FILE` | none | Discovery key (64 hex), created owner-only on first start. Keep it apart from other keys. |
@@ -51,7 +67,9 @@ Add the discovery settings to advertise:
 
 ## 6. Limitations and known risks
 - The base TypeScript gateway registers nodes over HTTP and has no signed node-attach port, so a node cannot auto-attach to it from an advertisement yet; the advert uses the discovery id and key for the node identity fields and enrollment stays `closed`.
-- No federation hub or member, no projects, no memory, no admin aggregation yet (phases 4b, 4c).
+- No federation hub or member, no admin aggregation yet (phase 4c); chat does not use a project's instructions and memory yet (next slice).
+- The project layout is this gateway's own: byte-compatibility with the Go gateway's context pool, tiered summaries and embeddings are not built (ADR-020 slices 2-4 are Go-only so far). Search is lexical and rebuilt in memory per project version.
+- Single process: project data is per instance, like files in the Go gateway.
 - Phase 4a runs on cloud tests; the Windows run is part of the batched PC pass.
 
 ## 7. Troubleshooting
