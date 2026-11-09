@@ -8,7 +8,7 @@
 #
 # Usage: sh deploy/everything/setup.sh [--names localhost,127.0.0.1,my-host.lan] [--image REF]
 #   --names  DNS names and IP addresses the certificate is valid for (default localhost,127.0.0.1)
-#   --image  ingress image to run gencert with (default p2p-ai/ingress:dev, built here if missing;
+#   --image  ingress image to run gencert with (default p2p-ai/ingress:dev, always built here;
 #            a release archive passes the signed one from RELEASE-IMAGES.env)
 # Needs: Docker with Compose v2, Python 3 (for deploy/generate_env.py). Run as a normal user.
 # Exit codes: 0 done, 1 usage, 2 a file already exists (remove it deliberately), 3 tool missing.
@@ -38,7 +38,9 @@ if [ -f deploy/.env ]; then echo "setup: deploy/.env exists, keeping it"; else p
 if [ -e .local-tls ]; then echo "setup: .local-tls exists; remove it to create a new certificate" >&2; exit 2; fi
 if [ -z "$image" ]; then
     image="p2p-ai/ingress:dev"
-    docker image inspect "$image" >/dev/null 2>&1 || docker compose --env-file deploy/.env build ingress
+    # Always build: a p2p-ai/ingress:dev left from an older checkout has no `gencert` and would just
+    # start the proxy (found in the first PC test). The build is cached and runs the Go unit tests.
+    docker compose --env-file deploy/.env build ingress
 fi
 mkdir -m 700 .local-tls
 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \

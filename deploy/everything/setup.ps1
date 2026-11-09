@@ -9,7 +9,7 @@
 .PARAMETER Names
   DNS names and IP addresses the certificate is valid for (default localhost,127.0.0.1).
 .PARAMETER Image
-  Ingress image to run gencert with (default p2p-ai/ingress:dev, built here if missing).
+  Ingress image to run gencert with (default p2p-ai/ingress:dev, always built here).
 .NOTES
   Needs Docker Desktop (Compose v2) and Python 3. Exit codes: 0 done, 1 usage, 2 a file exists, 3 tool missing.
   Security: secrets come from generate_env.py (OS CSPRNG, never printed); the CA key stays on the
@@ -34,8 +34,10 @@ if (Test-Path deploy\.env) { Write-Host "setup: deploy\.env exists, keeping it" 
 if (Test-Path .local-tls) { Stop-Setup 2 ".local-tls exists; remove it to create a new certificate" }
 if (-not $Image) {
     $Image = "p2p-ai/ingress:dev"
-    docker image inspect $Image *> $null
-    if ($LASTEXITCODE) { docker compose --env-file deploy\.env build ingress; if ($LASTEXITCODE) { Stop-Setup 3 "ingress build failed" } }
+    # Always build: a p2p-ai/ingress:dev left from an older checkout has no `gencert` and would just
+    # start the proxy (found in the first PC test). The build is cached and runs the Go unit tests.
+    docker compose --env-file deploy\.env build ingress
+    if ($LASTEXITCODE) { Stop-Setup 3 "ingress build failed" }
 }
 New-Item -ItemType Directory .local-tls | Out-Null
 $dir = (Resolve-Path .local-tls).Path
