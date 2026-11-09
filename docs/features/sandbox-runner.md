@@ -1,0 +1,264 @@
+# Sandbox runner and `POST /v1/runs`
+
+**Status:** implemented 2026-11-08 (platform roadmap phase 3; design in [platform-roadmap.md](../platform-roadmap.md) section 4).
+Go gateway, Go node and the `p2psandbox` runner. Off by default on every side. The other node languages refuse
+`run_job` (see Limitations).
+
+## 1. Overview
+
+Until now a peer could only run a model. With the sandbox runner, a client can also ask a peer to **run code**: a list
+of commands with input files, for example "run the tests of this project with Python 3.13". The answer is the full
+evidence of what happened (every command, exit code, output and timing) plus a ZIP of the files the job produced.
+
+Code never runs in the gateway or in the node. It runs in a separate container, `p2psandbox`, that has no network, a
+read-only root filesystem, no Linux capabilities, a non-root user and cgroup limits. The runner checks the gateway's
+signature on every job itself, so even a compromised node cannot make it run anything the gateway did not sign.
+
+```json
+POST /v1/runs
+{"files": [{"name": "main.py", "gzip_b64": "<gzip, base64>", "sha256": "<of the uncompressed bytes>"}],
+ "steps": [{"argv": ["python3", "main.py"], "timeout_s": 60}],
+ "collect": ["out"],
+ "wall_s": 120,
+ "requirements": {"languages": ["python>=3.12"]}}
+```
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant C as API client
+  participant G as Go gateway (runs.go)
+  participant N as Go node (sandbox_client.go)
+  participant R as p2psandbox (separate container, no network)
+  C->>G: POST /v1/runs {steps, files, collect, wall_s, requirements}
+  G->>G: auth (GATEWAY_EXEC), strict validation, concurrency slots
+  G->>G: pick an approved peer whose sandbox record is network "none", fits the limits and meets requirements
+  G->>N: signed run_job envelope (next heartbeat)
+  N->>N: verify envelope, mode and origin policy, one job at a time
+  N->>R: POST /v1/sandbox/run {"envelope": unchanged} over the Unix socket
+  R->>R: verify the gateway signature again (own replay cache), validate the job
+  R->>R: fresh workspace, write files, run each step (no shell), collect outputs, zip
+  R->>R: kill every leftover process, check the socket was not replaced
+  R-->>N: {ok, evidence, artifact_zip_b64}
+  N-->>G: command_result {ok, result: {evidence, artifact_zip_b64}}
+  G->>G: rebuild the evidence from allow-listed fields, check job id, size and SHA-256
+  G->>G: store the archive in the artifact registry (owner = the caller's key)
+  G-->>C: {object: "run", status, evidence, artifact: {id, download_path, ...}}
+```
+
+### Components
+
+| Component | File | Role |
+|---|---|---|
+| Runner | `P2P-AI-Nodes/Go/internal/sandbox/{spec,runner,server,sys_linux}.go` | Validates the job, runs it, collects evidence, serves the socket API |
+| Runner command | `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go` | Start-up checks (not root, PID 1, no network), hardening, socket ([commands/p2psandbox.md](../commands/p2psandbox.md)) |
+| Node forwarding | `P2P-AI-Nodes/Go/internal/node/sandbox_client.go` | `sandbox_socket` config, policy, forwards the envelope, advertises the runner in capabilities |
+| Gateway route | `P2P-AI-Gateways/Go/internal/gateway/runs.go` | `POST /v1/runs`, peer choice, result validation, artifact storage |
+| Image | `deploy/Dockerfile.sandbox` | Pinned base images, UID 10002, runner as PID 1 |
+| Compose service | `deploy/compose.yml` service `sandbox` (profile `sandbox`) | The container settings the isolation depends on ([configuration/deploy-compose.md](../configuration/deploy-compose.md)) |
+
+### Job steps
+
+1. **Workspace.** A new directory under `/work` (a tmpfs) with mode 0700 and a private `.tmp` for `TMPDIR`.
+2. **Files.** Each input file is base64-decoded and gunzipped with a size bound (a gzip bomb stops at the limit), its
+   SHA-256 must match the signed value, and it is written with `O_EXCL|O_NOFOLLOW` under a clean relative path.
+3. **Steps.** `argv[0]` is looked up on a fixed `PATH` and started directly (no shell). The environment is built from
+   scratch: `PATH`, `HOME` and `TMPDIR` set by the runner, plus the job's `env` (no `LD_*`, no reserved names). Each
+   step has its own timeout and its own process group; at the timeout the whole group is killed. Output is kept up to
+   128 KiB per stream (`truncated` says when it was cut). With `stop_on_failure` (default true) the first failing step
+   ends the job.
+4. **Clean-up.** After the last step the runner, as PID 1, kills every other process in the container and reaps them,
+   so nothing from one job survives into the next.
+5. **Collect.** Paths in `collect` are walked without following symlinks; only regular files go into the ZIP, up to
+   8 MiB and 1024 files. Symlinks, devices and anything over the limits are counted in `skipped`.
+6. **Evidence.** `{job_id, runner_version, status: succeeded|failed|timed_out, started_at, duration_ms, steps[...],
+   artifact?}`; each step has `argv, cwd, exit_code, signal, timed_out, start_error, duration_ms, stdout, stderr,
+   stdout_bytes, stderr_bytes, truncated`.
+
+### Peer choice
+
+The gateway sends a run only to an attached peer that is approved and routed (with `GATEWAY_NODE_REQUIRE_APPROVAL`),
+online, whose `mode` serves the request's origin (`admin` for the admin key, otherwise `public`), whose `sandbox`
+record reports `network: "none"`, whose runner limits cover `wall_s` and the number of steps, whose runner platform
+record meets `requirements` ([peer-capabilities.md](peer-capabilities.md)), whose node is at or above the caller's
+trust level ([gateway-trust-levels.md](gateway-trust-levels.md): the key's `min_trust`, raised by `X-P2P-Trust`; the
+job's argv, environment and files are request data), and that has no run in progress. Among those it takes the least
+busy. There is no fallback: no match is a `503`, and when only peers below the level match, `503 no_eligible_node`.
+
+### Answer
+
+```json
+{"object": "run", "id": "run-3f2a9c1e5b7d4a60", "status": "succeeded", "peer": "compose-node-1a2b3c",
+ "verification": "self_reported",
+ "evidence": {"job_id": "run-3f2a9c1e5b7d4a60", "runner_version": "0.1.0", "status": "succeeded",
+   "started_at": "2026-11-08T12:00:00.123Z", "duration_ms": 812,
+   "steps": [{"index": 0, "argv": ["python3", "main.py"], "cwd": "", "exit_code": 0, "timed_out": false,
+     "duration_ms": 640, "stdout": "hello\n", "stderr": "", "stdout_bytes": 6, "stderr_bytes": 0, "truncated": false}],
+   "artifact": {"name": "run-3f2a9c1e5b7d4a60.zip", "bytes": 214, "sha256": "<64 hex>",
+     "files": [{"path": "out/result.txt", "bytes": 2, "sha256": "<64 hex of the file's content>"}],
+     "skipped": 0, "truncated": false, "id": "<32 hex>", "state": "available",
+     "download_path": "/v1/artifacts/<32 hex>/download"}}}
+```
+
+`artifact.files` has one `{path, bytes, sha256}` entry per file in the archive, sorted by path. It is the same
+file-reference shape that workspace sync uses ([projects-and-workspaces.md](projects-and-workspaces.md)), so a run's
+outputs can go into a workspace commit directly. The gateway opens the archive and checks every member against this
+list before it answers: a member that is missing, extra, listed twice, not a regular file, named with `..` or an
+absolute path, or whose size or SHA-256 differs makes the whole answer a 502. Decompression stops at the listed sizes
+(64 MiB in total at most), so a ZIP bomb cannot get past it.
+
+The archive is kept in the artifact registry ([artifacts-and-exports.md](artifacts-and-exports.md)) for
+`GATEWAY_EXPORT_TTL_SEC` (default 7 days), owned by the calling key, with the job id and the gateway's own record of the
+peer as provenance. It is listed at `GET /v1/jobs/{run id}/files`. When the registry refuses it (quota, size, an empty
+archive that is not a valid ZIP type) the archive comes back inline as `artifact_zip_b64` and `artifact.store_error`
+says why (`quota`, `too_large`, `type`, `unavailable`).
+
+| Status | Meaning |
+|---|---|
+| 200 | The job ran; `status` says how it ended (a failing command is still a 200) |
+| 400 | The request breaks a rule (the message names the field), an unknown or repeated `X-P2P-Trust` header, or the runner refused it for its shape |
+| 401 / 403 | No key, or not the admin key with `GATEWAY_EXEC=admin` |
+| 404 | `GATEWAY_EXEC=off` (the default) |
+| 413 | Body over `GATEWAY_RUN_MAX_REQUEST_BYTES` |
+| 429 | Per-key rate or concurrency limit |
+| 502 | The peer refused the job for another reason, went offline, or its answer did not validate |
+| 503 | No peer meets the request, all matching peers are busy, `GATEWAY_RUN_MAX_CONCURRENT` runs are in flight, or (code `no_eligible_node`) only peers below the caller's trust level match |
+| 504 | No answer within `wall_s` + 60 s |
+
+## 3. How it is secure
+
+**Threat model (STRIDE).** Assets: the peer operator's machine and other containers, the node's identity key, the
+gateway and other tenants' data, and the integrity of the evidence. Attackers: an API client who sends hostile code
+(expected: running untrusted code is the feature), a compromised or dishonest node, a job that tries to escape or to
+persist, and a dishonest peer that fakes results.
+
+| Threat | Control | Reference |
+|---|---|---|
+| The job reaches the network (exfiltration, attacks on the LAN, SSRF) | `network_mode: none` in Compose; the runner checks `/sys/class/net` has only `lo` and refuses to start otherwise; the gateway refuses a runner whose record is not `network: "none"` | NIST SC-7, CWE-918 |
+| The job escapes to the host or the node | Separate container; read-only root; `cap_drop: ALL`; `no-new-privileges`; Docker's default seccomp profile (never unconfined); non-root UID 10002, a different user from the node (10001); `PR_SET_NO_NEW_PRIVS`; tmpfs `nosuid,nodev` | CIS Docker 5.3, 5.12, 5.21, 5.25; CWE-250; NSA/CISA Kubernetes Hardening |
+| A compromised node or a job runs code the gateway did not sign | The runner verifies the gateway's Ed25519 envelope itself (gateway id, TTL, skew, signature) with its own replay cache; only `run_job` is accepted | CWE-345, CWE-294, NIST SC-8(1) |
+| The job leaves a process behind to watch or tamper with the next job | Each step has its own process group, killed at its timeout; after the job the runner (PID 1) kills every other process and reaps them; it refuses to start when it is not PID 1 | CWE-668, CWE-404 |
+| The job replaces the runner's socket to intercept the node | After each job the runner checks the socket inode; if it changed it answers, then exits with code 3 so the container restarts clean | CWE-693 |
+| The job reads the runner's memory (the current envelope) through `ptrace` or `/proc` | `PR_SET_DUMPABLE=0` on the runner; the job only has the runner's UID, not `CAP_SYS_PTRACE` | CWE-200 |
+| Shell injection through arguments | `argv` arrays only, started with `execve`; no shell parses them; a shell string is refused (400) at the gateway | CWE-78, CWE-88 |
+| Path traversal through file names, `cwd` or `collect` | Allow-listed path components, no `..`, no absolute paths or backslashes, `O_NOFOLLOW` writes, collection never follows symlinks and checks every component | CWE-22, CWE-59 |
+| Gzip bombs, fork bombs, disk or output floods | Decompression bound; `RLIMIT_NPROC`, `RLIMIT_NOFILE`, `RLIMIT_FSIZE`, `RLIMIT_CORE=0`; Compose `pids_limit`, `mem_limit`, `cpus`, tmpfs sizes; step and job timeouts; output caps; bounded request (12 MiB), signed command, runner answer (96 MiB at the node) and result (24 MiB at the gateway); one job per runner; `GATEWAY_RUN_MAX_CONCURRENT` | CWE-400, CWE-409, CWE-770 |
+| Loader tricks through the environment | Environment built from scratch; `LD_*` and the runner's own names refused | CWE-427 |
+| A dishonest peer fakes or replays results | The evidence must name this run's job id; it is rebuilt from allow-listed fields (unknown fields dropped); strings are bounded and must be UTF-8; the archive's size and SHA-256 are recomputed; the answer is labelled `self_reported` | CWE-345, CWE-354, ASVS V5.1 |
+| Hostile text from a peer reaches logs or the client's error | Peer error text passes only for `invalid_argument` and only when it matches a short allow-list; logs carry ids and codes, never argv, env, files or output | CWE-117, CWE-209, CWE-532 |
+| Anyone with a key uses volunteer machines to run code | Off by default (`GATEWAY_EXEC=off` answers 404); `admin` allows only the admin key; the node and runner are both opt-in; the peer's `mode` decides which origins it serves; with approval on, only approved peers get runs | NIST CM-7, AC-3, AC-6 |
+| One tenant reads another tenant's archive | Archives are owned by the calling key; the registry checks the owner on every id (foreign ids are 404) and applies its type allow-list, quota and quarantine | OWASP API1, CWE-639, CWE-434 |
+| No record of who ran what | One gateway log line per run (job id, key id, peer, status, duration) plus the access log line with the job id and node | NIST AU-2, AU-3, AU-12 |
+
+These are engineering controls, not a compliance claim; formal compliance needs an assessment.
+
+## 4. How to use it
+
+### Try it in the integration stack
+
+From the repository root, after `python deploy/generate_env.py`:
+
+```sh
+NODE_LANG=go GATEWAY_EXEC=all \
+P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock SMOKE_SANDBOX=1 \
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox up --build --wait
+
+NODE_LANG=go GATEWAY_EXEC=all P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock SMOKE_SANDBOX=1 \
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile test run --rm smoke
+```
+
+The smoke test runs a job with an input file and an artifact, then checks the isolation: no network, no write to the
+root filesystem, UID 10002, a step stopped at its timeout, no leftover process, and a shell string refused.
+
+### Call the API
+
+```sh
+SRC='print("hello from the sandbox")'
+B64=$(printf '%s' "$SRC" | gzip -c | base64 -w0)
+SHA=$(printf '%s' "$SRC" | sha256sum | cut -d' ' -f1)
+curl -sS http://127.0.0.1:8080/v1/runs -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d "{\"files\":[{\"name\":\"main.py\",\"gzip_b64\":\"$B64\",\"sha256\":\"$SHA\"}],
+       \"steps\":[{\"argv\":[\"python3\",\"main.py\"]}],\"wall_s\":60}"
+```
+
+Request fields:
+
+| Field | Type | Default | Rule |
+|---|---|---|---|
+| `steps` | list of 1-16 objects | required | `argv`: 1-64 strings, each at most 4096 bytes, no NUL, `argv[0]` not empty; `cwd`: a clean relative path (default the workspace root); `timeout_s`: 1-`wall_s` (default `wall_s`) |
+| `files` | list of at most 256 objects | none | exactly `{name, gzip_b64, sha256}`; `name` a clean relative path, unique; `sha256` of the uncompressed bytes, 64 lower-case hex. The runner bounds the decoded total (8 MiB by default) |
+| `env` | object of at most 32 strings | none | names `[A-Z_][A-Z0-9_]{0,63}`, not `LD_*`, `HOME`, `TMPDIR`, `PATH`, `PWD`, `SHELL`, `USER`; values at most 4096 bytes, no NUL |
+| `collect` | list of at most 32 paths | none | clean relative paths (files or directories) to put in the archive |
+| `wall_s` | whole number 1-3600 | 300 | the whole job; the peer's runner must allow it (`P2P_SANDBOX_MAX_WALL_S`, default 600) |
+| `stop_on_failure` | bool | true | stop after the first step that does not exit 0 |
+| `requirements` | object | none | as for chat ([peer-capabilities.md](peer-capabilities.md)), matched against the runner's own platform record |
+
+Any other field is a `400`.
+
+### Give a peer a sandbox
+
+1. Run the runner container next to the Go node with the settings of `deploy/compose.yml`'s `sandbox` service (no
+   network, read-only, `cap_drop: ALL`, `no-new-privileges`, limits, tmpfs `/work`, `init: false`).
+2. Share a tmpfs volume for the socket: the runner mounts it read-write at `/run/p2p-sandbox`, the node read-only.
+3. Give the runner the gateway id and the gateway's node public key (`P2P_SANDBOX_GATEWAY_ID`,
+   `P2P_SANDBOX_GATEWAY_PUBKEY_FILE`), the same values the node has.
+4. Set `P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock` on the node (`sandbox_socket` in `node.json` for a
+   native node).
+5. On the gateway set `GATEWAY_EXEC=admin` (or `all`). Keep `GATEWAY_NODE_REQUIRE_APPROVAL=true` on any gateway that
+   accepts other people's nodes.
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| Go standard library | toolchain of `golang:1.27-alpine` (build), module `go 1.22` | Runner, node and gateway code; no third-party Go module was added | `govulncheck` could not run in the cloud container on 2026-11-08 (vuln.go.dev answers 403 through its proxy); run it with the commands below |
+| `golang:1.27-alpine` | `@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb` | Build stage | Same pinned image as `deploy/Dockerfile.node.go`; no new image |
+| `python:3.13-slim` | `@sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490` | Runtime: Debian slim with `sh`, coreutils and Python 3.13 for jobs | Same pinned image as `deploy/Dockerfile.node.python`; scan with Trivy or Grype before release (not run: no Docker daemon in the cloud container) |
+
+## 6. Limitations and known risks
+
+- **Evidence is self-reported.** A dishonest peer can fake output or an archive; the gateway can only check that the
+  answer is well formed and consistent. Do not use a run's result for a security decision without checking it
+  yourself. Signed runner images and attestations are planned with phase 4.
+- **Jobs share the runner's UID.** A job could replace the socket (the runner then stops, exit 3) or fill the
+  workspace tmpfs (bounded by its size). It cannot read the runner's memory (non-dumpable).
+- **Docker's default seccomp profile allows `ptrace`** of processes of the same UID. The runner is non-dumpable, so it
+  is not a target; jobs can trace their own processes.
+- **Go node only.** The Python, TypeScript, Rust and C++ nodes refuse `run_job` (`permission_denied`), and the entrypoint
+  refuses `P2P_NODE_SANDBOX_SOCKET` for them.
+- **Go gateway only.** The Python, TypeScript and Rust gateways have no `/v1/runs`.
+- **No cancel.** If the client disconnects or the gateway times out, the job still runs to its own wall clock on the
+  peer. The peer's run slot is freed at the gateway at that point; a new run sent there meanwhile gets `503` busy.
+- **Envelopes are not bound to one peer.** As for every node command, a signed `run_job` names the gateway, not the
+  peer. Each node only receives its own commands, and the runner's replay cache allows each envelope once.
+- **`RLIMIT_NPROC` counts per UID per host.** Several sandbox containers on one host share the count of UID 10002.
+- **The archive is a ZIP of untrusted content.** The gateway checks its member names, types, sizes and digests, but
+  the content itself is whatever the job wrote. Treat it like any download from an untrusted source.
+- **No download button in the web app yet.** The archive is downloadable through the API
+  (`GET /v1/artifacts/{id}/download`); the web UI part belongs to the web app's work stream.
+- **Not in the production Compose files yet.** `deploy/peer-node/compose.yml` and the root `docker-compose.yml` have no
+  `sandbox` service; adding it there is a follow-up with the peer-node thread.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `POST /v1/runs` answers 404 | `GATEWAY_EXEC` is `off` (the default). Set `admin` or `all`; it needs `GATEWAY_NODE_LISTEN` |
+| 503 "no sandbox peer is available" | No attached peer advertises a runner. Check the node has `P2P_NODE_SANDBOX_SOCKET`, the runner is healthy, and wait up to 30 s (the node re-sends its capabilities when the runner appears). The gateway logs `sent an invalid sandbox record` when the record was refused, for example `network is not none` |
+| 503 with the requirements in the message | The runner's platform record does not meet them; see `GET /v1/peers/capabilities` and the runner's `p2psandbox --check` output |
+| 503 "every matching sandbox peer is busy" | Each runner takes one job at a time; retry after `Retry-After` |
+| Runner exits 2 at start | Read its log line: running as root, not PID 1 (remove `init: true`), network present (use `network_mode: none`), or a missing gateway key file |
+| Runner exits 3 | A job replaced its socket. The container must be restarted; investigate the job that ran last |
+| Step `start_error: not_found` | `argv[0]` is not on the runner's `PATH` (`/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`) |
+| Step `exit_code: -1`, `signal: killed` | The step hit its timeout or a cgroup limit (memory, pids) |
+| `artifact.store_error: type` | The archive was empty or not a valid ZIP; it is returned inline |
+| Node entrypoint exits 2 "supported by the Go node only" | `P2P_NODE_SANDBOX_SOCKET` with `NODE_LANG` other than `go` |
+
+**Verify with:**
+
+```sh
+cd P2P-AI-Nodes/Go && go vet ./... && go test -race ./... && govulncheck ./...
+cd P2P-AI-Gateways/Go && go vet ./... && go test -race ./... && govulncheck ./...
+docker build -f deploy/Dockerfile.sandbox -t p2p-ai/sandbox:dev . && trivy image p2p-ai/sandbox:dev
+```

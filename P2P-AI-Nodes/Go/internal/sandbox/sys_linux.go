@@ -1,0 +1,112 @@
+//go:build linux
+
+package sandbox
+
+// sys_linux.go -- process isolation helpers for the sandbox runner (Linux only).
+//
+// Security controls:
+//   - Each step runs in its own process group so a timeout kills the whole tree (CWE-400).
+//   - After a job, when the runner is PID 1 of its container, every other process in the PID
+//     namespace is killed and reaped, so nothing a job started survives it (CWE-404).
+//   - Harden() lowers the runner's own limits, which every job process inherits: no core dumps
+//     (CWE-528), bounded open files, file size and process count (CWE-770); and marks the runner
+//     non-dumpable so a job running as the same UID cannot ptrace it or read /proc/1/mem
+//     (CWE-269); and sets no_new_privs so no setuid binary can raise privileges (CWE-250).
+//   - CheckNoNetwork() refuses to start when the container has any network interface besides
+//     loopback (NIST SC-7: no network by default).
+//
+// Dependencies: Go standard library (syscall) only.
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"syscall"
+)
+
+const (
+	prSetDumpable   = 4  // PR_SET_DUMPABLE
+	prSetNoNewPrivs = 38 // PR_SET_NO_NEW_PRIVS
+	rlimitNproc     = 6  // RLIMIT_NPROC (not exported by package syscall on every arch)
+)
+
+// oNoFollow makes open fail on a symlink in the last path component (CWE-59).
+const oNoFollow = syscall.O_NOFOLLOW
+
+func setProcAttrs(cmd *exec.Cmd) {
+	// SECURITY: new process group, so killGroup reaches every descendant that stays in it.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
+}
+
+func killGroup(cmd *exec.Cmd) {
+	if cmd.Process != nil && cmd.Process.Pid > 0 {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+}
+
+// reap removes every process the job left behind. With KillAll (runner is PID 1 of its own PID
+// namespace) kill(-1) reaches every process except the runner itself; then zombies are reaped.
+func (r *Runner) reap() {
+	if !r.KillAll {
+		return
+	}
+	_ = syscall.Kill(-1, syscall.SIGKILL)
+	for {
+		var ws syscall.WaitStatus
+		pid, err := syscall.Wait4(-1, &ws, syscall.WNOHANG, nil)
+		if pid <= 0 || err != nil {
+			return
+		}
+	}
+}
+
+// HardenOptions are the limits Harden applies to the runner process (inherited by jobs).
+type HardenOptions struct {
+	MaxOpenFiles uint64
+	MaxFileBytes uint64
+	MaxProcs     uint64
+}
+
+// Harden applies process-wide restrictions before any job runs. It fails closed: an error means
+// the runner must not start.
+func Harden(o HardenOptions) error {
+	set := func(res int, v uint64) error {
+		return syscall.Setrlimit(res, &syscall.Rlimit{Cur: v, Max: v})
+	}
+	if err := set(syscall.RLIMIT_CORE, 0); err != nil {
+		return fmt.Errorf("RLIMIT_CORE: %w", err)
+	}
+	if err := set(syscall.RLIMIT_NOFILE, o.MaxOpenFiles); err != nil {
+		return fmt.Errorf("RLIMIT_NOFILE: %w", err)
+	}
+	if err := set(syscall.RLIMIT_FSIZE, o.MaxFileBytes); err != nil {
+		return fmt.Errorf("RLIMIT_FSIZE: %w", err)
+	}
+	if err := set(rlimitNproc, o.MaxProcs); err != nil {
+		return fmt.Errorf("RLIMIT_NPROC: %w", err)
+	}
+	if _, _, e := syscall.RawSyscall(syscall.SYS_PRCTL, prSetNoNewPrivs, 1, 0); e != 0 {
+		return fmt.Errorf("PR_SET_NO_NEW_PRIVS: %w", e)
+	}
+	if _, _, e := syscall.RawSyscall(syscall.SYS_PRCTL, prSetDumpable, 0, 0); e != 0 {
+		return fmt.Errorf("PR_SET_DUMPABLE: %w", e)
+	}
+	return nil
+}
+
+// CheckNoNetwork returns an error naming the first non-loopback interface, if any.
+func CheckNoNetwork() error {
+	ents, err := os.ReadDir("/sys/class/net")
+	if err != nil {
+		return fmt.Errorf("cannot list network interfaces: %w", err)
+	}
+	for _, e := range ents {
+		if e.Name() != "lo" {
+			return fmt.Errorf("network interface %q present; the sandbox must run with network_mode: none", e.Name())
+		}
+	}
+	return nil
+}
+
+// Supported reports whether this platform can run the sandbox.
+func Supported() bool { return true }
