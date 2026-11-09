@@ -13,9 +13,10 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { crc32, deflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync, deflateSync } from "node:zlib";
 import { attr, detect, extractText, htmlText, scanXml } from "../extract.mjs";
 import { compileGlob } from "../glob.mjs";
+import { PDF_MAX_STREAM_BYTES } from "../pdf.mjs";
 import { MAX_EXTRACT_RETURN, TOOLS, callTool } from "../tools.mjs";
 import { openZip } from "../zip.mjs";
 
@@ -112,7 +113,7 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-test("manifest 1.1.0: eleven tools, the three new ones read-only", () => {
+test("manifest 1.2.0: eleven tools, the three new ones read-only", () => {
   assert.deepEqual(TOOLS.map((t) => t.name), ["list_files", "stat_file", "read_file", "search_text", "find_files", "file_info",
     "extract_text", "write_file", "make_directory", "move_path", "delete_path"]);
   for (const n of ["find_files", "file_info", "extract_text"]) {
@@ -379,7 +380,7 @@ test("file_info tool", async () => {
   assert.equal(a.extension_matches, true);
   assert.equal(a.entries, 2);
   const f = await call("file_info", { path: "fake.docx" });
-  assert.deepEqual([f.format, f.extension_matches, f.extractable], ["pdf", false, false]);
+  assert.deepEqual([f.format, f.extension_matches, f.extractable], ["pdf", false, true]);
   const r = await call("file_info", { path: "README.md" });
   assert.deepEqual([r.kind, r.encoding, r.lines, r.format], ["text", "utf-8", 2, "markdown"]);
   assert.equal(r.sha256, createHash("sha256").update("# Demo\nhello world\n").digest("hex"));
@@ -499,4 +500,44 @@ test("extract_text tool: parallel calls parse one document at a time", async () 
   const order = log.map((e) => e.split(":")[0]).filter((l, i, a) => i === 0 || a[i - 1] !== l);
   assert.equal(order.length, labels.length, `calls interleaved: ${order.join(" ")}`);
   assert.ok(log.filter((e) => e.endsWith(":scan")).length >= 3 * labels.length);
+});
+
+// PDF: simple content streams (pdf.mjs).
+const pdfWith = (streams, dictExtra = "") => Buffer.concat([Buffer.from("%PDF-1.4\n"), ...streams.flatMap((st, k) => [
+  Buffer.from(`${k + 1} 0 obj\n<< /Filter /FlateDecode /Length ${st.length} ${dictExtra} >>\nstream\n`), st, Buffer.from("\nendstream\nendobj\n")]), Buffer.from("%%EOF\n")]);
+const flate = (txt) => deflateSync(Buffer.from(txt, "latin1"));
+
+test("PDF: text operators, escapes, kerning gaps and hex strings", async () => {
+  const page = "BT /F1 12 Tf 72 700 Td (Hello \\(PDF\\) world) Tj 0 -14 Td [(Ke) -300 (rn) 20 (ed)] TJ T* <0041004200430044> Tj ET";
+  const buf = pdfWith([flate(page)]);
+  const det = detect(buf.subarray(0, 8192), "a.pdf", buf);
+  assert.equal(det.extractable, true);
+  const r = extractText(buf, det, sig);
+  assert.ok(r.text.includes("Hello (PDF) world"), r.text);
+  assert.ok(r.text.includes("Ke rned"), r.text);
+  assert.ok(r.text.includes("ABCD"), r.text);
+  assert.equal(r.truncated, false);
+  // Unfiltered stream, and the search finds text in a PDF.
+  await writeFile(join(root, "plain.pdf"), Buffer.from("%PDF-1.4\n1 0 obj\n<< /Length 30 >>\nstream\nBT (needle-in-pdf) Tj ET\nendstream\nendobj\n"));
+  const hit = await call("search_text", { query: "needle-in-pdf", include_documents: true });
+  assert.equal(hit.hits.length, 1);
+});
+
+test("PDF: no text, encrypted, other filters, bombs and damage fail closed", () => {
+  const ex = (b) => extractText(b, detect(b.subarray(0, 8192), "a.pdf", b), sig);
+  throwsCode(() => ex(Buffer.from("%PDF-1.4\n%binary\n")), "unsupported_format");
+  throwsCode(() => ex(pdfWith([flate("q 1 0 0 1 0 0 cm Q")])), "unsupported_format"); // a stream without text
+  throwsCode(() => ex(Buffer.from("%PDF-1.4\n/Encrypt 5 0 R\n")), "encrypted");
+  throwsCode(() => ex(pdfWith([flate("BT (x) Tj ET")], "/Filter [/ASCII85Decode /FlateDecode]")), "unsupported_format");
+  throwsCode(() => ex(pdfWith([Buffer.from("not zlib at all")])), "unsupported_format");
+  // A stream that inflates past the limit is skipped, not inflated.
+  throwsCode(() => ex(pdfWith([deflateSync(Buffer.alloc(PDF_MAX_STREAM_BYTES + 1, 0x20))])), "unsupported_format");
+  // The output cap truncates instead of failing.
+  const big = "BT (" + "word ".repeat(4000) + ") Tj ET";
+  const b = pdfWith([flate(big)]);
+  const r = extractText(b, detect(b.subarray(0, 8192), "a.pdf", b), sig, 1000);
+  assert.equal(r.truncated, true);
+  assert.equal(r.text.length, 1000);
+  // Cancellation.
+  throwsCode(() => extractText(b, detect(b.subarray(0, 8192), "a.pdf", b), { signal: { aborted: true } }), "cancelled");
 });

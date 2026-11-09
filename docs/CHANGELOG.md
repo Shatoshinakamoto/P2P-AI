@@ -1,3 +1,14 @@
+## 2026-11-09 - PDF text extraction in the fs-workspace toolkit (1.2.0)
+
+### Added
+- Go node, `fs-workspace` toolkit 1.2.0 (`pdf.mjs`): `extract_text` and `search_text` (with `include_documents`) read the text of simple PDFs: unencrypted, Flate-compressed or plain page content streams, usual byte encodings. Fixed limits (20000 streams, 4 MiB per stream and 32 MiB in all inflated), single-pass scanning, nothing in the file runs or is fetched. A PDF with no readable text (scanned, CID fonts, object streams) and encrypted PDFs fail with a fixed code. See [features/text-extraction-and-search.md](features/text-extraction-and-search.md).
+- Tests: PDF extraction, fail-closed cases (no text, encrypted, other filters, bombs, damage), and a mutation test of damaged PDFs (3500 inputs, fixed seed).
+
+### Changed
+- Toolkit version 1.1.0 to 1.2.0 in the node (`toolkits.go`, new pinned manifest digest `0e1ca3fd…`), the gateway table (`tool_registry.go`, the `extract_text` description) and `deploy/toolkits/fs-workspace.json`.
+
+### Verification
+- Toolkit `node --test test/*.test.mjs` 46 pass; Go node and gateway `go vet` and `go test` pass. Cloud only; no Windows-specific code.
 ## 2026-11-09 - Context pool: run option `context: {"pool": "auto"}` (slice 3)
 
 ### Added
@@ -14,6 +25,7 @@
 
 ### Verification
 - Cloud Linux container, 2026-11-09: `gofmt -l` clean, `go vet`, `go test -race ./internal/gateway -run TestFederation` pass. Three mutations (a cap of 1,500,000 instead of 15, the stale member pinned to the new key, only the old key pinned while both should be) each fail the tests.
+
 
 ## 2026-11-09 - Admin GUI: Federation tab for hubs and members (platform roadmap phase 7, slice 7d)
 

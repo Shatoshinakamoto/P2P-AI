@@ -31,13 +31,13 @@ import (
 )
 
 //go:embed toolkits/fs-workspace/server.mjs toolkits/fs-workspace/tools.mjs toolkits/fs-workspace/paths.mjs
-//go:embed toolkits/fs-workspace/extract.mjs toolkits/fs-workspace/zip.mjs toolkits/fs-workspace/glob.mjs
+//go:embed toolkits/fs-workspace/extract.mjs toolkits/fs-workspace/zip.mjs toolkits/fs-workspace/glob.mjs toolkits/fs-workspace/pdf.mjs
 var fsWorkspaceFiles embed.FS
 
-// fsWorkspaceManifestSHA256 pins the fs-workspace 1.1.0 tool manifest (manifestDigest of
+// fsWorkspaceManifestSHA256 pins the fs-workspace 1.2.0 tool manifest (manifestDigest of
 // its tools/list answer). TestFsWorkspaceManifestPinned fails when tools.mjs changes, so a
 // manifest change always comes with a new toolkit version and a reviewed digest.
-const fsWorkspaceManifestSHA256 = "e594d8f237f6b14f005cad6f7d5f2e4104784f0b5bd42d8a700fc295264f2872"
+const fsWorkspaceManifestSHA256 = "0e1ca3fd23dc69d8f4ab4f56287615ba0657ed2e2fc534202facce0988ce2bc4"
 
 // toolSpec is what the Go node knows about one tool before forwarding a call.
 type toolSpec struct {
@@ -102,7 +102,7 @@ func (k *toolkit) extract(base string) (string, error) {
 // fsWorkspaceKit builds the fs-workspace toolkit from the embedded files.
 func fsWorkspaceKit() *toolkit {
 	files := map[string][]byte{}
-	for _, name := range []string{"server.mjs", "tools.mjs", "paths.mjs", "extract.mjs", "zip.mjs", "glob.mjs"} {
+	for _, name := range []string{"server.mjs", "tools.mjs", "paths.mjs", "extract.mjs", "zip.mjs", "glob.mjs", "pdf.mjs"} {
 		b, err := fsWorkspaceFiles.ReadFile("toolkits/fs-workspace/" + name)
 		if err != nil {
 			panic("fs-workspace toolkit file missing from the binary: " + name) // build error
@@ -111,7 +111,7 @@ func fsWorkspaceKit() *toolkit {
 	}
 	root := map[string]bool{"path": true}
 	return &toolkit{
-		Name: "fs-workspace", Version: "1.1.0", ServerName: "p2p-fs-workspace", Entry: "server.mjs",
+		Name: "fs-workspace", Version: "1.2.0", ServerName: "p2p-fs-workspace", Entry: "server.mjs",
 		Files: files, Manifest: fsWorkspaceManifestSHA256,
 		Tools: map[string]toolSpec{
 			"list_files":     {PathArgs: []string{"path"}, RootOK: root},

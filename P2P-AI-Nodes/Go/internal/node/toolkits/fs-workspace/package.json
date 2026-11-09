@@ -1,6 +1,6 @@
 {
   "name": "@p2p-ai/mcp-fs-workspace",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "fs-workspace MCP toolkit run by the P2P-AI Go node (no dependencies)",
   "license": "Apache-2.0",

@@ -207,8 +207,14 @@ No npm package, no Go module and no system library was added.
 
 ## 6. Limitations and known risks
 
-- PDF, legacy Office (`doc`, `xls`, `ppt`), RTF, EPUB and images are detected but not extracted
-  (`unsupported_format`); there is no OCR. A PDF extractor is the next candidate.
+- Legacy Office (`doc`, `xls`, `ppt`), RTF, EPUB and images are detected but not extracted
+  (`unsupported_format`); there is no OCR.
+- PDF (toolkit 1.2.0, `pdf.mjs`): `extract_text` and `search_text` read the text of simple PDFs: unencrypted, with page content in
+  Flate-compressed or plain streams and fonts that use the usual byte encodings. Text comes in file order (not always page order),
+  without layout. Fonts with their own encodings (CID fonts, ToUnicode maps), text in object streams, other filters and scanned pages
+  give no text, and the file fails with `unsupported_format` (the text of such a PDF can look garbled when only some of it is readable).
+  Limits: 20000 streams, 4 MiB per stream and 32 MiB in all after inflating, zlib's own output cap, the usual 16 MiB file size and the
+  output cap. Nothing in the file runs or is fetched. A page of a PDF has no `part` label.
 - Encrypted documents fail with `encrypted`; the node never asks for or tries passwords.
 - The parsers are new code without outside review. `test/fuzz.test.mjs` runs fixed-seed mutation tests (about
   10 000 damaged documents per run, [fuzz-testing.md](fuzz-testing.md)), but there is no coverage-guided fuzzing yet.
@@ -232,7 +238,7 @@ No npm package, no Go module and no system library was added.
 | Symptom | Cause and fix |
 |---|---|
 | 409 `tool_unavailable` for `extract_text` | The copy's node runs toolkit 1.0.0. Update the node; `GET …/workspace/tools` shows `available` per tool. |
-| `unsupported_format` | The file is a PDF, legacy Office file, plain ZIP, image or binary. `file_info` shows the detected `format`. |
+| `unsupported_format` | The file is a legacy Office file, plain ZIP, image or binary, or a PDF with no text this node reads (scanned, own font encoding, object streams). `file_info` shows the detected `format`. |
 | `encrypted` | The document is password-protected. Save an unprotected copy into the project. |
 | `invalid_format` | The ZIP structure or an XML part is damaged, has duplicate names, a DTD, or nests too deeply. Re-save the file in its application. |
 | `resource_exhausted` | The file is over 16 MiB (or `max_file_bytes`), a part inflates to more than 8 MiB, or the archive is compressed suspiciously well. Split the document. |

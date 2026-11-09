@@ -1,7 +1,7 @@
 {
   "registry_version": 1,
   "name": "fs-workspace",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "kind": "host",
   "status": "available",
   "description": "File tools confined to one workspace folder on the node that holds a project copy: list, find, stat, read, search, extract document text, write, mkdir, move, delete.",
@@ -9,7 +9,7 @@
     "name": "p2p-fs-workspace",
     "entry": "P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/server.mjs",
     "runtime": "node>=22.13",
-    "manifest_sha256": "e594d8f237f6b14f005cad6f7d5f2e4104784f0b5bd42d8a700fc295264f2872"
+    "manifest_sha256": "0e1ca3fd23dc69d8f4ab4f56287615ba0657ed2e2fc534202facce0988ce2bc4"
   },
   "tools": [
     {

@@ -330,7 +330,7 @@ workspace tools: fs-workspace 1.1.0 ready (Node.js v22.23.4, 11 tools, read-only
 ```
 
 and its capabilities carry `"workspace": {"features": [..., "tools_v1"], "tools": {"toolkit": "fs-workspace",
-"version": "1.1.0", "manifest_sha256": "e594d8f2…", "read_only": false, "network_isolated": true, "tools": [...]}}`.
+"version": "1.2.0", "manifest_sha256": "0e1ca3fd…", "read_only": false, "network_isolated": true, "tools": [...]}}`.
 
 ### Example command and result
 

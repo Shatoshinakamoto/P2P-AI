@@ -235,7 +235,7 @@ func TestToolkitsRoute(t *testing.T) {
 	eq(t, r.json["enabled"], true, "enabled")
 	fs := toolkitEntry(t, r, "fs-workspace")
 	eq(t, fs["kind"], toolKindHost, "kind")
-	eq(t, fs["version"], "1.1.0", "version")
+	eq(t, fs["version"], "1.2.0", "version")
 	eq(t, fs["runner"], true, "runner")
 	tools := fs["tools"].([]any)
 	eq(t, len(tools), 11, "fs-workspace tools")

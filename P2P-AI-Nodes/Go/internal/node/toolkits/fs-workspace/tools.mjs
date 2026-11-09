@@ -1,4 +1,4 @@
-// tools.mjs - the fixed tool manifest and handlers of the fs-workspace toolkit (version 1.1.0).
+// tools.mjs - the fixed tool manifest and handlers of the fs-workspace toolkit (version 1.2.0).
 //
 // Purpose: file tools for coding agents, confined to one workspace folder on the node:
 // list_files, stat_file, read_file, search_text, find_files, file_info, extract_text
@@ -44,7 +44,7 @@ import { MAX_PATTERN_CHARS, compileGlob } from "./glob.mjs";
 import { ToolError, caseClash, checkRel, locate, lstatOrNull, mapFsError, openSame } from "./paths.mjs";
 
 /** Toolkit identity, checked by the Go supervisor during initialize. */
-export const TOOLKIT = { name: "p2p-fs-workspace", version: "1.1.0" };
+export const TOOLKIT = { name: "p2p-fs-workspace", version: "1.2.0" };
 
 /** Largest read and write per call (bytes). */
 export const MAX_READ_BYTES = 256 * 1024;
@@ -166,7 +166,7 @@ export const TOOLS = [
   {
     name: "extract_text",
     title: "Extract text",
-    description: "Return the readable text of a text, HTML, Word (docx), Excel (xlsx), PowerPoint (pptx) or OpenDocument file, with the sheets or slides each page covers. PDF, other formats and encrypted files fail with a clear code. Use offset to page.",
+    description: "Return the readable text of a text, HTML, Word (docx), Excel (xlsx), PowerPoint (pptx), OpenDocument or simple (unencrypted, Flate-compressed text) PDF file, with the sheets or slides each page covers. Scanned PDFs, other formats and encrypted files fail with a clear code. Use offset to page.",
     inputSchema: {
       type: "object",
       properties: {

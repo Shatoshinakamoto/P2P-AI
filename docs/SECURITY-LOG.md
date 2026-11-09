@@ -1,3 +1,12 @@
+## 2026-11-09 — Go node: PDF text extraction (fs-workspace 1.2.0), bounded and fail closed
+- **Type:** hardening (a new parser built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-400, CWE-409 (decompression bombs), CWE-1333, CWE-209, CWE-150.
+- **Severity:** not scored. A PDF is untrusted input; this reader executes nothing and follows no reference.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/pdf.mjs` (new), `extract.mjs`, `tools.mjs`; gateway tool table version.
+- **What changed:** streams are inflated with zlib `maxOutputLength` (4 MiB each, 32 MiB in all, at most 20000 streams), text operators are read in one linear pass, operands and string size are capped; encrypted PDFs, other filters and streams that fail to inflate are skipped or refused with a fixed code that never echoes content.
+- **Why it is secure now:** bounded work and fail-closed handling; output control characters removed (CWE-150).
+- **Accepted risks:** text can be garbled for PDFs with custom font encodings; reading order is file order. Outside review of the parsers stays open.
+- **Verification:** see the CHANGELOG entry of the same date.
 ## 2026-11-09 — Context pool auto option: pool hits enter a run as untrusted tool output only
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-74 / OWASP LLM01 (prompt injection through project files), CWE-532. No CVE.
@@ -14,6 +23,7 @@
 - **What changed:** two end-to-end tests with a real hub and member over TLS.
 - **Why it is secure now:** a member's monthly cap is shown to hold across the whole path (member refuses, hub stops routing, node not reached; NIST SC-5); a hub key rotation in the documented order never interrupts service, and a member that does not pin the new key rejects its commands and runs nothing (NIST SC-13, IA-3, CP-2).
 - **Verification (2026-11-09, cloud Linux container):** `go test -race ./internal/gateway -run TestFederation` pass; three mutations of the tests are caught.
+
 
 ## 2026-11-09 — Admin GUI Federation tab: the same controls as the admin routes, no new surface
 - **Type:** hardening (operator visibility for a security-relevant feature)
