@@ -1,3 +1,12 @@
+## 2026-11-09 — dev-core sandbox image on Ubuntu 26.04
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-494 mitigation: base by digest, APT snapshot, hash-locked pytest)
+- **Severity:** not scored.
+- **Affected:** `deploy/Dockerfile.sandbox.dev-core-ubuntu2604` (new), its wiring in `release.py`, setup scripts and toolkit manifests.
+- **What changed:** a third OS variant of the dev-core sandbox. Same controls as the Debian image: `ubuntu:26.04` by digest, packages from the dated Ubuntu snapshot (Alpine CA bundle for the one HTTPS bootstrap step), hash-locked pytest, pip purged, runner as UID 10002.
+- **Why it is secure now:** the same release gate applies (SBOM, trivy fixable HIGH/CRITICAL fails, cosign-signed SHA256SUMS); `--break-system-packages` is used only inside the image build and pip is removed afterwards (NIST CM-7, CM-2).
+- **Verification:** `check-dockerfile-pins.py` PASS. Docker build, scan and sandbox smoke on the PC pending (see the PR).
+
 ## 2026-11-09 — Rescan after base digest refresh and Debian 13 TypeScript images (PR #102 verified)
 - **Type:** CVE remediation (verification)
 - **CVE / CWE / advisory:** the 13 unfixed IDs listed in `files/image-vulnerability-review.md`, no new ID

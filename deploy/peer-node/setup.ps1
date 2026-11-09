@@ -68,7 +68,7 @@
     Give Ollama the NVIDIA GPU (Docker Desktop with the WSL 2 GPU support).
 .PARAMETER Sandbox
     Also run the sandbox runner, so the gateway can run signed jobs here (Go node only): base,
-    dev-core-debian12 or dev-core-ubi9. Off by default: without it the node refuses every job.
+    dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604. Off by default: without it the node refuses every job.
 .PARAMETER SandboxImage
     Use this runner image instead of building one (pin it by digest). Needs -Sandbox.
 .PARAMETER ComposeFile
@@ -217,7 +217,7 @@ if ($Image -ne "") {
     if ($Image -notlike "*@sha256:*") { Write-Warn "-Image is not pinned by digest; a re-pushed tag could change what runs." }
 }
 # The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, Go node only.
-if (@("", "base", "dev-core-debian12", "dev-core-ubi9") -cnotcontains $Sandbox) { Stop-Setup 2 "-Sandbox must be base, dev-core-debian12 or dev-core-ubi9" }
+if (@("", "base", "dev-core-debian12", "dev-core-ubi9", "dev-core-ubuntu2604") -cnotcontains $Sandbox) { Stop-Setup 2 "-Sandbox must be base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604" }
 if ($Sandbox -ne "" -and $Lang -ne "go") { Stop-Setup 2 "-Sandbox needs the Go node (-Lang go); the other node languages cannot forward jobs yet" }
 if ($SandboxImage -ne "") {
     if ($Sandbox -eq "") { Stop-Setup 1 "-SandboxImage needs -Sandbox" }

@@ -1,3 +1,8 @@
+## 2026-11-09 - dev-core sandbox image on Ubuntu 26.04
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-core-ubuntu2604` (toolkit `dev-core-ubuntu2604`): the dev-core sandbox on Ubuntu 26.04 (git, build-essential, Ubuntu's Python with hash-locked pytest and pip purged, Node.js 22). Selectable with `SANDBOX_TOOLKIT`, `setup.sh --sandbox`, `setup.ps1 -Sandbox`; a release image (`sandbox-dev-core-ubuntu2604`); listed in the `exec-sandbox` and `git` toolkit manifests. See [features/dev-images.md](features/dev-images.md).
+
 ## 2026-11-09 - Docker pass for PR #102 recorded
 
 ### Changed
