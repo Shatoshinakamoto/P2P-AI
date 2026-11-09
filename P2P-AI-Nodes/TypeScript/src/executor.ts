@@ -65,6 +65,29 @@ export function outputTokenLimit(options: unknown, limit: number): number {
 
 export type Emit = (jobId: string, ev: any) => void | Promise<void>;
 
+/** Backend timings a completed event may carry (NODE-SPEC 3.3): Ollama's model load, prompt evaluation and generation times, in nanoseconds. */
+export const BACKEND_TIMING_FIELDS = ["load_duration", "prompt_eval_duration", "eval_duration"] as const;
+
+/**
+ * Backend timings of Ollama's final (done) chunk, as integers (NODE-SPEC 3.3).
+ * @param final the decoded final chunk, or undefined when the stream ended without one (nothing is returned).
+ * @returns only the fields that passed the check below; it may be empty.
+ * SECURITY: the backend's answer is input, so a field is kept only when it is a whole number in [0, 2^53-1];
+ * anything else is left out rather than clamped or guessed (CWE-20). Number.isSafeInteger is false for strings,
+ * booleans, NaN, Infinity, fractions and anything above 2^53-1. The gateway range-checks the values again.
+ */
+export function backendTimings(final: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (typeof final !== "object" || final === null) return out;
+  for (const f of BACKEND_TIMING_FIELDS) {
+    // Own properties only, so nothing inherited from a prototype is forwarded.
+    if (!Object.prototype.hasOwnProperty.call(final, f)) continue;
+    const v = (final as Record<string, unknown>)[f];
+    if (typeof v === "number" && Number.isSafeInteger(v) && v >= 0) out[f] = v;
+  }
+  return out;
+}
+
 /** Fixed messages for the two ways a running job is stopped (NODE-SPEC 11; no internals, ASVS V7.4). */
 export const STOP_MESSAGES: Record<string, string> = { cancelled: "job cancelled", unavailable: "node shutting down" };
 
@@ -116,6 +139,7 @@ export class Executor {
         return await this.fail(jobId, "invalid_argument", e instanceof CompressionError || e instanceof OptionsError ? e.message : "bad prompt");
       }
       const text: string[] = []; let pending: string[] = []; let tokens = 0; let last = Date.now();
+      let final: unknown; // Ollama's done chunk, for the backend timings (NODE-SPEC 3.3)
       try {
         // Leaving the loop early (break/return) calls the generator's return(), which destroys the HTTP response.
         for await (const chunk of this.ollama.stream(modelName, body, limit)) {
@@ -125,7 +149,7 @@ export class Executor {
           if (msg.tool_calls?.length) await this.emit(jobId, { type: "token", token: "", tool_calls: msg.tool_calls });
           if (tok) { text.push(tok); pending.push(tok); tokens++; }
           if (pending.length && (pending.length >= 8 || Date.now() - last > 200 || chunk.done)) { await this.emit(jobId, { type: "token", token: pending.join("") }); pending = []; last = Date.now(); }
-          if (chunk.done) { tokens = chunk.eval_count ?? tokens; break; }
+          if (chunk.done) { tokens = chunk.eval_count ?? tokens; final = chunk; break; }
           if (tokens >= limit) {
             // SECURITY: the backend ignored num_predict; stop reading so the cap still holds (CWE-770).
             if (pending.length) await this.emit(jobId, { type: "token", token: pending.join("") });
@@ -134,7 +158,7 @@ export class Executor {
         }
       } catch { return await this.fail(jobId, "internal", "inference backend error"); } // SECURITY: no internals leaked
       const raw = Buffer.from(text.join(""));
-      const ev: any = { type: "completed", tokens, result_sha256: sha256Hex(raw) };
+      const ev: any = { type: "completed", tokens, result_sha256: sha256Hex(raw), ...backendTimings(final) };
       if (this.cfg.compress_results && raw.length >= this.cfg.compress_min_bytes) ev.result_gzip_b64 = compressB64(raw);
       await this.emit(jobId, ev);
       this.counters.jobs_ok++;

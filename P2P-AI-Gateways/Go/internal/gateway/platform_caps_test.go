@@ -10,6 +10,7 @@ package gateway
 
 import (
 	"encoding/json"
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -204,4 +205,102 @@ func TestProbePlatformScriptOutputIsAccepted(t *testing.T) {
 	if _, err := ParsePlatform(rec); err != nil {
 		t.Fatalf("gateway refuses the probe output: %v\n%s", err, out)
 	}
+}
+
+// TestParsePlatformToolkits covers the mcp_toolkits list (ADR-019): both spellings describe the
+// same toolkits, the list is bounded and allow-listed, and a requirement matches any listed
+// toolkit.
+func TestParsePlatformToolkits(t *testing.T) {
+	m := samplePlatform()
+	m["mcp_toolkits"] = []any{Map{"name": "fs-workspace", "version": "1.1.0"}, Map{"name": "git", "version": "0.1.0"}}
+	p, err := ParsePlatform(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eq(t, p.MCPToolkit.Name, "fs-workspace", "the first entry doubles as mcp_toolkit")
+	eq(t, len(p.MCPToolkits), 2, "list kept")
+	// Only the single key: a one-entry list.
+	m = samplePlatform()
+	m["mcp_toolkit"] = Map{"name": "dev-core", "version": "1.0.0"}
+	if p, err = ParsePlatform(m); err != nil {
+		t.Fatal(err)
+	}
+	eq(t, len(p.MCPToolkits), 1, "single toolkit becomes a list")
+	eq(t, p.hasToolkit("dev-core"), true, "hasToolkit")
+	// Both keys, the single one missing from the list: it is added, so one list is checked.
+	m["mcp_toolkits"] = []any{Map{"name": "git", "version": "0.1.0"}}
+	if p, err = ParsePlatform(m); err != nil {
+		t.Fatal(err)
+	}
+	eq(t, len(p.MCPToolkits), 2, "single toolkit appended to the list")
+	eq(t, p.MCPToolkit.Name, "dev-core", "explicit mcp_toolkit kept")
+	b, _ := json.Marshal(p)
+	if !strings.Contains(string(b), `"mcp_toolkits"`) || !strings.Contains(string(b), `"mcp_toolkit"`) {
+		t.Fatalf("both keys must be written: %s", b)
+	}
+	// Requirements match any listed toolkit, and a nil record matches none.
+	for _, c := range []struct {
+		name string
+		want bool
+	}{{"git", true}, {"dev-core", true}, {"fs-workspace", false}} {
+		r, e := ParseRequirements(Map{"mcp_toolkit": c.name})
+		if e != nil {
+			t.Fatal(e.msg)
+		}
+		eq(t, r.Meets(p), c.want, "requirement "+c.name)
+		eq(t, r.Meets(nil), false, "nil record for "+c.name)
+	}
+	// SECURITY: hostile lists are dropped whole (CWE-20, CWE-770).
+	many := make([]any, 17)
+	for i := range many {
+		many[i] = Map{"name": "k" + strings.Repeat("x", i), "version": "1"}
+	}
+	for _, bad := range []any{
+		[]any{Map{"name": "git", "version": "0.1"}, Map{"name": "git", "version": "0.2"}}, // repeated name
+		many,                  // over the bound
+		"fs-workspace:1.1.0",  // not a list
+		[]any{"fs-workspace"}, // entry not an object
+		[]any{Map{"name": "Git", "version": "1"}},                   // upper case
+		[]any{Map{"name": "git<b>", "version": "1"}},                // markup
+		[]any{Map{"name": "git", "version": "1.0.0-beta"}},          // not a dotted number
+		[]any{Map{"name": "git"}},                                   // version missing
+		[]any{Map{"version": "1"}},                                  // name missing
+		[]any{Map{"name": strings.Repeat("a", 33), "version": "1"}}, // too long
+	} {
+		m = samplePlatform()
+		m["mcp_toolkits"] = bad
+		if _, err := ParsePlatform(m); err == nil {
+			t.Errorf("mcp_toolkits %v was accepted", bad)
+		}
+	}
+}
+
+// TestProbePlatformScriptToolkits runs the probe with both toolkit variables: the list is
+// written once per name in order, bad entries are left out, and the gateway accepts the record.
+func TestProbePlatformScriptToolkits(t *testing.T) {
+	sh, err := exec.LookPath("sh")
+	if err != nil || runtime.GOOS == "windows" {
+		t.Skip("needs a POSIX sh")
+	}
+	cmd := exec.Command(sh, "../../../../deploy/probe-platform.sh")
+	cmd.Env = append(os.Environ(), "P2P_NODE_MCP_TOOLKIT=fs-workspace:1.1.0",
+		"P2P_NODE_MCP_TOOLKITS=fs-workspace:1.1.0, git:0.1.0,bad entry:1,git:0.2.0,noversion,UPPER:1,x:1.0.0-rc")
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("probe failed: %v", err)
+	}
+	var rec Map
+	if err := json.Unmarshal(out, &rec); err != nil {
+		t.Fatalf("probe output is not JSON: %v\n%s", err, out)
+	}
+	p, err := ParsePlatform(rec)
+	if err != nil {
+		t.Fatalf("gateway refuses the probe output: %v\n%s", err, out)
+	}
+	eq(t, p.MCPToolkit.Name, "fs-workspace", "mcp_toolkit")
+	var names []string
+	for _, k := range p.MCPToolkits {
+		names = append(names, k.Name+":"+k.Tag)
+	}
+	eq(t, strings.Join(names, ","), "fs-workspace:1.1.0,git:0.1.0", "mcp_toolkits")
 }

@@ -423,9 +423,10 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	if !enabled {
 		return refuse("policy_denied", "this tool is not enabled for this run")
 	}
-	if t.Kind != toolKindHost {
-		// Runs start with host tools only (parseRunTools); this keeps it so if any other kind
-		// (sandbox, exec) ever reaches here without its own policy (defense in depth).
+	if !modelToolKindOK(t.Kind) {
+		// Runs start with host and gateway tools only (parseRunTools, modelToolKinds); this keeps
+		// it so if any other kind (sandbox, exec) ever reaches here without its own policy
+		// (defense in depth).
 		return refuse("policy_denied", "this kind of tool cannot be used in agent runs")
 	}
 	if c.args == nil {

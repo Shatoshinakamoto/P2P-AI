@@ -278,6 +278,7 @@ func evaluateProbe(pr *runProbe, plan *probePlan, steps []any) {
 	claimed := pr.claimed
 	v := *claimed
 	v.Image, v.MCPToolkit = cloneImage(claimed.Image), cloneImage(claimed.MCPToolkit)
+	v.MCPToolkits = append([]PlatformImage(nil), claimed.MCPToolkits...) // the confirmed view never shares the claimed slice
 	v.Verification = probeLevel
 	v.Toolchains = []Toolchain{}
 	// OS family and architecture: "uname -s -m". Distro and OS version are not probed; they stay

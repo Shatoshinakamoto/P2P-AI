@@ -33,7 +33,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [production-readiness.md](production-readiness.md) | Launch checklist |
 | [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) | Every requirement → owner → status → evidence |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal in the project, grouped, with the document it came from (scan of all Markdown files, 2026-11-07) |
-| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-018 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-020 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
 | [public-network.md](public-network.md) | Design for strangers' nodes: trust levels and the sensitive-prompt rule, bad-output checks, fake identities, reputation, quotas |
 | [policies/README.md](policies/README.md) | Templates: acceptable use, contributor terms, incident response |
 | [CHANGELOG.md](CHANGELOG.md) | Every addition, change, fix and removal, dated, newest first (Keep a Changelog) |
@@ -92,6 +92,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |
 | [features/fuzz-testing.md](features/fuzz-testing.md) | Fuzz tests: the Go gateway's JSON inputs (chat requests, plan requests, node-port messages, node results, Redis records) and a map to the C++ runtime's fuzz targets |
 | [commands/p2p-stage-head.md](commands/p2p-stage-head.md) | `p2p_stage_head`: run the head stage of a sharded model with a gateway-signed plan against a stage worker over mTLS |
+| [commands/latency-baseline.md](commands/latency-baseline.md) | `scripts/latency_baseline.py` and `docker-p2p --latency-baseline N`: latency stage 0 baseline; fixed requests, then count, mean, p50 and p95 of the gateway's latency histograms |
 | [commands/p2p-test-report.md](commands/p2p-test-report.md) | `--report` and `--logs` for the Docker tests: JSON test report (commit, host, Docker, model digest, steps), saved container logs, `doctor` Docker checks |
 | [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md) | `scripts/p2p.py docker-sharded`: gateway-signed plan, head and tail stages in two containers over mTLS, real pinned model |
 | [commands/p2p-docker-multi.md](commands/p2p-docker-multi.md) | `scripts/p2p.py docker-multi`: two nodes with their own mock Ollamas; per-model routing, failover, node stop and same-identity restart |
@@ -129,6 +130,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/check-dockerfile-pins.md](commands/check-dockerfile-pins.md) | `scripts/check-dockerfile-pins.py`: fail on unpinned images and packages in any Dockerfile; move the OS package snapshot date |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Canonical master engineering TODO, ordered test ladder, Docker profiles, release gates and evidence tracking |
 | [files/gateway-conformance-cases.md](files/gateway-conformance-cases.md) | `P2P-AI-Gateways/conformance/cases.json`: fixture format, every key, how to add or remove a case |
+| [files/mcp-toolkits.md](files/mcp-toolkits.md) | `deploy/toolkits/*.json`: the MCP toolkit registry, every key, access classes, how to add or change a toolkit |
 | [files/model-catalog.md](files/model-catalog.md) | `GATEWAY_MODEL_CATALOG_FILE`: model allow-list format, every key, how to change it safely |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |
 | [files/deploy-requirements.md](files/deploy-requirements.md) | `deploy/requirements/`: hash-pinned Python locks installed into the node and bridge images |

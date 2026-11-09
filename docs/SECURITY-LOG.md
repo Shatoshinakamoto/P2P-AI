@@ -8,6 +8,43 @@
 - **Accepted risks:** project files are not accepted as inputs yet (project access rules come first; a follow-up). Inputs must be downloaded within the envelope's 60 s life, so very large inputs on slow links fail as `expired` (fail closed). The grant token travels in the signed command, so the runner container sees it; the runner has no network, and the token is useless without that peer's node session.
 - **Verification (2026-11-08, cloud Linux container):** `go vet ./...` and `go test -race ./...` pass for the Go gateway, node and runner with the new tests listed in the changelog; four mutations of the gateway checks are caught; `deploy/compose.yml` sandbox smoke 35/35 with the Go node.
 
+## 2026-11-09 — Go gateway: toolkit registry and the gateway tool kind (ADR-019 slice T1)
+- **Type:** hardening (a new capability built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-602 (client-side enforcement of server-side security: no node-local tool loop), CWE-862 and CWE-863 (missing or incorrect authorization: only listed kinds reach a model), CWE-20 (hostile capability lists), CWE-117, OWASP LLM01 and LLM06 (tool results marked untrusted; excessive agency).
+- **Severity:** not scored (no vulnerability). A tool kind that reaches models and a registry that describes tools are the places where a mistake would widen what a model may do.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/tool_registry.go` (new), `agent_runs_api.go`, `agent_runs_exec.go`, `mcp_endpoint.go`, `server.go`, `platform_caps.go`, `probe.go`; `deploy/probe-platform.sh`; `deploy/toolkits/*.json` (new).
+- **What changed:**
+  - Only the kinds in `modelToolKinds` (`host`, `gateway`) can be offered to a model, checked at run creation, again before every call, and for MCP sessions; sandbox kinds stay refused. The check is one function, not three copies.
+  - A gateway-kind tool must be read-only, have a handler and a unique name; registration panics at start-up otherwise, so a faulty build cannot run. Handlers run under the caller's deadline and see the caller's trust level and key; results are marked `untrusted`.
+  - `GET /v1/toolkits` needs a valid key and is built from the compiled table, so a manifest edit cannot widen access.
+  - `mcp_toolkits` in a capability record is bounded (16), pattern-checked and duplicate-free; a bad entry drops the whole record, as for other fields. `probe-platform.sh` drops bad entries one by one and never passes raw text through.
+  - The registry test compares manifests with the table (including the pinned fs-workspace digest), so documentation and enforcement cannot drift apart.
+- **Why it is secure now:** deny by default and least privilege (NIST SP 800-53 AC-3, AC-6), input validation (SI-10), configuration change control (CM-3), OWASP ASVS V4.1 and V5.1.
+- **Accepted risks:** `mcp_toolkits` is self-reported by the node and used only for routing; the sandbox probe does not confirm it yet (`TODO(security)`: confirm bundled toolkits in the probe).
+- **Dependencies & CVE status:** Go standard library only; no module or package added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
+- **Verification:** `go vet ./...` and `go test ./... -race -count=1` pass; the 6 new test functions were run with `-v` and none skipped.
+
+
+## 2026-11-09 — Latency baseline tool keeps its secrets out of command lines and output
+- **Type:** hardening (new test tool)
+- **CVE / CWE / advisory:** CWE-532 (secrets in logs), CWE-319 (cleartext credentials), CWE-918 (arbitrary request target), CWE-400 (unbounded reads), CWE-20 (untrusted metrics text); none published
+- **Severity:** not scored; new code, no prior exposure.
+- **Affected:** `scripts/latency_baseline.py` (new), `scripts/p2p.py` (`docker-p2p --latency-baseline`, `latency_baseline`).
+- **What changed:** the tool needs the admin key (to create and delete one throwaway key) and the metrics token. Both come from the environment only, never from argv, and are never printed or written. The target must be https, or http on a loopback host. Reads are capped (4 MiB metrics, 1 MiB otherwise), and the metrics text is parsed with a strict pattern for the six latency families only. The throwaway key is limited to one model and deleted in a `finally` block. `docker-p2p` keeps `/metrics` off unless `--latency-baseline` is given; then it makes a new random token for the run, registers it with the report redactor, and writes the baseline JSON to an owner-only temporary file that it removes.
+- **Why it is secure now:** least privilege and short-lived credentials (NIST AC-2, AC-6), no secrets in process lists, logs or reports (CWE-532, NIST AU-9), no cleartext credentials off the host (CWE-319, NIST SC-8), bounded and validated input (CWE-400, CWE-20). Following these controls does not by itself make a deployment compliant.
+- **Accepted risk:** the tool is meant for test gateways. Pointed at a production gateway it would add 2 × N requests to that model's load and create (then delete) one key; it sends them one at a time.
+- **Verification:** `python3 -m pytest scripts/test_latency_baseline.py scripts/test_p2p_runner.py` (the live test checks that neither secret reaches stdout, stderr or the JSON, and that the key is deleted even when the run fails).
+
+## 2026-11-09 — Node-reported Ollama timings are checked at the node and again at the gateway
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (improper input validation), CWE-345 (insufficient verification of data authenticity); none published
+- **Severity:** not scored; new fields, no prior exposure.
+- **Affected:** `P2P-AI-Nodes/spec/NODE-SPEC.md` 3.3; the executors of all five nodes (`Go/internal/node/executor.go`, `Python/p2pnode/executor.py`, `TypeScript/src/executor.ts`, `Rust/src/executor.rs`, `CPP/src/executor.cpp`); Go gateway `internal/gateway/node_attach.go` (`nodeTiming`, `chatChunk`) and `server.go` (`genStats`).
+- **What changed:** nodes now copy Ollama's `load_duration`, `prompt_eval_duration` and `eval_duration` into their `completed` event. Each node keeps a field only when it is a whole JSON number in [0, 2^53−1] and leaves anything else out instead of clamping it. The Go gateway checks the same rule again (`nodeTiming`), then `observeNodeStats` drops values above `GATEWAY_NODE_TIMEOUT_SEC` or speeds above 100,000 tokens/s as before. `genStats` now also ignores an `eval_duration` that implies more than 100,000 tokens/s, so the scheduler's speed estimate falls back to the gateway's own wall-clock time. The timings are not passed on to clients.
+- **Why it is secure now:** numbers from Ollama (at the node) and from the node (at the gateway) are both untrusted and range-checked before use (CWE-20, NIST SI-10). A dropped value is never turned into a false 0 sample. The metrics stay behind `GATEWAY_METRICS_TOKEN` (NIST AC-3), and no new label or client-visible field was added (CWE-200). Following these controls does not by itself make a deployment compliant.
+- **Accepted risk:** a node can still report false timings inside the allowed ranges. That skews only its own cluster's node-reported histograms and its own speed estimate, as for HTTP-registered nodes. The token count (`tokens`, clamped to 10^9) was already node-reported and can still inflate the estimate with wall-clock time; a cross-check against the streamed text is a TODO(security) for the scheduler.
+- **Verification:** the bounds and end-to-end tests in all five nodes and the Go gateway, and the mutation checks, listed in the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Peer-node sandbox runner: off by default, same isolation as the tested stack
 - **Type:** hardening (new opt-in feature for compute suppliers)
 - **CVE / CWE / advisory:** CWE-668 (exposure of resource to wrong sphere, prevented), CWE-250 (unnecessary privileges, prevented), CWE-345, CWE-400. No CVE.

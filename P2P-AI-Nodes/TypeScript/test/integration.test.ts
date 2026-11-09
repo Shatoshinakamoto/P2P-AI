@@ -144,6 +144,30 @@ test("output-token cap: num_predict always sent, stream cut at the cap", () => e
   const bad = gw.events.jbad; assert.equal(bad[bad.length - 1].error.code, "invalid_argument");
 }));
 
+test("completed event carries Ollama's backend timings, checked (NODE-SPEC 3.3)", () => env(async (gw, ol, n) => {
+  await n.cycle(); ol.loaded.add("llama3.2:1b");
+  const end = (j: string) => { const e = gw.events[j] ?? []; return e.length > 0 && ["completed", "error"].includes(e[e.length - 1].type); };
+  const run = async (job: string, prompt: string, extra: any = {}) => {
+    gw.send(cmd("c-" + job, "run_inference", { job_id: job, model_digest: D1, prompt, ...extra }));
+    await n.cycle();
+    assert.ok(await waitFor(() => end(job)));
+    const ev = gw.events[job]; const done = ev[ev.length - 1];
+    assert.equal(done.type, "completed");
+    return done;
+  };
+  const good = { load_duration: 1500000, prompt_eval_duration: 2500000, eval_duration: 3500000 };
+  const picked = (d: any) => Object.fromEntries(Object.keys(good).filter((k) => k in d).map((k) => [k, d[k]]));
+  ol.timings = { ...good };
+  assert.deepEqual(picked(await run("jtime", "a b")), good);
+  // Hostile or broken backend numbers are left out; the job itself still completes.
+  ol.timings = { load_duration: -5, prompt_eval_duration: "soon", eval_duration: 0.5 };
+  assert.deepEqual(picked(await run("jbad", "a b")), {});
+  // The output-token cap stops the stream before Ollama's final chunk: no timings are sent.
+  ol.timings = { ...good };
+  const words = Array.from({ length: 40 }, (_, i) => `w${i}`).join(" ");
+  assert.deepEqual(picked(await run("jcap", words, { options: { max_tokens: 3 } })), {});
+}));
+
 test("resource admission refuses gateway overcommit (NODE-SPEC 4)", (t) => env(async (gw, ol, n) => {
   if (ramStatus(16 * 2 ** 30)[1] < 0) { t.skip("no RAM reading on this host"); return; }
   await n.cycle();
