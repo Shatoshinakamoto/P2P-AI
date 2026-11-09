@@ -25,11 +25,11 @@ try {
             cargo clippy --manifest-path $_.FullName --all-targets -- -D warnings
             if ($LASTEXITCODE -ne 0) { throw "cargo clippy failed for $($_.FullName)." }
         }
-    if (Test-Path "distributed-ai-model-network\Makefile") {
+    if (Test-Path "P2P-AI-Distributed\CPP\Makefile") {
         $make = Get-Command make -ErrorAction SilentlyContinue
         if (-not $make) { $make = Get-Command mingw32-make -ErrorAction SilentlyContinue }
         if (-not $make) { throw "GNU Make or mingw32-make is required for the C++ runtime." }
-        & $make.Source -C distributed-ai-model-network all
+        & $make.Source -C P2P-AI-Distributed\CPP all
         if ($LASTEXITCODE -ne 0) { throw "C++ warning-as-error build failed." }
     }
     foreach ($project in @("P2P-AI-Nodes\Python", "P2P-AI-Gateways\Python")) {

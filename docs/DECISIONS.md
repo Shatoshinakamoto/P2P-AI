@@ -15,7 +15,7 @@ only one of them. They are merged here:
 | ADR-015 Compression is optional, never needed for correctness | none (cited in code, never written down) | none (cited in code, never written down) |
 | ADR-016 Request and model distribution before distributed execution | none | ADR-013 (renumbered) |
 
-Code comments that cite ADR-012 or ADR-013 (in `distributed-ai-model-network/runtime`) use the numbering of the
+Code comments that cite ADR-012 or ADR-013 (in `P2P-AI-Distributed/CPP/runtime`, then `distributed-ai-model-network/runtime`) use the numbering of the
 first column, so their meaning did not change. `runtime/include/p2pgpu/compression.hpp` (and the removed legacy
 gateway's compression config) cited an "ADR-015" for optional compression that was in neither file; it is written down
 below with that number, so the comment stays correct. Add new decisions at the end with the next number; do not reuse a
@@ -146,7 +146,7 @@ Reason:
 
 Status: Accepted. Layout updated 2026-11-08 (see below).
 
-The work splits into a data plane (the C++ sharded runtime in `distributed-ai-model-network`, and the compute-supplier
+The work splits into a data plane (the C++ sharded runtime in `P2P-AI-Distributed/CPP`, and the compute-supplier
 nodes) and a control plane (gateways, web, protocol). Each folder owns its language and toolchain. The execution-plan
 schema is owned by the runtime; the control protocol carries it.
 

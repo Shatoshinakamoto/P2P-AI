@@ -7,7 +7,9 @@ The node registry and job status had the same problem. A node that registered th
 
 Per-key concurrency limits had it too: `GATEWAY_MAX_CONCURRENT_PER_KEY` was counted per replica, so a key could run N times its limit across N replicas.
 
-Setting `GATEWAY_REDIS_URL` moves all of this into Redis, so every replica enforces the same limits, quotas, concurrency budgets and keys, routes to the same nodes and reports the same jobs. Without it, behaviour is unchanged.
+The scheduler had it as well ([gateway-scheduler.md](gateway-scheduler.md)). Each replica's memory ledger saw only its own requests, so two replicas could each load a different model onto the same GPU of a shared node and promise it more memory than it has. An operator drain or quarantine (`POST /v1/admin/nodes/state`) reached only the replica that received it.
+
+Setting `GATEWAY_REDIS_URL` moves all of this into Redis, so every replica enforces the same limits, quotas, concurrency budgets and keys, routes to the same nodes, respects the same GPU memory and operator states, and reports the same jobs. Without it, behaviour is unchanged.
 
 ## 2. How it works
 ```mermaid
@@ -22,6 +24,7 @@ flowchart LR
   a & b -->|Lua: register, heartbeat, remove, prune| r
   a & b -->|every 2 s: MULTI snapshot of nodes| r
   a & b -->|Lua: acquire / renew lease, ZREM on release| r
+  a & b -->|Lua: reserve GPU memory per device; operator states| r
 ```
 | State | Redis layout | Notes |
 |---|---|---|
@@ -31,6 +34,8 @@ flowchart LR
 | Nodes | `<prefix>:nodes` (node ID to JSON record: name, kind, endpoint, hardware, token digest), `<prefix>:nodetok` (token digest to ID), `<prefix>:nodename` (name to ID), `<prefix>:nodemodels` (ID to model list), `<prefix>:nodeseen` (sorted set: ID scored by last heartbeat on the Redis clock) | Register, heartbeat, remove and prune are atomic Lua scripts. Only token digests are stored. At most 10,000 nodes. The replica's own static `local-ollama` node is never shared |
 | Job status | `<prefix>:job:<sha256(job id)>`, JSON `{owner, job}`, 1-hour TTL | Written when a job starts, changes stage and finishes. Read only by a replica that does not have the job in memory |
 | Per-key concurrency leases | `<prefix>:lease:key:<sha256(key id)>` sorted set: one random 128-bit lease ID per in-flight request, scored by its expiry on the Redis clock. The set expires after 60 s without activity | Acquire is one Lua script (drop expired leases, count, add). A lease lives 30 s and is renewed every 10 s while the request runs, then removed. Admin keys are exempt, as they always were |
+| GPU memory reservations on shared nodes | `<prefix>:vram:<device>:<sha256(node id)>` sorted set: one member per running request, `<random 128-bit id>\|<sha256(model)>\|<model milli-GB>\|<context milli-GB>`, scored by its expiry on the Redis clock | Acquire is one Lua script: drop expired reservations, add up what live ones hold (a model counts once per device, context memory adds up), admit only if the total with this request fits the device. Same 30 s lifetime and 10 s renewal as the concurrency leases. At most 1,024 per device. Applies to HTTP-registered nodes only (attached nodes are replica-local) |
+| Operator node states | `<prefix>:nodeadmin` hash: node name to `<draining\|quarantined\|ready>\|<Redis time, ms>` | Written by `POST /v1/admin/nodes/state` on any replica before it applies the change itself; read by every replica on each refresh. A `ready` mark clears the drain or quarantine everywhere and lifts the automatic quarantine on the replicas that see it; marks are pruned after 1 hour. At most 4,096 names |
 
 **Routing cache.** Each replica keeps its in-memory node registry as a routing cache, so choosing a node never waits on Redis. It refreshes the cache every 2 seconds (sooner if the heartbeat timeout is under 6 seconds) with one `MULTI` snapshot. Writes go to Redis first:
 * **Register** stores the node and replaces any node with the same name, then adds it to the local cache. If Redis cannot store it, the node gets HTTP 503 and no token.
@@ -39,6 +44,10 @@ flowchart LR
 * **Prune**: during the regular rebalance, any replica deletes nodes with no heartbeat for 10 heartbeat timeouts, measured on the Redis clock.
 
 **Concurrency leases.** A request first passes the replica's own checks (global limit and per-key count), which reserve its slot in the same critical section as the check. With Redis attached, a non-admin key then needs a lease: the acquire script admits it only while the key holds fewer live leases than `GATEWAY_MAX_CONCURRENT_PER_KEY`, deployment-wide, and otherwise the request gets 429 `concurrency_limit`. A background goroutine renews the lease every 10 seconds, and the lease is removed when the request ends, on success or error. If a replica crashes or loses Redis mid-request, its leases stop being renewed and expire after 30 seconds, so the key's slots come back without operator action. The global limit (`GATEWAY_MAX_CONCURRENT_GLOBAL`) stays per replica on purpose: it protects the replica's own memory, sockets and goroutines, which other replicas do not share.
+
+**GPU memory reservations.** The scheduler first checks the request against the replica's own ledger, as before. On a shared (HTTP-registered) node it then reserves the memory in Redis for the device it chose: the model's estimate (counted once per device, however many requests on however many replicas use the model) and the request's extra context memory (`GATEWAY_KV_CACHE_RATIO`, which adds up per request). If the device's total across all replicas would go over its size, that node is skipped for this request, and the next candidate is tried; with no candidate left the request gets 503 `no_capacity`. The reservation is renewed while the request runs, removed when it ends, and expires after 30 seconds if a replica crashes. The Redis call runs outside the registry lock, and the fit is checked again afterwards. If Redis cannot answer, or holds a reservation the gateway cannot parse, the replica's own ledger alone decides (still limited, per replica), the same rule as the shared rate limits, so routing keeps working on the last good view. `p2p_gateway_scheduler_shared_reservations_total{result}` counts both cases.
+
+**Operator node states.** `POST /v1/admin/nodes/state` (draining, quarantined, ready) writes to Redis first. If Redis cannot store it, the route answers 503 `shared_state_unavailable` and nothing changes on any replica. Otherwise the replica applies it at once and the others on their next refresh (about 2 seconds). `ready` also lifts each replica's automatic quarantine of that node once (a later quarantine from new failures stays). The automatic quarantine itself stays per replica: like failure counts, it is the replica's own observation of the node.
 
 Last-seen times are kept on the Redis clock and converted to each replica's own clock on refresh, so replicas with skewed clocks still agree on which nodes are online. In-flight counts and failure counts stay per replica. They are this replica's own load and health observations, and a heartbeat through any replica resets the failure count, as it did before.
 When Redis is attached at start-up, any keys from `GATEWAY_STATE_FILE` that Redis does not already have are imported (`HSETNX`, so Redis wins).
@@ -64,6 +73,12 @@ When Redis is attached at start-up, any keys from `GATEWAY_STATE_FILE` that Redi
 | One key running N times its concurrency limit across N replicas | A deployment-wide lease set per key. Check and add are one Lua script, so replicas cannot race past the limit. Leases expire on the Redis clock, so crashed replicas give their slots back | CWE-770, CWE-362, NIST SC-5 |
 | A Redis outage turning concurrency limits off | Acquiring a lease fails closed: the request is refused with 503 `shared_state_unavailable`, never admitted without a limit | CWE-636 |
 | Releasing or extending another request's slot | Lease IDs are random 128-bit values that never leave the gateway. The key ID only appears hashed in the key name | CWE-639, CWE-74 |
+| Two replicas together over-allocating a shared node's GPU | Per-device memory reservations in Redis, checked and added in one Lua script on the Redis clock; a model counts once, context memory adds up | CWE-770, CWE-362, NIST SC-5 |
+| A crashed replica holding GPU memory forever | Reservations expire after 30 s without renewal | CWE-400 |
+| A Redis outage or a corrupt reservation turning the memory check off | The replica's own ledger still limits the node (per replica), so a request is never placed unaccounted. A reservation that cannot be parsed is treated like an outage and logged | CWE-636, NIST SC-5 |
+| A drained or quarantined node still getting work through another replica | Operator states live in Redis and every replica applies them on each refresh. A change Redis cannot store answers 503 and is not applied anywhere | NIST SI-17, CWE-636 |
+| Tampered operator states | Names are checked against the node-name allow-list and states against the closed set when read back; invalid entries are skipped and logged | CWE-20 |
+| Model names or node IDs shaping Redis keys | Node IDs are hashed into key names, model names into reservation members; reservation IDs are random and never leave the gateway | CWE-74, CWE-639 |
 | A Redis outage turning into a node re-registration storm | Node operations that cannot reach Redis answer 503 with `Retry-After`, never 401, and do not count as authentication failures. Routing continues on the last good cache | CWE-636, NIST SC-5 |
 
 Redis itself must be protected: require auth (`requirepass` or ACL users), enable TLS, keep it on a private network, and turn on persistence (AOF) so quotas survive a restart.
@@ -78,6 +93,19 @@ P2P-AI-Gateways/Go/gateway                 # start N replicas with the same sett
 # Development with the root compose file
 GATEWAY_REDIS_URL=redis://redis:6379/0 docker compose --profile cache up -d
 ```
+
+**Testing against a real Redis.** The unit tests use miniredis, which runs the Lua scripts in its own
+interpreter. `shared_sched_redis_test.go` runs the scheduler scripts (memory reservations, renewal,
+expiry, the caps, operator states, and two replicas routing through HTTP) on a real server. It is
+skipped unless `P2P_TEST_REDIS_URL` is set. It writes only under a fresh random prefix
+(`p2ptest<16 hex>`) and deletes only those keys, but point it at a throwaway server anyway:
+```bash
+redis-server --port 6391 --bind 127.0.0.1 --save "" --appendonly no --daemonize yes
+cd P2P-AI-Gateways/Go
+P2P_TEST_REDIS_URL=redis://127.0.0.1:6391/0 go test -race -run RealRedis ./internal/gateway/
+redis-cli -p 6391 shutdown nosave
+```
+Redis 5 or newer is needed (the scripts read `TIME` before writing, which older servers refuse).
 
 ## 5. Dependencies
 | Name | Version | Purpose | CVE status |
@@ -95,6 +123,9 @@ GATEWAY_REDIS_URL=redis://redis:6379/0 docker compose --profile cache up -d
 * Job status is best effort. If a status write fails, the job keeps running, and writes pause for 5 seconds so an outage costs one timeout per window, not three per request. A job started on another replica cannot be read while Redis is down (503).
 * During a Redis outage, user keys stop working (fail closed) and rate limits are per replica. `admin-root` keeps working for recovery.
 * Usage recorded during an outage goes to the local replica only and is not merged back.
+* GPU memory reservations cover running requests. A model that another replica loaded and that is now idle is not counted (no replica holds a reservation for it); the node's Ollama evicts idle models itself, as it does with one replica.
+* Attached nodes keep their exact per-replica ledger and per-replica operator states until replicas phase 2 ([gateway-replicas.md](gateway-replicas.md)); only the replica that holds the attachment can route to them.
+* The automatic quarantine after repeated failures stays per replica. Use `POST /v1/admin/nodes/state` with `quarantined` to take a node out on every replica.
 * Redis Cluster and Sentinel URLs are not supported yet (single endpoint).
 
 ## 7. Troubleshooting
@@ -110,4 +141,9 @@ GATEWAY_REDIS_URL=redis://redis:6379/0 docker compose --profile cache up -d
 | Inference answers `503 shared_state_unavailable` for user keys | The gateway could not acquire a concurrency lease (or look up the key) in Redis. Check `shared state unavailable` in the log and Redis reachability. The `admin-root` key keeps working. |
 | `429 concurrency_limit` although this replica is idle | The key has `GATEWAY_MAX_CONCURRENT_PER_KEY` requests running on other replicas. Raise the limit for the deployment, or wait. After a replica crash, slots free up within 30 seconds. |
 | `concurrency lease renewal failed` in the log | Redis was unreachable while a request ran. The request continues, and the slot frees up within 30 seconds. Repeated warnings point at Redis connectivity. |
+| `memory reservation renewal failed` in the log | Same cause, for a request's GPU memory reservation on a shared node. The request continues; after 30 seconds other replicas no longer count its memory until it ends. Repeated warnings point at Redis connectivity. |
+| `503 no_capacity` on one replica although its own ledger shows room | Other replicas' running requests hold that GPU. `p2p_gateway_scheduler_shared_reservations_total{result="no_room"}` rises. Add capacity or wait; reservations of a crashed replica free up within 30 seconds. |
+| `shared memory reservations unavailable` in the log | Redis could not answer (or held a reservation the gateway could not parse). Placement uses this replica's ledger alone until Redis is back; the line repeats at most every 30 seconds. Check Redis reachability, and look for members in `<prefix>:vram:*` that do not have four `\|`-separated fields. |
+| `POST /v1/admin/nodes/state` answers `503 shared_state_unavailable` | Redis could not store the change, so no replica applied it. Retry when Redis is back. |
+| A drain set on one replica does not show on another | Wait one refresh (2 s). Look for `shared node registry sync failed` or `skipped N invalid operator state(s)` in that replica's log. |
 | A node shows on one replica only | Wait one refresh (2 s). If it persists, look for `shared node registry sync failed` in that replica's log. |

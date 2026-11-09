@@ -29,6 +29,13 @@ package gateway
 //     first, to make room, the way Ollama evicts idle models itself.
 //   - Acquire runs under the registry lock and re-checks the fit, so two concurrent requests
 //     can never both take the last free gigabytes of a device (CWE-362 race, CWE-770).
+//   - Context memory (KV cache): a model's estimate covers GATEWAY_DEFAULT_CONTEXT_TOKENS of
+//     context. A request that asks for a longer context (num_ctx) also reserves the extra KV
+//     cache on the model's device while it runs (KVExtraGB), so a client cannot make a node
+//     allocate more memory than it has by asking for a huge context. Running requests' extra
+//     KV adds up; it is released with the lease. This can over-reserve (Ollama shares one KV
+//     allocation between parallel requests, and a node's report may already include it), but
+//     never under-reserves.
 //
 // Node states (reported in /v1/status and the explain route):
 //
@@ -47,7 +54,8 @@ package gateway
 //
 // Security controls:
 //   - CWE-362 / CWE-770 / NIST SC-5: reservations are taken atomically under r.mu, so concurrent
-//     requests cannot over-allocate a device; GATEWAY_NODE_MAX_INFLIGHT bounds per-node load.
+//     requests cannot over-allocate a device; GATEWAY_NODE_MAX_INFLIGHT bounds per-node load;
+//     a long-context request reserves its extra KV cache too (CWE-400, CWE-770).
 //   - NIST SI-4 / SI-17 (fail-safe): a failing node is quarantined for a fixed time instead of
 //     being retried on every heartbeat; an admin can quarantine or drain a node at once.
 //   - CWE-400: every map here is bounded (residents per node <= maxResidents; admin overrides
@@ -58,6 +66,7 @@ package gateway
 
 import (
 	"fmt"
+	"log"
 	"math"
 	"regexp"
 	"sort"
@@ -88,6 +97,9 @@ const (
 	maxResidents = 16
 	// maxAdminStates caps stored admin overrides (CWE-770).
 	maxAdminStates = 4096
+	// sharedWarnEvery is the shortest gap (registry clock, seconds) between two log lines
+	// about unavailable shared memory reservations, so an outage does not flood the log.
+	sharedWarnEvery = 30.0
 	// Score weights. Tier order is applied before the score (see Candidates), so these only
 	// order nodes inside one tier. They add up to 100 for a perfect node.
 	// Affinity is worth less than an empty queue: a warm node with several requests queued
@@ -108,6 +120,7 @@ type resident struct {
 	GB       float64 // memory it holds on its device
 	Device   int     // index into Node.Devices (always valid: set by placement)
 	Refs     int     // requests using it right now
+	KVGB     float64 // extra context memory (KV cache) its running long-context requests hold
 	LastUsed float64 // registry clock; idle time is measured from here
 	Reported bool    // the node itself reports it loaded (attached nodes)
 	// unloadingUntil is set when the gateway asked the node to unload the model; until then
@@ -130,14 +143,35 @@ type SchedulerConfig struct {
 	IdleTTLSec    float64 // GATEWAY_MODEL_IDLE_TTL_SEC: unload a model idle this long; 0 = never
 	QuarantineSec float64 // GATEWAY_NODE_QUARANTINE_SEC: how long a failing node is skipped
 	MaxInflight   int     // GATEWAY_NODE_MAX_INFLIGHT: per-node cap on concurrent requests; 0 = none
+	KVRatio       float64 // GATEWAY_KV_CACHE_RATIO: GB per 1,000 extra context tokens per GB of model; 0 = off
+	DefaultCtx    int     // GATEWAY_DEFAULT_CONTEXT_TOKENS: context the model estimates already cover
+}
+
+// KVExtraGB is the context memory (KV cache) a request for ctx tokens of context needs on top
+// of a model estimate of need GB: KVRatio GB per 1,000 tokens above DefaultCtx, per GB of
+// model. 0 when ctx is unset (0) or within the default, or when the ratio is 0 (off).
+//
+// The ratio is a conservative rule of thumb, not a model-specific figure: with the default
+// 0.025, an 8B model (estimate 5.8 GB) gets about 0.15 GB per 1,000 extra tokens, a little
+// above its real fp16 KV cache. ctx is bounded by checkOptions (1..131072, options.go) before
+// it gets here, so the result is bounded too (CWE-190 not reachable).
+func (r *Registry) KVExtraGB(need float64, ctx int) float64 {
+	if r.sched.KVRatio <= 0 || need <= 0 || ctx <= r.sched.DefaultCtx {
+		return 0
+	}
+	return r.sched.KVRatio * need * float64(ctx-r.sched.DefaultCtx) / 1000
 }
 
 // NodeLease is one request's hold on a node. Release it exactly once.
 type NodeLease struct {
 	n        *Node
 	res      *resident // nil for distributed nodes (no per-device accounting)
+	kv       float64   // extra context memory this request holds on res's device
 	start    float64
 	released bool
+	// shared is the request's memory reservation in Redis on a shared (HTTP-registered) node
+	// when several replicas share state (shared_sched.go); nil otherwise.
+	shared *Lease
 	// Why is the explanation of this placement (score breakdown, device, evictions).
 	Why Map
 }
@@ -279,18 +313,24 @@ type fit struct {
 	reason   string      // why it does not fit (ok == false)
 }
 
-// fitLocked works out whether model (needing need GB) can run on n now, without changing
-// anything. Caller holds r.mu.
+// fitLocked works out whether model (needing need GB, plus kv GB of extra context memory for
+// this request) can run on n now, without changing anything. Caller holds r.mu.
 //
 // SECURITY: this is the over-allocation guard (CWE-770). Only idle residents (refs == 0) can
-// be evicted, so memory a running request depends on is never promised to another one.
-func (r *Registry) fitLocked(n *Node, model string, need float64, now float64) fit {
+// be evicted, so memory a running request depends on is never promised to another one. A
+// resident model is shared, but a long-context request must still find room for its own KV
+// cache on that model's device (CWE-400).
+func (r *Registry) fitLocked(n *Node, model string, need, kv float64, now float64) fit {
 	if x := n.findResident(model, now); x != nil {
 		devs := n.devices()
 		if x.Device < 0 || x.Device >= len(devs) {
 			x.Device = 0 // device list shrank: account it on device 0 (CWE-129)
 		}
-		return fit{ok: true, resident: x, device: x.Device, total: devs[x.Device], free: devs[x.Device] - r.usedOn(n, x.Device)}
+		free := devs[x.Device] - r.usedOn(n, x.Device)
+		if kv > 0 && free < kv {
+			return fit{reason: "no room on the model's device for the requested context (KV cache)"}
+		}
+		return fit{ok: true, resident: x, device: x.Device, total: devs[x.Device], free: free - kv}
 	}
 	if n.unloading(model, now) {
 		return fit{reason: "model is being unloaded"}
@@ -302,6 +342,12 @@ func (r *Registry) fitLocked(n *Node, model string, need float64, now float64) f
 	}
 	if biggest < need {
 		return fit{reason: "model does not fit on any single device"}
+	}
+	// From here on need is the model plus this request's context memory: both must fit on
+	// one device, next to what running requests already hold there.
+	need += kv
+	if biggest < need {
+		return fit{reason: "model with the requested context does not fit on any single device"}
 	}
 	// Idle residents, least recently used first: the eviction order.
 	idle := []*resident{}
@@ -354,12 +400,13 @@ func (r *Registry) fitLocked(n *Node, model string, need float64, now float64) f
 	return best
 }
 
-// usedOn is the memory residents hold on device d of n. Caller holds r.mu.
+// usedOn is the memory residents hold on device d of n, with the extra context memory of
+// their running requests. Caller holds r.mu.
 func (r *Registry) usedOn(n *Node, d int) float64 {
 	used := 0.0
 	for _, x := range n.sched.residents {
 		if x.Device == d {
-			used += x.GB
+			used += x.GB + x.KVGB
 		}
 	}
 	return used
@@ -439,13 +486,14 @@ func (r *Registry) maxTPSLocked() float64 {
 	return m
 }
 
-// rankLocked filters, fits and scores every non-distributed node for model. The result is
-// ordered by tier (smallest capable tier first, as before) and then by score, highest first.
-// Nodes below minTrust are left out first (trust.go). Caller holds r.mu.
+// rankLocked filters, fits and scores every non-distributed node for model (need GB, plus kv
+// GB of extra context memory). The result is ordered by tier (smallest capable tier first, as
+// before) and then by score, highest first. Nodes below minTrust are left out first
+// (trust.go). Caller holds r.mu.
 //
 // SECURITY: minTrust is a required argument, so no routing path can forget the trust filter
 // (NIST AC-4, fail closed).
-func (r *Registry) rankLocked(model string, need float64, minTrust Trust) (ranked []scored, excluded []Map) {
+func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust) (ranked []scored, excluded []Map) {
 	now := r.clock()
 	order := r.TierIndex()
 	maxTPS := r.maxTPSLocked()
@@ -466,7 +514,7 @@ func (r *Registry) rankLocked(model string, need float64, minTrust Trust) (ranke
 		}
 		var f fit
 		if reason == "" {
-			if f = r.fitLocked(n, model, need, now); !f.ok {
+			if f = r.fitLocked(n, model, need, kv, now); !f.ok {
 				reason = f.reason
 			}
 		}
@@ -501,11 +549,17 @@ func (r *Registry) rankLocked(model string, need float64, minTrust Trust) (ranke
 }
 
 // Candidates returns the nodes at or above minTrust that can serve model now, best first
-// (tier, then score).
+// (tier, then score), for a request within the default context.
 func (r *Registry) Candidates(model string, need float64, minTrust Trust) []*Node {
+	return r.CandidatesKV(model, need, 0, minTrust)
+}
+
+// CandidatesKV is Candidates for a request that also needs kv GB of extra context memory
+// (KVExtraGB). minTrust is required here too (NIST AC-4).
+func (r *Registry) CandidatesKV(model string, need, kv float64, minTrust Trust) []*Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, _ := r.rankLocked(model, need, minTrust)
+	ranked, _ := r.rankLocked(model, need, kv, minTrust)
 	out := make([]*Node, 0, len(ranked))
 	for _, s := range ranked {
 		out = append(out, s.n)
@@ -517,9 +571,14 @@ func (r *Registry) Candidates(model string, need float64, minTrust Trust) []*Nod
 // every candidate with its score breakdown, in routing order, and every node that was left
 // out with the reason (a node below the level says so).
 func (r *Registry) Explain(model string, need float64, minTrust Trust) Map {
+	return r.ExplainKV(model, need, 0, minTrust)
+}
+
+// ExplainKV is Explain for a request that also needs kv GB of extra context memory.
+func (r *Registry) ExplainKV(model string, need, kv float64, minTrust Trust) Map {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, excluded := r.rankLocked(model, need, minTrust)
+	ranked, excluded := r.rankLocked(model, need, kv, minTrust)
 	cands := make([]Map, 0, len(ranked))
 	for _, s := range ranked {
 		cands = append(cands, s.why)
@@ -527,7 +586,7 @@ func (r *Registry) Explain(model string, need float64, minTrust Trust) Map {
 	if excluded == nil {
 		excluded = []Map{}
 	}
-	return Map{"model": model, "need_gb": round2(need), "trust": minTrust.String(), "candidates": cands, "excluded": excluded,
+	return Map{"model": model, "need_gb": round2(need), "context_gb": round2(kv), "trust": minTrust.String(), "candidates": cands, "excluded": excluded,
 		"weights": Map{"affinity": wAffinity, "headroom": wHeadroom, "queue": wQueue, "speed": wSpeed, "health": wHealth},
 		"order":   "tier (smallest capable first), then score (highest first)"}
 }
@@ -555,12 +614,24 @@ func (r *Registry) Distributed(model string, minTrust Trust) []*Node {
 	return out
 }
 
-// Acquire reserves n for one request of model (need GB). It re-checks state and fit under
-// the lock, so a node that filled up after planning is refused (ok == false) instead of being
-// over-allocated. Evicted idle residents are returned through the unload hook.
-//
-// SECURITY: the check and the reservation happen in one critical section (CWE-362, CWE-770).
+// Acquire reserves n for one request of model (need GB) within the default context.
 func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, bool) {
+	return r.AcquireKV(n, model, need, 0)
+}
+
+// AcquireKV reserves n for one request of model (need GB) that also needs kv GB of extra
+// context memory (KVExtraGB). It re-checks state and fit under the lock, so a node that
+// filled up after planning is refused (ok == false) instead of being over-allocated. Evicted
+// idle residents are returned through the unload hook.
+//
+// SECURITY: the check and the reservation happen in one critical section (CWE-362, CWE-770);
+// the context memory is held on the model's device until Release (CWE-400). On a node that
+// several replicas share (GATEWAY_REDIS_URL, HTTP-registered), the request must also get a
+// memory reservation in Redis for that device, so replicas cannot together promise a GPU
+// more than it has; if Redis says the device is full, the node is refused. If Redis cannot
+// answer, this replica's ledger alone decides (fail safe, like the shared rate limits). The
+// network call runs without the lock, and the fit is checked again after it.
+func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLease, bool) {
 	r.mu.Lock()
 	now := r.clock()
 	if r.excludeReason(n, model, now) != "" {
@@ -572,10 +643,51 @@ func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, boo
 		r.mu.Unlock()
 		return &NodeLease{n: n, start: now, Why: Map{"node": n.Name, "cluster": n.Cluster, "inflight": n.Inflight - 1}}, true
 	}
-	f := r.fitLocked(n, model, need, now)
+	f := r.fitLocked(n, model, need, kv, now)
 	if !f.ok {
 		r.mu.Unlock()
 		return nil, false
+	}
+	var shared *Lease
+	if s := r.shared; s != nil && !n.IsStatic && !n.Attached {
+		modelGB := need
+		if f.resident != nil {
+			modelGB = f.resident.GB
+		}
+		dev, size := f.device, f.total
+		r.mu.Unlock()
+		l, ok, err := s.AcquireVRAM(n.ID, dev, model, modelGB, kv, size)
+		r.mu.Lock()
+		switch {
+		case err != nil:
+			// SECURITY: fail safe, the same rule as the shared rate limits (shared.go): while
+			// Redis cannot answer, this replica's own ledger still limits the node (per
+			// replica, never unaccounted), so routing keeps working on the last good view.
+			// The error is logged at most every sharedWarnEvery, without request data (CWE-532).
+			r.sharedUnavailable++
+			if t := r.clock(); t-r.sharedWarnAt >= sharedWarnEvery {
+				r.sharedWarnAt = t
+				log.Printf("gateway: shared memory reservations unavailable (%s); using this replica's ledger only", sanitizeRedisErr(err))
+			}
+		case !ok:
+			r.sharedNoRoom++
+			r.mu.Unlock()
+			return nil, false
+		}
+		// The registry may have changed while Redis answered: re-check state and fit, and
+		// give the reservation back if the request no longer lands on the same device.
+		now = r.clock()
+		if r.Nodes[n.ID] == n && r.excludeReason(n, model, now) == "" {
+			f = r.fitLocked(n, model, need, kv, now)
+		} else {
+			f = fit{}
+		}
+		if !f.ok || f.device != dev {
+			r.mu.Unlock()
+			l.Release()
+			return nil, false
+		}
+		shared = l
 	}
 	_, why := r.scoreLocked(n, f, r.maxTPSLocked(), now)
 	var evicted []resident
@@ -591,6 +703,7 @@ func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, boo
 		}
 	}
 	res.Refs++
+	res.KVGB += kv
 	res.LastUsed = now
 	n.Inflight++
 	hook := r.onUnload
@@ -600,7 +713,7 @@ func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, boo
 			hook(n, x)
 		}
 	}
-	return &NodeLease{n: n, res: res, start: now, Why: why}, true
+	return &NodeLease{n: n, res: res, kv: kv, start: now, Why: why, shared: shared}, true
 }
 
 // Release ends a lease and records what happened. Safe to call once per lease; extra calls
@@ -609,6 +722,9 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 	if l == nil {
 		return
 	}
+	// The shared memory reservation goes first, without the lock (network I/O). Lease.Release
+	// is idempotent, so a second Release of the same lease is still harmless.
+	l.shared.Release()
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if l.released {
@@ -619,6 +735,12 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 	n.Inflight--
 	if l.res != nil {
 		l.res.Refs--
+		// The request's context memory is free again (never below 0, even if the resident was
+		// re-created by a node report while the request ran).
+		l.res.KVGB = math.Max(0, l.res.KVGB-l.kv)
+		if l.res.Refs <= 0 {
+			l.res.KVGB = 0
+		}
 		l.res.LastUsed = now
 	}
 	if o.Fault {
@@ -794,35 +916,74 @@ func (r *Registry) SweepIdle() int {
 
 // SetAdminState sets an operator override for the node called name: StateDraining,
 // StateQuarantined, or StateReady (clears the override and any automatic quarantine).
-// Overrides are kept by name so they survive a node re-registering. Returns false when no
-// node has that name or the state is not allowed.
+// Overrides are kept by name so they survive a node re-registering. found is false when no
+// node has that name, the state is not allowed, or maxAdminStates overrides are stored.
+//
+// With shared state (GATEWAY_REDIS_URL) the change is written to Redis first and every
+// replica applies it on its next refresh (shared_sched.go); err is set when Redis cannot
+// store it, and then nothing changed anywhere (the route answers 503).
 //
 // Precondition: the caller is an authenticated admin (checked in server.go, NIST AC-3).
-func (r *Registry) SetAdminState(name, state string) bool {
+func (r *Registry) SetAdminState(name, state string) (found bool, err error) {
+	if state != StateReady && state != StateDraining && state != StateQuarantined {
+		return false, nil
+	}
+	r.mu.Lock()
+	s := r.shared
+	if s == nil {
+		defer r.mu.Unlock()
+		return r.setAdminLocked(name, state, 0), nil
+	}
+	known := r.knownNameLocked(name)
+	r.mu.Unlock()
+	if !known {
+		return false, nil
+	}
+	// SECURITY: Redis first, so every replica gets the change or none does (CWE-636). The
+	// network call runs without the lock.
+	at, ok, err := s.SetAdminState(name, state)
+	if err != nil || !ok {
+		return false, err
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	found := false
+	return r.setAdminLocked(name, state, at), nil
+}
+
+// knownNameLocked reports whether a node called name is in the registry. Caller holds r.mu.
+func (r *Registry) knownNameLocked(name string) bool {
 	for _, n := range r.Nodes {
 		if n.Name == name {
-			found = true
-			if state == StateReady {
+			return true
+		}
+	}
+	return false
+}
+
+// setAdminLocked applies an operator state on this replica. at is the Redis time of the
+// change in shared mode (0 otherwise). Caller holds r.mu.
+func (r *Registry) setAdminLocked(name, state string, at int64) bool {
+	if !r.knownNameLocked(name) {
+		return false
+	}
+	r.adminGen++
+	switch state {
+	case StateReady:
+		for _, n := range r.Nodes {
+			if n.Name == name {
 				n.sched.quarantinedUntil, n.Failures = 0, 0
 			}
 		}
-	}
-	if !found {
-		return false
-	}
-	switch state {
-	case StateReady:
 		delete(r.admin, name)
-	case StateDraining, StateQuarantined:
+		if r.adminCleared != nil && at > 0 {
+			r.adminCleared[name] = max(r.adminCleared[name], at)
+		}
+	default:
+		// SECURITY: bounded (CWE-770); in shared mode Redis enforces the same cap.
 		if _, has := r.admin[name]; !has && len(r.admin) >= maxAdminStates {
 			return false
 		}
 		r.admin[name] = state
-	default:
-		return false
 	}
 	return true
 }
@@ -850,6 +1011,9 @@ func (r *Registry) schedStatusLocked(n *Node) Map {
 			"idle_s": round2(math.Max(0, now-x.LastUsed))}
 		if x.Digest != "" {
 			e["digest"] = x.Digest
+		}
+		if x.KVGB > 0 {
+			e["context_gb"] = round2(x.KVGB) // extra KV cache held by running long-context requests
 		}
 		if x.unloadingUntil > now {
 			e["unloading"] = true
@@ -888,6 +1052,7 @@ func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, ty
 		}
 	}
 	quarantines, unloads := r.quarantines, r.unloads
+	noRoom, unavailable, sharedMode := r.sharedNoRoom, r.sharedUnavailable, r.shared != nil
 	r.mu.Unlock()
 	family("p2p_gateway_scheduler_nodes", "gauge", "Nodes known to this replica, by scheduler state.")
 	for _, st := range []string{StateReady, StateBusy, StateProvisioning, StateDraining, StateQuarantined, StateOffline} {
@@ -908,4 +1073,10 @@ func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, ty
 	}
 	family("p2p_gateway_model_provisioning", "gauge", "Signed load_model commands in progress (model catalog auto-provisioning).")
 	fmt.Fprintf(b, "p2p_gateway_model_provisioning %d\n", prov)
+	if sharedMode {
+		// Shared memory reservations (shared_sched.go); fixed labels only, no node names (CWE-200).
+		family("p2p_gateway_scheduler_shared_reservations_total", "counter", "Shared-node placements refused because the device is full across replicas (no_room), or made on this replica's ledger alone because Redis could not answer (unavailable).")
+		fmt.Fprintf(b, "p2p_gateway_scheduler_shared_reservations_total{result=\"no_room\"} %d\n", noRoom)
+		fmt.Fprintf(b, "p2p_gateway_scheduler_shared_reservations_total{result=\"unavailable\"} %d\n", unavailable)
+	}
 }

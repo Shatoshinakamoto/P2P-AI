@@ -47,6 +47,7 @@ So with a load balancer in front of the node port, attachment breaks. With repli
 * `P:jobev:<job>`: Redis stream of events per job, bounded (`MAXLEN`), 10 min TTL. The replica that holds the user's request reads it with `XREAD BLOCK`; `command_result` goes to `P:cmdres:<command>` the same way.
 * Routing: every replica routes to every attached, approved node from the shared registry, as for HTTP nodes today.
 * Fencing: each job has a lease (like `shared_leases.go`); a replica that dies stops renewing, and the job fails after the lease TTL instead of hanging.
+* Scheduling: attached nodes then use the shared GPU memory reservations and operator states that HTTP-registered nodes already use (`shared_sched.go`, 2026-11-09; [gateway-scheduler.md](gateway-scheduler.md) section 2.8), so replicas cannot together over-commit an attached node's GPU.
 
 **Not chosen:** B, because it ties correctness to load balancer configuration, and the peer id is only visible after TLS termination and body parsing.
 

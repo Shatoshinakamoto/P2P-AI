@@ -24,6 +24,7 @@ package gateway
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -630,4 +631,36 @@ func TestTrustAutoProvision(t *testing.T) {
 	pn.mu2.Lock()
 	eq(t, len(pn.loads), 1, "one load_model in all")
 	pn.mu2.Unlock()
+}
+
+func TestTrustWorkspaceToolsFailClosed(t *testing.T) {
+	// SECURITY: a runner call that does not set need (as a future caller such as an agent run
+	// might forget to) still needs the calling key's min_trust, and a key that is gone counts as
+	// private (NIST AC-4, SC-24).
+	ae := toolsEnv(t, nil) // enrolled nodes are trusted, keys need trusted
+	_, tn := newToolNode(t, ae, toolCaps(false))
+	owner, _, pid := copiedProject(t, ae)
+	k := ae.gw.Keys.Authenticate(owner)
+	pr, _, err := ae.gw.projects.Get(k.ID, pid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := func(keyID string) *apiErr {
+		_, e := runHostTool(ae.gw.attach, &toolCall{ctx: context.Background(), pr: pr, keyID: keyID,
+			tool: workspaceTools["list_files"], args: Map{}, timeout: 5 * time.Second})
+		return e
+	}
+	if e := call(k.ID); e != nil {
+		t.Fatalf("trusted key on a trusted node: %v", e)
+	}
+	nodes := attachedNodes(ae.gw)
+	eq(t, setTrust(ae.env, adminKey, nodes[0].ID, "public").status, 200, "lower")
+	if e := call(k.ID); e == nil || e.code != "no_eligible_node" {
+		t.Fatalf("unset need on a lowered node: %v", e)
+	}
+	eq(t, setTrust(ae.env, adminKey, nodes[0].ID, "trusted").status, 200, "raise")
+	if e := call("no-such-key"); e == nil || e.code != "no_eligible_node" {
+		t.Fatalf("unknown key not treated as private: %v", e)
+	}
+	eq(t, tn.count(), 1, "calls that reached the node")
 }

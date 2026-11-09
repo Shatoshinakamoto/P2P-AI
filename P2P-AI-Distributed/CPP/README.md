@@ -1,4 +1,4 @@
-# distributed-ai-model-network (Project A)
+# P2P-AI-Distributed/CPP: the C++20 sharded-inference runtime
 
 Distributed GPU runtime: one model partitioned across physical GPUs with pipeline parallelism, activations
 moving worker-to-worker (the gateway never relays tensors). Language: **C++20** (compute/data plane).
@@ -9,7 +9,7 @@ runtime/    header-only C++20 library + smoke demo + tests
 docs/       memory, decisions, roadmap, TODO, changelog, security log, test results, feature docs
 ```
 Build/test: `make test smoke` (g++ >= 12; no external dependencies). Version: see `docs/CHANGELOG.md`.
-Read order for new contributors/AI: `../AI_INSTRUCTIONS.md`, `docs/PROJECT_MEMORY.md`, `../docs/DECISIONS.md`
+Read order for new contributors/AI: `../../AI_INSTRUCTIONS.md`, `docs/PROJECT_MEMORY.md`, `../../docs/DECISIONS.md`
 (one copy for the whole repository since 2026-11-08), `docs/ROADMAP.md`, `docs/TODO.md`.
 
 ## Compute backends

@@ -12,6 +12,8 @@ import os
 from dataclasses import dataclass, field
 from typing import Dict, List, Mapping, Optional, Tuple
 
+from .model_catalog import CatalogError, ModelCatalog, load_model_catalog
+
 
 class ConfigError(ValueError):
     pass
@@ -87,6 +89,12 @@ class Config:
     node_trust: str = "trusted"
     # GATEWAY_DEFAULT_MIN_TRUST: lowest node level a key may use when its admin did not set min_trust.
     default_min_trust: str = "trusted"
+    # GATEWAY_MODEL_CATALOG_FILE: the operator's model allow-list with pinned digests (model_catalog.py). Empty: off.
+    model_catalog_file: str = ""
+    # GATEWAY_MODEL_AUTO_PROVISION: Go gateway only (needs attached nodes); validate() refuses true here.
+    model_auto_provision: bool = False
+    # The loaded catalog (from_env loads it, so a bad file is a configuration error at start-up); not an env var.
+    model_catalog: Optional[ModelCatalog] = None
 
     @staticmethod
     def from_env(env: Optional[Mapping[str, str]] = None) -> "Config":
@@ -129,10 +137,18 @@ class Config:
                 # Checked in validate(); an unknown value stops start-up (fail closed, CWE-20).
                 node_trust=g("NODE_TRUST", "trusted"),
                 default_min_trust=g("DEFAULT_MIN_TRUST", "trusted"),
+                model_catalog_file=g("MODEL_CATALOG_FILE"),
+                model_auto_provision=_b(g("MODEL_AUTO_PROVISION"), False),
             )
         except (ValueError, json.JSONDecodeError) as ex:
             raise ConfigError(str(ex)) from ex
         c.validate()
+        # SECURITY: an unreadable, unsafe or invalid catalog stops start-up instead of serving without the allow-list
+        # (fail closed, CWE-636). The message names the problem, never file content (CWE-117).
+        try:
+            c.model_catalog = load_model_catalog(c.model_catalog_file)
+        except CatalogError as ex:
+            raise ConfigError(f"GATEWAY_MODEL_CATALOG_FILE: {ex}") from None
         return c
 
     def validate(self) -> None:
@@ -156,6 +172,10 @@ class Config:
             raise ConfigError("GATEWAY_NODE_TRUST must be trusted or public")
         if self.default_min_trust not in ("private", "trusted", "public"):
             raise ConfigError("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public")
+        # Auto-provisioning sends signed load_model commands to attached NODE-SPEC nodes; this gateway has none, so the
+        # setting is refused rather than silently ignored (docs/features/model-catalog.md).
+        if self.model_auto_provision:
+            raise ConfigError("GATEWAY_MODEL_AUTO_PROVISION needs attached nodes, which only the Go gateway has")
         if not (1 <= len(self.clusters) <= 16):
             raise ConfigError("cluster count must be 1..16")
         if self.max_body_bytes < 1024:

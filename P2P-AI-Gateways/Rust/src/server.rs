@@ -6,6 +6,8 @@
 //! SECURITY: every inference API checks the key's model allow-list (`may_use`, OWASP API5) and bounds the output
 //! length (`options::cap_output`, GATEWAY_MAX_OUTPUT_TOKENS, CWE-770); node HTTP calls never follow redirects
 //! (CWE-918). The catalog, completions, embeddings, show, ps and pull routes are in server/api_routes.rs.
+//! SECURITY: under GATEWAY_MODEL_CATALOG_FILE (model_catalog.rs) an unlisted model answers 404 and a catalog model
+//! reaches only a node that proves its pinned digest (CWE-494, CWE-345).
 
 mod api_routes;
 
@@ -25,7 +27,10 @@ use tokio::sync::{mpsc, watch};
 
 use crate::config::Config;
 use crate::core::*;
-use crate::metrics::{classify_route, Gauges, Metrics};
+use crate::metrics::{
+    classify_route, Gauges, Metrics, LAT_DISPATCH, LAT_FIRST_TOKEN, LAT_NODE_FIRST_CHUNK,
+    LAT_NODE_LOAD, LAT_NODE_PROMPT_EVAL, LAT_TOKEN_RATE,
+};
 use crate::options::{cap_output, check_options, OPTION_KEYS};
 
 pub const VERSION: &str = "1.0.0";
@@ -123,7 +128,22 @@ pub struct Gateway {
 }
 
 impl Gateway {
-    pub fn new(cfg: Config) -> Arc<Gateway> {
+    pub fn new(mut cfg: Config) -> Arc<Gateway> {
+        // The operator's model allow-list: loaded by Config::from_lookup, or here for a Config built in code (tests).
+        // SECURITY: a configured catalog that cannot be loaded stops the gateway (panic) rather than serving without
+        // the allow-list (fail closed, CWE-636); the message names the problem, never file content.
+        if cfg.model_catalog.is_none() && !cfg.model_catalog_file.is_empty() {
+            match crate::model_catalog::load_model_catalog(&cfg.model_catalog_file) {
+                Ok(c) => cfg.model_catalog = c.map(Arc::new),
+                Err(e) => panic!("GATEWAY_MODEL_CATALOG_FILE: {e}"),
+            }
+        }
+        if let Some(cat) = &cfg.model_catalog {
+            // A catalog entry's vram_gb sizes the model unless GATEWAY_MODEL_VRAM_GB already does (as in Go).
+            for (name, gb) in cat.sizes() {
+                cfg.model_vram_gb.entry(name).or_insert(gb);
+            }
+        }
         let clock = mono_clock();
         let client = reqwest::Client::builder()
             .pool_max_idle_per_host(32)
@@ -133,11 +153,12 @@ impl Gateway {
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .expect("http client");
-        let reg = Registry::new(
+        let mut reg = Registry::new(
             cfg.clusters.clone(),
             cfg.heartbeat_timeout_sec,
             clock.clone(),
         );
+        reg.model_catalog = cfg.model_catalog.clone();
         if !cfg.ollama_url.is_empty() {
             reg.register(Node {
                 name: "local-ollama".into(),
@@ -295,7 +316,7 @@ impl Gateway {
             else {
                 continue;
             };
-            let names: Vec<String> = {
+            let listed: Vec<(String, String)> = {
                 let rej = lock(&self.rejected_local);
                 d["models"]
                     .as_array()
@@ -305,13 +326,29 @@ impl Gateway {
                                 let name = m["name"].as_str().filter(|s| !s.is_empty())?;
                                 let digest = m["digest"].as_str().unwrap_or("");
                                 (!api_routes::is_rejected_local(&rej, name, digest))
-                                    .then(|| name.to_string())
+                                    .then(|| (name.to_string(), digest.to_string()))
                             })
                             .collect()
                     })
                     .unwrap_or_default()
             };
-            self.reg.heartbeat(&n.id, Some(names));
+            // The digests the model catalog compares with its pins (Registry::catalog_reason). Only values shaped like
+            // a sha256 digest are kept; anything else counts as "no digest" (CWE-20).
+            let digests: HashMap<String, String> = listed
+                .iter()
+                .filter_map(|(name, digest)| {
+                    let d = crate::model_catalog::norm_digest(digest);
+                    (d.len() == 64
+                        && d.bytes()
+                            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)))
+                    .then(|| (crate::model_catalog::model_key(name).to_string(), d))
+                })
+                .collect();
+            self.reg.set_digests(&n.id, digests);
+            self.reg.heartbeat(
+                &n.id,
+                Some(listed.into_iter().map(|(name, _)| name).collect()),
+            );
         }
     }
 
@@ -577,8 +614,14 @@ fn error_response(g: &Gateway, path: &str, e: &ApiErr) -> Response {
     send_err(path, e)
 }
 
-async fn handle(State(g): State<Arc<Gateway>>, req: Request) -> Response {
+/// When the gateway accepted a request, carried in the request's extensions for the latency metrics (time to
+/// first token, dispatch wait). Set only by `handle`, never from client data.
+#[derive(Clone, Copy)]
+struct Arrival(Instant);
+
+async fn handle(State(g): State<Arc<Gateway>>, mut req: Request) -> Response {
     let started = Instant::now();
+    req.extensions_mut().insert(Arrival(started));
     let route_class = classify_route(req.uri().path()); // SECURITY: fixed label, never the raw path (CWE-400)
     let resp = handle_inner(&g, req).await;
     observed(&g, route_class, started, resp)
@@ -642,6 +685,10 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
     let method = req.method().as_str().to_string();
     let path = req.uri().path().to_string();
     let headers = req.headers().clone();
+    let arrived = req
+        .extensions()
+        .get::<Arrival>()
+        .map_or_else(Instant::now, |a| a.0);
     let body = req.into_body();
     let (m, p) = (method.as_str(), path.as_str());
     let ok = |v: Value| Ok(send_json(200, &v, &[]));
@@ -700,6 +747,15 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
         ("POST", "/v1/admin/rebalance") => {
             g.auth(ip, &headers, true)?;
             return ok(json!({"moved": g.reg.rebalance()}));
+        }
+        ("GET", "/v1/admin/models/catalog") => {
+            // The operator's model allow-list (admin only, NIST AC-6), the same shape as the Go gateway's route.
+            // auto_provision is always false and provisioning always empty: this gateway has no attached nodes.
+            g.auth(ip, &headers, true)?;
+            let cat = g.reg.model_catalog.as_deref();
+            return ok(json!({"enabled": cat.is_some(), "auto_provision": false,
+                "allowed_sources": cat.map(|c| c.sources.clone()).unwrap_or_default(),
+                "models": cat.map(|c| c.public()).unwrap_or_default(), "provisioning": []}));
         }
         ("POST", "/v1/admin/keys") => {
             g.auth(ip, &headers, true)?;
@@ -769,7 +825,7 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             let k = g.auth(ip, &headers, false)?;
             g.enforce(&k)?;
             let b = read_body(g, body).await?;
-            return infer(g, &headers, k, api_routes::parse_completion(&b)?).await;
+            return infer(g, &headers, k, api_routes::parse_completion(&b)?, arrived).await;
         }
         ("GET", "/api/version") => {
             g.auth(ip, &headers, false)?;
@@ -784,7 +840,7 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             } else {
                 parse_ollama(&b, p == "/api/generate")?
             };
-            return infer(g, &headers, k, c).await;
+            return infer(g, &headers, k, c, arrived).await;
         }
         _ => {}
     }
@@ -1212,6 +1268,23 @@ fn as_i64(v: Option<&Value>) -> i64 {
     v.and_then(|x| x.as_f64()).map(|f| f as i64).unwrap_or(0)
 }
 
+/// Highest generation speed recorded in the latency metrics (tokens/s); a node reporting more is ignored (CWE-20).
+const MAX_TOKEN_RATE: f64 = 100000.0;
+
+/// A duration a node reported in nanoseconds (Ollama's `*_duration` fields), as seconds.
+///
+/// Returns None when the field is missing, not a number, negative, or longer than `limit` seconds.
+/// SECURITY: node-reported numbers are untrusted (CWE-20, NIST SI-10); range checks keep a hostile node from
+/// skewing the latency histograms.
+fn node_seconds(m: &Value, field: &str, limit: f64) -> Option<f64> {
+    let ns = m.get(field)?.as_f64()?;
+    if ns.is_nan() || ns < 0.0 {
+        return None;
+    }
+    let sec = ns / 1e9;
+    (sec <= limit).then_some(sec)
+}
+
 // ---------------------------------------------------------------- routing
 
 /// Picks the final nodes (in failover order) and the lower-tier draft nodes for one request.
@@ -1283,6 +1356,11 @@ struct StreamOut {
     final_: Value,
     n: usize,
     budget: f64,
+    /// When the gateway accepted the request (latency: time to first token).
+    arrived: Instant,
+    /// Set once, by the chunk holding the first text or tool call; `call_stream` takes it and records it.
+    first_token: Option<f64>,
+    first_token_seen: bool,
 }
 
 impl StreamOut {
@@ -1338,6 +1416,11 @@ impl StreamOut {
                 .unwrap_or(&Value::Null),
             &self.tools,
         );
+        if !self.first_token_seen && (!piece.is_empty() || !tc.is_empty()) {
+            // The first text or tool call is about to be written: measure time to first token now.
+            self.first_token_seen = true;
+            self.first_token = Some(self.arrived.elapsed().as_secs_f64());
+        }
         self.acc.push_str(&piece);
         self.calls.extend(tc.iter().cloned());
         self.n += 1;
@@ -1504,6 +1587,41 @@ impl Gateway {
         req.body(data).send().await
     }
 
+    /// Record the timings a node reported in its final answer (model load, prompt evaluation, generation speed),
+    /// labelled by the node's cluster. A missing or out-of-range value is skipped. Latency stage 0
+    /// (docs/latency-roadmap.md).
+    ///
+    /// SECURITY: the numbers come from the node, so they are untrusted (CWE-20): durations must lie within
+    /// GATEWAY_NODE_TIMEOUT_SEC and the speed must be at most 100,000 tokens/s. The label is one of the gateway's
+    /// own cluster names (CWE-400).
+    fn observe_node_stats(&self, n: &Node, m: &Value) {
+        if !m.is_object() {
+            return;
+        }
+        let limit = if self.cfg.node_timeout_sec > 0.0 {
+            self.cfg.node_timeout_sec
+        } else {
+            3600.0
+        };
+        if let Some(v) = node_seconds(m, "load_duration", limit) {
+            self.metrics.observe_latency(LAT_NODE_LOAD, &n.cluster, v);
+        }
+        if let Some(v) = node_seconds(m, "prompt_eval_duration", limit) {
+            self.metrics
+                .observe_latency(LAT_NODE_PROMPT_EVAL, &n.cluster, v);
+        }
+        if let Some(gen) = node_seconds(m, "eval_duration", limit).filter(|g| *g > 0.0) {
+            let k = as_i64(m.get("eval_count"));
+            if k > 0 {
+                let rate = k as f64 / gen;
+                if rate <= MAX_TOKEN_RATE {
+                    self.metrics
+                        .observe_latency(LAT_TOKEN_RATE, &n.cluster, rate);
+                }
+            }
+        }
+    }
+
     async fn call_non_stream(
         &self,
         nodes: &[Node],
@@ -1545,6 +1663,7 @@ impl Gateway {
             {
                 Some(v) => {
                     lock(j).tier = n.cluster.clone();
+                    self.observe_node_stats(n, &v);
                     return Ok(v);
                 }
                 None => {
@@ -1567,6 +1686,7 @@ impl Gateway {
         let mut last = "no capacity".to_string();
         for n in nodes {
             self.reg.add_inflight(&n.id, 1);
+            let sent = Instant::now(); // latency: this attempt's time to its first chunk
             let mut resp = match self.post_node(n, body, j).await {
                 Ok(r) => r,
                 Err(_) => {
@@ -1628,8 +1748,23 @@ impl Gateway {
                         serr = Some(err(502, "upstream stream interrupted", "upstream_error"));
                         break 'read;
                     };
+                    if !started {
+                        self.metrics.observe_latency(
+                            LAT_NODE_FIRST_CHUNK,
+                            &n.cluster,
+                            sent.elapsed().as_secs_f64(),
+                        );
+                    }
                     started = true;
-                    if so.chunk(chunk).await.is_err() {
+                    if chunk.get("done").and_then(|d| d.as_bool()) == Some(true) {
+                        self.observe_node_stats(n, &chunk);
+                    }
+                    let wrote = so.chunk(chunk).await;
+                    if let Some(v) = so.first_token.take() {
+                        // The chunk held the first text or tool call: time to first token, by answering cluster.
+                        self.metrics.observe_latency(LAT_FIRST_TOKEN, &n.cluster, v);
+                    }
+                    if wrote.is_err() {
                         serr = Some(err(499, "client closed request", "client_closed"));
                         break 'read;
                     }
@@ -1795,6 +1930,7 @@ impl Gateway {
         pre: Vec<Node>,
         j: JobRef,
         tx: mpsc::Sender<Out>,
+        arrived: Instant,
     ) -> (i64, i64) {
         let (mut pt, mut ct) = (0i64, 0i64);
         let fail = |j: &JobRef| lock(j).state = "failed".to_string();
@@ -1808,6 +1944,9 @@ impl Gateway {
         let msgs = self.final_messages(&c, &notes);
         self.note_stage(&j, "final", 1);
         let body = c.node_body(&msgs, c.stream, &c.tools, &c.options);
+        // Latency: everything before the final stage (slot reservation, planning, draft stages) is dispatch wait.
+        self.metrics
+            .observe_latency(LAT_DISPATCH, "", arrived.elapsed().as_secs_f64());
 
         if !c.stream {
             let res = match self.call_non_stream(&finals, &body, &j).await {
@@ -1883,6 +2022,9 @@ impl Gateway {
             final_: Value::Null,
             n: 0,
             budget,
+            arrived,
+            first_token: None,
+            first_token_seen: false,
         };
         let res = self.call_stream(&finals, &body, &j, &mut so).await;
         if let Err(e) = &res {
@@ -1941,10 +2083,20 @@ async fn infer(
     headers: &HeaderMap,
     key: ApiKey,
     mut c: Canon,
+    arrived: Instant,
 ) -> Result<Response, ApiErr> {
     // SECURITY: the key's model allow-list is checked before any capacity or routing work; a refused model answers
     // like an unknown one (OWASP API5, CWE-639, CWE-204)
     if !may_use(&key, &c.model) {
+        return Err(api_routes::model_not_found());
+    }
+    // SECURITY: under the model catalog an unlisted model is not served at all, with the same answer as an unknown
+    // one (CWE-494, CWE-204). Listed models still reach only digest-proving nodes (Registry::catalog_reason).
+    if g.reg
+        .model_catalog
+        .as_ref()
+        .is_some_and(|cat| cat.lookup(&c.model).is_none())
+    {
         return Err(api_routes::model_not_found());
     }
     // SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS) (CWE-770, OWASP API4)
@@ -2025,7 +2177,7 @@ async fn infer(
     let api = c.api;
     let g2 = g.clone();
     tokio::spawn(async move {
-        let (pt, ct) = g2.run_job(c, finals, pre, job, tx).await;
+        let (pt, ct) = g2.run_job(c, finals, pre, job, tx, arrived).await;
         {
             let mut s = lock(&g2.state);
             s.global_in = s.global_in.saturating_sub(1);

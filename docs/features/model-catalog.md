@@ -1,6 +1,7 @@
 # Model catalog: identity by SHA-256 digest, allow-listed sources, signed provisioning
 
 Component: Go gateway (`P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`). Added 2026-11-08.
+The Python, TypeScript and Rust reference gateways read the same file since 2026-11-09 (section 2.1).
 Covers [MASTER-TODO.md](../MASTER-TODO.md) section 6 items "model identity by SHA-256 digest; tags are
 display names only" and "safe model provisioning: allow-listed sources, signed typed prepare-model
 command" (NEXT_TODO section 4). The file format is in [files/model-catalog.md](../files/model-catalog.md).
@@ -71,6 +72,33 @@ sequenceDiagram
 - **Sizes.** An entry's `vram_gb` sizes the model for the scheduler unless `GATEWAY_MODEL_VRAM_GB`
   already sizes that name.
 
+### 2.1 Python, TypeScript and Rust gateways
+
+The reference gateways (`p2p_gateway/model_catalog.py`, `src/model_catalog.ts`,
+`src/model_catalog.rs`) read the same file with the same checks: the name, host and digest patterns,
+the 1 MiB, 32-source and 1024-model caps, unknown keys, duplicates, and a group- or other-writable
+file or a non-regular file (a FIFO cannot block start-up). A bad file stops start-up with
+`configuration error: GATEWAY_MODEL_CATALOG_FILE: ...`. Then:
+
+- A model outside the catalog answers 404 `model_not_found` on chat, completions, embeddings, the
+  model lists, `/v1/models/{id}`, `/api/show` and `/api/pull`, the same answer as an unknown model.
+- A catalog model is routed only to a node that proves the pinned digest. These gateways have no
+  attached NODE-SPEC nodes, so the only such node is the operator's own Ollama
+  (`GATEWAY_OLLAMA_URL`): its `/api/tags` digests are read on every refresh, and a value that is not
+  a sha256 digest counts as no digest. HTTP-registered nodes report names only, and distributed
+  workers get no signed execution plan in these gateways, so under a catalog they serve no catalog
+  model. Requests for a catalog model that only they hold get `503 no_capacity`.
+- `POST /api/pull` (admin, `local: true`) pulls only catalog models and always checks the pinned
+  digest after the pull: a request without `digest` uses the pin, and a different `digest` is 400.
+  Content with another digest is deleted again and never routed, as before.
+- `GET /v1/admin/models/catalog` has the Go shape, with `auto_provision: false` and
+  `provisioning: []`.
+- An entry's `vram_gb` sizes the model unless `GATEWAY_MODEL_VRAM_GB` already sizes that name.
+- `GATEWAY_MODEL_AUTO_PROVISION=true` stops start-up: provisioning needs attached nodes, which only
+  the Go gateway has. It is refused rather than ignored, so an operator does not believe it is on.
+- There is no explain route in these gateways. The reason a node is left out is
+  `Registry.catalog_reason` / `catalogReason`, with the same texts as Go's explain.
+
 ## 3. How it is secure
 
 Threat model. The catalog file is operator configuration. Node reports and node command results are
@@ -136,13 +164,20 @@ The rest of the API follows the catalog too ([gateway-api-routes.md](gateway-api
 ## 5. Dependencies
 
 None added (Go standard library: `encoding/json`, `regexp`, `os`). The dependency set and its CVE
-status are unchanged. `govulncheck` could not reach `vuln.go.dev` from the build sandbox
+status are unchanged. The reference gateway ports add none either: Python uses the standard library
+(`json`, `os`, `re`, `stat`), TypeScript Node.js built-ins (`node:fs`), and Rust the `serde`,
+`serde_json` and `regex` crates the gateway already uses (`Cargo.lock` unchanged). `govulncheck` could not reach `vuln.go.dev` from the build sandbox
 (2026-11-08, HTTP 403). Run `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulncheck@latest ./...`.
 
 ## 6. Limitations and known risks
 
 - **HTTP-registered nodes cannot serve catalog models.** They do not report digests. Attach them
-  as NODE-SPEC nodes instead.
+  as NODE-SPEC nodes instead (Go gateway). In the Python, TypeScript and Rust gateways only the
+  local Ollama can serve catalog models (section 2.1).
+- **The Rust gateway checks that the path is a regular file just before opening it**, because Rust's
+  standard library cannot open without blocking on a FIFO. A FIFO swapped in between needs write
+  access to the directory, which already allows replacing the catalog; the check on the open handle
+  still refuses it. Python and TypeScript open with `O_NONBLOCK` instead.
 - **The digest is what Ollama reports.** That is the manifest digest, which covers the layer
   digests. A node that lies about its digest can still serve other content. The catalog stops
   honest-but-wrong nodes and swapped registry tags, not a malicious node operator. Use node approval
@@ -160,4 +195,6 @@ status are unchanged. `govulncheck` could not reach `vuln.go.dev` from the build
 | `404 model not found` for a model nodes have | It is not in the catalog. Add it with its digest. |
 | `503 no capacity` and explain says "differs from the catalog" | The node holds other content under that tag. Pull the pinned version on the node, or update the pin if the new digest is trusted. |
 | explain says "node does not report the model's digest" | It is an HTTP-registered node. Use an attached node. |
+| Python, TypeScript or Rust gateway: a catalog model is not listed although an HTTP node has it | Expected: only the local Ollama can prove a digest there. Pull the model into the local Ollama (`POST /api/pull` with `local: true`) or use the Go gateway with attached nodes. |
+| `configuration error: GATEWAY_MODEL_AUTO_PROVISION needs attached nodes` | Python, TypeScript or Rust gateway: unset it. Only the Go gateway provisions. |
 | `503 model_provisioning` keeps repeating | Watch `GET /v1/admin/models/catalog` (`provisioning`) and the gateway log line `provision: model ... ok=false error=...`. A refusal (`permission_denied`, `invalid_argument` for a digest mismatch) backs off for 10 minutes. Enable `allow_pull` and allow the model on the node. |

@@ -42,6 +42,17 @@ type mockNode struct {
 	// value per request that reached the node. Used to keep requests in flight on purpose.
 	block   chan struct{}
 	arrived chan struct{}
+	// timings, when set, is merged into every final answer (Ollama's load_duration,
+	// prompt_eval_duration, eval_duration in nanoseconds) for the latency metrics tests.
+	timings Map
+}
+
+// withTimings adds m.timings to a final answer.
+func (m *mockNode) withTimings(out Map) Map {
+	for k, v := range m.timings {
+		out[k] = v
+	}
+	return out
 }
 
 // hold makes the mock keep requests in flight until the returned func is called.
@@ -106,14 +117,14 @@ func newMock(t *testing.T) *mockNode {
 			for _, wd := range strings.Split(content, " ") {
 				json.NewEncoder(w).Encode(Map{"message": Map{"role": "assistant", "content": wd + " "}, "done": false})
 			}
-			json.NewEncoder(w).Encode(Map{"message": Map{"role": "assistant", "content": ""}, "done": true, "prompt_eval_count": 10, "eval_count": 5})
+			json.NewEncoder(w).Encode(m.withTimings(Map{"message": Map{"role": "assistant", "content": ""}, "done": true, "prompt_eval_count": 10, "eval_count": 5}))
 			return
 		}
 		msg := Map{"role": "assistant", "content": content}
 		if calls != nil {
 			msg["tool_calls"] = calls
 		}
-		json.NewEncoder(w).Encode(Map{"message": msg, "done": true, "prompt_eval_count": 10, "eval_count": 5})
+		json.NewEncoder(w).Encode(m.withTimings(Map{"message": msg, "done": true, "prompt_eval_count": 10, "eval_count": 5}))
 	}))
 	t.Cleanup(m.srv.Close)
 	return m

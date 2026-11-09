@@ -8,6 +8,7 @@
 package gateway
 
 import (
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -198,4 +199,90 @@ func TestStatusWriterForwardsFlush(t *testing.T) {
 	}
 	eq(t, sw.status, 201, "first status recorded")
 	eq(t, http.NewResponseController(w).Flush(), error(nil), "ResponseController reaches the underlying writer")
+}
+
+// Latency stage 0 (docs/latency-roadmap.md): dispatch wait for every inference request; time
+// to first token and the node's first chunk for streams; model load, prompt evaluation and
+// generation speed as the node reports them, by cluster. Values a node reports out of range
+// are ignored (CWE-20), and no request data becomes a label (CWE-200, CWE-400).
+func TestMetricsLatency(t *testing.T) {
+	e := setup(t, func(c *Config) { c.MetricsToken = metricsToken })
+	n := e.addNode("n1", 24, nil) // 24 GB: cluster "mid"
+	n.mu.Lock()
+	n.timings = Map{"load_duration": 2e8, "prompt_eval_duration": 1e8, "eval_duration": 5e8} // 5 tokens in 0.5 s
+	n.mu.Unlock()
+	k := e.userKey(-1)
+	eq(t, e.call("POST", "/v1/chat/completions", k, chat("one", nil)).status, 200, "chat")
+	eq(t, e.call("POST", "/v1/chat/completions", k, chat("two words", Map{"stream": true})).status, 200, "streamed chat")
+	eq(t, e.call("POST", "/api/generate", k, Map{"model": "m", "prompt": "three", "stream": true}).status, 200, "streamed generate")
+
+	txt := e.call("GET", "/metrics", metricsToken, nil).text
+	want := map[string]float64{
+		"p2p_gateway_inference_dispatch_seconds_count":                           3,
+		`p2p_gateway_time_to_first_token_seconds_count{cluster="mid"}`:           2,
+		`p2p_gateway_node_first_chunk_seconds_count{cluster="mid"}`:              2,
+		`p2p_gateway_node_load_seconds_count{cluster="mid"}`:                     3,
+		`p2p_gateway_node_load_seconds_sum{cluster="mid"}`:                       0.6,
+		`p2p_gateway_node_prompt_eval_seconds_sum{cluster="mid"}`:                0.3,
+		`p2p_gateway_generation_tokens_per_second_count{cluster="mid"}`:          3,
+		`p2p_gateway_generation_tokens_per_second_sum{cluster="mid"}`:            30,
+		`p2p_gateway_generation_tokens_per_second_bucket{cluster="mid",le="5"}`:  0,
+		`p2p_gateway_generation_tokens_per_second_bucket{cluster="mid",le="10"}`: 3,
+	}
+	for series, v := range want {
+		if got := metricValue(t, txt, series); math.Abs(got-v) > 1e-9 {
+			t.Fatalf("%s = %v, want %v", series, got, v)
+		}
+	}
+	for _, f := range latencyFamilies {
+		if !strings.Contains(txt, "# TYPE "+f.name+" histogram\n") {
+			t.Fatalf("family %s missing", f.name)
+		}
+	}
+
+	// Node-reported numbers are untrusted: negative, non-numeric, beyond the node timeout or
+	// an absurd speed are all ignored, and the request itself still succeeds.
+	n.mu.Lock()
+	n.timings = Map{"load_duration": -5.0, "prompt_eval_duration": "soon", "eval_duration": 1e30}
+	n.mu.Unlock()
+	eq(t, e.call("POST", "/v1/chat/completions", k, chat("bad stats", nil)).status, 200, "chat with bad stats")
+	n.mu.Lock()
+	n.timings = Map{"eval_duration": 1.0} // 5 tokens in 1 ns: above maxTokenRate
+	n.mu.Unlock()
+	eq(t, e.call("POST", "/v1/chat/completions", k, chat("too fast", nil)).status, 200, "chat with an absurd speed")
+	txt = e.call("GET", "/metrics", metricsToken, nil).text
+	eq(t, metricValue(t, txt, `p2p_gateway_node_load_seconds_count{cluster="mid"}`), 3.0, "negative load ignored")
+	eq(t, metricValue(t, txt, `p2p_gateway_node_prompt_eval_seconds_count{cluster="mid"}`), 3.0, "non-numeric prompt eval ignored")
+	eq(t, metricValue(t, txt, `p2p_gateway_generation_tokens_per_second_count{cluster="mid"}`), 3.0, "out-of-range speeds ignored")
+	eq(t, metricValue(t, txt, "p2p_gateway_inference_dispatch_seconds_count"), 5.0, "dispatch counts every request")
+	for _, leak := range []string{"one", "two words", "three", "bad stats", "n1"} {
+		if strings.Contains(txt, `"`+leak+`"`) {
+			t.Fatalf("request data %q became a label", leak)
+		}
+	}
+}
+
+func TestMetricsLatencyBounds(t *testing.T) {
+	m := newMetrics()
+	for _, v := range []float64{-1, math.NaN(), math.Inf(1)} {
+		m.observeLatency(latDispatch, "", v)
+	}
+	if len(m.latency) != 0 {
+		t.Fatal("invalid samples must not create series")
+	}
+	for i := 0; i < maxLatencySeries+10; i++ {
+		m.observeLatency(latNodeLoad, "c"+strconv.Itoa(i), 1)
+	}
+	if len(m.latency) != maxLatencySeries {
+		t.Fatalf("latency series = %d, want the cap %d (CWE-400)", len(m.latency), maxLatencySeries)
+	}
+	m.observeLatency(latTokenRate, "", 15) // a new series past the cap is dropped
+	if _, ok := m.latency[[2]string{latTokenRate, ""}]; ok {
+		t.Fatal("series past the cap must be dropped")
+	}
+	h := &histogram{bounds: tokenRateBuckets}
+	h.observe(15)
+	if h.buckets[4] != 1 || len(h.buckets) != len(tokenRateBuckets) {
+		t.Fatalf("token-rate buckets: %v", h.buckets)
+	}
 }
