@@ -1,3 +1,12 @@
+## 2026-11-09 — Context pool auto option: pool hits enter a run as untrusted tool output only
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-74 / OWASP LLM01 (prompt injection through project files), CWE-532. No CVE.
+- **Severity:** not scored. No new route; the search is the existing viewer-level pool search.
+- **Affected:** `agent_runs_api.go`, `agent_runs_exec.go`, `agent_runs.go`, `context_pool_auto.go`.
+- **What changed:** the hits are added as a tool call plus a size-capped, `untrusted` tool message, never a system message; the query is the user's message cut to 512 bytes; the role is re-checked; the event log keeps the count only; failures leave the run unchanged.
+- **Why it is secure now:** project text keeps the same untrusted marking as any tool result (OWASP LLM01), access follows the key's role (NIST AC-3), logs hold no content (AU-3).
+- **Verification:** `TestContextPoolAutoRunOption`, `TestContextPoolAutoRefusedWhenOff`.
+
 ## 2026-11-09 — Admin GUI Federation tab: the same controls as the admin routes, no new surface
 - **Type:** hardening (operator visibility for a security-relevant feature)
 - **CVE / CWE / advisory:** CWE-79 (DOM XSS, prevented), CWE-352 (CSRF, prevented), CWE-532 and CWE-200 (secret exposure, limited). No CVE.

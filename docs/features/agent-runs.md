@@ -207,6 +207,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | Type | Payload |
 |---|---|
 | `run.created` | `project_id`, `tools`, `max_steps`, `timeout_s`, `messages` (the number of messages, not their text) |
+| `context.injected` | `hits` (number of pool hits added before step 1; `context: {"pool":"auto"}` only) |
 | `inference.started` | `step` |
 | `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count) |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
@@ -305,6 +306,7 @@ Start body:
 | `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
 | `approval_timeout_s` | whole number | no | 10-3600; only with a write tool | 600 |
 | `keep_artifacts` | boolean | no | `true` only with `write_file` in `tools` | `true` when `tools` has `write_file` |
+| `context` | object | no | exactly `{"pool": "auto"}`; needs the context pool on | none |
 | `max_steps` | whole number | no | 1-32 | 8 |
 | `timeout_s` | whole number | no | 10-3600 | 600 |
 | `temperature` | number | no | 0-2 | the model's |

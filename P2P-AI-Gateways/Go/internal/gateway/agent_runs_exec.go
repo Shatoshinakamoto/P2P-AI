@@ -95,6 +95,7 @@ type agentInput struct {
 	messages []Map
 	options  Map // temperature, num_predict
 	tools    []workspaceTool
+	poolAuto bool // context: {"pool": "auto"} (context_pool_auto.go)
 }
 
 // startAgentRun stores a new run and starts its executor.
@@ -139,6 +140,9 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			}
 		}
 		msgs = append([]Map{{"role": "system", "content": note}}, msgs...)
+	}
+	if in.poolAuto {
+		msgs = g.injectPoolContext(ctx, run, msgs)
 	}
 	defs := agentToolDefs(in.tools)
 	allowed := map[string]workspaceTool{}

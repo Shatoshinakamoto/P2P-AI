@@ -2,8 +2,8 @@
 
 A persistent, per-project index on the Go gateway so a model (or a person) can find and read the right parts of a project
 that is far larger than one context window. Design: [ADR-020](../DECISIONS.md). Slice 1 is lexical search, the outline and exact chunk
-reading; slice 2 adds model-built summaries (`context_summary`). Dense retrieval with embeddings and the
-`context: {"pool": "auto"}` run option are still to come.
+reading; slice 2 adds model-built summaries (`context_summary`); slice 3 adds the `context: {"pool": "auto"}` run
+option. Dense retrieval with embeddings is still to come.
 
 ## 1. Overview
 
@@ -125,7 +125,12 @@ OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-2
    ```
 4. In an agent run, name the tools: `"tools": ["context_search", "context_outline", "context_chunk", "read_file"]`. The model
    searches, reads chunks and opens files. MCP clients see the same tools in `tools/list` (read sessions too).
-5. After the project changes, build again (it only reprocesses changed files).
+5. Or let the gateway do the first search: add `"context": {"pool": "auto"}` to the run request. Before step 1 the gateway
+   searches with the last user message (cut to 512 bytes, five hits) and adds the result as a `context_search` tool call and
+   its untrusted result, so the model starts with the likely files. The run needs the pool on (otherwise 503
+   `context_pool_off`); with no index or no hit nothing is added and the run goes on. The event `context.injected`
+   carries the number of hits only. Hits are never put in a system message (OWASP LLM01); the key's viewer role is re-checked.
+6. After the project changes, build again (it only reprocesses changed files).
 
 ## 5. Dependencies
 

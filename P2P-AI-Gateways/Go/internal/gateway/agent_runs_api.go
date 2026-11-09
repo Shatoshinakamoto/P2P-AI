@@ -159,7 +159,7 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	for key := range body {
 		switch key {
 		case "project_id", "model", "messages", "tools", "max_steps", "timeout_s", "approval_timeout_s", "keep_artifacts",
-			"temperature", "max_tokens":
+			"temperature", "max_tokens", "context":
 		default:
 			return bad("unknown field " + safeField(key))
 		}
@@ -193,6 +193,19 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	tools, names, e := g.parseRunTools(body["tools"])
 	if e != nil {
 		return e
+	}
+	// context: {"pool": "auto"} adds the pool's best hits for the last user message before step 1
+	// (context_pool_auto.go). Only that one value exists; anything else is a 400 (CWE-20).
+	poolAuto := false
+	if v, present := body["context"]; present {
+		cm, isMap := v.(Map)
+		if !isMap || len(cm) != 1 || cm["pool"] != "auto" {
+			return bad(`context must be {"pool": "auto"}`)
+		}
+		if g.pool == nil {
+			return errPoolOff()
+		}
+		poolAuto = true
 	}
 	writes, writesFiles := false, false
 	for _, t := range tools {
@@ -253,7 +266,7 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 		run.ApprovalTimeoutS = approval
 	}
 	run.KeepArtifacts = keep
-	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools}); err != nil {
+	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools, poolAuto: poolAuto}); err != nil {
 		switch {
 		case errors.Is(err, errAgentKeyLimit):
 			e := newErr(429, "this key already has the most active agent runs allowed", "agent_run_limit")

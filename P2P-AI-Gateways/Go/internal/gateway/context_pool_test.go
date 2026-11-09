@@ -10,6 +10,7 @@ package gateway
 // goes with the project (SI-12).
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -629,5 +630,93 @@ func TestContextPoolSummaryModelAllowList(t *testing.T) {
 	pid := newProject(t, e, key, "S")
 	if r := e.call("POST", ctxPath(pid, "/build"), key, Map{"summaries": true, "model": "m"}); r.status != 404 {
 		t.Fatalf("model outside the allow-list: %d %s", r.status, r.text)
+	}
+}
+
+// TestContextPoolAutoRunOption checks context: {"pool":"auto"} (ADR-020 point 6).
+func TestContextPoolAutoRunOption(t *testing.T) {
+	ae := agentEnv(t, poolOn)
+	f, _ := newToolNode(t, ae, toolCaps(false))
+	owner, viewer, pid := copiedProject(t, ae)
+	mustStatus(t, commitTo(ae.env, owner, pid, 1,
+		Map{"path": "pkg/auth.go", "file_id": simpleUpload(t, ae.env, owner, "auth.go", []byte(poolFiles["pkg/auth.go"]))}), 200, "commit")
+
+	withCtx := func(v any) Map {
+		b := runBody(pid)
+		b["messages"] = []Map{{"role": "user", "content": "How does the bearer token check work?"}}
+		b["context"] = v
+		return b
+	}
+	// Bad values are refused.
+	for _, v := range []any{"auto", Map{"pool": "all"}, Map{"pool": "auto", "x": 1}, Map{}} {
+		if r := ae.call("POST", "/v1/agents/runs", viewer, withCtx(v)); r.status != 400 {
+			t.Errorf("context %v: %d %s", v, r.status, r.text)
+		}
+	}
+
+	// No index yet: the run starts and the model gets no injected messages.
+	m := newScript(f)
+	id := startRun(t, ae, viewer, withCtx(Map{"pool": "auto"}))
+	if run := waitRun(t, ae, viewer, id); run["state"] != agentCompleted {
+		t.Fatalf("run without index: %v", run)
+	}
+	if n := len(m.body(0)["messages"].([]any)); n != 1 {
+		t.Fatalf("messages without index: %d", n)
+	}
+
+	// With an index the hits arrive as a tool call and an untrusted tool message.
+	buildPool(t, ae.env, owner, pid)
+	m = newScript(f)
+	id = startRun(t, ae, viewer, withCtx(Map{"pool": "auto"}))
+	if run := waitRun(t, ae, viewer, id); run["state"] != agentCompleted {
+		t.Fatalf("run with index: %v", run)
+	}
+	msgs := m.body(0)["messages"].([]any)
+	last := msgs[len(msgs)-1].(map[string]any)
+	content, _ := last["content"].(string)
+	if last["role"] != "tool" || !strings.Contains(content, `"untrusted":true`) || !strings.Contains(content, "pkg/auth.go") {
+		t.Fatalf("injected tool message: %v", last)
+	}
+	for _, x := range msgs {
+		if x.(map[string]any)["role"] == "system" && strings.Contains(fmt.Sprint(x), "pkg/auth.go") {
+			t.Fatal("hits in a system message")
+		}
+	}
+	// The event log has the count, never the text.
+	st := openEvents(t, ae, viewer, id, "")
+	seen := false
+	for {
+		e, ok := st.next(t)
+		if !ok {
+			break
+		}
+		if strings.Contains(fmt.Sprint(e.data), "validateBearerToken") {
+			t.Fatalf("event leaks text: %v", e)
+		}
+		seen = seen || e.typ == "context.injected"
+	}
+	if !seen {
+		t.Fatal("no context.injected event")
+	}
+
+	// A query without a hit adds nothing.
+	b := withCtx(Map{"pool": "auto"})
+	b["messages"] = []Map{{"role": "user", "content": "zzzqqq"}}
+	m = newScript(f)
+	id = startRun(t, ae, viewer, b)
+	waitRun(t, ae, viewer, id)
+	if n := len(m.body(0)["messages"].([]any)); n != 1 {
+		t.Fatalf("messages without hit: %d", n)
+	}
+}
+
+func TestContextPoolAutoRefusedWhenOff(t *testing.T) {
+	ae := agentEnv(t, nil)
+	newToolNode(t, ae, toolCaps(false))
+	_, viewer, pid := copiedProject(t, ae)
+	b := runBody(pid)
+	b["context"] = Map{"pool": "auto"}
+	if r := ae.call("POST", "/v1/agents/runs", viewer, b); r.status != 503 {
+		t.Fatalf("pool off: %d %s", r.status, r.text)
 	}
 }
