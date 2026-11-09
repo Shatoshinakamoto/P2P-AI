@@ -132,8 +132,11 @@ environment).
 * **Windows 10/11 x64 only.** No ARM64 build yet; macOS and Linux packages are later work.
 * **Uninstall stops the node hard** (`taskkill /F /T`); jobs it was running fail over when the gateway notices.
   Stop in the dashboard or tray asks the node to shut down gracefully first (see [node-manager.md](node-manager.md)).
-* **The tray icon and installer were built and checked on the maintainer's PC only.** The PyInstaller recipe was
-  also built and run on Linux (frozen manager started the frozen node, which registered with a test gateway).
+* **Checked on one Windows PC so far.** On 2026-11-09 the maintainer's PC (Python 3.12.0, Inno Setup 6.7.3) built the
+  installer, installed it silently per user, ran the frozen smoke test on the installed copy (9/9 pass), and
+  uninstalled it cleanly with the data folder kept. The tray icon has not yet been looked at on a real desktop, and
+  the interactive wizard pages were not clicked through (the test used `/VERYSILENT`). The recipe also builds and
+  passes the smoke test on Linux.
 * **Build reproducibility:** builds are pinned but not bit-for-bit reproducible (timestamps, PyInstaller
   bootloader). No SLSA provenance attestation yet (tracked in MASTER-TODO).
 

@@ -1,4 +1,4 @@
-## 2026-11-08 — Windows installer for the node: hashed build, per-user install, signing hook, SBOM
+## 2026-11-09 — Windows installer for the node: hashed build, per-user install, signing hook, SBOM
 - **Type:** hardening (new build and installer, built with its controls); CVE remediation in build tooling (pytest)
 - **CVE / CWE / advisory:** CVE-2025-71176 / GHSA-6w46-j5rx-g56g (pytest < 9.0.3; the build pins 9.2.0). CWE-494
   (download without integrity check), CWE-427 and CWE-426 (uncontrolled search path), CWE-377 (insecure temporary
@@ -47,7 +47,12 @@
   2026-11-08): no known vulnerabilities; fresh-venv install with `--require-hashes --only-binary :all:` succeeds;
   PyInstaller build on Linux: `smoke_frozen.py` ALL PASS, and FAIL with exit 1 when cryptography is removed from the
   frozen folder; bandit
-  and pyflakes clean on the changed and new Python files. Windows build and installer test on the maintainer's PC.
+  and pyflakes clean on the changed and new Python files. Windows PC run (2026-11-09, head fa60f16, Python 3.12.0, Inno Setup 6.7.3 per user):
+  `build.ps1` exit 0; pytest 433 passed, 8 skipped; frozen smoke 9/9 PASS (node registered, graceful stop delivered,
+  exit 0); installer, portable zip and SBOM built (unsigned). Silent per-user install exit 0 (programs, notices,
+  licence, Start menu shortcut and data folder present, no autostart value); smoke test on the installed copy 9/9
+  PASS; silent uninstall exit 0 (program folder, shortcut and uninstall entry removed, data folder kept, no node
+  process left). The tray icon itself has not yet been looked at on a desktop.
 
 ## 2026-11-09 — Review of unfixed HIGH/CRITICAL image findings
 - **Type:** accepted risk (review of the 2026-11-02 accepted risk "unfixed findings do not fail the build")

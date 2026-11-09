@@ -1,4 +1,4 @@
-## 2026-11-08 - Windows installer for the node and Node Manager
+## 2026-11-09 - Windows installer for the node and Node Manager
 
 ### Added
 - `P2P-AI-Nodes/Python/packaging/windows/`: the recipe for a per-user Windows installer
@@ -38,8 +38,15 @@
   file without a console, graceful stop on POSIX, the Windows stop-request paths, the Windows start flags). The build requirements install in a fresh venv with `--require-hashes --only-binary
   :all:` and `pip-audit` reports no known vulnerabilities (2026-11-08). The PyInstaller recipe was built and run on
   Linux: `smoke_frozen.py` ALL PASS (the frozen manager started the frozen node, which registered with the mock
-  gateway; sign-in, page, log and stop worked), and it fails as it should when a bundled package is removed. The
-  Windows build, installer compile, install, uninstall and tray icon are checked on the maintainer's Windows PC.
+  gateway; sign-in, page, log and stop worked), and it fails as it should when a bundled package is removed.
+- Windows PC run (2026-11-09, head fa60f16, Python 3.12.0, Inno Setup 6.7.3 per user):
+  `build.ps1` exit 0; pytest 433 passed, 8 skipped; frozen smoke 9/9 PASS (node registered, graceful stop delivered,
+  exit 0); installer, portable zip and SBOM built (unsigned). Silent per-user install exit 0 (programs, notices,
+  licence, Start menu shortcut and data folder present, no autostart value); smoke test on the installed copy 9/9
+  PASS; silent uninstall exit 0 (program folder, shortcut and uninstall entry removed, data folder kept, no node
+  process left). The tray icon itself has not yet been looked at on a desktop.
+- Fixed during the first Windows run: `build.ps1` passed the icon code as two arguments (inside `@(...)` the comma
+  binds tighter than `+`); it is now built in a variable.
 
 ## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review
 
