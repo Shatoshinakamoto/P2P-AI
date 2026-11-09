@@ -126,7 +126,7 @@ The Go node supervises a separate Node.js MCP host process: pinned runtime and l
 environment without secrets, its own low-privilege user, stdio JSON-RPC over a private pipe, per-tool timeouts and
 output caps, restart on crash. Its tool manifest is fixed and versioned; the first toolkit is `fs-workspace`
 (list, stat, read range, write atomically, search, ZIP inspect/extract/create) confined to the job workspace through
-the Go node's path checks. `exec-sandbox` (platform-roadmap section 7) waits for the sandbox runner and is opt-in.
+the Go node's path checks. `exec-sandbox` (platform-roadmap section 7) is opt-in and builds on the sandbox runner, which exists since 2026-11-08 ([sandbox-runner.md](sandbox-runner.md)): its tools become signed `run_job` commands.
 The gateway exposes an authenticated remote MCP endpoint (Streamable HTTP) for Hermes and other clients; a session is
 bound to one key, one project and the tools that key may use, and each call becomes a signed node command. Nodes are
 never exposed to MCP clients directly.

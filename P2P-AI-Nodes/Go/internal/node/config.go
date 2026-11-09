@@ -82,25 +82,28 @@ type Config struct {
 	AllowPull         bool     `json:"allow_pull"`
 	// AutoLoad re-loads one allowed, already-installed model when Ollama has none loaded
 	// (e.g. after the provider Ollama restarts). Never pulls. Default false.
-	AutoLoad             bool           `json:"auto_load"`
-	MaxContextTokens     int            `json:"max_context_tokens"`
-	MaxGPUUtilPct        float64        `json:"max_gpu_util_pct"`
-	MaxCPUUtilPct        float64        `json:"max_cpu_util_pct"`
-	MaxTempC             float64        `json:"max_temp_c"`
-	MaxRAMUtilPct        float64        `json:"max_ram_util_pct"` // NODE-SPEC 4 resource admission, 1..100, default 95
-	HeartbeatIntervalS   float64        `json:"heartbeat_interval_s"`
-	RateLimitPerMin      int            `json:"rate_limit_per_min"`
-	MaxConcurrentJobs    int            `json:"max_concurrent_jobs"`
-	CompressMinBytes     int            `json:"compress_min_bytes"`
-	CompressResults      bool           `json:"compress_results"`
-	MaxDecompressedBytes int            `json:"max_decompressed_bytes"`
-	MaxPromptBytes       int            `json:"max_prompt_bytes"`
-	MaxOutputTokens      int            `json:"max_output_tokens"` // NODE-SPEC 7 output cap, 1..MaxOutputTokensCap, default 4096
-	WorkspaceRoot        string         `json:"workspace_root"`
-	TLS                  TLSConfig      `json:"tls"`
-	OllamaTLS            TLSConfig      `json:"ollama_tls"`
-	StatusListen         string         `json:"status_listen"`
-	Hardware             HardwareConfig `json:"hardware"`
+	AutoLoad             bool    `json:"auto_load"`
+	MaxContextTokens     int     `json:"max_context_tokens"`
+	MaxGPUUtilPct        float64 `json:"max_gpu_util_pct"`
+	MaxCPUUtilPct        float64 `json:"max_cpu_util_pct"`
+	MaxTempC             float64 `json:"max_temp_c"`
+	MaxRAMUtilPct        float64 `json:"max_ram_util_pct"` // NODE-SPEC 4 resource admission, 1..100, default 95
+	HeartbeatIntervalS   float64 `json:"heartbeat_interval_s"`
+	RateLimitPerMin      int     `json:"rate_limit_per_min"`
+	MaxConcurrentJobs    int     `json:"max_concurrent_jobs"`
+	CompressMinBytes     int     `json:"compress_min_bytes"`
+	CompressResults      bool    `json:"compress_results"`
+	MaxDecompressedBytes int     `json:"max_decompressed_bytes"`
+	MaxPromptBytes       int     `json:"max_prompt_bytes"`
+	MaxOutputTokens      int     `json:"max_output_tokens"` // NODE-SPEC 7 output cap, 1..MaxOutputTokensCap, default 4096
+	WorkspaceRoot        string  `json:"workspace_root"`
+	// SandboxSocket is the Unix socket of a p2psandbox runner (docs/features/sandbox-runner.md).
+	// Empty (default) = run_job is refused: the node never runs code itself.
+	SandboxSocket string         `json:"sandbox_socket"`
+	TLS           TLSConfig      `json:"tls"`
+	OllamaTLS     TLSConfig      `json:"ollama_tls"`
+	StatusListen  string         `json:"status_listen"`
+	Hardware      HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 }
@@ -203,6 +206,13 @@ func ParseConfig(data []byte) (Config, error) {
 			return c, cfgErr("workspace_root must be absolute")
 		}
 		c.WorkspaceRoot = filepath.Clean(c.WorkspaceRoot)
+	}
+	if c.SandboxSocket != "" {
+		// SECURITY: an absolute path the operator chose; a Unix socket path is at most ~108 bytes.
+		if !strings.HasPrefix(c.SandboxSocket, "/") || len(c.SandboxSocket) > 100 {
+			return c, cfgErr("sandbox_socket must be an absolute path of at most 100 bytes")
+		}
+		c.SandboxSocket = filepath.Clean(c.SandboxSocket)
 	}
 	if err := validateMCPHost(c.MCPHost); err != nil {
 		return c, err

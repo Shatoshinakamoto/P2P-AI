@@ -299,7 +299,7 @@ func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, need Trust, mo
 	var release func()
 	if e := g.agentRetry(ctx, func() *apiErr {
 		var e *apiErr
-		release, e = g.acquireSlots(key)
+		release, e = g.acquireSlots(key, false)
 		return e
 	}, "overloaded", "concurrency_limit"); e != nil {
 		return nil, "", 0, 0, e
