@@ -60,6 +60,14 @@ type Config struct {
 	NodeApprovalsFile   string
 	MaxAttachmentBytes  int64
 	AttachmentDir       string
+	// Trust levels (trust.go, docs/features/gateway-trust-levels.md). NodeTrust
+	// (GATEWAY_NODE_TRUST, "trusted" or "public", default "trusted") is the level of every node
+	// that enrolls or attaches without an approval level; "private" is refused because every
+	// holder of the shared enrollment token would get it. DefaultMinTrust
+	// (GATEWAY_DEFAULT_MIN_TRUST, "private", "trusted" or "public", default "trusted") is the
+	// level of keys without their own min_trust.
+	NodeTrust       string
+	DefaultMinTrust string
 	// Upload sessions (uploads_api.go, docs/features/upload-sessions.md). UploadDir
 	// (GATEWAY_UPLOAD_DIR, default <AttachmentDir>/staging) must be on the same filesystem as
 	// AttachmentDir. Byte sizes and counts are bounded in Validate (CWE-770).
@@ -138,6 +146,13 @@ type Config struct {
 	// (GATEWAY_NODE_MAX_INFLIGHT, default 0 = no cap) caps concurrent requests per node.
 	ModelIdleTTLSec, NodeQuarantineSec float64
 	NodeMaxInflight                    int
+	// ModelCatalogFile (GATEWAY_MODEL_CATALOG_FILE, optional) is the operator's model allow-list
+	// with pinned sha256 digests and allowed registry hosts (models_catalog.go). Empty = off.
+	// ModelAutoProvision (GATEWAY_MODEL_AUTO_PROVISION, default false, needs the catalog and
+	// GATEWAY_NODE_LISTEN) lets the gateway send a signed load_model for an auto_provision model
+	// no node holds.
+	ModelCatalogFile   string
+	ModelAutoProvision bool
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -156,6 +171,7 @@ func DefaultConfig() Config {
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30,
+		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 	}
 }
 
@@ -311,6 +327,9 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	// SECURITY: read verbatim (no trimming or case folding) and allow-listed in validateRules,
+	// so "Public " is a start-up error rather than some level (CWE-20).
+	c.NodeTrust, c.DefaultMinTrust = g("NODE_TRUST", "trusted"), g("DEFAULT_MIN_TRUST", "trusted")
 	switch strings.ToLower(g("WORKSPACE_SYNC", "false")) {
 	case "1", "true", "yes", "on":
 		c.WorkspaceSync = true
@@ -352,6 +371,14 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ModelIdleTTLSec = num("MODEL_IDLE_TTL_SEC", c.ModelIdleTTLSec)
 	c.NodeQuarantineSec = num("NODE_QUARANTINE_SEC", c.NodeQuarantineSec)
 	c.NodeMaxInflight = int(num("NODE_MAX_INFLIGHT", float64(c.NodeMaxInflight)))
+	c.ModelCatalogFile = strings.TrimSpace(g("MODEL_CATALOG_FILE", ""))
+	switch strings.ToLower(strings.TrimSpace(g("MODEL_AUTO_PROVISION", "false"))) {
+	case "1", "true", "yes", "on":
+		c.ModelAutoProvision = true
+	case "0", "false", "no", "off":
+	default:
+		return c, errors.New("GATEWAY_MODEL_AUTO_PROVISION must be true or false")
+	}
 	return c, firstErr
 }
 
@@ -392,6 +419,12 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_P2P_ONLY forbids GATEWAY_OLLAMA_URL; direct Ollama fallback is disabled")
 	case c.RoutingMode != "climb" && c.RoutingMode != "tiered":
 		return errors.New("GATEWAY_ROUTING_MODE must be climb or tiered")
+	// SECURITY: "private" is the operator's own node only; giving it to every holder of the
+	// shared enrollment token would defeat the level (NIST AC-6). Raise single nodes instead.
+	case c.NodeTrust != "" && c.NodeTrust != "trusted" && c.NodeTrust != "public":
+		return errors.New("GATEWAY_NODE_TRUST must be trusted or public")
+	case c.DefaultMinTrust != "" && !validTrustName(c.DefaultMinTrust):
+		return errors.New("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public")
 	case c.LogFormat != "" && validLogFormat(c.LogFormat) != nil:
 		return validLogFormat(c.LogFormat)
 	case len(c.Clusters) < 1 || len(c.Clusters) > 16:
@@ -415,6 +448,11 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_NODE_QUARANTINE_SEC must be 1..86400")
 	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:
 		return errors.New("GATEWAY_NODE_MAX_INFLIGHT must be 0..100000")
+	// SECURITY: provisioning without an allow-list would let any tag be loaded (CWE-494).
+	case c.ModelAutoProvision && c.ModelCatalogFile == "":
+		return errors.New("GATEWAY_MODEL_AUTO_PROVISION requires GATEWAY_MODEL_CATALOG_FILE")
+	case c.ModelAutoProvision && c.NodeListen == "":
+		return errors.New("GATEWAY_MODEL_AUTO_PROVISION requires GATEWAY_NODE_LISTEN (it provisions attached nodes)")
 	case c.TLSCert == "" && !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
 		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
 	case c.NodeListen != "" && c.EnrollToken == "":
@@ -540,4 +578,31 @@ func (c *Config) uploadLimitsErr() error {
 		}
 	}
 	return nil
+}
+
+// validTrustName reports whether s is exactly one of the trust level names (trust.go).
+func validTrustName(s string) bool { _, ok := ParseTrust(s); return ok }
+
+// nodeTrustLevel is GATEWAY_NODE_TRUST as a level. An empty value (a Config built in code
+// without DefaultConfig) is the documented default, trusted; Validate refuses anything else
+// that is not trusted or public, and a private value that skipped Validate is still never
+// handed to enrolled nodes (it maps to trusted).
+func (c Config) nodeTrustLevel() Trust {
+	if t, ok := ParseTrust(c.NodeTrust); ok && t != TrustPrivate {
+		return t
+	}
+	return TrustTrusted
+}
+
+// defaultMinTrustLevel is GATEWAY_DEFAULT_MIN_TRUST as a level (empty: trusted, the
+// documented default). A value that skipped Validate and is not a level maps to private, the
+// strictest level (fail closed).
+func (c Config) defaultMinTrustLevel() Trust {
+	if c.DefaultMinTrust == "" {
+		return TrustTrusted
+	}
+	if t, ok := ParseTrust(c.DefaultMinTrust); ok {
+		return t
+	}
+	return TrustPrivate
 }

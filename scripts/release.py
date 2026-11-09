@@ -88,7 +88,7 @@ IMAGES: dict[str, tuple[str, str]] = {
     "node-rust": (".", "deploy/Dockerfile.node.rust"),
     "node-typescript": (".", "deploy/Dockerfile.node.typescript"),
     "node-cpp": (".", "deploy/Dockerfile.node.cpp"),
-    "web": ("p2p-ai-model-network/web", "p2p-ai-model-network/web/Dockerfile"),
+    "web": ("P2P-AI-Web/TypeScript", "P2P-AI-Web/TypeScript/Dockerfile"),
     "ingress": (".", "deploy/Dockerfile.ingress"),
     # Sandbox runner images (docs/features/sandbox-runner.md, docs/features/dev-images.md).
     "sandbox": (".", "deploy/Dockerfile.sandbox"),

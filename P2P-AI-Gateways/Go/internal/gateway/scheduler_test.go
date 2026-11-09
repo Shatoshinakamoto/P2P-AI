@@ -50,14 +50,14 @@ func TestSchedulerNeverSumsDevicesOrPeers(t *testing.T) {
 	r, _ := testRegistry(t)
 	addTestNode(t, r, &Node{Name: "dual", VRAMGB: 8, Devices: []float64{8, 8}})
 	addTestNode(t, r, &Node{Name: "other", VRAMGB: 8})
-	if c := r.Candidates("big:20b", 13); len(c) != 0 {
+	if c := r.Candidates("big:20b", 13, TrustPublic); len(c) != 0 {
 		t.Fatalf("13 GB model placed on 8 GB devices: %s", names(c))
 	}
-	ex := r.Explain("big:20b", 13)["excluded"].([]Map)
+	ex := r.Explain("big:20b", 13, TrustPublic)["excluded"].([]Map)
 	if len(ex) != 2 || !strings.Contains(ex[0]["reason"].(string), "single device") {
 		t.Fatalf("exclusion reasons: %v", ex)
 	}
-	if c := r.Candidates("small:7b", 5.2); len(c) != 2 {
+	if c := r.Candidates("small:7b", 5.2, TrustPublic); len(c) != 2 {
 		t.Fatalf("7b should fit both nodes: %s", names(c))
 	}
 }
@@ -165,7 +165,7 @@ func TestSchedulerQuarantine(t *testing.T) {
 		t.Fatal(err)
 	}
 	eq(t, r.State(n), StateQuarantined, "heartbeat must not lift quarantine")
-	if len(r.Candidates("m", 4)) != 0 {
+	if len(r.Candidates("m", 4, TrustPublic)) != 0 {
 		t.Fatal("quarantined node is a candidate")
 	}
 	*now += 61
@@ -191,7 +191,7 @@ func TestSchedulerAdminStates(t *testing.T) {
 		t.Fatal("drain")
 	}
 	eq(t, r.State(n), StateDraining, "draining")
-	eq(t, names(r.Candidates("m", 4)), "n2", "drained node gets no new work")
+	eq(t, names(r.Candidates("m", 4, TrustPublic)), "n2", "drained node gets no new work")
 	if _, ok := r.Acquire(n, "m", 4); ok {
 		t.Fatal("Acquire must re-check state: drained node took work")
 	}
@@ -238,7 +238,7 @@ func TestSchedulerScoringAndExplain(t *testing.T) {
 	addTestNode(t, r, &Node{Name: "apex", VRAMGB: 80})
 	l, _ := r.Acquire(warm, "m", 4)
 	r.Release(l, Outcome{Tokens: 100, GenSeconds: 2})
-	eq(t, names(r.Candidates("m", 4)), "warm,cold,apex", "resident model wins inside the edge tier, apex last")
+	eq(t, names(r.Candidates("m", 4, TrustPublic)), "warm,cold,apex", "resident model wins inside the edge tier, apex last")
 
 	// A busy warm node loses to an idle, faster cold node.
 	busy := []*NodeLease{}
@@ -248,12 +248,12 @@ func TestSchedulerScoringAndExplain(t *testing.T) {
 	}
 	l, _ = r.Acquire(cold, "x", 4)
 	r.Release(l, Outcome{Tokens: 400, GenSeconds: 2})
-	eq(t, names(r.Candidates("m", 4)), "cold,warm,apex", "queue and speed outweigh affinity")
+	eq(t, names(r.Candidates("m", 4, TrustPublic)), "cold,warm,apex", "queue and speed outweigh affinity")
 	for _, l := range busy {
 		r.Release(l, Outcome{})
 	}
 
-	ex := r.Explain("m", 4)
+	ex := r.Explain("m", 4, TrustPublic)
 	cands := ex["candidates"].([]Map)
 	if len(cands) != 3 {
 		t.Fatalf("explain candidates: %v", ex)
@@ -319,7 +319,7 @@ func TestSchedulerIdleTTL(t *testing.T) {
 	if err := r.Heartbeat(httpNode, nil); err != nil {
 		t.Fatal(err)
 	}
-	if c := r.Candidates("m2", 5); len(c) != 1 || c[0].Name != "http" {
+	if c := r.Candidates("m2", 5, TrustPublic); len(c) != 1 || c[0].Name != "http" {
 		t.Fatalf("an unloading model must not be routed to the attached node: %s", names(c))
 	}
 	// The node unloads m2 and stops reporting it.
@@ -352,7 +352,7 @@ func TestSchedulerUnloadGrace(t *testing.T) {
 	r.Release(l, Outcome{})
 	eq(t, r.SweepIdle(), 1, "m2 (idle 1000 s) unload requested; m1 was just used")
 	r.SetLoaded(att, rep, est) // stale report during the grace period
-	if len(r.Candidates("m2", 3)) != 0 {
+	if len(r.Candidates("m2", 3, TrustPublic)) != 0 {
 		t.Fatal("m2 routed while unloading")
 	}
 	*now += 100 // past the grace period, node still reports m2
@@ -360,7 +360,7 @@ func TestSchedulerUnloadGrace(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.SetLoaded(att, rep, est)
-	if len(r.Candidates("m2", 3)) != 1 {
+	if len(r.Candidates("m2", 3, TrustPublic)) != 1 {
 		t.Fatal("m2 should be routable again after a failed unload")
 	}
 }
@@ -514,7 +514,7 @@ func TestSchedulerAttachedNodeDevicesAndUnload(t *testing.T) {
 		t.Fatalf("reported model sizes not used: %v", res)
 	}
 	// A 30 GB model fits neither GPU even though they total 36 GB.
-	if ex := ae.gw.Reg.Explain("huge", 30); len(ex["candidates"].([]Map)) != 0 {
+	if ex := ae.gw.Reg.Explain("huge", 30, TrustPublic); len(ex["candidates"].([]Map)) != 0 {
 		t.Fatalf("model placed across two GPUs: %v", ex)
 	}
 
@@ -554,7 +554,7 @@ func TestSchedulerAttachedNodeDevicesAndUnload(t *testing.T) {
 	}
 	eq(t, cmd["type"], "unload_model", "command type")
 	eq(t, cmd["unload_model"].(Map)["digest"], db, "unload by digest")
-	if len(ae.gw.Reg.Candidates("old", 3)) != 0 {
+	if len(ae.gw.Reg.Candidates("old", 3, TrustPublic)) != 0 {
 		t.Fatal("model being unloaded is still routed")
 	}
 }
@@ -580,5 +580,34 @@ func TestSchedulerCompatHelpers(t *testing.T) {
 	r.mu.Unlock()
 	if !ok1 || ok2 {
 		t.Fatal("routableLocked must follow the node state")
+	}
+}
+
+// /metrics carries scheduler state with a fixed label set and no node names.
+func TestSchedulerMetrics(t *testing.T) {
+	e := setup(t, func(c *Config) { c.MetricsToken = metricsToken })
+	e.addNode("secret-node-name", 24, nil)
+	e.addNode("other-node", 8, nil)
+	eq(t, e.call("POST", "/v1/admin/nodes/state", adminKey, Map{"node": "secret-node-name", "state": "draining"}).status, 200, "drain")
+	eq(t, e.call("POST", "/v1/chat/completions", e.userKey(-1), chat("hi", nil)).status, 200, "chat")
+	n := e.gw.Reg.Candidates("m", 4, TrustPublic)[0]
+	for i := 0; i < 3; i++ {
+		e.gw.Reg.AddFailure(n)
+	}
+	txt := e.call("GET", "/metrics", metricsToken, nil).text
+	eq(t, metricValue(t, txt, `p2p_gateway_scheduler_nodes{state="draining"}`), 1.0, "draining")
+	eq(t, metricValue(t, txt, `p2p_gateway_scheduler_nodes{state="quarantined"}`), 1.0, "quarantined")
+	eq(t, metricValue(t, txt, `p2p_gateway_scheduler_nodes{state="ready"}`), 0.0, "ready")
+	eq(t, metricValue(t, txt, `p2p_gateway_scheduler_device_memory_gb{kind="total"}`), 32.0, "total memory")
+	if v := metricValue(t, txt, `p2p_gateway_scheduler_device_memory_gb{kind="reserved"}`); v <= 0 || v > 32 {
+		t.Fatalf("reserved memory %v", v)
+	}
+	eq(t, metricValue(t, txt, "p2p_gateway_scheduler_quarantines_total"), 1.0, "quarantines")
+	eq(t, metricValue(t, txt, "p2p_gateway_model_provisioning"), 0.0, "provisioning")
+	// SECURITY: no topology in a scrape (CWE-200).
+	for _, leak := range []string{"secret-node-name", "other-node"} {
+		if strings.Contains(txt, leak) {
+			t.Fatalf("metrics name a node: %s", leak)
+		}
 	}
 }

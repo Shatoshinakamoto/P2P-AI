@@ -1,5 +1,8 @@
 # Security log
 
+## 2026-11-09 — Windows installer for the node
+- **Type:** hardening (new build and installer); build tooling moved off a vulnerable pytest (CVE-2025-71176, fixed in 9.0.3; the build pins 9.2.0). Hash-pinned wheels-only build venv, per-user install with no elevation, one-folder build (no `%TEMP%` unpack), node found by the manager's own path, optional Authenticode with timestamp, SBOM, data folder kept on uninstall, manager log kept in a rotating owner-only file. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-09, "Windows installer for the node").
+
 ## 2026-11-08 — Envelope replay through re-cased nonce hex; TTL overflow; strict parsing
 - **Type:** patch. CWE-294, CWE-190, CWE-20, CWE-1287, CWE-248.
   - Go, TypeScript, Rust and C++ keyed the replay cache on the received `nonce_hex` text, so an upper-case copy of a signed envelope was accepted again within its lifetime. All now key on the decoded nonce.

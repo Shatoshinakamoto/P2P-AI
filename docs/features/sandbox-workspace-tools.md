@@ -97,6 +97,7 @@ Errors (fixed codes, never node text), on top of the table in [node-workspace-to
 | 409 | `tool_unavailable`, `tools_unsupported` | The copy's node has no runner that takes snapshots, or is no longer approved |
 | 409 | `aborted`, `not_found`, `failed_precondition` | The copy was busy or changed while read (`Retry-After`); the copy is gone; the copy holds a link, special file or a name the runner refuses |
 | 422 | `resource_exhausted` | The copy has more files or bytes than the runner's snapshot limits |
+| 503 | `no_eligible_node` | The copy's node is below the caller's trust level (the key's `min_trust`, raised by `X-P2P-Trust`), for example after an admin lowered it; no job is sent. Copy the project again with a key at the level ([gateway-trust-levels.md](gateway-trust-levels.md)) |
 | 429, 503 | `concurrency_limit`, `overloaded`, `busy` | Per-key or gateway run slots full; the copy's runner is busy (`Retry-After`) |
 | 502 | `node_error` | The answer does not validate (another job id, another copy, extra steps, a bad manifest) or carries an unknown code |
 | 504 | `timeout` | No answer within `wall_s` + 60 s; the job is cancelled on the peer |
@@ -115,6 +116,7 @@ a copy is made huge to exhaust the runner (denial of service); a job tries to re
 |---|---|---|
 | Deny by default | Three switches: `GATEWAY_WORKSPACE_SYNC`, `GATEWAY_WORKSPACE_TOOLS`, `GATEWAY_EXEC` (all off by default); the node needs `sandbox_socket`; the runner can turn snapshots off (`P2P_SANDBOX_MAX_WORKSPACE_FILES=0`) | NIST CM-7, AC-3 |
 | Least privilege | Editors only (running code is more than reading); `GATEWAY_EXEC=admin` limits it to admin keys; the node's `mode` and origin rules still apply | NIST AC-6, CWE-862, CWE-863 |
+| Trust levels | Every call checks the copy's node against the caller's level, as host tools do: the step's argv and the copy's files never reach a node below it, even one lowered after the copy | NIST AC-4 |
 | No shell | Fixed argv per tool; `run_command` takes a list for `execve` and refuses a string; unknown arguments refused | CWE-78, CWE-88, ASVS V5.3.8 |
 | Git side doors shut | `core.hooksPath=/dev/null`, `core.fsmonitor=false`, `--no-ext-diff`, `--no-textconv`, `--no-pager`, no system or global config, no prompts; literal pathspec after `--` | CWE-78, CWE-829, CWE-88 |
 | Path confinement | `cwd` and `path` are workspace paths, checked by the gateway, the node and the runner; `path` inside `cwd` | CWE-22 |

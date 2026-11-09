@@ -342,6 +342,15 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		a.mu.Unlock()
 		// SECURITY: a node whose approval was removed gets no more calls (AC-3).
 		return fail(newErr(409, "the node that holds the copy is not approved", "tools_unsupported"))
+	case p.node == nil || !p.node.Trust().Meets(c.need):
+		a.mu.Unlock()
+		// SECURITY: the same check as runHostTool, at every call: the step's argv and the copy's
+		// files are the caller's data, so they never reach a node below the caller's level, even
+		// if it held the copy before an admin lowered it. No fallback to another node; a new copy
+		// with a key at the level moves the project (trust.go, NIST AC-4).
+		e := errNoEligibleNode()
+		e.msg = "the node that holds the copy is below the required trust level; copy the project again"
+		return fail(e)
 	case p.sandbox == nil || !p.sandbox.Workspace:
 		a.mu.Unlock()
 		return fail(newErr(409, "the node that holds the copy has no sandbox runner that takes workspace snapshots", "tool_unavailable"))

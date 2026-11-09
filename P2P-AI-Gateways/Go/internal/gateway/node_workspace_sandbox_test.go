@@ -365,6 +365,31 @@ func TestSandboxToolsDenyByDefault(t *testing.T) {
 	}
 }
 
+// TestSandboxToolsTrustLevels: a sandbox tool call carries the caller's argv and the copy's
+// files, so it follows the trust levels like a host tool (gateway-trust-levels.md; NIST AC-4): a
+// header raised above the node's level and a node an admin lowered both get 503 no_eligible_node
+// with no run_job sent, and the lowered node's sandbox tools are listed as not available.
+func TestSandboxToolsTrustLevels(t *testing.T) {
+	ae, _, sn, owner, _, pid := sandboxToolsSetup(t, "all", workspaceRecord())
+	mustStatus(t, ae.call("POST", toolPath(pid, "git_status"), owner, Map{}), 200, "trusted key, trusted node")
+	eq(t, sn.count(), 1, "jobs")
+	wantNoEligible(t, ae.call("POST", toolPath(pid, "git_status"), owner, Map{}, "X-P2P-Trust", "private"), "header raised to private")
+	eq(t, sn.count(), 1, "no job above the node's level")
+
+	nodes := attachedNodes(ae.gw)
+	if len(nodes) != 1 {
+		t.Fatalf("attached nodes: %d", len(nodes))
+	}
+	eq(t, setTrust(ae.env, adminKey, nodes[0].ID, "public").status, 200, "lower")
+	wantNoEligible(t, ae.call("POST", toolPath(pid, "run_tests"), owner, Map{"arguments": Map{"framework": "go"}}), "lowered node")
+	for _, x := range mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", owner, nil), 200, "list").json["data"].([]any) {
+		if e := x.(map[string]any); e["kind"] == toolKindSandbox && e["available"] != false {
+			t.Fatalf("sandbox tool listed as available on a lowered node: %v", e)
+		}
+	}
+	eq(t, sn.count(), 1, "no job to the lowered node")
+}
+
 func TestSandboxToolsCancelWhenTheClientLeaves(t *testing.T) {
 	ae, f, sn, owner, _, pid := sandboxToolsSetup(t, "all", workspaceRecord())
 	sn.set(func(Map) Map { return nil }) // the runner never answers

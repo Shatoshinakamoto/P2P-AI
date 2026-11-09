@@ -503,3 +503,53 @@ func TestProbeWaitsForApproval(t *testing.T) {
 	probeState(t, ae, adminKey, probePassed)
 	eq(t, len(f.runJobs()), 1, "one probe after approval")
 }
+
+// TestProbeTrustLevels checks the trust filter of POST /v1/runs together with probing: a runner
+// still being probed is reported as "being probed" only to a caller whose trust level it meets,
+// and once probed, a caller above its level gets no_eligible_node, never the run.
+//
+// Security: runs reach only nodes at the caller's level (gateway-trust-levels.md item 7; NIST
+// AC-4), and the probe state of a node the caller may not use is not described to it.
+func TestProbeTrustLevels(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) {
+		c.Exec, c.MaxBodyBytes, c.AttachmentDir = "all", 64<<10, t.TempDir()
+		c.KeyRateRPS, c.KeyRateBurst = 1000, 1000
+	})
+	f := newFakeNode(t, ae)
+	f.attach(enroll) // GATEWAY_NODE_TRUST default: trusted
+	f.run()
+	defer f.shutdown()
+	k := ae.userKey(-1) // needs trusted
+	priv := trustKey(t, ae.env, "private")
+	pyReq := runBody(Map{"requirements": Map{"languages": []any{"python>=3.12"}, "tools": []any{"pytest"}}})
+
+	release := make(chan struct{})
+	f.setRunJob(func(b Map) Map {
+		if strings.HasPrefix(b["job_id"].(string), "probe-") {
+			<-release
+			return probeEvidence(b, honestAnswers())
+		}
+		return evidenceFor(b, nil, "")
+	})
+	f.sendCapsWith(Map{"sandbox": probeSandbox(probeRecordMap("22.11.0")), "mode": "PUBLIC"})
+	probeState(t, ae, k, probePending)
+
+	r := ae.call("POST", "/v1/runs", priv, pyReq)
+	eq(t, r.status, 503, "private key, pending probe")
+	if strings.Contains(r.text, "probed") {
+		t.Fatalf("probe state of a lower node described to a private key: %s", r.text)
+	}
+	r = ae.call("POST", "/v1/runs", k, pyReq)
+	eq(t, r.status, 503, "trusted key, pending probe")
+	if !strings.Contains(r.text, "probed") {
+		t.Fatalf("pending probe should be named to a trusted key: %s", r.text)
+	}
+
+	close(release)
+	probeState(t, ae, k, probePassed)
+	n0 := len(f.runJobs())
+	wantNoEligible(t, ae.call("POST", "/v1/runs", priv, pyReq), "private key, probed trusted node")
+	wantNoEligible(t, ae.call("POST", "/v1/runs", k, pyReq, "X-P2P-Trust", "private"), "header raised to private")
+	eq(t, len(f.runJobs()), n0, "no run_job above the node's level")
+	eq(t, ae.call("POST", "/v1/runs", k, pyReq).status, 200, "trusted key, probed trusted node")
+}

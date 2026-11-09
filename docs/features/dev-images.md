@@ -65,7 +65,7 @@ rlimits and cgroup limits ([sandbox-runner.md](sandbox-runner.md) section 3).
 
 | Threat | Control | Reference |
 |---|---|---|
-| A tampered or substituted package in the image | Every base image is pinned by digest. Debian packages are checked by apt against Debian's signed archive indexes; RPMs by microdnf against Red Hat's GPG keys. pytest and its dependencies install with `--require-hashes --only-binary=:all:` (no source builds, no unlisted packages) | CWE-494, CWE-1357, SLSA, NIST SP 800-218 PW.4.1 |
+| A tampered or substituted package in the image | Every base image is pinned by digest. Debian packages come from a dated snapshot of Debian's archive (`APT_SNAPSHOT`) and are checked by apt against its signed indexes; RPMs are pinned to exact name-version-release and checked by microdnf against Red Hat's GPG keys. `scripts/check-dockerfile-pins.py` fails CI on any unpinned install. pytest and its dependencies install with `--require-hashes --only-binary=:all:` (no source builds, no unlisted packages) | CWE-494, CWE-1357, SLSA, NIST SP 800-218 PW.4.1 |
 | A known-vulnerable package ships | `scripts/release.py scan` fails the release on a fixable HIGH or CRITICAL finding (trivy); CI runs `pip-audit` on the lock; Dependabot proposes updates for `deploy/requirements` | NIST SI-2, RA-5 |
 | A user cannot tell what is in an image | `scripts/release.py package` writes an SPDX and a CycloneDX SBOM per image; `publish` signs each pushed digest with cosign and attaches the SBOM as a signed attestation | NIST SP 800-161, CISA SBOM, SLSA provenance |
 | More tools mean more ways to attack the host | The tools run inside the same container limits. A compiler or interpreter does not give a capability or a network: the controls are in the kernel and Docker settings, not in the absence of tools | CIS Docker 5.x, NIST SC-39 |
@@ -128,9 +128,11 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 - **The Debian image was tested with a stand-in.** `deb.debian.org` is blocked in the cloud container, so the stack
   test there used `python:3.13-bookworm` (the same Debian 12 and Python 3.13, with the same git and build-essential
   already installed) instead of `slim-bookworm` plus `apt-get`. The real Dockerfile is built on the PC.
-- **Debian and UBI packages are not pinned to versions.** They come from the signed archive at build time, so two
-  builds on different days can differ. The SBOM records exactly what each release contains. A snapshot archive date
-  (snapshot.debian.org) would make the Debian build reproducible; not done yet.
+- **OS package pins work differently on Debian and UBI.** Debian takes every package, dependencies included, from the
+  archive snapshot of `APT_SNAPSHOT` (20261107T000000Z), so a rebuild installs the same versions. UBI has no dated
+  archive: the six named RPMs are pinned to exact versions (looked up on 2026-11-09 with the pinned UBI 9.8 base), but
+  their dependencies come from the repositories at build time, and Red Hat drops old builds after a while, so a
+  rebuild of an old commit can fail (it fails closed). The SBOM records what each release contains.
 - **Node.js on UBI is the upstream binary, not Red Hat's RPM.** It is the same digest-pinned binary as on Debian. The
   UBI `nodejs` module streams would give Red Hat's build and errata.
 - **The probe catches stale records, not lies.** A dishonest peer can fake its probe answer ([probe-jobs.md](probe-jobs.md)
@@ -146,4 +148,5 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 | A run with `requirements` gets 503 "no peer meets the requirements" | The runner's record lacks them: run `docker compose ... run --rm sandbox --check` and read `platform.toolchains` |
 | `Permission denied` running a program the job built | The `/work` tmpfs lost its `exec` option (Docker's default is `noexec`); keep `rw,exec,nosuid,nodev` |
 | pip in a job fails to download | Jobs have no network by design; use what the image has, or add the package to the lock and rebuild |
-| The UBI build fails at `microdnf install` | The UBI repositories are not reachable from the build host, or a package name changed in a new UBI minor; check `microdnf repoquery <name>` in the base |
+| The UBI build fails at `microdnf install` | The UBI repositories are not reachable from the build host, or a pinned version is no longer served (Red Hat replaced it). Move the base digest and the versions together: install the packages unpinned in a throw-away container of the new base and read `rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' <names>` ([os-package-pinning.md](../files/os-package-pinning.md)) |
+| The Debian build fails in `apt-install-pinned.sh` | `snapshot.debian.org` is not reachable from the build host (it is blocked in some cloud containers), or `APT_SNAPSHOT` is malformed; see [os-package-pinning.md](../files/os-package-pinning.md) troubleshooting |
