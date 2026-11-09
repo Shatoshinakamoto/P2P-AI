@@ -203,6 +203,26 @@ test("tool calls and chat messages", () => env(async (gw, ol, n) => {
   assert.equal(gw.events.jc.map((e) => e.token ?? "").join(""), "hi there");
 }));
 
+test("public-network origin is refused unless the node opted in", () => env(async (gw, ol, n) => {
+  await n.cycle(); ol.loaded.add("llama3.2:1b");
+  gw.send(cmd("pn1", "run_inference", { job_id: "jpn1", model_digest: D1, prompt: "a b", origin: "public_network" }));
+  await n.cycle();
+  assert.equal(gw.results.pn1.ok, false);
+  assert.equal(gw.results.pn1.error.message, "origin_denied");
+  assert.equal(gw.results.pn1.error.code, "permission_denied");
+  assert.ok(await waitFor(() => (gw.events.jpn1 ?? []).some((e) => e.type === "error")));
+  n.cfg.serve_public_network = true;
+  gw.send(cmd("pn2", "run_inference", { job_id: "jpn2", model_digest: D1, prompt: "a b", origin: "public_network" }));
+  await n.cycle();
+  assert.ok(await waitFor(() => (gw.events.jpn2 ?? []).some((e) => e.type === "completed")));
+  n.cfg.serve_public_network = false;
+  gw.send(cmd("pn3", "run_inference", { job_id: "jpn3", model_digest: D1, prompt: "a b", origin: "owner" }));
+  gw.send(cmd("pn4", "health_check", { origin: "public_network" }));
+  await n.cycle();
+  assert.ok(await waitFor(() => (gw.events.jpn3 ?? []).some((e) => e.type === "completed")));
+  assert.equal(gw.results.pn4.ok, true);
+}));
+
 test("inference policy and decompression bomb", () => env(async (gw, ol, n) => {
   await n.cycle();
   gw.send(cmd("n1", "run_inference", { job_id: "jn", model_digest: D1, prompt: "x" }));

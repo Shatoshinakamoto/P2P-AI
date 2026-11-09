@@ -224,6 +224,36 @@ def test_inference_tool_calls_and_chat(env):
     assert "".join(e.get("token", "") for e in gw.events["jc"]) == "hi there"
 
 
+def test_public_network_origin_refused_unless_opted_in(env):
+    gw, ol, n = env
+    n.cycle()
+    ol.loaded.add("llama3.2:1b")
+    gw.send(cmd("pn1", "run_inference", job_id="jpn1", model_digest=D1, prompt="a b", origin="public_network"))
+    n.cycle()
+    assert gw.results["pn1"]["ok"] is False and gw.results["pn1"]["error"]["message"] == "origin_denied"
+    assert gw.results["pn1"]["error"]["code"] == "permission_denied"
+    assert wait_for(lambda: any(e["type"] == "error" for e in gw.events.get("jpn1", [])))
+    n.cfg["serve_public_network"] = True
+    gw.send(cmd("pn2", "run_inference", job_id="jpn2", model_digest=D1, prompt="a b", origin="public_network"))
+    n.cycle()
+    assert wait_for(lambda: any(e["type"] == "completed" for e in gw.events.get("jpn2", [])))
+    n.cfg["serve_public_network"] = False
+    gw.send(cmd("pn3", "run_inference", job_id="jpn3", model_digest=D1, prompt="a b", origin="owner"))  # other origins unaffected
+    n.cycle()
+    assert wait_for(lambda: any(e["type"] == "completed" for e in gw.events.get("jpn3", [])))
+    gw.send(cmd("pn4", "health_check", origin="public_network"))  # no user data: allowed
+    n.cycle()
+    assert gw.results["pn4"]["ok"] is True
+
+
+def test_serve_public_network_config_is_strict():
+    base = {"node_name": "t", "gateway_url": "http://127.0.0.1:1", "gateway_id": "g", "gateway_public_key_hex": "ab" * 32}
+    assert config.parse(json.dumps(base))["serve_public_network"] is False
+    assert config.parse(json.dumps({**base, "serve_public_network": True}))["serve_public_network"] is True
+    with pytest.raises(config.ConfigError):
+        config.parse(json.dumps({**base, "serve_public_network": "true"}))
+
+
 def test_inference_policy_and_errors(env):
     gw, ol, n = env
     n.cycle()

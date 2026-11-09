@@ -301,7 +301,36 @@ impl Node {
     pub fn handle_envelope(&self, env: &Value) {
         let id = st(env, "command_id").to_string();
         match self.verifier.verify(env, now_unix()) {
-            Ok(cmd) => self.handle_command(&cmd),
+            Ok(cmd) => {
+                // SECURITY: a node that did not opt in never runs public-network work (serve_public_network,
+                // default false). One gate for every command type, before any handler; the gateway filters
+                // too, this is the node's own enforcement (CWE-636, NIST AC-6). Health checks and cancels
+                // carry no user data.
+                let typ = st(&cmd, "type");
+                let body = cmd.get(typ).cloned().unwrap_or(Value::Null);
+                if st(&body, "origin") == "public_network"
+                    && !self.cfg.serve_public_network
+                    && typ != "health_check"
+                    && typ != "cancel_job"
+                {
+                    if typ == "run_inference" {
+                        self.exec.count("jobs_rejected");
+                        self.post_event(
+                            st(&body, "job_id"),
+                            json!({"type": "error", "error": {"code": "permission_denied", "message": "origin_denied"}}),
+                        );
+                    }
+                    self.result(
+                        st(&cmd, "command_id"),
+                        false,
+                        "permission_denied",
+                        "origin_denied",
+                        None,
+                    );
+                    return;
+                }
+                self.handle_command(&cmd)
+            }
             Err(code) => {
                 let wire = match code {
                     "untrusted_gateway" => "permission_denied",

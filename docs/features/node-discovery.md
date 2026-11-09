@@ -1,6 +1,6 @@
 # Node discovery (suggest mode) and `serve_public_network` — phase 1d, Go node
 
-* **Status:** built 2026-11-09 in the Go node only; the other four nodes follow in small PRs. Both settings default off. Design: [decentralized-network-design.md](decentralized-network-design.md), [ADR-021](../DECISIONS.md). Spec: NODE-SPEC sections 3.5 and 10.
+* **Status:** built 2026-11-09. `discovery` (suggest) is in the Go node only. `serve_public_network` is in the Go, Python, TypeScript and Rust nodes; the C++ node follows. Both settings default off. Design: [decentralized-network-design.md](decentralized-network-design.md), [ADR-021](../DECISIONS.md). Spec: NODE-SPEC sections 3.5 and 10.
 
 ## 1. Overview
 * **`discovery: "suggest"`** lets the operator run `p2pnode --discover` to see gateways that advertised themselves in the directories they trust, ranked by round-trip time the node measured. It never connects anything.
@@ -55,7 +55,7 @@ Exit code 2 when discovery is off or the config is invalid. The list is advice: 
 Go standard library only.
 
 ## 6. Limitations and known risks
-Suggest mode only (auto-connect is phase 2); `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); the other four nodes do not have these settings yet and will refuse an unknown config key only if their parsers are strict.
+Suggest mode only (auto-connect is phase 2); `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); the C++ node does not have `serve_public_network` yet, and the other nodes do not have `discovery`; a shared config file may therefore not be accepted by every language until they do.
 
 ## 7. Troubleshooting
 | Symptom | Cause |

@@ -29,6 +29,9 @@ pub struct Config {
     pub max_model_disk_gb: f64,
     /// Re-load one allowed, already-installed model when Ollama has none loaded (never pulls).
     pub auto_load: bool,
+    /// Serve requests that came from the public network (command origin `public_network`). Default false:
+    /// such commands are refused with `origin_denied` (docs/features/decentralized-network-design.md 4.1).
+    pub serve_public_network: bool,
     pub max_context_tokens: f64,
     pub max_gpu_util_pct: f64,
     pub max_cpu_util_pct: f64,
@@ -148,6 +151,8 @@ pub fn parse(text: &str) -> Result<Config, String> {
         allow_pull: b(&v, "allow_pull", false)?,
         max_model_disk_gb: f(&v, "max_model_disk_gb", 0.0)?,
         auto_load: b(&v, "auto_load", false)?,
+        // SECURITY: strict boolean (`b` refuses strings), so "true" cannot turn the opt-in on (CWE-20).
+        serve_public_network: b(&v, "serve_public_network", false)?,
         max_context_tokens: f(&v, "max_context_tokens", 8192.0)?,
         max_gpu_util_pct: f(&v, "max_gpu_util_pct", 95.0)?,
         max_cpu_util_pct: f(&v, "max_cpu_util_pct", 95.0)?,

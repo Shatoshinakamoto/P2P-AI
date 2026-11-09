@@ -408,7 +408,7 @@ model when the list is empty), in the background, at most one at a time. It neve
 `max_loaded_models` is 0. A non-boolean value is a config error. Use it on Docker/provider nodes so a node recovers by
 itself after its Ollama restarts.
 
-`serve_public_network` (bool, default `false`; **Go node built, the other four follow**): when `false`, any command whose
+`serve_public_network` (bool, default `false`; **Go, Python, TypeScript and Rust nodes built, the C++ node follows**): when `false`, any command whose
 body has `origin: "public_network"` is refused with `permission_denied` / `origin_denied` before any handler runs
 (health checks and cancels excepted; `run_inference` also posts the error event). This is the node's own enforcement of the
 opt-out; the gateway filters too (docs/features/decentralized-network-design.md section 4.1). A non-boolean value is a config error.
