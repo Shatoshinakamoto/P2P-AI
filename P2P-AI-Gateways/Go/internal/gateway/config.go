@@ -104,6 +104,10 @@ type Config struct {
 	// AgentRuns (GATEWAY_AGENT_RUNS, default false; agent_runs.go, docs/features/agent-runs.md)
 	// turns on durable agent runs (/v1/agents/runs). Tools in a run also need WorkspaceTools.
 	AgentRuns bool
+	// MCPEndpoint (GATEWAY_MCP_ENDPOINT, default false; mcp_endpoint.go,
+	// docs/features/remote-mcp-endpoint.md) turns on the remote MCP endpoint
+	// /v1/projects/{id}/mcp for MCP clients such as Hermes. Needs WorkspaceTools.
+	MCPEndpoint bool
 
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
@@ -348,6 +352,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.AgentRuns = true
 	}
+	switch strings.ToLower(g("MCP_ENDPOINT", "false")) {
+	case "1", "true", "yes", "on":
+		c.MCPEndpoint = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
@@ -500,6 +508,10 @@ func (c *Config) validateRules() error {
 	}
 	if c.WorkspaceTools && !c.WorkspaceSync {
 		return errors.New("GATEWAY_WORKSPACE_TOOLS needs GATEWAY_WORKSPACE_SYNC")
+	}
+	if c.MCPEndpoint && !c.WorkspaceTools {
+		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.
+		return errors.New("GATEWAY_MCP_ENDPOINT needs GATEWAY_WORKSPACE_TOOLS")
 	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {

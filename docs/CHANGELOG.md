@@ -1,3 +1,57 @@
+## 2026-11-09 - Remote MCP endpoint for Hermes in the Go gateway (slice G)
+
+### Added
+- Go gateway: `POST` and `DELETE /v1/projects/{id}/mcp`, an MCP server (Streamable HTTP transport, protocol `2025-06-18` and `2025-03-26`) that offers a project's workspace tools to MCP clients such as Hermes ([features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md)). Off unless `GATEWAY_MCP_ENDPOINT` (needs `GATEWAY_WORKSPACE_TOOLS`).
+  - `initialize` opens a session bound to the key, the project and the access value; the id comes back in `Mcp-Session-Id`. `ping`, `tools/list`, `tools/call` and `notifications/cancelled` work in the session; `DELETE` ends it.
+  - Read sessions list `list_files`, `read_file`, `search_text`, `stat_file`. Sessions opened with `?access=write` by an editor also list `write_file`, `make_directory`, `move_path`, `delete_path`, annotated `destructiveHint`.
+  - Calls run on the project's node copy through the same checks and runner as `POST /v1/projects/{id}/workspace/tools/{tool}`; a refused call is a tool result with `isError: true`, so the model can correct itself, and so is a call that ran on the node but failed there (for example `not_found`).
+  - Limits: 8 sessions per key (the least recently used one ends), 256 per gateway, 30 min idle, 12 h lifetime, 4 calls in flight per session; every POST and DELETE counts against the key's rate limit.
+- `GATEWAY_MCP_ENDPOINT` in the admin GUI's settings schema, the Compose pass-through of `docker-compose.yml` and `deploy/gateway/compose.yml` (default `false`), and a commented example in `deploy/gateway/.env.example`.
+- Docs: [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md) (new, with the Hermes `mcp_servers` setup); the compose configuration rows; `P2P-AI-Gateways/SPEC.md`; the design record (D11, the G row); [MASTER-TODO.md](MASTER-TODO.md) section 4; mentions in [features/node-workspace-tools.md](features/node-workspace-tools.md) and [features/gateway-trust-levels.md](features/gateway-trust-levels.md); [README.md](README.md) index.
+
+### Verification
+- `go vet` and `go test ./...` pass for the Go gateway; the MCP tests also pass with `-race`.
+- 10 new test functions (`TestMCPEndpoint*`): the flow end to end; version negotiation (including the refused `server/discover` probe); every request check (methods, media types, batches, ids, unknown fields, `Origin`, the session header and the version header); access changes during a session (an editor downgraded to viewer, a member removed, a key deleted); the rate limit; the session caps and lifetimes on a fake clock; the store; cancellation; trust levels; gateway shutdown. An 11th, `TestMCPEndpointNodeToolError`, covers a tool that fails on the node: the first head answered it with `isError: false` (found by the text extraction Docker check, slice H2), which is fixed.
+- Mutation check: 64 mutants of the new code; 63 fail the tests, and the last one (the session id pattern checked before the map lookup) does not change behaviour.
+- Docker check on `docker-compose.yml` of this branch, in the cloud test container: the Go gateway and Go node built from it, hardened as in the repo, the node's tool host on the image's Node.js, and the official MCP Python SDK 1.30.0 and 2.3.0 (test clients only) in a hardened container on the control network. 49 checks passed:
+  - Both SDKs negotiated `2025-06-18`. A viewer's session listed the 4 read tools, read `README.md` through the node's real tool host, and searched it; `../../etc/passwd` came back as `invalid_arguments`, and `write_file` was an unknown tool.
+  - SDK 2.3.0's high-level client in its default `auto` mode probed `server/discover`, got 400 and fell back to the handshake.
+  - An owner's write session listed 8 tools with the right annotations and wrote a file on the node copy; the delta committed both clients' files as version 2. A viewer's write session was refused.
+  - Raw HTTP: an `Origin` header got 403, a batch 400, `GET` 405, an unknown session 404, a bad key 401, `access=admin` 400.
+  - No gateway or node log line held the file text. The smoke passed 31/31 with the endpoint on, and a session opened before a gateway restart got 404 after it.
+
+## 2026-11-09 - Agent runs: write tools behind approvals in the Go gateway (slice E2)
+
+### Added
+- Go gateway: agent runs may name the write tools of the `fs-workspace` toolkit (`write_file`, `make_directory`, `move_path`, `delete_path`) when the key is an editor or the owner of the project ([features/agent-runs.md](features/agent-runs.md#approvals)). Every write call the model proposes waits for a decision of the run's key:
+  - `GET /v1/agents/runs/{id}/approvals` shows the pending call: tool, step, call, the exact `arguments`, `arguments_sha256`, `expires_at`.
+  - `POST /v1/agents/runs/{id}/approvals` with `{approval_id, decision: "approve", arguments_sha256}` runs it; `"reject"` tells the model `approval_rejected`. Without a decision before `approval_timeout_s` (new start field, 10-3600, default 600) the model gets `approval_timeout`.
+  - New event `tool.approval_required`; `tool.started` carries `approval: "approved"`; the run shows `pending_approval` and `approval_timeout_s`; `GET …/tools` shows `approval: "required"` for write tools and each call's `approval_id`.
+  - New tool error codes for the model and in `tool.failed`: `approval_rejected`, `approval_timeout`, `forbidden_role`.
+- The gateway's system note in runs with write tools says that writes wait for the user's approval.
+- Docs: [features/agent-runs.md](features/agent-runs.md) (approvals section, routes, events, examples, limits, troubleshooting); the compose configuration rows; `P2P-AI-Gateways/SPEC.md`; the design record (D9 as built for E2); [MASTER-TODO.md](MASTER-TODO.md) section 4; mentions in [features/node-workspace-tools.md](features/node-workspace-tools.md) and [features/node-workspace-sync.md](features/node-workspace-sync.md).
+
+### Changed
+- Starting a run with a write tool no longer answers 400 `tool_not_allowed`; that code now means a tool of another kind (for example a future sandbox tool). A viewer naming a write tool gets 403 `forbidden`.
+
+### Verification
+- `go vet` and `go test ./...` pass for the Go gateway, and the agent run tests also pass with `-race -count=3`.
+- 6 new test functions:
+  - The approve flow end to end (nothing reaches the node before the decision; the node gets exactly the arguments shown).
+  - Bad and hostile decisions: another key, a project member, an admin, a wrong or missing digest, an unknown field or id, a second decision.
+  - Reject, expiry and a late decision; invalid arguments are refused without asking.
+  - Role and access changes: a key downgraded to viewer before the proposal or while the call waits, and a key removed from the project.
+  - Cancel, the deadline and a gateway stop while a call waits; the rate limit on decisions.
+  - The store's single-decision rule, including the race with the timer.
+- `TestAgentRunApprovalTrust`: a write approved while an admin lowered the copy's node below the run's trust level is refused with `no_eligible_node` before the node sees it.
+- Mutation check: 43 mutants of the new code; all fail the tests.
+- Docker check on `docker-compose.yml` of this branch, in the cloud test container: the Go gateway and Go node built from it, hardened as in the repo, the node's tool host, and a test-only scripted mock model.
+  - A viewer naming `write_file` got 403.
+  - An approved `write_file` waited for the owner. Before the decision, the viewer got 404 on the approval, a wrong digest got 409 `arguments_mismatch`, and a second approve got 409.
+  - The file reached the node copy (the viewer read it). The delta committed it as version 2; the events were `tool.proposed`, `tool.approval_required`, `tool.started`, `tool.completed`.
+  - A rejected write told the model `approval_rejected` and left no file.
+  - No run file or log held the file text. The E1 checks and the smoke (31/31) passed again.
+
 ## 2026-11-09 - Python, TypeScript and Rust gateways: model catalog with pinned digests
 
 ### Added

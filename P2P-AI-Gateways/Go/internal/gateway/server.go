@@ -114,6 +114,7 @@ type Gateway struct {
 	plans *planSigner
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents  *agentStore
+	mcp     *mcpStore // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
 	stop    chan struct{}
 	handler http.Handler
 }
@@ -131,6 +132,9 @@ func New(cfg Config) *Gateway {
 		} else if err := g.initAgentRuns(); err != nil {
 			// SECURITY: fail closed on an unreadable run store (CWE-636).
 			g.initErr = fmt.Errorf("agent runs: %w", err)
+		}
+		if cfg.MCPEndpoint {
+			g.mcp = newMCPStore() // sessions live in memory only (mcp_endpoint.go)
 		}
 		if ws, err := NewWorkspaceStore(cfg.WorkspaceDir, 30*24*time.Hour); err != nil {
 			g.initErr = fmt.Errorf("workspace store: %w", err)
@@ -360,6 +364,9 @@ func (g *Gateway) Close() {
 	case <-g.stop:
 	default:
 		close(g.stop)
+	}
+	if g.mcp != nil {
+		g.mcp.closeAll() // ends every MCP session and cancels its calls in flight
 	}
 	if g.agents != nil {
 		// Active runs fail with gateway_stopping; their token use is recorded before the save.
