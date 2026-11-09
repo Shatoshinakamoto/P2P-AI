@@ -13,8 +13,9 @@ project has:
 - a **workspace**: a versioned manifest that maps relative paths (`src/main.go`, `docs/notes.md`) to stored files;
 - **snapshots**: immutable copies of a manifest version that can be restored or exported later;
 - **members** with a role (`viewer` or `editor`) next to the **owner**;
-- **sessions**: named conversations inside the project. For now a session is only a record (id, title, creator);
-  run history arrives with durable agent runs (slice E).
+- **sessions**: named conversations inside the project. For now a session is only a record (id, title, creator).
+  Durable agent runs on a project are their own records (slice E1, [agent-runs.md](agent-runs.md)); linking runs to
+  a session comes later.
 
 This is the gateway side of the workspace design: nodes will receive signed, read-only workspace commands for a
 manifest version and return changes as a new commit (slice D). Until then, clients change workspaces with commits.

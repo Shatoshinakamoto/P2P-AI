@@ -101,6 +101,9 @@ type Config struct {
 	// docs/features/node-workspace-tools.md) lets project members run workspace tools on a
 	// project's node copy (viewers read tools, editors write tools). Needs WorkspaceSync.
 	WorkspaceTools bool
+	// AgentRuns (GATEWAY_AGENT_RUNS, default false; agent_runs.go, docs/features/agent-runs.md)
+	// turns on durable agent runs (/v1/agents/runs). Tools in a run also need WorkspaceTools.
+	AgentRuns bool
 
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
@@ -337,6 +340,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("WORKSPACE_TOOLS", "false")) {
 	case "1", "true", "yes", "on":
 		c.WorkspaceTools = true
+	}
+	switch strings.ToLower(g("AGENT_RUNS", "false")) {
+	case "1", "true", "yes", "on":
+		c.AgentRuns = true
 	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
