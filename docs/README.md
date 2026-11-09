@@ -67,6 +67,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
 | [features/peer-capabilities.md](features/peer-capabilities.md) | Go gateway + all nodes: capability record v1 (OS, toolchains), `GET /v1/peers/capabilities`, and `requirements` routing |
 | [features/sandbox-runner.md](features/sandbox-runner.md) | Go gateway `POST /v1/runs` + Go node + `p2psandbox`: run commands on a peer with no network, full execution evidence, archive in the artifact registry |
+| [commands/federation-hub.md](commands/federation-hub.md) | `federation-hub`: the Go gateway as a federation hub; required settings, refused settings, exit codes |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
 | [configuration/deploy-compose.md](configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |
 | [features/content-security-policy.md](features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |
@@ -105,6 +106,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md) | Test plan: node and gateway on two machines over TLS (stages, steps, pass criteria) |
 | [features/gateway-replicas.md](features/gateway-replicas.md) | Design: several Go gateway replicas with attached nodes (options, recommended phases, controls) |
 | [features/federation-design.md](features/federation-design.md) | Design: federation v1 (gateway of gateways): opt-in members, outbound link, two-command allow-list, effective trust, slices and open questions (platform roadmap phase 7) |
+| [features/federation-hub.md](features/federation-hub.md) | Federation hub in the Go gateway (phase 7b): member listener, enrollment tokens, approval, routing to members by effective trust, re-validated answers, admin routes |
 | [features/federation-member.md](features/federation-member.md) | Federation member in the Go gateway (phase 7a): outbound hub link, member protocol, signed `fed_infer` and `fed_cancel`, capacity records, effective trust, caps, admin status and leave |
 | [files/requirements-gui.md](files/requirements-gui.md) | Node Manager tray dependencies: pinned, hashed, licences, how to update |
 | [files/windows-installer-files.md](files/windows-installer-files.md) | `packaging/windows/`: hashed build requirements, PyInstaller spec, Inno Setup script; every entry and setting |
@@ -122,6 +124,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/check-dockerfile-pins.md](commands/check-dockerfile-pins.md) | `scripts/check-dockerfile-pins.py`: fail on unpinned images and packages in any Dockerfile; move the OS package snapshot date |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Canonical master engineering TODO, ordered test ladder, Docker profiles, release gates and evidence tracking |
 | [files/gateway-conformance-cases.md](files/gateway-conformance-cases.md) | `P2P-AI-Gateways/conformance/cases.json`: fixture format, every key, how to add or remove a case |
+| [files/federation-hub-members.md](files/federation-hub-members.md) | `GATEWAY_FEDERATION_HUB_MEMBERS_FILE`: token digests, members, approvals and the pseudonym key; every key, permissions, safe changes |
 | [files/model-catalog.md](files/model-catalog.md) | `GATEWAY_MODEL_CATALOG_FILE`: model allow-list format, every key, how to change it safely |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |
 | [files/deploy-requirements.md](files/deploy-requirements.md) | `deploy/requirements/`: hash-pinned Python locks installed into the node and bridge images |

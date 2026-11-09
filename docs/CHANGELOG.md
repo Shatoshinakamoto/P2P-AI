@@ -1,3 +1,19 @@
+## 2026-11-09 - Federation hub in the Go gateway (platform roadmap phase 7, slice 7b)
+
+### Added
+- Go gateway `federation_hub.go`: with `GATEWAY_FEDERATION_HUB=on` the gateway is a federation hub. Member gateways (slice 7a) join on an HTTPS-only member listener with an admin-issued enrollment token (stored as SHA-256, bound to the first member key that joins) and an Ed25519 challenge, and stay pending until an admin approves them as `trusted` or `public`. Approved members become routing entries per level (`fed-<id>-trusted`, `fed-<id>-public`) built from their capacity records by effective trust; hub users' plain chat requests reach them as signed `fed_infer` commands (allow-listed fields, a per-user HMAC pseudonym), and answers are rebuilt with token counts capped by the request. Documented in [features/federation-hub.md](features/federation-hub.md).
+- Settings `GATEWAY_FEDERATION_HUB`, `_HUB_LISTEN`, `_HUB_KEY_FILE`, `_HUB_PUBKEY_FILE`, `_HUB_MEMBERS_FILE`, validated at start-up and listed in the admin config wizard. Members file format: [files/federation-hub-members.md](files/federation-hub-members.md).
+- Admin routes `GET /v1/admin/federation/hub`, `GET /v1/admin/federation/members`, `POST /v1/admin/federation/members/approve`, `DELETE /v1/admin/federation/members/{member_id}`, `POST` and `GET /v1/admin/federation/tokens`, `DELETE /v1/admin/federation/tokens/{token_id}`.
+- Command `federation-hub` (`P2P-AI-Gateways/Go/cmd/federation-hub`): the gateway with the hub on; refuses `GATEWAY_EXEC` other than `off` ([commands/federation-hub.md](commands/federation-hub.md)). This applies the design's open question O1 recommendation.
+- `federation_hub_test.go`: real member gateways joined over TLS end to end (token, pending, approval, routing, streaming, audit log without prompts, leave), and a raw member sending hostile hellos, capacity records and results; effective trust, plain-chat-only routing, embeddings, cancel, `max_concurrent`, quarantine kept across record changes, revocation, the members file across restarts and when unsafe, and the TLS-only listener.
+
+### Changed
+- Go gateway routing: `plan` leaves member entries out of requests with tools, files, attachments or a workspace; the scheduler does no memory placement for member entries (the member's own scheduler does); embeddings and the model list's embedding flag never count members.
+- [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) (settings and admin routes), [features/federation-design.md](features/federation-design.md) (status, route names), [features/federation-member.md](features/federation-member.md), [platform-roadmap.md](platform-roadmap.md) phase 7, [MASTER-TODO.md](MASTER-TODO.md) section 11 and the docs index.
+
+### Verification
+- Cloud Linux container, 2026-11-09: Go gateway `gofmt -l` clean, `go vet ./...` and `go test -race ./...` pass, with 12 new `TestFederationHub*` tests, `TestHubOnly` for the command and `TestConfigSchemaMatchesConfig`. Mutation checks: removing the approval checks, the effective-trust rule, the token revocation check, the UTF-8 and token-count checks, the digest rule, the plain-chat filter, the `max_concurrent` limit, the no-quota rule or the request id check each makes a test fail.
+
 ## 2026-11-09 - Federation member in the Go gateway (platform roadmap phase 7, slice 7a)
 
 ### Added

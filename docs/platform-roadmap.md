@@ -247,7 +247,7 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 | 4 | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs | 3 |
 | 5 | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first) | 3, 4 |
 | 6 | Release packaging: peer-node and peer-gateway products, installers | 1–4 |
-| 7 (designed 2026-11-09; 7a built) | Federation v1 (opt-in, scoped role) and the operator website. Design: [features/federation-design.md](features/federation-design.md) (member client, hub, Compose test, admin pages as slices 7a to 7d). Slice 7a, the member client in the Go gateway, is built: [features/federation-member.md](features/federation-member.md) | 6 |
+| 7 (designed 2026-11-09; 7a and 7b built) | Federation v1 (opt-in, scoped role) and the operator website. Design: [features/federation-design.md](features/federation-design.md) (member client, hub, Compose test, admin pages as slices 7a to 7d). Built in the Go gateway: the member client ([features/federation-member.md](features/federation-member.md)) and the hub ([features/federation-hub.md](features/federation-hub.md)) | 6 |
 
 Tracks that run beside the phases (details and sources in [MASTER-TODO.md](MASTER-TODO.md)):
 

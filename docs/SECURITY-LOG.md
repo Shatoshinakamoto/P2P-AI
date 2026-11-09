@@ -1,3 +1,24 @@
+## 2026-11-09 — Federation hub: members join only with a token and an approval, and see only plain chat at their level
+- **Type:** hardening (new security-relevant feature) and accepted risk
+- **CVE / CWE / advisory:** CWE-306 and CWE-287 (unauthenticated or weakly authenticated members), CWE-307 (guessing), CWE-208 (timing on tokens), CWE-256 and CWE-312 (stored secrets), CWE-732 and CWE-367 (file permissions, check-then-use), CWE-200 (prompts above a member's level), CWE-20 and CWE-345 (untrusted records and answers), CWE-770, CWE-400 and CWE-693 (resource exhaustion, quarantine evasion), CWE-319 (cleartext), CWE-321 (key reuse), CWE-117 and CWE-532 (log content). No CVE.
+- **Severity:** not scored. New, opt-in feature: with `GATEWAY_FEDERATION_HUB=off` (the default) nothing is opened and the admin routes answer 404.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_hub.go` (new), `config.go`, `server.go`, `scheduler.go`, `core.go`, `admin_ui.go`, `api_embeddings.go`, `api_models.go`; `P2P-AI-Gateways/Go/cmd/federation-hub` (new).
+- **What changed:**
+  - The member listener is HTTPS only (TLS 1.2+), with no plaintext option; per-IP lockout and rate limit before auth, as on the node listener.
+  - Enrollment tokens are random (256 bits, prefix `p2pfed_`), shown once, stored as SHA-256 and looked up by digest; a token binds to the first member key that completes the Ed25519 challenge (tag `P2PFED-AUTH-V1`, both nonces, the hub id, single use). New members are pending; only an admin approval (level `trusted` or `public`, never `private`) gives them work. Revocation is immediate and final for that key.
+  - Effective trust: a member entry's level is the lower of the member's level and its nodes' levels; `private` requests are never federated; only plain chat (roles and text, the seven checked options) leaves the hub, never tools, files, images or workspaces; the user is an HMAC pseudonym.
+  - Capacity records and results are parsed strictly; answers are rebuilt (text at most 4 MiB, valid UTF-8, `stop` or `length`) and token counts are capped by the request, so a member cannot charge a hub user beyond it. Member entries are updated in place, so a quarantined member stays quarantined when it changes its record.
+  - Bounded tables (256 members, 512 tokens, 1024 pending hellos), queues (64 per member), heartbeat answers (32 commands, 12 MiB) and bodies; at most the member's `max_concurrent` in flight to it; pickup and result timeouts with failover.
+  - The hub key and the members file are owner-only; an accessible or invalid members file stops start-up (checked on the open file); writes are atomic. The hub key must differ from the node and plan keys; a gateway cannot be member and hub; one replica only.
+  - Structured `federation_hub` records for every member event, admin change (with the admin key id) and federated request, never prompts, answers, tokens or sessions.
+  - The `federation-hub` command refuses `GATEWAY_EXEC` other than `off` (least functionality, NIST CM-7).
+- **Why it is secure now:** only admin-enrolled, admin-approved members get work (NIST IA-3, AC-2, AC-3); they get it only at the level they and their nodes meet (NIST AC-4); what they send back is validated and bounded (NIST SI-10, SC-5); the link is protected (NIST SC-8, SC-23); secrets are protected at rest and never shown twice (NIST SC-12, SC-28); every action is auditable (NIST AU-2, AU-3, AU-12). These are implemented controls, not a compliance assessment.
+- **Accepted risks:**
+  - Members and their nodes read the prompts they serve, as `trusted` nodes do; approve `trusted` only for vetted operators.
+  - Capacity, answers and token counts are self-reported (capped, labelled `self_reported`); there is no proof of the model a member ran beyond a single reported digest under a catalog.
+  - Answers arrive whole (no token streaming from members yet), and the hub runs as one replica.
+- **Verification (2026-11-09, cloud Linux container):** `go test -race ./...` in `P2P-AI-Gateways/Go` passes, including 12 `TestFederationHub*` tests (real member gateways over TLS and a hostile raw member) and the command's `TestHubOnly`; mutation checks of ten controls each fail a test; `go vet` and `gofmt -l` clean. No new dependency.
+
 ## 2026-11-09 — Federation member: a hub can only ask for capped inference, and only with a verified command
 - **Type:** hardening (new security-relevant feature) and accepted risk
 - **CVE / CWE / advisory:** CWE-269 (improper privilege management), CWE-345 and CWE-294 (unverified or replayed commands), CWE-319 and CWE-295 (cleartext or unverified TLS), CWE-601 (token sent on a redirect), CWE-200 (contributor data), CWE-770 (resource exhaustion), CWE-532 and CWE-117 (log content). No CVE.
