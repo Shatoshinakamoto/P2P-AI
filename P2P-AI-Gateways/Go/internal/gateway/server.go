@@ -1209,6 +1209,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if e != nil {
 			return e
 		}
+		// Inline tool use (chat_tools.go): the "p2p" field turns the request into a bounded agent run.
+		if _, withTools := b["p2p"]; withTools {
+			return g.chatWithTools(w, r, k, p, b)
+		}
 		var c *Canon
 		if p == "/v1/chat/completions" {
 			c, e = parseOpenAI(b)
