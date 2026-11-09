@@ -17,8 +17,9 @@
   - HTTP: `num_ctx` 32k served on a 10 GB node and 128k refused with 503, and `context_tokens` validated on the explain route;
   - planning and the reservation each applying it on their own;
   - config ranges, including NaN.
+- After main `dbcbeb7` (#76, trust levels) was merged in: `rankLocked`, `CandidatesKV` and `ExplainKV` take the request's required trust level as well, so the long-context path keeps the trust filter; `TestKVPlanAndAcquireUseContext` checks that an 8k-context request on a node below the request's level gets no node. `go test -race ./...` and the gateway conformance suite (Go, 118/118) pass on the merge.
 - Mutation checks: removing any of 10 parts makes a test fail (10 of 10). The parts are the context memory in device usage, the resident check, the new-load check, the release, the reservation, the server's reservation and planning calls, and the ratio validation.
-- Real binaries in the cloud build container, not Docker (first 2026-11-08 with this change on top of `e338169`, again 2026-11-09 on top of main `0f22627`). The Go gateway and Go node were set up as `deploy/compose.yml` with node approval on and the default settings. `deploy/smoke.py` passed 36/36 without and with a model catalog. On the approved 3 GB CPU node, requests without `num_ctx` and with 8192 are served, 131072 gets 503, and the explain route names the requested context. A short request still works afterwards.
+- Real binaries in the cloud build container, not Docker (first 2026-11-08 with this change on top of `e338169`, again 2026-11-09 on top of main `0f22627` and on the merge of main `dbcbeb7` with #76's trust levels, `b15cd21`). The Go gateway and Go node were set up as `deploy/compose.yml` with node approval on and the default settings. `deploy/smoke.py` passed 36/36 without and with a model catalog. On the approved 3 GB CPU node, requests without `num_ctx` and with 8192 are served, 131072 gets 503, and the explain route names the requested context. A short request still works afterwards.
 
 ## 2026-11-09 - Go gateway: model catalog (#75) merged into the trust-level branch; provisioning follows the request's level
 
