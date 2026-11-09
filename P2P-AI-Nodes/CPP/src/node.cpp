@@ -40,6 +40,8 @@ Node::Node(const Config& c)
   enroll_ = read_enroll_token(cfg.enroll_token_file);  // fail closed on a bad token file
   platform_ = read_platform(cfg.platform_file);        // fail closed on a bad platform file
   hw = detect_hardware(cfg);
+  if (cfg.allow_pull && quota_bytes(cfg.max_model_disk_gb) == 0)
+    std::fprintf(stderr, "warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set\n");
   exec = std::make_shared<Executor>(cfg, ollama, [this](const std::string& job, const json& ev) { post_event(job, ev); });
 }
 Node::~Node() {
@@ -242,12 +244,35 @@ void Node::load_model(const std::string& cid, const json& model, const std::vect
   for (auto& t : tags) if (t.digest == digest) { local = t.name; break; }
   if (local.empty()) {
     if (!cfg.allow_pull || name.empty()) return result(cid, false, "invalid_argument", "model not installed");
-    try { ollama->pull(name); } catch (...) { return result(cid, false, "internal", "pull failed"); }
-    try { for (auto& t : ollama->tags()) if (t.name == name && t.digest == digest) local = t.name; } catch (...) {}
+    // SECURITY: disk-quota-checked pull (NODE-SPEC 4.1; CWE-400, CWE-770). Returns "" when pulled and kept.
+    auto tg = tags;
+    std::string verdict = pull(name, tg);
+    if (!verdict.empty()) { auto r = pull_result(verdict); return result(cid, false, r.first, r.second); }
+    for (auto& t : tg) if (t.name == name && t.digest == digest) local = t.name;
     if (local.empty()) return result(cid, false, "invalid_argument", "digest mismatch");  // SECURITY: CWE-494
   }
   try { ollama->load(local); } catch (...) { return result(cid, false, "internal", "command failed"); }
   result(cid, true, "", "", "capabilities", capabilities());
+}
+
+std::string Node::pull(const std::string& name, std::vector<Tag>& tags) {
+  PullQuota q(quota_bytes(cfg.max_model_disk_gb), used_bytes(tags));
+  std::string verdict = q.start();
+  if (!verdict.empty()) return verdict;
+  try {
+    ollama->pull_stream(name, [&](const json& ev) { verdict = q.feed(ev); return verdict.empty(); });  // false closes the stream = cancels
+  } catch (...) {
+    if (verdict.empty()) { std::fprintf(stderr, "model pull failed\n"); return PQ_FAILED; }
+  }
+  if (!verdict.empty()) return verdict;
+  std::vector<Tag> after;
+  try { after = ollama->tags(); } catch (...) { return PQ_FAILED; }
+  verdict = q.finish(used_bytes(after));
+  if (verdict == PQ_EXCEEDED) {
+    try { ollama->remove(name); } catch (...) { std::fprintf(stderr, "could not delete a pulled model that exceeds the disk quota\n"); }
+  }
+  tags = after;
+  return verdict;
 }
 
 void Node::reconcile() {

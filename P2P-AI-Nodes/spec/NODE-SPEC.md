@@ -243,6 +243,36 @@ never takes them from the gateway:
 `insufficient_memory` and `overloaded` are sent as error code `resource_exhausted`. The check is a lower bound (Ollama
 also needs room for the context), so it refuses loads that cannot fit, not every load that might not.
 
+### 4.1 Model disk quota (`max_model_disk_gb`; vectors `pull_quota`; CWE-400, CWE-770)
+A `load_model` whose digest is not in Ollama's `/api/tags` makes the node pull the model, but only with `allow_pull`
+and after the section 4 policy passed. Config `max_model_disk_gb` (number 0-1048576, default 0; all five nodes; a
+boolean, string or anything outside the range is a config error) bounds the disk the installed models may use.
+`quota_bytes = floor(max_model_disk_gb × 2^30)`. `used_bytes` is the sum of the `size` of every model in `/api/tags`
+(a missing, boolean, negative or non-numeric size counts 0; a size is floored and counts at most 2^51; a node with
+fixed-width integers may stop the sum at 2^62, which changes no verdict because every quota is below 2^51). The node:
+1. `quota_bytes` 0 ⇒ `disk_quota_unset` (`permission_denied`): with no quota, every pull is refused and Ollama is not
+   called. Nodes log a warning at start when `allow_pull` is on without a quota.
+2. `used_bytes ≥ quota_bytes` ⇒ `disk_quota_exceeded` (`resource_exhausted`), Ollama not called.
+3. Pulls with `POST /api/pull {"model": name, "stream": true}` and reads the NDJSON progress objects in order. For each:
+   - an `error` field that is not null ⇒ `pull_failed` (`internal`, message `pull failed`), stop;
+   - `status` exactly `"success"` marks the pull as finished;
+   - a string `digest` with a numeric (not boolean) `total ≥ 0` is a layer: `t = min(floor(total), 2^51)`,
+     `layer[digest] = max(layer[digest], t)`. A 65th distinct digest ⇒ `pull_failed`, stop. When
+     `used_bytes + Σ layer > quota_bytes` ⇒ `disk_quota_exceeded`, stop reading, which cancels the download (Ollama keeps
+     the partial file for a later resume; it is not counted);
+   - anything else is ignored.
+   A stream that ends without `"success"`, a read error or a line that is not JSON ⇒ `pull_failed`.
+   A pull has no whole-request timeout. It fails with `pull_failed` after 30 minutes without any data (Ollama sends
+   no progress while it checksums a large download, which took more than 5 minutes for a 40 GB model), so a stalled
+   backend cannot hold the node's model lock forever.
+4. After success the node reads `/api/tags` again. `used_bytes > quota_bytes` ⇒ it deletes the pulled model
+   (`DELETE /api/delete {"model": name}`) and answers `disk_quota_exceeded`.
+5. Then the digest check: the pulled model must have the signed digest (`digest mismatch`, ADR-005).
+
+The quota counts every installed model at its full `size`, so models that share layers count more than once (the safe
+direction). It covers what the gateway can make the node download; models the operator installs by hand are counted
+but never deleted.
+
 ## 5. Model selection (vectors `select`)
 Budget: GPU present → `0.9 × max single-GPU VRAM GB`; else `0.5 × RAM GB` and only models ≤14 B params.
 Candidates: `size_gb ≤ budget`, sorted params desc then name asc. Primary = first. If cap ≥ 2: secondary = first remaining
@@ -313,7 +343,7 @@ returns all of these keys. No mutation endpoints; never secrets (no key, token o
 
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
-mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
+mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. Go node only: workspace_root (section 3.4), sandbox_socket,
