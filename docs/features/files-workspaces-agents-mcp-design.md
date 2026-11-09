@@ -121,8 +121,18 @@ shows the run's key the exact arguments and their SHA-256. `POST …/approvals` 
 digest, so a stale or swapped view cannot approve another call; `reject` and expiry (`approval_timeout_s`, default
 600 s) go back to the model as tool errors. Only the run's own key decides (admins can cancel, not approve). The key,
 its access and its editor role are checked before asking and again after the approval. Arguments stay in memory;
-records keep only the approval's id, tool, step and times. There is no rule to approve writes automatically yet;
-artifacts from runs come with the Hermes endpoint (slice G).
+records keep only the approval's id, tool, step and times. There is no rule to approve writes automatically yet.
+
+As built (slice E3, 2026-11-09, [agent-runs.md](agent-runs.md#artifacts)): a run that may use `write_file` keeps
+what it writes as artifacts (D6), unless started with `"keep_artifacts": false`. After an approved `write_file`
+succeeds, the gateway compares the node's answer with the bytes it sent (path, length, SHA-256) and only then stores
+those bytes through `registerArtifact`: owned by the run's key, `job_id` = run id, the node's peer id and the run's
+model as provenance, and the same type allow-list, size cap, quota, scan and retention as any artifact. A rewrite of
+the same path replaces the artifact (one per path, at most 64 per run); the record lists ids and workspace paths, the
+events `artifact.created` and the call's `artifact_id` or `artifact_skipped`. `GET /v1/agents/runs/{id}/artifacts`
+(the run's key only) and `GET /v1/jobs/{run id}/files` list them. The gateway keeps its own copy of the bytes rather
+than fetching the file from the node, because it already holds them and a second transfer would add a path to check;
+the delta stays the way changes reach the project.
 
 ### D10. MCP host on the node, remote MCP endpoint on the gateway
 
@@ -220,6 +230,7 @@ unless `GATEWAY_MCP_ENDPOINT` (needs `GATEWAY_WORKSPACE_TOOLS`). Choices:
 | D2b | Deltas from the node committed with version checks (`workspace_delta`, upload route on the node port, per-path merge, conflicts commit nothing) ([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)) | done (Go gateway and Go node) |
 | E1 | Durable agent runs with the read workspace tools: run records, event log with SSE replay, cancellation, deadlines, tool policy, per-step access checks, limits, restart handling ([agent-runs.md](agent-runs.md)) | done (Go gateway) |
 | E2 | Write tools in agent runs behind approvals (`GET` and `POST /v1/agents/runs/{id}/approvals`); the writes change the node copy, and the delta brings them back ([agent-runs.md](agent-runs.md#approvals)) | done (Go gateway) |
+| E3 | Artifacts of agent runs: what approved `write_file` calls wrote, kept after a digest check against the node's answer, `GET /v1/agents/runs/{id}/artifacts`, event `artifact.created` ([agent-runs.md](agent-runs.md#artifacts)) | done (Go gateway) |
 | F1 | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit, signed `workspace_tool` ([node-workspace-tools.md](node-workspace-tools.md)) | done (Go node) |
 | F2 | Gateway route for tool calls on a project's node copy (read tools for viewers, write tools for editors; open to a second "sandbox" toolkit kind) ([node-workspace-tools.md](node-workspace-tools.md#calling-tools-through-the-gateway)) | done (Go gateway) |
 | F3 | Go node image with a pinned Node.js runtime, so `mcp_host` works in the shipped container; Compose pass-through of the tool settings ([node-workspace-tools.md](node-workspace-tools.md#in-a-container)) | done |

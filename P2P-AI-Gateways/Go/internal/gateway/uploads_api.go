@@ -207,7 +207,12 @@ func (g *Gateway) scanOne(id string) {
 	if err != nil {
 		return // deleted or no longer quarantined
 	}
-	defer f.Close()
+	closed := false
+	defer func() {
+		if !closed {
+			_ = f.Close()
+		}
+	}()
 	// A scan in progress ends when the gateway stops, so Close does not wait for clamd.
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -219,6 +224,11 @@ func (g *Gateway) scanOne(id string) {
 		}
 	}()
 	v, sig, err := g.uploads.scanner.Scan(ctx, f)
+	// SECURITY: close the file before recording the result: an infected file's content is
+	// deleted then, and Windows cannot delete a file that is still open, so it would stay on
+	// disk (found by the Windows run of the gateway tests; CWE-459).
+	_ = f.Close()
+	closed = true
 	status := ScanError
 	switch {
 	case err != nil && ctx.Err() != nil:

@@ -18,6 +18,10 @@
 //     sent back by workspace_delta.
 //   - Links are never followed: every existing component is checked with lstat and must be
 //     a real directory; the final entry is reported as it is (CWE-59).
+//   - Names are exact on every file system: on case-insensitive ones (NTFS on Windows, APFS
+//     on macOS by default) lstat also finds another spelling, so a component counts as present
+//     only when its folder lists exactly that name; names that differ only in letter case or
+//     Unicode normalization are refused as clashes (CWE-178, CWE-176).
 //   - Files are opened with O_NOFOLLOW where the OS has it, and the opened file must be the
 //     same file (device and inode) that lstat saw (CWE-367).
 //   - The temporary-file prefix used by atomic writes is reserved and cannot be addressed.
@@ -134,6 +138,9 @@ export function checkName(seg) {
  *
  * Every component but the last must exist and be a real directory (lstat, so a link to a
  * directory is refused). The last component is looked up with lstat and reported as it is.
+ * A component exists only when its folder lists exactly that name (hasExactName): on a
+ * case-insensitive file system "readme.md" is missing when only "README.md" is there, as it
+ * is on Linux.
  *
  * @param {string} root absolute path of the workspace folder
  * @param {string[]} segs segments from checkRel
@@ -142,14 +149,16 @@ export function checkName(seg) {
  * @throws {ToolError} not_found when a parent folder is missing, failed_precondition when a
  *   component is a link or a file
  *
- * SECURITY: CWE-59 (no link is ever traversed).
+ * SECURITY: CWE-59 (no link is ever traversed); CWE-178 (exact names, so a write to "readme.md"
+ * can never replace "README.md" on Windows or macOS).
  */
 export async function locate(root, segs) {
   let cur = root;
   for (let i = 0; i < segs.length - 1; i++) {
+    const parent = cur;
     cur = join(cur, segs[i]);
     const st = await lstatOrNull(cur);
-    if (st === null) {
+    if (st === null || !(await hasExactName(parent, segs[i]))) {
       throw new ToolError("not_found", "a folder in the path does not exist");
     }
     if (!st.isDirectory()) {
@@ -160,8 +169,31 @@ export async function locate(root, segs) {
   if (segs.length === 0) {
     return { abs: root, parent: root, name: "", stat: await lstatOrNull(root) };
   }
-  const abs = join(cur, segs[segs.length - 1]);
-  return { abs, parent: cur, name: segs[segs.length - 1], stat: await lstatOrNull(abs) };
+  const name = segs[segs.length - 1];
+  const abs = join(cur, name);
+  let stat = await lstatOrNull(abs);
+  // SECURITY: another spelling found by a case-insensitive lookup is not this entry (CWE-178);
+  // the callers' caseClash check then refuses to create a clashing name.
+  if (stat !== null && !(await hasExactName(cur, name))) stat = null;
+  return { abs, parent: cur, name, stat };
+}
+
+/**
+ * hasExactName reports whether a folder lists an entry spelled exactly `name`.
+ *
+ * @param {string} parent absolute folder path
+ * @param {string} name one path segment
+ * @returns {Promise<boolean>}
+ * @throws {ToolError} mapped OS errors (fixed messages)
+ */
+export async function hasExactName(parent, name) {
+  let names;
+  try {
+    names = await readdir(parent);
+  } catch (e) {
+    throw mapFsError(e);
+  }
+  return names.includes(name);
 }
 
 /**
@@ -210,10 +242,12 @@ export async function openSame(abs, seen) {
 
 /**
  * caseClash reports whether the folder holds another entry whose name differs from `name`
- * only in letter case (`except` is ignored, for a rename that only changes case).
+ * only in letter case or in Unicode normalization (`except` is ignored, for a rename that
+ * only changes case).
  *
  * Such a pair could not be sent back to the gateway (workspace_delta refuses names that
- * collide when case is ignored) and would overwrite each other on Windows and macOS.
+ * collide when case is ignored) and would overwrite each other on Windows and macOS (APFS
+ * also ignores normalization, CWE-176).
  *
  * @param {string} parent absolute folder path
  * @param {string} name the new name
@@ -221,14 +255,15 @@ export async function openSame(abs, seen) {
  * @returns {Promise<boolean>}
  */
 export async function caseClash(parent, name, except) {
-  const lower = name.toLowerCase();
+  const fold = (n) => n.normalize("NFC").toLowerCase();
+  const lower = fold(name);
   let names;
   try {
     names = await readdir(parent);
   } catch (e) {
     throw mapFsError(e);
   }
-  return names.some((n) => n !== name && n !== except && n.toLowerCase() === lower);
+  return names.some((n) => n !== name && n !== except && fold(n) === lower);
 }
 
 /**
