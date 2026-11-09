@@ -10,7 +10,7 @@ is [../NEXT_TODO.md](../NEXT_TODO.md). Existing groundwork: [features/file-attac
 
 | Document | What it plans | Status (2026-11-07) |
 |---|---|---|
-| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done (probe jobs came with phase 4), phase 3 built except the web button, phase 4 parts 1 and 2 built (2026-11-08) |
+| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done (probe jobs came with phase 4), phase 3 built except the web button, phase 4 parts 1 and 2 built (2026-11-08) and Docker-tested on the PC (2026-11-09) |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal from every document, grouped, with its source | Refreshed 2026-11-07 |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Ordered test ladder and release gates G0-G9, Docker profiles, evidence format, non-goals | G0-G3 met on one Windows host for the Python node |
 | [../P2P-AI-Distributed/CPP/docs/ROADMAP.md](../P2P-AI-Distributed/CPP/docs/ROADMAP.md) | Sharded runtime milestones M0-M8 (two-GPU pipeline to public network) | M0 done; M1 partly (tail-stage worker, no head driver) |
@@ -222,6 +222,11 @@ and it removes operators' ability to leave. The recommended design:
 ## 7. Pre-bundled MCP toolkits
 
 Curated, versioned sets of MCP servers that ship inside the dev images so coding agents get the same tools on every peer.
+
+**Decided 2026-11-09:** [DECISIONS.md](DECISIONS.md) ADR-019 (one toolkit registry in `deploy/toolkits/`, models reach
+tools only through the gateway-mediated loop, slices T1 to T4 and their owners) and ADR-020 (the context pool, the first
+`gateway`-kind toolkit). The table below is the original plan; the registry page
+[files/mcp-toolkits.md](files/mcp-toolkits.md) is the current list.
 
 | Toolkit | Tools (examples) | Scope |
 |---|---|---|

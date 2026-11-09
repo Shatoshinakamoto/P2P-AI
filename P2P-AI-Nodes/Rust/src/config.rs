@@ -24,6 +24,9 @@ pub struct Config {
     pub max_loaded_models: usize,
     pub allowed_models: Vec<String>,
     pub allow_pull: bool,
+    /// Disk the installed models may use when `allow_pull` downloads one, in GB (NODE-SPEC 4.1). 0 (default) = no
+    /// quota, so every pull is refused.
+    pub max_model_disk_gb: f64,
     /// Re-load one allowed, already-installed model when Ollama has none loaded (never pulls).
     pub auto_load: bool,
     pub max_context_tokens: f64,
@@ -143,6 +146,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
             _ => return Err("allowed_models must be a list".into()),
         },
         allow_pull: b(&v, "allow_pull", false)?,
+        max_model_disk_gb: f(&v, "max_model_disk_gb", 0.0)?,
         auto_load: b(&v, "auto_load", false)?,
         max_context_tokens: f(&v, "max_context_tokens", 8192.0)?,
         max_gpu_util_pct: f(&v, "max_gpu_util_pct", 95.0)?,
@@ -209,6 +213,15 @@ pub fn parse(text: &str) -> Result<Config, String> {
     // that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns it off on purpose.
     if !(1.0..=100.0).contains(&c.max_ram_util_pct) {
         return Err("max_ram_util_pct must be a number from 1 to 100".into());
+    }
+    // SECURITY: the model disk quota bounds what a gateway can make the node download (NODE-SPEC section 4.1;
+    // CWE-400, CWE-770). `f` already refuses strings and booleans; the range refuses negatives and typos far above
+    // any disk. 0 = no quota, so pulls are refused (deny by default).
+    if !(0.0..=crate::pull_quota::MAX_MODEL_DISK_GB).contains(&c.max_model_disk_gb) {
+        return Err(format!(
+            "max_model_disk_gb must be a number from 0 to {}",
+            crate::pull_quota::MAX_MODEL_DISK_GB
+        ));
     }
     // SECURITY: TLS settings on a plain-HTTP gateway would be silently ignored; refuse instead (fail closed).
     if c.tls.any() && !c.gateway_url.starts_with("https://") {

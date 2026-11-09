@@ -1,4 +1,4 @@
-// agent_runs_api.go serves the agent run routes (slices E1 and E2; spec docs/GO_FILE_AGENT_HERMES_API.md
+// agent_runs_api.go serves the agent run routes (slices E1, E2 and E3; spec docs/GO_FILE_AGENT_HERMES_API.md
 // section 9; guide docs/features/agent-runs.md):
 //
 //	POST /v1/agents/runs               start a run                       202 (project viewer; editor for write tools)
@@ -9,6 +9,7 @@
 //	GET  /v1/agents/runs/{id}/tools    the run's tool policy and every call's outcome
 //	GET  /v1/agents/runs/{id}/approvals the write call waiting for a decision (the run's key only)
 //	POST /v1/agents/runs/{id}/approvals approve or reject it (agent_runs_approvals.go)
+//	GET  /v1/agents/runs/{id}/artifacts the files the run kept (the run's key only; agent_runs_artifacts.go)
 //
 // Inputs / trust boundaries: every route needs an API key; a run is visible to the key that
 // started it and to admin keys only. Request bodies are untrusted client input.
@@ -60,8 +61,8 @@ const (
 	agentMaxRunTools = 16
 )
 
-// agentRunPathRe is /v1/agents/runs/{id}[/events|/cancel|/tools|/approvals]; the id is checked by the store.
-var agentRunPathRe = regexp.MustCompile(`^/v1/agents/runs/([^/]{1,64})(/events|/cancel|/tools|/approvals)?$`)
+// agentRunPathRe is /v1/agents/runs/{id}[/events|/cancel|/tools|/approvals|/artifacts]; the id is checked by the store.
+var agentRunPathRe = regexp.MustCompile(`^/v1/agents/runs/([^/]{1,64})(/events|/cancel|/tools|/approvals|/artifacts)?$`)
 
 // handleAgentRuns routes /v1/agents/runs and its sub-paths.
 func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
@@ -102,6 +103,8 @@ func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip str
 		return g.agentRunTools(w, run)
 	case sub == "/approvals" && m == http.MethodGet:
 		return g.agentRunApprovals(w, r, k, run)
+	case sub == "/artifacts" && m == http.MethodGet:
+		return g.agentRunArtifacts(w, k, run)
 	case sub == "/approvals" && m == http.MethodPost:
 		if e := g.enforce(k); e != nil {
 			return e
@@ -143,7 +146,7 @@ func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip str
 // createAgentRun serves POST /v1/agents/runs.
 //
 // Body: {project_id, model, messages, tools?, max_steps?, timeout_s?, approval_timeout_s?,
-// temperature?, max_tokens?}.
+// keep_artifacts?, temperature?, max_tokens?}.
 //
 // SECURITY: allow-list of fields and value ranges (CWE-20); project access checked before
 // anything is stored (CWE-639); write tools need the editor role (AC-3, AC-6).
@@ -155,7 +158,8 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	bad := func(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 	for key := range body {
 		switch key {
-		case "project_id", "model", "messages", "tools", "max_steps", "timeout_s", "approval_timeout_s", "temperature", "max_tokens":
+		case "project_id", "model", "messages", "tools", "max_steps", "timeout_s", "approval_timeout_s", "keep_artifacts",
+			"temperature", "max_tokens":
 		default:
 			return bad("unknown field " + safeField(key))
 		}
@@ -190,9 +194,22 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	if e != nil {
 		return e
 	}
-	writes := false
+	writes, writesFiles := false, false
 	for _, t := range tools {
 		writes = writes || t.Write
+		writesFiles = writesFiles || t.Name == "write_file"
+	}
+	// Runs that write files keep them as artifacts unless the request turns it off (slice E3).
+	keep := writesFiles
+	if v, present := body["keep_artifacts"]; present {
+		b, isBool := v.(bool)
+		switch {
+		case !isBool:
+			return bad("keep_artifacts must be true or false")
+		case b && !writesFiles:
+			return bad("keep_artifacts needs write_file in tools")
+		}
+		keep = b
 	}
 	// SECURITY: write tools only for keys that may change the project (AC-3); checked again
 	// before and after every approval.
@@ -235,6 +252,7 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	if writes {
 		run.ApprovalTimeoutS = approval
 	}
+	run.KeepArtifacts = keep
 	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools}); err != nil {
 		switch {
 		case errors.Is(err, errAgentKeyLimit):
@@ -311,7 +329,8 @@ func agentMessages(v any) ([]Map, string) {
 }
 
 // parseRunTools checks the tools field: unique names from the gateway's tool table, tools of
-// the node's workspace toolkit (host kind) only, and workspace tools enabled when any is named.
+// a kind a model may call (modelToolKinds: the node's workspace toolkit and the gateway's own
+// toolkits), and workspace tools enabled when any is named.
 func (g *Gateway) parseRunTools(v any) ([]workspaceTool, []string, *apiErr) {
 	if v == nil {
 		return nil, []string{}, nil
@@ -327,10 +346,11 @@ func (g *Gateway) parseRunTools(v any) ([]workspaceTool, []string, *apiErr) {
 		if !toolNameRe.MatchString(name) || !known {
 			return nil, nil, newErr(400, "unknown tool "+safeField(name), "unknown_tool")
 		}
-		if t.Kind != toolKindHost {
+		if !modelToolKindOK(t.Kind) {
 			// SECURITY: other tool kinds (sandbox, exec) need their own policy before a model
-			// may call them (NIST AC-6, OWASP LLM06).
-			return nil, nil, newErr(400, "only tools of the workspace toolkit can be used in agent runs for now", "tool_not_allowed")
+			// may call them (NIST AC-6, OWASP LLM06); modelToolKinds (tool_registry.go, ADR-019)
+			// names the kinds that have one.
+			return nil, nil, newErr(400, "only tools of the workspace toolkit and the gateway's own toolkits can be used in agent runs for now", "tool_not_allowed")
 		}
 		if seen[name] {
 			return nil, nil, newErr(400, "tool "+name+" is named twice", "invalid_request")
@@ -504,7 +524,7 @@ func (g *Gateway) agentRunTools(w http.ResponseWriter, run *agentRun) *apiErr {
 			calls = append(calls, c)
 		}
 		c["state"] = typ[5:]
-		for _, key := range []string{"code", "is_error", "bytes", "too_large", "approval_id", "approval"} {
+		for _, key := range []string{"code", "is_error", "bytes", "too_large", "approval_id", "approval", "artifact_id", "artifact_skipped"} {
 			if v, has := ev.Payload[key]; has {
 				c[key] = v
 			}

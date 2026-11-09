@@ -112,7 +112,13 @@ run it on a development stack only:
 python3 -I scripts/compose-smoke.py   # needs GATEWAY_ADMIN_KEY, WEB_ADMIN_EMAIL, WEB_ADMIN_PASSWORD
 ```
 
-Every option and check: [docs/commands/compose-smoke.md](../docs/commands/compose-smoke.md).
+Every option and check: [docs/commands/compose-smoke.md](../docs/commands/compose-smoke.md). Its Docker-free helpers are tested in `scripts/test_compose_smoke.py`.
+
+`scripts/latency_baseline.py` is the latency stage 0 baseline: fixed chat requests against a test
+gateway, then count, mean, p50 and p95 of its latency histograms for exactly those requests. It reads
+`GATEWAY_ADMIN_KEY` and `GATEWAY_METRICS_TOKEN` from the environment only. Usually run through
+`python scripts/p2p.py docker-p2p --latency-baseline 20`; tests in `scripts/test_latency_baseline.py`.
+Every option: [docs/commands/latency-baseline.md](../docs/commands/latency-baseline.md).
 
 ## Current source coverage
 

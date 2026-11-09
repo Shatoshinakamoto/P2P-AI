@@ -104,6 +104,8 @@ Errors (fixed codes, never node text), on top of the table in [node-workspace-to
 
 When the client leaves or the wait ends, the gateway withdraws the job from the node's queue or sends `cancel_run`.
 
+**Registry.** The toolkits are in the registry ([files/mcp-toolkits.md](../files/mcp-toolkits.md), `GET /v1/toolkits`) as `exec-sandbox` 0.1.0 (class `exec`, approval `required`) and `git` 0.1.0 (class `read`: the gateway runs one fixed, read-only git command line and never caller-chosen code, `ExecFixed` in the tool table). The workspace tool list's own `access` field stays `exec` for all five, because the exec policy (`GATEWAY_EXEC`, editor role) applies to each. A model cannot call these tools in agent runs or the MCP endpoint yet: `modelToolKinds` lists host and gateway tools only, so a sandbox tool there is refused with `tool_not_allowed`; adding the sandbox kind needs its own approval policy and is a separate change.
+
 ## 3. How it is secure
 
 Threat model (STRIDE, short): an editor's key or the model it drives sends hostile arguments (tampering, elevation);

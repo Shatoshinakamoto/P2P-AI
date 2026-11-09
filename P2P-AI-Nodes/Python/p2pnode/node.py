@@ -12,7 +12,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, hardware, lifecycle, policy as pol
+from . import crypto, hardware, lifecycle, policy as pol, pull_quota
 from .config import HARD_MAX_MODELS, VERSION, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import Http, HttpError
@@ -45,6 +45,9 @@ class Node:
         self.drained = True  # False after a shutdown that had to abandon jobs (the CLI then exits at once)
         # Set while a background auto-load is running, so each heartbeat starts at most one.
         self._autoload_busy = threading.Event()
+        if cfg["allow_pull"] and pull_quota.quota_bytes(cfg["max_model_disk_gb"]) == 0:
+            # NODE-SPEC section 4.1: without a quota every pull is refused; say so once instead of failing silently.
+            log.warning("allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set")
 
     # ---- gateway session ----
     def _auth_headers(self):
@@ -245,14 +248,57 @@ class Node:
                 if not (self.cfg["allow_pull"] and name):
                     self._result(cid, False, "invalid_argument", "model not installed")
                     return
-                self.ollama.pull(name)
-                local = next((t for t in self.ollama.tags() if t["name"] == name), None)
+                verdict, after = self._pull(name, tags)
+                if verdict:
+                    code, msg = pull_quota.RESULTS[verdict]
+                    self._result(cid, False, code, msg)
+                    return
+                local = next((t for t in after if t["name"] == name), None)
                 if not local or local["digest"] != digest:
                     # SECURITY: pulled content must match the signed digest (ADR-005, CWE-494)
                     self._result(cid, False, "invalid_argument", "digest mismatch")
                     return
             self.ollama.load(local["name"])
         self._result(cid, True, capabilities=self.capabilities())
+
+    def _pull(self, name, tags):
+        """Pull ``name`` within the model disk quota (NODE-SPEC section 4.1). Caller holds ``model_lock``.
+
+        :param tags: ``/api/tags`` before the pull. Returns (verdict, tags after the pull); verdict "" means the pull
+        finished inside the quota. Security: refuses without a quota, stops the download as soon as its announced
+        layer sizes would cross the quota, and deletes a finished model that still leaves the disk above it (CWE-400,
+        CWE-770).
+        """
+        q = pull_quota.PullQuota(pull_quota.quota_bytes(self.cfg["max_model_disk_gb"]), pull_quota.used_bytes(tags))
+        verdict = q.start()
+        if verdict:
+            return verdict, tags
+        stream = None
+        try:
+            stream = self.ollama.pull_stream(name)
+            for ev in stream:
+                verdict = q.feed(ev)
+                if verdict:
+                    break  # closing the stream below cancels the download
+        except Exception:
+            log.warning("model pull failed")
+            return pull_quota.FAILED, tags
+        finally:
+            if stream is not None:
+                stream.close()
+        if verdict:
+            return verdict, tags
+        try:
+            after = self.ollama.tags()
+        except Exception:
+            return pull_quota.FAILED, tags
+        verdict = q.finish(pull_quota.used_bytes(after))
+        if verdict == pull_quota.EXCEEDED:
+            try:
+                self.ollama.delete(name)
+            except Exception:
+                log.warning("could not delete a pulled model that exceeds the disk quota")
+        return verdict, after
 
     def reconcile(self):
         """Enforce the hard cap even if something outside the node loaded extra models."""

@@ -1037,6 +1037,14 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, g.Keys.Report(k.ID))
+	case m == "GET" && p == "/v1/toolkits":
+		// The toolkit registry as the gateway sees it (ADR-019, tool_registry.go): static tool
+		// names, access classes and argument schemas. Any API key may read it, like
+		// /v1/peers/capabilities; it carries no node data and no secrets.
+		if _, e := g.auth(ip, r, false); e != nil {
+			return e
+		}
+		return g.listToolkits(w)
 	case m == "GET" && p == "/v1/peers/capabilities":
 		// Capability record v1 listing (docs/platform-roadmap.md section 3). Any API key may
 		// read it: it shows what a request can ask for, like /v1/models. Peer ids, endpoints and
@@ -1772,10 +1780,17 @@ func (g *Gateway) served(j *job, l *NodeLease) {
 }
 
 // genStats reads Ollama's generation counters from a final response or stream chunk.
+//
+// SECURITY: eval_duration is reported by the node. A generation time that implies more than
+// maxTokenRate tokens/s is ignored, so the scheduler falls back to the wall-clock time it measured
+// itself and a node cannot claim an absurd speed this way to attract traffic (CWE-20).
 func genStats(m Map) Outcome {
 	o := Outcome{Tokens: asInt(m["eval_count"])}
 	if d, ok := m["eval_duration"].(float64); ok && d > 0 {
-		o.GenSeconds = d / 1e9 // nanoseconds
+		secs := d / 1e9 // nanoseconds
+		if float64(o.Tokens)/secs <= maxTokenRate {
+			o.GenSeconds = secs
+		}
 	}
 	return o
 }

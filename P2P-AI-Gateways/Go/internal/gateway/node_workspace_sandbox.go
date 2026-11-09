@@ -112,6 +112,10 @@ var testFrameworks = map[string]sandboxStep{
 var sandboxTools = map[string]sandboxToolSpec{}
 
 func init() {
+	// The versions the registry manifests (deploy/toolkits/exec-sandbox.json, git.json) must carry; TestToolkitRegistryMatchesTable
+	// compares them, so the tool table and the registry cannot drift apart (ADR-019).
+	toolkitVersions["exec-sandbox"] = "0.1.0"
+	toolkitVersions["git"] = "0.1.0"
 	cwdOnly := map[string]bool{"cwd": true}
 	// Desc and Params describe each tool to a model in agent runs (workspaceTool, slice E1). They
 	// match the checks of the build functions below, which stay the authority: a schema is only a
@@ -163,6 +167,9 @@ func init() {
 	}
 	for _, s := range specs {
 		s.tool.Kind, s.tool.Exec = toolKindSandbox, true
+		// SECURITY: the git tools run one fixed read-only program with fixed flags (gitPrefix); only
+		// run_command and run_tests run what the caller names.
+		s.tool.ExecFixed = s.tool.Toolkit == "git"
 		sandboxTools[s.tool.Name] = s
 		workspaceTools[s.tool.Name] = s.tool
 	}
