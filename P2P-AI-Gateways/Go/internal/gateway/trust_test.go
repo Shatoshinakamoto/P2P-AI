@@ -31,6 +31,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // regNode enrolls a mock node like env.addNode and also returns its node id.
@@ -588,4 +589,45 @@ func TestTrustWorkspaceTools(t *testing.T) {
 	eq(t, setTrust(ae.env, adminKey, nodes[0].ID, "trusted").status, 200, "raise")
 	mustStatus(t, ae.call("POST", toolPath(pid, "list_files"), owner, Map{}), 200, "raised again")
 	eq(t, tn.count(), 3, "calls after raising")
+}
+
+// Automatic provisioning only loads a model onto a node at the request's level: a private
+// request never starts a download onto a trusted node it could not use (NIST AC-4, CWE-770),
+// and a request at the node's level still provisions it.
+func TestTrustAutoProvision(t *testing.T) {
+	cat := writeCatalog(t, `{"version":1,"models":[{"name":"new:1b","digest":"`+digC+`","auto_provision":true}]}`)
+	ae := setupAttach(t, func(c *Config) { c.ModelCatalogFile, c.ModelAutoProvision = cat, true })
+	pn := &provisioningNode{fakeNode: newFakeNode(t, ae), allow: map[string]bool{"new:1b": true}}
+	pn.attach(enroll) // GATEWAY_NODE_TRUST default: trusted
+	pn.run(t)
+	defer pn.shutdown()
+	k := ae.userKey(-1)
+	b := chat("hi", nil)
+	b["model"] = "new:1b"
+
+	r := ae.call("POST", "/v1/chat/completions", k, b, "X-P2P-Trust", "private")
+	eq(t, r.status, 503, r.text)
+	eq(t, r.json["error"].(Map)["code"], "no_capacity", "no node at the private level to load it")
+	time.Sleep(50 * time.Millisecond)
+	pn.mu2.Lock()
+	eq(t, len(pn.loads), 0, "a private request sent no load_model to a trusted node")
+	pn.mu2.Unlock()
+
+	r = ae.call("POST", "/v1/chat/completions", k, b)
+	eq(t, r.json["error"].(Map)["code"], "model_provisioning", "a trusted request provisions the trusted node: "+r.text)
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		if r = ae.call("POST", "/v1/chat/completions", k, b); r.status == 200 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("provisioned model never became routable: %d %s", r.status, r.text)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	// Loaded now, but still below private: the request is refused, never routed down.
+	wantNoEligible(t, ae.call("POST", "/v1/chat/completions", k, b, "X-P2P-Trust", "private"), "private after provisioning")
+	pn.mu2.Lock()
+	eq(t, len(pn.loads), 1, "one load_model in all")
+	pn.mu2.Unlock()
 }

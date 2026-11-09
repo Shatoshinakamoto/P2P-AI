@@ -10,7 +10,7 @@ Today: the **Node Manager** dashboard (`P2P-AI-Nodes/Python/p2pmanager`, [featur
 |---|---|
 | 1 | First-run wizard: detect GPU/VRAM/CPU/RAM, enter gateway URL, show and confirm TLS pin, choose CPU/GPU/hybrid, set max models (<= 2), bandwidth and schedule limits. |
 | 2 | Live dashboard: status, jobs served, tokens, temperature, earnings/credit (if added), log viewer, pause/resume, start on boot. |
-| 3 | Tray app and auto-update; packaged installers (Windows/macOS/Linux). |
+| 3 | Tray app (done 2026-11-08) and auto-update; packaged installers: Windows done 2026-11-08 ([features/node-windows-installer.md](features/node-windows-installer.md)), macOS/Linux next. |
 | Tech | Chosen 2026-11-08: a Python standard-library manager on loopback that serves a browser page over the node's status API, plus a small tray icon, packaged with an installer. One GUI for every node language, no third-party runtime. (Tauri was the earlier idea; it needs Rust and MSVC on the build machine and cannot be built in CI here.) |
 
 ## P2P-AI-Gateways GUI (for operators)

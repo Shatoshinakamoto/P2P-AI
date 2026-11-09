@@ -56,7 +56,10 @@ flowchart LR
    level.
 4. **No fallback.** When the filtered plan is empty the gateway answers 503. It asks the planner once more without
    the filter, only to choose the error code: `no_eligible_node` if lower-level nodes could have served the model,
-   `no_capacity` if nothing could. That second answer is never used for routing.
+   `no_capacity` if nothing could. That second answer is never used for routing. In Go, when the model catalog's
+   automatic provisioning is on ([model-catalog.md](model-catalog.md)), the gateway asks only a node at or above the
+   request's level to load a missing model. A private request never starts a download onto a lower node that could
+   not serve it.
 5. **Visibility.** `GET /v1/models`, `GET /v1/models/{id}`, `GET /api/tags` and `GET /api/ps` show only models that
    nodes at or above the key's `min_trust` serve (the live catalog, [gateway-api-routes.md](gateway-api-routes.md)).
    Embeddings (`/v1/embeddings`, `/api/embed`, `/api/embeddings`) follow the same routing rule as chat: only nodes at
@@ -81,7 +84,7 @@ Code: `TypeScript/src/core.ts` (`Trust`, `parseTrust`, `meetsTrust`, `stricterTr
 `setNodeTrust`), `scheduler.go` (`rankLocked`, `Candidates`, `Distributed`, `Explain`), `server.go` (`plan`,
 `infer`), `core.go` (`KeyStore.TrustOf`, `CreateWithTrust`), `shared_registry.go` (`P:nodetrust`,
 `decodeSharedNode`), `node_approval.go` (`trustFor`), `node_workspace.go` (`startSync`, `peerMeets`),
-`node_workspace_tools.go` (`runHostTool`, `listWorkspaceTools`), `api_embeddings.go` and `api_models.go`. Paths are under `P2P-AI-Gateways/`.
+`node_workspace_tools.go` (`runHostTool`, `listWorkspaceTools`), `models_catalog.go` (`provision`, `pickProvisionTarget`), `api_embeddings.go` and `api_models.go`. Paths are under `P2P-AI-Gateways/`.
 
 ## 3. How it is secure
 

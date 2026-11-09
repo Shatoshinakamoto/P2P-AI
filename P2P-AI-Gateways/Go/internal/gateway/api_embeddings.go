@@ -157,6 +157,12 @@ func (g *Gateway) embeddings(w http.ResponseWriter, r *http.Request, ip string) 
 	if !k.MayUse(q.Model) {
 		return errModelNotFound()
 	}
+	// SECURITY: a model outside the operator catalog (GATEWAY_MODEL_CATALOG_FILE) gets the same
+	// 404 as an unknown one, as chat does (CWE-494, CWE-204). Listed models are still routed
+	// only to nodes that prove the pinned digest (Candidates -> catalogReasonLocked).
+	if _, listed := g.Reg.catalog.PinnedDigest(q.Model); !listed {
+		return errModelNotFound()
+	}
 	// Embedding inputs are prompt text, so they need the same trust level as a chat (trust.go).
 	trust, e := g.requiredTrust(r, k)
 	if e != nil {
