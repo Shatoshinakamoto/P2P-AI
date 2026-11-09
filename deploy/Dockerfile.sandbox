@@ -11,7 +11,8 @@
 # UID at start-up and refuses to run otherwise (docs/commands/p2psandbox.md).
 #
 # Toolchains in this image: POSIX sh (dash), coreutils and Python 3.13 from the pinned base.
-# Phase 4 (bundled developer images) adds more languages with an SBOM and signatures.
+# deploy/Dockerfile.sandbox.dev-core-debian12 and .dev-core-ubi9 add git, gcc/g++/make, pytest and
+# Node.js (docs/features/dev-images.md); select one with SANDBOX_TOOLKIT in deploy/compose.yml.
 
 # SECURITY: APT packages come from the Debian archive snapshot of this date, so every build of this
 # Dockerfile upgrades to the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;

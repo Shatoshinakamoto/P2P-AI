@@ -68,6 +68,10 @@ services:
       # POST /v1/runs (docs/features/sandbox-runner.md): "off" (default) answers 404; "all" lets
       # any API key run jobs in an attached node's sandbox runner; "admin" only the admin key.
       GATEWAY_EXEC: ${GATEWAY_EXEC:-off}
+      # SECURITY: with runs on, the gateway probes each runner's claimed toolchains with its own
+      # fixed job and routes runs with requirements only on what the probe confirmed
+      # (docs/features/probe-jobs.md). "off" routes on the self-reported record (CWE-345).
+      GATEWAY_RUN_PROBE: ${GATEWAY_RUN_PROBE:-on}
     # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5); same values as docker-compose.yml.
     mem_limit: 512m
     memswap_limit: 512m
@@ -138,8 +142,12 @@ services:
     # Sandbox runner (deploy/Dockerfile.sandbox, docs/features/sandbox-runner.md). Off unless the
     # "sandbox" profile is on. Test it with NODE_LANG=go, GATEWAY_EXEC=all,
     # P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock and SMOKE_SANDBOX=1.
-    image: p2p-ai/sandbox:dev
-    build: { context: .., dockerfile: deploy/Dockerfile.sandbox }
+    # SANDBOX_TOOLKIT picks the image (docs/features/dev-images.md): empty (default) is the base
+    # runner (deploy/Dockerfile.sandbox: sh, coreutils, Python 3.13); "dev-core-debian12" or
+    # "dev-core-ubi9" adds git, gcc/g++/make, Python with pytest and Node.js with npm
+    # (deploy/Dockerfile.sandbox.<toolkit>). A value with no Dockerfile fails the build.
+    image: p2p-ai/sandbox:${SANDBOX_TOOLKIT:-dev}
+    build: { context: .., dockerfile: "deploy/Dockerfile.sandbox${SANDBOX_TOOLKIT:+.}${SANDBOX_TOOLKIT:-}" }
     profiles: [sandbox]
     depends_on:
       # The runner reads the gateway's public key at start-up.
@@ -201,6 +209,9 @@ services:
       SMOKE_NODE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
       # "1" with the sandbox profile: run the /v1/runs checks.
       SMOKE_SANDBOX: ${SMOKE_SANDBOX:-0}
+      # "1" also runs the dev-core checks (gcc, g++, make, Node.js, pytest, git, and requirements
+      # routing for runs); needs SANDBOX_TOOLKIT=dev-core-*.
+      SMOKE_SANDBOX_DEV_CORE: ${SMOKE_SANDBOX_DEV_CORE:-0}
       # The test-only mock's counters (GET /mock/stats), so the cancellation check can prove the node
       # closed its Ollama request for each stream the client dropped. Private compose network only.
       SMOKE_MOCK_OLLAMA_URL: http://mock-ollama:11434
