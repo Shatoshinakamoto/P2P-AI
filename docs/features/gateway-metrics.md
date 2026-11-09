@@ -41,6 +41,7 @@ flowchart LR
 | `p2p_gateway_scheduler_quarantines_total` | counter | none | Times a node was quarantined after 3 failures in a row. Go gateway. |
 | `p2p_gateway_scheduler_idle_unloads_total` | counter | none | Models released by the idle-TTL policy. Go gateway. |
 | `p2p_gateway_model_provisioning` | gauge | none | Signed `load_model` commands in progress ([model-catalog.md](model-catalog.md)). Go gateway. |
+| `p2p_gateway_scheduler_shared_reservations_total` | counter | `result` = `no_room`, `unavailable` | Only with `GATEWAY_REDIS_URL`. `no_room`: a shared node was skipped because its GPU is full across replicas. `unavailable`: Redis could not answer, so the placement used this replica's ledger alone ([gateway-scheduler.md](gateway-scheduler.md) section 2.8). Go gateway. |
 | `p2p_gateway_shared_state_enabled` | gauge | none | 1 when `GATEWAY_REDIS_URL` is in use. |
 | `p2p_gateway_build_info` | gauge | `version` | Always 1; carries the gateway version. |
 | `p2p_gateway_start_time_seconds` | gauge | none | Start time of this replica (Unix seconds). |

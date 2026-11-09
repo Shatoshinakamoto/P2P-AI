@@ -1,3 +1,18 @@
+## 2026-11-09 — Scheduler memory reservations and operator node states shared across gateway replicas (Go gateway)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation without limits), CWE-362 (race between replicas), CWE-636 (fail safe on outage), CWE-74 (key-name injection), CWE-639 (reservation IDs), CWE-20 (records read back from Redis). NIST SC-5, SI-17. No CVE.
+- **Severity:** not scored. Before this change, with several replicas (`GATEWAY_REDIS_URL`), each replica's scheduler ledger saw only its own requests. Two replicas could each place a different model on the same GPU of a shared node and promise it more memory than it has (out-of-memory failures, evictions; a denial of service on the provider). A drain or quarantine sent to one replica did not reach the others, so a node the operator took out kept getting work. Single-replica deployments and attached nodes were not affected.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/shared_sched.go` (new), `scheduler.go` (`AcquireKV`, `Release`, `SetAdminState`, metrics), `core.go` (`Registry.Sync`), `server.go` (`POST /v1/admin/nodes/state`).
+- **What changed:** a request on a shared node reserves its memory per device in Redis (one Lua script: drop expired, add up, admit only if it fits; a model counts once per device, context memory adds up; 30 s lifetime renewed every 10 s; at most 1,024 per device). Operator states are written to Redis first and applied by every replica on each refresh; a change Redis cannot store answers 503 and is applied nowhere. Node IDs are hashed into key names and model names into members; reservation IDs are random 128-bit values. Records read back are parsed strictly (names against `nameRe`, states against the closed set).
+- **Why it is secure now:** the deployment-wide memory of a shared node's GPU is checked and reserved atomically on the Redis clock, so replicas cannot race past it (NIST SC-5; CWE-770, CWE-362), and operator isolation of a node applies on every replica (NIST SI-17). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - During a Redis outage, or with an unparseable reservation, each replica limits shared nodes with its own ledger only (per replica), so replicas could together over-commit until Redis is back. This matches the shared rate limits (fail safe, never unlimited); user-key inference already fails closed during an outage because key lookups and concurrency leases need Redis.
+  - Idle models another replica loaded are not counted; the node's Ollama evicts idle models itself.
+  - The automatic quarantine stays per replica; operators use the shared `quarantined` state to take a node out everywhere.
+  - Attached nodes stay replica-local until replicas phase 2.
+- **Dependencies:** none added (go-redis v9.23.0 and miniredis v2.40.0 were already pinned).
+- **Verification:** `go vet ./...` and `go test -race ./...` pass; 5 new tests in `shared_sched_test.go` (see the changelog).
+
 ## 2026-11-09 — Long-context requests reserve their KV-cache memory (Go gateway scheduler)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-20 (input validation of the new settings and `context_tokens`). NIST SC-5. No CVE.
