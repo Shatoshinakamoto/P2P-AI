@@ -219,6 +219,9 @@ and it removes operators' ability to leave. The recommended design:
 - Every federation call is audit-logged on both sides (NIST AU-2, AU-12); operators can revoke at any time.
 - Cross-network files are not copied by default; the aggregator receives download links signed by the owning gateway.
 
+The detailed design (protocol, command set, effective trust, settings, threat model, slices and open questions) is
+[features/federation-design.md](features/federation-design.md).
+
 ## 7. Pre-bundled MCP toolkits
 
 Curated, versioned sets of MCP servers that ship inside the dev images so coding agents get the same tools on every peer.
@@ -251,7 +254,7 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 | 4 (parts 1 and 2 built 2026-11-08) | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs. Built: `dev-core` runner images for Debian 12 and UBI 9 as release images (SBOM, trivy gate, cosign signature through `scripts/release.py`), `SANDBOX_TOOLKIT` in `deploy/compose.yml` ([features/dev-images.md](features/dev-images.md)). Part 2: probe jobs check a runner's claimed toolchains, and runs with requirements match only what they confirmed ([features/probe-jobs.md](features/probe-jobs.md)). Still to build: signed toolchain manifests, the other presets (`dev-web`, `dev-systems`, `dev-data`) | 3 |
 | 5 (part 1 built 2026-11-08) | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first). Built: `fs-workspace` in the Go node's MCP host (files stream, slices F1 and F2); `exec-sandbox` (`run_command`, `run_tests`) and read-only `git` (`git_status`, `git_diff`, `git_log`) as sandbox tools behind the same gateway route, run on a snapshot of the project's node copy in the copy's runner ([features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md)). Still to build: a git write tool, `lang-<x>`, the toolkit manifest in the capability record | 3, 4 |
 | 6 (part 1 built 2026-11-09) | Release packaging: peer-node and peer-gateway products, installers. Built: one archive per product in the signed release (`release.py products`: the product's Compose folder from the release commit, images pinned to their published digests, start commands; [features/release-products.md](features/release-products.md)), next to the peer-node setup scripts, the public gateway Compose file and the Windows node installer. Still to build: setup scripts that read the pinned images themselves, the web app and sandbox runner in the archives, Linux and macOS installers | 1–4 |
-| 7 | Federation v1 (opt-in, scoped role) and the operator website | 6 |
+| 7 (designed 2026-11-09) | Federation v1 (opt-in, scoped role) and the operator website. Design: [features/federation-design.md](features/federation-design.md) (member client, hub, Compose test, admin pages as slices 7a to 7d) | 6 |
 
 Tracks that run beside the phases (details and sources in [MASTER-TODO.md](MASTER-TODO.md)):
 
