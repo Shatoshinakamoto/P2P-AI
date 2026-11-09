@@ -144,6 +144,17 @@
 - **Accepted risks:** kept files count toward the run key's quota next to the project's files; files outside the upload allow-list are not kept (the write still happens on the node copy); artifacts outlive the run record until their own retention.
 - **Dependencies & CVE status:** Go standard library only; no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
+## 2026-11-09 — Go gateway: context pool summaries (ADR-020 slice 2a)
+- **Type:** hardening (a new capability built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against OWASP LLM01 and LLM06 (injected text in files, excessive agency), CWE-639 (model allow-list), CWE-400 and CWE-770 (model-call cost), CWE-532.
+- **Severity:** not scored (no vulnerability). File text leaves the gateway for a model node, and model output about it is stored and served.
+- **Affected:** `internal/gateway/context_pool_summaries.go` (new), `context_pool.go`, `context_pool_tools.go`, `internal/contextpool/summaries.go` (new), `config.go`, `admin_ui.go`.
+- **What changed:** builds with summaries need the editor role, a model the key may use and run at the key's trust level on nodes at or above it, with no fallback; the model gets no tools and is told file text is untrusted data; at most 200 calls, 12 KiB per file, 2 KiB per answer, wall-time limit, cancellable. Summaries record source digest, model, trust level and time, are served marked untrusted, read as stale when the file or file set changed, and as missing to a caller whose level is stricter than the one they were built at. Control characters are removed from model output.
+- **Why it is secure now:** NIST SP 800-53 AC-3, AC-4, SC-24, SC-5, SI-12; OWASP LLM01, LLM06; CWE-639.
+- **Accepted risks:** a summary can be wrong or carry injected text and a model node sees the file text it is sent (the trust level decides which nodes); summaries are stored as plain files with the volume's protection.
+- **Dependencies & CVE status:** none added; `govulncheck` was not reachable from the cloud session.
+- **Verification:** `go vet` and `go test -race` pass; mutations of the trust check, source check and allow-list were caught.
+
 ## 2026-11-09 — Go gateway: context pool, lexical part (ADR-020 slice 1)
 - **Type:** hardening (a new capability built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against CWE-639 and CWE-862 (reading another project's data), CWE-22 (ids and prefixes), CWE-345 (index entries not matching their file), CWE-400, CWE-770 and CWE-1333 (resource exhaustion, ReDoS), CWE-636 (quarantined files), CWE-150 and CWE-117 (control and bidirectional characters in returned text), CWE-532, CWE-732, OWASP API1 and LLM01.

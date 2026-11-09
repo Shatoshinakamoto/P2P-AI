@@ -1,10 +1,10 @@
 {
   "registry_version": 1,
   "name": "context-pool",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "gateway",
   "status": "available",
-  "description": "Project-scoped context pool on the gateway (ADR-020): search the chunks of the project's text files (BM25), read the outline of the project, a folder or a file, and fetch a chunk by id. Model-built summaries and embeddings come in the next slice.",
+  "description": "Project-scoped context pool on the gateway (ADR-020): search the chunks of the project's text files (BM25), read the outline of the project, a folder or a file, fetch a chunk by id, and read model-built summaries of a file or the project (built on request). Embeddings come later.",
   "tools": [
     {
       "name": "context_search",
@@ -12,6 +12,10 @@
     },
     {
       "name": "context_outline",
+      "access": "read"
+    },
+    {
+      "name": "context_summary",
       "access": "read"
     },
     {

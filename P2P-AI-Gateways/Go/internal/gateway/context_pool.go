@@ -60,7 +60,7 @@ const (
 	poolDirName      = "context-pool"
 	poolMaxBuilds    = 2
 	poolMaxCached    = 4
-	poolBuildTimeout = 10 * time.Minute
+	poolBuildTimeout = 30 * time.Minute
 	poolSnippetBytes = 400
 	poolMaxResults   = 20
 	poolMaxEntries   = 200
@@ -274,9 +274,26 @@ func (g *Gateway) contextBuild(w http.ResponseWriter, r *http.Request, k *APIKey
 		return e
 	}
 	for key := range body {
-		return newErr(400, "unknown field "+safeField(key), "invalid_request")
+		if key != "summaries" && key != "model" {
+			return newErr(400, "unknown field "+safeField(key), "invalid_request")
+		}
 	}
-	b, e := g.startContextBuild(k, pr)
+	var sum *poolSummaryOpts
+	if v, present := body["summaries"]; present {
+		on, isBool := v.(bool)
+		if !isBool {
+			return newErr(400, "summaries must be true or false", "invalid_request")
+		}
+		if on {
+			var e *apiErr
+			if sum, e = g.poolSummaryOptions(r, k, body); e != nil {
+				return e
+			}
+		}
+	} else if _, has := body["model"]; has {
+		return newErr(400, "model is only used with summaries: true", "invalid_request")
+	}
+	b, e := g.startContextBuild(k, pr, sum)
 	if e != nil {
 		return e
 	}
@@ -348,7 +365,7 @@ func poolSearchArgs(a Map) (poolSearchRequest, string) {
 
 // ---- builds
 
-func (g *Gateway) startContextBuild(k *APIKey, pr *Project) (*poolBuild, *apiErr) {
+func (g *Gateway) startContextBuild(k *APIKey, pr *Project, sum *poolSummaryOpts) (*poolBuild, *apiErr) {
 	p := g.pool
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -370,11 +387,11 @@ func (g *Gateway) startContextBuild(k *APIKey, pr *Project) (*poolBuild, *apiErr
 		case <-ctx.Done():
 		}
 	}()
-	go g.runContextBuild(ctx, k.ID, pr, b)
+	go g.runContextBuild(ctx, k.ID, pr, b, sum)
 	return b, nil
 }
 
-func (g *Gateway) runContextBuild(ctx context.Context, keyID string, pr *Project, b *poolBuild) {
+func (g *Gateway) runContextBuild(ctx context.Context, keyID string, pr *Project, b *poolBuild, sum *poolSummaryOpts) {
 	p := g.pool
 	start := time.Now()
 	defer close(b.done)
@@ -390,6 +407,13 @@ func (g *Gateway) runContextBuild(ctx context.Context, keyID string, pr *Project
 			b.Done, b.Total = done, total
 			p.mu.Unlock()
 		})
+	if err == nil && sum != nil {
+		err = g.summarizePool(ctx, pr, ixf, sum, func(done, total int) {
+			p.mu.Lock()
+			b.Done, b.Total = done, total
+			p.mu.Unlock()
+		})
+	}
 	// SECURITY: if the project was deleted while the build ran, nothing of it may stay.
 	if _, _, gerr := g.projects.Get(keyID, pr.ID); gerr != nil && errors.Is(gerr, errProjectNotFound) {
 		g.forgetProjectContext(pr.ID)
