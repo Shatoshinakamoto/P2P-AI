@@ -205,7 +205,7 @@ func (g *Gateway) catalog(k *APIKey) []catalogModel {
 			a.clusters[n.Cluster] = true
 			if n.Attached {
 				a.peers = append(a.peers, n.attachPeer)
-			} else if n.Cluster != "distributed" {
+			} else if n.Cluster != "distributed" && n.fedMember == "" {
 				a.http++
 			}
 		}

@@ -321,6 +321,11 @@ type fit struct {
 // resident model is shared, but a long-context request must still find room for its own KV
 // cache on that model's device (CWE-400).
 func (r *Registry) fitLocked(n *Node, model string, need, kv float64, now float64) fit {
+	if n.fedMember != "" {
+		// A federation member places models (and their KV cache) on its own nodes with its own
+		// scheduler; the hub bounds what it sends by the member's max_concurrent (federation_hub.go).
+		return fit{ok: true}
+	}
 	if x := n.findResident(model, now); x != nil {
 		devs := n.devices()
 		if x.Device < 0 || x.Device >= len(devs) {
@@ -638,7 +643,7 @@ func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLeas
 		r.mu.Unlock()
 		return nil, false
 	}
-	if n.Cluster == "distributed" {
+	if n.Cluster == "distributed" || n.fedMember != "" {
 		n.Inflight++
 		r.mu.Unlock()
 		return &NodeLease{n: n, start: now, Why: Map{"node": n.Name, "cluster": n.Cluster, "inflight": n.Inflight - 1}}, true

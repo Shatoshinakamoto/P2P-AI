@@ -1,3 +1,51 @@
+## 2026-11-09 - Admin GUI: Federation tab for hubs and members (platform roadmap phase 7, slice 7d)
+
+### Added
+- Go gateway admin page (`/admin`): a Federation tab. On a hub it shows the hub id, public key and member listener, member counts, every member (status, approved level, routing entries, connection, in-flight, free slots, remaining quota, request counters, software, last seen) with Approve/Update (level and label) and Revoke, and the enrollment tokens with Issue (shown once) and Revoke. On a member it shows the link state, hub, member id and public key, last error and heartbeat, counters, limits and usage, with "Leave the hub". With federation off it says so. It uses only the existing admin routes of 7a and 7b and polls every 5 s ([features/gateway-admin-gui.md](features/gateway-admin-gui.md)).
+- `TestAdminPageFederationTab`: the tab and panel are in the page, the script names exactly the documented federation routes, and both status routes answer 404 with federation off.
+
+### Changed
+- `admin.js`: `api` is split into `call` (fetch) and `api`/`apiOptional` (a 404 means the feature is off), with no change for the other tabs.
+- `admin.js`, found by the browser check below and shared by every tab: the confirmation of an action (approved, revoked, rebalanced, left) stayed on the status line for under a second because the refresh that follows replaced it with "connected"; it is now held for 5 seconds (`flash`). A refresh asked for while another load was running was dropped, so a table could stay stale up to 5 seconds after an action; it now runs once more after the load in flight.
+- Docs: [features/gateway-admin-gui.md](features/gateway-admin-gui.md) (tab table, usage, troubleshooting), [features/federation-design.md](features/federation-design.md) (7d status), [features/federation-hub.md](features/federation-hub.md), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- Cloud Linux container, 2026-11-09: `gofmt -l` clean, `go vet`, the admin GUI tests and `TestFederationHubEndToEnd` pass; `admin.js` parses (`node -e "new Function(...)"`). `TestAdminPageHeaders` still finds no inline code and none of the forbidden DOM sinks.
+- Browser check, 2026-11-09 (Chromium through Playwright, a local-only script, not in the repository): a freshly built `federation-hub` and a member `gateway` on loopback with the repository's test TLS fixture; the hub page connects, shows the hub, issues a token (shown once, never in the table), lists the pending member, approves it as trusted with a label, revokes it and a spare token; the member page shows the link as connected and Leave ends it. 19 of 19 checks pass, with no console or page errors. A first run failed 2 checks (the status-line and stale-table behaviour above, and a too loose pattern in the script itself); both are fixed. Screenshots: `platform-stack/7d-gui/` in the project files.
+
+## 2026-11-09 - Federation Compose test: a hub and two member gateways (platform roadmap phase 7, slice 7c)
+
+### Added
+- `deploy/compose.federation.yml`: a test-only overlay on `deploy/compose.yml` with a federation hub (`federation-hub` command, HTTPS only, no nodes of its own), member A (`compose.yml`'s gateway and node, nodes trusted) and member B (`gateway-b`, `node-b`, `mock-ollama-b`, nodes public), the one-shot services `fed-init` and `fed-setup`, and `smoke-fed` ([configuration/compose-federation.md](configuration/compose-federation.md)).
+- `deploy/fed_init.py`: the run's throw-away CA (P-256, key kept in memory only, path length 0) and the hub's certificate for the one name `hub` (serverAuth, two days), written owner-only with `O_EXCL`.
+- `deploy/smoke_federation.py`: phases `setup` (verified HTTPS only, admin routes need the key, token issue and owner-only token files, prints the hub key), `pending` (connected members get no work until approved), `routed` (one `trusted` entry for A, one `public` entry for B although approved trusted; model A at level trusted from A, also streamed; model B from B; model B at level trusted 503; tools never leave the hub; per-member counters), `revoke` and `restart` (approvals and the revocation survive a hub restart).
+- `scripts/p2p.py docker-federation` (`--node-lang`, `--no-build`, `--keep`, `--report`, `--logs`): per-run project and eight secrets in an owner-only env file; reads the hub's public key from `fed-setup` only as exactly 64 hex ([commands/p2p-docker-federation.md](commands/p2p-docker-federation.md)). `scripts/test_p2p_runner.py` `DockerFederationTests`.
+- `deploy/Dockerfile.gateway` also builds and ships the `federation-hub` binary; `deploy/Dockerfile.node` ships the two new test scripts.
+
+### Changed
+- `scripts/compose-hardening-check.py --placeholders` knows the federation secrets, so the static check renders the overlay.
+- Hub messages and docs name the TLS settings `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (the `GATEWAY_` prefix was missing in the 7b text).
+- Docs: [features/federation-design.md](features/federation-design.md) (7c status), [features/federation-hub.md](features/federation-hub.md), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md), the docs index.
+
+### Verification
+- Cloud Linux container, 2026-11-09 (Docker 29.9.2, images built offline from the repository's Dockerfiles with the pinned base digests, `--no-build`): Python nodes 13/13, 12/12, 13/13, 8/8, 6/6 (52 checks); Go nodes the same 52 checks, `compose-hardening-check.py --running` 49/0, key and token files 0600 on the volumes; phase `routed` rerun after `revoke` fails exactly the four checks that need member B. Static `compose-hardening-check.py ... --profile test-fed --placeholders` 140/0. `scripts/test_p2p_runner.py` 37 passed. Cleanup left no containers, volumes or env file.
+
+## 2026-11-09 - Federation hub in the Go gateway (platform roadmap phase 7, slice 7b)
+
+### Added
+- Go gateway `federation_hub.go`: with `GATEWAY_FEDERATION_HUB=on` the gateway is a federation hub. Member gateways (slice 7a) join on an HTTPS-only member listener with an admin-issued enrollment token (stored as SHA-256, bound to the first member key that joins) and an Ed25519 challenge, and stay pending until an admin approves them as `trusted` or `public`. Approved members become routing entries per level (`fed-<id>-trusted`, `fed-<id>-public`) built from their capacity records by effective trust; hub users' plain chat requests reach them as signed `fed_infer` commands (allow-listed fields, a per-user HMAC pseudonym), and answers are rebuilt with token counts capped by the request. Documented in [features/federation-hub.md](features/federation-hub.md).
+- Settings `GATEWAY_FEDERATION_HUB`, `_HUB_LISTEN`, `_HUB_KEY_FILE`, `_HUB_PUBKEY_FILE`, `_HUB_MEMBERS_FILE`, validated at start-up and listed in the admin config wizard. Members file format: [files/federation-hub-members.md](files/federation-hub-members.md).
+- Admin routes `GET /v1/admin/federation/hub`, `GET /v1/admin/federation/members`, `POST /v1/admin/federation/members/approve`, `DELETE /v1/admin/federation/members/{member_id}`, `POST` and `GET /v1/admin/federation/tokens`, `DELETE /v1/admin/federation/tokens/{token_id}`.
+- Command `federation-hub` (`P2P-AI-Gateways/Go/cmd/federation-hub`): the gateway with the hub on; refuses `GATEWAY_EXEC` other than `off` ([commands/federation-hub.md](commands/federation-hub.md)). This applies the design's open question O1 recommendation.
+- `federation_hub_test.go`: real member gateways joined over TLS end to end (token, pending, approval, routing, streaming, audit log without prompts, leave), and a raw member sending hostile hellos, capacity records and results; effective trust, plain-chat-only routing, embeddings, cancel, `max_concurrent`, quarantine kept across record changes, revocation, the members file across restarts and when unsafe, and the TLS-only listener.
+
+### Changed
+- Go gateway routing: `plan` leaves member entries out of requests with tools, files, attachments or a workspace; the scheduler does no memory placement for member entries (the member's own scheduler does); embeddings and the model list's embedding flag never count members.
+- [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) (settings and admin routes), [features/federation-design.md](features/federation-design.md) (status, route names), [features/federation-member.md](features/federation-member.md), [platform-roadmap.md](platform-roadmap.md) phase 7, [MASTER-TODO.md](MASTER-TODO.md) section 11 and the docs index.
+
+### Verification
+- Cloud Linux container, 2026-11-09: Go gateway `gofmt -l` clean, `go vet ./...` and `go test -race ./...` pass, with 12 new `TestFederationHub*` tests, `TestHubOnly` for the command and `TestConfigSchemaMatchesConfig`. Mutation checks: removing the approval checks, the effective-trust rule, the token revocation check, the UTF-8 and token-count checks, the digest rule, the plain-chat filter, the `max_concurrent` limit, the no-quota rule or the request id check each makes a test fail.
+
 ## 2026-11-09 - Federation member in the Go gateway (platform roadmap phase 7, slice 7a)
 
 ### Added

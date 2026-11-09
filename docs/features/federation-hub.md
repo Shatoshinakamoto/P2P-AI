@@ -1,0 +1,209 @@
+# Federation hub (Go gateway)
+
+* **Status:** built 2026-11-09 (platform roadmap phase 7, slice 7b). Design: [federation-design.md](federation-design.md).
+  The member side is [federation-member.md](federation-member.md), which also defines the member protocol.
+* **Code:** `P2P-AI-Gateways/Go/internal/gateway/federation_hub.go`, tests in `federation_hub_test.go`; the command
+  `P2P-AI-Gateways/Go/cmd/federation-hub` ([../commands/federation-hub.md](../commands/federation-hub.md)).
+
+## 1. Overview
+
+A hub lets independent P2P-AI networks share work. Member gateways connect to the hub over HTTPS, report which models
+they serve and at which trust levels, and run the chat requests the hub's own users send. To the hub's users nothing
+changes: they call `POST /v1/chat/completions` (or the Ollama routes) with their hub key, and the hub's scheduler picks
+a member the way it picks a node.
+
+The hub is the Go gateway with one more listener. Its users, keys, quotas, rate limits, usage records, model catalog
+and trust levels are the gateway's own; the members are new routing targets.
+
+What a hub does not do in this version: send tools, files, images or workspaces to members (plain chat only), stream
+token by token from members (answers arrive whole and are streamed to the user in one piece), run on several replicas,
+or let strangers join without a token and an approval.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant A as Hub admin
+  participant H as Hub
+  participant M as Member gateway
+  participant U as Hub user
+  A->>H: POST /v1/admin/federation/tokens
+  H-->>A: token (shown once)
+  Note over A,M: the member operator puts the token in GATEWAY_FEDERATION_TOKEN_FILE
+  M->>H: hello (token), auth (Ed25519 signature)
+  H-->>M: session token (member is pending)
+  A->>H: POST /v1/admin/federation/members/approve {member_id, trust}
+  loop every 5 s
+    M->>H: heartbeat {capacity}
+    H->>H: registry entries fed-<id>-trusted / fed-<id>-public
+    H-->>M: signed commands
+  end
+  U->>H: POST /v1/chat/completions
+  H->>H: route: a member entry is a candidate like a node
+  H-->>M: fed_infer (in the next heartbeat answer)
+  M->>H: command_result {status, result}
+  H->>H: rebuild the answer, cap token counts
+  H-->>U: answer
+```
+
+### 2.1 Joining
+
+1. The hub admin issues an enrollment token: `POST /v1/admin/federation/tokens {label}`. The answer holds the token
+   once (`p2pfed_` + 64 hex, `Cache-Control: no-store`); the hub keeps only its SHA-256.
+2. The member operator sets `GATEWAY_FEDERATION_URL` to the hub's member listener, `GATEWAY_FEDERATION_HUB_KEYS` to
+   the hub key (`GET /v1/admin/federation/hub` or `GET /v1/member/identity` on the member listener) and the token
+   file, and starts the member.
+3. The member's `hello` carries the token; its `auth` proves its key. On the first successful auth the token is
+   bound to that member key, and the member is recorded as `pending`.
+4. The hub admin approves it with a level: `trusted` for an operator the hub has vetted, `public` otherwise.
+   Until then the member gets no work.
+
+### 2.2 Routing entries and effective trust
+
+Each heartbeat carries a capacity record (models, digests, node counts per level, max concurrency, quota left). The
+hub validates it strictly and keeps, per approved member, up to two registry entries:
+
+| Entry | Trust | Models |
+|---|---|---|
+| `fed-<12 hex>-trusted` | `trusted` | models the member has `trusted` or `private` nodes for, when the member is `trusted` at the hub |
+| `fed-<12 hex>-public` | `public` | every other model the member has any node for |
+
+So a request's level is met only when the member's level at the hub *and* its node level meet it. The command tells
+the member the entry's level (`min_trust`), and the member applies its own `GATEWAY_FEDERATION_MIN_NODE_TRUST` on top.
+Members are never `private`: a `private` request stays on the hub operator's own nodes. A member with no quota left,
+or whose usage store is down, has no entries.
+
+Entries are updated in place on each heartbeat, so the scheduler's state for a member (quarantine after three
+failures in a row, failure rate, speed) survives changes to its record. A digest pins the catalog check only when all
+the member's nodes report the same digest for a model; with a model catalog, a member that reports none or several is
+not used for that model.
+
+### 2.3 Running a request
+
+1. Routing (`plan`) leaves member entries out for requests with tools, files, attachments or a workspace, or with
+   messages that hold anything but `role` (system, user, assistant) and text `content`.
+2. The hub checks the member is online, approved and below its reported `max_concurrent`, and queues a signed
+   `fed_infer`: `{request_id, model, messages, min_trust, stream: false, user, options?}`. `user` is
+   `"u"` + 32 hex of HMAC-SHA256(pseudonym key, the hub key id): stable per hub user, meaningless to the member.
+   `options` holds only the seven generation options the gateway accepts, already range-checked and with
+   `num_predict` capped.
+3. The member picks it up with its next heartbeat. If it does not within `GATEWAY_HEARTBEAT_TIMEOUT_SEC`, or no result
+   arrives within `GATEWAY_NODE_TIMEOUT_SEC`, the hub gives up (and sends `fed_cancel` for a picked-up command); the
+   gateway fails over to the next candidate.
+4. The result is rebuilt from allow-listed fields: `message.content` (text, at most 4 MiB, valid UTF-8),
+   `done_reason` (`stop` or `length`) and whole-number token counts. The prompt count is capped at the prompt's size in
+   bytes plus 64, the completion count at the request's `num_predict`. Anything else fails the attempt.
+5. When the hub user goes away, the hub sends `fed_cancel {request_id}`.
+
+### 2.4 Leaving and revocation
+
+* A member that leaves (`POST /v1/admin/federation/leave` on the member) ends its session; its entries leave routing at
+  once and requests waiting on it fail over.
+* `DELETE /v1/admin/federation/members/{member_id}` revokes a member: status `revoked`, its token revoked, session
+  ended, entries removed, waiting requests failed over. A revoked member cannot be approved again; its operator joins
+  with a new key and a new token.
+* `DELETE /v1/admin/federation/tokens/{token_id}` revokes an unused token (or, for a used one, its member as above).
+* On shutdown the hub ends every member session first, so requests waiting on members fail at once.
+
+## 3. How it is secure
+
+| Threat (STRIDE) | Control | Reference |
+|---|---|---|
+| A stranger joins (Spoofing) | Per-member enrollment token issued by an admin, stored as SHA-256 and looked up by digest; bound to the first member key that completes auth; Ed25519 challenge over both nonces and the hub id with its own tag; per-IP lockout and rate limit before auth; pending until approved | NIST IA-3, AC-2, AC-3; CWE-306, CWE-287, CWE-307, CWE-208 |
+| A stolen token used by another key | The token binds to one member id; another key gets 403. Revocation ends it | NIST IA-5; CWE-294 |
+| A member receives prompts above its level (Information disclosure) | Effective trust (section 2.2); `private` never federated; only plain chat leaves the hub; the user is a pseudonym | NIST AC-4; CWE-200 |
+| A member lies in its record or answer (Tampering) | Strict record parser (unknown fields, types, ranges, names, digests, duplicates, 256 models); records are routing hints labelled `self_reported`; answers rebuilt from allow-listed fields; token counts capped by the request; per-member counters for admins | NIST SI-10; CWE-20, CWE-345 |
+| A member fails or stalls requests (Denial of service) | Pickup and result timeouts with failover; at most the member's `max_concurrent` in flight to it; scheduler quarantine kept across record changes; bounded queues (64), heartbeat answers (32 commands, 12 MiB), bodies (64 KiB, 1 MiB for heartbeats, 25 MiB for results only while a request waits) | NIST SC-5; CWE-770, CWE-400, CWE-693 |
+| Forged or replayed hub commands (Spoofing) | Ed25519 envelopes, NODE-SPEC 3.1 layout, tag `P2PFED-CMD-V1`, 120 s lifetime, random 16-byte nonce; the member verifies with the pinned hub key | NIST SC-8, SC-13; CWE-345, CWE-294 |
+| Eavesdropping on the member link | HTTPS only on the member listener (TLS 1.2 minimum), no plaintext option even with `GATEWAY_ALLOW_INSECURE_HTTP` | NIST SC-8, SC-23; CWE-319 |
+| Leaked secrets | Hub key and members file owner-only (a group- or other-readable members file stops start-up, checked on the open file); tokens shown once; no route returns a token, digest, session or key | NIST SC-12, SC-28; CWE-256, CWE-312, CWE-732, CWE-367, CWE-532 |
+| Key reuse across purposes | The hub key must differ from the node command key and the plan key; a gateway cannot be member and hub | NIST SP 800-57; CWE-321 |
+| No record of who did what (Repudiation) | Structured `federation_hub` log records for joins, approvals, revocations, token changes (with the admin key id) and every federated request (request id, member, model, level, outcome, duration, token counts), never prompts or answers | NIST AU-2, AU-3, AU-12; CWE-117, CWE-532 |
+| Admin routes reached by users | All under `/v1/admin/` (deny-by-default `adminGuard`) and checked with an admin key | NIST AC-3, AC-6 |
+
+These are implemented controls, not a compliance assessment.
+
+## 4. How to use it
+
+Hub operator (`deploy/gateway/.env` or the environment of `federation-hub`):
+
+```bash
+GATEWAY_ID=hub-1                          # the hub id members pin; [A-Za-z0-9._:-]{1,64}
+GATEWAY_FEDERATION_HUB=on                  # implied by the federation-hub command
+GATEWAY_FEDERATION_HUB_LISTEN=0.0.0.0:8443
+GATEWAY_FEDERATION_HUB_KEY_FILE=/data/federation-hub.key
+GATEWAY_FEDERATION_HUB_PUBKEY_FILE=/data/federation-hub.pub
+GATEWAY_FEDERATION_HUB_MEMBERS_FILE=/data/federation-members.json
+GATEWAY_TLS_CERT=/run/secrets/tls.crt      # also used by the member listener
+GATEWAY_TLS_KEY=/run/secrets/tls.key
+```
+
+```bash
+# 1. Issue a token for a member (shown once)
+curl -s https://hub.example.org:8080/v1/admin/federation/tokens \
+  -H "Authorization: Bearer $ADMIN_KEY" -d '{"label":"network A"}'
+# 2. After the member has started: see it pending, then approve it
+curl -s https://hub.example.org:8080/v1/admin/federation/members -H "Authorization: Bearer $ADMIN_KEY"
+curl -s https://hub.example.org:8080/v1/admin/federation/members/approve \
+  -H "Authorization: Bearer $ADMIN_KEY" -d '{"member_id":"<40 hex>","trust":"trusted"}'
+# 3. Revoke it later
+curl -s -X DELETE https://hub.example.org:8080/v1/admin/federation/members/<40 hex> -H "Authorization: Bearer $ADMIN_KEY"
+```
+
+The same actions are in the admin page's Federation tab ([gateway-admin-gui.md](gateway-admin-gui.md)): issue and revoke
+tokens, approve or update a member's level and label, revoke members, and watch entries, capacity and counters.
+
+Member operator: see [federation-member.md](federation-member.md) section 4, with `GATEWAY_FEDERATION_URL` set to the
+member listener (`https://hub.example.org:8443`) and `GATEWAY_FEDERATION_HUB_KEYS` to the hub key.
+
+Admin routes (all admin only; 404 when the hub is off):
+
+| Route | Answer |
+|---|---|
+| `GET /v1/admin/federation/hub` | `{enabled, hub_id, hub_public_key_hex, listen, members: {pending, approved, revoked}, connected, tokens}` |
+| `GET /v1/admin/federation/members` | `{members: [{member_id, public_key_hex, label, status, trust, token_id, first_seen, approved_at?, approved_by?, connected, last_seen?, software?, in_flight?, entries?, capacity?, stats?, verification: "self_reported"}]}` |
+| `POST /v1/admin/federation/members/approve` | body `{member_id, trust?: trusted\|public (default public), label?}` → `{member_id, status, trust}`; 404 unknown, 409 revoked |
+| `DELETE /v1/admin/federation/members/{member_id}` | `{member_id, status: "revoked"}` |
+| `POST /v1/admin/federation/tokens` | body `{label?}` → 201 `{token_id, label, token, note}` |
+| `GET /v1/admin/federation/tokens` | `{tokens: [{token_id, label, created_at, created_by, member_id, revoked}]}` |
+| `DELETE /v1/admin/federation/tokens/{token_id}` | `{token_id, revoked: true}` (or the member revocation for a used token) |
+
+Member listener routes: `GET /health`, `GET /v1/member/identity` (public: hub id and key), and the member protocol
+`POST /v1/member/{hello,auth,heartbeat,command_result,leave}`.
+
+## 5. Dependencies
+
+Go standard library only (`crypto/ed25519`, `crypto/hmac`, `crypto/sha256`, `crypto/tls`, `net/http`). No new
+third-party code; nothing to check against CVE databases beyond the Go toolchain itself (`govulncheck ./...`).
+
+## 6. Limitations and known risks
+
+* **Members see the prompts they serve**, as `trusted` nodes do. Effective trust limits which members those are.
+* **Self-reported capacity and answers.** There is no proof that a member ran the model it claims; the catalog digest
+  helps only when the member reports one digest. Per-member counters and revocation are the remedy.
+* **Plain chat only, answers whole.** Tools, images, files and workspaces stay on the hub's own nodes; members answer
+  whole, so the hub user sees no tokens until the member is done.
+* **One replica.** Member sessions are in memory; `GATEWAY_REDIS_URL` is refused with the hub on.
+* **Token counts are member-reported**, capped by the request. A member can under-report; the member's own records and
+  the hub's per-member counters are what an operator compares.
+* **A member's failures count toward quarantine**, including `busy` and `quota_exceeded` answers; it comes back after
+  `GATEWAY_NODE_QUARANTINE_SEC`.
+* **Request size**: a member refuses commands larger than its own `GATEWAY_MAX_BODY_BYTES` without an answer, so the
+  hub's limit should not exceed the members'.
+* **Tested end to end in Compose**, not yet with a real model: `scripts/p2p.py docker-federation` runs a hub and two
+  members with mock Ollamas ([../commands/p2p-docker-federation.md](../commands/p2p-docker-federation.md)). Hostile
+  members are covered by the Go tests only.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Start-up: `GATEWAY_FEDERATION_HUB needs GATEWAY_TLS_CERT and GATEWAY_TLS_KEY` | The member listener is HTTPS only. Set the certificate files |
+| Start-up: `... must be readable and writable by its owner only (chmod 600)` | The members file holds the pseudonym key. `chmod 600` it |
+| Start-up: `... holds an invalid member record` | The file was edited by hand. Restore it from a backup; records are never skipped |
+| Member log `enrollment_refused` | Unknown or revoked token, a token bound to another member key, or a revoked member (hub log says which) |
+| Member is `pending` | Approve it: `POST /v1/admin/federation/members/approve` |
+| Approved member, `entries` empty | Its record has no models with nodes, `quota_remaining_tokens` 0, `usage_unavailable`, or `max_concurrent` 0 |
+| Users get 503 `no_eligible_node` | The request needs `trusted` (the default) and the member is `public`, or its nodes are below the level |
+| Users get 502 `upstream_error` | Every candidate failed; `stats` in the members listing shows timeouts, refusals or invalid results |
+| `invalid_records` keeps rising | The member sends a record this hub refuses (another protocol version or a modified member) |

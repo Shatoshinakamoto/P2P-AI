@@ -1,0 +1,126 @@
+"""Federation test PKI (TEST ONLY): a throw-away CA and the hub's TLS certificate for deploy/compose.federation.yml.
+
+Where it fits: the first service of the federation Compose test (scripts/p2p.py docker-federation,
+docs/commands/p2p-docker-federation.md). The hub's API and member listener are HTTPS only, so the test
+needs a certificate the two member gateways and the smoke can verify. This script makes:
+
+  <out_dir>/hub.key   the hub's private key (ECDSA P-256, PKCS#8 PEM), mode 0600
+  <out_dir>/hub.crt   the hub's certificate (SAN DNS:hub, serverAuth, 2 days), mode 0644
+  <ca_dir>/ca.pem     the CA certificate the members and the smoke trust, mode 0644
+
+Inputs: FED_INIT_OUT (default /data, the hub's TLS volume) and FED_INIT_CA (default /pub, the shared CA
+volume); both must be absolute existing directories. Output: the three files and one line "fed-init: ok".
+
+Security:
+  - Only vetted primitives from the pinned `cryptography` package (node image lock, docs/files/
+    deploy-requirements.md): ECDSA P-256 with SHA-256 and random 128-bit serials from the OS CSPRNG
+    (NIST SP 800-57, SP 800-131A, FIPS 186-5; CWE-327, CWE-338).
+  - The CA's private key exists only in this process's memory and is never written, so nothing that
+    runs later can issue another certificate the members would trust (NIST SC-12, SC-17).
+  - The CA is limited to path length 0 and the leaf to serverAuth for the single name "hub", valid for
+    two days, so a leaked test certificate is useless outside this run (CWE-295, CWE-298).
+  - The key file is created owner-only with O_EXCL semantics (os.open 0600), never readable by others,
+    and existing files are not overwritten: a re-run on an old volume fails closed instead of mixing
+    keys (CWE-732, CWE-367).
+  - No secret is printed (CWE-532).
+"""
+import datetime
+import os
+import sys
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+
+# The only name the certificate is valid for: the hub's service name on the private compose network.
+HUB_NAME = "hub"
+VALID_FOR = datetime.timedelta(days=2)
+
+
+def target_dir(env_name: str, default: str) -> str:
+    """Return the directory named by env_name, or exit 2 when it is not an absolute existing directory.
+
+    Security: an allow-listed form (absolute path, no '..' parts) so the env value cannot point the key
+    elsewhere (CWE-22).
+    """
+    path = os.environ.get(env_name, default).strip()
+    if not os.path.isabs(path) or ".." in path.split(os.sep) or not os.path.isdir(path):
+        print(f"{env_name} must be an absolute existing directory", file=sys.stderr)
+        sys.exit(2)
+    return path
+
+
+def write_new(path: str, data: bytes, mode: int) -> None:
+    """Create path with mode and write data; fail when it already exists.
+
+    Security: O_CREAT|O_EXCL|O_NOFOLLOW creates the file with its final mode in one step, so it is never
+    readable by others, not even for a moment, and a planted symlink or an old file is refused (CWE-732,
+    CWE-59, CWE-367).
+    """
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), mode)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    os.chmod(path, mode)  # the umask may have removed bits from a 0644 file
+
+
+def main() -> int:
+    out_dir = target_dir("FED_INIT_OUT", "/data")
+    ca_dir = target_dir("FED_INIT_CA", "/pub")
+    now = datetime.datetime.now(datetime.timezone.utc)
+    start, end = now - datetime.timedelta(minutes=5), now + VALID_FOR
+
+    # SECURITY: the CA key stays in memory only (see the module docstring).
+    ca_key = ec.generate_private_key(ec.SECP256R1())
+    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "p2p-ai federation test CA")])
+    ca_cert = (
+        x509.CertificateBuilder()
+        .subject_name(ca_name).issuer_name(ca_name)
+        .public_key(ca_key.public_key())
+        .serial_number(x509.random_serial_number())  # SECURITY: CSPRNG serial (CWE-338)
+        .not_valid_before(start).not_valid_after(end)
+        # SECURITY: a CA for this one leaf only: no intermediate below it (path length 0).
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .add_extension(x509.KeyUsage(digital_signature=False, content_commitment=False, key_encipherment=False,
+                                     data_encipherment=False, key_agreement=False, key_cert_sign=True,
+                                     crl_sign=True, encipher_only=False, decipher_only=False), critical=True)
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()), critical=False)
+        .sign(ca_key, hashes.SHA256())
+    )
+
+    hub_key = ec.generate_private_key(ec.SECP256R1())
+    hub_cert = (
+        x509.CertificateBuilder()
+        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, HUB_NAME)]))
+        .issuer_name(ca_name)
+        .public_key(hub_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(start).not_valid_after(end)
+        # SECURITY: the single DNS name the members connect to; clients check it (CWE-297).
+        .add_extension(x509.SubjectAlternativeName([x509.DNSName(HUB_NAME)]), critical=False)
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(x509.KeyUsage(digital_signature=True, content_commitment=False, key_encipherment=False,
+                                     data_encipherment=False, key_agreement=False, key_cert_sign=False,
+                                     crl_sign=False, encipher_only=False, decipher_only=False), critical=True)
+        # SECURITY: server authentication only, so the certificate cannot act as a client identity.
+        .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+        .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
+        .sign(ca_key, hashes.SHA256())
+    )
+
+    key_pem = hub_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                    serialization.NoEncryption())
+    try:
+        # SECURITY: owner-only private key (CWE-732); the certificates are public.
+        write_new(os.path.join(out_dir, "hub.key"), key_pem, 0o600)
+        write_new(os.path.join(out_dir, "hub.crt"), hub_cert.public_bytes(serialization.Encoding.PEM), 0o644)
+        write_new(os.path.join(ca_dir, "ca.pem"), ca_cert.public_bytes(serialization.Encoding.PEM), 0o644)
+    except FileExistsError:
+        print("fed-init: refusing to overwrite existing files (use a fresh project)", file=sys.stderr)
+        return 1
+    print("fed-init: ok", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

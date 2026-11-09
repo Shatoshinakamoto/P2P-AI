@@ -77,6 +77,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
 | [features/peer-capabilities.md](features/peer-capabilities.md) | Go gateway + all nodes: capability record v1 (OS, toolchains), `GET /v1/peers/capabilities`, and `requirements` routing |
 | [features/sandbox-runner.md](features/sandbox-runner.md) | Go gateway `POST /v1/runs` + Go node + `p2psandbox`: run commands on a peer with no network, full execution evidence, archive in the artifact registry |
+| [commands/federation-hub.md](commands/federation-hub.md) | `federation-hub`: the Go gateway as a federation hub; required settings, refused settings, exit codes |
+
 | [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md) | `exec-sandbox` and `git` workspace tools: run commands, tests and read-only git on a project's node copy in its sandbox runner (editors, `GATEWAY_EXEC`) |
 | [features/dev-images.md](features/dev-images.md) | dev-core sandbox images (Debian 12, UBI 9): git, gcc/g++/make, Python with pytest, Node.js for jobs; release SBOM and signing |
 | [features/probe-jobs.md](features/probe-jobs.md) | Go gateway: toolchain probe jobs check a runner's claimed toolchains before runs with requirements go to it (`GATEWAY_RUN_PROBE`) |
@@ -100,6 +102,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-test-report.md](commands/p2p-test-report.md) | `--report` and `--logs` for the Docker tests: JSON test report (commit, host, Docker, model digest, steps), saved container logs, `doctor` Docker checks |
 | [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md) | `scripts/p2p.py docker-sharded`: gateway-signed plan, head and tail stages in two containers over mTLS, real pinned model |
 | [commands/p2p-docker-multi.md](commands/p2p-docker-multi.md) | `scripts/p2p.py docker-multi`: two nodes with their own mock Ollamas; per-model routing, failover, node stop and same-identity restart |
+| [commands/p2p-docker-federation.md](commands/p2p-docker-federation.md) | `scripts/p2p.py docker-federation`: a federation hub and two member gateways with their own nodes and mock Ollamas; enrollment, approval, effective trust, routing by level, revocation, hub restart |
 | [commands/p2p-docker-negative.md](commands/p2p-docker-negative.md) | `scripts/p2p.py docker-negative`: a rogue gateway's forged commands to a real node, rogue-node attacks on the gateway, a stale node |
 | [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md) | `scripts/p2p.py docker-restart`: gateway and node restarts and key rotations, fail-closed refusal of an untrusted gateway key, no stale jobs |
 | [commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md) | `fuzz_<target>` and `fuzz_<target>_libfuzzer`: the C++ runtime's fuzz targets, every option, exit codes, examples |
@@ -110,6 +113,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
 | [configuration/sharded-compose.md](configuration/sharded-compose.md) | `deploy/sharded/compose.yml` and `deploy/Dockerfile.stage`: the two-container sharded inference test harness |
 | [configuration/compose-multi.md](configuration/compose-multi.md) | `deploy/compose.multi.yml`: the two-node test overlay on `deploy/compose.yml`, every key and its security effect |
+| [configuration/compose-federation.md](configuration/compose-federation.md) | `deploy/compose.federation.yml`: the federation test overlay (hub, two members, test PKI and token services, smoke), every key and its security effect |
 | [configuration/compose-negative.md](configuration/compose-negative.md) | `deploy/compose.negative.yml`: the negative test overlay (rogue gateway, node pointed at it, smoke), every key |
 | [configuration/compose-restart.md](configuration/compose-restart.md) | `deploy/compose.restart.yml`: the restart and key-rotation test overlay (gateway state file, per-phase smoke, keytool), every key |
 | [commands/peer-node-setup.md](commands/peer-node-setup.md) | `deploy/peer-node/setup.sh` / `setup.ps1`: one-command setup of a peer node; every option, files, exit codes |
@@ -119,6 +123,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md) | Test plan: node and gateway on two machines over TLS (stages, steps, pass criteria) |
 | [features/gateway-replicas.md](features/gateway-replicas.md) | Design: several Go gateway replicas with attached nodes (options, recommended phases, controls) |
 | [features/federation-design.md](features/federation-design.md) | Design: federation v1 (gateway of gateways): opt-in members, outbound link, two-command allow-list, effective trust, slices and open questions (platform roadmap phase 7) |
+| [features/federation-hub.md](features/federation-hub.md) | Federation hub in the Go gateway (phase 7b): member listener, enrollment tokens, approval, routing to members by effective trust, re-validated answers, admin routes |
 | [features/federation-member.md](features/federation-member.md) | Federation member in the Go gateway (phase 7a): outbound hub link, member protocol, signed `fed_infer` and `fed_cancel`, capacity records, effective trust, caps, admin status and leave |
 | [files/requirements-gui.md](files/requirements-gui.md) | Node Manager tray dependencies: pinned, hashed, licences, how to update |
 | [files/windows-installer-files.md](files/windows-installer-files.md) | `packaging/windows/`: hashed build requirements, PyInstaller spec, Inno Setup script; every entry and setting |
@@ -136,6 +141,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/check-dockerfile-pins.md](commands/check-dockerfile-pins.md) | `scripts/check-dockerfile-pins.py`: fail on unpinned images and packages in any Dockerfile; move the OS package snapshot date |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Canonical master engineering TODO, ordered test ladder, Docker profiles, release gates and evidence tracking |
 | [files/gateway-conformance-cases.md](files/gateway-conformance-cases.md) | `P2P-AI-Gateways/conformance/cases.json`: fixture format, every key, how to add or remove a case |
+| [files/federation-hub-members.md](files/federation-hub-members.md) | `GATEWAY_FEDERATION_HUB_MEMBERS_FILE`: token digests, members, approvals and the pseudonym key; every key, permissions, safe changes |
+
 | [files/context-pool-files.md](files/context-pool-files.md) | `GATEWAY_WORKSPACE_DIR/context-pool/`: what the context pool writes, every field, load checks, who may change it |
 | [files/mcp-toolkits.md](files/mcp-toolkits.md) | `deploy/toolkits/*.json`: the MCP toolkit registry, every key, access classes, how to add or change a toolkit |
 | [files/model-catalog.md](files/model-catalog.md) | `GATEWAY_MODEL_CATALOG_FILE`: model allow-list format, every key, how to change it safely |

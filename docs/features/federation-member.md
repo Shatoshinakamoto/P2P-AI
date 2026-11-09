@@ -1,7 +1,7 @@
 # Federation member (Go gateway)
 
-* **Status:** implemented in the Go gateway (2026-11-09), platform roadmap phase 7, slice 7a. The hub (slice 7b) is
-  not built yet, so this page also defines the member protocol the hub must speak.
+* **Status:** implemented in the Go gateway (2026-11-09), platform roadmap phase 7, slice 7a. This page also defines
+  the member protocol; the hub that speaks it (slice 7b) is [federation-hub.md](federation-hub.md).
 * **Design:** [federation-design.md](federation-design.md). Code:
   [federation_member.go](../../P2P-AI-Gateways/Go/internal/gateway/federation_member.go), tests in
   `federation_member_test.go`.
@@ -181,7 +181,8 @@ code, so there is nothing new to check for CVEs; the Go toolchain is covered by 
 
 ## 6. Limitations and known risks
 
-* **No hub yet.** Slice 7b builds it; until then the member can only be tested against the fake hub in the tests.
+* **Hub tests in Go only so far.** The hub (slice 7b, [federation-hub.md](federation-hub.md)) is tested with real
+  member gateways in Go tests; the Compose run with a hub and two members is slice 7c.
 * **No streaming.** `fed_infer` returns the whole answer; streamed tokens come with the hub.
 * **One replica.** Turn federation on for one gateway replica only. Several replicas with the same key file would join
   as the same member and share its quota through Redis, but each would run its own link.

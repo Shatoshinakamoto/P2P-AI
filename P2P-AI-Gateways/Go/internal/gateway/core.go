@@ -921,6 +921,11 @@ type Node struct {
 	// in-process through attachPeer instead of over HTTP at Endpoint.
 	Attached   bool
 	attachPeer string
+	// fedMember is set on a federation hub's entry for a member gateway (federation_hub.go):
+	// the member id. Such entries are called in-process through the hub (never over HTTP), do
+	// their own memory placement, take plain chat only, and are replica-local (the hub runs
+	// as one replica).
+	fedMember string
 	// Platform is the node's validated capability record v1 (platform_caps.go), or nil. It is
 	// a routing hint only (docs/platform-roadmap.md section 3). Set once when the entry is
 	// built and never mutated afterwards, so readers need no lock.

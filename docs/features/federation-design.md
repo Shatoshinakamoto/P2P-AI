@@ -1,8 +1,9 @@
 # Design: federation v1 (gateway of gateways)
 
-* **Status:** design (2026-11-09). Platform roadmap phase 7 ([../platform-roadmap.md](../platform-roadmap.md)
+* **Status:** design (2026-11-09); slices 7a to 7d built, see the slice table. Platform roadmap phase 7 ([../platform-roadmap.md](../platform-roadmap.md)
   section 6). Open questions for the maintainer are in section 8. Slice 7a, the member client, is built in the Go
-  gateway: [federation-member.md](federation-member.md) (it also defines the member protocol the hub must speak).
+  gateway: [federation-member.md](federation-member.md) (it also defines the member protocol). Slice 7b, the hub, is
+  built too: [federation-hub.md](federation-hub.md), with the `federation-hub` command (the O1 recommendation).
 * **Source:** the brainstorm's "gateway of gateways" and the safer design the roadmap already chose instead: opt-in,
   outbound, a scoped role and no admin access.
 
@@ -130,8 +131,9 @@ open a port or add an inbound route.
 
 ## 4. How to use it (planned)
 
-Hub operator: run the hub, issue a member token (`POST /v1/admin/members/tokens`), approve the member when it
-appears, and give it a trust level.
+Hub operator: run the hub, issue a member token (`POST /v1/admin/federation/tokens`), approve the member when it
+appears (`POST /v1/admin/federation/members/approve`), and give it a trust level. Built in slice 7b:
+[federation-hub.md](federation-hub.md) section 4.
 
 Member operator:
 
@@ -153,9 +155,9 @@ GATEWAY_FEDERATION_MIN_NODE_TRUST=trusted
 | Slice | Contents | Tests |
 |---|---|---|
 | 7a | Member client in the Go gateway: settings and validation, outbound attach to a hub, capacity records, `fed_infer` and `fed_cancel` under the federation key, audit log events, `GET /v1/admin/federation`, leave | a fake hub in Go tests: hostile commands (unknown types, bad signatures, replays, oversized fields), quota and cancel; admin wizard schema lists every new setting |
-| 7b | Hub: member attachment listener (the node attach code with a member peer kind and its own keys), member approval and trust, routing to members, streaming and re-validation, per-member metrics | Go tests with two fake members; mutation checks of the routing and re-validation |
-| 7c | Compose profile `federation` (a hub, two member gateways, each with a node and the mock Ollama) and smoke checks: routing by model, effective trust, quota exhaustion, member leave, hub key rotation | cloud Docker run, then the PC real-model run |
-| 7d | Hub admin pages (members, health, capacity, usage, tokens, revoke) in the admin GUI | browser test |
+| 7b (built 2026-11-09) | Hub: member listener (the node attach pattern with its own keys and tags), enrollment tokens, member approval and trust, routing to members as registry entries per level, re-validation of results, per-member counters in the admin view. Members answer whole in this slice; token streaming and Prometheus metrics per member come later | Go tests with real member gateways and a hostile raw member; mutation checks of the approval, effective trust, caps, concurrency and re-validation |
+| 7c | Compose overlay `deploy/compose.federation.yml` (a hub, two member gateways, each with a node and the mock Ollama) and smoke checks: enrollment and approval, effective trust, routing by model and level, streaming, plain chat only, revocation, hub restart. Built 2026-11-09: `scripts/p2p.py docker-federation` ([../commands/p2p-docker-federation.md](../commands/p2p-docker-federation.md)). Not yet in the Compose run: quota exhaustion, member leave (both in the Go tests) and hub key rotation | cloud Docker runs pass (Python and Go nodes, 52/52); a PC real-model run is still open |
+| 7d | Hub admin pages (members, health, capacity, usage, tokens, revoke) in the admin GUI. Built 2026-11-09: the Federation tab of the Go gateway's admin page ([gateway-admin-gui.md](gateway-admin-gui.md)), hub and member views | `TestAdminPageFederationTab`; browser check against a real hub and member, 19/19 (2026-11-09) |
 | later | the operator website, runs and files across networks, open joining | section 7 |
 
 ## 6. Dependencies

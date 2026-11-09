@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-The Go gateway serves an operator page at `GET /admin`. It has six tabs:
+The Go gateway serves an operator page at `GET /admin`. It has seven tabs:
 
 | Tab | What it does | API it uses |
 |---|---|---|
@@ -11,6 +11,7 @@ The Go gateway serves an operator page at `GET /admin`. It has six tabs:
 | Live jobs | The newest 100 jobs on this replica (state, stage, tier, model, progress, ETA, age, owning key id), refreshed every 2 s | `GET /v1/admin/jobs` (new) |
 | Node approvals | Attached nodes with the hardware they claim; approve with limits, update limits, revoke (PR #38) | `GET /v1/admin/nodes/attached`, `POST /v1/admin/nodes/approve`, `DELETE /v1/admin/nodes/approved/{peer_id}` |
 | API keys | List, create (secret shown once), delete | `GET/POST /v1/admin/keys`, `DELETE /v1/admin/keys/{id}` |
+| Federation | On a hub ([federation-hub.md](federation-hub.md)): hub id and key, member counts, every member with status, level, entries, connection, capacity and request counters, approve or update a member's level and label, revoke; enrollment tokens (issue, shown once; revoke). On a member ([federation-member.md](federation-member.md)): the link state, ids and keys, counters, limits, usage, and "Leave the hub". Shows "Federation is off" otherwise. Refreshes every 5 s | `GET /v1/admin/federation/hub`, `GET /v1/admin/federation/members`, `POST /v1/admin/federation/members/approve`, `DELETE /v1/admin/federation/members/{id}`, `GET/POST /v1/admin/federation/tokens`, `DELETE /v1/admin/federation/tokens/{id}`; `GET /v1/admin/federation`, `POST /v1/admin/federation/leave` |
 | Config wizard | Presets (home lab, small team, public), a form for every `GATEWAY_*` setting with its range, a check against the gateway's own rules, and a `.env` to copy or download | `GET /v1/admin/config/schema`, `POST /v1/admin/config/validate` (both new) |
 
 This covers items 1 to 4 of [`P2P-AI-Gateways/docs/GUI-PLAN.md`](../../P2P-AI-Gateways/docs/GUI-PLAN.md) and phases 1 and 2 of the gateway part of [gui-roadmap.md](../gui-roadmap.md) for the Go gateway. The Python, Rust and TypeScript reference gateways keep their older single-page admin view.
@@ -59,7 +60,8 @@ These are engineering controls, not a compliance claim; formal STIG or NIST comp
 2. Paste the admin key (`GATEWAY_ADMIN_KEY`, or any key with role `admin`) and press Connect.
 3. Overview and Cluster map refresh on their own. Live jobs shows requests as they run.
 4. Node approvals: with `GATEWAY_NODE_REQUIRE_APPROVAL=true`, each attached node shows its claims; edit the limits and press Approve. Revoke takes the node out of routing at once.
-5. Config wizard: press a preset, change what you need, press "Generate missing secrets", then "Check settings". Copy or download the `.env`, store it owner-only (`chmod 600`) and keep it out of git. Restart the gateway with it.
+5. Federation, on a hub: press "Issue token" with a label and hand the token (shown once) to the member operator over a private channel. When the member has connected it appears as `pending`: choose `trusted` or `public`, add a label and press Approve. The member's entries, in-flight count, free slots, remaining quota and request counters refresh every 5 s. Revoke stops a member at once; revoking a used token revokes its member. On a member: the table shows the link state and the member public key to give to the hub operator; "Leave the hub" cancels federated requests and drops the link (joining again needs a restart after deleting the `.left` marker).
+6. Config wizard: press a preset, change what you need, press "Generate missing secrets", then "Check settings". Copy or download the `.env`, store it owner-only (`chmod 600`) and keep it out of git. Restart the gateway with it.
 
 API examples:
 
@@ -111,5 +113,8 @@ None added. The page is plain HTML, CSS and JavaScript embedded with Go's `embed
 | "too many failed authentication attempts" | The per-IP lock-out; wait a minute. |
 | Node approvals says "node attachment is off" | `GATEWAY_NODE_LISTEN` is not set; only attached nodes can be approved. |
 | Approve button disabled | `GATEWAY_NODE_REQUIRE_APPROVAL` is not `true`; attached nodes are routed on their claims. |
+| Federation says "Federation is off" | Neither `GATEWAY_FEDERATION_HUB=on` nor `GATEWAY_FEDERATION=on` is set, so both status routes answer 404. |
+| A member stays `pending` after Approve | The approval was stored (the row shows `approved`) but the member's entries appear only after its next heartbeat with a capacity record; wait a few seconds. If it stays without entries, the member has no node at or above its `GATEWAY_FEDERATION_MIN_NODE_TRUST`. |
 | Wizard check passes but the gateway does not start | The TLS files are not read by the check; confirm the paths and that the key file is readable by the gateway user. |
+| The status line returns to "connected" after about 5 seconds | Expected: the confirmation of an action (approved, revoked, left) is held for 5 seconds, then the page shows the connection state again. |
 | Page unstyled or blank | Something rewrote the response headers or stripped `/admin/app.css` or `/admin/app.js`; check a reverse proxy. |

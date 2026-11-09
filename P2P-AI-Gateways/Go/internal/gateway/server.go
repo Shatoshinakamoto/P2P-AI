@@ -117,7 +117,9 @@ type Gateway struct {
 	pool   *poolState // context pool (context_pool.go); nil unless GATEWAY_CONTEXT_POOL
 	mcp    *mcpStore  // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
 	// fed is the federation member client (GATEWAY_FEDERATION=on, federation_member.go); nil when off.
-	fed     *fedMember
+	fed *fedMember
+	// hub is the federation hub (federation_hub.go), nil unless GATEWAY_FEDERATION_HUB=on.
+	hub     *fedHub
 	stop    chan struct{}
 	handler http.Handler
 }
@@ -262,6 +264,19 @@ func New(cfg Config) *Gateway {
 			log.Printf("federation member on (hub %s, member_id=%s)", fm.base, fm.memberID)
 		}
 	}
+	if cfg.FederationHub == "on" {
+		// After the node and plan keys: the hub key must differ from both (key separation).
+		// SECURITY: an unsafe key or members file stops start-up (fail closed, CWE-636).
+		h, err := newFedHub(g)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("federation hub (GATEWAY_FEDERATION_HUB_*): %w", err)
+			}
+		} else {
+			g.hub = h
+			log.Printf("federation hub on (hub_id=%s hub_public_key_hex=%s)", h.hubID, hex.EncodeToString(h.pub))
+		}
+	}
 	if cfg.RedisURL != "" {
 		s, err := NewSharedState(cfg.RedisURL, cfg.RedisPrefix)
 		if err == nil {
@@ -320,6 +335,19 @@ func (g *Gateway) ListenAndServe() error {
 			if err := g.ServeNodeAttach(nln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				log.Printf("node attachment listener stopped: %v", err)
 				g.Close() // fail closed: never keep serving users without the node listener
+			}
+		}()
+	}
+	if g.hub != nil {
+		hln, err := net.Listen("tcp", g.Cfg.FederationHubListen)
+		if err != nil {
+			_ = ln.Close()
+			return err
+		}
+		go func() {
+			if err := g.ServeFederationHub(hln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Printf("federation hub listener stopped: %v", err)
+				g.Close() // fail closed, as for the node listener
 			}
 		}()
 	}
@@ -409,13 +437,22 @@ func (g *Gateway) Close() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	g.mu.Lock()
-	var asrv *http.Server
+	var asrv, hsrv *http.Server
 	if g.attach != nil {
 		asrv = g.attach.srv
 	}
+	if g.hub != nil {
+		hsrv = g.hub.srv
+	}
 	g.mu.Unlock()
+	if g.hub != nil {
+		g.hub.closeAll() // federated requests fail over now, not after the node timeout
+	}
 	if asrv != nil {
 		_ = asrv.Shutdown(ctx)
+	}
+	if hsrv != nil {
+		_ = hsrv.Shutdown(ctx)
 	}
 	if g.srv != nil {
 		_ = g.srv.Shutdown(ctx)
@@ -1074,6 +1111,18 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, out)
+	case strings.HasPrefix(p, "/v1/admin/federation/hub") || strings.HasPrefix(p, "/v1/admin/federation/members") ||
+		strings.HasPrefix(p, "/v1/admin/federation/tokens"):
+		// Federation hub administration (federation_hub.go). SECURITY: admin only (adminGuard
+		// and auth, NIST AC-3); every change is audit-logged with the admin key id (AU-2).
+		k, e := g.auth(ip, r, true)
+		if e != nil {
+			return e
+		}
+		if g.hub == nil {
+			return newErr(404, "the federation hub is off", "not_found")
+		}
+		return g.hubAdmin(w, r, m, p, k.ID)
 	case m == "GET" && p == "/v1/admin/usage":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -1694,6 +1743,11 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 	// Requirements filter before tier planning, so every stage of a tiered request (pre and
 	// final) runs on a peer that meets them.
 	cands := meetsAll(g.Reg.CandidatesKV(c.Model, need, kv, trust), c.Requirements)
+	if !fedPlain(c) {
+		// Federation members take plain chat only: tools, files and workspaces stay on this
+		// network's own nodes (federation_hub.go, NIST AC-4).
+		cands = withoutMembers(cands)
+	}
 	useDist := clusterHdr == "distributed"
 	for _, m := range g.Cfg.DistributedModels {
 		useDist = useDist || m == c.Model
@@ -1735,6 +1789,19 @@ func sortNodes(ns []*Node, order map[string]int) {
 func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
 	// The access log names the last node tried and how many attempts there were.
 	infoOf(ctx).update(func(x *reqInfo) { x.node, x.tier, x.nodeAttempts = n.Name, n.Cluster, x.nodeAttempts+1 })
+	if n.fedMember != "" {
+		// In-process: a federation member, reached through the hub's member listener
+		// (federation_hub.go). SECURITY: never over HTTP (its Endpoint is not a URL).
+		if g.hub == nil {
+			return nil, errors.New("the federation hub is off")
+		}
+		raw, _ := json.Marshal(body)
+		g.mu.Lock()
+		j.BytesRaw += len(raw)
+		j.BytesSent += len(raw)
+		g.mu.Unlock()
+		return g.hub.dispatch(ctx, n, body, j)
+	}
 	if n.Attached {
 		// In-process: the node is attached to this replica's node listener (node_attach.go).
 		if g.attach == nil {
