@@ -4,6 +4,8 @@ Security controls: CWE-770 (resource exhaustion -> token buckets, caps), CWE-307
 CWE-918 (SSRF -> endpoint validation), CWE-208 (constant-time compares), ASVS V2/V4/V11, NIST SC-5, IA-5.
 Trust levels (docs/features/gateway-trust-levels.md): a node's level is set by the gateway, never by the node
 (CWE-807), and routing only uses nodes at or above the level a request needs (NIST AC-4, SC-24 fail closed).
+Model catalog (model_catalog.py, GATEWAY_MODEL_CATALOG_FILE): under a catalog, Registry.catalog_reason keeps every
+unlisted model and every node that does not prove the pinned digest out of routing (CWE-494, CWE-345).
 Pure stdlib; no I/O except optional state file persistence.
 """
 from __future__ import annotations
@@ -23,6 +25,8 @@ import time
 import urllib.parse
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from .model_catalog import ModelCatalog, model_key
 
 Clock = Callable[[], float]
 
@@ -442,6 +446,9 @@ class Node:
     # Set by the gateway (static node = private, enrolled = GATEWAY_NODE_TRUST, or an admin), never by the node.
     # The default is the lowest level, so a node built without one can never serve more than public requests.
     trust: str = "public"
+    # model_key(name) -> sha256 hex of the content the node holds. Only the gateway fills it, from the local Ollama's
+    # /api/tags (Gateway.refresh_local); HTTP-registered nodes report names only, so theirs stays empty.
+    digests: Dict[str, str] = field(default_factory=dict)
 
     def can_serve(self, model: str, need_gb: float) -> bool:
         if self.models and model not in self.models and f"{model}:latest" not in self.models:
@@ -455,6 +462,28 @@ class Registry:
         self.clusters, self.timeout, self.clock = clusters, heartbeat_timeout, clock
         self.nodes: Dict[str, Node] = {}
         self._lock = threading.Lock()
+        # The operator's model allow-list (GATEWAY_MODEL_CATALOG_FILE); None = the catalog rules are off.
+        self.model_catalog: Optional[ModelCatalog] = None
+
+    def catalog_reason(self, n: Node, model: str) -> str:
+        """Why n may not serve model under the model catalog ("" = it may; always "" without a catalog).
+
+        Security: the digest is the model's identity (CWE-494, CWE-345, ADR-005). A node is used for a catalog model
+        only when it proves exactly the pinned digest, so a node serving other weights under the same tag gets no
+        work. Distributed workers get no signed execution plan in this gateway, so they cannot prove a digest either.
+        """
+        cat = self.model_catalog
+        if cat is None:
+            return ""
+        m = cat.lookup(model)
+        if m is None:
+            return "model not in the gateway catalog"
+        d = n.digests.get(model_key(model), "")
+        if not d:
+            return "node does not report the model's digest"
+        if d != m.digest:
+            return "node's model digest differs from the catalog"
+        return ""
 
     @property
     def tier_names(self) -> List[str]:
@@ -524,13 +553,14 @@ class Registry:
         order = {n: i for i, n in enumerate(self.tier_names)}
         out = [n for n in self.nodes.values() if self.online(n) and n.failures < 3 and n.cluster != "distributed"
                and (cluster is None or n.cluster == cluster) and meets_trust(n.trust, min_trust)
-               and n.can_serve(model, need_gb)]
+               and n.can_serve(model, need_gb) and not self.catalog_reason(n, model)]  # SECURITY: digest pin
         return sorted(out, key=lambda n: (order.get(n.cluster, 99), n.inflight))
 
     def distributed(self, model: str, min_trust: str) -> List[Node]:
         """Online distributed-cluster nodes for the model at or above min_trust (same rule as candidates)."""
         out = [n for n in self.nodes.values() if self.online(n) and n.cluster == "distributed" and n.failures < 3
-               and meets_trust(n.trust, min_trust) and (not n.models or model in n.models)]
+               and meets_trust(n.trust, min_trust) and (not n.models or model in n.models)
+               and not self.catalog_reason(n, model)]  # SECURITY: under a catalog, only digest-proving nodes
         return sorted(out, key=lambda n: n.inflight)
 
     def tiers_status(self) -> List[Dict[str, Any]]:
