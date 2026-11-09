@@ -18,7 +18,7 @@ root filesystem, Docker's default seccomp profile and cgroup limits, as `deploy/
 
 | Flag | Argument | Default | What it does |
 |---|---|---|---|
-| `--check` | none | off | Runs every start-up check (OS, UID, PID 1, network, configuration, platform probe), prints the info record (`version`, `network`, `limits`, `platform`) as JSON and exits 0, without opening the socket. Use it to see what the gateway will be told |
+| `--check` | none | off | Runs every start-up check (OS, UID, PID 1, network, configuration, platform probe), prints the info record (`version`, `network`, `limits`, `features`, `platform`) as JSON and exits 0, without opening the socket. Use it to see what the gateway will be told |
 | `--version` | none | off | Prints `p2psandbox <version>` and exits 0 |
 
 There are no other flags. Unknown flags exit 2.
@@ -47,8 +47,8 @@ There are no other flags. Unknown flags exit 2.
 
 | Request | Answer |
 |---|---|
-| `GET /v1/sandbox/info` | `{version, network: "none"\|"present", limits: {max_wall_s, max_step_s, max_steps, max_output_bytes, max_files, max_files_bytes, max_artifact_bytes, max_artifact_files}, platform}` |
-| `POST /v1/sandbox/run` `{"envelope": SignedEnvelope}` | `200 {ok: true, evidence, artifact_zip_b64?}`; `400 invalid_argument` (the message names the field); `403 unauthenticated\|permission_denied\|expired\|replay` (the envelope was refused); `429 resource_exhausted` (a job is running) |
+| `GET /v1/sandbox/info` | `{version, network: "none"\|"present", limits: {max_wall_s, max_step_s, max_steps, max_output_bytes, max_files, max_files_bytes, max_artifact_bytes, max_artifact_files}, features: ["inputs_v1"], platform}` |
+| `POST /v1/sandbox/run` `{"envelope": SignedEnvelope, "input_data"?: [base64, ...]}` | `200 {ok: true, evidence, artifact_zip_b64?}`; `400 invalid_argument` (the message names the field; also when `input_data` does not match the signed `inputs` in count, order, size or SHA-256, or is sent for a job without inputs); `403 unauthenticated\|permission_denied\|expired\|replay` (the envelope was refused); `429 resource_exhausted` (a job is running) |
 | `POST /v1/sandbox/cancel` `{"envelope": SignedEnvelope of a cancel_run}` | `200 {ok: true, cancelled: true}` (the job with that id was running and is being stopped; its own answer has `status: "cancelled"`) or `{ok: true, cancelled: false}` (no such job is running; the id is remembered for 2 minutes so the job does not start later); `400 invalid_argument` (not a `cancel_run`, or a bad `job_id`); `403` as for `/run`. Body at most 64 KiB |
 
 The body is bounded before it is parsed. Error messages are fixed texts that never echo input.

@@ -9,23 +9,54 @@ package node
 // Without sandbox_socket every run_job is refused. A cancel_run (the gateway gave up on a run:
 // its client went away or the wait timed out) is forwarded the same way and stops the job.
 //
+// Inputs by reference: a run_job may list inputs {path, sha256, bytes, file_id} with a grant
+// token (input_grant) instead of carrying the files inline. The node downloads each one from the
+// gateway's GET /v1/node/files/{file_id} (the workspace-sync download, fetchSyncFile), checks its
+// size and SHA-256, and sends the content to the runner as input_data next to the unchanged
+// envelope. The runner checks every entry against the signed list again, so the node can withhold
+// an input but never change one.
+//
 // Trust boundaries: the envelope comes from the gateway (verified by HandleEnvelope); the runner
 // is a separate, locked-down container reached only through the shared socket; the evidence it
 // returns is treated as data and size-bounded here and re-validated by the gateway.
 //
 // Security controls: opt-in only (NIST CM-7, deny by default); the node's mode and origin policy
 // apply as for run_inference (ADMIN_ONLY etc.); one forwarded job at a time; bounded response
-// (CWE-770); fixed error codes, never the runner's raw output, in failures (CWE-209).
+// (CWE-770); fixed error codes, never the runner's raw output, in failures (CWE-209). Inputs by
+// reference are bounded in count and total size before any download (CWE-770), stored only in a
+// private 0700 temporary folder that is removed after the job (CWE-377, CWE-459), and verified
+// against the signed digest (CWE-345).
 
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
 	"time"
 )
+
+const (
+	// runInputsFeature is listed under sandbox.node_features in capabilities: this node downloads
+	// run_job inputs by reference. The gateway sends inputs only when the node and the runner
+	// (sandbox.features) both list it.
+	runInputsFeature = "inputs_v1"
+	// maxRunInputs and maxRunInputBytes bound the inputs one job may download: the runner's
+	// highest P2P_SANDBOX_MAX_FILES and P2P_SANDBOX_MAX_FILES_BYTES. The runner applies its own,
+	// usually lower, limits again.
+	maxRunInputs     = 256
+	maxRunInputBytes = 64 << 20
+)
+
+// runGrantRe is the shape of a grant token: 256 random bits in hex (node_workspace.go grantFiles).
+var runGrantRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // maxSandboxResponse bounds the runner's answer: evidence plus a base64 zip (default limits give
 // about 20 MiB; this leaves room for operator-raised limits).
@@ -105,6 +136,11 @@ func (n *Node) handleRunJob(e *Envelope, cmd map[string]any) {
 			return
 		}
 	}
+	inputs, grant, err := parseRunInputs(body)
+	if err != nil {
+		n.result(cid, false, "invalid_argument", err.msg, nil)
+		return
+	}
 	if !n.sandboxBusy.CompareAndSwap(false, true) {
 		n.result(cid, false, "resource_exhausted", "sandbox busy", nil)
 		return
@@ -117,12 +153,96 @@ func (n *Node) handleRunJob(e *Envelope, cmd map[string]any) {
 	go func() {
 		defer n.wg.Done()
 		defer n.sandboxBusy.Store(false)
-		n.forwardRunJob(cid, e, time.Duration(wall+30)*time.Second)
+		n.forwardRunJob(cid, e, inputs, grant, time.Duration(wall+30)*time.Second)
 	}()
 }
 
-func (n *Node) forwardRunJob(cid string, e *Envelope, timeout time.Duration) {
-	req, _ := json.Marshal(map[string]any{"envelope": e})
+// parseRunInputs validates the optional inputs list and input_grant of a run_job body.
+//
+// The paths are not used on the node: the content is downloaded to files named by position, and
+// the runner validates the paths (spec.go). SECURITY: digest, file id, size, count and total are
+// checked before any download (CWE-20, CWE-770).
+func parseRunInputs(body map[string]any) ([]syncFile, string, *syncErr) {
+	raw, has := body["inputs"]
+	if !has || raw == nil {
+		return nil, "", nil
+	}
+	list, ok := raw.([]any)
+	if !ok || len(list) > maxRunInputs {
+		return nil, "", failSync("invalid_argument", "inputs must be a list of at most 256")
+	}
+	grant := str(body, "input_grant")
+	if len(list) > 0 && !runGrantRe.MatchString(grant) {
+		return nil, "", failSync("invalid_argument", "input_grant is invalid")
+	}
+	files := make([]syncFile, 0, len(list))
+	var total int64
+	for _, item := range list {
+		m, ok := item.(map[string]any)
+		if !ok {
+			return nil, "", failSync("invalid_argument", "inputs[] must be objects")
+		}
+		f := syncFile{Path: str(m, "path"), SHA256: str(m, "sha256"), FileID: str(m, "file_id")}
+		size, okSize := m["bytes"].(float64)
+		if !okSize || size < 0 || size != float64(int64(size)) {
+			return nil, "", failSync("invalid_argument", "inputs[].bytes is invalid")
+		}
+		f.Bytes = int64(size)
+		if !syncSHA256Re.MatchString(f.SHA256) || !syncFileIDRe.MatchString(f.FileID) {
+			return nil, "", failSync("invalid_argument", "inputs[] has an invalid sha256 or file_id")
+		}
+		if total += f.Bytes; total > maxRunInputBytes {
+			return nil, "", failSync("invalid_argument", "inputs are larger than this node accepts")
+		}
+		files = append(files, f)
+	}
+	return files, grant, nil
+}
+
+// fetchRunInputs downloads the inputs of one job and returns their content in base64, in the
+// order of the signed list. Failures are reported with a fixed message: "aborted" when an input
+// changed or went away on the gateway, "unavailable" otherwise.
+//
+// SECURITY: the files live in a private folder (0700, os.MkdirTemp) only until they are read
+// back, and the folder is removed whatever happens (CWE-377, CWE-459). fetchSyncFile reads at
+// most the signed size plus one byte and checks the SHA-256 (CWE-400, CWE-345).
+func (n *Node) fetchRunInputs(inputs []syncFile, grant string) ([]string, *syncErr) {
+	dir, err := os.MkdirTemp("", "p2p-run-inputs-")
+	if err != nil {
+		return nil, failSync("unavailable", "run inputs could not be stored")
+	}
+	defer os.RemoveAll(dir)
+	data := make([]string, 0, len(inputs))
+	for i, f := range inputs {
+		dst := filepath.Join(dir, strconv.Itoa(i))
+		if err := n.fetchSyncFile(dst, f, grant); err != nil {
+			var se *syncErr
+			if errors.As(err, &se) && (se.code == "aborted" || se.code == "data_loss" || se.code == "permission_denied") {
+				return nil, failSync("aborted", "a run input changed or is no longer granted")
+			}
+			return nil, failSync("unavailable", "run inputs could not be downloaded")
+		}
+		b, err := os.ReadFile(dst)
+		_ = os.Remove(dst)
+		if err != nil || int64(len(b)) != f.Bytes {
+			return nil, failSync("unavailable", "run inputs could not be stored")
+		}
+		data = append(data, base64.StdEncoding.EncodeToString(b))
+	}
+	return data, nil
+}
+
+func (n *Node) forwardRunJob(cid string, e *Envelope, inputs []syncFile, grant string, timeout time.Duration) {
+	msg := map[string]any{"envelope": e}
+	if len(inputs) > 0 {
+		data, ferr := n.fetchRunInputs(inputs, grant)
+		if ferr != nil {
+			n.result(cid, false, ferr.code, ferr.msg, nil)
+			return
+		}
+		msg["input_data"] = data
+	}
+	req, _ := json.Marshal(msg)
 	res, err := n.sandboxHTTP(timeout).Post("http://sandbox/v1/sandbox/run", "application/json", bytes.NewReader(req))
 	if err != nil {
 		n.result(cid, false, "unavailable", "sandbox unreachable", nil)

@@ -55,9 +55,11 @@ mode, recommended_models:[name], compression:["gzip"]}`.
 Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 Optional `sandbox` (Go node, when `sandbox_socket` is set and the runner answers): the runner's own
-`GET /v1/sandbox/info` record `{version, network, limits{max_wall_s, max_steps, ...}, platform}`. The Go gateway sends
-`run_job` only to a peer whose record has `network: "none"` (`docs/features/sandbox-runner.md`). The node re-sends its
-capabilities within 30 s when the runner appears or goes away.
+`GET /v1/sandbox/info` record `{version, network, limits{max_wall_s, max_steps, ...}, features, platform}`, to which the
+node adds `node_features` (what the node itself handles: `["inputs_v1"]` for inputs by reference). The Go gateway sends
+`run_job` only to a peer whose record has `network: "none"`, and a `run_job` with `inputs` only when both `features` and
+`node_features` list `inputs_v1` (`docs/features/sandbox-runner.md`). The node re-sends its capabilities within 30 s
+when the runner appears or goes away.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 
 ### 3.1 SignedEnvelope
@@ -89,8 +91,8 @@ file operation for a command):
 `load_model{model:{name,digest}}`, `unload_model{digest}`,
 `run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
 messages?, tools?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
-`run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}], env?{}, collect?[],
-stop_on_failure?, origin?}`, `cancel_run{job_id}`.
+`run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
+inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`.
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `origin` ∈ public|owner|trusted|admin (default `public`).
 
@@ -106,6 +108,17 @@ by path; the gateway checks each one against the archive), or `ok:false` with on
 `invalid_argument, permission_denied, unauthenticated, expired, replay, resource_exhausted, internal, unavailable`
 (any other runner code becomes `internal`; the runner's message is kept only up to 200 bytes). The node bounds the
 runner's answer at 96 MiB and waits at most `wall_s` + 30 s.
+
+Inputs by reference (`inputs` with `input_grant`, a 64-hex grant token): before forwarding, the node checks the list
+(at most 256 entries; `sha256` 64 hex, `file_id` 32 hex, `bytes` a whole number ≥ 0, total at most 64 MiB; otherwise
+`invalid_argument`), downloads each file from the gateway's node listener `GET /v1/node/files/{file_id}` with the
+session token and `X-P2P-Grant: <input_grant>` (the workspace-sync download, section 3.4: size cap, SHA-256 check,
+retries after 429/503) into a private temporary folder, and sends the content as `input_data` (one standard base64
+string per input, in list order) next to the unchanged envelope: `POST /v1/sandbox/run {"envelope": …, "input_data": […]}`.
+A download refused (403), gone (404/409) or not matching its digest is `aborted` / `a run input changed or is no longer
+granted`; any other failure is `unavailable` / `run inputs could not be downloaded`. The temporary folder is removed
+after the job. The runner checks each entry against the signed `inputs` (count, order, exact size, SHA-256) and writes
+them with `files`; both share one count, byte budget and path namespace, and `path` must be canonical.
 
 `cancel_run{job_id}` (Go node only so far): the gateway sends it when it stops waiting for a `run_job` (client gone,
 timeout, peer offline). Without `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node

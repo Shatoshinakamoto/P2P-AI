@@ -540,3 +540,123 @@ func TestCheckNoNetworkSeesInterfaces(t *testing.T) {
 	// container (network_mode: none) there is none. Either way the function must not panic.
 	_ = CheckNoNetwork()
 }
+
+// ref is an inputs[] entry for content.
+func ref(path string, content []byte) map[string]any {
+	id := sum([]byte(path))[:32]
+	return map[string]any{"path": path, "sha256": sum(content), "bytes": float64(len(content)), "file_id": id}
+}
+
+func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
+
+func TestInputsByReference(t *testing.T) {
+	lim := DefaultLimits()
+	a, b := []byte("alpha\n"), []byte("bravo")
+	body := map[string]any{"job_id": "in1", "steps": steps([]string{"cat", "in/a.txt", "b.txt", "inline.txt"}),
+		"files":  []any{file(t, "inline.txt", []byte("inline\n"))},
+		"inputs": []any{ref("in/a.txt", a), ref("b.txt", b)}}
+	j := mustJob(t, body, lim)
+	if len(j.Inputs) != 2 || len(j.Files) != 1 {
+		t.Fatalf("parsed: %d inputs, %d files", len(j.Inputs), len(j.Files))
+	}
+	// SECURITY: the node can withhold or change content; both are refused (CWE-345).
+	bad := map[string][]string{
+		"missing":       nil,
+		"one short":     {b64(a)},
+		"one extra":     {b64(a), b64(b), b64(b)},
+		"swapped":       {b64(b), b64(a)},
+		"changed":       {b64([]byte("alphA\n")), b64(b)},
+		"longer":        {b64(append(append([]byte{}, a...), 'x')), b64(b)},
+		"not base64":    {"%%%", b64(b)},
+		"padded wrong":  {b64(a), strings.TrimRight(b64(b), "=")},
+		"way too large": {b64(bytes.Repeat([]byte("x"), 1<<16)), b64(b)},
+	}
+	for name, data := range bad {
+		jb := mustJob(t, body, lim)
+		if err := jb.SupplyInputs(data); err == nil || !strings.Contains(err.Error(), "invalid run_job") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := j.SupplyInputs([]string{b64(a), b64(b)}); err != nil {
+		t.Fatal(err)
+	}
+	if len(j.Files) != 3 || j.Files[0].Path != "b.txt" || j.Files[1].Path != "in/a.txt" || j.Files[2].Path != "inline.txt" {
+		t.Fatalf("files after supply = %v", j.Files)
+	}
+	ev, err := newRunner(t).Run(context.Background(), j)
+	if err != nil || ev.Status != "succeeded" || ev.Steps[0].Stdout != "alpha\nbravoinline\n" {
+		t.Fatalf("run: %v %+v", err, ev)
+	}
+	// Hostile lists.
+	refusals := map[string]any{
+		"not a list":         "x",
+		"not an object":      []any{"x"},
+		"absolute":           []any{ref("/etc/passwd", a)},
+		"traversal":          []any{ref("../a", a)},
+		"not canonical":      []any{ref("in//a.txt", a)},
+		"trailing slash":     []any{ref("in/", a)},
+		"empty":              []any{ref("", a)},
+		"repeats":            []any{ref("x", a), ref("x", b)},
+		"repeats a file":     []any{ref("inline.txt", a)},
+		"file and directory": []any{ref("inline.txt/x", a)},
+		"bad digest":         []any{map[string]any{"path": "x", "sha256": "ABC", "bytes": 1.0, "file_id": strings.Repeat("a", 32)}},
+		"bad id":             []any{map[string]any{"path": "x", "sha256": sum(a), "bytes": 1.0, "file_id": "../x"}},
+		"fraction":           []any{map[string]any{"path": "x", "sha256": sum(a), "bytes": 1.5, "file_id": strings.Repeat("a", 32)}},
+		"negative":           []any{map[string]any{"path": "x", "sha256": sum(a), "bytes": -1.0, "file_id": strings.Repeat("a", 32)}},
+		"over budget":        []any{map[string]any{"path": "x", "sha256": sum(a), "bytes": float64(lim.MaxFilesBytes), "file_id": strings.Repeat("a", 32)}},
+	}
+	for name, v := range refusals {
+		bb := map[string]any{"job_id": "in2", "steps": steps([]string{"true"}), "files": []any{file(t, "inline.txt", []byte("inline\n"))}, "inputs": v}
+		if _, err := ParseJob(bb, lim); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// Files and inputs share one count.
+	small := lim
+	small.MaxFiles = 2
+	bb := map[string]any{"job_id": "in3", "steps": steps([]string{"true"}), "files": []any{file(t, "f", a)}, "inputs": []any{ref("x", a), ref("y", b)}}
+	if _, err := ParseJob(bb, small); err == nil {
+		t.Error("count limit shared by files and inputs not applied")
+	}
+}
+
+func TestServerSuppliesInputs(t *testing.T) {
+	g := newGW()
+	srv := &Server{Runner: newRunner(t), Verifier: node.NewEnvelopeVerifier(g.id, g.pub), Network: "none"}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	content := []byte("from the gateway\n")
+	job := func(id string, inputs ...any) *node.Envelope {
+		return g.envelope(map[string]any{"command_id": id, "type": "run_job", "run_job": map[string]any{
+			"job_id": "run-" + id, "steps": steps([]string{"cat", "in.txt"}), "inputs": inputs, "input_grant": strings.Repeat("a", 64)}}, g.id)
+	}
+	send := func(env *node.Envelope, data any) (int, map[string]any) {
+		b, _ := json.Marshal(map[string]any{"envelope": env, "input_data": data})
+		res, err := http.Post(ts.URL+"/v1/sandbox/run", "application/json", bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var m map[string]any
+		_ = json.NewDecoder(res.Body).Decode(&m)
+		return res.StatusCode, m
+	}
+	st, m := send(job("s1", ref("in.txt", content)), []string{b64(content)})
+	if st != 200 || m["evidence"].(map[string]any)["steps"].([]any)[0].(map[string]any)["stdout"] != string(content) {
+		t.Fatalf("with inputs: %d %v", st, m)
+	}
+	// Content that does not match, missing content, and content for a job without inputs.
+	if st, m = send(job("s2", ref("in.txt", content)), []string{b64([]byte("forged\n"))}); st != 400 {
+		t.Fatalf("forged content: %d %v", st, m)
+	}
+	if st, _ = send(job("s3", ref("in.txt", content)), nil); st != 400 {
+		t.Fatalf("missing content: %d", st)
+	}
+	if st, _ = send(job("s4"), []string{b64(content)}); st != 400 {
+		t.Fatalf("content without inputs: %d", st)
+	}
+	// Info lists the feature.
+	if f, _ := srv.Info()["features"].([]string); len(f) != 1 || f[0] != "inputs_v1" {
+		t.Fatalf("features = %v", srv.Info()["features"])
+	}
+}

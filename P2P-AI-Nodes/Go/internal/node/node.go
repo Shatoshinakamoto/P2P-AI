@@ -224,6 +224,8 @@ func (n *Node) Capabilities() map[string]any {
 	sb := n.sandboxInfo()
 	if sb != nil {
 		// The runner's own limits and platform record: the gateway routes run_job by these.
+		// node_features is what this node adds on its side (inputs by reference).
+		sb["node_features"] = []string{runInputsFeature}
 		caps["sandbox"] = sb
 	}
 	n.sandboxUp.Store(sb != nil)

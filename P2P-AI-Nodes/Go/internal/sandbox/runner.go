@@ -38,7 +38,7 @@ import (
 )
 
 // Version is the runner version reported in evidence and info.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // DefaultPath is the fixed PATH job steps run with (argv[0] is looked up here).
 const DefaultPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"

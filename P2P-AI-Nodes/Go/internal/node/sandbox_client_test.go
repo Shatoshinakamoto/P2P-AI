@@ -7,9 +7,12 @@ package node
 // A fake runner listens on a Unix socket in a temp directory and records what the node sends.
 // The tests check that the node forwards the gateway's signed envelope unchanged, relays the
 // runner's evidence, applies its own deny-by-default and origin rules first, allows one job at a
-// time, and fails closed with fixed codes when the runner is missing or misbehaves.
+// time, and fails closed with fixed codes when the runner is missing or misbehaves. For inputs by
+// reference they check that the node downloads each input with the signed grant, verifies it, and
+// passes its content to the runner in order, and refuses bad lists before any download.
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -27,6 +30,7 @@ type fakeRunner struct {
 	answer    func(w http.ResponseWriter)
 	cancels   []map[string]any // envelopes posted to /v1/sandbox/cancel
 	cancelAns func(w http.ResponseWriter)
+	inputs    [][]any // input_data of each run request (nil when absent)
 }
 
 func (f *fakeRunner) got() []map[string]any {
@@ -65,6 +69,8 @@ func startRunnerAt(t *testing.T, f *fakeRunner, sock string) func() {
 			f.mu.Lock()
 			env, _ := body["envelope"].(map[string]any)
 			f.envelopes = append(f.envelopes, env)
+			in, _ := body["input_data"].([]any)
+			f.inputs = append(f.inputs, in)
 			rel := f.release
 			f.mu.Unlock()
 			if rel != nil {
@@ -364,5 +370,125 @@ func TestCancelRunRunnerRefusalFailsClosed(t *testing.T) {
 	n.wg.Wait()
 	if strings.Contains(errMsg(r), "script") {
 		t.Fatal("runner text leaked into the result")
+	}
+}
+
+// inputsJob is a run_job with inputs by reference and the given grant.
+func inputsJob(id, grant string, inputs ...map[string]any) map[string]any {
+	c := runJob(id, "")
+	body := c["run_job"].(map[string]any)
+	l := make([]any, 0, len(inputs))
+	for _, in := range inputs {
+		l = append(l, in)
+	}
+	body["inputs"], body["input_grant"] = l, grant
+	return c
+}
+
+func TestRunJobInputsAreDownloadedAndSupplied(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	gw.mu.Lock()
+	gw.Grant, gw.Files = testGrant, map[string][]byte{}
+	gw.mu.Unlock()
+	cycle(t, n)
+	// The node tells the gateway it handles inputs by reference.
+	if nf, _ := sub(gw.Caps, "sandbox")["node_features"].([]any); len(nf) != 1 || nf[0] != runInputsFeature {
+		t.Fatalf("node_features = %v", sub(gw.Caps, "sandbox")["node_features"])
+	}
+	a := serve(gw, "data/a.csv", "a,b\n1,2\n")
+	b := serve(gw, "b.bin", "\x00\x01binary")
+	empty := serve(gw, "empty.txt", "")
+	env := gw.Envelope(inputsJob("ri1", testGrant, a, b, empty), EnvOpts{})
+	gw.mu.Lock()
+	gw.Queue = append(gw.Queue, env)
+	gw.mu.Unlock()
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("ri1") != nil })
+	if r := gw.Result("ri1"); r["ok"] != true {
+		t.Fatalf("result = %v", r)
+	}
+	f.mu.Lock()
+	got, envs := f.inputs, f.envelopes
+	f.mu.Unlock()
+	want := []string{"a,b\n1,2\n", "\x00\x01binary", ""}
+	if len(got) != 1 || len(got[0]) != len(want) {
+		t.Fatalf("input_data = %v", got)
+	}
+	for i, w := range want {
+		if got[0][i] != base64.StdEncoding.EncodeToString([]byte(w)) {
+			t.Errorf("input %d = %v", i, got[0][i])
+		}
+	}
+	// The envelope still goes unchanged: the runner checks the content against it.
+	if str(envs[0], "payload_b64") != env.PayloadB64 || str(envs[0], "signature_hex") != env.SignatureHex {
+		t.Fatal("envelope changed")
+	}
+	// SECURITY: nothing is left in the temporary folder (CWE-459).
+	if left, _ := os.ReadDir(tmp); len(left) != 0 {
+		t.Fatalf("left behind: %v", left)
+	}
+	// A job without inputs sends no input_data.
+	gw.Send(runJob("ri0", ""), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("ri0") != nil })
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.inputs) != 2 || f.inputs[1] != nil {
+		t.Fatalf("input_data for a job without inputs = %v", f.inputs)
+	}
+}
+
+func TestRunJobInputsRefusedBeforeTheRunner(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	t.Setenv("TMPDIR", t.TempDir())
+	gw.mu.Lock()
+	gw.Grant, gw.Files = testGrant, map[string][]byte{}
+	gw.mu.Unlock()
+	good := serve(gw, "a.txt", "alpha")
+	changed := serve(gw, "c.txt", "charlie")
+	changed["sha256"] = digestOf([]byte("something else"))
+	big := map[string]any{"path": "big", "sha256": digestOf(nil), "bytes": maxRunInputBytes + 1, "file_id": fileID("big")}
+	many := []map[string]any{}
+	for i := 0; i <= maxRunInputs; i++ {
+		many = append(many, good)
+	}
+	cases := []struct {
+		name, code string
+		cmd        map[string]any
+	}{
+		{"bad grant", "invalid_argument", inputsJob("x1", "not-hex", good)},
+		{"no grant", "invalid_argument", inputsJob("x2", "", good)},
+		{"bad digest", "invalid_argument", inputsJob("x3", testGrant, map[string]any{"path": "a", "sha256": "zz", "bytes": 1, "file_id": fileID("a")})},
+		{"bad id", "invalid_argument", inputsJob("x4", testGrant, map[string]any{"path": "a", "sha256": digestOf(nil), "bytes": 0, "file_id": "../../x"})},
+		{"negative size", "invalid_argument", inputsJob("x5", testGrant, map[string]any{"path": "a", "sha256": digestOf(nil), "bytes": -1, "file_id": fileID("a")})},
+		{"too large", "invalid_argument", inputsJob("x6", testGrant, big)},
+		{"too many", "invalid_argument", inputsJob("x7", testGrant, many...)},
+		{"content changed", "aborted", inputsJob("x8", testGrant, good, changed)},
+		{"grant refused", "aborted", inputsJob("x9", strings.Repeat("b", 64), good)},
+	}
+	for _, c := range cases {
+		gw.Send(c.cmd, EnvOpts{})
+		cycle(t, n)
+		id := str(c.cmd, "command_id")
+		waitFor(t, func() bool { return gw.Result(id) != nil })
+		if r := gw.Result(id); r["ok"] != false || errCode(r) != c.code {
+			t.Errorf("%s: result = %v", c.name, r)
+		}
+	}
+	if len(f.got()) != 0 {
+		t.Fatal("a refused job reached the runner")
+	}
+	// The node is not left busy by a refused download.
+	gw.Send(inputsJob("x10", testGrant, good), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("x10") != nil })
+	if r := gw.Result("x10"); r["ok"] != true {
+		t.Fatalf("after refusals: %v", r)
 	}
 }
