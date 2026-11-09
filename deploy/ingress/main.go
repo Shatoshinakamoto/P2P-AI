@@ -59,6 +59,25 @@ func proxyHandler(rawTarget string) (http.Handler, error) {
 	}), nil
 }
 
+// buildServers makes the two listeners: :8080 proxies the gateway API, :3000 proxies the web app.
+// A gatewayTarget of "off" leaves out the :8080 listener, for a deployment whose gateway already
+// speaks TLS itself and only the web app needs this proxy (deploy/gateway/compose.yml, profile web).
+func buildServers(gatewayTarget, webTarget string) ([]*http.Server, error) {
+	var servers []*http.Server
+	if gatewayTarget != "off" {
+		gateway, err := proxyHandler(gatewayTarget)
+		if err != nil {
+			return nil, errors.New("invalid gateway upstream")
+		}
+		servers = append(servers, &http.Server{Addr: ":8080", Handler: gateway, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second})
+	}
+	web, err := proxyHandler(webTarget)
+	if err != nil {
+		return nil, errors.New("invalid web upstream")
+	}
+	return append(servers, &http.Server{Addr: ":3000", Handler: web, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second}), nil
+}
+
 func main() {
 	// `ingress gencert --dir D --names localhost,127.0.0.1 [--days N]` makes a local CA and a server
 	// certificate for the everything bundle (gencert.go), then exits.
@@ -85,18 +104,9 @@ func main() {
 	if webTarget == "" {
 		webTarget = "http://web:3000"
 	}
-	gateway, err := proxyHandler(gatewayTarget)
+	servers, err := buildServers(gatewayTarget, webTarget)
 	if err != nil {
-		log.Fatal("invalid gateway upstream")
-	}
-	web, err := proxyHandler(webTarget)
-	if err != nil {
-		log.Fatal("invalid web upstream")
-	}
-
-	servers := []*http.Server{
-		{Addr: ":8080", Handler: gateway, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second},
-		{Addr: ":3000", Handler: web, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second},
+		log.Fatal(err)
 	}
 	// Optional TLS: when INGRESS_TLS_CERT and INGRESS_TLS_KEY are both set, both listeners serve
 	// HTTPS (TLS 1.2 minimum, NIST SP 800-52r2, SC-8). Setting only one is a configuration error.
