@@ -240,6 +240,32 @@ class Products(unittest.TestCase):
         self.assertEqual(envs, {"peer-node": ["P2P_NODE_IMAGE_GO"], "peer-gateway": ["P2P_GATEWAY_IMAGE"]})
 
 
+class GatewayPresets(unittest.TestCase):
+    """Gateway preset files: only settings the Compose file reads, never a secret (CWE-540, CWE-20)."""
+
+    def test_presets_use_known_settings_and_hold_no_secrets(self):
+        root = Path(__file__).resolve().parents[1]
+        compose = (root / "deploy" / "gateway" / "compose.yml").read_text(encoding="utf-8")
+        presets = sorted((root / "deploy" / "gateway" / "presets").glob("*.env"))
+        self.assertTrue(presets)
+        for p in presets:
+            for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                if not line.strip() or line.startswith("#"):
+                    continue
+                self.assertRegex(line, r"^GATEWAY_[A-Z_]+=[a-z0-9_-]{1,32}$", f"{p.name}:{n}")
+                key = line.split("=")[0]
+                self.assertIn("${" + key, compose, f"{p.name}: {key} is not read by compose.yml")
+                self.assertNotRegex(key, r"KEY|TOKEN|SECRET|PASSWORD")
+        self.assertEqual({"GATEWAY_EXEC": "admin"}, {k: v for k, v in (
+            l.split("=") for l in (root / "deploy/gateway/presets/exec.env").read_text().splitlines()
+            if l and not l.startswith("#"))}, "the exec preset must default to admin-only")
+
+    def test_language_gateways_are_release_images(self):
+        for n in ("gateway", "gateway-python", "gateway-rust", "gateway-typescript"):
+            self.assertIn(n, R.IMAGES)
+            self.assertTrue((Path(__file__).resolve().parents[1] / R.IMAGES[n][1]).is_file())
+
+
 class Binaries(unittest.TestCase):
     """`binaries`: fixed target lists, reproducible archives, no unknown targets (CWE-88, CWE-22)."""
 
