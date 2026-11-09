@@ -19,7 +19,8 @@
   - The changes stay on the node copy until an editor runs the delta; the node holding the copy can read and change it (accepted in D1).
   - Sessions are memory-only and local to one replica. The newer protocol revisions (`2025-11-25`, `2026-07-28`) are not implemented; clients fall back to the handshake.
 - **Dependencies & CVE status:** Go standard library only; no module added or changed. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`. The MCP Python SDK 1.30.0 and 2.3.0 were test clients only, not added to the repository (advisories not checked live: osv.dev not reachable).
-- **Verification:** see the CHANGELOG entry of the same date (10 test functions, `-race`, 63 of 64 mutants killed with 1 equivalent, cloud Docker check with both SDKs: 49 checks passed, smoke 31/31).
+- **Fixed before merge:** a tool that ran on the node but failed there came back with `isError: false`, so a client could take a failed call for a success (CWE-754, improper check for unusual conditions). It is now `isError: true` with the toolkit's code in `structured.error`; `TestMCPEndpointNodeToolError` covers it.
+- **Verification:** see the CHANGELOG entry of the same date (11 test functions, `-race`, 63 of 64 mutants killed with 1 equivalent, cloud Docker check with both SDKs: 49 checks passed, smoke 31/31).
 
 ## 2026-11-09 — Go gateway: human approval for every write call in agent runs
 - **Type:** hardening (a new capability built with its controls; off by default)

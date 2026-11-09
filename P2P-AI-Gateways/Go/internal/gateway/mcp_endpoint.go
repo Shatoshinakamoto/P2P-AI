@@ -552,7 +552,10 @@ func (g *Gateway) mcpCall(w http.ResponseWriter, r *http.Request, k *APIKey, s *
 		return mcpToolError(w, msg.ID, e.code, e.msg)
 	}
 	text, _ := json.Marshal(res)
-	result := Map{"content": []Map{{"type": "text", "text": string(text)}}, "isError": false}
+	// A tool that ran but failed on the node (for example not_found) is a tool execution error
+	// in MCP terms, so the client and its model see isError, not a success.
+	failed, _ := res["is_error"].(bool)
+	result := Map{"content": []Map{{"type": "text", "text": string(text)}}, "isError": failed}
 	if s.Version >= "2025-06-18" {
 		result["structuredContent"] = res
 	}

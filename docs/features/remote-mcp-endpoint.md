@@ -59,9 +59,10 @@ sequenceDiagram
   and annotations: `readOnlyHint` for read tools, `destructiveHint` for every write tool, `openWorldHint: false`.
 - **Calls.** `tools/call` runs the tool on the project's node copy exactly as
   `POST /v1/projects/{id}/workspace/tools/{tool}` does: the same argument checks, the same one-call-per-project rule,
-  the same 30 s deadline, the same runner. A refused or failed call is a tool result with `isError: true` and the
+  the same 30 s deadline, the same runner. A refused call is a tool result with `isError: true` and the
   text `{"error": {"code": …, "message": …}}`, so the model can correct itself; an unknown tool name is a JSON-RPC
-  error `-32602`.
+  error `-32602`. A call the node ran but that failed (for example `not_found`) is also `isError: true`, with the
+  tool route's answer as text and `structuredContent`; its `structured.error.code` is the toolkit's code.
 - **Cancellation.** `notifications/cancelled` with the `requestId` of a call in flight cancels it; the call's
   answer is then a JSON-RPC error `-32800`. Ending the session or stopping the gateway cancels its calls too.
 - **Trust levels.** A session keeps the level of its `initialize` request (the key's `min_trust`, raised by
