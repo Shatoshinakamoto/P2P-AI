@@ -69,7 +69,7 @@ The script sets `WEB_GATEWAY_API_KEY` only for the `docker compose up` call that
 | 3 | `POST /v1/admin/keys` with the admin key | 201 with a `p2p-…` key |
 | 4 | `GET /v1/models` with the new key lists `--model` | waits up to `--timeout`. The gateway refreshes Ollama's model list every 15 s |
 | 5 | `POST /v1/chat/completions` through the gateway | 200 with non-empty text |
-| 5a | Only with `GATEWAY_METRICS_TOKEN`: `/metrics` with the admin key, then with the metrics token | 401, then 200 showing the inference request and neither the user key nor its ID |
+| 5a | Only with `GATEWAY_METRICS_TOKEN`: `/metrics` with the admin key, then with the metrics token | 401, then 200 showing the chat of check 5 counted under its status class (`p2p_gateway_http_requests_total{route="inference",code="2xx"}`, or `code="5xx"` with `--expect-unavailable`, when the gateway fails closed) and neither the user key nor its ID. The gateway's counters are in memory and a restart clears them, so only this run's own chat is relied on. Fixed 2026-11-09: the check required `2xx` in the outage phases too and failed once the previous phase's gateway restart had cleared the counters |
 | 6 | `docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d --wait --no-deps web` with the key | exit 0, then `/api/health` 200 |
 | 7 | Web sign-in with the bootstrap admin | 200, session and CSRF cookies set |
 | 8 | Web `/api/models` without a session | 401 |
@@ -80,6 +80,8 @@ The script sets `WEB_GATEWAY_API_KEY` only for the `docker compose up` call that
 | 13 | The key still works after the restart (`GET /v1/usage`) | 200. This proves `GATEWAY_STATE_FILE` persistence |
 | 14 | Model list and web chat after the restart | as in 4 and 11 |
 | 15 | `DELETE /v1/admin/keys/{id}`, then the key again | 200, then 401 |
+
+`scripts/test_compose_smoke.py` checks the status-class helper of check 5a against the gateway's classes without Docker (`python3 -m pytest -q scripts/test_compose_smoke.py`).
 
 ## How it is secure
 * **Secrets stay out of logs (CWE-532, NIST AU-9):** keys and passwords come from the environment and are never printed. In CI they are random for every run and masked with `::add-mask::`.

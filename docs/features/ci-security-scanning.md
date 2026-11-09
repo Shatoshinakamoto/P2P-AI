@@ -22,7 +22,7 @@ Inputs to the build are pinned so that a re-tagged or replaced upstream artifact
 | Python packages in the node and bridge images | exact version and SHA-256 per file, installed with `--require-hashes --only-binary=:all:` | `deploy/requirements/*.txt` ([files/deploy-requirements.md](../files/deploy-requirements.md)) |
 | npm packages in the web image | `package-lock.json` versions and integrity hashes (`npm ci`); the runtime stage ships only the traced Next.js standalone server, without npm, corepack or yarn | `P2P-AI-Web/TypeScript/Dockerfile`, `.dockerignore` ([files/web-dockerignore.md](../files/web-dockerignore.md)) |
 
-Dependabot (`.github/dependabot.yml`) proposes monthly grouped updates for Actions, base-image digests and the image Python locks. The compose images in the root `docker-compose.yml` are updated by hand (section 4).
+Dependabot (`.github/dependabot.yml`) proposes monthly grouped updates for Actions, base-image digests and the image Python locks. For base images it is limited to digest and patch updates (`ignore` of major and minor tag lines, 2026-11-09): a new Node, Rust, Python, Alpine or Ubuntu line is a change the component owner makes on purpose, with that component's tests and an image scan ([release-process.md](release-process.md), 4.1 step 5). The compose images in the root `docker-compose.yml` are updated by hand (section 4).
 
 ## 2. How it works
 ```mermaid
@@ -88,7 +88,7 @@ Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 | govulncheck | v1.9.0 (`golang.org/x/vuln`) | Go vulnerability check | Module checksum verified by sum.golang.org at install. |
 | cargo-audit | 0.22.2 (`--locked`) | RustSec advisory check | Not checked live. |
 | pip-audit | 2.10.1 | PyPI advisory check | Not checked live. |
-| Base images | python 3.13-slim, golang 1.27-alpine, alpine 3.24, ubuntu 26.04, node 26-alpine (Node 26 is an LTS line); compose: ollama 0.40.13, redis 7-alpine (postgres 17-alpine until its removal on 2026-11-02) | runtime and build bases | Digests from Dependabot #25 (merged 2026-11-02). Not yet scanned: trivy runs in the `component-stack` job, which has not run since #25 merged. Ubuntu 26.04 package names used by the runtime image (`libssl3t64`, `libssl-dev`, `cmake`, `ninja-build`, `g++`) were confirmed on packages.ubuntu.com on 2026-11-02. |
+| Base images | python 3.13-slim, golang 1.27-alpine, alpine 3.24, ubuntu 26.04, node 22-trixie-slim (TypeScript gateway and node), node 22-alpine (Go node), node 26-alpine (web; Node 26 is an LTS line); digests moved to the current ones on 2026-11-09; compose: ollama 0.40.13, redis 7-alpine (postgres 17-alpine until its removal on 2026-11-02) | runtime and build bases | Digests from Dependabot #25 (merged 2026-11-02). Not yet scanned: trivy runs in the `component-stack` job, which has not run since #25 merged. Ubuntu 26.04 package names used by the runtime image (`libssl3t64`, `libssl-dev`, `cmake`, `ninja-build`, `g++`) were confirmed on packages.ubuntu.com on 2026-11-02. |
 | Image Python packages | see [files/deploy-requirements.md](../files/deploy-requirements.md) | node and bridge runtime | `pip-audit --require-hashes` in CI. |
 | GitHub Actions | checkout v7.0.1, setup-go v7.0.0, setup-node v7.1.0, setup-python v7.1.0, upload-artifact v7.0.2, docker/login-action v4.7.0, anchore/sbom-action v0.24.3, dtolnay/rust-toolchain (stable branch) | CI steps | Pinned by commit SHA. Versions from Dependabot #26 (merged 2026-11-02). |
 
