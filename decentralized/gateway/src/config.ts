@@ -5,6 +5,7 @@
 // Security controls: allow-listed values (CWE-20), https-only public URLs checked with the protocol library's endpoint
 //   rules (CWE-918), directory count cap, secrets only in files (CWE-526).
 import { validateEndpoint } from "p2p-decentralized-protocol";
+import { AllowList } from "./allow.js";
 
 export class DConfigError extends Error {}
 
@@ -25,10 +26,12 @@ export interface DecentralizedConfig {
   peerDirectories: string[];
   /** DGW_WEB_DIR: folder with the built web app (decentralized/web/dist). Empty = the gateway serves no web pages. */
   webDir: string;
+  /** DGW_ADMIN_ALLOW: extra IPs/CIDRs (besides loopback) that may reach the operator routes of this layer. */
+  adminAllow: string[];
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "" });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [] });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -38,6 +41,8 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   if (mode !== "off" && mode !== "on") throw new DConfigError("DGW_DISCOVERY_ADVERTISE must be off or on");
   c.advertise = mode === "on";
   c.projectsDir = g("PROJECTS_DIR"); c.webDir = g("WEB_DIR");
+  c.adminAllow = g("ADMIN_ALLOW").split(",").map((x) => x.trim()).filter(Boolean);
+  try { new AllowList(c.adminAllow); } catch (e) { throw new DConfigError((e as Error).message); }
   c.peerDirectories = g("PEER_DIRECTORIES").split(",").map((x) => x.trim()).filter(Boolean);
   if (c.peerDirectories.length > 8) throw new DConfigError("DGW_PEER_DIRECTORIES must list at most 8 https URLs");
   for (const d of c.peerDirectories) if (validateEndpoint(d, allowPrivate) === null) throw new DConfigError("DGW_PEER_DIRECTORIES entries must be public https URLs");

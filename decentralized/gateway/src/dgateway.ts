@@ -16,6 +16,8 @@ import { type DecentralizedConfig, defaultDConfig } from "./config.js";
 import { ProjectStore, ProjectError } from "./projects.js";
 import { PeerView } from "./peers.js";
 import { WebApp } from "./static.js";
+import { AllowList } from "./allow.js";
+import { Decisions, recommend } from "./coordinator.js";
 import { projectContext } from "./project_routes.js";
 import { isProjectPath, projectRoute } from "./project_routes.js";
 
@@ -24,8 +26,12 @@ export class DecentralizedGateway extends Gateway {
   projects?: ProjectStore;
   peers?: PeerView;
   web?: WebApp;
+  private adminNet: AllowList;
+  decisions: Decisions;
   constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, clock?: () => number) {
     super(cfg);
+    this.adminNet = new AllowList(dcfg.adminAllow);
+    this.decisions = new Decisions(dcfg.projectsDir ? dcfg.projectsDir + "/recommendations.json" : "");
     if (dcfg.webDir) this.web = new WebApp(dcfg.webDir);
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
     if (dcfg.peerDirectories.length) this.peers = new PeerView(dcfg.peerDirectories, () => this.advertiser?.key.id ?? "", allowPrivate, 3, clock);
@@ -54,8 +60,8 @@ export class DecentralizedGateway extends Gateway {
     const url = new URL(req.url ?? "/", "http://x");
     if (this.web && (req.method === "GET" || req.method === "HEAD") && this.web.owns(url.pathname)) return this.web.serve(req, res, url.pathname);
     if (isProjectPath(url.pathname)) return this.guarded(req, res, url, (c) => projectRoute(this, this.projects, c));
-    if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview")) ||
-        (req.method === "POST" && url.pathname === "/v1/admin/overview/refresh")) {
+    if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations")) ||
+        (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
       return this.guarded(req, res, url, (c) => this.decentralizedRoute(c));
     }
     if (this.projects && req.method === "POST" && url.pathname === "/v1/chat/completions") return this.chatWithProject(req, res, url);
@@ -123,11 +129,26 @@ export class DecentralizedGateway extends Gateway {
     }
   }
 
+  /** Operator routes: the peer must be on the allow-list (default loopback) AND present the admin key. 404 hides the route from others. */
+  private operatorGate(c: Ctx): void {
+    if (!this.adminNet.allows(c.req.socket.remoteAddress)) throw new ApiError(404, "not found", "not_found"); // SECURITY: AC-3, SC-7
+    this.auth(c, true);
+  }
+
   private async decentralizedRoute(c: Ctx): Promise<void> {
     if (c.url.pathname === "/v1/admin/overview" || c.url.pathname === "/v1/admin/overview/refresh") {
-      this.auth(c, true); // admin only (CWE-306)
+      this.operatorGate(c); // network first, then the admin key (CWE-306)
       if (c.url.pathname.endsWith("/refresh")) { if (!this.peers) throw new ApiError(404, "not found", "not_found"); await this.peers.refresh(); }
       this.send(c.res, 200, this.overview());
+      return;
+    }
+    if (c.url.pathname.startsWith("/v1/admin/recommendations")) {
+      this.operatorGate(c);
+      const current = recommend(this.registry, this.peers?.list() ?? []);
+      if (c.req.method === "GET") { this.send(c.res, 200, { data: this.decisions.apply(current), note: "Recommendations are advice; nothing changes until you run the steps yourself." }); return; }
+      const [, , , , id, action] = c.url.pathname.split("/");
+      if (!this.decisions.decide(id, action === "approve" ? "approved" : "dismissed", current)) throw new ApiError(404, "recommendation not found", "not_found");
+      this.send(c.res, 200, this.decisions.apply(current).find((r) => r.id === id));
       return;
     }
     if (!this.advertiser) throw new ApiError(404, "not found", "not_found"); // deny by default
@@ -137,7 +158,7 @@ export class DecentralizedGateway extends Gateway {
       this.send(c.res, 200, r);
       return;
     }
-    this.auth(c, true); // admin only
+    this.operatorGate(c);
     this.send(c.res, 200, this.advertiser.status());
   }
 

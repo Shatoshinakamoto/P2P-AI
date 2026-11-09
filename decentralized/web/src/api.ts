@@ -79,6 +79,8 @@ export class Api {
   deleteNote = (id: string, noteId: string) => this.json("DELETE", this.fp(id, "/memory/" + encodeURIComponent(noteId)));
   search = (id: string, query: string) => this.json<{ hits: Hit[] }>("POST", this.fp(id, "/context/search"), { query }).then((r) => r.hits);
   overview = () => this.json<Overview>("GET", "/v1/admin/overview");
+  recommendations = () => this.json<{ data: Recommendation[]; note: string }>("GET", "/v1/admin/recommendations").then((r) => r.data);
+  decide = (id: string, action: "approve" | "dismiss") => this.json<Recommendation>("POST", `/v1/admin/recommendations/${encodeURIComponent(id)}/${action}`);
   refreshOverview = () => this.json<Overview>("POST", "/v1/admin/overview/refresh");
 }
 
@@ -87,3 +89,5 @@ export interface Overview {
   own: { nodes_total: number; nodes_online: number; inflight: number; nodes: { id: string; name: string; kind: string; tier: string; trust: string; online: boolean; models: number; inflight: number; failures: number }[] };
   peers: { enabled: boolean; last_refresh_unix: number; errors: Record<string, string>; list: { gateway_id: string; region: string; enrollment: string; offers_public: boolean; models: string[]; nodes: { private: number; trusted: number; public: number }; median_ms: number | null; probe_ok: number; probe_fail: number }[] };
 }
+
+export interface Recommendation { id: string; rule: string; severity: "critical" | "warning" | "info"; title: string; why: string; steps: string[]; status: "open" | "approved" | "dismissed" }

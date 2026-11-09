@@ -1,6 +1,6 @@
 # Decentralized main gateway (`decentralized/gateway`)
 
-Phases 4a, 4b (projects and memory) and 4c-1 (admin overview) of the decentralized network ([ADR-021](../DECISIONS.md), [design](decentralized-network-design.md) section 5.1).
+Phases 4a, 4b (projects and memory), 4c-1 (admin overview) and 6a (coordinator recommendations) of the decentralized network ([ADR-021](../DECISIONS.md), [design](decentralized-network-design.md) section 5.1).
 
 ## 1. Overview
 The maintainer's own gateway, written in TypeScript. Phase 4a is the skeleton: the proven TypeScript gateway
@@ -39,6 +39,12 @@ Storage: `<DGW_PROJECTS_DIR>/prj-<16 hex>/` with `project.json` (manifest path -
 ### 2.3 Admin overview across gateways (4c-1)
 `GET /v1/admin/overview` (admin key) answers with this gateway's **own** nodes (id, name, kind, tier, trust, online, model count, in-flight, failures; never endpoints or tokens) and a **peers** list. With `DGW_PEER_DIRECTORIES` set, the gateway reads those directories every 5 minutes (and on `POST /v1/admin/overview/refresh`), verifies every advert with the protocol library, skips itself, measures latency with the signed probe (median of 3) and counts probe successes and failures. For other gateways the admin sees only what they advertise plus what this gateway measured. A remote gateway's node list is never fetched, and nothing in the peer view connects for work. Unreachable or forged entries are shown as errors by reason code only (`bad_signature`, `expired`, ...); a peer whose probe fails stays listed with `median_ms: null`.
 
+### 2.4 Operator network gate (4c-2)
+The operator routes of this layer (`/v1/admin/overview*`, `/v1/admin/decentralized`, `/v1/admin/recommendations*`) need the admin key AND a peer address on the allow-list: loopback by default, plus `DGW_ADMIN_ALLOW` (IPs or CIDRs, IPv4 and IPv6). Outside the list the route answers 404. Behind a reverse proxy the peer is the proxy: list its address and restrict clients there.
+
+### 2.5 Coordinator recommendations (6a)
+`GET /v1/admin/recommendations` turns what this gateway already knows (its own nodes, the models they serve, peers it measured) into explainable advice with ready-to-run steps: `no_nodes_online`, `single_provider`, `only_public_nodes`, `failing_node`, `model_to_pull` (largest model from a small approximate-size list that fits a node's memory and is not served anywhere) and `peer_capacity`. `POST /v1/admin/recommendations/{id}/approve|dismiss` records the operator's decision (file `recommendations.json` in `DGW_PROJECTS_DIR`, 0600; memory only without it). **Nothing is changed automatically**: approval returns the steps for the operator to run. Rules are deterministic; no model call, no network. Recommendations name nodes by name and count only, never endpoints. Ids come from rule and subject, so a decision cannot hit another recommendation.
+
 ## 3. How it is secure
 - Deny by default: everything is off until `DGW_DISCOVERY_ADVERTISE=on`; a bad value stops start-up (CWE-20, CWE-636).
 - The key file is created `0600` with `wx` and refused when group or others can read it; its content is never echoed (CWE-732, CWE-532).
@@ -60,6 +66,7 @@ Add the discovery settings to advertise:
 | Setting | Default | Meaning |
 |---|---|---|
 | `DGW_PROJECTS_DIR` | none (off) | Data folder for projects, files and memory; created 0700. |
+| `DGW_ADMIN_ALLOW` | loopback only | Extra IPs/CIDRs allowed to reach the operator routes (besides the admin key). |
 | `DGW_WEB_DIR` | none (off) | Folder with the built web app ([decentralized-web.md](decentralized-web.md)); loaded into memory at start-up. |
 | `DGW_PEER_DIRECTORIES` | none (off) | Up to 8 public https directories read for the admin peer view. |
 | `DGW_DISCOVERY_ADVERTISE` | `off` | `on` publishes adverts and answers probes. |
@@ -76,6 +83,7 @@ Add the discovery settings to advertise:
 
 ## 6. Limitations and known risks
 - The base TypeScript gateway registers nodes over HTTP and has no signed node-attach port, so a node cannot auto-attach to it from an advertisement yet; the advert uses the discovery id and key for the node identity fields and enrollment stays `closed`.
+- Coordinator gateways are advice-only: no auto-configuring of clusters, no model-written recommendations, no second-factor login for the admin area yet.
 - No federation hub or member, no admin aggregation yet (phase 4c).
 - The project layout is this gateway's own: byte-compatibility with the Go gateway's context pool, tiered summaries and embeddings are not built (ADR-020 slices 2-4 are Go-only so far). Search is lexical and rebuilt in memory per project version.
 - Single process: project data is per instance, like files in the Go gateway.
