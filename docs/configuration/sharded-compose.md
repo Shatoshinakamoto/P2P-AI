@@ -80,9 +80,9 @@ The volume directories are created in the images, owned by UID 10001. The privat
 | `tools` | `stage` plus `openssl`, `python3`, `infer_cli`, `test_sharded`, `test_inference`, `shard_e2e.py` | `model-init`, `shard-init`, `head-check`, `model-tests` |
 
 Supply chain:
-* The base image is pinned by digest. It is the same digest as `distributed-ai-model-network/Dockerfile`, so there is one image to patch.
+* The base image is pinned by digest. It is the same digest as `P2P-AI-Distributed/CPP/Dockerfile`, so there is one image to patch.
 * APT packages come from the Ubuntu archive snapshot at `ARG APT_SNAPSHOT` (`deploy/apt-install-pinned.sh`, [files/os-package-pinning.md](../files/os-package-pinning.md)), so every build installs the same versions; each image lists them in `/usr/share/p2p-ai/apt-packages.txt`.
-* llama.cpp v0.8.0 (commit `8642541b…`), zstd, lz4 and libsodium are downloaded by CMake and checked against the SHA-256 pins in `distributed-ai-model-network/CMakeLists.txt`.
+* llama.cpp v0.8.0 (commit `8642541b…`), zstd, lz4 and libsodium are downloaded by CMake and checked against the SHA-256 pins in `P2P-AI-Distributed/CPP/CMakeLists.txt`.
 * No model or key is baked into an image.
 * CVE status: no live scan of these images has been run yet. After building, run `trivy image p2p-ai/stage:dev` and `trivy image p2p-ai/stage-tools:dev`.
 

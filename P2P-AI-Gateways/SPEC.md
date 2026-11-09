@@ -2,7 +2,7 @@
 
 Every implementation (Go, Rust, Python, TypeScript) implements exactly this contract.
 Wire protocols it must respect (read-only, owned by other projects):
-`distributed-ai-model-network/protocol/protocol-v0.1.md` and `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`.
+`P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md` and `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`.
 Gateway↔node traffic in this version is HTTP (Ollama-native `/api/chat`), authenticated by enrollment
 token + per-node bearer token and signed with an HMAC (see §7). The gRPC/mTLS stream of `control.proto` and
 Ed25519 execution plans are tracked as follow-ups (see `docs/platform-roadmap.md` and `docs/MASTER-TODO.md`
