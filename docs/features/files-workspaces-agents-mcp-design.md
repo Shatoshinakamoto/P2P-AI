@@ -98,6 +98,18 @@ deadlines propagate to the node job. A tool call proposed by the model is checke
 writes, deletes and anything outside the workspace wait for `POST /v1/agents/runs/{id}/approvals`. Logs and events
 never contain prompts, file contents or secrets.
 
+As built (slice E1, 2026-11-08, [agent-runs.md](agent-runs.md)): the Go gateway runs the loop itself (model call,
+tool calls, results back to the model) in a goroutine per run, off unless `GATEWAY_AGENT_RUNS`. Records
+(`run_<32 hex>.json`, replaced atomically) and event logs (`.events`, JSON lines, at most 1024 events of 4 KiB) live
+under `GATEWAY_WORKSPACE_DIR/agent-runs/`, owner-only. The prompt and tool results stay in memory, so a run cannot
+survive a restart: an active run is marked `failed` with `gateway_restarted` at start. E1 allows only the host read
+tools (`list_files`, `stat_file`, `read_file`, `search_text`), checked when the run is created and again before each
+call; so there is no approvals route yet (slice E2). Each model call reuses the chat-completion path (model
+allow-list, output cap, concurrency slots, routing, a job id, token accounting), and each tool call reuses the F2
+runner. Before every step and every tool call the key is looked up again, its project role re-checked, and its rate
+limit and quota applied. Tool results reach the model wrapped as `{"untrusted": true, ...}` behind a gateway system
+note. Cancellation, the deadline and gateway shutdown cancel the run's context, which cancels a waiting node job.
+
 ### D10. MCP host on the node, remote MCP endpoint on the gateway
 
 The Go node supervises a separate Node.js MCP host process: pinned runtime and lockfile, no network, a minimal
@@ -131,6 +143,13 @@ one. One call per project at a time, excluded with copies and deltas of the same
 call, still holds the changes until a delta brings them back. The Hermes MCP endpoint (slice G) will call these
 runners.
 
+As built (slice F3, 2026-11-08): `deploy/Dockerfile.node.go` copies the static Go node onto the official
+`node:22-alpine` image (Node.js 22.23.4, Alpine 3.24.4), pinned by digest, with npm, npx, corepack, yarn, the
+base image's entrypoint script and its `node` account removed. One image serves both cases: the tool host stays off
+until `P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node`. The Compose files pass `P2P_NODE_MCP_NODE_PATH`,
+`P2P_NODE_MCP_READ_ONLY`, `GATEWAY_WORKSPACE_SYNC` and `GATEWAY_WORKSPACE_TOOLS` through from `.env`. The image
+grows from about 30 MB to about 250 MB, and its capability record now lists the Node.js runtime.
+
 ## 3. Delivery order
 
 | Slice | Content | State |
@@ -141,10 +160,11 @@ runners.
 | D1 | Signed `workspace_materialize` / `workspace_drop` to the Go node, fetch grants, digest checks, policy gate on node workspace commands ([node-workspace-sync.md](node-workspace-sync.md)) | done (Go gateway and Go node) |
 | D2a | Keep-list on every node session (`workspace_prune`), drop on move, grant helpers for other commands ([node-workspace-sync.md](node-workspace-sync.md)) | done (Go gateway and Go node) |
 | D2b | Deltas from the node committed with version checks (`workspace_delta`, upload route on the node port, per-path merge, conflicts commit nothing) ([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)) | done (Go gateway and Go node) |
-| E | Durable agent runs, events with replay, cancellation, approvals | after D |
+| E1 | Durable agent runs with the read workspace tools: run records, event log with SSE replay, cancellation, deadlines, tool policy, per-step access checks, limits, restart handling ([agent-runs.md](agent-runs.md)) | done (Go gateway) |
+| E2 | Write tools in agent runs behind approvals (`POST /v1/agents/runs/{id}/approvals`), artifacts from runs, workspace changes during a run | after E1 |
 | F1 | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit, signed `workspace_tool` ([node-workspace-tools.md](node-workspace-tools.md)) | done (Go node) |
 | F2 | Gateway route for tool calls on a project's node copy (read tools for viewers, write tools for editors; open to a second "sandbox" toolkit kind) ([node-workspace-tools.md](node-workspace-tools.md#calling-tools-through-the-gateway)) | done (Go gateway) |
-| F3 | Go node image with a pinned Node.js runtime, so `mcp_host` works in the shipped container | next |
+| F3 | Go node image with a pinned Node.js runtime, so `mcp_host` works in the shipped container; Compose pass-through of the tool settings ([node-workspace-tools.md](node-workspace-tools.md#in-a-container)) | done |
 | G | Remote MCP endpoint on the gateway for Hermes | after E and F |
 | H1 | Retention of uploads and job outputs, operator view and purge of a key's data, orphaned projects, ownership transfer ([retention-and-data-deletion.md](retention-and-data-deletion.md)) | done (gateway) |
 | H2 | Text extraction and search, on the node next to the MCP host | with F |

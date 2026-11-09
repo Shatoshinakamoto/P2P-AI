@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -142,7 +143,9 @@ func TestWorkspaceMaterializeReuseAndSwap(t *testing.T) {
 		t.Fatalf("manifest digest: %v", res["manifest_sha256"])
 	}
 	for _, p := range []string{filepath.Join(root, ws, "a.txt"), filepath.Join(root, ".meta-"+ws+".json")} {
-		if fi, err := os.Stat(p); err != nil || fi.Mode().Perm() != 0o600 {
+		// Windows has no Unix modes (Go reports 0666 for any writable file); there the
+		// workspace root's ACL keeps the files private, so only their existence is checked.
+		if fi, err := os.Stat(p); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 			t.Fatalf("%s: %v %v", p, err, fi)
 		}
 	}

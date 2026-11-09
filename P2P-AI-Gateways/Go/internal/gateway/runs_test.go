@@ -148,7 +148,7 @@ func zipRawLonger(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-func runBody(extra Map) Map {
+func sandboxRunBody(extra Map) Map {
 	b := Map{"steps": []any{Map{"argv": []any{"python3", "-c", "print(1)"}}}, "wall_s": 30.0}
 	for k, v := range extra {
 		b[k] = v
@@ -191,13 +191,13 @@ func TestRunConfigValidation(t *testing.T) {
 }
 
 func TestParseRunRequestRefusesHostileInput(t *testing.T) {
-	step := func(m Map) Map { return runBody(Map{"steps": []any{m}}) }
-	file := func(m Map) Map { return runBody(Map{"files": []any{m}}) }
+	step := func(m Map) Map { return sandboxRunBody(Map{"steps": []any{m}}) }
+	file := func(m Map) Map { return sandboxRunBody(Map{"files": []any{m}}) }
 	okFile := Map{"name": "a.py", "gzip_b64": "H4sIAAAAAAAA/wMAAAAAAAAAAAA=", "sha256": strings.Repeat("a", 64)}
 	cases := map[string]Map{
-		"unknown key": runBody(Map{"shell": "rm -rf /"}),
-		"no steps":    runBody(Map{"steps": []any{}}),
-		"too many steps": runBody(Map{"steps": func() []any {
+		"unknown key": sandboxRunBody(Map{"shell": "rm -rf /"}),
+		"no steps":    sandboxRunBody(Map{"steps": []any{}}),
+		"too many steps": sandboxRunBody(Map{"steps": func() []any {
 			l := []any{}
 			for i := 0; i < 17; i++ {
 				l = append(l, Map{"argv": []any{"true"}})
@@ -215,25 +215,25 @@ func TestParseRunRequestRefusesHostileInput(t *testing.T) {
 		"cwd backslash":        step(Map{"argv": []any{"true"}, "cwd": "a\\b"}),
 		"cwd newline":          step(Map{"argv": []any{"true"}, "cwd": "a\nb"}),
 		"timeout over wall":    step(Map{"argv": []any{"true"}, "timeout_s": 31.0}),
-		"wall zero":            runBody(Map{"wall_s": 0.0}),
-		"wall too long":        runBody(Map{"wall_s": 3601.0}),
-		"wall fraction":        runBody(Map{"wall_s": 1.5}),
-		"wall string":          runBody(Map{"wall_s": "30"}),
-		"stop not bool":        runBody(Map{"stop_on_failure": "yes"}),
+		"wall zero":            sandboxRunBody(Map{"wall_s": 0.0}),
+		"wall too long":        sandboxRunBody(Map{"wall_s": 3601.0}),
+		"wall fraction":        sandboxRunBody(Map{"wall_s": 1.5}),
+		"wall string":          sandboxRunBody(Map{"wall_s": "30"}),
+		"stop not bool":        sandboxRunBody(Map{"stop_on_failure": "yes"}),
 		"file bad base64":      file(Map{"name": "a", "gzip_b64": "%%%", "sha256": strings.Repeat("a", 64)}),
 		"file bad sha":         file(Map{"name": "a", "gzip_b64": "", "sha256": "ABC"}),
 		"file traversal":       file(Map{"name": "../a", "gzip_b64": "", "sha256": strings.Repeat("a", 64)}),
 		"file extra key":       file(Map{"name": "a", "gzip_b64": "", "sha256": strings.Repeat("a", 64), "mode": "4755"}),
-		"file repeats":         runBody(Map{"files": []any{okFile, okFile}}),
-		"files not a list":     runBody(Map{"files": okFile}),
-		"env loader":           runBody(Map{"env": Map{"LD_PRELOAD": "/tmp/x.so"}}),
-		"env reserved":         runBody(Map{"env": Map{"PATH": "/tmp"}}),
-		"env lowercase":        runBody(Map{"env": Map{"path": "/tmp"}}),
-		"env NUL":              runBody(Map{"env": Map{"A": "x\x00y"}}),
-		"env not string":       runBody(Map{"env": Map{"A": 1.0}}),
-		"collect traversal":    runBody(Map{"collect": []any{"../../etc/passwd"}}),
-		"collect not string":   runBody(Map{"collect": []any{1.0}}),
-		"requirements unknown": runBody(Map{"requirements": Map{"gpu": "any"}}),
+		"file repeats":         sandboxRunBody(Map{"files": []any{okFile, okFile}}),
+		"files not a list":     sandboxRunBody(Map{"files": okFile}),
+		"env loader":           sandboxRunBody(Map{"env": Map{"LD_PRELOAD": "/tmp/x.so"}}),
+		"env reserved":         sandboxRunBody(Map{"env": Map{"PATH": "/tmp"}}),
+		"env lowercase":        sandboxRunBody(Map{"env": Map{"path": "/tmp"}}),
+		"env NUL":              sandboxRunBody(Map{"env": Map{"A": "x\x00y"}}),
+		"env not string":       sandboxRunBody(Map{"env": Map{"A": 1.0}}),
+		"collect traversal":    sandboxRunBody(Map{"collect": []any{"../../etc/passwd"}}),
+		"collect not string":   sandboxRunBody(Map{"collect": []any{1.0}}),
+		"requirements unknown": sandboxRunBody(Map{"requirements": Map{"gpu": "any"}}),
 	}
 	for name, b := range cases {
 		if _, e := parseRunRequest(b); e == nil || e.status != 400 {
@@ -243,7 +243,7 @@ func TestParseRunRequestRefusesHostileInput(t *testing.T) {
 		}
 	}
 	// A valid request is normalised: paths cleaned, defaults explicit.
-	rr, e := parseRunRequest(runBody(Map{"files": []any{okFile}, "env": Map{"MODE": "test"}, "collect": []any{"out/"},
+	rr, e := parseRunRequest(sandboxRunBody(Map{"files": []any{okFile}, "env": Map{"MODE": "test"}, "collect": []any{"out/"},
 		"steps": []any{Map{"argv": []any{"python3", "a.py"}, "cwd": "src/"}}, "requirements": Map{"languages": []any{"python>=3.12"}}}))
 	if e != nil {
 		t.Fatal(e)
@@ -397,21 +397,21 @@ func TestRunsEndToEnd(t *testing.T) {
 	k := ae.userKey(-1)
 
 	// No peer has a sandbox yet.
-	r := ae.call("POST", "/v1/runs", k, runBody(nil))
+	r := ae.call("POST", "/v1/runs", k, sandboxRunBody(nil))
 	eq(t, r.status, 503, r.text)
-	eq(t, ae.call("POST", "/v1/runs", "", runBody(nil)).status, 401, "needs a key")
-	eq(t, ae.call("POST", "/v1/runs", k, runBody(Map{"bogus": 1.0})).status, 400, "strict body")
+	eq(t, ae.call("POST", "/v1/runs", "", sandboxRunBody(nil)).status, 401, "needs a key")
+	eq(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(Map{"bogus": 1.0})).status, 400, "strict body")
 
 	// A runner with network is never chosen.
 	f.sendCapsWith(Map{"sandbox": sandboxRecord("present")})
-	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil)).status, 503, "networked runner refused")
+	eq(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(nil)).status, 503, "networked runner refused")
 
 	f.sendCapsWith(Map{"sandbox": sandboxRecord("none"), "mode": "PUBLIC"})
 	zip := []byte("PK\x05\x06" + strings.Repeat("\x00", 18))
 	// The output is larger than GATEWAY_MAX_BODY_BYTES (64 KiB here): the run result bound applies.
 	big := strings.Repeat("y", 100<<10)
 	f.setRunJob(func(b Map) Map { return evidenceFor(b, zip, big) })
-	r = ae.call("POST", "/v1/runs", k, runBody(nil))
+	r = ae.call("POST", "/v1/runs", k, sandboxRunBody(nil))
 	eq(t, r.status, 200, r.text)
 	eq(t, r.json["status"], "succeeded", "status")
 	eq(t, r.json["verification"], "self_reported", "verification")
@@ -427,7 +427,7 @@ func TestRunsEndToEnd(t *testing.T) {
 	// A real archive goes to the artifact registry, owned by the caller, and is downloadable there.
 	realZip := zipOf(t, map[string]string{"out/a.txt": "result\n"})
 	f.setRunJob(func(b Map) Map { return evidenceFor(b, realZip, "") })
-	r = ae.call("POST", "/v1/runs", k, runBody(nil))
+	r = ae.call("POST", "/v1/runs", k, sandboxRunBody(nil))
 	eq(t, r.status, 200, r.text)
 	art = r.json["evidence"].(Map)["artifact"].(Map)
 	id, _ := art["id"].(string)
@@ -451,8 +451,8 @@ func TestRunsEndToEnd(t *testing.T) {
 	eq(t, st, 413, "large result without a run")
 
 	// Requirements against the runner's platform record.
-	eq(t, ae.call("POST", "/v1/runs", k, runBody(Map{"requirements": Map{"languages": []any{"python>=3.12"}}})).status, 200, "met")
-	r = ae.call("POST", "/v1/runs", k, runBody(Map{"requirements": Map{"languages": []any{"rust"}}}))
+	eq(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(Map{"requirements": Map{"languages": []any{"python>=3.12"}}})).status, 200, "met")
+	r = ae.call("POST", "/v1/runs", k, sandboxRunBody(Map{"requirements": Map{"languages": []any{"rust"}}}))
 	eq(t, r.status, 503, r.text)
 	if !strings.Contains(r.text, "rust") {
 		t.Fatalf("503 should name the requirements: %s", r.text)
@@ -463,7 +463,7 @@ func TestRunsEndToEnd(t *testing.T) {
 		b2 := Map{"job_id": "run-other", "steps": b["steps"]}
 		return evidenceFor(b2, nil, "")
 	})
-	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil)).status, 502, "foreign evidence")
+	eq(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(nil)).status, 502, "foreign evidence")
 
 	// One run at a time per runner.
 	release := make(chan struct{})
@@ -471,12 +471,12 @@ func TestRunsEndToEnd(t *testing.T) {
 	f.setRunJob(func(b Map) Map { <-release; return evidenceFor(b, nil, "") })
 	first := make(chan resp, 1)
 	n0 := len(f.runJobs())
-	go func() { first <- ae.call("POST", "/v1/runs", k, runBody(nil)) }()
+	go func() { first <- ae.call("POST", "/v1/runs", k, sandboxRunBody(nil)) }()
 	deadline := time.Now().Add(5 * time.Second)
 	for len(f.runJobs()) <= n0 && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
-	r = ae.call("POST", "/v1/runs", k, runBody(nil))
+	r = ae.call("POST", "/v1/runs", k, sandboxRunBody(nil))
 	once.Do(func() { close(release) })
 	eq(t, r.status, 503, r.text)
 	if !strings.Contains(r.text, "busy") {
@@ -487,8 +487,8 @@ func TestRunsEndToEnd(t *testing.T) {
 	// ADMIN_ONLY peers take admin runs only.
 	f.sendCapsWith(Map{"sandbox": sandboxRecord("none"), "mode": "ADMIN_ONLY"})
 	f.setRunJob(func(b Map) Map { return evidenceFor(b, nil, "") })
-	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil)).status, 503, "user run on ADMIN_ONLY peer")
-	eq(t, ae.call("POST", "/v1/runs", adminKey, runBody(nil)).status, 200, "admin run")
+	eq(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(nil)).status, 503, "user run on ADMIN_ONLY peer")
+	eq(t, ae.call("POST", "/v1/runs", adminKey, sandboxRunBody(nil)).status, 200, "admin run")
 	if j := f.runJobs(); j[len(j)-1]["origin"] != "admin" {
 		t.Fatalf("admin origin = %v", j[len(j)-1]["origin"])
 	}
@@ -496,11 +496,11 @@ func TestRunsEndToEnd(t *testing.T) {
 
 func TestRunsExecModes(t *testing.T) {
 	off := setupAttach(t, nil)
-	eq(t, off.call("POST", "/v1/runs", adminKey, runBody(nil)).status, 404, "off by default")
+	eq(t, off.call("POST", "/v1/runs", adminKey, sandboxRunBody(nil)).status, 404, "off by default")
 	adm := setupAttach(t, func(c *Config) { c.Exec = "admin" })
 	k := adm.userKey(-1)
-	eq(t, adm.call("POST", "/v1/runs", k, runBody(nil)).status, 403, "user key in admin mode")
-	eq(t, adm.call("POST", "/v1/runs", adminKey, runBody(nil)).status, 503, "admin key, no peer")
+	eq(t, adm.call("POST", "/v1/runs", k, sandboxRunBody(nil)).status, 403, "user key in admin mode")
+	eq(t, adm.call("POST", "/v1/runs", adminKey, sandboxRunBody(nil)).status, 503, "admin key, no peer")
 }
 
 // TestRunsCancelAbandonedJob checks that when the client leaves during a run, the gateway sends
@@ -523,7 +523,7 @@ func TestRunsCancelAbandonedJob(t *testing.T) {
 	// The client gives up after 1 s.
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	b, _ := json.Marshal(runBody(nil))
+	b, _ := json.Marshal(sandboxRunBody(nil))
 	req, _ := http.NewRequestWithContext(ctx, "POST", ae.srv.URL+"/v1/runs", bytes.NewReader(b))
 	req.Header.Set("Authorization", "Bearer "+k)
 	if res, err := http.DefaultClient.Do(req); err == nil {
@@ -597,20 +597,20 @@ func TestRunsTrustLevels(t *testing.T) {
 	f.setRunJob(func(b Map) Map { return evidenceFor(b, zip, "") })
 	k := ae.userKey(-1) // needs trusted (GATEWAY_DEFAULT_MIN_TRUST default)
 
-	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil)).status, 200, "trusted key, trusted peer")
+	eq(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(nil)).status, 200, "trusted key, trusted peer")
 	eq(t, len(f.runJobs()), 1, "run_jobs")
 
-	wantNoEligible(t, ae.call("POST", "/v1/runs", k, runBody(nil), "X-P2P-Trust", "private"), "header raised to private")
-	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil), "X-P2P-Trust", "public").status, 200, "header cannot lower")
+	wantNoEligible(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(nil), "X-P2P-Trust", "private"), "header raised to private")
+	eq(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(nil), "X-P2P-Trust", "public").status, 200, "header cannot lower")
 	for _, bad := range []string{"secret", "PRIVATE", "trusted,public"} {
-		r := ae.call("POST", "/v1/runs", k, runBody(nil), "X-P2P-Trust", bad)
+		r := ae.call("POST", "/v1/runs", k, sandboxRunBody(nil), "X-P2P-Trust", bad)
 		eq(t, r.status, 400, "bad header "+bad)
 		if strings.Contains(r.text, bad) {
 			t.Fatalf("bad header echoed: %s", r.text)
 		}
 	}
 	priv := trustKey(t, ae.env, "private")
-	wantNoEligible(t, ae.call("POST", "/v1/runs", priv, runBody(nil)), "private key")
+	wantNoEligible(t, ae.call("POST", "/v1/runs", priv, sandboxRunBody(nil)), "private key")
 	eq(t, len(f.runJobs()), 2, "run_jobs after the refusals")
 
 	// An admin lowers the peer: trusted callers stop reaching it, public callers still do.
@@ -619,9 +619,9 @@ func TestRunsTrustLevels(t *testing.T) {
 		t.Fatalf("attached nodes: %d", len(nodes))
 	}
 	eq(t, setTrust(ae.env, adminKey, nodes[0].ID, "public").status, 200, "lower")
-	wantNoEligible(t, ae.call("POST", "/v1/runs", k, runBody(nil)), "trusted key, lowered peer")
+	wantNoEligible(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(nil)), "trusted key, lowered peer")
 	eq(t, len(f.runJobs()), 2, "no run_job to the lowered peer")
 	pub := trustKey(t, ae.env, "public")
-	eq(t, ae.call("POST", "/v1/runs", pub, runBody(nil)).status, 200, "public key, public peer")
+	eq(t, ae.call("POST", "/v1/runs", pub, sandboxRunBody(nil)).status, 200, "public key, public peer")
 	eq(t, len(f.runJobs()), 3, "run_jobs at the end")
 }
