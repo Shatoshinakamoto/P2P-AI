@@ -1,3 +1,12 @@
+## 2026-11-09 — Node-side discovery checks and public-network opt-out
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-918 DNS rebinding closed in the node dialer, CWE-345, CWE-294, CWE-636)
+- **Severity:** not scored; new opt-in feature, off by default.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/discovery.go`, `node.go`, `config.go`, `cmd/p2pnode`.
+- **What changed:** verified advertisements, node-measured probes, address check after resolution, no redirects, and one gate that refuses public-network commands unless `serve_public_network` is true.
+- **Why it is secure now:** fail-closed gate before every handler; nothing connects or receives a token (NIST AC-6, SC-7).
+- **Verification:** `go vet` clean and `go test -race ./...` pass for the Go node, including shared-vector, hostile advertisement, probe, rebinding and opt-out tests.
+
 ## 2026-11-09 — Gateway discovery advertising, opt-in and fail closed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-918, CWE-347, CWE-321, CWE-200, CWE-400)

@@ -1,0 +1,319 @@
+package node
+
+// discovery_test.go -- tests of node discovery (suggest mode) and the serve_public_network refusal:
+// byte-exact check against the TypeScript library's vectors, hostile advertisements, probe replay and
+// wrong key, ranking by measured latency, the operator's filters, DNS-rebinding style address refusal,
+// redirects, and config validation.
+
+import (
+	"crypto/ed25519"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+const dNow = int64(1800000100)
+
+type testGW struct {
+	priv     ed25519.PrivateKey
+	pub      ed25519.PublicKey
+	id       string
+	delay    time.Duration
+	badProbe bool
+	srv      *httptest.Server
+}
+
+func newTestGW(t *testing.T, seedByte byte, delay time.Duration) *testGW {
+	seed := make([]byte, 32)
+	for i := range seed {
+		seed[i] = seedByte
+	}
+	priv := ed25519.NewKeyFromSeed(seed)
+	pub := priv.Public().(ed25519.PublicKey)
+	sum := sha256.Sum256(pub)
+	g := &testGW{priv: priv, pub: pub, id: hex.EncodeToString(sum[:])[:40], delay: delay}
+	g.srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/probe" {
+			http.NotFound(w, r)
+			return
+		}
+		time.Sleep(g.delay)
+		nonce := r.URL.Query().Get("nonce")
+		key := g.priv
+		if g.badProbe {
+			key = ed25519.NewKeyFromSeed(make([]byte, 32)) // answers with someone else's key
+		}
+		sig := ed25519.Sign(key, []byte(fmt.Sprintf("%s%s\n%d\n%s", adProbePrefix, nonce, dNow, g.id)))
+		json.NewEncoder(w).Encode(map[string]any{"gateway_id": g.id, "nonce": nonce, "ts": dNow, "sig": base64.StdEncoding.EncodeToString(sig)})
+	}))
+	t.Cleanup(g.srv.Close)
+	return g
+}
+
+func (g *testGW) advert(t *testing.T, mod func(m map[string]any)) string {
+	m := map[string]any{
+		"v": int64(1), "gateway_id": g.id, "public_key": base64.StdEncoding.EncodeToString(g.pub),
+		"endpoints": map[string]any{"api": g.srv.URL + "/", "attach": g.srv.URL + "/", "probe": g.srv.URL + "/v1/probe"},
+		"seq":       int64(1), "issued_at": dNow - 100, "expires_at": dNow + 3000, "enrollment": "approval", "offers_public": false,
+		"summary":   map[string]any{"models": []any{"m"}, "nodes": map[string]any{"private": int64(0), "trusted": int64(1), "public": int64(0)}, "region": "eu"},
+		"terms_url": "", "contact": "",
+	}
+	if mod != nil {
+		mod(m)
+	}
+	body, err := canonJSON(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m["sig"] = base64.StdEncoding.EncodeToString(ed25519.Sign(g.priv, []byte(adSigPrefix+body)))
+	out, _ := canonJSON(m)
+	return out
+}
+
+func dirServer(t *testing.T, adverts ...string) *httptest.Server {
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"adverts": adverts})
+	}))
+	t.Cleanup(s.Close)
+	return s
+}
+
+func trustClient(srvs ...*httptest.Server) *http.Client {
+	pool := x509.NewCertPool()
+	for _, s := range srvs {
+		pool.AddCert(s.Certificate())
+	}
+	return discoveryClient(true, &tls.Config{RootCAs: pool})
+}
+
+func discCfg(dir string) Config {
+	c := Defaults()
+	c.Discovery, c.DiscoveryDirectories = "suggest", []string{dir}
+	return c
+}
+
+func TestAdvertMatchesSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Advert string `json:"advert"`
+		Probe  struct {
+			GatewayID string `json:"gateway_id"`
+			Nonce     string `json:"nonce"`
+			TS        int64  `json:"ts"`
+			Sig       string `json:"sig"`
+		} `json:"probe"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	a, code := verifyAdvert(v.Advert, dNow, false)
+	if a == nil {
+		t.Fatalf("vector refused: %s", code)
+	}
+	pr, _ := json.Marshal(v.Probe)
+	if !verifyProbeReply(pr, v.Probe.Nonce, a, dNow) {
+		t.Fatal("vector probe refused")
+	}
+}
+
+func TestVerifyAdvertHostile(t *testing.T) {
+	g := newTestGW(t, 1, 0)
+	other := newTestGW(t, 2, 0)
+	if a, code := verifyAdvert(g.advert(t, nil), dNow, true); a == nil {
+		t.Fatalf("good advert refused: %s", code)
+	}
+	// Without allowPrivate the test server's loopback endpoints are refused.
+	if _, code := verifyAdvert(g.advert(t, nil), dNow, false); code != "bad_endpoint" {
+		t.Fatalf("loopback endpoint: %s", code)
+	}
+	tamper := strings.Replace(g.advert(t, nil), `"offers_public":false`, `"offers_public":true`, 1)
+	cases := map[string]struct{ text, want string }{
+		"tampered":      {tamper, "bad_signature"},
+		"wrong id":      {g.advert(t, func(m map[string]any) { m["gateway_id"] = other.id }), "bad_id"},
+		"other key":     {g.advert(t, func(m map[string]any) { m["public_key"] = base64.StdEncoding.EncodeToString(other.pub) }), "bad_id"},
+		"unknown field": {g.advert(t, func(m map[string]any) { m["extra"] = int64(1) }), "bad_shape"},
+		"expired":       {g.advert(t, func(m map[string]any) { m["expires_at"] = dNow - 1 }), "expired"},
+		"future":        {g.advert(t, func(m map[string]any) { m["issued_at"] = dNow + 5000; m["expires_at"] = dNow + 6000 }), "bad_time"},
+		"too long":      {g.advert(t, func(m map[string]any) { m["expires_at"] = dNow - 100 + 86401 }), "bad_time"},
+		"bad enrolment": {g.advert(t, func(m map[string]any) { m["enrollment"] = "anyone" }), "bad_enrollment"},
+		"duplicate key": {strings.Replace(g.advert(t, nil), `"v":1`, `"v":1,"v":1`, 1), "bad_json"},
+		"float":         {strings.Replace(g.advert(t, nil), `"seq":1`, `"seq":1.5`, 1), "bad_json"},
+		"garbage":       {"nope", "bad_json"},
+		"huge":          {strings.Repeat("a", 5000), "too_large"},
+	}
+	for name, c := range cases {
+		_, code := verifyAdvert(c.text, dNow, true)
+		if code != c.want {
+			t.Errorf("%s: got %q want %q", name, code, c.want)
+		}
+	}
+	for _, u := range []string{"https://localhost/", "https://10.0.0.1/", "https://169.254.169.254/", "https://[::1]/", "https://u:p@a.example/", "http://a.example/", "https://2130706433/"} {
+		if _, ok := validAdURL(u, false); ok {
+			t.Errorf("%s accepted", u)
+		}
+	}
+}
+
+func TestDiscoverRanksByMeasuredLatencyAndFilters(t *testing.T) {
+	slow := newTestGW(t, 1, 40*time.Millisecond)
+	fast := newTestGW(t, 2, 0)
+	closed := newTestGW(t, 3, 0)
+	denied := newTestGW(t, 4, 0)
+	bad := newTestGW(t, 5, 0)
+	bad.badProbe = true
+	us := newTestGW(t, 6, 0)
+	noTerms := newTestGW(t, 7, 0)
+	dir := dirServer(t,
+		slow.advert(t, nil), fast.advert(t, func(m map[string]any) { m["terms_url"] = "https://terms.example.org/t" }),
+		closed.advert(t, func(m map[string]any) { m["enrollment"] = "closed" }), denied.advert(t, nil), bad.advert(t, nil),
+		us.advert(t, func(m map[string]any) { m["summary"].(map[string]any)["region"] = "us" }), noTerms.advert(t, nil), "junk",
+		fast.advert(t, func(m map[string]any) { m["seq"] = int64(0); m["terms_url"] = "" }), // older seq of the same gateway is ignored
+	)
+	servers := []*httptest.Server{dir, slow.srv, fast.srv, closed.srv, denied.srv, bad.srv, us.srv, noTerms.srv}
+	cfg := discCfg(dir.URL)
+	cfg.DiscoveryDenylist = []string{denied.id}
+	cfg.DiscoveryRegions = []string{"eu"}
+	cfg.DiscoveryProbes = 3
+	list, rej := Discover(t.Context(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(servers...), true)
+	ids := []string{}
+	for _, e := range list {
+		ids = append(ids, e.GatewayID)
+	}
+	// fast and noTerms both answer at once (either may rank first); the slow one is last.
+	if len(list) != 3 || list[len(list)-1].GatewayID != slow.id || (list[0].GatewayID != fast.id && list[1].GatewayID != fast.id) {
+		t.Fatalf("ranking %v (rejected %v)", ids, rej)
+	}
+	for _, e := range list {
+		if e.GatewayID == fast.id && e.TermsURL == "" {
+			t.Error("the higher-seq record must win")
+		}
+	}
+	for id, want := range map[string]string{denied.id: "denylisted", closed.id: "enrollment closed (no token)", bad.id: "probe failed", us.id: "region not allowed"} {
+		if rej[id] != want {
+			t.Errorf("%s: %q want %q", id[:6], rej[id], want)
+		}
+	}
+	// Requiring terms leaves only the gateway that published them.
+	cfg.DiscoveryRequireTerms = true
+	list, _ = Discover(t.Context(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(servers...), true)
+	if len(list) != 1 || list[0].GatewayID != fast.id {
+		t.Fatalf("terms filter: %+v", list)
+	}
+}
+
+func TestDiscoverRefusesPrivateAddressesAndRedirects(t *testing.T) {
+	g := newTestGW(t, 1, 0)
+	dir := dirServer(t, g.advert(t, nil))
+	// Production client (allowPrivate=false): the dialer refuses the loopback address after resolution.
+	list, rej := Discover(t.Context(), discCfg(dir.URL), func() time.Time { return time.Unix(dNow, 0) }, nil, false)
+	if len(list) != 0 || rej[dir.URL] == "" {
+		t.Fatalf("loopback directory must be refused: %v %v", list, rej)
+	}
+	var hits atomic.Int32
+	target := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hits.Add(1) }))
+	defer target.Close()
+	redir := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, target.URL, http.StatusFound) }))
+	defer redir.Close()
+	list, rej = Discover(t.Context(), discCfg(redir.URL), func() time.Time { return time.Unix(dNow, 0) }, trustClient(redir, target), true)
+	if len(list) != 0 || hits.Load() != 0 || rej[redir.URL] == "" {
+		t.Fatalf("redirect followed: hits=%d %v", hits.Load(), rej)
+	}
+}
+
+func TestDiscoverOffDoesNothing(t *testing.T) {
+	cfg := Defaults()
+	list, rej := Discover(t.Context(), cfg, time.Now, nil, false)
+	if list != nil || rej["discovery"] != "off" {
+		t.Fatalf("%v %v", list, rej)
+	}
+}
+
+func TestDiscoveryConfigValidation(t *testing.T) {
+	good := discCfg("https://dir.example.org")
+	if err := validateDiscoveryConfig(good); err != nil {
+		t.Fatal(err)
+	}
+	bad := map[string]func(c *Config){
+		"auto":         func(c *Config) { c.Discovery = "auto" },
+		"yes":          func(c *Config) { c.Discovery = "yes" },
+		"no directory": func(c *Config) { c.DiscoveryDirectories = nil },
+		"http":         func(c *Config) { c.DiscoveryDirectories = []string{"http://dir.example.org"} },
+		"loopback":     func(c *Config) { c.DiscoveryDirectories = []string{"https://127.0.0.1"} },
+		"too many": func(c *Config) {
+			c.DiscoveryDirectories = strings.Split(strings.Repeat("https://d.example.org,", 9), ",")[:9]
+		},
+		"probes zero":   func(c *Config) { c.DiscoveryProbes = 0 },
+		"probes 11":     func(c *Config) { c.DiscoveryProbes = 11 },
+		"newline entry": func(c *Config) { c.DiscoveryDenylist = []string{"a\nb"} },
+	}
+	for name, mod := range bad {
+		c := good
+		mod(&c)
+		if validateDiscoveryConfig(c) == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	off := Defaults()
+	off.DiscoveryDirectories = []string{"garbage"}
+	if validateDiscoveryConfig(off) != nil {
+		t.Error("off must not check the rest")
+	}
+	// Through the file parser, with the required keys present.
+	base := `{"node_name":"n","gateway_url":"https://gw.example.org","gateway_id":"g","gateway_public_key_hex":"` + strings.Repeat("ab", 32) + `"`
+	if _, err := ParseConfig([]byte(base + `,"discovery":"suggest","discovery_directories":["https://d.example.org"],"serve_public_network":true}`)); err != nil {
+		t.Fatal(err)
+	}
+	c, err := ParseConfig([]byte(base + `}`))
+	if err != nil || c.ServePublicNetwork || c.Discovery != "off" {
+		t.Fatalf("defaults must be off: %+v %v", c, err)
+	}
+	if _, err := ParseConfig([]byte(base + `,"discovery":"auto"}`)); err == nil {
+		t.Error("auto accepted")
+	}
+}
+
+func TestPublicNetworkOriginRefusedUnlessOptedIn(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	cycle(t, n)
+	gw.Send(runJob("pn1", OriginPublicNetwork), EnvOpts{})
+	cycle(t, n)
+	r := gw.Result("pn1")
+	if r["ok"] != false || errCode(r) != "permission_denied" || errMsg(r) != "origin_denied" {
+		t.Fatalf("default must refuse: %v", r)
+	}
+	if len(f.got()) != 0 {
+		t.Fatal("a refused public-network job reached the runner")
+	}
+	n.Cfg.ServePublicNetwork = true
+	gw.Send(runJob("pn2", OriginPublicNetwork), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("pn2") != nil })
+	if gw.Result("pn2")["ok"] != true {
+		t.Fatalf("opted-in node must serve: %v", gw.Result("pn2"))
+	}
+	// An owner request is unaffected by the setting.
+	n.Cfg.ServePublicNetwork = false
+	gw.Send(runJob("pn3", "owner"), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("pn3") != nil })
+	if gw.Result("pn3")["ok"] != true {
+		t.Fatalf("owner origin: %v", gw.Result("pn3"))
+	}
+}

@@ -109,6 +109,17 @@ type Config struct {
 	Hardware      HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
+	// ServePublicNetwork (default false) lets this node run requests that came from the public network
+	// (command origin "public_network", docs/features/decentralized-network-design.md section 4.1). With false
+	// such a command is refused with origin_denied, even when the gateway is opted in. Opt-in, off by default.
+	ServePublicNetwork bool `json:"serve_public_network"`
+	// Discovery (discovery.go, NODE-SPEC 3.5): "off" (default) or "suggest" (lists gateways, never connects).
+	Discovery             string   `json:"discovery"`
+	DiscoveryDirectories  []string `json:"discovery_directories"`
+	DiscoveryDenylist     []string `json:"discovery_denylist"`
+	DiscoveryRegions      []string `json:"discovery_allow_regions"`
+	DiscoveryRequireTerms bool     `json:"discovery_require_terms"`
+	DiscoveryProbes       int      `json:"discovery_probes"`
 }
 
 var ErrConfig = errors.New("config error")
@@ -119,7 +130,7 @@ func Defaults() Config {
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
-		MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
+		Discovery: "off", DiscoveryProbes: 5, MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
 	}
 }
 
@@ -224,6 +235,9 @@ func ParseConfig(data []byte) (Config, error) {
 		c.SandboxSocket = filepath.Clean(c.SandboxSocket)
 	}
 	if err := validateMCPHost(c.MCPHost); err != nil {
+		return c, err
+	}
+	if err := validateDiscoveryConfig(c); err != nil {
 		return c, err
 	}
 	return c, nil

@@ -1,0 +1,66 @@
+# Node discovery (suggest mode) and `serve_public_network` — phase 1d, Go node
+
+* **Status:** built 2026-11-09 in the Go node only; the other four nodes follow in small PRs. Both settings default off. Design: [decentralized-network-design.md](decentralized-network-design.md), [ADR-021](../DECISIONS.md). Spec: NODE-SPEC sections 3.5 and 10.
+
+## 1. Overview
+* **`discovery: "suggest"`** lets the operator run `p2pnode --discover` to see gateways that advertised themselves in the directories they trust, ranked by round-trip time the node measured. It never connects anything.
+* **`serve_public_network`** (default `false`) makes the node refuse every command marked `origin: "public_network"`. Nothing sends that origin yet (the public network comes in phase 3), so today it only guarantees the node will refuse such work until its operator opts in.
+
+## 2. How it works
+```mermaid
+sequenceDiagram
+  participant O as Operator
+  participant N as p2pnode --discover
+  participant D as Directory
+  participant G as Gateway
+  O->>N: run (discovery=suggest)
+  N->>D: GET /v1/adverts
+  D-->>N: signed advertisements
+  N->>N: verify, filter (denylist, region, terms, enrollment)
+  loop discovery_probes times
+    N->>G: GET /v1/probe?nonce
+    G-->>N: signed nonce
+  end
+  N-->>O: ranked JSON list (median_ms measured by the node)
+```
+The refusal gate sits in `HandleEnvelope`, right after the signed envelope verifies and before any handler, so inference, loads, workspace commands and sandbox jobs all pass through it.
+
+## 3. How it is secure
+| Control | Reference |
+|---|---|
+| Records verified (signature, id from key, seq, expiry, unknown fields, duplicate keys, floats) before use; same bytes as the TypeScript library (shared vectors test) | CWE-345, CWE-290, CWE-694, CWE-294 |
+| Latency measured by the node; probe must echo a fresh nonce and verify under the advertised key | CWE-294, CWE-807 |
+| Dialer refuses private, loopback, link-local and metadata addresses after resolution (DNS rebinding), no redirects, size and time caps, TLS verification on | CWE-918, CWE-295, CWE-400 |
+| Directories and endpoints must be public https; denylist, region and terms filters; closed gateways dropped | NIST SC-7, CM-7 |
+| Never connects and never receives a token in this slice | CWE-798 |
+| Public-network origin refused by default for every command type, one gate before all handlers | CWE-636, NIST AC-6 |
+| `auto` is a config error until built, so a later config cannot silently behave differently | CWE-1188 |
+
+## 4. How to use it
+```json
+{ "discovery": "suggest",
+  "discovery_directories": ["https://directory.example.org"],
+  "discovery_denylist": [],
+  "discovery_allow_regions": ["eu"],
+  "discovery_require_terms": false,
+  "discovery_probes": 5,
+  "serve_public_network": false }
+```
+```
+p2pnode --config node.json --discover
+```
+Exit code 2 when discovery is off or the config is invalid. The list is advice: to join a gateway the operator still sets `gateway_url`, `gateway_id`, `gateway_public_key_hex` and an enrollment token by hand (the entry shows `api`, `attach`, `public_key`).
+
+## 5. Dependencies
+Go standard library only.
+
+## 6. Limitations and known risks
+Suggest mode only (auto-connect is phase 2); `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); the other four nodes do not have these settings yet and will refuse an unknown config key only if their parsers are strict.
+
+## 7. Troubleshooting
+| Symptom | Cause |
+|---|---|
+| `discovery is off` | set `"discovery": "suggest"` and directories |
+| `rejected` shows `probe failed` | no answer, wrong key, stale or replayed answer, or the gateway has discovery off |
+| `rejected` shows `address not allowed` or `request failed` | the name resolves to a private address, TLS verification failed, or no answer within 10 s |
+| `advert from <dir>: bad_signature` | a record was altered or is not from the key it names |

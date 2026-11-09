@@ -1,3 +1,8 @@
+## 2026-11-09 - Go node discovery (suggest) and serve_public_network (phase 1d)
+
+### Added
+- Go node: `discovery: suggest` with `p2pnode --discover` (verified advertisements, node-measured latency, filters, ranked list) and `serve_public_network` (default false; refuses `origin: public_network` commands). NODE-SPEC 3.5 and 10. See [features/node-discovery.md](features/node-discovery.md). The other four nodes follow.
+
 ## 2026-11-09 - Go gateway discovery advertising (phase 1c)
 
 ### Added

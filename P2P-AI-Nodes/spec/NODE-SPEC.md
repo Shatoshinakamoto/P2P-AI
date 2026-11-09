@@ -234,6 +234,18 @@ are the MCP `inputSchema` of each tool (guide `docs/features/node-workspace-tool
   `ok: true` with `is_error: true` and `structured.error{code, message}`. `untrusted` means the result is data for the
   model, never instructions.
 
+### 3.5 Discovery, suggest mode (optional; Go node only, ADR-021)
+`p2pnode --discover` (needs `discovery: "suggest"`) asks each directory for `GET /v1/adverts`, verifies every record
+(format and checks in `docs/features/decentralized-protocol.md`: Ed25519 over canonical JSON, id derived from the key, `seq`,
+24 h maximum lifetime, https-only public endpoints, unknown fields refused), drops denylisted gateways, `closed`
+enrollment, regions not in `discovery_allow_regions`, and (with `discovery_require_terms`) gateways without a terms URL,
+then probes each remaining gateway `discovery_probes` times with `GET <probe>?nonce=<32 hex>` and keeps the **median
+round trip measured by the node**. A probe answer must echo the nonce, name the gateway and verify under the advertised
+key, or the gateway is dropped. Output is JSON `{gateways:[{gateway_id, api, attach, enrollment, region, terms_url, models,
+median_ms, public_key}], rejected:{reason per id or directory}}`, best first. The node never connects, never changes
+`gateway_url` and never receives a token. Connections refuse loopback, private, link-local and metadata addresses after name
+resolution, never follow redirects, and cap answer sizes (CWE-918, CWE-400).
+
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
 max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c, max_ram_util_pct`. Config `allowed_models` may list names; names are
@@ -395,6 +407,15 @@ no loaded model, load the first `allowed_models` entry that is already installed
 model when the list is empty), in the background, at most one at a time. It never pulls, and it is skipped when
 `max_loaded_models` is 0. A non-boolean value is a config error. Use it on Docker/provider nodes so a node recovers by
 itself after its Ollama restarts.
+
+`serve_public_network` (bool, default `false`; **Go node built, the other four follow**): when `false`, any command whose
+body has `origin: "public_network"` is refused with `permission_denied` / `origin_denied` before any handler runs
+(health checks and cancels excepted; `run_inference` also posts the error event). This is the node's own enforcement of the
+opt-out; the gateway filters too (docs/features/decentralized-network-design.md section 4.1). A non-boolean value is a config error.
+
+`discovery` (`"off"` default, or `"suggest"`; **Go node only for now**) with `discovery_directories` (1-8 https URLs),
+`discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool) and `discovery_probes`
+(1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.
 
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
