@@ -1,3 +1,12 @@
+## 2026-11-09 — Peer view in the main gateway
+- **Type:** hardening (new opt-in client, admin only)
+- **CVE / CWE / advisory:** none (CWE-918, CWE-601, CWE-400, CWE-345, CWE-294, CWE-306)
+- **Severity:** not scored.
+- **Affected:** `decentralized/gateway/src/peers.ts`, `dgateway.ts`.
+- **What changed:** directory and probe client with resolve-time address blocking, no redirects, caps; verified adverts only; admin overview without endpoints.
+- **Why it is secure now:** internal addresses unreachable even through DNS tricks; forged adverts and bad probes never listed as healthy (NIST SC-7, SI-10).
+- **Verification:** `npm test` (17 tests: forged/garbage adverts, dead peer, self skipped, blocked address list, redirect and oversize refused); conformance `--gateway dts` 129 passed.
+
 ## 2026-11-09 — Project context in chat (main gateway)
 - **Type:** hardening (new opt-in field)
 - **CVE / CWE / advisory:** none (CWE-639, CWE-770; OWASP LLM01)
