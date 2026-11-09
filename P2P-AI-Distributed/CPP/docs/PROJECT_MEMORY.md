@@ -1,6 +1,6 @@
-# Project A -- distributed-ai-model-network -- Memory
+# P2P-AI-Distributed/CPP (was distributed-ai-model-network) -- Memory
 Goal: one model executes across 2+ physical GPUs (pipeline parallelism first), activations direct worker<->worker.
-Sibling: `../p2p-ai-model-network` (gateway/worker network, Ollama-compatible API, web UI).
+Siblings: `../../P2P-AI-Gateways` and `../../P2P-AI-Nodes` (gateway and node network, Ollama-compatible API) and `../../P2P-AI-Web` (web UI).
 Language decision (supersedes earlier "Java primary"): **C++20 runtime/data plane** first; control-plane
 languages are chosen per subsystem in Project B (Go gateway/worker, TypeScript web, Protobuf protocol).
 Hard rules: gateway not in tensor path; worker enforces policy; model identity = digest; aggregate VRAM != one pool;

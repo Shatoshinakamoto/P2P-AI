@@ -151,6 +151,10 @@ func TestAccessLogInference(t *testing.T) {
 		eq(t, l["node"], "n1", "node")
 		eq(t, l["tier"], "mid", "tier")
 		eq(t, l["node_attempts"], 1.0, "attempts")
+		// Time to first token is logged for streams only (latency stage 0).
+		if _, has := l["ttft_ms"]; has != stream {
+			t.Fatalf("ttft_ms present = %v for stream = %v: %v", has, stream, l)
+		}
 		n.mu.Lock()
 		got := n.lastRequestID
 		n.mu.Unlock()

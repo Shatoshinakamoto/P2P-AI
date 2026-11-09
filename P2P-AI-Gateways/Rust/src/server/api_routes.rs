@@ -30,6 +30,9 @@
 //!   - CWE-494 / NIST SI-7: a pulled model whose digest does not match, or cannot be checked, is kept out of routing
 //!     and deleted again. The pull runs in its own task, so the check also runs when the admin disconnects.
 //!   - NIST AC-6, AU-2: /api/pull is admin only, one at a time, and logged with the admin key id (never the key).
+//!   - CWE-494 / CWE-345: under GATEWAY_MODEL_CATALOG_FILE (model_catalog.rs) the lists show a model only where
+//!     routing would use it (listed, and the node proves the pinned digest); embeddings refuse unlisted models;
+//!     /api/pull pulls only catalog models and always checks the pinned digest (a different "digest" is 400).
 //!
 //! Dependencies: crates already used by the gateway (axum, reqwest, serde_json, base64, sha2 via core).
 
@@ -267,6 +270,9 @@ pub(super) fn catalog(g: &Gateway, key: &ApiKey) -> Vec<CatalogEntry> {
                 let dist = n.cluster == "distributed";
                 if !dist && !n.can_serve(m, model_vram_gb(m, &g.cfg.model_vram_gb)) {
                     continue;
+                }
+                if !g.reg.catalog_reason(n, m).is_empty() {
+                    continue; // SECURITY: under the model catalog, the routing digest rule (CWE-494)
                 }
                 let a = agg.entry(m.clone()).or_default();
                 a.0 += 1;
@@ -607,6 +613,15 @@ pub(super) async fn embeddings(
     if !may_use(&key, &q.model) {
         return Err(model_not_found()); // SECURITY: OWASP API5, CWE-204
     }
+    // SECURITY: an unlisted model is not served under the model catalog (CWE-494); candidates() below also keeps only
+    // nodes that prove the pinned digest.
+    if g.reg
+        .model_catalog
+        .as_ref()
+        .is_some_and(|cat| cat.lookup(&q.model).is_none())
+    {
+        return Err(model_not_found());
+    }
     // SECURITY: embedding inputs are prompts too, so they go only to nodes at or above the required level (the same
     // rule as chat, NIST AC-4, SC-24). No fallback: the unfiltered list only picks the error code (CWE-636).
     let trust = required_trust(headers, &key)?;
@@ -804,6 +819,22 @@ pub(super) async fn pull(
             return Err(bad("digest must be sha256 hex"));
         }
         digest = hex.to_string();
+    }
+    // SECURITY: under the model catalog only allow-listed models can be pulled, and always with the pinned digest,
+    // which is then checked after the pull (CWE-494, CWE-345). A listed name also has an allow-listed registry host
+    // (CWE-829), checked when the catalog was loaded.
+    if let Some(cat) = &g.reg.model_catalog {
+        let Some(entry) = cat.lookup(&model) else {
+            return Err(err(
+                404,
+                "model is not in the gateway catalog",
+                "model_not_found",
+            ));
+        };
+        if !digest.is_empty() && digest != entry.digest {
+            return Err(bad("digest differs from the gateway catalog"));
+        }
+        digest = entry.digest.clone();
     }
     let peers = match b.get("peer_ids") {
         Some(Value::Array(l)) => !l.is_empty(),

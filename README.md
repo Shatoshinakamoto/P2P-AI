@@ -49,12 +49,13 @@ nodes on other machines is [deploy/gateway/compose.yml](deploy/gateway/compose.y
 
 | Project | Role | Languages (status) |
 |---|---|---|
-| `P2P-AI-Nodes/` (was Project A) | Supply compute; data plane | C++, Python, Go, Rust, TypeScript (all implemented and tested; distributed runtime in legacy `distributed-ai-model-network/`) |
+| `P2P-AI-Nodes/` (was Project A) | Supply compute; data plane | C++, Python, Go, Rust, TypeScript (all implemented and tested) |
 | `P2P-AI-Gateways/` (was Project B) | Gateway, scheduling, API | Go, Python, Rust, TypeScript (all implemented and tested; Rust has no native TLS) |
+| `P2P-AI-Distributed/` | Sharded inference: one model split across machines (stage worker, head driver, mTLS, GGUF) | C++20 (`P2P-AI-Distributed/CPP/`, moved from `distributed-ai-model-network/` on 2026-11-08) |
 | `P2P-AI-Web/` | Chat + admin frontend | TypeScript / Next.js only (`P2P-AI-Web/TypeScript/`, moved from `p2p-ai-model-network/web/` on 2026-11-08) |
 | Ollama fork (Project 4) | Virtual GPU adapter | Deferred (ADR-014) |
 
-Folder convention: `<Project>/<Language>/`. Legacy folders `distributed-ai-model-network/` (C++ distributed runtime) and `p2p-ai-model-network/` (control-plane schema, peer agent, database schema) are being migrated; see [docs/language-roadmap.md](docs/language-roadmap.md).
+Folder convention: `<Project>/<Language>/`. The legacy folder `p2p-ai-model-network/` (control-plane schema, peer agent, database schema) is being migrated; see [docs/language-roadmap.md](docs/language-roadmap.md).
 
 ## Start here
 
@@ -84,7 +85,7 @@ ADR-001 gateway never relays tensors · 002 pipeline parallelism first · 003 ba
 
 ## Handoff order (AI agents and new contributors)
 
-`AI_INSTRUCTIONS.md` → `CLAUDE.md` → `STATUS.md` → `docs/REQUIREMENTS_TRACEABILITY.md` → `NEXT_TODO.md` → `docs/MASTER-TODO.md` → `docs/DECISIONS.md` → per-project `docs/` (PROJECT_MEMORY, TODO; the sharded runtime's ROADMAP is in `distributed-ai-model-network/docs/`) → source and tests.
+`AI_INSTRUCTIONS.md` → `CLAUDE.md` → `STATUS.md` → `docs/REQUIREMENTS_TRACEABILITY.md` → `NEXT_TODO.md` → `docs/MASTER-TODO.md` → `docs/DECISIONS.md` → per-project `docs/` (PROJECT_MEMORY, TODO; the sharded runtime's ROADMAP is in `P2P-AI-Distributed/CPP/docs/`) → source and tests.
 
 ## License
 

@@ -1,9 +1,12 @@
 //! config.rs: environment configuration (SPEC.md section 3).
-//! SECURITY: fail closed on weak or missing secrets (CWE-798, NIST IA-5); bounded numeric limits.
+//! SECURITY: fail closed on weak or missing secrets (CWE-798, NIST IA-5); bounded numeric limits; an unsafe or
+//! invalid GATEWAY_MODEL_CATALOG_FILE stops start-up (model_catalog.rs, CWE-636).
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use crate::core::Trust;
+use crate::model_catalog::{load_model_catalog, ModelCatalog};
 
 /// One routing tier.
 #[derive(Clone, Debug, PartialEq)]
@@ -53,6 +56,12 @@ pub struct Config {
     pub node_trust: Trust,
     /// GATEWAY_DEFAULT_MIN_TRUST: lowest node level a key may use when its admin did not set `min_trust`.
     pub default_min_trust: Trust,
+    /// GATEWAY_MODEL_CATALOG_FILE: the operator's model allow-list with pinned digests (model_catalog.rs). Empty: off.
+    pub model_catalog_file: String,
+    /// GATEWAY_MODEL_AUTO_PROVISION: Go gateway only (needs attached nodes); `validate` refuses true here.
+    pub model_auto_provision: bool,
+    /// The loaded catalog (`from_lookup` loads it, so a bad file is a configuration error at start-up).
+    pub model_catalog: Option<Arc<ModelCatalog>>,
 }
 
 impl Default for Config {
@@ -104,6 +113,9 @@ impl Default for Config {
             model_vram_gb: HashMap::new(),
             node_trust: Trust::Trusted,
             default_min_trust: Trust::Trusted,
+            model_catalog_file: String::new(),
+            model_auto_provision: false,
+            model_catalog: None,
         }
     }
 }
@@ -247,7 +259,17 @@ impl Config {
             .ok_or("GATEWAY_NODE_TRUST must be trusted or public")?;
         c.default_min_trust = Trust::parse(&g("DEFAULT_MIN_TRUST", "trusted"))
             .ok_or("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public")?;
+        c.model_catalog_file = g("MODEL_CATALOG_FILE", "");
+        c.model_auto_provision = matches!(
+            g("MODEL_AUTO_PROVISION", "false").to_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        );
         c.validate()?;
+        // SECURITY: an unreadable, unsafe or invalid catalog stops start-up instead of serving without the allow-list
+        // (fail closed, CWE-636). The message names the problem, never file content (CWE-117).
+        c.model_catalog = load_model_catalog(&c.model_catalog_file)
+            .map_err(|e| format!("GATEWAY_MODEL_CATALOG_FILE: {e}"))?
+            .map(Arc::new);
         Ok(c)
     }
 
@@ -286,6 +308,14 @@ impl Config {
         // admin raises single nodes instead (docs/public-network.md 2.2, CWE-807, NIST AC-6).
         if self.node_trust == Trust::Private {
             return Err("GATEWAY_NODE_TRUST must be trusted or public".into());
+        }
+        // Auto-provisioning sends signed load_model commands to attached NODE-SPEC nodes; this gateway has none, so
+        // the setting is refused rather than silently ignored (docs/features/model-catalog.md).
+        if self.model_auto_provision {
+            return Err(
+                "GATEWAY_MODEL_AUTO_PROVISION needs attached nodes, which only the Go gateway has"
+                    .into(),
+            );
         }
         if self.clusters.is_empty() || self.clusters.len() > 16 {
             return Err("cluster count must be 1..16".into());

@@ -10,11 +10,11 @@ Feed hostile input to the C++ runtime's decoders and check that each one keeps i
 - `fuzz_decompress`: compressed payloads.
 - `fuzz_text`: `plan_b64` files, trust files, the stage binaries' command lines, the output filters and the SPIFFE ID in a peer certificate's URI SAN.
 
-How they work, what each one checks and how they are secured: [`distributed-ai-model-network/docs/features/fuzzing.md`](../../distributed-ai-model-network/docs/features/fuzzing.md).
+How they work, what each one checks and how they are secured: [`P2P-AI-Distributed/CPP/docs/features/fuzzing.md`](../../P2P-AI-Distributed/CPP/docs/features/fuzzing.md).
 
 These are test tools. No production image or package contains them.
 
-Source: `distributed-ai-model-network/runtime/fuzz/`. `fuzz_replay_main.cpp` is the regression driver, and `fuzz_<target>.cpp` holds each target and its seeds.
+Source: `P2P-AI-Distributed/CPP/runtime/fuzz/`. `fuzz_replay_main.cpp` is the regression driver, and `fuzz_<target>.cpp` holds each target and its seeds.
 
 ## Synopsis
 ```
@@ -26,7 +26,7 @@ fuzz_<target>_libfuzzer [libFuzzer options] [CORPUS_DIR]...
 Every build of the runtime builds the regression binaries, and ctest runs them as `fuzz_plan`, `fuzz_frame` and so on. `fuzz_text` needs the mTLS build (OpenSSL found) on a non-Windows host.
 
 ```
-cmake -S distributed-ai-model-network -B build -G Ninja
+cmake -S P2P-AI-Distributed/CPP -B build -G Ninja
 cmake --build build
 ctest --test-dir build -R '^fuzz_' --output-on-failure
 ```
@@ -34,7 +34,7 @@ ctest --test-dir build -R '^fuzz_' --output-on-failure
 The libFuzzer binaries need Clang, its sanitizer runtimes (`libclang-rt-<N>-dev` on Debian and Ubuntu) and `-DP2PGPU_FUZZ=ON` in a build directory of their own:
 
 ```
-CC=clang CXX=clang++ cmake -S distributed-ai-model-network -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+CC=clang CXX=clang++ cmake -S P2P-AI-Distributed/CPP -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DP2PGPU_FUZZ=ON \
   -DCMAKE_CXX_FLAGS="-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer" \
   -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"

@@ -2,7 +2,7 @@ package gateway
 
 // plan_sign.go -- gateway-signed execution plans for the distributed (layer-sharded) runtime.
 //
-// Purpose: the C++ runtime (distributed-ai-model-network) splits one model across several
+// Purpose: the C++ runtime (P2P-AI-Distributed/CPP) splits one model across several
 // machines. Each stage worker serves only a plan that a gateway it trusts has signed: the plan
 // names the model by SHA-256 digest, each stage's peer id, device and layer range, a session
 // id, a validity window and a nonce (ADR-005/006 in that tree). Until now no gateway could
@@ -10,7 +10,7 @@ package gateway
 // file adds:
 //   - ExecutionPlan with canonicalBytes and encode, byte-identical to the C++
 //     canonical_bytes() / encode_plan() ("P2PGPU-PLAN-V1"); a shared test vector in
-//     distributed-ai-model-network/protocol/examples/plan-v1.txt is checked by both sides;
+//     P2P-AI-Distributed/CPP/protocol/examples/plan-v1.txt is checked by both sides;
 //   - a planSigner holding a dedicated Ed25519 key (GATEWAY_PLAN_KEY_FILE), separate from the
 //     node-command key (GATEWAY_NODE_KEY_FILE);
 //   - the admin endpoints POST /v1/admin/plans (sign a plan) and GET /v1/admin/plans/key

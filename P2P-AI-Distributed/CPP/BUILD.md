@@ -1,4 +1,4 @@
-# Build — distributed-ai-model-network (C++20 runtime)
+# Build — P2P-AI-Distributed/CPP (C++20 runtime)
 
 **Build system:** CMake ≥ 3.24 + Ninja (or any generator). **Platforms:** Windows (MinGW-w64/MSVC, Winsock) and Linux/macOS (POSIX).
 Verified on: Windows, g++ 16.2.0 (WinLibs UCRT), CMake 4.4.4, Ninja 1.13.2.
@@ -6,7 +6,7 @@ Verified on: Windows, g++ 16.2.0 (WinLibs UCRT), CMake 4.4.4, Ninja 1.13.2.
 ## Quick start
 
 ```powershell
-cd distributed-ai-model-network
+cd P2P-AI-Distributed/CPP
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure

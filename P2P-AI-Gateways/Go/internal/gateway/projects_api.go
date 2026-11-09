@@ -20,6 +20,8 @@
 //	GET    /v1/projects/{id}/workspace/tools            tools of the copy (node_workspace_tools.go) (viewer)
 //	POST   /v1/projects/{id}/workspace/tools/{tool}     run a tool on the copy               (viewer: read tools,
 //	                                                    editor: write tools)
+//	POST   /v1/projects/{id}/mcp[?access=read|write]    remote MCP endpoint (mcp_endpoint.go) (viewer; write: editor)
+//	DELETE /v1/projects/{id}/mcp                        end an MCP session
 //	POST   /v1/projects/{id}/snapshots                  {label?}                             (editor)
 //	GET    /v1/projects/{id}/snapshots                  list                                 (viewer)
 //	DELETE /v1/projects/{id}/snapshots/{snapshot id}    delete snapshot                      (editor)
@@ -101,6 +103,8 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 		}
 	}
 	switch {
+	case sub == "/mcp":
+		return g.handleMCP(w, r, k, id) // remote MCP endpoint (mcp_endpoint.go)
 	case sub == "" && m == http.MethodGet:
 		pr, role, err := g.projects.Get(k.ID, id)
 		if err != nil {

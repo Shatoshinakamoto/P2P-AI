@@ -28,7 +28,7 @@ updates:
   - package-ecosystem: docker
     directories:
       - "/deploy"
-      - "/distributed-ai-model-network"
+      - "/P2P-AI-Distributed/CPP"
       - "/P2P-AI-Web/TypeScript"
     schedule:
       interval: monthly

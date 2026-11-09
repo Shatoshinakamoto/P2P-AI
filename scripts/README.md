@@ -118,7 +118,7 @@ Every option and check: [docs/commands/compose-smoke.md](../docs/commands/compos
 
 | Project | Build and test coverage |
 |---|---|
-| `distributed-ai-model-network` C++20 | Makefile build, runtime tests, smoke test |
+| `P2P-AI-Distributed/CPP` C++20 | Makefile build, runtime tests, smoke test |
 | `p2p-ai-model-network` Go gateway and worker modules | Each discovered `go.mod` |
 | `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` | Syntax check and pytest when test files exist |
 | `P2P-AI-Web/TypeScript` TypeScript/Next.js | ESLint, typecheck, production build |

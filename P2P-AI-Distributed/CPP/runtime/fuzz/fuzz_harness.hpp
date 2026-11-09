@@ -11,7 +11,7 @@
 //     * regression (any compiler, always built, ctest `fuzz_*`): fuzz_replay_main.cpp feeds the seeds, every
 //       truncation and single-bit flip of them, and a fixed number of deterministic random mutations;
 //     * coverage-guided (Clang, -DP2PGPU_FUZZ=ON): libFuzzer with AddressSanitizer and UBSan.
-//   See distributed-ai-model-network/docs/features/fuzzing.md.
+//   See P2P-AI-Distributed/CPP/docs/features/fuzzing.md.
 // Inputs / trust boundary: the fuzz input stands for attacker-controlled bytes (network frames, plan files,
 //   GGUF files, compressed payloads, trust files, command lines).
 // Security: CWE-20, CWE-125/787 (out-of-bounds read/write), CWE-190 (integer overflow), CWE-400/770/789
