@@ -1,0 +1,767 @@
+package gateway
+
+// runs.go -- POST /v1/runs: run a job in the sandbox runner of an attached peer (platform
+// roadmap phase 3, docs/features/sandbox-runner.md).
+//
+// Flow: client -> gateway (this file: auth, strict validation, peer choice) -> signed run_job
+// command (node_attach.go) -> node (its own policy; forwards the envelope unchanged) ->
+// p2psandbox runner (verifies the signature again, runs the steps with no network) -> evidence
+// back the same way -> this file re-validates it and answers the client.
+//
+// Inputs / trust boundaries:
+//   - The request body is untrusted client input. Every field is allow-listed and bounded here
+//     (defense in depth: the runner validates the same fields again against its own limits).
+//   - The peer's answer is untrusted: a peer may be dishonest or compromised. The evidence is
+//     rebuilt from allow-listed fields only, bound to this run's job id and size-bounded, and
+//     the artifact's size and SHA-256 are recomputed. The archive is opened and every member is
+//     checked against the per-file list (path, size, SHA-256; no extra, missing, duplicate,
+//     non-regular or traversing entries), with decompression bounded (CWE-409, CWE-22). It stays
+//     "self_reported": the gateway cannot prove that the peer ran the job as described.
+//
+// Security controls:
+//   - Off by default: GATEWAY_EXEC=off answers 404 (NIST CM-7). "admin" needs an admin key,
+//     "all" any key (AC-3, AC-6). Per-key and gateway-wide concurrency limits plus a run cap
+//     (GATEWAY_RUN_MAX_CONCURRENT) bound memory and peer load (CWE-770).
+//   - The request, the signed command and the peer's result are all size-bounded (CWE-400,
+//     CWE-770); the larger result bound applies only to a peer with a run outstanding.
+//   - Only approved, routed peers whose runner reports network "none" are chosen, and only when
+//     the peer's mode serves the request's origin (deny by default, as for chat).
+//   - A peer's error text passes through only if it matches a short allow-list (CWE-117,
+//     CWE-209); otherwise a fixed text is returned.
+//   - Audit: one log line per run with job id, key id, peer and outcome. Never argv, env, file
+//     content or output (CWE-532, NIST AU-2, AU-3).
+//
+// Dependencies: Go standard library only.
+
+import (
+	"archive/zip"
+	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"math"
+	"net/http"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads"
+)
+
+// Request limits. The runner's own defaults are the same or lower (P2P-AI-Nodes/Go/internal/
+// sandbox/spec.go), and it refuses anything over them; these bound what the gateway accepts at all.
+const (
+	runMaxSteps      = 16
+	runMaxArgs       = 64
+	runMaxArgBytes   = 4096
+	runMaxFiles      = 256
+	runMaxCollect    = 32
+	runMaxEnv        = 32
+	runMaxWallS      = 3600
+	runDefaultWallS  = 300
+	runMaxPathBytes  = 1024
+	runMaxPathDepth  = 32
+	runMaxStreamOut  = 1 << 20  // bytes of stdout or stderr per step accepted back from a peer
+	runMaxArtifactN  = 4096     // file names in an artifact accepted back from a peer
+	runMaxUnzipBytes = 64 << 20 // content bytes of an artifact (the runner's highest P2P_SANDBOX_MAX_ARTIFACT_BYTES)
+	runResultMarginS = 60       // heartbeat delivery and the result's way back, on top of wall_s
+)
+
+var (
+	// The same rules as the runner's CleanRel and env checks (spec.go), so a request the
+	// gateway accepts is not refused there for its shape.
+	runComponentRe = regexp.MustCompile(`^[A-Za-z0-9 ._+@=,#%~()\[\]{}-]{1,255}$`)
+	runEnvNameRe   = regexp.MustCompile(`^[A-Z_][A-Z0-9_]{0,63}$`)
+	runReservedEnv = map[string]bool{"HOME": true, "TMPDIR": true, "PATH": true, "PWD": true, "SHELL": true, "USER": true}
+	runSHA256Re    = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	// Peer answers.
+	runVersionRe    = regexp.MustCompile(`^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$`)
+	runSignalRe     = regexp.MustCompile(`^[a-z0-9 ]{1,40}$`)
+	runStartErrRe   = regexp.MustCompile(`^[a-z_]{1,32}$`)
+	runArtifactRe   = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
+	runPeerMessage  = regexp.MustCompile(`^[A-Za-z0-9 _.,:;()\[\]/-]{1,200}$`)
+	runRequestKeys  = map[string]bool{"files": true, "steps": true, "env": true, "collect": true, "wall_s": true, "stop_on_failure": true, "requirements": true}
+	runStatusValues = map[string]bool{"succeeded": true, "failed": true, "timed_out": true}
+)
+
+// sandboxCaps is the validated "sandbox" record a node sends in its capabilities: the runner's
+// GET /v1/sandbox/info (version, network, limits, platform).
+type sandboxCaps struct {
+	Version  string
+	MaxWallS int
+	MaxSteps int
+	Platform *PlatformCaps
+}
+
+// parseSandboxCaps validates a node's "sandbox" capabilities record.
+//
+// Returns (nil, nil) when v is absent, or an error naming the field (never its value) when the
+// record is malformed. SECURITY: a runner that does not report network "none" is refused, so a
+// dev-mode runner with network (P2P_SANDBOX_ALLOW_NETWORK=1) never receives jobs (CWE-20).
+func parseSandboxCaps(v any) (*sandboxCaps, error) {
+	if v == nil {
+		return nil, nil
+	}
+	m, ok := v.(Map)
+	if !ok {
+		return nil, errors.New("sandbox must be an object")
+	}
+	ver, _ := m["version"].(string)
+	if !runVersionRe.MatchString(ver) {
+		return nil, errors.New("sandbox.version is invalid")
+	}
+	if m["network"] != "none" {
+		return nil, errors.New("sandbox.network is not none")
+	}
+	lim, _ := m["limits"].(Map)
+	s := &sandboxCaps{Version: ver, MaxWallS: int(clampNum(lim["max_wall_s"], runMaxWallS)), MaxSteps: int(clampNum(lim["max_steps"], runMaxSteps))}
+	if s.MaxWallS < 1 || s.MaxSteps < 1 {
+		return nil, errors.New("sandbox.limits are invalid")
+	}
+	if pv, has := m["platform"]; has && pv != nil {
+		p, err := ParsePlatform(pv)
+		if err != nil {
+			return nil, fmt.Errorf("sandbox.platform: %w", err)
+		}
+		s.Platform = p
+	}
+	return s, nil
+}
+
+// cleanRunPath applies the runner's path rules: relative, no "." or "..", no empty or
+// non-allow-listed components, at most 32 deep. "" is the workspace root (CWE-22).
+func cleanRunPath(p string) (string, bool) {
+	if p == "" || p == "." {
+		return "", true
+	}
+	if len(p) > runMaxPathBytes || strings.HasPrefix(p, "/") || strings.Contains(p, "\\") {
+		return "", false
+	}
+	parts := strings.Split(strings.TrimSuffix(p, "/"), "/")
+	if len(parts) > runMaxPathDepth {
+		return "", false
+	}
+	for _, c := range parts {
+		if c == "." || c == ".." || !runComponentRe.MatchString(c) {
+			return "", false
+		}
+	}
+	return strings.Join(parts, "/"), true
+}
+
+// runRequest is a validated POST /v1/runs body.
+type runRequest struct {
+	body  Map // the run_job body for the peer; job_id and origin are added when it is sent
+	req   *Requirements
+	wallS int
+	steps int
+}
+
+func badRun(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
+
+// parseRunRequest validates a POST /v1/runs body against an allow-list and builds the run_job
+// body. Messages name the field only, never its value (CWE-117, CWE-209).
+func parseRunRequest(b Map) (*runRequest, *apiErr) {
+	for k := range b {
+		if !runRequestKeys[k] {
+			return nil, badRun("unknown field in run request")
+		}
+	}
+	out := &runRequest{body: Map{}}
+	var ok bool
+	if out.wallS, ok = wholeIn(b, "wall_s", 1, runMaxWallS, runDefaultWallS); !ok {
+		return nil, badRun(fmt.Sprintf("wall_s must be a whole number in 1-%d", runMaxWallS))
+	}
+	out.body["wall_s"] = out.wallS
+	if v, has := b["stop_on_failure"]; has && v != nil {
+		sf, isBool := v.(bool)
+		if !isBool {
+			return nil, badRun("stop_on_failure must be true or false")
+		}
+		out.body["stop_on_failure"] = sf
+	}
+	// Steps: argv arrays only, never a shell string (CWE-78).
+	steps, isList := b["steps"].([]any)
+	if !isList || len(steps) == 0 || len(steps) > runMaxSteps {
+		return nil, badRun(fmt.Sprintf("steps must be a list of 1-%d objects", runMaxSteps))
+	}
+	outSteps := make([]any, 0, len(steps))
+	for _, x := range steps {
+		s, isMap := x.(Map)
+		if !isMap {
+			return nil, badRun("steps[] must be objects")
+		}
+		for k := range s {
+			if k != "argv" && k != "cwd" && k != "timeout_s" {
+				return nil, badRun("unknown field in steps[]")
+			}
+		}
+		argv, isList := s["argv"].([]any)
+		if !isList || len(argv) == 0 || len(argv) > runMaxArgs {
+			return nil, badRun(fmt.Sprintf("steps[].argv must be a list of 1-%d strings", runMaxArgs))
+		}
+		for i, a := range argv {
+			str, isStr := a.(string)
+			// SECURITY: NUL would cut the argument at execve (CWE-158).
+			if !isStr || len(str) > runMaxArgBytes || strings.IndexByte(str, 0) >= 0 || (i == 0 && str == "") {
+				return nil, badRun("steps[].argv has an invalid entry")
+			}
+		}
+		step := Map{"argv": argv}
+		if v, has := s["cwd"]; has && v != nil {
+			cwd, isStr := v.(string)
+			c, good := cleanRunPath(cwd)
+			if !isStr || !good {
+				return nil, badRun("steps[].cwd is invalid")
+			}
+			step["cwd"] = c
+		}
+		t, good := wholeIn(s, "timeout_s", 1, out.wallS, out.wallS)
+		if !good {
+			return nil, badRun("steps[].timeout_s must be a whole number in 1-wall_s")
+		}
+		step["timeout_s"] = t
+		outSteps = append(outSteps, step)
+	}
+	out.body["steps"], out.steps = outSteps, len(outSteps)
+	// Files: the run_inference shape {name, gzip_b64, sha256}; the runner decodes, bounds the
+	// decompressed size and checks each hash (CWE-409, CWE-345).
+	if v, has := b["files"]; has && v != nil {
+		files, isList := v.([]any)
+		if !isList || len(files) > runMaxFiles {
+			return nil, badRun(fmt.Sprintf("files must be a list of at most %d objects", runMaxFiles))
+		}
+		seen := map[string]bool{}
+		outFiles := make([]any, 0, len(files))
+		for _, x := range files {
+			f, isMap := x.(Map)
+			if !isMap || len(f) != 3 {
+				return nil, badRun("files[] must be {name, gzip_b64, sha256}")
+			}
+			name, _ := f["name"].(string)
+			clean, good := cleanRunPath(name)
+			if !good || clean == "" || seen[clean] {
+				return nil, badRun("files[].name is invalid or repeats")
+			}
+			seen[clean] = true
+			data, isStr := f["gzip_b64"].(string)
+			if _, err := base64.StdEncoding.Strict().DecodeString(data); !isStr || err != nil {
+				return nil, badRun("files[].gzip_b64 is not valid base64")
+			}
+			sum, _ := f["sha256"].(string)
+			if !runSHA256Re.MatchString(sum) {
+				return nil, badRun("files[].sha256 must be 64 lowercase hex characters")
+			}
+			outFiles = append(outFiles, Map{"name": clean, "gzip_b64": data, "sha256": sum})
+		}
+		out.body["files"] = outFiles
+	}
+	if v, has := b["env"]; has && v != nil {
+		env, isMap := v.(Map)
+		if !isMap || len(env) > runMaxEnv {
+			return nil, badRun(fmt.Sprintf("env must be an object of at most %d strings", runMaxEnv))
+		}
+		for k, val := range env {
+			s, isStr := val.(string)
+			// SECURITY: no loader variables (LD_*, CWE-427) and no names the runner sets itself.
+			if !runEnvNameRe.MatchString(k) || strings.HasPrefix(k, "LD_") || runReservedEnv[k] ||
+				!isStr || len(s) > runMaxArgBytes || strings.IndexByte(s, 0) >= 0 {
+				return nil, badRun("env has an invalid entry")
+			}
+		}
+		out.body["env"] = env
+	}
+	if v, has := b["collect"]; has && v != nil {
+		l, isList := v.([]any)
+		if !isList || len(l) > runMaxCollect {
+			return nil, badRun(fmt.Sprintf("collect must be a list of at most %d paths", runMaxCollect))
+		}
+		paths := make([]any, 0, len(l))
+		for _, x := range l {
+			s, isStr := x.(string)
+			c, good := cleanRunPath(s)
+			if !isStr || !good {
+				return nil, badRun("collect has an invalid path")
+			}
+			paths = append(paths, c)
+		}
+		out.body["collect"] = paths
+	}
+	req, e := ParseRequirements(b["requirements"])
+	if e != nil {
+		return nil, e
+	}
+	out.req = req
+	return out, nil
+}
+
+// runOrigin is the origin a peer's mode is checked against (NODE-SPEC section 4): the gateway
+// vouches for admin keys only; everything else is "public".
+func runOrigin(k *APIKey) string {
+	if k.Role == "admin" {
+		return "admin"
+	}
+	return "public"
+}
+
+// peerServesOrigin mirrors the node's own rule (P2P-AI-Nodes policy.go), so the gateway does
+// not send a job the peer is going to refuse. The node still checks.
+func peerServesOrigin(caps Map, origin string) bool {
+	switch mode, _ := caps["mode"].(string); mode {
+	case "", "PUBLIC":
+		return true
+	case "ADMIN_ONLY":
+		return origin == "admin"
+	default: // PRIVATE and TRUSTED serve owner/trusted origins, which the gateway never sends; DISABLED serves none
+		return false
+	}
+}
+
+// startRun picks a peer for rr and queues the signed run_job. need is the caller's required
+// trust level (requiredTrust): only a peer whose node is at that level or higher may receive
+// the run. On success the caller must call finishRun(peerID, cid).
+//
+// SECURITY: a run's argv, environment and files are request data, so they reach only a node
+// the caller's level allows, as prompts do (gateway-trust-levels.md; NIST AC-4). When only
+// lower peers match, the answer is 503 no_eligible_node, never a lower peer. The level is read
+// with Node.Trust(), an atomic, so no other lock is taken under a.mu.
+func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trust) (peerID, name, cid string, ch chan Map, e *apiErr) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	offline := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
+	ids := make([]string, 0, len(a.peers))
+	for id := range a.peers {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	var best *attachedPeer
+	busy, lower := false, false
+	for _, id := range ids {
+		p := a.peers[id]
+		// SECURITY: only approved, routed (p.node != nil), live peers with a no-network runner
+		// that serves this origin (deny by default, NIST AC-3).
+		if p.node == nil || p.sandbox == nil || a.now().Sub(p.lastSeen) > offline || !peerServesOrigin(p.caps, origin) {
+			continue
+		}
+		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps || (rr.req != nil && !rr.req.Meets(p.sandbox.Platform)) {
+			continue
+		}
+		// SECURITY: below the caller's trust level: never chosen (see above).
+		if !p.node.Trust().Meets(need) {
+			lower = true
+			continue
+		}
+		if p.runs > 0 {
+			busy = true // a runner takes one job at a time
+			continue
+		}
+		if best == nil || p.active < best.active {
+			best = p
+		}
+	}
+	if best == nil {
+		var err *apiErr
+		switch {
+		case busy:
+			err = newErr(503, "every matching sandbox peer is busy", "no_capacity")
+		case lower:
+			return "", "", "", nil, errNoEligibleNode()
+		case rr.req != nil:
+			err = newErr(503, "no sandbox peer meets the requirements ("+rr.req.Describe()+")", "no_capacity")
+		default:
+			err = newErr(503, "no sandbox peer is available for this run", "no_capacity")
+		}
+		err.retry = 5
+		return "", "", "", nil, err
+	}
+	body["origin"] = origin
+	cid, ch, ok := a.enqueueLocked(best, "run_job", body, true)
+	if !ok {
+		err := newErr(503, "peer command queue is full", "no_capacity")
+		err.retry = 5
+		return "", "", "", nil, err
+	}
+	best.runs++
+	return best.peerID, registryName(best.nodeName, best.peerID), cid, ch, nil
+}
+
+// finishRun releases the peer's run slot and drops a result channel that was never used.
+func (a *nodeAttach) finishRun(peerID, cid string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if p := a.peers[peerID]; p != nil {
+		delete(p.results, cid)
+		if p.runs > 0 {
+			p.runs--
+		}
+	}
+}
+
+// runs serves POST /v1/runs.
+func (g *Gateway) runs(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	if g.Cfg.Exec == "" || g.Cfg.Exec == "off" || g.attach == nil {
+		// SECURITY: the route does not exist unless the operator turned it on (NIST CM-7).
+		return newErr(404, "not found", "not_found")
+	}
+	key, e := g.auth(ip, r, g.Cfg.Exec == "admin")
+	if e != nil {
+		return e
+	}
+	if e := g.enforce(key); e != nil {
+		return e
+	}
+	// SECURITY: the trust level this run needs (the key's min_trust, raised by X-P2P-Trust); a bad
+	// or repeated header is a 400 before anything else happens (trust.go, CWE-20).
+	need, e := g.requiredTrust(r, key)
+	if e != nil {
+		return e
+	}
+	// SECURITY: bounded before decoding (CWE-770); files make runs bigger than chat bodies.
+	b, e := g.readBodyLimit(w, r, g.Cfg.RunMaxRequestBytes)
+	if e != nil {
+		return e
+	}
+	rr, e := parseRunRequest(b)
+	if e != nil {
+		return e
+	}
+	release, e := g.acquireSlots(key, true)
+	if e != nil {
+		return e
+	}
+	defer release()
+	jobID := "run-" + randHex(8)
+	infoOf(r.Context()).update(func(x *reqInfo) { x.jobID = jobID })
+	rr.body["job_id"] = jobID
+	peerID, name, cid, ch, e := g.attach.startRun(rr, rr.body, runOrigin(key), need)
+	if e != nil {
+		return e
+	}
+	defer g.attach.finishRun(peerID, cid)
+	infoOf(r.Context()).update(func(x *reqInfo) { x.node = name })
+	started := time.Now()
+	res, e := g.attach.awaitRun(r, peerID, ch, time.Duration(rr.wallS+runResultMarginS)*time.Second)
+	if e == nil {
+		var out Map
+		var zip []byte
+		out, zip, e = parseRunResult(res, jobID, rr.steps, g.Cfg.RunMaxResultBytes)
+		if e == nil {
+			out["peer"] = name
+			ev, _ := out["evidence"].(Map)
+			if art, _ := ev["artifact"].(Map); art != nil {
+				g.storeRunArtifact(out, art, zip, ArtifactInfo{Owner: key.ID, JobID: jobID, PeerID: peerID,
+					Filename: jobID + ".zip", TTL: time.Duration(g.Cfg.ExportTTLSec * float64(time.Second))})
+			}
+			// AU-2/AU-3: who ran what where, and the outcome. No argv, env, files or output.
+			log.Printf("run: job %s key %s peer %s status %v in %d ms", jobID, key.ID, name, ev["status"], time.Since(started).Milliseconds())
+			return ok(w, out)
+		}
+	}
+	log.Printf("run: job %s key %s peer %s refused: %s", jobID, key.ID, name, e.code)
+	return e
+}
+
+// awaitRun waits for the run's command_result, the peer going offline, the deadline, or the
+// client leaving. The job is not cancelled on the peer when the client leaves: it ends by its
+// own wall clock there (the runner has no cancel command yet).
+func (a *nodeAttach) awaitRun(r *http.Request, peerID string, ch chan Map, wait time.Duration) (Map, *apiErr) {
+	offline := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
+	deadline := time.NewTimer(wait)
+	defer deadline.Stop()
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case res := <-ch:
+			return res, nil
+		case <-r.Context().Done():
+			return nil, newErr(499, "client closed the request", "cancelled")
+		case <-deadline.C:
+			return nil, newErr(504, "the peer did not return the run in time", "timeout")
+		case <-tick.C:
+			if !a.alive(peerID, offline) {
+				return nil, newErr(502, "the peer went offline during the run", "node_failed")
+			}
+		}
+	}
+}
+
+// storeRunArtifact keeps a run's verified archive in the artifact registry (artifacts_api.go),
+// owned by the caller's key, and replaces the inline copy with its id and download path. When the
+// registry is off or refuses the archive (quota, size, type), the archive stays inline and
+// art["store_error"] says why, so the client still gets it.
+//
+// SECURITY: provenance (owner, job, peer) comes from the gateway's own run state, never from the
+// peer's answer; the registry applies its type allow-list, size cap, quota and quarantine
+// (CWE-434, CWE-770, NIST SI-3).
+func (g *Gateway) storeRunArtifact(out, art Map, zip []byte, info ArtifactInfo) {
+	rec, err := g.registerArtifact(info, bytes.NewReader(zip))
+	if err != nil {
+		code := "unavailable"
+		switch {
+		case errors.Is(err, uploads.ErrQuota):
+			code = "quota"
+		case errors.Is(err, uploads.ErrTooLarge):
+			code = "too_large"
+		case errors.Is(err, uploads.ErrType):
+			code = "type" // for example an empty archive, which does not sniff as a zip
+		}
+		art["store_error"] = code
+		return
+	}
+	art["id"], art["state"], art["download_path"] = rec.ID, rec.State, "/v1/artifacts/"+rec.ID+"/download"
+	delete(out, "artifact_zip_b64")
+}
+
+// parseRunResult validates a peer's command_result for run jobID and rebuilds the answer from
+// allow-listed fields only. It also returns the artifact's verified bytes (nil without one).
+//
+// SECURITY: the evidence must name this run's job id (CWE-345, a result cannot be replayed
+// into another run); every string is bounded; the zip must match the reported size and SHA-256.
+// Unknown fields from the peer are dropped, so nothing unexpected reaches the client.
+func parseRunResult(res Map, jobID string, nSteps int, maxBytes int64) (Map, []byte, *apiErr) {
+	bad := func() *apiErr { return newErr(502, "the peer returned an invalid run result", "node_failed") }
+	if okv, _ := res["ok"].(bool); !okv {
+		return nil, nil, peerRunError(res)
+	}
+	result, _ := res["result"].(Map)
+	ev, _ := result["evidence"].(Map)
+	if ev == nil || ev["job_id"] != jobID {
+		return nil, nil, bad()
+	}
+	status, _ := ev["status"].(string)
+	ver, _ := ev["runner_version"].(string)
+	startedAt, _ := ev["started_at"].(string)
+	if !runStatusValues[status] || !runVersionRe.MatchString(ver) {
+		return nil, nil, bad()
+	}
+	if _, err := time.Parse(time.RFC3339Nano, startedAt); err != nil {
+		return nil, nil, bad()
+	}
+	steps, isList := ev["steps"].([]any)
+	if !isList || len(steps) > nSteps {
+		return nil, nil, bad()
+	}
+	outSteps := make([]any, 0, len(steps))
+	for i, x := range steps {
+		s, isMap := x.(Map)
+		st, good := runStepResult(s, i)
+		if !isMap || !good {
+			return nil, nil, bad()
+		}
+		outSteps = append(outSteps, st)
+	}
+	out := Map{"object": "run", "id": jobID, "status": status, "verification": "self_reported"}
+	evidence := Map{"job_id": jobID, "runner_version": ver, "status": status, "started_at": startedAt,
+		"duration_ms": clampNum(ev["duration_ms"], 1e9), "steps": outSteps}
+	zipB64, _ := result["artifact_zip_b64"].(string)
+	var zip []byte
+	if av, has := ev["artifact"]; has && av != nil {
+		var good bool
+		var art Map
+		if art, zip, good = runArtifact(av, zipB64, maxBytes); !good {
+			return nil, nil, bad()
+		}
+		evidence["artifact"] = art
+		out["artifact_zip_b64"] = zipB64
+	} else if zipB64 != "" {
+		return nil, nil, bad() // a zip the evidence does not describe
+	}
+	out["evidence"] = evidence
+	return out, zip, nil
+}
+
+// runStepResult rebuilds one step result; i is its expected index.
+func runStepResult(s Map, i int) (Map, bool) {
+	if s == nil || s["index"] != float64(i) {
+		return nil, false
+	}
+	argv, isList := s["argv"].([]any)
+	if !isList || len(argv) > runMaxArgs {
+		return nil, false
+	}
+	for _, a := range argv {
+		if str, isStr := a.(string); !isStr || len(str) > runMaxArgBytes {
+			return nil, false
+		}
+	}
+	cwd, _ := s["cwd"].(string)
+	if _, good := cleanRunPath(cwd); !good {
+		return nil, false
+	}
+	code, isNum := s["exit_code"].(float64)
+	if !isNum || code != math.Trunc(code) || code < -1 || code > 255 {
+		return nil, false
+	}
+	out := Map{"index": i, "argv": argv, "cwd": cwd, "exit_code": int(code),
+		"timed_out": s["timed_out"] == true, "truncated": s["truncated"] == true,
+		"duration_ms": clampNum(s["duration_ms"], 1e9), "stdout_bytes": clampNum(s["stdout_bytes"], 1e15),
+		"stderr_bytes": clampNum(s["stderr_bytes"], 1e15)}
+	for _, k := range []string{"stdout", "stderr"} {
+		v, isStr := s[k].(string)
+		if !isStr || len(v) > runMaxStreamOut || !utf8.ValidString(v) {
+			return nil, false
+		}
+		out[k] = v
+	}
+	if sig, _ := s["signal"].(string); sig != "" {
+		if !runSignalRe.MatchString(sig) {
+			return nil, false
+		}
+		out["signal"] = sig
+	}
+	if se, _ := s["start_error"].(string); se != "" {
+		if !runStartErrRe.MatchString(se) {
+			return nil, false
+		}
+		out["start_error"] = se
+	}
+	return out, true
+}
+
+// runArtifact validates the artifact record against the zip that came with it and returns the
+// rebuilt record and the archive's bytes.
+func runArtifact(av any, zipB64 string, maxBytes int64) (Map, []byte, bool) {
+	a, _ := av.(Map)
+	name, _ := a["name"].(string)
+	sum, _ := a["sha256"].(string)
+	size, isNum := a["bytes"].(float64)
+	files, isList := a["files"].([]any)
+	if a == nil || !runArtifactRe.MatchString(name) || !runSHA256Re.MatchString(sum) || !isNum ||
+		size < 0 || size != math.Trunc(size) || size > float64(maxBytes) || !isList || len(files) > runMaxArtifactN {
+		return nil, nil, false
+	}
+	// SECURITY: recompute what the peer claims about the archive (CWE-345, CWE-354).
+	zipBytes, err := base64.StdEncoding.Strict().DecodeString(zipB64)
+	if err != nil || int64(len(zipBytes)) != int64(size) {
+		return nil, nil, false
+	}
+	got := sha256.Sum256(zipBytes)
+	if hex.EncodeToString(got[:]) != sum {
+		return nil, nil, false
+	}
+	listing, good := runZipListing(zipBytes, files)
+	if !good {
+		return nil, nil, false
+	}
+	return Map{"name": name, "bytes": int64(size), "sha256": sum, "files": listing,
+		"skipped": clampNum(a["skipped"], 1e9), "truncated": a["truncated"] == true}, zipBytes, true
+}
+
+// runZipListing checks the peer's per-file list ({path, bytes, sha256}, sorted by path, one
+// entry per member) against the archive itself and returns the rebuilt list.
+//
+// Security: the archive is untrusted. Every member must be a regular file with a clean
+// relative name (no "..", absolute paths, backslashes or control bytes: CWE-22), listed exactly
+// once (no extra, missing or duplicate members), and its content must have the listed size and
+// SHA-256 (CWE-345, CWE-354). Decompression is bounded by the listed sizes, whose sum is capped
+// by runMaxUnzipBytes, so a zip bomb stops at the limit (CWE-409). Unsupported compression
+// methods and encrypted members fail to open and are refused.
+func runZipListing(zipBytes []byte, files []any) ([]any, bool) {
+	type entry struct {
+		size int64
+		sum  string
+		seen bool
+	}
+	want := make(map[string]*entry, len(files))
+	listing := make([]any, 0, len(files))
+	var total int64
+	prev := ""
+	for i, f := range files {
+		m, isMap := f.(Map)
+		p, _ := m["path"].(string)
+		h, _ := m["sha256"].(string)
+		n, isNum := m["bytes"].(float64)
+		clean, good := cleanRunPath(p)
+		// Sorted and strictly increasing, so a path cannot appear twice.
+		if !isMap || !good || clean != p || p == "" || (i > 0 && p <= prev) || !runSHA256Re.MatchString(h) ||
+			!isNum || n < 0 || n != math.Trunc(n) || n > runMaxUnzipBytes {
+			return nil, false
+		}
+		if total += int64(n); total > runMaxUnzipBytes {
+			return nil, false
+		}
+		prev = p
+		want[p] = &entry{size: int64(n), sum: h}
+		listing = append(listing, Map{"path": p, "bytes": int64(n), "sha256": h})
+	}
+	zr, err := zip.NewReader(bytes.NewReader(zipBytes), int64(len(zipBytes)))
+	if err != nil || len(zr.File) != len(files) {
+		return nil, false
+	}
+	for _, zf := range zr.File {
+		e := want[zf.Name]
+		if e == nil || e.seen || !zf.Mode().IsRegular() || zf.UncompressedSize64 != uint64(e.size) {
+			return nil, false
+		}
+		e.seen = true
+		rc, err := zf.Open()
+		if err != nil {
+			return nil, false
+		}
+		h := sha256.New()
+		// SECURITY: read at most one byte more than listed (CWE-409); archive/zip also checks the
+		// member's CRC-32 and declared size when it reaches the end.
+		n, err := io.Copy(h, io.LimitReader(rc, e.size+1))
+		_ = rc.Close()
+		if err != nil || n != e.size || hex.EncodeToString(h.Sum(nil)) != e.sum {
+			return nil, false
+		}
+	}
+	return listing, true
+}
+
+// peerRunCodes maps the codes a node or runner may report to the client's status. Anything
+// else becomes a 502 with a fixed text.
+var peerRunCodes = map[string]int{"invalid_argument": 400, "resource_exhausted": 503, "unavailable": 503}
+
+// peerRunError turns a refused run into the client's error. The peer's message is passed on
+// only for invalid_argument (it names the bad field) and only when it matches runPeerMessage.
+func peerRunError(res Map) *apiErr {
+	em, _ := res["error"].(Map)
+	code, _ := em["code"].(string)
+	status, known := peerRunCodes[code]
+	if !known {
+		return newErr(502, "the peer refused the run", "node_failed")
+	}
+	if status == 400 {
+		msg := "the sandbox refused the job"
+		if m, _ := em["message"].(string); runPeerMessage.MatchString(m) {
+			msg = "the sandbox refused the job: " + m
+		}
+		return newErr(400, msg, "invalid_request")
+	}
+	e := newErr(503, "the peer's sandbox is busy or unavailable", "no_capacity")
+	e.retry = 5
+	return e
+}
+
+// validRunConfig checks the GATEWAY_EXEC / GATEWAY_RUN_* settings (fail closed, CWE-636).
+func validRunConfig(c *Config) error {
+	switch c.Exec {
+	case "off", "admin", "all":
+	default:
+		return errors.New("GATEWAY_EXEC must be off, admin or all")
+	}
+	if c.Exec != "off" && c.NodeListen == "" {
+		return errors.New("GATEWAY_EXEC needs GATEWAY_NODE_LISTEN: runs go only to attached peers' sandboxes")
+	}
+	// The signed command is the request in base64 inside a heartbeat answer, which nodes read up
+	// to 64 MiB; 32 MiB of request leaves room for that expansion.
+	if c.RunMaxRequestBytes < 64<<10 || c.RunMaxRequestBytes > 32<<20 {
+		return errors.New("GATEWAY_RUN_MAX_REQUEST_BYTES must be 65536-33554432")
+	}
+	if c.RunMaxResultBytes < 1<<20 || c.RunMaxResultBytes > 64<<20 {
+		return errors.New("GATEWAY_RUN_MAX_RESULT_BYTES must be 1048576-67108864")
+	}
+	if c.RunMaxConcurrent < 1 || c.RunMaxConcurrent > 64 {
+		return errors.New("GATEWAY_RUN_MAX_CONCURRENT must be 1-64")
+	}
+	return nil
+}

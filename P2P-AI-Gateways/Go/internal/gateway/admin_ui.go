@@ -253,6 +253,11 @@ var configSchema = []configSetting{
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
 	{"PLAN_KEY_FILE", "nodes", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
+	// SECURITY: runs execute code on volunteer peers; off by default (docs/features/sandbox-runner.md).
+	{"EXEC", "nodes", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "POST /v1/runs: jobs in an attached peer's sandbox runner. off = 404, admin = admin key only, all = any key. Needs NODE_LISTEN."},
+	{"RUN_MAX_REQUEST_BYTES", "limits", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
+	{"RUN_MAX_RESULT_BYTES", "limits", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
+	{"RUN_MAX_CONCURRENT", "limits", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
 }
 
 // configPreset is a named set of values the wizard applies on top of the defaults.
