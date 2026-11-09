@@ -1,3 +1,8 @@
+## 2026-11-09 - Discovery directory service (phase 1b)
+
+### Added
+- `decentralized/directory`: HTTP service storing verified signed advertisements (`POST` and `GET /v1/adverts`), replay rule, record cap, rate limit; 5 tests. See [features/decentralized-directory.md](features/decentralized-directory.md). Off unless started; nothing calls it yet.
+
 ## 2026-11-09 - Decentralized protocol library (phase 1a)
 
 ### Added
