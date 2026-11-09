@@ -2,7 +2,10 @@
 use p2pnode::compression::{compress_b64, decompress_b64};
 use p2pnode::config;
 use p2pnode::crypto::*;
-use p2pnode::executor::{output_token_limit, prepare_prompt, RateLimiter};
+use p2pnode::executor::{
+    backend_timings, output_token_limit, prepare_prompt, RateLimiter, BACKEND_TIMING_FIELDS,
+    MAX_TIMING_NS,
+};
 use p2pnode::models::*;
 use p2pnode::policy::*;
 use serde_json::{json, Value};
@@ -710,4 +713,45 @@ fn platform_file_vectors() {
         .unwrap()
         .is_none());
     assert!(config::read_platform(&dir.join("missing")).is_err());
+}
+
+/// NODE-SPEC 3.3: only whole numbers in [0, 2^53-1] are forwarded, as integers; the rest is left out (CWE-20).
+#[test]
+fn backend_timings_bounds() {
+    let all = |v: Value| -> Value {
+        Value::Object(
+            BACKEND_TIMING_FIELDS
+                .iter()
+                .map(|f| (f.to_string(), v.clone()))
+                .collect(),
+        )
+    };
+    for (v, want) in [
+        (json!(1500000), json!(1500000)),
+        (json!(0), json!(0)),
+        (json!(MAX_TIMING_NS), json!(MAX_TIMING_NS)),
+        (json!(2.5e9), json!(2500000000u64)),
+    ] {
+        assert_eq!(
+            Value::Object(backend_timings(&all(v.clone()))),
+            all(want),
+            "{v}"
+        );
+    }
+    for v in [
+        json!(-1),
+        json!(1.5),
+        json!(MAX_TIMING_NS + 1),
+        json!(2f64.powi(54)),
+        json!(u64::MAX),
+        json!("1500000"),
+        json!(true),
+        json!(null),
+        json!({"ns": 1}),
+        json!([1]),
+    ] {
+        assert!(backend_timings(&all(v.clone())).is_empty(), "{v} forwarded");
+    }
+    assert!(backend_timings(&json!("done")).is_empty());
+    assert!(backend_timings(&json!({"done": true})).is_empty());
 }

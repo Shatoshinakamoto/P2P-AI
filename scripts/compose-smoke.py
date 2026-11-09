@@ -17,7 +17,8 @@ What it does (in order; every step prints PASS or FAIL)
     3. The admin key creates a short-lived user key ("compose-smoke"), and the gateway lists
        the model and answers a chat completion with it (gateway -> Ollama). When
        GATEWAY_METRICS_TOKEN is set, /metrics refuses the admin key and, with the metrics
-       token, shows the chat without exposing the key.
+       token, shows that chat counted under its status class (2xx; 5xx when the provider is
+       down and --expect-unavailable is given) without exposing the key.
     4. The web container is recreated with that key (`docker compose up -d --wait --no-deps
        web`), the bootstrap admin signs in, and the web lists the model and answers a chat
        through the gateway. Requests without a session (401) or without the CSRF token (403)
@@ -252,6 +253,15 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return a
 
 
+def status_class(status: int) -> str:
+    """The gateway's status-class label for a response status, as metrics.go statusClass makes it:
+    "2xx" to "5xx". A status outside 200-599 counts as "2xx" (a handler that wrote nothing made
+    net/http send 200). The /metrics check uses it to look for the smoke's own chat."""
+    if status < 200 or status > 599:
+        return "2xx"
+    return f"{status // 100}xx"
+
+
 def main(argv: list[str]) -> int:
     """Run every check; return 0 when all pass, 1 when any fails, 2 on a usage error."""
     a = parse_args(argv)
@@ -295,14 +305,20 @@ def main(argv: list[str]) -> int:
         else:
             r.check("chat through the gateway (gateway -> selected route)", s == 200 and text.strip() != "", s)
 
-        # Metrics (only when the stack was started with GATEWAY_METRICS_TOKEN).
+        # Metrics (only when the stack was started with GATEWAY_METRICS_TOKEN). The gateway counts
+        # the chat just made under its status class: 2xx normally, 5xx when the provider is down
+        # and it fails closed (--expect-unavailable). Its counters live in memory and a gateway
+        # restart clears them, so the check relies on this run's own chat, never on an earlier run's.
         if metrics_token:
-            s, _ = gw.get_text("/metrics", bearer=admin)
-            r.check("gateway /metrics refuses the admin key (401)", s == 401, s)
-            s, body = gw.get_text("/metrics", bearer=metrics_token)
+            counted = f'p2p_gateway_http_requests_total{{route="inference",code="{status_class(s)}"}}'
+            s_m, _ = gw.get_text("/metrics", bearer=admin)
+            r.check("gateway /metrics refuses the admin key (401)", s_m == 401, s_m)
+            s_m, body = gw.get_text("/metrics", bearer=metrics_token)
+            # SECURITY: the body must hold neither the user key nor its id (CWE-532); the detail
+            # printed on failure holds only statuses and the fixed sample name, never the body.
             r.check("gateway /metrics with the metrics token counts the chat",
-                    s == 200 and 'p2p_gateway_http_requests_total{route="inference",code="2xx"}' in body
-                    and key not in body and key_id not in body, s)
+                    s_m == 200 and counted in body and key not in body and key_id not in body,
+                    f"{s_m}, expected {counted}")
 
         # 4. Web app in gateway mode with the new key.
         rc = compose(["up", "-d", "--wait", "--no-deps", "web"], a.compose_file, a.compose_env_file,

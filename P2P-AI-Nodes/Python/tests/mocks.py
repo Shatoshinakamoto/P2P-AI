@@ -79,15 +79,15 @@ class OllamaHandler(_H):
             if s.hang:
                 time.sleep(s.hang)  # Ollama still loading the model: no chunk at all for a while
             words = ("echo:" + b["prompt"]).split(" ")
-            return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words)}],
+            return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words), **s.timings}],
                                s.chunk_delay)
         if self.path == "/api/chat":
             if b.get("tools"):
                 return self.ndjson([{"message": {"role": "assistant", "content": "", "tool_calls": [
                     {"function": {"name": b["tools"][0]["function"]["name"], "arguments": {"x": 1}}}]}, "done": False},
-                    {"done": True, "eval_count": 1}])
+                    {"done": True, "eval_count": 1, **s.timings}])
             return self.ndjson([{"message": {"content": "hi "}, "done": False}, {"message": {"content": "there"}, "done": False},
-                                {"done": True, "eval_count": 2}])
+                                {"done": True, "eval_count": 2, **s.timings}])
         if self.path == "/api/pull":
             s.installed[b["model"]] = s.pull_digest
             return self.reply({"status": "success"})
@@ -103,6 +103,7 @@ class MockOllama(_Srv):
         self.sizes = {}  # model name -> /api/tags size in bytes (default 1000)
         self.chunk_delay = 0.0  # seconds between /api/generate chunks
         self.hang = 0.0  # seconds before /api/generate answers at all
+        self.timings = {}  # added to the final /api/generate and /api/chat chunks (Ollama's backend timings; NODE-SPEC 3.3)
         super().__init__(OllamaHandler)
 
 

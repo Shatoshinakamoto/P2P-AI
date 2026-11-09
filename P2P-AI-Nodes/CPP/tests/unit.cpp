@@ -1,6 +1,8 @@
 // Unit tests driven by the shared cross-language vectors (../spec/vectors.json).
 #include <cmath>
 #include <atomic>
+#include <cstdint>
+#include <limits>
 #include <chrono>
 #include <cstdio>
 #include <thread>
@@ -495,6 +497,22 @@ TEST(config_max_output_tokens) {
 }
 
 // NODE-SPEC 11, vectors "backoff": jittered reconnect delay, doubling backoff, the retry rule and the constants.
+// NODE-SPEC 3.3: only whole numbers in [0, 2^53-1] are forwarded, as integers; the rest is left out (CWE-20).
+TEST(backend_timings_bounds) {
+  auto all = [](const json& v) { return json{{"load_duration", v}, {"prompt_eval_duration", v}, {"eval_duration", v}}; };
+  for (const json& v : {json(1500000), json(0), json(kMaxTimingNs), json(2.5e9)}) {
+    json got = backend_timings(all(v));
+    CHECK(got.size() == 3);
+    for (auto& [k, x] : got.items()) CHECK(x.is_number_unsigned() && x.get<uint64_t>() == v.get<uint64_t>());
+  }
+  for (const json& v : {json(-1), json(1.5), json(kMaxTimingNs + 1), json(std::pow(2.0, 54)), json(UINT64_MAX),
+                        json(std::numeric_limits<double>::infinity()), json("1500000"), json(true), json(nullptr),
+                        json::object({{"ns", 1}}), json::array({1})}) {
+    CHECK(backend_timings(all(v)).empty());
+  }
+  CHECK(backend_timings(json("done")).empty() && backend_timings(json{{"done", true}}).empty());
+}
+
 TEST(backoff_vectors) {
   json v = vectors()["backoff"];
   CHECK(!v["delay"].empty() && !v["retry"].empty());

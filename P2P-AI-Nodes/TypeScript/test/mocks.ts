@@ -31,6 +31,7 @@ export class MockOllama extends Srv {
   sizes: Record<string, number> = {}; // model name -> /api/tags size in bytes (default 1000)
   chunkDelay = 0; // seconds between /api/generate chunks
   hang = 0; // seconds before /api/generate answers at all
+  timings: Record<string, unknown> = {}; // added to the final /api/generate chunk (Ollama's backend timings; NODE-SPEC 3.3 tests)
   constructor(public installed: Record<string, string>) {
     super((req, res, b) => {
       if (req.method === "GET") {
@@ -43,7 +44,7 @@ export class MockOllama extends Srv {
       if (req.url === "/api/generate") {
         if (b.prompt === "") { if (b.keep_alive === 0) this.loaded.delete(b.model); else this.loaded.add(b.model); return reply(res, { done: true }); }
         const words = ("echo:" + b.prompt).split(" ");
-        const objs = [...words.map((w: string) => ({ response: w + " ", done: false })), { response: "", done: true, eval_count: words.length }];
+        const objs = [...words.map((w: string) => ({ response: w + " ", done: false })), { response: "", done: true, eval_count: words.length, ...this.timings }];
         if (this.hang || this.chunkDelay) { void (async () => { if (this.hang) await new Promise((r) => setTimeout(r, this.hang * 1000)); if (!res.destroyed) await ndSlow(res, objs, this.chunkDelay); })(); return; }
         return nd(res, objs);
       }
