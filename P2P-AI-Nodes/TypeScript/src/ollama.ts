@@ -1,26 +1,35 @@
 // Minimal Ollama HTTP client (tags/ps/load/unload/pull/stream).
 import { Http } from "./http.js";
 import { checkUrl, policyLookup } from "./netpolicy.js";
+import { capSize } from "./pull_quota.js";
 
 export interface Tag { name: string; digest: string; size: number }
 export interface Running { name: string; digest: string; vram_bytes: number; size: number }
 
 export interface OllamaLike {
   tags(): Promise<Tag[]>; ps(): Promise<Running[]>; load(n: string): Promise<void>; unload(n: string): Promise<void>;
-  pull(n: string): Promise<void>; stream(name: string, body: any, numPredict: number): AsyncGenerator<any>; alive(): Promise<boolean>;
+  pullStream(n: string): AsyncGenerator<any>; delete(n: string): Promise<void>;
+  stream(name: string, body: any, numPredict: number): AsyncGenerator<any>; alive(): Promise<boolean>;
 }
+
+/** NODE-SPEC 4.1: longest a pull may go without data (CWE-400). */
+export const PULL_IDLE_MS = 1800000;
 
 export class OllamaClient implements OllamaLike {
   private h: Http;
+  private pc: Http; // pulls: longer socket idle limit, Ollama is silent while it checksums a large download
   /** @param allowRemote config `ollama_allow_remote`; the NODE-SPEC 10.1 policy is always on. */
   constructor(base: string, allowRemote = false) {
     // SECURITY: config-time URL check, then a connect-time check of every resolved address (CWE-918).
     const p = checkUrl(base, allowRemote);
     this.h = new Http(base, undefined, 600000, policyLookup(p.scheme, allowRemote));
+    this.pc = new Http(base, undefined, PULL_IDLE_MS, policyLookup(p.scheme, allowRemote));
   }
   async tags(): Promise<Tag[]> {
     const r = await this.h.json("GET", "/api/tags");
-    return (r.models ?? []).map((m: any) => ({ name: m.name ?? m.model, digest: String(m.digest ?? "").toLowerCase(), size: m.size ?? 0 }));
+    return (r.models ?? []).map((m: any) => ({ name: m.name ?? m.model, digest: String(m.digest ?? "").toLowerCase(),
+      // SECURITY: 0..2^51, floored, so a hostile or broken size cannot distort the disk quota sum (CWE-190; NODE-SPEC 4.1).
+      size: capSize(m.size) }));
   }
   async ps(): Promise<Running[]> {
     const r = await this.h.json("GET", "/api/ps");
@@ -28,7 +37,15 @@ export class OllamaClient implements OllamaLike {
   }
   async load(name: string) { await this.h.json("POST", "/api/generate", { model: name, prompt: "", keep_alive: -1, stream: false }); }
   async unload(name: string) { await this.h.json("POST", "/api/generate", { model: name, prompt: "", keep_alive: 0, stream: false }); }
-  async pull(name: string) { await this.h.json("POST", "/api/pull", { model: name, stream: false }); }
+  /**
+   * Pull `name` with `stream: true`, yielding the /api/pull progress objects (NODE-SPEC section 4.1). Leaving the
+   * loop early (break/return) closes the socket, which makes Ollama stop the download. The client's 10 minute timeout
+   * is Node's socket idle timeout, so a long download that keeps reporting progress is not cut off, while a stalled
+   * one fails instead of holding the node's model lock forever (CWE-400). A line that is not JSON throws.
+   */
+  pullStream(name: string): AsyncGenerator<any> { return this.pc.streamLines("POST", "/api/pull", { model: name, stream: true }); }
+  /** Remove an installed model (used when a finished pull leaves the installed models above the disk quota). */
+  async delete(name: string) { await this.h.json("DELETE", "/api/delete", { model: name }); }
   /**
    * Stream Ollama chunks for a run_inference body (/api/chat when messages/tools are given).
    * @param numPredict the output-token cap from `outputTokenLimit` (an integer >= 1). Always sent, because Ollama's

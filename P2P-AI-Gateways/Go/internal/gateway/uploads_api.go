@@ -207,7 +207,12 @@ func (g *Gateway) scanOne(id string) {
 	if err != nil {
 		return // deleted or no longer quarantined
 	}
-	defer f.Close()
+	closed := false
+	defer func() {
+		if !closed {
+			_ = f.Close()
+		}
+	}()
 	// A scan in progress ends when the gateway stops, so Close does not wait for clamd.
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -219,6 +224,11 @@ func (g *Gateway) scanOne(id string) {
 		}
 	}()
 	v, sig, err := g.uploads.scanner.Scan(ctx, f)
+	// SECURITY: close the file before recording the result: an infected file's content is
+	// deleted then, and Windows cannot delete a file that is still open, so it would stay on
+	// disk (found by the Windows run of the gateway tests; CWE-459).
+	_ = f.Close()
+	closed = true
 	status := ScanError
 	switch {
 	case err != nil && ctx.Err() != nil:
@@ -379,7 +389,9 @@ func (g *Gateway) completeUpload(w http.ResponseWriter, k *APIKey, id string) *a
 	})
 	if err != nil {
 		if errors.Is(err, uploads.ErrChecksum) || errors.Is(err, uploads.ErrType) {
-			log.Printf("uploads: session %s rejected at completion (%s)", id, uploadErr(err).code)
+			// SECURITY: the reason is a fixed phrase plus the extension, quoted (CWE-117); never
+			// the file name or content (CWE-532).
+			log.Printf("uploads: session %s rejected at completion (%s: %q)", id, uploadErr(err).code, err.Error())
 		}
 		return uploadErr(err)
 	}

@@ -8,7 +8,9 @@
     its public key and an enrollment token) into a running peer node: it checks Docker, validates
     every value, writes deploy/peer-node/.env, gateway\ and secrets\, cross-checks the key against
     the live gateway, downloads the model once and starts p2p-node + ollama with
-    deploy/peer-node/compose.yml. Every option is described in docs/commands/peer-node-setup.md.
+    deploy/peer-node/compose.yml. With -Sandbox it also starts the optional sandbox runner (Go node
+    only; docs/features/sandbox-runner.md). Every option is described in
+    docs/commands/peer-node-setup.md.
 
     Inputs and trust boundaries:
       - Parameters and the token file/prompt: operator input, allow-list validated with the same
@@ -64,6 +66,11 @@
     GPUs to report: "none" or vendor:model:vram_gb[,...], for example "nvidia:RTX 4090:24".
 .PARAMETER Nvidia
     Give Ollama the NVIDIA GPU (Docker Desktop with the WSL 2 GPU support).
+.PARAMETER Sandbox
+    Also run the sandbox runner, so the gateway can run signed jobs here (Go node only): base,
+    dev-core-debian12 or dev-core-ubi9. Off by default: without it the node refuses every job.
+.PARAMETER SandboxImage
+    Use this runner image instead of building one (pin it by digest). Needs -Sandbox.
 .PARAMETER ComposeFile
     Extra Compose override file names in this folder, added after compose.yml.
 .PARAMETER CpuCores
@@ -104,6 +111,8 @@ param(
     [string]$Pin = "",
     [string]$Gpus = "",
     [switch]$Nvidia,
+    [string]$Sandbox = "",
+    [string]$SandboxImage = "",
     [string[]]$ComposeFile = @(),
     [string]$CpuCores = "",
     [string]$RamGb = "",
@@ -207,6 +216,15 @@ if ($Image -ne "") {
     if ($Image -cnotmatch '\A[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?\z') { Stop-Setup 2 "-Image is not a valid image reference" }
     if ($Image -notlike "*@sha256:*") { Write-Warn "-Image is not pinned by digest; a re-pushed tag could change what runs." }
 }
+# The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, Go node only.
+if (@("", "base", "dev-core-debian12", "dev-core-ubi9") -cnotcontains $Sandbox) { Stop-Setup 2 "-Sandbox must be base, dev-core-debian12 or dev-core-ubi9" }
+if ($Sandbox -ne "" -and $Lang -ne "go") { Stop-Setup 2 "-Sandbox needs the Go node (-Lang go); the other node languages cannot forward jobs yet" }
+if ($SandboxImage -ne "") {
+    if ($Sandbox -eq "") { Stop-Setup 1 "-SandboxImage needs -Sandbox" }
+    if ($SandboxImage -cnotmatch '\A[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?\z') { Stop-Setup 2 "-SandboxImage is not a valid image reference" }
+    if ($SandboxImage -notlike "*@sha256:*") { Write-Warn "-SandboxImage is not pinned by digest; a re-pushed tag could change what runs." }
+}
+if ($Image -ne "" -and $Sandbox -ne "" -and $SandboxImage -eq "") { Stop-Setup 1 "-Image starts without building, so -Sandbox then needs -SandboxImage too" }
 if ($Pin -ne "") {
     $Pin = ($Pin -replace ':', '').ToLowerInvariant()
     if ($Pin -cnotmatch $Hex64Re) { Stop-Setup 2 "-Pin must be 64 hex characters (SHA-256 of the leaf certificate)" }
@@ -351,6 +369,16 @@ $files = @("compose.yml")
 if ($Nvidia) { $files += "compose.gpu.yml" }
 $files += $ComposeFile
 $imageRef = if ($Image -ne "") { $Image } else { "p2p-ai/node:$Lang" }
+# The sandbox runner: on only with -Sandbox (deny by default, NIST CM-7).
+$sandboxEnv = @("# Sandbox runner off (setup.ps1 -Sandbox turns it on).", "# COMPOSE_PROFILES=sandbox",
+    "# P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock", "# SANDBOX_TOOLKIT=", "# P2P_SANDBOX_IMAGE=")
+if ($Sandbox -ne "") {
+    $toolkit = if ($Sandbox -eq "base") { "" } else { $Sandbox }
+    $sandboxRef = if ($SandboxImage -ne "") { $SandboxImage } elseif ($toolkit -ne "") { "p2p-ai/sandbox:$toolkit" } else { "p2p-ai/sandbox:dev" }
+    $sandboxEnv = @("# Sandbox runner on (setup.ps1 -Sandbox $Sandbox): runs gateway-signed jobs, no network.",
+        "COMPOSE_PROFILES=sandbox", "P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock",
+        "SANDBOX_TOOLKIT=$toolkit", "P2P_SANDBOX_IMAGE=$sandboxRef")
+}
 $stamp = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 # Values are allow-listed above (no quote, no newline). P2P_NODE_GPUS may hold spaces, so it is
 # single-quoted, which Compose reads literally.
@@ -370,7 +398,7 @@ $envBody = @(
     "P2P_NODE_CPU_CORES=$CpuCores",
     "P2P_NODE_RAM_GB=$RamGb",
     "P2P_NODE_GPUS='$Gpus'"
-) -join "`n"
+) + $sandboxEnv -join "`n"
 Write-SetupFile (Join-Path $here ".env") $envBody
 Write-Step "Wrote $here\.env, gateway\ and secrets\enroll_token (secrets\ is owner-only)"
 
@@ -385,11 +413,12 @@ try {
     Write-Step "Downloading $Models (first run only; can take a while)"
     & docker compose --profile init run --rm model-init
     if ($LASTEXITCODE -ne 0) { Stop-Setup 5 "model download failed (see the output above)" }
+    $services = if ($Sandbox -ne "") { "p2p-node, ollama and the sandbox runner" } else { "p2p-node and ollama" }
     if ($Image -ne "") {
-        Write-Step "Starting p2p-node ($Image) and ollama"
+        Write-Step "Starting $services ($Image)"
         & docker compose up -d --no-build
     } else {
-        Write-Step "Building and starting p2p-node and ollama"
+        Write-Step "Building and starting $services"
         & docker compose up -d --build
     }
     if ($LASTEXITCODE -ne 0) { Stop-Setup 5 "docker compose up failed (see the output above)" }
@@ -404,6 +433,15 @@ try {
     if ($state -ne "running") {
         & docker compose logs --tail 40 p2p-node
         Stop-Setup 5 "p2p-node is not running (log above)"
+    }
+    if ($Sandbox -ne "") {
+        # compose up waited for the runner to be healthy (p2p-node depends on it), so a stopped
+        # runner here means it refused to start (for example: it found a network interface).
+        $line = & docker compose ps --format "{{.Service}} {{.State}}" 2>$null | Where-Object { $_ -like "sandbox *" }
+        if (-not $line -or ($line -split ' ')[1] -ne "running") {
+            & docker compose logs --tail 40 sandbox
+            Stop-Setup 5 "the sandbox runner is not running (log above)"
+        }
     }
 } finally { Pop-Location }
 

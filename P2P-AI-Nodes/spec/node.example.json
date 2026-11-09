@@ -10,6 +10,7 @@
   "max_loaded_models": 2,
   "allowed_models": [],
   "allow_pull": false,
+  "max_model_disk_gb": 0,
   "max_context_tokens": 8192,
   "max_gpu_util_pct": 95,
   "max_cpu_util_pct": 95,

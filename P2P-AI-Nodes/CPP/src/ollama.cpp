@@ -41,9 +41,13 @@ void Ollama::keep(const std::string& name, int ka) {
   json b = {{"model", name}, {"prompt", ""}, {"keep_alive", ka}, {"stream", false}};
   c_.call("POST", "/api/generate", &b);
 }
-void Ollama::pull(const std::string& name) {
-  json b = {{"model", name}, {"stream", false}};
-  c_.call("POST", "/api/pull", &b);
+void Ollama::pull_stream(const std::string& name, const std::function<bool(const json&)>& f) {
+  json b = {{"model", name}, {"stream", true}};
+  pc_.stream("/api/pull", b, f);
+}
+void Ollama::remove(const std::string& name) {
+  json b = {{"model", name}};
+  c_.call("DELETE", "/api/delete", &b);
 }
 bool Ollama::alive() {
   try { c_.call("GET", "/api/version", nullptr); return true; } catch (...) { return false; }

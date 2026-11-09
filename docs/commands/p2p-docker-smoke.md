@@ -41,6 +41,7 @@ From the repository root:
 |---|---|---|---|---|
 | `--model` | Ollama tag | `llama3.2:1b` | `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Model downloaded into the provider Ollama and served by the node. Anything else exits 2 before Docker runs. |
 | `--node-lang` | string | `python` | `python`, `go`, `rust`, `typescript`, `cpp` | Node image to build (`deploy/Dockerfile.node.<lang>`). Allow-listed because it becomes part of a Dockerfile path. |
+| `--latency-baseline` | integer N | `0` (off) | 0-200 | After the smoke checks and the web smoke, send N streamed and N non-streamed fixed requests and record the gateway's latency histograms ([latency-baseline.md](latency-baseline.md)). Turns on the run's `/metrics` with a new random token that reaches only the gateway and the baseline script, through the environment, and is redacted from reports and logs. A value outside 0-200 exits 2 before Docker runs. |
 | `--keep` | flag | off | | Leave the stack, its volumes and the private env file in place for inspection. |
 | `--report` | file path | none | a file in an existing directory, not a symbolic link | Write a JSON test report (commit, host, Docker, model digest, every step), secrets redacted. See [p2p-test-report.md](p2p-test-report.md). |
 | `--logs` | directory path | none | a directory, not a symbolic link | Save every container log of the run to `DIR/<project>.log` before cleanup, secrets redacted, owner-only. See [p2p-test-report.md](p2p-test-report.md). |

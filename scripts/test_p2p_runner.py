@@ -554,5 +554,48 @@ class DockerRestartTests(unittest.TestCase):
             self.assertNotIn(name, joined)
 
 
+
+class LatencyBaselineTests(unittest.TestCase):
+    """docker-p2p --latency-baseline (docs/commands/latency-baseline.md)."""
+
+    def test_out_of_range_is_refused_before_anything_runs(self):
+        with mock.patch.object(P2P, "run") as run:
+            for n in (-1, P2P.MAX_BASELINE_REQUESTS + 1):
+                self.assertEqual(P2P.docker_p2p("llama3.2:1b", False, "python", None, n), 2)
+            run.assert_not_called()
+
+    def test_secrets_only_in_the_environment_and_numbers_reach_the_report(self):
+        seen = {}
+
+        def fake_run(args, *, env=None, cwd=None):
+            seen["args"], seen["env"] = list(map(str, args)), env
+            out = Path(args[args.index("--out") + 1])
+            seen["mode"] = stat.S_IMODE(out.stat().st_mode)
+            out.write_text(json.dumps({"schema": 1, "gateway": [{"family": "x", "count": 3}]}), encoding="utf-8")
+            return 0
+
+        other = "m3tr1cs-" + "B" * 36
+        with mock.patch.object(P2P, "tool_output", no_tools), mock.patch.object(P2P, "run", fake_run):
+            P2P.REPORT = P2P.RunReport("docker-p2p", {"model": "llama3.2:1b"})
+            try:
+                code = P2P.latency_baseline(sys.executable, {"P2P_GATEWAY_HOST_PORT": "18080"}, SECRET, other,
+                                            "llama3.2:1b", 5)
+                fact = P2P.REPORT.facts.get("latency_baseline")
+            finally:
+                P2P.REPORT = None
+        self.assertEqual(code, 0)
+        joined = " ".join(seen["args"])
+        self.assertNotIn(SECRET, joined)
+        self.assertNotIn(other, joined)
+        self.assertIn("--gateway http://127.0.0.1:18080", joined)
+        self.assertIn("--requests 5", joined)
+        self.assertEqual(seen["env"]["GATEWAY_ADMIN_KEY"], SECRET)
+        self.assertEqual(seen["env"]["GATEWAY_METRICS_TOKEN"], other)
+        if POSIX:
+            self.assertEqual(seen["mode"], 0o600)
+        self.assertEqual(fact, {"schema": 1, "gateway": [{"family": "x", "count": 3}]})
+        self.assertFalse(Path(seen["args"][seen["args"].index("--out") + 1]).exists(), "temporary file left behind")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

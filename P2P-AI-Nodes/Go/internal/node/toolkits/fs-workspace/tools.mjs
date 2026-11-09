@@ -1,8 +1,11 @@
-// tools.mjs - the fixed tool manifest and handlers of the fs-workspace toolkit (version 1.0.0).
+// tools.mjs - the fixed tool manifest and handlers of the fs-workspace toolkit (version 1.1.0).
 //
 // Purpose: file tools for coding agents, confined to one workspace folder on the node:
-// list_files, stat_file, read_file, search_text (read-only) and write_file, make_directory,
-// move_path, delete_path (change the workspace). The manifest is fixed: the Go node pins
+// list_files, stat_file, read_file, search_text, find_files, file_info, extract_text
+// (read-only) and write_file, make_directory, move_path, delete_path (change the workspace).
+// Version 1.1.0 (slice H2, docs/features/text-extraction-and-search.md) added find_files,
+// file_info, extract_text and search_text's include_documents; their parsers are in
+// extract.mjs, zip.mjs and glob.mjs. The manifest is fixed: the Go node pins
 // the SHA-256 of the tools/list answer and refuses to use a toolkit whose manifest differs
 // (toolkits.go, fsWorkspaceManifestSHA256). Changing anything in TOOLS means a new toolkit
 // version and a new pinned digest.
@@ -21,20 +24,27 @@
 //   - Writes are atomic (temporary file in the same folder, created exclusively with mode
 //     0600, flushed, then renamed), so a crash or a cancel never leaves a half-written file
 //     (CWE-362, CWE-732).
-//   - Search is literal text only: no regular expressions, so no ReDoS (CWE-1333).
+//   - Search is literal text only and file patterns are matched without regular expressions,
+//     so no ReDoS (CWE-1333).
+//   - Document parsing (extract_text, file_info, document search) runs one call at a time, on
+//     files of at most 16 MiB, so the toolkit's bounded heap cannot be exhausted by parallel
+//     calls on large documents (CWE-400, CWE-770).
 //   - Read-only mode refuses every tool that changes the workspace (least privilege).
 //   - Results contain workspace-relative paths only, never host paths (CWE-209).
 //
-// Dependencies: Node.js built-ins only (node:crypto, node:fs/promises, node:path).
+// Dependencies: Node.js built-ins only (node:crypto, node:fs/promises, node:path, node:zlib in
+// zip.mjs).
 
 import { createHash, randomBytes } from "node:crypto";
 import { constants as fsc } from "node:fs";
 import { mkdir, open, readdir, rename, rm, rmdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
+import { DOCUMENT_FORMATS, EXTRACT_MAX_FILE_BYTES, detect, extOf, extensionFits, extractText } from "./extract.mjs";
+import { MAX_PATTERN_CHARS, compileGlob } from "./glob.mjs";
 import { ToolError, caseClash, checkRel, locate, lstatOrNull, mapFsError, openSame } from "./paths.mjs";
 
 /** Toolkit identity, checked by the Go supervisor during initialize. */
-export const TOOLKIT = { name: "p2p-fs-workspace", version: "1.0.0" };
+export const TOOLKIT = { name: "p2p-fs-workspace", version: "1.1.0" };
 
 /** Largest read and write per call (bytes). */
 export const MAX_READ_BYTES = 256 * 1024;
@@ -45,6 +55,14 @@ const SEARCH_BUDGET_MS = 5000;
 const PREVIEW_CHARS = 200;
 /** Deepest folder nesting walked by recursive tools. */
 const MAX_DEPTH = 64;
+/** Most characters extract_text returns per call. */
+export const MAX_EXTRACT_RETURN = 256 * 1024;
+/** Most documents search_text opens per call with include_documents. */
+const MAX_SEARCH_DOCUMENTS = 50;
+/** Bytes file_info looks at when a file is too large to read whole. */
+const HEAD_BYTES = 8192;
+/** Most parts extract_text lists for one page. */
+const MAX_PAGE_PARTS = 100;
 
 const pathProp = (desc) => ({ type: "string", maxLength: 4096, description: desc });
 const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -109,8 +127,54 @@ export const TOOLS = [
         path: pathProp("Folder to search, relative to the workspace root; empty for the root."),
         case_sensitive: { type: "boolean", description: "Match letter case (default true)." },
         max_results: { type: "integer", minimum: 1, maximum: 200, description: "Most matching lines to return (default 50)." },
+        include_documents: { type: "boolean", description: "Also search the text of Word, Excel, PowerPoint and OpenDocument files, at most 50 per call (default false)." },
       },
       required: ["query"],
+      additionalProperties: false,
+    },
+    annotations: ro,
+  },
+  {
+    name: "find_files",
+    title: "Find files",
+    description: "Find files whose path matches a pattern: * and ? match within a name, ** matches any folders. A pattern without / matches file names in any folder.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pattern: { type: "string", minLength: 1, maxLength: MAX_PATTERN_CHARS, description: "Pattern, for example *.md or src/**/*_test.go." },
+        path: pathProp("Folder to search, relative to the workspace root; empty for the root."),
+        case_sensitive: { type: "boolean", description: "Match letter case (default true)." },
+        max_results: { type: "integer", minimum: 1, maximum: 1000, description: "Most files to return (default 200)." },
+      },
+      required: ["pattern"],
+      additionalProperties: false,
+    },
+    annotations: ro,
+  },
+  {
+    name: "file_info",
+    title: "File type",
+    description: "Tell what a file is from its content: format, media type, text encoding, size, SHA-256, and whether extract_text can read it.",
+    inputSchema: {
+      type: "object",
+      properties: { path: pathProp("File, relative to the workspace root.") },
+      required: ["path"],
+      additionalProperties: false,
+    },
+    annotations: ro,
+  },
+  {
+    name: "extract_text",
+    title: "Extract text",
+    description: "Return the readable text of a text, HTML, Word (docx), Excel (xlsx), PowerPoint (pptx) or OpenDocument file, with the sheets or slides each page covers. PDF, other formats and encrypted files fail with a clear code. Use offset to page.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: pathProp("File, relative to the workspace root."),
+        offset: { type: "integer", minimum: 0, description: "First character of the extracted text to return (default 0)." },
+        max_chars: { type: "integer", minimum: 1, maximum: MAX_EXTRACT_RETURN, description: "Most characters to return (default 65536)." },
+      },
+      required: ["path"],
       additionalProperties: false,
     },
     annotations: ro,
@@ -365,6 +429,83 @@ function decodeUtf8(buf, atEnd) {
   return null;
 }
 
+/** readAt reads up to n bytes from position pos of an open file. */
+async function readAt(fh, pos, n) {
+  const buf = Buffer.alloc(n);
+  let got = 0;
+  while (got < n) {
+    const { bytesRead } = await fh.read(buf, got, n - got, pos + got);
+    if (bytesRead === 0) break;
+    got += bytesRead;
+  }
+  return buf.subarray(0, got);
+}
+
+let gate = Promise.resolve();
+/**
+ * exclusive runs fn after every earlier exclusive call has finished, so at most one document
+ * is parsed at a time (each may hold its file, a decompressed part and its text in memory).
+ *
+ * SECURITY: bounds the toolkit's memory under parallel calls (CWE-400, CWE-770); a call
+ * cancelled while it waits does no work (checkAbort first).
+ */
+function exclusive(fn) {
+  const run = gate.then(fn);
+  gate = run.catch(() => {});
+  return run;
+}
+
+/**
+ * loadDocument reads a whole file for extraction and detects its format.
+ * @returns {Promise<{buf: Buffer, det: object}>}
+ * @throws {ToolError} resource_exhausted when the file is larger than the extraction limit
+ */
+async function loadDocument(abs, st, rel, ctx) {
+  checkAbort(ctx);
+  const limit = Math.min(EXTRACT_MAX_FILE_BYTES, ctx.limits.maxFileBytes);
+  const fh = await openSame(abs, st);
+  let buf;
+  try {
+    const size = (await fh.stat()).size;
+    // SECURITY: the size is checked before anything is read (CWE-400).
+    if (size > limit) throw new ToolError("resource_exhausted", "the file is larger than this node extracts (16 MiB)");
+    buf = await readAt(fh, 0, size);
+  } finally {
+    await fh.close();
+  }
+  return { buf, det: detect(buf, rel, buf) };
+}
+
+/**
+ * pageParts returns the parts that have text in [start, end), or contain start: the part a
+ * page begins in and every part that begins inside it, at most MAX_PAGE_PARTS.
+ *
+ * SECURITY: bounds the part list of one answer however many parts the document has (CWE-400).
+ * @returns {{parts: Array<{label: string, offset: number}>, truncated: boolean}}
+ */
+function pageParts(parts, start, end) {
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    const nextOffset = i + 1 < parts.length ? parts[i + 1].offset : Infinity;
+    if (p.offset >= end) break;
+    if (nextOffset <= start) continue; // ends before the page
+    if (out.length >= MAX_PAGE_PARTS) return { parts: out, truncated: true };
+    out.push(p);
+  }
+  return { parts: out, truncated: false };
+}
+
+/** partAt returns the label of the part that contains a character offset. */
+function partAt(parts, offset) {
+  let label;
+  for (const p of parts) {
+    if (p.offset > offset) break;
+    label = p.label;
+  }
+  return label;
+}
+
 const HANDLERS = {
   /** list_files: entries of one folder, optionally recursive, sorted by path. */
   async list_files(args, ctx) {
@@ -468,15 +609,53 @@ const HANDLERS = {
     const cs = args.case_sensitive ?? true;
     const needle = cs ? args.query : args.query.toLowerCase();
     const max = args.max_results ?? 50;
+    const docs = args.include_documents ?? false;
     const deadline = Date.now() + SEARCH_BUDGET_MS;
     const hits = [];
     let scanned = 0;
+    let docsScanned = 0;
+    let docsSkipped = 0;
     let truncated = false;
     await walkTree(loc.abs, segs.join("/"), 0, async (rel, st, abs) => {
       checkAbort(ctx);
       if (Date.now() > deadline || scanned >= ctx.limits.maxEntries) {
         truncated = true;
         return false;
+      }
+      if (docs && st.isFile() && DOCUMENT_FORMATS.has(extOf(rel))) {
+        // SECURITY: a bounded number of documents per call, each within the extraction limits.
+        if (docsScanned >= MAX_SEARCH_DOCUMENTS || st.size > Math.min(EXTRACT_MAX_FILE_BYTES, ctx.limits.maxFileBytes)) {
+          docsSkipped++;
+          return true;
+        }
+        docsScanned++;
+        let text;
+        try {
+          text = await exclusive(async () => {
+            const { buf, det } = await loadDocument(abs, st, rel, ctx);
+            return extractText(buf, det, ctx);
+          });
+        } catch (e) {
+          if (e instanceof ToolError && e.code === "cancelled") throw e;
+          docsSkipped++; // encrypted, damaged, not really a document, or changed meanwhile
+          return true;
+        }
+        let start = 0;
+        for (const line of text.text.split("\n")) {
+          const col = (cs ? line : line.toLowerCase()).indexOf(needle);
+          if (col >= 0) {
+            if (hits.length >= max) {
+              truncated = true;
+              return false;
+            }
+            const hit = { path: rel, offset: start + col, preview: Array.from(line).slice(0, PREVIEW_CHARS).join("") };
+            const part = partAt(text.parts, start + col);
+            if (part !== undefined) hit.part = part;
+            hits.push(hit);
+          }
+          start += line.length + 1;
+        }
+        return true;
       }
       if (!st.isFile() || st.size > SEARCH_MAX_FILE_BYTES) return true;
       scanned++;
@@ -516,7 +695,124 @@ const HANDLERS = {
       }
       return true;
     }, ctx);
-    return { query: args.query, hits, files_scanned: scanned, truncated };
+    const out = { query: args.query, hits, files_scanned: scanned, truncated };
+    if (docs) {
+      out.documents_scanned = docsScanned;
+      out.documents_skipped = docsSkipped;
+    }
+    return out;
+  },
+
+  /** find_files: files below a folder whose path matches a glob pattern (glob.mjs). */
+  async find_files(args, ctx) {
+    const segs = checkRel(args.path ?? "", { allowRoot: true });
+    const match = compileGlob(args.pattern, args.case_sensitive ?? true);
+    const loc = await locate(ctx.root, segs);
+    if (loc.stat === null) throw new ToolError("not_found", "no such folder");
+    if (!loc.stat.isDirectory()) throw new ToolError("failed_precondition", "the path is not a folder");
+    const base = segs.join("/");
+    const max = args.max_results ?? 200;
+    const deadline = Date.now() + SEARCH_BUDGET_MS;
+    const matches = [];
+    let scanned = 0;
+    let truncated = false;
+    // Paths are matched relative to the searched folder and reported relative to the workspace.
+    await walkTree(loc.abs, "", 0, (rel, st) => {
+      // SECURITY: bounded walk in entries and time (CWE-400).
+      if (Date.now() > deadline || scanned >= ctx.limits.maxEntries * 4) {
+        truncated = true;
+        return false;
+      }
+      scanned++;
+      if (!st.isFile() || !match(rel)) return true;
+      if (matches.length >= max) {
+        truncated = true;
+        return false;
+      }
+      matches.push({ path: base ? `${base}/${rel}` : rel, bytes: st.size });
+      return true;
+    }, ctx);
+    return { pattern: args.pattern, path: base, matches, entries_scanned: scanned, truncated };
+  },
+
+  /** file_info: the format detected from the content, with size, hash and extractability. */
+  async file_info(args, ctx) {
+    const segs = checkRel(args.path);
+    const rel = segs.join("/");
+    const loc = await locate(ctx.root, segs);
+    if (loc.stat === null) throw new ToolError("not_found", "no such file");
+    if (!loc.stat.isFile()) throw new ToolError("failed_precondition", "the path is not a regular file");
+    return exclusive(async () => {
+      checkAbort(ctx);
+      const fh = await openSame(loc.abs, loc.stat);
+      try {
+        const st = await fh.stat();
+        const limit = Math.min(EXTRACT_MAX_FILE_BYTES, ctx.limits.maxFileBytes);
+        const whole = st.size <= limit ? await readAt(fh, 0, st.size) : null;
+        const head = whole ?? (await readAt(fh, 0, HEAD_BYTES));
+        // Files over the node's file size limit are described without a hash (stat_file refuses them).
+        const sha256 = whole !== null ? createHash("sha256").update(whole).digest("hex")
+          : st.size <= ctx.limits.maxFileBytes ? await sha256File(fh, ctx.limits.maxFileBytes) : undefined;
+        const det = detect(head, rel, whole);
+        const out = { path: rel, bytes: st.size, modified: st.mtime.toISOString(), format: det.format,
+          media_type: det.media_type, kind: det.kind, extractable: det.extractable && whole !== null,
+          extension_matches: extensionFits(rel, det) };
+        if (sha256 !== undefined) out.sha256 = sha256;
+        if (det.encoding) out.encoding = det.encoding;
+        if (det.encrypted) out.encrypted = true;
+        if (det.entries !== undefined) out.entries = det.entries;
+        if (whole === null) out.too_large_to_extract = true;
+        if (whole !== null && (det.encoding === "utf-8" || det.encoding === "utf-8-bom")) {
+          let lines = 0;
+          for (let i = whole.indexOf(10); i >= 0; i = whole.indexOf(10, i + 1)) lines++;
+          if (whole.length > 0 && whole[whole.length - 1] !== 10) lines++;
+          out.lines = lines;
+        }
+        return out;
+      } finally {
+        await fh.close();
+      }
+    });
+  },
+
+  /** extract_text: a page of a file's extracted text, with part offsets for citations. */
+  async extract_text(args, ctx) {
+    const segs = checkRel(args.path);
+    const rel = segs.join("/");
+    const loc = await locate(ctx.root, segs);
+    if (loc.stat === null) throw new ToolError("not_found", "no such file");
+    if (!loc.stat.isFile()) throw new ToolError("failed_precondition", "the path is not a regular file");
+    const offset = args.offset ?? 0;
+    const max = args.max_chars ?? 65536;
+    return exclusive(async () => {
+      const { buf, det } = await loadDocument(loc.abs, loc.stat, rel, ctx);
+      const r = extractText(buf, det, ctx);
+      if (offset > r.text.length) throw new ToolError("invalid_argument", "offset is past the end of the text");
+      let end = Math.min(r.text.length, offset + max);
+      // Never cut a surrogate pair in half.
+      const last = r.text.charCodeAt(end - 1);
+      if (end < r.text.length && end > offset && last >= 0xd800 && last <= 0xdbff) end--;
+      // Only the parts of this page (with absolute offsets), so the answer stays small for
+      // workbooks with many sheets; parts_total tells how many the whole text has.
+      const pp = pageParts(r.parts, offset, end);
+      const out = {
+        path: rel,
+        // The hash of the bytes the text came from, for citations (no gap between hash and read).
+        sha256: createHash("sha256").update(buf).digest("hex"),
+        format: det.format,
+        media_type: det.media_type,
+        offset,
+        text: r.text.slice(offset, end),
+        chars: end - offset,
+        total_chars: r.text.length,
+        eof: end >= r.text.length,
+        truncated: r.truncated,
+        parts: pp.parts,
+        parts_total: r.parts.length,
+      };
+      if (pp.truncated) out.parts_truncated = true;
+      return out;
+    });
   },
 
   /** write_file: atomic create or replace, with size, quota and optional version checks. */

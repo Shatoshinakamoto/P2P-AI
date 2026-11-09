@@ -35,21 +35,33 @@ func toolsEnv(t *testing.T, mod func(*Config)) *attachEnv {
 	})
 }
 
-// toolCaps is what a Go node running its tool host advertises; readOnly leaves the write
-// tools out, as the node does in read-only mode.
+// fsWorkspace10Tools are the tools of fs-workspace 1.0.0; 1.1.0 (slice H2) adds
+// fsWorkspace11Added.
+var (
+	fsWorkspace10Tools = []string{"delete_path", "list_files", "make_directory", "move_path", "read_file", "search_text", "stat_file", "write_file"}
+	fsWorkspace11Added = []string{"extract_text", "file_info", "find_files"}
+)
+
+// toolCaps is what a Go node running its tool host (fs-workspace 1.1.0) advertises; readOnly
+// leaves the write tools out, as the node does in read-only mode.
 func toolCaps(readOnly bool) Map {
+	return toolCapsOf("1.1.0", append(append([]string{}, fsWorkspace10Tools...), fsWorkspace11Added...), readOnly)
+}
+
+// toolCapsOf is the tools capability of a node with the given toolkit version and tools.
+func toolCapsOf(version string, names []string, readOnly bool) Map {
 	c := wsDeltaCaps(100)
 	ws := c["workspace"].(Map)
 	ws["features"] = []any{"sync_v1", "prune_v1", "delta_v1", "tools_v1"}
 	var tools []any
-	for _, n := range []string{"delete_path", "list_files", "make_directory", "move_path", "read_file", "search_text", "stat_file", "write_file"} {
+	for _, n := range names {
 		w := workspaceTools[n].Write
 		if w && readOnly {
 			continue
 		}
 		tools = append(tools, Map{"name": n, "write": w})
 	}
-	ws["tools"] = Map{"toolkit": "fs-workspace", "version": "1.0.0", "read_only": readOnly, "tools": tools}
+	ws["tools"] = Map{"toolkit": "fs-workspace", "version": version, "read_only": readOnly, "tools": tools}
 	return c
 }
 
@@ -150,10 +162,16 @@ func TestWorkspaceToolsEndToEnd(t *testing.T) {
 	owner, viewer, pid := copiedProject(t, ae)
 	outsider, _ := projectKey(t, ae.env)
 
-	// The list: every tool, available on the node; viewers may run the read tools only.
+	// The list: every tool, available on the node; viewers may run the read tools only. The
+	// sandbox tools are listed too (node_workspace_sandbox_test.go covers them).
 	r := mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", viewer, nil), 200, "list")
-	data := r.json["data"].([]any)
-	if r.json["copy"] != true || r.json["peer_id"] != f.peer || r.json["base_version"] != float64(1) || len(data) != 8 {
+	data := []any{}
+	for _, x := range r.json["data"].([]any) {
+		if x.(map[string]any)["kind"] != toolKindSandbox {
+			data = append(data, x)
+		}
+	}
+	if r.json["copy"] != true || r.json["peer_id"] != f.peer || r.json["base_version"] != float64(1) || len(data) != 11 {
 		t.Fatalf("list: %s", r.text)
 	}
 	for _, x := range data {
@@ -190,7 +208,7 @@ func TestWorkspaceToolsEndToEnd(t *testing.T) {
 		t.Fatalf("write command: %v", c)
 	}
 	for _, x := range mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", owner, nil), 200, "owner list").json["data"].([]any) {
-		if x.(map[string]any)["allowed"] != true {
+		if x.(map[string]any)["kind"] != toolKindSandbox && x.(map[string]any)["allowed"] != true {
 			t.Fatalf("owner entry: %v", x)
 		}
 	}
@@ -497,26 +515,33 @@ func TestWorkspaceToolsNodeAnswers(t *testing.T) {
 }
 
 func TestWorkspaceToolsKinds(t *testing.T) {
-	// A sandbox tool has no runner yet: refused before anything is sent.
-	workspaceTools["run_tests"] = workspaceTool{Name: "run_tests", Toolkit: "exec-sandbox", Kind: toolKindSandbox}
-	t.Cleanup(func() { delete(workspaceTools, "run_tests") })
+	// A tool kind without a runner is refused before anything is sent. (The sandbox kind has a
+	// runner since phase 5, node_workspace_sandbox.go; this uses a kind that has none.)
+	workspaceTools["no_runner_tool"] = workspaceTool{Name: "no_runner_tool", Toolkit: "none", Kind: "unregistered"}
+	t.Cleanup(func() { delete(workspaceTools, "no_runner_tool") })
 	ae := toolsEnv(t, nil)
 	_, tn := newToolNode(t, ae, toolCaps(false))
 	owner, _, pid := copiedProject(t, ae)
-	if r := mustStatus(t, ae.call("POST", toolPath(pid, "run_tests"), owner, Map{}), 501, "sandbox tool"); errCode(r) != "not_implemented" {
-		t.Fatalf("sandbox tool: %s", r.text)
+	if r := mustStatus(t, ae.call("POST", toolPath(pid, "no_runner_tool"), owner, Map{}), 501, "kind without runner"); errCode(r) != "not_implemented" {
+		t.Fatalf("kind without runner: %s", r.text)
 	}
 	for _, x := range mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", owner, nil), 200, "list").json["data"].([]any) {
-		if e := x.(map[string]any); e["name"] == "run_tests" && (e["kind"] != "sandbox" || e["available"] != false) {
-			t.Fatalf("sandbox entry: %v", e)
+		e := x.(map[string]any)
+		if e["name"] == "no_runner_tool" && (e["kind"] != "unregistered" || e["available"] != false) {
+			t.Fatalf("entry without runner: %v", e)
+		}
+		// A node without a sandbox runner does not offer the sandbox tools.
+		if e["kind"] == toolKindSandbox && e["available"] != false {
+			t.Fatalf("sandbox entry on a node without a runner: %v", e)
 		}
 	}
 	if tn.count() != 0 {
-		t.Fatal("a sandbox tool reached the node's tool host")
+		t.Fatal("a tool without a runner reached the node's tool host")
 	}
 	// The gateway's table matches the Go node's fs-workspace toolkit (toolkits.go): same
 	// names and write flags.
 	want := map[string]bool{"list_files": false, "stat_file": false, "read_file": false, "search_text": false,
+		"find_files": false, "file_info": false, "extract_text": false,
 		"write_file": true, "make_directory": true, "move_path": true, "delete_path": true}
 	for n, w := range want {
 		if t2, ok := builtinWorkspaceTools()[n]; !ok || t2.Write != w || t2.Kind != toolKindHost {

@@ -71,6 +71,29 @@ impl Client {
         }
     }
 
+    /// Like `new_with_policy`, but with no whole-request timeout: a read that waits longer than `idle` fails instead
+    /// (model pulls, NODE-SPEC 4.1: a download can take hours, a stalled one must not hold the model lock; CWE-400).
+    pub fn new_with_policy_idle(base: &str, idle: Duration, allow_remote: bool) -> Self {
+        let scheme = if base.starts_with("https://") {
+            "https"
+        } else {
+            "http"
+        };
+        Client {
+            base: base.trim_end_matches('/').to_string(),
+            agent: ureq::AgentBuilder::new()
+                .timeout_connect(Duration::from_secs(30))
+                .timeout_read(idle)
+                .timeout_write(Duration::from_secs(60))
+                .redirects(0)
+                .resolver(crate::netpolicy::PolicyResolver {
+                    scheme,
+                    allow_remote,
+                })
+                .build(),
+        }
+    }
+
     fn call(
         &self,
         method: &str,

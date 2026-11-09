@@ -927,13 +927,54 @@ def docker_restart(keep: bool, node_lang: str = "python", logs_dir: Path | None 
         isolated_teardown(base, env, project, env_file, "test-restart", logs_dir, keep, "Restart-test stack")
 
 
-def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path | None = None) -> int:
+# Most requests of each kind --latency-baseline may send (docs/commands/latency-baseline.md).
+MAX_BASELINE_REQUESTS = 200
+
+
+def latency_baseline(py: str, env: dict, admin_key: str, metrics_token: str, model: str, requests: int) -> int:
+    """Run scripts/latency_baseline.py against the running docker-p2p stack; return its exit code.
+
+    It sends ``requests`` streamed and ``requests`` non-streamed fixed chat requests through the
+    ingress and records the gateway's latency histograms (latency stage 0). With --report the
+    numbers become the report fact ``latency_baseline``.
+
+    Security: the admin key and the run's metrics token reach the script only through its
+    environment, never its command line (visible in process lists and saved in the report). The
+    JSON output holds numbers only; its temporary file is owner-only and removed afterwards
+    (CWE-532, CWE-377).
+    """
+    fd, out_name = tempfile.mkstemp(prefix="p2p-latency-", suffix=".json")
+    os.close(fd)
+    out = Path(out_name)
+    REDACT.path(out, "<baseline-json>")
+    try:
+        secure_temp_file(out)
+        script_env = env.copy()
+        script_env.update({"GATEWAY_ADMIN_KEY": admin_key, "GATEWAY_METRICS_TOKEN": metrics_token})
+        code = run([py, "-I", str(ROOT / "scripts/latency_baseline.py"),
+                    "--gateway", "http://127.0.0.1:" + env["P2P_GATEWAY_HOST_PORT"],
+                    "--model", model, "--requests", str(requests), "--out", str(out)], env=script_env)
+        if REPORT is not None:
+            try:
+                if out.stat().st_size:
+                    REPORT.fact("latency_baseline", json.loads(out.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                pass  # the step's exit code already records the failure
+        return code
+    finally:
+        out.unlink(missing_ok=True)
+
+
+def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
+               baseline: int = 0) -> int:
     """Run an isolated real-Ollama P2P path with per-run credentials, volumes and ports.
 
     Path under test: web/API -> gateway (built-in node attachment on :8090) -> p2p-node -> its own
     Ollama. ``node_lang`` picks the node image (deploy/Dockerfile.node.<lang>); it must be one of
-    NODE_LANGS. ``logs_dir`` (--logs) receives every container log before cleanup. Returns the
-    first failing step's exit code, 0 when every stage passes.
+    NODE_LANGS. ``logs_dir`` (--logs) receives every container log before cleanup. ``baseline``
+    (--latency-baseline, 0 = off, at most MAX_BASELINE_REQUESTS) turns on the gateway's metrics
+    with a per-run token and runs the latency baseline after the smoke checks. Returns the first
+    failing step's exit code, 0 when every stage passes.
     """
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}", model):
         print("Invalid model name. Use an Ollama model tag without shell characters.", file=sys.stderr)
@@ -941,6 +982,9 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
     # SECURITY: allow-list; the value becomes part of a Dockerfile path (CWE-22, CWE-73).
     if node_lang not in NODE_LANGS:
         print("Invalid node language. Use one of: " + ", ".join(NODE_LANGS), file=sys.stderr)
+        return 2
+    if not 0 <= baseline <= MAX_BASELINE_REQUESTS:
+        print(f"--latency-baseline must be 0-{MAX_BASELINE_REQUESTS}.", file=sys.stderr)
         return 2
 
     project = "p2p-ai-p2p-" + secrets.token_hex(6)
@@ -951,8 +995,10 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
     signing_key = secrets.token_urlsafe(32)
     web_admin_email = "p2p-smoke-" + secrets.token_hex(6) + "@example.test"
     web_admin_password = secrets.token_urlsafe(32)
+    # The metrics endpoint stays off (empty token) unless the latency baseline needs it.
+    metrics_token = secrets.token_urlsafe(32) if baseline else ""
     # SECURITY: none of these may appear in a report or saved log (CWE-532).
-    for value in (admin_key, enroll_token, signing_key, web_admin_password):
+    for value in (admin_key, enroll_token, signing_key, web_admin_password, metrics_token):
         REDACT.secret(value)
     REDACT.path(env_file, "<env-file>")
     if REPORT is not None:
@@ -992,7 +1038,7 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
     env.update({
         "GATEWAY_OLLAMA_URL": "",
         "GATEWAY_REDIS_URL": "",
-        "GATEWAY_METRICS_TOKEN": "",
+        "GATEWAY_METRICS_TOKEN": metrics_token,  # "" (off) unless --latency-baseline
         "WEB_GATEWAY_API_KEY": "",
     })
     # Empty host-port values ask Compose/Docker to allocate ephemeral loopback ports.
@@ -1098,6 +1144,14 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
             run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
             return code
+
+        # Latency stage 0 baseline (opt-in): fixed requests through the ingress, then the
+        # gateway's latency histograms, before the negative checks stop anything.
+        if baseline:
+            code = latency_baseline(py, env, admin_key, metrics_token, model, baseline)
+            if code:
+                run(base + ["logs", "--tail=100", "gateway", "p2p-node"], env=env)
+                return code
 
         # Negative 1: remove the only P2P worker. The gateway must return 5xx,
         # not route to either Ollama service or synthesize a response.
@@ -1366,7 +1420,7 @@ def docker_command(a: argparse.Namespace) -> int:
     if report_path is not None:
         options: dict = {"keep": a.keep}
         if a.command == "docker-p2p":
-            options.update(model=a.model, node_lang=a.node_lang)
+            options.update(model=a.model, node_lang=a.node_lang, latency_baseline=a.latency_baseline)
         elif a.command in ("docker-multi", "docker-negative", "docker-restart", "docker-federation"):
             options.update(node_lang=a.node_lang, build=not a.no_build)
         elif a.command == "docker-sharded":
@@ -1378,7 +1432,7 @@ def docker_command(a: argparse.Namespace) -> int:
         if a.command == "docker-node":
             code = docker_node(a.keep, logs_dir)
         elif a.command == "docker-p2p":
-            code = docker_p2p(a.model, a.keep, a.node_lang, logs_dir)
+            code = docker_p2p(a.model, a.keep, a.node_lang, logs_dir, a.latency_baseline)
         elif a.command == "docker-multi":
             code = docker_multi(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         elif a.command == "docker-negative":
@@ -1419,6 +1473,9 @@ def main() -> int:
     dp.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the smoke test")
     dp.add_argument("--node-lang", default="python", choices=NODE_LANGS,
                     help="node implementation to run (default: python)")
+    dp.add_argument("--latency-baseline", type=int, default=0, metavar="N",
+                    help="after the smoke checks, send N streamed and N non-streamed fixed requests and "
+                         f"record the gateway's latency histograms (0 = off, default; at most {MAX_BASELINE_REQUESTS})")
     dm = sub.add_parser("docker-multi",
                         help="run the two-node Docker test (mock Ollama): routing per model, failover, restart")
     dm.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")

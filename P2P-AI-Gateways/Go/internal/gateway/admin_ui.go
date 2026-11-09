@@ -281,6 +281,7 @@ var configSchema = []configSetting{
 	{"FEDERATION_HUB_KEY_FILE", "federation", "string", "", nil, nil, nil, "Hub command signing key, created owner-only on first start."},
 	{"FEDERATION_HUB_PUBKEY_FILE", "federation", "string", "", nil, nil, nil, "Optional file that receives the hub public key for member operators."},
 	{"FEDERATION_HUB_MEMBERS_FILE", "federation", "string", "", nil, nil, nil, "Enrollment token digests, member approvals and the pseudonym key (owner-only)."},
+	{"RUN_PROBE", "nodes", "enum", "on", nil, nil, []string{"on", "off"}, "Probe each runner's claimed toolchains; runs with requirements use only what the probe confirmed (docs/features/probe-jobs.md)."},
 }
 
 // configPreset is a named set of values the wizard applies on top of the defaults.

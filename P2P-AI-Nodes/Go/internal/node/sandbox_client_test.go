@@ -2,14 +2,17 @@
 
 package node
 
-// sandbox_client_test.go -- run_job forwarding to a sandbox runner (sandbox_client.go).
+// sandbox_client_test.go -- run_job and cancel_run forwarding to a sandbox runner (sandbox_client.go).
 //
 // A fake runner listens on a Unix socket in a temp directory and records what the node sends.
 // The tests check that the node forwards the gateway's signed envelope unchanged, relays the
 // runner's evidence, applies its own deny-by-default and origin rules first, allows one job at a
-// time, and fails closed with fixed codes when the runner is missing or misbehaves.
+// time, and fails closed with fixed codes when the runner is missing or misbehaves. For inputs by
+// reference they check that the node downloads each input with the signed grant, verifies it, and
+// passes its content to the runner in order, and refuses bad lists before any download.
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -25,6 +28,10 @@ type fakeRunner struct {
 	envelopes []map[string]any
 	release   chan struct{} // when non-nil, run requests block until it is closed
 	answer    func(w http.ResponseWriter)
+	cancels   []map[string]any // envelopes posted to /v1/sandbox/cancel
+	cancelAns func(w http.ResponseWriter)
+	inputs    [][]any // input_data of each run request (nil when absent)
+	workspace []any   // workspace_files of each run request (nil when absent)
 }
 
 func (f *fakeRunner) got() []map[string]any {
@@ -63,6 +70,9 @@ func startRunnerAt(t *testing.T, f *fakeRunner, sock string) func() {
 			f.mu.Lock()
 			env, _ := body["envelope"].(map[string]any)
 			f.envelopes = append(f.envelopes, env)
+			in, _ := body["input_data"].([]any)
+			f.inputs = append(f.inputs, in)
+			f.workspace = append(f.workspace, body["workspace_files"])
 			rel := f.release
 			f.mu.Unlock()
 			if rel != nil {
@@ -74,6 +84,19 @@ func startRunnerAt(t *testing.T, f *fakeRunner, sock string) func() {
 			}
 			writeJSON(w, map[string]any{"ok": true, "evidence": map[string]any{"job_id": "j1", "status": "succeeded"},
 				"artifact_zip_b64": "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA=="})
+		case "/v1/sandbox/cancel":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			f.mu.Lock()
+			env, _ := body["envelope"].(map[string]any)
+			f.cancels = append(f.cancels, env)
+			ans := f.cancelAns
+			f.mu.Unlock()
+			if ans != nil {
+				ans(w)
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true, "cancelled": true})
 		default:
 			http.NotFound(w, r)
 		}
@@ -281,5 +304,194 @@ func TestSandboxRecordFollowsTheRunner(t *testing.T) {
 	cycle(t, n)
 	if hasSandbox() {
 		t.Fatal("runner went away but the gateway still sees a sandbox")
+	}
+}
+
+func cancelRun(id string) map[string]any {
+	return cmd(id, "cancel_run", map[string]any{"job_id": "j1"})
+}
+
+func (f *fakeRunner) gotCancels() []map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]map[string]any{}, f.cancels...)
+}
+
+func TestCancelRunForwardsSignedEnvelope(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	// Accepted in every mode: a node switched to DISABLED can still stop a running job.
+	n.Cfg.Mode = "DISABLED"
+	env := gw.Envelope(cancelRun("cr1"), EnvOpts{})
+	gw.mu.Lock()
+	gw.Queue = append(gw.Queue, env)
+	gw.mu.Unlock()
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("cr1") != nil })
+	r := gw.Result("cr1")
+	if r["ok"] != true || sub(r, "result")["cancelled"] != true {
+		t.Fatalf("result = %v", r)
+	}
+	// SECURITY: the runner sees the gateway's signed bytes unchanged and decides itself.
+	got := f.gotCancels()
+	if len(got) != 1 || str(got[0], "payload_b64") != env.PayloadB64 || str(got[0], "signature_hex") != env.SignatureHex {
+		t.Fatalf("forwarded cancel = %v", got)
+	}
+	if len(f.got()) != 0 {
+		t.Fatal("a cancel_run must not be sent to /v1/sandbox/run")
+	}
+}
+
+func TestCancelRunRefusedWithoutSandbox(t *testing.T) {
+	gw, _, n := setup(t)
+	gw.Send(cancelRun("cr0"), EnvOpts{})
+	cycle(t, n)
+	r := gw.Result("cr0")
+	if r["ok"] != false || errCode(r) != "permission_denied" || errMsg(r) != "sandbox_disabled" {
+		t.Fatalf("result = %v", r)
+	}
+}
+
+func TestCancelRunRunnerRefusalFailsClosed(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{cancelAns: func(w http.ResponseWriter) {
+		w.WriteHeader(403)
+		writeJSON(w, map[string]any{"ok": false, "error": map[string]any{"code": "replay", "message": "<script>raw</script>"}})
+	}}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	gw.Send(cancelRun("cr2"), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("cr2") != nil })
+	r := gw.Result("cr2")
+	// SECURITY: a known code passes through; the runner's own text does not (CWE-209).
+	if r["ok"] != false || errCode(r) != "replay" || errMsg(r) != "sandbox refused the cancel" {
+		t.Fatalf("result = %v", r)
+	}
+	// The forwarded call ends; the node is not left waiting.
+	n.wg.Wait()
+	if strings.Contains(errMsg(r), "script") {
+		t.Fatal("runner text leaked into the result")
+	}
+}
+
+// inputsJob is a run_job with inputs by reference and the given grant.
+func inputsJob(id, grant string, inputs ...map[string]any) map[string]any {
+	c := runJob(id, "")
+	body := c["run_job"].(map[string]any)
+	l := make([]any, 0, len(inputs))
+	for _, in := range inputs {
+		l = append(l, in)
+	}
+	body["inputs"], body["input_grant"] = l, grant
+	return c
+}
+
+func TestRunJobInputsAreDownloadedAndSupplied(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	gw.mu.Lock()
+	gw.Grant, gw.Files = testGrant, map[string][]byte{}
+	gw.mu.Unlock()
+	cycle(t, n)
+	// The node tells the gateway it handles inputs by reference (and workspace snapshots, since
+	// its workspace manager is on: sandbox_workspace_test.go).
+	if nf, _ := sub(gw.Caps, "sandbox")["node_features"].([]any); len(nf) != 2 || nf[0] != runInputsFeature {
+		t.Fatalf("node_features = %v", sub(gw.Caps, "sandbox")["node_features"])
+	}
+	a := serve(gw, "data/a.csv", "a,b\n1,2\n")
+	b := serve(gw, "b.bin", "\x00\x01binary")
+	empty := serve(gw, "empty.txt", "")
+	env := gw.Envelope(inputsJob("ri1", testGrant, a, b, empty), EnvOpts{})
+	gw.mu.Lock()
+	gw.Queue = append(gw.Queue, env)
+	gw.mu.Unlock()
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("ri1") != nil })
+	if r := gw.Result("ri1"); r["ok"] != true {
+		t.Fatalf("result = %v", r)
+	}
+	f.mu.Lock()
+	got, envs := f.inputs, f.envelopes
+	f.mu.Unlock()
+	want := []string{"a,b\n1,2\n", "\x00\x01binary", ""}
+	if len(got) != 1 || len(got[0]) != len(want) {
+		t.Fatalf("input_data = %v", got)
+	}
+	for i, w := range want {
+		if got[0][i] != base64.StdEncoding.EncodeToString([]byte(w)) {
+			t.Errorf("input %d = %v", i, got[0][i])
+		}
+	}
+	// The envelope still goes unchanged: the runner checks the content against it.
+	if str(envs[0], "payload_b64") != env.PayloadB64 || str(envs[0], "signature_hex") != env.SignatureHex {
+		t.Fatal("envelope changed")
+	}
+	// SECURITY: nothing is left in the temporary folder (CWE-459).
+	if left, _ := os.ReadDir(tmp); len(left) != 0 {
+		t.Fatalf("left behind: %v", left)
+	}
+	// A job without inputs sends no input_data.
+	gw.Send(runJob("ri0", ""), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("ri0") != nil })
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.inputs) != 2 || f.inputs[1] != nil {
+		t.Fatalf("input_data for a job without inputs = %v", f.inputs)
+	}
+}
+
+func TestRunJobInputsRefusedBeforeTheRunner(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	t.Setenv("TMPDIR", t.TempDir())
+	gw.mu.Lock()
+	gw.Grant, gw.Files = testGrant, map[string][]byte{}
+	gw.mu.Unlock()
+	good := serve(gw, "a.txt", "alpha")
+	changed := serve(gw, "c.txt", "charlie")
+	changed["sha256"] = digestOf([]byte("something else"))
+	big := map[string]any{"path": "big", "sha256": digestOf(nil), "bytes": maxRunInputBytes + 1, "file_id": fileID("big")}
+	many := []map[string]any{}
+	for i := 0; i <= maxRunInputs; i++ {
+		many = append(many, good)
+	}
+	cases := []struct {
+		name, code string
+		cmd        map[string]any
+	}{
+		{"bad grant", "invalid_argument", inputsJob("x1", "not-hex", good)},
+		{"no grant", "invalid_argument", inputsJob("x2", "", good)},
+		{"bad digest", "invalid_argument", inputsJob("x3", testGrant, map[string]any{"path": "a", "sha256": "zz", "bytes": 1, "file_id": fileID("a")})},
+		{"bad id", "invalid_argument", inputsJob("x4", testGrant, map[string]any{"path": "a", "sha256": digestOf(nil), "bytes": 0, "file_id": "../../x"})},
+		{"negative size", "invalid_argument", inputsJob("x5", testGrant, map[string]any{"path": "a", "sha256": digestOf(nil), "bytes": -1, "file_id": fileID("a")})},
+		{"too large", "invalid_argument", inputsJob("x6", testGrant, big)},
+		{"too many", "invalid_argument", inputsJob("x7", testGrant, many...)},
+		{"content changed", "aborted", inputsJob("x8", testGrant, good, changed)},
+		{"grant refused", "aborted", inputsJob("x9", strings.Repeat("b", 64), good)},
+	}
+	for _, c := range cases {
+		gw.Send(c.cmd, EnvOpts{})
+		cycle(t, n)
+		id := str(c.cmd, "command_id")
+		waitFor(t, func() bool { return gw.Result(id) != nil })
+		if r := gw.Result(id); r["ok"] != false || errCode(r) != c.code {
+			t.Errorf("%s: result = %v", c.name, r)
+		}
+	}
+	if len(f.got()) != 0 {
+		t.Fatal("a refused job reached the runner")
+	}
+	// The node is not left busy by a refused download.
+	gw.Send(inputsJob("x10", testGrant, good), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("x10") != nil })
+	if r := gw.Result("x10"); r["ok"] != true {
+		t.Fatalf("after refusals: %v", r)
 	}
 }

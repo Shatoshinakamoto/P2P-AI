@@ -31,13 +31,19 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run -
 | `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key for HTTP-registered nodes (not used by attached nodes) |
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | `true`, `false` | `false` | no | gateway, smoke | `true`: the node gets no work until approved; the smoke then tests approval ([features/node-approval.md](../features/node-approval.md)) |
 | `GATEWAY_EXEC` | `off`, `admin`, `all` | `off` | no | gateway | Who may call `POST /v1/runs` ([features/sandbox-runner.md](../features/sandbox-runner.md)). `off` answers 404. Secure value: `off`, or `admin` outside a test |
+| `GATEWAY_WORKSPACE_SYNC` | `true`, `false` | `false` | no | gateway | Copy projects to the attached Go node ([features/node-workspace-sync.md](../features/node-workspace-sync.md)). Secure value: `false` unless projects are copied to nodes (NIST CM-7) |
+| `GATEWAY_WORKSPACE_TOOLS` | `true`, `false` | `false` | no | gateway | Workspace tools on a project's node copy; needs `GATEWAY_WORKSPACE_SYNC`. The sandbox tools (`run_command`, `run_tests`, git) also need `GATEWAY_EXEC` and the `sandbox` profile ([features/sandbox-workspace-tools.md](../features/sandbox-workspace-tools.md)). Secure value: `false` unless used |
+| `GATEWAY_RUN_PROBE` | `on`, `off` | `on` | no | gateway | With runs on, probe each runner's claimed toolchains and match run `requirements` only on what the probe confirmed ([features/probe-jobs.md](../features/probe-jobs.md)). `off` matches the self-reported record. Secure value: `on` (CWE-345) |
 | `NODE_LANG` | `python`, `go`, `rust`, `typescript`, `cpp` | `python` | no | node | Which node image to build and run (`deploy/Dockerfile.node.<lang>`). The sandbox needs `go` |
 | `P2P_MODEL` | model tag | `mock-model:1b` | no | mock-ollama, node, smoke | The model the mock serves and the node allows |
 | `P2P_NODE_PLATFORM` | `auto`, `off`, absolute path | `auto` | no | node | Capability record v1 ([features/peer-capabilities.md](../features/peer-capabilities.md)); a routing hint only |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | 1-100 | `100` | no | node | The node's overload threshold. 100 here because image builds share the host; real nodes keep 95 |
 | `P2P_NODE_RAM_GB` | number | `4` | no | node | RAM the node advertises for models. The models run in the mock Ollama, not in the node's 512 MiB container, so the node must not report its own limit (the gateway would then size every model as too big and answer 503). Real stacks report the Ollama host's memory |
 | `P2P_NODE_SANDBOX_SOCKET` | absolute path | empty | no | node | Empty: the node refuses `run_job`. With the `sandbox` profile and `NODE_LANG=go`: `/run/p2p-sandbox/sandbox.sock`. The entrypoint refuses it for other languages |
-| `SMOKE_SANDBOX` | `0`, `1` | `0` | no | smoke | `1` runs the `/v1/runs` checks (needs the three settings above) |
+| `SANDBOX_TOOLKIT` | empty, `dev-core-debian12`, `dev-core-ubi9` | empty | no | sandbox | Which runner image the `sandbox` service builds: empty is `deploy/Dockerfile.sandbox` (sh, coreutils, Python 3.13); a name is `deploy/Dockerfile.sandbox.<name>` with git, gcc/g++/make, Python with pytest and Node.js ([features/dev-images.md](../features/dev-images.md)). Tools only: the isolation is the same. A name with no Dockerfile fails the build |
+| `SMOKE_SANDBOX` | `0`, `1` | `0` | no | smoke | `1` runs the `/v1/runs` checks (needs `NODE_LANG=go`, `GATEWAY_EXEC` and `P2P_NODE_SANDBOX_SOCKET` above) |
+| `SMOKE_SANDBOX_DEV_CORE` | `0`, `1` | `0` | no | smoke | `1` also runs the dev-core checks: C and C++ through make, Node.js, pytest and git in one job, and routing by requirements. Needs a `dev-core-*` `SANDBOX_TOOLKIT` |
+| `SMOKE_WORKSPACE_TOOLS` | `0`, `1` | `0` | no | smoke | `1` (with `SMOKE_SANDBOX=1`, `GATEWAY_WORKSPACE_SYNC=true`, `GATEWAY_WORKSPACE_TOOLS=true`) copies a project to the node and checks the sandbox workspace tools: the copy's files, writes that stay in the sandbox, no network, the project's tests, argv only, editors only |
 
 No value in this file is a real secret: the three required secrets come from `deploy/.env`, which `generate_env.py`
 fills with random values. Rotate them if the file is ever shared.
@@ -91,8 +97,10 @@ Runs `deploy/smoke.py` once against the gateway ([commands/compose-smoke.md](../
 
 ### `sandbox` (profile `sandbox`)
 
-The `p2psandbox` runner (`deploy/Dockerfile.sandbox`, [commands/p2psandbox.md](../commands/p2psandbox.md)). Every key
-below is part of the isolation; do not remove any of them.
+The `p2psandbox` runner (`deploy/Dockerfile.sandbox`, or `deploy/Dockerfile.sandbox.<SANDBOX_TOOLKIT>` for a dev-core
+image; [commands/p2psandbox.md](../commands/p2psandbox.md), [features/dev-images.md](../features/dev-images.md)). The
+image is tagged `p2p-ai/sandbox:<SANDBOX_TOOLKIT>` (`p2p-ai/sandbox:dev` for the base). Every key below is part of the
+isolation; do not remove any of them.
 
 | Key | Value | Security effect |
 |---|---|---|
@@ -134,6 +142,9 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox up
 docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile test run --rm smoke
 docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile test down -v
 ```
+
+To also test the sandbox workspace tools on a project copy, add
+`GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true SMOKE_WORKSPACE_TOOLS=1` to the `export` line.
 
 ## Troubleshooting
 

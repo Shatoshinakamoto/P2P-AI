@@ -54,7 +54,8 @@ sequenceDiagram
   `2025-06-18`. An `MCP-Protocol-Version` header on later messages must match the session's version. In `2025-06-18`
   sessions tool results also carry `structuredContent`.
 - **Tools.** `tools/list` returns the host-kind workspace tools the session may call now: in a read session
-  `list_files`, `read_file`, `search_text`, `stat_file`; in a write session of an editor also `delete_path`,
+  `extract_text`, `file_info`, `find_files`, `list_files`, `read_file`, `search_text`, `stat_file`
+  ([text-extraction-and-search.md](text-extraction-and-search.md)); in a write session of an editor also `delete_path`,
   `make_directory`, `move_path`, `write_file`. Each has the toolkit's description and JSON schema as `inputSchema`,
   and annotations: `readOnlyHint` for read tools, `destructiveHint` for every write tool, `openWorldHint: false`.
 - **Calls.** `tools/call` runs the tool on the project's node copy exactly as
@@ -62,7 +63,9 @@ sequenceDiagram
   the same 30 s deadline, the same runner. A refused call is a tool result with `isError: true` and the
   text `{"error": {"code": …, "message": …}}`, so the model can correct itself; an unknown tool name is a JSON-RPC
   error `-32602`. A call the node ran but that failed (for example `not_found`) is also `isError: true`, with the
-  tool route's answer as text and `structuredContent`; its `structured.error.code` is the toolkit's code.
+  tool route's answer as text and `structuredContent`; its `structured.error.code` is the toolkit's code. On a copy
+  whose node still runs toolkit 1.0.0, `extract_text`, `file_info` and `find_files` are listed but a call is a tool
+  error `tool_unavailable`.
 - **Cancellation.** `notifications/cancelled` with the `requestId` of a call in flight cancels it; the call's
   answer is then a JSON-RPC error `-32800`. Ending the session or stopping the gateway cancels its calls too.
 - **Trust levels.** A session keeps the level of its `initialize` request (the key's `min_trust`, raised by
@@ -95,7 +98,7 @@ member may lose access during a session; a client may try to exhaust the gateway
 |---|---|---|
 | Another key, project or permission set using a session | Sessions are bound to one key, one project and one access value, checked on every message; misuse gets the same 404 as an unknown id and does not end the owner's session; ids are 128 random bits | CWE-639, OWASP API1 |
 | A removed member, a deleted key or a downgraded editor going on | Authentication on every message; project membership re-checked on every message (a removed member's session ends); write tools need the editor role at every list and call | NIST AC-3 (on every access), CWE-613 |
-| A model calling tools it should not | Discovery lists only the tools the session may call; an unknown name is a protocol error; write tools only in sessions opened with `?access=write` by an editor; only host-kind workspace tools (no sandbox or other kinds) | spec section 11, NIST AC-6, OWASP LLM06 |
+| A model calling tools it should not | Discovery lists only the tools the session may call; an unknown name is a protocol error; write tools only in sessions opened with `?access=write` by an editor; only host-kind and gateway-kind (read-only, `GET /v1/toolkits`) tools, never sandbox kinds | spec section 11, NIST AC-6, OWASP LLM06 |
 | Hostile arguments | The tool route's checks: arguments an object of at most 2 MiB, canonical workspace paths, the reserved `.p2p-tmp-` prefix refused; the node and the toolkit check again | CWE-20, CWE-22 |
 | Writes the user did not intend | Read-only unless the URL asks for write access; every write tool is marked `destructiveHint` so clients that ask before risky calls ask here; every call is logged | OWASP LLM06, NIST AU-2 |
 | Prompt injection through file content | `initialize` tells the client that tool results are untrusted data; the gateway's tool policy, not the model, bounds what a call can do | OWASP LLM01 |

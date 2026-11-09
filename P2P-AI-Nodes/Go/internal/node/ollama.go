@@ -18,7 +18,12 @@ type Running struct {
 	Size         int64
 }
 
-type Ollama struct{ c *Client }
+// Ollama is the provider-Ollama client. c has a 10 minute whole-request timeout; pc (pulls only) has none and relies
+// on PullIdle between progress lines instead, because a large model download can take hours.
+type Ollama struct{ c, pc *Client }
+
+// PullIdle is how long a pull may go without a progress line before the node gives up (NODE-SPEC 4.1).
+var PullIdle = 30 * time.Minute
 
 func NewOllama(base string) (*Ollama, error) { return NewOllamaWithTLS(base, TLSConfig{}) }
 
@@ -39,7 +44,12 @@ func NewOllamaWithPolicy(base string, tlsConfig TLSConfig, allowRemote bool) (*O
 	if err != nil {
 		return nil, err
 	}
-	return &Ollama{c}, nil
+	// SECURITY: the same address policy and TLS settings; only the whole-request timeout differs (StreamIdle).
+	pc, err := newClient(base, tlsConfig, 0, policyControl(p.Scheme, allowRemote))
+	if err != nil {
+		return nil, err
+	}
+	return &Ollama{c, pc}, nil
 }
 
 func asList(v any) []map[string]any {
@@ -79,7 +89,8 @@ func (o *Ollama) Tags() ([]Tag, error) {
 	}
 	var out []Tag
 	for _, m := range asList(r["models"]) {
-		out = append(out, Tag{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), int64(num(m, "size"))})
+		// SECURITY: capSize keeps a hostile or broken size in 0..2^51 before the int64 conversion (CWE-190).
+		out = append(out, Tag{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), capSize(num(m, "size"))})
 	}
 	return out, nil
 }
@@ -102,8 +113,17 @@ func (o *Ollama) keep(name string, ka int) error {
 }
 func (o *Ollama) Load(name string) error   { return o.keep(name, -1) }
 func (o *Ollama) Unload(name string) error { return o.keep(name, 0) }
-func (o *Ollama) Pull(name string) error {
-	_, err := o.c.JSON("POST", "/api/pull", map[string]any{"model": name, "stream": false}, nil)
+
+// PullStream pulls name with "stream": true and calls fn per progress object (NODE-SPEC section 4.1). fn returning
+// false stops reading and closes the connection, which makes Ollama stop the download. A status >= 300, a read error,
+// a line that is not JSON or PullIdle without a line is an error.
+func (o *Ollama) PullStream(name string, fn func(map[string]any) bool) error {
+	return o.pc.StreamIdle("POST", "/api/pull", map[string]any{"model": name, "stream": true}, PullIdle, fn)
+}
+
+// Delete removes an installed model (used when a finished pull leaves the models above the disk quota).
+func (o *Ollama) Delete(name string) error {
+	_, err := o.c.JSON("DELETE", "/api/delete", map[string]any{"model": name}, nil)
 	return err
 }
 func (o *Ollama) Alive() bool { _, err := o.c.JSON("GET", "/api/version", nil, nil); return err == nil }

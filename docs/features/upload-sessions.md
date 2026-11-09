@@ -1,7 +1,7 @@
 # Resumable upload sessions, quarantine and downloads (Go gateway)
 
-Code: `P2P-AI-Gateways/Go/internal/uploads/` (session manager, type policy, clamd client) and
-`P2P-AI-Gateways/Go/internal/gateway/uploads_api.go` (routes, scan queue), `attachments.go` and
+Code: `P2P-AI-Gateways/Go/internal/uploads/` (session manager, type policy, the Office and OpenDocument check in
+`documents.go`, clamd client) and `P2P-AI-Gateways/Go/internal/gateway/uploads_api.go` (routes, scan queue), `attachments.go` and
 `attachments_api.go` (file states, hardened download). Design context:
 [files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), slice A.
 
@@ -103,11 +103,34 @@ that no open session owns, and a session interrupted during completion goes back
 | Disk or memory exhaustion | Server-chosen part size, exact part sizes, `MaxBytesReader`, part-count cap, per-key quota (stored + reserved), gateway staging quota, open-session cap, session TTL, streaming (no whole-file buffering) | CWE-400, CWE-770, NIST SC-5, OWASP API4:2023 |
 | Truncated or corrupted data | Required SHA-256 per part and for the file, computed from the bytes read back from disk | NIST SI-7 |
 | Conflicting or racing writes | Parts written to private temp files, renamed under a lock only if no part exists; different digest = 409; completion refused while a part is in flight | CWE-367 |
-| Disguised or active content | Extension allow-list bound to content sniffing; no HTML/SVG/XML; downloads always `attachment`, `nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; sandbox` | CWE-434, CWE-79, OWASP ASVS V12.1, V12.5 |
-| Malware | Optional clamd scan; quarantined and rejected files are never served or sent to nodes; scanner errors keep files quarantined; infected bytes deleted | NIST SI-3, CWE-636 |
+| Disguised or active content | Extension allow-list bound to content sniffing; no HTML/SVG/XML and no macro-enabled Office formats; Office and OpenDocument files are checked whole (see below); downloads always `attachment`, `nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; sandbox` | CWE-434, CWE-79, CWE-829, OWASP ASVS V12.1, V12.2, V12.5 |
+| Malware | Optional clamd scan; quarantined and rejected files are never served or sent to nodes; scanner errors keep files quarantined; infected bytes deleted (the scanned file is closed before the deletion, which Windows needs; fixed 2026-11-09) | NIST SI-3, CWE-636, CWE-459 |
 | Leaking internals | Fixed error strings; no paths, owner ids or OS errors in responses | CWE-209 |
 | Audit | Completion rejections, scan failures and infected files logged by id (never names or content); signature names sanitized | NIST AU-2, AU-3, CWE-117, CWE-532 |
 | Crash during upload | Atomic index writes; orphan cleanup at start; corrupt index stops the gateway instead of starting empty | CWE-636 |
+
+### Office and OpenDocument files
+
+`.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods` and `.odp` are ZIP archives, so sniffing only proves "a ZIP". The gateway
+checks the whole file before it stores one, on every route that stores files (upload sessions, `POST /v1/files`,
+generated artifacts and node workspace deltas), in `internal/uploads/documents.go`:
+
+| Check | Refused when | Reference |
+|---|---|---|
+| Archive structure | The End Of Central Directory record does not end the file (appended data, a ZIP polyglot); more than 10000 entries; a ZIP-encrypted entry; a method other than stored or deflated; an absolute, `..`, backslash, `:` or control-character name; two names equal without regard to case | CWE-434, CWE-436, CWE-22 |
+| The type fits the extension | OOXML: no `[Content_Types].xml`, no main part (`word/document.xml`, `xl/workbook.xml`, `ppt/presentation.xml`), or the main part not declared with the macro-free document type of the extension (a template, a macro-enabled file or another type renamed). OpenDocument: the first entry is not a stored `mimetype` holding the type of the extension, or `content.xml` or `META-INF/manifest.xml` is missing | CWE-434 |
+| Macros and controls | A VBA project (`vbaProject*`, `vbaData.xml`), a macro-enabled, VBA or ActiveX content type, an `activeX/` part, an OpenDocument `Basic/` or `Scripts/` library | CWE-829, OWASP ASVS V12.2 |
+| Embedded programs | An OLE object (`embeddings/*.bin`), which can wrap a program that runs on a double-click; embedded documents (`embeddings/*.xlsx`, a chart's data) are fine | CWE-829 |
+| Content fetched on open | Any relationship with `TargetMode="External"` that is not a hyperlink: remote templates, linked OLE objects (the delivery of CVE-2022-30190), linked pictures (which can leak Windows credentials to a UNC path), frames | CWE-829, CWE-918 |
+| XML | A DTD or entity declaration in `[Content_Types].xml` or a `.rels` part, or XML that is not well-formed; the parser (`encoding/xml`) never loads external entities | CWE-611, CWE-776 |
+| Bombs | `[Content_Types].xml` and `.rels` parts are the only parts decompressed: each at most 1 MiB and 8 MiB in all, checked against the declared size first and cut one byte over it; every CRC-32 is verified | CWE-409, CWE-400 |
+
+A refused document gets the same 415 `file type not allowed` as any other type mismatch. For upload sessions,
+`POST /v1/files` and deltas the gateway logs the fixed reason, quoted (for example `uploads: session … rejected at
+completion (unsupported_media_type: "file type not allowed: the document contains macros or ActiveX controls")`),
+never the file name or content. Password-protected Office files are OLE containers, not ZIP
+archives, so sniffing refuses them; password-protected OpenDocument files pass the check (their parts are encrypted
+inside the archive) and text extraction reports them as `encrypted`.
 
 Part uploads are not charged to the per-key request rate limit, because a 1 GiB file is 128 requests. They are
 bounded by the session itself and by the per-IP limiter; create and complete are rate limited and count against
@@ -128,7 +151,7 @@ These are engineering controls, not a compliance claim; formal compliance needs 
 | `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES` | integer | `10737418240` (10 GiB) | >= max file bytes | no | Stored files plus open reservations per API key. Also applies to `POST /v1/files`. |
 | `GATEWAY_UPLOAD_STAGING_QUOTA_BYTES` | integer | `21474836480` (20 GiB) | >= max file bytes | no | Sum of declared sizes of all open sessions. Keep it below the free space of the volume (completion briefly needs the file twice). |
 | `GATEWAY_UPLOAD_MAX_OPEN_SESSIONS` | integer | `8` | >= 1 | no | Open sessions per key. |
-| `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` | comma list | all built-in | subset of `.c .cpp .csv .gif .go .h .hpp .ini .java .jpeg .jpg .js .json .jsonl .log .md .pdf .png .py .rs .toml .ts .tsv .txt .webp .yaml .yml .zip` | no | Narrows the allow-list; an unknown extension stops start-up. |
+| `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` | comma list | all built-in | subset of `.c .cpp .csv .docx .gif .go .h .hpp .ini .java .jpeg .jpg .js .json .jsonl .log .md .odp .ods .odt .pdf .png .pptx .py .rs .toml .ts .tsv .txt .webp .xlsx .yaml .yml .zip` | no | Narrows the allow-list; an unknown extension stops start-up. |
 | `GATEWAY_SCAN_CLAMD_ADDR` | `unix:/abs/path` or `tcp:host:port` | empty (no scanning) | those two forms | no, recommended in production | Turns on quarantine. Use a unix socket or a private network; clamd's `StreamMaxLength` must be at least the max file size or large files stay quarantined with `scan_status: error`. |
 | `GATEWAY_MAX_ATTACHMENT_BYTES` | integer | `8388608` | >= 1024 | no | Unchanged: limit of the one-request `POST /v1/files` route. |
 
@@ -197,8 +220,9 @@ size. A Compose profile for this is not part of this change.
 
 ## 5. Dependencies
 
-No new third-party dependency. The upload manager, type policy and clamd client use only the Go standard library
-(`crypto/sha256`, `crypto/rand`, `net/http`, `net`). clamd itself is an optional external service run by the
+No new third-party dependency. The upload manager, type policy, document check and clamd client use only the Go
+standard library (`crypto/sha256`, `crypto/rand`, `net/http`, `net`, and `archive/zip` and `encoding/xml` for
+documents). clamd itself is an optional external service run by the
 operator. CVE status: `govulncheck ./...` result recorded in [../SECURITY-LOG.md](../SECURITY-LOG.md), 2026-11-08 entry.
 
 ## 6. Limitations and known risks
@@ -208,6 +232,13 @@ operator. CVE status: `govulncheck ./...` result recorded in [../SECURITY-LOG.md
 - Owner is the API key (design D2). Projects share files between keys ([projects-and-workspaces.md](projects-and-workspaces.md)); the web app's shared service key still owns all web uploads.
 - Content sniffing proves the bytes are the right kind (text vs PDF vs image), not that they are well formed or safe
   to parse; parsers on nodes must still treat files as hostile.
+- The Office and OpenDocument check reads only the archive's directory, `[Content_Types].xml` and the `.rels` parts.
+  It does not look into the document XML itself, so field codes (DDE, `INCLUDEPICTURE` with a URL), OpenDocument
+  links (`xlink:href` to a remote file) and OpenDocument event bindings to macros installed in LibreOffice still
+  pass; Office and LibreOffice ask before they run or update those. It refuses some legitimate files: documents with
+  OLE objects (embedded Visio drawings, packaged files) or linked pictures. Save them without the object, or narrow
+  `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` to leave documents out entirely.
+- Files inside an uploaded `.zip` are not checked one by one; a node that unpacks it gets them as they are.
 - Without `GATEWAY_SCAN_CLAMD_ADDR`, files are not scanned (`scan_status: not_scanned`). Enable it for untrusted users.
 - A scan that fails (for example a file larger than clamd's `StreamMaxLength`) leaves the file quarantined until a
   restart retries it; there is no admin re-scan route yet.
@@ -226,6 +257,8 @@ operator. CVE status: `govulncheck ./...` result recorded in [../SECURITY-LOG.md
 | 422 on a part | Digest header does not match the body | Recompute the part's SHA-256 (lowercase hex) and resend |
 | 422 on complete, session `failed` | Declared file SHA-256 was wrong | Start a new session with the right digest |
 | 415 on complete | Content does not match the extension (for example a renamed binary) | Upload the real file type, or rename it correctly |
+| 415 for a `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods` or `.odp` file | The whole-file check refused it: the gateway log names the reason (for example `the document contains macros or ActiveX controls`, `the document loads external content`, `the document is not of the type its extension names`) | Save it as a macro-free document of the right type (Word: *Save As* `.docx`, not `.docm`), remove OLE objects and linked pictures, or check that the extension matches the program that wrote it |
+| 415 for a password-protected Word, Excel or PowerPoint file | Office encrypts the whole file into an OLE container, which is not a ZIP | Remove the password before uploading (text extraction cannot read encrypted documents anyway) |
 | 415 for a Markdown or text file that starts with an HTML tag | The sniffer sees HTML (for example a `.md` file whose first line is `<div>`), which is not allowed | Start the file with text, or upload it as a `.txt` inside a `.zip` |
 | 429 `quota_exceeded` | Stored plus pending bytes over the key quota, or too many open sessions | Delete files or abort sessions (`DELETE /v1/uploads/{id}`) |
 | File stays `quarantined` with `scan_status: error` | clamd unreachable or file over `StreamMaxLength` | Check `GATEWAY_SCAN_CLAMD_ADDR` and clamd's config, then restart the gateway to rescan |

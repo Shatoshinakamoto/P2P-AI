@@ -470,7 +470,7 @@ func (g *Gateway) mcpInitialize(w http.ResponseWriter, r *http.Request, k *APIKe
 // write tools only in a write session).
 func mcpSessionTool(s *mcpSession, name string) (workspaceTool, bool) {
 	t, known := workspaceTools[name]
-	if !known || t.Kind != toolKindHost || (t.Write && s.Access != "write") {
+	if !known || !modelToolKindOK(t.Kind) || (t.Write && s.Access != "write") {
 		return workspaceTool{}, false
 	}
 	return t, true
