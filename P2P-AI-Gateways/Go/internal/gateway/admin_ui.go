@@ -273,6 +273,11 @@ var configSchema = []configSetting{
 	{"FEDERATION_MONTHLY_TOKENS", "federation", "integer", "1000000", fp(1), fp(1e15), nil, "Monthly token cap of the internal federation key."},
 	{"FEDERATION_MIN_NODE_TRUST", "federation", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level that serves federated requests."},
 	{"FEDERATION_MODELS", "federation", "list", "", nil, nil, nil, "Models offered to the federation, comma-separated. Empty = every model."},
+	{"FEDERATION_HUB", "federation", "enum", "off", nil, nil, []string{"off", "on"}, "Act as a federation hub: member gateways join it and run its users' requests (docs/features/federation-hub.md)."},
+	{"FEDERATION_HUB_LISTEN", "federation", "string", "", nil, nil, nil, "host:port of the hub's member listener (HTTPS only, with TLS_CERT/TLS_KEY)."},
+	{"FEDERATION_HUB_KEY_FILE", "federation", "string", "", nil, nil, nil, "Hub command signing key, created owner-only on first start."},
+	{"FEDERATION_HUB_PUBKEY_FILE", "federation", "string", "", nil, nil, nil, "Optional file that receives the hub public key for member operators."},
+	{"FEDERATION_HUB_MEMBERS_FILE", "federation", "string", "", nil, nil, nil, "Enrollment token digests, member approvals and the pseudonym key (owner-only)."},
 }
 
 // configPreset is a named set of values the wizard applies on top of the defaults.

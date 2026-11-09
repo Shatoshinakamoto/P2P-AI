@@ -285,6 +285,11 @@ type fit struct {
 // SECURITY: this is the over-allocation guard (CWE-770). Only idle residents (refs == 0) can
 // be evicted, so memory a running request depends on is never promised to another one.
 func (r *Registry) fitLocked(n *Node, model string, need float64, now float64) fit {
+	if n.fedMember != "" {
+		// A federation member places models on its own nodes with its own scheduler; the hub
+		// bounds what it sends by the member's reported max_concurrent (federation_hub.go).
+		return fit{ok: true}
+	}
 	if x := n.findResident(model, now); x != nil {
 		devs := n.devices()
 		if x.Device < 0 || x.Device >= len(devs) {
@@ -567,7 +572,7 @@ func (r *Registry) Acquire(n *Node, model string, need float64) (*NodeLease, boo
 		r.mu.Unlock()
 		return nil, false
 	}
-	if n.Cluster == "distributed" {
+	if n.Cluster == "distributed" || n.fedMember != "" {
 		n.Inflight++
 		r.mu.Unlock()
 		return &NodeLease{n: n, start: now, Why: Map{"node": n.Name, "cluster": n.Cluster, "inflight": n.Inflight - 1}}, true

@@ -177,7 +177,7 @@ func (g *Gateway) embeddings(w http.ResponseWriter, r *http.Request, ip string) 
 	attachedOnly := false
 	need := ModelVRAMGB(q.Model, g.Cfg.ModelVRAMGB)
 	for _, n := range g.Reg.Candidates(q.Model, need, trust) {
-		if n.Attached {
+		if n.Attached || n.fedMember != "" { // attached nodes and federation members: chat only
 			attachedOnly = true
 			continue
 		}
@@ -187,7 +187,7 @@ func (g *Gateway) embeddings(w http.ResponseWriter, r *http.Request, ip string) 
 		// SECURITY: fail closed (NIST SC-24, CWE-636); the unfiltered list only picks the
 		// error code and is never used for routing.
 		for _, n := range g.Reg.Candidates(q.Model, need, TrustPublic) {
-			if !n.Attached {
+			if !n.Attached && n.fedMember == "" {
 				return errNoEligibleNode()
 			}
 		}

@@ -180,6 +180,19 @@ type Config struct {
 	FederationMonthlyTokens int64
 	FederationMinNodeTrust  string
 	FederationModels        []string
+	// Federation hub (federation_hub.go, docs/features/federation-hub.md). FederationHub
+	// (GATEWAY_FEDERATION_HUB: "off" default, "on") opens a member listener on
+	// FederationHubListen (GATEWAY_FEDERATION_HUB_LISTEN, host:port, HTTPS only with TLS_CERT/
+	// TLS_KEY). FederationHubKeyFile (GATEWAY_FEDERATION_HUB_KEY_FILE) holds the Ed25519 seed
+	// that signs member commands, created 0600 on first start; FederationHubPubKeyFile
+	// (GATEWAY_FEDERATION_HUB_PUBKEY_FILE, optional) receives its public key for member
+	// operators. FederationHubMembersFile (GATEWAY_FEDERATION_HUB_MEMBERS_FILE) keeps the
+	// enrollment token digests, member approvals and the pseudonym key, owner-only.
+	FederationHub            string
+	FederationHubListen      string
+	FederationHubKeyFile     string
+	FederationHubPubKeyFile  string
+	FederationHubMembersFile string
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -200,6 +213,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
+		FederationHub: "off",
 	}
 }
 
@@ -435,6 +449,12 @@ func parseEnv(get func(string) string) (Config, error) {
 			c.FederationModels = append(c.FederationModels, m)
 		}
 	}
+	// Federation hub settings (federation_hub.go), checked in validFederationHubConfig (CWE-20).
+	c.FederationHub = strings.ToLower(strings.TrimSpace(g("FEDERATION_HUB", c.FederationHub)))
+	c.FederationHubListen = strings.TrimSpace(g("FEDERATION_HUB_LISTEN", ""))
+	c.FederationHubKeyFile = strings.TrimSpace(g("FEDERATION_HUB_KEY_FILE", ""))
+	c.FederationHubPubKeyFile = strings.TrimSpace(g("FEDERATION_HUB_PUBKEY_FILE", ""))
+	c.FederationHubMembersFile = strings.TrimSpace(g("FEDERATION_HUB_MEMBERS_FILE", ""))
 	return c, firstErr
 }
 
@@ -554,6 +574,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validFederationConfig(c); err != nil {
+		return err
+	}
+	if err := validFederationHubConfig(c); err != nil {
 		return err
 	}
 	return c.validateRedis()
