@@ -67,7 +67,7 @@ func (g *testGW) advert(t *testing.T, mod func(m map[string]any)) string {
 		"v": int64(1), "gateway_id": g.id, "public_key": base64.StdEncoding.EncodeToString(g.pub),
 		"endpoints":       map[string]any{"api": g.srv.URL + "/", "attach": g.srv.URL + "/", "probe": g.srv.URL + "/v1/probe"},
 		"node_gateway_id": "gw-1", "node_public_key": strings.Repeat("11", 32),
-		"seq": int64(1), "issued_at": dNow - 100, "expires_at": dNow + 3000, "enrollment": "approval", "offers_public": false,
+		"seq": int64(1), "issued_at": dNow - 100, "expires_at": dNow + 3000, "enrollment": "approval", "offers_public": false, "hub_url": "", "hub_public_key": "",
 		"summary":   map[string]any{"models": []any{"m"}, "nodes": map[string]any{"private": int64(0), "trusted": int64(1), "public": int64(0)}, "region": "eu"},
 		"terms_url": "", "contact": "",
 	}
@@ -149,6 +149,13 @@ func TestVerifyAdvertHostile(t *testing.T) {
 		"other key":     {g.advert(t, func(m map[string]any) { m["public_key"] = base64.StdEncoding.EncodeToString(other.pub) }), "bad_id"},
 		"bad node key":  {g.advert(t, func(m map[string]any) { m["node_public_key"] = "xyz" }), "bad_shape"},
 		"bad node id":   {g.advert(t, func(m map[string]any) { m["node_gateway_id"] = "a b" }), "bad_shape"},
+		"hub url alone": {g.advert(t, func(m map[string]any) { m["hub_url"] = "https://gw.example.org:8443/" }), "bad_shape"},
+		"hub key alone": {g.advert(t, func(m map[string]any) { m["hub_public_key"] = strings.Repeat("22", 32) }), "bad_shape"},
+		"hub bad key":   {g.advert(t, func(m map[string]any) { m["hub_url"] = "https://gw.example.org/"; m["hub_public_key"] = "zz" }), "bad_shape"},
+		"hub http url": {g.advert(t, func(m map[string]any) {
+			m["hub_url"] = "http://gw.example.org/"
+			m["hub_public_key"] = strings.Repeat("22", 32)
+		}), "bad_shape"},
 		"unknown field": {g.advert(t, func(m map[string]any) { m["extra"] = int64(1) }), "bad_shape"},
 		"expired":       {g.advert(t, func(m map[string]any) { m["expires_at"] = dNow - 1 }), "expired"},
 		"future":        {g.advert(t, func(m map[string]any) { m["issued_at"] = dNow + 5000; m["expires_at"] = dNow + 6000 }), "bad_time"},

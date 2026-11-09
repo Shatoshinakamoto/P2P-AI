@@ -1,3 +1,8 @@
+## 2026-11-09 - Phase 3c-1: advertisements carry the open hub
+
+### Added
+- Advertisement fields `hub_url` and `hub_public_key` (both "" or both set); `offers_public` is true when the gateway runs an open federation hub (`GATEWAY_DISCOVERY_HUB_URL`). Protocol library, shared vectors, Go gateway and Go node updated. See [features/public-consume.md](features/public-consume.md).
+
 ## 2026-11-09 - Phase 3b: open joining on the federation hub (public consume side)
 
 ### Added

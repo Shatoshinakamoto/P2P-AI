@@ -241,6 +241,7 @@ type Config struct {
 	DiscoveryKeyFile     string
 	DiscoveryPublicURL   string
 	DiscoveryAttachURL   string
+	DiscoveryHubURL      string // GATEWAY_DISCOVERY_HUB_URL: member address of the open federation hub ("" = not offered)
 	DiscoveryEnrollment  string
 	DiscoveryIntervalSec int
 	DiscoveryRegion      string
@@ -541,6 +542,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryKeyFile = strings.TrimSpace(g("DISCOVERY_KEY_FILE", ""))
 	c.DiscoveryPublicURL = strings.TrimSpace(g("DISCOVERY_PUBLIC_URL", ""))
 	c.DiscoveryAttachURL = strings.TrimSpace(g("DISCOVERY_ATTACH_URL", ""))
+	c.DiscoveryHubURL = strings.TrimSpace(g("DISCOVERY_HUB_URL", ""))
 	c.DiscoveryEnrollment = strings.ToLower(strings.TrimSpace(g("DISCOVERY_ENROLLMENT", c.DiscoveryEnrollment)))
 	c.DiscoveryIntervalSec = int(num("DISCOVERY_INTERVAL_SEC", float64(c.DiscoveryIntervalSec)))
 	c.DiscoveryRegion = strings.TrimSpace(g("DISCOVERY_REGION", ""))

@@ -306,6 +306,7 @@ var nodeIDRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 type advert struct {
 	GatewayID, PublicKey, Enrollment, Region, TermsURL string
 	NodeGatewayID, NodePublicKey                       string
+	HubURL, HubPublicKey                               string // "" when the gateway takes no public consumers
 	API, Attach, Probe                                 string
 	Seq, IssuedAt, ExpiresAt                           int64
 	Models                                             []string
@@ -313,7 +314,7 @@ type advert struct {
 }
 
 var advertFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true, "issued_at": true,
-	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "summary": true, "terms_url": true, "contact": true, "sig": true}
+	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "sig": true}
 
 func adInt(m map[string]any, k string) (int64, bool) { v, ok := m[k].(int64); return v, ok && v >= 0 }
 
@@ -389,6 +390,18 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 	}
 	if _, ok := m["offers_public"].(bool); !ok {
 		return nil, "bad_shape"
+	}
+	// SECURITY: the hub address and key are both set or both empty; a set address passes the same URL rules as every endpoint.
+	if a.HubURL, ok = adStr(m, "hub_url", 256); !ok {
+		return nil, "bad_shape"
+	}
+	if a.HubPublicKey, ok = adStr(m, "hub_public_key", 64); !ok || (a.HubURL == "") != (a.HubPublicKey == "") {
+		return nil, "bad_shape"
+	}
+	if a.HubURL != "" {
+		if _, ok := validAdURL(a.HubURL, allowPrivate); !ok || !hex64.MatchString(a.HubPublicKey) {
+			return nil, "bad_shape"
+		}
 	}
 	models, ok := sm["models"].([]any)
 	if !ok || len(models) > 64 {

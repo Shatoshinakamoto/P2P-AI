@@ -215,6 +215,18 @@ func validDiscoveryConfig(c *Config) error {
 			return errors.New("GATEWAY_DISCOVERY_KEY_FILE must differ from the node, plan, federation and hub key files")
 		}
 	}
+	// SECURITY: offers_public is true only for a real open hub whose address is advertised, and the
+	// address is only advertised for one (CWE-451): the advertisement never promises a door that is shut.
+	switch {
+	case c.DiscoveryHubURL != "" && (c.FederationHub != "on" || !c.FederationHubOpen):
+		return errors.New("GATEWAY_DISCOVERY_HUB_URL needs GATEWAY_FEDERATION_HUB=on and GATEWAY_FEDERATION_HUB_OPEN=true")
+	case c.DiscoveryHubURL == "" && c.FederationHub == "on" && c.FederationHubOpen:
+		return errors.New("an open federation hub needs GATEWAY_DISCOVERY_HUB_URL when the gateway advertises")
+	case c.DiscoveryHubURL != "":
+		if _, ok := validAdvertURL(c.DiscoveryHubURL); !ok {
+			return errors.New("GATEWAY_DISCOVERY_HUB_URL must be a public https URL")
+		}
+	}
 	switch c.DiscoveryEnrollment {
 	case "closed":
 	case "approval":
@@ -331,6 +343,10 @@ func (d *discovery) advertText(now int64, models []string, nodes map[string]any)
 func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models []string, nodes map[string]any) (string, error) {
 	c := d.g.Cfg
 	base := strings.TrimRight(c.DiscoveryPublicURL, "/")
+	hubURL, hubKey := "", ""
+	if d.g.hub != nil && c.DiscoveryHubURL != "" {
+		hubURL, hubKey = strings.TrimRight(c.DiscoveryHubURL, "/")+"/", hex.EncodeToString(d.g.hub.pub)
+	}
 	if models == nil {
 		models = []string{}
 	}
@@ -339,7 +355,7 @@ func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models [
 		"endpoints": map[string]any{"api": base + "/", "attach": strings.TrimRight(c.DiscoveryAttachURL, "/") + "/", "probe": base + "/v1/probe"},
 		"seq":       seq, "issued_at": now, "expires_at": now + discoveryTTLSec,
 		"node_gateway_id": nodeID, "node_public_key": nodePub,
-		"enrollment": c.DiscoveryEnrollment, "offers_public": false,
+		"enrollment": c.DiscoveryEnrollment, "offers_public": hubURL != "", "hub_url": hubURL, "hub_public_key": hubKey,
 		"summary":   map[string]any{"models": models, "nodes": nodes, "region": c.DiscoveryRegion},
 		"terms_url": c.DiscoveryTermsURL, "contact": c.DiscoveryContact,
 	}

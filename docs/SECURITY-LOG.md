@@ -1,3 +1,12 @@
+## 2026-11-09 — Advertised hub address and key
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-451, CWE-20, CWE-918)
+- **Severity:** not scored; off by default.
+- **Affected:** `decentralized/protocol`, Go gateway discovery, Go node advert checks.
+- **What changed:** signed `hub_url` and `hub_public_key` (both or neither, https URL rules as every endpoint, 64 hex key); the gateway refuses to advertise a hub address without an open hub, and an open hub without an address.
+- **Why it is secure now:** the advertisement cannot promise a door that is shut, and a consumer pins the hub key from a signed record (NIST SC-23, IA-3).
+- **Verification:** protocol 7/7, directory 5/5, Go gateway and Go node `go test -race` pass.
+
 ## 2026-11-09 — Open joining on the federation hub
 - **Type:** hardening (new opt-in surface)
 - **CVE / CWE / advisory:** none (CWE-306, CWE-770, CWE-269, CWE-287)
