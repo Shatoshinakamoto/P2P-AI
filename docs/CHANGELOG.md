@@ -28,11 +28,13 @@
 - `scripts/release.py`: `sandbox`, `sandbox-dev-core-debian12` and `sandbox-dev-core-ubi9` are release images, so each gets SPDX and CycloneDX SBOMs, the trivy gate and a cosign signature ([commands/release.md](commands/release.md)).
 
 ### Changed
+- OS packages are pinned (PR #66's rules): the Debian image installs `git` and `build-essential` through `deploy/apt-install-pinned.sh` from the archive snapshot `APT_SNAPSHOT=20261107T000000Z`; the UBI image installs each RPM at its exact name-version-release (`git-core-2.52.0-1.el9`, `gcc-11.5.0-14.el9`, `gcc-c++-11.5.0-14.el9`, `make-4.3-8.el9`, `python3.12-3.12.15-1.el9_8`, `python3.12-pip-23.2.1-5.el9`, looked up on 2026-11-09 with the pinned UBI 9.8 base). Both are listed in [files/os-package-pinning.md](files/os-package-pinning.md).
 - CI `pip-audit` also checks `deploy/requirements/sandbox-dev-core.txt`.
 - `deploy/smoke.py`: `step()` returns an empty step instead of failing when a run has fewer steps.
 - Docs: [configuration/deploy-compose.md](configuration/deploy-compose.md), [features/sandbox-runner.md](features/sandbox-runner.md), [platform-roadmap.md](platform-roadmap.md) phase 4, [MASTER-TODO.md](MASTER-TODO.md) section 11 and the docs index.
 
 ### Verification
+- `scripts/check-dockerfile-pins.py`: 19 Dockerfiles, 0 violations (2026-11-09).
 - `pip-audit --require-hashes` on the new lock: no known vulnerabilities (2026-11-08). `pip download --require-hashes` resolves it for Python 3.12 and 3.13. `scripts/test_release.py`: 9 passed.
 - Docker in the cloud Linux container (2026-11-08): `deb.debian.org` and Red Hat's registry and RPM repositories are blocked there. Debian: the stack ran with a stand-in for the apt step (`python:3.13-bookworm`, the same Debian 12 and Python 3.13 with git and build-essential already installed) and the rest of the Dockerfile unchanged. `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `SANDBOX_TOOLKIT=dev-core-debian12`, `SMOKE_SANDBOX=1`, `SMOKE_SANDBOX_DEV_CORE=1`: smoke 30/30; `compose-hardening-check.py --running` passes. The runner's record lists Python 3.13.18 (pip, pytest), Node.js 22.23.4 (npm, npx), gcc and g++ 12.2.0 (make), Debian 12. UBI: everything but the RPM, Python and pip steps was built and started (`--check`: no network, RHEL 9.8, Node.js 22.23.4, tag `dev-core-ubi9`).
 - Docker on the maintainer's PC: pending (both Dockerfiles unmodified, with the same smoke).
