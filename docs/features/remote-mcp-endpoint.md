@@ -53,7 +53,7 @@ sequenceDiagram
 - **Versions.** The gateway answers `initialize` with the client's `protocolVersion` when it speaks it, else with
   `2025-06-18`. An `MCP-Protocol-Version` header on later messages must match the session's version. In `2025-06-18`
   sessions tool results also carry `structuredContent`.
-- **Tools.** `tools/list` returns the host-kind workspace tools the session may call now: in a read session
+- **Tools.** `tools/list` returns the workspace tools the session may call now (host kind, plus the gateway-kind `context_search`, `context_outline` and `context_chunk` when `GATEWAY_CONTEXT_POOL` is on, [context-pool.md](context-pool.md)); the host-kind ones are: in a read session
   `extract_text`, `file_info`, `find_files`, `list_files`, `read_file`, `search_text`, `stat_file`
   ([text-extraction-and-search.md](text-extraction-and-search.md)); in a write session of an editor also `delete_path`,
   `make_directory`, `move_path`, `write_file`. Each has the toolkit's description and JSON schema as `inputSchema`,

@@ -395,7 +395,7 @@ func (g *Gateway) handleMCP(w http.ResponseWriter, r *http.Request, k *APIKey, p
 		if p.Cursor != nil {
 			return rpcFail(w, 200, msg.ID, rpcInvalidParams, "invalid cursor (the list has one page)")
 		}
-		return rpcReply(w, msg.ID, Map{"tools": mcpToolList(s, role)}, nil)
+		return rpcReply(w, msg.ID, Map{"tools": mcpToolList(g, s, role)}, nil)
 	case "tools/call":
 		return g.mcpCall(w, r, k, s, pr, role, msg)
 	}
@@ -468,9 +468,9 @@ func (g *Gateway) mcpInitialize(w http.ResponseWriter, r *http.Request, k *APIKe
 
 // mcpSessionTool reports whether tool name exists for session s (host-kind workspace tools;
 // write tools only in a write session).
-func mcpSessionTool(s *mcpSession, name string) (workspaceTool, bool) {
+func mcpSessionTool(g *Gateway, s *mcpSession, name string) (workspaceTool, bool) {
 	t, known := workspaceTools[name]
-	if !known || !modelToolKindOK(t.Kind) || (t.Write && s.Access != "write") {
+	if !known || !modelToolKindOK(t.Kind) || !g.toolOffered(t) || (t.Write && s.Access != "write") {
 		return workspaceTool{}, false
 	}
 	return t, true
@@ -480,7 +480,7 @@ func mcpSessionTool(s *mcpSession, name string) (workspaceTool, bool) {
 //
 // SECURITY: discovery shows only authorized tools; write tools only in a write session of a
 // key that is an editor now (spec section 11).
-func mcpToolList(s *mcpSession, role string) []Map {
+func mcpToolList(g *Gateway, s *mcpSession, role string) []Map {
 	names := make([]string, 0, len(workspaceTools))
 	for name := range workspaceTools {
 		names = append(names, name)
@@ -488,7 +488,7 @@ func mcpToolList(s *mcpSession, role string) []Map {
 	sort.Strings(names)
 	out := make([]Map, 0, len(names))
 	for _, name := range names {
-		t, ok := mcpSessionTool(s, name)
+		t, ok := mcpSessionTool(g, s, name)
 		if !ok || (t.Write && !roleAtLeast(role, roleEditor)) {
 			continue
 		}
@@ -517,7 +517,7 @@ func (g *Gateway) mcpCall(w http.ResponseWriter, r *http.Request, k *APIKey, s *
 	if json.Unmarshal(msg.Params, &p) != nil {
 		return rpcFail(w, 200, msg.ID, rpcInvalidParams, "params must be an object with name and arguments")
 	}
-	t, known := mcpSessionTool(s, p.Name)
+	t, known := mcpSessionTool(g, s, p.Name)
 	if !known {
 		return rpcFail(w, 200, msg.ID, rpcInvalidParams, "unknown tool "+safeField(p.Name))
 	}

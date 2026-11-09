@@ -223,6 +223,10 @@ services:
       # sessions are bound to one key, project and access; read-only unless ?access=write by an
       # editor; membership re-checked on every message (NIST AC-3; docs/features/remote-mcp-endpoint.md).
       GATEWAY_MCP_ENDPOINT: ${GATEWAY_MCP_ENDPOINT:-false}
+      # Context pool (Go gateway only; off by default): search and outline over a project's text
+      # files. SECURITY: derived data is deleted with the project; viewers read, editors build
+      # (NIST AC-3, SI-12; docs/features/context-pool.md).
+      GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
       # Trust levels (docs/features/gateway-trust-levels.md): private > trusted > public.
       # GATEWAY_NODE_TRUST is the level a node that enrolls or attaches gets ("trusted" or
       # "public"; never "private", which only the gateway's own GATEWAY_OLLAMA_URL node has).

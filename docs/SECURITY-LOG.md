@@ -135,6 +135,24 @@
 - **Accepted risks:** kept files count toward the run key's quota next to the project's files; files outside the upload allow-list are not kept (the write still happens on the node copy); artifacts outlive the run record until their own retention.
 - **Dependencies & CVE status:** Go standard library only; no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
+## 2026-11-09 — Go gateway: context pool, lexical part (ADR-020 slice 1)
+- **Type:** hardening (a new capability built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-639 and CWE-862 (reading another project's data), CWE-22 (ids and prefixes), CWE-345 (index entries not matching their file), CWE-400, CWE-770 and CWE-1333 (resource exhaustion, ReDoS), CWE-636 (quarantined files), CWE-150 and CWE-117 (control and bidirectional characters in returned text), CWE-532, CWE-732, OWASP API1 and LLM01.
+- **Severity:** not scored (no vulnerability). The pool reads every text file of a project and returns pieces of them to models and clients, and it stores derived data on disk.
+- **Affected:** `P2P-AI-Gateways/Go/internal/contextpool/` (new), `internal/gateway/context_pool.go`, `context_pool_tools.go` (new), `tool_registry.go`, `projects_api.go`, `admin_data_api.go`, `agent_runs_api.go`, `agent_runs_exec.go`, `mcp_endpoint.go`, `node_workspace_tools.go`, `config.go`, `admin_ui.go`, `server.go`; compose files.
+- **What changed:**
+  - Off by default. Where on: viewers read, editors build, cancel and delete; an outsider gets the project 404. The pool never takes a path or digest from the caller: they come from the caller's project manifest.
+  - A file is indexed only when its record is `available`, its size is within 1 MiB, its bytes hash to the manifest digest and are UTF-8 without NUL; the same digest check runs again before a snippet or chunk is served. Entries are range-checked on load and a damaged one is refused.
+  - Limits: 5,000 files, 64 MiB of text and 20,000 chunks per project; 200,000 line segments per file; 4,000 distinct terms per chunk; one build per project and two per gateway, 10 minutes, cancellable; 512-byte queries, 32 terms; linear-time tokenizer and RE2 patterns.
+  - Stale answers are flagged, hits for deleted files dropped, hits for edited files returned without text; old entries pruned after each build.
+  - Text taken from files loses control characters and bidirectional overrides; results are marked untrusted; the tools are read-only.
+  - Folders 0700, files 0600, atomic writes; no file text copied into the pool; the folder is deleted with the project, with a key purge and by `DELETE …/context`, also when the pool is off.
+  - A toolkit gate hides and refuses the toolkit on gateways where the pool is off.
+- **Why it is secure now:** least privilege and deny by default (NIST SP 800-53 AC-3, AC-6, CM-7), bounded resources (SC-5), input validation (SI-10), erasure of derived data (SI-12), protection of data at rest (SC-28, file modes; encryption is the volume's), audit records without content (AU-3); OWASP ASVS V4, V5, V12.
+- **Accepted risks:** the derived files reveal which words a file contains and rely on the volume's protection (`TODO(security)`: optional per-project encryption). Retrieval is lexical, so prompt-injection text in a file can still reach a model through a hit; it is marked untrusted and writes need an approval. The tokenizer and chunker are new code without an outside review or a coverage-guided fuzz target (`TODO(security)`).
+- **Dependencies & CVE status:** Go standard library only; no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
+- **Verification:** `go vet ./...` and `go test ./... -race -count=1` pass; mutation checks (digest check, id check, binary skip, role check, stale/deleted handling, deletion hooks, toolkit gate, chunk digest) were each caught by a test.
+
 ## 2026-11-09 — Go gateway: toolkit registry and the gateway tool kind (ADR-019 slice T1)
 - **Type:** hardening (a new capability built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against CWE-602 (client-side enforcement of server-side security: no node-local tool loop), CWE-862 and CWE-863 (missing or incorrect authorization: only listed kinds reach a model), CWE-20 (hostile capability lists), CWE-117, OWASP LLM01 and LLM06 (tool results marked untrusted; excessive agency).

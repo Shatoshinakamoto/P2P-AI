@@ -108,6 +108,11 @@ type Config struct {
 	// docs/features/remote-mcp-endpoint.md) turns on the remote MCP endpoint
 	// /v1/projects/{id}/mcp for MCP clients such as Hermes. Needs WorkspaceTools.
 	MCPEndpoint bool
+	// ContextPool (GATEWAY_CONTEXT_POOL, default false; context_pool.go,
+	// docs/features/context-pool.md) turns on the per-project context pool: builds, search and
+	// outline over a project's text files (/v1/projects/{id}/context) and the context-pool
+	// toolkit. Derived data is stored under GATEWAY_WORKSPACE_DIR/context-pool.
+	ContextPool bool
 
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
@@ -394,6 +399,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("WORKSPACE_TOOLS", "false")) {
 	case "1", "true", "yes", "on":
 		c.WorkspaceTools = true
+	}
+	switch strings.ToLower(g("CONTEXT_POOL", "false")) {
+	case "1", "true", "yes", "on":
+		c.ContextPool = true
 	}
 	switch strings.ToLower(g("AGENT_RUNS", "false")) {
 	case "1", "true", "yes", "on":

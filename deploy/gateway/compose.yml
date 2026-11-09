@@ -83,6 +83,10 @@ services:
       # SECURITY: read-only sessions unless an editor asks for write access; membership re-checked on
       # every message (NIST AC-3; docs/features/remote-mcp-endpoint.md).
       GATEWAY_MCP_ENDPOINT: ${GATEWAY_MCP_ENDPOINT:-false}
+      # Context pool (search and outline over a project's text files, ADR-020), off by default.
+      # SECURITY: derived data is stored next to the workspaces and deleted with the project; viewers
+      # read, editors build (NIST AC-3, SI-12; docs/features/context-pool.md).
+      GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
       # Only attached nodes serve requests; the gateway never calls an Ollama itself.
       GATEWAY_P2P_ONLY: "true"
       # SECURITY: no HTTP-registered node may sit on a private address (SSRF guard, CWE-918).
