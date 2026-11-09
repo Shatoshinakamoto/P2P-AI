@@ -252,6 +252,8 @@ no eligible node means 503; a peer that cannot confirm capacity is skipped.
 
 ## 7. Phased plan
 
+**Status 2026-11-09 (merged, cloud tests only):** 0-3 (protocol, directory, Go gateway advertising and hub choice, discovery suggest in all five nodes, open enrollment, public consume and offer), 4a-4c (TypeScript main gateway: skeleton, projects and memory, chat with a project, admin overview, operator network gate), 5 (web app) and 6a (advice-only coordinator). **Open:** node-side tokenless attach for `discovery: auto` (2c); conformance cases for the new fail-closed rules; a TypeScript federation member so the main gateway can forward to other gateways; ADR-020 summaries/embeddings and Go-pool compatibility in TypeScript; admin second factor; model-written coordinator advice and operator-approved auto-configuration.
+
 Each phase is small PRs with unit tests; cloud runs only until the batched PC pass. The maintainer is told before a
 large piece starts.
 
