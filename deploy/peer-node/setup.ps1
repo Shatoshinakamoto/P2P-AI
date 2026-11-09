@@ -66,6 +66,9 @@
     GPUs to report: "none" or vendor:model:vram_gb[,...], for example "nvidia:RTX 4090:24".
 .PARAMETER Nvidia
     Give Ollama the NVIDIA GPU (Docker Desktop with the WSL 2 GPU support).
+.PARAMETER Preset
+    A bundle of options: minimal (node + Ollama), dev (+ sandbox on Debian 12), dev-debian12, dev-ubi9, dev-ubuntu2604
+    (+ sandbox on that OS), gpu (+ NVIDIA). An explicit -Sandbox or -Nvidia wins over the preset. dev-* needs the Go node.
 .PARAMETER Sandbox
     Also run the sandbox runner, so the gateway can run signed jobs here (Go node only): base,
     dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604. Off by default: without it the node refuses every job.
@@ -111,6 +114,7 @@ param(
     [string]$Pin = "",
     [string]$Gpus = "",
     [switch]$Nvidia,
+    [string]$Preset = "",
     [string]$Sandbox = "",
     [string]$SandboxImage = "",
     [string[]]$ComposeFile = @(),
@@ -217,6 +221,16 @@ if ($Image -ne "") {
     if ($Image -notlike "*@sha256:*") { Write-Warn "-Image is not pinned by digest; a re-pushed tag could change what runs." }
 }
 # The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, Go node only.
+# Presets (docs/commands/peer-node-setup.md): sugar over existing options, allow-listed (CWE-20). An
+# explicit -Sandbox or -Nvidia always wins.
+switch -CaseSensitive ($Preset) {
+    { $_ -in @("", "minimal") } { }
+    { $_ -in @("dev", "dev-debian12") } { if ($Sandbox -eq "") { $Sandbox = "dev-core-debian12" } }
+    "dev-ubi9" { if ($Sandbox -eq "") { $Sandbox = "dev-core-ubi9" } }
+    "dev-ubuntu2604" { if ($Sandbox -eq "") { $Sandbox = "dev-core-ubuntu2604" } }
+    "gpu" { $Nvidia = [switch]$true }
+    default { Stop-Setup 2 "-Preset must be minimal, dev, dev-debian12, dev-ubi9, dev-ubuntu2604 or gpu" }
+}
 if (@("", "base", "dev-core-debian12", "dev-core-ubi9", "dev-core-ubuntu2604") -cnotcontains $Sandbox) { Stop-Setup 2 "-Sandbox must be base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604" }
 if ($Sandbox -ne "" -and $Lang -ne "go") { Stop-Setup 2 "-Sandbox needs the Go node (-Lang go); the other node languages cannot forward jobs yet" }
 if ($SandboxImage -ne "") {

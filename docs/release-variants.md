@@ -23,7 +23,8 @@ Every variant image is built, scanned, SBOM'd and cosign-signed by the same `rel
 | Sandbox OS, several at once ("multi-OS dev environment") | one node + runner pair per OS, each its own node name and identity, so the gateway routes a job by the OS in the capability record | planned, step B |
 | Ollama | bundled in the product Compose (internal network, no internet route); GPU: `--nvidia` | built |
 | MCP toolkit bundle | the toolkits the gateway offers (`exec-sandbox`, `git`, `fs-workspace`, `context-pool`) are enabled on the gateway; a node preset turns on the sandbox they need | built (gateway side), preset planned |
-| Presets (opt-in bundles) | `minimal` (node + Ollama), `dev` (+ one sandbox OS), `dev-multi-os` (+ every OS), `gpu` (+ NVIDIA) | planned, step B (`setup.sh --preset`, `setup.ps1 -Preset`) |
+| Presets (opt-in bundles) | `minimal`, `dev`/`dev-debian12`, `dev-ubi9`, `dev-ubuntu2604`, `gpu` | built (`setup.sh --preset`, `setup.ps1 -Preset`) |
+| Multi-OS in one setup call | see the row above; needs one Ollama shared by several node + runner pairs | not built: today run the setup once per OS in separate checkouts, each its own node |
 | Executables | `p2pnode`, `p2psandbox` for linux/windows/darwin, amd64/arm64 | built (`release.py binaries`, PR #122) |
 
 ## 3. Peer gateway product
