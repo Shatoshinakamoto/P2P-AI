@@ -213,9 +213,10 @@ services:
       GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
       GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
       # Durable agent runs (/v1/agents/runs; Go gateway only; off by default): a model works on a
-      # project for several steps with the read workspace tools. SECURITY: the run uses its key's own
+      # project for several steps with the workspace tools. SECURITY: the run uses its key's own
       # limits and project role, re-checked at every step; the tool policy, not the model, decides
-      # what runs (NIST AC-3, OWASP LLM06; docs/features/agent-runs.md).
+      # what runs, and every write call waits for the approval of the run's key (NIST AC-3, OWASP
+      # LLM06; docs/features/agent-runs.md).
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
       # Trust levels (docs/features/gateway-trust-levels.md): private > trusted > public.
       # GATEWAY_NODE_TRUST is the level a node that enrolls or attaches gets ("trusted" or

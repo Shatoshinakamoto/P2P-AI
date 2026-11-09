@@ -1,3 +1,24 @@
+## 2026-11-09 — Go gateway: human approval for every write call in agent runs
+- **Type:** hardening (a new capability built with its controls; off by default)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-862 (missing authorization), CWE-863, CWE-345 (insufficient verification of data authenticity), CWE-367 (time-of-check time-of-use), CWE-362 (race condition), CWE-639, CWE-613, CWE-532, and OWASP LLM06 (excessive agency).
+- **Severity:** not scored (no vulnerability). The feature lets a model change project files on its node copy, so the approval is the security boundary.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/agent_runs_approvals.go` (new), `agent_runs.go`, `agent_runs_exec.go`, `agent_runs_api.go`; compose comments in `docker-compose.yml` and `deploy/gateway/compose.yml`.
+- **What changed:**
+  - Write tools in a run need the editor role at creation. Every write call waits for an explicit approve of the run's own key for that exact call.
+  - The approve must name the SHA-256 of the arguments the gateway showed, so a stale or swapped view cannot approve another call.
+  - An approval is decided once, under a lock, and expires. A late or repeated decision gets 409.
+  - Before asking and again after the approval, the gateway checks the key, its project access, its editor role and its rate limit; a key that lost the role gets `forbidden_role`, a removed member stops the run.
+  - Only the run's key reads or decides approvals; admins get 403 and other keys 404. Deciding is rate limited and logged without the arguments.
+  - Arguments (which may hold file text) stay in memory and are released when the approval closes; records keep only the approval's id, tool, step and times.
+  - Cancel, the deadline and a gateway stop end a waiting call without running it.
+- **Why it is secure now:** side effects need a human decision bound to the exact action (spec section 9 tool policy; NIST SP 800-53 AC-3, AC-6; OWASP LLM06). Authorization is re-checked at the time of use (CWE-367, CWE-613). Decisions are audited (AU-2, AU-3). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The approver sees what the model wants to write but must read it: a long text can hide a harmful line. Clients should show the full arguments.
+  - Approved writes change the node copy only; the node holding the copy can read and change it (accepted in D1). The project changes only when an editor runs the delta.
+  - There is no hand-over of approvals to other members and no automatic approval rule; both are left for later on purpose.
+- **Dependencies & CVE status:** Go standard library only; no module added or changed. `govulncheck` was not reachable from the cloud session (vuln.go.dev 403); run it in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date (6 test functions, `-race`, 43 of 43 mutants killed, cloud Docker check).
+
 ## 2026-11-09 — Go gateway: agent runs follow trust levels
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-636 (not failing securely), CWE-1188 (insecure default), CWE-807 (reliance on untrusted inputs, for the header).

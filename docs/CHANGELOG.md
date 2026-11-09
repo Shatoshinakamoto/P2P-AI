@@ -1,3 +1,35 @@
+## 2026-11-09 - Agent runs: write tools behind approvals in the Go gateway (slice E2)
+
+### Added
+- Go gateway: agent runs may name the write tools of the `fs-workspace` toolkit (`write_file`, `make_directory`, `move_path`, `delete_path`) when the key is an editor or the owner of the project ([features/agent-runs.md](features/agent-runs.md#approvals)). Every write call the model proposes waits for a decision of the run's key:
+  - `GET /v1/agents/runs/{id}/approvals` shows the pending call: tool, step, call, the exact `arguments`, `arguments_sha256`, `expires_at`.
+  - `POST /v1/agents/runs/{id}/approvals` with `{approval_id, decision: "approve", arguments_sha256}` runs it; `"reject"` tells the model `approval_rejected`. Without a decision before `approval_timeout_s` (new start field, 10-3600, default 600) the model gets `approval_timeout`.
+  - New event `tool.approval_required`; `tool.started` carries `approval: "approved"`; the run shows `pending_approval` and `approval_timeout_s`; `GET …/tools` shows `approval: "required"` for write tools and each call's `approval_id`.
+  - New tool error codes for the model and in `tool.failed`: `approval_rejected`, `approval_timeout`, `forbidden_role`.
+- The gateway's system note in runs with write tools says that writes wait for the user's approval.
+- Docs: [features/agent-runs.md](features/agent-runs.md) (approvals section, routes, events, examples, limits, troubleshooting); the compose configuration rows; `P2P-AI-Gateways/SPEC.md`; the design record (D9 as built for E2); [MASTER-TODO.md](MASTER-TODO.md) section 4; mentions in [features/node-workspace-tools.md](features/node-workspace-tools.md) and [features/node-workspace-sync.md](features/node-workspace-sync.md).
+
+### Changed
+- Starting a run with a write tool no longer answers 400 `tool_not_allowed`; that code now means a tool of another kind (for example a future sandbox tool). A viewer naming a write tool gets 403 `forbidden`.
+
+### Verification
+- `go vet` and `go test ./...` pass for the Go gateway, and the agent run tests also pass with `-race -count=3`.
+- 6 new test functions:
+  - The approve flow end to end (nothing reaches the node before the decision; the node gets exactly the arguments shown).
+  - Bad and hostile decisions: another key, a project member, an admin, a wrong or missing digest, an unknown field or id, a second decision.
+  - Reject, expiry and a late decision; invalid arguments are refused without asking.
+  - Role and access changes: a key downgraded to viewer before the proposal or while the call waits, and a key removed from the project.
+  - Cancel, the deadline and a gateway stop while a call waits; the rate limit on decisions.
+  - The store's single-decision rule, including the race with the timer.
+- `TestAgentRunApprovalTrust`: a write approved while an admin lowered the copy's node below the run's trust level is refused with `no_eligible_node` before the node sees it.
+- Mutation check: 43 mutants of the new code; all fail the tests.
+- Docker check on `docker-compose.yml` of this branch, in the cloud test container: the Go gateway and Go node built from it, hardened as in the repo, the node's tool host, and a test-only scripted mock model.
+  - A viewer naming `write_file` got 403.
+  - An approved `write_file` waited for the owner. Before the decision, the viewer got 404 on the approval, a wrong digest got 409 `arguments_mismatch`, and a second approve got 409.
+  - The file reached the node copy (the viewer read it). The delta committed it as version 2; the events were `tool.proposed`, `tool.approval_required`, `tool.started`, `tool.completed`.
+  - A rejected write told the model `approval_rejected` and left no file.
+  - No run file or log held the file text. The E1 checks and the smoke (31/31) passed again.
+
 ## 2026-11-09 - Agent runs follow trust levels (Go gateway)
 
 ### Changed
