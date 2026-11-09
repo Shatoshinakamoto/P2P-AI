@@ -148,7 +148,21 @@ void Node::handle_envelope(const json& env) {
   std::string id = st(env, "command_id");
   json cmd;
   std::string code = verifier_.verify(env, now_unix(), cmd);
-  if (code.empty()) return handle_command(cmd);
+  if (code.empty()) {
+    // SECURITY: a node that did not opt in never runs public-network work (serve_public_network, default false).
+    // One gate for every command type, before any handler; the gateway filters too, this is the node's own
+    // enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
+    std::string typ = st(cmd, "type");
+    json body = cmd.contains(typ) && cmd[typ].is_object() ? cmd[typ] : json::object();
+    if (st(body, "origin") == "public_network" && !cfg.serve_public_network && typ != "health_check" && typ != "cancel_job") {
+      if (typ == "run_inference") {
+        exec->count("jobs_rejected");
+        post_event(st(body, "job_id"), {{"type", "error"}, {"error", {{"code", "permission_denied"}, {"message", "origin_denied"}}}});
+      }
+      return result(st(cmd, "command_id"), false, "permission_denied", "origin_denied");
+    }
+    return handle_command(cmd);
+  }
   std::string wire = code == "untrusted_gateway" ? "permission_denied" : code == "expired" ? "expired" : code == "replay" ? "replay" : "unauthenticated";
   result(id, false, wire, code);
 }

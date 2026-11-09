@@ -72,6 +72,9 @@ struct Config {
   double max_model_disk_gb = 0;
   // Re-load one allowed, already-installed model when Ollama has none loaded (never pulls).
   bool auto_load = false;
+  // Serve requests that came from the public network (command origin "public_network"). Default false: such
+  // commands are refused with origin_denied (docs/features/decentralized-network-design.md section 4.1).
+  bool serve_public_network = false;
   // Permit a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
   bool ollama_allow_remote = false;
   double max_context_tokens = 8192, max_gpu_util_pct = 95, max_cpu_util_pct = 95, max_temp_c = 85, heartbeat_interval_s = 5;

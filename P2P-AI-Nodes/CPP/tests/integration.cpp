@@ -552,6 +552,42 @@ TEST(tool_calls_and_chat) {
   CHECK_EQ(o.chat_count(), 2u);
 }
 
+// serve_public_network (default false): origin public_network is refused with origin_denied (and an error event for
+// inference); other origins and health checks are unaffected; opted in, the command is served.
+TEST(public_network_origin_refused_unless_opted_in) {
+  MockGateway g; MockOllama o;
+  Node n(make_cfg(g, o));
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  g.push(run_cmd("pn1", "jpn1", D1, {{"prompt", "a b"}, {"origin", "public_network"}}));
+  n.cycle();
+  n.wait_jobs();
+  json r = g.result("pn1");
+  CHECK(!is_ok(r));
+  CHECK_EQ(error_code(r), "permission_denied");
+  CHECK_EQ(st(r["error"], "message"), "origin_denied");
+  CHECK(wait_until([&] { return event_msg(last_event(g, "jpn1")) == "origin_denied"; }));
+  g.push(run_cmd("pn3", "jpn3", D1, {{"prompt", "a b"}, {"origin", "owner"}}));
+  g.push({{"command_id", "pn4"}, {"type", "health_check"}, {"health_check", {{"origin", "public_network"}}}});
+  n.cycle();
+  n.wait_jobs();
+  CHECK(wait_until([&] { return has_type(g.job_events("jpn3"), "completed"); }));
+  CHECK(is_ok(g.result("pn4")));
+}
+
+TEST(public_network_origin_served_when_opted_in) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.serve_public_network = true;
+  Node n(c);
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  g.push(run_cmd("pn2", "jpn2", D1, {{"prompt", "a b"}, {"origin", "public_network"}}));
+  n.cycle();
+  n.wait_jobs();
+  CHECK(wait_until([&] { return has_type(g.job_events("jpn2"), "completed"); }));
+}
+
 TEST(inference_policy_and_bomb) {
   MockGateway g; MockOllama o;
   Node n(make_cfg(g, o));

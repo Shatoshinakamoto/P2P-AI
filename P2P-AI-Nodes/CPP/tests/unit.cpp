@@ -485,6 +485,17 @@ TEST(config_max_ram_util_pct) {
   }
 }
 
+TEST(config_serve_public_network_is_strict) {
+  std::string base = R"({"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, '0') + "\"";
+  CHECK(!parse_config(base + "}").serve_public_network);
+  CHECK(parse_config(base + R"(,"serve_public_network":true})").serve_public_network);
+  for (std::string bad : {"\"true\"", "1", "[true]"}) {
+    bool threw = false;
+    try { parse_config(base + ",\"serve_public_network\":" + bad + "}"); } catch (const std::exception&) { threw = true; }
+    if (!threw) throw std::runtime_error("accepted serve_public_network " + bad);
+  }
+}
+
 TEST(config_max_output_tokens) {
   std::string base = R"({"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, '0') + "\"";
   CHECK_EQ(parse_config(base + "}").max_output_tokens, 4096u);

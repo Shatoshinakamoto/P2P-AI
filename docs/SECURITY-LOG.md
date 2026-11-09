@@ -1,3 +1,12 @@
+## 2026-11-09 — Public-network opt-out in the C++ node
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-636, CWE-20)
+- **Severity:** not scored; default-deny gate for a feature that does not send traffic yet.
+- **Affected:** `P2P-AI-Nodes/CPP/src/node.cpp`, `config.cpp`, `p2p.hpp`.
+- **What changed:** the same gate as the other nodes: `public_network` origin is refused unless `serve_public_network` is a JSON `true`.
+- **Why it is secure now:** fail closed before any handler (NIST AC-6); all five nodes now enforce it.
+- **Verification:** C++ node tests 70/70 pass (cloud build with git-cloned pinned dependencies, 2026-11-09).
+
 ## 2026-11-09 — Public-network opt-out in three more nodes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-636, CWE-20)

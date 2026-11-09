@@ -85,6 +85,8 @@ Config parse_config(const std::string& text) {
   }
   c.allow_pull = B(v, "allow_pull", false);
   c.auto_load = B(v, "auto_load", false);
+  // SECURITY: B() accepts only a JSON boolean, so "true" as a string cannot turn the opt-in on (CWE-20).
+  c.serve_public_network = B(v, "serve_public_network", false);
   // SECURITY: a number from 0 to MAX_MODEL_DISK_GB only; a boolean, string or out-of-range value could silently lift
   // the disk bound (NODE-SPEC 4.1; CWE-770, CWE-1287). 0 = no quota, every pull refused.
   c.max_model_disk_gb = F(v, "max_model_disk_gb", 0);
