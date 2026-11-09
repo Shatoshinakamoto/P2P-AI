@@ -1,3 +1,24 @@
+## 2026-11-09 - Agent runs keep the files they write as artifacts (slice E3)
+
+### Added
+- Go gateway, agent runs ([features/agent-runs.md](features/agent-runs.md#artifacts)): a run that may use `write_file` keeps what each approved `write_file` call wrote as an artifact of the run (`agent_runs_artifacts.go`). The gateway compares the node's answer with the bytes it sent (path, length, SHA-256) and stores them through the artifact registry: owned by the run's key, `job_id` = the run id, the node's peer id and the run's model as provenance, with the upload type allow-list (Office and OpenDocument whole-file check included), size cap, storage quota, malware scan and artifact retention. A rewrite of the same path replaces the artifact; at most 64 paths per run.
+- `GET /v1/agents/runs/{id}/artifacts` (the run's key only): the kept files with their workspace path, step and call. `GET /v1/jobs/{run id}/files` lists the same files.
+- Start field `keep_artifacts` (default `true` when `tools` has `write_file`; `false` turns it off). The run shows `keep_artifacts` and the `artifacts` count.
+- Event `artifact.created` (`artifact_id`, `bytes`, `sha256`, `replaced`), and `artifact_id` or `artifact_skipped` (`content_mismatch`, `type_not_allowed`, `quota_exceeded`, `too_large`, `invalid_name`, `artifact_limit`, `store_failed`) on the call's `tool.completed` and in `GET …/tools`.
+- Tests: `agent_runs_artifacts_test.go` (kept files and their provenance, replacement, listing access, events, the option, every skip reason, restart).
+
+### Fixed
+- Go node, `fs-workspace` toolkit (`paths.mjs`): on a case-insensitive file system (NTFS on Windows, APFS on macOS) a `write_file` to another spelling of an existing name, such as `readme.md` next to `README.md`, replaced that file instead of being refused, because the lookup found the existing file under the new spelling. A path component now exists only when its folder lists exactly that name (`hasExactName`), so the other spelling is treated as missing and refused as a clash, as on Linux; clashes now also cover names equal after Unicode normalization. Found by the Windows run of `tools.test.mjs` in the #97 PC run; a test for exact names and normalization clashes added (the toolkit has 44 tests).
+- Go gateway uploads (`uploads_api.go`): the file handed to clamd was still open when an infected file's content was deleted, and Windows cannot delete an open file, so an infected upload stayed on disk (downloads were still refused with 409). The file is closed before the scan result is recorded. Found by the Windows run of `TestUploadQuarantineAndScan` in the #97 PC run.
+
+### Changed
+- Docs: [features/agent-runs.md](features/agent-runs.md) (the "Artifacts" section, routes, start field, events, storage, security table, limitations, troubleshooting), [features/artifacts-and-exports.md](features/artifacts-and-exports.md) (sandbox runs and agent runs produce artifacts; the stale "no job produces artifacts yet" removed), the design record (D9 as built, the E3 row) and [MASTER-TODO.md](MASTER-TODO.md) section 4 (agent runs done).
+
+### Verification
+- Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass; the agent run and MCP tests also pass with `-race`.
+- Mutation check of the artifact code: 29 mutants (the content comparison field by field, the cap before and after storing, replacement, deletion of a file that is not recorded, saving the record, the skip codes, provenance, listing access, the option, the events); the first pass left 4 alive (the cap in `addArtifact`, its off-by-one, a stored file left when the record is full, the record not saved), tests were added for them, and all 29 are killed.
+- Cloud Docker check on `docker-compose.yml` with the Go gateway and Go node built from this branch and the scripted mock model: 22 checks passed. A run with `read_file` and `write_file` wrote four files through four approvals (text, base64, a rewrite of the first path, a `.sh`): the listing holds the two kept paths with run id, peer id, model, the real toolkit's SHA-256 and sizes and the right media types; the downloads return the same bytes; `GET /v1/jobs/{run}/files` lists the same two; `tool.completed` carries three `artifact_id`s and `type_not_allowed` for the `.sh`; no `content_mismatch` against the real Go node; `artifact.created` three times with `replaced` on the rewrite and no paths; the replaced first version is gone (404); `GET …/tools` shows each call's outcome; a viewer gets 404 and an admin 403 on the run's files, and a viewer cannot download them; `POST /v1/exports` packs the two files with `SHA256SUMS`; the node copy holds the rewritten text and the `.sh`; a run with `keep_artifacts: false` keeps nothing. No file text or workspace path in the gateway or node logs; the smoke passed 31/31..
+
 ## 2026-11-09 - Text extraction and search in project files, and Office uploads (slice H2)
 
 ### Added

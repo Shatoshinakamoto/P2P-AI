@@ -1,4 +1,4 @@
-// agent_runs_exec.go runs an agent run (slices E1 and E2; design record decision D9; spec
+// agent_runs_exec.go runs an agent run (slices E1, E2 and E3; design record decision D9; spec
 // docs/GO_FILE_AGENT_HERMES_API.md section 9 "Tool policy"; guide docs/features/agent-runs.md).
 //
 // One goroutine per run. Each step it re-checks the run's key and project access, asks the
@@ -491,7 +491,22 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	}
 	content, size, tooLarge := agentToolContent(c.name, res)
 	isErr, _ := res["is_error"].(bool)
-	g.agents.emit(run.ID, "tool.completed", "", ev(Map{"is_error": isErr || tooLarge, "bytes": size, "too_large": tooLarge}), nil)
+	done := Map{"is_error": isErr || tooLarge, "bytes": size, "too_large": tooLarge}
+	// Slice E3: what a successful write_file wrote is kept as an artifact of the run
+	// (agent_runs_artifacts.go); not keeping it never fails the call.
+	var kept Map
+	if t.Name == "write_file" && !isErr && run.KeepArtifacts {
+		var skipped string
+		if kept, skipped = g.keepRunArtifact(run, step, n, args, res); kept != nil {
+			done["artifact_id"] = kept["artifact_id"]
+		} else {
+			done["artifact_skipped"] = skipped
+		}
+	}
+	g.agents.emit(run.ID, "tool.completed", "", ev(done), nil)
+	if kept != nil {
+		g.agents.emit(run.ID, "artifact.created", "", kept, nil)
+	}
 	return content, nil
 }
 

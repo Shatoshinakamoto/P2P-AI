@@ -10,7 +10,7 @@ import { lstat, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { checkRel, openSame } from "../paths.mjs";
+import { caseClash, checkRel, hasExactName, locate, openSame } from "../paths.mjs";
 import { MAX_READ_BYTES, TOOLS, callTool, isWriteTool, validateArgs } from "../tools.mjs";
 
 let root;
@@ -193,4 +193,26 @@ test("read-only mode and cancellation", async () => {
   await rejects(call("delete_path", { path: "README.md" }, { readOnly: true }), "permission_denied");
   await call("list_files", {}, { readOnly: true });
   await rejects(call("search_text", { query: "x" }, { signal: { aborted: true } }), "cancelled");
+});
+
+test("names are exact: other spellings never stand for an entry (case-insensitive file systems)", async () => {
+  // SECURITY: on NTFS and APFS lstat("readme.md") finds README.md; locate must not (CWE-178).
+  // These checks run on any file system; the Windows and macOS runs of this suite also cover
+  // the write_file case clash above, where the lookup itself is case-insensitive.
+  assert.equal(await hasExactName(root, "README.md"), true);
+  assert.equal(await hasExactName(root, "readme.md"), false);
+  assert.equal(await hasExactName(root, "src"), true);
+  assert.equal(await hasExactName(root, "SRC"), false);
+  const found = await locate(root, ["README.md"]);
+  assert.ok(found.stat !== null && found.name === "README.md");
+  assert.equal((await locate(root, ["readme.md"])).stat, null);
+  await rejects(locate(root, ["SRC", "main.go"]), "not_found");
+  // SECURITY: names that differ only in Unicode normalization clash too (APFS ignores it, CWE-176).
+  await call("write_file", { path: "cafe\u0301.txt", text: "nfd" });
+  assert.equal(await caseClash(root, "caf\u00e9.txt"), true);
+  assert.equal(await caseClash(root, "CAF\u00c9.TXT"), true);
+  assert.equal(await caseClash(root, "cafe.txt"), false);
+  await rejects(call("write_file", { path: "caf\u00e9.txt", text: "nfc" }), "already_exists");
+  await rejects(call("make_directory", { path: "Caf\u00e9.txt" }), "already_exists");
+  assert.equal(await readFile(join(root, "cafe\u0301.txt"), "utf8"), "nfd");
 });
