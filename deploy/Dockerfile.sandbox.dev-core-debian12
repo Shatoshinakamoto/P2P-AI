@@ -2,8 +2,8 @@
 # docs/features/dev-images.md).
 #
 # The same p2psandbox runner as deploy/Dockerfile.sandbox, plus the tools a coding job needs
-# without network access: git, gcc/g++/make (build-essential), Python 3.13 with pip and pytest,
-# Node.js 22 with npm. Jobs still run with no network, as UID 10002, under every control of the
+# without network access: git, gcc/g++/make (build-essential), Python 3.13 with pytest (pip is
+# removed after the hash-locked install), Node.js 22 with npm. Jobs still run with no network, as UID 10002, under every control of the
 # compose `sandbox` service (docs/configuration/deploy-compose.md); this image only adds tools.
 #
 # Inputs and trust: every base image is pinned by digest; Debian packages come from a dated
@@ -18,7 +18,7 @@
 # this Dockerfile installs the same versions (deploy/apt-install-pinned.sh,
 # docs/files/os-package-pinning.md; NIST CM-2, SLSA). Bump it at every release
 # (scripts/check-dockerfile-pins.py --bump-snapshot).
-ARG APT_SNAPSHOT=20261107T000000Z
+ARG APT_SNAPSHOT=20261109T000000Z
 
 # Build stage: the same pinned Go toolchain image as deploy/Dockerfile.sandbox.
 FROM golang:1.27-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb AS build
@@ -52,6 +52,12 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 # fails the image build (CWE-494, CWE-1357, NIST SP 800-218 PW.4.1).
 COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
 RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+# SECURITY: pip is removed once pytest is in, as in deploy/Dockerfile.sandbox. Jobs run with no
+# network, so pip could not download anything, and its vendored packages (urllib3, msgpack,
+# setuptools' pkg_resources) carried fixable HIGH findings in the 2026-11-09 image scan
+# (docs/files/image-vulnerability-review.md; CIS Docker 4.3, NIST CM-7). pytest and Python's own
+# ensurepip and venv stay, so the capability record lists python with pytest and without pip.
+RUN python -m pip uninstall -y pip
 # SECURITY: the runner and its jobs run as UID 10002, a different user from the node (10001), so a
 # job cannot read the node's identity key or config. Its group is the node's group (10001), which
 # is how the node may connect to the 0660 socket; nothing else is shared (CWE-250).

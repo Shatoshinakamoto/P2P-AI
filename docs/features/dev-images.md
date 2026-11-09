@@ -14,7 +14,7 @@ download anything:
 | Tool | `dev-core-debian12` | `dev-core-ubi9` |
 |---|---|---|
 | Base | `python:3.13-slim-bookworm` (Debian 12) | `redhat/ubi9-minimal` 9.8 |
-| Python, pip | 3.13 (from the base) | 3.12 (`python3.12` RPM, as `python3`) |
+| Python | 3.13 (from the base); pip is removed after the pytest install | 3.12 (`python3.12` RPM, as `python3`) with pip (`python3.12-pip` RPM) |
 | pytest | 9.2.0, hash-locked | 9.2.0, hash-locked (same lock) |
 | Node.js, npm | 22 (official binary from the pinned `node:22-bookworm-slim`) | 22 (the same binary) |
 | C, C++, make | `build-essential` (GCC 12) | `gcc`, `gcc-c++`, `make` (GCC 11) |
@@ -147,6 +147,6 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 | Build fails: `failed to read dockerfile: open deploy/Dockerfile.sandbox.<x>` | `SANDBOX_TOOLKIT` names no image; use `dev-core-debian12`, `dev-core-ubi9` or leave it empty |
 | A run with `requirements` gets 503 "no peer meets the requirements" | The runner's record lacks them: run `docker compose ... run --rm sandbox --check` and read `platform.toolchains` |
 | `Permission denied` running a program the job built | The `/work` tmpfs lost its `exec` option (Docker's default is `noexec`); keep `rw,exec,nosuid,nodev` |
-| pip in a job fails to download | Jobs have no network by design; use what the image has, or add the package to the lock and rebuild |
+| pip is missing (Debian) or fails to download (UBI) | Jobs have no network by design, and the Debian image removes pip after installing pytest; use what the image has, or add the package to the lock and rebuild |
 | The UBI build fails at `microdnf install` | The UBI repositories are not reachable from the build host, or a pinned version is no longer served (Red Hat replaced it). Move the base digest and the versions together: install the packages unpinned in a throw-away container of the new base and read `rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' <names>` ([os-package-pinning.md](../files/os-package-pinning.md)) |
 | The Debian build fails in `apt-install-pinned.sh` | `snapshot.debian.org` is not reachable from the build host (it is blocked in some cloud containers), or `APT_SNAPSHOT` is malformed; see [os-package-pinning.md](../files/os-package-pinning.md) troubleshooting |
