@@ -1,3 +1,11 @@
+## 2026-11-09 - Release executables (`release.py binaries`)
+
+### Added
+- `scripts/release.py binaries`: cross-compiles the Go gateway, federation hub, node and sandbox runner into static executables for linux, windows and darwin (amd64 and arm64), one archive per target in `dist/<version>/binaries/`, so end users can run P2P-AI without Docker. Built from the release commit in the digest-pinned golang image (`TOOL_IMAGES["golang"]`, the same digest as the Go Dockerfiles); the archives are reproducible and are covered by the signed `SHA256SUMS`. See [commands/release.md](commands/release.md).
+
+### Verification
+- `python3 -I scripts/test_release.py` (new `Binaries` tests). Built linux/amd64 and windows/arm64 twice in the golang container: identical SHA-256; `p2pnode --version` runs.
+
 ## 2026-11-09 - Release signing public key
 
 ### Added
