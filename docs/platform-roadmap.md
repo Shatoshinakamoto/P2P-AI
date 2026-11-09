@@ -10,7 +10,7 @@ is [../NEXT_TODO.md](../NEXT_TODO.md). Existing groundwork: [features/file-attac
 
 | Document | What it plans | Status (2026-11-07) |
 |---|---|---|
-| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done (probe jobs came with phase 4), phase 3 built except the web button, phase 4 parts 1 and 2 built (2026-11-08) |
+| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done (probe jobs came with phase 4), phase 3 built except the web button, phase 4 parts 1 and 2 built (2026-11-08) and Docker-tested on the PC (2026-11-09) |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal from every document, grouped, with its source | Refreshed 2026-11-07 |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Ordered test ladder and release gates G0-G9, Docker profiles, evidence format, non-goals | G0-G3 met on one Windows host for the Python node |
 | [../P2P-AI-Distributed/CPP/docs/ROADMAP.md](../P2P-AI-Distributed/CPP/docs/ROADMAP.md) | Sharded runtime milestones M0-M8 (two-GPU pipeline to public network) | M0 done; M1 partly (tail-stage worker, no head driver) |

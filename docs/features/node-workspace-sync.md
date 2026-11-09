@@ -418,7 +418,7 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 | 409 `delta_unsupported` | The node that holds the copy is an older Go node or another language | Update the Go node |
 | `delta` `failed`, `not_found` | The node has no copy or no `.meta-…json` for it (deleted by hand) | Copy again |
 | `delta` `failed`, `failed_precondition` | A link, special file or name that cannot be sent in the copy | Remove it on the node; the node log does not name it, so look for links and unusual names under `prj-<id>` |
-| `delta` `failed`, `file_type_not_allowed` | A new or changed file's extension or content is not on the allow-list | Rename or remove it, or extend `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` if the type is safe |
+| `delta` `failed`, `file_type_not_allowed` | A new or changed file's extension or content is not on the allow-list, or an Office or OpenDocument file failed the whole-file check (macros, OLE objects, external content, wrong type for its extension; [upload-sessions.md](upload-sessions.md#office-and-opendocument-files)) | Rename or remove it, or extend `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` if the type is safe; the whole delta is refused, so remove the file from the copy and run the delta again |
 | `delta` `failed`, `too_large` or `quota_exceeded` | A file over the upload size limit, or the owner's quota | Delete files or raise `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES` |
 | `delta` `failed`, `aborted` | A file changed while it was sent, or the copy was busy | Collect again once nothing writes to it |
 | `delta` `conflict` | Someone committed to the same paths since the copy | See "Bring the copy's changes back" above |

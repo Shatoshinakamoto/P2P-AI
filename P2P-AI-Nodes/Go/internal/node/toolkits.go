@@ -31,12 +31,13 @@ import (
 )
 
 //go:embed toolkits/fs-workspace/server.mjs toolkits/fs-workspace/tools.mjs toolkits/fs-workspace/paths.mjs
+//go:embed toolkits/fs-workspace/extract.mjs toolkits/fs-workspace/zip.mjs toolkits/fs-workspace/glob.mjs
 var fsWorkspaceFiles embed.FS
 
-// fsWorkspaceManifestSHA256 pins the fs-workspace 1.0.0 tool manifest (manifestDigest of
+// fsWorkspaceManifestSHA256 pins the fs-workspace 1.1.0 tool manifest (manifestDigest of
 // its tools/list answer). TestFsWorkspaceManifestPinned fails when tools.mjs changes, so a
 // manifest change always comes with a new toolkit version and a reviewed digest.
-const fsWorkspaceManifestSHA256 = "06abd0083019cae0a67cb23dfbe10e8351243f128f7b0860c65894ea85bf92ab"
+const fsWorkspaceManifestSHA256 = "e594d8f237f6b14f005cad6f7d5f2e4104784f0b5bd42d8a700fc295264f2872"
 
 // toolSpec is what the Go node knows about one tool before forwarding a call.
 type toolSpec struct {
@@ -101,7 +102,7 @@ func (k *toolkit) extract(base string) (string, error) {
 // fsWorkspaceKit builds the fs-workspace toolkit from the embedded files.
 func fsWorkspaceKit() *toolkit {
 	files := map[string][]byte{}
-	for _, name := range []string{"server.mjs", "tools.mjs", "paths.mjs"} {
+	for _, name := range []string{"server.mjs", "tools.mjs", "paths.mjs", "extract.mjs", "zip.mjs", "glob.mjs"} {
 		b, err := fsWorkspaceFiles.ReadFile("toolkits/fs-workspace/" + name)
 		if err != nil {
 			panic("fs-workspace toolkit file missing from the binary: " + name) // build error
@@ -110,13 +111,16 @@ func fsWorkspaceKit() *toolkit {
 	}
 	root := map[string]bool{"path": true}
 	return &toolkit{
-		Name: "fs-workspace", Version: "1.0.0", ServerName: "p2p-fs-workspace", Entry: "server.mjs",
+		Name: "fs-workspace", Version: "1.1.0", ServerName: "p2p-fs-workspace", Entry: "server.mjs",
 		Files: files, Manifest: fsWorkspaceManifestSHA256,
 		Tools: map[string]toolSpec{
 			"list_files":     {PathArgs: []string{"path"}, RootOK: root},
 			"stat_file":      {PathArgs: []string{"path"}, RootOK: root},
 			"read_file":      {PathArgs: []string{"path"}},
 			"search_text":    {PathArgs: []string{"path"}, RootOK: root},
+			"find_files":     {PathArgs: []string{"path"}, RootOK: root},
+			"file_info":      {PathArgs: []string{"path"}},
+			"extract_text":   {PathArgs: []string{"path"}},
 			"write_file":     {Write: true, PathArgs: []string{"path"}},
 			"make_directory": {Write: true, PathArgs: []string{"path"}},
 			"move_path":      {Write: true, PathArgs: []string{"from", "to"}},
