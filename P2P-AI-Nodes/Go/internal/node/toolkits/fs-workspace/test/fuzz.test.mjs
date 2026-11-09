@@ -31,6 +31,10 @@ import { ToolError } from "../paths.mjs";
 
 const ALLOWED = new Set(["unsupported_format", "encrypted", "invalid_format", "resource_exhausted"]);
 const sig = { signal: { aborted: false } };
+// FUZZ_SCALE multiplies every iteration count and FUZZ_SEED (an integer) shifts every seed, for long
+// manual runs: FUZZ_SCALE=200 FUZZ_SEED=7 node --test test/fuzz.test.mjs. The defaults are the CI run.
+const SCALE = Math.max(1, Math.floor(Number(process.env.FUZZ_SCALE) || 1));
+const SEED = Math.floor(Number(process.env.FUZZ_SEED) || 0);
 
 /** rng returns a deterministic xorshift32 generator of integers in [0, n). */
 function rng(seed) {
@@ -181,41 +185,41 @@ test("fuzz: the seeds themselves extract", () => {
 });
 
 test("fuzz: XML-level damage fails only with documented codes", () => {
-  const r = rng(0x5eed1);
+  const r = rng((0x5eed1 + SEED * 7919) >>> 0);
   let i = 0;
   for (const [name, entries] of Object.entries(SEEDS)) {
-    for (let n = 0; n < 1000; n++, i++) {
+    for (let n = 0; n < 1000 * SCALE; n++, i++) {
       // Damage one XML part (never the stored mimetype of OpenDocument, which picks the format).
       const which = 1 + r(entries.length - 1);
       const damaged = entries.map(([p, t], j) => [p, j === which ? mutateText(t, r) : t]);
       check(zip(damaged), name, `xml #${i} ${name} part ${entries[which][0]}`);
     }
   }
-  for (let n = 0; n < 1000; n++, i++) {
+  for (let n = 0; n < 1000 * SCALE; n++, i++) {
     const h = Buffer.from(mutateText(HTML, r));
     check(h, "a.html", `html #${i}`);
   }
 });
 
 test("fuzz: byte-level damage to the archives fails only with documented codes", () => {
-  const r = rng(0xb17e5);
+  const r = rng((0xb17e5 + SEED * 7919) >>> 0);
   let i = 0;
   for (const [name, entries] of Object.entries(SEEDS)) {
     const good = zip(entries);
-    for (let n = 0; n < 600; n++, i++) check(mutateBytes(good, r), name, `bytes #${i} ${name}`);
+    for (let n = 0; n < 600 * SCALE; n++, i++) check(mutateBytes(good, r), name, `bytes #${i} ${name}`);
   }
 });
 
 test("fuzz: damaged PDFs (content text and bytes) fail only with documented codes", () => {
-  const r = rng(0x9df5);
+  const r = rng((0x9df5 + SEED * 7919) >>> 0);
   const content = "BT /F1 12 Tf 72 700 Td (Hello \\(fuzz\\) world) Tj [(Ke) -300 (rn)] TJ T* <00410042> Tj ET";
   const pdf = (c, deflate) => Buffer.concat([Buffer.from("%PDF-1.4\n1 0 obj\n<< /Filter /FlateDecode /Length 1 >>\nstream\n"),
     deflate ? deflateSync(Buffer.from(c, "latin1")) : Buffer.from(c, "latin1"), Buffer.from("\nendstream\nendobj\n%%EOF\n")]);
   const good = pdf(content, true);
   assert.match(extractText(good, detect(good, "a.pdf", good), sig).text, /Hello \(fuzz\) world/);
-  for (let n = 0; n < 1500; n++) check(pdf(mutateText(content, r), true), "a.pdf", `pdf text #${n}`);
-  for (let n = 0; n < 1500; n++) check(mutateBytes(good, r), "a.pdf", `pdf bytes #${n}`);
-  for (let n = 0; n < 500; n++) {
+  for (let n = 0; n < 1500 * SCALE; n++) check(pdf(mutateText(content, r), true), "a.pdf", `pdf text #${n}`);
+  for (let n = 0; n < 1500 * SCALE; n++) check(mutateBytes(good, r), "a.pdf", `pdf bytes #${n}`);
+  for (let n = 0; n < 500 * SCALE; n++) {
     const plain = Buffer.from(mutateText("%PDF-1.4\n1 0 obj\n<< /Length 1 >>\nstream\n" + content + "\nendstream\nendobj\n", r), "latin1");
     check(plain, "a.pdf", `pdf plain #${n}`);
   }
@@ -249,7 +253,7 @@ function reference(pattern) {
 }
 
 test("fuzz: glob patterns match like the reference matcher", () => {
-  const r = rng(0x610b);
+  const r = rng((0x610b + SEED * 7919) >>> 0);
   const atoms = ["a", "b", "\u00e9", "*", "?", "**", "/", "/", "ab", "*a", "b?"];
   let compared = 0;
   for (let i = 0; i < 4000; i++) {

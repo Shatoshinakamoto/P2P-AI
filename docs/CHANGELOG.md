@@ -1,3 +1,11 @@
+## 2026-11-09 - Long randomized runs of the toolkit's document parser fuzz tests
+
+### Added
+- `fs-workspace` `test/fuzz.test.mjs`: `FUZZ_SCALE` (multiplies every iteration count) and `FUZZ_SEED` (shifts every seed) for long manual runs, for example `FUZZ_SCALE=200 FUZZ_SEED=7 node --test test/fuzz.test.mjs`. The defaults are unchanged. See [features/fuzz-testing.md](features/fuzz-testing.md).
+
+### Verification
+- Four runs (seeds 1 to 4, scales 100 to 300, about 2.5 million damaged docx, xlsx, pptx, ods, odt, HTML and PDF inputs in all): every failure is a documented code, no hang over 1 s, no control characters in output, no crash. Nothing found, nothing to fix.
+
 ## 2026-11-09 - Context pool: embeddings and hybrid search (slice 4)
 
 ### Added
