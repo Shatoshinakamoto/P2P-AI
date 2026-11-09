@@ -14,6 +14,25 @@ Node-initiated, outbound-only HTTP(S) — no inbound port is needed except the o
 Ed25519 key; 32-byte seed stored hex in `identity_key_file` (created if absent). `peer_id` = first 40 hex chars of
 `sha256(public_key)`.
 
+### 2.1 Identity key file (CWE-732, CWE-59, CWE-367; NIST SP 800-57)
+The seed is the node's signing secret, so every node handles the file the same way:
+- **Content:** 64 hex characters; trailing whitespace (a newline from an editor) is ignored, anything else is refused.
+  The file is at most 256 bytes. New files hold the 64 characters and a newline.
+- **Create** (only when nothing is at the path): POSIX `open(O_CREAT|O_EXCL|O_NOFOLLOW, 0600)`; Windows `CreateFileW`
+  with `CREATE_NEW` and the security descriptor `D:P(A;;FA;;;<user SID>)(A;;FA;;;SY)` (a protected DACL: nothing
+  inherited, full control for the account the node runs as and SYSTEM only), applied atomically at creation. Neither
+  opens or follows anything already at the path, so a planted link (even a dangling one) is refused. The seed comes
+  from the OS CSPRNG; the file is flushed to disk before the key is used, and deleted again if writing fails.
+- **Load:** the checks and the read use one open handle, so the checked file is the read file. It must be a regular
+  file. On Windows it is opened with `FILE_FLAG_OPEN_REPARSE_POINT` and a reparse point (symlink, junction) is refused.
+- **Permissions on load:** POSIX: no group or other bits. Windows: every allow entry of the DACL names the node's
+  account, SYSTEM or Administrators (the OpenSSH private-key rule); deny entries are fine; a NULL DACL or any other ACE
+  type is unsafe. An unsafe file owned by the node's account (Windows: or by Administrators, the owner of files made
+  by elevated processes) is tightened (POSIX `0600`, Windows the descriptor above) with a warning to rotate the key if
+  other accounts could have read it. An unsafe file owned by anyone else is refused (deny by default).
+- Any other open error (permission denied, a directory, a device) stops the node at start. Where the language allows
+  it, the seed and its text are wiped from memory after use.
+
 ## 3. Wire protocol (JSON over HTTP/1.1; bytes are hex unless suffixed `_b64`)
 | Step | Request | Response |
 |---|---|---|
@@ -25,7 +44,7 @@ Ed25519 key; 32-byte seed stored hex in `identity_key_file` (created if absent).
 | 6 | `POST /v1/node/command_result` `{command_id, ok, error?:{code,message}, capabilities?}` | `{}` |
 
 Steps 3-6 send `Authorization: Bearer <session_token>`. HTTP 401 ⇒ node re-runs steps 1-3. Failures ⇒ exponential backoff
-(1 s → 60 s), never crash. Heartbeat interval default 5 s; the heartbeat response is the command channel.
+(1 s → 60 s, with jitter; section 11), never crash. Heartbeat interval default 5 s; the heartbeat response is the command channel.
 
 **Auth signature** over `"P2PNODE-AUTH-V1" ‖ client_nonce ‖ server_nonce ‖ utf8(gateway_id)`.
 The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
@@ -47,8 +66,24 @@ when the runner appears or goes away.
 `{payload_b64, signature_hex, gateway_id, issued_at_unix, expires_at_unix, nonce_hex}`; payload = UTF-8 JSON `GatewayCommand`.
 Signed bytes = `"P2PNODE-CMD-V1"(14 ASCII) ‖ u16be len(gateway_id) ‖ gateway_id ‖ i64be issued ‖ i64be expires ‖
 u16be len(nonce) ‖ nonce ‖ payload`.
-Verification order (fail closed, each failure is a distinct error): trusted `gateway_id` → TTL (`expires-issued` ≤ 300 s)
-→ not from future (skew 30 s) → not expired → Ed25519 signature → nonce not replayed (bounded cache, 4096) → policy.
+Verification order (fail closed, each failure is a distinct error): well-formed fields → trusted `gateway_id` → TTL
+(`expires-issued` ≤ 300 s) → not from future (skew 30 s) → not expired → Ed25519 signature → nonce not replayed (bounded
+cache, 4096) → policy.
+
+Well-formed fields (CWE-20, CWE-1287; vectors `envelope_cases`), else `invalid_argument`:
+- The six fields above are required, under exactly these keys. A missing or `null` field is `invalid_argument`, never
+  read as `""` or `0`. `command_id` is optional and only labels the result.
+- `gateway_id`, `nonce_hex`, `signature_hex` and `payload_b64` are strings. `issued_at_unix` and `expires_at_unix` are
+  JSON integers in the signed 64-bit range: not strings, booleans or numbers with a fraction.
+- Hex has an even length and only `0-9a-fA-F` (no spaces). `payload_b64` is canonical standard base64: `=` padding,
+  zero padding bits, no whitespace or line breaks.
+- A present but wrong value is not a parse error: an empty `signature_hex` or a nonce shorter than 8 bytes is
+  `bad_signature`.
+
+The TTL check runs before the signature check, on unauthenticated values, so `expires - issued` must be computed
+without overflow (CWE-190): `expires <= issued` is `ttl_too_long`, and otherwise the difference is taken as an unsigned
+64-bit value. The replay cache keys on the decoded nonce bytes (or their lower-case hex), never on the received text:
+hex is case-insensitive, so `A1B2…` and `a1b2…` are the same nonce and the second one is a `replay` (CWE-294).
 
 ### 3.2 GatewayCommand
 `{command_id, type, <body>}` where type is one of (closed set — the node itself never runs a shell, a program or a
@@ -173,16 +208,31 @@ are the MCP `inputSchema` of each tool (guide `docs/features/node-workspace-tool
 
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
-max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c`. Config `allowed_models` may list names; names are
+max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c, max_ram_util_pct`. Config `allowed_models` may list names; names are
 resolved to digests from Ollama `/api/tags` — authorization is always by digest. Decision order:
 `enabled && mode≠DISABLED` → `disabled`; gateway ∈ trusted → `untrusted_gateway`; op:
 - `HEALTH_CHECK`,`CANCEL_JOB`: ok.
-- `LOAD_MODEL`: `bad_digest` → `model_not_allowed` → `too_many_models` (unloaded ∧ loaded ≥ min(max,2)).
+- `LOAD_MODEL`: `bad_digest` → `model_not_allowed` → `too_many_models` (unloaded ∧ loaded ≥ min(max,2)); then, only
+  when the digest is not loaded yet: `overloaded` (as below) → `insufficient_memory`
+  (`mem_free_bytes ≥ 0 ∧ model_size_bytes > mem_free_bytes`).
 - `UNLOAD_MODEL`: `not_loaded`.
 - `RUN_INFERENCE`: `origin_denied` (PUBLIC any; PRIVATE owner; TRUSTED owner|trusted; ADMIN_ONLY admin) → `not_loaded`
-  → `context_too_large` → `overloaded` (gpu/cpu util or temp above limit).
+  → `context_too_large` → `overloaded` (gpu, cpu or ram util, or temp, above its limit; `>`, so a value equal to the
+  limit passes).
 - `WORKSPACE` (Go node extension, section 3.4): `origin_denied` with the `RUN_INFERENCE` origin rule.
 - anything else: `unknown_op`.
+
+Resource admission (reject gateway overcommit; CWE-770, CWE-400). The node fills these itself at authorization time and
+never takes them from the gateway:
+- state `ram_util_pct`: from section 8.2; 0 when unknown.
+- state `mem_free_bytes`: available RAM (8.2), capped at the RAM the node reports (`hardware.ram_gb`, detected or set
+  in the config, so a node whose Ollama runs in a memory-limited container can set that limit), plus the live free
+  VRAM of `cuda`/`rocm` GPUs (the same probe that gives `gpu_util_pct`); −1 when RAM is unknown, which skips the memory
+  check. Static VRAM values (Apple unified memory, Windows WMI) are not counted.
+- request `model_size_bytes`: the model's `size` in the node's own Ollama `/api/tags`; 0 when unknown (for example a
+  model that `allow_pull` will download), which skips the memory check.
+`insufficient_memory` and `overloaded` are sent as error code `resource_exhausted`. The check is a lower bound (Ollama
+also needs room for the context), so it refuses loads that cannot fit, not every load that might not.
 
 ## 5. Model selection (vectors `select`)
 Budget: GPU present → `0.9 × max single-GPU VRAM GB`; else `0.5 × RAM GB` and only models ≤14 B params.
@@ -202,6 +252,13 @@ is verified after inflate.
 Token bucket for `run_inference` (`rate_limit_per_min`, default 60) and `max_concurrent_jobs` (default 2); excess ⇒
 `resource_exhausted`. `max_prompt_bytes` (default 1 MiB) caps the aggregate UTF-8 prompt, serialized chat messages, tool definitions and inflated file attachments. When files or an additional prompt accompany chat messages, the node appends that context to the final user turn; it must not silently drop attachments because the Ollama chat endpoint ignores a separate prompt field. Local limits apply regardless of gateway signature.
 
+**Output-token cap** (vectors `max_tokens`; CWE-770). Config `max_output_tokens` (integer 1-1048576, default 4096; anything else
+is a config error) bounds every generation. `options.max_tokens` absent or `null` ⇒ the limit; an integer ≥ 1 (an integral JSON number such as
+`5.0` counts) ⇒ `min(value, limit)`; anything else (0, negative, fractional, string, boolean, array, object) ⇒
+`invalid_argument` before Ollama is called. The node always sends the result to Ollama as `num_predict` (Ollama's own
+default is unlimited), and it also stops reading the stream once that many tokens have arrived, in case the backend
+ignores the option.
+
 ## 8. Hardware detection
 Vendor-neutral GPU detection (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, etc.). Order: config `hardware.gpus` override →
 detect: logical cores, RAM (OS API), then GPUs from, in order (all fixed argv, no shell, 5 s timeout):
@@ -215,18 +272,47 @@ backend (cuda|rocm|vulkan|metal|directml|cpu), driver` (`driver` optional, added
 never by vendor. Not implemented: `amd-smi`, DXGI, Intel on Linux (only via `hardware.gpus`). AMD support is verified with mocked
 `rocm-smi`/WMI output only (no AMD hardware available).
 
+### 8.1 CPU utilisation (`cpu_util_pct`; vectors `cpu_util_windows`)
+Reported in every heartbeat and used by the `overloaded` policy check (`max_cpu_util_pct`).
+- Linux/macOS: 1-minute load average ÷ logical cores × 100, capped at 100.
+- Windows (all five nodes): busy percent from two `GetSystemTimes` samples (100 ns ticks; kernel time includes idle
+  time) taken at least 1 s apart: `100 × (1 − Δidle ÷ (Δkernel + Δuser))`. A pair with no elapsed time, a counter that
+  went backwards, or Δidle > Δtotal gives no new reading and the previous value is kept. The node takes the first
+  sample at start; until a second one exists the value is 0 (unknown, never blocks). The TypeScript node gets the same
+  counters from `os.cpus()` (kernel = sys + irq + idle, user = user + nice).
+
+### 8.2 RAM use (`ram_util_pct`, available RAM; vectors `meminfo`)
+Read when a command is authorized. −1 means unknown.
+- Linux: `/proc/meminfo`. A line is whitespace-separated `<Name>: <digits> kB` with exactly three fields; `MemTotal`
+  and `MemAvailable` (first occurrence) × 1024. A missing or malformed line, more than 15 digits, or a result ≥ 2^53
+  gives −1 for that value.
+- macOS: total = the detected RAM (`hw.memsize`). Available = (`Pages free` + `Pages inactive` + `Pages speculative`) ×
+  page size, from `vm_stat`: the page size comes from `(page size of <N> bytes)` on the first line (1-1048576), and a
+  page line is `<Name>: <digits>` with an optional trailing `.`. Any of them missing or malformed, more than 15 digits,
+  or a result ≥ 2^53 gives −1.
+- Windows: `GlobalMemoryStatusEx` `ullTotalPhys` and `ullAvailPhys`.
+- Reading: total ≤ 0 or available < 0 → unknown (`ram_util_pct` 0, available −1). Otherwise available is clamped to
+  total and `ram_util_pct = 100 × (total − available) ÷ total`.
+Inside a container `/proc/meminfo` shows the host's memory, which is where a local Ollama runs. The readings describe the
+node's host, so they say nothing useful about a remote Ollama (`ollama_allow_remote`).
+
 ## 9. Local status server (optional, loopback only)
 `status_listen` (default `127.0.0.1:8081`; empty disables; non-loopback refused): `GET /healthz`, `GET /status`
-(JSON: peer_id, mode, registered, loaded models, hardware, counters). No mutation endpoints.
+(JSON: `peer_id`, `mode`, `registered`, `version`, `loaded` (model names), `hardware` {`cpu_cores`, `ram_gb`,
+`gpus`: a list of objects with at least `vendor`, `model`, `vram_gb`}, `counters`, `active_jobs`). Every language
+returns all of these keys. No mutation endpoints; never secrets (no key, token or config file contents).
 
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
-heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
-max_decompressed_bytes, max_prompt_bytes, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
+max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
+max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. Go node only: workspace_root (section 3.4), sandbox_socket,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
+
+`max_ram_util_pct` (number 1-100, default 95; all five nodes): RAM use above this refuses `load_model` and
+`run_inference` with `overloaded` (section 4). 100 turns the RAM check off. Anything else is a config error.
 
 `enroll_token_file` (string, default empty; all five nodes): path of a file holding the gateway enrollment token
 (16-512 visible ASCII characters, surrounding whitespace ignored; relative paths resolve next to the config). When set,
@@ -255,6 +341,68 @@ itself after its Ollama restarts.
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
 
+### 10.1 `ollama_url` policy (SSRF defence, CWE-918; vectors `ollama_url`)
+The node only talks to its *own* provider Ollama. `ollama_allow_remote` (bool, default `false`; a non-boolean is a config
+error) is the only switch. Every language implements the same two checks, and both fail closed.
+
+**Config-time check of the URL text** (exit code 2 on failure). The URL is parsed by this rule, not by a URL library,
+so that every language accepts exactly the same strings:
+1. It starts with `http://` or `https://` (lower case).
+2. The rest contains none of `@ ? # % \`, whitespace or control characters (no userinfo, query, fragment, escapes).
+3. Authority = up to the first `/`; the path after it must be empty or `/`.
+4. Host: `[v6]` (must parse as IPv6) or a name/IPv4 without `:`. Optional `:port` = 1-5 digits, 1-65535.
+5. Host is lower-cased and one trailing `.` removed. A host made of digits and dots, or starting with `0x`, must be a
+   strict dotted quad (four decimal octets 0-255, no leading zeros), else rejected (`127.1`, `2130706433`, `0x7f.0.0.1`,
+   `010.0.0.1`). Names: labels of `[a-z0-9_-]`, 1-63 chars, not starting or ending with `-`, total ≤ 253.
+6. Names `metadata`, `metadata.google.internal`, `metadata.goog`, `instance-data`, `instance-data.ec2.internal` are
+   rejected. An IP literal must pass the address check below.
+
+**Connect-time check of every resolved address** (DNS-rebinding safe: the node connects only to addresses that pass,
+and fails the request when none do). IPv4-mapped (`::ffff:0:0/96`) and NAT64 (`64:ff9b::/96`) addresses are checked
+as their embedded IPv4 address. Classes:
+- *blocked, always*: `0.0.0.0/8`, `169.254.0.0/16` (cloud metadata), `224.0.0.0/4`, `240.0.0.0/4`, `100.100.100.200`,
+  `168.63.129.16`, `::`, `fe80::/10`, `ff00::/8`, `fd00:ec2::254`.
+- *local, allowed*: `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `::1`, `fc00::/7` (Docker
+  networks and `host.docker.internal` are in these ranges).
+- *remote*: everything else, including CGNAT `100.64.0.0/10`. Allowed only when `ollama_allow_remote` is `true`
+  **and** the URL is `https://` (prompts never cross the internet in clear text).
+
+The policy covers `ollama_url` only; `gateway_url` is expected to be remote.
+
 CLI (all languages): `--config <file>` (or env `P2P_NODE_CONFIG`), `--once` (register + one heartbeat cycle, then exit),
 `--print-capabilities`, `--version`. Exit codes: 0 ok, 1 runtime failure, 2 invalid config/usage.
 `allowed_models` empty ⇒ every model in the built-in catalog is allowed (still digest-checked); non-empty ⇒ only those.
+
+## 11. Lifecycle: reconnect, retry, cancellation, shutdown (vectors `backoff`)
+Every node behaves the same way. SECURITY/availability: CWE-400, CWE-404, NIST SP 800-53 SC-5, SC-24 (fail in a known
+state).
+
+**Reconnect.** A failed cycle (network error, non-2xx answer, bad JSON, gateway identity mismatch) never stops the node.
+It waits `delay = b × (0.5 + r ÷ 2)`, with `r` uniform in [0, 1) from the language's ordinary (non-secret) random
+generator, then tries again. `b` starts at 1 s, becomes `min(60, 2 × b)` after each failure and goes back to 1 s after a
+successful cycle. The jitter spreads the reconnects of many nodes when a gateway restarts. HTTP 401 on any authenticated
+call drops the session; the next cycle registers again (steps 1-3).
+
+**Retry.** Terminal job events (`completed`, `error`) and command results are sent at most 3 times, 0.5 s and then 1 s
+apart. A further attempt is made only after a network error (status 0 in the vectors), 429 or 5xx; any other answer
+(including 401 and 404) ends the attempts. All other events (`token`, `scheduled`, ...) are sent once, because their order
+matters. Nothing is retried once shutdown has begun. A retried event can reach the gateway twice when only the answer was
+lost; the gateway ignores events for a job that has already ended.
+
+**Cancellation.** `cancel_job` ends a running job with `error{code: cancelled, message: "job cancelled"}`. The node checks
+for cancellation before it calls Ollama and after every streamed chunk, and closes the Ollama stream when it stops.
+
+**Shutdown.** SIGINT or SIGTERM starts it; on Windows also Ctrl+C and Ctrl+Break (Go and TypeScript also handle closing
+the console window, because their runtimes deliver it as a signal). In this order:
+1. No further heartbeat is sent, so no new command arrives, and the status server closes. A command still being handled
+   that would start a job is refused with `unavailable`.
+2. Every admitted job is cancelled and ends with `error{code: unavailable, message: "node shutting down"}`, so the
+   gateway can fail over at once instead of waiting for the heartbeat timeout.
+3. The node waits at most 5 s (`shutdown_grace_s`) for its jobs to end, then exits with code 0. A job still waiting
+   for Ollama's first chunk after that is abandoned: its connection closes with the process, and the gateway sees the
+   node stop heartbeating. A background `auto_load` still waiting for Ollama is treated the same way: the node never
+   waits for it past the grace period.
+
+Loaded models stay loaded in Ollama; the next start reconciles them. `--once` keeps its meaning: one cycle, wait for the
+jobs it started, exit 0 or 1. The codes `cancelled` and `unavailable` are lower-case names that the draft proto
+`ErrorCode` does not list yet; gateways treat any `error` event as the end of the job.

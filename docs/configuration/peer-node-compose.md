@@ -116,6 +116,7 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_NODE_TLS_CA_FILE` | path | empty | `/gateway/<file>` | no | CA bundle for a private-CA gateway certificate. Without it the system trust store is used. |
 | `P2P_NODE_TLS_PIN_SHA256` | hex | empty | 64 lowercase hex | no | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. Rotating the certificate needs a new pin. |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | number | `95` | 1-100 | no | The node refuses new jobs above this host CPU use. |
+| `P2P_NODE_MAX_RAM_UTIL_PCT` | number | `95` | 1-100 | no | The node refuses new model loads and jobs above this host RAM use. 100 turns the check off; keep 95 or lower so a gateway can't push the host into swap. |
 | `P2P_NODE_HEARTBEAT_S` | integer | `5` | 1-300 | no | How often the node polls the gateway. Lower is faster to pick up jobs and more traffic. |
 | `P2P_NODE_CPU_CORES` | integer | detected | 1-4096 | no | CPU cores reported to the gateway. Set it when the `ollama` container is limited: the node only sees its own container. |
 | `P2P_NODE_RAM_GB` | number | `P2P_OLLAMA_MEM_GB` (8) | above 0, up to 2 decimals | no | RAM in GiB reported to the gateway. The node container has its own 512 MiB limit, so by default it reports the Ollama container's limit instead. |

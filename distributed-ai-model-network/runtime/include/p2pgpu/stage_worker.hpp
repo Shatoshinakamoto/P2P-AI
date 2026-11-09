@@ -14,8 +14,8 @@
 //   * Files: the identity seed (secret), the trust file and the TLS material are read from paths the operator
 //     names. The seed file must not be readable by group or others (refused otherwise).
 //
-// Security controls: CWE-287/CWE-295 (mTLS with mandatory client certificates), CWE-290 (certificate CN bound
-//   to the plan), CWE-294 (one StageServer for the worker's lifetime, so the in-memory replay cache spans
+// Security controls: CWE-287/CWE-295 (mTLS with mandatory client certificates), CWE-290 (the certificate's SPIFFE
+//   peer id bound to the plan), CWE-294 (one StageServer for the worker's lifetime, so the in-memory replay cache spans
 //   sessions; a persistent ledger file is required so restarts do not reset it), CWE-319 (plaintext is never
 //   offered: this worker has no plaintext mode), CWE-400 (accept, handshake, send and receive deadlines; one
 //   session at a time), CWE-522/CWE-732 (secret seed file permissions checked, seed buffer wiped), CWE-117
@@ -46,7 +46,11 @@ struct StageWorkerOptions {
   // TLS material. verify_peer is always true; expected_peer_id stays empty because StageServer binds the
   // client certificate identity to the plan's head peer id per session.
   std::string ca_path, cert_path, key_path, crl_path;
-  std::string peer_id;                 // this node's plan peer id; must equal the CN of cert_path
+  // SECURITY: when set, a head's SPIFFE ID must be in this trust domain (MtlsTransport::Config::trust_domain).
+  std::string trust_domain;
+  // This node's plan peer id: the <id> of the SPIFFE ID spiffe://<trust-domain>/peer/<id> in cert_path's URI SAN,
+  // so [A-Za-z0-9._-]{1,128} (no ':').
+  std::string peer_id;
   std::string identity_seed_path;      // Ed25519 seed, 64 hex characters, mode 0600 or stricter (secret)
   std::string trust_path;              // "<signer_id> <ed25519_public_key_hex>" lines (gateways and heads)
   std::set<std::string> trusted_gateways;  // gateway ids whose plans are accepted (at least one)
@@ -80,7 +84,7 @@ Result<NodeIdentity> load_identity_seed(const std::string& path);
 Result<size_t> load_trust_file(const std::string& path, Ed25519Verifier& v);
 
 // Replaces control characters and non-ASCII bytes with '?', and caps the length, so peer-supplied text (for
-// example a certificate CN) cannot forge or split log lines (CWE-117).
+// example a name from a certificate) cannot forge or split log lines (CWE-117).
 std::string sanitize_for_log(const std::string& s, size_t max_len = 128);
 
 struct StageWorkerStats {
