@@ -131,6 +131,11 @@ type memberGW struct {
 }
 
 func (he *hubEnv) realMember(t *testing.T, tok string) *memberGW {
+	return he.realMemberWith(t, tok, nil)
+}
+
+// realMemberWith is realMember with a change to the member's configuration (for example its quota).
+func (he *hubEnv) realMemberWith(t *testing.T, tok string, mod func(*Config)) *memberGW {
 	t.Helper()
 	dir := t.TempDir()
 	ca := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: he.srv.Certificate().Raw})
@@ -140,6 +145,9 @@ func (he *hubEnv) realMember(t *testing.T, tok string) *memberGW {
 		c.GatewayID = "member-gw"
 		c.Federation, c.FederationURL, c.FederationHubKeys = "on", he.srv.URL, []string{he.pubHex()}
 		c.FederationTokenFile, c.FederationKeyFile, c.FederationCAFile = tokFile, filepath.Join(dir, "fed-key"), caFile
+		if mod != nil {
+			mod(c)
+		}
 	})
 	if err := e.gw.InitErr(); err != nil {
 		t.Fatal(err)

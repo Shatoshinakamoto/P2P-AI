@@ -1,3 +1,15 @@
+## 2026-11-09 - Federation: end-to-end tests for quota exhaustion and hub key rotation (platform roadmap phase 7)
+
+### Added
+- `federation_ops_test.go`, with a real hub and a real member gateway over TLS (the harness of `TestFederationHubEndToEnd`): `TestFederationHubQuotaExhaustion` (a member capped at one request: the request runs, the next heartbeat shows quota 0 and no routing entries, the next request is `503` and never reaches the member's node, the member's own status agrees) and `TestFederationHubKeyRotation` (the documented order: old key, both keys pinned with the old and then the new key signing, the new key alone, and a member left on the old key alone, which rejects the command, counts it as `rejected` and runs nothing).
+- `realMemberWith` in `federation_hub_test.go`: the real-member helper takes a change to the member's configuration.
+
+### Changed
+- Docs: [features/federation-member.md](features/federation-member.md) (rotation order and test), [features/federation-hub.md](features/federation-hub.md) (quota test), [MASTER-TODO.md](MASTER-TODO.md): these two cases are covered by Go end-to-end tests and not by extra Compose phases.
+
+### Verification
+- Cloud Linux container, 2026-11-09: `gofmt -l` clean, `go vet`, `go test -race ./internal/gateway -run TestFederation` pass. Three mutations (a cap of 1,500,000 instead of 15, the stale member pinned to the new key, only the old key pinned while both should be) each fail the tests.
+
 ## 2026-11-09 - Admin GUI: Federation tab for hubs and members (platform roadmap phase 7, slice 7d)
 
 ### Added
