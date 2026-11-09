@@ -1,0 +1,72 @@
+# deploy/compose.negative.yml -- TEST-ONLY overlay on deploy/compose.yml for the negative test
+# (scripts/p2p.py docker-negative, docs/commands/p2p-docker-negative.md).
+#
+#   node           attaches to rogue-gateway instead of the real gateway, and trusts the rogue's key
+#   rogue-gateway  a stand-in for the gateway's node port (deploy/rogue_gateway.py) that sends forged
+#                  and disallowed commands; the node must refuse each one
+#   gateway        the real gateway, with no node of its own; smoke-negative attacks its node port as a
+#                  rogue node and checks that a stale node fails fast
+#
+# Usage (from the repo root):
+#   docker compose -p <project> -f deploy/compose.yml -f deploy/compose.negative.yml --env-file <env> up --build --wait
+#   docker compose -p <project> -f deploy/compose.yml -f deploy/compose.negative.yml --env-file <env> \
+#     --profile test-negative run --rm --no-deps smoke-negative
+#
+# Security: every service keeps compose.yml's hardening (the anchor and extends copy cap_drop ALL,
+# no-new-privileges, read-only root, tmpfs /tmp, the private p2p network and the resource limits). No host
+# port is published (the gateway's is reset), so the test cannot reach or collide with a stack already on
+# the host. The rogue gateway's keys are random per run and only its public key is written, to its own
+# volume, which the node mounts read-only. No secret is defined here; the enrollment token and admin key
+# come from the env file the runner writes per run.
+
+services:
+  gateway:
+    # SECURITY: no host port; the smoke runs inside the compose network (CIS Docker 5.13).
+    ports: !reset []
+
+  rogue-gateway:
+    # The test-tools image (p2p-ai/node:dev) with the mock's hardening and limits.
+    extends: { file: compose.yml, service: mock-ollama }
+    command: ["python", "rogue_gateway.py"]
+    environment:
+      # The id the node is configured to trust (compose.yml: P2P_NODE_GATEWAY_ID).
+      ROGUE_GATEWAY_ID: p2p-gateway
+      ROGUE_PUB_FILE: /pub/gateway_public_key_hex
+    # The only writable path besides /tmp: the rogue's public key for the node.
+    volumes: [rogue_pub:/pub]
+    healthcheck:
+      # Healthy once the key is written and the listener answers.
+      test: ["CMD", "python", "-c", "import os, urllib.request as u; assert os.path.getsize('/pub/gateway_public_key_hex') == 64; u.urlopen('http://127.0.0.1:8090/health', timeout=3)"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+
+  node:
+    # !override: the node under test waits for the rogue and its own mock, not the real gateway.
+    depends_on: !override
+      rogue-gateway: { condition: service_healthy }
+      mock-ollama: { condition: service_healthy }
+    environment:
+      P2P_NODE_NAME: neg-node
+      P2P_NODE_GATEWAY_URL: http://rogue-gateway:8090
+    # The rogue's public key (read-only) instead of the real gateway's; the node's own identity key as usual.
+    volumes: !override [rogue_pub:/keys:ro, node_data:/data]
+
+  smoke-negative:
+    extends: { file: compose.yml, service: smoke }
+    # !override: only the negative profile, so `--profile test` never starts this service.
+    profiles: !override [test-negative]
+    depends_on: !override
+      gateway: { condition: service_healthy }
+      node: { condition: service_started }
+    command: ["python", "smoke_negative.py"]
+    environment:
+      # SECURITY-WARNING: INSECURE - DEV ONLY. The test acts as a node, so it needs the enrollment
+      # token; `docker inspect` shows it for the run's lifetime (CWE-526). It is random per run.
+      SMOKE_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?run python deploy/generate_env.py}
+      SMOKE_NODE_PORT_URL: http://gateway:8090
+      SMOKE_ROGUE_URL: http://rogue-gateway:8090
+      SMOKE_NODE_NAME: neg-node
+
+volumes:
+  rogue_pub: {}

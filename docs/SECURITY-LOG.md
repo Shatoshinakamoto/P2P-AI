@@ -43,6 +43,19 @@
 - **Dependencies & CVE status:** Go standard library only; no module added or changed. `govulncheck` was not reachable from the cloud session (vuln.go.dev 403); run it in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date (6 test functions, `-race`, 43 of 43 mutants killed, cloud Docker check).
 
+## 2026-11-09 — Fixable HIGH image findings fixed
+- **Type:** CVE remediation and hardening
+- **CVE / CWE / advisory:** CVE-2026-109518 (apt, libapt-pkg); CVE-2026-85091 and CVE-2026-76844 (zlib1g, Debian 13); CVE-2026-97687, CVE-2026-97689 (urllib3), CVE-2026-114613, GHSA-6v7p-g79w-8964 (msgpack), CVE-2025-47273 (setuptools), all vendored in pip; CVE-2026-9496, CVE-2026-69192, CVE-2026-48815, CVE-2026-33671, CVE-2026-13149, CVE-2026-14257, CVE-2026-69152, CVE-2026-102276, CVE-2026-102278 (packages bundled with npm). CWE-1395 (dependency on a vulnerable third-party component).
+- **Severity:** all HIGH in trivy's database. CVE-2026-109518: CVSS 8.1 (Red Hat), EPSS 0.0093 (2026-11-08 model). None is CISA KEV listed (catalog 2026.11.06, read 2026-11-09 04:20 UTC). Scores of the others are in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
+- **Affected:** `deploy/apt-install-pinned.sh`; `deploy/Dockerfile.gateway.{python,rust,typescript}`, `deploy/Dockerfile.node.{python,rust,typescript,cpp}`, `deploy/Dockerfile.stage`, `deploy/Dockerfile.sandbox`, `distributed-ai-model-network/Dockerfile`. Images: every Debian and Ubuntu based release, node and sandbox image (apt), the three Python-based images (zlib1g, pip), the two TypeScript images (npm).
+- **What changed:**
+  - `apt-install-pinned.sh` runs `apt-get upgrade` from the `APT_SNAPSHOT` date before it installs anything, so the base image's own packages get the archive's fixes up to that date. The upgrade comes from the same signature- and hash-checked snapshot as the installs, so a rebuild still gives the same versions. With no package arguments it only upgrades; the three images that install nothing use that mode.
+  - The snapshot moved from `20261107T000000Z` to `20261109T000000Z`, a date that has the fixed apt.
+  - pip is uninstalled from the Python gateway, Python node and sandbox runtime stages after the hash-locked install. npm, npx, corepack and yarn are deleted from the TypeScript gateway and node runtime stages. None of these programs runs in production, and no service installs packages at run time.
+- **Why it is secure now:** the known flaws are patched in the shipped packages, and tools the services never use are removed, so their vendored code is gone with them (NIST SI-2 flaw remediation, CM-7 least functionality, CM-2 baseline; CIS Docker 4.3, no unnecessary packages; SSDF PW.4 and RV.2). The release gate (`release.py scan`, fixable HIGH/CRITICAL fail) now passes on these Dockerfiles. The 19 unfixed IDs stay accepted risks under the 2026-11-09 review below, now also covering the sandbox image.
+- **Verification:** maintainer's PC, 2026-11-09 04:00 to 04:12 UTC, PR #83 head `ecdc148` on main `d8e2be9`. `check-dockerfile-pins.py` passes on 17 Dockerfiles (0 violations) with its 12 unit tests. All 17 images build. The apt configuration is restored in all 11 apt-based images. pip or npm is absent and the runtime still works in all 6 images that drop one. The compose smoke passes 32/32 for each of the five node languages and 41/41 for the Go node with the sandbox profile. All four gateways answer `/health`, and the runtime and stage images pass their checks. trivy 0.76.1 on 15 images: **0 fixable HIGH or CRITICAL** findings (before: 2 per Ubuntu image, 9 per Python image, 12 per TypeScript image); apt is now 3.2.1ubuntu0.1 / 3.0.4 / 2.6.2, and zlib1g in Debian 13 is 1+deb13u1. The same 19 unfixed IDs, no KEV match at any severity. Nothing from the run was left on the PC. This also covers the `trivy image` run that the sandbox runner entry below lists as still to do: the sandbox image has no fixable HIGH or CRITICAL finding, and its 11 unfixed IDs are the Python node's.
+- **Residual:** CVE-2026-4738 (MEDIUM, Alpine `zlib` 1.3.2-r1, fixed in 1.4-r0) in the four Alpine images, below the gate's threshold; it goes when the Alpine base digests move (new step 5 in [features/release-process.md](features/release-process.md) section 4.1).
+
 ## 2026-11-09 — Sandbox runner: untrusted code on peers with no network, no privileges and verified commands
 - **Type:** hardening (new security-relevant feature) and accepted risk
 - **CVE / CWE / advisory:** CWE-78 and CWE-88 (command and argument injection), CWE-22 and CWE-59 (path traversal, symlinks), CWE-250 (unnecessary privileges), CWE-918 (SSRF through job network access), CWE-345 and CWE-294 (unverified or replayed commands), CWE-400, CWE-409 and CWE-770 (resource exhaustion, decompression bombs), CWE-427 (loader search path), CWE-117, CWE-209 and CWE-532 (log and error injection, sensitive data in logs), CWE-639 (access to another tenant's archive), CWE-284 (a run sent below the caller's trust level), CWE-693 (protection mechanism failure). No CVE.
@@ -168,6 +181,36 @@
   licence, Start menu shortcut and data folder present, no autostart value); smoke test on the installed copy 9/9
   PASS; silent uninstall exit 0 (program folder, shortcut and uninstall entry removed, data folder kept, no node
   process left). The tray icon itself has not yet been looked at on a desktop.
+
+## 2026-11-08 — Restart and key-rotation test: a node refuses a gateway key it was not given
+- **Type:** hardening (test coverage)
+- **CVE / CWE / advisory:** none. CWE-345, CWE-347, CWE-294, CWE-324 (key rotation), CWE-59, CWE-732, CWE-532; OWASP API2:2023.
+- **Severity:** not scored (no defect found; this adds a regression gate)
+- **Affected:** `scripts/p2p.py` (`docker-restart`), `deploy/compose.restart.yml`, `deploy/smoke_restart.py`, `deploy/Dockerfile.node` (test-tools image only).
+- **What changed:** restarts and key changes were not tested anywhere. A Docker test now restarts the gateway and the node separately and gives each a new key:
+  - after a gateway restart the node keeps its identity and gets a new session, and API keys survive (`GATEWAY_STATE_FILE`);
+  - after a new gateway key the node refuses every job until it is given the new key and restarted, and nothing reaches its Ollama (fail closed);
+  - after a new node key the node is a new peer and the old record never comes back online;
+  - no job runs while the stack is changed, so nothing is replayed across a restart.
+
+  The test's keytool runs `rm --` on one fixed path per step (no shell, no `-f`, so a missing file fails), as user 10001 with no environment and only the two key volumes. The smoke keeps the test user key only in a 0600 file on a per-run volume, written through a new temporary file and an atomic rename, and revokes it in the last phase. Plain HTTP on the test network only (INSECURE — DEV ONLY).
+- **Why it is secure now:** a gateway that loses its keys or its node key at a restart, a node that trusts a key it was not given, a node that loses its identity at a restart, or a gateway that replays a job after a restart fails the test (NIST SP 800-53 IA-3, IA-5, SC-23, SC-24, SI-10 as a test). This is not a compliance claim.
+- **Accepted risk (documented):** a gateway key rotation stops every node until each is given the new key and restarted; nodes read the key only at start. This is the intended fail-closed behaviour; [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md) "Limitations" says so.
+- **Verification:** cloud Docker, Python node: 34/34 over five phases; natively 34/34 with each of the five nodes; 4 of 4 mutants caught (API keys not kept, new gateway key at every start, no signature check in the node, new node identity at every start); `scripts/test_p2p_runner.py` 32/32; `ruff` (default rules) clean on the new script; `gitleaks` 8.30.1 finds no leaks in the changed files. On the maintainer's PC, 2026-11-09, on `5a4b6df` (`main` `02c3921`): 34/34 with each of the five node images in Docker (Python, Go, Rust, TypeScript, C++).
+
+## 2026-11-08 — Negative Docker test: forged commands and rogue nodes are refused end to end
+- **Type:** hardening (test coverage)
+- **CVE / CWE / advisory:** none. CWE-345, CWE-347, CWE-294, CWE-287, CWE-306, CWE-284, CWE-400; OWASP API2:2023.
+- **Severity:** not scored (no defect found; this adds a regression gate)
+- **Affected:** `scripts/p2p.py` (`docker-negative`), `deploy/compose.negative.yml`, `deploy/rogue_gateway.py`, `deploy/smoke_negative.py`, `deploy/Dockerfile.node` (test-tools image only).
+- **What changed:** until now the node's envelope checks and the gateway's node-port checks were tested only as unit tests and shared vectors. A Docker test now proves them on the shipped images, over the real wire.
+  - A test-only rogue gateway, trusted by the node, sends forged, replayed, expired and disallowed commands. The node must refuse each one with the NODE-SPEC code, and the mock Ollama must see only the two valid jobs.
+  - The smoke attacks the real gateway's node port as a rogue node.
+  - A stale node must not hold a user's request beyond the heartbeat timeout.
+
+  The rogue runs only on the test network, keeps both of its keys in memory, writes only the public key, stores the session token as a hash compared in constant time, bounds bodies and stored maps, and logs no request lines. The smoke's enrollment token is visible to `docker inspect` for the run's lifetime; it is random per run (INSECURE — DEV ONLY).
+- **Why it is secure now:** a node image that accepts a forged or replayed command, or a gateway that attaches a node without the enrollment token or key proof, fails the test (NIST SP 800-53 SC-23, SI-10, IA-3, IA-5, AC-3, SC-5 as a test). This is not a compliance claim.
+- **Verification:** natively 35/35 with each of the five nodes; 9 of 9 mutants caught; cloud Docker 35/35 with the Python node; `scripts/test_p2p_runner.py` 27/27; `ruff` (default rules) clean on the new scripts; `gitleaks` 8.30.1 finds no leaks in the changed files. On the maintainer's PC, 2026-11-09, on `5a4b6df` (`main` `02c3921`): 37/37 with each of the five node images in Docker (Python, Go, Rust, TypeScript, C++). Found on the way: the Go node reports an envelope with no `signature_hex` field as `bad_signature` rather than `invalid_argument` (still refused); passed to the node-hardening work. PR #44 fixed it in every node (shared vector "missing signature_hex"), and the test now requires `invalid_argument` for it, plus `replay` for `control-1` sent again with its nonce hex in upper case (NODE-SPEC 3.1, CWE-294). On `main` `75aa79b`: cloud Docker 37/37 with the Python node, natively 37/37; a node whose replay cache keys on the nonce text, and one that reads a missing `signature_hex` as empty, each fail it.
 
 ## 2026-11-09 — Review of unfixed HIGH/CRITICAL image findings
 - **Type:** accepted risk (review of the 2026-11-02 accepted risk "unfixed findings do not fail the build")

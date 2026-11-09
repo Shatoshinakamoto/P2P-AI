@@ -52,6 +52,29 @@
   - A rejected write told the model `approval_rejected` and left no file.
   - No run file or log held the file text. The E1 checks and the smoke (31/31) passed again.
 
+## 2026-11-09 - Fixable HIGH image findings fixed (snapshot upgrade, no pip or npm in the runtimes)
+
+### Changed
+- `deploy/apt-install-pinned.sh` runs `apt-get upgrade` from the same `APT_SNAPSHOT` date before it installs anything, so the base image's own packages get the archive's fixes up to that date and stay pinned and reproducible. Called with no packages, it only upgrades. Documented in [files/os-package-pinning.md](files/os-package-pinning.md).
+- The snapshot moved to `20261109T000000Z` in every Dockerfile, a date with the fixed apt (CVE-2026-109518).
+- `deploy/Dockerfile.node.python`, `deploy/Dockerfile.node.typescript` and `deploy/Dockerfile.sandbox` (which install no packages) call the script in upgrade-only mode; they declare `ARG APT_SNAPSHOT` like the others.
+- `deploy/Dockerfile.gateway.python`, `deploy/Dockerfile.node.python` and `deploy/Dockerfile.sandbox` uninstall pip after the hash-locked install; `deploy/Dockerfile.gateway.typescript` and `deploy/Dockerfile.node.typescript` delete npm, npx, corepack and yarn from the runtime stage.
+- [files/image-vulnerability-review.md](files/image-vulnerability-review.md): rescan results (no fixable HIGH or CRITICAL finding in any of the 15 images), the fixable table records each fix and the version after it, the sandbox image is in the unfixed entries, and the KEV catalog was read again.
+- [features/release-process.md](features/release-process.md) section 4.1: new step 5, move the base image digests at each release (the snapshot does not update packages inside the Alpine and language base images).
+- [commands/probe-platform.md](commands/probe-platform.md): the sandbox and Go node images also have no pip or npm, so their capability records have no `tools` field.
+- [MASTER-TODO.md](MASTER-TODO.md) section 9: "Fix the fixable HIGH image findings before the first release" ticked.
+
+### Verification
+- Maintainer's PC (Windows, Docker Desktop), 2026-11-09 04:00 to 04:12 UTC, PR #83 head `ecdc148` on main `d8e2be9`, `APT_SNAPSHOT=20261109T000000Z`:
+  - static: `check-dockerfile-pins.py` 17 Dockerfiles, 0 violations; its 12 unit tests pass (Python 3.12).
+  - builds: all 17 images (15 release, node and sandbox images plus `gateway-dev` and `node-dev`) build.
+  - apt: in all 11 apt-based images the snapshot settings are gone (`CONFIG-RESTORED`) and the package list is written; apt is 3.2.1ubuntu0.1 (Ubuntu), 3.0.4 (Debian 13) and 2.6.2 (Debian 12), zlib1g in the Debian 13 images is 1:1.3.dfsg+really1.3.1-1+deb13u1.
+  - package managers: pip is gone and `import p2p_gateway` / `import p2pnode` work in the Python images; pip is gone in the sandbox and `venv`, `socket` and the runner are there; npm and npx are gone and `node --version` works in the TypeScript images and the Go node image.
+  - run: Go, Rust, C++, Python and TypeScript nodes through `deploy/compose.yml` with the smoke test, 32/32 each; the Go node with `--profile sandbox`, `GATEWAY_EXEC=all` and `SMOKE_SANDBOX=1`, 41/41 (including the 8 sandbox checks); the Python, Rust, TypeScript and Go gateways answer `/health`; the C++ runtime image runs `test_runtime` and `smoke`; the `stage` and `tools` images pass their library and tool checks.
+  - trivy 0.76.1 on 15 images: 0 fixable HIGH or CRITICAL findings (before: 2 per Ubuntu image, 9 per Python image, 12 per TypeScript image); the same 19 unfixed IDs; no CISA KEV match (catalog 2026.11.06, read again 04:20 UTC). Details in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
+  - cleanup: no container, image or volume of the run left behind.
+- Main `52019f6` (PR #82, test files and the test-tools image only) was merged in after the run; the merge touched no file this change tests.
+
 ## 2026-11-09 - Sandbox runner and `POST /v1/runs` (platform roadmap phase 3)
 
 ### Added
@@ -195,6 +218,47 @@
   process left). The tray icon itself has not yet been looked at on a desktop.
 - Fixed during the first Windows run: `build.ps1` passed the icon code as two arguments (inside `@(...)` the comma
   binds tighter than `+`); it is now built in a variable.
+
+## 2026-11-08 - Restart and key-rotation Docker test
+
+### Added
+- `scripts/p2p.py docker-restart [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`, with `deploy/compose.restart.yml` and `deploy/smoke_restart.py`. See [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md) and [configuration/compose-restart.md](configuration/compose-restart.md). The smoke runs once per phase and the runner changes the stack in between:
+  - **Gateway restarted** with its volumes: the node attaches again under the same name (same identity, new session), the gateway's node key is unchanged, and a user key created before the restart still works.
+  - **Gateway key rotated** (its node-signing seed deleted): the node, which still trusts the old key, refuses every job of the new gateway; requests get 5xx and nothing reaches its Ollama.
+  - **Node restarted:** it reads the new gateway key, keeps its identity and serves again.
+  - **Node key rotated** (its identity seed deleted): it is a new peer with another name, the old record goes offline and stays offline, and the new peer serves.
+  - In every phase after the first, the mock Ollama's generation count must not have moved while the stack was changed, so no job is replayed across a restart.
+- Suite F in [manual-test-procedure.md](manual-test-procedure.md); five runner tests in `scripts/test_p2p_runner.py`.
+
+### Changed
+- `deploy/Dockerfile.node` (test-tools image): copies `deploy/smoke_restart.py`.
+- NEXT_TODO P0.2 restart and key-rotation items and MASTER-TODO section 2 "Restart and key-rotation tests": in progress ([~]) when added, done ([x]) after the PC run on all five node images (2026-11-09).
+
+### Verification
+- Docker in the cloud container, Python node, `--no-build`: all five phases passed (34 checks), and nothing was left behind.
+- Natively (real Go gateway, mock and node as processes, same phases and steps): 34/34 with each of the five nodes (Python, Go, Rust, TypeScript, C++).
+- Four mutants each fail the test, each in the phase meant to catch it: the gateway without `GATEWAY_STATE_FILE` (gateway restarted: the old user key gets 401), a gateway that makes a new node key at every start (gateway restarted), a Python node without the signature check (gateway key rotated: the jobs get 200 and reach Ollama), and a Python node that makes a new identity at every start (node restarted).
+- PC run, 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (`main` `02c3921`): 34/34 (all five phases) with each of the five node images in Docker, nothing left behind.
+
+## 2026-11-08 - Negative Docker test: forged commands, rogue nodes and a stale node
+
+### Added
+- `scripts/p2p.py docker-negative [--node-lang L] [--no-build] [--keep] [--report FILE] [--logs DIR]`, with `deploy/compose.negative.yml`, `deploy/rogue_gateway.py` and `deploy/smoke_negative.py`. See [commands/p2p-docker-negative.md](commands/p2p-docker-negative.md) and [configuration/compose-negative.md](configuration/compose-negative.md).
+  - **Node side:** the node under test attaches to a test-only rogue gateway that holds the key the node trusts. The node must stop at a hello from another gateway id and refuse 16 commands with the NODE-SPEC code: wrong key, changed payload, expired, from the future, lifetime over 300 s, another gateway id, short nonce, payload not base64, no `signature_hex` (`invalid_argument`), replay, the same replay with the nonce hex in upper case (`replay`, the PR #44 fix), a model it does not have, a malformed digest, a model it may not load, an unknown command type, a context over its limit. It must still serve two valid jobs, and only those may reach its Ollama.
+  - **Gateway side:** the smoke acts as a rogue node. A hello without or with a wrong enrollment token, a peer id that is not the key's hash, an auth signed by another key, a replayed auth and a made-up session token are refused.
+  - **Stale node:** a node that stops polling fails its job within the heartbeat timeout, is then shown offline, and the next request gets 503 at once. A model no node offers is refused.
+- Suite E in [manual-test-procedure.md](manual-test-procedure.md); three runner tests in `scripts/test_p2p_runner.py`.
+
+### Changed
+- `scripts/p2p.py`: `docker-multi` and `docker-negative` share `isolated_project` and `isolated_teardown`, the per-run project, secrets, environment and cleanup.
+- `deploy/Dockerfile.node` (test-tools image): copies the two new scripts and creates `/pub` owned by UID 10001 for the rogue's public key.
+
+### Verification
+- Natively (real Go gateway, rogue gateway, mock and node as processes): 35/35 with each of the five nodes (Python, Go, Rust, TypeScript, C++).
+- Docker in the cloud container, Python node: 35/35, and nothing was left behind.
+- After merging `main` `75aa79b` (PR #44) and adding the two cases above: Docker in the cloud container, Python node, 37/37, and the restart test 34/34, with nothing left behind; natively with the Python node 37/37. Two more mutants of the Python node fail it: a replay cache keyed on the received nonce text (the upper-case replay runs and reaches Ollama), and a missing `signature_hex` read as empty (the node then answers `bad_signature`).
+- Nine mutants each fail the test: five in the Python node (no signature check, no replay cache, no expiry check, ignoring the hello's gateway id, no context limit) and four in the gateway (no enrollment token check, peer id not checked, reusable auth nonce, stale node held for the full job timeout).
+- PC run, 2026-11-09 03:46 to 03:58 UTC, on `5a4b6df` (`main` `02c3921`): 37/37 with each of the five node images in Docker (Python, Go, Rust, TypeScript, C++), nothing left behind.
 
 ## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review
 
