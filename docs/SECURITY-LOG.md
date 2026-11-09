@@ -1,3 +1,12 @@
+## 2026-11-09 — Gateway discovery advertising, opt-in and fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-918, CWE-347, CWE-321, CWE-200, CWE-400)
+- **Severity:** not scored; new opt-in feature, off by default.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/discovery_advertise.go`, `config.go`, `server.go`.
+- **What changed:** dedicated signing key, https-only non-private URLs, no redirects, counts-only advertisement, nonce-only probe signing, 404 when off.
+- **Why it is secure now:** key separation, SSRF and signing-oracle limits, data minimisation (NIST SC-5, SC-8, AC-4, SP 800-57). Open: resolved-address check in clients.
+- **Verification:** `go vet ./...` clean, `go test -race ./...` pass on the Go gateway including the new tests (cross-language vector check, hostile settings, redirect, replay).
+
 ## 2026-11-09 — Discovery directory with abuse limits
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345, CWE-294, CWE-770, CWE-400, CWE-918)

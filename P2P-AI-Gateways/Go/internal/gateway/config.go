@@ -219,6 +219,23 @@ type Config struct {
 	FederationHubKeyFile     string
 	FederationHubPubKeyFile  string
 	FederationHubMembersFile string
+	// Discovery advertising (discovery_advertise.go, docs/features/discovery-advertise.md). Off by
+	// default. DiscoveryAdvertise (GATEWAY_DISCOVERY_ADVERTISE) publishes a signed advertisement to
+	// DiscoveryDirectories (GATEWAY_DISCOVERY_DIRECTORIES, https only) every DiscoveryIntervalSec
+	// seconds and answers GET /v1/probe. DiscoveryKeyFile is its own Ed25519 seed (0600, created on
+	// first start). DiscoveryPublicURL and DiscoveryAttachURL are this gateway's public https URLs for
+	// the API and the node port. DiscoveryEnrollment is closed or approval (open comes with the public
+	// network phase). Region, TermsURL and Contact are optional public text.
+	DiscoveryAdvertise   string
+	DiscoveryDirectories []string
+	DiscoveryKeyFile     string
+	DiscoveryPublicURL   string
+	DiscoveryAttachURL   string
+	DiscoveryEnrollment  string
+	DiscoveryIntervalSec int
+	DiscoveryRegion      string
+	DiscoveryTermsURL    string
+	DiscoveryContact     string
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -239,7 +256,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off",
+		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600,
 	}
 }
 
@@ -494,6 +511,21 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.FederationHubKeyFile = strings.TrimSpace(g("FEDERATION_HUB_KEY_FILE", ""))
 	c.FederationHubPubKeyFile = strings.TrimSpace(g("FEDERATION_HUB_PUBKEY_FILE", ""))
 	c.FederationHubMembersFile = strings.TrimSpace(g("FEDERATION_HUB_MEMBERS_FILE", ""))
+	// Discovery advertising (discovery_advertise.go); checked in validDiscoveryConfig (CWE-20).
+	c.DiscoveryAdvertise = strings.ToLower(strings.TrimSpace(g("DISCOVERY_ADVERTISE", c.DiscoveryAdvertise)))
+	for _, d := range strings.Split(g("DISCOVERY_DIRECTORIES", ""), ",") {
+		if d = strings.TrimSpace(d); d != "" {
+			c.DiscoveryDirectories = append(c.DiscoveryDirectories, d)
+		}
+	}
+	c.DiscoveryKeyFile = strings.TrimSpace(g("DISCOVERY_KEY_FILE", ""))
+	c.DiscoveryPublicURL = strings.TrimSpace(g("DISCOVERY_PUBLIC_URL", ""))
+	c.DiscoveryAttachURL = strings.TrimSpace(g("DISCOVERY_ATTACH_URL", ""))
+	c.DiscoveryEnrollment = strings.ToLower(strings.TrimSpace(g("DISCOVERY_ENROLLMENT", c.DiscoveryEnrollment)))
+	c.DiscoveryIntervalSec = int(num("DISCOVERY_INTERVAL_SEC", float64(c.DiscoveryIntervalSec)))
+	c.DiscoveryRegion = strings.TrimSpace(g("DISCOVERY_REGION", ""))
+	c.DiscoveryTermsURL = strings.TrimSpace(g("DISCOVERY_TERMS_URL", ""))
+	c.DiscoveryContact = strings.TrimSpace(g("DISCOVERY_CONTACT", ""))
 	return c, firstErr
 }
 
@@ -630,6 +662,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validFederationHubConfig(c); err != nil {
+		return err
+	}
+	if err := validDiscoveryConfig(c); err != nil {
 		return err
 	}
 	return c.validateRedis()

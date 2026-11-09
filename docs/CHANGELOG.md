@@ -1,3 +1,8 @@
+## 2026-11-09 - Go gateway discovery advertising (phase 1c)
+
+### Added
+- `GATEWAY_DISCOVERY_*` settings, a signed advertisement published to directories, `GET /v1/probe` and `GET /v1/admin/discovery` in the Go gateway; wizard group `discovery`. Off by default. A test checks the bytes against the TypeScript library's shared vectors. See [features/discovery-advertise.md](features/discovery-advertise.md).
+
 ## 2026-11-09 - Discovery directory service (phase 1b)
 
 ### Added
