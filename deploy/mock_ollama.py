@@ -52,6 +52,10 @@ class Mock:
         self.sizes = {}  # model name -> /api/tags size in bytes (handler default 1000)
         self.chunk_delay = 0.0  # seconds between /api/generate chunks
         self.hang = 0.0  # seconds before /api/generate answers at all
+        # Streamed /api/pull (NODE-SPEC 4.1) is node-suite only; compose keeps the one-shot answer (None).
+        self.pull_events = None
+        self.pull_delay = 0.0
+        self.pull_size = 1000
         # Backend timings added to the final chunk, in nanoseconds, as real Ollama reports them (added 2026-11-09):
         # nodes forward them in their completed event (NODE-SPEC 3.3), so a stack run fills the gateway's
         # node-reported latency histograms for attached nodes too. Fixed stand-in values, not measurements.

@@ -13,6 +13,10 @@
 ### Verification
 - Cloud Linux container, 2026-11-09: Go gateway `gofmt -l` clean, `go vet ./...` and `go test -race ./...` pass, with the 11 new `TestFederation*` tests and `TestConfigSchemaMatchesConfig` (every new setting is in the wizard schema).
 
+## 2026-11-09 - Compose mock Ollama: streamed-pull attributes
+
+### Fixed
+- `deploy/mock_ollama.py` gets `pull_events`, `pull_delay` and `pull_size` (compose keeps the one-shot pull), so it matches the node suite mock again after the disk quota (#105). `scripts/test_mock_ollama.py` passes 9/9.
 ## 2026-11-09 - Federation v1 design (platform roadmap phase 7)
 
 ### Added
