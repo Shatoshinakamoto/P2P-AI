@@ -1,3 +1,98 @@
+## 2026-11-08 - Go gateway: model lists, embeddings and admin pull follow the scheduler and the model catalog
+
+### Changed
+- `GET /v1/models`, `GET /v1/models/{id}`, `GET /api/tags`, `GET /api/ps` and `POST /api/show` now use the scheduler's node states ([features/gateway-scheduler.md](features/gateway-scheduler.md)). Offline, quarantined and drained nodes contribute no models. Busy nodes keep theirs, even at `GATEWAY_NODE_MAX_INFLIGHT`. The old "fewer than three failures" rule is replaced by the quarantine, so a node is listed again when its quarantine ends, the same moment routing uses it again.
+- With `GATEWAY_MODEL_CATALOG_FILE`, the same lists show only catalog models that a node in service holds with the pinned digest. Embeddings answer 404 for models outside the catalog, like chat ([features/model-catalog.md](features/model-catalog.md), [features/gateway-api-routes.md](features/gateway-api-routes.md)).
+- Admin `POST /api/pull` with a catalog: only catalog models (404 otherwise), and the pinned digest is always the one signed. A request without `digest` uses the pin, and a different `digest` gets 400.
+- Admin `POST /api/pull` to attached peers marks each peer `provisioning` while it loads. A success counts as settling for automatic provisioning, and it clears an earlier refusal by that node for that digest.
+- Automatic provisioning now sends `load_model` through the same helper as `/api/pull` (`nodeAttach.loadModel`). The duplicate helper was removed.
+- `GET /v1/peers/capabilities` (from #49, merged into this branch with main `d7350fc`) follows the same rules: quarantined and drained peers are left out, under a catalog a peer lists only catalog models it holds with the pinned digest, and a model-limited key sees only its models. It used the old "fewer than three failures" rule, which no longer quarantines a node ([features/peer-capabilities.md](features/peer-capabilities.md)).
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `catalog_routes_test.go` (3 tests) covers:
+  - lists that follow drain, clear, quarantine and the in-flight cap;
+  - lists, `/api/show`, `/api/tags` and embeddings under a catalog, including an HTTP node that reports no digest and a swapped local digest;
+  - pull under a catalog: unlisted model, a digest other than the pin, the pin used when none is given, `provisioning` during the load, settling afterwards, and the cleared refusal.
+- `TestModelCatalogStaleNodeExpiry` now quarantines the node with three real failures.
+- `TestModelListFollowsNodeState` and `TestModelListUnderCatalog` also check `GET /v1/peers/capabilities`; removing any of its three new filters (node state, catalog, key allow-list) makes them fail (3 of 3 mutation checks).
+- Mutation checks: removing the catalog filter, the node-state filter, the embeddings catalog check, either pull catalog check, the provisioning mark or the settling note makes a test fail (8 of 8).
+- Real binaries in the cloud build container, not Docker, 2026-11-08 (first on code `88a787f` with main `0793f93`, again on `7eacd7c` after main `d7350fc` was merged in). The Go gateway and the Go node were built from that commit; the mock Ollama of `deploy/mock_ollama.py` ran on loopback, and the node got a capability record from `deploy/probe-platform.sh` as the images do. Settings as in `deploy/compose.yml` with `GATEWAY_NODE_REQUIRE_APPROVAL=true`:
+  - no catalog: `deploy/smoke.py` 23/23 on `88a787f`, 27/27 on `7eacd7c` (the smoke gained #49's capability checks);
+  - a catalog pinning `mock-model:1b` to the digest the node serves, and a second model the node serves but the catalog leaves out: smoke 23/23 and 27/27, plus 11 checks. The second model is missing from `/v1/models` and `/api/tags` and gets 404 on `/v1/models/{id}`, `/api/show`, chat, embeddings and admin pull. A pull with a digest other than the pin gets 400. A pull without a digest signs the pin, the node loads it, and chat still works;
+  - a pin the node does not hold (tag swap): the model is not listed, chat gets 503 `no_capacity`, and `POST /v1/admin/scheduler/explain` says the digest differs from the catalog;
+  - none of the run's secrets appears in any process log.
+- Docker run on the maintainer's PC, 2026-11-09 00:38 to 00:44 UTC, head `0a4ba3d` (main `3edd974` merged in), `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python` with no catalog: exit 0, 233 PASS and 0 FAIL (smoke 31/31 before and after the outage phases, compose smoke 21/21, provider-outage phases 8/8 and 19/19 twice, network isolation 24/24 in each phase); the run removed its own containers, volumes and networks. After the run main `625e45a` (#65, Windows installer files and docs only) and `a92fcee` (#84, compose mock and docs only) were merged in; `go test -race ./...` and the real-binary run (smoke 36/36 without and with a catalog, 19/19 driver checks) passed again on the `625e45a` merge `0634b4f`.
+
+## 2026-11-08 - Go gateway model catalog: identity by SHA-256 digest, allow-listed sources, signed provisioning
+
+### Added
+- `GATEWAY_MODEL_CATALOG_FILE`: the operator's model allow-list ([files/model-catalog.md](files/model-catalog.md), [features/model-catalog.md](features/model-catalog.md)). Each model is pinned to a sha256 digest, and registry hosts are allow-listed (default `registry.ollama.ai` only). With it, unlisted models answer `404 model_not_found`, and a listed model is routed only to nodes that report the pinned digest: attached nodes, or the local Ollama through `/api/tags`. Nodes holding other content under the same tag are excluded, with the reason in the explain route. The attached-node dispatch re-checks the digest before sending a job. An entry's `vram_gb` sizes the model for the scheduler.
+- `GATEWAY_MODEL_AUTO_PROVISION` (default `false`): for a catalog model marked `auto_provision` that no node holds, the gateway sends one approved attached node, chosen by the scheduler, a signed `load_model{model:{name,digest}}`. The node shows as `provisioning` meanwhile, and the client gets `503 model_provisioning` with `Retry-After: 15`. Limits: one load per node, 8 in total, a 10-minute back-off after a refusal, and a settling window after success so a second download is not started.
+- `GET /v1/admin/models/catalog` (admin): the catalog and the provisioning in progress.
+- `/metrics` (Go gateway): `p2p_gateway_scheduler_nodes{state}`, `p2p_gateway_scheduler_device_memory_gb{kind=total|reserved}`, `p2p_gateway_scheduler_quarantines_total`, `p2p_gateway_scheduler_idle_unloads_total` and `p2p_gateway_model_provisioning`. The labels are a fixed set, with no node or model names ([features/gateway-metrics.md](features/gateway-metrics.md)).
+- `ModelCatalog.PinnedDigest(name)`: a hook for other routes (for example admin `POST /api/pull`) to check the allow-list before signing a `load_model`.
+- The root `docker-compose.yml` passes both variables through.
+- The admin GUI config wizard (`configSchema` in `admin_ui.go`) lists both settings. Start-up still checks the file and that auto-provisioning has a catalog and `GATEWAY_NODE_LISTEN`.
+
+### Changed
+- `RefreshLocal` also records the local Ollama's model digests.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass (run 3 times). New `models_catalog_test.go` (8 tests): 19 malformed or hostile catalogs refused (unknown field, short or MD5-length digest, URL, port, `..`, a source not in the list, an IP source, duplicates, ranges, trailing data, types), plus more than 1024 models; file checks (missing, directory, world-writable, oversized), and an invalid catalog stops the gateway; config dependencies; the local Ollama served only while its digest matches, with 404 for unlisted models; HTTP nodes excluded; attached nodes with the right and the wrong digest, and the dispatch re-check; auto-provisioning (one signed `load_model` with the pinned digest, then routed; no auto-provision flag or switch means no load; a refusal backs off); the admin route.
+- Mutation checks: dropping the scheduler's digest check, the dispatch re-check, or the refusal back-off makes a test fail.
+- `TestSchedulerMetrics`: the new metrics show states, memory and the quarantine count, and no node name appears in the scrape.
+- Docker run on the maintainer's PC: done 2026-11-09 on `0a4ba3d` (233 PASS / 0 FAIL); see the entry above.
+
+## 2026-11-09 - Windows installer for the node and Node Manager
+
+### Added
+- `P2P-AI-Nodes/Python/packaging/windows/`: the recipe for a per-user Windows installer
+  (`P2P-AI-Node-Setup-<version>.exe`) and a portable zip of the Node Manager and the Python node (GUI-PLAN phase 3,
+  R-066, Windows part of R-001). `requirements-build.txt` pins every build and bundled package to an exact version
+  with the SHA-256 of every published file; `p2p-node.spec` (PyInstaller, one folder) builds the windowed
+  `p2p-node-manager.exe` and the console `p2pnode.exe`; `installer.iss` (Inno Setup 6) installs into
+  `%LOCALAPPDATA%\Programs\P2P-AI Node` without an administrator prompt, adds Start menu entries, an optional
+  sign-in entry (off by default), an Ollama check, and keeps the data folder on uninstall; `collect_notices.py`
+  writes `THIRD-PARTY-NOTICES.txt` and a CycloneDX 1.6 SBOM; `smoke_frozen.py` checks the frozen programs end to
+  end against a mock gateway before anything is signed; `build.ps1` runs the tests, freezes, optionally
+  Authenticode-signs, packages and writes SHA-256 checksums in the release layout (`dist\<version>\windows\`,
+  `dist\<version>\sbom\node-windows.cdx.json`). Docs: [features/node-windows-installer.md](features/node-windows-installer.md)
+  (including how to verify a download), [commands/build-node-windows.md](commands/build-node-windows.md),
+  [files/windows-installer-files.md](files/windows-installer-files.md).
+- Node Manager `--log-file`: the manager's log (sign-ins, refusals, start/stop, config changes) goes to a rotating
+  file (5 x 1 MiB). With no console (the installed build) it defaults to `<config folder>\logs\manager.log`.
+
+### Changed
+- Node Manager on Windows: the node now runs with its own hidden console instead of no console, so the tools it
+  runs for hardware detection (`nvidia-smi`, PowerShell) no longer flash windows. A frozen manager starts the
+  `p2pnode.exe` next to it (found by its own path, never PATH). SIGTERM (and SIGBREAK on Windows) stop the node
+  before the manager exits. When a second copy is started without a console it shows a message box ("already
+  running") instead of exiting silently. The dashboard and sign-in lines are flushed at once.
+- Node Manager Stop on Windows is graceful: CTRL_BREAK_EVENT to the node's own process group (attaching briefly to
+  the node's hidden console when the manager has none) instead of TerminateProcess, so a node with the NODE-SPEC
+  section 11 shutdown fails its jobs over at once; hard stop only if the request cannot be delivered, kill after
+  10 s as before. The frozen-build smoke test checks that the graceful request was delivered.
+- [features/release-process.md](features/release-process.md) section 4.5: build the Windows node installer at the
+  release tag and copy it into `dist/<version>/` before `release.py sign`, so the signed `SHA256SUMS` covers it.
+- [features/node-manager.md](features/node-manager.md), [commands/p2pmanager.md](commands/p2pmanager.md),
+  [MASTER-TODO.md](MASTER-TODO.md), [gui-roadmap.md](gui-roadmap.md), REQUIREMENTS_TRACEABILITY R-066, the node
+  project's GUI-PLAN, changelog and security log, and the Python node README.
+
+### Verification
+- 95 Node Manager tests pass (7 new: frozen and source node command, rotating owner-only log file, default log
+  file without a console, graceful stop on POSIX, the Windows stop-request paths, the Windows start flags). The build requirements install in a fresh venv with `--require-hashes --only-binary
+  :all:` and `pip-audit` reports no known vulnerabilities (2026-11-08). The PyInstaller recipe was built and run on
+  Linux: `smoke_frozen.py` ALL PASS (the frozen manager started the frozen node, which registered with the mock
+  gateway; sign-in, page, log and stop worked), and it fails as it should when a bundled package is removed.
+- Windows PC run (2026-11-09, head fa60f16, Python 3.12.0, Inno Setup 6.7.3 per user):
+  `build.ps1` exit 0; pytest 433 passed, 8 skipped; frozen smoke 9/9 PASS (node registered, graceful stop delivered,
+  exit 0); installer, portable zip and SBOM built (unsigned). Silent per-user install exit 0 (programs, notices,
+  licence, Start menu shortcut and data folder present, no autostart value); smoke test on the installed copy 9/9
+  PASS; silent uninstall exit 0 (program folder, shortcut and uninstall entry removed, data folder kept, no node
+  process left). The tray icon itself has not yet been looked at on a desktop.
+- Fixed during the first Windows run: `build.ps1` passed the icon code as two arguments (inside `@(...)` the comma
+  binds tighter than `+`); it is now built in a variable.
+
 ## 2026-11-09 - OS packages pinned to a dated archive snapshot; image vulnerability review
 
 ### Added
@@ -24,6 +119,39 @@
   - run: Go, Rust and C++ nodes through `deploy/compose.yml` with the smoke test, 32/32 each; the Python, Rust, TypeScript and Go gateways answer `/health` through their own health-check tool; the C++ runtime image runs `test_runtime` and `smoke`; the `stage` and `tools` images resolve every shared library and have `openssl`, `python3` and the test binaries.
   - trivy 0.76.1 on 14 images: results in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
   - cleanup: no container, image, volume or network of the run left behind.
+
+## 2026-11-09 - Compose mock Ollama answers /api/tags and /api/generate again
+
+Found by the merge audit of main after the 2026-11-08 batch (two PRs that each passed on their own):
+PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`sizes`, `chunk_delay`,
+`hang`) after PR #52 rewrote the compose mock's owner class, which does not have them.
+
+### Fixed
+- `deploy/mock_ollama.py` (test only): `Mock` sets `sizes`, `chunk_delay` and `hang` with the defaults of
+  the node suite's `MockOllama`. On main `3edd974`, `GET /api/tags` and a non-empty `POST /api/generate`
+  raised `AttributeError` and dropped the connection, so anything in the `deploy/compose.yml` stack that
+  reads `/api/tags` failed (for example the node's check on a signed `load_model`, so an admin `/api/pull`
+  to the compose node answered `permission_denied`). `deploy/smoke.py` still passed because chat reads
+  neither.
+
+### Added
+- `scripts/test_mock_ollama.py` (9 tests, no Docker): a drift check that parses `OllamaHandler` and
+  `ComposeOllamaHandler` with `ast` and requires every attribute they read on their owner to exist on
+  `Mock` (idea from the production-ready thread's version of the fix), a parity check against the node
+  suite's `MockOllama`, and live calls to every route a node uses on a loopback port, including a 404 for
+  an unknown route. Documented in [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md).
+
+### Verification
+- `python3 -I scripts/test_mock_ollama.py`: 9 passed. With the old `deploy/mock_ollama.py`: 2 failures
+  and 2 errors (the attribute checks list `chunk_delay`, `hang`, `sizes`). With the handler changed to read
+  a new attribute: the drift check fails, naming it.
+- Native run of the `deploy/compose.yml` topology on loopback (cloud Linux container, 2026-11-09): real Go
+  gateway binary, `deploy/mock_ollama.py`, real Python node, `deploy/smoke.py` 32/32 with approval off and
+  37/37 with approval on, no exception in the mock log. The same run on main `3edd974` also passes 32/32
+  but the mock logs 22 `AttributeError`s on `/api/tags`.
+- Cloud Docker with the fixed mock (production-ready thread, Python node image rebuilt with the fix):
+  `p2p.py docker-negative` 37/37 and `docker-restart` 34/34, exit 0, nothing left behind.
+- `python3 -m pytest -q` over `scripts/test_*.py`: all pass.
 
 ## 2026-11-08 - Durable agent runs with the read workspace tools in the Go gateway (slice E1)
 

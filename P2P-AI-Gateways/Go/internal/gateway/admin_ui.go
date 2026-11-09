@@ -197,6 +197,9 @@ var configSchema = []configSetting{
 	{"OLLAMA_URL", "routing", "string", "", nil, nil, nil, "Local Ollama fallback URL. Forbidden with P2P_ONLY."},
 	{"P2P_ONLY", "routing", "bool", "false", nil, nil, nil, "Serve only from network nodes (no Ollama fallback)."},
 	{"MODEL_VRAM_GB", "routing", "json", "", nil, nil, nil, `JSON object model -> VRAM GB, e.g. {"llama3:70b":40}.`},
+	// Model catalog (models_catalog.go); start-up checks the file and the combination.
+	{"MODEL_CATALOG_FILE", "routing", "string", "", nil, nil, nil, "Allow-list of models pinned to sha256 digests (not group/other writable). Empty = off."},
+	{"MODEL_AUTO_PROVISION", "routing", "bool", "false", nil, nil, nil, "Ask an attached node to pull an auto_provision catalog model. Needs MODEL_CATALOG_FILE and NODE_LISTEN."},
 	{"COMPRESS_MIN_BYTES", "routing", "integer", "1024", fp(0), fp(1 << 30), nil, "Gzip node requests at or above this size."},
 	{"CONTEXT_BUDGET_TOKENS", "routing", "integer", "32768", fp(256), fp(1 << 24), nil, "Context budget for prompt compression."},
 	{"MAX_OUTPUT_TOKENS", "limits", "integer", "4096", fp(1), fp(1000000), nil, "Default and cap for the tokens one request may generate."},

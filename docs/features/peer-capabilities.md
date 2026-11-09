@@ -48,7 +48,10 @@ sequenceDiagram
 3. **Validate.** The Go gateway (`P2P-AI-Gateways/Go/internal/gateway/platform_caps.go`) checks every field against an
    allow-list. An invalid record is dropped whole and logged; the node still serves plain chat. The record is always
    stored as `"verification": "self_reported"`.
-4. **List.** `GET /v1/peers/capabilities` (any API key) lists the online peers with their record.
+4. **List.** `GET /v1/peers/capabilities` (any API key) lists the online peers with their record. It follows the same
+   rules as `/v1/models`: quarantined and drained peers are left out ([gateway-scheduler.md](gateway-scheduler.md)), and
+   with `GATEWAY_MODEL_CATALOG_FILE` a peer lists only catalog models it holds with the pinned digest
+   ([model-catalog.md](model-catalog.md)). A key limited to some models sees only those models.
 5. **Route.** A chat request (`/v1/chat/completions`, `/api/chat`, `/api/generate`) may carry `requirements`. The
    gateway filters the candidate peers before tier planning, so every stage of a tiered request runs on a matching peer.
 
@@ -112,6 +115,7 @@ operator who lies or sends hostile text; an API client who sends hostile require
 | A request with requirements quietly runs on a peer that does not meet them | Filtering happens before tier planning and for the distributed cluster too; no match is a `503` naming the requirements, never a fallback | deny by default, NIST AC-3 |
 | A typo in requirements silently matches everything | Unknown keys are refused with `400` | CWE-20 |
 | The probe is tricked into running another binary | Fixed tool list, fixed `PATH`, `/etc/os-release` is parsed, never sourced, each probe has a 5 s limit | CWE-426, CWE-94, CWE-400 |
+| The listing offers a peer or a model that routing would refuse | The listing uses the scheduler's node states and the model catalog check that routing uses, so quarantined or drained peers and models outside the catalog (or held with another digest) are not shown. A model-limited key sees only its models, as in `/v1/models` | NIST SI-17, CWE-345, CWE-639 |
 | Peer ids or hardware leak to ordinary API keys (information disclosure) | `GET /v1/peers/capabilities` shows the routed name, kind, tier, models and record only; peer ids and hardware stay on the admin-only `GET /v1/admin/nodes/attached` | OWASP API3, CWE-200 |
 
 These are engineering controls, not a compliance claim; formal compliance needs an assessment.

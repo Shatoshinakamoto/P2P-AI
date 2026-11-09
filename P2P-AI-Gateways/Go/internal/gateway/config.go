@@ -127,6 +127,13 @@ type Config struct {
 	// (GATEWAY_NODE_MAX_INFLIGHT, default 0 = no cap) caps concurrent requests per node.
 	ModelIdleTTLSec, NodeQuarantineSec float64
 	NodeMaxInflight                    int
+	// ModelCatalogFile (GATEWAY_MODEL_CATALOG_FILE, optional) is the operator's model allow-list
+	// with pinned sha256 digests and allowed registry hosts (models_catalog.go). Empty = off.
+	// ModelAutoProvision (GATEWAY_MODEL_AUTO_PROVISION, default false, needs the catalog and
+	// GATEWAY_NODE_LISTEN) lets the gateway send a signed load_model for an auto_provision model
+	// no node holds.
+	ModelCatalogFile   string
+	ModelAutoProvision bool
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -339,6 +346,14 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ModelIdleTTLSec = num("MODEL_IDLE_TTL_SEC", c.ModelIdleTTLSec)
 	c.NodeQuarantineSec = num("NODE_QUARANTINE_SEC", c.NodeQuarantineSec)
 	c.NodeMaxInflight = int(num("NODE_MAX_INFLIGHT", float64(c.NodeMaxInflight)))
+	c.ModelCatalogFile = strings.TrimSpace(g("MODEL_CATALOG_FILE", ""))
+	switch strings.ToLower(strings.TrimSpace(g("MODEL_AUTO_PROVISION", "false"))) {
+	case "1", "true", "yes", "on":
+		c.ModelAutoProvision = true
+	case "0", "false", "no", "off":
+	default:
+		return c, errors.New("GATEWAY_MODEL_AUTO_PROVISION must be true or false")
+	}
 	return c, firstErr
 }
 
@@ -402,6 +417,11 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_NODE_QUARANTINE_SEC must be 1..86400")
 	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:
 		return errors.New("GATEWAY_NODE_MAX_INFLIGHT must be 0..100000")
+	// SECURITY: provisioning without an allow-list would let any tag be loaded (CWE-494).
+	case c.ModelAutoProvision && c.ModelCatalogFile == "":
+		return errors.New("GATEWAY_MODEL_AUTO_PROVISION requires GATEWAY_MODEL_CATALOG_FILE")
+	case c.ModelAutoProvision && c.NodeListen == "":
+		return errors.New("GATEWAY_MODEL_AUTO_PROVISION requires GATEWAY_NODE_LISTEN (it provisions attached nodes)")
 	case c.TLSCert == "" && !c.AllowInsecureHTTP && !isLoopbackListen(c.Listen):
 		return errors.New("public non-loopback HTTP is disabled; configure TLS_CERT/TLS_KEY or explicitly set GATEWAY_ALLOW_INSECURE_HTTP=true for development")
 	case c.NodeListen != "" && c.EnrollToken == "":

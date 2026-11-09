@@ -16,8 +16,11 @@ cannot be changed from the browser (CWE-78). Exit codes follow the node CLI: 0 o
 """
 import argparse
 import logging
+import logging.handlers
 import os
+import signal
 import sys
+import threading
 import webbrowser
 
 from . import VERSION, supervisor, tray
@@ -45,8 +48,51 @@ def _parser():
                    help="absolute path of a node program of another language (default: the bundled Python node)")
     g.add_argument("--no-node-control", action="store_true",
                    help="view only: no start/stop (use when the node runs as a service or in Docker)")
+    ap.add_argument("--log-file", default=None,
+                    help="write the manager's log here (rotated, 5 x 1 MiB); default: stderr, or "
+                         "<config folder>/logs/manager.log when there is no console (installed build)")
     ap.add_argument("--version", action="store_true")
     return ap
+
+
+def _setup_logging(log_file, config_path):
+    """Send the manager's log (the audit trail of sign-ins, refusals, start/stop and config changes) somewhere.
+
+    Security: the audit events must not be lost just because the packaged app has no console (NIST AU-9, AU-12),
+    so a windowed build logs to a rotating file next to the config, in a folder created owner-only. Rotation caps the
+    disk space used (CWE-400). Log text never contains tokens or setting values (see server.py).
+    """
+    fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+    if log_file is None and sys.stderr is None:
+        log_file = os.path.join(os.path.dirname(config_path), "logs", "manager.log")
+    if log_file:
+        os.makedirs(os.path.dirname(os.path.abspath(log_file)), mode=0o700, exist_ok=True)
+        handler = logging.handlers.RotatingFileHandler(log_file, maxBytes=1024 * 1024, backupCount=5,
+                                                       encoding="utf-8")
+    else:
+        handler = logging.StreamHandler()
+    handler.setFormatter(fmt)
+    root = logging.getLogger()
+    root.handlers[:] = [handler]
+    root.setLevel(logging.INFO)
+
+
+def _notify_no_console(text):
+    """Show ``text`` in a message box when there is no console to print to (the installed, windowed build)."""
+    if sys.stderr is None and os.name == "nt":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, text, "P2P-AI Node", 0x40)  # MB_ICONINFORMATION
+
+
+def _on_terminate(action):
+    """Run ``action`` on SIGTERM (POSIX) or SIGBREAK (Windows console) so a stop request never orphans the node."""
+    for name in ("SIGTERM", "SIGBREAK"):
+        sig = getattr(signal, name, None)
+        if sig is not None:
+            try:
+                signal.signal(sig, lambda *_: action())
+            except (ValueError, OSError):  # not on the main thread, or not supported here
+                pass
 
 
 def main(argv=None):
@@ -67,8 +113,12 @@ def main(argv=None):
     if a.start_node and a.no_node_control:
         print("error: --start-node cannot be used with --no-node-control", file=sys.stderr)
         return 2
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     config_path = os.path.abspath(a.config)
+    try:
+        _setup_logging(a.log_file, config_path)
+    except OSError:
+        print("error: cannot open the log file", file=sys.stderr)
+        return 2
 
     node = None
     if not a.no_node_control:
@@ -93,7 +143,10 @@ def main(argv=None):
         print("error:", e, file=sys.stderr)
         return 2
     except OSError:
-        print("error: cannot listen on " + a.listen + " (is another manager already running?)", file=sys.stderr)
+        msg = "cannot listen on " + a.listen + " (is another manager already running?)"
+        print("error: " + msg, file=sys.stderr)
+        _notify_no_console("P2P-AI Node is probably already running. Use its tray icon to open the dashboard.\n\n"
+                           "(" + msg + ")")
         return 1
 
     if node is not None and a.start_node:
@@ -103,19 +156,23 @@ def main(argv=None):
     if a.tray and not use_tray:
         print("note: tray icon unavailable (install requirements-gui.txt); running without it", file=sys.stderr)
 
-    print("Dashboard: " + mgr.origin)
+    print("Dashboard: " + mgr.origin, flush=True)
     if use_tray:
         mgr.start()
         t = tray.Tray(mgr, node)
+        # A polite stop request (service manager, logoff) quits like the tray's Quit, so the node is stopped too.
+        _on_terminate(lambda: t.quit())
         if not a.no_browser:
             t.open_dashboard()
         t.run()  # blocks until Quit; Quit stops the node and the server
         return 0
 
     url = mgr.login_url()
-    print("Sign-in link (single use, valid 2 minutes): " + url)
+    print("Sign-in link (single use, valid 2 minutes): " + url, flush=True)
     if not a.no_browser:
         webbrowser.open(url)
+    # shutdown() must run on another thread than serve_forever(); the finally block below then stops the node.
+    _on_terminate(lambda: threading.Thread(target=mgr.httpd.shutdown, daemon=True).start())
     try:
         mgr.serve_forever()
     except KeyboardInterrupt:

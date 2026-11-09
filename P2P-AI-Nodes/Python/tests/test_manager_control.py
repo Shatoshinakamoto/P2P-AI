@@ -282,6 +282,88 @@ def test_stop_kills_a_node_that_ignores_terminate(tmp_path):
     assert ok and not node.state()["running"] and time.monotonic() - t0 < 8
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX stop request is SIGTERM")
+def test_stop_lets_the_node_shut_down_gracefully(tmp_path):
+    """Stop asks first (SIGTERM): a node that handles it finishes its shutdown and exits 0, it is not killed."""
+    node = supervisor.NodeProcess(fake_node(tmp_path, """
+        import signal, sys, time
+        def bye(*_):
+            print("graceful shutdown", flush=True)
+            sys.exit(0)
+        signal.signal(signal.SIGTERM, bye)
+        print("ready", flush=True)
+        time.sleep(60)
+    """), str(tmp_path))
+    node.start()
+    import time
+    for _ in range(100):
+        if any("ready" in line for line in node.logs()["lines"]):
+            break
+        time.sleep(0.05)
+    ok, _ = node.stop(timeout=5)
+    for _ in range(100):
+        if any("exited with code" in line for line in node.logs()["lines"]):
+            break
+        time.sleep(0.05)
+    lines = node.logs()["lines"]
+    assert ok and node.state()["exit_code"] == 0
+    assert any("graceful shutdown" in line for line in lines)
+
+
+class _FakeProc:
+    pid = 4242
+
+    def __init__(self):
+        self.calls = []
+
+    def send_signal(self, sig):
+        self.calls.append(("signal", sig))
+
+    def terminate(self):
+        self.calls.append(("terminate",))
+
+
+def test_windows_stop_request_paths(monkeypatch, tmp_path):
+    """Windows: CTRL_BREAK to the node's own group (shared console: send_signal; own hidden console: attach and send);
+    a request that cannot be delivered falls back to a hard stop instead of leaving the node running."""
+    monkeypatch.setattr(supervisor, "_WINDOWS", True)
+    node = supervisor.NodeProcess(["x"], str(tmp_path))
+    sent = []
+    monkeypatch.setattr(supervisor, "_ctrl_break_in_console", lambda pid: sent.append(pid))
+
+    proc = _FakeProc()
+    node._own_console = False
+    node._request_stop(proc)
+    assert proc.calls == [("signal", supervisor.CTRL_BREAK)] and sent == []
+
+    proc = _FakeProc()
+    node._own_console = True
+    node._request_stop(proc)
+    assert proc.calls == [] and sent == [4242]
+
+    def fail(pid):
+        raise OSError(6, "AttachConsole failed")
+    monkeypatch.setattr(supervisor, "_ctrl_break_in_console", fail)
+    proc = _FakeProc()
+    node._request_stop(proc)
+    assert proc.calls == [("terminate",)]
+    assert any("graceful stop not possible" in line for line in node.logs()["lines"])
+
+
+def test_windows_popen_kwargs(monkeypatch):
+    """Own console: hidden window, new console, new group. Shared console: only a new group (no window either way)."""
+    class _SI:
+        dwFlags = 0
+        wShowWindow = 1
+    for name, value in (("STARTUPINFO", _SI), ("STARTF_USESHOWWINDOW", 1), ("CREATE_NEW_CONSOLE", 0x10),
+                        ("CREATE_NEW_PROCESS_GROUP", 0x200)):
+        monkeypatch.setattr(supervisor.subprocess, name, value, raising=False)
+    own = supervisor._windows_popen_kwargs(True)
+    assert own["creationflags"] == 0x210 and own["startupinfo"].wShowWindow == 0
+    assert own["startupinfo"].dwFlags & 1
+    assert supervisor._windows_popen_kwargs(False) == {"creationflags": 0x200}
+
+
 def test_node_exit_code_reported(tmp_path):
     node = supervisor.NodeProcess(fake_node(tmp_path, "import sys; print('bad config'); sys.exit(2)"), str(tmp_path))
     node.start()
@@ -372,3 +454,59 @@ def test_tray_icon_image():
     for state in tray.COLOURS:
         img = tray.make_icon_image(state)
         assert img.size == (64, 64) and img.getpixel((32, 32))[:3] == tray.COLOURS[state]
+
+
+# ---- packaged-build helpers ----
+
+def test_default_node_argv_frozen(monkeypatch, tmp_path):
+    """A frozen manager runs the p2pnode program installed next to it, found by its own path (not PATH)."""
+    exe_name = "p2pnode.exe" if os.name == "nt" else "p2pnode"
+    manager = tmp_path / ("p2p-node-manager.exe" if os.name == "nt" else "p2p-node-manager")
+    manager.write_text("")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(manager))
+    argv = supervisor.default_node_argv("node.json")
+    assert argv[:2] == [str(manager), "run-node"] and os.path.isabs(argv[-1])  # no sibling yet: run-node fallback
+    (tmp_path / exe_name).write_text("")
+    argv = supervisor.default_node_argv("node.json")
+    assert argv[0] == str(tmp_path / exe_name) and argv[1] == "--config" and os.path.isabs(argv[2])
+
+
+def test_default_node_argv_source():
+    argv = supervisor.default_node_argv("node.json")
+    assert argv[:3] == [sys.executable, "-m", "p2pnode"] and os.path.isabs(argv[-1])
+
+
+@pytest.fixture
+def restore_logging():
+    root = logging.getLogger()
+    handlers, level = root.handlers[:], root.level
+    yield
+    for h in root.handlers:
+        if h not in handlers:
+            h.close()
+    root.handlers[:] = handlers
+    root.setLevel(level)
+
+
+def test_log_file_rotating_and_owner_only(tmp_path, restore_logging):
+    from p2pmanager import __main__ as cli
+    log_file = tmp_path / "logs" / "manager.log"
+    cli._setup_logging(str(log_file), str(tmp_path / "node.json"))
+    logging.getLogger("p2pmanager").info("audit event for the test")
+    for h in logging.getLogger().handlers:
+        h.flush()
+    assert "audit event for the test" in log_file.read_text()
+    if os.name == "posix":
+        assert stat.S_IMODE(log_file.parent.stat().st_mode) == 0o700
+
+
+def test_log_file_default_without_console(tmp_path, monkeypatch, restore_logging):
+    """A windowed build has no stderr; the audit log then goes next to the config instead of being lost."""
+    from p2pmanager import __main__ as cli
+    monkeypatch.setattr(sys, "stderr", None)
+    cli._setup_logging(None, str(tmp_path / "node.json"))
+    logging.getLogger("p2pmanager").warning("refused something")
+    for h in logging.getLogger().handlers:
+        h.flush()
+    assert "refused something" in (tmp_path / "logs" / "manager.log").read_text()
