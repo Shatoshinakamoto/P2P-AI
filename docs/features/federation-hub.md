@@ -71,7 +71,9 @@ hub validates it strictly and keeps, per approved member, up to two registry ent
 So a request's level is met only when the member's level at the hub *and* its node level meet it. The command tells
 the member the entry's level (`min_trust`), and the member applies its own `GATEWAY_FEDERATION_MIN_NODE_TRUST` on top.
 Members are never `private`: a `private` request stays on the hub operator's own nodes. A member with no quota left,
-or whose usage store is down, has no entries.
+or whose usage store is down, has no entries. `TestFederationHubQuotaExhaustion` checks it end to end: after the
+request that uses up the member's cap, the next heartbeat takes its entries away and the hub answers `503` without
+reaching the member's node.
 
 Entries are updated in place on each heartbeat, so the scheduler's state for a member (quarantine after three
 failures in a row, failure rate, speed) survives changes to its record. A digest pins the catalog check only when all

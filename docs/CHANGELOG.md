@@ -9,6 +9,23 @@
 
 ### Verification
 - Toolkit `node --test test/*.test.mjs` 46 pass; Go node and gateway `go vet` and `go test` pass. Cloud only; no Windows-specific code.
+## 2026-11-09 - Context pool: run option `context: {"pool": "auto"}` (slice 3)
+
+### Added
+- Agent run request field `context: {"pool": "auto"}`: before step 1 the gateway searches the project's context pool with the last user message and adds the hits as a `context_search` tool call and its untrusted result. New event `context.injected` (hit count only). Pool off gives 503, other values 400; no index or no hit adds nothing ([features/context-pool.md](features/context-pool.md), [features/agent-runs.md](features/agent-runs.md)).
+- `TestContextPoolAutoRunOption`, `TestContextPoolAutoRefusedWhenOff`.
+## 2026-11-09 - Federation: end-to-end tests for quota exhaustion and hub key rotation (platform roadmap phase 7)
+
+### Added
+- `federation_ops_test.go`, with a real hub and a real member gateway over TLS (the harness of `TestFederationHubEndToEnd`): `TestFederationHubQuotaExhaustion` (a member capped at one request: the request runs, the next heartbeat shows quota 0 and no routing entries, the next request is `503` and never reaches the member's node, the member's own status agrees) and `TestFederationHubKeyRotation` (the documented order: old key, both keys pinned with the old and then the new key signing, the new key alone, and a member left on the old key alone, which rejects the command, counts it as `rejected` and runs nothing).
+- `realMemberWith` in `federation_hub_test.go`: the real-member helper takes a change to the member's configuration.
+
+### Changed
+- Docs: [features/federation-member.md](features/federation-member.md) (rotation order and test), [features/federation-hub.md](features/federation-hub.md) (quota test), [MASTER-TODO.md](MASTER-TODO.md): these two cases are covered by Go end-to-end tests and not by extra Compose phases.
+
+### Verification
+- Cloud Linux container, 2026-11-09: `gofmt -l` clean, `go vet`, `go test -race ./internal/gateway -run TestFederation` pass. Three mutations (a cap of 1,500,000 instead of 15, the stale member pinned to the new key, only the old key pinned while both should be) each fail the tests.
+
 
 ## 2026-11-09 - Admin GUI: Federation tab for hubs and members (platform roadmap phase 7, slice 7d)
 
@@ -177,6 +194,18 @@
 - Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass; the agent run and MCP tests also pass with `-race`.
 - Mutation check of the artifact code: 29 mutants (the content comparison field by field, the cap before and after storing, replacement, deletion of a file that is not recorded, saving the record, the skip codes, provenance, listing access, the option, the events); the first pass left 4 alive (the cap in `addArtifact`, its off-by-one, a stored file left when the record is full, the record not saved), tests were added for them, and all 29 are killed.
 - Cloud Docker check on `docker-compose.yml` with the Go gateway and Go node built from this branch and the scripted mock model: 22 checks passed. A run with `read_file` and `write_file` wrote four files through four approvals (text, base64, a rewrite of the first path, a `.sh`): the listing holds the two kept paths with run id, peer id, model, the real toolkit's SHA-256 and sizes and the right media types; the downloads return the same bytes; `GET /v1/jobs/{run}/files` lists the same two; `tool.completed` carries three `artifact_id`s and `type_not_allowed` for the `.sh`; no `content_mismatch` against the real Go node; `artifact.created` three times with `replaced` on the rewrite and no paths; the replaced first version is gone (404); `GET …/tools` shows each call's outcome; a viewer gets 404 and an admin 403 on the run's files, and a viewer cannot download them; `POST /v1/exports` packs the two files with `SHA256SUMS`; the node copy holds the rewritten text and the `.sh`; a run with `keep_artifacts: false` keeps nothing. No file text or workspace path in the gateway or node logs; the smoke passed 31/31..
+## 2026-11-09 - Context pool summaries (ADR-020 slice 2a)
+
+### Added
+- Go gateway: `POST …/context/build` with `{"summaries": true, "model": ...}` builds a model summary of every indexed file and one of the project through the gateway's chat path (caller's key, model allow-list, slots, tokens; nodes at or above the caller's trust level only; no tools for the model; at most 200 calls). New tool `context_summary` (toolkit `context-pool` 0.2.0) serves them as fresh, stale or missing, marked untrusted. `GATEWAY_CONTEXT_POOL_SUMMARY_MODEL` sets a default model. Stored in `summaries.json` and deleted with the project ([features/context-pool.md](features/context-pool.md#summaries)).
+- Tests: `TestContextPoolSummaries` (calls, prompt, freshness, staleness, trust, hostile requests), `TestContextPoolSummaryModelAllowList`; mutation checks of the trust, source and allow-list rules.
+
+### Changed
+- Build time limit 30 minutes (was 10) because summaries wait on models. Docs: SPEC, configuration pages, [files/mcp-toolkits.md](files/mcp-toolkits.md), [files/context-pool-files.md](files/context-pool-files.md), ADR-020 slices, MASTER-TODO.
+
+### Verification
+- `go vet ./...` and `go test ./... -race -count=1` in `P2P-AI-Gateways/Go` pass. Cloud only, no Docker.
+
 ## 2026-11-09 - Context pool, lexical part (ADR-020 slice 1)
 
 ### Added

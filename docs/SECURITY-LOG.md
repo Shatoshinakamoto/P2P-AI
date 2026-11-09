@@ -7,6 +7,23 @@
 - **Why it is secure now:** bounded work and fail-closed handling; output control characters removed (CWE-150).
 - **Accepted risks:** text can be garbled for PDFs with custom font encodings; reading order is file order. Outside review of the parsers stays open.
 - **Verification:** see the CHANGELOG entry of the same date.
+## 2026-11-09 — Context pool auto option: pool hits enter a run as untrusted tool output only
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-74 / OWASP LLM01 (prompt injection through project files), CWE-532. No CVE.
+- **Severity:** not scored. No new route; the search is the existing viewer-level pool search.
+- **Affected:** `agent_runs_api.go`, `agent_runs_exec.go`, `agent_runs.go`, `context_pool_auto.go`.
+- **What changed:** the hits are added as a tool call plus a size-capped, `untrusted` tool message, never a system message; the query is the user's message cut to 512 bytes; the role is re-checked; the event log keeps the count only; failures leave the run unchanged.
+- **Why it is secure now:** project text keeps the same untrusted marking as any tool result (OWASP LLM01), access follows the key's role (NIST AC-3), logs hold no content (AU-3).
+- **Verification:** `TestContextPoolAutoRunOption`, `TestContextPoolAutoRefusedWhenOff`.
+## 2026-11-09 — Federation quota and key-rotation behaviour now tested end to end
+- **Type:** hardening (test coverage of security controls)
+- **CVE / CWE / advisory:** CWE-770 (allocation without limits, quota), CWE-345 (insufficient verification of data authenticity, command signatures). No CVE.
+- **Severity:** not scored. Tests only; no running component changes.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_ops_test.go` (new), `federation_hub_test.go` (helper).
+- **What changed:** two end-to-end tests with a real hub and member over TLS.
+- **Why it is secure now:** a member's monthly cap is shown to hold across the whole path (member refuses, hub stops routing, node not reached; NIST SC-5); a hub key rotation in the documented order never interrupts service, and a member that does not pin the new key rejects its commands and runs nothing (NIST SC-13, IA-3, CP-2).
+- **Verification (2026-11-09, cloud Linux container):** `go test -race ./internal/gateway -run TestFederation` pass; three mutations of the tests are caught.
+
 
 ## 2026-11-09 — Admin GUI Federation tab: the same controls as the admin routes, no new surface
 - **Type:** hardening (operator visibility for a security-relevant feature)
@@ -145,6 +162,17 @@
 - **Accepted risks:** kept files count toward the run key's quota next to the project's files; files outside the upload allow-list are not kept (the write still happens on the node copy); artifacts outlive the run record until their own retention.
 - **Dependencies & CVE status:** Go standard library only; no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
+## 2026-11-09 — Go gateway: context pool summaries (ADR-020 slice 2a)
+- **Type:** hardening (a new capability built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against OWASP LLM01 and LLM06 (injected text in files, excessive agency), CWE-639 (model allow-list), CWE-400 and CWE-770 (model-call cost), CWE-532.
+- **Severity:** not scored (no vulnerability). File text leaves the gateway for a model node, and model output about it is stored and served.
+- **Affected:** `internal/gateway/context_pool_summaries.go` (new), `context_pool.go`, `context_pool_tools.go`, `internal/contextpool/summaries.go` (new), `config.go`, `admin_ui.go`.
+- **What changed:** builds with summaries need the editor role, a model the key may use and run at the key's trust level on nodes at or above it, with no fallback; the model gets no tools and is told file text is untrusted data; at most 200 calls, 12 KiB per file, 2 KiB per answer, wall-time limit, cancellable. Summaries record source digest, model, trust level and time, are served marked untrusted, read as stale when the file or file set changed, and as missing to a caller whose level is stricter than the one they were built at. Control characters are removed from model output.
+- **Why it is secure now:** NIST SP 800-53 AC-3, AC-4, SC-24, SC-5, SI-12; OWASP LLM01, LLM06; CWE-639.
+- **Accepted risks:** a summary can be wrong or carry injected text and a model node sees the file text it is sent (the trust level decides which nodes); summaries are stored as plain files with the volume's protection.
+- **Dependencies & CVE status:** none added; `govulncheck` was not reachable from the cloud session.
+- **Verification:** `go vet` and `go test -race` pass; mutations of the trust check, source check and allow-list were caught.
+
 ## 2026-11-09 — Go gateway: context pool, lexical part (ADR-020 slice 1)
 - **Type:** hardening (a new capability built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against CWE-639 and CWE-862 (reading another project's data), CWE-22 (ids and prefixes), CWE-345 (index entries not matching their file), CWE-400, CWE-770 and CWE-1333 (resource exhaustion, ReDoS), CWE-636 (quarantined files), CWE-150 and CWE-117 (control and bidirectional characters in returned text), CWE-532, CWE-732, OWASP API1 and LLM01.
