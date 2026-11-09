@@ -30,6 +30,10 @@
   // ---- session ---------------------------------------------------------------------------
 
   function setMsg(text, cls) { $("msg").textContent = text; $("msg").className = cls || ""; }
+  // The confirmation of an action (approved, revoked, ...) stays on the status line for 5 s; the refresh that follows
+  // the action must not replace it with the plain "connected" at once. Errors are never held back.
+  let flashUntil = 0;
+  function flash(text, cls) { setMsg(text, cls); flashUntil = Date.now() + 5000; }
 
   /** Forget the key and stop talking to the API. */
   function disconnect(reason) {
@@ -112,7 +116,7 @@
     fill("usage", ["Key", "Role", "Tokens", "Requests", "Cap", "Used"],
       u.usage.map((k) => [k.name, k.role, k.total_tokens, k.requests, cap(k.monthly_cap), k.monthly_cap ? bar(100 * k.total_tokens / k.monthly_cap) : ""]));
   }
-  $("rebalance").onclick = async () => { try { const r = await api("POST", "/v1/admin/rebalance"); setMsg("rebalanced, moved " + r.moved, "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); } };
+  $("rebalance").onclick = async () => { try { const r = await api("POST", "/v1/admin/rebalance"); flash("rebalanced, moved " + r.moved, "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); } };
 
   // ---- cluster map (SVG built with createElementNS) --------------------------------------
 
@@ -181,7 +185,7 @@
         const go = button(n.approved ? "Update" : "Approve", async () => {
           try {
             await api("POST", "/v1/admin/nodes/approve", { peer_id: n.peer_id, max_vram_gb: Number(v.value), max_ram_gb: Number(r.value), max_cpu_cores: Number(c.value) });
-            setMsg("approved " + n.node_name, "ok"); refresh();
+            flash("approved " + n.node_name, "ok"); refresh();
           } catch (e) { setMsg(e.message, "bad"); }
         });
         go.disabled = !a.approval_required;
@@ -194,7 +198,7 @@
         new Date(x.approved_at * 1000).toISOString(),
         button("Revoke", async () => {
           if (!window.confirm("Revoke approval for " + x.peer_id + "? The node stops receiving work.")) return;
-          try { await api("DELETE", "/v1/admin/nodes/approved/" + encodeURIComponent(x.peer_id)); setMsg("revoked", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+          try { await api("DELETE", "/v1/admin/nodes/approved/" + encodeURIComponent(x.peer_id)); flash("revoked", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
         }, "danger")]));
   }
 
@@ -255,12 +259,12 @@
               const body = { member_id: x.member_id, trust: lvl.value };
               if (lab.value.trim() !== "") body.label = lab.value.trim();
               const r = await api("POST", "/v1/admin/federation/members/approve", body);
-              setMsg("member " + shortId(r.member_id) + " " + r.status + " as " + r.trust, "ok"); refresh();
+              flash("member " + shortId(r.member_id) + " " + r.status + " as " + r.trust, "ok"); refresh();
             } catch (e) { setMsg(e.message, "bad"); }
           }));
           row.appendChild(button("Revoke", async () => {
             if (!window.confirm("Revoke member " + shortId(x.member_id) + "? It stops receiving work at once and must join again with a new key and token.")) return;
-            try { await api("DELETE", "/v1/admin/federation/members/" + encodeURIComponent(x.member_id)); setMsg("member revoked", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+            try { await api("DELETE", "/v1/admin/federation/members/" + encodeURIComponent(x.member_id)); flash("member revoked", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
           }, "danger"));
         }
         const c = x.capacity || {}, st = x.stats || {};
@@ -278,7 +282,7 @@
         const b = button("Revoke", async () => {
           const used = x.member_id ? " It was used by member " + shortId(x.member_id) + ", which is revoked with it." : "";
           if (!window.confirm("Revoke token " + x.token_id + "?" + used)) return;
-          try { await api("DELETE", "/v1/admin/federation/tokens/" + encodeURIComponent(x.token_id)); setMsg("token revoked", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+          try { await api("DELETE", "/v1/admin/federation/tokens/" + encodeURIComponent(x.token_id)); flash("token revoked", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
         }, "danger");
         b.disabled = !!x.revoked;
         return [x.token_id, x.label, when(x.created_at), x.created_by, shortId(x.member_id), x.revoked ? "yes" : "no", b];
@@ -311,7 +315,7 @@
   }
   $("fedleave").onclick = async () => {
     if (!window.confirm("Leave the hub? Running federated requests are cancelled and the hub stops sending work. Joining again needs a restart after deleting the .left marker.")) return;
-    try { await api("POST", "/v1/admin/federation/leave"); setMsg("left the hub", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+    try { await api("POST", "/v1/admin/federation/leave"); flash("left the hub", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
   };
 
   // ---- config wizard ---------------------------------------------------------------------
@@ -420,11 +424,15 @@
   // ---- refresh loop ----------------------------------------------------------------------
 
   const loaders = { overview: loadOverview, map: loadMap, jobs: loadJobs, approvals: loadApprovals, keys: loadKeys, federation: loadFederation, wizard: loadWizard };
-  let busy = false;
+  let busy = false, again = false;
   async function refresh() {
-    if (!adminKey || busy) return;
+    if (!adminKey) return;
+    if (busy) { again = true; return; } // run once more when the load in flight is done
     busy = true;
-    try { await loaders[tab](); if (adminKey) setMsg("connected", "ok"); } catch (e) { if (adminKey) setMsg(e.message, "bad"); } finally { busy = false; }
+    try { await loaders[tab](); if (adminKey && Date.now() >= flashUntil) setMsg("connected", "ok"); } catch (e) { if (adminKey) setMsg(e.message, "bad"); } finally {
+      busy = false;
+      if (again) { again = false; refresh(); }
+    }
   }
   $("connect").onclick = () => {
     adminKey = $("key").value.trim();

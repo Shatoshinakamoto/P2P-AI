@@ -241,6 +241,12 @@ func TestAdminPageFederationTab(t *testing.T) {
 			t.Fatalf("admin.js names an unknown federation route %s", m[1])
 		}
 	}
+	// An action's confirmation is held on the status line (flash) and a refresh asked for during a load is not dropped.
+	for _, want := range []string{"flashUntil", "flash(", "again = true"} {
+		if !strings.Contains(js, want) {
+			t.Fatalf("admin.js lacks %q", want)
+		}
+	}
 	// With federation off, both status routes answer 404, which the page shows as "off".
 	for _, p := range []string{"/v1/admin/federation/hub", "/v1/admin/federation"} {
 		eq(t, e.call("GET", p, adminKey, nil).status, 404, p)

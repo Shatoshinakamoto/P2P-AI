@@ -6,7 +6,7 @@
 - **What changed:** member ids, labels, software strings, entries and counters that members or operators wrote are rendered with `textContent` only (no HTML parsing); confirmations precede every revoke and the leave action; the enrollment token is shown once in the page and never stored (the hub keeps a SHA-256); the page keeps the bearer-only, no-cookie model, so a cross-site page cannot drive the hub's admin routes.
 - **Why it is secure now:** operators can see pending, approved and revoked members, who approved what and when, each member's level and effective entries, and revoke at once (NIST AC-2, AC-6, AU-6 review); the page's CSP and DOM rules are unchanged and tested (OWASP ASVS V5.3, V14.4); the route list the script may call is pinned by a test, so a new route is a reviewed change.
 - **Accepted risk:** as for the rest of the admin page, the admin key is typed into a browser; use a dedicated admin key on a private network.
-- **Verification:** `TestAdminPageFederationTab`, `TestAdminPageHeaders` (no inline code, no `innerHTML`/`eval`/storage), `TestAdminGuardDenyByDefault`; browser check open.
+- **Verification:** `TestAdminPageFederationTab`, `TestAdminPageHeaders` (no inline code, no `innerHTML`/`eval`/storage), `TestAdminGuardDenyByDefault`; browser check done (19/19, 2026-11-09, loopback, no console errors; key never in the page or the logs).
 
 ## 2026-11-09 — Federation Compose test: verified TLS, per-run PKI and secrets, fail-closed checks
 - **Type:** hardening (test harness for a security-relevant feature) and accepted risk

@@ -116,4 +116,5 @@ None added. The page is plain HTML, CSS and JavaScript embedded with Go's `embed
 | Federation says "Federation is off" | Neither `GATEWAY_FEDERATION_HUB=on` nor `GATEWAY_FEDERATION=on` is set, so both status routes answer 404. |
 | A member stays `pending` after Approve | The approval was stored (the row shows `approved`) but the member's entries appear only after its next heartbeat with a capacity record; wait a few seconds. If it stays without entries, the member has no node at or above its `GATEWAY_FEDERATION_MIN_NODE_TRUST`. |
 | Wizard check passes but the gateway does not start | The TLS files are not read by the check; confirm the paths and that the key file is readable by the gateway user. |
+| The status line returns to "connected" after about 5 seconds | Expected: the confirmation of an action (approved, revoked, left) is held for 5 seconds, then the page shows the connection state again. |
 | Page unstyled or blank | Something rewrote the response headers or stripped `/admin/app.css` or `/admin/app.js`; check a reverse proxy. |

@@ -6,10 +6,12 @@
 
 ### Changed
 - `admin.js`: `api` is split into `call` (fetch) and `api`/`apiOptional` (a 404 means the feature is off), with no change for the other tabs.
+- `admin.js`, found by the browser check below and shared by every tab: the confirmation of an action (approved, revoked, rebalanced, left) stayed on the status line for under a second because the refresh that follows replaced it with "connected"; it is now held for 5 seconds (`flash`). A refresh asked for while another load was running was dropped, so a table could stay stale up to 5 seconds after an action; it now runs once more after the load in flight.
 - Docs: [features/gateway-admin-gui.md](features/gateway-admin-gui.md) (tab table, usage, troubleshooting), [features/federation-design.md](features/federation-design.md) (7d status), [features/federation-hub.md](features/federation-hub.md), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md).
 
 ### Verification
-- Cloud Linux container, 2026-11-09: `gofmt -l` clean, `go vet`, the admin GUI tests and `TestFederationHubEndToEnd` pass; `admin.js` parses (`node -e "new Function(...)"`). `TestAdminPageHeaders` still finds no inline code and none of the forbidden DOM sinks. A browser check of the tab against a running hub is still open.
+- Cloud Linux container, 2026-11-09: `gofmt -l` clean, `go vet`, the admin GUI tests and `TestFederationHubEndToEnd` pass; `admin.js` parses (`node -e "new Function(...)"`). `TestAdminPageHeaders` still finds no inline code and none of the forbidden DOM sinks.
+- Browser check, 2026-11-09 (Chromium through Playwright, a local-only script, not in the repository): a freshly built `federation-hub` and a member `gateway` on loopback with the repository's test TLS fixture; the hub page connects, shows the hub, issues a token (shown once, never in the table), lists the pending member, approves it as trusted with a label, revokes it and a spare token; the member page shows the link as connected and Leave ends it. 19 of 19 checks pass, with no console or page errors. A first run failed 2 checks (the status-line and stale-table behaviour above, and a too loose pattern in the script itself); both are fixed. Screenshots: `platform-stack/7d-gui/` in the project files.
 
 ## 2026-11-09 - Federation Compose test: a hub and two member gateways (platform roadmap phase 7, slice 7c)
 
