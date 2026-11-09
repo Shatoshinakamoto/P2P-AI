@@ -9,7 +9,7 @@ It is stage 1 of the [two-host TLS test plan](../testing/two-host-tls-test-plan.
 ## Synopsis
 
 ```bash
-scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG]
+scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox]
 ```
 
 | Option | Default | Allowed values | What it does |
@@ -17,6 +17,7 @@ scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG]
 | `--no-build` | build | | Use the existing images `p2p-ai/gateway:go`, `p2p-ai/node:<lang>` and `p2p-ai/node:dev` instead of building them from `deploy/Dockerfile.*`. |
 | `--keep` | clean up | | Leave both Compose projects running and keep the temporary folder, for inspection. Its path is printed. |
 | `--lang` | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node image to test. The Rust node does not support the CA file and pin yet, so `rust` fails the setup step by design. |
+| `--sandbox` | off | | Also tests the peer's sandbox runner: the gateway gets `GATEWAY_EXEC=all` (test only), `setup.sh` runs with `--sandbox base --sandbox-image p2p-ai/sandbox:dev`, and the smoke runs its sandbox checks (`SMOKE_SANDBOX=1`) over https. Needs `--lang go`; builds `deploy/Dockerfile.sandbox` too, or with `--no-build` needs the image `p2p-ai/sandbox:dev`. |
 | `-h`, `--help` | | | Print the header and exit. |
 
 ## Privileges and requirements
@@ -38,6 +39,7 @@ Ports `18080` (API) and `18090` (node port) are published on the bridge address 
 | 10-12 | `secrets/` is 0700, the token is not in `.env`, `p2p-node` is running |
 | 13 | `deploy/smoke.py` over https with approval on: the new node gets no work (503), the admin approves it with limits, routing uses the limits, a chat completes gateway → node → (mock) Ollama, keys are rejected and revoked correctly, revoking the approval removes the node from routing (16 checks) |
 | 14 | With a wrong token in `secrets/enroll_token`, the gateway logs `hello refused (bad enrollment token)` |
+| 15-16 | With `--sandbox`: the `sandbox` container is running and has no network interface but loopback. The smoke (13) then also runs a job through gateway → node → runner over https and checks no network, read-only root, the sandbox user, step timeout, no leftover processes, a refused shell string, cancel after the client leaves, and the gateway's toolchain probe |
 
 The peer node runs with `compose.tls-test.yml`, which replaces Ollama with the test-only mock from `p2p-ai/node:dev` and makes `model-init` a no-op. Everything else (node image, entrypoint, token secret, networks, hardening) is the production file.
 
@@ -65,6 +67,7 @@ scripts/peer-node-tls-test.sh --lang python --keep
 | Date | Host | Images | Result |
 |---|---|---|---|
 | 2026-11-08 | Linux, Docker Engine 29.9.2, Compose v5.6.1 (cloud test container) | Gateway and Go node binaries built from this commit and copied onto the same pinned `alpine:3.24` base as `deploy/Dockerfile.gateway.go` and `Dockerfile.node.go`, with the real entrypoint; the image build itself could not download packages in that container. Tools image: `python:3.13-slim` with `smoke.py` and a standard-library copy of the mock Ollama. | **ALL PASS**: 13 checks plus smoke 16/16 |
+| 2026-11-08 | Linux, Docker Engine 29.9.2 (cloud test container) | `--no-build --sandbox`, commit of the peer-node sandbox change: Go gateway, Go node, mock-Ollama/tools and base sandbox runner images built in that container from the repository's Dockerfiles with the same pinned base digests (mirror registry, dependencies supplied offline) | **ALL PASS**: 16 checks plus smoke 38/38 over https with approval on, including the sandbox run, isolation, cancel and probe checks |
 
 A run with the images built by the Dockerfiles (`scripts/peer-node-tls-test.sh` without `--no-build`) on a Linux machine with normal network access is pending: the maintainer runs it manually (decided 2026-11-08) and adds a row to this table.
 

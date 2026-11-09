@@ -45,6 +45,21 @@
 - Real Go gateway and Go node binaries on loopback with `deploy/mock_ollama.py`: `deploy/smoke.py` 32 of 32, and the scrape showed 9 samples each in `p2p_gateway_node_load_seconds`, `p2p_gateway_node_prompt_eval_seconds` and `p2p_gateway_generation_tokens_per_second` (`cluster="edge"`), which stayed empty for attached nodes before. The metrics token was in no log.
 - Seeded faults, one at a time and reverted: 24 mutants across the five nodes and the gateway (the forwarding call removed, each bound or type check removed, the `genStats` speed bound removed); 23 make a test fail. The one left (C++: the `v >= 0` check on a signed integer) is equivalent, because the unsigned cast after it already refuses negative values.
 
+## 2026-11-09 - Sandbox runner for peer nodes (platform roadmap phase 3 follow-up)
+
+### Added
+- `deploy/peer-node/compose.yml`: optional `sandbox` service (profile `sandbox`) with the same container settings as `deploy/compose.yml` (no network, UID 10002, read-only root, no capabilities, `no-new-privileges`, `pids_limit`, memory and CPU limits, tmpfs workspaces, the runner as PID 1). It mounts only the gateway's public key and the socket volume. New `.env` keys `COMPOSE_PROFILES`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT`, `P2P_SANDBOX_IMAGE`, `P2P_SANDBOX_MEM_GB`, `P2P_SANDBOX_CPUS`, `P2P_SANDBOX_MAX_WALL_S` (in `.env.example`, commented out). Off unless the profile and the socket are both set.
+- `deploy/gateway/compose.yml` passes `GATEWAY_EXEC` (default `off`) and `GATEWAY_RUN_PROBE` (default `on`), so a public gateway can offer runs ([configuration/gateway-compose.md](configuration/gateway-compose.md)).
+- `scripts/peer-node-tls-test.sh --sandbox`: the peer node also runs the sandbox runner, and the smoke runs its sandbox checks over https ([commands/peer-node-tls-test.md](commands/peer-node-tls-test.md)).
+- `setup.sh --sandbox base|dev-core-debian12|dev-core-ubi9` and `--sandbox-image REF` (`setup.ps1 -Sandbox`, `-SandboxImage`): write those keys, refuse any other value or a non-Go node (exit 2), and check after start that the runner is running.
+
+### Changed
+- Docs: [configuration/peer-node-compose.md](configuration/peer-node-compose.md) (overview, threats, keys, fixed settings, troubleshooting), [commands/peer-node-setup.md](commands/peer-node-setup.md) (options, security, example, verification), [features/sandbox-runner.md](features/sandbox-runner.md) ("Give a peer a sandbox", limitations), [platform-roadmap.md](platform-roadmap.md) phase 3, [MASTER-TODO.md](MASTER-TODO.md) section 11.
+
+### Verification
+- `docker compose config -q` for `deploy/peer-node/compose.yml` with and without the `sandbox` profile; `scripts/compose-hardening-check.py -f deploy/peer-node/compose.yml --profile sandbox --placeholders`: 42 passed, 0 failed (14 for `sandbox`).
+- `scripts/peer-node-tls-test.sh --no-build --sandbox` (new option) in the cloud Linux container: the public TLS gateway (`deploy/gateway/compose.yml`, now passing `GATEWAY_EXEC` and `GATEWAY_RUN_PROBE`) and a peer node set up by `setup.sh --sandbox base`: **ALL PASS**, 16 checks (the runner is running and has only loopback) plus smoke 38/38 over https with approval on (a job through gateway → node → runner, no network, read-only root, sandbox user, step timeout, no leftover process, refused shell string, cancel after the client leaves, toolchain probe). The sandbox service alone also started healthy as UID 10002 with only `lo`, and `compose-hardening-check.py --running` passed 7/7 on it.
+- `setup.sh --no-start --no-gateway-check -y` in a scratch copy: `--sandbox dev-core-debian12` writes the four keys and Compose then lists `sandbox`; without it they stay commented out; `--sandbox evil` and `--sandbox base --lang rust` exit 2. `setup.ps1` was not run (no PowerShell in the cloud container).
 ## 2026-11-09 - Text extraction and search in project files, and Office uploads (slice H2)
 
 ### Added
