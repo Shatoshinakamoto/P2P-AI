@@ -1,3 +1,13 @@
+## 2026-11-09 — Admin GUI Federation tab: the same controls as the admin routes, no new surface
+- **Type:** hardening (operator visibility for a security-relevant feature)
+- **CVE / CWE / advisory:** CWE-79 (DOM XSS, prevented), CWE-352 (CSRF, prevented), CWE-532 and CWE-200 (secret exposure, limited). No CVE.
+- **Severity:** not scored. The tab adds no route and no permission: it calls the admin-only federation routes of 7a and 7b with the admin key already typed into the page.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/assets/admin.html`, `admin.js`; `admin_ui_test.go`.
+- **What changed:** member ids, labels, software strings, entries and counters that members or operators wrote are rendered with `textContent` only (no HTML parsing); confirmations precede every revoke and the leave action; the enrollment token is shown once in the page and never stored (the hub keeps a SHA-256); the page keeps the bearer-only, no-cookie model, so a cross-site page cannot drive the hub's admin routes.
+- **Why it is secure now:** operators can see pending, approved and revoked members, who approved what and when, each member's level and effective entries, and revoke at once (NIST AC-2, AC-6, AU-6 review); the page's CSP and DOM rules are unchanged and tested (OWASP ASVS V5.3, V14.4); the route list the script may call is pinned by a test, so a new route is a reviewed change.
+- **Accepted risk:** as for the rest of the admin page, the admin key is typed into a browser; use a dedicated admin key on a private network.
+- **Verification:** `TestAdminPageFederationTab`, `TestAdminPageHeaders` (no inline code, no `innerHTML`/`eval`/storage), `TestAdminGuardDenyByDefault`; browser check open.
+
 ## 2026-11-09 — Federation Compose test: verified TLS, per-run PKI and secrets, fail-closed checks
 - **Type:** hardening (test harness for a security-relevant feature) and accepted risk
 - **CVE / CWE / advisory:** CWE-295 and CWE-297 (certificate validation), CWE-319 (cleartext), CWE-532 (secrets in logs), CWE-732, CWE-59 and CWE-367 (file permissions and links), CWE-20 and CWE-93 (input validation, injection into the env file), CWE-798 (fixed credentials). No CVE.

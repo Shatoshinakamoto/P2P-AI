@@ -2,7 +2,8 @@
  * Gateway admin GUI behaviour (served as /admin/app.js by admin_ui.go).
  *
  * Talks only to the gateway's documented admin API (docs/features/gateway-admin-gui.md):
- * /v1/status, /v1/admin/{usage,keys,rebalance,jobs,nodes/*,config/schema,config/validate}.
+ * /v1/status, /v1/admin/{usage,keys,rebalance,jobs,nodes/*,config/schema,config/validate} and the
+ * federation routes /v1/admin/federation{,/leave,/hub,/members,/members/approve,/tokens}.
  *
  * Security controls:
  *  - The admin key lives in a closure variable only (no cookies, localStorage or
@@ -48,6 +49,18 @@
    * @param {object=} body JSON body
    */
   async function api(method, path, body) {
+    const { r, j } = await call(method, path, body);
+    if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ("HTTP " + r.status));
+    return j;
+  }
+  /** Like api, but a 404 (a feature that is off) returns null instead of throwing. */
+  async function apiOptional(path) {
+    const { r, j } = await call("GET", path);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ("HTTP " + r.status));
+    return j;
+  }
+  async function call(method, path, body) {
     if (!adminKey) throw new Error("not connected");
     const r = await fetch(path, {
       method, credentials: "omit", cache: "no-store", redirect: "error",
@@ -56,8 +69,7 @@
     });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { disconnect("admin key refused"); throw new Error("admin key refused"); }
-    if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ("HTTP " + r.status));
-    return j;
+    return { r, j };
   }
 
   // ---- DOM helpers (textContent only) ----------------------------------------------------
@@ -208,6 +220,100 @@
     } catch (e) { $("newkey").textContent = e.message; }
   };
 
+  // ---- federation (hub: members and tokens; member: the link) ------------------------------
+
+  const when = (unix) => (unix ? new Date(unix * 1000).toISOString() : "");
+  const shortId = (id) => (id ? String(id).slice(0, 12) : "");
+  function kv(id, pairs) { fill(id, ["Field", "Value"], pairs.map(([k, v]) => [k, v])); }
+  function textInput(placeholder, label, max) { const i = el("input"); i.placeholder = placeholder; i.maxLength = max || 64; i.setAttribute("aria-label", label); i.autocomplete = "off"; i.spellcheck = false; return i; }
+  function trustSelect(value) { const sel = el("select"); sel.setAttribute("aria-label", "member level"); ["trusted", "public"].forEach((o) => { const op = el("option", o); op.value = o; sel.appendChild(op); }); sel.value = value === "public" ? "public" : "trusted"; return sel; }
+
+  async function loadFederation() {
+    const hub = await apiOptional("/v1/admin/federation/hub");
+    $("fedhub").hidden = !hub;
+    if (hub) { await loadHub(hub); $("fedmember").hidden = true; return; }
+    const link = await apiOptional("/v1/admin/federation");
+    $("fedmember").hidden = !link;
+    if (link) { loadMemberLink(link); return; }
+    $("fedstate").textContent = "Federation is off: this gateway is neither a hub (GATEWAY_FEDERATION_HUB) nor a member (GATEWAY_FEDERATION).";
+  }
+
+  async function loadHub(hub) {
+    const m = hub.members || {};
+    $("fedstate").textContent = "This gateway is a federation hub. Members connected: " + hub.connected + " · pending " + m.pending + " · approved " + m.approved + " · revoked " + m.revoked + " · tokens " + hub.tokens + ".";
+    kv("fedhubinfo", [["Hub id (members pin it)", hub.hub_id], ["Hub public key (members pin it)", hub.hub_public_key_hex], ["Member listener", hub.listen]]);
+    const list = await api("GET", "/v1/admin/federation/members");
+    fill("fedmembers", ["Member", "Label", "Status", "Level", "Entries", "Connected", "In-flight", "Slots free / max", "Quota left", "Requests ok / errors / refused", "Software", "Last seen", "Actions"],
+      (list.members || []).map((x) => {
+        const row = el("div", undefined, "row");
+        if (x.status !== "revoked") {
+          const lvl = trustSelect(x.trust), lab = textInput("label", "member label");
+          lab.value = x.label || "";
+          row.appendChild(lvl); row.appendChild(lab);
+          row.appendChild(button(x.status === "pending" ? "Approve" : "Update", async () => {
+            try {
+              const body = { member_id: x.member_id, trust: lvl.value };
+              if (lab.value.trim() !== "") body.label = lab.value.trim();
+              const r = await api("POST", "/v1/admin/federation/members/approve", body);
+              setMsg("member " + shortId(r.member_id) + " " + r.status + " as " + r.trust, "ok"); refresh();
+            } catch (e) { setMsg(e.message, "bad"); }
+          }));
+          row.appendChild(button("Revoke", async () => {
+            if (!window.confirm("Revoke member " + shortId(x.member_id) + "? It stops receiving work at once and must join again with a new key and token.")) return;
+            try { await api("DELETE", "/v1/admin/federation/members/" + encodeURIComponent(x.member_id)); setMsg("member revoked", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+          }, "danger"));
+        }
+        const c = x.capacity || {}, st = x.stats || {};
+        const idCell = el("span", shortId(x.member_id)); idCell.title = x.member_id;
+        return [idCell, x.label, el("span", x.status, x.status === "approved" ? "ok" : x.status === "revoked" ? "bad" : "warn"), x.trust,
+          (x.entries || []).join(", "), x.connected ? "yes" : "no", x.in_flight,
+          c.free_slots === undefined ? "" : c.free_slots + " / " + c.max_concurrent,
+          c.quota_remaining_tokens === undefined ? "" : (c.usage_unavailable ? "unknown" : c.quota_remaining_tokens),
+          st.requests === undefined ? "" : st.ok + " / " + st.errors + " / " + st.refused,
+          x.software, x.last_seen || "", row];
+      }));
+    const t = await api("GET", "/v1/admin/federation/tokens");
+    fill("fedtokens", ["Token id", "Label", "Created", "By", "Used by member", "Revoked", ""],
+      (t.tokens || []).map((x) => {
+        const b = button("Revoke", async () => {
+          const used = x.member_id ? " It was used by member " + shortId(x.member_id) + ", which is revoked with it." : "";
+          if (!window.confirm("Revoke token " + x.token_id + "?" + used)) return;
+          try { await api("DELETE", "/v1/admin/federation/tokens/" + encodeURIComponent(x.token_id)); setMsg("token revoked", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+        }, "danger");
+        b.disabled = !!x.revoked;
+        return [x.token_id, x.label, when(x.created_at), x.created_by, shortId(x.member_id), x.revoked ? "yes" : "no", b];
+      }));
+  }
+  $("ftcreate").onclick = async () => {
+    try {
+      const label = $("ftlabel").value.trim();
+      const r = await api("POST", "/v1/admin/federation/tokens", label === "" ? {} : { label });
+      // SECURITY: the token is shown once, in this page only; the hub keeps a digest.
+      $("fednewtoken").textContent = "Token " + r.token_id + " (shown once, give it to the member operator over a private channel): " + r.token;
+      $("ftlabel").value = "";
+      refresh();
+    } catch (e) { $("fednewtoken").textContent = e.message; }
+  };
+
+  function loadMemberLink(l) {
+    $("fedstate").textContent = "This gateway is a federation member. Link state: " + l.state + ".";
+    const c = l.counts || {}, lim = l.limits || {}, u = l.usage || {};
+    kv("fedlink", [
+      ["State", el("span", l.state, l.state === "connected" ? "ok" : l.state === "left" ? "muted" : "warn")],
+      ["Hub", l.hub_id + " at " + l.hub_url], ["Member id", l.member_id],
+      ["Member public key (give it to the hub operator)", l.member_public_key_hex],
+      ["Last error", l.last_error || "none"], ["Last heartbeat", l.last_heartbeat_at || ""], ["In-flight", l.in_flight],
+      ["Counts", "accepted " + (c.accepted || 0) + " · completed " + (c.completed || 0) + " · failed " + (c.failed || 0) + " · cancelled " + (c.cancelled || 0) + " · refused " + (c.refused || 0) + " · rejected " + (c.rejected || 0)],
+      ["Limits", "max concurrent " + lim.max_concurrent + " · monthly tokens " + lim.monthly_tokens + " · min node level " + lim.min_node_trust],
+      ["Usage this month", (u.total_tokens === undefined ? "" : u.total_tokens + " tokens")],
+    ]);
+    $("fedleave").disabled = l.state === "left";
+  }
+  $("fedleave").onclick = async () => {
+    if (!window.confirm("Leave the hub? Running federated requests are cancelled and the hub stops sending work. Joining again needs a restart after deleting the .left marker.")) return;
+    try { await api("POST", "/v1/admin/federation/leave"); setMsg("left the hub", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+  };
+
   // ---- config wizard ---------------------------------------------------------------------
 
   /** 32 random bytes as hex from the browser CSPRNG. */
@@ -313,7 +419,7 @@
 
   // ---- refresh loop ----------------------------------------------------------------------
 
-  const loaders = { overview: loadOverview, map: loadMap, jobs: loadJobs, approvals: loadApprovals, keys: loadKeys, wizard: loadWizard };
+  const loaders = { overview: loadOverview, map: loadMap, jobs: loadJobs, approvals: loadApprovals, keys: loadKeys, federation: loadFederation, wizard: loadWizard };
   let busy = false;
   async function refresh() {
     if (!adminKey || busy) return;
@@ -331,6 +437,6 @@
   $("disconnect").onclick = () => disconnect();
   // Live job view refreshes every 2 s, other tabs every 5 s (wizard and keys do not poll).
   setInterval(() => { if (tab === "jobs") refresh(); }, 2000);
-  setInterval(() => { if (tab === "overview" || tab === "map" || tab === "approvals") refresh(); }, 5000);
+  setInterval(() => { if (tab === "overview" || tab === "map" || tab === "approvals" || tab === "federation") refresh(); }, 5000);
   showTab();
 })();

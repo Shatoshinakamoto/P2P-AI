@@ -1,3 +1,16 @@
+## 2026-11-09 - Admin GUI: Federation tab for hubs and members (platform roadmap phase 7, slice 7d)
+
+### Added
+- Go gateway admin page (`/admin`): a Federation tab. On a hub it shows the hub id, public key and member listener, member counts, every member (status, approved level, routing entries, connection, in-flight, free slots, remaining quota, request counters, software, last seen) with Approve/Update (level and label) and Revoke, and the enrollment tokens with Issue (shown once) and Revoke. On a member it shows the link state, hub, member id and public key, last error and heartbeat, counters, limits and usage, with "Leave the hub". With federation off it says so. It uses only the existing admin routes of 7a and 7b and polls every 5 s ([features/gateway-admin-gui.md](features/gateway-admin-gui.md)).
+- `TestAdminPageFederationTab`: the tab and panel are in the page, the script names exactly the documented federation routes, and both status routes answer 404 with federation off.
+
+### Changed
+- `admin.js`: `api` is split into `call` (fetch) and `api`/`apiOptional` (a 404 means the feature is off), with no change for the other tabs.
+- Docs: [features/gateway-admin-gui.md](features/gateway-admin-gui.md) (tab table, usage, troubleshooting), [features/federation-design.md](features/federation-design.md) (7d status), [features/federation-hub.md](features/federation-hub.md), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- Cloud Linux container, 2026-11-09: `gofmt -l` clean, `go vet`, the admin GUI tests and `TestFederationHubEndToEnd` pass; `admin.js` parses (`node -e "new Function(...)"`). `TestAdminPageHeaders` still finds no inline code and none of the forbidden DOM sinks. A browser check of the tab against a running hub is still open.
+
 ## 2026-11-09 - Federation Compose test: a hub and two member gateways (platform roadmap phase 7, slice 7c)
 
 ### Added

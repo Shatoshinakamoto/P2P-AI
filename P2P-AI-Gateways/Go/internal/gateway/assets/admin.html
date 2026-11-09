@@ -27,6 +27,7 @@
   <button role="tab" data-tab="jobs" aria-selected="false">Live jobs</button>
   <button role="tab" data-tab="approvals" aria-selected="false">Node approvals</button>
   <button role="tab" data-tab="keys" aria-selected="false">API keys</button>
+  <button role="tab" data-tab="federation" aria-selected="false">Federation</button>
   <button role="tab" data-tab="wizard" aria-selected="false">Config wizard</button>
 </nav>
 <main>
@@ -74,6 +75,30 @@
     <button id="kcreate">Create key</button>
   </div>
   <p id="newkey"></p>
+</section>
+
+<section data-panel="federation" hidden>
+  <h2>Federation</h2>
+  <p class="help">A hub lists the member gateways that joined it: approve a member at the level its users may use, issue and revoke enrollment tokens, revoke members. A member shows its link to the hub and can leave. Both read only the documented admin routes; nothing here changes a request in flight.</p>
+  <p id="fedstate" class="muted"></p>
+  <div id="fedhub" hidden>
+    <h3>Hub</h3>
+    <table id="fedhubinfo"></table>
+    <h3>Members</h3>
+    <table id="fedmembers"></table>
+    <h3>Enrollment tokens</h3>
+    <table id="fedtokens"></table>
+    <div class="row">
+      <input id="ftlabel" placeholder="label (who gets it)" maxlength="64" aria-label="Token label">
+      <button id="ftcreate">Issue token</button>
+    </div>
+    <p id="fednewtoken"></p>
+  </div>
+  <div id="fedmember" hidden>
+    <h3>Member link</h3>
+    <table id="fedlink"></table>
+    <div class="row"><button id="fedleave" class="danger">Leave the hub</button></div>
+  </div>
 </section>
 
 <section data-panel="wizard" hidden>

@@ -247,7 +247,7 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 | 4 | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs | 3 |
 | 5 | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first) | 3, 4 |
 | 6 | Release packaging: peer-node and peer-gateway products, installers | 1–4 |
-| 7 (designed 2026-11-09; 7a, 7b and 7c built) | Federation v1 (opt-in, scoped role) and the operator website. Design: [features/federation-design.md](features/federation-design.md) (member client, hub, Compose test, admin pages as slices 7a to 7d). Built in the Go gateway: the member client ([features/federation-member.md](features/federation-member.md)) and the hub ([features/federation-hub.md](features/federation-hub.md)); the Compose test with a hub and two members passes in the cloud ([commands/p2p-docker-federation.md](commands/p2p-docker-federation.md)). Next: the hub admin pages (7d) | 6 |
+| 7 (designed 2026-11-09; 7a to 7d built) | Federation v1 (opt-in, scoped role) and the operator website. Design: [features/federation-design.md](features/federation-design.md) (member client, hub, Compose test, admin pages as slices 7a to 7d). Built in the Go gateway: the member client ([features/federation-member.md](features/federation-member.md)) and the hub ([features/federation-hub.md](features/federation-hub.md)); the Compose test with a hub and two members passes in the cloud ([commands/p2p-docker-federation.md](commands/p2p-docker-federation.md)); the admin GUI has a Federation tab for hubs and members ([features/gateway-admin-gui.md](features/gateway-admin-gui.md)). Open: browser check, real-model run, O1-O4 | 6 |
 
 Tracks that run beside the phases (details and sources in [MASTER-TODO.md](MASTER-TODO.md)):
 

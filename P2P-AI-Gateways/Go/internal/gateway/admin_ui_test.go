@@ -210,3 +210,39 @@ func TestConfigValidateEndpoint(t *testing.T) {
 	eq(t, len(sch.json["settings"].([]any)), len(configSchema), "schema size")
 	eq(t, len(sch.json["presets"].([]any)), 3, "preset count")
 }
+
+// TestAdminPageFederationTab checks that the page has the federation tab and panel (slice 7d)
+// and that the script talks only to the documented federation routes.
+//
+// SECURITY: the tab must not add inline code (TestAdminPageHeaders covers the whole page) and
+// must build nothing from HTML strings; this test pins the route list so a new route is a
+// documented decision, not an accident.
+func TestAdminPageFederationTab(t *testing.T) {
+	e := setup(t, nil)
+	page := e.call("GET", "/admin", "", nil).text
+	for _, want := range []string{`data-tab="federation"`, `data-panel="federation"`, `id="fedmembers"`, `id="fedtokens"`, `id="fedlink"`, `id="ftcreate"`, `id="fedleave"`} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("admin page lacks %s", want)
+		}
+	}
+	js := e.call("GET", "/admin/app.js", "", nil).text
+	for _, want := range []string{`"/v1/admin/federation/hub"`, `"/v1/admin/federation/members"`, `"/v1/admin/federation/members/approve"`,
+		`"/v1/admin/federation/members/"`, `"/v1/admin/federation/tokens"`, `"/v1/admin/federation/tokens/"`, `"/v1/admin/federation"`, `"/v1/admin/federation/leave"`} {
+		if !strings.Contains(js, want) {
+			t.Fatalf("admin.js lacks the route %s", want)
+		}
+	}
+	// Every /v1/admin/federation route the script names must be one the gateway serves.
+	served := map[string]bool{"/v1/admin/federation/hub": true, "/v1/admin/federation/members": true, "/v1/admin/federation/members/approve": true,
+		"/v1/admin/federation/members/": true, "/v1/admin/federation/tokens": true, "/v1/admin/federation/tokens/": true,
+		"/v1/admin/federation": true, "/v1/admin/federation/leave": true}
+	for _, m := range regexp.MustCompile(`"(/v1/admin/federation[^"]*)"`).FindAllStringSubmatch(js, -1) {
+		if !served[m[1]] {
+			t.Fatalf("admin.js names an unknown federation route %s", m[1])
+		}
+	}
+	// With federation off, both status routes answer 404, which the page shows as "off".
+	for _, p := range []string{"/v1/admin/federation/hub", "/v1/admin/federation"} {
+		eq(t, e.call("GET", p, adminKey, nil).status, 404, p)
+	}
+}

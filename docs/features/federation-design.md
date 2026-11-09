@@ -1,6 +1,6 @@
 # Design: federation v1 (gateway of gateways)
 
-* **Status:** design (2026-11-09); slices 7a, 7b and 7c built, see the slice table. Platform roadmap phase 7 ([../platform-roadmap.md](../platform-roadmap.md)
+* **Status:** design (2026-11-09); slices 7a to 7d built, see the slice table. Platform roadmap phase 7 ([../platform-roadmap.md](../platform-roadmap.md)
   section 6). Open questions for the maintainer are in section 8. Slice 7a, the member client, is built in the Go
   gateway: [federation-member.md](federation-member.md) (it also defines the member protocol). Slice 7b, the hub, is
   built too: [federation-hub.md](federation-hub.md), with the `federation-hub` command (the O1 recommendation).
@@ -157,7 +157,7 @@ GATEWAY_FEDERATION_MIN_NODE_TRUST=trusted
 | 7a | Member client in the Go gateway: settings and validation, outbound attach to a hub, capacity records, `fed_infer` and `fed_cancel` under the federation key, audit log events, `GET /v1/admin/federation`, leave | a fake hub in Go tests: hostile commands (unknown types, bad signatures, replays, oversized fields), quota and cancel; admin wizard schema lists every new setting |
 | 7b (built 2026-11-09) | Hub: member listener (the node attach pattern with its own keys and tags), enrollment tokens, member approval and trust, routing to members as registry entries per level, re-validation of results, per-member counters in the admin view. Members answer whole in this slice; token streaming and Prometheus metrics per member come later | Go tests with real member gateways and a hostile raw member; mutation checks of the approval, effective trust, caps, concurrency and re-validation |
 | 7c | Compose overlay `deploy/compose.federation.yml` (a hub, two member gateways, each with a node and the mock Ollama) and smoke checks: enrollment and approval, effective trust, routing by model and level, streaming, plain chat only, revocation, hub restart. Built 2026-11-09: `scripts/p2p.py docker-federation` ([../commands/p2p-docker-federation.md](../commands/p2p-docker-federation.md)). Not yet in the Compose run: quota exhaustion, member leave (both in the Go tests) and hub key rotation | cloud Docker runs pass (Python and Go nodes, 52/52); a PC real-model run is still open |
-| 7d | Hub admin pages (members, health, capacity, usage, tokens, revoke) in the admin GUI | browser test |
+| 7d | Hub admin pages (members, health, capacity, usage, tokens, revoke) in the admin GUI. Built 2026-11-09: the Federation tab of the Go gateway's admin page ([gateway-admin-gui.md](gateway-admin-gui.md)), hub and member views | `TestAdminPageFederationTab`; a browser check is still open |
 | later | the operator website, runs and files across networks, open joining | section 7 |
 
 ## 6. Dependencies

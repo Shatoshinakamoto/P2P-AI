@@ -150,6 +150,9 @@ curl -s https://hub.example.org:8080/v1/admin/federation/members/approve \
 curl -s -X DELETE https://hub.example.org:8080/v1/admin/federation/members/<40 hex> -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
+The same actions are in the admin page's Federation tab ([gateway-admin-gui.md](gateway-admin-gui.md)): issue and revoke
+tokens, approve or update a member's level and label, revoke members, and watch entries, capacity and counters.
+
 Member operator: see [federation-member.md](federation-member.md) section 4, with `GATEWAY_FEDERATION_URL` set to the
 member listener (`https://hub.example.org:8443`) and `GATEWAY_FEDERATION_HUB_KEYS` to the hub key.
 
