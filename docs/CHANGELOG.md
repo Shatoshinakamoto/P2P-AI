@@ -4,6 +4,12 @@
 - `deploy/gateway/presets/*.env` (minimal, exec, workspace, context-pool, agents, all-dev) and [features/gateway-presets.md](features/gateway-presets.md).
 - Release images `gateway-python`, `gateway-rust`, `gateway-typescript` in `release.py`.
 
+## 2026-11-09 - Everything bundle with local HTTPS
+
+### Added
+- `release.py products` writes a third archive, `everything`: the root stack, `deploy/everything/` (setup scripts, HTTPS overlay) and signed image references. See [features/everything-bundle.md](features/everything-bundle.md).
+- `ingress gencert` (deploy/ingress/gencert.go) creates a local CA and server certificate; the ingress serves HTTPS when `INGRESS_TLS_CERT` and `INGRESS_TLS_KEY` are set.
+
 ## 2026-11-09 - Windows test fixes (test-only)
 
 ### Fixed

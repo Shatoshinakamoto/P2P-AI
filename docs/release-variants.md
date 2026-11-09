@@ -32,7 +32,12 @@ Every variant image is built, scanned, SBOM'd and cosign-signed by the same `rel
 |---|---|---|
 | Gateway language | go (default), python, rust, typescript | built: `gateway` (Go) plus `gateway-python`, `gateway-rust`, `gateway-typescript` release images (no node port: only Go takes remote nodes) |
 | Web app | `web` image behind the `ingress` image, opt-in Compose profile `web` | images released; the product Compose has no `web` profile yet, step A |
+<<<<<<< HEAD
 | Opt-in presets (env files) | `minimal`, `exec`, `workspace`, `context-pool`, `agents`, `all-dev` | built ([features/gateway-presets.md](features/gateway-presets.md)); `federation-member` waits for the Compose pass-through |
+=======
+| Opt-in presets (env files) | `minimal`, `web`, `exec` (GATEWAY_EXEC), `workspace` (sync + tools), `context-pool`, `federation-member`, `all-dev` | planned, step A (`deploy/gateway/presets/*.env`, copied into `.env` by the operator) |
+| Everything bundle | `p2p-ai-everything-<version>.tar.gz`: root stack + local HTTPS | built (PC check in the PR) |
+>>>>>>> origin/main
 | Executables | `gateway`, `federation-hub` for linux/windows/darwin | built (PR #122) |
 
 ## 4. Security rules for every variant
@@ -52,7 +57,7 @@ Every variant image is built, scanned, SBOM'd and cosign-signed by the same `rel
    presets; product archive carries them.
 3. **Step B (node):** `--preset`, multi-OS (N node + runner pairs from one setup call); product archive carries them.
 4. **Docker pass on the PC** for A and B (batch), then a signed release candidate (`v1.0.0-rc.1`).
-5. Not planned: a single-host "everything" product; it would need a local CA story for TLS. Revisit if asked.
+5. **Everything bundle** (maintainer decision 2026-11-09): single-host gateway + node + Ollama + web with a locally generated HTTPS certificate; built, see [features/everything-bundle.md](features/everything-bundle.md).
 
 ## 6. Limitations
 

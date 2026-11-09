@@ -1,0 +1,31 @@
+# deploy/everything/compose.tls.yml -- HTTPS overlay for the single-host "everything" bundle.
+#
+# Purpose: adds a locally generated certificate to the `ingress` service of the root
+# docker-compose.yml, so the web app (port 3000) and the API (port 8080) are served over HTTPS on
+# this machine. Used with the root file:
+#   docker compose --env-file deploy/.env -f docker-compose.yml -f deploy/everything/compose.tls.yml --profile p2p-node up -d
+# deploy/everything/setup.sh (or setup.ps1) creates .local-tls/ (the certificate) and deploy/.env
+# (the secrets) first and prints this command.
+#
+# Trust boundary: the browser/API client (untrusted network side of the loopback or LAN
+# listener) to the ingress. Inside the Docker networks the hops stay plain HTTP, as in the root file.
+# Security controls:
+#   - TLS 1.2 minimum on both ingress listeners (NIST SP 800-52r2, SC-8; CWE-319).
+#   - Only the server certificate and key folder (.local-tls/server) is mounted, read-only. The CA
+#     private key (.local-tls/ca/ca.key) is never mounted into any container (NIST SC-12, CWE-522).
+#   - The ingress keeps its hardening from the root file (non-root, no capabilities, read-only root).
+services:
+  ingress:
+    environment:
+      INGRESS_TLS_CERT: /tls/tls.crt
+      INGRESS_TLS_KEY: /tls/tls.key
+    volumes:
+      - ./.local-tls/server:/tls:ro
+    healthcheck:
+      # The health path is served over HTTPS now; the certificate is for another name inside the
+      # container, so only this loopback probe skips name checking (wget --no-check-certificate).
+      # INSECURE for this probe only: it never leaves the container and sends no data.
+      test: ["CMD-SHELL", "wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8080/__ingress_health && wget -q --no-check-certificate -O /dev/null https://127.0.0.1:3000/__ingress_health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
