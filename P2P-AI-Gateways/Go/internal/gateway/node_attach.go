@@ -244,7 +244,9 @@ type attachedPeer struct {
 	caps      Map
 	platform  *PlatformCaps // validated capability record v1, nil when absent or invalid
 	sandbox   *sandboxCaps  // validated sandbox runner record (runs.go), nil when the node has none
-	runs      int           // run_job commands sent and not yet answered (one at a time per runner)
+	runs      int           // run_job commands sent and not yet answered (one at a time per runner), probes included
+	probes    int           // of those, toolchain probes (probe.go); they keep the normal result size bound
+	probe     *runProbe     // toolchain probe state of the sandbox record (probe.go), nil when not probed
 	nodeName  string
 	loaded    map[string]string  // model name -> digest, as the node last reported
 	loadedGB  map[string]float64 // model name -> reported VRAM in GB (scheduler accounting)
@@ -274,6 +276,8 @@ type nodeAttach struct {
 	approvals *approvalStore
 	now       func() time.Time
 	srv       *http.Server
+	// probeSem bounds the toolchain probes in flight gateway-wide (probe.go, CWE-770).
+	probeSem chan struct{}
 	// wsync holds workspace copy grants and state (node_workspace.go).
 	wsync workspaceSyncState
 	// syncPoll is how often a running copy checks that its node is still online. It is
@@ -284,7 +288,8 @@ type nodeAttach struct {
 
 func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
 	a := &nodeAttach{g: g, ident: ident, pending: map[string]*attachPending{}, peers: map[string]*attachedPeer{},
-		sessions: map[string]*attachedPeer{}, now: time.Now, syncPoll: syncPollInterval}
+		sessions: map[string]*attachedPeer{}, now: time.Now, probeSem: make(chan struct{}, probeMaxInFlight),
+		syncPoll: syncPollInterval}
 	if len(g.Cfg.NodeAllowedPeers) > 0 {
 		a.allowed = map[string]bool{}
 		for _, p := range g.Cfg.NodeAllowedPeers {
@@ -456,6 +461,9 @@ func (a *nodeAttach) auth(w http.ResponseWriter, r *http.Request, ip string) *ap
 		delete(a.sessions, old.tokenHash)
 		peer.caps, peer.nodeName, peer.loaded, peer.node = old.caps, old.nodeName, old.loaded, old.node
 		peer.queue, peer.results, peer.jobs = old.queue, old.results, old.jobs
+		// A run or probe in flight keeps its slot: the runner is still busy with it, and its result
+		// still needs the run result bound when it arrives.
+		peer.runs, peer.probes, peer.probe = old.runs, old.probes, old.probe
 	}
 	a.peers[pid] = peer
 	a.sessions[peer.tokenHash] = peer
@@ -602,6 +610,9 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	p.caps, p.lastSeen, p.platform, p.sandbox = b, a.now(), plat, sb
 	p.nodeName, _ = b["node_name"].(string)
 	setLoaded(p, b["loaded"])
+	// A gone or changed sandbox record loses its probe result at once (probe.go); syncNode
+	// starts the probe of a new record once the peer is routed.
+	a.dropStaleProbeLocked(p)
 	a.mu.Unlock()
 	if err := a.syncNode(p, true); err != nil {
 		return newErr(503, "node registry unavailable", "unavailable")
@@ -677,11 +688,11 @@ func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip st
 		return e
 	}
 	// SECURITY: the larger run result bound (evidence plus an archive) applies only to an
-	// authenticated peer that has a run outstanding; every other result keeps the normal body
-	// limit (CWE-770).
+	// authenticated peer that has a client's run outstanding; every other result, a toolchain
+	// probe's included, keeps the normal body limit (CWE-770).
 	limit := a.g.Cfg.MaxBodyBytes
 	a.mu.Lock()
-	if p.runs > 0 && a.g.Cfg.RunMaxResultBytes > limit {
+	if p.runs > p.probes && a.g.Cfg.RunMaxResultBytes > limit {
 		limit = a.g.Cfg.RunMaxResultBytes
 	}
 	a.mu.Unlock()
@@ -838,11 +849,18 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		_ = a.g.Reg.Remove(n.ID)
 		return nil
 	}
+	var probe *runProbe
 	if q := a.peers[peerID]; q != nil {
 		q.node = n
 		q.awaitLogged = false
+		// SECURITY: a sandbox record is probed only once the peer is routed (approved, when
+		// approval is required), so an unapproved node gets no work, not even a probe (NIST AC-3).
+		probe = a.probeStartLocked(q)
 	}
 	a.mu.Unlock()
+	if probe != nil {
+		go a.probeRunner(peerID, probe)
+	}
 	if cur == nil {
 		log.Printf("node attach: peer %s routed as %s (cluster %s)", peerID, n.Name, n.Cluster)
 	}
