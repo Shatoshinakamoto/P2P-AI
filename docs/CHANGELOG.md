@@ -1,3 +1,8 @@
+## 2026-11-09 - Discovery suggest mode in the Rust node
+
+### Added
+- The same `discovery*` keys and `--discover` in the Rust node (`src/discovery.rs`). See [features/node-discovery.md](features/node-discovery.md).
+
 ## 2026-11-09 - Discovery suggest mode in the TypeScript node
 
 ### Added
