@@ -14,11 +14,14 @@ package gateway
 //	GET  /api/ps             Ollama "running models": what online nodes have loaded
 //	POST /api/show           Ollama model metadata
 //
-// How the catalog is built: every node that is online (heartbeat within
-// GATEWAY_HEARTBEAT_TIMEOUT_SEC), has fewer than three recent failures, and could be picked
-// by routing for a model it advertises contributes that model. So a node that stops
-// heartbeating drops out of the catalog at the same moment routing stops using it (stale-node
-// expiry), and is pruned from the registry after ten timeouts (Registry.Rebalance).
+// How the catalog is built: every node that is in service (scheduler.go inServiceLocked:
+// heartbeat within GATEWAY_HEARTBEAT_TIMEOUT_SEC, not quarantined after repeated failures, not
+// drained by an admin) and could be picked by routing for a model it advertises contributes
+// that model. So a node that stops heartbeating or starts failing drops out of the catalog at
+// the same moment routing stops using it (stale-node expiry), and is pruned from the registry
+// after ten timeouts (Registry.Rebalance). Under GATEWAY_MODEL_CATALOG_FILE a node contributes
+// a model only when the operator's catalog lists it and the node proves its pinned digest
+// (models_catalog.go catalogReasonLocked), the same check routing applies.
 //
 // Inputs / trust boundaries:
 //   - Client requests (untrusted): model names are validated (modelNameRe) before use.
@@ -37,6 +40,8 @@ package gateway
 //     do (they are public content hashes, and clients use them to pin a model).
 //   - CWE-20: model names and allow-list entries match modelNameRe; allow-lists are capped.
 //   - CWE-400 / CWE-770: /api/show reads at most 4 MiB from Ollama with a 10 s timeout.
+//   - CWE-494 / CWE-345: under the operator catalog, only allow-listed models that a node holds
+//     with the pinned digest are listed, so clients are never offered a model routing refuses.
 //   - CWE-636: an invalid stored allow-list refuses the key instead of widening it
 //     (KeyStore.load, decodeKey).
 //
@@ -165,15 +170,22 @@ func (g *Gateway) catalog(k *APIKey) []catalogModel {
 	}
 	byID := map[string]*agg{}
 	g.Reg.mu.Lock()
+	now := g.Reg.clock()
 	for _, n := range g.Reg.Nodes {
-		// Same eligibility as routing (Registry.Candidates / Distributed): online and fewer
-		// than three recent failures. An expired node is gone from the catalog at once.
-		if !g.Reg.online(n) || n.Failures >= 3 {
+		// Same eligibility as routing (Registry.Candidates / Distributed): in service, so an
+		// expired, quarantined or drained node is gone from the catalog at once. A node that is
+		// only busy stays listed: the per-node in-flight cap is momentary.
+		if !g.Reg.inServiceLocked(n, now) {
 			continue
 		}
 		for _, m := range n.Models {
 			if n.Cluster != "distributed" && !n.CanServe(m, ModelVRAMGB(m, g.Cfg.ModelVRAMGB)) {
 				continue // too little memory for it: routing would never pick this node
+			}
+			// SECURITY: under GATEWAY_MODEL_CATALOG_FILE, list a model only when the operator
+			// allows it and this node proves its pinned digest (CWE-494, CWE-345).
+			if g.Reg.catalogReasonLocked(n, m) != "" {
+				continue
 			}
 			a := byID[m]
 			if a == nil {

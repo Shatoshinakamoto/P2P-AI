@@ -1,3 +1,48 @@
+## 2026-11-08 - Go gateway: model lists, embeddings and admin pull follow the scheduler and the model catalog
+
+### Changed
+- `GET /v1/models`, `GET /v1/models/{id}`, `GET /api/tags`, `GET /api/ps` and `POST /api/show` now use the scheduler's node states ([features/gateway-scheduler.md](features/gateway-scheduler.md)). Offline, quarantined and drained nodes contribute no models. Busy nodes keep theirs, even at `GATEWAY_NODE_MAX_INFLIGHT`. The old "fewer than three failures" rule is replaced by the quarantine, so a node is listed again when its quarantine ends, the same moment routing uses it again.
+- With `GATEWAY_MODEL_CATALOG_FILE`, the same lists show only catalog models that a node in service holds with the pinned digest. Embeddings answer 404 for models outside the catalog, like chat ([features/model-catalog.md](features/model-catalog.md), [features/gateway-api-routes.md](features/gateway-api-routes.md)).
+- Admin `POST /api/pull` with a catalog: only catalog models (404 otherwise), and the pinned digest is always the one signed. A request without `digest` uses the pin, and a different `digest` gets 400.
+- Admin `POST /api/pull` to attached peers marks each peer `provisioning` while it loads. A success counts as settling for automatic provisioning, and it clears an earlier refusal by that node for that digest.
+- Automatic provisioning now sends `load_model` through the same helper as `/api/pull` (`nodeAttach.loadModel`). The duplicate helper was removed.
+- `GET /v1/peers/capabilities` (from #49, merged into this branch with main `d7350fc`) follows the same rules: quarantined and drained peers are left out, under a catalog a peer lists only catalog models it holds with the pinned digest, and a model-limited key sees only its models. It used the old "fewer than three failures" rule, which no longer quarantines a node ([features/peer-capabilities.md](features/peer-capabilities.md)).
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `catalog_routes_test.go` (3 tests) covers:
+  - lists that follow drain, clear, quarantine and the in-flight cap;
+  - lists, `/api/show`, `/api/tags` and embeddings under a catalog, including an HTTP node that reports no digest and a swapped local digest;
+  - pull under a catalog: unlisted model, a digest other than the pin, the pin used when none is given, `provisioning` during the load, settling afterwards, and the cleared refusal.
+- `TestModelCatalogStaleNodeExpiry` now quarantines the node with three real failures.
+- `TestModelListFollowsNodeState` and `TestModelListUnderCatalog` also check `GET /v1/peers/capabilities`; removing any of its three new filters (node state, catalog, key allow-list) makes them fail (3 of 3 mutation checks).
+- Mutation checks: removing the catalog filter, the node-state filter, the embeddings catalog check, either pull catalog check, the provisioning mark or the settling note makes a test fail (8 of 8).
+- Real binaries in the cloud build container, not Docker, 2026-11-08 (first on code `88a787f` with main `0793f93`, again on `7eacd7c` after main `d7350fc` was merged in). The Go gateway and the Go node were built from that commit; the mock Ollama of `deploy/mock_ollama.py` ran on loopback, and the node got a capability record from `deploy/probe-platform.sh` as the images do. Settings as in `deploy/compose.yml` with `GATEWAY_NODE_REQUIRE_APPROVAL=true`:
+  - no catalog: `deploy/smoke.py` 23/23 on `88a787f`, 27/27 on `7eacd7c` (the smoke gained #49's capability checks);
+  - a catalog pinning `mock-model:1b` to the digest the node serves, and a second model the node serves but the catalog leaves out: smoke 23/23 and 27/27, plus 11 checks. The second model is missing from `/v1/models` and `/api/tags` and gets 404 on `/v1/models/{id}`, `/api/show`, chat, embeddings and admin pull. A pull with a digest other than the pin gets 400. A pull without a digest signs the pin, the node loads it, and chat still works;
+  - a pin the node does not hold (tag swap): the model is not listed, chat gets 503 `no_capacity`, and `POST /v1/admin/scheduler/explain` says the digest differs from the catalog;
+  - none of the run's secrets appears in any process log.
+- Docker run on the maintainer's PC, 2026-11-09 00:38 to 00:44 UTC, head `0a4ba3d` (main `3edd974` merged in), `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python` with no catalog: exit 0, 233 PASS and 0 FAIL (smoke 31/31 before and after the outage phases, compose smoke 21/21, provider-outage phases 8/8 and 19/19 twice, network isolation 24/24 in each phase); the run removed its own containers, volumes and networks. After the run main `625e45a` (#65, Windows installer files and docs only) and `a92fcee` (#84, compose mock and docs only) were merged in; `go test -race ./...` and the real-binary run (smoke 36/36 without and with a catalog, 19/19 driver checks) passed again on the `625e45a` merge `0634b4f`.
+
+## 2026-11-08 - Go gateway model catalog: identity by SHA-256 digest, allow-listed sources, signed provisioning
+
+### Added
+- `GATEWAY_MODEL_CATALOG_FILE`: the operator's model allow-list ([files/model-catalog.md](files/model-catalog.md), [features/model-catalog.md](features/model-catalog.md)). Each model is pinned to a sha256 digest, and registry hosts are allow-listed (default `registry.ollama.ai` only). With it, unlisted models answer `404 model_not_found`, and a listed model is routed only to nodes that report the pinned digest: attached nodes, or the local Ollama through `/api/tags`. Nodes holding other content under the same tag are excluded, with the reason in the explain route. The attached-node dispatch re-checks the digest before sending a job. An entry's `vram_gb` sizes the model for the scheduler.
+- `GATEWAY_MODEL_AUTO_PROVISION` (default `false`): for a catalog model marked `auto_provision` that no node holds, the gateway sends one approved attached node, chosen by the scheduler, a signed `load_model{model:{name,digest}}`. The node shows as `provisioning` meanwhile, and the client gets `503 model_provisioning` with `Retry-After: 15`. Limits: one load per node, 8 in total, a 10-minute back-off after a refusal, and a settling window after success so a second download is not started.
+- `GET /v1/admin/models/catalog` (admin): the catalog and the provisioning in progress.
+- `/metrics` (Go gateway): `p2p_gateway_scheduler_nodes{state}`, `p2p_gateway_scheduler_device_memory_gb{kind=total|reserved}`, `p2p_gateway_scheduler_quarantines_total`, `p2p_gateway_scheduler_idle_unloads_total` and `p2p_gateway_model_provisioning`. The labels are a fixed set, with no node or model names ([features/gateway-metrics.md](features/gateway-metrics.md)).
+- `ModelCatalog.PinnedDigest(name)`: a hook for other routes (for example admin `POST /api/pull`) to check the allow-list before signing a `load_model`.
+- The root `docker-compose.yml` passes both variables through.
+- The admin GUI config wizard (`configSchema` in `admin_ui.go`) lists both settings. Start-up still checks the file and that auto-provisioning has a catalog and `GATEWAY_NODE_LISTEN`.
+
+### Changed
+- `RefreshLocal` also records the local Ollama's model digests.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass (run 3 times). New `models_catalog_test.go` (8 tests): 19 malformed or hostile catalogs refused (unknown field, short or MD5-length digest, URL, port, `..`, a source not in the list, an IP source, duplicates, ranges, trailing data, types), plus more than 1024 models; file checks (missing, directory, world-writable, oversized), and an invalid catalog stops the gateway; config dependencies; the local Ollama served only while its digest matches, with 404 for unlisted models; HTTP nodes excluded; attached nodes with the right and the wrong digest, and the dispatch re-check; auto-provisioning (one signed `load_model` with the pinned digest, then routed; no auto-provision flag or switch means no load; a refusal backs off); the admin route.
+- Mutation checks: dropping the scheduler's digest check, the dispatch re-check, or the refusal back-off makes a test fail.
+- `TestSchedulerMetrics`: the new metrics show states, memory and the quarantine count, and no node name appears in the scrape.
+- Docker run on the maintainer's PC: done 2026-11-09 on `0a4ba3d` (233 PASS / 0 FAIL); see the entry above.
+
 ## 2026-11-09 - Windows installer for the node and Node Manager
 
 ### Added

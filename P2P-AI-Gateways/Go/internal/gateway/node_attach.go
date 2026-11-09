@@ -898,6 +898,12 @@ func (a *nodeAttach) dispatch(ctx context.Context, n *Node, body Map) (*http.Res
 		a.mu.Unlock()
 		return errResponse(503, "model not loaded on node"), nil
 	}
+	// SECURITY: defense in depth for digest pinning (CWE-494): the node's current report must
+	// still match the catalog, even if it changed after the scheduler checked it.
+	if pin, listed := a.g.Reg.catalog.PinnedDigest(model); !listed || (pin != "" && normDigest(digest) != pin) {
+		a.mu.Unlock()
+		return errResponse(503, "model digest not allowed"), nil
+	}
 	jobID := randHex(8)
 	job := &attachJob{events: make(chan Map, maxJobEvents)}
 	opts, _ := body["options"].(Map)
