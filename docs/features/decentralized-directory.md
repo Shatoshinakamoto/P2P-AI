@@ -1,0 +1,55 @@
+# Discovery directory (`decentralized/directory`) — phase 1b
+
+* **Status:** built 2026-11-09. Design: [decentralized-network-design.md](decentralized-network-design.md) section 5.3, [ADR-021](../DECISIONS.md). Uses the [protocol library](decentralized-protocol.md).
+
+## 1. Overview
+A small HTTP service that stores signed gateway advertisements and lists them. It helps nodes and gateways find each other. It is **not a trust anchor**: it cannot forge a record, only hide or delay one, and clients verify every record themselves. Anyone can run one. Nothing starts it by default and no gateway or node talks to it yet.
+
+## 2. How it works
+| Route | Behaviour |
+|---|---|
+| `POST /v1/adverts` | body is one advertisement (`application/json`, at most 4096 bytes). Verified with `verifyAdvert`. 200 stored, 400 invalid (error code in body), 409 `stale_seq` (same or lower `seq`), 413 too large, 415 wrong content type, 507 directory full, 429 rate limited |
+| `GET /v1/adverts` | `{"adverts": [text, ...]}` of unexpired records, ordered by gateway id, with an `ETag` and `If-None-Match` (304) support |
+| `GET /healthz` | `{"ok":true}` |
+
+State is in memory and rebuilt as gateways re-publish (records live at most 24 hours), so the directory needs no disk. Per gateway id only the highest `seq` is kept.
+
+## 3. How it is secure
+| Control | Reference |
+|---|---|
+| Only advertisements that pass signature, id, shape, endpoint and time checks are stored | CWE-345, CWE-290 |
+| Higher `seq` wins, equal or lower refused (replay) | CWE-294 |
+| Record cap (default 5000): a full directory refuses new ids but lets known gateways refresh, so an attacker cannot evict others | CWE-770 |
+| Body cap 4 KiB, 5 s body timeout, per-source token bucket with bounded memory | NIST SC-5, CWE-400 |
+| The directory never fetches a URL from a record (no SSRF); no cookies, no CORS; `nosniff`, `no-store` | CWE-918 |
+| Advertisement text is never logged; errors are a machine code only | CWE-532, CWE-209 |
+| Binds to loopback by default; TLS belongs at the reverse proxy | NIST SC-8, CM-7 |
+
+## 4. How to use it
+```
+cd decentralized/directory
+npm ci && npm test
+DIRECTORY_LISTEN=127.0.0.1:8787 npm start
+```
+| Environment variable | Default | Meaning |
+|---|---|---|
+| `DIRECTORY_LISTEN` | `127.0.0.1:8787` | `host:port` to listen on. Use a reverse proxy with TLS in front of a public directory |
+| `DIRECTORY_MAX_RECORDS` | 5000 | maximum distinct gateways kept |
+| `DIRECTORY_RATE_PER_MIN` | 60 | requests per minute per source address (burst equals the rate) |
+| `DIRECTORY_TRUST_PROXY` | 0 | `1` reads the source from `X-Forwarded-For`; set only behind a proxy you run, or the limit can be dodged |
+
+No setting holds a secret. Invalid values stop the start with exit code 2.
+
+## 5. Dependencies
+Dev only: `typescript` ^5.6, `@types/node` ^22, locked with hashes. `npm audit` 2026-11-09: 0 vulnerabilities. No runtime dependencies.
+
+## 6. Limitations and known risks
+No TLS in the process; one process, in memory; the rate limit is per source address and a distributed flood is a job for the proxy; a directory can hide records (clients should use several). Records carry self-reported summaries only.
+
+## 7. Troubleshooting
+| Symptom | Cause |
+|---|---|
+| 409 `stale_seq` | the publisher must increase `seq` on every new advertisement |
+| 400 `bad_endpoint` | the record has a non-HTTPS or private endpoint |
+| 507 `full` | raise `DIRECTORY_MAX_RECORDS` or run another directory |
+| All requests 429 behind a proxy | set `DIRECTORY_TRUST_PROXY=1` |

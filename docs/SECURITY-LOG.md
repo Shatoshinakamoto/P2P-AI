@@ -1,3 +1,12 @@
+## 2026-11-09 — Discovery directory with abuse limits
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-294, CWE-770, CWE-400, CWE-918)
+- **Severity:** not scored; new, unused code.
+- **Affected:** `decentralized/directory`.
+- **What changed:** a directory that stores only verified records, refuses replays, caps size, body and request rate, never fetches publisher URLs and never logs record text.
+- **Why it is secure now:** signature verification before storage, seq rule, bounded memory, loopback default (NIST SC-5, SC-8, CM-7).
+- **Verification:** `npm test` 5/5; `npm audit` 0 vulnerabilities (2026-11-09).
+
 ## 2026-11-09 — Discovery protocol library with hostile-input tests
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345, CWE-294, CWE-290, CWE-918, CWE-20)
