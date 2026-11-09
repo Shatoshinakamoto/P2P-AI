@@ -373,6 +373,11 @@ var toolErrorStatus = map[string]int{
 func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	id := c.pr.ID
 	offline := a.offlineAfter()
+	// SECURITY: fail closed for any caller that leaves c.need unset (its zero value is the least
+	// strict level): the call needs at least the min_trust of the key that makes it, and a key
+	// that no longer exists counts as private (KeyStore.TrustOf). Looked up before any lock is
+	// taken, because in shared mode the key store asks Redis (trust.go, NIST AC-4, SC-24).
+	need := stricterTrust(c.need, a.g.Keys.TrustOf(a.g.Keys.lookup(c.keyID)))
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
 	st := a.wsync.projects[id]
@@ -408,7 +413,7 @@ func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		// gets no more calls (AC-3).
 		return fail(newErr(409, "the node that holds the copy is not approved or does not run workspace tools", "tools_unsupported"))
 	}
-	if p.node == nil || !p.node.Trust().Meets(c.need) {
+	if p.node == nil || !p.node.Trust().Meets(need) {
 		// SECURITY: checked at every call, not only when the copy was made: an admin may have
 		// lowered the node since, and the caller may need a stricter level than the member who
 		// started the copy. Never a fallback to the lower node; a new copy (POST .../sync with

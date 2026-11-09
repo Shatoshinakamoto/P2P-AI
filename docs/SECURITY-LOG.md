@@ -1,3 +1,12 @@
+## 2026-11-09 — Workspace tool calls need at least the calling key's trust level
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-636 (not failing securely), CWE-1188 (an unsafe default: the zero trust level is the least strict). No CVE.
+- **Severity:** not scored. No caller was affected: the only caller (`POST /v1/projects/{id}/workspace/tools/{tool}`) sets the level. Agent runs (PR #81) will add a second caller.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_workspace_tools.go` (`runHostTool`).
+- **What changed:** a tool call needs the stricter of the level its caller passes and the min_trust of the key that makes it; a key that no longer exists counts as `private`.
+- **Why it is secure now:** NIST SP 800-53 AC-4 (the flow rule is enforced where the call leaves for the node, whoever builds the call) and SC-24 (fail closed). Following these controls does not by itself make a deployment compliant.
+- **Verification:** `TestTrustWorkspaceToolsFailClosed`; mutation check (fallback removed) makes it fail. See the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Automatic model provisioning follows the request's trust level (Go gateway)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-284 (improper access control); none published

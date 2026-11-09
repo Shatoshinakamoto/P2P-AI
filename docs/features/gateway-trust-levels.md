@@ -72,7 +72,8 @@ flowchart LR
    (`POST /v1/projects/{id}/workspace/tools/{tool}`) sends the caller's arguments to the copy's node, so every call
    checks that node against the caller's level (the key's `min_trust`, raised by `X-P2P-Trust`) and answers 503
    `no_eligible_node` when it is lower, for example after an admin lowered it; the tool list then marks its tools
-   unavailable for that caller.
+   unavailable for that caller. The check fails closed: whatever level a caller passes, a call needs at least the
+   min_trust of the key that makes it, and a key that no longer exists counts as `private`.
 
 Code: `TypeScript/src/core.ts` (`Trust`, `parseTrust`, `meetsTrust`, `stricterTrust`, `KeyStore`, `Registry`),
 `TypeScript/src/server.ts` (`plan`, `requiredTrust`, `setNodeTrust`, `infer`); `Rust/src/core.rs` (`Trust`,

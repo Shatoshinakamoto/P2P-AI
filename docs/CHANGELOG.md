@@ -1,3 +1,15 @@
+## 2026-11-09 - Go gateway: workspace tool calls fail closed on the trust level
+
+### Changed
+- `runHostTool` (`node_workspace_tools.go`) now requires the stricter of the level its caller passes and the min_trust
+  of the calling key; a key that no longer exists counts as `private`. A caller that leaves the level unset, such as
+  a future agent run, can no longer reach a node below the key's level ([features/gateway-trust-levels.md](features/gateway-trust-levels.md) item 6).
+
+### Verification
+- New test `TestTrustWorkspaceToolsFailClosed` (a call without a level on a lowered node, and a call for a deleted key,
+  both refused with `no_eligible_node` before the node sees them). With the fallback removed the test fails.
+  `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go`.
+
 ## 2026-11-09 - Go gateway: model catalog (#75) merged into the trust-level branch; provisioning follows the request's level
 
 ### Changed
