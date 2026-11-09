@@ -83,9 +83,9 @@ func validateDiscoveryConfig(c Config) error {
 	switch c.Discovery {
 	case "off":
 		return nil
-	case "suggest":
+	case "suggest", "auto":
 	default:
-		return cfgErr("discovery must be off or suggest")
+		return cfgErr("discovery must be off, suggest or auto")
 	}
 	if len(c.DiscoveryDirectories) < 1 || len(c.DiscoveryDirectories) > discMaxDirs {
 		return cfgErr("discovery_directories must list 1-%d https URLs", discMaxDirs)
@@ -528,7 +528,7 @@ func getLimited(ctx context.Context, c *http.Client, u string, max int64) ([]byt
 // reason per rejected gateway id or directory (never record text). It never connects to a gateway for work.
 func Discover(ctx context.Context, cfg Config, now func() time.Time, client *http.Client, allowPrivate bool) ([]DiscoveryEntry, map[string]string) {
 	rejected := map[string]string{}
-	if cfg.Discovery != "suggest" {
+	if cfg.Discovery != "suggest" && cfg.Discovery != "auto" {
 		rejected["discovery"] = "off"
 		return nil, rejected
 	}
@@ -643,4 +643,39 @@ func selectGateway(currentID string, ranked []DiscoveryEntry) (DiscoveryEntry, b
 		return e, true
 	}
 	return best, true
+}
+
+// ResolveAuto turns config discovery="auto" into a connectable config: it runs Discover, keeps only gateways whose
+// enrollment is "open" (the only mode that takes a node without a token), picks the lowest measured latency with
+// selectGateway and fills gateway_url, gateway_id and gateway_public_key_hex from that verified advert. The node never
+// receives a token for a discovered gateway, so it joins at the public trust level only (docs/features/node-discovery.md).
+// SECURITY: only entries that passed every advert and probe check can be chosen (CWE-345); the attach URL is https by the
+// advert rules (CWE-319); the result is validated like a hand-written config; nothing is chosen when no gateway qualifies.
+func ResolveAuto(ctx context.Context, cfg Config, now func() time.Time, client *http.Client, allowPrivate bool) (Config, DiscoveryEntry, error) {
+	if cfg.Discovery != "auto" {
+		return cfg, DiscoveryEntry{}, errors.New("discovery is not auto")
+	}
+	list, _ := Discover(ctx, cfg, now, client, allowPrivate)
+	var open []DiscoveryEntry
+	for _, e := range list {
+		if e.Enrollment == "open" {
+			open = append(open, e)
+		}
+	}
+	pick, ok := selectGateway("", open)
+	if !ok {
+		return cfg, DiscoveryEntry{}, errors.New("no open gateway found")
+	}
+	cfg.GatewayURL = strings.TrimRight(pick.Attach, "/")
+	cfg.GatewayID = pick.NodeGatewayID
+	cfg.GatewayPublicKeyHex = pick.NodePublicKey
+	if !hex64.MatchString(cfg.GatewayPublicKeyHex) || !nodeIDRe.MatchString(cfg.GatewayID) {
+		return cfg, DiscoveryEntry{}, errors.New("advertised gateway identity is malformed")
+	}
+	if !allowPrivate {
+		if err := validateTLSConfig(cfg.GatewayURL, cfg.TLS); err != nil {
+			return cfg, DiscoveryEntry{}, errors.New("tls settings do not fit the discovered gateway")
+		}
+	}
+	return cfg, pick, nil
 }

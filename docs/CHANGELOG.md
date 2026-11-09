@@ -2523,6 +2523,11 @@ Planned capabilities are documented as future work. They do not change active ru
 ### Known issues
 - Legacy `p2p-ai-model-network/gateway` does not compile; runtime `Makefile` needs OpenSSL headers.
 
+## [Unreleased] - 2026-11-09
+
+### Added
+- Go node `discovery: "auto"`: picks the fastest verified open-enrollment gateway and attaches tokenless at public trust (`ResolveAuto`).
+
 ## [2026-11-02] - Fixed
 - Added gateway_data volume mount to gateway service in docker-compose.yml to provide persistent /data directory.
 

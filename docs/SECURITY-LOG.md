@@ -1,3 +1,12 @@
+## 2026-11-09 — Node auto discovery attach
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-522, CWE-1188
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** P2P-AI-Nodes/Go config.go, discovery.go, cmd/p2pnode
+- **What changed:** `discovery: auto` refuses any configured token or fixed gateway and only considers verified `enrollment: open` gateways.
+- **Why it is secure now:** no credential is ever sent to a discovered gateway; trust is `public`.
+- **Verification:** `go vet`, `go test ./...` in P2P-AI-Nodes/Go.
+
 ## 2026-11-09 — Operator network gate and advice-only coordinator
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-306, CWE-639, CWE-200, CWE-732)

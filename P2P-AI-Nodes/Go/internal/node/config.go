@@ -165,10 +165,19 @@ func ParseConfig(data []byte) (Config, error) {
 		return c, cfgErr("invalid json")
 	}
 	c.GatewayPublicKeyHex = strings.ToLower(c.GatewayPublicKeyHex)
-	if c.NodeName == "" || c.GatewayURL == "" || c.GatewayID == "" {
+	auto := c.Discovery == "auto"
+	if auto {
+		// SECURITY: auto mode chooses the gateway from verified adverts, so a fixed gateway or a token would
+		// contradict it; refuse the mix instead of guessing which one wins (CWE-636).
+		if c.NodeName == "" {
+			return c, cfgErr("node_name is required")
+		}
+		if c.GatewayURL != "" || c.GatewayID != "" || c.GatewayPublicKeyHex != "" || c.EnrollTokenFile != "" {
+			return c, cfgErr("discovery auto picks the gateway: unset gateway_url, gateway_id, gateway_public_key_hex and enroll_token_file")
+		}
+	} else if c.NodeName == "" || c.GatewayURL == "" || c.GatewayID == "" {
 		return c, cfgErr("node_name, gateway_url and gateway_id are required")
-	}
-	if !strings.HasPrefix(c.GatewayURL, "http://") && !strings.HasPrefix(c.GatewayURL, "https://") {
+	} else if !strings.HasPrefix(c.GatewayURL, "http://") && !strings.HasPrefix(c.GatewayURL, "https://") {
 		return c, cfgErr("gateway_url must be http(s)")
 	}
 	if c.OllamaURL == "" {
@@ -181,13 +190,15 @@ func ParseConfig(data []byte) (Config, error) {
 	if _, err := CheckOllamaURL(c.OllamaURL, c.OllamaAllowRemote); err != nil {
 		return c, cfgErr("%v", err)
 	}
-	if err := validateTLSConfig(c.GatewayURL, c.TLS); err != nil {
-		return c, cfgErr("tls: %v", err)
+	if !auto {
+		if err := validateTLSConfig(c.GatewayURL, c.TLS); err != nil {
+			return c, cfgErr("tls: %v", err)
+		}
 	}
 	if err := validateTLSConfig(c.OllamaURL, c.OllamaTLS); err != nil {
 		return c, cfgErr("ollama_tls: %v", err)
 	}
-	if !hex64.MatchString(c.GatewayPublicKeyHex) {
+	if !auto && !hex64.MatchString(c.GatewayPublicKeyHex) {
 		return c, cfgErr("gateway_public_key_hex must be 64 hex chars")
 	}
 	if !modes[c.Mode] {
