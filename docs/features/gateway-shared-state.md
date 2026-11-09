@@ -94,6 +94,19 @@ P2P-AI-Gateways/Go/gateway                 # start N replicas with the same sett
 GATEWAY_REDIS_URL=redis://redis:6379/0 docker compose --profile cache up -d
 ```
 
+**Testing against a real Redis.** The unit tests use miniredis, which runs the Lua scripts in its own
+interpreter. `shared_sched_redis_test.go` runs the scheduler scripts (memory reservations, renewal,
+expiry, the caps, operator states, and two replicas routing through HTTP) on a real server. It is
+skipped unless `P2P_TEST_REDIS_URL` is set. It writes only under a fresh random prefix
+(`p2ptest<16 hex>`) and deletes only those keys, but point it at a throwaway server anyway:
+```bash
+redis-server --port 6391 --bind 127.0.0.1 --save "" --appendonly no --daemonize yes
+cd P2P-AI-Gateways/Go
+P2P_TEST_REDIS_URL=redis://127.0.0.1:6391/0 go test -race -run RealRedis ./internal/gateway/
+redis-cli -p 6391 shutdown nosave
+```
+Redis 5 or newer is needed (the scripts read `TIME` before writing, which older servers refuse).
+
 ## 5. Dependencies
 | Name | Version | Purpose | CVE status |
 |---|---|---|---|

@@ -35,6 +35,14 @@ func registerShared(t *testing.T, e *env, name, endpoint string) string {
 
 func TestSharedVRAMAcrossReplicas(t *testing.T) {
 	a, b, _ := sharedSchedPair(t)
+	checkSharedVRAMAcrossReplicas(t, a, b)
+}
+
+// checkSharedVRAMAcrossReplicas runs the two-replica memory scenario on replicas a and b,
+// which share one Redis (miniredis here, a real server in shared_sched_redis_test.go) and
+// use the sharedSchedPair config (models m and m2 of 6 GB, MetricsToken set).
+func checkSharedVRAMAcrossReplicas(t *testing.T, a, b *env) {
+	t.Helper()
 	mock := newMock(t)
 	id := registerShared(t, a, "n1", mock.srv.URL)
 	if err := b.gw.Reg.Sync(); err != nil {
