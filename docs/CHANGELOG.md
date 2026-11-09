@@ -1,3 +1,8 @@
+## 2026-11-09 - Admin overview across own nodes and discovered gateways (phase 4c-1)
+
+### Added
+- `GET /v1/admin/overview`, `POST /v1/admin/overview/refresh` and `DGW_PEER_DIRECTORIES` in the TypeScript main gateway: own nodes plus verified, probed peers from directories. See [features/decentralized-gateway.md](features/decentralized-gateway.md).
+
 ## 2026-11-09 - Chat with a project in the TypeScript main gateway
 
 ### Added

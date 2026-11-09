@@ -14,15 +14,18 @@ import type { Config } from "p2p-gateway/config";
 import { Advertiser } from "./advertiser.js";
 import { type DecentralizedConfig, defaultDConfig } from "./config.js";
 import { ProjectStore, ProjectError } from "./projects.js";
+import { PeerView } from "./peers.js";
 import { projectContext } from "./project_routes.js";
 import { isProjectPath, projectRoute } from "./project_routes.js";
 
 export class DecentralizedGateway extends Gateway {
   advertiser?: Advertiser;
   projects?: ProjectStore;
+  peers?: PeerView;
   constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, clock?: () => number) {
     super(cfg);
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
+    if (dcfg.peerDirectories.length) this.peers = new PeerView(dcfg.peerDirectories, () => this.advertiser?.key.id ?? "", allowPrivate, 3, clock);
     if (dcfg.advertise) {
       // The HTTP-registration node port has no signed attach identity yet: the advert names this gateway's discovery id
       // and key so the fields are well formed; nodes learn the enrollment token from the operator (enrollment is closed).
@@ -35,17 +38,20 @@ export class DecentralizedGateway extends Gateway {
   override async listen(port?: number, host?: string): Promise<number> {
     const p = await super.listen(port, host);
     this.advertiser?.start();
+    this.peers?.start();
     return p;
   }
   override async close(): Promise<void> {
     this.advertiser?.stop();
+    this.peers?.stop();
     return super.close();
   }
 
   override async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const url = new URL(req.url ?? "/", "http://x");
     if (isProjectPath(url.pathname)) return this.guarded(req, res, url, (c) => projectRoute(this, this.projects, c));
-    if (req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized")) {
+    if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview")) ||
+        (req.method === "POST" && url.pathname === "/v1/admin/overview/refresh")) {
       return this.guarded(req, res, url, (c) => this.decentralizedRoute(c));
     }
     if (this.projects && req.method === "POST" && url.pathname === "/v1/chat/completions") return this.chatWithProject(req, res, url);
@@ -113,7 +119,13 @@ export class DecentralizedGateway extends Gateway {
     }
   }
 
-  private decentralizedRoute(c: Ctx): void {
+  private async decentralizedRoute(c: Ctx): Promise<void> {
+    if (c.url.pathname === "/v1/admin/overview" || c.url.pathname === "/v1/admin/overview/refresh") {
+      this.auth(c, true); // admin only (CWE-306)
+      if (c.url.pathname.endsWith("/refresh")) { if (!this.peers) throw new ApiError(404, "not found", "not_found"); await this.peers.refresh(); }
+      this.send(c.res, 200, this.overview());
+      return;
+    }
     if (!this.advertiser) throw new ApiError(404, "not found", "not_found"); // deny by default
     if (c.url.pathname === "/v1/probe") {
       const r = this.advertiser.probe(c.url.searchParams.get("nonce") ?? "");
@@ -123,5 +135,19 @@ export class DecentralizedGateway extends Gateway {
     }
     this.auth(c, true); // admin only
     this.send(c.res, 200, this.advertiser.status());
+  }
+
+  /**
+   * Admin overview: everything about this gateway's OWN nodes (the operator may see them) and, for other gateways, only what
+   * they advertise plus what this gateway measured (latency, probe counts). A remote gateway's nodes are never fetched.
+   * SECURITY: no endpoints, tokens or key material; node ids are this gateway's own opaque ids.
+   */
+  overview(): Record<string, unknown> {
+    const now = this.registry.clock();
+    const nodes = [...this.registry.nodes.values()].map((n) => ({ id: n.id, name: n.name, kind: n.kind, tier: n.cluster, trust: n.trust, online: this.registry.online(n),
+      models: n.models.length, inflight: n.inflight, failures: n.failures, static: n.isStatic, last_seen_s: Math.max(0, Math.round(now - n.lastSeen)) }));
+    return { gateway: { id: this.advertiser?.key.id ?? null, discovery: !!this.advertiser, projects: !!this.projects, uptime_s: Math.round((Date.now() - this.started) / 1000) },
+      own: { nodes_total: nodes.length, nodes_online: nodes.filter((n) => n.online).length, inflight: this.globalInflight, nodes },
+      peers: { enabled: !!this.peers, last_refresh_unix: this.peers?.lastRefreshUnix ?? 0, errors: this.peers?.lastErrors ?? {}, list: this.peers?.list() ?? [] } };
   }
 }

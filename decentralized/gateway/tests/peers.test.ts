@@ -1,0 +1,106 @@
+// File: decentralized/gateway/tests/peers.test.ts
+// Purpose: tests of the admin overview and the peer view: another gateway found through a directory, verified, probed and
+//   listed with measured latency; forged adverts and bad probes excluded; self skipped; blocked addresses refused.
+// INSECURE - DEV ONLY: allowPrivate lets the lab use loopback http servers; production never sets it.
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import net from "node:net";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { defaultConfig } from "p2p-gateway/config";
+import { DecentralizedGateway } from "../src/dgateway.js";
+import { defaultDConfig, dConfigFromEnv, DConfigError } from "../src/config.js";
+import { blockedAddress, safeGet } from "../src/peers.js";
+
+const ADMIN = "admin-key-0123456789abcdef";
+const freePort = (): Promise<number> => new Promise((ok) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = (s.address() as net.AddressInfo).port; s.close(() => ok(p)); }); });
+const cfg = () => { const c = defaultConfig(); c.adminKey = ADMIN; c.enrollToken = "enroll-token-0123456789"; c.signingKey = "sign"; c.ipRateRps = 1000; c.ipRateBurst = 1000; return c; };
+
+function directory() {
+  const adverts: string[] = [];
+  const srv = http.createServer((req, res) => {
+    const ch: Buffer[] = []; req.on("data", (c) => ch.push(c));
+    req.on("end", () => {
+      if (req.method === "POST") { adverts.push(Buffer.concat(ch).toString()); res.writeHead(201); res.end("{}"); return; }
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ adverts }));
+    });
+  });
+  return new Promise<{ srv: http.Server; url: string; adverts: string[] }>((ok) => srv.listen(0, "127.0.0.1", () => ok({ srv, url: `http://127.0.0.1:${(srv.address() as net.AddressInfo).port}`, adverts })));
+}
+
+async function remoteGateway(dirUrl: string, dir: string, name: string) {
+  const port = await freePort(); const url = `http://127.0.0.1:${port}`;
+  const g = new DecentralizedGateway(cfg(), { ...defaultDConfig(), advertise: true, directories: [dirUrl], keyFile: path.join(dir, name), publicUrl: url, attachUrl: url, region: "eu" }, true);
+  g.registry.register("rn", "gpu", 24, 32, 8, "http://127.0.0.1:9", ["llama3.2:1b"], false, true, "trusted");
+  await g.listen(port, "127.0.0.1");
+  return g;
+}
+
+test("admin overview lists own nodes and a verified, probed peer; it needs the admin key", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "dgw-pe-")); const d = await directory();
+  const remote = await remoteGateway(d.url, dir, "remote.key");
+  const mine = new DecentralizedGateway(cfg(), { ...defaultDConfig(), peerDirectories: [d.url] }, true);
+  mine.registry.register("my-node", "gpu", 16, 32, 8, "http://127.0.0.1:9", ["m1", "m2"], false, true, "private");
+  const port = await mine.listen(0, "127.0.0.1");
+  try {
+    await remote.advertiser!.publishOnce();
+    assert.equal((await fetch(`http://127.0.0.1:${port}/v1/admin/overview`)).status, 401);
+    const r = await (await fetch(`http://127.0.0.1:${port}/v1/admin/overview/refresh`, { method: "POST", headers: { Authorization: "Bearer " + ADMIN } })).json() as any;
+    assert.equal(r.own.nodes_total, 1); assert.equal(r.own.nodes[0].name, "my-node"); assert.equal(r.own.nodes[0].trust, "private");
+    assert.ok(!JSON.stringify(r).includes("127.0.0.1:9"), "node endpoints must not appear");
+    assert.equal(r.peers.list.length, 1);
+    const p = r.peers.list[0];
+    assert.equal(p.gateway_id, remote.advertiser!.key.id); assert.equal(typeof p.median_ms, "number"); assert.deepEqual(p.models, ["llama3.2:1b"]);
+    assert.deepEqual(p.nodes, { private: 0, trusted: 1, public: 0 }); assert.ok(p.probe_ok >= 1); assert.equal(p.probe_fail, 0); assert.equal(p.region, "eu");
+    // a second refresh accumulates the observed counts
+    const before = mine.peers!.list()[0].probe_ok; await mine.peers!.refresh(); assert.equal(mine.peers!.list()[0].probe_ok, before + 1);
+    // overview without peers configured says so
+    const lone = new DecentralizedGateway(cfg()); const lp = await lone.listen(0, "127.0.0.1");
+    const lo = await (await fetch(`http://127.0.0.1:${lp}/v1/admin/overview`, { headers: { Authorization: "Bearer " + ADMIN } })).json() as any;
+    assert.equal(lo.peers.enabled, false); assert.deepEqual(lo.peers.list, []);
+    assert.equal((await fetch(`http://127.0.0.1:${lp}/v1/admin/overview/refresh`, { method: "POST", headers: { Authorization: "Bearer " + ADMIN } })).status, 404);
+    await lone.close();
+  } finally { await mine.close(); await remote.close(); d.srv.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("forged adverts, a bad probe and the gateway itself are not listed as healthy peers", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "dgw-pe-")); const d = await directory();
+  const good = await remoteGateway(d.url, dir, "good.key");
+  const self = new DecentralizedGateway(cfg(), { ...defaultDConfig(), advertise: true, directories: [d.url], keyFile: path.join(dir, "self.key"), publicUrl: "http://127.0.0.1:1", attachUrl: "http://127.0.0.1:1", peerDirectories: [d.url] }, true);
+  try {
+    await good.advertiser!.publishOnce(); await self.advertiser!.publishOnce();
+    const forged = d.adverts[0].replace('"region":"eu"', '"region":"xx"'); d.adverts.push(forged, "{not json", "x".repeat(5000));
+    const dead = await remoteGateway(d.url, dir, "dead.key"); await dead.advertiser!.publishOnce();
+    await dead.close(); // its advert stays in the directory but the probe cannot be answered
+    await self.peers!.refresh();
+    const byId = new Map(self.peers!.list().map((p) => [p.gateway_id, p]));
+    assert.ok(!byId.has(self.advertiser!.key.id), "self skipped");
+    assert.equal(typeof byId.get(good.advertiser!.key.id)!.median_ms, "number");
+    assert.equal(byId.get(dead.advertiser!.key.id)!.median_ms, null); assert.equal(byId.get(dead.advertiser!.key.id)!.probe_fail, 1);
+    assert.ok(Object.values(self.peers!.lastErrors).some((e) => e.split(",").includes("bad_signature")), JSON.stringify(self.peers!.lastErrors));
+    assert.ok(![...byId.values()].some((p) => p.region === "xx"), "forged advert not listed");
+  } finally { await self.close(); await good.close(); d.srv.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("blocked addresses and oversized or redirecting answers are refused", async () => {
+  for (const ip of ["127.0.0.1", "10.1.2.3", "169.254.169.254", "192.168.0.1", "172.16.5.5", "100.64.0.1", "0.0.0.0", "::1", "fe80::1", "fc00::1", "::ffff:127.0.0.1", "224.0.0.1", "not-an-ip"]) assert.ok(blockedAddress(ip), ip);
+  for (const ip of ["8.8.8.8", "93.184.216.34", "2606:4700:4700::1111"]) assert.ok(!blockedAddress(ip), ip);
+  await assert.rejects(safeGet("http://127.0.0.1:9/x", 100), /request failed/); // blocked at connect, not only by form
+  const srv = http.createServer((q, r) => { if (q.url === "/redir") { r.writeHead(302, { Location: "http://127.0.0.1:1/" }); r.end(); } else { r.writeHead(200); r.end("x".repeat(500)); } });
+  await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", () => ok()));
+  const base = `http://127.0.0.1:${(srv.address() as net.AddressInfo).port}`;
+  try {
+    await assert.rejects(safeGet(base + "/redir", 100, true), /status 302/);
+    await assert.rejects(safeGet(base + "/big", 100, true), /too large|request failed/);
+    assert.equal((await safeGet(base + "/ok", 1000, true)).length, 500);
+  } finally { srv.close(); }
+});
+
+test("DGW_PEER_DIRECTORIES rules", () => {
+  assert.deepEqual(dConfigFromEnv({}).peerDirectories, []);
+  assert.deepEqual(dConfigFromEnv({ DGW_PEER_DIRECTORIES: "https://a.example.org, https://b.example.org" }).peerDirectories.length, 2);
+  for (const bad of ["http://a.example.org", "https://127.0.0.1", Array.from({ length: 9 }, (_, i) => `https://d${i}.example.org`).join(",")])
+    assert.throws(() => dConfigFromEnv({ DGW_PEER_DIRECTORIES: bad }), DConfigError, bad);
+});

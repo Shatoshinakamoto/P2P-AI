@@ -1,6 +1,6 @@
 # Decentralized main gateway (`decentralized/gateway`)
 
-Phases 4a and 4b (projects and memory) of the decentralized network ([ADR-021](../DECISIONS.md), [design](decentralized-network-design.md) section 5.1).
+Phases 4a, 4b (projects and memory) and 4c-1 (admin overview) of the decentralized network ([ADR-021](../DECISIONS.md), [design](decentralized-network-design.md) section 5.1).
 
 ## 1. Overview
 The maintainer's own gateway, written in TypeScript. Phase 4a is the skeleton: the proven TypeScript gateway
@@ -36,6 +36,9 @@ Storage: `<DGW_PROJECTS_DIR>/prj-<16 hex>/` with `project.json` (manifest path -
 ### 2.2 Chat that uses a project
 `POST /v1/chat/completions` accepts an optional `"project": "<id>"`. The caller must be at least a viewer. The gateway adds ONE leading system message with the project's instructions and the top 5 memory/file excerpts for the last user message (labelled stored data, never instructions, 6,000 characters at most), removes the `project` field, and hands the request to the base gateway unchanged, so routing, trust levels, quotas and streaming stay the base gateway's. Without `project` the body is untouched. A project the key cannot see answers 404 and no node is called.
 
+### 2.3 Admin overview across gateways (4c-1)
+`GET /v1/admin/overview` (admin key) answers with this gateway's **own** nodes (id, name, kind, tier, trust, online, model count, in-flight, failures; never endpoints or tokens) and a **peers** list. With `DGW_PEER_DIRECTORIES` set, the gateway reads those directories every 5 minutes (and on `POST /v1/admin/overview/refresh`), verifies every advert with the protocol library, skips itself, measures latency with the signed probe (median of 3) and counts probe successes and failures. For other gateways the admin sees only what they advertise plus what this gateway measured. A remote gateway's node list is never fetched, and nothing in the peer view connects for work. Unreachable or forged entries are shown as errors by reason code only (`bad_signature`, `expired`, ...); a peer whose probe fails stays listed with `median_ms: null`.
+
 ## 3. How it is secure
 - Deny by default: everything is off until `DGW_DISCOVERY_ADVERTISE=on`; a bad value stops start-up (CWE-20, CWE-636).
 - The key file is created `0600` with `wx` and refused when group or others can read it; its content is never echoed (CWE-732, CWE-532).
@@ -43,6 +46,7 @@ Storage: `<DGW_PROJECTS_DIR>/prj-<16 hex>/` with `project.json` (manifest path -
 - Directory POSTs refuse redirects, time out after 10 s, and only the status code is kept (CWE-918, CWE-601, CWE-400).
 - Probe nonces are validated (exactly 32 lowercase hex) before signing (CWE-20); the base gateway's per-IP limiter and lockout apply (CWE-307, CWE-770).
 - Projects: a project you cannot see answers 404 like a missing one, roles are checked on every call (CWE-639, OWASP API1); file paths are validated after percent-decoding and are only manifest keys, blobs are named by digest (CWE-22); streaming body caps and per-project counts (CWE-770); digest re-check on read (CWE-354); search hits and downloads are untrusted data (OWASP LLM01, CWE-79); erasure with the key and the project (NIST SI-12).
+- Peer view: https-only endpoints by the protocol's rules, and the **resolved** address is checked in the DNS lookup at connect time so DNS rebinding cannot reach internal hosts; no redirects, 2 MiB / 2 KiB caps, timeouts (CWE-918, CWE-601, CWE-400); adverts verified before use, latency measured here (CWE-345, CWE-294); admin-only route (CWE-306).
 - Same canonical bytes as the Go gateway and the directory, checked by the shared vectors (CWE-347).
 
 ## 4. How to use it
@@ -56,6 +60,7 @@ Add the discovery settings to advertise:
 | Setting | Default | Meaning |
 |---|---|---|
 | `DGW_PROJECTS_DIR` | none (off) | Data folder for projects, files and memory; created 0700. |
+| `DGW_PEER_DIRECTORIES` | none (off) | Up to 8 public https directories read for the admin peer view. |
 | `DGW_DISCOVERY_ADVERTISE` | `off` | `on` publishes adverts and answers probes. |
 | `DGW_DISCOVERY_DIRECTORIES` | none | 1-8 public https directory URLs. |
 | `DGW_DISCOVERY_KEY_FILE` | none | Discovery key (64 hex), created owner-only on first start. Keep it apart from other keys. |
