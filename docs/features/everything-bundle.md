@@ -51,8 +51,7 @@ pinned by digest in the Compose file. The certificate code uses Go's standard li
 
 ## 6. Limitations
 Single host; no TLS between gateway and node (internal network). The certificate must be renewed yearly. Windows
-`certutil` import and macOS Keychain steps are manual. Browser trust is per user. Tested with the cloud unit tests;
-the Docker run on the PC is recorded in the PR.
+`certutil` import and macOS Keychain steps are manual. Browser trust is per user. Docker-tested on Windows (Docker Desktop): see the PR.
 
 ## 7. Troubleshooting
 | Symptom | Fix |
@@ -60,4 +59,5 @@ the Docker run on the PC is recorded in the PR.
 | `.local-tls exists` | Remove the folder deliberately and run setup again. |
 | Browser warns "not private" | Import `.local-tls/ca/ca.pem` as a trusted root (see the script's output). |
 | Ingress restarts, log says `set both INGRESS_TLS_CERT and INGRESS_TLS_KEY` | The overlay file was not passed, or `.local-tls/server` is empty. |
+| Windows `curl.exe` says `schannel: the revocation status is unknown` | Add `--ssl-no-revoke`: a local CA has no revocation list. Browsers soft-fail this check and are not affected. |
 | `permission denied` reading the key (Linux) | `chmod 755 .local-tls/server && chmod 644 .local-tls/server/tls.key` (setup does this). |

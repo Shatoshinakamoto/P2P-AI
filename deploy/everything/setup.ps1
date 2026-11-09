@@ -55,7 +55,7 @@ Then open https://localhost:3000 (web app) or call https://localhost:8080 (API).
 
 Browsers warn until they trust the local CA. To trust it (current user only):
   certutil -addstore -user Root "$dir\ca\ca.pem"
-For command-line clients: curl.exe --cacert "$dir\ca\ca.pem" https://localhost:8080/...
+For command-line clients: curl.exe --ssl-no-revoke --cacert "$dir\ca\ca.pem" https://localhost:8080/...  (--ssl-no-revoke: a local CA has no revocation list)
 The CA key ($dir\ca\ca.key) is only needed to issue more certificates; delete it if you do not need them.
 The certificate is valid 365 days: remove .local-tls and run this script again to renew.
 "@
