@@ -41,12 +41,12 @@ flowchart LR
 | `p2p_gateway_scheduler_quarantines_total` | counter | none | Times a node was quarantined after 3 failures in a row. Go gateway. |
 | `p2p_gateway_scheduler_idle_unloads_total` | counter | none | Models released by the idle-TTL policy. Go gateway. |
 | `p2p_gateway_model_provisioning` | gauge | none | Signed `load_model` commands in progress ([model-catalog.md](model-catalog.md)). Go gateway. |
-| `p2p_gateway_inference_dispatch_seconds` | histogram | none | Latency stage 0. Time from the request reaching the gateway to handing its final stage to a node: slot reservation, planning, tiered draft stages and attachment preparation. The gateway refuses rather than queues, so this is all of its own wait. Duration buckets. Go gateway. |
-| `p2p_gateway_time_to_first_token_seconds` | histogram | `cluster` | Streamed requests: time from the request reaching the gateway to writing the first token (text or tool call) to the client, by the cluster of the node that answered. Duration buckets. Go gateway. |
-| `p2p_gateway_node_first_chunk_seconds` | histogram | `cluster` | Streamed node attempts: time from sending the request to the node to reading its first chunk back (network both ways, the node's queue, model load and prompt evaluation). Duration buckets. Go gateway. |
-| `p2p_gateway_node_load_seconds` | histogram | `cluster` | Model load time the node reports (Ollama `load_duration`). Node-reported, see section 3. Duration buckets. Go gateway. |
-| `p2p_gateway_node_prompt_eval_seconds` | histogram | `cluster` | Prompt evaluation time the node reports (Ollama `prompt_eval_duration`). Node-reported. Duration buckets. Go gateway. |
-| `p2p_gateway_generation_tokens_per_second` | histogram | `cluster` | Generation speed the node reports (`eval_count / eval_duration`). Node-reported. Buckets: 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000 and 2000 tokens/s. Go gateway. |
+| `p2p_gateway_inference_dispatch_seconds` | histogram | none | Latency stage 0. Time from the request reaching the gateway to handing its final stage to a node: slot reservation, planning, tiered draft stages and attachment preparation. The gateway refuses rather than queues, so this is all of its own wait. Duration buckets. All four gateways. |
+| `p2p_gateway_time_to_first_token_seconds` | histogram | `cluster` | Streamed requests: time from the request reaching the gateway to writing the first token (text or tool call) to the client, by the cluster of the node that answered. Duration buckets. All four gateways. |
+| `p2p_gateway_node_first_chunk_seconds` | histogram | `cluster` | Streamed node attempts: time from sending the request to the node to reading its first chunk back (network both ways, the node's queue, model load and prompt evaluation). Duration buckets. All four gateways. |
+| `p2p_gateway_node_load_seconds` | histogram | `cluster` | Model load time the node reports (Ollama `load_duration`). Node-reported, see section 3. Duration buckets. All four gateways. |
+| `p2p_gateway_node_prompt_eval_seconds` | histogram | `cluster` | Prompt evaluation time the node reports (Ollama `prompt_eval_duration`). Node-reported. Duration buckets. All four gateways. |
+| `p2p_gateway_generation_tokens_per_second` | histogram | `cluster` | Generation speed the node reports (`eval_count / eval_duration`). Node-reported. Buckets: 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000 and 2000 tokens/s. All four gateways. |
 | `p2p_gateway_shared_state_enabled` | gauge | none | 1 when `GATEWAY_REDIS_URL` is in use. |
 | `p2p_gateway_build_info` | gauge | `version` | Always 1; carries the gateway version. |
 | `p2p_gateway_start_time_seconds` | gauge | none | Start time of this replica (Unix seconds). |
@@ -99,7 +99,7 @@ Useful queries:
 * Credential guessing: `rate(p2p_gateway_auth_failures_total[5m]) > 1`
 * Redis trouble: `increase(p2p_gateway_errors_total{code="shared_state_unavailable"}[5m]) > 0`
 
-Latency (stage 0 of [latency-roadmap.md](../latency-roadmap.md), Go gateway). Measure first, then tune:
+Latency (stage 0 of [latency-roadmap.md](../latency-roadmap.md), all four gateways). Measure first, then tune:
 * p50 time to first token by cluster: `histogram_quantile(0.5, sum by (le, cluster) (rate(p2p_gateway_time_to_first_token_seconds_bucket[15m])))`. The roadmap's suggested target is under 1.5 s on a single-cluster path.
 * Gateway wait before a node gets the request: `histogram_quantile(0.95, sum by (le) (rate(p2p_gateway_inference_dispatch_seconds_bucket[15m])))`. High values with `tiered` mode are the draft stages; otherwise look at planning or attachments.
 * Network and node queue, per hop: average first chunk minus the node's own load and prompt evaluation, `rate(p2p_gateway_node_first_chunk_seconds_sum[15m]) / rate(p2p_gateway_node_first_chunk_seconds_count[15m]) - rate(p2p_gateway_node_load_seconds_sum[15m]) / rate(p2p_gateway_node_load_seconds_count[15m]) - rate(p2p_gateway_node_prompt_eval_seconds_sum[15m]) / rate(p2p_gateway_node_prompt_eval_seconds_count[15m])`, by `cluster`. A large remainder means the network or requests waiting on the node (Ollama queues requests beyond `OLLAMA_NUM_PARALLEL`).
@@ -123,10 +123,10 @@ How each one measures a streamed response until its end: Go wraps the response w
 * No per-model or per-key metrics, on purpose: those labels would come from request data. Per-key usage is available to admins at `GET /v1/admin/usage`.
 * No tracing and no structured (JSON) logs yet (NEXT_TODO P3).
 * `go_goroutines` exists only in the Go gateway; the other three have no process-runtime gauge yet.
-* The latency histograms exist only in the Go gateway so far; the Python, TypeScript and Rust gateways are a follow-up (MASTER-TODO section 11). Nodes publish no metrics of their own; the node-side numbers are what nodes report in their answers.
+* The six latency histograms have the same names, buckets, bounds and meaning in all four gateways (Go since 2026-11-09, Python, TypeScript and Rust since 2026-11-09 in the same PR). Only the Go gateway also logs `ttft_ms`, because only it has a structured access log. Nodes publish no metrics of their own; the node-side numbers are what nodes report in their answers.
 * Time to first token is not measured for non-streamed requests: the client sees nothing until the whole answer is ready, so `p2p_gateway_http_request_duration_seconds{route="inference"}` is the number to watch there.
 * Node-reported histograms are only as honest as the nodes. They come from the same answers the scheduler already learns speed from.
-* Attached nodes do not forward Ollama's timing fields yet: their `completed` event carries only the token count. So the three node-reported histograms (`node_load`, `node_prompt_eval`, `generation_tokens_per_second`) fill only for the static local Ollama (`GATEWAY_OLLAMA_URL`) and HTTP-registered nodes, whose answers are Ollama's own. The gateway-timed histograms work for every node. Forwarding the fields is a NODE-SPEC change in all five nodes (MASTER-TODO section 11).
+* Attached nodes do not forward Ollama's timing fields yet: their `completed` event carries only the token count. So in the Go gateway the three node-reported histograms (`node_load`, `node_prompt_eval`, `generation_tokens_per_second`) fill only for the static local Ollama (`GATEWAY_OLLAMA_URL`) and HTTP-registered nodes, whose answers are Ollama's own. The Python, TypeScript and Rust gateways have no attached nodes (their nodes register over HTTP), so there all three fill. The gateway-timed histograms work for every node. Forwarding the fields is a NODE-SPEC change in all five nodes (MASTER-TODO section 11).
 * The route classes cover the routes each gateway has today. A route added later counts as `other` until it is added to `classifyRoute` / `classify_route` in every language.
 
 ## 7. Troubleshooting

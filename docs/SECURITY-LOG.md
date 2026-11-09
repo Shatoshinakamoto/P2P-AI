@@ -1,3 +1,13 @@
+## 2026-11-09 — Latency metrics treat node-reported timings as untrusted (Python, TypeScript and Rust gateways)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (improper input validation), CWE-400 (uncontrolled resource consumption), CWE-200 (exposure of sensitive information), CWE-74 (injection into the text format, Rust label escaping); none published
+- **Severity:** not scored; new code, no prior exposure.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/metrics.py` and `server.py` (`observe_latency`, `observe_node_stats`); `P2P-AI-Gateways/TypeScript/src/metrics.ts` and `src/server.ts` (`observeLatency`, `observeNodeStats`); `P2P-AI-Gateways/Rust/src/metrics.rs` and `src/server.rs` (`observe_latency`, `node_seconds`, `observe_node_stats`, `escape_label`)
+- **What changed:** the same latency histograms and the same controls as the Go gateway entry below. Node-reported numbers must be numbers (not strings or booleans) in [0, `GATEWAY_NODE_TIMEOUT_SEC`], speeds at most 100,000 tokens/s; negative, NaN and infinite samples are dropped; at most 128 latency series; the only label is the gateway's own cluster name.
+- **Why it is secure now:** untrusted numbers are range-checked before use (CWE-20, NIST SI-10), and the label set is bounded and comes from operator configuration (CWE-400, CWE-200). The endpoint stays behind `GATEWAY_METRICS_TOKEN` (NIST AC-3). Following these controls does not by itself make a deployment compliant.
+- **Accepted risk:** as for Go, a node can report false timings within the allowed ranges, which skews only its own cluster's node-reported histograms.
+- **Verification:** the new tests in each gateway and the mutation checks listed in the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Latency metrics treat node-reported timings as untrusted (Go gateway)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (improper input validation), CWE-400 (uncontrolled resource consumption), CWE-200 (exposure of sensitive information); none published

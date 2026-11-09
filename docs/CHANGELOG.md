@@ -1,3 +1,19 @@
+## 2026-11-09 - Python, TypeScript and Rust gateways: latency metrics, same as the Go gateway
+
+### Added
+- The six latency stage 0 histograms in the Python, TypeScript and Rust gateways, with the Go names, help text, buckets and bounds ([features/gateway-metrics.md](features/gateway-metrics.md), [latency-roadmap.md](latency-roadmap.md) stage 0, MASTER-TODO section 11): `p2p_gateway_inference_dispatch_seconds`, `p2p_gateway_time_to_first_token_seconds{cluster}`, `p2p_gateway_node_first_chunk_seconds{cluster}`, `p2p_gateway_node_load_seconds{cluster}`, `p2p_gateway_node_prompt_eval_seconds{cluster}` and `p2p_gateway_generation_tokens_per_second{cluster}`. One dashboard now works for every gateway language.
+- These three gateways have no attached nodes, so all three node-reported histograms fill for every node there.
+
+### Changed
+- Python `metrics.py`, TypeScript `src/metrics.ts`, Rust `src/metrics.rs`: a latency histogram type with its own bounds, rendered after `p2p_gateway_auth_failures_total` as in Go. The request arrival time is kept per request (Python request key `p2p_t0`, TypeScript `Ctx.t0`, Rust request extension `Arrival`, set only by the gateway).
+- Rust: label values (cluster names and the version) go through one escaping helper.
+
+### Verification
+- Python: `pytest` 57 passed, 1 skipped; new `test_latency` (mock node reporting timings, streamed and not, then out-of-range values) and `test_latency_bounds`. 7 of 7 mutation checks fail a test. No new ruff findings.
+- TypeScript: `npm test` 45/45 and `tsc --noEmit` clean; two new tests of the same shape. 7 of 7 mutation checks fail a test.
+- Rust: `cargo test` 50/50, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean; new `metrics_latency_histograms_and_untrusted_node_timings` (end to end) and `latency_bounds_buckets_and_series_cap`. 10 of 10 mutation checks fail a test (time limit, speed cap, series cap, first token, first chunk, dispatch, rate buckets, non-streamed node stats, label escaping, NaN and infinity).
+- Conformance suite on all four gateways (see the PR).
+
 ## 2026-11-09 - Go gateway: latency metrics (latency roadmap stage 0)
 
 ### Added
