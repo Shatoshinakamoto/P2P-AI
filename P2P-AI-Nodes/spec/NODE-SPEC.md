@@ -90,7 +90,7 @@ file operation for a command):
 `run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
 messages?, tools?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}], env?{}, collect?[],
-stop_on_failure?, origin?}`.
+stop_on_failure?, origin?}`, `cancel_run{job_id}`.
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `origin` ∈ public|owner|trusted|admin (default `public`).
 
@@ -107,9 +107,26 @@ by path; the gateway checks each one against the archive), or `ok:false` with on
 (any other runner code becomes `internal`; the runner's message is kept only up to 200 bytes). The node bounds the
 runner's answer at 96 MiB and waits at most `wall_s` + 30 s.
 
+`cancel_run{job_id}` (Go node only so far): the gateway sends it when it stops waiting for a `run_job` (client gone,
+timeout, peer offline). Without `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node
+passes the **SignedEnvelope unchanged** to `POST /v1/sandbox/cancel` on the runner's socket in every `mode` (stopping a
+job never starts work), and answers `command_result{ok:true, result:{cancelled: bool}}` (`false` when that job is not
+running; the runner then remembers the id for 2 minutes, so a `run_job` that arrives later does not run), or `ok:false`
+with one of the codes above and the fixed message `sandbox refused the cancel`. The job's own `command_result` then
+carries `evidence.status: "cancelled"`.
+
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
-tokens?, error?{code,message}}`. Error codes = proto `ErrorCode` names (lower-case). Messages never leak internals.
+tokens?, load_duration?, prompt_eval_duration?, eval_duration?, error?{code,message}}`. Error codes = proto `ErrorCode` names
+(lower-case). Messages never leak internals.
+
+**Backend timings** (optional, `completed` only; latency stage 0). `load_duration`, `prompt_eval_duration` and `eval_duration`
+are copied from the backend's final (`done: true`) chunk: Ollama's model load, prompt evaluation and generation times, in
+nanoseconds. A node sends a field only when the backend reported it as a whole JSON number in [0, 2^53−1] (so every language
+holds it exactly), and sends it as an integer. Anything else (missing, negative, fractional, too large, a string or a boolean)
+is left out, never clamped or guessed. A job that ends without a final chunk (the output-token cap stopped the stream) sends
+none. The gateway treats all three as untrusted: it range-checks them again and uses them only for its latency metrics and
+its generation-speed estimate; they are not passed on to clients (CWE-20).
 
 ### 3.4 Go node workspace extension (optional; Go node only)
 Not part of the closed set above and not in `spec/vectors.json`: a node that does not implement it never advertises
@@ -170,8 +187,8 @@ origin}` (feature `delta_v1`) sends the changes made to a copy back to the gatew
 `workspace_tool{workspace_id, tool, arguments, timeout_ms?, origin}` (feature `tools_v1`; Go config block `mcp_host`,
 off by default) runs one tool of the node's built-in MCP toolkit in one workspace folder. While the toolkit runs,
 capabilities add `workspace.tools:{toolkit, version, manifest_sha256, read_only, network_isolated, tools:[{name,
-write}]}` (write tools are left out when `read_only`). The toolkit is `fs-workspace` 1.0.0: `list_files`, `stat_file`,
-`read_file`, `search_text` (read-only) and `write_file`, `make_directory`, `move_path`, `delete_path`; argument schemas
+write}]}` (write tools are left out when `read_only`). The toolkit is `fs-workspace` 1.1.0: `list_files`, `stat_file`,
+`read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (read-only) and `write_file`, `make_directory`, `move_path`, `delete_path`; argument schemas
 are the MCP `inputSchema` of each tool (guide `docs/features/node-workspace-tools.md`).
 - Refused with `invalid_argument` unless `workspace_id` matches `[A-Za-z0-9][A-Za-z0-9._-]{0,79}` and does not start
   with `.`, `tool` is in the pinned manifest, `arguments` is an object, and every path argument is a canonical portable

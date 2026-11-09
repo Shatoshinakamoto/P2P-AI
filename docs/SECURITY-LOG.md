@@ -7,6 +7,156 @@
 - **Why it is secure now:** deny by default and bounded resource use, checked before, during and after the download; engineering controls, not a compliance claim.
 - **Accepted risk:** the quota counts shared layers more than once (safe direction); hand-installed models are counted but never deleted.
 - **Verification:** shared vectors in five languages, end-to-end tests with a fake Ollama, mutation testing of the Python reference (all mutants killed after 4 added vectors), partial real-registry run on the PC (details in the changelog).
+## 2026-11-09 — Latency baseline tool keeps its secrets out of command lines and output
+- **Type:** hardening (new test tool)
+- **CVE / CWE / advisory:** CWE-532 (secrets in logs), CWE-319 (cleartext credentials), CWE-918 (arbitrary request target), CWE-400 (unbounded reads), CWE-20 (untrusted metrics text); none published
+- **Severity:** not scored; new code, no prior exposure.
+- **Affected:** `scripts/latency_baseline.py` (new), `scripts/p2p.py` (`docker-p2p --latency-baseline`, `latency_baseline`).
+- **What changed:** the tool needs the admin key (to create and delete one throwaway key) and the metrics token. Both come from the environment only, never from argv, and are never printed or written. The target must be https, or http on a loopback host. Reads are capped (4 MiB metrics, 1 MiB otherwise), and the metrics text is parsed with a strict pattern for the six latency families only. The throwaway key is limited to one model and deleted in a `finally` block. `docker-p2p` keeps `/metrics` off unless `--latency-baseline` is given; then it makes a new random token for the run, registers it with the report redactor, and writes the baseline JSON to an owner-only temporary file that it removes.
+- **Why it is secure now:** least privilege and short-lived credentials (NIST AC-2, AC-6), no secrets in process lists, logs or reports (CWE-532, NIST AU-9), no cleartext credentials off the host (CWE-319, NIST SC-8), bounded and validated input (CWE-400, CWE-20). Following these controls does not by itself make a deployment compliant.
+- **Accepted risk:** the tool is meant for test gateways. Pointed at a production gateway it would add 2 × N requests to that model's load and create (then delete) one key; it sends them one at a time.
+- **Verification:** `python3 -m pytest scripts/test_latency_baseline.py scripts/test_p2p_runner.py` (the live test checks that neither secret reaches stdout, stderr or the JSON, and that the key is deleted even when the run fails).
+
+## 2026-11-09 — Node-reported Ollama timings are checked at the node and again at the gateway
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (improper input validation), CWE-345 (insufficient verification of data authenticity); none published
+- **Severity:** not scored; new fields, no prior exposure.
+- **Affected:** `P2P-AI-Nodes/spec/NODE-SPEC.md` 3.3; the executors of all five nodes (`Go/internal/node/executor.go`, `Python/p2pnode/executor.py`, `TypeScript/src/executor.ts`, `Rust/src/executor.rs`, `CPP/src/executor.cpp`); Go gateway `internal/gateway/node_attach.go` (`nodeTiming`, `chatChunk`) and `server.go` (`genStats`).
+- **What changed:** nodes now copy Ollama's `load_duration`, `prompt_eval_duration` and `eval_duration` into their `completed` event. Each node keeps a field only when it is a whole JSON number in [0, 2^53−1] and leaves anything else out instead of clamping it. The Go gateway checks the same rule again (`nodeTiming`), then `observeNodeStats` drops values above `GATEWAY_NODE_TIMEOUT_SEC` or speeds above 100,000 tokens/s as before. `genStats` now also ignores an `eval_duration` that implies more than 100,000 tokens/s, so the scheduler's speed estimate falls back to the gateway's own wall-clock time. The timings are not passed on to clients.
+- **Why it is secure now:** numbers from Ollama (at the node) and from the node (at the gateway) are both untrusted and range-checked before use (CWE-20, NIST SI-10). A dropped value is never turned into a false 0 sample. The metrics stay behind `GATEWAY_METRICS_TOKEN` (NIST AC-3), and no new label or client-visible field was added (CWE-200). Following these controls does not by itself make a deployment compliant.
+- **Accepted risk:** a node can still report false timings inside the allowed ranges. That skews only its own cluster's node-reported histograms and its own speed estimate, as for HTTP-registered nodes. The token count (`tokens`, clamped to 10^9) was already node-reported and can still inflate the estimate with wall-clock time; a cross-check against the streamed text is a TODO(security) for the scheduler.
+- **Verification:** the bounds and end-to-end tests in all five nodes and the Go gateway, and the mutation checks, listed in the CHANGELOG entry of the same date.
+
+## 2026-11-09 — Peer-node sandbox runner: off by default, same isolation as the tested stack
+- **Type:** hardening (new opt-in feature for compute suppliers)
+- **CVE / CWE / advisory:** CWE-668 (exposure of resource to wrong sphere, prevented), CWE-250 (unnecessary privileges, prevented), CWE-345, CWE-400. No CVE.
+- **Severity:** not scored. New, opt-in; a peer node without `--sandbox` behaves as before and refuses every code job.
+- **Affected:** `deploy/peer-node/compose.yml`, `.env.example`, `setup.sh`, `setup.ps1`; `deploy/gateway/compose.yml` (`GATEWAY_EXEC`, default off); `scripts/peer-node-tls-test.sh`.
+- **What changed:** an optional `sandbox` service (profile `sandbox`, Go node) runs gateway-signed jobs on a supplier's machine. `setup.sh --sandbox` turns it on.
+- **Why it is secure now:** deny by default (NIST CM-7): the profile and the node's socket must both be set, and the gateway must have `GATEWAY_EXEC` on. The container has no network (NIST SC-7), runs as its own non-root UID with a read-only root and no capabilities (CIS Docker 5.3, 5.12, 5.25; CWE-250), has memory, CPU and process limits (CIS Docker 5.10, 5.11, 5.28; CWE-400), mounts only the gateway's public key and its socket (the node key and enrollment token are never visible to it, CWE-668), and verifies every job's gateway signature itself (CWE-345). Setup values are allow-listed (CWE-20).
+- **Accepted risks:** jobs share the runner's UID and Docker's default seccomp profile, as documented for the runner ([features/sandbox-runner.md](features/sandbox-runner.md)); a supplier who turns the sandbox on runs other people's code inside that boundary. It has run end to end only on one host (the TLS test below), not yet across two machines.
+- **Verification (2026-11-08, cloud Linux container):** `scripts/peer-node-tls-test.sh --no-build --sandbox`: ALL PASS (16 checks, smoke 38/38 over https with approval on, including no network, read-only root, sandbox user, cancel and probe); `scripts/compose-hardening-check.py --profile sandbox` (42 passed, 0 failed) and `--running` on the sandbox container (7/7); the `setup.sh` option checks in the changelog.
+## 2026-11-09 — Go gateway: Office and OpenDocument uploads behind a whole-file check
+- **Type:** hardening (a new accepted file type built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-434 (unrestricted upload of a dangerous file type), CWE-829 (inclusion of functionality from an untrusted control sphere: macros, ActiveX, OLE objects, remote templates), CWE-918, CWE-611 and CWE-776 (XML external entities, entity expansion), CWE-409 (decompression bombs), CWE-436 (ZIP polyglots and duplicate names), CWE-22, CWE-117 and CWE-532. The linked-OLE-object refusal covers the delivery used by CVE-2022-30190.
+- **Severity:** not scored (no vulnerability). Documents uploaded by one member are downloaded and opened in Office or LibreOffice by others, so the gateway must not become a channel for active content.
+- **Affected:** `P2P-AI-Gateways/Go/internal/uploads/documents.go` (new), `policy.go`, `manager.go`; `internal/gateway/attachments_api.go`, `artifacts_api.go`, `node_workspace_delta.go`, `uploads_api.go`.
+- **What changed:**
+  - `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods` and `.odp` are in the built-in allow-list (configuration can still only narrow it). They must sniff as ZIP and then pass a whole-file check on every route that stores files: upload sessions, `POST /v1/files`, generated artifacts and node workspace deltas.
+  - The check proves the type: the OOXML main part must exist and be declared with the macro-free document content type of the extension; an OpenDocument file must start with a stored `mimetype` entry naming its type and hold `content.xml` and a manifest.
+  - It refuses active content: VBA projects and VBA data, macro-enabled, VBA and ActiveX content types, ActiveX parts, OLE objects (`embeddings/*.bin`), OpenDocument `Basic/` and `Scripts/`, and every external relationship that is not a hyperlink.
+  - It refuses archive tricks: data after the End Of Central Directory record, more than 10000 entries, ZIP-encrypted entries, methods other than stored and deflated, absolute, `..`, backslash, `:` and control-character names, names equal without regard to case; and XML with a DTD or that is not well-formed.
+  - Only `[Content_Types].xml` and `.rels` parts are decompressed, each at most 1 MiB and 8 MiB per file, with sizes and CRC-32 verified.
+  - `Policy.Check`, which sees only the first bytes, refuses the six types, so no caller can store one unchecked. Refusals log a fixed reason, quoted, never the file name or content.
+- **Why it is secure now:** allow-list validation of file type and structure (OWASP ASVS V12.1, V12.2; NIST SP 800-53 SI-10), deny by default for active content (CISA Secure by Design), resource limits (SC-5), and audit records without content (AU-3).
+- **Accepted risks:**
+  - The check does not read the document XML itself: Word field codes (DDE, `INCLUDEPICTURE` with a URL), OpenDocument `xlink:href` links and OpenDocument event bindings to installed macros still pass. Office and LibreOffice ask before running or updating them; clamd scanning (`GATEWAY_SCAN_CLAMD_ADDR`) is the further layer.
+  - Some legitimate documents are refused (OLE objects, linked pictures). Operators who do not want documents at all narrow `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS`.
+  - Files inside an uploaded `.zip` are not checked one by one.
+- **Dependencies & CVE status:** Go standard library only (`archive/zip`, `encoding/xml`); no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date (6 test functions in `documents_test.go`, mutation check, cloud Docker check with real and hostile documents).
+
+## 2026-11-09 — Go node: text extraction and search in the fs-workspace toolkit (1.1.0)
+- **Type:** hardening (a new capability built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-409 and CWE-400 (decompression bombs, resource exhaustion), CWE-611 and CWE-776 (XML external entities, entity expansion), CWE-674 (deep nesting), CWE-1333 (ReDoS in file patterns), CWE-20 and CWE-130 (lying ZIP headers), CWE-436 (duplicate entry names), CWE-22, CWE-150 (control characters in output), CWE-209, and OWASP LLM01 (document text marked untrusted).
+- **Severity:** not scored (no vulnerability). The parsers read attacker-controlled bytes (any project member, a model with write tools, an uploaded file) inside the node's toolkit process.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/` (`extract.mjs`, `zip.mjs`, `glob.mjs` new; `tools.mjs`, `package.json`), `toolkits.go`; `P2P-AI-Gateways/Go/internal/gateway/node_workspace_tools.go`, `agent_runs_exec.go`.
+- **What changed:**
+  - New read tools `find_files`, `file_info`, `extract_text` and `search_text` `include_documents`, in the same supervised process as the other tools (Node.js permission model, 256 MB heap, timeouts, restart on crash), with Node.js built-ins only.
+  - ZIP: one End Of Central Directory record ending the file, no ZIP64 or multi-disk archives, local headers must repeat the central directory's name and method, data must lie before the central directory, duplicate names refuse the file; parts are capped (8 MiB each, 24 MiB per file, ratio 200 over 1 MiB) before and while inflating, and size and CRC-32 must match.
+  - XML: a small scanner that refuses any DTD or entity declaration, expands only the predefined and numeric entities, and caps nesting at 256.
+  - Output: control characters removed from text and labels, labels cut to 64 characters, at most 100 parts per page, a 4 Mi-character cap per document, pages never cut a surrogate pair; one document is parsed at a time per toolkit process, and search opens at most 50 documents per call; cancellation reaches the parser.
+  - File patterns are matched without regular expressions, with a single backtrack point per level (names, then folders), so the time is polynomial in the pattern and path lengths; `..`, absolute paths and backslashes are refused.
+  - Errors carry fixed codes (`encrypted`, `unsupported_format`, `invalid_format`, `resource_exhausted`) and messages, never document content. The gateway's agent runs use smaller caps; results stay marked `untrusted`.
+- **Why it is secure now:** input validation and bounded parsing of untrusted content (NIST SP 800-53 SI-10, SC-5; OWASP ASVS V5.5 deserialization and V12 file handling), least privilege (AC-6: read tools only, inside the existing sandboxed process).
+- **Accepted risks:**
+  - The parsers are new code without an outside review; the fuzz tests are fixed-seed mutation tests, not coverage-guided. `TODO(security)`: a coverage-guided fuzz target and a review.
+  - Extracted text can carry prompt injection; it is marked untrusted, and approvals guard every write in agent runs.
+- **Dependencies & CVE status:** no packages: Node.js built-ins (`node:zlib` with `maxOutputLength`, `crc32`) on the node image's pinned Node.js 22; Go standard library. Advisories were not checked live (the cloud session cannot reach osv.dev or vuln.go.dev).
+- **Verification:** see the CHANGELOG entry of the same date (43 toolkit tests including the fuzz tests, Go node and gateway tests, mutation check, cloud Docker check).
+
+## 2026-11-09 — Sandbox runs are stopped when the gateway stops waiting
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-284 (improper access control, prevented), CWE-345 and CWE-294 (signature and replay checks on the new command). No CVE.
+- **Severity:** not scored. Before this change a job whose client had left, or whose wait had timed out, kept running on the volunteer's machine until its own wall clock (up to 3600 s), holding the runner's CPU, memory and job slot.
+- **Affected:** `P2P-AI-Nodes/Go/internal/sandbox/runner.go`, `server.go`, `sandbox_test.go`; `P2P-AI-Nodes/Go/internal/node/node.go`, `sandbox_client.go`, `sandbox_client_test.go`; `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `probe.go`, `runs_test.go`, `node_attach_test.go`; NODE-SPEC section 3.2.
+- **What changed:** the gateway withdraws a queued `run_job` or sends a signed `cancel_run{job_id}` for every run and probe it stops waiting for. The node forwards the envelope unchanged; the runner verifies it and stops only the job with that id. A cancel that arrives first is remembered (64 ids, 2 minutes) so the job does not run.
+- **Why it is secure now:** abandoned work is stopped (NIST SC-5, CWE-400). Only the gateway can stop a job: the runner checks the Ed25519 signature, the gateway id, the 60 s life and its replay cache on every cancel (CWE-345, CWE-294), and a cancel names one gateway-chosen job id (CWE-284). The node cannot stop or alter a job itself, and runner error text never reaches the gateway (CWE-209). Request size and the early-cancel memory are bounded (CWE-770).
+- **Accepted risks:** cancel is best effort. A peer that is offline for more than the envelope's 60 s never receives it, and the job then ends by its wall clock as before. Until the runner has stopped the job, a new run sent to that peer gets `503` busy.
+- **Verification (2026-11-08, cloud Linux container):** `go vet ./...` and `go test -race ./...` pass for the Go node, runner and gateway, with the new cancel tests listed in the changelog.
+
+## 2026-11-09 — Toolchain probe jobs: runs with requirements use only what the gateway checked
+- **Type:** hardening, and accepted risk
+- **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity), CWE-78 (OS command injection, prevented), CWE-770 (resource allocation without limits, prevented). No CVE.
+- **Severity:** not scored. Before this change a runner's toolchain record was used for routing exactly as the peer wrote it; a stale or wrong record sent runs to a runner that could not do them. No access was ever granted by a record.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/probe.go`, `probe_test.go` (new), `runs.go`, `node_attach.go`, `server.go`, `config.go`, `runs_test.go`; `deploy/compose.yml`, `deploy/smoke.py`, `P2P-AI-Gateways/.env.example`.
+- **What changed:** the gateway sends each routed runner a probe job of fixed commands when its record is new or changed, keeps the part of the record the output confirms, and matches run requirements only against that part (`GATEWAY_RUN_PROBE=on`, the default). Tool names reach the probe only as positional arguments to a fixed script. The answer is re-validated like any run, may use only the normal body limit, and at most 8 probes run at once; busy runners are retried for at most 5 minutes. Unapproved peers are not probed. The sandbox part of `GET /v1/peers/capabilities` is shown only to keys that may start runs. A run's slot now survives a node's re-authentication.
+- **Why it is secure now:** deny by default for requirement routing (NIST AC-3, CWE-345); fixed commands with no shell parsing of record data (CWE-78); bounded answers, concurrency and retries (CWE-400, CWE-770); no work before approval (AC-3); least information in the listing (AC-6); one log line per probe without output (AU-2, AU-3, CWE-532, CWE-117).
+- **Accepted risks:**
+  - A dishonest peer can fake its probe answer. The probe catches stale and misconfigured records, not malicious ones; the level is `probed`, not verified. `TODO(security)`: signed toolchain manifests for official images (roadmap section 3, item 2).
+  - Distro and OS version are not probed; they are kept as claimed when the OS family and architecture match.
+  - The node's own platform record (chat requirements) is not probed: only a sandbox runner can run the probe.
+- **Verification (2026-11-08, cloud Linux container):** `go vet ./...` and `go test -race ./...` pass, with 6 new probe tests (hostile answers, approval, access, size bound, off). Cloud Docker stack with the Go node: base runner 25/25 and dev-core Debian 12 stand-in 31/31, probe `passed` in both. `govulncheck` was not run (vuln.go.dev is blocked in the container); no dependency was added. Docker on the maintainer's PC (2026-11-09, commit `d46c64e`, Windows host with Docker Desktop, both Dockerfiles unmodified, so with the real apt snapshot and UBI RPM steps): `deploy/compose.yml` with the Go node and `--profile sandbox`, `SMOKE_SANDBOX=1`: base runner 42/42, dev-core Debian 12 48/48, dev-core UBI 9 48/48, the probe `passed` in all three; `scripts/p2p.py docker-p2p` with the Python and the Go node image 233 PASS / 0 FAIL each. No FAIL lines; no containers left afterwards.
+
+## 2026-11-09 — dev-core sandbox images: tools from pinned, signed or hash-locked sources
+- **Type:** hardening (supply chain) and accepted risk
+- **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-1357 (reliance on insufficiently trustworthy components), CWE-250 (unnecessary privileges). No CVE.
+- **Severity:** not scored. New, opt-in images; the base runner stays the default and every isolation control is unchanged.
+- **Affected:** `deploy/Dockerfile.sandbox.dev-core-debian12`, `deploy/Dockerfile.sandbox.dev-core-ubi9` (new), `deploy/requirements/sandbox-dev-core.in`, `.txt` (new), `deploy/compose.yml`, `deploy/smoke.py`, `scripts/release.py`, `.github/workflows/ci-cd.yml`.
+- **What changed:** two runner images with git, a C/C++ toolchain, Python with pytest and Node.js. Every base image is pinned by digest; Debian packages come from the dated archive snapshot `APT_SNAPSHOT=20261109T000000Z` (moved from `20261107T000000Z` after PR #83; the script now also upgrades the base packages to that date, and pip is uninstalled after the pytest install) through `deploy/apt-install-pinned.sh` (PR #66) and are verified by apt against Debian's signed indexes; the six UBI RPMs are pinned to exact name-version-release (rule D8 of `scripts/check-dockerfile-pins.py`) and verified by microdnf against Red Hat's GPG keys; pytest and its dependencies install with `--require-hashes --only-binary=:all:`. The images are release images, so they get SBOMs (SPDX, CycloneDX), the trivy gate and cosign signatures; CI runs `pip-audit` on the lock.
+- **Why it is secure now:** what goes into each image is pinned or verified (SLSA, NIST SP 800-218 PW.4.1, SP 800-161) and listed in its SBOM (CISA SBOM guidance). More tools do not widen what a job may do: the runner's kernel and container controls (no network, read-only root, no capabilities, `no-new-privileges`, seccomp, UID 10002, limits) are unchanged (NIST SC-39, CIS Docker 5.x). This is not a compliance claim.
+- **Accepted risks:**
+  - UBI has no dated archive: the named RPMs are pinned, but their dependencies are whatever Red Hat's repositories serve at build time, and Red Hat removes old builds after a while (a rebuild of an old commit then fails closed). The SBOM records each release's contents; fixes arrive by moving the base digest and the pins together. Debian is fully pinned through the snapshot date.
+  - Node.js on UBI is the upstream binary from the pinned official image, not Red Hat's RPM, so Red Hat errata do not cover it; the image digest and trivy cover it instead.
+  - The UBI base is pinned to Red Hat's Docker Hub copy (`redhat/ubi9-minimal`); confirm that `registry.access.redhat.com` serves the same digest.
+  - The toolkit claim is self-reported until probe jobs and signed images are checked by the gateway (phase 4, part 2).
+- **Verification (2026-11-08 and 2026-11-09, cloud Linux container; UBI versions looked up on the maintainer's PC):** `scripts/check-dockerfile-pins.py`: 19 Dockerfiles, 0 violations (2026-11-09). The UBI pins are the versions a throw-away container of the pinned base installed on 2026-11-09 (`rpm -q`, RHEL 9.8).  `pip-audit --require-hashes` on the lock: no known vulnerabilities. Debian image (apt step replaced by a Debian 12 base that already has the same packages, because `deb.debian.org` is blocked there): sandbox smoke 30/30, including the dev-core checks, and `compose-hardening-check.py --running` passes. UBI image: built and started without its RPM steps (Red Hat's repositories are blocked there). Still to run: both unmodified Dockerfiles and `scripts/release.py scan` (trivy) on the maintainer's PC.
+- **Verification (2026-11-09, maintainer's PC):** Docker on the maintainer's PC (2026-11-09, commit `d46c64e`, Windows host with Docker Desktop, both Dockerfiles unmodified, so with the real apt snapshot and UBI RPM steps): `deploy/compose.yml` with the Go node and `--profile sandbox`, `SMOKE_SANDBOX=1`: base runner 42/42, dev-core Debian 12 48/48, dev-core UBI 9 48/48, the probe `passed` in all three; `scripts/p2p.py docker-p2p` with the Python and the Go node image 233 PASS / 0 FAIL each. No FAIL lines; no containers left afterwards.
+
+## 2026-11-09 — Go gateway: remote MCP endpoint for project tools
+- **Type:** hardening (a new capability built with its controls; off by default)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-639 (authorization bypass through a user-controlled key), CWE-862, CWE-613 (insufficient session expiration), CWE-346 (origin validation error), CWE-352 (CSRF), CWE-20, CWE-22, CWE-400, CWE-770, CWE-209, CWE-532, CWE-117, and OWASP LLM01 and LLM06.
+- **Severity:** not scored (no vulnerability). The endpoint lets outside MCP clients and their models read, and with write sessions change, a project's node copy, so its session binding and tool policy are the security boundary.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/mcp_endpoint.go` (new), `config.go`, `server.go`, `projects_api.go`, `admin_ui.go`; `docker-compose.yml`, `deploy/gateway/compose.yml`, `deploy/gateway/.env.example`.
+- **What changed:**
+  - Off unless `GATEWAY_MCP_ENDPOINT`; the gateway refuses to start with it on and the workspace tools off.
+  - Every message is authenticated with the gateway API key. A session is bound to one key, one project and one access value (128 random bits in the id); any mismatch gets the same 404 as an unknown id and leaves the owner's session alone.
+  - Project membership is checked again on every message (a removed member's session ends); write tools need the editor role when listed and when called; write tools exist only in sessions opened with `?access=write`.
+  - Only host-kind workspace tools are offered. Arguments go through the tool route's checks (object of at most 2 MiB, canonical workspace paths); the node and its toolkit check again.
+  - Requests with an `Origin` header are refused, so a web page cannot drive the endpoint through a user's browser (DNS rebinding, CSRF). Only `application/json` bodies, one JSON-RPC message each, with allow-listed fields and bounded ids; error messages never echo input.
+  - Caps on sessions per key and per gateway, idle time, lifetime and calls in flight; every POST and DELETE counts against the key's rate limit.
+  - A session keeps the trust level of its `initialize` request, and each call uses at least that, with no lower fallback.
+  - `initialize` tells the client that tool results are untrusted data. Logs carry key, session, project and tool names and the outcome only.
+- **Why it is secure now:** deny by default and least privilege for every message and call (NIST SP 800-53 AC-3, AC-6; OWASP API1, API4; OWASP LLM06), session lifetime limits (AC-12, CWE-613), resource limits (SC-5), audit records without content (AU-2, AU-3), and the MCP transport's origin rule. These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - No OAuth: clients send a gateway API key as a bearer header. Give MCP clients their own key with the lowest project role they need.
+  - Write calls in a write session run at once, without the gateway approvals of agent runs; the client must ask its user. Read sessions are the default.
+  - The changes stay on the node copy until an editor runs the delta; the node holding the copy can read and change it (accepted in D1).
+  - Sessions are memory-only and local to one replica. The newer protocol revisions (`2025-11-25`, `2026-07-28`) are not implemented; clients fall back to the handshake.
+- **Dependencies & CVE status:** Go standard library only; no module added or changed. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`. The MCP Python SDK 1.30.0 and 2.3.0 were test clients only, not added to the repository (advisories not checked live: osv.dev not reachable).
+- **Fixed before merge:** a tool that ran on the node but failed there came back with `isError: false`, so a client could take a failed call for a success (CWE-754, improper check for unusual conditions). It is now `isError: true` with the toolkit's code in `structured.error`; `TestMCPEndpointNodeToolError` covers it.
+- **Verification:** see the CHANGELOG entry of the same date (11 test functions, `-race`, 63 of 64 mutants killed with 1 equivalent, cloud Docker check with both SDKs: 49 checks passed, smoke 31/31).
+
+## 2026-11-09 — Go gateway: human approval for every write call in agent runs
+- **Type:** hardening (a new capability built with its controls; off by default)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-862 (missing authorization), CWE-863, CWE-345 (insufficient verification of data authenticity), CWE-367 (time-of-check time-of-use), CWE-362 (race condition), CWE-639, CWE-613, CWE-532, and OWASP LLM06 (excessive agency).
+- **Severity:** not scored (no vulnerability). The feature lets a model change project files on its node copy, so the approval is the security boundary.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/agent_runs_approvals.go` (new), `agent_runs.go`, `agent_runs_exec.go`, `agent_runs_api.go`; compose comments in `docker-compose.yml` and `deploy/gateway/compose.yml`.
+- **What changed:**
+  - Write tools in a run need the editor role at creation. Every write call waits for an explicit approve of the run's own key for that exact call.
+  - The approve must name the SHA-256 of the arguments the gateway showed, so a stale or swapped view cannot approve another call.
+  - An approval is decided once, under a lock, and expires. A late or repeated decision gets 409.
+  - Before asking and again after the approval, the gateway checks the key, its project access, its editor role and its rate limit; a key that lost the role gets `forbidden_role`, a removed member stops the run.
+  - Only the run's key reads or decides approvals; admins get 403 and other keys 404. Deciding is rate limited and logged without the arguments.
+  - Arguments (which may hold file text) stay in memory and are released when the approval closes; records keep only the approval's id, tool, step and times.
+  - Cancel, the deadline and a gateway stop end a waiting call without running it.
+- **Why it is secure now:** side effects need a human decision bound to the exact action (spec section 9 tool policy; NIST SP 800-53 AC-3, AC-6; OWASP LLM06). Authorization is re-checked at the time of use (CWE-367, CWE-613). Decisions are audited (AU-2, AU-3). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The approver sees what the model wants to write but must read it: a long text can hide a harmful line. Clients should show the full arguments.
+  - Approved writes change the node copy only; the node holding the copy can read and change it (accepted in D1). The project changes only when an editor runs the delta.
+  - There is no hand-over of approvals to other members and no automatic approval rule; both are left for later on purpose.
+- **Dependencies & CVE status:** Go standard library only; no module added or changed. `govulncheck` was not reachable from the cloud session (vuln.go.dev 403); run it in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date (6 test functions, `-race`, 43 of 43 mutants killed, cloud Docker check).
 
 ## 2026-11-09 — Model identity by digest in the Python, TypeScript and Rust gateways
 - **Type:** hardening

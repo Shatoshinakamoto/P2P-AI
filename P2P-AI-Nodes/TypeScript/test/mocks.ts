@@ -35,6 +35,7 @@ export class MockOllama extends Srv {
   // them. Like Ollama, the model (with /api/tags size pullSize, 0 = 1000) is installed just before the "success" line,
   // so a stream the node closes earlier installs nothing. { __raw: text } sends text as a line that is not JSON.
   pullEvents: any[] | null = null; pullDelay = 0; pullSize = 0;
+  timings: Record<string, unknown> = {}; // added to the final /api/generate chunk (Ollama's backend timings; NODE-SPEC 3.3 tests)
   constructor(public installed: Record<string, string>) {
     super((req, res, b) => {
       if (req.method === "GET") {
@@ -47,7 +48,7 @@ export class MockOllama extends Srv {
       if (req.url === "/api/generate") {
         if (b.prompt === "") { if (b.keep_alive === 0) this.loaded.delete(b.model); else this.loaded.add(b.model); return reply(res, { done: true }); }
         const words = ("echo:" + b.prompt).split(" ");
-        const objs = [...words.map((w: string) => ({ response: w + " ", done: false })), { response: "", done: true, eval_count: words.length }];
+        const objs = [...words.map((w: string) => ({ response: w + " ", done: false })), { response: "", done: true, eval_count: words.length, ...this.timings }];
         if (this.hang || this.chunkDelay) { void (async () => { if (this.hang) await new Promise((r) => setTimeout(r, this.hang * 1000)); if (!res.destroyed) await ndSlow(res, objs, this.chunkDelay); })(); return; }
         return nd(res, objs);
       }

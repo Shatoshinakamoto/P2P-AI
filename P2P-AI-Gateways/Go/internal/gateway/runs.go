@@ -81,13 +81,15 @@ var (
 	runReservedEnv = map[string]bool{"HOME": true, "TMPDIR": true, "PATH": true, "PWD": true, "SHELL": true, "USER": true}
 	runSHA256Re    = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	// Peer answers.
-	runVersionRe    = regexp.MustCompile(`^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$`)
-	runSignalRe     = regexp.MustCompile(`^[a-z0-9 ]{1,40}$`)
-	runStartErrRe   = regexp.MustCompile(`^[a-z_]{1,32}$`)
-	runArtifactRe   = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
-	runPeerMessage  = regexp.MustCompile(`^[A-Za-z0-9 _.,:;()\[\]/-]{1,200}$`)
-	runRequestKeys  = map[string]bool{"files": true, "steps": true, "env": true, "collect": true, "wall_s": true, "stop_on_failure": true, "requirements": true}
-	runStatusValues = map[string]bool{"succeeded": true, "failed": true, "timed_out": true}
+	runVersionRe   = regexp.MustCompile(`^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$`)
+	runSignalRe    = regexp.MustCompile(`^[a-z0-9 ]{1,40}$`)
+	runStartErrRe  = regexp.MustCompile(`^[a-z_]{1,32}$`)
+	runArtifactRe  = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
+	runPeerMessage = regexp.MustCompile(`^[A-Za-z0-9 _.,:;()\[\]/-]{1,200}$`)
+	runRequestKeys = map[string]bool{"files": true, "steps": true, "env": true, "collect": true, "wall_s": true, "stop_on_failure": true, "requirements": true}
+	// "cancelled" only appears when the gateway sent cancel_run (abandonRun); accepted so such an
+	// answer still validates if it arrives.
+	runStatusValues = map[string]bool{"succeeded": true, "failed": true, "timed_out": true, "cancelled": true}
 )
 
 // sandboxCaps is the validated "sandbox" record a node sends in its capabilities: the runner's
@@ -341,7 +343,7 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 	}
 	sort.Strings(ids)
 	var best *attachedPeer
-	busy, lower := false, false
+	busy, waiting, lower := false, false, false
 	for _, id := range ids {
 		p := a.peers[id]
 		// SECURITY: only approved, routed (p.node != nil), live peers with a no-network runner
@@ -349,11 +351,20 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 		if p.node == nil || p.sandbox == nil || a.now().Sub(p.lastSeen) > offline || !peerServesOrigin(p.caps, origin) {
 			continue
 		}
-		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps || (rr.req != nil && !rr.req.Meets(p.sandbox.Platform)) {
+		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps {
 			continue
 		}
-		// SECURITY: below the caller's trust level: never chosen (see above).
-		if !p.node.Trust().Meets(need) {
+		// SECURITY: a peer below the caller's trust level is never chosen (see above). It is
+		// read first so a lower peer still being probed is not reported as "waiting": the
+		// caller could not use it anyway.
+		meetsTrust := p.node.Trust().Meets(need)
+		// SECURITY: with probing on, requirements match only what the runner's toolchain probe
+		// confirmed (probe.go); a runner not probed yet matches none (deny by default, CWE-345).
+		if plat, wait := a.routingPlatform(p, rr.req); rr.req != nil && !rr.req.Meets(plat) {
+			waiting = waiting || (wait && meetsTrust)
+			continue
+		}
+		if !meetsTrust {
 			lower = true
 			continue
 		}
@@ -370,6 +381,8 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 		switch {
 		case busy:
 			err = newErr(503, "every matching sandbox peer is busy", "no_capacity")
+		case waiting:
+			err = newErr(503, "the sandbox peers that claim the requirements ("+rr.req.Describe()+") are still being probed", "no_capacity")
 		case lower:
 			return "", "", "", nil, errNoEligibleNode()
 		case rr.req != nil:
@@ -389,6 +402,41 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 	}
 	best.runs++
 	return best.peerID, registryName(best.nodeName, best.peerID), cid, ch, nil
+}
+
+// abandonRunLocked stops a job the gateway no longer waits for (its client left, the wait timed
+// out, the peer went offline, or a probe was dropped). When the signed run_job is still in the
+// peer's queue it is removed, so it is never delivered; otherwise a signed cancel_run {job_id} is
+// queued and the peer's runner stops the job (NODE-SPEC section 3.2). Best effort: the answer is
+// not awaited, and a job that cannot be reached still ends by its own wall clock. Caller holds a.mu.
+//
+// SECURITY: signed like every command (Ed25519, 60 s life, nonce); it names only the job id this
+// gateway chose, so it can stop nothing else (CWE-284). Stopping abandoned jobs frees the runner
+// and its CPU and memory for the next run (CWE-400, NIST SC-5).
+func (a *nodeAttach) abandonRunLocked(peerID, cid, jobID string) {
+	p := a.peers[peerID]
+	if p == nil {
+		return
+	}
+	for i, env := range p.queue {
+		if env["command_id"] == cid {
+			p.queue = append(p.queue[:i:i], p.queue[i+1:]...)
+			log.Printf("run: job %s withdrawn before delivery to peer %s", jobID, registryName(p.nodeName, peerID))
+			return
+		}
+	}
+	if _, _, ok := a.enqueueLocked(p, "cancel_run", Map{"job_id": jobID}, false); !ok {
+		log.Printf("run: cancel of job %s not queued for peer %s (queue full); it ends by its wall clock", jobID, registryName(p.nodeName, peerID))
+		return
+	}
+	log.Printf("run: cancel of job %s sent to peer %s", jobID, registryName(p.nodeName, peerID))
+}
+
+// abandonRun is abandonRunLocked for callers that do not hold a.mu.
+func (a *nodeAttach) abandonRun(peerID, cid, jobID string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.abandonRunLocked(peerID, cid, jobID)
 }
 
 // finishRun releases the peer's run slot and drops a result channel that was never used.
@@ -447,6 +495,10 @@ func (g *Gateway) runs(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	infoOf(r.Context()).update(func(x *reqInfo) { x.node = name })
 	started := time.Now()
 	res, e := g.attach.awaitRun(r, peerID, ch, time.Duration(rr.wallS+runResultMarginS)*time.Second)
+	if e != nil {
+		// The client left, the wait timed out or the peer went offline: stop the job there too.
+		g.attach.abandonRun(peerID, cid, jobID)
+	}
 	if e == nil {
 		var out Map
 		var zip []byte
@@ -468,8 +520,7 @@ func (g *Gateway) runs(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 }
 
 // awaitRun waits for the run's command_result, the peer going offline, the deadline, or the
-// client leaving. The job is not cancelled on the peer when the client leaves: it ends by its
-// own wall clock there (the runner has no cancel command yet).
+// client leaving. On any error the caller cancels the job on the peer (abandonRun).
 func (a *nodeAttach) awaitRun(r *http.Request, peerID string, ch chan Map, wait time.Duration) (Map, *apiErr) {
 	offline := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
 	deadline := time.NewTimer(wait)
@@ -762,6 +813,9 @@ func validRunConfig(c *Config) error {
 	}
 	if c.RunMaxConcurrent < 1 || c.RunMaxConcurrent > 64 {
 		return errors.New("GATEWAY_RUN_MAX_CONCURRENT must be 1-64")
+	}
+	if c.RunProbe != "on" && c.RunProbe != "off" {
+		return errors.New("GATEWAY_RUN_PROBE must be on or off")
 	}
 	return nil
 }

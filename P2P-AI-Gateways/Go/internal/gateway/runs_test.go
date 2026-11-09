@@ -1,15 +1,19 @@
 package gateway
 
 // runs_test.go -- POST /v1/runs (runs.go): strict request validation, peer choice, the
-// re-validation of what a peer returns, the result size bound and the exec modes.
+// re-validation of what a peer returns, the result size bound, the exec modes, and cancelling a
+// job the gateway no longer waits for.
 
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"io/fs"
+	"net/http"
 	"sort"
 	"strings"
 	"sync"
@@ -383,6 +387,8 @@ func TestRunsEndToEnd(t *testing.T) {
 	ae := setupAttach(t, func(c *Config) {
 		c.Exec, c.MaxBodyBytes, c.AttachmentDir = "all", 64<<10, t.TempDir()
 		c.KeyRateRPS, c.KeyRateBurst = 1000, 1000 // this test makes more calls than the default burst
+		// Requirements match the self-reported record here; probe_test.go covers probing.
+		c.RunProbe = "off"
 	})
 	f := newFakeNode(t, ae)
 	f.attach(enroll)
@@ -497,6 +503,79 @@ func TestRunsExecModes(t *testing.T) {
 	eq(t, adm.call("POST", "/v1/runs", adminKey, sandboxRunBody(nil)).status, 503, "admin key, no peer")
 }
 
+// TestRunsCancelAbandonedJob checks that when the client leaves during a run, the gateway sends
+// the peer a signed cancel_run for exactly that job, frees the run slot, and that a run_job still
+// waiting in the queue is withdrawn instead (never delivered).
+func TestRunsCancelAbandonedJob(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) {
+		c.Exec, c.AttachmentDir, c.RunProbe = "all", t.TempDir(), "off"
+	})
+	f := newFakeNode(t, ae)
+	f.attach(enroll)
+	f.run()
+	defer f.shutdown()
+	k := ae.userKey(-1)
+	f.sendCapsWith(Map{"sandbox": sandboxRecord("none"), "mode": "PUBLIC"})
+	release := make(chan struct{})
+	f.setRunJob(func(b Map) Map { <-release; return evidenceFor(b, nil, "") })
+	defer close(release)
+
+	// The client gives up after 1 s.
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	b, _ := json.Marshal(sandboxRunBody(nil))
+	req, _ := http.NewRequestWithContext(ctx, "POST", ae.srv.URL+"/v1/runs", bytes.NewReader(b))
+	req.Header.Set("Authorization", "Bearer "+k)
+	if res, err := http.DefaultClient.Do(req); err == nil {
+		res.Body.Close()
+		t.Fatalf("the run should still be going when the client leaves (status %d)", res.StatusCode)
+	}
+	var jobID string
+	waitFor(t, func() bool {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		if len(f.jobs) == 1 && len(f.runCancels) == 1 {
+			jobID = f.jobs[0]["job_id"].(string)
+			return true
+		}
+		return false
+	}, "cancel_run after the client left")
+	f.mu.Lock()
+	got := f.runCancels[0]["job_id"]
+	f.mu.Unlock()
+	// SECURITY: the cancel names only the gateway's own job id for that run (CWE-284).
+	if got != jobID || len(f.runCancels[0]) != 1 {
+		t.Fatalf("cancel_run = %v, want job_id %s only", f.runCancels[0], jobID)
+	}
+	// The slot is free again.
+	waitFor(t, func() bool {
+		ae.gw.attach.mu.Lock()
+		defer ae.gw.attach.mu.Unlock()
+		return ae.gw.attach.peers[f.peer].runs == 0
+	}, "run slot freed")
+
+	// A run_job still in the queue is withdrawn, not cancelled on the peer.
+	ae.gw.attach.mu.Lock()
+	p := ae.gw.attach.peers[f.peer]
+	cid, _, ok := ae.gw.attach.enqueueLocked(p, "run_job", Map{"job_id": "run-queued"}, false)
+	if !ok {
+		ae.gw.attach.mu.Unlock()
+		t.Fatal("enqueue failed")
+	}
+	ae.gw.attach.abandonRunLocked(f.peer, cid, "run-queued")
+	left := len(p.queue)
+	ae.gw.attach.mu.Unlock()
+	if left != 0 {
+		t.Fatalf("queue after withdrawal has %d commands", left)
+	}
+	time.Sleep(100 * time.Millisecond) // several heartbeats
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.jobs) != 1 || len(f.runCancels) != 1 {
+		t.Fatalf("withdrawn job reached the node: jobs %d cancels %d", len(f.jobs), len(f.runCancels))
+	}
+}
+
 // TestRunsTrustLevels: a run's argv, environment and files are request data, so a run reaches
 // only a peer whose node is at or above the caller's level (gateway-trust-levels.md; NIST AC-4):
 // a private key, a header raised to private and a peer an admin lowered all get 503
@@ -506,6 +585,8 @@ func TestRunsTrustLevels(t *testing.T) {
 	ae := setupAttach(t, func(c *Config) {
 		c.Exec = "all"
 		c.KeyRateRPS, c.KeyRateBurst = 1000, 1000
+		// The trust filter alone; probe_test.go covers probing (and TestProbeTrustLevels the two together).
+		c.RunProbe = "off"
 	})
 	f := newFakeNode(t, ae)
 	f.attach(enroll) // GATEWAY_NODE_TRUST default: trusted

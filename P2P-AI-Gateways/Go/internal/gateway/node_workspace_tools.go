@@ -134,10 +134,12 @@ var (
 	toolRunners = map[string]toolRunner{toolKindHost: runHostTool}
 )
 
-// builtinWorkspaceTools is the fs-workspace toolkit of the Go node (slice F1). It must list
-// the same tools, path arguments and write flags as P2P-AI-Nodes/Go/internal/node/toolkits.go,
-// and the same descriptions and argument schemas as its tools.mjs (the toolkit checks the
-// arguments against its own copy, so a schema here that drifts only misleads the model).
+// builtinWorkspaceTools is the fs-workspace toolkit of the Go node (slice F1; version 1.1.0
+// since slice H2). It must list the same tools, path arguments and write flags as
+// P2P-AI-Nodes/Go/internal/node/toolkits.go, and the same descriptions and argument schemas as
+// its tools.mjs (the toolkit checks the arguments against its own copy, so a schema here that
+// drifts only misleads the model). TestWorkspaceToolTableMatchesToolkit compares this table
+// with tools.mjs.
 func builtinWorkspaceTools() map[string]workspaceTool {
 	root := map[string]bool{"path": true}
 	path := func(desc string) Map { return Map{"type": "string", "maxLength": 4096, "description": desc} }
@@ -174,9 +176,26 @@ func builtinWorkspaceTools() map[string]workspaceTool {
 		{Name: "search_text", PathArgs: []string{"path"}, RootOK: root,
 			Desc: "Find lines containing a literal text (no regular expressions) in the workspace's text files.",
 			Params: schema(Map{"query": Map{"type": "string", "minLength": 1, "maxLength": 256, "description": "Text to find."},
+				"path":              path("Folder to search, relative to the workspace root; empty for the root."),
+				"case_sensitive":    boolean("Match letter case (default true)."),
+				"max_results":       integer(1, 200, "Most matching lines to return (default 50)."),
+				"include_documents": boolean("Also search the text of Word, Excel, PowerPoint and OpenDocument files, at most 50 per call (default false).")}, "query")},
+		// fs-workspace 1.1.0 (slice H2, docs/features/text-extraction-and-search.md). A node with
+		// an older toolkit does not offer these, and calls to them get 409 tool_unavailable.
+		{Name: "find_files", PathArgs: []string{"path"}, RootOK: root,
+			Desc: "Find files whose path matches a pattern: * and ? match within a name, ** matches any folders. A pattern without / matches file names in any folder.",
+			Params: schema(Map{"pattern": Map{"type": "string", "minLength": 1, "maxLength": 256, "description": "Pattern, for example *.md or src/**/*_test.go."},
 				"path":           path("Folder to search, relative to the workspace root; empty for the root."),
 				"case_sensitive": boolean("Match letter case (default true)."),
-				"max_results":    integer(1, 200, "Most matching lines to return (default 50).")}, "query")},
+				"max_results":    integer(1, 1000, "Most files to return (default 200).")}, "pattern")},
+		{Name: "file_info", PathArgs: []string{"path"},
+			Desc:   "Tell what a file is from its content: format, media type, text encoding, size, SHA-256, and whether extract_text can read it.",
+			Params: schema(Map{"path": path("File, relative to the workspace root.")}, "path")},
+		{Name: "extract_text", PathArgs: []string{"path"},
+			Desc: "Return the readable text of a text, HTML, Word (docx), Excel (xlsx), PowerPoint (pptx) or OpenDocument file, with the sheets or slides each page covers. PDF, other formats and encrypted files fail with a clear code. Use offset to page.",
+			Params: schema(Map{"path": path("File, relative to the workspace root."),
+				"offset":    integer(0, 0, "First character of the extracted text to return (default 0)."),
+				"max_chars": integer(1, 256*1024, "Most characters to return (default 65536).")}, "path")},
 		{Name: "write_file", Write: true, PathArgs: []string{"path"},
 			Desc: "Create or replace a file atomically with UTF-8 text or base64 content.",
 			Params: schema(Map{"path": path("File, relative to the workspace root."),
@@ -187,16 +206,16 @@ func builtinWorkspaceTools() map[string]workspaceTool {
 				"must_not_exist":  boolean("Only write if the file does not exist yet.")}, "path")},
 		{Name: "make_directory", Write: true, PathArgs: []string{"path"},
 			Desc: "Create a folder in the workspace.",
-			Params: schema(Map{"path": path("Folder to create, relative to the workspace root."),
+			Params: schema(Map{"path": path("Folder, relative to the workspace root."),
 				"parents": boolean("Also create missing parent folders; an existing folder is not an error (default false).")}, "path")},
 		{Name: "move_path", Write: true, PathArgs: []string{"from", "to"},
 			Desc: "Move or rename a file or folder inside the workspace.",
-			Params: schema(Map{"from": path("Current path, relative to the workspace root."),
-				"to":        path("New path, relative to the workspace root."),
+			Params: schema(Map{"from": path("Existing file or folder, relative to the workspace root."),
+				"to":        path("New path, relative to the workspace root; its folder must exist."),
 				"overwrite": boolean("Replace an existing file at the new path (default false).")}, "from", "to")},
 		{Name: "delete_path", Write: true, PathArgs: []string{"path"},
 			Desc: "Delete a file, or a folder (non-empty folders need recursive).",
-			Params: schema(Map{"path": path("File or folder to delete, relative to the workspace root."),
+			Params: schema(Map{"path": path("File or folder, relative to the workspace root."),
 				"recursive": boolean("Delete a folder and everything in it (default false).")}, "path")},
 	}
 	m := make(map[string]workspaceTool, len(list))

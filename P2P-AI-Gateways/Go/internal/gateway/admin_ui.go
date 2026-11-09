@@ -252,6 +252,7 @@ var configSchema = []configSetting{
 	{"WORKSPACE_SYNC", "nodes", "bool", "false", nil, nil, nil, "Let project editors copy a workspace onto an attached node (files leave the gateway). Needs NODE_LISTEN."},
 	{"WORKSPACE_TOOLS", "nodes", "bool", "false", nil, nil, nil, "Let project members run workspace tools on a project's node copy (viewers read, editors write). Needs WORKSPACE_SYNC."},
 	{"AGENT_RUNS", "nodes", "bool", "false", nil, nil, nil, "Durable agent runs (/v1/agents/runs): a model works on a project for several steps. Tools in a run need WORKSPACE_TOOLS."},
+	{"MCP_ENDPOINT", "nodes", "bool", "false", nil, nil, nil, "Remote MCP endpoint (/v1/projects/{id}/mcp) for MCP clients such as Hermes: a project's workspace tools. Needs WORKSPACE_TOOLS."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
 	{"PLAN_KEY_FILE", "nodes", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
@@ -260,6 +261,7 @@ var configSchema = []configSetting{
 	{"RUN_MAX_REQUEST_BYTES", "limits", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
 	{"RUN_MAX_RESULT_BYTES", "limits", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
 	{"RUN_MAX_CONCURRENT", "limits", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
+	{"RUN_PROBE", "nodes", "enum", "on", nil, nil, []string{"on", "off"}, "Probe each runner's claimed toolchains; runs with requirements use only what the probe confirmed (docs/features/probe-jobs.md)."},
 }
 
 // configPreset is a named set of values the wizard applies on top of the defaults.

@@ -31,8 +31,9 @@ node that runs the job, so the node needs an exact copy of a given workspace ver
   happened, or whose project moved to another node, deletes the copy when it next attaches (the keep-list).
 
 It is **off by default** (`GATEWAY_WORKSPACE_SYNC`), because it sends project files to a contributor's machine.
-Nothing on the node writes into the copy yet: slice E runs agents on it and slice F gives them tools that write into
-it; they bring their changes back with the delta described here.
+The workspace tools (slice F) and agent runs with approved write calls (slice E2,
+[agent-runs.md](agent-runs.md#approvals)) write into the copy; an editor brings the changes back with the delta
+described here.
 
 ## 2. How it works
 
@@ -380,7 +381,7 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
   copies it started; a node that moves to another replica deletes copies the first one made.
 - **Collect when nothing writes to the copy.** A change made after the node walked the folder is either refused (the
   upload's digest no longer matches, `aborted`) or lost when the new version is copied back after the commit. Agent
-  runs with write tools (slice E2) will collect at the end of a run. A `workspace_write` to the folder while a copy runs is also lost
+  runs with write tools (slice E2) change the copy the same way: run the delta after the run has finished. A `workspace_write` to the folder while a copy runs is also lost
   when the new tree is swapped in.
 - **Conflicts are resolved by hand.** The merge works per path; two changes to the same file are a conflict, never
   merged line by line.
@@ -417,7 +418,7 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 | 409 `delta_unsupported` | The node that holds the copy is an older Go node or another language | Update the Go node |
 | `delta` `failed`, `not_found` | The node has no copy or no `.meta-…json` for it (deleted by hand) | Copy again |
 | `delta` `failed`, `failed_precondition` | A link, special file or name that cannot be sent in the copy | Remove it on the node; the node log does not name it, so look for links and unusual names under `prj-<id>` |
-| `delta` `failed`, `file_type_not_allowed` | A new or changed file's extension or content is not on the allow-list | Rename or remove it, or extend `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` if the type is safe |
+| `delta` `failed`, `file_type_not_allowed` | A new or changed file's extension or content is not on the allow-list, or an Office or OpenDocument file failed the whole-file check (macros, OLE objects, external content, wrong type for its extension; [upload-sessions.md](upload-sessions.md#office-and-opendocument-files)) | Rename or remove it, or extend `GATEWAY_UPLOAD_ALLOWED_EXTENSIONS` if the type is safe; the whole delta is refused, so remove the file from the copy and run the delta again |
 | `delta` `failed`, `too_large` or `quota_exceeded` | A file over the upload size limit, or the owner's quota | Delete files or raise `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES` |
 | `delta` `failed`, `aborted` | A file changed while it was sent, or the copy was busy | Collect again once nothing writes to it |
 | `delta` `conflict` | Someone committed to the same paths since the copy | See "Bring the copy's changes back" above |

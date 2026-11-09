@@ -8,7 +8,7 @@ import { Identity, EnvelopeVerifier, authBytes, envelopeBytes } from "../src/cry
 import { authorize } from "../src/policy.js";
 import { cpuUtilFromTimes, CpuSampler, memFreeBytes, parseMeminfo, parseVmStat, ramReading, ramStatus, DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
-import { preparePrompt, RateLimiter, outputTokenLimit, OptionsError } from "../src/executor.js";
+import { preparePrompt, RateLimiter, outputTokenLimit, OptionsError, backendTimings, BACKEND_TIMING_FIELDS } from "../src/executor.js";
 import { parse, ConfigError } from "../src/config.js";
 import { PullQuota, capSize, quotaBytes, usedBytes } from "../src/pull_quota.js";
 import { checkUrl, addressAllowed, PolicyError, policyLookup } from "../src/netpolicy.js";
@@ -308,4 +308,15 @@ test("pull_quota sizes and config", () => {
   for (const ok of [2.5, 1048576]) assert.equal(parse(JSON.stringify({ ...base, max_model_disk_gb: ok })).max_model_disk_gb, ok);
   // SECURITY: a typo must not silently lift or break the quota (CWE-1287).
   for (const bad of [-1, 1048577, "10", true, null, [10], {}]) assert.throws(() => parse(JSON.stringify({ ...base, max_model_disk_gb: bad })), /max_model_disk_gb/);
+});
+
+test("backend timings: only whole numbers in [0, 2^53-1] are forwarded (NODE-SPEC 3.3, CWE-20)", () => {
+  const all = (v: unknown) => Object.fromEntries(BACKEND_TIMING_FIELDS.map((f) => [f, v]));
+  for (const v of [1500000, 0, Number.MAX_SAFE_INTEGER, 2.5e9]) assert.deepEqual(backendTimings(all(v)), all(v));
+  for (const v of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1, 2 ** 54, Infinity, NaN, "1500000", true, false, null, { ns: 1 }, [1]]) {
+    assert.deepEqual(backendTimings(all(v)), {}, `value ${String(v)} forwarded`);
+  }
+  assert.deepEqual(backendTimings(undefined), {}); assert.deepEqual(backendTimings("done"), {}); assert.deepEqual(backendTimings({ done: true }), {});
+  // Inherited fields are not forwarded.
+  assert.deepEqual(backendTimings(Object.create({ load_duration: 5 })), {});
 });

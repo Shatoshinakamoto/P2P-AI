@@ -1,0 +1,4 @@
+# sandbox-dev-core.in: Python packages for jobs in the dev-core sandbox images
+# (deploy/Dockerfile.sandbox.dev-core-*). Lock: sandbox-dev-core.txt.
+# pytest: so a job can run a project's tests without network access.
+pytest==9.2.0

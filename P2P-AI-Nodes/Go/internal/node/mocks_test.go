@@ -61,6 +61,18 @@ type MockOllama struct {
 	PullDelay     time.Duration
 	PullSize      int64
 	PullCancelled bool
+	// Timings, when set, is added to the final /api/generate chunk (Ollama's load_duration and the
+	// other backend timings; NODE-SPEC 3.3 tests).
+	Timings map[string]any
+}
+
+// finalChunk is the done chunk of an /api/generate answer with n tokens. Caller holds m.mu.
+func (m *MockOllama) finalChunk(n int) map[string]any {
+	ch := map[string]any{"response": "", "done": true, "eval_count": n}
+	for k, v := range m.Timings {
+		ch[k] = v
+	}
+	return ch
 }
 
 func NewMockOllama(installed map[string]string) *MockOllama {
@@ -101,6 +113,7 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 				return
 			}
 			words := strings.Split("echo:"+b["prompt"].(string), " ")
+			final := m.finalChunk(len(words)) // built while m.mu is held
 			if delay, hang := m.ChunkDelay, m.Hang; delay > 0 || hang > 0 {
 				// Stream slowly without holding the lock, so /api/ps and other requests still answer.
 				m.mu.Unlock()
@@ -121,13 +134,13 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 					}
 					time.Sleep(delay)
 				}
-				writeND(w, map[string]any{"response": "", "done": true, "eval_count": len(words)})
+				writeND(w, final)
 				return
 			}
 			for _, wd := range words {
 				writeND(w, map[string]any{"response": wd + " ", "done": false})
 			}
-			writeND(w, map[string]any{"response": "", "done": true, "eval_count": len(words)})
+			writeND(w, final)
 		case r.URL.Path == "/api/chat":
 			b := readBody(r)
 			if tools, ok := b["tools"].([]any); ok {

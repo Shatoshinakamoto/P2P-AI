@@ -379,7 +379,9 @@ func (g *Gateway) completeUpload(w http.ResponseWriter, k *APIKey, id string) *a
 	})
 	if err != nil {
 		if errors.Is(err, uploads.ErrChecksum) || errors.Is(err, uploads.ErrType) {
-			log.Printf("uploads: session %s rejected at completion (%s)", id, uploadErr(err).code)
+			// SECURITY: the reason is a fixed phrase plus the extension, quoted (CWE-117); never
+			// the file name or content (CWE-532).
+			log.Printf("uploads: session %s rejected at completion (%s: %q)", id, uploadErr(err).code, err.Error())
 		}
 		return uploadErr(err)
 	}

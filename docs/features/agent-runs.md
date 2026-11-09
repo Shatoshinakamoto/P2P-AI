@@ -2,9 +2,10 @@
 
 Code: `P2P-AI-Gateways/Go/internal/gateway/agent_runs.go` (run records, event logs, limits, retention),
 `agent_runs_exec.go` (the executor: model calls, tool policy, limits), `agent_runs_api.go` (the HTTP routes and the
-event stream); the tool table and the shared tool runner in `node_workspace_tools.go`. Tests: `agent_runs_test.go`.
+event stream), `agent_runs_approvals.go` (approvals of write calls); the tool table and the shared tool runner in
+`node_workspace_tools.go`. Tests: `agent_runs_test.go`, `agent_runs_approvals_test.go`.
 Spec: `docs/GO_FILE_AGENT_HERMES_API.md` section 9. Design context:
-[files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decision D9, slice E1.
+[files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decision D9, slices E1 and E2.
 
 ## 1. Overview
 
@@ -13,8 +14,13 @@ asks the model, runs the workspace tools the model asks for on the project's nod
 asks again, until the model answers without a tool call. The run lives on the gateway, not in the client: the client
 starts it, can go away, and later reads the state, the answer and an event log that it can replay.
 
-Slice E1 gives runs the read tools of the `fs-workspace` toolkit (`list_files`, `stat_file`, `read_file`,
-`search_text`). Write tools (with approvals), artifacts and the Hermes MCP endpoint come in later slices (E2, G).
+Runs can use the tools of the `fs-workspace` toolkit. The read tools (`list_files`, `stat_file`, `read_file`,
+`search_text`, and since toolkit 1.1.0 `find_files`, `file_info`, `extract_text`,
+[text-extraction-and-search.md](text-extraction-and-search.md)) run at once (slice E1). The write tools (`write_file`, `make_directory`, `move_path`, `delete_path`)
+need the editor role, and every write call waits until the run's owner approves it ([approvals](#approvals), slice
+E2). Writes change the project's node copy; an editor brings them into the project with the delta
+([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)). Artifacts from runs come later; MCP
+clients such as Hermes use the same tools through the remote MCP endpoint ([remote-mcp-endpoint.md](remote-mcp-endpoint.md), slice G).
 
 Runs are off by default (`GATEWAY_AGENT_RUNS`). Tools in a run also need workspace tools on
 (`GATEWAY_WORKSPACE_TOOLS`, which needs `GATEWAY_WORKSPACE_SYNC`) and a copy of the project on a node
@@ -38,7 +44,12 @@ sequenceDiagram
             G->>G: run completed, answer stored
         else tool calls
             G->>G: each call: enabled for this run? valid arguments?
-            G->>T: signed workspace_tool (read tools only)
+            opt write tool
+                G-->>C: event tool.approval_required
+                C->>G: GET …/approvals, then POST …/approvals {approve, arguments_sha256}
+                G->>G: editor role and access checked again
+            end
+            G->>T: signed workspace_tool
             T-->>G: result (untrusted)
             G->>G: result wrapped {"untrusted": true} and added to the conversation
         end
@@ -71,9 +82,11 @@ Each step:
 3. No tool calls: the run is `completed` with the answer (at most 64 KiB; a longer answer is cut on a character
    boundary and `result_truncated` is true).
 4. Tool calls: at most 8 per step and 64 per run, otherwise the run fails with `tool_call_limit`. Each call is
-   checked (section 3) and, if allowed, run on the project's node copy like `POST …/workspace/tools/{tool}` (also only
-   when the copy's node is at or above the run's trust level), with the same one-call-per-project rule (a busy project makes the run wait and retry). Read sizes are lowered for runs:
-   `read_file` length at most 32 KiB, `list_files` at most 200 entries, `search_text` at most 50 results. A result
+   checked (section 3). A write call then waits for an approval ([approvals](#approvals)). An allowed call runs on
+   the project's node copy like `POST …/workspace/tools/{tool}` (only when the copy's node is at or above the run's
+   trust level), with the same one-call-per-project rule (a busy project makes the run wait and retry). Read sizes are lowered for runs:
+   `read_file` length at most 32 KiB, `list_files` at most 200 entries, `search_text` at most 50 results, `extract_text`
+   at most 12 000 characters, `find_files` at most 200 results. A result
    larger than 48 KiB is replaced by a `result_too_large` error, so the model can ask for less.
 5. The conversation must stay within 2 MiB and `GATEWAY_CONTEXT_BUDGET_TOKENS`; otherwise the run fails with
    `context_limit`.
@@ -84,6 +97,27 @@ content is JSON: `{"tool": "read_file", "is_error": false, "untrusted": true, "r
 `{"tool": …, "is_error": true, "untrusted": true, "error": {"code": …, "message": …}}` for a call that was refused or
 failed.
 
+### Approvals
+
+Every write call the model proposes waits for a decision of the key that started the run:
+
+1. The gateway checks the call as for any tool (enabled for this run, valid arguments, canonical paths) and checks
+   that the key still has the editor role. A call that fails a check is refused at once and never waits.
+2. It records the approval: event `tool.approval_required` (with `approval_id` and `expires_at`), and
+   `pending_approval` on the run (`GET /v1/agents/runs/{id}`).
+3. The run's key reads the call with `GET /v1/agents/runs/{id}/approvals`: tool, `arguments` (as the node will get
+   them, file text included) and `arguments_sha256`.
+4. It decides with `POST /v1/agents/runs/{id}/approvals`:
+   `{"approval_id": "apr_…", "decision": "approve", "arguments_sha256": "<from the GET>"}`, or
+   `{"approval_id": "apr_…", "decision": "reject"}`.
+5. Approved: the key, its project access, its editor role and its rate limit are checked again, then the call runs
+   (`tool.started` with `approval: "approved"`). Rejected: the model gets the error `approval_rejected` and the run
+   goes on. No decision before `approval_timeout_s` (default 600 s): the model gets `approval_timeout`.
+
+Only one call waits at a time (a run's calls are made one after another). The wait counts against the run's
+deadline; cancel, the deadline or a gateway stop end the wait and the run. Only the run's own key sees and decides
+its approvals: admins can read and cancel the run but get 403 here, and other keys (project members included) get 404.
+
 ### Trust levels
 
 A run keeps the trust level ([gateway-trust-levels.md](gateway-trust-levels.md)) of the request that started it: the
@@ -93,7 +127,8 @@ the run uses the stricter of that level and the key's level at that moment:
 
 - A model call with no node at the level fails the run with `no_eligible_node`; it never falls back to a lower node.
 - A tool call whose copy is on a node below the level (for example, an admin lowered the node during the run) is
-  refused with `no_eligible_node` before the node sees it. The model is told, as for any failed call.
+  refused with `no_eligible_node` before the node sees it, also when it is a write call that was approved while the
+  node was lowered. The model is told, as for any failed call.
 
 ### Failure codes
 
@@ -130,18 +165,21 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `inference.started` | `step` |
 | `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count) |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
-| `tool.started` | `step`, `call`, `tool` |
+| `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
+| `tool.started` | `step`, `call`, `tool`, `approval` (`approved`, write calls only) |
 | `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large` |
-| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
+| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments`, `forbidden_role`, `approval_rejected`, `approval_timeout`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
 | `run.completed`, `run.failed`, `run.cancelled` | `steps`, `tool_calls`, `code` (failed only) |
 
-Events never hold the prompt, the model's text, tool arguments or tool results.
+Events never hold the prompt, the model's text, tool arguments or tool results. The arguments of a pending write
+call are shown only to the run's key, by `GET …/approvals`, and are kept in memory only.
 
 ### Storage
 
 `GATEWAY_WORKSPACE_DIR/agent-runs/` (folder 0700, files 0600):
 
-- `run_<32 hex>.json`: the record (state, counters, usage, the final answer), replaced atomically;
+- `run_<32 hex>.json`: the record (state, counters, usage, the final answer, a pending approval's id, tool, step and
+  times, never its arguments), replaced atomically;
 - `run_<32 hex>.events`: the event log, one JSON object per line.
 
 The prompt and tool results are kept in memory only. At start the gateway reads every record back; a run that was
@@ -158,7 +196,10 @@ hostile; other keys may try to read or steer runs; a client may try to exhaust t
 
 | Threat | Control | Standard |
 |---|---|---|
-| A model that tries tools it was not given, invents tools, or writes | Tool calls are proposals: each name is looked up in the run's own tool set (fixed at creation, from the gateway's table); only host-kind read tools can be in a run, checked at creation and again before each call; anything else is refused with `policy_denied`, recorded, and told to the model as an error | spec section 9, NIST AC-3, AC-6, CWE-863, OWASP LLM06 |
+| A model that tries tools it was not given or invents tools | Tool calls are proposals: each name is looked up in the run's own tool set (fixed at creation, from the gateway's table); only the node toolkit's tools (host kind) can be in a run, checked at creation and again before each call; anything else is refused with `policy_denied`, recorded, and told to the model as an error | spec section 9, NIST AC-3, AC-6, CWE-863, OWASP LLM06 |
+| A model (perhaps steered by a file) that changes or deletes files | Write tools need the editor role at creation; every write call waits for an explicit approve of the run's own key for that exact call; the role and access are checked again before asking and after the approval; reject and expiry are told to the model as errors | spec section 9 ("writes and deletes require approval"), NIST AC-3, AC-6, CWE-862, OWASP LLM06 |
+| Approving something other than what was shown | The approve must carry the SHA-256 of the arguments the GET showed; a mismatch gets 409 `arguments_mismatch`; an approval is decided once, under a lock, and expires | CWE-345, CWE-367, CWE-362 |
+| Someone else deciding a run's writes | Only the run's own key reads or decides approvals; admins get 403, other keys (project members included) 404; deciding counts against the key's rate limit and is logged (`agent runs: key … approved call 1 (write_file) of run_…`) | CWE-639, NIST AC-6, AU-2 |
 | Hostile tool arguments | Arguments must be an object (or a JSON string of one, at most 2 MiB); every path argument goes through the tool route's checks (canonical workspace path, reserved prefix) before anything reaches a node; read sizes lowered; the node and the toolkit check again | CWE-20, CWE-22, CWE-400 |
 | Prompt injection through file content | A gateway system message names the trust boundary; results are wrapped as JSON with `untrusted: true`; the tool policy above, not the model, limits what can happen | OWASP LLM01 |
 | Another key reading, replaying or cancelling a run | Every route checks the run's owner key (admins may read and cancel); other keys, project members included, get the same 404 as an unknown id; ids are 128 random bits | CWE-639, OWASP API1 |
@@ -166,7 +207,7 @@ hostile; other keys may try to read or steer runs; a client may try to exhaust t
 | Spoofed conversation turns | The client may send only `system`, `user` and `assistant` messages with string content; tool messages and tool calls are made by the gateway | CWE-20 |
 | A run's prompt, file reads or write arguments reaching a node below the caller's level | The run keeps the start request's level (`min_trust`, raised by `X-P2P-Trust`); every model call and tool call uses at least it and the key's current level; no node at the level fails closed with `no_eligible_node`; an unknown stored level counts as `private` | NIST AC-4, SC-24, CWE-636, CWE-1188 |
 | Exhaustion | Caps on active runs (2 per key, 32 per gateway), steps (1-32), deadline (10 s to 1 h), tool calls (8 per step, 64 per run), conversation (2 MiB and the token budget), input (256 messages, 256 KiB), tool results (48 KiB), answer (64 KiB), events (1024 per run, 4 KiB each), streams (4 per key, 64 per gateway, 30 min each), stored runs (200 per key, 7 days); the key's rate limit, quota and concurrency slots apply to every model and tool call; starting and cancelling count as writes | CWE-400, CWE-770, NIST SC-5, OWASP API4 |
-| Privacy of prompts and files | The prompt and tool results are never written to disk or logs; events and logs carry metadata only (step, tool name, codes, sizes, key and run ids) | NIST AU-3, CWE-532, spec section 12 |
+| Privacy of prompts and files | The prompt, tool arguments and tool results are never written to disk or logs; events and logs carry metadata only (step, tool name, codes, sizes, key and run ids, decisions) | NIST AU-3, CWE-532, spec section 12 |
 | Tampering with or losing run data | Owner-only files in an owner-only folder; records replaced with fsync and rename; a new run's log is created exclusively; damaged logs repaired, unreadable records stop the start | CWE-377, CWE-636, NIST SI-7 |
 | A bug in one run | A panic fails only that run (`internal`); fixed error codes, never internal error text | CWE-755, CWE-209 |
 | Cancellation that does not stop work | Cancel, the deadline and gateway shutdown cancel the run's context; a waiting model call sends `cancel_job` to its node; a waiting tool call is abandoned (the node ends it by its own deadline) | CWE-404 |
@@ -180,7 +221,7 @@ that needs an assessment.
 
 | Variable | Type | Default | Allowed | Required | Description and security impact |
 |---|---|---|---|---|---|
-| `GATEWAY_AGENT_RUNS` | boolean | `false` | `1`, `true`, `yes`, `on` (any case) turn it on | no | Turns on `/v1/agents/runs`. Runs use the key's own limits and project access. Tools in a run also need `GATEWAY_WORKSPACE_TOOLS`. Keep it off unless you want model-driven multi-step work on this gateway. |
+| `GATEWAY_AGENT_RUNS` | boolean | `false` | `1`, `true`, `yes`, `on` (any case) turn it on | no | Turns on `/v1/agents/runs`. Runs use the key's own limits and project access. Tools in a run also need `GATEWAY_WORKSPACE_TOOLS`; write tools need the editor role, and each write call waits for the approval of the run's key. Keep it off unless you want model-driven multi-step work on this gateway. |
 
 The limits in section 2 are fixed in this version. Runs are stored under `GATEWAY_WORKSPACE_DIR`, which must be on
 persistent, owner-only storage.
@@ -198,7 +239,9 @@ GATEWAY_NODE_LISTEN=0.0.0.0:8090 GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_T
 | `GET` | `/v1/agents/runs/{id}` | | `agent.run` with `result` when completed |
 | `GET` | `/v1/agents/runs/{id}/events` | `Last-Event-ID` header or `after` (0-1024) | `text/event-stream`: `id: <sequence>`, `event: <type>`, `data: <event JSON>`; `: keep-alive` every 15 s; ends when the run has finished and every event was sent, or after 30 min (reconnect with `Last-Event-ID`) |
 | `POST` | `/v1/agents/runs/{id}/cancel` | | 202 `agent.run` (usually already `cancelled`); 409 `run_finished` |
-| `GET` | `/v1/agents/runs/{id}/tools` | | `agent.run.tools`: `policy` (each tool, `access`, `approval: "auto"`) and `calls` (each proposed call with its last state and code) |
+| `GET` | `/v1/agents/runs/{id}/tools` | | `agent.run.tools`: `policy` (each tool, `access`, `approval`: `auto` for read tools, `required` for write tools) and `calls` (each proposed call with its last state, code, `approval_id` and `approval`) |
+| `GET` | `/v1/agents/runs/{id}/approvals` | | the run's key only: `{"object": "list", "data": [...]}` with the pending `agent.run.approval` (`id`, `tool`, `step`, `call`, `access`, `arguments`, `arguments_sha256`, `created_at`, `expires_at`, `state: "pending"`), or an empty list |
+| `POST` | `/v1/agents/runs/{id}/approvals` | `{approval_id, decision: "approve" \| "reject", arguments_sha256}` (the digest is required to approve) | the run's key only: 200 with the decision (`state` `approved` or `rejected`, no arguments); 409 `arguments_mismatch` or `approval_not_pending` (decided, expired or the run finished); 403 for admins |
 
 Start body:
 
@@ -207,7 +250,8 @@ Start body:
 | `project_id` | string | yes | a project the key is a member of (any role) | |
 | `model` | string | yes | a model name the key may use | |
 | `messages` | list | yes | 1-256 objects with only `role` (`system`, `user`, `assistant`) and `content` (string); at least one `user`; at most 256 KiB; within `GATEWAY_CONTEXT_BUDGET_TOKENS` | |
-| `tools` | list of strings | no | up to 16 distinct read tools: `list_files`, `stat_file`, `read_file`, `search_text` | none |
+| `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
+| `approval_timeout_s` | whole number | no | 10-3600; only with a write tool | 600 |
 | `max_steps` | whole number | no | 1-32 | 8 |
 | `timeout_s` | whole number | no | 10-3600 | 600 |
 | `temperature` | number | no | 0-2 | the model's |
@@ -240,6 +284,20 @@ curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/agents/runs/run_5f0c…
 
 A run's answer is model output: treat it as untrusted data.
 
+A run with a write tool (the key must be an editor or the owner of the project):
+
+```sh
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{
+  "project_id": "'"$P"'", "model": "llama3.2:1b", "tools": ["read_file", "write_file"], "approval_timeout_s": 900,
+  "messages": [{"role": "user", "content": "Add a short CHANGES.md that sums up README.md."}]}' "$GW/v1/agents/runs"
+curl -sS -H "Authorization: Bearer $KEY" "$GW/v1/agents/runs/run_7a1d…/approvals"   # what the model wants to write
+# {"object":"list","data":[{"object":"agent.run.approval","id":"apr_3e9b…","tool":"write_file","step":2,"call":1,
+#   "arguments":{"path":"CHANGES.md","text":"# Changes\n…"},"arguments_sha256":"9f2c…","expires_at":1794179459,…}]}
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"approval_id":"apr_3e9b…","decision":"approve","arguments_sha256":"9f2c…"}' "$GW/v1/agents/runs/run_7a1d…/approvals"
+curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/sync/delta"   # keep the change
+```
+
 ### Running the tests
 
 ```sh
@@ -254,7 +312,15 @@ cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun' -race -coun
 
 ## 6. Limitations and known risks
 
-- Read tools only. Write tools need the approval step of slice E2 (`POST /v1/agents/runs/{id}/approvals`).
+- On a gateway run natively on Windows (not in a container), the run folder and files get no POSIX modes (0700 and
+  0600 elsewhere): protect the gateway's data folder with an owner-only ACL (`icacls <dir> /inheritance:r /grant:r
+  "%USERNAME%":(OI)(CI)F`), as for the gateway's key files.
+- Every write call needs an approval; there is no rule to approve some writes automatically, and only the run's own
+  key can decide (no hand-over to another project member).
+- Approved writes change the node copy only. The project gets them when an editor runs the delta
+  (`POST /v1/projects/{id}/workspace/sync/delta`); copying the project to the node again throws them away.
+- An approval shows the arguments as they are, file text included (up to the tool argument cap); a client should
+  show them in full before approving.
 - Runs are local to one gateway replica: with `GATEWAY_REDIS_URL` and several replicas, a run is visible only on the
   replica that started it. Put a sticky route in front of `/v1/agents/runs` or run agent runs on one replica.
 - A run cannot survive a gateway restart (the prompt is not stored by design); it fails with `gateway_restarted`.
@@ -276,7 +342,13 @@ cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun' -race -coun
 |---|---|
 | 503 `service_unavailable` "agent runs are not enabled" | Set `GATEWAY_AGENT_RUNS=true`. |
 | 503 `service_unavailable` "workspace tools are not enabled" when naming tools | Set `GATEWAY_WORKSPACE_TOOLS=true` and `GATEWAY_WORKSPACE_SYNC=true`, or start the run without tools. |
-| 400 `tool_not_allowed` | Only `list_files`, `stat_file`, `read_file` and `search_text` can be used in runs for now. |
+| 400 `tool_not_allowed` | Only tools of the `fs-workspace` toolkit can be used in runs for now. |
+| 403 `forbidden` when starting with a write tool | The key is a viewer of the project; write tools need the editor role. |
+| The run stays `running` with `pending_approval` | A write call waits for a decision: `GET …/approvals`, then `POST …/approvals`. |
+| 403 `forbidden` on `…/approvals` | Only the key that started the run can see and decide its approvals (admins cannot). |
+| 409 `arguments_mismatch` | The digest is not the one of the pending call: read `GET …/approvals` again and send its `arguments_sha256`. |
+| 409 `approval_not_pending` | The approval was decided already, expired (`approval_timeout_s`), or the run finished. |
+| Tool calls fail with `forbidden_role` | The key lost the editor role after the run started; reads still work. |
 | 400 "the messages are longer than the gateway's context budget" | Shorten the messages or raise `GATEWAY_CONTEXT_BUDGET_TOKENS`. |
 | 429 `agent_run_limit` | The key has 2 active runs; wait for one to finish or cancel it. |
 | 503 `busy` | The gateway has 32 active runs (or is stopping); retry after `Retry-After`. |

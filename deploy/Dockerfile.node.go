@@ -5,7 +5,7 @@
 # (mcp_host, docs/features/node-workspace-tools.md), which stays off unless the operator sets
 # P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node. Both base images are pinned by digest (SLSA, NIST
 # SP 800-161); update a digest only together with its tag and a CVE check (docs/SECURITY-LOG.md).
-FROM golang:1.27-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb AS build
+FROM golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/Go/ ./
 # A static binary: it needs no C library from the runtime image (no gcompat layer).

@@ -150,6 +150,37 @@ def test_output_token_cap(env):
     assert len([1 for r in ol.requests if r[0] == "/api/generate" and r[1].get("prompt") == "a b"]) == 1
 
 
+def test_completed_event_carries_backend_timings(env):
+    """NODE-SPEC 3.3: Ollama's timings reach the gateway in the completed event, checked (CWE-20)."""
+    gw, ol, n = env
+    n.cycle()
+    ol.loaded.add("llama3.2:1b")
+
+    def ended(job):
+        return bool(gw.events.get(job)) and gw.events[job][-1]["type"] in ("completed", "error")
+
+    def run(job, prompt, **extra):
+        gw.send(cmd("c-" + job, "run_inference", job_id=job, model_digest=D1, prompt=prompt, **extra))
+        n.cycle()
+        assert wait_for(lambda: ended(job))
+        done = gw.events[job][-1]
+        assert done["type"] == "completed"
+        return done
+
+    good = {"load_duration": 1500000, "prompt_eval_duration": 2500000, "eval_duration": 3500000}
+    ol.timings = dict(good)
+    done = run("jtime", "a b")
+    assert {k: done[k] for k in good} == good
+    # Hostile or broken backend numbers are left out; the job itself still completes.
+    ol.timings = {"load_duration": -5, "prompt_eval_duration": "soon", "eval_duration": 0.5}
+    done = run("jbad", "a b")
+    assert not set(good) & set(done)
+    # The output-token cap stops the stream before Ollama's final chunk: no timings are sent.
+    ol.timings = dict(good)
+    done = run("jcap", " ".join(f"w{i}" for i in range(40)), options={"max_tokens": 3})
+    assert not set(good) & set(done)
+
+
 def test_resource_admission_refuses_overcommit(env):
     """NODE-SPEC 4: a model that can't fit in free RAM + VRAM, or any load or job while RAM use is above the limit, is
     refused with resource_exhausted before Ollama is asked to do anything."""

@@ -29,8 +29,9 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-test("manifest: eight tools, four of them change the workspace", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_files", "stat_file", "read_file", "search_text", "write_file", "make_directory", "move_path", "delete_path"]);
+test("manifest: eleven tools, four of them change the workspace", () => {
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_files", "stat_file", "read_file", "search_text", "find_files", "file_info", "extract_text",
+    "write_file", "make_directory", "move_path", "delete_path"]);
   assert.deepEqual(TOOLS.filter((t) => isWriteTool(t.name)).map((t) => t.name), ["write_file", "make_directory", "move_path", "delete_path"]);
   for (const t of TOOLS) assert.equal(t.inputSchema.additionalProperties, false);
 });

@@ -9,8 +9,10 @@ The exact Python packages installed into the two Python images built from `deplo
 | `node.txt` | `deploy/Dockerfile.node`, CI `pip-audit` | Lock: `cryptography`, `cffi`, `pycparser`, each with an exact version and SHA-256 hashes. |
 | `bridge.in` | maintainers, Dependabot | Direct runtime dependencies of the NodeBridge image (`aiohttp`, `cryptography`). |
 | `bridge.txt` | `deploy/Dockerfile.bridge`, CI `pip-audit` | Lock: 13 packages (aiohttp and its dependencies, cryptography, cffi, pycparser, typing-extensions, and so on). |
+| `sandbox-dev-core.in` | maintainers, Dependabot | Python packages for jobs in the dev-core sandbox images (`pytest`). |
+| `sandbox-dev-core.txt` | `deploy/Dockerfile.sandbox.dev-core-debian12`, `deploy/Dockerfile.sandbox.dev-core-ubi9`, CI `pip-audit` | Lock: pytest, iniconfig, packaging, pluggy, pygments. All pure Python, so one lock serves Python 3.13 (Debian) and 3.12 (UBI). |
 
-The project `requirements.txt` files (for example `P2P-AI-Gateways/NodeBridge/requirements.txt`) stay as they are for development and tests. Test-only packages such as pytest are never installed into an image.
+The project `requirements.txt` files (for example `P2P-AI-Gateways/NodeBridge/requirements.txt`) stay as they are for development and tests. Test-only packages such as pytest are never installed into a node, gateway or bridge image. The one exception is on purpose: the dev-core sandbox images install pytest for the users' jobs, which have no network to fetch it ([features/dev-images.md](../features/dev-images.md)).
 
 ## Format
 pip requirements syntax, as produced by `pip-compile --generate-hashes`:
@@ -36,6 +38,8 @@ pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt
 | aiohttp | 3.14.5 | NodeBridge HTTP server and client. Same pin as `P2P-AI-Gateways/NodeBridge/requirements.txt` | 2026-11-02 |
 | aiohappyeyeballs, aiosignal, attrs, frozenlist, multidict, propcache, yarl, idna | see `bridge.txt` | required by aiohttp | 2026-11-02 |
 | typing-extensions | 4.16.0 | required by aiohttp and aiosignal on Python < 3.13 | 2026-11-02 |
+| pytest | 9.2.0 | `sandbox-dev-core.txt`: lets a job run a project's tests offline. Requested by the platform roadmap (section 5, the dev-core toolkit; phase 4) | 2026-11-08 |
+| iniconfig, packaging, pluggy, pygments | 2.3.1, 26.3, 1.7.0, 2.21.0 | required by pytest | 2026-11-08 |
 
 The versions were resolved on 2026-11-02 for CPython 3.12 on Linux with `pip install --dry-run --report`, and the hashes were taken from the PyPI JSON API. Both locks were checked to resolve completely under `--require-hashes` for x86_64 and aarch64.
 
@@ -49,7 +53,7 @@ Dependabot #25 moved both images to `python:3.13-slim` on 2026-11-02. The same d
    pip-compile --generate-hashes --allow-unsafe --strip-extras \
      --output-file=deploy/requirements/node.txt deploy/requirements/node.in
    ```
-   Do the same for `bridge`. Dependabot (`.github/dependabot.yml`, pip ecosystem) also proposes monthly updates.
+   Do the same for `bridge` and `sandbox-dev-core` (that lock must also resolve for Python 3.12, the UBI 9 image's Python: check with `pip download --require-hashes --only-binary=:all: --python-version 3.12`). Dependabot (`.github/dependabot.yml`, pip ecosystem) also proposes monthly updates.
 3. Run `pip-audit --require-hashes -r deploy/requirements/<name>.txt` and rebuild the image (`docker compose -f deploy/compose.yml build`). CI does both, and runs trivy on the image.
 4. Review the diff. A new transitive package or a changed hash for an **unchanged** version is a red flag, so check the upstream release before approving.
 

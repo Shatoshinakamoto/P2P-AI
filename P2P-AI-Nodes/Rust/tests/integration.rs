@@ -123,6 +123,8 @@ struct OlState {
     pull_events: Option<Vec<Value>>,
     pull_delay: Duration,
     pull_size: i64,
+    /// Added to the final /api/generate chunk (Ollama's backend timings; NODE-SPEC 3.3 tests).
+    timings: Value,
 }
 struct MockOllama {
     url: String,
@@ -143,6 +145,7 @@ impl MockOllama {
             pull_events: None,
             pull_delay: Duration::ZERO,
             pull_size: 0,
+            timings: json!({}),
         }));
         let srv = Server::http("127.0.0.1:0").unwrap();
         let url = format!("http://{}", srv.server_addr().to_ip().unwrap());
@@ -170,7 +173,11 @@ impl MockOllama {
                             let text = format!("echo:{}", b["prompt"].as_str().unwrap_or(""));
                             let words: Vec<&str> = text.split(' ').collect();
                             let mut v: Vec<Value> = words.iter().map(|w| json!({"response": format!("{w} "), "done": false})).collect();
-                            v.push(json!({"response": "", "done": true, "eval_count": words.len()}));
+                            let mut fin = json!({"response": "", "done": true, "eval_count": words.len()});
+                            if let (Some(f), Some(t)) = (fin.as_object_mut(), s.timings.as_object()) {
+                                f.extend(t.clone());
+                            }
+                            v.push(fin);
                             if !s.chunk_delay.is_zero() || !s.hang.is_zero() {
                                 // Slow stream on its own thread, so /api/ps and /api/tags still answer meanwhile.
                                 let lines: Vec<String> = v.iter().map(|o| format!("{o}\n")).collect();
@@ -732,6 +739,55 @@ fn inference_compressed_with_files() {
         opts,
         json!({"num_predict": 64, "temperature": 0.1, "num_ctx": 512})
     );
+}
+
+/// NODE-SPEC 3.3: Ollama's backend timings reach the gateway in the completed event, checked (CWE-20).
+#[test]
+fn completed_event_carries_backend_timings() {
+    let (gw, ol, n) = setup();
+    n.cycle().unwrap();
+    ol.set_loaded(&["llama3.2:1b"]);
+    let run = |job: &str, body: Value| -> Value {
+        let mut b = json!({"job_id": job, "model_digest": d('1')});
+        b.as_object_mut()
+            .unwrap()
+            .extend(body.as_object().unwrap().clone());
+        gw.send(
+            cmd(&format!("c-{job}"), "run_inference", b),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        wait_for(|| done(&gw.events(job)));
+        let last = gw.events(job).last().unwrap().clone();
+        assert_eq!(last["type"], "completed", "{last}");
+        last
+    };
+    let picked = |ev: &Value| -> Value {
+        let m: serde_json::Map<String, Value> =
+            ["load_duration", "prompt_eval_duration", "eval_duration"]
+                .iter()
+                .filter_map(|f| ev.get(*f).map(|v| (f.to_string(), v.clone())))
+                .collect();
+        Value::Object(m)
+    };
+    let good = json!({"load_duration": 1500000, "prompt_eval_duration": 2500000, "eval_duration": 3500000});
+    ol.st.lock().unwrap().timings = good.clone();
+    assert_eq!(picked(&run("jtime", json!({"prompt": "a b"}))), good);
+    // Hostile or broken backend numbers are left out; the job itself still completes.
+    ol.st.lock().unwrap().timings =
+        json!({"load_duration": -5, "prompt_eval_duration": "soon", "eval_duration": 0.5});
+    assert_eq!(picked(&run("jbad", json!({"prompt": "a b"}))), json!({}));
+    // The output-token cap stops the stream before Ollama's final chunk: no timings are sent.
+    ol.st.lock().unwrap().timings = good;
+    let long = (0..40)
+        .map(|i| format!("w{i}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let capped = run(
+        "jcap",
+        json!({"prompt": long, "options": {"max_tokens": 3}}),
+    );
+    assert_eq!(picked(&capped), json!({}));
 }
 
 /// NODE-SPEC 7: num_predict is always sent (the node's limit when none is given), a bad max_tokens never reaches

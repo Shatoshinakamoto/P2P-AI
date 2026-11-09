@@ -128,6 +128,33 @@ uint64_t output_token_limit(const json& options, uint64_t limit) {
   return v >= (double)limit ? limit : (uint64_t)v;
 }
 
+// Backend timings a completed event may carry (NODE-SPEC 3.3): Ollama's model load, prompt evaluation and generation
+// times, in nanoseconds.
+static const char* const kBackendTimingFields[] = {"load_duration", "prompt_eval_duration", "eval_duration"};
+
+json backend_timings(const json& final_chunk) {
+  json out = json::object();
+  if (!final_chunk.is_object()) return out;
+  for (const char* f : kBackendTimingFields) {
+    auto it = final_chunk.find(f);
+    if (it == final_chunk.end()) continue;
+    // SECURITY: the backend's answer is input. nlohmann::json keeps booleans and strings out of is_number(). The
+    // parser stores a non-negative integer unsigned; a signed one must not be negative; a float must be finite, whole
+    // and in range. Anything else is left out (CWE-20).
+    if (it->is_number_unsigned()) {
+      uint64_t v = it->get<uint64_t>();
+      if (v <= kMaxTimingNs) out[f] = v;
+    } else if (it->is_number_integer()) {
+      int64_t v = it->get<int64_t>();
+      if (v >= 0 && (uint64_t)v <= kMaxTimingNs) out[f] = (uint64_t)v;
+    } else if (it->is_number_float()) {
+      double v = it->get<double>();
+      if (std::isfinite(v) && std::floor(v) == v && v >= 0 && v <= (double)kMaxTimingNs) out[f] = (uint64_t)v;
+    }
+  }
+  return out;
+}
+
 // Runs an admitted job to completion and always releases its slot.
 void Executor::run(const std::string& id, const std::string& model, json body) {
   try { run_inner(id, model, body); } catch (...) { fail(id, "internal", "job failed"); }
@@ -156,6 +183,7 @@ void Executor::run_inner(const std::string& id, const std::string& model, json& 
   uint64_t tokens = 0;
   auto last = clk::now();
   std::string stopped;
+  json timings = json::object();  // read from Ollama's done chunk (NODE-SPEC 3.3); empty when the stream ends without one
   auto flush = [&] {
     std::string j;
     for (auto& p : pending) j += p;
@@ -177,6 +205,7 @@ void Executor::run_inner(const std::string& id, const std::string& model, json& 
       if (pending.size() >= 8 || (!pending.empty() && (clk::now() - last > std::chrono::milliseconds(200) || done))) flush();
       if (done) {
         if (ch.contains("eval_count") && ch["eval_count"].is_number_unsigned()) tokens = ch["eval_count"].get<uint64_t>();
+        timings = backend_timings(ch);
         return false;
       }
       // SECURITY: the backend ignored num_predict; stop reading (the request is aborted) so the cap holds.
@@ -189,6 +218,7 @@ void Executor::run_inner(const std::string& id, const std::string& model, json& 
   if (!pending.empty()) flush();
   auto raw = bytes(text);
   json ev = {{"type", "completed"}, {"tokens", tokens}, {"result_sha256", sha256_hex(raw)}};
+  ev.update(timings);
   if (cfg_.compress_results && raw.size() >= cfg_.compress_min_bytes) ev["result_gzip_b64"] = compress_b64(raw);
   emit_(id, ev);
   count("jobs_ok");

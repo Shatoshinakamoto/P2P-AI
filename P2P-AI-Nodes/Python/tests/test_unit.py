@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from p2pnode import compression, config, crypto, models, policy, hardware  # noqa: E402
-from p2pnode.executor import RateLimiter, prepare_prompt  # noqa: E402
+from p2pnode.executor import BACKEND_TIMING_FIELDS, MAX_TIMING_NS, RateLimiter, backend_timings, prepare_prompt  # noqa: E402
 
 V = json.loads((pathlib.Path(__file__).parents[2] / "spec" / "vectors.json").read_text())
 
@@ -406,3 +406,20 @@ def test_pull_quota_sizes_and_config():
     for bad in (-1, 1048577, "10", True, None, [10]):
         with pytest.raises(config.ConfigError):
             config.parse(_cfg(max_model_disk_gb=bad))
+@pytest.mark.parametrize("value,want", [
+    (1500000, 1500000), (0, 0), (MAX_TIMING_NS, MAX_TIMING_NS), (2.5e9, 2500000000),
+    (-1, None), (1.5, None), (MAX_TIMING_NS + 1, None), (2.0**54, None), (float("inf"), None), (float("nan"), None),
+    ("1500000", None), (True, None), (False, None), (None, None), ({"ns": 1}, None), ([1], None),
+])
+def test_backend_timings_bounds(value, want):
+    """NODE-SPEC 3.3: only whole numbers in [0, 2^53-1] are forwarded, as integers; the rest is left out (CWE-20)."""
+    got = backend_timings({f: value for f in BACKEND_TIMING_FIELDS})
+    if want is None:
+        assert got == {}
+    else:
+        assert got == {f: want for f in BACKEND_TIMING_FIELDS}
+        assert all(type(v) is int for v in got.values())
+
+
+def test_backend_timings_without_final_chunk():
+    assert backend_timings(None) == {} and backend_timings("done") == {} and backend_timings({"done": True}) == {}

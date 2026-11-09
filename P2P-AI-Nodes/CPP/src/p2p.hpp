@@ -319,6 +319,13 @@ constexpr uint64_t kMaxOutputTokensCap = 1048576;
 // min(max_tokens, limit). Throws std::invalid_argument when options is not an object or max_tokens is not a whole
 // number >= 1. SECURITY: bounds GPU time per job whatever the gateway asks for (CWE-770); strict types (CWE-1287).
 uint64_t output_token_limit(const json& options, uint64_t limit);
+// 2^53-1: the largest whole number every node and gateway language holds exactly.
+constexpr uint64_t kMaxTimingNs = (1ULL << 53) - 1;
+// Backend timings of Ollama's final (done) chunk (NODE-SPEC 3.3): load_duration, prompt_eval_duration and
+// eval_duration in nanoseconds, as an object of unsigned integers holding only the fields that passed the check (it
+// may be empty). SECURITY: a field is kept only when it is a whole JSON number in [0, 2^53-1]; anything else is left
+// out rather than clamped or guessed (CWE-20).
+json backend_timings(const json& final_chunk);
 
 // ---- lifecycle (NODE-SPEC section 11, vectors "backoff"; src/lifecycle.cpp) ----
 constexpr double MAX_BACKOFF_S = 60.0;     // longest reconnect backoff

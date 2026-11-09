@@ -71,6 +71,11 @@ but a separate clone keeps your `.env` and volumes out of it).
    Alpine's `zlib`) change only when the digest moves. A digest change needs a scan and a
    SECURITY-LOG note, like any base image change
    ([files/image-vulnerability-review.md](../files/image-vulnerability-review.md)).
+   Dependabot's base-image PRs carry digest and patch updates only (`.github/dependabot.yml`
+   ignores major and minor tag lines). Moving a tag line (a new Node, Rust, Python, Alpine or
+   Ubuntu release) is the component owner's change, made with that component's tests, and is
+   not part of this step. The current digest of a tag can be read without pulling:
+   `docker buildx imagetools inspect <image>:<tag>` or the Docker Hub tags API.
 
 ### 4.2 G0: static and unit gates (what CI's `lint`, `component-*` and `security` jobs did)
 
