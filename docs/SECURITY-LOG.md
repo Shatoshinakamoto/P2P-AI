@@ -27,6 +27,62 @@
   - `/v1/models` and the Python, TypeScript and Rust gateways do not apply the catalog yet.
 - **Verification:** `go test -race ./...` passes, including 8 new tests (19 hostile catalogs refused, world-writable file refused, tag swap excluded on the local Ollama and on attached nodes, dispatch re-check, signed `load_model` verified like a node does, back-off after a refusal); 3 mutation checks caught. No dependency added; `govulncheck` blocked in the sandbox (HTTP 403 from `vuln.go.dev`). Covered by the real-binary run in the entry above; Docker run pending.
 
+## 2026-11-09 — Windows installer for the node: hashed build, per-user install, signing hook, SBOM
+- **Type:** hardening (new build and installer, built with its controls); CVE remediation in build tooling (pytest)
+- **CVE / CWE / advisory:** CVE-2025-71176 / GHSA-6w46-j5rx-g56g (pytest < 9.0.3; the build pins 9.2.0). CWE-494
+  (download without integrity check), CWE-427 and CWE-426 (uncontrolled search path), CWE-377 (insecure temporary
+  files), CWE-250 (unnecessary privileges), CWE-732 (permission assignment), CWE-345 (data authenticity), CWE-798
+  and CWE-214 (credentials in scripts or arguments).
+- **Severity:** not scored. The pytest advisory affects only the build machine's test step (pytest is not shipped);
+  the CVSS vector, EPSS and KEV status were not looked up (OSV.dev was not reachable from this machine, proxy 403);
+  pip-audit's PyPI data reported it for 8.4.2 and none for 9.2.0.
+- **Affected:** `P2P-AI-Nodes/Python/packaging/windows/{requirements-build.txt, p2p-node.spec, entry_manager.py,
+  entry_node.py, collect_notices.py, installer.iss, build.ps1}` (new); `p2pmanager/__main__.py`,
+  `p2pmanager/supervisor.py`.
+- **What changed:**
+  - Build integrity: a fresh venv per build installs only `requirements-build.txt`, where every package and
+    sub-dependency is pinned to an exact version with the SHA-256 of every published file, with
+    `--require-hashes --only-binary :all:` so no source package runs setup code. Scripts that read build data run
+    with `python -I`.
+  - Least privilege: the installer is per-user (`PrivilegesRequired=lowest`) into `%LOCALAPPDATA%\Programs`; the
+    programs never request elevation (`uac_admin=False`); autostart is the per-user Run key only and off by default.
+  - Planting and swapped files: one-folder build (no `%TEMP%` unpack on each start, which a one-file build would
+    do); the manager starts `p2pnode.exe` from its own folder, never through PATH; the uninstaller runs `taskkill`
+    by its full System32 path. No UPX.
+  - Data protection: config, identity key, enrollment token and logs live in `%LOCALAPPDATA%\P2P-AI-Node` (profile
+    ACL: the user, SYSTEM, Administrators) and are kept on uninstall so the node keeps its identity.
+  - Authenticity: Authenticode (SHA-256, RFC 3161 timestamp) of both programs and the installer when a certificate
+    thumbprint is given; the key stays in the certificate store or token, never a file or password on the command
+    line. SHA-256 checksums are always written; the release step signs `SHA256SUMS` with cosign.
+  - Transparency and licences: CycloneDX 1.6 SBOM with versions, purls, licences and the programs' SHA-256;
+    `THIRD-PARTY-NOTICES.txt`; the LGPL tray library is shipped as replaceable `.py` files.
+  - Audit trail: the windowed manager logs to a rotating file in an owner-only folder instead of losing its log
+    (sign-ins, refusals, start/stop, config changes); SIGTERM/SIGBREAK stop the node instead of orphaning it.
+  - Availability: Stop on Windows sends CTRL_BREAK_EVENT to the node's own process group instead of
+    TerminateProcess, so jobs fail over at once; if it cannot be delivered the node is stopped hard (fail closed)
+    and a node still running after 10 s is killed. The console attach is serialised by a lock and the manager's
+    standard handles are restored afterwards.
+- **Why it is secure now:** supply-chain integrity of the build (NIST SSDF PS.2, PW.4; SP 800-161; SLSA build
+  integrity), least privilege (NIST AC-6), protection of data at rest by the OS profile ACL (SC-28), integrity of
+  the delivered software (SI-7), SBOM (SSDF PS.3.2, CISA SBOM minimum elements), audit record retention (AU-9,
+  AU-12). This is not a compliance claim; that needs an assessment.
+- **Accepted risks:**
+  - Unsigned until the project has a code-signing certificate: SmartScreen warns and users must check the SHA-256
+    (and the cosign signature for releases). Documented in the feature page.
+  - Builds are pinned but not bit-for-bit reproducible, and there is no SLSA provenance attestation yet.
+  - Inno Setup and signtool come from the build PC, not from a pinned, hash-checked source; their versions are in
+    the build log.
+- **Verification:** 95 Node Manager tests pass; `pip-audit 2.10.1 -r requirements-build.txt` (PyPI advisory data,
+  2026-11-08): no known vulnerabilities; fresh-venv install with `--require-hashes --only-binary :all:` succeeds;
+  PyInstaller build on Linux: `smoke_frozen.py` ALL PASS, and FAIL with exit 1 when cryptography is removed from the
+  frozen folder; bandit
+  and pyflakes clean on the changed and new Python files. Windows PC run (2026-11-09, head fa60f16, Python 3.12.0, Inno Setup 6.7.3 per user):
+  `build.ps1` exit 0; pytest 433 passed, 8 skipped; frozen smoke 9/9 PASS (node registered, graceful stop delivered,
+  exit 0); installer, portable zip and SBOM built (unsigned). Silent per-user install exit 0 (programs, notices,
+  licence, Start menu shortcut and data folder present, no autostart value); smoke test on the installed copy 9/9
+  PASS; silent uninstall exit 0 (program folder, shortcut and uninstall entry removed, data folder kept, no node
+  process left). The tray icon itself has not yet been looked at on a desktop.
+
 ## 2026-11-09 — Review of unfixed HIGH/CRITICAL image findings
 - **Type:** accepted risk (review of the 2026-11-02 accepted risk "unfixed findings do not fail the build")
 - **CVE / CWE / advisory:** unfixed: CVE-2023-45853 (CRITICAL, zlib minizip, Debian will_not_fix), CVE-2025-69720 (ncurses), CVE-2026-119373, CVE-2026-119374, CVE-2026-119379 (sqlite), CVE-2026-16742 (systemd-homed), CVE-2026-41992 (gzip), CVE-2026-53613, CVE-2026-53615, CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 (util-linux), CVE-2026-54369 (libacl), CVE-2026-58471, CVE-2026-58472 (wget), CVE-2026-9538 (perl Archive::Tar), and CVE-2026-85091, CVE-2026-76844 (zlib1g, unfixed in Debian 12 only). Fixable: CVE-2026-109518 (apt), CVE-2026-85091 and CVE-2026-76844 (zlib1g, Debian 13), pip's vendored urllib3, msgpack and setuptools, and npm's vendored packages, all listed on the review page.
