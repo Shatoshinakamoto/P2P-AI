@@ -2,10 +2,11 @@
 
 Code: `P2P-AI-Gateways/Go/internal/gateway/agent_runs.go` (run records, event logs, limits, retention),
 `agent_runs_exec.go` (the executor: model calls, tool policy, limits), `agent_runs_api.go` (the HTTP routes and the
-event stream), `agent_runs_approvals.go` (approvals of write calls); the tool table and the shared tool runner in
-`node_workspace_tools.go`. Tests: `agent_runs_test.go`, `agent_runs_approvals_test.go`.
+event stream), `agent_runs_approvals.go` (approvals of write calls), `agent_runs_artifacts.go` (the files a run keeps);
+the tool table and the shared tool runner in `node_workspace_tools.go`. Tests: `agent_runs_test.go`,
+`agent_runs_approvals_test.go`, `agent_runs_artifacts_test.go`.
 Spec: `docs/GO_FILE_AGENT_HERMES_API.md` section 9. Design context:
-[files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decision D9, slices E1 and E2.
+[files-workspaces-agents-mcp-design.md](files-workspaces-agents-mcp-design.md), decision D9, slices E1, E2 and E3.
 
 ## 1. Overview
 
@@ -19,7 +20,8 @@ Runs can use the tools of the `fs-workspace` toolkit. The read tools (`list_file
 [text-extraction-and-search.md](text-extraction-and-search.md)) run at once (slice E1). The write tools (`write_file`, `make_directory`, `move_path`, `delete_path`)
 need the editor role, and every write call waits until the run's owner approves it ([approvals](#approvals), slice
 E2). Writes change the project's node copy; an editor brings them into the project with the delta
-([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)). Artifacts from runs come later; MCP
+([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)). The files a run writes are also kept as
+artifacts of the run, which its key can list, download and export ([artifacts](#artifacts), slice E3). MCP
 clients such as Hermes use the same tools through the remote MCP endpoint ([remote-mcp-endpoint.md](remote-mcp-endpoint.md), slice G).
 
 Runs are off by default (`GATEWAY_AGENT_RUNS`). Tools in a run also need workspace tools on
@@ -55,7 +57,8 @@ sequenceDiagram
         end
     end
     C->>G: GET /v1/agents/runs/{id}/events (SSE, Last-Event-ID)
-    G-->>C: run.created, inference.*, tool.*, run.completed
+    G-->>C: run.created, inference.*, tool.*, artifact.created, run.completed
+    C->>G: GET /v1/agents/runs/{id}/artifacts, then GET /v1/artifacts/{id}/download
 ```
 
 ### A run's life
@@ -118,6 +121,44 @@ Only one call waits at a time (a run's calls are made one after another). The wa
 deadline; cancel, the deadline or a gateway stop end the wait and the run. Only the run's own key sees and decides
 its approvals: admins can read and cancel the run but get 403 here, and other keys (project members included) get 404.
 
+### Artifacts
+
+A run that may use `write_file` keeps the files it writes as artifacts of the run, unless it was started with
+`"keep_artifacts": false`:
+
+1. When an approved `write_file` call succeeds on the node, the gateway compares the node's answer with the call it
+   sent: the same path, the same length and the same SHA-256 as the text (or decoded base64) of the call. Only then
+   does it keep the file.
+2. It stores those bytes in the artifact registry ([artifacts-and-exports.md](artifacts-and-exports.md)) as an
+   artifact owned by the run's key, with the run id as `job_id`, the node's `peer_id`, the run's `model_id` and the
+   file's base name as `filename`. The upload checks apply: the type allow-list and the whole-file check of Office
+   and OpenDocument files ([upload-sessions.md](upload-sessions.md)), the size cap, the key's storage quota
+   (`GATEWAY_UPLOAD_OWNER_QUOTA_BYTES`), the malware scan when clamd is set, and the artifact retention
+   (`GATEWAY_ARTIFACT_RETENTION_SEC`).
+3. A later `write_file` of the same path in the same run replaces the artifact: a run keeps one artifact per path,
+   the last content it wrote there, and at most 64 paths. Moves and deletions do not change artifacts.
+4. The call's `tool.completed` event gets `artifact_id`, and an `artifact.created` event follows. When the file is
+   not kept, `tool.completed` gets `artifact_skipped` with the reason instead; the call and the run go on as usual.
+
+| `artifact_skipped` | Why |
+|---|---|
+| `content_mismatch` | The node's answer does not name the same path, length and SHA-256 as the call (a node bug or a hostile node). |
+| `type_not_allowed` | The file's extension is not in the upload allow-list, or an Office or OpenDocument file failed the whole-file check. |
+| `quota_exceeded` | The run's key would go over its storage quota. |
+| `too_large` | The file is larger than `GATEWAY_UPLOAD_MAX_FILE_BYTES`. |
+| `invalid_name` | The base name is not a valid file name. |
+| `artifact_limit` | The run already keeps 64 paths. |
+| `store_failed` | The gateway could not store the file (see its log). |
+
+`GET /v1/agents/runs/{id}/artifacts` lists the files the run kept that still exist, in the order they were kept,
+each with its workspace `path`, `step` and `call`. `GET /v1/jobs/{run id}/files` and `GET /v1/artifacts?job_id={run
+id}` list the same files. Download them with `GET /v1/artifacts/{id}/download` and pack them with `POST /v1/exports`.
+They belong to the run's key: only that key lists and downloads them, as for every file. Admins see the count
+(`artifacts` on the run) but not the files.
+
+Artifacts are separate from the project: they are what the run wrote, kept even when the node copy is copied again or
+the project changes. To bring the changes into the project, run the delta as before.
+
 ### Trust levels
 
 A run keeps the trust level ([gateway-trust-levels.md](gateway-trust-levels.md)) of the request that started it: the
@@ -167,11 +208,12 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
 | `tool.started` | `step`, `call`, `tool`, `approval` (`approved`, write calls only) |
-| `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large` |
+| `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large`; for `write_file` in runs that keep artifacts, `artifact_id` or `artifact_skipped` |
 | `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments`, `forbidden_role`, `approval_rejected`, `approval_timeout`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
+| `artifact.created` | `step`, `call`, `artifact_id`, `bytes`, `sha256`, `replaced` (true when it replaced the artifact of an earlier write of the same path); never the path |
 | `run.completed`, `run.failed`, `run.cancelled` | `steps`, `tool_calls`, `code` (failed only) |
 
-Events never hold the prompt, the model's text, tool arguments or tool results. The arguments of a pending write
+Events never hold the prompt, the model's text, tool arguments, tool results or file paths. The arguments of a pending write
 call are shown only to the run's key, by `GET …/approvals`, and are kept in memory only.
 
 ### Storage
@@ -179,7 +221,8 @@ call are shown only to the run's key, by `GET …/approvals`, and are kept in me
 `GATEWAY_WORKSPACE_DIR/agent-runs/` (folder 0700, files 0600):
 
 - `run_<32 hex>.json`: the record (state, counters, usage, the final answer, a pending approval's id, tool, step and
-  times, never its arguments), replaced atomically;
+  times, never its arguments, and the kept artifacts' ids, workspace paths, sizes and digests, never their content),
+  replaced atomically;
 - `run_<32 hex>.events`: the event log, one JSON object per line.
 
 The prompt and tool results are kept in memory only. At start the gateway reads every record back; a run that was
@@ -196,9 +239,13 @@ hostile; other keys may try to read or steer runs; a client may try to exhaust t
 
 | Threat | Control | Standard |
 |---|---|---|
-| A model that tries tools it was not given or invents tools | Tool calls are proposals: each name is looked up in the run's own tool set (fixed at creation, from the gateway's table); only the node toolkit's tools (host kind) can be in a run, checked at creation and again before each call; anything else is refused with `policy_denied`, recorded, and told to the model as an error | spec section 9, NIST AC-3, AC-6, CWE-863, OWASP LLM06 |
+| A model that tries tools it was not given or invents tools | Tool calls are proposals: each name is looked up in the run's own tool set (fixed at creation, from the gateway's table); only tools of the host kind (the node toolkit) and the gateway kind (read-only tools that run inside the gateway, no node involved; ADR-019) can be in a run, checked at creation and again before each call; anything else is refused with `policy_denied`, recorded, and told to the model as an error | spec section 9, NIST AC-3, AC-6, CWE-863, OWASP LLM06 |
 | A model (perhaps steered by a file) that changes or deletes files | Write tools need the editor role at creation; every write call waits for an explicit approve of the run's own key for that exact call; the role and access are checked again before asking and after the approval; reject and expiry are told to the model as errors | spec section 9 ("writes and deletes require approval"), NIST AC-3, AC-6, CWE-862, OWASP LLM06 |
 | Approving something other than what was shown | The approve must carry the SHA-256 of the arguments the GET showed; a mismatch gets 409 `arguments_mismatch`; an approval is decided once, under a lock, and expires | CWE-345, CWE-367, CWE-362 |
+| A kept artifact that is not what the workspace holds | A file is kept only when the node's answer names the same path, length and SHA-256 as the bytes the gateway sent; otherwise `content_mismatch` and nothing is kept | NIST SI-7, CWE-345 |
+| Hostile content kept as an artifact | Kept files pass the upload type allow-list (with the whole-file check of Office and OpenDocument files), size cap and malware scan, and are downloaded with the hardened download headers | CWE-434, NIST SI-3 |
+| A run filling the gateway's disk through artifacts | One artifact per path (a rewrite replaces it and deletes the old one), at most 64 paths per run, the key's storage quota and the artifact retention | CWE-400, CWE-770 |
+| Another key reading a run's files | Artifacts belong to the run's key: only it lists them through the run (admins get 403, other keys 404) and downloads them | CWE-639, OWASP API1 |
 | Someone else deciding a run's writes | Only the run's own key reads or decides approvals; admins get 403, other keys (project members included) 404; deciding counts against the key's rate limit and is logged (`agent runs: key … approved call 1 (write_file) of run_…`) | CWE-639, NIST AC-6, AU-2 |
 | Hostile tool arguments | Arguments must be an object (or a JSON string of one, at most 2 MiB); every path argument goes through the tool route's checks (canonical workspace path, reserved prefix) before anything reaches a node; read sizes lowered; the node and the toolkit check again | CWE-20, CWE-22, CWE-400 |
 | Prompt injection through file content | A gateway system message names the trust boundary; results are wrapped as JSON with `untrusted: true`; the tool policy above, not the model, limits what can happen | OWASP LLM01 |
@@ -239,7 +286,8 @@ GATEWAY_NODE_LISTEN=0.0.0.0:8090 GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_T
 | `GET` | `/v1/agents/runs/{id}` | | `agent.run` with `result` when completed |
 | `GET` | `/v1/agents/runs/{id}/events` | `Last-Event-ID` header or `after` (0-1024) | `text/event-stream`: `id: <sequence>`, `event: <type>`, `data: <event JSON>`; `: keep-alive` every 15 s; ends when the run has finished and every event was sent, or after 30 min (reconnect with `Last-Event-ID`) |
 | `POST` | `/v1/agents/runs/{id}/cancel` | | 202 `agent.run` (usually already `cancelled`); 409 `run_finished` |
-| `GET` | `/v1/agents/runs/{id}/tools` | | `agent.run.tools`: `policy` (each tool, `access`, `approval`: `auto` for read tools, `required` for write tools) and `calls` (each proposed call with its last state, code, `approval_id` and `approval`) |
+| `GET` | `/v1/agents/runs/{id}/tools` | | `agent.run.tools`: `policy` (each tool, `access`, `approval`: `auto` for read tools, `required` for write tools) and `calls` (each proposed call with its last state, code, `approval_id`, `approval`, and `artifact_id` or `artifact_skipped`) |
+| `GET` | `/v1/agents/runs/{id}/artifacts` | | the run's key only: `{"object": "list", "run_id": …, "data": [...]}`, each an `artifact` ([artifacts-and-exports.md](artifacts-and-exports.md)) with `run_id`, `path`, `step` and `call`; 403 for admins |
 | `GET` | `/v1/agents/runs/{id}/approvals` | | the run's key only: `{"object": "list", "data": [...]}` with the pending `agent.run.approval` (`id`, `tool`, `step`, `call`, `access`, `arguments`, `arguments_sha256`, `created_at`, `expires_at`, `state: "pending"`), or an empty list |
 | `POST` | `/v1/agents/runs/{id}/approvals` | `{approval_id, decision: "approve" \| "reject", arguments_sha256}` (the digest is required to approve) | the run's key only: 200 with the decision (`state` `approved` or `rejected`, no arguments); 409 `arguments_mismatch` or `approval_not_pending` (decided, expired or the run finished); 403 for admins |
 
@@ -252,6 +300,7 @@ Start body:
 | `messages` | list | yes | 1-256 objects with only `role` (`system`, `user`, `assistant`) and `content` (string); at least one `user`; at most 256 KiB; within `GATEWAY_CONTEXT_BUDGET_TOKENS` | |
 | `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
 | `approval_timeout_s` | whole number | no | 10-3600; only with a write tool | 600 |
+| `keep_artifacts` | boolean | no | `true` only with `write_file` in `tools` | `true` when `tools` has `write_file` |
 | `max_steps` | whole number | no | 1-32 | 8 |
 | `timeout_s` | whole number | no | 10-3600 | 600 |
 | `temperature` | number | no | 0-2 | the model's |
@@ -296,12 +345,17 @@ curl -sS -H "Authorization: Bearer $KEY" "$GW/v1/agents/runs/run_7a1d…/approva
 curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
   -d '{"approval_id":"apr_3e9b…","decision":"approve","arguments_sha256":"9f2c…"}' "$GW/v1/agents/runs/run_7a1d…/approvals"
 curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/sync/delta"   # keep the change
+curl -sS -H "Authorization: Bearer $KEY" "$GW/v1/agents/runs/run_7a1d…/artifacts"   # the files the run wrote
+# {"object":"list","run_id":"run_7a1d…","data":[{"object":"artifact","id":"4c1e…","filename":"CHANGES.md",
+#   "path":"CHANGES.md","step":2,"call":1,"job_id":"run_7a1d…","bytes":812,"sha256":"…",
+#   "download_url":"/v1/artifacts/4c1e…/download",…}]}
+curl -sS -H "Authorization: Bearer $KEY" -o CHANGES.md "$GW/v1/artifacts/4c1e…/download"
 ```
 
 ### Running the tests
 
 ```sh
-cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun' -race -count=1   # TestAgentRunTrust* for trust levels
+cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun|WrittenContent' -race -count=1   # TestAgentRunTrust* for trust levels, TestAgentRunArtifact* for artifacts
 ```
 
 ## 5. Dependencies
@@ -321,6 +375,14 @@ cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun' -race -coun
   (`POST /v1/projects/{id}/workspace/sync/delta`); copying the project to the node again throws them away.
 - An approval shows the arguments as they are, file text included (up to the tool argument cap); a client should
   show them in full before approving.
+- Only `write_file` produces artifacts. A file the run changes another way (`move_path`, or a later tool kind) is not
+  kept; the artifact of a moved or deleted path still holds what the run wrote there.
+- Kept files count toward the run key's storage quota, separately from the project's files. A run that writes many
+  large files can use up the quota; start it with `"keep_artifacts": false` when the delta is all you need.
+- Files with an extension outside the upload allow-list (for example `.sh` or `.bin`) are not kept
+  (`type_not_allowed`); the write itself still happens on the node copy.
+- Artifacts outlive their run record: when a finished run is removed (after 7 days, or as a key's oldest run), its
+  artifacts stay until their own retention and remain listed by `GET /v1/jobs/{run id}/files`.
 - Runs are local to one gateway replica: with `GATEWAY_REDIS_URL` and several replicas, a run is visible only on the
   replica that started it. Put a sticky route in front of `/v1/agents/runs` or run agent runs on one replica.
 - A run cannot survive a gateway restart (the prompt is not stored by design); it fails with `gateway_restarted`.
@@ -342,12 +404,15 @@ cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun' -race -coun
 |---|---|
 | 503 `service_unavailable` "agent runs are not enabled" | Set `GATEWAY_AGENT_RUNS=true`. |
 | 503 `service_unavailable` "workspace tools are not enabled" when naming tools | Set `GATEWAY_WORKSPACE_TOOLS=true` and `GATEWAY_WORKSPACE_SYNC=true`, or start the run without tools. |
-| 400 `tool_not_allowed` | Only tools of the `fs-workspace` toolkit can be used in runs for now. |
+| 400 `tool_not_allowed` | Only tools of the workspace toolkit (`fs-workspace`) and the gateway's own read toolkits (see `GET /v1/toolkits`, kind `gateway`) can be used in runs for now; sandbox-kind tools (slice T2) are not allowed yet. |
 | 403 `forbidden` when starting with a write tool | The key is a viewer of the project; write tools need the editor role. |
 | The run stays `running` with `pending_approval` | A write call waits for a decision: `GET …/approvals`, then `POST …/approvals`. |
 | 403 `forbidden` on `…/approvals` | Only the key that started the run can see and decide its approvals (admins cannot). |
 | 409 `arguments_mismatch` | The digest is not the one of the pending call: read `GET …/approvals` again and send its `arguments_sha256`. |
 | 409 `approval_not_pending` | The approval was decided already, expired (`approval_timeout_s`), or the run finished. |
+| `tool.completed` has `artifact_skipped` | The written file was not kept; the table in [Artifacts](#artifacts) says why. `content_mismatch` points at the node (check its log and toolkit version). |
+| 403 `forbidden` on `…/artifacts` | Only the key that started the run lists its files (admins cannot). |
+| 400 "keep_artifacts needs write_file in tools" | Only runs that may use `write_file` keep files; drop the field or add the tool. |
 | Tool calls fail with `forbidden_role` | The key lost the editor role after the run started; reads still work. |
 | 400 "the messages are longer than the gateway's context budget" | Shorten the messages or raise `GATEWAY_CONTEXT_BUDGET_TOKENS`. |
 | 429 `agent_run_limit` | The key has 2 active runs; wait for one to finish or cancel it. |

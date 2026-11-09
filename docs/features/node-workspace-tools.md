@@ -117,6 +117,11 @@ never instructions.
 All paths are relative to the workspace folder, use `/`, and follow the same rules as workspace sync (no `..`, no
 absolute paths, no `\` or `:`, no control characters or `<>"|?*`, no Windows device names, no trailing dot or space,
 at most 255 bytes per name and 4096 per path). Links are listed but never followed, read through or written through.
+Names are exact on every file system: a path exists only when its folder lists exactly that spelling, so on Windows
+(NTFS) and macOS (APFS), where the file system itself ignores letter case, `readme.md` is not `README.md` and a write
+to one never replaces the other; a name that differs from an existing one only in letter case or Unicode
+normalization is refused with `already_exists`, as on Linux (fixed 2026-11-09, found by the Windows run of the
+toolkit tests).
 
 | Tool | Changes the workspace | Arguments | Result |
 |---|---|---|---|
@@ -209,6 +214,7 @@ token, other workspaces and the contributor's machine must stay out of reach, an
 | Network use | On Linux an empty network namespace when allowed (`network_isolation`); the toolkit's code makes no network calls | NIST SC-7 |
 | Tampered or swapped toolkit | Code embedded in the node binary, written 0400 into a fresh 0700 folder; protocol, name, version and the SHA-256 of the tool manifest pinned | NIST SI-7, CWE-494, SLSA |
 | Unwanted changes | Write tools refused on a read-only node (by the node and by the toolkit); `expected_sha256` and `must_not_exist` for optimistic checks; case-only name clashes refused | NIST AC-3, CWE-362 |
+| A write to another spelling of an existing name replacing it on a case-insensitive file system (Windows, macOS) | Every path component counts as present only when its folder lists exactly that name (`hasExactName`), so another spelling is "missing" and then refused as a clash, as on Linux; clashes also cover Unicode normalization | CWE-178, CWE-176 |
 | Disk, memory and time exhaustion | Per-write 1 MiB and `max_file_bytes`, workspace `max_workspace_bytes` and `max_entries`, read 256 KiB, list and search caps, 5 s search budget, recursive delete counted first, V8 heap 256 MB, message and result caps, concurrency cap, deadlines | CWE-400, CWE-770 |
 | ReDoS | Search is literal text only | CWE-1333 |
 | A toolkit that misbehaves | Oversized lines, non-text content, too many content blocks and requests from the toolkit (sampling, roots, elicitation) are refused; a stuck write, an unanswered ping, a crash or three timeouts restart it; a crash loop turns tools off; the node itself never stops | CWE-703, CWE-754 |
