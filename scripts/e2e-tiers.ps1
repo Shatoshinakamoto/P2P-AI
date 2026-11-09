@@ -72,7 +72,7 @@ foreach ($gw in $Gateways) {
             $env:E2E_GATEWAY_URL = "http://127.0.0.1:$GatewayPort"; $env:E2E_GATEWAY_API_KEY = $svc.key
             $env:E2E_GATEWAY_ADMIN_KEY = $admin; $env:E2E_MODEL = $Model; $env:E2E_ROUTING_MODE = "tiered"
             Write-Host "=== $label (web)"
-            Push-Location "$root\p2p-ai-model-network\web"
+            Push-Location "$root\P2P-AI-Web\TypeScript"
             npx playwright test tests/live/live.spec.ts
             $code = $LASTEXITCODE; Pop-Location
             $summary += "$(if ($code -eq 0) { 'PASS' } else { 'FAIL' })  web-live $label"

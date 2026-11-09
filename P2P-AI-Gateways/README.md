@@ -14,6 +14,11 @@ The language-neutral contract is [`SPEC.md`](SPEC.md). Each implementation is co
 | [`Go/`](Go/README.md) | stdlib | `go test -race ./...` |
 | [`Rust/`](Rust/README.md) | axum/tokio | `cargo test` |
 
+All four must also pass the **conformance suite** in [`conformance/`](conformance/): the same 118 requests against each
+gateway on loopback with a mock node (`python3 conformance/run.py`; see
+[docs/features/gateway-conformance.md](../docs/features/gateway-conformance.md)). A difference between the
+gateways is a failing case, not a footnote.
+
 ## Parity matrix
 
 | Capability | Python | TypeScript | Go | Rust |
@@ -35,7 +40,7 @@ The language-neutral contract is [`SPEC.md`](SPEC.md). Each implementation is co
 | Status/progress streaming (`: p2p` SSE comments) | yes | yes | yes | yes |
 | Token metering, monthly quotas, admin unrestricted | yes | yes | yes | yes |
 | Hash-only API keys, per-IP/per-key limits, lockout, SSRF guard | yes | yes | yes | yes |
-| Trust levels (`private`/`trusted`/`public` nodes, key `min_trust`, `X-P2P-Trust`, no fallback; [feature page](../docs/features/gateway-trust-levels.md)) | yes | yes | not yet | yes |
+| Trust levels (`private`/`trusted`/`public` nodes, key `min_trust`, `X-P2P-Trust`, no fallback; [feature page](../docs/features/gateway-trust-levels.md)) | yes | yes | yes (also approvals, Redis, workspace copies) | yes |
 | Admin GUI `/admin` | yes | yes | yes | yes |
 | Native TLS (TLS 1.2+) | yes | yes | yes | yes |
 | Automated tests | unit + e2e | unit + e2e | unit + e2e | unit + e2e |

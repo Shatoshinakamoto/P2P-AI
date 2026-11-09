@@ -50,8 +50,10 @@ bash scripts/lint-all.sh
 ```
 
 Build compiles each discovered Go module, Rust manifest, and the C++ runtime,
-syntax-checks the Python worker/gateway code, and builds the web frontend. Test
-runs Go/Rust/C++ tests, Python tests if present, and web typechecking. Lint runs
+syntax-checks the Python node/gateway code, and builds the web frontend. Test
+runs Go/Rust/C++ tests, Python tests if present, the gateway conformance suite
+(the same requests against all four gateways on loopback,
+[docs/commands/gateway-conformance.md](../docs/commands/gateway-conformance.md)), and web typechecking. Lint runs
 gofmt/go vet, cargo fmt/clippy, the C++ warning-as-error build, Python syntax
 checks, and frontend ESLint/typechecking. Python test files require pytest and
 fail clearly if it is missing. Project requirements should be installed in
@@ -119,7 +121,7 @@ Every option and check: [docs/commands/compose-smoke.md](../docs/commands/compos
 | `distributed-ai-model-network` C++20 | Makefile build, runtime tests, smoke test |
 | `p2p-ai-model-network` Go gateway and worker modules | Each discovered `go.mod` |
 | `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` | Syntax check and pytest when test files exist |
-| `p2p-ai-model-network/web` TypeScript/Next.js | ESLint, typecheck, production build |
+| `P2P-AI-Web/TypeScript` TypeScript/Next.js | ESLint, typecheck, production build |
 | Planned Rust/other language directories | Automatically included once manifests are added |
 
 CI is defined by `.github/workflows/ci-cd.yml`. Integration tests require

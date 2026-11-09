@@ -1,6 +1,6 @@
 # Web platform security: accounts, sessions, quotas
 
-Scope: `p2p-ai-model-network/web` only. Referenced controls (ASVS, CWE, NIST) guided design; this is not a compliance assessment.
+Scope: `P2P-AI-Web/TypeScript` only. Referenced controls (ASVS, CWE, NIST) guided design; this is not a compliance assessment.
 
 ## Account lifecycle
 

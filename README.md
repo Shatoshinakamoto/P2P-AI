@@ -51,10 +51,10 @@ nodes on other machines is [deploy/gateway/compose.yml](deploy/gateway/compose.y
 |---|---|---|
 | `P2P-AI-Nodes/` (was Project A) | Supply compute; data plane | C++, Python, Go, Rust, TypeScript (all implemented and tested; distributed runtime in legacy `distributed-ai-model-network/`) |
 | `P2P-AI-Gateways/` (was Project B) | Gateway, scheduling, API | Go, Python, Rust, TypeScript (all implemented and tested; Rust has no native TLS) |
-| `web/` (currently `p2p-ai-model-network/web/`) | Chat + admin frontend | TypeScript / Next.js only |
+| `P2P-AI-Web/` | Chat + admin frontend | TypeScript / Next.js only (`P2P-AI-Web/TypeScript/`, moved from `p2p-ai-model-network/web/` on 2026-11-08) |
 | Ollama fork (Project 4) | Virtual GPU adapter | Deferred (ADR-014) |
 
-Folder convention: `<Project>/<Language>/`. Legacy folders `distributed-ai-model-network/` and `p2p-ai-model-network/` are being migrated; see [docs/language-roadmap.md](docs/language-roadmap.md).
+Folder convention: `<Project>/<Language>/`. Legacy folders `distributed-ai-model-network/` (C++ distributed runtime) and `p2p-ai-model-network/` (control-plane schema, peer agent, database schema) are being migrated; see [docs/language-roadmap.md](docs/language-roadmap.md).
 
 ## Start here
 
@@ -76,7 +76,7 @@ ollama pull llama3.2:1b
 cd P2P-AI-Gateways/Go && go build -o gateway ./cmd/gateway/ && ./gateway
 curl http://localhost:8080/api/tags
 ```
-Web frontend: `cd p2p-ai-model-network/web && npm ci && cp .env.example .env && npm run dev` (port 3000). The legacy direct-gateway-to-Ollama compatibility stack is an explicit opt-in: `docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up -d`. The canonical P2P provider path is `python scripts/p2p.py docker-p2p --model llama3.2:1b` (add `--node-lang go`, `rust`, `typescript` or `cpp` for the other nodes); this proves gateway → P2P node → provider-local Ollama. Details: [P2P Docker smoke guide](docs/commands/p2p-docker-smoke.md) and [build matrix](docs/build-matrix.md).
+Web frontend: `cd P2P-AI-Web/TypeScript && npm ci && cp .env.example .env && npm run dev` (port 3000). The legacy direct-gateway-to-Ollama compatibility stack is an explicit opt-in: `docker compose -f docker-compose.yml -f docker-compose.direct.yml --profile direct-ollama up -d`. The canonical P2P provider path is `python scripts/p2p.py docker-p2p --model llama3.2:1b` (add `--node-lang go`, `rust`, `typescript` or `cpp` for the other nodes); this proves gateway → P2P node → provider-local Ollama. Details: [P2P Docker smoke guide](docs/commands/p2p-docker-smoke.md) and [build matrix](docs/build-matrix.md).
 
 ## Key architectural decisions
 

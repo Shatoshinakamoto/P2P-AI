@@ -34,7 +34,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed in $project." }
         }
     }
-    $web = "p2p-ai-model-network\web"
+    $web = "P2P-AI-Web\TypeScript"
     if (Test-Path "$web\package.json") {
         if (-not (Test-Path "$web\node_modules")) {
             Push-Location $web

@@ -197,6 +197,9 @@ var configSchema = []configSetting{
 	{"OLLAMA_URL", "routing", "string", "", nil, nil, nil, "Local Ollama fallback URL. Forbidden with P2P_ONLY."},
 	{"P2P_ONLY", "routing", "bool", "false", nil, nil, nil, "Serve only from network nodes (no Ollama fallback)."},
 	{"MODEL_VRAM_GB", "routing", "json", "", nil, nil, nil, `JSON object model -> VRAM GB, e.g. {"llama3:70b":40}.`},
+	// Model catalog (models_catalog.go); start-up checks the file and the combination.
+	{"MODEL_CATALOG_FILE", "routing", "string", "", nil, nil, nil, "Allow-list of models pinned to sha256 digests (not group/other writable). Empty = off."},
+	{"MODEL_AUTO_PROVISION", "routing", "bool", "false", nil, nil, nil, "Ask an attached node to pull an auto_provision catalog model. Needs MODEL_CATALOG_FILE and NODE_LISTEN."},
 	{"COMPRESS_MIN_BYTES", "routing", "integer", "1024", fp(0), fp(1 << 30), nil, "Gzip node requests at or above this size."},
 	{"CONTEXT_BUDGET_TOKENS", "routing", "integer", "32768", fp(256), fp(1 << 24), nil, "Context budget for prompt compression."},
 	{"MAX_OUTPUT_TOKENS", "limits", "integer", "4096", fp(1), fp(1000000), nil, "Default and cap for the tokens one request may generate."},
@@ -220,6 +223,8 @@ var configSchema = []configSetting{
 	{"NODE_ALLOWED_PEERS", "nodes", "list", "", nil, nil, nil, "Comma-separated 40-hex peer ids allowed to attach."},
 	{"NODE_REQUIRE_APPROVAL", "nodes", "bool", "false", nil, nil, nil, "New nodes wait for admin approval before routing."},
 	{"NODE_APPROVALS_FILE", "nodes", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
+	{"NODE_TRUST", "nodes", "enum", "trusted", nil, nil, []string{"trusted", "public"}, "Trust level of enrolled nodes; public for an open network."},
+	{"DEFAULT_MIN_TRUST", "nodes", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level for keys without min_trust."},
 	// Scheduler (scheduler.go); the ranges match Config.Validate.
 	{"MODEL_IDLE_TTL_SEC", "nodes", "number", "900", fp(0), fp(7 * 86400), nil, "Unload a model after this long unused (a node keeps its last model); 0 = never."},
 	{"NODE_QUARANTINE_SEC", "nodes", "number", "30", fp(1), fp(86400), nil, "A node that fails 3 requests in a row gets no work for this long."},
@@ -284,7 +289,10 @@ var configPresets = []configPreset{
 			"MAX_CONCURRENT_PER_KEY": "2", "MAX_CONCURRENT_GLOBAL": "256", "AUTH_FAIL_LIMIT": "5",
 			"DEFAULT_MONTHLY_TOKENS": "200000", "ALLOW_PRIVATE_NODES": "false",
 			"NODE_LISTEN": "0.0.0.0:8090", "NODE_KEY_FILE": "/keys/gateway_node_key", "NODE_PUBKEY_FILE": "/keys/gateway_public_key_hex",
-			"NODE_REQUIRE_APPROVAL": "true", "NODE_APPROVALS_FILE": "/data/node_approvals.json", "STATE_FILE": "/data/state.json"}},
+			"NODE_REQUIRE_APPROVAL": "true", "NODE_APPROVALS_FILE": "/data/node_approvals.json", "STATE_FILE": "/data/state.json",
+			// Strangers' nodes start public; keys stay on trusted or better unless an admin
+			// creates one with min_trust public (docs/features/gateway-trust-levels.md).
+			"NODE_TRUST": "public", "DEFAULT_MIN_TRUST": "trusted"}},
 }
 
 var (

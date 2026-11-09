@@ -1,0 +1,3025 @@
+{
+ "version": 1,
+ "about": "Gateway API conformance fixtures: every case must pass on every gateway (P2P-AI-Gateways/SPEC.md). Run with run.py; format in docs/files/gateway-conformance-cases.md.",
+ "model": "conformance-model:1b",
+ "profiles": {
+  "static": {
+   "why": "the gateway's own node (GATEWAY_OLLAMA_URL), which is private",
+   "env": {
+    "GATEWAY_OLLAMA_URL": "${mock_url.node}",
+    "GATEWAY_MAX_BODY_BYTES": "65536",
+    "GATEWAY_MAX_OUTPUT_TOKENS": "256"
+   }
+  },
+  "registered": {
+   "why": "no own node; HTTP-registered nodes start public",
+   "env": {
+    "GATEWAY_NODE_TRUST": "public",
+    "GATEWAY_ALLOW_PRIVATE_NODES": "true"
+   }
+  },
+  "failover": {
+   "why": "a broken edge node and a good mid node",
+   "env": {
+    "GATEWAY_ALLOW_PRIVATE_NODES": "true",
+    "GATEWAY_COMPRESS_MIN_BYTES": "64"
+   },
+   "mocks": {
+    "node": {},
+    "broken": {
+     "fail_all": true
+    }
+   }
+  },
+  "lockout": {
+   "why": "failed-auth lockout after three failures",
+   "env": {
+    "GATEWAY_AUTH_FAIL_LIMIT": "3"
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "setup.health",
+   "profile": "static",
+   "spec": "SPEC 3 GET /health",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    },
+    "ge": {
+     "nodes_online": 1
+    }
+   },
+   "retry": {
+    "attempts": 150,
+    "interval_s": 0.1
+   }
+  },
+  {
+   "id": "setup.models-ready",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "data.0.id": "${model}"
+    }
+   },
+   "retry": {
+    "attempts": 150,
+    "interval_s": 0.1
+   },
+   "why": "the static node's model list is read after start-up; wait until it is in"
+  },
+  {
+   "id": "setup.user-key",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/admin/keys",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/keys",
+    "key": "${admin_key}",
+    "body": {
+     "name": "conf-user"
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "name": "conf-user",
+     "role": "user",
+     "min_trust": "trusted"
+    },
+    "types": {
+     "id": "string",
+     "key": "string"
+    }
+   },
+   "save": {
+    "user_key": "key",
+    "user_id": "id"
+   }
+  },
+  {
+   "id": "setup.other-key",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/admin/keys",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/keys",
+    "key": "${admin_key}",
+    "body": {
+     "name": "conf-other"
+    }
+   },
+   "expect": {
+    "status": 201
+   },
+   "save": {
+    "other_key": "key"
+   }
+  },
+  {
+   "id": "setup.capped-key",
+   "profile": "static",
+   "spec": "SPEC 6 monthly caps",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/keys",
+    "key": "${admin_key}",
+    "body": {
+     "name": "conf-capped",
+     "monthly_token_cap": 5
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "monthly_cap": 5
+    }
+   },
+   "save": {
+    "capped_key": "key"
+   }
+  },
+  {
+   "id": "health.shape",
+   "profile": "static",
+   "spec": "SPEC 3 GET /health",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    },
+    "types": {
+     "nodes_online": "integer"
+    }
+   }
+  },
+  {
+   "id": "auth.missing-key",
+   "profile": "static",
+   "spec": "SPEC 2, 3 errors",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models"
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "auth.wrong-key",
+   "profile": "static",
+   "spec": "SPEC 2",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "p2p-not-a-real-key-0000000000000000"
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "auth.x-api-key-header",
+   "profile": "static",
+   "spec": "SPEC 2 x-api-key",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "headers": [
+     [
+      "x-api-key",
+      "${user_key}"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "object": "list"
+    }
+   }
+  },
+  {
+   "id": "auth.ollama-error-shape",
+   "profile": "static",
+   "spec": "SPEC 3 errors on /api/*",
+   "request": {
+    "method": "POST",
+    "path": "/api/chat",
+    "key": null,
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "stream": false
+    }
+   },
+   "expect": {
+    "status": 401,
+    "types": {
+     "error": "string"
+    }
+   }
+  },
+  {
+   "id": "auth.user-not-admin-keys",
+   "profile": "static",
+   "spec": "SPEC 2 roles",
+   "request": {
+    "method": "GET",
+    "path": "/v1/admin/keys",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 403,
+    "json": {
+     "error.code": "forbidden"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "auth.user-not-admin-status",
+   "profile": "static",
+   "spec": "SPEC 2 roles",
+   "request": {
+    "method": "GET",
+    "path": "/v1/status",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 403,
+    "json": {
+     "error.code": "forbidden"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "auth.user-key-cannot-enroll",
+   "profile": "static",
+   "spec": "SPEC 2 node endpoints",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${user_key}",
+    "body": {
+     "name": "conf-intruder",
+     "kind": "gpu",
+     "vram_gb": 8,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.node}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false
+    }
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "metrics.no-token",
+   "profile": "static",
+   "spec": "SPEC 3 GET /metrics",
+   "request": {
+    "method": "GET",
+    "path": "/metrics"
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "metrics.admin-key-refused",
+   "profile": "static",
+   "spec": "SPEC 3 GET /metrics (not the admin key)",
+   "request": {
+    "method": "GET",
+    "path": "/metrics",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "metrics.token",
+   "profile": "static",
+   "spec": "SPEC 3 GET /metrics",
+   "request": {
+    "method": "GET",
+    "path": "/metrics",
+    "key": "${metrics_token}"
+   },
+   "expect": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/plain.*"
+    },
+    "body_contains": [
+     "p2p_gateway_http_requests_total",
+     "p2p_gateway_build_info"
+    ]
+   }
+  },
+  {
+   "id": "models.openai",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "object": "list",
+     "data.0.id": "${model}",
+     "data.0.object": "model"
+    },
+    "types": {
+     "data.0.created": "integer",
+     "data.0.owned_by": "string"
+    }
+   }
+  },
+  {
+   "id": "models.ollama",
+   "profile": "static",
+   "spec": "SPEC 3 GET /api/tags",
+   "request": {
+    "method": "GET",
+    "path": "/api/tags",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "models.0.name": "${model}"
+    }
+   }
+  },
+  {
+   "id": "models.etag",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models ETag",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "headers": {
+     "etag": ".{1,200}"
+    }
+   },
+   "save_headers": {
+    "models_etag": "etag"
+   }
+  },
+  {
+   "id": "models.not-modified",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models If-None-Match",
+   "why": "an unchanged catalog answers 304, so clients can poll it cheaply",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${user_key}",
+    "headers": [
+     [
+      "If-None-Match",
+      "${models_etag}"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 304
+   }
+  },
+  {
+   "id": "models.tags-etag",
+   "profile": "static",
+   "spec": "SPEC 3 GET /api/tags ETag",
+   "request": {
+    "method": "GET",
+    "path": "/api/tags",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "headers": {
+     "etag": ".{1,200}"
+    }
+   },
+   "save_headers": {
+    "tags_etag": "etag"
+   }
+  },
+  {
+   "id": "models.tags-not-modified",
+   "profile": "static",
+   "spec": "SPEC 3 GET /api/tags If-None-Match",
+   "request": {
+    "method": "GET",
+    "path": "/api/tags",
+    "key": "${user_key}",
+    "headers": [
+     [
+      "If-None-Match",
+      "${tags_etag}"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 304
+   }
+  },
+  {
+   "id": "models.by-id",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models/{id}",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models/${model}",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "id": "${model}",
+     "object": "model",
+     "owned_by": "p2p-network",
+     "p2p.providers": 1,
+     "p2p.embeddings": true
+    },
+    "types": {
+     "created": "integer",
+     "p2p.clusters": "array",
+     "p2p.digests": "array"
+    }
+   }
+  },
+  {
+   "id": "models.by-id-unknown",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/models/{id} (404 when not served)",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models/no-such-model:1b",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 404,
+    "json": {
+     "error.code": "model_not_found"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "models.ps",
+   "profile": "static",
+   "spec": "SPEC 3 GET /api/ps",
+   "request": {
+    "method": "GET",
+    "path": "/api/ps",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "models": 1
+    },
+    "json": {
+     "models.0.name": "${model}",
+     "models.0.model": "${model}",
+     "models.0.size_vram": 0,
+     "models.0.p2p.providers": 1
+    }
+   }
+  },
+  {
+   "id": "models.show",
+   "profile": "static",
+   "spec": "SPEC 3 POST /api/show (modelfile/license never returned)",
+   "why": "the node answers with a modelfile and a license; the gateway passes on only the metadata",
+   "request": {
+    "method": "POST",
+    "path": "/api/show",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "details.family": "mock",
+     "details.parameter_size": "1B",
+     "p2p.providers": 1
+    },
+    "types": {
+     "capabilities": "array",
+     "model_info": "object"
+    },
+    "absent": [
+     "modelfile",
+     "license"
+    ]
+   }
+  },
+  {
+   "id": "chat.openai",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/chat/completions; 6 metering; 7 signing",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "object": "chat.completion",
+     "choices.0.message.role": "assistant",
+     "choices.0.message.content": "conformance reply",
+     "choices.0.finish_reason": "stop",
+     "usage.prompt_tokens": 7,
+     "usage.completion_tokens": 3,
+     "usage.total_tokens": 10
+    },
+    "types": {
+     "id": "string",
+     "created": "integer"
+    },
+    "headers": {
+     "x-p2p-job-id": "job-[0-9a-f]{8,32}"
+    }
+   },
+   "save_headers": {
+    "job_id": "x-p2p-job-id"
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "headers_present": [
+     "x-p2p-gateway",
+     "x-p2p-timestamp",
+     "x-p2p-nonce",
+     "x-p2p-job-id",
+     "x-p2p-signature"
+    ],
+    "headers_absent": [
+     "authorization",
+     "x-api-key"
+    ]
+   },
+   "why": "the node gets a signed request and never the client's key"
+  },
+  {
+   "id": "jobs.owner",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/jobs/{id}",
+   "request": {
+    "method": "GET",
+    "path": "/v1/jobs/${job_id}",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "id": "${job_id}",
+     "state": "done",
+     "model": "${model}",
+     "trust": "trusted"
+    },
+    "types": {
+     "progress": "number",
+     "tier": "string"
+    },
+    "absent": [
+     "node",
+     "endpoint",
+     "schedule"
+    ]
+   },
+   "why": "the owner sees the job but not which node ran it"
+  },
+  {
+   "id": "jobs.other-key",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/jobs/{id} owner/admin",
+   "request": {
+    "method": "GET",
+    "path": "/v1/jobs/${job_id}",
+    "key": "${other_key}"
+   },
+   "expect": {
+    "status": 404,
+    "json": {
+     "error.code": "not_found"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "jobs.admin",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/jobs/{id} owner/admin",
+   "request": {
+    "method": "GET",
+    "path": "/v1/jobs/${job_id}",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "id": "${job_id}"
+    }
+   }
+  },
+  {
+   "id": "jobs.unknown",
+   "profile": "static",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "GET",
+    "path": "/v1/jobs/job-0000000000000000",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 404,
+    "json": {
+     "error.code": "not_found"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "chat.openai-stream",
+   "profile": "static",
+   "spec": "SPEC 3 SSE; 8 status comments",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "stream": true
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream.*"
+    },
+    "format": "sse",
+    "content": "conformance reply"
+   }
+  },
+  {
+   "id": "chat.ollama",
+   "profile": "static",
+   "spec": "SPEC 3 POST /api/chat",
+   "request": {
+    "method": "POST",
+    "path": "/api/chat",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "stream": false
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "message.role": "assistant",
+     "message.content": "conformance reply",
+     "done": true,
+     "model": "${model}"
+    },
+    "types": {
+     "eval_count": "integer",
+     "prompt_eval_count": "integer"
+    }
+   }
+  },
+  {
+   "id": "chat.ollama-stream",
+   "profile": "static",
+   "spec": "SPEC 3 NDJSON streaming",
+   "request": {
+    "method": "POST",
+    "path": "/api/chat",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "format": "ndjson",
+    "content": "conformance reply"
+   }
+  },
+  {
+   "id": "generate.ollama",
+   "profile": "static",
+   "spec": "SPEC 3 POST /api/generate",
+   "request": {
+    "method": "POST",
+    "path": "/api/generate",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi",
+     "stream": false
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "response": "conformance reply",
+     "done": true
+    }
+   }
+  },
+  {
+   "id": "generate.ollama-stream",
+   "profile": "static",
+   "spec": "SPEC 3 POST /api/generate NDJSON",
+   "request": {
+    "method": "POST",
+    "path": "/api/generate",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "format": "ndjson-generate",
+    "content": "conformance reply"
+   }
+  },
+  {
+   "id": "completions.text",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/completions (max_tokens default 16); 7 signing",
+   "why": "the legacy text route answers text_completion, and asks the node for 16 tokens when the client names no limit",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "object": "text_completion",
+     "model": "${model}",
+     "choices.0.text": "conformance reply",
+     "choices.0.index": 0,
+     "choices.0.finish_reason": "stop",
+     "usage.prompt_tokens": 7,
+     "usage.completion_tokens": 3,
+     "usage.total_tokens": 10
+    },
+    "types": {
+     "id": "string",
+     "created": "integer"
+    },
+    "headers": {
+     "x-p2p-job-id": "job-[0-9a-f]{8,32}"
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "headers_present": [
+     "x-p2p-gateway",
+     "x-p2p-timestamp",
+     "x-p2p-nonce",
+     "x-p2p-job-id",
+     "x-p2p-signature"
+    ],
+    "headers_absent": [
+     "authorization",
+     "x-api-key"
+    ],
+    "json": {
+     "options.num_predict": 16
+    }
+   }
+  },
+  {
+   "id": "completions.stream",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/completions SSE; 8 status comments",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi",
+     "stream": true
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream.*"
+    },
+    "format": "sse-completion",
+    "content": "conformance reply"
+   }
+  },
+  {
+   "id": "completions.n-refused",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/completions (n>1 refused)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi",
+     "n": 2
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string"
+    }
+   }
+  },
+  {
+   "id": "completions.echo-refused",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/completions (echo refused)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "hi",
+     "echo": true
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string"
+    }
+   }
+  },
+  {
+   "id": "embeddings.openai",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/embeddings; 6 metering; 7 signing",
+   "why": "one vector per input in order, prompt tokens metered, and the node gets a signed /api/embed without the client's key",
+   "request": {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "input": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "object": "list",
+     "model": "${model}",
+     "data.0.object": "embedding",
+     "data.0.index": 0,
+     "data.1.index": 1,
+     "usage.prompt_tokens": 4,
+     "usage.total_tokens": 4
+    },
+    "len": {
+     "data": 2,
+     "data.0.embedding": 3
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "headers_present": [
+     "x-p2p-gateway",
+     "x-p2p-timestamp",
+     "x-p2p-nonce",
+     "x-p2p-signature"
+    ],
+    "headers_absent": [
+     "authorization",
+     "x-api-key"
+    ],
+    "path": "/api/embed"
+   }
+  },
+  {
+   "id": "embeddings.ollama-embed",
+   "profile": "static",
+   "spec": "SPEC 3 POST /api/embed",
+   "request": {
+    "method": "POST",
+    "path": "/api/embed",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "input": "a"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "model": "${model}",
+     "prompt_eval_count": 4
+    },
+    "len": {
+     "embeddings": 1,
+     "embeddings.0": 3
+    }
+   }
+  },
+  {
+   "id": "embeddings.ollama-legacy",
+   "profile": "static",
+   "spec": "SPEC 3 POST /api/embeddings",
+   "request": {
+    "method": "POST",
+    "path": "/api/embeddings",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "a"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "embedding": 3
+    }
+   }
+  },
+  {
+   "id": "embeddings.too-many-inputs",
+   "profile": "static",
+   "spec": "SPEC 3 POST /v1/embeddings (at most 256 inputs)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "input": ["a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a"]
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string"
+    }
+   }
+  },
+  {
+   "id": "tools.openai-declared-only",
+   "profile": "static",
+   "spec": "SPEC 7 undeclared tool calls dropped",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "TOOLCALL"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "get_weather",
+        "description": "weather",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "city": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.finish_reason": "tool_calls",
+     "choices.0.message.tool_calls.0.type": "function",
+     "choices.0.message.tool_calls.0.function.name": "get_weather"
+    },
+    "len": {
+     "choices.0.message.tool_calls": 1
+    },
+    "types": {
+     "choices.0.message.tool_calls.0.function.arguments": "string",
+     "choices.0.message.tool_calls.0.id": "string"
+    }
+   },
+   "why": "the mock answers with get_weather and undeclared_tool; only the declared one may reach the client"
+  },
+  {
+   "id": "tools.ollama-declared-only",
+   "profile": "static",
+   "spec": "SPEC 7",
+   "request": {
+    "method": "POST",
+    "path": "/api/chat",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "TOOLCALL"
+      }
+     ],
+     "stream": false,
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "get_weather",
+        "description": "weather",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "city": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "message.tool_calls.0.function.name": "get_weather"
+    },
+    "len": {
+     "message.tool_calls": 1
+    }
+   }
+  },
+  {
+   "id": "tools.invalid-definition",
+   "profile": "static",
+   "spec": "SPEC 7 tool definitions validated",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "bad name!",
+        "parameters": {
+         "type": "object"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "validation.missing-model",
+   "profile": "static",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "validation.missing-messages",
+   "profile": "static",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}"
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "validation.unknown-model",
+   "profile": "static",
+   "spec": "SPEC 3 503 no capacity",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "no-such-model:1b",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_capacity"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   }
+  },
+  {
+   "id": "validation.body-too-large",
+   "profile": "static",
+   "spec": "SPEC 1 MAX_BODY_BYTES; 3 413",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body_size": 70000
+   },
+   "expect": {
+    "status": 413
+   },
+   "why": "the profile sets GATEWAY_MAX_BODY_BYTES=65536"
+  },
+  {
+   "id": "validation.bad-temperature",
+   "profile": "static",
+   "spec": "SPEC 1 MAX_OUTPUT_TOKENS (options type- and range-checked)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "temperature": "hot"
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string"
+    }
+   }
+  },
+  {
+   "id": "limits.max-tokens-capped",
+   "profile": "static",
+   "spec": "SPEC 1 MAX_OUTPUT_TOKENS",
+   "why": "a larger max_tokens is lowered to GATEWAY_MAX_OUTPUT_TOKENS (256 in this profile) before it reaches the node",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "max_tokens": 100000
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "json": {
+     "options.num_predict": 256
+    }
+   }
+  },
+  {
+   "id": "limits.num-predict-unlimited-capped",
+   "profile": "static",
+   "spec": "SPEC 1 MAX_OUTPUT_TOKENS (-1 means no limit)",
+   "why": "'no limit' (-1) becomes the gateway's maximum, never an unbounded generation (CWE-400)",
+   "request": {
+    "method": "POST",
+    "path": "/api/chat",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "stream": false,
+     "options": {
+      "num_predict": -1
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "message.content": "conformance reply",
+     "done": true
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "json": {
+     "options.num_predict": 256
+    }
+   }
+  },
+  {
+   "id": "quota.first-request",
+   "profile": "static",
+   "spec": "SPEC 6",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${capped_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "usage.total_tokens": 10
+    }
+   }
+  },
+  {
+   "id": "quota.exceeded",
+   "profile": "static",
+   "spec": "SPEC 6 monthly caps; 3 429 with Retry-After",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${capped_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 429,
+    "json": {
+     "error.code": "quota_exceeded"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   }
+  },
+  {
+   "id": "usage.own",
+   "profile": "static",
+   "spec": "SPEC 3 GET /v1/usage",
+   "request": {
+    "method": "GET",
+    "path": "/v1/usage",
+    "key": "${capped_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "monthly_cap": 5,
+     "total_tokens": 10,
+     "remaining": 0,
+     "requests": 1,
+     "role": "user"
+    }
+   }
+  },
+  {
+   "id": "keys.list-without-secrets",
+   "profile": "static",
+   "spec": "SPEC 2 keys stored as hashes",
+   "request": {
+    "method": "GET",
+    "path": "/v1/admin/keys",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 200,
+    "find": [
+     {
+      "in": "keys",
+      "where": {
+       "name": "conf-user"
+      },
+      "json": {
+       "role": "user",
+       "min_trust": "trusted"
+      }
+     }
+    ],
+    "body_not_contains": [
+     "${user_key}",
+     "${other_key}",
+     "${admin_key}"
+    ]
+   }
+  },
+  {
+   "id": "trust.key-level-wrong-case",
+   "profile": "static",
+   "spec": "SPEC 9 min_trust allow-list",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/keys",
+    "key": "${admin_key}",
+    "body": {
+     "name": "conf-x",
+     "min_trust": "Private"
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.key-level-unknown",
+   "profile": "static",
+   "spec": "SPEC 9",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/keys",
+    "key": "${admin_key}",
+    "body": {
+     "name": "conf-x",
+     "min_trust": "secret"
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.header-unknown",
+   "profile": "static",
+   "spec": "SPEC 9 X-P2P-Trust",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    },
+    "headers": [
+     [
+      "X-P2P-Trust",
+      "Bogus-Level-7"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    },
+    "body_not_contains": [
+     "Bogus-Level-7"
+    ]
+   },
+   "why": "refused, and the value is not echoed"
+  },
+  {
+   "id": "trust.header-repeated",
+   "profile": "static",
+   "spec": "SPEC 9 X-P2P-Trust sent twice",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    },
+    "headers": [
+     [
+      "X-P2P-Trust",
+      "private"
+     ],
+     [
+      "X-P2P-Trust",
+      "private"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.static-node-private",
+   "profile": "static",
+   "spec": "SPEC 9 static node is private",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${user_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    },
+    "headers": [
+     [
+      "X-P2P-Trust",
+      "private"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   }
+  },
+  {
+   "id": "trust.status-levels",
+   "profile": "static",
+   "spec": "SPEC 9 visibility",
+   "request": {
+    "method": "GET",
+    "path": "/v1/status",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "gateway.node_trust": "trusted",
+     "gateway.default_min_trust": "trusted",
+     "nodes.0.trust": "private"
+    },
+    "len": {
+     "nodes": 1
+    }
+   }
+  },
+  {
+   "id": "errors.unknown-v1-route",
+   "profile": "static",
+   "spec": "SPEC 3 errors",
+   "request": {
+    "method": "GET",
+    "path": "/v1/no-such-route",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 404,
+    "json": {
+     "error.code": "not_found"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "keys.delete",
+   "profile": "static",
+   "spec": "SPEC 3 DELETE /v1/admin/keys/{id}",
+   "request": {
+    "method": "DELETE",
+    "path": "/v1/admin/keys/${user_id}",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "deleted": true
+    }
+   }
+  },
+  {
+   "id": "keys.deleted-key-refused",
+   "profile": "static",
+   "spec": "SPEC 2",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${user_key}"
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "setup.health",
+   "profile": "registered",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok",
+     "nodes_online": 0
+    }
+   }
+  },
+  {
+   "id": "setup.trusted-key",
+   "profile": "registered",
+   "spec": "SPEC 9",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/keys",
+    "key": "${admin_key}",
+    "body": {
+     "name": "conf-trusted"
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "min_trust": "trusted"
+    }
+   },
+   "save": {
+    "trusted_key": "key"
+   }
+  },
+  {
+   "id": "setup.public-key",
+   "profile": "registered",
+   "spec": "SPEC 9 min_trust on create",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/keys",
+    "key": "${admin_key}",
+    "body": {
+     "name": "conf-public",
+     "min_trust": "public"
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "min_trust": "public"
+    }
+   },
+   "save": {
+    "public_key": "key"
+   }
+  },
+  {
+   "id": "register.bad-token",
+   "profile": "registered",
+   "spec": "SPEC 3 POST /v1/nodes/register",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "wrong-enroll-token-00000000",
+    "body": {
+     "name": "conf-intruder",
+     "kind": "gpu",
+     "vram_gb": 8,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.node}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false
+    }
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "register.metadata-endpoint-refused",
+   "profile": "registered",
+   "spec": "SPEC 1 ALLOW_PRIVATE_NODES (link-local always blocked)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-ssrf",
+     "kind": "gpu",
+     "vram_gb": 8,
+     "endpoint": "http://169.254.169.254/",
+     "models": [
+      "${model}"
+     ]
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   },
+   "why": "SSRF guard, CWE-918"
+  },
+  {
+   "id": "register.ok",
+   "profile": "registered",
+   "spec": "SPEC 3 POST /v1/nodes/register",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-node",
+     "kind": "gpu",
+     "vram_gb": 8,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.node}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false
+    }
+   },
+   "expect": {
+    "status": 201,
+    "types": {
+     "node_id": "string",
+     "node_token": "string",
+     "cluster": "string",
+     "heartbeat_interval_sec": "number"
+    },
+    "json": {
+     "cluster": "edge"
+    }
+   },
+   "save": {
+    "node_id": "node_id",
+    "node_token": "node_token"
+   }
+  },
+  {
+   "id": "register.node-cannot-choose-level",
+   "profile": "registered",
+   "spec": "SPEC 9 node level never from the node",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-claims",
+     "kind": "gpu",
+     "vram_gb": 8,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.node}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false,
+     "trust": "private"
+    }
+   },
+   "expect": {
+    "status": 201
+   },
+   "save": {
+    "claims_id": "node_id",
+    "claims_token": "node_token"
+   }
+  },
+  {
+   "id": "register.status-shows-levels",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility",
+   "request": {
+    "method": "GET",
+    "path": "/v1/status",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "gateway.node_trust": "public"
+    },
+    "find": [
+     {
+      "in": "nodes",
+      "where": {
+       "name": "conf-node"
+      },
+      "json": {
+       "trust": "public"
+      }
+     },
+     {
+      "in": "nodes",
+      "where": {
+       "name": "conf-claims"
+      },
+      "json": {
+       "trust": "public"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "heartbeat.ok",
+   "profile": "registered",
+   "spec": "SPEC 3 POST /v1/nodes/heartbeat",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/heartbeat",
+    "key": "${node_token}",
+    "body": {
+     "load": 0
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "ok": true
+    }
+   }
+  },
+  {
+   "id": "heartbeat.bad-token",
+   "profile": "registered",
+   "spec": "SPEC 2 node token",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/heartbeat",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "body": {}
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "health.nodes-online",
+   "profile": "registered",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "nodes_online": 2
+    }
+   }
+  },
+  {
+   "id": "trust.no-eligible-openai",
+   "profile": "registered",
+   "spec": "SPEC 9 no fallback",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_eligible_node"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   },
+   "why": "only public nodes are online and the key needs trusted"
+  },
+  {
+   "id": "trust.no-eligible-ollama",
+   "profile": "registered",
+   "spec": "SPEC 9",
+   "request": {
+    "method": "POST",
+    "path": "/api/chat",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ],
+     "stream": false
+    }
+   },
+   "expect": {
+    "status": 503,
+    "types": {
+     "error": "string"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   }
+  },
+  {
+   "id": "trust.public-key-served",
+   "profile": "registered",
+   "spec": "SPEC 9; 7 signing",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${public_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   },
+   "save_headers": {
+    "public_job": "x-p2p-job-id"
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "headers_present": [
+     "x-p2p-gateway",
+     "x-p2p-timestamp",
+     "x-p2p-nonce",
+     "x-p2p-job-id",
+     "x-p2p-signature"
+    ],
+    "headers_absent": [
+     "authorization",
+     "x-api-key"
+    ]
+   }
+  },
+  {
+   "id": "trust.job-shows-level",
+   "profile": "registered",
+   "spec": "SPEC 9 job record",
+   "request": {
+    "method": "GET",
+    "path": "/v1/jobs/${public_job}",
+    "key": "${public_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "trust": "public"
+    },
+    "absent": [
+     "node",
+     "endpoint"
+    ]
+   }
+  },
+  {
+   "id": "trust.header-raises",
+   "profile": "registered",
+   "spec": "SPEC 9 header raises",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${public_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    },
+    "headers": [
+     [
+      "X-P2P-Trust",
+      "trusted"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_eligible_node"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.header-cannot-lower",
+   "profile": "registered",
+   "spec": "SPEC 9 header never lowers",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    },
+    "headers": [
+     [
+      "X-P2P-Trust",
+      "public"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_eligible_node"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.models-hidden-below-level",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${trusted_key}"
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "data": 0
+    }
+   }
+  },
+  {
+   "id": "trust.tags-hidden-below-level",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility",
+   "request": {
+    "method": "GET",
+    "path": "/api/tags",
+    "key": "${trusted_key}"
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "models": 0
+    }
+   }
+  },
+  {
+   "id": "trust.models-public-key",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${public_key}"
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "data": 1
+    },
+    "json": {
+     "data.0.id": "${model}"
+    }
+   }
+  },
+  {
+   "id": "trust.model-by-id-hidden",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility; 3 GET /v1/models/{id}",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models/${model}",
+    "key": "${trusted_key}"
+   },
+   "expect": {
+    "status": 404,
+    "json": {
+     "error.code": "model_not_found"
+    }
+   }
+  },
+  {
+   "id": "trust.ps-hidden",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility; 3 GET /api/ps",
+   "request": {
+    "method": "GET",
+    "path": "/api/ps",
+    "key": "${trusted_key}"
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "models": 0
+    }
+   }
+  },
+  {
+   "id": "trust.show-hidden",
+   "profile": "registered",
+   "spec": "SPEC 9 visibility; 3 POST /api/show",
+   "request": {
+    "method": "POST",
+    "path": "/api/show",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}"
+    }
+   },
+   "expect": {
+    "status": 404,
+    "types": {
+     "error": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.embeddings-no-eligible",
+   "profile": "registered",
+   "spec": "SPEC 9 no fallback; 3 POST /v1/embeddings",
+   "request": {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "input": "a"
+    }
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_eligible_node"
+    },
+    "types": {
+     "error.message": "string"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   }
+  },
+  {
+   "id": "trust.embed-no-eligible-ollama",
+   "profile": "registered",
+   "spec": "SPEC 9 no fallback; 3 POST /api/embed",
+   "request": {
+    "method": "POST",
+    "path": "/api/embed",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "input": "a"
+    }
+   },
+   "expect": {
+    "status": 503,
+    "types": {
+     "error": "string"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   }
+  },
+  {
+   "id": "trust.completions-no-eligible",
+   "profile": "registered",
+   "spec": "SPEC 9 no fallback; 3 POST /v1/completions",
+   "request": {
+    "method": "POST",
+    "path": "/v1/completions",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "prompt": "a"
+    }
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_eligible_node"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   }
+  },
+  {
+   "id": "trust.embeddings-public-key",
+   "profile": "registered",
+   "spec": "SPEC 9; 3 POST /v1/embeddings; 7 signing",
+   "request": {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "key": "${public_key}",
+    "body": {
+     "model": "${model}",
+     "input": "a"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "len": {
+     "data": 1
+    }
+   },
+   "mock_expect": {
+    "mock": "node",
+    "headers_present": [
+     "x-p2p-gateway",
+     "x-p2p-timestamp",
+     "x-p2p-nonce",
+     "x-p2p-signature"
+    ],
+    "headers_absent": [
+     "authorization",
+     "x-api-key"
+    ],
+    "path": "/api/embed"
+   }
+  },
+  {
+   "id": "trust.set-needs-admin",
+   "profile": "registered",
+   "spec": "SPEC 9 POST /v1/admin/nodes/{id}/trust",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/nodes/${node_id}/trust",
+    "key": "${trusted_key}",
+    "body": {
+     "trust": "trusted"
+    }
+   },
+   "expect": {
+    "status": 403,
+    "json": {
+     "error.code": "forbidden"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.set-wrong-case",
+   "profile": "registered",
+   "spec": "SPEC 9",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/nodes/${node_id}/trust",
+    "key": "${admin_key}",
+    "body": {
+     "trust": "Trusted"
+    }
+   },
+   "expect": {
+    "status": 400,
+    "json": {
+     "error.code": "invalid_request"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.set-unknown-node",
+   "profile": "registered",
+   "spec": "SPEC 9",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/nodes/0000000000000000/trust",
+    "key": "${admin_key}",
+    "body": {
+     "trust": "trusted"
+    }
+   },
+   "expect": {
+    "status": 404,
+    "json": {
+     "error.code": "not_found"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.set-ok",
+   "profile": "registered",
+   "spec": "SPEC 9",
+   "request": {
+    "method": "POST",
+    "path": "/v1/admin/nodes/${node_id}/trust",
+    "key": "${admin_key}",
+    "body": {
+     "trust": "trusted"
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "id": "${node_id}",
+     "name": "conf-node",
+     "trust": "trusted"
+    }
+   }
+  },
+  {
+   "id": "trust.raised-node-serves",
+   "profile": "registered",
+   "spec": "SPEC 9",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   }
+  },
+  {
+   "id": "trust.private-still-refused",
+   "profile": "registered",
+   "spec": "SPEC 9",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    },
+    "headers": [
+     [
+      "X-P2P-Trust",
+      "private"
+     ]
+    ]
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_eligible_node"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "trust.reregister-resets-level",
+   "profile": "registered",
+   "spec": "SPEC 9 re-registration starts at NODE_TRUST",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-node",
+     "kind": "gpu",
+     "vram_gb": 8,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.node}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false
+    }
+   },
+   "expect": {
+    "status": 201
+   },
+   "save": {
+    "node2_token": "node_token"
+   }
+  },
+  {
+   "id": "trust.reregistered-node-public",
+   "profile": "registered",
+   "spec": "SPEC 9",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${trusted_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 503,
+    "json": {
+     "error.code": "no_eligible_node"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "deregister.other-node-token",
+   "profile": "registered",
+   "spec": "SPEC 3 DELETE /v1/nodes/{id}",
+   "request": {
+    "method": "DELETE",
+    "path": "/v1/nodes/${claims_id}",
+    "key": "${node2_token}"
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "deregister.ok",
+   "profile": "registered",
+   "spec": "SPEC 3 DELETE /v1/nodes/{id}",
+   "request": {
+    "method": "DELETE",
+    "path": "/v1/nodes/${claims_id}",
+    "key": "${claims_token}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "deleted": true
+    }
+   }
+  },
+  {
+   "id": "deregister.health",
+   "profile": "registered",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "nodes_online": 1
+    }
+   }
+  },
+  {
+   "id": "setup.health",
+   "profile": "failover",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    }
+   }
+  },
+  {
+   "id": "setup.broken-edge-node",
+   "profile": "failover",
+   "spec": "SPEC 4",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-broken",
+     "kind": "gpu",
+     "vram_gb": 8,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.broken}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": false
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "cluster": "edge"
+    }
+   }
+  },
+  {
+   "id": "setup.good-mid-node",
+   "profile": "failover",
+   "spec": "SPEC 4",
+   "request": {
+    "method": "POST",
+    "path": "/v1/nodes/register",
+    "key": "${enroll_token}",
+    "body": {
+     "name": "conf-good",
+     "kind": "gpu",
+     "vram_gb": 24,
+     "ram_gb": 16,
+     "cpu_cores": 4,
+     "endpoint": "${mock_url.node}",
+     "models": [
+      "${model}"
+     ],
+     "accepts_gzip": true
+    }
+   },
+   "expect": {
+    "status": 201,
+    "json": {
+     "cluster": "mid"
+    }
+   },
+   "save": {
+    "good_id": "node_id",
+    "good_token": "node_token"
+   }
+  },
+  {
+   "id": "routing.climb-fails-over",
+   "profile": "failover",
+   "spec": "SPEC 4 climb: 5xx before the first byte escalates",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${admin_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "choices.0.message.content": "conformance reply"
+    }
+   },
+   "save_headers": {
+    "fo_job": "x-p2p-job-id"
+   },
+   "mock_expect": {
+    "mock": "broken",
+    "path": "/api/chat"
+   },
+   "why": "the edge node answers 500, so the mid node must answer"
+  },
+  {
+   "id": "routing.served-by-mid",
+   "profile": "failover",
+   "spec": "SPEC 4",
+   "request": {
+    "method": "GET",
+    "path": "/v1/jobs/${fo_job}",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 200,
+    "json": {
+     "tier": "mid",
+     "state": "done"
+    }
+   }
+  },
+  {
+   "id": "compression.gzip-to-capable-node",
+   "profile": "failover",
+   "spec": "SPEC 5 gzip of node request bodies",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${admin_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 200
+   },
+   "mock_expect": {
+    "mock": "node",
+    "path": "/api/chat",
+    "headers_present": [
+     "content-encoding"
+    ]
+   },
+   "why": "the good node accepts gzip and the profile sets GATEWAY_COMPRESS_MIN_BYTES=64"
+  },
+  {
+   "id": "routing.all-nodes-fail",
+   "profile": "failover",
+   "spec": "SPEC 3 502 upstream failure",
+   "request": {
+    "method": "DELETE",
+    "path": "/v1/nodes/${good_id}",
+    "key": "${good_token}"
+   },
+   "expect": {
+    "status": 200
+   }
+  },
+  {
+   "id": "routing.upstream-error",
+   "profile": "failover",
+   "spec": "SPEC 3 502",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "key": "${admin_key}",
+    "body": {
+     "model": "${model}",
+     "messages": [
+      {
+       "role": "user",
+       "content": "hi"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": 502,
+    "json": {
+     "error.code": "upstream_error"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "setup.health",
+   "profile": "lockout",
+   "spec": "SPEC 3",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "expect": {
+    "status": 200
+   }
+  },
+  {
+   "id": "lockout.failure-1",
+   "profile": "lockout",
+   "spec": "SPEC 6 failed-auth lockout",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "p2p-wrong-key-1-000000000000000"
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "lockout.failure-2",
+   "profile": "lockout",
+   "spec": "SPEC 6 failed-auth lockout",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "p2p-wrong-key-2-000000000000000"
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "lockout.failure-3",
+   "profile": "lockout",
+   "spec": "SPEC 6 failed-auth lockout",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "p2p-wrong-key-3-000000000000000"
+   },
+   "expect": {
+    "status": 401,
+    "json": {
+     "error.code": "unauthenticated"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    }
+   }
+  },
+  {
+   "id": "lockout.locked-even-with-valid-key",
+   "profile": "lockout",
+   "spec": "SPEC 6 lockout (CWE-307)",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models",
+    "key": "${admin_key}"
+   },
+   "expect": {
+    "status": 429,
+    "json": {
+     "error.code": "locked_out"
+    },
+    "types": {
+     "error.message": "string",
+     "error.type": "string"
+    },
+    "headers": {
+     "retry-after": "[0-9]+"
+    }
+   },
+   "why": "the profile sets GATEWAY_AUTH_FAIL_LIMIT=3"
+  }
+ ]
+}

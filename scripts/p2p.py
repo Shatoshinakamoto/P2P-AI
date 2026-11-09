@@ -424,7 +424,7 @@ def setup(skip_toolchains: bool) -> int:
         code = run([py, "-m", "pip", "install", "-r", str(ROOT / req)])
         if code:
             return code
-    for folder in ["P2P-AI-Gateways/TypeScript", "P2P-AI-Nodes/TypeScript", "p2p-ai-model-network/web"]:
+    for folder in ["P2P-AI-Gateways/TypeScript", "P2P-AI-Nodes/TypeScript", "P2P-AI-Web/TypeScript"]:
         print(f"\n==> Installing npm dependencies: {folder}", flush=True)
         lock = ROOT / folder / "package-lock.json"
         npm_args = ["npm", "ci"] if lock.exists() else ["npm", "install", "--no-package-lock"]

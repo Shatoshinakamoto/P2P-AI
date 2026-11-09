@@ -203,7 +203,7 @@ flowchart TB
 ```
 
 Two website projects:
-1. **Public web** (the current `p2p-ai-model-network/web`): what each gateway operator runs, including file attachments
+1. **Public web** (the current `P2P-AI-Web/TypeScript`): what each gateway operator runs, including file attachments
    and artifact downloads.
 2. **Operator web**: a copy of the finished public web, extended to list all joined networks, their health, capacity and
    usage, and to route work across them.
