@@ -314,7 +314,7 @@ func TestProbeEndToEnd(t *testing.T) {
 	f.run()
 	defer f.shutdown()
 	k := ae.userKey(-1)
-	pyReq := runBody(Map{"requirements": Map{"languages": []any{"python>=3.12"}, "tools": []any{"pytest"}}})
+	pyReq := sandboxRunBody(Map{"requirements": Map{"languages": []any{"python>=3.12"}, "tools": []any{"pytest"}}})
 
 	// The first probe waits until released, so the pending state can be seen.
 	release := make(chan struct{})
@@ -362,7 +362,7 @@ func TestProbeEndToEnd(t *testing.T) {
 	if !strings.Contains(strings.Join(anyStrings(st["unconfirmed_toolchains"]), ","), "javascript/node@23.0.0") {
 		t.Fatalf("partial listing = %v", st)
 	}
-	r = ae.call("POST", "/v1/runs", k, runBody(Map{"requirements": Map{"languages": []any{"javascript>=23"}}}))
+	r = ae.call("POST", "/v1/runs", k, sandboxRunBody(Map{"requirements": Map{"languages": []any{"javascript>=23"}}}))
 	eq(t, r.status, 503, r.text)
 	eq(t, ae.call("POST", "/v1/runs", k, pyReq).status, 200, "the confirmed part still routes")
 
@@ -377,7 +377,7 @@ func TestProbeEndToEnd(t *testing.T) {
 	st = probeState(t, ae, k, probeFailed)
 	eq(t, st["reason"], "refused", "reason")
 	eq(t, ae.call("POST", "/v1/runs", k, pyReq).status, 503, "failed probe matches nothing")
-	eq(t, ae.call("POST", "/v1/runs", k, runBody(nil)).status, 200, "runs without requirements are not affected")
+	eq(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(nil)).status, 200, "runs without requirements are not affected")
 
 	// A probe answer for another job is invalid.
 	f.setRunJob(func(b Map) Map {
@@ -450,7 +450,7 @@ func TestProbeOffAndListingAccess(t *testing.T) {
 	f.setRunJob(func(b Map) Map { return evidenceFor(b, nil, "") })
 	f.sendCapsWith(Map{"sandbox": probeSandbox(probeRecordMap("22.11.0")), "mode": "PUBLIC"})
 	k := ae.userKey(-1)
-	eq(t, ae.call("POST", "/v1/runs", k, runBody(Map{"requirements": Map{"languages": []any{"python"}}})).status, 200, "self-reported match")
+	eq(t, ae.call("POST", "/v1/runs", k, sandboxRunBody(Map{"requirements": Map{"languages": []any{"python"}}})).status, 200, "self-reported match")
 	for _, j := range f.runJobs() {
 		if strings.HasPrefix(j["job_id"].(string), "probe-") {
 			t.Fatal("probe sent with GATEWAY_RUN_PROBE=off")
@@ -521,7 +521,7 @@ func TestProbeTrustLevels(t *testing.T) {
 	defer f.shutdown()
 	k := ae.userKey(-1) // needs trusted
 	priv := trustKey(t, ae.env, "private")
-	pyReq := runBody(Map{"requirements": Map{"languages": []any{"python>=3.12"}, "tools": []any{"pytest"}}})
+	pyReq := sandboxRunBody(Map{"requirements": Map{"languages": []any{"python>=3.12"}, "tools": []any{"pytest"}}})
 
 	release := make(chan struct{})
 	f.setRunJob(func(b Map) Map {

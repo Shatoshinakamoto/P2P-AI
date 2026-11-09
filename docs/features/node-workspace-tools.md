@@ -28,9 +28,10 @@ Changes made by the write tools stay in the node's copy until they are brought b
 
 Project members call the tools through the Go gateway (slice F2, [section 2](#calling-tools-through-the-gateway)):
 `GET /v1/projects/{id}/workspace/tools` lists them and `POST /v1/projects/{id}/workspace/tools/{tool}` runs one on
-the project's node copy. Viewers may run the read tools, editors also the write tools. Not done yet: the Go node
-image with Node.js inside, approvals for write tools (slice E), and the remote MCP endpoint for Hermes and other
-clients (slice G).
+the project's node copy. Viewers may run the read tools, editors also the write tools. The Go node image ships
+Node.js (slice F3, [in a container](#in-a-container)). Agent runs use the read tools through the same runner (slice
+E1, [agent-runs.md](agent-runs.md)). Not done yet: approvals for write tools in agent runs (slice E2), and the
+remote MCP endpoint for Hermes and other clients (slice G).
 
 ## 2. How it works
 
@@ -254,19 +255,24 @@ a list separator or wildcard; the node refuses to start otherwise.
 
 ### In a container
 
-`deploy/node-native-entrypoint.sh` writes the block when the Go node image has a Node.js binary and
-`P2P_NODE_MCP_NODE_PATH` names it ([commands/node-entrypoint.md](../commands/node-entrypoint.md)):
+The Go node image (`deploy/Dockerfile.node.go`) is built on the official Node.js 22 Alpine image, pinned by digest,
+so it carries Node.js 22.23.4 at `/usr/local/bin/node`. npm, npx, corepack and yarn are removed from it: the toolkit
+uses only Node.js built-ins, and nothing in the container can install packages. The tools stay off until an
+operator sets `P2P_NODE_MCP_NODE_PATH`; `deploy/node-native-entrypoint.sh` then writes the block
+([commands/node-entrypoint.md](../commands/node-entrypoint.md)). The Compose files pass both variables through, so
+`.env` is enough:
 
-```yaml
-  p2p-node:
-    environment:
-      P2P_NODE_MCP_NODE_PATH: /usr/local/bin/node   # needs a Go node image that contains Node.js 22.13+
-      P2P_NODE_MCP_READ_ONLY: "1"                    # optional: read-only tools only
+```sh
+# .env next to docker-compose.yml or deploy/peer-node/compose.yml
+P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node
+P2P_NODE_MCP_READ_ONLY=1     # optional: read-only tools only
 ```
 
-The repository's Go node image does not contain Node.js yet (the next step after slice F2). In Docker the default seccomp
-profile forbids new namespaces, so `auto` runs without network isolation there and logs it; the container's own
-network is the boundary.
+On the gateway side, `GATEWAY_WORKSPACE_SYNC=true` and `GATEWAY_WORKSPACE_TOOLS=true` in the `.env` of
+`docker-compose.yml` or `deploy/gateway/compose.yml` turn the routes on (both are passed through, off by default).
+
+In Docker the default seccomp profile forbids new namespaces, so `auto` runs without network isolation there and
+logs it; the container's own network is the boundary.
 
 ### Gateway configuration (Go gateway)
 
@@ -342,10 +348,10 @@ digest that the test prints. Handler-only changes keep the digest.
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
 | Go standard library | the module's Go toolchain | supervisor, MCP client | no new module dependency; run `govulncheck ./...` |
-| Node.js | 22.13 or later (tested with 22.23.4) | runs the toolkit | provided by the operator; check with the vendor's advisories (nodejs.org security releases, your OS vendor's errata) and keep it patched |
+| Node.js | 22.13 or later (tested with 22.23.4) | runs the toolkit | In the Go node image: 22.23.4 from `node:22-alpine`, pinned by digest in `deploy/Dockerfile.node.go`. On 2026-11-08 it was the newest 22.x release, and all 52 core advisories for 22.x in the Node.js security working group index were patched in it (live check). Elsewhere: provided by the operator; follow nodejs.org security releases and your OS vendor's errata, and keep it patched. |
 | npm packages | none | | `package-lock.json` lists no packages, so there is nothing to download, audit or verify at run time |
 
-A live CVE lookup for the Node.js runtime was not performed from the cloud session where this was written.
+The Alpine packages of the Go node image were not checked live (the Alpine security database was not reachable from the cloud session); run `trivy image p2p-ai/node:go`.
 
 ## 6. Limitations and known risks
 
@@ -364,8 +370,8 @@ A live CVE lookup for the Node.js runtime was not performed from the cloud sessi
 - Tools are advertised at registration; a toolkit that stops later is still listed until the node re-registers (calls
   then answer `unavailable`).
 - Search is literal only (no regular expressions) and stops after 5 s or `max_entries` files.
-- There are no approvals for write tools yet (slice E): an editor's key (or a model holding it) can change the copy
-  directly. Nothing reaches the project until an editor runs the delta.
+- There are no approvals for write tools yet (slice E2): an editor's key (or a model holding it) can change the copy
+  directly through these routes. Agent runs cannot use write tools at all for now ([agent-runs.md](agent-runs.md)). Nothing reaches the project until an editor runs the delta.
 - Gateway: commands reach a node with its next heartbeat (`heartbeat_interval_s`, 5 s by default), so a tool call
   takes up to that long more than the tool itself (0.3-0.8 s per call with the 1 s heartbeat of the Docker check).
 - Gateway: viewers read the node copy, which includes editors' uncommitted tool changes.

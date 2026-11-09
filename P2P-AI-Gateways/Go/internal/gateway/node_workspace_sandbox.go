@@ -52,6 +52,7 @@
 package gateway
 
 import (
+	"fmt"
 	"math"
 	"sort"
 	"strconv"
@@ -112,16 +113,52 @@ var sandboxTools = map[string]sandboxToolSpec{}
 
 func init() {
 	cwdOnly := map[string]bool{"cwd": true}
+	// Desc and Params describe each tool to a model in agent runs (workspaceTool, slice E1). They
+	// match the checks of the build functions below, which stay the authority: a schema is only a
+	// hint to the model, and every argument is checked again here (CWE-20).
+	cwd := Map{"type": "string", "maxLength": 4096,
+		"description": "Folder to run in, relative to the workspace root; empty for the root."}
+	schema := func(props Map, required ...string) Map {
+		props["cwd"] = cwd
+		m := Map{"type": "object", "properties": props, "additionalProperties": false}
+		if len(required) > 0 {
+			m["required"] = required
+		}
+		return m
+	}
+	frameworks := make([]string, 0, len(testFrameworks))
+	for name := range testFrameworks {
+		frameworks = append(frameworks, name)
+	}
+	sort.Strings(frameworks)
 	specs := []sandboxToolSpec{
-		{tool: workspaceTool{Name: "run_command", Toolkit: "exec-sandbox", PathArgs: []string{"cwd"}, RootOK: cwdOnly},
+		{tool: workspaceTool{Name: "run_command", Toolkit: "exec-sandbox", PathArgs: []string{"cwd"}, RootOK: cwdOnly,
+			Desc: "Run one program on a snapshot of the workspace in the sandbox (no network, no shell). " +
+				"Changes to the snapshot are not kept.",
+			Params: schema(Map{"argv": Map{"type": "array", "minItems": 1, "maxItems": runMaxArgs,
+				"items":       Map{"type": "string", "maxLength": runMaxArgBytes},
+				"description": "Program and its arguments, for example [\"python3\", \"-m\", \"build\"]. Not a shell string."}}, "argv")},
 			args: map[string]bool{"argv": true, "cwd": true}, build: buildRunCommand},
-		{tool: workspaceTool{Name: "run_tests", Toolkit: "exec-sandbox", PathArgs: []string{"cwd"}, RootOK: cwdOnly},
+		{tool: workspaceTool{Name: "run_tests", Toolkit: "exec-sandbox", PathArgs: []string{"cwd"}, RootOK: cwdOnly,
+			Desc: "Run the project's tests with a known test runner on a snapshot of the workspace in the sandbox.",
+			Params: schema(Map{"framework": Map{"type": "string", "enum": frameworks,
+				"description": "Test runner to use."}}, "framework")},
 			args: map[string]bool{"framework": true, "cwd": true}, build: buildRunTests},
-		{tool: workspaceTool{Name: "git_status", Toolkit: "git", PathArgs: []string{"cwd"}, RootOK: cwdOnly},
+		{tool: workspaceTool{Name: "git_status", Toolkit: "git", PathArgs: []string{"cwd"}, RootOK: cwdOnly,
+			Desc:   "Show git status of the workspace (read only; hooks, pagers and external tools are off).",
+			Params: schema(Map{})},
 			args: map[string]bool{"cwd": true}, build: buildGitStatus},
-		{tool: workspaceTool{Name: "git_diff", Toolkit: "git", PathArgs: []string{"cwd", "path"}, RootOK: cwdOnly},
+		{tool: workspaceTool{Name: "git_diff", Toolkit: "git", PathArgs: []string{"cwd", "path"}, RootOK: cwdOnly,
+			Desc: "Show the git diff of the workspace (read only), optionally for one path, staged changes or a summary.",
+			Params: schema(Map{
+				"path":   Map{"type": "string", "maxLength": 4096, "description": "Only this file or folder, relative to the workspace root and inside cwd."},
+				"staged": Map{"type": "boolean", "description": "Diff of staged changes (default false)."},
+				"stat":   Map{"type": "boolean", "description": "Only a summary per file (default false)."}})},
 			args: map[string]bool{"cwd": true, "path": true, "staged": true, "stat": true}, build: buildGitDiff},
-		{tool: workspaceTool{Name: "git_log", Toolkit: "git", PathArgs: []string{"cwd"}, RootOK: cwdOnly},
+		{tool: workspaceTool{Name: "git_log", Toolkit: "git", PathArgs: []string{"cwd"}, RootOK: cwdOnly,
+			Desc: "List recent commits of the workspace's git history (read only): hash, author, date and subject.",
+			Params: schema(Map{"max_count": Map{"type": "integer", "minimum": 1, "maximum": gitLogMax,
+				"description": fmt.Sprintf("Most commits to list (default %d).", gitLogDefault)}})},
 			args: map[string]bool{"cwd": true, "max_count": true}, build: buildGitLog},
 	}
 	for _, s := range specs {
@@ -263,7 +300,7 @@ func buildGitDiff(args Map) (sandboxStep, *apiErr) {
 
 // buildGitLog: git_log {cwd?, max_count?}.
 func buildGitLog(args Map) (sandboxStep, *apiErr) {
-	n, okNum := wholeIn(args, "max_count", gitLogDefault, 1, gitLogMax)
+	n, okNum := wholeIn(args, "max_count", 1, gitLogMax, gitLogDefault)
 	if !okNum {
 		return sandboxStep{}, badToolArg("max_count must be a whole number from 1 to 200")
 	}

@@ -120,10 +120,12 @@ digest on that date, read with `rpm -q` after installing the packages in a throw
 
 Removed on 2026-11-08: `apk add ca-certificates gcompat libgcc` in `deploy/Dockerfile.node.go`. The
 Go node is built with `CGO_ENABLED=0` (a static binary needs no libc compatibility layer), and the
-Alpine base already has `ca-certificates-bundle`.
+Alpine base already has `ca-certificates-bundle`. Since slice F3 the Go node's runtime stage is the official
+`node:22-alpine` image (Node.js for the workspace tool host), pinned by digest; it installs nothing either, and its
+package managers are removed ([features/node-workspace-tools.md](../features/node-workspace-tools.md#in-a-container)).
 
 The bootstrap CA image is `alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a`,
-the same digest the Go gateway, Go node and ingress images use. Only its
+the same digest the Go gateway and ingress images use. Only its
 `/etc/ssl/certs/ca-certificates.crt` is mounted, read-only, for the install step.
 
 Exceptions (`EXCEPTIONS` in `scripts/check-dockerfile-pins.py`): none. The last one, the legacy

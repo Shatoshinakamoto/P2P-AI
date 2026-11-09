@@ -210,6 +210,10 @@ image's git package is part of the release scan (`trivy image`), not of this cha
 - **One runner, one job.** Calls on different projects held by the same node queue behind each other (503 `busy`).
 - **No writes back.** A commit made by `run_command ["git", "commit", …]` is discarded; there is no write tool for git
   yet.
+- **Not in agent runs yet.** Each tool carries a description and an argument schema for models (the agent runs'
+  tool definitions, [agent-runs.md](agent-runs.md)), but agent runs offer only the read-only host tools until
+  approvals (slice E2) land, so a model cannot start code on its own. The schema is a hint: the gateway checks every
+  argument itself (`TestSandboxToolSchemas` keeps the schema and the allowed arguments the same).
 
 ## 7. Troubleshooting
 

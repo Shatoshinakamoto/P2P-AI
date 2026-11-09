@@ -216,19 +216,6 @@ type runInput struct{ name, fileID string }
 
 func badRun(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 
-// wholeIn reads an optional whole number in [lo, hi] (def when absent).
-func wholeIn(b Map, k string, def, lo, hi int) (int, bool) {
-	v, has := b[k]
-	if !has || v == nil {
-		return def, true
-	}
-	f, ok := v.(float64)
-	if !ok || f != math.Trunc(f) || f < float64(lo) || f > float64(hi) {
-		return 0, false
-	}
-	return int(f), true
-}
-
 // parseRunRequest validates a POST /v1/runs body against an allow-list and builds the run_job
 // body. Messages name the field only, never its value (CWE-117, CWE-209).
 func parseRunRequest(b Map) (*runRequest, *apiErr) {
@@ -239,7 +226,7 @@ func parseRunRequest(b Map) (*runRequest, *apiErr) {
 	}
 	out := &runRequest{body: Map{}}
 	var ok bool
-	if out.wallS, ok = wholeIn(b, "wall_s", runDefaultWallS, 1, runMaxWallS); !ok {
+	if out.wallS, ok = wholeIn(b, "wall_s", 1, runMaxWallS, runDefaultWallS); !ok {
 		return nil, badRun(fmt.Sprintf("wall_s must be a whole number in 1-%d", runMaxWallS))
 	}
 	out.body["wall_s"] = out.wallS
@@ -286,7 +273,7 @@ func parseRunRequest(b Map) (*runRequest, *apiErr) {
 			}
 			step["cwd"] = c
 		}
-		t, good := wholeIn(s, "timeout_s", out.wallS, 1, out.wallS)
+		t, good := wholeIn(s, "timeout_s", 1, out.wallS, out.wallS)
 		if !good {
 			return nil, badRun("steps[].timeout_s must be a whole number in 1-wall_s")
 		}

@@ -365,6 +365,37 @@ func TestSandboxToolsDenyByDefault(t *testing.T) {
 	}
 }
 
+// TestSandboxToolSchemas: every sandbox tool describes itself to a model (agent runs, slice E1)
+// with a description and an object schema whose properties are exactly the arguments its build
+// function accepts, so the schema cannot drift from the allow-list that is enforced.
+func TestSandboxToolSchemas(t *testing.T) {
+	for name, spec := range sandboxTools {
+		tool := workspaceTools[name]
+		if tool.Desc == "" || tool.Params == nil || tool.Params["type"] != "object" || tool.Params["additionalProperties"] != false {
+			t.Fatalf("%s: description or schema missing: %v", name, tool.Params)
+		}
+		props, _ := tool.Params["properties"].(Map)
+		if len(props) != len(spec.args) {
+			t.Fatalf("%s: schema properties %v, allowed arguments %v", name, props, spec.args)
+		}
+		for arg := range spec.args {
+			if props[arg] == nil {
+				t.Fatalf("%s: argument %s not in the schema", name, arg)
+			}
+		}
+		req, _ := tool.Params["required"].([]string)
+		for _, r := range req {
+			if !spec.args[r] {
+				t.Fatalf("%s: required %s is not an allowed argument", name, r)
+			}
+		}
+	}
+	fw := workspaceTools["run_tests"].Params["properties"].(Map)["framework"].(Map)["enum"].([]string)
+	if len(fw) != len(testFrameworks) {
+		t.Fatalf("run_tests framework enum %v", fw)
+	}
+}
+
 // TestSandboxToolsTrustLevels: a sandbox tool call carries the caller's argv and the copy's
 // files, so it follows the trust levels like a host tool (gateway-trust-levels.md; NIST AC-4): a
 // header raised above the node's level and a node an admin lowered both get 503 no_eligible_node

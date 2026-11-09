@@ -73,7 +73,10 @@ flowchart LR
    checks that node against the caller's level (the key's `min_trust`, raised by `X-P2P-Trust`) and answers 503
    `no_eligible_node` when it is lower, for example after an admin lowered it; the tool list then marks its tools
    unavailable for that caller. The sandbox tools (`run_command`, `run_tests`, `git_*`,
-   [sandbox-workspace-tools.md](sandbox-workspace-tools.md)) make the same check before any job is sent.
+   [sandbox-workspace-tools.md](sandbox-workspace-tools.md)) make the same check before any job is sent. An agent run
+   (`POST /v1/agents/runs`, [agent-runs.md](agent-runs.md#trust-levels)) keeps the level of the request that started
+   it, and each of its model calls and tool calls uses at least that level and the key's current one; with no node at
+   the level the run fails with `no_eligible_node`.
 7. **Go gateway: sandbox runs.** `POST /v1/runs` sends the caller's `argv`, environment and files to a peer's
    sandbox runner, so it uses only peers whose node is at or above the caller's level (the key's `min_trust`, raised by
    `X-P2P-Trust`); a bad or repeated header is a 400 before anything else, and with only lower peers the answer is 503
@@ -106,6 +109,7 @@ Code: `TypeScript/src/core.ts` (`Trust`, `parseTrust`, `meetsTrust`, `stricterTr
 | Replicas disagree about a node's level (Go, Redis) | An admin change is written to Redis before it applies anywhere; if Redis refuses, nothing changes (503) | NIST SC-24 |
 | Project files reach a lower node through a workspace copy (Go) | The copy uses the same rule as a prompt: only nodes at or above the key's `min_trust` | NIST AC-4 |
 | Tool arguments reach a lower node (Go workspace tools) | Each call checks the copy's node against the caller's level, which may be stricter than the copier's; a node lowered after the copy gets no more calls | NIST AC-4 |
+| An agent run's prompt or tool calls reach a lower node (Go) | The run keeps its start request's level; every model and tool call uses at least it and the key's current level | NIST AC-4 |
 | Who changed a node's level is unknown | Every change is logged (`node trust changed: node_id=… name=… from=… to=…`) with gateway-validated values only | NIST AU-2, AU-3 |
 | A user learns where their prompt ran | The job record shows the level, not the node | CWE-200 |
 | A non-admin changes levels | `POST /v1/admin/nodes/{id}/trust` needs the admin key (401 without a key, 403 with a user key); failures feed the lockout | NIST AC-3, CWE-307 |
@@ -177,7 +181,9 @@ the header raising but never lowering; a refused unknown or repeated header; mod
 level changes, immediate lowering and reset on re-registration; the static node as `private`; tiered drafts and
 failover never reaching a lower node; the distributed cluster; and state-file loading of old and damaged keys. The Go
 tests also cover embeddings, Redis shared mode (an admin change reaching another replica, a re-registration clearing
-it, a bad stored level skipping the node), approvals with a level, the approvals file, workspace copies, workspace tool calls, sandbox runs (`TestRunsTrustLevels`) and sandbox tools (`TestSandboxToolsTrustLevels`).
+it, a bad stored level skipping the node), approvals with a level, the approvals file, workspace copies and workspace tool calls, agent runs
+(`TestAgentRunTrust*`: the stored level, a raising header, a node lowered during a run), sandbox runs (`TestRunsTrustLevels`) and
+sandbox tools (`TestSandboxToolsTrustLevels`).
 
 ## 5. Dependencies
 
