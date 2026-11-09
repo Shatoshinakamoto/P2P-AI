@@ -1,3 +1,8 @@
+## 2026-11-09 - Compose mock Ollama: streamed-pull attributes
+
+### Fixed
+- `deploy/mock_ollama.py` gets `pull_events`, `pull_delay` and `pull_size` (compose keeps the one-shot pull), so it matches the node suite mock again after the disk quota (#105). `scripts/test_mock_ollama.py` passes 9/9.
+
 ## 2026-11-09 - Release archives for the peer-node and peer-gateway products (platform roadmap phase 6, part 1)
 
 ### Added
