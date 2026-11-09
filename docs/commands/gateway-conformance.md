@@ -26,7 +26,7 @@ temporary directory that it deletes at the end. It never needs root and never us
 
 | Option | Argument | Default | Allowed values | Description |
 |---|---|---|---|---|
-| `-g`, `--gateway` | comma-separated list | `go,python,ts,rust` | `go`, `python`, `ts`, `rust` | Gateways to test, in this order. |
+| `-g`, `--gateway` | comma-separated list | `go,python,ts,rust` | `go`, `python`, `ts`, `rust`, `dts` | Gateways to test, in this order. `dts` (opt-in, not in the default list) is `decentralized/gateway`; it builds the protocol library, the base TypeScript gateway and itself, and follows the `ts` rules for cases limited to some gateways. |
 | `--cases` | path | `cases.json` next to the script | a suite file, format in [files/gateway-conformance-cases.md](../files/gateway-conformance-cases.md) | Use another suite file, for example while writing new cases. It is validated before anything starts. |
 | `--only` | text | all cases | any text | Run only cases whose id contains the text. Setup cases (`setup.*`) and cases that save a value for later cases always run, so the selected cases have what they need. |
 | `--no-build` | none | off (build first) | | Use existing builds. By default the runner builds the Go gateway into its temporary directory, runs `npm run build` (and `npm ci` when `node_modules` is missing) for TypeScript and `cargo build --release` for Rust. Python is not built; `aiohttp` must be importable. |

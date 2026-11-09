@@ -1,3 +1,12 @@
+## 2026-11-09 - Decentralized main gateway skeleton (phase 4a)
+
+### Added
+- `decentralized/gateway`: the TypeScript gateway plus discovery advertising, signed `/v1/probe` and `/v1/admin/decentralized` (`DGW_DISCOVERY_*`, off by default). See [features/decentralized-gateway.md](features/decentralized-gateway.md).
+- `run.py --gateway dts` runs the conformance suite against it (129 passed); not in the default set.
+
+### Changed
+- The base TypeScript gateway and the protocol library now emit type declarations and an `exports` map so the new package can import them.
+
 ## 2026-11-09 - Gateway picks the open hub from discovery (phase 3d)
 
 ### Added
