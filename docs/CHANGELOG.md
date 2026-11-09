@@ -31,6 +31,7 @@
 ### Verification
 - `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go`. New `TestMetricsLatency` (non-streamed chat, streamed chat and streamed generate against a mock node that reports timings; then a node reporting negative, non-numeric, too long and too fast values, which are ignored) and `TestMetricsLatencyBounds` (invalid samples, the 128-series cap, token-rate buckets). `TestAccessLogInference` checks `ttft_ms` for streams only. The existing format check covers the new lines.
 - Mutation checks: removing the non-streamed node stats, the upper time limit, the speed cap, the first-token hook, the dispatch observation or the first-chunk observation each fails a test (6 of 6). Removing the negative check in `nodeSeconds` alone is caught by the second check in `observeLatency`.
+- PC Docker run of PR #86 (`docker-p2p --node-lang go`, 233 PASS / 0 FAIL, plus the runtime and sharded tests): see the C++ runtime move entry of 2026-11-08.
 
 ## 2026-11-09 - Go gateway: workspace tool calls fail closed on the trust level
 
@@ -610,6 +611,7 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
   the cloud proxy refuses (403). The CMake files did not change. The PC run builds both runtime images
   (`docker compose --profile test build p2p-runtime-tests`, then `run --rm p2p-runtime-tests`) and runs
   `scripts/p2p.py docker-sharded`.
+- Docker run on the maintainer's PC for all of PR #86, 2026-11-09 04:25 to 04:36 UTC, on `6bda07b`: the runtime test image built from `P2P-AI-Distributed/CPP` and its tests exited 0 (ctest 19/19, 162 checks passed, 0 failed); `scripts/p2p.py docker-sharded` exit 0 (ctest 19/19, shard e2e 14/0, test_inference 61/0, test_sharded 115/0, model tests 2/0); `scripts/p2p.py docker-p2p --node-lang go --model llama3.2:1b` exit 0 with 233 PASS / 0 FAIL (smoke 31/31 twice, compose smoke 21/21, outage 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases). Projects and networks removed afterwards. The merges of main `05f85ca` (#87) and `69b19d6` (#85) after that head were checked in the cloud (Go race tests, conformance on Go, real-binary smoke 32/32, 37/37 with approval, 32/32 with a catalog).
 
 ## 2026-11-08 - Docker smoke test: streaming, /api/generate and dropped streams
 
