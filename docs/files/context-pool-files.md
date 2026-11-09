@@ -9,6 +9,7 @@ configuration: it is derived data, safe to delete (a new build recreates it), an
 |---|---|---|---|
 | `context-pool/` | gateway start-up (0700) | gateway | one folder per project |
 | `context-pool/<project id>/index.json` | the end of every build (0600, atomic) | search, outline, state | `{version:1, project_id, project_version, built_at, files:{path:{sha256, bytes, lines, chunks, defs, state, reason}}, totals}` |
+| `context-pool/<project id>/summaries.json` | a build with summaries (0600, atomic) | `context_summary`, later builds | `{version:1, entries:{"file:<sha256>"\|"project": {text, model, trust, at, source}}}`; `source` is the file digest, or a digest over every indexed (path, digest) for the project |
 | `context-pool/<project id>/files/<sha256>.json` | a build, once per file digest (0600, atomic) | search, outline, chunk | `{v:1, sha256, bytes, lines, chunks:[{n, s, e, o, l, t, tf}], defs:[{l, k, n}]}` |
 
 ## Entries

@@ -1,9 +1,9 @@
 # Context pool
 
 A persistent, per-project index on the Go gateway so a model (or a person) can find and read the right parts of a project
-that is far larger than one context window. Design: [ADR-020](../DECISIONS.md). This is the first slice: lexical search,
-the outline and exact chunk reading. Model-built summaries, dense retrieval with embeddings and the
-`context: {"pool": "auto"}` run option are the next slice.
+that is far larger than one context window. Design: [ADR-020](../DECISIONS.md). Slice 1 is lexical search, the outline and exact chunk
+reading; slice 2 adds model-built summaries (`context_summary`). Dense retrieval with embeddings and the
+`context: {"pool": "auto"}` run option are still to come.
 
 ## 1. Overview
 
@@ -53,12 +53,24 @@ flowchart LR
   are listed in `GET /v1/toolkits` and offered to models only where the pool is on. Like every tool route, these need
   `GATEWAY_WORKSPACE_TOOLS`; the `/context` routes do not.
 
+### Summaries
+
+`POST …/context/build` with `{"summaries": true, "model": "<model>"}` (or `GATEWAY_CONTEXT_POOL_SUMMARY_MODEL` instead of `model`)
+indexes the project, then asks the model for a 2 to 5 sentence summary of every indexed file that has no valid one, and for one
+project summary built from the file summaries (the folder tier of ADR-020 is not built). At most 200 model calls per build; a file
+is summarized from its first 12 KiB; answers are cut to 2 KiB. The calls go through the gateway's own chat path: they use the
+caller's key (model allow-list, rate-limit slots, token use) and go only to nodes at or above the caller's trust level (header
+`X-P2P-Trust` can raise it), with no fallback. The model gets no tools and a prompt that file text is untrusted data.
+`context_summary` (`path` empty for the project) answers `state` `fresh`, `stale` (the file or the set of files changed since) or
+`missing` (none built, or built at a lower level than the caller requires), with `text`, `model`, `built_at`; always untrusted.
+Summaries are stored in `summaries.json` next to the index and deleted with the project.
+
 ### Routes
 
 | Route | Role | Meaning |
 |---|---|---|
 | `GET /v1/projects/{id}/context` | viewer | State: `enabled`, `retrieval` (`lexical`), `project_version`, `index` (`null` or `project_version`, `built_at`, `stale`, `files`, `indexed`, `skipped`, `chunks`, `bytes`, `skipped_reasons`), `build` (`null` or `state` running/completed/failed/cancelled, `started_at`, `finished_at`, `files_done`, `files_total`, `error_code`) |
-| `POST /v1/projects/{id}/context/build` | editor | Start a build; body `{}` or empty; 202 with the build; 409 `build_running`; 429 `busy` |
+| `POST /v1/projects/{id}/context/build` | editor | Start a build; body `{}` or empty, or `{summaries, model}` (400 `model_required` without a model); 202 with the build; 409 `build_running`; 429 `busy` |
 | `DELETE /v1/projects/{id}/context/build` | editor | Cancel the running build; 409 `no_build` |
 | `POST /v1/projects/{id}/context/search` | viewer | Body `{query, max_results?, path_prefix?}`; 409 `index_missing` before the first build |
 | `DELETE /v1/projects/{id}/context` | editor | Delete the pool of the project (the project stays) |
@@ -69,6 +81,7 @@ flowchart LR
 |---|---|---|
 | `context_search` | `query` (1-512 bytes), `max_results` (1-20, default 8; 8 at most in agent runs), `path_prefix` (a folder or file) | `hits[{chunk_id, path, start_line, end_line, score, snippet, snippet_line}]`, `retrieval`, `stale` |
 | `context_outline` | `path` (empty = project), `max_entries` (1-200, default 100; 100 at most in agent runs) | `kind` project/folder/file, `entries` (folders with counts, files with size, lines, chunks), for a file `definitions[{line, kind, name}]` |
+| `context_summary` | `path` (empty = project) | `state` fresh/stale/missing, `text`, `model`, `trust`, `built_at` |
 | `context_chunk` | `chunk_id` (`<sha256>:<n>` from a search), `path` (optional: which file when several have identical content) | `path`, `start_line`, `end_line`, `text` |
 
 A tool error (the tool ran but could not answer) has a fixed code: `index_missing`, `index_damaged`, `changed`,
@@ -122,8 +135,9 @@ OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-2
 
 ## 6. Limitations and known risks
 
+- **Summaries are model output.** They can be wrong or carry injected text; they are marked untrusted and name their model, level and time. They cost model calls, billed to the editor who builds them.
 - **Lexical only.** BM25 finds words, not meaning: a question phrased in other words than the files use can miss.
-  Embeddings and summaries (next slice) address this; attached nodes cannot serve embeddings until NODE-SPEC has an embed
+  Summaries help; embeddings (not built yet) would address it further; attached nodes cannot serve embeddings until NODE-SPEC has an embed
   command, so dense retrieval will need the gateway's local Ollama or an HTTP node.
 - **Text files only.** Office documents and PDFs are not parsed on the gateway; use `extract_text` on a node copy.
 - **Limits.** Files over 1 MiB, binary files and projects over the caps are indexed in part; `skipped_reasons` in the state
@@ -147,5 +161,7 @@ OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-2
 | 409 `build_running` / 429 `busy` | Wait, or cancel with `DELETE …/context/build`; two builds at most run on a gateway |
 | `stale: true` | The project changed after the build; build again |
 | Hit with `changed: true`, tool error `changed` | The file was edited since the build; build again |
+| 400 `model_required` | `summaries: true` without `model` and no `GATEWAY_CONTEXT_POOL_SUMMARY_MODEL` |
+| `context_summary` state `missing` | No summaries built yet, or built at a trust level lower than your request needs; build again at the stricter level |
 | `index_damaged` | A stored entry failed its checks; build again (or `DELETE …/context` first) |
 | A file is missing from results | See `skipped_reasons` in the state; the outline of that path shows `state` and `reason` |

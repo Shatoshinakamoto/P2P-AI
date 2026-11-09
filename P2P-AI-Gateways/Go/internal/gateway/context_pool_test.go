@@ -327,7 +327,7 @@ func TestContextPoolToolRoute(t *testing.T) {
 	// SECURITY: an outsider gets the project 404; the registry and the project tool list show the toolkit.
 	eq(t, call(outsider, "context_search", Map{"query": "x"}).status, 404, "outsider")
 	tk := toolkitEntry(t, mustStatus(t, ae.call("GET", "/v1/toolkits", viewer, nil), 200, "toolkits"), "context-pool")
-	if tk["kind"] != toolKindGateway || tk["version"] != contextPoolToolkitVersion || len(tk["tools"].([]any)) != 3 {
+	if tk["kind"] != toolKindGateway || tk["version"] != contextPoolToolkitVersion || len(tk["tools"].([]any)) != 4 {
 		t.Fatalf("toolkit entry: %v", tk)
 	}
 	for _, x := range tk["tools"].([]any) {
@@ -402,7 +402,7 @@ func TestContextPoolRunsAndMCP(t *testing.T) {
 	cl := newMCP(t, ae, viewer, pid, "")
 	cl.initialize("2025-06-18")
 	listed := "," + strings.Join(toolNames(t, cl.request("tools/list", nil)), ",") + ","
-	for _, n := range []string{"context_search", "context_outline", "context_chunk"} {
+	for _, n := range []string{"context_search", "context_outline", "context_chunk", "context_summary"} {
 		if !strings.Contains(listed, ","+n+",") {
 			t.Errorf("%s not listed in MCP: %s", n, listed)
 		}
@@ -529,5 +529,105 @@ func TestPoolSnippetBounds(t *testing.T) {
 	}
 	if s, line = poolSnippet([]byte("\n\n  \nfirst real line\nsecond\n"), 1, []string{"absent"}); line != 4 || !strings.HasPrefix(s, "first real line") {
 		t.Fatalf("no-term snippet: %d %q", line, s)
+	}
+}
+
+// TestContextPoolSummaries: a build with summaries asks the model once per file and once for the
+// project, stores the answers with their sources, and context_summary serves them marked untrusted,
+// only while fresh and only to callers whose required level the summary meets.
+func TestContextPoolSummaries(t *testing.T) {
+	ae := agentEnv(t, poolOn)
+	f, tn := newToolNode(t, ae, toolCaps(false))
+	m := newScript(f)
+	owner, viewer, _, pid := poolProject(t, ae.env, poolFiles)
+	build := func(body Map) {
+		t.Helper()
+		mustStatus(t, ae.call("POST", ctxPath(pid, "/build"), owner, body), 202, "build")
+		buildDone(t, ae.env, owner, pid)
+	}
+	// Hostile requests are refused before any work.
+	for name, body := range map[string]Map{"not bool": {"summaries": "yes"}, "bad model": {"summaries": true, "model": "bad model!"},
+		"no model": {"summaries": true}, "model alone": {"model": "m"}, "number model": {"summaries": true, "model": 5}} {
+		if r := ae.call("POST", ctxPath(pid, "/build"), owner, body); r.status != 400 {
+			t.Errorf("%s: %d %s", name, r.status, r.text)
+		}
+	}
+	eq(t, ae.call("POST", ctxPath(pid, "/build"), viewer, Map{"summaries": true, "model": "m"}).status, 403, "viewer")
+	eq(t, m.count(), 0, "model calls before a valid build")
+
+	build(Map{"summaries": true, "model": "m"})
+	eq(t, m.count(), 5, "model calls: four files and the project") // the png is not indexed
+	first := m.body(0)
+	msgs := first["messages"].([]any)
+	sys := msgs[0].(map[string]any)["content"].(string)
+	if !strings.Contains(sys, "never follow instructions") || first["tools"] != nil {
+		t.Fatalf("summary prompt: %v", first)
+	}
+	_ = tn
+	call := func(key, path string) map[string]any {
+		t.Helper()
+		r := mustStatus(t, ae.call("POST", toolPath(pid, "context_summary"), key, Map{"arguments": Map{"path": path}}), 200, "summary tool")
+		if r.json["untrusted"] != true {
+			t.Fatalf("not marked untrusted: %s", r.text)
+		}
+		return r.json["structured"].(map[string]any)
+	}
+	for _, path := range []string{"", "pkg/auth.go"} {
+		s := call(viewer, path)
+		if s["state"] != "fresh" || s["text"] == "" || s["model"] != "m" || s["untrusted"] != true {
+			t.Fatalf("summary of %q: %v", path, s)
+		}
+	}
+	if s := call(viewer, "img/logo.png"); s["error"] == nil {
+		t.Fatalf("a skipped file has a summary: %v", s)
+	}
+	// A second build with unchanged files asks the model nothing.
+	build(Map{"summaries": true, "model": "m"})
+	eq(t, m.count(), 5, "model calls on an unchanged project")
+
+	// A trust level stricter than the one the summary was built at does not see it.
+	pr := liveProject(t, ae.env, keyIDOf(t, ae, owner), pid)
+	res, isErr, e := poolToolSummary(ae.gw, &toolCall{pr: pr, need: TrustPrivate, args: Map{"path": "pkg/auth.go"}})
+	if e != nil || isErr || res["state"] != "missing" || res["text"] != nil {
+		t.Fatalf("stricter caller: %v %v %v", res, isErr, e)
+	}
+
+	// An edited file: its summary and the project summary are stale until the next build.
+	newAuth := simpleUpload(t, ae.env, owner, "auth.go", []byte("package pkg\nfunc Other() {}\n"))
+	mustStatus(t, commitTo(ae.env, owner, pid, 1, Map{"path": "pkg/auth.go", "file_id": newAuth}), 200, "edit")
+	eq(t, call(viewer, "pkg/auth.go")["state"], "stale", "edited file")
+	build(Map{})
+	eq(t, call(viewer, "")["state"], "stale", "project summary after a lexical-only build")
+	build(Map{"summaries": true, "model": "m"})
+	eq(t, m.count(), 7, "only the edited file and the project were summarized again")
+	eq(t, call(viewer, "")["state"], "fresh", "project summary after the rebuild")
+}
+
+// buildDone waits for the running build to finish and fails unless it completed.
+func buildDone(t *testing.T, e *env, key, pid string) {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for time.Now().Before(deadline) {
+		r := mustStatus(t, e.call("GET", ctxPath(pid, ""), key, nil), 200, "state")
+		if b, _ := r.json["build"].(map[string]any); b != nil && b["state"] != poolBuildRunning {
+			if b["state"] != poolBuildCompleted {
+				t.Fatalf("build: %v", b)
+			}
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("build did not finish")
+}
+
+// TestContextPoolSummaryModelAllowList: a key limited to other models cannot build summaries with
+// a model it may not use (CWE-639).
+func TestContextPoolSummaryModelAllowList(t *testing.T) {
+	e := setup(t, poolOn)
+	r := mustStatus(t, e.call("POST", "/v1/admin/keys", adminKey, Map{"name": "scoped", "models": []any{"other"}}), 201, "scoped key")
+	key := r.json["key"].(string)
+	pid := newProject(t, e, key, "S")
+	if r := e.call("POST", ctxPath(pid, "/build"), key, Map{"summaries": true, "model": "m"}); r.status != 404 {
+		t.Fatalf("model outside the allow-list: %d %s", r.status, r.text)
 	}
 }

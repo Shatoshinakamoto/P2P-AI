@@ -165,6 +165,18 @@
 - Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass; the agent run and MCP tests also pass with `-race`.
 - Mutation check of the artifact code: 29 mutants (the content comparison field by field, the cap before and after storing, replacement, deletion of a file that is not recorded, saving the record, the skip codes, provenance, listing access, the option, the events); the first pass left 4 alive (the cap in `addArtifact`, its off-by-one, a stored file left when the record is full, the record not saved), tests were added for them, and all 29 are killed.
 - Cloud Docker check on `docker-compose.yml` with the Go gateway and Go node built from this branch and the scripted mock model: 22 checks passed. A run with `read_file` and `write_file` wrote four files through four approvals (text, base64, a rewrite of the first path, a `.sh`): the listing holds the two kept paths with run id, peer id, model, the real toolkit's SHA-256 and sizes and the right media types; the downloads return the same bytes; `GET /v1/jobs/{run}/files` lists the same two; `tool.completed` carries three `artifact_id`s and `type_not_allowed` for the `.sh`; no `content_mismatch` against the real Go node; `artifact.created` three times with `replaced` on the rewrite and no paths; the replaced first version is gone (404); `GET …/tools` shows each call's outcome; a viewer gets 404 and an admin 403 on the run's files, and a viewer cannot download them; `POST /v1/exports` packs the two files with `SHA256SUMS`; the node copy holds the rewritten text and the `.sh`; a run with `keep_artifacts: false` keeps nothing. No file text or workspace path in the gateway or node logs; the smoke passed 31/31..
+## 2026-11-09 - Context pool summaries (ADR-020 slice 2a)
+
+### Added
+- Go gateway: `POST …/context/build` with `{"summaries": true, "model": ...}` builds a model summary of every indexed file and one of the project through the gateway's chat path (caller's key, model allow-list, slots, tokens; nodes at or above the caller's trust level only; no tools for the model; at most 200 calls). New tool `context_summary` (toolkit `context-pool` 0.2.0) serves them as fresh, stale or missing, marked untrusted. `GATEWAY_CONTEXT_POOL_SUMMARY_MODEL` sets a default model. Stored in `summaries.json` and deleted with the project ([features/context-pool.md](features/context-pool.md#summaries)).
+- Tests: `TestContextPoolSummaries` (calls, prompt, freshness, staleness, trust, hostile requests), `TestContextPoolSummaryModelAllowList`; mutation checks of the trust, source and allow-list rules.
+
+### Changed
+- Build time limit 30 minutes (was 10) because summaries wait on models. Docs: SPEC, configuration pages, [files/mcp-toolkits.md](files/mcp-toolkits.md), [files/context-pool-files.md](files/context-pool-files.md), ADR-020 slices, MASTER-TODO.
+
+### Verification
+- `go vet ./...` and `go test ./... -race -count=1` in `P2P-AI-Gateways/Go` pass. Cloud only, no Docker.
+
 ## 2026-11-09 - Context pool, lexical part (ADR-020 slice 1)
 
 ### Added
