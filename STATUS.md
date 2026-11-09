@@ -2,9 +2,22 @@
 
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
+## 2026-11-09 All open thread pull requests merged; main audited
+
+Fourteen pull requests from the parallel threads were merged one at a time, each after its required test run (the Docker run on the maintainer's PC, or the shorter run agreed for it), between 2026-11-08 18:55 and 2026-11-09 04:20 UTC. In merge order they are: #71 (`17d1171`), #79 (`f9a007c`), #80 (`74cbdf8`), #52 (`2feddea`), #44 (`75aa79b`), #66 (`3edd974`), #65 (`625e45a`), #84 (`a92fcee`), #75 (`0f22627`), #76 (`dbcbeb7`), #81 (`02c3921`), #77 (`d8e2be9`), #82 (`52019f6`) and #83 (`8f528fd`). What each one changed is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
+
+| Task | Classification | Host | Command | Result |
+|---|---|---|---|---|
+| Redo every merge since `d7350fc` with `git merge-tree` and compare it with the recorded tree; check that every line ever added to the changelog, the security log and the Master-TODO is still there | AUDIT | cloud runner | scripts kept with the audit (method in [docs/CHANGELOG.md](docs/CHANGELOG.md), 2026-11-09 docs entry) | No code or log entry lost; every hand-resolved hunk checked |
+| Cross-PR gaps that a textual merge cannot show | AUDIT | cloud runner | review plus the tests below | Three found and fixed: node states for the model lists and peer capabilities (#75), compose mock Ollama attributes (#84), trust filter for provisioning, agent runs and sandbox runs (#76, #81, #77) |
+| All component suites on `52019f6` (code identical to `8f528fd`, which changed only images and docs) | UNIT/COMPONENT | cloud runner | Go gateway and node `go test -race`, Rust, Python, TypeScript, web, NodeBridge, `scripts/` tests, gateway conformance | PASS (conformance 118/118 on all four gateways). C++ not run here: CMake cannot fetch its dependencies from github.com in the cloud runner; the PC image runs cover it |
+| Static checks on `8f528fd` | STATIC | cloud runner | `scripts/check-dockerfile-pins.py`, `scripts/compose-hardening-check.py --placeholders` per profile, relative link check, Compose build and bind paths | PASS: 17 Dockerfiles, 0 violations; hardening 42 to 112 checks per profile set, 0 failed; 0 broken links |
+
+- Open pull requests that threads started after this round (#85, #86, #89, #90) and the Dependabot updates (#61, #62, #88) are not part of it.
+
 ## 2026-11-07 Main repaired, first passing real-Ollama Docker run, gateway accepts nodes directly
 
-Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) (open). `main` at `584a8e3` does not build until it merges.
+Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37), merged 2026-11-08 01:58 UTC (`72c1954`); before that, `main` at `584a8e3` did not build.
 
 | Task | Classification | Host | Command | Result |
 |---|---|---|---|---|
