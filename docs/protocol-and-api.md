@@ -52,4 +52,4 @@ Framed binary TCP over mTLS, credit-based flow control, sequence numbers + nonce
 
 ## 8. Streaming progress events
 
-Frontend SSE events: stage name, percent, ETA, comment text (`web/src/lib/engine.ts`). Final event carries usage and compression savings.
+Frontend SSE events: stage name, percent, ETA, comment text (`P2P-AI-Web/TypeScript/src/lib/engine.ts`). Final event carries usage and compression savings.

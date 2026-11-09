@@ -22,7 +22,7 @@ Today: `P2P-AI-Gateways/Python/gui/admin_dashboard.py` (dashboard, peers, models
 | 1 | Config editor with validation for every `GATEWAY_*` setting (ranges shown), TLS certificate setup helper. |
 | 2 | Fleet view: clusters/tiers, peers, model-per-peer assignment, rebalance, apex threshold slider. |
 | 3 | Users, API keys, rate limits and caps, usage charts, audit log. |
-| Tech | Reuse the web admin pages (`web/src/app/app/*`) where possible; avoid duplicating logic. |
+| Tech | Reuse the web admin pages (`P2P-AI-Web/TypeScript/src/app/app/*`) where possible; avoid duplicating logic. |
 
 ## Cross-cutting
 
