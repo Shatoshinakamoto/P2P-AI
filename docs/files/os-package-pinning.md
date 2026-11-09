@@ -47,7 +47,7 @@ flowchart LR
    script is not left in an image layer.
 2. The script checks `APT_SNAPSHOT` (`20YYmmddTHHMMSSZ` or `live`) and every package name against
    allow-lists, then reads `/etc/os-release`.
-3. Debian (`python:3.13-slim` = trixie, `node:22-bookworm-slim` = bookworm): the `URIs:` lines of
+3. Debian (`python:3.13-slim` and `node:22-trixie-slim` = trixie, `python:3.13-slim-bookworm` = bookworm): the `URIs:` lines of
    `/etc/apt/sources.list.d/debian.sources` become
    `http://snapshot.debian.org/archive/debian/<date>/` and `.../debian-security/<date>/`.
    Ubuntu (`ubuntu:26.04`): they become `https://snapshot.ubuntu.com/ubuntu/<date>/`. The script
@@ -100,7 +100,7 @@ package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
 |---|---|---|---|---|
 | `deploy/Dockerfile.gateway.python` | runtime | python:3.13-slim (Debian trixie) | `wget`, `ca-certificates` | `wget` is the Compose health check; CA bundle for outgoing TLS |
 | `deploy/Dockerfile.gateway.rust` | runtime | ubuntu:26.04 | `wget`, `ca-certificates` | the health check; CA bundle for outgoing TLS |
-| `deploy/Dockerfile.gateway.typescript` | runtime | node:22-bookworm-slim (Debian bookworm) | `wget` | the health check |
+| `deploy/Dockerfile.gateway.typescript` | runtime | node:22-trixie-slim (Debian trixie; bookworm until 2026-11-09) | `wget` | the health check |
 | `deploy/Dockerfile.node.rust` | runtime | ubuntu:26.04 | `ca-certificates` | CA bundle for the node's TLS to the gateway |
 | `deploy/Dockerfile.node.cpp` | build | ubuntu:26.04 | `cmake`, `ninja-build`, `g++`, `ca-certificates`, `libssl-dev` | compiler and OpenSSL headers; build stage only, not shipped |
 | `deploy/Dockerfile.node.cpp` | runtime | ubuntu:26.04 | `libstdc++6`, `libgcc-s1`, `zlib1g`, `libssl3`, `ca-certificates` | shared libraries of the node binary; CA bundle |
@@ -110,7 +110,7 @@ package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
 | `deploy/Dockerfile.stage` | stage | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime of the stage binaries; CA bundle |
 | `deploy/Dockerfile.stage` | tools | the `stage` image | `openssl`, `python3` | test-only: `openssl` issues the throw-away test CA, `python3` runs `deploy/sharded/shard_e2e.py` |
 | `deploy/Dockerfile.node.python` | runtime | python:3.13-slim (Debian trixie) | none (upgrade only) | the base image's own packages to the snapshot date (added 2026-11-09 for apt CVE-2026-109518 and zlib1g) |
-| `deploy/Dockerfile.node.typescript` | runtime | node:22-bookworm-slim (Debian bookworm) | none (upgrade only) | the same, for apt CVE-2026-109518 (added 2026-11-09) |
+| `deploy/Dockerfile.node.typescript` | runtime | node:22-trixie-slim (Debian trixie; bookworm until 2026-11-09) | none (upgrade only) | the same, for apt CVE-2026-109518 (added 2026-11-09) |
 | `deploy/Dockerfile.sandbox` | runtime | python:3.13-slim (Debian trixie) | none (upgrade only) | the same as the Python node, for the sandbox runner image (added 2026-11-09, after PR #77 added the image) |
 | `deploy/Dockerfile.sandbox.dev-core-debian12` | runtime | python:3.13-slim-bookworm (Debian bookworm) | `git`, `build-essential` | the dev-core toolkit for sandbox jobs (git, gcc, g++, make); added 2026-11-09 for platform roadmap phase 4 ([features/dev-images.md](../features/dev-images.md)) |
 

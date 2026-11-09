@@ -22,9 +22,13 @@ updates:
       prefix: ci
     open-pull-requests-limit: 5
 
-  # SECURITY: base images are pinned by digest; Dependabot proposes new digests (and
-  # newer tags) so pinned images keep receiving OS security fixes. Review tag bumps for
-  # breaking changes (for example a new Python or Node major line).
+  # SECURITY: base images are pinned by digest; Dependabot proposes new digests (and patch
+  # tags) so pinned images keep receiving OS security fixes. Major and minor tag lines are
+  # ignored below: a new Node, Rust, Python, Alpine or Ubuntu line is a deliberate change by
+  # the component owner, with that component's tests and an image scan
+  # (docs/features/release-process.md, 4.1 step 5). PR #98 (2026-11-09) showed why: one
+  # grouped PR mixed digest refreshes with Node 22 -> 26, Rust 1.88 -> 1.98 and Python
+  # 3.13 -> 3.15, none of them tested.
   - package-ecosystem: docker
     directories:
       - "/deploy"
@@ -32,6 +36,10 @@ updates:
       - "/P2P-AI-Web/TypeScript"
     schedule:
       interval: monthly
+    ignore:
+      # Digest and patch updates still arrive; "*" covers every image in these directories.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       base-images:
         patterns: ["*"]
