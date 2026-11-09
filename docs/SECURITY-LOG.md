@@ -1,3 +1,13 @@
+## 2026-11-09 — Release signing public key committed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345 mitigation: users can verify a release against a key they got from the repository and a second source)
+- **Severity:** not scored.
+- **Affected:** `docs/files/release-signing-key.pub` (new); used by `release.py verify --public-key`.
+- **What changed:** the maintainer generated the cosign key pair on their own machine (`release.py keygen`, private key encrypted with a passphrase, never shared with Claude or committed) and supplied `cosign.pub`. It is an ECDSA P-256 public key; SHA-256 of the file: `b07992b19da05e9733ff8832ebb83045aa9c44d7cafd443aa1150fe0b0e1b001`.
+- **Why it is secure now:** releases (`SHA256SUMS`, image digests) are signed with the matching private key, and anyone can verify them offline with this file (NIST SC-13, SI-7; SLSA). The key is only as trustworthy as the way users get it: they should compare the SHA-256 above with a second source (the release notes carry it, see `features/release-process.md`).
+- **Verification:** `openssl pkey -pubin` parses the file as a 256-bit EC public key, and the file has no private-key block.
+- **Residual:** the private key and its passphrase are the maintainer's to back up; losing them means a new key and a new trust announcement. Registry publish and image-signature verification are still untested.
+
 ## 2026-11-09 — Context pool embeddings: vectors are derived data with a stored trust level; dense search never fails a search
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-639, CWE-400, CWE-532. No CVE.

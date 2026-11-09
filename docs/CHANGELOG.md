@@ -1,3 +1,8 @@
+## 2026-11-09 - Release signing public key
+
+### Added
+- `docs/files/release-signing-key.pub`: the maintainer's cosign public key (ECDSA P-256), for `release.py verify --public-key`. SHA-256 `b07992b19da05e9733ff8832ebb83045aa9c44d7cafd443aa1150fe0b0e1b001`.
+
 ## 2026-11-09 - Long randomized runs of the toolkit's document parser fuzz tests
 
 ### Added
