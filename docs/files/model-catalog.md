@@ -2,21 +2,27 @@
 
 ## What it is
 
-This file is the operator's allow-list of the models a Go gateway may serve. Each model is pinned
+This file is the operator's allow-list of the models a gateway may serve. Each model is pinned
 to one SHA-256 digest, and the file names the registry hosts models may come from. The gateway
-reads it once at start (`LoadModelCatalog` in `P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`).
+reads it once at start: `LoadModelCatalog` in `P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`,
+and the same rules in the reference gateways (`P2P-AI-Gateways/Python/p2p_gateway/model_catalog.py`,
+`P2P-AI-Gateways/TypeScript/src/model_catalog.ts`, `P2P-AI-Gateways/Rust/src/model_catalog.rs`).
 How it is used: [features/model-catalog.md](../features/model-catalog.md).
 
 - **Location:** any path the gateway can read, for example `/etc/p2p-ai/models.json`. Mount it
   read-only in Compose. Nothing in the repository ships one: digests must come from models you
   checked yourself.
-- **Read by:** the Go gateway only, at start-up. To change it, edit the file and restart the gateway.
+- **Read by:** the Go, Python, TypeScript and Rust gateways, at start-up. One file serves all four.
+  To change it, edit the file and restart the gateway.
 - **Absent (variable empty):** the catalog rules are off, and models are routed by name as before.
 
 ## Format
 
 The file is JSON (UTF-8), at most 1 MiB, with no comments; this page documents it instead.
-Unknown keys are errors.
+Unknown keys are errors. The Python and Rust gateways also refuse a repeated key and a `null` for
+`vram_gb` or `auto_provision`; the Go and TypeScript gateways take the last value of a repeated key
+and treat `null` as absent. Write each key once and leave out what you do not set, and every
+gateway reads the file the same way.
 
 ```json
 {
@@ -37,7 +43,7 @@ Unknown keys are errors.
 | `models[].name` | string | yes | Ollama reference `[host/][namespace/]model[:tag]`, lower-case path, tag `[A-Za-z0-9._-]`, no `..` | the name clients use; `:latest` and no tag are the same model; each name once |
 | `models[].digest` | string | yes | `sha256:` + 64 lower-case hex, or the 64 hex alone | the model's identity (Ollama manifest digest, as `/api/tags` shows it) |
 | `models[].vram_gb` | number | no | 0-4096 | memory the scheduler reserves for it (unless `GATEWAY_MODEL_VRAM_GB` sizes it) |
-| `models[].auto_provision` | boolean | no (`false`) | | with `GATEWAY_MODEL_AUTO_PROVISION=true`, the gateway may ask an attached node to pull and load it |
+| `models[].auto_provision` | boolean | no (`false`) | | with `GATEWAY_MODEL_AUTO_PROVISION=true`, the Go gateway may ask an attached node to pull and load it. The other gateways accept the key and show it on the admin route, but have no attached nodes, so it does nothing there |
 
 The registry host of a name is its first path segment when that segment contains a dot
 (`hf.co/org/repo:q4` comes from `hf.co`). Otherwise the name comes from `registry.ollama.ai`. Every

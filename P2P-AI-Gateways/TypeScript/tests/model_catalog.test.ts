@@ -200,6 +200,9 @@ test("catalog routes: a pinned model from the local Ollama; a tag swap gets no w
     // a digest that is not sha256-shaped counts as no digest
     e.ollama.models.set("local:1b", "sha256:../../etc"); await e.gw.refreshLocal();
     assert.equal(e.gw.registry.catalogReason(local(e), "local:1b"), "node does not report the model's digest");
+    // SECURITY: hex but too short is not a sha256 digest either, so it is dropped, not compared (CWE-20)
+    e.ollama.models.set("local:1b", "sha256:abcd"); await e.gw.refreshLocal();
+    assert.equal(e.gw.registry.catalogReason(local(e), "local:1b"), "node does not report the model's digest");
     e.ollama.models.set("local:1b", DIGEST); await e.gw.refreshLocal();
     assert.equal((await chat(e, "local:1b")).status, 200, "the right content again: routed again");
   } finally { await done(e); }

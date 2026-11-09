@@ -238,6 +238,10 @@ class CatalogRoutes(Routes):
         self.ost["models"]["local:1b"] = "sha256:../../etc"
         await self.gw.refresh_local()
         self.assertEqual(self.gw.registry.catalog_reason(local, "local:1b"), "node does not report the model's digest")
+        # SECURITY: hex but too short is not a sha256 digest either, so it is dropped, not compared (CWE-20)
+        self.ost["models"]["local:1b"] = "sha256:abcd"
+        await self.gw.refresh_local()
+        self.assertEqual(self.gw.registry.catalog_reason(local, "local:1b"), "node does not report the model's digest")
         # the right content again: routed again
         self.ost["models"]["local:1b"] = DIGEST
         await self.gw.refresh_local()
