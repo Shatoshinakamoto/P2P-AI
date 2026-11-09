@@ -161,7 +161,9 @@ func (a *nodeAttach) loadedDigests() map[string]map[string]string {
 }
 
 // catalog returns the models key k may use and that at least one node can serve now,
-// sorted by id. k == nil means unfiltered (internal use only).
+// sorted by id. k == nil means unfiltered (internal use only). Only nodes at or above the
+// key's min_trust count (trust.go): a key never sees a model that only lower-level nodes
+// serve, and providers, clusters and digests describe only the nodes it may reach.
 func (g *Gateway) catalog(k *APIKey) []catalogModel {
 	type agg struct {
 		providers, http int
@@ -169,9 +171,16 @@ func (g *Gateway) catalog(k *APIKey) []catalogModel {
 		peers           []string
 	}
 	byID := map[string]*agg{}
+	need := TrustPublic
+	if k != nil {
+		need = g.Keys.TrustOf(k) // before Reg.mu: TrustOf takes the key store lock
+	}
 	g.Reg.mu.Lock()
 	now := g.Reg.clock()
 	for _, n := range g.Reg.Nodes {
+		if !n.Trust().Meets(need) {
+			continue // SECURITY: the same level filter as routing (NIST AC-4, CWE-200)
+		}
 		// Same eligibility as routing (Registry.Candidates / Distributed): in service, so an
 		// expired, quarantined or drained node is gone from the catalog at once. A node that is
 		// only busy stays listed: the per-node in-flight cap is momentary.

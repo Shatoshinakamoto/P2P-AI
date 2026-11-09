@@ -112,6 +112,7 @@ type toolCall struct {
 	ctx     context.Context // ends when the client goes away
 	pr      *Project
 	keyID   string
+	need    Trust // the caller's required level: the key's min_trust, raised by X-P2P-Trust (trust.go)
 	tool    workspaceTool
 	args    Map
 	timeout time.Duration
@@ -195,6 +196,8 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 	if err != nil {
 		return projectErr(err)
 	}
+	// The caller's level, looked up before any lock (in shared mode the key store asks Redis).
+	need := g.Keys.TrustOf(k)
 	a := g.attach
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
@@ -209,7 +212,9 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 	if cp != nil && a.peerState(cp.PeerID, cp.session, a.offlineAfter()) == "" {
 		a.mu.Lock()
 		p := a.peers[cp.PeerID]
-		if p != nil && a.approved(p.peerID) {
+		// SECURITY: a node below the caller's level offers nothing to this caller, as
+		// runHostTool would refuse the call (trust.go, NIST AC-4).
+		if p != nil && a.approved(p.peerID) && p.node != nil && p.node.Trust().Meets(need) {
 			offered = nodeToolNames(p)
 		}
 		a.mu.Unlock()
@@ -263,12 +268,20 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	if e != nil {
 		return e
 	}
+	// SECURITY: a tool call's arguments (a file's new text, a search pattern) are the caller's
+	// data like a prompt, so they go only to a node at or above the caller's level, which may
+	// be stricter than that of the member who started the copy. The header only raises the
+	// level; an unknown or repeated one is a 400 (trust.go, NIST AC-4, CWE-807).
+	trust, e := g.requiredTrust(r, k)
+	if e != nil {
+		return e
+	}
 	run := toolRunners[t.Kind]
 	if run == nil {
 		return newErr(501, "tools of this kind cannot run on this gateway yet", "not_implemented")
 	}
 	start := time.Now()
-	res, e := run(g.attach, &toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, tool: t, args: args, timeout: timeout})
+	res, e := run(g.attach, &toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, need: trust, tool: t, args: args, timeout: timeout})
 	ms := time.Since(start).Milliseconds()
 	switch {
 	case e != nil:
@@ -394,6 +407,16 @@ func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		// SECURITY: a node whose approval was removed keeps its session and its copy, but
 		// gets no more calls (AC-3).
 		return fail(newErr(409, "the node that holds the copy is not approved or does not run workspace tools", "tools_unsupported"))
+	}
+	if p.node == nil || !p.node.Trust().Meets(c.need) {
+		// SECURITY: checked at every call, not only when the copy was made: an admin may have
+		// lowered the node since, and the caller may need a stricter level than the member who
+		// started the copy. Never a fallback to the lower node; a new copy (POST .../sync with
+		// a key at the level) moves the project to an eligible node (trust.go, NIST AC-4).
+		a.mu.Unlock()
+		e := errNoEligibleNode()
+		e.msg = "the node that holds the copy is below the required trust level; copy the project again"
+		return fail(e)
 	}
 	if !nodeToolNames(p)[c.tool.Name] {
 		// For example a write tool on a node that runs its tools read-only.

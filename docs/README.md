@@ -48,7 +48,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-gateway-tls.md](features/node-gateway-tls.md) | C++ and Rust node https/mTLS/pin to the gateway |
 | [features/gateway-metrics.md](features/gateway-metrics.md) | All four gateways: Prometheus `/metrics` behind its own token; every metric and label |
 | [features/gateway-shared-state.md](features/gateway-shared-state.md) | Go gateway: Redis-shared rate limits, usage caps and API keys across replicas |
-| [features/gateway-trust-levels.md](features/gateway-trust-levels.md) | TypeScript and Rust gateways: `private`/`trusted`/`public` node levels, key `min_trust`, `X-P2P-Trust`, no fallback to lower levels |
+| [features/gateway-conformance.md](features/gateway-conformance.md) | Conformance suite: the same requests against the Go, Python, TypeScript and Rust gateways with a mock node; what it covers and how it is secure |
+| [features/gateway-trust-levels.md](features/gateway-trust-levels.md) | All four gateways: `private`/`trusted`/`public` node levels, key `min_trust`, `X-P2P-Trust`, no fallback to lower levels; in Go also approval levels, Redis and workspace copies |
 | [features/gateway-plan-signing.md](features/gateway-plan-signing.md) | Go gateway: signed execution plans for the distributed runtime, the plan key, and the shared Go/C++ test vector |
 | [features/gateway-structured-logs.md](features/gateway-structured-logs.md) | Go gateway: per-request access log, request ids (`X-Request-Id`) and JSON log format |
 | [features/node-output-token-cap.md](features/node-output-token-cap.md) | Nodes: `max_output_tokens` cap on generated tokens per job (NODE-SPEC 7) in all five languages |
@@ -99,6 +100,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/windows-installer-files.md](files/windows-installer-files.md) | `packaging/windows/`: hashed build requirements, PyInstaller spec, Inno Setup script; every entry and setting |
 | [files/stage-worker-files.md](files/stage-worker-files.md) | Stage worker identity seed, trust file and plan ledger: formats, permissions, rotation |
 | [commands/ci-install-scanners.md](commands/ci-install-scanners.md) | `scripts/ci-install-scanners.sh`: install pinned, hash-verified gitleaks and trivy |
+| [commands/gateway-conformance.md](commands/gateway-conformance.md) | `P2P-AI-Gateways/conformance/run.py`: run the gateway conformance suite; every option, exit codes, examples |
 | [commands/compose-hardening-check.md](commands/compose-hardening-check.md) | `scripts/compose-hardening-check.py`: check every Compose service for capabilities, seccomp, read-only root and resource limits (static or running) |
 | [commands/release.md](commands/release.md) | `scripts/release.py`: build, package (image tarballs, SBOMs, source), trivy-scan, publish, cosign-sign and verify a release |
 | [commands/backup.md](commands/backup.md) | `scripts/backup.py`: back up, verify and restore a stack's Docker volumes (gateway keys and state, web database, node identity) |
@@ -109,12 +111,13 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/probe-platform.md](commands/probe-platform.md) | `deploy/probe-platform.sh`: writes the node image's capability record v1 (OS, architecture, toolchains) |
 | [commands/check-dockerfile-pins.md](commands/check-dockerfile-pins.md) | `scripts/check-dockerfile-pins.py`: fail on unpinned images and packages in any Dockerfile; move the OS package snapshot date |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Canonical master engineering TODO, ordered test ladder, Docker profiles, release gates and evidence tracking |
+| [files/gateway-conformance-cases.md](files/gateway-conformance-cases.md) | `P2P-AI-Gateways/conformance/cases.json`: fixture format, every key, how to add or remove a case |
 | [files/model-catalog.md](files/model-catalog.md) | `GATEWAY_MODEL_CATALOG_FILE`: model allow-list format, every key, how to change it safely |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |
 | [files/deploy-requirements.md](files/deploy-requirements.md) | `deploy/requirements/`: hash-pinned Python locks installed into the node and bridge images |
 | [files/image-vulnerability-review.md](files/image-vulnerability-review.md) | Every HIGH/CRITICAL trivy finding in the release images: unfixed ones accepted with reasons, fixable ones with the planned fix; re-reviewed at every release |
 | [files/os-package-pinning.md](files/os-package-pinning.md) | `deploy/apt-install-pinned.sh` and `ARG APT_SNAPSHOT`: OS packages from a dated archive snapshot; every package, why, and how to move the date |
-| [files/web-dockerignore.md](files/web-dockerignore.md) | `p2p-ai-model-network/web/.dockerignore`: what is kept out of the web image build context, and why |
+| [files/web-dockerignore.md](files/web-dockerignore.md) | `P2P-AI-Web/TypeScript/.dockerignore`: what is kept out of the web image build context, and why |
 
 ## Root files
 

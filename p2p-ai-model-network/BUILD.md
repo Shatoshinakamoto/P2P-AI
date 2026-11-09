@@ -5,12 +5,12 @@ was removed; the supported gateways are in [`../P2P-AI-Gateways/`](../P2P-AI-Gat
 the whole repository are in the root [BUILD.md](../BUILD.md) and [docs/build-matrix.md](../docs/build-matrix.md).)
 
 The legacy Go worker policy gate (`worker/`) was removed on 2026-11-08 too; its rules are in every node in
-`../P2P-AI-Nodes/`. This folder still holds a few parts that have not moved to the `<Project>/<Language>/` layout yet
+`../P2P-AI-Nodes/`. The web app that was in `web/` moved to [`../P2P-AI-Web/TypeScript/`](../P2P-AI-Web/TypeScript/README.md)
+on 2026-11-08; its build steps are in that folder's README and in the root [BUILD.md](../BUILD.md). This folder still holds a few parts that have not moved to the `<Project>/<Language>/` layout yet
 ([docs/MASTER-TODO.md](../docs/MASTER-TODO.md) section 13):
 
 | Folder | What it is | How to build or test it |
 |---|---|---|
-| `web/` | Next.js web app (users, API keys, chat through the gateway, admin pages) | see below and [web/README.md](web/README.md) |
 | `protocol/` | Control-plane schema `proto/p2p/v1/control.proto` (no code generated from it yet) | `cd protocol && npm ci --ignore-scripts && npm run lint` (see below) |
 | `cli/` | `peer-agent.mjs`, the heartbeat agent the web app's "join" page tells suppliers to run | `node cli/peer-agent.mjs --gateway <url> --token <token>` (Node.js 18+, no dependencies) |
 | `database/` | `schema.sql`, the PostgreSQL schema the web app may use in future (it uses SQLite today) | not run by any test |
@@ -22,26 +22,10 @@ The legacy Go worker policy gate (`worker/`) was removed on 2026-11-08 too; its 
 
 | Tool | Version | Used for |
 |------|---------|---------|
-| Node.js | 22 or newer (`node:sqlite`) | `web/` |
-| npm | comes with Node.js | `web/` dependencies, installed with `npm ci` from the lockfile |
+| Node.js | 22 or newer, as in the root [BUILD.md](../BUILD.md) (`cli/peer-agent.mjs` alone runs on 18+) | `protocol/` checks (npm comes with Node.js), `cli/peer-agent.mjs` |
 | (buf) | pinned 1.74.0 via `protocol/package-lock.json` | `control.proto` checks; installed by `npm ci` |
 
 ---
-
-## Web app
-
-```bash
-cd p2p-ai-model-network/web
-npm ci                   # exact versions from package-lock.json (integrity-checked)
-cp .env.example .env     # then set the secrets it lists; never commit .env
-npm run dev              # http://localhost:3000
-npm run lint
-npm run typecheck
-npm test                 # vitest unit and security tests
-npm run build            # production build
-```
-
-Container build, settings and security notes: [web/README.md](web/README.md).
 
 ## Control-plane schema
 
@@ -64,13 +48,11 @@ Details: [docs/commands/proto-lint.md](../docs/commands/proto-lint.md) and
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| Web app fails on `node:sqlite` | Node.js older than 22 | Install Node.js 22 or newer |
+| Looking for `p2p-ai-model-network/web` | moved on 2026-11-08 | Use `P2P-AI-Web/TypeScript` |
 | `npm ci` fails | lockfile and `package.json` disagree | Do not hand-edit `package-lock.json`; run `npm install` in a branch and review the diff |
 | Looking for `p2p-ai-model-network/gateway` | removed on 2026-11-08 | Use `P2P-AI-Gateways/Go` (`go run ./cmd/gateway`) |
 
 ## Security build notes
 
 - `npm ci` installs only what the lockfile pins, with integrity hashes (SLSA, NIST SP 800-161).
-- The web Dockerfile runs as a non-root user and removes package managers from the runtime image (see
-  [web/README.md](web/README.md)).
-- Keep `.env` out of git; the root `.gitignore` already ignores it.
+- `npm ci --ignore-scripts` in `protocol/` runs no install scripts from dependencies.

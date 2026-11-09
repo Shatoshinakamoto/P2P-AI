@@ -26,7 +26,7 @@ for project in P2P-AI-Nodes/Python P2P-AI-Gateways/Python; do
   fi
 done
 
-web="p2p-ai-model-network/web"
+web="P2P-AI-Web/TypeScript"
 if [[ -f "$web/package.json" ]]; then
   if [[ ! -d "$web/node_modules" ]]; then (cd "$web" && npm install --no-package-lock); fi
   (cd "$web" && npm run build)
