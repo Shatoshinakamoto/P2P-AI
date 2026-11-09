@@ -44,6 +44,14 @@ class Mock:
         # Generations served per installed model, so a multi-node test can tell which provider (and so
         # which node) served a request. Keys are only the installed names, so the map cannot grow.
         self.generations = {m: 0 for m in models}
+        # Knobs the shared OllamaHandler reads on its owner (tests/mocks.py MockOllama has the same
+        # three). Without them GET /api/tags and POST /api/generate raised AttributeError and dropped
+        # the connection (added 2026-11-09: #44 taught the handler these knobs after #52 wrote this
+        # class). Compose keeps the defaults: size 1000 bytes per model, no delay, no hang.
+        # scripts/test_mock_ollama.py fails if the handler needs an attribute this class lacks.
+        self.sizes = {}  # model name -> /api/tags size in bytes (handler default 1000)
+        self.chunk_delay = 0.0  # seconds between /api/generate chunks
+        self.hang = 0.0  # seconds before /api/generate answers at all
 
 
 class ComposeOllamaHandler(OllamaHandler):
