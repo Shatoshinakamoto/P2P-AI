@@ -54,7 +54,7 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
 Full prioritized plan: [../NEXT_TODO.md](../NEXT_TODO.md).
 
 ## History
-- **2026-11-07:** `main` repaired (PR #37, open). First passing real-Ollama Docker run on Windows (201/0). The Go gateway gained built-in node attachment. All open goals collected in [MASTER-TODO.md](MASTER-TODO.md).
+- **2026-11-07:** `main` repaired (PR #37, merged 2026-11-08 01:58 UTC). First passing real-Ollama Docker run on Windows (201/0). The Go gateway gained built-in node attachment. All open goals collected in [MASTER-TODO.md](MASTER-TODO.md).
 - **2026-11-02:**
   - CI ran fully green on GitHub for the first time.
   - Licence chosen: Apache-2.0.

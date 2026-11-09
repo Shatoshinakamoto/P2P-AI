@@ -9,7 +9,7 @@ The frontend is a Next.js 16 React application that runs in the browser. It's th
 ## Project Structure
 
 ```
-web/src/
+P2P-AI-Web/TypeScript/src/
 ├── app/                 # Next.js App Router (pages and API routes)
 │   ├── app/             # Authenticated pages (dashboard, chat, etc.)
 │   │   ├── dashboard/   # Network overview
