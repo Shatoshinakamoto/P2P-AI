@@ -2,12 +2,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node"
 )
@@ -20,6 +22,7 @@ func run() int {
 	once := fs.Bool("once", false, "run one cycle and exit")
 	caps := fs.Bool("print-capabilities", false, "print capabilities and exit")
 	ver := fs.Bool("version", false, "print version")
+	disc := fs.Bool("discover", false, "list gateways found through the configured discovery directories, ranked by latency, and exit (needs discovery=suggest)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
 	}
@@ -31,6 +34,19 @@ func run() int {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
+	}
+	if *disc {
+		// Suggest mode only: list, never connect (docs/features/node-discovery.md).
+		if cfg.Discovery != "suggest" {
+			fmt.Fprintln(os.Stderr, `discovery is off: set "discovery": "suggest" and "discovery_directories" in the config`)
+			return 2
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+		list, rejected := node.Discover(ctx, cfg, time.Now, nil, false)
+		b, _ := json.MarshalIndent(map[string]any{"gateways": list, "rejected": rejected}, "", " ")
+		fmt.Println(string(b))
+		return 0
 	}
 	n, err := node.NewNode(cfg)
 	if err != nil {

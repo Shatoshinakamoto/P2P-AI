@@ -326,6 +326,19 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		n.result(e.CommandID, false, wire, code, nil)
 		return
 	}
+	// SECURITY: a node that did not opt in never runs public-network work (serve_public_network, default
+	// false). One gate for every command type, before any handler, so no path can forget it. The gateway
+	// filters too; this is the node's own enforcement and stays even if the gateway mislabels or ignores the
+	// setting (CWE-636, NIST AC-6). Health checks and cancels carry no user data and stay allowed.
+	if typ := str(cmd, "type"); str(sub(cmd, typ), "origin") == OriginPublicNetwork && !n.Cfg.ServePublicNetwork &&
+		typ != "health_check" && typ != "cancel_job" && typ != "cancel_run" {
+		if typ == "run_inference" {
+			n.Exec.count("jobs_rejected")
+			n.postEvent(str(sub(cmd, typ), "job_id"), map[string]any{"type": "error", "error": map[string]any{"code": "permission_denied", "message": "origin_denied"}})
+		}
+		n.result(e.CommandID, false, "permission_denied", "origin_denied", nil)
+		return
+	}
 	switch str(cmd, "type") {
 	case "run_job":
 		// Forwarded with the original signed envelope so the runner can verify it itself.

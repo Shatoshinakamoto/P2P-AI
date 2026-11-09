@@ -1,6 +1,6 @@
 # decentralized/
 
-**Status: design plus phases 1a (`protocol/`), 1b (`directory/`) and 1c (Go gateway advertising) built.** This folder will hold the opt-in decentralized project: a
+**Status: design plus phases 1a (`protocol/`), 1b (`directory/`) and 1c (Go gateway advertising) and 1d (Go node discovery) built.** This folder will hold the opt-in decentralized project: a
 TypeScript gateway (`gateway/`), a discovery directory (`directory/`), a React mobile-first web app (`web/`) and shared
 protocol vectors (`protocol/`). Everything is off by default.
 

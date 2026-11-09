@@ -1,0 +1,586 @@
+package node
+
+// discovery.go -- opt-in gateway discovery, node side, "suggest" mode (ADR-021, NODE-SPEC section 3.5,
+// docs/features/node-discovery.md; phase 1d, Go node first).
+//
+// With config discovery="suggest" the node can, on request (p2pnode --discover), fetch signed gateway
+// advertisements from the directories the operator listed, verify each one, measure the round trip itself
+// with a signed probe, and print a ranked list. It never connects, never changes gateway_url, and never
+// receives a token. Off by default.
+//
+// Inputs: directory answers and probe answers, both untrusted. Outputs: a ranked list for the operator.
+// Security controls:
+//   - every advertisement is verified (Ed25519 over canonical JSON, id derived from the key, seq and expiry,
+//     https-only public endpoints, unknown fields refused): CWE-345, CWE-290, CWE-294, CWE-20;
+//   - latency is measured here, never read from the advertisement; the probe answer must verify under the
+//     advertised key and echo a fresh nonce (CWE-294, CWE-345);
+//   - connections refuse loopback, private, link-local and metadata addresses AFTER name resolution, in the
+//     dialer, so DNS rebinding cannot reach internal hosts (CWE-918); no redirects; size and time caps (CWE-400);
+//   - denylist, region list and terms requirement are applied by the operator's config; gateways whose
+//     enrollment is "closed" are not listed because the node has no token for them.
+// Format source of truth: decentralized/protocol (TypeScript), checked by the shared vectors test.
+// Dependencies: Go standard library only.
+
+import (
+	"bytes"
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/tls"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+	"unicode/utf8"
+)
+
+// OriginPublicNetwork is the command origin of a request that came from the public network.
+const OriginPublicNetwork = "public_network"
+
+const (
+	adSigPrefix       = "P2PAD-V1\n"
+	adProbePrefix     = "P2PPROBE-V1\n"
+	adMaxBytes        = 4096
+	adMaxLifetime     = 86400
+	adMaxSkew         = 120
+	discMaxDirs       = 8
+	discMaxAdverts    = 500
+	discMaxListBytes  = 2 << 20
+	discProbeMaxBytes = 2048
+)
+
+// DiscoveryEntry is one verified, probed gateway in the ranked list.
+type DiscoveryEntry struct {
+	GatewayID  string   `json:"gateway_id"`
+	API        string   `json:"api"`
+	Attach     string   `json:"attach"`
+	Enrollment string   `json:"enrollment"`
+	Region     string   `json:"region"`
+	TermsURL   string   `json:"terms_url"`
+	Models     []string `json:"models"`
+	MedianMS   float64  `json:"median_ms"`
+	PublicKey  string   `json:"public_key"`
+}
+
+// validateDiscoveryConfig checks the discovery keys. SECURITY: "auto" is refused until it exists, so a
+// config written for a later version cannot silently do nothing or something else (CWE-1188).
+func validateDiscoveryConfig(c Config) error {
+	switch c.Discovery {
+	case "off":
+		return nil
+	case "suggest":
+	default:
+		return cfgErr("discovery must be off or suggest")
+	}
+	if len(c.DiscoveryDirectories) < 1 || len(c.DiscoveryDirectories) > discMaxDirs {
+		return cfgErr("discovery_directories must list 1-%d https URLs", discMaxDirs)
+	}
+	for _, d := range c.DiscoveryDirectories {
+		if _, ok := validAdURL(d, false); !ok {
+			return cfgErr("discovery_directories entries must be public https URLs")
+		}
+	}
+	if c.DiscoveryProbes < 1 || c.DiscoveryProbes > 10 {
+		return cfgErr("discovery_probes must be 1-10")
+	}
+	for _, l := range append(append([]string{}, c.DiscoveryDenylist...), c.DiscoveryRegions...) {
+		if l == "" || len(l) > 64 || strings.ContainsAny(l, "\x00\r\n\t") {
+			return cfgErr("discovery_denylist and discovery_allow_regions entries must be short single-line text")
+		}
+	}
+	return nil
+}
+
+// ------------------------------------------------------------------ canonical JSON (matches protocol/src/canonical.ts)
+
+func canonJSON(v any) (string, error) {
+	var b strings.Builder
+	if err := canonWrite(&b, v, 0); err != nil {
+		return "", err
+	}
+	return b.String(), nil
+}
+
+func canonWrite(b *strings.Builder, v any, depth int) error {
+	if depth > 6 {
+		return errors.New("too deep")
+	}
+	switch x := v.(type) {
+	case nil:
+		b.WriteString("null")
+	case bool:
+		b.WriteString(strconv.FormatBool(x))
+	case int64:
+		b.WriteString(strconv.FormatInt(x, 10))
+	case string:
+		canonString(b, x)
+	case []any:
+		b.WriteByte('[')
+		for i, e := range x {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			if err := canonWrite(b, e, depth+1); err != nil {
+				return err
+			}
+		}
+		b.WriteByte(']')
+	case map[string]any:
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		b.WriteByte('{')
+		for i, k := range keys {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			canonString(b, k)
+			b.WriteByte(':')
+			if err := canonWrite(b, x[k], depth+1); err != nil {
+				return err
+			}
+		}
+		b.WriteByte('}')
+	default:
+		return fmt.Errorf("unsupported type %T", v)
+	}
+	return nil
+}
+
+// canonString escapes exactly like JavaScript's JSON.stringify.
+func canonString(b *strings.Builder, s string) {
+	b.WriteByte('"')
+	for _, r := range s {
+		switch {
+		case r == '"':
+			b.WriteString(`\"`)
+		case r == '\\':
+			b.WriteString(`\\`)
+		case r == '\b':
+			b.WriteString(`\b`)
+		case r == '\f':
+			b.WriteString(`\f`)
+		case r == '\n':
+			b.WriteString(`\n`)
+		case r == '\r':
+			b.WriteString(`\r`)
+		case r == '\t':
+			b.WriteString(`\t`)
+		case r < 0x20:
+			fmt.Fprintf(b, `\u%04x`, r)
+		case r == utf8.RuneError:
+			b.WriteString("�")
+		default:
+			b.WriteRune(r)
+		}
+	}
+	b.WriteByte('"')
+}
+
+// parseStrictJSON decodes text into generic values with integers as int64. It refuses floats, duplicate keys in
+// one object, trailing data and nesting deeper than 6. SECURITY: a duplicate key is a signature-confusion vector
+// (CWE-694); the token walk sees every key, which encoding/json would silently overwrite.
+func parseStrictJSON(text string) (any, error) {
+	dec := json.NewDecoder(strings.NewReader(text))
+	dec.UseNumber()
+	v, err := decodeValue(dec, 0)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, errors.New("trailing data")
+	}
+	return v, nil
+}
+
+func decodeValue(dec *json.Decoder, depth int) (any, error) {
+	if depth > 6 {
+		return nil, errors.New("too deep")
+	}
+	t, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	switch x := t.(type) {
+	case json.Delim:
+		if x == '{' {
+			m := map[string]any{}
+			for dec.More() {
+				kt, err := dec.Token()
+				if err != nil {
+					return nil, err
+				}
+				k, _ := kt.(string)
+				if _, dup := m[k]; dup {
+					return nil, errors.New("duplicate key")
+				}
+				if m[k], err = decodeValue(dec, depth+1); err != nil {
+					return nil, err
+				}
+			}
+			_, err := dec.Token()
+			return m, err
+		}
+		a := []any{}
+		for dec.More() {
+			e, err := decodeValue(dec, depth+1)
+			if err != nil {
+				return nil, err
+			}
+			a = append(a, e)
+		}
+		_, err := dec.Token()
+		return a, err
+	case json.Number:
+		n, err := strconv.ParseInt(string(x), 10, 64)
+		if err != nil || n > 1<<53 || n < -(1<<53) {
+			return nil, errors.New("only safe integers are allowed")
+		}
+		return n, nil
+	default:
+		return t, nil // string, bool, nil
+	}
+}
+
+// ------------------------------------------------------------------ endpoint rules (matches protocol/src/endpoint.ts)
+
+// privateIP reports an address a discovery connection must never reach (CWE-918).
+func privateIP(ip net.IP) bool {
+	if ip4 := ip.To4(); ip4 != nil {
+		if ip4[0] == 100 && ip4[1]&0xc0 == 64 || ip4[0] == 192 && ip4[1] == 0 && ip4[2] == 0 || ip4[0] == 198 && ip4[1]&0xfe == 18 || ip4[0] >= 240 {
+			return true
+		}
+	}
+	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified()
+}
+
+// validAdURL accepts a https URL without user info or fragment whose host is not localhost, a private IP
+// literal or an IPv6 literal. allowPrivate is for tests only (INSECURE, never reachable from config).
+func validAdURL(raw string, allowPrivate bool) (string, bool) {
+	if raw == "" || len(raw) > 256 || strings.ContainsAny(raw, " \t\r\n") {
+		return "", false
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Fragment != "" || u.Opaque != "" {
+		return "", false
+	}
+	if allowPrivate {
+		return u.String(), true
+	}
+	h := strings.ToLower(u.Hostname())
+	if h == "" || h == "localhost" || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".local") ||
+		strings.HasSuffix(h, ".internal") || strings.Contains(raw, "[") {
+		return "", false
+	}
+	if ip := net.ParseIP(h); ip != nil {
+		if privateIP(ip) || ip.To4() == nil {
+			return "", false
+		}
+	} else if strings.Trim(h, "0123456789.") == "" {
+		return "", false
+	}
+	return u.String(), true
+}
+
+// ------------------------------------------------------------------ advertisement
+
+type advert struct {
+	GatewayID, PublicKey, Enrollment, Region, TermsURL string
+	API, Attach, Probe                                 string
+	Seq, IssuedAt, ExpiresAt                           int64
+	Models                                             []string
+	key                                                ed25519.PublicKey
+}
+
+var advertFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true, "issued_at": true,
+	"expires_at": true, "enrollment": true, "offers_public": true, "summary": true, "terms_url": true, "contact": true, "sig": true}
+
+func adInt(m map[string]any, k string) (int64, bool) { v, ok := m[k].(int64); return v, ok && v >= 0 }
+
+func adStr(m map[string]any, k string, max int) (string, bool) {
+	s, ok := m[k].(string)
+	if !ok || len(s) > max || strings.IndexFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
+		return "", false
+	}
+	return s, true
+}
+
+// canonicalB64 decodes standard base64 and accepts only the canonical encoding of exactly n bytes.
+func canonicalB64(s string, n int) ([]byte, bool) {
+	b, err := base64.StdEncoding.DecodeString(s)
+	if err != nil || len(b) != n || base64.StdEncoding.EncodeToString(b) != s {
+		return nil, false
+	}
+	return b, true
+}
+
+// verifyAdvert checks one advertisement text in the protocol's fixed order and returns it or an error code.
+// SECURITY: fails closed on every irregularity; the signature is checked before the time (so "expired" cannot be
+// probed without a valid signature).
+func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
+	if len(text) > adMaxBytes {
+		return nil, "too_large"
+	}
+	raw, err := parseStrictJSON(text)
+	m, isMap := raw.(map[string]any)
+	if err != nil || !isMap {
+		return nil, "bad_json"
+	}
+	for k := range m {
+		if !advertFields[k] {
+			return nil, "bad_shape"
+		}
+	}
+	a := &advert{}
+	var ok bool
+	if v, _ := m["v"].(int64); v != 1 {
+		return nil, "bad_shape"
+	}
+	ep, ok1 := m["endpoints"].(map[string]any)
+	sm, ok2 := m["summary"].(map[string]any)
+	if !ok1 || !ok2 || len(ep) != 3 {
+		return nil, "bad_shape"
+	}
+	for k, dst := range map[string]*string{"api": &a.API, "attach": &a.Attach, "probe": &a.Probe} {
+		s, _ := ep[k].(string)
+		if *dst, ok = validAdURL(s, allowPrivate); !ok {
+			return nil, "bad_endpoint"
+		}
+	}
+	var o1, o2, o3 bool
+	a.Seq, o1 = adInt(m, "seq")
+	a.IssuedAt, o2 = adInt(m, "issued_at")
+	a.ExpiresAt, o3 = adInt(m, "expires_at")
+	if !o1 || !o2 || !o3 {
+		return nil, "bad_shape"
+	}
+	if a.ExpiresAt <= a.IssuedAt || a.ExpiresAt-a.IssuedAt > adMaxLifetime {
+		return nil, "bad_time"
+	}
+	if a.Enrollment, ok = adStr(m, "enrollment", 16); !ok || (a.Enrollment != "closed" && a.Enrollment != "approval" && a.Enrollment != "open") {
+		return nil, "bad_enrollment"
+	}
+	if _, ok := m["offers_public"].(bool); !ok {
+		return nil, "bad_shape"
+	}
+	models, ok := sm["models"].([]any)
+	if !ok || len(models) > 64 {
+		return nil, "bad_shape"
+	}
+	for _, e := range models {
+		s, ok := e.(string)
+		if !ok || len(s) > 128 {
+			return nil, "bad_shape"
+		}
+		a.Models = append(a.Models, s)
+	}
+	nodes, ok := sm["nodes"].(map[string]any)
+	if !ok {
+		return nil, "bad_shape"
+	}
+	for _, k := range []string{"private", "trusted", "public"} {
+		if _, ok := adInt(nodes, k); !ok {
+			return nil, "bad_shape"
+		}
+	}
+	if a.Region, ok = adStr(sm, "region", 32); !ok {
+		return nil, "bad_shape"
+	}
+	if a.TermsURL, ok = adStr(m, "terms_url", 256); !ok {
+		return nil, "bad_shape"
+	}
+	if a.TermsURL != "" {
+		if _, ok := validAdURL(a.TermsURL, allowPrivate); !ok {
+			return nil, "bad_shape"
+		}
+	}
+	if _, ok := adStr(m, "contact", 128); !ok {
+		return nil, "bad_shape"
+	}
+	a.PublicKey, _ = m["public_key"].(string)
+	pk, ok := canonicalB64(a.PublicKey, 32)
+	if !ok {
+		return nil, "bad_key"
+	}
+	a.key = ed25519.PublicKey(pk)
+	sum := sha256.Sum256(pk)
+	a.GatewayID, _ = m["gateway_id"].(string)
+	if a.GatewayID != hex.EncodeToString(sum[:])[:40] {
+		return nil, "bad_id"
+	}
+	sigText, _ := m["sig"].(string)
+	sig, ok := canonicalB64(sigText, 64)
+	delete(m, "sig")
+	body, err := canonJSON(m)
+	if !ok || err != nil || !ed25519.Verify(a.key, []byte(adSigPrefix+body), sig) {
+		return nil, "bad_signature"
+	}
+	if now+adMaxSkew < a.IssuedAt {
+		return nil, "bad_time"
+	}
+	if now >= a.ExpiresAt {
+		return nil, "expired"
+	}
+	return a, ""
+}
+
+// verifyProbeReply is true only for a reply that echoes the nonce, names the gateway and verifies under the
+// advertised key with a timestamp within 120 s of now.
+func verifyProbeReply(body []byte, nonce string, a *advert, now int64) bool {
+	raw, err := parseStrictJSON(string(body))
+	m, ok := raw.(map[string]any)
+	if err != nil || !ok {
+		return false
+	}
+	ts, ok := m["ts"].(int64)
+	if m["nonce"] != nonce || m["gateway_id"] != a.GatewayID || !ok || ts > now+adMaxSkew || ts < now-adMaxSkew {
+		return false
+	}
+	sigText, _ := m["sig"].(string)
+	sig, ok := canonicalB64(sigText, 64)
+	return ok && ed25519.Verify(a.key, []byte(fmt.Sprintf("%s%s\n%d\n%s", adProbePrefix, nonce, ts, a.GatewayID)), sig)
+}
+
+// ------------------------------------------------------------------ network
+
+// discoveryClient builds the HTTP client. SECURITY: Dialer.Control sees the final resolved address, so a name
+// that resolves to a private or metadata address is refused at connect time (DNS rebinding, CWE-918); redirects
+// are never followed; TLS verification is the default (CWE-295).
+func discoveryClient(allowPrivate bool, tlsCfg *tls.Config) *http.Client {
+	d := &net.Dialer{Timeout: 5 * time.Second, Control: func(network, address string, _ syscall.RawConn) error {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil {
+			return errors.New("bad address")
+		}
+		if ip := net.ParseIP(host); ip == nil || (!allowPrivate && privateIP(ip)) {
+			return errors.New("address not allowed")
+		}
+		return nil
+	}}
+	tr := &http.Transport{DialContext: d.DialContext, TLSHandshakeTimeout: 5 * time.Second, DisableKeepAlives: true, MaxResponseHeaderBytes: 16 << 10}
+	if tlsCfg != nil {
+		tr.TLSClientConfig = tlsCfg // tests only: trust the test server's certificate
+	}
+	return &http.Client{Transport: tr, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+func getLimited(ctx context.Context, c *http.Client, u string, max int64) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return nil, errors.New("request failed")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("status %d", resp.StatusCode)
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, max+1))
+	if err != nil || int64(len(b)) > max {
+		return nil, errors.New("answer too large or unreadable")
+	}
+	return b, nil
+}
+
+// Discover fetches, verifies, filters and probes, and returns the ranked list (best latency first) plus a
+// reason per rejected gateway id or directory (never record text). It never connects to a gateway for work.
+func Discover(ctx context.Context, cfg Config, now func() time.Time, client *http.Client, allowPrivate bool) ([]DiscoveryEntry, map[string]string) {
+	rejected := map[string]string{}
+	if cfg.Discovery != "suggest" {
+		rejected["discovery"] = "off"
+		return nil, rejected
+	}
+	if client == nil {
+		client = discoveryClient(allowPrivate, nil)
+	}
+	best := map[string]*advert{}
+	for _, d := range cfg.DiscoveryDirectories {
+		body, err := getLimited(ctx, client, strings.TrimRight(d, "/")+"/v1/adverts", discMaxListBytes)
+		if err != nil {
+			rejected[d] = err.Error()
+			continue
+		}
+		var list struct {
+			Adverts []string `json:"adverts"`
+		}
+		if json.Unmarshal(body, &list) != nil || len(list.Adverts) > discMaxAdverts {
+			rejected[d] = "bad directory answer"
+			continue
+		}
+		for _, text := range list.Adverts {
+			a, code := verifyAdvert(text, now().Unix(), allowPrivate)
+			if a == nil {
+				rejected["advert from "+d] = code // no record text, no unverified id
+				continue
+			}
+			if cur := best[a.GatewayID]; cur == nil || a.Seq > cur.Seq {
+				best[a.GatewayID] = a
+			}
+		}
+	}
+	var out []DiscoveryEntry
+	for id, a := range best {
+		switch {
+		case contains(cfg.DiscoveryDenylist, id):
+			rejected[id] = "denylisted"
+		case a.Enrollment == "closed":
+			rejected[id] = "enrollment closed (no token)"
+		case len(cfg.DiscoveryRegions) > 0 && !contains(cfg.DiscoveryRegions, a.Region):
+			rejected[id] = "region not allowed"
+		case cfg.DiscoveryRequireTerms && a.TermsURL == "":
+			rejected[id] = "no terms published"
+		default:
+			ms, ok := probeMedian(ctx, client, a, cfg.DiscoveryProbes, now)
+			if !ok {
+				rejected[id] = "probe failed"
+				continue
+			}
+			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
+				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].MedianMS != out[j].MedianMS {
+			return out[i].MedianMS < out[j].MedianMS
+		}
+		return out[i].GatewayID < out[j].GatewayID
+	})
+	return out, rejected
+}
+
+// probeMedian sends n probes with fresh nonces, times each round trip itself and returns the median in
+// milliseconds. One bad or missing answer fails the gateway.
+func probeMedian(ctx context.Context, c *http.Client, a *advert, n int, now func() time.Time) (float64, bool) {
+	var rtts []float64
+	for i := 0; i < n; i++ {
+		nb := make([]byte, 16)
+		if _, err := rand.Read(nb); err != nil {
+			return 0, false
+		}
+		nonce := hex.EncodeToString(nb)
+		start := time.Now()
+		body, err := getLimited(ctx, c, a.Probe+"?nonce="+nonce, discProbeMaxBytes)
+		rtt := time.Since(start)
+		if err != nil || !verifyProbeReply(bytes.TrimSpace(body), nonce, a, now().Unix()) {
+			return 0, false
+		}
+		rtts = append(rtts, float64(rtt.Microseconds())/1000)
+	}
+	sort.Float64s(rtts)
+	return rtts[len(rtts)/2], true
+}
