@@ -121,15 +121,14 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 
 ## 6. Limitations and known risks
 
-- **The UBI image has not been built yet.** Red Hat's registry and RPM repositories are blocked in the cloud container
-  where this was written. The parts that need no RPMs (the base, Node.js, the runner, the probe, the user setup) were
-  built and started there; the full build runs on the maintainer's PC. The Docker Hub copy's digest is used; check that
-  `registry.access.redhat.com/ubi9/ubi-minimal` serves the same digest before switching to it.
-- **The Debian image was tested with a stand-in.** `deb.debian.org` is blocked in the cloud container, so the stack
-  test there used `python:3.13-bookworm` (the same Debian 12 and Python 3.13, with the same git and build-essential
-  already installed) instead of `slim-bookworm` plus `apt-get`. The real Dockerfile is built on the PC.
+- **Where each image was built.** Red Hat's registry and RPM repositories and `deb.debian.org` are blocked in the
+  cloud container where this was written, so the cloud stack tests used a stand-in for the apt step
+  (`python:3.13-bookworm`) and built UBI without its RPM steps. Both Dockerfiles were built unmodified on the
+  maintainer's PC on 2026-11-09 (commit `d46c64e`): the sandbox smoke passed 48/48 with each image, probe included.
+  The UBI base is the Docker Hub copy's digest; check that `registry.access.redhat.com/ubi9/ubi-minimal` serves the
+  same digest before switching to it.
 - **OS package pins work differently on Debian and UBI.** Debian takes every package, dependencies included, from the
-  archive snapshot of `APT_SNAPSHOT` (20261107T000000Z), so a rebuild installs the same versions. UBI has no dated
+  archive snapshot of `APT_SNAPSHOT` (20261109T000000Z), so a rebuild installs the same versions. UBI has no dated
   archive: the six named RPMs are pinned to exact versions (looked up on 2026-11-09 with the pinned UBI 9.8 base), but
   their dependencies come from the repositories at build time, and Red Hat drops old builds after a while, so a
   rebuild of an old commit can fail (it fails closed). The SBOM records what each release contains.
