@@ -1,3 +1,12 @@
+## 2026-11-09 — Open joining on the federation hub
+- **Type:** hardening (new opt-in surface)
+- **CVE / CWE / advisory:** none (CWE-306, CWE-770, CWE-269, CWE-287)
+- **Severity:** not scored; off by default.
+- **Affected:** `federation_hub.go`, config, admin schema.
+- **What changed:** tokenless members admitted only with `GATEWAY_FEDERATION_HUB_OPEN`; auto-approved at public only; capped; token members cannot be re-joined tokenless; revoked members stay out.
+- **Why it is secure now:** explicit opt-in, least privilege, bounded, key proof kept (NIST AC-6, SC-5, IA-3).
+- **Verification:** `go test -race ./internal/gateway` (see PR).
+
 ## 2026-11-09 — Open enrollment at public trust with a cap
 - **Type:** hardening (new opt-in surface)
 - **CVE / CWE / advisory:** none (CWE-306, CWE-770, CWE-269, CWE-451)

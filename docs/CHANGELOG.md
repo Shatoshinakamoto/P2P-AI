@@ -1,3 +1,8 @@
+## 2026-11-09 - Phase 3b: open joining on the federation hub (public consume side)
+
+### Added
+- `GATEWAY_FEDERATION_HUB_OPEN` and `GATEWAY_FEDERATION_HUB_OPEN_MAX` (default 20): member gateways may join the hub without a token, auto-approved at public trust only, capped. See [features/public-consume.md](features/public-consume.md).
+
 ## 2026-11-09 - Phase 3a: open enrollment (Go gateway)
 
 ### Added
