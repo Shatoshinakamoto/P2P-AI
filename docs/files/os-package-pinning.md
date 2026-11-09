@@ -111,6 +111,7 @@ package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
 | `deploy/Dockerfile.stage` | tools | the `stage` image | `openssl`, `python3` | test-only: `openssl` issues the throw-away test CA, `python3` runs `deploy/sharded/shard_e2e.py` |
 | `deploy/Dockerfile.node.python` | runtime | python:3.13-slim (Debian trixie) | none (upgrade only) | the base image's own packages to the snapshot date (added 2026-11-09 for apt CVE-2026-109518 and zlib1g) |
 | `deploy/Dockerfile.node.typescript` | runtime | node:22-bookworm-slim (Debian bookworm) | none (upgrade only) | the same, for apt CVE-2026-109518 (added 2026-11-09) |
+| `deploy/Dockerfile.sandbox` | runtime | python:3.13-slim (Debian trixie) | none (upgrade only) | the same as the Python node, for the sandbox runner image (added 2026-11-09, after PR #77 added the image) |
 
 Removed on 2026-11-08: `apk add ca-certificates gcompat libgcc` in `deploy/Dockerfile.node.go`. The
 Go node is built with `CGO_ENABLED=0` (a static binary needs no libc compatibility layer), and the
