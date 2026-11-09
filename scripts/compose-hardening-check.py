@@ -93,6 +93,8 @@ PLACEHOLDER_VARS = (
     "P2P_NODE_NAME", "P2P_GATEWAY_ID", "P2P_NODE_MODELS", "GATEWAY_ID",
     # deploy/sharded/compose.yml: the run's random admin key (scripts/p2p.py docker-sharded).
     "SHARD_ADMIN_KEY",
+    # deploy/compose.federation.yml: the hub's and member B's per-run secrets (scripts/p2p.py docker-federation).
+    "FED_HUB_ADMIN_KEY", "FED_HUB_SIGNING_KEY", "FED_B_ADMIN_KEY", "FED_B_ENROLL_TOKEN", "FED_B_SIGNING_KEY",
 )
 PLACEHOLDER_URLS = {"P2P_GATEWAY_NODE_URL": "https://gateway.invalid:8090"}
 PLACEHOLDER_VALUE = "placeholder-not-a-secret"

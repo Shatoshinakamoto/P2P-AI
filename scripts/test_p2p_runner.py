@@ -366,6 +366,80 @@ class DockerMultiTests(unittest.TestCase):
 
 
 
+class DockerFederationTests(unittest.TestCase):
+    """docker-federation (docs/commands/p2p-docker-federation.md): step order, hub key hand-over, cleanup."""
+
+    KEY = "ab" * 32
+
+    def federation(self, setup_lines, smoke_code=0, **kw):
+        calls = []
+        env_text = []
+
+        def run(args, env=None, cwd=P2P.ROOT):
+            calls.append(list(args))
+            if "up" in args and "hub" not in args:
+                # The members start only after the key is in the env file.
+                env_text.append(Path(args[args.index("--env-file") + 1]).read_text(encoding="ascii"))
+            return smoke_code if "smoke-fed" in args else 0
+
+        def run_capture(args, env=None, cwd=P2P.ROOT):
+            calls.append(list(args))
+            return 0, setup_lines
+
+        with mock.patch.object(P2P, "run", run), mock.patch.object(P2P, "run_capture", run_capture):
+            code = P2P.docker_federation(False, "python", None, **kw)
+        steps = []
+        for args in calls:
+            tail = args[args.index("--env-file") + 2:]
+            phase = next((a.split("=", 1)[1] for a in tail if a.startswith("SMOKE_PHASE=")), "")
+            words = [a for a in tail if a not in ("--profile", "test-fed") and not a.startswith("SMOKE_PHASE=")
+                     and a != "-e"]
+            steps.append(" ".join(words) + (" " + phase if phase else ""))
+        return code, steps, calls, env_text
+
+    def test_bad_node_language_is_refused_before_anything_runs(self):
+        with mock.patch.object(P2P, "run") as run:
+            self.assertEqual(P2P.docker_federation(False, "perl", None), 2)
+        run.assert_not_called()
+
+    def test_steps_run_in_order_and_the_hub_key_reaches_the_env_file(self):
+        code, steps, calls, env_text = self.federation(["fed-setup", "FED_HUB_KEY=" + self.KEY])
+        self.assertEqual(code, 0)
+        self.assertEqual(steps, [
+            "config --quiet", "build", "run --rm --no-deps fed-init", "up --no-build --no-deps -d hub",
+            "run --rm --no-deps fed-setup", "up --no-build --wait --wait-timeout 180 -d",
+            "run --rm --no-deps smoke-fed pending", "run --rm --no-deps smoke-fed routed",
+            "run --rm --no-deps smoke-fed revoke", "restart hub", "run --rm --no-deps smoke-fed restart",
+            "down --volumes --remove-orphans"])
+        self.assertEqual(len(env_text), 1)
+        self.assertIn("FED_HUB_KEY=" + self.KEY + "\n", env_text[0])
+        for name in P2P.FEDERATION_SECRETS:
+            self.assertRegex(env_text[0], "(?m)^" + name + "=.{16,}$")
+        # Secrets never appear on a command line (CWE-214).
+        joined = " ".join(" ".join(a) for a in calls)
+        self.assertNotIn("ADMIN_KEY=", joined)
+
+    def test_a_bad_or_repeated_key_line_stops_the_test_but_not_the_cleanup(self):
+        for lines in (["FED_HUB_KEY=" + "AB" * 32], ["FED_HUB_KEY=" + self.KEY + "\nX=1"],
+                      ["FED_HUB_KEY=" + self.KEY, "FED_HUB_KEY=" + "cd" * 32], ["FED_HUB_KEY=" + self.KEY[:-2]], []):
+            code, steps, _, env_text = self.federation(lines)
+            self.assertEqual(code, 1, lines)
+            self.assertEqual(steps[-2:], ["run --rm --no-deps fed-setup", "down --volumes --remove-orphans"])
+            self.assertEqual(env_text, [])
+
+    def test_a_failing_phase_is_returned_and_cleanup_still_runs(self):
+        code, steps, _, _ = self.federation(["FED_HUB_KEY=" + self.KEY], smoke_code=1)
+        self.assertEqual(code, 1)
+        self.assertIn("run --rm --no-deps smoke-fed pending", steps)
+        self.assertNotIn("restart hub", steps)
+        self.assertEqual(steps[-1], "down --volumes --remove-orphans")
+
+    def test_no_build_skips_the_build(self):
+        code, steps, _, _ = self.federation(["FED_HUB_KEY=" + self.KEY], build=False)
+        self.assertEqual(code, 0)
+        self.assertNotIn("build", steps)
+
+
 class DockerNegativeTests(unittest.TestCase):
     """docker-negative (docs/commands/p2p-docker-negative.md): step order, --no-build, cleanup after a failure."""
 

@@ -7,6 +7,9 @@ FROM golang:1.27-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac
 WORKDIR /src
 COPY P2P-AI-Gateways/Go/ ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+# The federation hub command (docs/commands/federation-hub.md): the same gateway code, started with
+# `--entrypoint federation-hub`. SECURITY: it refuses GATEWAY_EXEC other than off and a member role.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
 
 # SECURITY: Alpine 3.24 (supported branch); 3.21 is at the end of its two-year security-fix window.
 FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
@@ -17,7 +20,7 @@ FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c03
 # /pub (0755) holds only the public node key (GATEWAY_NODE_PUBKEY_FILE) that nodes mount read-only.
 RUN adduser -D -H -u 10001 p2p \
  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
-COPY --from=build /out/gateway /usr/local/bin/gateway
+COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
 USER 10001:10001
 # 8080: API. 8090: node attachment (GATEWAY_NODE_LISTEN), only when set.
 EXPOSE 8080 8090

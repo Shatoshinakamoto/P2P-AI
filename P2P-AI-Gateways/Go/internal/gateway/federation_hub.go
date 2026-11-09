@@ -281,7 +281,7 @@ func validFederationHubConfig(c *Config) error {
 	}
 	// SECURITY: members only speak HTTPS; there is no development exception (CWE-319).
 	if c.TLSCert == "" || c.TLSKey == "" {
-		return errors.New("GATEWAY_FEDERATION_HUB needs TLS_CERT and TLS_KEY (the member listener is HTTPS only)")
+		return errors.New("GATEWAY_FEDERATION_HUB needs GATEWAY_TLS_CERT and GATEWAY_TLS_KEY (the member listener is HTTPS only)")
 	}
 	if c.FederationHubKeyFile == "" {
 		return errors.New("GATEWAY_FEDERATION_HUB needs GATEWAY_FEDERATION_HUB_KEY_FILE (the command key, created on first start)")
@@ -1599,7 +1599,7 @@ func (g *Gateway) ServeFederationHub(ln net.Listener) error {
 	}
 	if g.Cfg.TLSCert == "" || g.Cfg.TLSKey == "" {
 		_ = ln.Close()
-		return errors.New("refusing the federation hub listener without TLS_CERT and TLS_KEY")
+		return errors.New("refusing the federation hub listener without GATEWAY_TLS_CERT and GATEWAY_TLS_KEY")
 	}
 	srv := &http.Server{Handler: g.hub, ReadTimeout: 60 * time.Second, ReadHeaderTimeout: 10 * time.Second,
 		WriteTimeout: 60 * time.Second, IdleTimeout: 90 * time.Second, MaxHeaderBytes: 16 << 10,

@@ -1,0 +1,217 @@
+# deploy/compose.federation.yml -- TEST-ONLY overlay on deploy/compose.yml: a federation hub and two
+# member gateways, each with its own node and mock Ollama (platform roadmap phase 7c). Run it with
+# scripts/p2p.py docker-federation (docs/commands/p2p-docker-federation.md); the runner orders the steps:
+#
+#   1. fed-init   (profile test-fed) makes a throw-away CA and the hub's TLS certificate (deploy/fed_init.py)
+#   2. hub        the federation hub (federation-hub command), HTTPS only, no nodes of its own
+#   3. fed-setup  (profile test-fed) reads the hub's command key over the admin API and issues one member
+#                 token per member into that member's own volume; the runner puts the key in the env file
+#   4. gateway    (compose.yml) member A: its node serves P2P_MODEL, nodes at level trusted
+#      gateway-b  member B: its node serves P2P_MODEL_B, nodes at level public
+#   5. smoke-fed  (profile test-fed) deploy/smoke_federation.py, once per phase
+#
+#   hub  <--HTTPS 8443 (members dial out)--  gateway   <-- node   -- mock-ollama
+#        <--HTTPS 8443 ---------------------  gateway-b <-- node-b -- mock-ollama-b
+#
+# Security:
+#   - Every service added here repeats compose.yml's hardening (cap_drop ALL, no-new-privileges,
+#     read-only root, tmpfs /tmp, the private p2p network, resource limits; CIS Docker 5.x). No host port
+#     is published (ports reset on member A), so the test cannot reach or collide with a stack on the host.
+#   - The hub speaks HTTPS only (API and member listener), with a certificate for the name "hub" from a CA
+#     whose private key never leaves fed-init's memory (CWE-295, CWE-319). Members verify it with
+#     GATEWAY_FEDERATION_CA_FILE; no service disables TLS verification.
+#   - Secrets: every key and token comes from the per-run env file the runner creates (owner-only, removed
+#     after teardown) or is created owner-only inside a volume at run time; nothing secret is in this file
+#     (CWE-798). Each member token sits in a volume only that member (and fed-setup) mounts (NIST AC-6).
+#   - The hub runs with GATEWAY_EXEC off (the federation-hub command refuses anything else) and with
+#     GATEWAY_P2P_ONLY, so it has no Ollama of its own and serves only through approved members.
+
+x-fed-hardening: &hardening
+  # SECURITY: the same controls as compose.yml's x-hardening (YAML anchors do not cross files).
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs: ["/tmp"]
+  restart: "no"
+  networks: [p2p]
+
+services:
+  # ---- step 1: test PKI -------------------------------------------------------------------------------
+  fed-init:
+    <<: *hardening
+    image: p2p-ai/node:dev
+    profiles: [test-fed]
+    command: ["python", "fed_init.py"]
+    environment:
+      FED_INIT_OUT: /data   # hub_tls: the hub's key (0600) and certificate
+      FED_INIT_CA: /pub     # fed_ca: the CA certificate members and the smoke trust
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 32
+    # The node image's /data and /pub belong to UID 10001, so the new volumes do too (first-mount copy).
+    volumes: [hub_tls:/data, fed_ca:/pub]
+
+  # ---- step 2: the hub --------------------------------------------------------------------------------
+  hub:
+    <<: *hardening
+    image: p2p-ai/gateway:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.gateway }
+    # The hub command: refuses GATEWAY_EXEC other than off and GATEWAY_FEDERATION on (docs/commands/federation-hub.md).
+    entrypoint: ["federation-hub"]
+    environment:
+      GATEWAY_LISTEN: 0.0.0.0:8080
+      # The hub id members pin with its key.
+      GATEWAY_ID: fed-hub-1
+      # SECURITY: per-run secrets from the runner's env file, distinct from the members' (CWE-798).
+      GATEWAY_ADMIN_KEY: ${FED_HUB_ADMIN_KEY:?run scripts/p2p.py docker-federation}
+      GATEWAY_SIGNING_KEY: ${FED_HUB_SIGNING_KEY:?run scripts/p2p.py docker-federation}
+      GATEWAY_FEDERATION_HUB: "on"
+      GATEWAY_FEDERATION_HUB_LISTEN: 0.0.0.0:8443
+      # SECURITY: the command signing seed and the members file are created owner-only on hub_data.
+      GATEWAY_FEDERATION_HUB_KEY_FILE: /data/federation-hub.key
+      GATEWAY_FEDERATION_HUB_PUBKEY_FILE: /data/federation-hub.pub
+      GATEWAY_FEDERATION_HUB_MEMBERS_FILE: /data/federation-members.json
+      # SECURITY: HTTPS for the API and the member listener (CWE-319); the key is 0600 on hub_tls.
+      GATEWAY_TLS_CERT: /tls/hub.crt
+      GATEWAY_TLS_KEY: /tls/hub.key
+      # No Ollama and no node port: only approved members serve the hub's clients.
+      GATEWAY_P2P_ONLY: "true"
+      # Keys without their own level may use public entries; X-P2P-Trust raises it per request, so the
+      # smoke can check both levels with one key.
+      GATEWAY_DEFAULT_MIN_TRUST: public
+      GATEWAY_EXEC: "off"
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 256
+    volumes: [hub_data:/data, hub_tls:/tls:ro]
+    # No healthcheck: the image has no HTTPS client that takes a CA file. fed-setup and the smoke wait
+    # for the hub over verified HTTPS instead.
+
+  # ---- step 3: member tokens --------------------------------------------------------------------------
+  fed-setup:
+    <<: *hardening
+    image: p2p-ai/node:dev
+    profiles: [test-fed]
+    command: ["python", "smoke_federation.py"]
+    environment:
+      SMOKE_PHASE: setup
+      SMOKE_HUB: https://hub:8080
+      SMOKE_HUB_MEMBER: https://hub:8443
+      SMOKE_CA_FILE: /fedca/ca.pem
+      FED_HUB_ADMIN_KEY: ${FED_HUB_ADMIN_KEY:?run scripts/p2p.py docker-federation}
+      # Where the tokens go: the node image's /data and /pub, so each volume belongs to UID 10001.
+      SMOKE_TOKEN_A_DIR: /data
+      SMOKE_TOKEN_B_DIR: /pub
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 32
+    volumes: [fed_ca:/fedca:ro, fed_token_a:/data, fed_token_b:/pub]
+
+  # ---- step 4: member A (compose.yml's gateway, node and mock-ollama) --------------------------------
+  gateway:
+    # SECURITY: no host port; everything runs inside the compose network (CIS Docker 5.13).
+    ports: !reset []
+    environment:
+      GATEWAY_FEDERATION: "on"
+      GATEWAY_FEDERATION_URL: https://hub:8443
+      # Empty until the runner has read the key (step 3); the member then refuses to start (fail closed).
+      GATEWAY_FEDERATION_HUB_KEYS: ${FED_HUB_KEY:-}
+      GATEWAY_FEDERATION_TOKEN_FILE: /fedtoken/token
+      # SECURITY: the member's own identity seed, created owner-only on its data volume.
+      GATEWAY_FEDERATION_KEY_FILE: /data/federation-member.key
+      GATEWAY_FEDERATION_CA_FILE: /fedca/ca.pem
+      GATEWAY_FEDERATION_MIN_NODE_TRUST: trusted
+      GATEWAY_FEDERATION_MAX_CONCURRENT: "2"
+      GATEWAY_FEDERATION_MONTHLY_TOKENS: "1000000"
+    volumes:
+      - fed_token_a:/fedtoken:ro
+      - fed_ca:/fedca:ro
+
+  # ---- step 4: member B ---------------------------------------------------------------------------------
+  mock-ollama-b:
+    extends: { file: compose.yml, service: mock-ollama }
+    environment:
+      MOCK_OLLAMA_MODELS: ${P2P_MODEL_B:-mock-model-b:1b}
+
+  gateway-b:
+    extends: { file: compose.yml, service: gateway }
+    ports: !reset []
+    environment:
+      GATEWAY_ID: p2p-gateway-b
+      # SECURITY: member B's own per-run secrets (CWE-798).
+      GATEWAY_ADMIN_KEY: ${FED_B_ADMIN_KEY:?run scripts/p2p.py docker-federation}
+      GATEWAY_ENROLL_TOKEN: ${FED_B_ENROLL_TOKEN:?run scripts/p2p.py docker-federation}
+      GATEWAY_SIGNING_KEY: ${FED_B_SIGNING_KEY:?run scripts/p2p.py docker-federation}
+      # Member B's nodes are public, so the hub must list B's entry as public whatever level the
+      # hub's admin approves (effective trust, docs/features/federation-hub.md 2.2).
+      GATEWAY_NODE_TRUST: public
+      GATEWAY_NODE_REQUIRE_APPROVAL: "false"
+      GATEWAY_EXEC: "off"
+      GATEWAY_FEDERATION: "on"
+      GATEWAY_FEDERATION_URL: https://hub:8443
+      GATEWAY_FEDERATION_HUB_KEYS: ${FED_HUB_KEY:-}
+      GATEWAY_FEDERATION_TOKEN_FILE: /fedtoken/token
+      GATEWAY_FEDERATION_KEY_FILE: /data/federation-member.key
+      GATEWAY_FEDERATION_CA_FILE: /fedca/ca.pem
+      GATEWAY_FEDERATION_MIN_NODE_TRUST: public
+      GATEWAY_FEDERATION_MAX_CONCURRENT: "2"
+      GATEWAY_FEDERATION_MONTHLY_TOKENS: "1000000"
+    volumes: !override
+      - gateway_b_data:/data
+      - gateway_b_pub:/pub
+      - fed_token_b:/fedtoken:ro
+      - fed_ca:/fedca:ro
+
+  node-b:
+    extends: { file: compose.yml, service: node }
+    # !override: node-b waits for its own gateway and mock only.
+    depends_on: !override
+      gateway-b: { condition: service_healthy }
+      mock-ollama-b: { condition: service_healthy }
+    environment:
+      P2P_NODE_NAME: compose-node-b
+      P2P_NODE_GATEWAY_URL: http://gateway-b:8090
+      P2P_NODE_GATEWAY_ID: p2p-gateway-b
+      P2P_NODE_ENROLL_TOKEN: ${FED_B_ENROLL_TOKEN:?run scripts/p2p.py docker-federation}
+      P2P_NODE_OLLAMA_URL: http://mock-ollama-b:11434
+      P2P_NODE_MODELS: ${P2P_MODEL_B:-mock-model-b:1b}
+    volumes: !override [gateway_b_pub:/keys:ro, node_b_data:/data]
+
+  # ---- step 5: the smoke ----------------------------------------------------------------------------------
+  smoke-fed:
+    <<: *hardening
+    image: p2p-ai/node:dev
+    profiles: [test-fed]
+    command: ["python", "smoke_federation.py"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    environment:
+      # The runner sets SMOKE_PHASE with `run -e`.
+      SMOKE_HUB: https://hub:8080
+      SMOKE_HUB_MEMBER: https://hub:8443
+      SMOKE_CA_FILE: /fedca/ca.pem
+      FED_HUB_ADMIN_KEY: ${FED_HUB_ADMIN_KEY:?run scripts/p2p.py docker-federation}
+      SMOKE_MEMBER_A: http://gateway:8080
+      SMOKE_MEMBER_B: http://gateway-b:8080
+      GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?run scripts/p2p.py docker-federation}
+      FED_B_ADMIN_KEY: ${FED_B_ADMIN_KEY:?run scripts/p2p.py docker-federation}
+      SMOKE_MODEL: ${P2P_MODEL:-mock-model:1b}
+      SMOKE_MODEL_B: ${P2P_MODEL_B:-mock-model-b:1b}
+      SMOKE_MOCK_A_URL: http://mock-ollama:11434
+      SMOKE_MOCK_B_URL: http://mock-ollama-b:11434
+    volumes: [fed_ca:/fedca:ro]
+
+volumes:
+  hub_data: {}
+  hub_tls: {}
+  fed_ca: {}
+  fed_token_a: {}
+  fed_token_b: {}
+  gateway_b_data: {}
+  gateway_b_pub: {}
+  node_b_data: {}

@@ -2,9 +2,9 @@
 """One cross-platform entry point for P2P-AI setup, tests and local stacks.
 
 Commands: setup, doctor, test, docker-node, docker-p2p, docker-multi, docker-negative, docker-restart,
-docker-sharded, matrix, stack-up and stack-down (docs/commands/p2p-docker-smoke.md,
+docker-federation, docker-sharded, matrix, stack-up and stack-down (docs/commands/p2p-docker-smoke.md,
 docs/commands/p2p-docker-multi.md, docs/commands/p2p-docker-negative.md, docs/commands/p2p-docker-restart.md,
-docs/commands/p2p-docker-sharded.md, docs/commands/p2p-test-report.md).
+docs/commands/p2p-docker-federation.md, docs/commands/p2p-docker-sharded.md, docs/commands/p2p-test-report.md).
 
 Inputs: command-line options (allow-listed before use) and the local tool chain (git, docker).
 Outputs: console progress; with --report a JSON test report, with --logs the run's container logs.
@@ -534,17 +534,25 @@ NEGATIVE_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "de
 RESTART_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deploy/compose.restart.yml")]
 # The gateway's node-signing key on its volume, as the keytool service mounts it (deploy/compose.restart.yml).
 RESTART_GATEWAY_KEY = "/gw/gateway-node.key"
+FEDERATION_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deploy/compose.federation.yml")]
+# The phases of deploy/smoke_federation.py after "setup", in the order docker_federation runs them.
+FEDERATION_PHASES = ("pending", "routed", "revoke")
+# Per-run secrets of the hub and of member B (member A uses the three of isolated_project).
+FEDERATION_SECRETS = ("FED_HUB_ADMIN_KEY", "FED_HUB_SIGNING_KEY", "FED_B_ADMIN_KEY", "FED_B_ENROLL_TOKEN",
+                      "FED_B_SIGNING_KEY")
 # Variables that must not reach an isolated test project from the caller's environment.
 ISOLATED_ENV_DROP = ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY", "GATEWAY_NODE_REQUIRE_APPROVAL",
                      "NODE_LANG", "P2P_MODEL", "P2P_MODEL_B", "P2P_NODE_RAM_GB", "P2P_NODE_MAX_CPU_UTIL_PCT",
+                     "GATEWAY_EXEC", "FED_HUB_KEY", *FEDERATION_SECRETS,
                      "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_ENV_FILES", "COMPOSE_PROJECT_NAME")
 
 
-def isolated_project(prefix: str, node_lang: str) -> tuple[str, Path, dict]:
-    """Create a per-run Compose project for the mock-Ollama tests (docker-multi, docker-negative).
+def isolated_project(prefix: str, node_lang: str, extra: tuple[str, ...] = ()) -> tuple[str, Path, dict]:
+    """Create a per-run Compose project for the mock-Ollama tests (docker-multi, docker-negative, ...).
 
     Returns (project name, private env file, environment for docker). The env file holds three fresh
-    secrets (admin key, enrollment token, gateway signing key). The caller removes it after teardown.
+    secrets (admin key, enrollment token, gateway signing key), plus one for each name in ``extra``
+    (docker-federation: the hub's and member B's). The caller removes it after teardown.
 
     Security: random project name and secrets (``secrets``, CSPRNG); the file is owner-only before any
     secret byte is written (an ACL on Windows); the secrets and the file path are registered with the
@@ -554,7 +562,8 @@ def isolated_project(prefix: str, node_lang: str) -> tuple[str, Path, dict]:
     project = prefix + secrets.token_hex(6)
     fd, env_name = tempfile.mkstemp(prefix=project + "-", suffix=".env")
     env_file = Path(env_name)
-    secrets_ = {k: secrets.token_urlsafe(32) for k in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY")}
+    secrets_ = {k: secrets.token_urlsafe(32)
+                for k in ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY", *extra)}
     # SECURITY: none of these may appear in a report or saved log (CWE-532).
     for value in secrets_.values():
         REDACT.secret(value)
@@ -707,6 +716,86 @@ def docker_multi(keep: bool, node_lang: str = "python", logs_dir: Path | None = 
         return code
     finally:
         isolated_teardown(base, env, project, env_file, "test-multi", logs_dir, keep, "Multi-node stack")
+
+
+def docker_federation(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
+                      build: bool = True) -> int:
+    """Run the federation test (docs/commands/p2p-docker-federation.md): a hub and two member gateways.
+
+    deploy/compose.yml + deploy/compose.federation.yml. Order: fed-init makes the run's CA and the hub's
+    TLS certificate; the hub starts; fed-setup issues one member token per member and prints the hub's
+    command key, which this function adds to the env file; the members, their nodes and mock Ollamas
+    start; deploy/smoke_federation.py runs the phases pending, routed and revoke; the hub is restarted;
+    the last phase checks that approvals and the revocation survived. ``node_lang`` picks both nodes'
+    image (NODE_LANGS). ``build`` False uses the p2p-ai/* images already on the host (--no-build).
+    Returns the first failing step's exit code, 0 when every phase passes.
+
+    Security: as docker_multi (per-run project, secrets and owner-only env file, no host port, ambient
+    credentials dropped). The hub key read from fed-setup's output is public information, but it is
+    still checked to be exactly 64 lowercase hex before it is written to the env file, so the output of
+    a container can never add another line or variable to it (CWE-20, CWE-93).
+    """
+    # SECURITY: allow-list; the value becomes part of an image tag and a Dockerfile path (CWE-22, CWE-73).
+    if node_lang not in NODE_LANGS:
+        print("Invalid node language. Use one of: " + ", ".join(NODE_LANGS), file=sys.stderr)
+        return 2
+    project, env_file, env = isolated_project("p2p-ai-fed-", node_lang, FEDERATION_SECRETS)
+    env["GATEWAY_EXEC"] = "off"
+    print(f"Isolated federation Docker project: {project} (node language: {node_lang})", flush=True)
+
+    base = ["docker", "compose", "-p", project, *FEDERATION_COMPOSE, "--env-file", str(env_file)]
+    test = base + ["--profile", "test-fed"]
+    one_shot = test + ["run", "--rm", "--no-deps"]
+    services = ["hub", "gateway", "gateway-b", "node", "node-b", "mock-ollama", "mock-ollama-b"]
+    try:
+        code = run(test + ["config", "--quiet"], env=env)
+        if code:
+            return code
+        if build:
+            code = run(test + ["build"], env=env)
+            if code:
+                return code
+        report_phase("test")
+        code = run(one_shot + ["fed-init"], env=env)
+        if code:
+            return code
+        code = run(base + ["up", "--no-build", "--no-deps", "-d", "hub"], env=env)
+        if code:
+            return code
+        code, lines = run_capture(one_shot + ["fed-setup"], env=env)
+        if code:
+            run(base + ["logs", "--tail=60", "hub"], env=env)
+            return code
+        # SECURITY: only exactly 64 lowercase hex characters are passed on (CWE-20, CWE-93).
+        keys = [m.group(1) for m in (re.fullmatch(r"FED_HUB_KEY=([0-9a-f]{64})", ln.strip()) for ln in lines) if m]
+        if len(keys) != 1:
+            print("ERROR: fed-setup did not print exactly one FED_HUB_KEY line", file=sys.stderr, flush=True)
+            return 1
+        with open(env_file, "a", encoding="ascii") as f:
+            f.write("FED_HUB_KEY=" + keys[0] + "\n")
+        code = run(base + ["up", "--no-build", "--wait", "--wait-timeout", "180", "-d"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100"] + services, env=env)
+            return code
+
+        def phase(name: str) -> int:
+            report_phase("test")
+            got = run(one_shot + ["-e", "SMOKE_PHASE=" + name, "smoke-fed"], env=env)
+            if got:
+                run(base + ["logs", "--tail=60"] + services, env=env)
+            return got
+
+        for name in FEDERATION_PHASES:
+            code = phase(name)
+            if code:
+                return code
+        # The hub restarts with its key and members file on its volume; members reconnect by themselves.
+        code = run(base + ["restart", "hub"], env=env)
+        if code:
+            return code
+        return phase("restart")
+    finally:
+        isolated_teardown(base, env, project, env_file, "test-fed", logs_dir, keep, "Federation stack")
 
 
 def docker_negative(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
@@ -1278,7 +1367,7 @@ def docker_command(a: argparse.Namespace) -> int:
         options: dict = {"keep": a.keep}
         if a.command == "docker-p2p":
             options.update(model=a.model, node_lang=a.node_lang)
-        elif a.command in ("docker-multi", "docker-negative", "docker-restart"):
+        elif a.command in ("docker-multi", "docker-negative", "docker-restart", "docker-federation"):
             options.update(node_lang=a.node_lang, build=not a.no_build)
         elif a.command == "docker-sharded":
             options.update(net_prefix=a.net_prefix)
@@ -1296,6 +1385,8 @@ def docker_command(a: argparse.Namespace) -> int:
             code = docker_negative(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         elif a.command == "docker-restart":
             code = docker_restart(a.keep, a.node_lang, logs_dir, build=not a.no_build)
+        elif a.command == "docker-federation":
+            code = docker_federation(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         else:
             code = docker_sharded(a.keep, a.net_prefix, logs_dir)
     finally:
@@ -1349,12 +1440,19 @@ def main() -> int:
                     help="node implementation under test (default: python)")
     dr.add_argument("--no-build", action="store_true",
                     help="use the p2p-ai/* images already on this host instead of building them")
+    df = sub.add_parser("docker-federation",
+                        help="run the federation Docker test (mock Ollama): a hub, two member gateways, approval, trust, revocation")
+    df.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
+    df.add_argument("--node-lang", default="python", choices=NODE_LANGS,
+                    help="node implementation of both members' nodes (default: python)")
+    df.add_argument("--no-build", action="store_true",
+                    help="use the p2p-ai/* images already on this host instead of building them")
     ds = sub.add_parser("docker-sharded",
                         help="run the two-container sharded inference test (gateway-signed plan, real model, mTLS)")
     ds.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
     ds.add_argument("--net-prefix", default="10.213.77",
                     help="first three octets of the test network's /24 (default: 10.213.77)")
-    for docker_cmd in (d, dp, dm, dn, dr, ds):
+    for docker_cmd in (d, dp, dm, dn, dr, df, ds):
         docker_cmd.add_argument("--report", metavar="FILE",
                                 help="also write a JSON test report to FILE (docs/commands/p2p-test-report.md)")
         docker_cmd.add_argument("--logs", metavar="DIR",
@@ -1374,7 +1472,8 @@ def main() -> int:
             return doctor()
         if a.command == "test":
             return test(a.e2e)
-        if a.command in ("docker-node", "docker-p2p", "docker-multi", "docker-negative", "docker-restart", "docker-sharded"):
+        if a.command in ("docker-node", "docker-p2p", "docker-multi", "docker-negative", "docker-restart",
+                         "docker-federation", "docker-sharded"):
             return docker_command(a)
         if a.command == "matrix":
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))

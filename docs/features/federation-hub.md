@@ -134,8 +134,8 @@ GATEWAY_FEDERATION_HUB_LISTEN=0.0.0.0:8443
 GATEWAY_FEDERATION_HUB_KEY_FILE=/data/federation-hub.key
 GATEWAY_FEDERATION_HUB_PUBKEY_FILE=/data/federation-hub.pub
 GATEWAY_FEDERATION_HUB_MEMBERS_FILE=/data/federation-members.json
-TLS_CERT=/run/secrets/tls.crt              # also used by the member listener
-TLS_KEY=/run/secrets/tls.key
+GATEWAY_TLS_CERT=/run/secrets/tls.crt      # also used by the member listener
+GATEWAY_TLS_KEY=/run/secrets/tls.key
 ```
 
 ```bash
@@ -192,7 +192,7 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
 
 | Symptom | Cause and fix |
 |---|---|
-| Start-up: `GATEWAY_FEDERATION_HUB needs TLS_CERT and TLS_KEY` | The member listener is HTTPS only. Set the certificate files |
+| Start-up: `GATEWAY_FEDERATION_HUB needs GATEWAY_TLS_CERT and GATEWAY_TLS_KEY` | The member listener is HTTPS only. Set the certificate files |
 | Start-up: `... must be readable and writable by its owner only (chmod 600)` | The members file holds the pseudonym key. `chmod 600` it |
 | Start-up: `... holds an invalid member record` | The file was edited by hand. Restore it from a backup; records are never skipped |
 | Member log `enrollment_refused` | Unknown or revoked token, a token bound to another member key, or a revoked member (hub log says which) |
