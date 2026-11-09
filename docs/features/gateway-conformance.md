@@ -1,7 +1,7 @@
 # Gateway API conformance suite
 
-Status (2026-11-08): **built**. 118 cases in four profiles; the Go, Python, TypeScript and Rust gateways all pass 118
-of 118. It is the "API fixtures" part of the shared conformance suite in [language-roadmap.md](../language-roadmap.md)
+Status (2026-11-09): **built**. 129 cases in six profiles; the Go, Python, TypeScript and Rust gateways all pass 129
+of 129. It is the "API fixtures" part of the shared conformance suite in [language-roadmap.md](../language-roadmap.md)
 (MASTER-TODO section 11). Files: `P2P-AI-Gateways/conformance/` (`cases.json`, `run.py`, `mock_node.py`,
 `test_run.py`). Command reference: [commands/gateway-conformance.md](../commands/gateway-conformance.md). Fixture
 format: [files/gateway-conformance-cases.md](../files/gateway-conformance-cases.md).
@@ -58,6 +58,8 @@ Profiles:
 | `registered` | no own node; nodes register over HTTP and start `public` (`GATEWAY_NODE_TRUST=public`) | registration, enrollment token, SSRF guard, heartbeat, node tokens, deregistration; trust levels end to end: no fallback (`no_eligible_node`), header raises but never lowers, lists filtered by level, admin level changes, reset on re-registration, the node never choosing its level; one model, loaded models, metadata, embeddings and completions under the same level rules (38) |
 | `failover` | a `broken` edge node and a good mid node that accepts gzip | climb failover, the serving tier, gzip of node request bodies, 502 when every node fails (8) |
 | `lockout` | `GATEWAY_AUTH_FAIL_LIMIT=3` | failed-auth lockout, even for a valid key afterwards (5) |
+| `tiered` | a `draft` edge node and a final mid node, requests with `X-P2P-Mode: tiered` | the draft request (not streamed, `num_predict` 128, no tools, the last user message kept), the final request (the notes first as one system message with the untrusted marker, then the original messages and the client's tools, signed), a streamed tiered answer (6) |
+| `tiered-broken` | a `broken` edge node and a good mid node, `X-P2P-Mode: tiered` | a failed draft is skipped and the answer still comes; with no notes the final node gets only the original messages (5) |
 
 ## 3. How it is secure
 
@@ -89,6 +91,7 @@ Security controls of the gateways that the suite checks on all four:
 | Enrollment token and node tokens | `register.bad-token`, `auth.user-key-cannot-enroll`, `heartbeat.bad-token`, `deregister.other-node-token` | CWE-306, NIST IA-3 |
 | Trust levels: allow-lists, no fallback, header only raises, node never chooses its level, visibility | `trust.*`, `register.node-cannot-choose-level` | CWE-807, CWE-636, CWE-20, NIST AC-4, SC-24 |
 | Bad values not echoed | `trust.header-unknown` | CWE-79, CWE-117 |
+| Lower-tier draft text reaches the final model only as a marked, untrusted system note; drafts get no tools | `routing.tiered-*` (mock checks) | SPEC section 4; OWASP Top 10 for LLM Applications 2025, LLM01 Prompt Injection and LLM06 Excessive Agency |
 
 Passing the suite shows the gateways behave the same for these requests; it is not a security assessment and does
 not make any gateway compliant with a standard.
@@ -125,10 +128,12 @@ the suite on all four gateways, and fix the gateways that fail. A case may be li
 - Only the routes all four gateways have. Go-only features (node port, approvals, Redis, uploads, projects, workspace
   copies and tools, plans) are tested by the Go gateway's own tests. `/api/pull` is not in the suite (it needs a
   registry digest to check against).
-- Not yet covered: `tiered` routing (drafts and synthesis), the distributed cluster, rebalancing, per-key request
-  rates, native TLS. Rate limits are set high so the suite measures behaviour, not its own speed.
+- Not yet covered: the distributed cluster, rebalancing, per-key request rates, native TLS, and the compression of
+  the draft context (the fixtures are too short to be trimmed). `tiered` routing is covered since 2026-11-09. Rate limits are set high so the suite measures behaviour, not its own speed.
 - The mock node is not a real model; the real-model runs stay `scripts/e2e-matrix.*` and the Docker runs.
-- Cases check the contract, not exact wording: error messages are checked for type, not text.
+- Cases check the contract, not exact wording: error messages are checked for type, not text. One exception: the
+  untrusted-notes line that `tiered` mode puts before draft text is checked word for word, because that line is the
+  control that tells the final model the notes are untrusted (SPEC section 4).
 
 ## 7. Troubleshooting
 

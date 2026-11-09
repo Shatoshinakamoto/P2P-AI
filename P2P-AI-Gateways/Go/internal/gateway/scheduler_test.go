@@ -177,7 +177,7 @@ func TestSchedulerQuarantine(t *testing.T) {
 	r.AddFailure(n)
 	r.AddFailure(n)
 	eq(t, r.State(n), StateQuarantined, "AddFailure quarantines too")
-	if !r.SetAdminState("flaky", StateReady) {
+	if !setAdmin(r, "flaky", StateReady) {
 		t.Fatal("admin ready")
 	}
 	eq(t, r.State(n), StateReady, "admin clears quarantine")
@@ -187,7 +187,7 @@ func TestSchedulerAdminStates(t *testing.T) {
 	r, _ := testRegistry(t)
 	n := addTestNode(t, r, &Node{Name: "n1", VRAMGB: 24})
 	addTestNode(t, r, &Node{Name: "n2", VRAMGB: 24})
-	if !r.SetAdminState("n1", StateDraining) {
+	if !setAdmin(r, "n1", StateDraining) {
 		t.Fatal("drain")
 	}
 	eq(t, r.State(n), StateDraining, "draining")
@@ -198,14 +198,14 @@ func TestSchedulerAdminStates(t *testing.T) {
 	// The override is kept by name, so re-registering does not undrain the node.
 	again := addTestNode(t, r, &Node{Name: "n1", VRAMGB: 24})
 	eq(t, r.State(again), StateDraining, "drain survives re-registration")
-	if r.SetAdminState("nope", StateDraining) || r.SetAdminState("n1", "bogus") {
+	if setAdmin(r, "nope", StateDraining) || setAdmin(r, "n1", "bogus") {
 		t.Fatal("unknown node or state accepted")
 	}
-	if !r.SetAdminState("n1", StateQuarantined) {
+	if !setAdmin(r, "n1", StateQuarantined) {
 		t.Fatal("admin quarantine")
 	}
 	eq(t, r.State(again), StateQuarantined, "admin quarantine")
-	r.SetAdminState("n1", StateReady)
+	setAdmin(r, "n1", StateReady)
 	eq(t, r.State(again), StateReady, "ready")
 	r.SetProvisioning(again, 1)
 	eq(t, r.State(again), StateProvisioning, "provisioning")
@@ -574,7 +574,7 @@ func TestSchedulerCompatHelpers(t *testing.T) {
 	r.mu.Lock()
 	ok1 := r.routableLocked(n)
 	r.mu.Unlock()
-	r.SetAdminState("dual", StateDraining)
+	setAdmin(r, "dual", StateDraining)
 	r.mu.Lock()
 	ok2 := r.routableLocked(n)
 	r.mu.Unlock()
@@ -610,4 +610,13 @@ func TestSchedulerMetrics(t *testing.T) {
 			t.Fatalf("metrics name a node: %s", leak)
 		}
 	}
+}
+
+// setAdmin is SetAdminState for single-replica tests (no shared state, so no error).
+func setAdmin(r *Registry, name, state string) bool {
+	ok, err := r.SetAdminState(name, state)
+	if err != nil {
+		panic(err)
+	}
+	return ok
 }

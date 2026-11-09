@@ -41,6 +41,109 @@
 - Docker in the cloud Linux container (2026-11-08): `deb.debian.org` and Red Hat's registry and RPM repositories are blocked there. Debian: the stack ran with a stand-in for the apt step (`python:3.13-bookworm`, the same Debian 12 and Python 3.13 with git and build-essential already installed) and the rest of the Dockerfile unchanged. `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `SANDBOX_TOOLKIT=dev-core-debian12`, `SMOKE_SANDBOX=1`, `SMOKE_SANDBOX_DEV_CORE=1`: smoke 30/30; `compose-hardening-check.py --running` passes. The runner's record lists Python 3.13.18 (pip, pytest), Node.js 22.23.4 (npm, npx), gcc and g++ 12.2.0 (make), Debian 12. UBI: everything but the RPM, Python and pip steps was built and started (`--check`: no network, RHEL 9.8, Node.js 22.23.4, tag `dev-core-ubi9`).
 - Docker on the maintainer's PC: pending (both Dockerfiles unmodified, with the same smoke).
 
+## 2026-11-09 - Remote MCP endpoint for Hermes in the Go gateway (slice G)
+
+### Added
+- Go gateway: `POST` and `DELETE /v1/projects/{id}/mcp`, an MCP server (Streamable HTTP transport, protocol `2025-06-18` and `2025-03-26`) that offers a project's workspace tools to MCP clients such as Hermes ([features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md)). Off unless `GATEWAY_MCP_ENDPOINT` (needs `GATEWAY_WORKSPACE_TOOLS`).
+  - `initialize` opens a session bound to the key, the project and the access value; the id comes back in `Mcp-Session-Id`. `ping`, `tools/list`, `tools/call` and `notifications/cancelled` work in the session; `DELETE` ends it.
+  - Read sessions list `list_files`, `read_file`, `search_text`, `stat_file`. Sessions opened with `?access=write` by an editor also list `write_file`, `make_directory`, `move_path`, `delete_path`, annotated `destructiveHint`.
+  - Calls run on the project's node copy through the same checks and runner as `POST /v1/projects/{id}/workspace/tools/{tool}`; a refused call is a tool result with `isError: true`, so the model can correct itself, and so is a call that ran on the node but failed there (for example `not_found`).
+  - Limits: 8 sessions per key (the least recently used one ends), 256 per gateway, 30 min idle, 12 h lifetime, 4 calls in flight per session; every POST and DELETE counts against the key's rate limit.
+- `GATEWAY_MCP_ENDPOINT` in the admin GUI's settings schema, the Compose pass-through of `docker-compose.yml` and `deploy/gateway/compose.yml` (default `false`), and a commented example in `deploy/gateway/.env.example`.
+- Docs: [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md) (new, with the Hermes `mcp_servers` setup); the compose configuration rows; `P2P-AI-Gateways/SPEC.md`; the design record (D11, the G row); [MASTER-TODO.md](MASTER-TODO.md) section 4; mentions in [features/node-workspace-tools.md](features/node-workspace-tools.md) and [features/gateway-trust-levels.md](features/gateway-trust-levels.md); [README.md](README.md) index.
+
+### Verification
+- `go vet` and `go test ./...` pass for the Go gateway; the MCP tests also pass with `-race`.
+- 10 new test functions (`TestMCPEndpoint*`): the flow end to end; version negotiation (including the refused `server/discover` probe); every request check (methods, media types, batches, ids, unknown fields, `Origin`, the session header and the version header); access changes during a session (an editor downgraded to viewer, a member removed, a key deleted); the rate limit; the session caps and lifetimes on a fake clock; the store; cancellation; trust levels; gateway shutdown. An 11th, `TestMCPEndpointNodeToolError`, covers a tool that fails on the node: the first head answered it with `isError: false` (found by the text extraction Docker check, slice H2), which is fixed.
+- Mutation check: 64 mutants of the new code; 63 fail the tests, and the last one (the session id pattern checked before the map lookup) does not change behaviour.
+- Docker check on `docker-compose.yml` of this branch, in the cloud test container: the Go gateway and Go node built from it, hardened as in the repo, the node's tool host on the image's Node.js, and the official MCP Python SDK 1.30.0 and 2.3.0 (test clients only) in a hardened container on the control network. 49 checks passed:
+  - Both SDKs negotiated `2025-06-18`. A viewer's session listed the 4 read tools, read `README.md` through the node's real tool host, and searched it; `../../etc/passwd` came back as `invalid_arguments`, and `write_file` was an unknown tool.
+  - SDK 2.3.0's high-level client in its default `auto` mode probed `server/discover`, got 400 and fell back to the handshake.
+  - An owner's write session listed 8 tools with the right annotations and wrote a file on the node copy; the delta committed both clients' files as version 2. A viewer's write session was refused.
+  - Raw HTTP: an `Origin` header got 403, a batch 400, `GET` 405, an unknown session 404, a bad key 401, `access=admin` 400.
+  - No gateway or node log line held the file text. The smoke passed 31/31 with the endpoint on, and a session opened before a gateway restart got 404 after it.
+
+## 2026-11-09 - Agent runs: write tools behind approvals in the Go gateway (slice E2)
+
+### Added
+- Go gateway: agent runs may name the write tools of the `fs-workspace` toolkit (`write_file`, `make_directory`, `move_path`, `delete_path`) when the key is an editor or the owner of the project ([features/agent-runs.md](features/agent-runs.md#approvals)). Every write call the model proposes waits for a decision of the run's key:
+  - `GET /v1/agents/runs/{id}/approvals` shows the pending call: tool, step, call, the exact `arguments`, `arguments_sha256`, `expires_at`.
+  - `POST /v1/agents/runs/{id}/approvals` with `{approval_id, decision: "approve", arguments_sha256}` runs it; `"reject"` tells the model `approval_rejected`. Without a decision before `approval_timeout_s` (new start field, 10-3600, default 600) the model gets `approval_timeout`.
+  - New event `tool.approval_required`; `tool.started` carries `approval: "approved"`; the run shows `pending_approval` and `approval_timeout_s`; `GET …/tools` shows `approval: "required"` for write tools and each call's `approval_id`.
+  - New tool error codes for the model and in `tool.failed`: `approval_rejected`, `approval_timeout`, `forbidden_role`.
+- The gateway's system note in runs with write tools says that writes wait for the user's approval.
+- Docs: [features/agent-runs.md](features/agent-runs.md) (approvals section, routes, events, examples, limits, troubleshooting); the compose configuration rows; `P2P-AI-Gateways/SPEC.md`; the design record (D9 as built for E2); [MASTER-TODO.md](MASTER-TODO.md) section 4; mentions in [features/node-workspace-tools.md](features/node-workspace-tools.md) and [features/node-workspace-sync.md](features/node-workspace-sync.md).
+
+### Changed
+- Starting a run with a write tool no longer answers 400 `tool_not_allowed`; that code now means a tool of another kind (for example a future sandbox tool). A viewer naming a write tool gets 403 `forbidden`.
+
+### Verification
+- `go vet` and `go test ./...` pass for the Go gateway, and the agent run tests also pass with `-race -count=3`.
+- 6 new test functions:
+  - The approve flow end to end (nothing reaches the node before the decision; the node gets exactly the arguments shown).
+  - Bad and hostile decisions: another key, a project member, an admin, a wrong or missing digest, an unknown field or id, a second decision.
+  - Reject, expiry and a late decision; invalid arguments are refused without asking.
+  - Role and access changes: a key downgraded to viewer before the proposal or while the call waits, and a key removed from the project.
+  - Cancel, the deadline and a gateway stop while a call waits; the rate limit on decisions.
+  - The store's single-decision rule, including the race with the timer.
+- `TestAgentRunApprovalTrust`: a write approved while an admin lowered the copy's node below the run's trust level is refused with `no_eligible_node` before the node sees it.
+- Mutation check: 43 mutants of the new code; all fail the tests.
+- Docker check on `docker-compose.yml` of this branch, in the cloud test container: the Go gateway and Go node built from it, hardened as in the repo, the node's tool host, and a test-only scripted mock model.
+  - A viewer naming `write_file` got 403.
+  - An approved `write_file` waited for the owner. Before the decision, the viewer got 404 on the approval, a wrong digest got 409 `arguments_mismatch`, and a second approve got 409.
+  - The file reached the node copy (the viewer read it). The delta committed it as version 2; the events were `tool.proposed`, `tool.approval_required`, `tool.started`, `tool.completed`.
+  - A rejected write told the model `approval_rejected` and left no file.
+  - No run file or log held the file text. The E1 checks and the smoke (31/31) passed again.
+
+## 2026-11-09 - Python, TypeScript and Rust gateways: model catalog with pinned digests
+
+### Added
+- The reference gateways read `GATEWAY_MODEL_CATALOG_FILE`, the same file and rules as the Go gateway (`p2p_gateway/model_catalog.py`, `src/model_catalog.ts`, `src/model_catalog.rs`). A model outside the catalog answers 404 `model_not_found` on chat, completions, embeddings, the model lists, `/v1/models/{id}`, `/api/show` and `/api/pull`. A catalog model is routed only to a node that proves the pinned digest; in these gateways that is the local Ollama (`GATEWAY_OLLAMA_URL`, digests from `/api/tags`), because HTTP-registered nodes report names only and distributed workers get no signed execution plan here. `/api/pull` pulls only catalog models and always checks the pin. `GET /v1/admin/models/catalog` has the Go shape. An entry's `vram_gb` sizes the model unless `GATEWAY_MODEL_VRAM_GB` does. Guide: [features/model-catalog.md](features/model-catalog.md) section 2.1; file format: [files/model-catalog.md](files/model-catalog.md).
+
+### Changed
+- `GATEWAY_MODEL_AUTO_PROVISION=true` now stops the Python, TypeScript and Rust gateways at start-up (it needs attached nodes, which only the Go gateway has) instead of being ignored.
+- `P2P-AI-Gateways/SPEC.md`: the catalog setting, the admin catalog route and `/api/pull` are marked as all four gateways.
+- MASTER-TODO section 6, "model identity by SHA-256 digest": done.
+
+### Verification
+- On main `41cb8c7` (with #86's latency metrics and #94's conformance cases): Python: 72 tests pass (`python -m unittest discover -s . -t . -p "test_*.py"`, 14 new in `tests/test_model_catalog.py`). TypeScript: `npm test` 54 pass (9 new in `tests/model_catalog.test.ts`). Rust: `cargo test --locked` passes (10 new in `tests/model_catalog.rs`), `cargo clippy --all-targets` and `cargo fmt --check` are clean. The new tests cover the file checks (unknown keys, bad names, digests and hosts, caps, a group-writable file, a FIFO, a file above 1 MiB, error messages that do not echo the file), the tag swap, unlisted models on every route, HTTP and distributed nodes that cannot prove a digest, the pull pin, the admin route, the size precedence and the catalog being off without a file.
+- The gateway conformance suite passes 129/129 (with #94's tiered cases) for each of Python, TypeScript and Rust with these changes (no catalog configured, so behaviour is unchanged).
+- In the built images (cloud Docker 29.9.2, 2026-11-09, rebuilt on the final tree `445147e`): the three images were built from copies of `deploy/Dockerfile.gateway.python`, `.typescript` and `.rust` with the same base image digests (through `mirror.gcr.io`), the same build stages (the Rust gateway compiled with `rust:1.88`, as shipped) and the same runtime layout, user 10001 and pip/npm removal. Two differences, because the cloud container has no route to them: the `apt-install-pinned.sh` step (wget for the healthcheck, CA certificates) was skipped, as `snapshot.debian.org` and `snapshot.ubuntu.com` are unreachable, and the hash-pinned wheels, the npm lockfile packages and the vendored crates (`cargo vendor --locked`, built `--frozen`) came from build contexts instead of the registries. Then, with each gateway running as a container (read-only root, all capabilities dropped, no-new-privileges): the conformance suite 129/129 for each image, and 13 catalog checks for each image (39/39): the container starts with a 0644 catalog file mounted read-only and runs as uid 10001, the admin route lists the pin, the pinned model is listed and served, an unlisted model gets 404 `model_not_found` on chat and on the admin `/api/pull`, after a tag swap on the mock Ollama the model is no longer listed and chat gets 503, no admin key is in the log, and a group/other-writable file or `GATEWAY_MODEL_AUTO_PROVISION=true` stops start-up (exit 2).
+- Mutation checks (each change made alone and reverted): Python 19 of 19, TypeScript 18 of 19 and Rust 19 of 19 mutants of the new code fail the tests. The first Rust run missed one: a length check weakened to "not empty" survived, because no test had a hex digest that was too short. All three ports now test `sha256:abcd` (dropped, so the node counts as reporting no digest), and the mutant is caught. The one TypeScript mutant that survives turns off fatal UTF-8 decoding, which no input can observe: a replacement character always fails a later name, digest or key check.
+
+## 2026-11-09 - Go gateway: scheduler memory reservations and operator node states shared across replicas
+
+### Added
+- With `GATEWAY_REDIS_URL`, a request on a shared (HTTP-registered) node also reserves its GPU memory in Redis for the device it is placed on (`shared_sched.go`): the model's estimate, counted once per device however many requests on however many replicas use the model, plus the request's extra context memory. One Lua script on the Redis clock drops expired reservations, adds up the live ones and admits the request only if the total fits the device; otherwise the node is skipped and the next candidate is tried. Reservations are renewed every 10 s while the request runs, removed when it ends, and expire 30 s after a replica crashes. At most 1,024 per device. Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.8 and [features/gateway-shared-state.md](features/gateway-shared-state.md).
+- `POST /v1/admin/nodes/state` (draining, quarantined, ready) writes to Redis first (`<prefix>:nodeadmin`), and every replica applies the states on its 2-second refresh. A `ready` also lifts each replica's automatic quarantine of that node once.
+- `/metrics`: `p2p_gateway_scheduler_shared_reservations_total{result="no_room"|"unavailable"}` (only with Redis).
+
+### Changed
+- `POST /v1/admin/nodes/state` answers 503 `shared_state_unavailable` when Redis cannot store the change; nothing changes on any replica then.
+- During a Redis outage, or with a reservation in Redis that cannot be parsed, placement on shared nodes uses the replica's own ledger alone (still limited, per replica), like the shared rate limits; the log line `shared memory reservations unavailable` repeats at most every 30 s.
+- Without `GATEWAY_REDIS_URL`, and for attached nodes and the replica's own local Ollama, nothing changes.
+- The renewal warning names the kind of lease: `concurrency lease renewal failed` as before, and `memory reservation renewal failed` for the new reservations.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `shared_sched_test.go` (5 tests, two replicas on one miniredis): a second model through the other replica is refused while the same model through it shares the weights (6 GB held by two requests), memory comes back on release, `no_room` is counted and no node name is in the scrape; context memory adds up, devices are separate, reservations of a crashed replica expire, node IDs and model names never appear in Redis keys or members, the per-device cap holds; a corrupt reservation and a Redis outage fall back to the replica's ledger, which still refuses a second model; drain, quarantine and clear reach the other replica, a clear lifts the other replica's automatic quarantine once, tampered entries are skipped, and a change during an outage answers 503 and changes nothing; a local change is not undone by an older refresh.
+- New `shared_sched_redis_test.go` (3 tests, skipped unless `P2P_TEST_REDIS_URL` is set) runs the same scripts on a real Redis 7.0.15: the two-replica scenario through HTTP, weights counted once and context added up to the exact milli-GB, the reservation and set lifetimes on the Redis clock, renewal (and no renewal of a released reservation), an expired reservation dropped, five malformed members refused without adding anything, the per-device cap, operator states crossing replicas, old `ready` marks and unparseable values pruned, and the operator-state cap. All pass, and the server holds no keys afterwards. Five script mutants (an off-by-one fit, malformed members ignored, no expiry, no pruning of old marks, no set lifetime) each fail these tests. How to run them: [features/gateway-shared-state.md](features/gateway-shared-state.md) section 4.
+- Docker on the maintainer's PC, 2026-11-09 04:39 to 04:45 UTC, on `e542b41` (main `69b19d6` with #85): `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python` (no Redis in that stack, so it shows nothing changed without `GATEWAY_REDIS_URL`): exit 0, 233 PASS / 0 FAIL (smoke 31/31 twice, compose smoke 21/21, provider-outage phases 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases); the run removed its own containers, volumes and networks. Main `b154596` (#86, latency metrics) and `f231cde` (#94, conformance cases) were merged in afterwards: `go vet`, `go test -race ./...`, the real-Redis tests (on `b154596`) and the Go conformance suite (129/129 with #94's tiered cases) pass on the merge.
+
+## 2026-11-09 - Gateway conformance suite: `tiered` routing cases
+
+### Added
+- Two profiles in `P2P-AI-Gateways/conformance/cases.json`, 11 cases, 129 in all ([features/gateway-conformance.md](features/gateway-conformance.md)):
+  - `tiered`: a draft edge node and a final mid node. The cases check the draft request (not streamed, `num_predict` 128, no tools, the last user message kept), the final request (the notes first as one `system` message with the untrusted-notes line, then the original messages and the client's tools, signed) and a streamed tiered answer.
+  - `tiered-broken`: a broken draft node is skipped, the answer still comes, and with no notes the final node gets only the original messages.
+- `mock_expect.absent` in the fixture format: dotted paths that must not exist in the request a mock received ([files/gateway-conformance-cases.md](files/gateway-conformance-cases.md)).
+
+### Changed
+- `P2P-AI-Gateways/SPEC.md` section 4 now writes down what all four gateways already do in `tiered` mode: the exact untrusted-notes line, one `[<cluster>]` line per tier, no draft text as `user` or `assistant` text, drafts not streamed, a failed tier adds nothing, and the client's tools only on the final node.
+
+### Verification
+- `python3 P2P-AI-Gateways/conformance/run.py`: Go, Python, TypeScript and Rust each pass 129 of 129. `python3 -m unittest P2P-AI-Gateways/conformance/test_run.py`: 10 pass (new checks for `absent` and for an `absent` that is not a list).
+- Seeded faults, one at a time and reverted: the client's tools sent to the draft (Go), notes sent as user text (Python), a draft budget of 256 (TypeScript), a failed draft adding notes (Rust), streamed drafts (Go) and the final node losing the client's tools (Python) each make a tiered case fail (6 of 6). A control (draft temperature changed) makes none fail.
+
 ## 2026-11-09 - Python, TypeScript and Rust gateways: latency metrics, same as the Go gateway
 
 ### Added

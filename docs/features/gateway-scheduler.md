@@ -4,7 +4,8 @@ Component: Go gateway (`P2P-AI-Gateways/Go/internal/gateway/scheduler.go`). Adde
 Covers [MASTER-TODO.md](../MASTER-TODO.md) section 6 items "node states", "per-device free and
 reserved VRAM", "scheduler scoring with an explanation" and "reservations, unload policy and idle TTL"
 (NEXT_TODO section 4). Context memory (KV cache) for long-context requests added 2026-11-09
-(section 2.7).
+(section 2.7). Reservations and operator states shared across gateway replicas added 2026-11-09
+(section 2.8).
 
 ## 1. Overview
 
@@ -173,6 +174,33 @@ conservative rule of thumb across common models, not a per-model measurement.
 - `GET /v1/status` shows `context_gb` on a resident model while requests hold it, and the device's
   `reserved_gb` includes it.
 
+### 2.8 Several gateway replicas (shared state)
+
+With `GATEWAY_REDIS_URL`, several replicas route to the same HTTP-registered nodes
+([gateway-shared-state.md](gateway-shared-state.md)). Each replica's ledger only sees its own
+requests, so the scheduler also uses Redis (`shared_sched.go`):
+
+- **Memory reservations.** After the replica's own fit check, a request on a shared node reserves
+  its memory in Redis for the chosen device: the model's estimate, counted once per device however
+  many requests on however many replicas use it, plus the request's extra context memory
+  (section 2.7), which adds up per request. One Lua script on the Redis clock drops expired
+  reservations, adds up the live ones and admits the request only if the total fits the device;
+  otherwise the node is skipped and the next candidate is tried. The call runs outside the
+  registry lock and the fit is checked again afterwards. Reservations are renewed while the
+  request runs, removed at release, and expire 30 seconds after a replica crashes.
+- **Redis outage.** If Redis cannot answer (or holds a reservation that cannot be parsed), the
+  replica's own ledger alone decides, still limited per replica, like the shared rate limits.
+  `p2p_gateway_scheduler_shared_reservations_total{result="no_room"|"unavailable"}` counts the
+  refusals and the ledger-only placements.
+- **Operator states.** `POST /v1/admin/nodes/state` writes the drain, quarantine or clear to Redis
+  first and answers 503 `shared_state_unavailable` if Redis cannot store it (nothing changes on any
+  replica). Every replica applies the states on its 2-second refresh. A clear (`ready`) also lifts
+  each replica's automatic quarantine of that node once.
+- **Not shared:** the automatic quarantine after repeated failures, measured speed and failure
+  rates (each replica's own observations), and everything about attached nodes, which only the
+  replica holding the attachment can route to until replicas phase 2
+  ([gateway-replicas.md](gateway-replicas.md)).
+
 ## 3. How it is secure
 
 Threat model (STRIDE): the inputs are node reports (untrusted: a node can lie about its GPUs and
@@ -189,6 +217,7 @@ attacker can send many at once).
 | Unauthorised drain/quarantine or topology disclosure | admin key required for the explain and state routes; job explanations shown to admins only | NIST AC-3, AC-6, CWE-200 |
 | Injection through admin input | closed set of states; node names and model names are allow-listed (`nameRe`, `modelNameRe`) | CWE-20, CWE-117 |
 | Forged unload commands | unloads use the existing Ed25519-signed, short-lived, nonce-protected command envelopes; the node's own policy still decides | CWE-345, CWE-294 |
+| Several replicas together over-commit a shared node's GPU, or keep routing to a node an operator drained through another replica | per-device memory reservations in Redis, checked and added atomically on the Redis clock; operator states stored in Redis first and applied by every replica; a state change Redis cannot store is refused (503); during an outage each replica's own ledger still limits the node | CWE-770, CWE-362, CWE-636, NIST SC-5, SI-17 |
 | Audit | every admin state change is logged (node name and state only) | NIST AU-2, AU-12 |
 | Sensitive data in explanations or logs | explanations hold node names, sizes and scores only; never prompts, tokens or keys | CWE-532 |
 
@@ -242,11 +271,12 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
 
 ## 6. Limitations and known risks
 
-- **Per replica.** With `GATEWAY_REDIS_URL` (several gateway replicas) each replica keeps its own
-  ledger, admin overrides and quarantine. Attached nodes are replica-local anyway, so for them the
-  ledger is exact; HTTP-registered nodes shared through Redis can still be over-committed by two
-  replicas at once, and a drain must be sent to every replica. `TODO(security)`: move reservations
-  and admin states to Redis.
+- **Several replicas.** With `GATEWAY_REDIS_URL`, running requests' memory on shared
+  (HTTP-registered) nodes and operator states are shared (section 2.8). Still per replica: each
+  ledger's idle residents (a model another replica loaded and left idle is not counted; the node's
+  Ollama evicts idle models itself), the automatic quarantine, speed and failure rates, and attached
+  nodes (exact ledger on the one replica that holds them, until replicas phase 2). During a Redis
+  outage each replica limits shared nodes with its own ledger only.
 - **Estimates.** Models without a reported size use the tag estimate (`params_b × 0.6 + 1` GB, or
   `GATEWAY_MODEL_VRAM_GB`). Context memory above the default context uses one ratio for every model
   (section 2.7), so it over-reserves for some models (large models with grouped-query attention)
@@ -274,4 +304,6 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
 | A node shows `unloading: true` for long | The node did not apply the `unload_model` (its policy refused it, or it is offline). After the grace period the model is treated as loaded again. |
 | Start-up fails with `GATEWAY_NODE_QUARANTINE_SEC must be 1..86400` (or the other two) | Fix the value; out-of-range scheduler settings are refused on purpose. |
 | The explain route answers 400 `invalid model` | Model names must match `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}`. |
+| `503 no capacity` on one replica of several although the explain route shows room | Other replicas' running requests hold that GPU (shared reservations, section 2.8; the explain route shows this replica's ledger only). `p2p_gateway_scheduler_shared_reservations_total{result="no_room"}` rises. Wait, or add capacity. |
+| `POST /v1/admin/nodes/state` answers 503 `shared_state_unavailable` | Redis could not store the change, so no replica applied it. Retry when Redis is back. |
 | `503 no capacity` only for requests with a large `num_ctx` | The explain route with `context_tokens` shows "requested context" reasons: no node has room for the model plus its context memory. Use a smaller `num_ctx`, a node with a bigger GPU, or (if your models need less KV cache than the rule of thumb) a lower `GATEWAY_KV_CACHE_RATIO`. |
