@@ -223,6 +223,8 @@ var configSchema = []configSetting{
 	{"NODE_ALLOWED_PEERS", "nodes", "list", "", nil, nil, nil, "Comma-separated 40-hex peer ids allowed to attach."},
 	{"NODE_REQUIRE_APPROVAL", "nodes", "bool", "false", nil, nil, nil, "New nodes wait for admin approval before routing."},
 	{"NODE_APPROVALS_FILE", "nodes", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
+	{"NODE_TRUST", "nodes", "enum", "trusted", nil, nil, []string{"trusted", "public"}, "Trust level of enrolled nodes; public for an open network."},
+	{"DEFAULT_MIN_TRUST", "nodes", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level for keys without min_trust."},
 	// Scheduler (scheduler.go); the ranges match Config.Validate.
 	{"MODEL_IDLE_TTL_SEC", "nodes", "number", "900", fp(0), fp(7 * 86400), nil, "Unload a model after this long unused (a node keeps its last model); 0 = never."},
 	{"NODE_QUARANTINE_SEC", "nodes", "number", "30", fp(1), fp(86400), nil, "A node that fails 3 requests in a row gets no work for this long."},
@@ -282,7 +284,10 @@ var configPresets = []configPreset{
 			"MAX_CONCURRENT_PER_KEY": "2", "MAX_CONCURRENT_GLOBAL": "256", "AUTH_FAIL_LIMIT": "5",
 			"DEFAULT_MONTHLY_TOKENS": "200000", "ALLOW_PRIVATE_NODES": "false",
 			"NODE_LISTEN": "0.0.0.0:8090", "NODE_KEY_FILE": "/keys/gateway_node_key", "NODE_PUBKEY_FILE": "/keys/gateway_public_key_hex",
-			"NODE_REQUIRE_APPROVAL": "true", "NODE_APPROVALS_FILE": "/data/node_approvals.json", "STATE_FILE": "/data/state.json"}},
+			"NODE_REQUIRE_APPROVAL": "true", "NODE_APPROVALS_FILE": "/data/node_approvals.json", "STATE_FILE": "/data/state.json",
+			// Strangers' nodes start public; keys stay on trusted or better unless an admin
+			// creates one with min_trust public (docs/features/gateway-trust-levels.md).
+			"NODE_TRUST": "public", "DEFAULT_MIN_TRUST": "trusted"}},
 }
 
 var (

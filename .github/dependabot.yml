@@ -29,7 +29,7 @@ updates:
     directories:
       - "/deploy"
       - "/distributed-ai-model-network"
-      - "/p2p-ai-model-network/web"
+      - "/P2P-AI-Web/TypeScript"
     schedule:
       interval: monthly
     groups:

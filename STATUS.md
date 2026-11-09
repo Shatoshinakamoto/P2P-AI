@@ -84,7 +84,7 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 | Node C++ | cmake+Ninja, ctest | PASS (1 ctest, ~25 cases) |
 | Runtime C++ (`distributed-ai-model-network`) | cmake+Ninja, ctest | PASS 4/4 (incl. two-stage smoke, Python interop) |
 | Runtime via `Makefile` | `mingw32-make test smoke` | FAIL on Windows: OpenSSL headers absent for MinGW (mTLS unverified) |
-| Web `p2p-ai-model-network/web` | ci, typecheck, lint, vitest, `next build` | PASS (11 tests) |
+| Web `P2P-AI-Web/TypeScript` | ci, typecheck, lint, vitest, `next build` | PASS (11 tests) |
 | `p2p-ai-model-network/worker` | go vet/test | PASS |
 | Legacy `p2p-ai-model-network/gateway` | go test | FAIL (does not compile; superseded by `P2P-AI-Gateways/Go`; excluded from test-all/CI) |
 | **E2E matrix** gateway{py,go,rust,ts} × node{py,ts,go,rust,cpp} via NodeBridge, real Ollama | `scripts\e2e-matrix.ps1` | **20/20 combos PASS** (20 checks each; Go gateway runs 18, 2 checks N/A) |
@@ -103,7 +103,7 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 | Gateways (Go, Rust, Python, TypeScript) | `P2P-AI-Gateways/<Lang>/` + `SPEC.md` | Implemented: OpenAI + Ollama APIs, tool calls, metering, limits, tiers, `/admin` GUI; tests + e2e pass; Rust no native TLS |
 | NodeBridge | `P2P-AI-Gateways/NodeBridge/` | 15 tests pass; single-process, in-memory |
 | C++ distributed runtime | `distributed-ai-model-network/` | cmake ctest 4/4; sharding only in `smoke_two_stage`; no GPU backends; mTLS unverified |
-| Web frontend | `p2p-ai-model-network/web/` | scrypt + server-side sessions + CSRF, caps, rate limits; vitest 11, build, Playwright 3/3 |
+| Web frontend | `P2P-AI-Web/TypeScript/` | scrypt + server-side sessions + CSRF, caps, rate limits; vitest 11, build, Playwright 3/3 |
 | Worker | `p2p-ai-model-network/worker/` | go vet/test pass |
 | Legacy Go gateway | `p2p-ai-model-network/gateway/` | Does not compile; superseded; excluded |
 | Docker Compose, CI | root, `.github/workflows/ci-cd.yml` | Written; compose never run, CI never run on GitHub |

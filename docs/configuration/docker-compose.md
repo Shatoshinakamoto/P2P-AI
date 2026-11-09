@@ -37,6 +37,8 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `GATEWAY_WORKSPACE_SYNC` | `true`, `false` | `false` | no | gateway (Go) | Lets project editors copy a project's files to an attached Go node ([features/node-workspace-sync.md](../features/node-workspace-sync.md)). Security: the node holding a copy can read every file in it; keep it off unless the nodes are trusted with the files. |
 | `GATEWAY_WORKSPACE_TOOLS` | `true`, `false` | `false` | no | gateway (Go) | Lets project members run workspace tools on the node copy: viewers the read tools, editors also the write tools ([features/node-workspace-tools.md](../features/node-workspace-tools.md#calling-tools-through-the-gateway)). Needs `GATEWAY_WORKSPACE_SYNC`; the gateway refuses to start otherwise. |
 | `GATEWAY_AGENT_RUNS` | `true`, `false` | `false` | no | gateway (Go) | Turns on durable agent runs (`/v1/agents/runs`, [features/agent-runs.md](../features/agent-runs.md)). Security: a run uses its key's own limits and project role, re-checked at every step, and only the read workspace tools; tools in a run need `GATEWAY_WORKSPACE_TOOLS`. |
+| `GATEWAY_NODE_TRUST` | `trusted`, `public` | `trusted` | no | gateway | Trust level of every node that attaches or enrolls ([features/gateway-trust-levels.md](../features/gateway-trust-levels.md)). `private` is refused at start-up (the enrollment token is shared). `trusted` here because the one node is local; a gateway that takes nodes from strangers uses `public`. |
+| `GATEWAY_DEFAULT_MIN_TRUST` | `private`, `trusted`, `public` | `trusted` | no | gateway | Lowest node level a key made without `min_trust` may use. Never `public` on a network with strangers' nodes: every such key would reach them. A request never falls back to a lower level (503 `no_eligible_node`). |
 | `GATEWAY_LOG_FORMAT` | `text`, `json` | `text` | no | gateway | `json` writes every gateway log line as one JSON object ([features/gateway-structured-logs.md](../features/gateway-structured-logs.md)). |
 | `GATEWAY_ACCESS_LOG` | `true`, `false` | `true` | no | gateway | One line per request with request id, key id, route, status, job, model and node; never prompts or secrets. Keep it on: it is the audit record (NIST AU-2, AU-12). |
 | `GATEWAY_PLAN_KEY_FILE` | path | empty (off) | no | gateway | Turns on signed execution plans for the distributed runtime ([features/gateway-plan-signing.md](../features/gateway-plan-signing.md)). Use a file on `gateway_data`, for example `/data/gateway-plan.key`. **Secret** key material: created owner-only on first start, refused if others can read it, and it must hold a different key from `GATEWAY_NODE_KEY_FILE` (the gateway refuses to start otherwise). |
@@ -81,7 +83,7 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `environment.GATEWAY_NODE_LISTEN` | `0.0.0.0:8090` | Built-in node attachment (NODE-SPEC hello, auth, heartbeat, events, results). On `provider_control` only in practice: ingress forwards to 8080 alone and no host port maps 8090. `/v1/node/*` answers 404 on 8080. |
 | `environment.GATEWAY_NODE_KEY_FILE` | `/data/gateway-node.key` | **Secret.** Ed25519 seed that signs node commands. Created owner-only (0600) on first start; the gateway refuses to start if others can read it (NIST SP 800-57). Lives on `gateway_data`, never on `gateway_pub`. |
 | `environment.GATEWAY_NODE_PUBKEY_FILE` | `/pub/gateway_public_key_hex` | Public key only (64 hex), written atomically at start for nodes to mount. |
-| `environment.GATEWAY_ID`, `GATEWAY_NODE_ALLOWED_PEERS`, `GATEWAY_NODE_REQUIRE_APPROVAL`, `GATEWAY_NODE_APPROVALS_FILE` | see variables | Approval is off by default here: the one node is local. |
+| `environment.GATEWAY_ID`, `GATEWAY_NODE_ALLOWED_PEERS`, `GATEWAY_NODE_REQUIRE_APPROVAL`, `GATEWAY_NODE_APPROVALS_FILE`, `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST` | see variables | Approval is off by default here and both trust levels are `trusted`: the one node is local. |
 | `environment.GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` | from the environment, required | See the variables table. |
 | `environment.GATEWAY_OLLAMA_URL` / `GATEWAY_P2P_ONLY` | empty / `true` | The gateway refuses to start with an Ollama URL: every answer must come from a node. |
 | `environment.GATEWAY_MAX_BODY_BYTES` | `16777216` | 16 MiB request body cap (CWE-770). |
@@ -119,7 +121,7 @@ One-shot test container from `deploy/Dockerfile.node` (the test-tools image) run
 ### `web`
 | Key | Value | Security note |
 |---|---|---|
-| `build` | `p2p-ai-model-network/web/Dockerfile` | Digest-pinned Node base, `npm ci` from the lockfile, standalone server without npm or dev dependencies, runs as user `p2p` (CWE-494, CIS Docker 4.1-4.3). |
+| `build` | `P2P-AI-Web/TypeScript/Dockerfile` | Digest-pinned Node base, `npm ci` from the lockfile, standalone server without npm or dev dependencies, runs as user `p2p` (CWE-494, CIS Docker 4.1-4.3). |
 | `environment.DB_PATH` | `/data/p2p.db` | SQLite database on the `web_data` volume, the app's only datastore. |
 | `environment.GATEWAY_URL` | `http://gateway:8080` | Gateway mode. `OLLAMA_URL` is not set, so the web app has no route to any Ollama. |
 | `environment.NODE_ENV` | `production` | `Secure` session cookies (browsers accept them on `http://127.0.0.1` and `http://localhost`). |

@@ -1,7 +1,8 @@
 # Public Network Design: Trust Levels, Bad Output, Fake Identities, Reputation and Quotas
 
 Status: **design, accepted for implementation** (2026-11-08). Nothing on this page is built yet unless a line says
-so. Built so far: trust levels (section 2) in the TypeScript, Rust and Python gateways, 2026-11-08; see
+so. Built so far: trust levels (section 2) in all four gateways (TypeScript, Rust, Python and Go), 2026-11-08,
+except the plan-signing rule; see
 [features/gateway-trust-levels.md](features/gateway-trust-levels.md). It covers [MASTER-TODO.md](MASTER-TODO.md) section 12 and roadmap milestone M8
 ([../distributed-ai-model-network/docs/ROADMAP.md](../distributed-ai-model-network/docs/ROADMAP.md)). The policies that
 go with it are in [policies/](policies/README.md).
@@ -54,7 +55,7 @@ not rest on a value the untrusted party controls, CWE-807, CWE-639).
 |---|---|
 | The static local node from `GATEWAY_OLLAMA_URL` | `private` |
 | A node that enrolls with the enrollment token (HTTP `POST /v1/nodes/register` or the node port) | `GATEWAY_NODE_TRUST`, default `trusted` |
-| A node an admin set with `POST /v1/admin/nodes/{id}/trust` (HTTP-registered nodes; built in TypeScript, Rust and Python) | the `trust` field; a re-registration resets it to `GATEWAY_NODE_TRUST` |
+| A node an admin set with `POST /v1/admin/nodes/{id}/trust` (built in all four gateways; in Go also attached nodes) | the `trust` field; a re-registration resets it to `GATEWAY_NODE_TRUST` |
 | A node approved by an admin (`POST /v1/admin/nodes/approve`, Go node port) | the `trust` field of the approval, else `GATEWAY_NODE_TRUST` |
 | A node in quarantine (section 4) | none: it gets no traffic until an admin clears it |
 
@@ -89,8 +90,8 @@ warning" rule from the threat model: the web app shows the warning when a user a
 
 | Part | Change |
 |---|---|
-| Gateways | `Node.trust`; `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST`; key field `min_trust` (state file and Redis); header `X-P2P-Trust`; filter in routing; error `no_eligible_node`; `POST /v1/admin/nodes/{id}/trust`; `trust` in approvals and in `GET /v1/status`. **Built in TypeScript, Rust and Python (2026-11-08); Go (with approvals and Redis) next**, after the routing pull request #49 (the scheduler, #47, is merged) |
-| Plan signing | a signed plan names only peers whose level meets the plan's required level; the level is written into the plan |
+| Gateways | `Node.trust`; `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST`; key field `min_trust` (state file and Redis); header `X-P2P-Trust`; filter in routing; error `no_eligible_node`; `POST /v1/admin/nodes/{id}/trust`; `trust` in approvals and in `GET /v1/status`. **Built in all four gateways (2026-11-08); Go also has `trust` in approvals, the Redis `<prefix>:nodetrust` hash and the filter on workspace copies** |
+| Plan signing | a signed plan names only peers whose level meets the plan's required level; the level is written into the plan. **Not built**: the plan's peers are runtime peer ids that the gateway does not map to levels yet; this comes with the head-side driver |
 | Web app | "sensitive" switch per conversation; warning before a public-level key is issued |
 | Nodes | nothing: nodes cannot influence their level |
 | Docs | `P2P-AI-Gateways/SPEC.md`, a feature page, configuration tables |
@@ -207,10 +208,10 @@ This design does not make the network "compliant" with any standard; that needs 
 export GATEWAY_NODE_TRUST=public
 export GATEWAY_DEFAULT_MIN_TRUST=trusted
 
-# Promote a known contributor's node after they accepted the contributor terms (TypeScript, Rust and Python today).
+# Promote a known contributor's node after they accepted the contributor terms.
 curl -H "Authorization: Bearer $ADMIN_KEY" -d '{"trust":"trusted"}' \
   https://gateway.example/v1/admin/nodes/<node id>/trust
-# Go gateway node port, once built there: the approval carries the level.
+# Go gateway node port: the approval carries the level.
 curl -H "Authorization: Bearer $ADMIN_KEY" -d '{"peer_id":"<peer id>","trust":"trusted"}' \
   https://gateway.example/v1/admin/nodes/approve
 

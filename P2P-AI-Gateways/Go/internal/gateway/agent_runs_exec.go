@@ -275,7 +275,7 @@ func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, model string, 
 	}
 	defer release()
 	c := &Canon{Model: model, Messages: msgs, Tools: tools, Options: o, API: "ollama"}
-	finals, _ := g.plan(c, g.Cfg.RoutingMode, "") // lower tiers are not used by agent runs
+	finals, _ := g.plan(c, g.Cfg.RoutingMode, "", g.Keys.TrustOf(key)) // lower tiers are not used by agent runs
 	if len(finals) == 0 {
 		return nil, "", 0, 0, newErr(503, "no capacity for this model", "no_capacity")
 	}

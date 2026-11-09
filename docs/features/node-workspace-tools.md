@@ -153,7 +153,8 @@ sequenceDiagram
 | `GET` | `/v1/projects/{id}/workspace/tools` | viewer | | 200 `{object: list, project_id, copy, peer_id?, base_version?, data: [{name, toolkit, kind, access: read\|write, available, allowed}]}` |
 | `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer for `access: read`, editor for `access: write` | `arguments` (object, optional, at most 2 MiB encoded), `timeout_ms` (whole number 1000-300000, default 30000) | 200 `{object: workspace.tool_result, project_id, tool, toolkit, peer_id, base_version, is_error, untrusted: true, structured \| text}` |
 
-`available` is true when the copy's node offers the tool now; `allowed` when the caller's role permits it.
+`available` is true when the copy's node offers the tool now and is at or above the caller's trust level (the key's
+`min_trust`, [gateway-trust-levels.md](gateway-trust-levels.md)); `allowed` when the caller's role permits it.
 `base_version` is the project version the copy was made from; changes made by write tools are on top of it until
 `POST …/workspace/sync/delta` brings them back as the next version. The node lowers `timeout_ms` to its own
 `call_timeout_s`.
@@ -168,7 +169,7 @@ Errors (fixed codes, never node text):
 
 | Status | Code | When |
 |---|---|---|
-| 400 | `invalid_request` | Unknown body field, `arguments` not an object, a bad path argument, a bad `timeout_ms` |
+| 400 | `invalid_request` | Unknown body field, `arguments` not an object, a bad path argument, a bad `timeout_ms`, an unknown or repeated `X-P2P-Trust` header |
 | 403 | `forbidden` | A viewer runs a write tool |
 | 404 | `not_found`, `unknown_tool` | No such project for this key; a tool the gateway does not know |
 | 409 | `no_copy`, `sync_in_progress`, `delta_in_progress`, `tool_in_progress`, `copy_stale` | No ready copy; a copy, a delta or another call of this project is running (`Retry-After` on `tool_in_progress`); the node left or restarted |
@@ -176,6 +177,7 @@ Errors (fixed codes, never node text):
 | 413 | `too_large` | `arguments` over 2 MiB encoded |
 | 501 | `not_implemented` | A tool kind without a runner (`sandbox` today) |
 | 503 | `service_unavailable`, `busy`, `unavailable` | Tools off; 32 calls already running or the node's queue full; the node's tool host is down (`Retry-After`) |
+| 503 | `no_eligible_node` | The copy's node is below the caller's level (the key's `min_trust`, raised by `X-P2P-Trust`), for example after an admin lowered it; copy the project again with a key at the level (`Retry-After: 2`) |
 | 504 | `timeout`, `deadline_exceeded` | No answer within the deadline plus the heartbeat allowance; the tool ran out of time on the node |
 | 400, 403, 409, 422, 502 | `invalid_argument`, `permission_denied`, `not_found`, `failed_precondition`, `resource_exhausted`, `internal`, `node_error` | The node refused or failed the call (a result over the node's `max_output_bytes` is `resource_exhausted`); `node_error` also for an answer that is malformed, names another workspace or tool, or is not marked untrusted |
 
@@ -204,6 +206,7 @@ token, other workspaces and the contributor's machine must stay out of reach, an
 | Prompt injection through file content | Results are marked `untrusted: true` and carried as data | OWASP LLM01 |
 | Information leaks in errors and logs | Fixed error codes and messages, workspace-relative paths only; logs hold tool name, workspace id, outcome and duration; the toolkit's stderr is stripped of control characters, cut to 200 bytes and limited to 20 lines a minute | CWE-209, CWE-117, CWE-532 |
 | Gateway: a caller acting beyond their project role | Role checked on every call; read or write decided by the gateway's table, never by the node; outsiders get 404; off unless `GATEWAY_WORKSPACE_TOOLS` | NIST AC-3, AC-6, CWE-862, CWE-863 |
+| Gateway: arguments reaching a node below the caller's level | Checked on every call against the copy's node: the caller's `min_trust`, raised (never lowered) by `X-P2P-Trust`; a node an admin lowered after the copy gets no more calls; never a fallback | NIST AC-4, CWE-807 |
 | Gateway: hostile arguments | Allow-list of body fields, 2 MiB argument cap, every path argument checked with the project path rules (`validWorkspacePath`) and the reserved prefix before anything is sent; deadline 1-300 s | CWE-20, CWE-22, CWE-400 |
 | Gateway: interleaving with a copy or a delta | One call per project; calls, copies and deltas of a project exclude each other | CWE-362 |
 | Gateway: exhaustion | 32 calls per gateway, key rate limits on every call, the wait bounded by the deadline plus the heartbeat allowance | CWE-400, CWE-770 |

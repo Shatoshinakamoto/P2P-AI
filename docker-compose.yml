@@ -217,6 +217,15 @@ services:
       # limits and project role, re-checked at every step; the tool policy, not the model, decides
       # what runs (NIST AC-3, OWASP LLM06; docs/features/agent-runs.md).
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
+      # Trust levels (docs/features/gateway-trust-levels.md): private > trusted > public.
+      # GATEWAY_NODE_TRUST is the level a node that enrolls or attaches gets ("trusted" or
+      # "public"; never "private", which only the gateway's own GATEWAY_OLLAMA_URL node has).
+      # GATEWAY_DEFAULT_MIN_TRUST is the level a key needs when it was made without min_trust.
+      # SECURITY: a node never chooses its own level (CWE-807), and a request never falls back
+      # to a lower level (503 no_eligible_node, NIST SC-24). Both "trusted" here: the one node
+      # is local. A gateway that takes nodes from strangers sets GATEWAY_NODE_TRUST=public.
+      GATEWAY_NODE_TRUST: ${GATEWAY_NODE_TRUST:-trusted}
+      GATEWAY_DEFAULT_MIN_TRUST: ${GATEWAY_DEFAULT_MIN_TRUST:-trusted}
       # Log format: "text" (default) or "json" (one JSON object per line, for a log pipeline).
       # The access log writes one line per request with a request id, key id, route, status,
       # job, model and node. SECURITY: never prompts, answers, keys or tokens (CWE-532); keep it
@@ -396,7 +405,7 @@ services:
     # used an unpinned base, ignored package-lock.json and shipped dev dependencies plus npm, which
     # failed the trivy image gate (CWE-494, CIS Docker 4.2/4.3). See docs/features/ci-security-scanning.md.
     build:
-      context: ./p2p-ai-model-network/web
+      context: ./P2P-AI-Web/TypeScript
       dockerfile: Dockerfile
     environment:
       # SQLite database file on the web_data volume (the app's only datastore).
