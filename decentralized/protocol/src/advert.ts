@@ -21,6 +21,10 @@ export interface Advert {
   seq: number;
   issued_at: number; // unix seconds
   expires_at: number;
+  // The identity a node pins when it attaches (the gateway's node-attach id and Ed25519 public key, hex). Separate from
+  // gateway_id/public_key, which are the discovery signing identity.
+  node_gateway_id: string;
+  node_public_key: string;
   enrollment: (typeof ENROLLMENT)[number];
   offers_public: boolean;
   summary: { models: string[]; nodes: { private: number; trusted: number; public: number }; region: string };
@@ -33,7 +37,7 @@ export type AdvertError =
   | "too_large" | "bad_json" | "bad_shape" | "bad_key" | "bad_id" | "bad_endpoint" | "bad_time" | "expired"
   | "bad_enrollment" | "bad_signature";
 
-const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "enrollment", "offers_public", "summary", "terms_url", "contact", "sig"];
+const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "summary", "terms_url", "contact", "sig"];
 
 function signedBytes(a: Advert): Buffer {
   const { sig: _s, ...body } = a;
@@ -60,6 +64,8 @@ function checkShape(a: Advert, allowPrivate: boolean): AdvertError | null {
   if (!isInt(a.seq) || !isInt(a.issued_at) || !isInt(a.expires_at)) return "bad_shape";
   if (a.expires_at <= a.issued_at || a.expires_at - a.issued_at > MAX_LIFETIME_S) return "bad_time";
   if (!(ENROLLMENT as readonly string[]).includes(a.enrollment)) return "bad_enrollment";
+  if (typeof a.node_gateway_id !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(a.node_gateway_id)) return "bad_shape";
+  if (typeof a.node_public_key !== "string" || !/^[0-9a-f]{64}$/.test(a.node_public_key)) return "bad_shape";
   if (typeof a.offers_public !== "boolean") return "bad_shape";
   const s = a.summary;
   if (!Array.isArray(s.models) || s.models.length > 64 || !s.models.every((m) => isStr(m, 128))) return "bad_shape";

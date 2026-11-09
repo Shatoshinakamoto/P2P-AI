@@ -41,6 +41,7 @@ func discCfg() Config {
 	c.DiscoveryKeyFile, c.DiscoveryPublicURL, c.DiscoveryAttachURL = "/k", "https://gw.example.org", "https://gw.example.org:8090"
 	c.DiscoveryEnrollment, c.DiscoveryRegion = "approval", "eu"
 	c.NodeRequireApproval = true
+	c.NodeListen, c.NodeKeyFile = "127.0.0.1:8090", "/nk"
 	return c
 }
 
@@ -60,7 +61,7 @@ func TestDiscoveryMatchesSharedVectors(t *testing.T) {
 	}
 	cfg := discCfg()
 	d := testDiscovery(t, &Gateway{Cfg: cfg})
-	got, err := d.buildAdvert(1, 1800000000, []string{"llama3.2:1b"}, map[string]any{"private": 0, "trusted": 1, "public": 2})
+	got, err := d.buildAdvert(1, 1800000000, "gw-1", strings.Repeat("11", 32), []string{"llama3.2:1b"}, map[string]any{"private": 0, "trusted": 1, "public": 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,6 +110,7 @@ func TestDiscoveryConfigValidation(t *testing.T) {
 			c.DiscoveryDirectories = strings.Split(strings.Repeat("https://d.example.org,", 9), ",")[:9]
 		},
 		"no key file":         func(c *Config) { c.DiscoveryKeyFile = "" },
+		"no node port":        func(c *Config) { c.NodeListen = "" },
 		"shared key file":     func(c *Config) { c.NodeKeyFile = "/k" },
 		"open enrollment":     func(c *Config) { c.DiscoveryEnrollment = "open" },
 		"approval without it": func(c *Config) { c.NodeRequireApproval = false },
@@ -158,6 +160,7 @@ func TestProbeRouteOffAndOn(t *testing.T) {
 		c.DiscoveryDirectories = []string{"https://dir.example.org"}
 		c.DiscoveryPublicURL, c.DiscoveryAttachURL = "https://gw.example.org", "https://gw.example.org:8090"
 		c.DiscoveryEnrollment, c.DiscoveryIntervalSec = "closed", 600
+		c.NodeListen, c.NodeKeyFile = "127.0.0.1:0", filepath.Join(dir, "node-key")
 	})
 	if err := on.gw.InitErr(); err != nil {
 		t.Fatal(err)
@@ -211,7 +214,7 @@ func TestDiscoveryPublishesAndHandlesHostileDirectories(t *testing.T) {
 	srv := httptest.NewTLSServer(mux)
 	defer srv.Close()
 	cfg := discCfg()
-	e := setup(t, nil)
+	e := setup(t, func(c *Config) { c.NodeListen, c.NodeKeyFile = "127.0.0.1:0", filepath.Join(t.TempDir(), "node-key") })
 	d := testDiscovery(t, e.gw)
 	d.g.Cfg = cfg
 	d.client = srv.Client()
@@ -241,6 +244,9 @@ func TestDiscoveryPublishesAndHandlesHostileDirectories(t *testing.T) {
 	var a1, a2 Map
 	json.Unmarshal([]byte(bodies[0]), &a1)
 	json.Unmarshal([]byte(bodies[1]), &a2)
+	if a1["node_gateway_id"] != cfg.GatewayID || a1["node_public_key"] == "" || a1["node_public_key"] != e.gw.NodePublicKeyHex() {
+		t.Fatalf("the record must carry the node identity: %v %v", a1["node_gateway_id"], a1["node_public_key"])
+	}
 	if a2["seq"].(float64) <= a1["seq"].(float64) {
 		t.Fatalf("seq must rise on every publication: %v then %v", a1["seq"], a2["seq"])
 	}

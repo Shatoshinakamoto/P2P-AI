@@ -6,7 +6,7 @@ import { GatewayKey, signAdvert, answerProbe } from "../src/index.js";
 const key = new GatewayKey(Buffer.alloc(32, 7));
 const advert = signAdvert(key, {
   endpoints: { api: "https://gw.example.org/", attach: "https://gw.example.org:8090/", probe: "https://gw.example.org/v1/probe" },
-  seq: 1, issued_at: 1800000000, expires_at: 1800003600, enrollment: "approval", offers_public: false,
+  node_gateway_id: "gw-1", node_public_key: "11".repeat(32), seq: 1, issued_at: 1800000000, expires_at: 1800003600, enrollment: "approval", offers_public: false,
   summary: { models: ["llama3.2:1b"], nodes: { private: 0, trusted: 1, public: 2 }, region: "eu" }, terms_url: "", contact: "",
 });
 const probe = answerProbe(key, "00112233445566778899aabbccddeeff", 1800000100);

@@ -242,7 +242,7 @@ enrollment, regions not in `discovery_allow_regions`, and (with `discovery_requi
 then probes each remaining gateway `discovery_probes` times with `GET <probe>?nonce=<32 hex>` and keeps the **median
 round trip measured by the node**. A probe answer must echo the nonce, name the gateway and verify under the advertised
 key, or the gateway is dropped. Output is JSON `{gateways:[{gateway_id, api, attach, enrollment, region, terms_url, models,
-median_ms, public_key}], rejected:{reason per id or directory}}`, best first. The node never connects, never changes
+median_ms, public_key, node_gateway_id, node_public_key}], rejected:{reason per id or directory}}`, best first. The node never connects, never changes
 `gateway_url` and never receives a token. Connections refuse loopback, private, link-local and metadata addresses after name
 resolution, never follow redirects, and cap answer sizes (CWE-918, CWE-400).
 

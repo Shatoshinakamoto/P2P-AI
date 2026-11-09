@@ -7,6 +7,7 @@ With `GATEWAY_DISCOVERY_ADVERTISE=on` the Go gateway publishes a signed advertis
 
 ## 2. How it works
 * Every `GATEWAY_DISCOVERY_INTERVAL_SEC` seconds (default 600) the gateway signs a record (valid for one hour) and POSTs it to each directory's `/v1/adverts`. The first publication is at start.
+* The record also carries `node_gateway_id` (`GATEWAY_ID`) and `node_public_key` (the node-attach key), which a node pins to attach. Advertising therefore needs the node port (`GATEWAY_NODE_LISTEN` and `GATEWAY_NODE_KEY_FILE`); nothing is published until that port is up.
 * The gateway id in the record is the first 40 hex characters of SHA-256 of the discovery public key. It is **not** `GATEWAY_ID`.
 * `seq` is the issue time in unix seconds, raised above the previous one if needed, so it keeps rising across restarts without a state file.
 * The summary has model names and node counts per trust level (largest provider count of any model, by level), taken from the same catalog routing uses. No node ids, names, addresses, users or keys.

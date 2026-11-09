@@ -202,6 +202,10 @@ func validDiscoveryConfig(c *Config) error {
 			return errors.New(name + " must be this gateway's public https:// URL (not localhost or a private address)")
 		}
 	}
+	// The advertisement tells nodes which identity to pin when they attach, so the node port must be on.
+	if c.NodeListen == "" || c.NodeKeyFile == "" {
+		return errors.New("GATEWAY_DISCOVERY_ADVERTISE needs the node port (GATEWAY_NODE_LISTEN and GATEWAY_NODE_KEY_FILE): the advertisement carries the node identity")
+	}
 	if c.DiscoveryKeyFile == "" {
 		return errors.New("GATEWAY_DISCOVERY_ADVERTISE needs GATEWAY_DISCOVERY_KEY_FILE (its own key, created on first start)")
 	}
@@ -306,6 +310,7 @@ func (d *discovery) summary() (models []string, nodes map[string]any) {
 // advertText builds and signs the advertisement for issue time `now` (unix seconds). The sequence
 // number is the issue time, raised above the last one when two are made in the same second.
 func (d *discovery) advertText(now int64, models []string, nodes map[string]any) (string, error) {
+	nodeID, nodePub := d.g.Cfg.GatewayID, d.g.NodePublicKeyHex()
 	d.mu.Lock()
 	seq := now
 	if seq <= d.lastSeq {
@@ -313,11 +318,11 @@ func (d *discovery) advertText(now int64, models []string, nodes map[string]any)
 	}
 	d.lastSeq = seq
 	d.mu.Unlock()
-	return d.buildAdvert(seq, now, models, nodes)
+	return d.buildAdvert(seq, now, nodeID, nodePub, models, nodes)
 }
 
 // buildAdvert signs an advertisement with an explicit sequence number (the shared vectors use seq 1).
-func (d *discovery) buildAdvert(seq, now int64, models []string, nodes map[string]any) (string, error) {
+func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models []string, nodes map[string]any) (string, error) {
 	c := d.g.Cfg
 	base := strings.TrimRight(c.DiscoveryPublicURL, "/")
 	if models == nil {
@@ -327,6 +332,7 @@ func (d *discovery) buildAdvert(seq, now int64, models []string, nodes map[strin
 		"v": 1, "gateway_id": d.id, "public_key": base64.StdEncoding.EncodeToString(d.pub),
 		"endpoints": map[string]any{"api": base + "/", "attach": strings.TrimRight(c.DiscoveryAttachURL, "/") + "/", "probe": base + "/v1/probe"},
 		"seq":       seq, "issued_at": now, "expires_at": now + discoveryTTLSec,
+		"node_gateway_id": nodeID, "node_public_key": nodePub,
 		"enrollment": c.DiscoveryEnrollment, "offers_public": false,
 		"summary":   map[string]any{"models": models, "nodes": nodes, "region": c.DiscoveryRegion},
 		"terms_url": c.DiscoveryTermsURL, "contact": c.DiscoveryContact,
@@ -341,6 +347,10 @@ func (d *discovery) buildAdvert(seq, now int64, models []string, nodes map[strin
 
 // publishOnce signs a fresh advertisement and POSTs it to every directory. Only status codes are kept.
 func (d *discovery) publishOnce(ctx context.Context) {
+	if d.g.NodePublicKeyHex() == "" {
+		log.Printf("discovery: not published, the node port is not up yet")
+		return
+	}
 	models, nodes := d.summary()
 	text, err := d.advertText(d.now().Unix(), models, nodes)
 	if err != nil || len(text) > 4096 {

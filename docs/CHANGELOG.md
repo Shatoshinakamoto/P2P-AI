@@ -1,3 +1,8 @@
+## 2026-11-09 - Discovery phase 2a/2b: node identity in advertisements, selection rule
+
+### Added
+- Advertisements carry `node_gateway_id` and `node_public_key` (what a node pins to attach); the Go gateway needs its node port on to advertise; the Go node lists both and has the hysteresis rule `selectGateway` (20 ms and 25 % gain to switch). Shared vectors regenerated. `auto` stays a config error until phase 3 gives a credential path. See [features/node-discovery.md](features/node-discovery.md).
+
 ## 2026-11-09 - serve_public_network in the C++ node
 
 ### Added

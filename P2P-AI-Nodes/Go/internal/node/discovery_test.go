@@ -65,8 +65,9 @@ func newTestGW(t *testing.T, seedByte byte, delay time.Duration) *testGW {
 func (g *testGW) advert(t *testing.T, mod func(m map[string]any)) string {
 	m := map[string]any{
 		"v": int64(1), "gateway_id": g.id, "public_key": base64.StdEncoding.EncodeToString(g.pub),
-		"endpoints": map[string]any{"api": g.srv.URL + "/", "attach": g.srv.URL + "/", "probe": g.srv.URL + "/v1/probe"},
-		"seq":       int64(1), "issued_at": dNow - 100, "expires_at": dNow + 3000, "enrollment": "approval", "offers_public": false,
+		"endpoints":       map[string]any{"api": g.srv.URL + "/", "attach": g.srv.URL + "/", "probe": g.srv.URL + "/v1/probe"},
+		"node_gateway_id": "gw-1", "node_public_key": strings.Repeat("11", 32),
+		"seq": int64(1), "issued_at": dNow - 100, "expires_at": dNow + 3000, "enrollment": "approval", "offers_public": false,
 		"summary":   map[string]any{"models": []any{"m"}, "nodes": map[string]any{"private": int64(0), "trusted": int64(1), "public": int64(0)}, "region": "eu"},
 		"terms_url": "", "contact": "",
 	}
@@ -146,6 +147,8 @@ func TestVerifyAdvertHostile(t *testing.T) {
 		"tampered":      {tamper, "bad_signature"},
 		"wrong id":      {g.advert(t, func(m map[string]any) { m["gateway_id"] = other.id }), "bad_id"},
 		"other key":     {g.advert(t, func(m map[string]any) { m["public_key"] = base64.StdEncoding.EncodeToString(other.pub) }), "bad_id"},
+		"bad node key":  {g.advert(t, func(m map[string]any) { m["node_public_key"] = "xyz" }), "bad_shape"},
+		"bad node id":   {g.advert(t, func(m map[string]any) { m["node_gateway_id"] = "a b" }), "bad_shape"},
 		"unknown field": {g.advert(t, func(m map[string]any) { m["extra"] = int64(1) }), "bad_shape"},
 		"expired":       {g.advert(t, func(m map[string]any) { m["expires_at"] = dNow - 1 }), "expired"},
 		"future":        {g.advert(t, func(m map[string]any) { m["issued_at"] = dNow + 5000; m["expires_at"] = dNow + 6000 }), "bad_time"},
@@ -315,5 +318,32 @@ func TestPublicNetworkOriginRefusedUnlessOptedIn(t *testing.T) {
 	waitFor(t, func() bool { return gw.Result("pn3") != nil })
 	if gw.Result("pn3")["ok"] != true {
 		t.Fatalf("owner origin: %v", gw.Result("pn3"))
+	}
+}
+
+func TestSelectGatewayHysteresis(t *testing.T) {
+	mk := func(id string, ms float64) DiscoveryEntry { return DiscoveryEntry{GatewayID: id, MedianMS: ms} }
+	if _, ok := selectGateway("", nil); ok {
+		t.Fatal("empty list must select nothing")
+	}
+	if e, _ := selectGateway("", []DiscoveryEntry{mk("a", 50), mk("b", 80)}); e.GatewayID != "a" {
+		t.Fatalf("no current: %v", e)
+	}
+	cases := []struct {
+		name, cur string
+		list      []DiscoveryEntry
+		want      string
+	}{
+		{"keep when close", "b", []DiscoveryEntry{mk("a", 45), mk("b", 50)}, "b"},
+		{"keep when gain under 20 ms", "b", []DiscoveryEntry{mk("a", 10), mk("b", 25)}, "b"},
+		{"keep when gain under 25 percent", "b", []DiscoveryEntry{mk("a", 300), mk("b", 360)}, "b"},
+		{"switch when clearly better", "b", []DiscoveryEntry{mk("a", 40), mk("b", 120)}, "a"},
+		{"switch when current is gone", "z", []DiscoveryEntry{mk("a", 90), mk("b", 95)}, "a"},
+		{"keep the best itself", "a", []DiscoveryEntry{mk("a", 10), mk("b", 500)}, "a"},
+	}
+	for _, c := range cases {
+		if e, _ := selectGateway(c.cur, c.list); e.GatewayID != c.want {
+			t.Errorf("%s: got %s want %s", c.name, e.GatewayID, c.want)
+		}
 	}
 }
