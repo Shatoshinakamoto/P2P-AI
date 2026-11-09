@@ -187,7 +187,7 @@ func (s *SharedState) AcquireVRAM(id string, d int, model string, modelGB, ctxGB
 	case got != 1:
 		return nil, false, nil
 	}
-	l := &Lease{s: s, set: set, id: member, stop: make(chan struct{}), done: make(chan struct{})}
+	l := &Lease{s: s, set: set, id: member, what: "memory reservation", stop: make(chan struct{}), done: make(chan struct{})}
 	go l.renew()
 	return l, true, nil
 }
