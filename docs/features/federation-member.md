@@ -168,7 +168,10 @@ This implements controls; it does not by itself make a deployment compliant with
    To join again later, delete `<GATEWAY_FEDERATION_KEY_FILE>.left` and restart.
 
 Hub key rotation: list the old and the new key (`GATEWAY_FEDERATION_HUB_KEYS=<old>,<new>`), restart, and drop the old
-one after the hub has switched.
+one after the hub has switched. The order matters: the members must list both keys before the hub switches,
+otherwise a member rejects the new key's commands (`rejected` grows) and runs nothing. `TestFederationHubKeyRotation`
+runs the whole sequence with a real hub and member: old key alone, both keys with either signing, the new key alone, and a
+member left on the old key alone (its node is never reached).
 
 The settings, with types, ranges and security notes, are in the gateway specification
 ([P2P-AI-Gateways/SPEC.md](../../P2P-AI-Gateways/SPEC.md) section 1) and the admin config wizard (group

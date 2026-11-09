@@ -1,3 +1,12 @@
+## 2026-11-09 — Federation quota and key-rotation behaviour now tested end to end
+- **Type:** hardening (test coverage of security controls)
+- **CVE / CWE / advisory:** CWE-770 (allocation without limits, quota), CWE-345 (insufficient verification of data authenticity, command signatures). No CVE.
+- **Severity:** not scored. Tests only; no running component changes.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_ops_test.go` (new), `federation_hub_test.go` (helper).
+- **What changed:** two end-to-end tests with a real hub and member over TLS.
+- **Why it is secure now:** a member's monthly cap is shown to hold across the whole path (member refuses, hub stops routing, node not reached; NIST SC-5); a hub key rotation in the documented order never interrupts service, and a member that does not pin the new key rejects its commands and runs nothing (NIST SC-13, IA-3, CP-2).
+- **Verification (2026-11-09, cloud Linux container):** `go test -race ./internal/gateway -run TestFederation` pass; three mutations of the tests are caught.
+
 ## 2026-11-09 — Admin GUI Federation tab: the same controls as the admin routes, no new surface
 - **Type:** hardening (operator visibility for a security-relevant feature)
 - **CVE / CWE / advisory:** CWE-79 (DOM XSS, prevented), CWE-352 (CSRF, prevented), CWE-532 and CWE-200 (secret exposure, limited). No CVE.
