@@ -146,7 +146,8 @@ func New(cfg Config) *Gateway {
 		g.initErr = fmt.Errorf("state file (GATEWAY_STATE_FILE): %w", err)
 	}
 	g.Reg = NewRegistry(cfg.Clusters, cfg.HeartbeatTimeoutSec, MonoClock)
-	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight}
+	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight,
+		KVRatio: cfg.KVCacheRatio, DefaultCtx: cfg.DefaultContextTokens}
 	g.Reg.nodeTrust = cfg.nodeTrustLevel() // level of Redis node records written before trust levels
 	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
 	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
@@ -797,6 +798,15 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if !explainModelRe.MatchString(model) {
 			return newErr(400, "invalid model", "invalid_request")
 		}
+		// Optional context_tokens explains a long-context request; same range as num_ctx (CWE-20).
+		ctx := 0
+		if v, has := b["context_tokens"]; has {
+			f, isNum := v.(float64)
+			if !isNum || f < 1 || f > maxNumCtx || f != math.Trunc(f) {
+				return newErr(400, "context_tokens must be an integer from 1 to 131072", "invalid_request")
+			}
+			ctx = int(f)
+		}
 		// Optional "trust": explain the decision for a request that needs this level (default
 		// public, so every node is shown; nodes below the level are listed with the reason).
 		lvl := TrustPublic
@@ -807,7 +817,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 				return newErr(400, "trust must be private, trusted or public", "invalid_request")
 			}
 		}
-		return ok(w, g.Reg.Explain(model, ModelVRAMGB(model, g.Cfg.ModelVRAMGB), lvl))
+		need := ModelVRAMGB(model, g.Cfg.ModelVRAMGB)
+		return ok(w, g.Reg.ExplainKV(model, need, g.Reg.KVExtraGB(need, ctx), lvl))
 	case m == "POST" && nodeTrustRe.MatchString(p):
 		// Admin: set one node's trust level (trust.go). Applies to the next request.
 		k, e := g.auth(ip, r, true)
@@ -1589,9 +1600,12 @@ func meetsAll(ns []*Node, req *Requirements) []*Node {
 // (NIST AC-4). The caller fails closed when the result is empty (no lower-level fallback).
 func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, pre []*Node) {
 	need := ModelVRAMGB(c.Model, g.Cfg.ModelVRAMGB)
+	// SECURITY: a request for a long context needs room for its KV cache too, so planning
+	// skips nodes it would overcommit (CWE-400, CWE-770; scheduler.go KVExtraGB).
+	kv := g.Reg.KVExtraGB(need, contextTokens(c.Options))
 	// Requirements filter before tier planning, so every stage of a tiered request (pre and
 	// final) runs on a peer that meets them.
-	cands := meetsAll(g.Reg.Candidates(c.Model, need, trust), c.Requirements)
+	cands := meetsAll(g.Reg.CandidatesKV(c.Model, need, kv, trust), c.Requirements)
 	useDist := clusterHdr == "distributed"
 	for _, m := range g.Cfg.DistributedModels {
 		useDist = useDist || m == c.Model
@@ -1701,11 +1715,24 @@ func failErr(nodes []*Node, last string) *apiErr {
 // since planning); the caller then tries the next node without counting a failure.
 func (g *Gateway) acquire(n *Node, body Map) *NodeLease {
 	model, _ := body["model"].(string)
-	l, ok := g.Reg.Acquire(n, model, ModelVRAMGB(model, g.Cfg.ModelVRAMGB))
+	need := ModelVRAMGB(model, g.Cfg.ModelVRAMGB)
+	opts, _ := body["options"].(Map)
+	// SECURITY: the reservation includes the request's extra context memory (CWE-770).
+	l, ok := g.Reg.AcquireKV(n, model, need, g.Reg.KVExtraGB(need, contextTokens(opts)))
 	if !ok {
 		return nil
 	}
 	return l
+}
+
+// contextTokens is the num_ctx a request asks for (0 when it sets none). checkOptions has
+// already type- and range-checked it (1..maxNumCtx, options.go); anything else counts as unset,
+// which reserves no extra context memory, the same as before this check existed.
+func contextTokens(opts Map) int {
+	if v, ok := opts["num_ctx"].(float64); ok && v >= 1 && v <= maxNumCtx && v == math.Trunc(v) {
+		return int(v)
+	}
+	return 0
 }
 
 // served records the node that answered a job and why it was picked.

@@ -27,6 +27,20 @@
 - **Why it is secure now:** NIST SP 800-53 AC-4 (the flow rule is enforced where the call leaves for the node, whoever builds the call) and SC-24 (fail closed). Following these controls does not by itself make a deployment compliant.
 - **Verification:** `TestTrustWorkspaceToolsFailClosed`; mutation check (fallback removed) makes it fail. See the CHANGELOG entry of the same date.
 
+## 2026-11-09 — Long-context requests reserve their KV-cache memory (Go gateway scheduler)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-20 (input validation of the new settings and `context_tokens`). NIST SC-5. No CVE.
+- **Severity:** not scored. Before this change, any API key could send `num_ctx` up to 131072. The gateway reserved the same memory as for a short request, so it could place the request on a GPU that cannot hold the model's KV cache for that context. The node would then run out of memory, fail the request, or evict other work. This was a denial of service against the provider, within the key's normal rights.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/scheduler.go` (`KVExtraGB`, `fitLocked`, `usedOn`, `AcquireKV`, `CandidatesKV`, `ExplainKV`, `Release`), `server.go` (`plan`, `acquire`, `contextTokens`, the explain route), `config.go`, `admin_ui.go`, `models_catalog.go`; `docker-compose.yml`.
+- **What changed:** a request above `GATEWAY_DEFAULT_CONTEXT_TOKENS` reserves `GATEWAY_KV_CACHE_RATIO × model estimate × extra tokens / 1000` GB on the model's device. This happens both at planning and in the same critical section as the model reservation, and the memory is freed at release. Both settings are range-checked (NaN refused), as is the explain route's `context_tokens`.
+- **Why it is secure now:** the memory a request can make a node allocate is accounted for before the request is sent, so the over-allocation guard covers the request's context as well as the model weights (NIST SC-5; CWE-770). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - One ratio for all models. It may under-reserve for models with unusually large KV caches, which operators can fix by raising the ratio. Nodes still enforce their own limits.
+  - It can over-reserve, because Ollama shares one KV allocation between parallel requests and node reports may already include it. This is the safe direction.
+  - Per replica, like the rest of the ledger.
+- **Dependencies:** none added (Go standard library only).
+- **Verification:** `go vet ./...` and `go test -race ./...` pass; 7 new tests and 10 of 10 mutation checks (see the changelog). Real binaries in the cloud container with `deploy/compose.yml` settings: smoke 36/36, and a 128k-context request refused on a node without room while 8k is served. PC Docker run 2026-11-09 on `a22163e`: `docker-p2p` with the Python node and a real model 233 PASS / 0 FAIL; `go test -race ./...` and the Go conformance suite 118/118 pass again on the final merge with main `05f85ca`.
+
 ## 2026-11-09 — Fixable HIGH image findings fixed
 - **Type:** CVE remediation and hardening
 - **CVE / CWE / advisory:** CVE-2026-109518 (apt, libapt-pkg); CVE-2026-85091 and CVE-2026-76844 (zlib1g, Debian 13); CVE-2026-97687, CVE-2026-97689 (urllib3), CVE-2026-114613, GHSA-6v7p-g79w-8964 (msgpack), CVE-2025-47273 (setuptools), all vendored in pip; CVE-2026-9496, CVE-2026-69192, CVE-2026-48815, CVE-2026-33671, CVE-2026-13149, CVE-2026-14257, CVE-2026-69152, CVE-2026-102276, CVE-2026-102278 (packages bundled with npm). CWE-1395 (dependency on a vulnerable third-party component).
