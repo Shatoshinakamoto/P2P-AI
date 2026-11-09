@@ -5,6 +5,7 @@ package node
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
@@ -93,6 +94,10 @@ func newClient(base string, t TLSConfig, timeout time.Duration, control func(str
 }
 
 func (c *Client) do(method, path string, body any, headers map[string]string) (*http.Response, error) {
+	return c.doCtx(context.Background(), method, path, body, headers)
+}
+
+func (c *Client) doCtx(ctx context.Context, method, path string, body any, headers map[string]string) (*http.Response, error) {
 	var rd io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
@@ -101,7 +106,7 @@ func (c *Client) do(method, path string, body any, headers map[string]string) (*
 		}
 		rd = bytes.NewReader(b)
 	}
-	req, err := http.NewRequest(method, c.base+path, rd)
+	req, err := http.NewRequestWithContext(ctx, method, c.base+path, rd)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +142,25 @@ func (c *Client) JSON(method, path string, body any, headers map[string]string) 
 
 // Stream calls fn for each NDJSON line until EOF or fn returns false.
 func (c *Client) Stream(method, path string, body any, fn func(map[string]any) bool) error {
-	res, err := c.do(method, path, body, nil)
+	return c.stream(context.Background(), method, path, body, fn)
+}
+
+// StreamIdle is Stream with an idle limit instead of the client's whole-request timeout: it fails when no line
+// arrives for idle. Use it on a client built with timeout 0. A model download can take hours, but a stalled one must
+// not hold the node's model lock forever (NODE-SPEC 4.1; CWE-400).
+func (c *Client) StreamIdle(method, path string, body any, idle time.Duration, fn func(map[string]any) bool) error {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	t := time.AfterFunc(idle, cancel) // SECURITY: a silent backend is cut off after idle
+	defer t.Stop()
+	return c.stream(ctx, method, path, body, func(m map[string]any) bool {
+		t.Reset(idle)
+		return fn(m)
+	})
+}
+
+func (c *Client) stream(ctx context.Context, method, path string, body any, fn func(map[string]any) bool) error {
+	res, err := c.doCtx(ctx, method, path, body, nil)
 	if err != nil {
 		return err
 	}

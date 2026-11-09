@@ -237,3 +237,51 @@ func TestPullWithoutQuotaWarns(t *testing.T) {
 		t.Fatalf("no warning in %q", out)
 	}
 }
+
+// TestPullStallTimesOut: a pull that sends no progress line for PullIdle fails instead of holding the model lock
+// (NODE-SPEC 4.1); a long but moving pull is not bound by the 10 minute request timeout.
+func TestPullStallTimesOut(t *testing.T) {
+	old := PullIdle
+	PullIdle = 150 * time.Millisecond
+	t.Cleanup(func() { PullIdle = old })
+	gw, ol, n := pullNode(t, 5, 0)
+	ol.PullEvents = []map[string]any{{"status": "pulling manifest"}, {"status": "success"}}
+	ol.PullDelay = 1500 * time.Millisecond // silent after the first line
+	cycle(t, n)
+	start := time.Now()
+	gw.Send(cmd("p", "load_model", map[string]any{"model": map[string]any{"name": "llama3.1:8b", "digest": strings.Repeat("e", 64)}}), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("p") != nil })
+	if r := gw.Result("p"); errCode(r) != "internal" || errMsg(r) != "pull failed" {
+		t.Fatalf("stalled pull: %v", r)
+	}
+	if el := time.Since(start); el > 2*time.Second {
+		t.Fatalf("stalled pull took %v, want about PullIdle", el)
+	}
+	ol.mu.Lock()
+	defer ol.mu.Unlock()
+	if _, ok := ol.Installed["llama3.1:8b"]; ok {
+		t.Fatal("stalled pull installed the model")
+	}
+}
+
+// TestPullMovingLongerThanIdle: progress lines reset the idle limit, so a pull longer than PullIdle that keeps
+// reporting progress succeeds.
+func TestPullMovingLongerThanIdle(t *testing.T) {
+	old := PullIdle
+	PullIdle = 150 * time.Millisecond
+	t.Cleanup(func() { PullIdle = old })
+	gw, ol, n := pullNode(t, 5, 0)
+	ev := []map[string]any{}
+	for i := int64(0); i < 6; i++ {
+		ev = append(ev, pullLayer(strings.Repeat("a", 64), 1000, i*100))
+	}
+	ol.PullEvents, ol.PullDelay = append(ev, map[string]any{"status": "success"}), 80*time.Millisecond
+	cycle(t, n)
+	gw.Send(cmd("p", "load_model", map[string]any{"model": map[string]any{"name": "llama3.1:8b", "digest": strings.Repeat("e", 64)}}), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("p") != nil })
+	if r := gw.Result("p"); r["ok"] != true {
+		t.Fatalf("moving pull: %v", r)
+	}
+}

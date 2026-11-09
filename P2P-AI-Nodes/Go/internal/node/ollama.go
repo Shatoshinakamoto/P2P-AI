@@ -18,7 +18,12 @@ type Running struct {
 	Size         int64
 }
 
-type Ollama struct{ c *Client }
+// Ollama is the provider-Ollama client. c has a 10 minute whole-request timeout; pc (pulls only) has none and relies
+// on PullIdle between progress lines instead, because a large model download can take hours.
+type Ollama struct{ c, pc *Client }
+
+// PullIdle is how long a pull may go without a progress line before the node gives up (NODE-SPEC 4.1).
+var PullIdle = 5 * time.Minute
 
 func NewOllama(base string) (*Ollama, error) { return NewOllamaWithTLS(base, TLSConfig{}) }
 
@@ -39,7 +44,12 @@ func NewOllamaWithPolicy(base string, tlsConfig TLSConfig, allowRemote bool) (*O
 	if err != nil {
 		return nil, err
 	}
-	return &Ollama{c}, nil
+	// SECURITY: the same address policy and TLS settings; only the whole-request timeout differs (StreamIdle).
+	pc, err := newClient(base, tlsConfig, 0, policyControl(p.Scheme, allowRemote))
+	if err != nil {
+		return nil, err
+	}
+	return &Ollama{c, pc}, nil
 }
 
 func asList(v any) []map[string]any {
@@ -105,10 +115,10 @@ func (o *Ollama) Load(name string) error   { return o.keep(name, -1) }
 func (o *Ollama) Unload(name string) error { return o.keep(name, 0) }
 
 // PullStream pulls name with "stream": true and calls fn per progress object (NODE-SPEC section 4.1). fn returning
-// false stops reading and closes the connection, which makes Ollama stop the download. A status >= 300, a read error
-// or a line that is not JSON is an error.
+// false stops reading and closes the connection, which makes Ollama stop the download. A status >= 300, a read error,
+// a line that is not JSON or PullIdle without a line is an error.
 func (o *Ollama) PullStream(name string, fn func(map[string]any) bool) error {
-	return o.c.Stream("POST", "/api/pull", map[string]any{"model": name, "stream": true}, fn)
+	return o.pc.StreamIdle("POST", "/api/pull", map[string]any{"model": name, "stream": true}, PullIdle, fn)
 }
 
 // Delete removes an installed model (used when a finished pull leaves the models above the disk quota).
