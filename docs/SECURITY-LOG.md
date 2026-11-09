@@ -11,7 +11,7 @@
   - The automatic quarantine stays per replica; operators use the shared `quarantined` state to take a node out everywhere.
   - Attached nodes stay replica-local until replicas phase 2.
 - **Dependencies:** none added (go-redis v9.23.0 and miniredis v2.40.0 were already pinned).
-- **Verification:** `go vet ./...` and `go test -race ./...` pass; 5 new tests in `shared_sched_test.go` and 3 in `shared_sched_redis_test.go`, which run on a real Redis 7.0.15 when `P2P_TEST_REDIS_URL` is set (see the changelog). 18 code mutants against miniredis and 5 script mutants against the real server were each caught. PC Docker run 2026-11-09 on `e542b41`: `docker-p2p` with the Python node and a real model 233 PASS / 0 FAIL (no Redis in that stack); the Go tests and conformance 118/118 pass again after main `b154596` was merged in.
+- **Verification:** `go vet ./...` and `go test -race ./...` pass; 5 new tests in `shared_sched_test.go` and 3 in `shared_sched_redis_test.go`, which run on a real Redis 7.0.15 when `P2P_TEST_REDIS_URL` is set (see the changelog). 18 code mutants against miniredis and 5 script mutants against the real server were each caught. PC Docker run 2026-11-09 on `e542b41`: `docker-p2p` with the Python node and a real model 233 PASS / 0 FAIL (no Redis in that stack); the Go tests and conformance (129/129) pass again after main `b154596` and `f231cde` were merged in.
 
 ## 2026-11-09 — Latency metrics treat node-reported timings as untrusted (Python, TypeScript and Rust gateways)
 - **Type:** hardening
