@@ -21,7 +21,7 @@
   - a catalog pinning `mock-model:1b` to the digest the node serves, and a second model the node serves but the catalog leaves out: smoke 23/23 and 27/27, plus 11 checks. The second model is missing from `/v1/models` and `/api/tags` and gets 404 on `/v1/models/{id}`, `/api/show`, chat, embeddings and admin pull. A pull with a digest other than the pin gets 400. A pull without a digest signs the pin, the node loads it, and chat still works;
   - a pin the node does not hold (tag swap): the model is not listed, chat gets 503 `no_capacity`, and `POST /v1/admin/scheduler/explain` says the digest differs from the catalog;
   - none of the run's secrets appears in any process log.
-- Docker run on the maintainer's PC (`docker-p2p --model llama3.2:1b`, Python node): pending.
+- Docker run on the maintainer's PC, 2026-11-09 00:38 to 00:44 UTC, head `0a4ba3d` (main `3edd974` merged in), `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python` with no catalog: exit 0, 233 PASS and 0 FAIL (smoke 31/31 before and after the outage phases, compose smoke 21/21, provider-outage phases 8/8 and 19/19 twice, network isolation 24/24 in each phase); the run removed its own containers, volumes and networks. After the run main `625e45a` (#65, Windows installer files and docs only) and `a92fcee` (#84, compose mock and docs only) were merged in; `go test -race ./...` and the real-binary run (smoke 36/36 without and with a catalog, 19/19 driver checks) passed again on the `625e45a` merge `0634b4f`.
 
 ## 2026-11-08 - Go gateway model catalog: identity by SHA-256 digest, allow-listed sources, signed provisioning
 
@@ -41,7 +41,7 @@
 - `go vet ./...` and `go test -race ./...` pass (run 3 times). New `models_catalog_test.go` (8 tests): 19 malformed or hostile catalogs refused (unknown field, short or MD5-length digest, URL, port, `..`, a source not in the list, an IP source, duplicates, ranges, trailing data, types), plus more than 1024 models; file checks (missing, directory, world-writable, oversized), and an invalid catalog stops the gateway; config dependencies; the local Ollama served only while its digest matches, with 404 for unlisted models; HTTP nodes excluded; attached nodes with the right and the wrong digest, and the dispatch re-check; auto-provisioning (one signed `load_model` with the pinned digest, then routed; no auto-provision flag or switch means no load; a refusal backs off); the admin route.
 - Mutation checks: dropping the scheduler's digest check, the dispatch re-check, or the refusal back-off makes a test fail.
 - `TestSchedulerMetrics`: the new metrics show states, memory and the quarantine count, and no node name appears in the scrape.
-- Docker run on the maintainer's PC: pending.
+- Docker run on the maintainer's PC: done 2026-11-09 on `0a4ba3d` (233 PASS / 0 FAIL); see the entry above.
 
 ## 2026-11-09 - Windows installer for the node and Node Manager
 
