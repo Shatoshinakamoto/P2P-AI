@@ -1,3 +1,12 @@
+## 2026-11-09 — Operator network gate and advice-only coordinator
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-306, CWE-639, CWE-200, CWE-732)
+- **Severity:** not scored.
+- **Affected:** `decentralized/gateway/src/allow.ts`, `coordinator.ts`, `dgateway.ts`.
+- **What changed:** operator routes additionally need an allow-listed peer address (default loopback; 404 otherwise); coordinator records decisions only and never acts; recommendations carry no endpoints.
+- **Why it is secure now:** a leaked admin key alone no longer reaches these routes from the internet (NIST AC-3, SC-7); no automated change path exists to abuse (NIST AC-6).
+- **Verification:** `npm test` gateway (25) and web (15); gate tested with fake peers (outside list 404, allowed peer still needs key); conformance `--gateway dts` 129 passed.
+
 ## 2026-11-09 — Web app and static serving
 - **Type:** hardening (new opt-in front end)
 - **CVE / CWE / advisory:** none (CWE-79, CWE-1021, CWE-693, CWE-22, CWE-598)

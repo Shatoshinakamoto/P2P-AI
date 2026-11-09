@@ -1,3 +1,9 @@
+## 2026-11-09 - Operator network gate and coordinator recommendations (phases 4c-2, 6a)
+
+### Added
+- `DGW_ADMIN_ALLOW`: operator routes of the main gateway reachable from loopback (default) or listed addresses only, in addition to the admin key.
+- `GET /v1/admin/recommendations`, `POST .../{id}/approve|dismiss` and an Admin tab section: deterministic, explainable advice with steps; approval records a decision and changes nothing. See [features/decentralized-gateway.md](features/decentralized-gateway.md).
+
 ## 2026-11-09 - Web app and static serving (phase 5)
 
 ### Added

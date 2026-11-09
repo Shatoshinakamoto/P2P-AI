@@ -12,7 +12,7 @@ gateways found through discovery. The gateway serves it from the same origin (`D
 - `src/api.ts` is the only code that talks to the gateway: `Authorization` header only, same-origin, no cookies, path segments percent-encoded, streamed chat parsed as SSE (`parseSSE`, `deltaOf`).
 - The chat draft is kept in `localStorage` so a closed tab or a failed send does not lose it; a failed send puts the text back in the box. A Stop button aborts a running answer.
 - The Admin tab appears when `GET /v1/admin/keys` accepts the key; the server checks the role on every call regardless.
-- `src/pages/`: `Chat`, `Projects` (list, create, files, memory, search, delete), `Admin` (own nodes, peers with measured latency, refresh).
+- `src/pages/`: `Chat`, `Projects` (list, create, files, memory, search, delete), `Admin` (own nodes, recommendations with Approve/Dismiss, peers with measured latency, refresh).
 - The gateway (`decentralized/gateway/src/static.ts`) loads `dist/` into memory at start-up, serves GET/HEAD for everything except `/v1/`, `/api/`, `/health`, `/metrics`, `/admin`, falls back to `index.html` for client routes, and never serves source maps or unlisted file types.
 
 ## 3. How it is secure
