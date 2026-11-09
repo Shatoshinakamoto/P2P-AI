@@ -3,6 +3,7 @@
 ### Added
 - `deploy/gateway/presets/*.env` (minimal, exec, workspace, context-pool, agents, all-dev) and [features/gateway-presets.md](features/gateway-presets.md).
 - Release images `gateway-python`, `gateway-rust`, `gateway-typescript` in `release.py`.
+- `deploy/gateway/compose.yml`: optional profile `web` (web app plus `web-tls`, HTTPS on port 3000 with the gateway certificate); `GATEWAY_PUBLIC_HOST` alias so the web app verifies the gateway certificate. The ingress accepts `INGRESS_GATEWAY_UPSTREAM=off` to serve only the web app.
 
 ## 2026-11-09 - Everything bundle with local HTTPS
 
