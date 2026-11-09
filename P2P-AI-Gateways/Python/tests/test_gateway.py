@@ -186,6 +186,15 @@ class E2E(unittest.IsolatedAsyncioTestCase):
         r = await self.client.get("/admin")
         self.assertEqual(r.status, 200); self.assertIn("default-src 'self'", r.headers["Content-Security-Policy"])
 
+    async def test_unknown_route_answers_not_found(self):
+        # Same code as the Go, TypeScript and Rust gateways (conformance case errors.unknown-v1-route).
+        r = await self.client.get("/v1/no-such-route", headers=self.H())
+        self.assertEqual(r.status, 404)
+        self.assertEqual((await r.json())["error"]["code"], "not_found")
+        r = await self.client.get("/api/no-such-route", headers=self.H())
+        self.assertEqual(r.status, 404)
+        self.assertIsInstance((await r.json())["error"], str)
+
     async def test_register_security(self):
         r = await self.client.post("/v1/nodes/register", headers=self.H("wrong"), json={})
         self.assertEqual(r.status, 401)

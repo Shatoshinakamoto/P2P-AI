@@ -27,4 +27,5 @@ python -m pip install --require-hashes -r requirements-gui.txt   # optional, for
 python -m p2pmanager --config node.json --tray --start-node
 ```
 See [`../../docs/features/node-manager.md`](../../docs/features/node-manager.md) and [`../../docs/commands/p2pmanager.md`](../../docs/commands/p2pmanager.md).
+Windows installer (no Python needed on the user's PC): built by [`packaging/windows/build.ps1`](packaging/windows/build.ps1); see [`../../docs/features/node-windows-installer.md`](../../docs/features/node-windows-installer.md).
 Older prototype: [`gui/worker_gui.py`](gui/README.md) — tkinter config editor (never launched).

@@ -275,6 +275,7 @@ func (g *Gateway) writeMetrics(b *strings.Builder) {
 	family("p2p_gateway_nodes", "gauge", "Nodes known to this replica, by state.")
 	fmt.Fprintf(b, "p2p_gateway_nodes{state=\"online\"} %d\n", online)
 	fmt.Fprintf(b, "p2p_gateway_nodes{state=\"offline\"} %d\n", total-online)
+	g.writeSchedulerMetrics(b, family)
 
 	shared := 0
 	if g.shared != nil {

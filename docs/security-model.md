@@ -26,7 +26,7 @@ Standards followed as design targets (not a compliance claim): NIST SP 800-218 S
 The three listed here until 2026-11-08 are fixed (checked against the code on 2026-11-08):
 
 - Web sessions are opaque random tokens stored only as SHA-256, with a per-session CSRF token, and passwords are checked
-  with scrypt (`p2p-ai-model-network/web/src/lib/auth.ts`, `crypto.ts`). Admin rights no longer come from an email
+  with scrypt (`P2P-AI-Web/TypeScript/src/lib/auth.ts`, `crypto.ts`). Admin rights no longer come from an email
   substring.
 - The web rate limiter fails closed on a bad configuration (`ratelimit.ts`).
 - The Go gateway requires an API key on every inference and admin route, and serves TLS when `GATEWAY_TLS_CERT` and

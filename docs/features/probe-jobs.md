@@ -164,6 +164,10 @@ Add `SANDBOX_TOOLKIT=dev-core-debian12 SMOKE_SANDBOX_DEV_CORE=1` for the dev-cor
 A client that sends a run with requirements right after a runner starts may get `503` "still being probed" for a few
 seconds. Retry after `Retry-After`.
 
+Runs follow the caller's trust level ([gateway-trust-levels.md](gateway-trust-levels.md) item 7). A runner below that level is
+never described as "still being probed" to that caller, and once probed it gives `503 no_eligible_node`, as it would without
+probing.
+
 ## 5. Dependencies
 
 None added: Go standard library only. `go.mod` and `go.sum` are unchanged. A live `govulncheck` run was not possible in

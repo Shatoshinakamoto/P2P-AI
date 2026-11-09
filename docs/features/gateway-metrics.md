@@ -36,6 +36,11 @@ flowchart LR
 | `p2p_gateway_auth_failures_total` | counter | none | Requests with a missing or wrong API key, admin key or metrics token. |
 | `p2p_gateway_inflight_requests` | gauge | none | Inference requests running on this replica. |
 | `p2p_gateway_nodes` | gauge | `state` (`online`, `offline`) | Nodes this replica knows, including the static local Ollama node. |
+| `p2p_gateway_scheduler_nodes` | gauge | `state` (`ready`, `busy`, `provisioning`, `draining`, `quarantined`, `offline`) | Nodes by scheduler state ([gateway-scheduler.md](gateway-scheduler.md)). Go gateway. |
+| `p2p_gateway_scheduler_device_memory_gb` | gauge | `kind` (`total`, `reserved`) | GPU (or 80% RAM for CPU nodes) memory of online nodes, summed per device, and the part held by resident or reserved models. Go gateway. |
+| `p2p_gateway_scheduler_quarantines_total` | counter | none | Times a node was quarantined after 3 failures in a row. Go gateway. |
+| `p2p_gateway_scheduler_idle_unloads_total` | counter | none | Models released by the idle-TTL policy. Go gateway. |
+| `p2p_gateway_model_provisioning` | gauge | none | Signed `load_model` commands in progress ([model-catalog.md](model-catalog.md)). Go gateway. |
 | `p2p_gateway_shared_state_enabled` | gauge | none | 1 when `GATEWAY_REDIS_URL` is in use. |
 | `p2p_gateway_build_info` | gauge | `version` | Always 1; carries the gateway version. |
 | `p2p_gateway_start_time_seconds` | gauge | none | Start time of this replica (Unix seconds). |

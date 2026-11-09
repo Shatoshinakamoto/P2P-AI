@@ -99,8 +99,10 @@ The gateway stops a job it no longer waits for: the client closed the request (4
 The gateway sends a run only to an attached peer that is approved and routed (with `GATEWAY_NODE_REQUIRE_APPROVAL`),
 online, whose `mode` serves the request's origin (`admin` for the admin key, otherwise `public`), whose `sandbox`
 record reports `network: "none"`, whose runner limits cover `wall_s` and the number of steps, whose runner platform
-record meets `requirements` ([peer-capabilities.md](peer-capabilities.md)), and that has no run in progress. Among those
-it takes the least busy. There is no fallback: no match is a `503`.
+record meets `requirements` ([peer-capabilities.md](peer-capabilities.md)), whose node is at or above the caller's
+trust level ([gateway-trust-levels.md](gateway-trust-levels.md): the key's `min_trust`, raised by `X-P2P-Trust`; the
+job's argv, environment and files are request data), and that has no run in progress. Among those it takes the least
+busy. There is no fallback: no match is a `503`, and when only peers below the level match, `503 no_eligible_node`.
 
 With `GATEWAY_RUN_PROBE=on` (the default), `requirements` are matched only against what the gateway's own toolchain
 probe of that runner confirmed, not against the record as written; a runner whose probe is still pending or failed
@@ -137,13 +139,13 @@ says why (`quota`, `too_large`, `type`, `unavailable`).
 | Status | Meaning |
 |---|---|
 | 200 | The job ran; `status` says how it ended (a failing command is still a 200) |
-| 400 | The request breaks a rule (the message names the field), or the runner refused it for its shape |
+| 400 | The request breaks a rule (the message names the field), an unknown or repeated `X-P2P-Trust` header, or the runner refused it for its shape |
 | 401 / 403 | No key, or not the admin key with `GATEWAY_EXEC=admin` |
 | 404 | `GATEWAY_EXEC=off` (the default) |
 | 413 | Body over `GATEWAY_RUN_MAX_REQUEST_BYTES` |
 | 429 | Per-key rate or concurrency limit |
 | 502 | The peer refused the job for another reason, went offline, or its answer did not validate |
-| 503 | No peer meets the request, all matching peers are busy, the runners that claim the requirements are still being probed, or `GATEWAY_RUN_MAX_CONCURRENT` runs are in flight |
+| 503 | No peer meets the request, all matching peers are busy, the runners that claim the requirements are still being probed, `GATEWAY_RUN_MAX_CONCURRENT` runs are in flight, or (code `no_eligible_node`) only peers below the caller's trust level match |
 | 504 | No answer within `wall_s` + 60 s |
 
 ## 3. How it is secure

@@ -157,8 +157,8 @@ and a clean Go/C++ boundary is preferred over JNI/FFM.
 
 Update 2026-11-08: the control plane now lives in `P2P-AI-Gateways/` (Go is the reference gateway; Python,
 TypeScript and Rust gateways follow the same `SPEC.md`) and the nodes in `P2P-AI-Nodes/` (Python, Go, Rust,
-TypeScript, C++), following the `<Project>/<Language>/` convention. The web app is still in
-`p2p-ai-model-network/web`; the gateways sign execution plans in the format the C++ runtime verifies.
+TypeScript, C++), following the `<Project>/<Language>/` convention. The web app moved from `p2p-ai-model-network/web`
+to `P2P-AI-Web/TypeScript` on 2026-11-08; the gateways sign execution plans in the format the C++ runtime verifies.
 
 ## ADR-013 — Fail-Closed Verification Until Real Crypto Is Wired
 
@@ -246,7 +246,7 @@ Status: Accepted (2026-11-08). Recorded as an accepted risk in [SECURITY-LOG.md]
 as "ADR-015" and then "ADR-017" on the web branch; both numbers were taken on `main` first (compression and
 NodeBridge), so it is ADR-018.
 
-Context: `p2p-ai-model-network/web/src/lib/db.ts` uses `node:sqlite` (`DatabaseSync`). It was flagged as
+Context: `P2P-AI-Web/TypeScript/src/lib/db.ts` uses `node:sqlite` (`DatabaseSync`). It was flagged as
 "experimental" when the app ran on Node 22. The runtime image now runs Node 26.13.0 (digest-pinned `node:26-alpine`),
 where the module loads without an experimental warning (checked 2026-11-08 in the web image, SQLite 3.54.0). Upstream
 PR nodejs/node#61262, "sqlite: mark as release candidate", moves it to stability 1.2 (release candidate). The exact

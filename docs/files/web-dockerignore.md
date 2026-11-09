@@ -1,10 +1,10 @@
-# `p2p-ai-model-network/web/.dockerignore` (web image build context)
+# `P2P-AI-Web/TypeScript/.dockerignore` (web image build context)
 
 ## What it is
-The Docker ignore file for the web image. It lives next to `p2p-ai-model-network/web/Dockerfile` and is read by `docker build` / `docker compose build web` (root `docker-compose.yml`, CI jobs `component-stack` and `build-images`). Files it matches are never sent to the builder, so the `COPY . .` in the builder stage cannot pick them up.
+The Docker ignore file for the web image. It lives next to `P2P-AI-Web/TypeScript/Dockerfile` and is read by `docker build` / `docker compose build web` (root `docker-compose.yml`, CI jobs `component-stack` and `build-images`). Files it matches are never sent to the builder, so the `COPY . .` in the builder stage cannot pick them up.
 
 ## Format
-One glob pattern per line, matched against paths relative to `p2p-ai-model-network/web/`. `#` starts a comment. A trailing `/` matches a directory. See the [Docker documentation](https://docs.docker.com/build/concepts/context/#dockerignore-files) for the full syntax, including `!` exceptions (not used here).
+One glob pattern per line, matched against paths relative to `P2P-AI-Web/TypeScript/`. `#` starts a comment. A trailing `/` matches a directory. See the [Docker documentation](https://docs.docker.com/build/concepts/context/#dockerignore-files) for the full syntax, including `!` exceptions (not used here).
 
 ```
 # comment

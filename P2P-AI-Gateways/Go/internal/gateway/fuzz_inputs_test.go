@@ -586,13 +586,15 @@ func FuzzDecodeResult(f *testing.F) {
 func FuzzDecodeSharedNode(f *testing.F) {
 	rec, _ := json.Marshal(nodeRecord{ID: "0123456789abcdef", Name: "node-1", Kind: "gpu", Endpoint: "https://node.example.org:11434",
 		TokenHash: strings.Repeat("c", 64), VRAMGB: 24, RAMGB: 64, CPUCores: 16})
-	f.Add("0123456789abcdef", string(rec), `["llama3.2:1b"]`, 1794700000.0, false)
-	f.Add("0123456789abcdef", string(rec), ``, -1.0, true)
+	f.Add("0123456789abcdef", string(rec), `["llama3.2:1b"]`, 1794700000.0, "", false)
+	f.Add("0123456789abcdef", string(rec), ``, -1.0, "trusted", true)
+	f.Add("0123456789abcdef", string(rec), `[]`, 1.0, "PRIVATE", false)
 	private, _ := json.Marshal(nodeRecord{ID: "fedcba9876543210", Name: "n", Kind: "cpu", Endpoint: "http://127.0.0.1:11434",
 		TokenHash: strings.Repeat("d", 64)})
-	f.Add("fedcba9876543210", string(private), `[]`, 0.0, false)
-	f.Fuzz(func(t *testing.T, id, raw, models string, seen float64, allowPrivate bool) {
-		sn, err := decodeSharedNode(id, raw, models, seen, allowPrivate)
+	f.Add("fedcba9876543210", string(private), `[]`, 0.0, "public", false)
+	// override is the admin level from the P:nodetrust hash (trust.go).
+	f.Fuzz(func(t *testing.T, id, raw, models string, seen float64, override string, allowPrivate bool) {
+		sn, err := decodeSharedNode(id, raw, models, seen, override, allowPrivate)
 		if err != nil {
 			if sn != nil || !printableASCII(err.Error()) {
 				t.Fatalf("bad refusal %v %q", sn != nil, err.Error())
@@ -605,6 +607,14 @@ func FuzzDecodeSharedNode(f *testing.F) {
 		}
 		if sn.rec.ID != id || len(sn.models) > 256 || math.IsNaN(sn.seen) || math.IsInf(sn.seen, 0) || sn.seen < 0 {
 			t.Fatalf("out-of-range record accepted: id=%q models=%d seen=%v", sn.rec.ID, len(sn.models), sn.seen)
+		}
+		// SECURITY: only an exact level name is ever in force, and an admin override wins over
+		// the record (CWE-20, CWE-807).
+		if _, ok := ParseTrust(sn.trust); sn.trust != "" && !ok {
+			t.Fatalf("invalid trust level %q accepted from Redis", sn.trust)
+		}
+		if override != "" && sn.trust != override {
+			t.Fatalf("override %q not in force (got %q)", override, sn.trust)
 		}
 		for _, m := range sn.models {
 			if len(m) >= 200 {
