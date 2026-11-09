@@ -1,3 +1,8 @@
+## 2026-11-09 - Windows test fixes (test-only)
+
+### Fixed
+- `TestStorePermissionsAndRemove`, `TestFederationHubMembersFile` and `TestFederationStartupChecks` skip their Unix file-mode checks on Windows (no mode bits there; an owner-only ACL protects the files). `TestSandboxGitArgvWithRealGit` writes the planted program path to `.git/config` with forward slashes, because git read a Windows backslash path as an escape ("bad config line"). Linux behaviour and the product code are unchanged.
+
 ## 2026-11-09 - dev-core sandbox image on Ubuntu 26.04
 
 ### Added

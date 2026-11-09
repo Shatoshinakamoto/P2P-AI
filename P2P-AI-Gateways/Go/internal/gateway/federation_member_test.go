@@ -23,6 +23,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -425,6 +426,9 @@ func TestFederationStartupChecks(t *testing.T) {
 		},
 	}
 	for name, mod := range bad {
+		if runtime.GOOS == "windows" && (name == "token readable by others" || name == "key readable by others") {
+			continue // Windows has no Unix mode bits; the folder's ACL protects these files there
+		}
 		if err := start(mod); err == nil {
 			t.Errorf("%s: started", name)
 		} else if strings.Contains(err.Error(), fedToken) || strings.Contains(err.Error(), strings.Repeat("22", 32)) {
