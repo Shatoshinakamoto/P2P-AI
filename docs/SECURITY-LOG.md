@@ -1,4 +1,4 @@
-## 2026-11-08 — Toolchain probe jobs: runs with requirements use only what the gateway checked
+## 2026-11-09 — Toolchain probe jobs: runs with requirements use only what the gateway checked
 - **Type:** hardening, and accepted risk
 - **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity), CWE-78 (OS command injection, prevented), CWE-770 (resource allocation without limits, prevented). No CVE.
 - **Severity:** not scored. Before this change a runner's toolchain record was used for routing exactly as the peer wrote it; a stale or wrong record sent runs to a runner that could not do them. No access was ever granted by a record.
@@ -11,7 +11,7 @@
   - The node's own platform record (chat requirements) is not probed: only a sandbox runner can run the probe.
 - **Verification (2026-11-08, cloud Linux container):** `go vet ./...` and `go test -race ./...` pass, with 6 new probe tests (hostile answers, approval, access, size bound, off). Cloud Docker stack with the Go node: base runner 25/25 and dev-core Debian 12 stand-in 31/31, probe `passed` in both. `govulncheck` was not run (vuln.go.dev is blocked in the container); no dependency was added.
 
-## 2026-11-08 — dev-core sandbox images: tools from pinned, signed or hash-locked sources
+## 2026-11-09 — dev-core sandbox images: tools from pinned, signed or hash-locked sources
 - **Type:** hardening (supply chain) and accepted risk
 - **CVE / CWE / advisory:** CWE-494 (download of code without integrity check), CWE-1357 (reliance on insufficiently trustworthy components), CWE-250 (unnecessary privileges). No CVE.
 - **Severity:** not scored. New, opt-in images; the base runner stays the default and every isolation control is unchanged.
@@ -25,7 +25,7 @@
   - The toolkit claim is self-reported until probe jobs and signed images are checked by the gateway (phase 4, part 2).
 - **Verification (2026-11-08, cloud Linux container):** `pip-audit --require-hashes` on the lock: no known vulnerabilities. Debian image (apt step replaced by a Debian 12 base that already has the same packages, because `deb.debian.org` is blocked there): sandbox smoke 30/30, including the dev-core checks, and `compose-hardening-check.py --running` passes. UBI image: built and started without its RPM steps (Red Hat's repositories are blocked there). Still to run: both unmodified Dockerfiles and `scripts/release.py scan` (trivy) on the maintainer's PC.
 
-## 2026-11-08 — Sandbox runner: untrusted code on peers with no network, no privileges and verified commands
+## 2026-11-09 — Sandbox runner: untrusted code on peers with no network, no privileges and verified commands
 - **Type:** hardening (new security-relevant feature) and accepted risk
 - **CVE / CWE / advisory:** CWE-78 and CWE-88 (command and argument injection), CWE-22 and CWE-59 (path traversal, symlinks), CWE-250 (unnecessary privileges), CWE-918 (SSRF through job network access), CWE-345 and CWE-294 (unverified or replayed commands), CWE-400, CWE-409 and CWE-770 (resource exhaustion, decompression bombs), CWE-427 (loader search path), CWE-117, CWE-209 and CWE-532 (log and error injection, sensitive data in logs), CWE-639 (access to another tenant's archive), CWE-693 (protection mechanism failure). No CVE.
 - **Severity:** not scored. New, opt-in feature: with `GATEWAY_EXEC=off` (the default) the route answers 404, and a node without `sandbox_socket` refuses `run_job`.
@@ -44,7 +44,319 @@
   - `RLIMIT_NPROC` counts per UID per host, so several sandbox containers on one host share it.
   - Only the Go node and the Go gateway support runs; the sandbox is not yet in the production Compose files, and the web app has no download button yet.
   - `govulncheck` could not reach vuln.go.dev from the cloud container (403), and Trivy was not run (no Docker daemon there). No new third-party module or base image was added: the runner image reuses the digest-pinned `golang:1.27-alpine` and `python:3.13-slim` images of the node images.
-- **Verification (2026-11-08, cloud Linux container):** `go vet` and `go test -race` pass for the Go gateway and the Go node, including the hostile-input, envelope, timeout, symlink, limit, archive-listing (14 hostile archives and file lists) and fail-closed tests listed in the changelog; the entrypoint refusals were checked by hand; `docker compose config` passes with and without the `sandbox` profile. In Docker in the same container (pinned base images from a mirror, dependencies supplied offline): the sandbox smoke passes 24/24 (no network, read-only root, UID 10002, timeout kill, no leftover process, a program the job writes runs from its workspace, shell string refused), the runner exits 2 when started with a network interface, and `scripts/compose-hardening-check.py --running` confirms seccomp filter mode and `no_new_privs` inside the sandbox container. Still to run: the same smoke on the maintainer's PC with the unmodified Dockerfiles, `govulncheck ./...` in both Go modules, and `trivy image p2p-ai/sandbox:dev`.
+- **Verification (2026-11-08 and 2026-11-09, cloud Linux container):** `go vet` and `go test -race` pass for the Go gateway and the Go node, including the hostile-input, envelope, timeout, symlink, limit, archive-listing (14 hostile archives and file lists) and fail-closed tests listed in the changelog; the entrypoint refusals were checked by hand; `docker compose config` passes with and without the `sandbox` profile. In Docker in the same container (pinned base images from a mirror, dependencies supplied offline): the sandbox smoke passes 41/41 after main 3edd974 was merged in (24/24 on the first head; the sandbox checks: no network, read-only root, UID 10002, timeout kill, no leftover process, a program the job writes runs from its workspace, shell string refused), `scripts/check-dockerfile-pins.py` passes for `deploy/Dockerfile.sandbox`, the runner exits 2 when started with a network interface, and `scripts/compose-hardening-check.py --running` confirms seccomp filter mode and `no_new_privs` inside the sandbox container. Still to run: `scripts/p2p.py docker-p2p` (Python and Go nodes, real model) on the maintainer's PC, `govulncheck ./...` in both Go modules, and `trivy image p2p-ai/sandbox:dev`.
+
+## 2026-11-09 — Review of unfixed HIGH/CRITICAL image findings
+- **Type:** accepted risk (review of the 2026-11-02 accepted risk "unfixed findings do not fail the build")
+- **CVE / CWE / advisory:** unfixed: CVE-2023-45853 (CRITICAL, zlib minizip, Debian will_not_fix), CVE-2025-69720 (ncurses), CVE-2026-119373, CVE-2026-119374, CVE-2026-119379 (sqlite), CVE-2026-16742 (systemd-homed), CVE-2026-41992 (gzip), CVE-2026-53613, CVE-2026-53615, CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 (util-linux), CVE-2026-54369 (libacl), CVE-2026-58471, CVE-2026-58472 (wget), CVE-2026-9538 (perl Archive::Tar), and CVE-2026-85091, CVE-2026-76844 (zlib1g, unfixed in Debian 12 only). Fixable: CVE-2026-109518 (apt), CVE-2026-85091 and CVE-2026-76844 (zlib1g, Debian 13), pip's vendored urllib3, msgpack and setuptools, and npm's vendored packages, all listed on the review page.
+- **Severity:** CVSS v3 base 7.0 to 9.8, from trivy's database (NVD or Red Hat as named per entry). EPSS (FIRST, model 2026-11-08) 0.0006 to 0.0345. None is in the CISA KEV catalog (version 2026.11.06).
+- **Affected:** unfixed ones only in the four Debian-based images (`gateway-python`, `node-python` on python:3.13-slim, Debian 13.7; `gateway-typescript`, `node-typescript` on node:22-bookworm-slim, Debian 12.15), all in base image packages except `wget`. The Ubuntu 26.04 and Alpine 3.24 images have no unfixed HIGH or CRITICAL finding.
+- **What changed:** each finding has a row in [files/image-vulnerability-review.md](files/image-vulnerability-review.md) with its scores, the images, the distribution's status, why it is not reachable in these containers, and the decision. All unfixed ones are accepted until the next release, when they are reviewed again. Planned: move the TypeScript images to a Debian 13 base (removes the CRITICAL and the Debian 12-only entries) and replace the `wget` health check with one built into the runtime. The fixable ones block a release through `release.py scan` and get a follow-up PR: upgrade base packages from the same dated snapshot, remove pip and npm from the runtime stages.
+- **Why it is acceptable:** every service runs as UID 10001 with all capabilities dropped, `no-new-privileges`, Docker's default seccomp profile and a read-only root filesystem (enforced by `scripts/compose-hardening-check.py`). The affected programs (mount, nsenter, gzip, perl, ncurses programs, systemd-homed) are never started by the services, and the affected libraries are not called on attacker-controlled input (no SQLite use, no minizip). Reaching any of them needs code execution in the container first. NIST SP 800-53 RA-5, SI-2, CM-7; NIST SP 800-218 RV.1, RV.2. Not a compliance claim.
+- **Verification:** trivy 0.76.1 (pinned digest), database downloaded 2026-11-09 00:05 UTC, all severities, on the 14 images built from PR #66 (`6636130`) on the maintainer's PC. KEV and EPSS checked on 2026-11-09 against the CISA feed and the FIRST API.
+
+## 2026-11-09 — OS packages in the Dockerfiles pinned to a dated archive snapshot
+- **Type:** hardening (closes the 2026-11-02 accepted risk "OS packages from apt-get/apk inside the Dockerfiles are not version-pinned")
+- **CVE / CWE / advisory:** none. CWE-494 (download of code without integrity check), CWE-1357 (reliance on insufficiently trustworthy component), CWE-88 (argument injection, for the date and package names).
+- **Severity:** not scored. Before, two builds of the same commit could install different package versions, so an image could not be rebuilt and checked, and a change in the archive reached the images without review.
+- **Affected:** `deploy/apt-install-pinned.sh`, `scripts/check-dockerfile-pins.py` and its tests (new); `deploy/Dockerfile.gateway.{python,rust,typescript}`, `deploy/Dockerfile.node.{rust,cpp,go}`, `deploy/Dockerfile.stage`, `distributed-ai-model-network/Dockerfile`; the CI `security-scans` job.
+- **What changed:** every Debian and Ubuntu package now comes from `snapshot.debian.org` / `snapshot.ubuntu.com` at `ARG APT_SNAPSHOT=20261107T000000Z`. apt still checks the distribution's signatures and hashes. The Ubuntu snapshot is HTTPS-only, so the build bind-mounts the CA bundle of the digest-pinned `alpine:3.24` image for that step (TLS verification stays on). The script restores the base image's apt settings afterwards and records every installed package in `/usr/share/p2p-ai/apt-packages.txt`. The Go node installs nothing any more. The new check fails CI and the release gate on an image without a digest, apt outside the script, unversioned `apk add` or `dnf`/`microdnf`/`yum` installs, pip without hashes, `npm install`, `curl | sh`, or a missing or `live` snapshot date.
+- **Why it is secure now:** the same Dockerfile and date install the same versions (SLSA build integrity, NIST SP 800-218 PS.3, NIST SP 800-53 CM-2, CM-14), and package updates reach the images only through a reviewed date change. **SECURITY-WARNING:** `Acquire::Check-Valid-Until=false` is set during the install step, because snapshot Release files are past their date by design. The signature check stays on, and the setting is removed before the step ends, so it is not in any image. A stale date keeps old packages; the release scan catches fixable findings.
+- **Verification:** see the CHANGELOG entry of 2026-11-09: 16 Dockerfiles pass the check; the 8 apt-based images built on the PC with their apt settings restored; the same date gave byte-identical package lists in separate builds; the nodes and gateways pass their smoke and health checks.
+
+## 2026-11-08 — Nodes: envelope replay through re-cased nonce hex, TTL overflow, strict envelope parsing
+- **Type:** patch
+- **CVE / CWE / advisory:** none (found in this project's own review). CWE-294 (authentication bypass by capture-replay), CWE-190 (integer overflow), CWE-20 and CWE-1287 (improper input validation), CWE-248 (uncaught panic, Rust debug builds).
+- **Severity:** self-assessed CVSS 3.1 4.8, `AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L`, for the replay. This is our estimate, not a published score. No EPSS (no CVE), not KEV listed. An attacker who could put data into a node's heartbeat answer (for example on a plain `http://` gateway link, or a relay in between) could replay a captured signed command within its lifetime (at most 300 s), once per spelling of the nonce hex, for example to run an inference job or a model load again. The overflow let a forged envelope panic a debug Rust build. In Go and C++ the wrapped value passed the TTL check, but the signature check still refused a forged envelope.
+- **Affected:** P2P-AI-Nodes. Go `internal/node/crypto.go`, `node.go`; TypeScript `src/crypto.ts`; Rust `src/crypto.rs`; C++ `src/crypto.cpp`; Python `p2pnode/crypto.py` (parsing only; its replay cache was not affected); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`; tests in all five nodes. Every version before this change.
+- **What changed:**
+  - The replay cache keys on the decoded nonce bytes (lower-case hex of them), not on the received text.
+  - TTL: `expires <= issued` is `ttl_too_long`; otherwise the difference is computed as an unsigned 64-bit value, which is exact and can't overflow.
+  - Strict parsing, the same in every node: all six fields required under exact keys; missing or `null` is `invalid_argument`; times are JSON integers in the signed 64-bit range; strict hex; canonical standard base64 without whitespace. Go got `Envelope.UnmarshalJSON` for this.
+  - 42 shared `envelope_cases` vectors check all five nodes, including the three replay cases.
+- **Why it is secure now:** a signed envelope is accepted at most once per nonce, whatever its spelling (NIST SP 800-53 SC-23, IA-2(8)). Arithmetic on unauthenticated input can't overflow (CWE-190). Every node refuses the same malformed input with the same code before any other check (SI-10, fail closed). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The replay cache is in memory and bounded (4096 nonces): after a restart, or when full, a still-valid envelope could be accepted again within its 300 s lifetime.
+  - TypeScript can't tell `1000.0` from `1000` after `JSON.parse`, so it accepts that spelling of a time; the value and its signature are the same.
+- **Dependencies & CVE status:** none added or changed.
+- **Verification:** the 42 shared cases failed on the previous code in every node (Go 18, Python 10 for parsing only, TypeScript 10, C++ 6, Rust 4 with two panics) and pass after it. Full suites: Python 428 passed, 5 skipped; TypeScript 189 pass, 4 skipped; Go `-race` ok; Rust unit 26, keyfile 6, tls 10, integration 25, clippy clean on Linux and Windows; C++ 53/53 and 59/59. Go mutation checks fail as expected.
+
+## 2026-11-08 — Nodes: owner-only identity key file in Go, Rust, Python and TypeScript
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-732 (incorrect permission assignment for a critical resource), CWE-522, CWE-59 (link following), CWE-367 (TOCTOU), CWE-20 and CWE-1287 (strict content grammar), CWE-400 (FIFO at the path), CWE-226 (seed left in memory). TypeScript on Windows: CWE-78 and CWE-427 (PowerShell invocation), CWE-214.
+- **Severity:** not scored. The seed is the node's identity: whoever reads it can register as the node and take its jobs. Before this change, on Windows these four nodes created the key with a POSIX mode that Windows ignores, so the file kept its folder's inherited ACL, often readable by every local user. The Rust node on POSIX wrote the file before `chmod 0600`. No node but C++ checked an existing file's type or permissions, and a planted symlink at the path was followed. Go created a missing file with `O_TRUNC` and no `O_EXCL`.
+- **Affected:** P2P-AI-Nodes. New: Python `p2pnode/keyfile.py`, `tests/test_keyfile.py`; Go `internal/node/keyfile.go`, `keyfile_unix.go`, `keyfile_windows.go` and their tests; Rust `src/keyfile.rs`, `tests/keyfile.rs`; TypeScript `src/keyfile.ts`, `test/keyfile.test.ts`. Changed: each node's crypto module (`crypto.py`, `crypto.go`, `crypto.rs`, `crypto.ts`), Python `__main__.py`, TypeScript `cli.ts` and `package.json`, Rust `lib.rs`, `Cargo.toml` and `Cargo.lock`, and `spec/NODE-SPEC.md` (new section 2.1). C++ is the reference and is unchanged.
+- **What changed:** NODE-SPEC 2.1, the C++ rules, in four more languages.
+  - Create: POSIX `O_CREAT|O_EXCL|O_NOFOLLOW` with mode 0600, then fsync. Windows `CreateFileW(CREATE_NEW)` with the protected DACL `D:P(A;;FA;;;<user SID>)(A;;FA;;;SY)` applied at creation, write-through and flush. Nothing at the path is ever opened or overwritten, and a failed write deletes the file again.
+  - Load: one fd or handle for every check and the read. POSIX: `O_NOFOLLOW|O_NONBLOCK`, regular file, at most 256 bytes. Windows: `FILE_FLAG_OPEN_REPARSE_POINT`, disk file, not a directory or reparse point.
+  - Permissions: any group or other bit (POSIX) or an allow ACE for anyone but this user, SYSTEM or Administrators (Windows; a NULL DACL and object, callback or conditional ACEs count as unsafe) is unsafe. The file is tightened with a warning to rotate the key when this account (or Administrators on Windows) owns it, and refused otherwise.
+  - Content: exactly 64 hex characters plus trailing whitespace. Errors never echo the file content. Any error stops the node with exit code 2.
+  - Seed buffers and the hex text are zeroed after use (Rust with volatile writes).
+  - TypeScript on Windows: fixed PowerShell scripts passed as `-EncodedCommand` to `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`. The path is passed only in an environment variable used with `-LiteralPath`, the new seed only on stdin. The script's output is parsed with a strict grammar that fails closed on anything unknown, and the file id (`ino`, `dev`) is compared with an `lstat` taken before and an `fstat` taken after open.
+- **Why it is secure now:** the key is readable only by its owner from the moment it exists (NIST SP 800-57 Part 1 key protection; NIST SP 800-53 AC-6 and SC-12). Links and swapped files can't redirect the node (CWE-59, CWE-367). A file another account set up is refused (deny by default), and a broken check stops the node (fail closed). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The Windows code paths were cross-compiled and type-checked in the Linux sandbox but not yet run. They run on the owner's PC with PR #44's Windows run, and the MASTER-TODO item is ticked only after they pass.
+  - TypeScript on Windows checks the ACL by path, not by handle (Node.js has no handle-based security API). The file id check catches a swapped file. Changing the ACL in between needs WRITE_DAC, which the owner-only DACL denies to other accounts.
+  - Under AppLocker or PowerShell Constrained Language Mode the TypeScript check may fail; the node then refuses to start.
+  - Python and TypeScript can't wipe every copy of the seed (immutable `bytes` and strings).
+  - Administrators and SYSTEM can always read the key, as with OpenSSH keys.
+  - Tightening can't make an exposed key secret again; the warning says to rotate it.
+- **Dependencies & CVE status:** Rust `libc` 0.2.191 is now a direct Unix dependency. It was already in `Cargo.lock` through `ring` and `getrandom`, so no new code is built. `cargo audit --no-fetch` against the local RustSec database (commit 309392b, 2026-11-06, 1422 advisories): 0 vulnerabilities and 0 warnings in 139 crates. A live database fetch was not run. Go, Python and TypeScript use only their standard libraries.
+- **Verification:**
+  - Python `pytest`: 386 passed, 5 skipped (3 Windows-only).
+  - TypeScript `npm test`: 147 pass, 4 skipped (3 Windows-only).
+  - Go: `go test -race ./...` ok; `GOOS=windows go vet` and the Windows test build ok; `GOOS=darwin go build` ok.
+  - Rust: unit 25, keyfile 6, tls 10, integration 25; clippy `-D warnings` clean for Linux and `x86_64-pc-windows-gnu`.
+  - Windows 11 on the owner's PC, 2026-11-08, PR #44 head `3ed78e9`: the owner-only ACL, tightening and bad-file tests pass in Go (`TestWindowsKeyFile*`), Rust (`cargo test --test keyfile`: 5 passed, including `windows::*`), Python (`tests/test_keyfile.py` in 314 passed, 4 skipped) and TypeScript (`npm test`: 190 pass, 5 skipped, 0 fail).
+
+## 2026-11-08 — Nodes: bounded graceful shutdown, bounded retries and jittered reconnect
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-835 (loop with unreachable exit condition, avoided), CWE-404 (improper resource shutdown or release), CWE-479 and CWE-364 (signal handler safety).
+- **Severity:** not scored. This is an availability gap, not a confidentiality or integrity gap. On a stop signal, some nodes exited at once and left their jobs open on the gateway until the heartbeat timeout. Others could wait without limit for a job stuck in Ollama. A terminal event lost to a short outage was never sent again. Every node reconnected on the same unjittered schedule after a gateway restart.
+- **Affected:** P2P-AI-Nodes. New files: Python `p2pnode/lifecycle.py`, TypeScript `src/lifecycle.ts`, Go `internal/node/lifecycle.go`, Rust `src/lifecycle.rs`, C++ `src/lifecycle.cpp`. Changed: each node's executor, node and CLI entry point (`__main__.py`, `cli.ts`, `cmd/p2pnode/main.go`, `src/main.rs`, `src/main.cpp`), C++ `p2p.hpp` and `CMakeLists.txt`, and `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`.
+- **What changed:** NODE-SPEC 11.
+  - At most 3 attempts for terminal events and command results, with fixed waits. A retry happens only after a network error, 429 or 5xx; every other 4xx is final, and nothing is retried once shutdown began.
+  - The reconnect backoff is capped at 60 s, with equal jitter.
+  - Cancellation is checked before the Ollama call.
+  - Shutdown: refuse new work, end running jobs with `unavailable`, wait at most 5 s, then exit without joining a stuck thread.
+  - Signal handlers only set an atomic flag or an event.
+- **Why it is secure now:** every wait and retry has a fixed upper bound (NIST SP 800-53 SC-5). The node fails into a known state: every job it can reach ends with a terminal event (SC-24). Requests the gateway refused are not repeated (fail closed). The jitter generator is not a secret source, and keys and nonces still come from the CSPRNG (CWE-338 not applicable). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - On Windows the Node Manager stops a node with `TerminateProcess` (a hard stop). A MASTER-TODO item tracks a graceful stop.
+  - Python, Rust and C++ don't handle a closed console window.
+  - A retried event can reach the gateway twice when only its answer was lost; the gateway ignores events for an ended job.
+  - An abandoned job gets no `unavailable` event, so the gateway fails it over at the heartbeat timeout.
+- **Dependencies & CVE status:** none added or changed (standard library only; Rust's `rand` was already a dependency).
+- **Verification:** the shared `backoff` vectors, `send_with_retry` unit tests and four lifecycle integration tests in every language.
+  - Python: 379 passed, 2 skipped.
+  - TypeScript: 140 pass, 1 skipped.
+  - Go: `-race` ok; Windows vet and darwin build ok.
+  - Rust: unit 25, integration 25, tls 10; clippy `-D warnings` clean for Linux and Windows.
+  - C++: 52/52 without TLS, 58/58 with OpenSSL; MinGW syntax check clean.
+
+## 2026-11-08 — Nodes refuse gateway overcommit (RAM, memory fit, load on a busy machine)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-400 (uncontrolled resource consumption), CWE-807 (security decision based on untrusted input, avoided: the node uses only its own readings), CWE-1287 and CWE-190 (strict parsing of `/proc/meminfo` and `vm_stat`). No CVE.
+- **Severity:** not scored. Before this change a gateway could make any node load a model while the machine was busy, or load one that could not fit in memory, pushing the supplier's host into swap or the out-of-memory killer. RAM use was never checked.
+- **Affected:** P2P-AI-Nodes Python (`p2pnode/hardware.py`, `policy.py`, `node.py`, `config.py`, GUI, `p2pmanager/config_edit.py`, `config_view.py`), TypeScript (`src/models.ts`, `policy.ts`, `node.ts`, `config.ts`), Go (`internal/node/mem.go` new, `policy.go`, `node.go`, `config.go`, `sys_other.go`, `sys_windows.go`), Rust (`src/mem.rs` new, `policy.rs`, `node.rs`, `config.rs`, `models.rs`, `ollama.rs`), C++ (`src/models.cpp`, `policy.cpp`, `node.cpp`, `config.cpp`, `ollama.cpp`, `p2p.hpp`); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`, `spec/node.example.json`; `deploy/node-native-entrypoint.sh` and the Compose files.
+- **What changed:** the node fills `ram_util_pct`, `mem_free_bytes` and the model size from its own OS and its own Ollama tags. `load_model` of a model not loaded yet is refused as `overloaded` (any limit exceeded) or `insufficient_memory` (size above free RAM, capped at `hardware.ram_gb`, plus live CUDA/ROCm free VRAM). `run_inference` `overloaded` also covers RAM. New config `max_ram_util_pct` (1-100, default 95). Unknown readings skip the check instead of blocking work.
+- **Why it is secure now:** the resource owner's limits are enforced where the resource is, from data the gateway can't influence (NIST SP 800-53 SC-5, SC-6; OWASP API4:2023). Parsers fail to "unknown" on any malformed or oversized input (CWE-1287, CWE-190). Engineering controls, not a compliance claim.
+- **Accepted risks:** the fit check is a lower bound (Ollama also needs context memory); readings can change between check and load; inside a container `/proc/meminfo` shows the host, so operators set `hardware.ram_gb` to the container limit; with `ollama_allow_remote` the readings describe the node's host, not the Ollama host.
+- **Dependencies & CVE status:** none added or changed (standard library only).
+- **Verification:** shared `policy` (51) and `meminfo` (32) vectors, config tests and a resource admission integration test in every language. Python 342 passed / 2 skipped; TypeScript 133 pass / 1 skip; Go ok, Windows vet and darwin build ok; Rust unit 23, integration 21, tls 10, clippy `-D warnings` clean (Linux, Windows); C++ 46/46 without TLS, 52/52 with OpenSSL, MinGW syntax check clean.
+
+## 2026-11-08 — Rust node verifies the gateway with a CA file, pin and client certificate
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-295 (improper certificate validation), CWE-297 (host mismatch), CWE-287 and NIST IA-3 (device authentication), CWE-208 (timing), CWE-601 (redirects). No CVE.
+- **Severity:** not scored. Before this change the Rust node could only trust the public Mozilla roots and refused `tls.*`, so a private gateway CA, mTLS or a pin needed a sidecar, and an operator who wanted a pin had none.
+- **Affected:** `P2P-AI-Nodes/Rust/src/tls.rs` (new), `src/config.rs`, `src/http.rs`, `src/node.rs`, `src/lib.rs`, `Cargo.toml`, `Cargo.lock`, `tests/tls.rs` (new).
+- **What changed:** the gateway client uses a rustls config built from `tls{...}`: CA file or Mozilla roots, TLS 1.3 and 1.2 only, optional client certificate, and an optional SHA-256 leaf pin checked in constant time after the full WebPKI chain, date and host-name check. Config errors and unusable files stop the node at start. Redirects are no longer followed by any Rust client, and a 3xx answer is an error.
+- **Why it is secure now:** verification can't be turned off (there is no insecure option), the pin only adds a check, and the node can prove its identity to the gateway (NIST SP 800-53 SC-8, SC-13, IA-3; SP 800-52r2; OWASP ASVS V9.1, V9.2). Engineering controls, not a compliance claim.
+- **Accepted risks:** no CRL or OCSP checking (as in the other nodes; use short-lived certificates or the pin); a single pin with no backup; the ring provider is not FIPS 140-3 validated (use the rustls `aws-lc-rs` FIPS provider or a validated sidecar where FIPS is required).
+- **Dependencies & CVE status:** `rustls` 0.23.46 and `webpki-roots` 1.0.11 were already in the build through ureq and are now direct; `rcgen` 0.14.10 is test-only. `cargo audit` 0.22.2 on 2026-11-08 against RustSec database commit 309392b (2026-11-06, 1422 advisories): no findings in the 139 crates of `Cargo.lock`.
+- **Verification:** `cargo test` (integration `http_client_never_follows_redirects`; tls 10 tests: wrong CA, built-in roots and a correct pin on an untrusted chain fail with `UnknownIssuer`, host mismatch with `certificate not valid for name`, a missing client certificate with `CertificateRequired`, a rogue client CA with `UnknownCA`, a wrong pin with `certificate pin mismatch`), clippy `-D warnings` for Linux and Windows targets. On Windows 11 (owner's PC, 2026-11-08) the 10 tls tests pass after two test-only fixes: the test server now closes a refused handshake gracefully, so the node reads the `CertificateRequired` alert instead of a TCP reset (os error 10053), and the absolute-path case uses a drive path.
+
+## 2026-11-08 — Nodes cap generated tokens per job
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-400 (uncontrolled resource consumption), CWE-1287 (improper validation of specified type of input). No CVE.
+- **Severity:** not scored. Found by the gateway fuzz tests: a `run_inference` with `max_tokens` absent, `0`, `-1` or huge left Ollama's default in place (generate until the model stops), so one job could hold a supplier's GPU indefinitely.
+- **Affected:** P2P-AI-Nodes Python (`p2pnode/executor.py`, `ollama.py`, `config.py`, GUI), TypeScript (`src/executor.ts`, `ollama.ts`, `http.ts`, `config.ts`), Go (`internal/node/output_limit.go` new, `executor.go`, `ollama.go`, `config.go`), Rust (`src/executor.rs`, `ollama.rs`, `config.rs`), C++ (`src/executor.cpp`, `ollama.cpp`, `config.cpp`, `p2p.hpp`); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`, `spec/node.example.json`.
+- **What changed:** new config `max_output_tokens` (1-1048576, default 4096). The node computes `min(options.max_tokens, max_output_tokens)` with strict whole-number typing, refuses anything else as `invalid_argument` before calling Ollama, always sends the result as `num_predict`, and stops reading the stream at the cap.
+- **Why it is secure now:** the resource owner's limit is enforced where the resource is (NIST SP 800-53 SC-6, SC-5; OWASP API4:2023 unrestricted resource consumption), fails closed on bad input, and does not depend on the backend honouring the option.
+- **Verification:** shared `max_tokens` vectors and config tests in all five languages, plus an integration test per language against a mock Ollama that ignores `num_predict` (the job completes with exactly the cap; a `-1` job never reaches Ollama; a job without `max_tokens` sends 4096). Python `pytest` 287 passed / 2 skipped, TypeScript `npm test` 78 pass / 0 fail, Go `go test ./...` ok, Rust `cargo test` ok (unit 20, integration 18), C++ `p2pnode_tests` 41/41 without TLS and 47/47 with OpenSSL (built by hand with g++).
+
+## 2026-11-08 — Two-node test asserts fail-closed routing and failover
+- **Type:** hardening (test coverage)
+- **CVE / CWE / advisory:** none. CWE-284 (a model answered by a node that does not offer it), CWE-20, CWE-532; OWASP API8:2023.
+- **Severity:** not scored (no defect found; this adds a regression gate)
+- **Affected:** `scripts/p2p.py` (`docker-multi`), `deploy/compose.multi.yml`, `deploy/smoke_multi.py`, `deploy/mock_ollama.py` (test only), `deploy/Dockerfile.node`.
+- **What changed:** a two-node Docker test now checks routing end to end, from the mocks' own counters rather than the gateway's answer:
+  - a model is never served by a node that does not offer it, even when the only node that does is broken (fail closed);
+  - the gateway fails over when one node's Ollama fails;
+  - a stopped node leaves routing;
+  - a restarted node keeps its identity.
+
+  The mock now gives each model a distinct digest, so a node that resolved a job to the wrong model would be caught. The overlay publishes no host port. The runner uses per-run secrets in an owner-only env file, redacts them from reports and logs, removes ambient credentials and Compose overrides from the environment, and passes on node B's peer suffix only if it is exactly 6 lowercase hex characters.
+- **Why it is secure now:** a release that routes a model to an ineligible node, or that keeps routing to a stopped node, fails the test (NIST SP 800-53 SC-7, SI-10 as a test). This is not a compliance claim.
+- **Verification:** natively 26/26 against the real gateway on `35fa921`; 4 of 4 gateway and harness mutants and 5 of 5 runner mutants caught; `scripts/test_p2p_runner.py` 24/24; Docker in the cloud container with Python nodes, all four phases pass and cleanup left nothing behind. `ruff` adds one finding to the changed files, `BLE001` on an `except` that deletes the env file and re-raises (the same pattern as `docker-p2p`, kept on purpose so no secret file is left behind); `gitleaks` 8.30.1 finds no leaks in the changed files.
+
+## 2026-11-08 — Smoke test proves dropped streams free their capacity
+- **Type:** hardening (test coverage)
+- **CVE / CWE / advisory:** none. CWE-400, CWE-770; OWASP API4:2023.
+- **Severity:** not scored (no defect found; this adds a regression gate)
+- **Affected:** `deploy/smoke.py`, `deploy/mock_ollama.py` (test only), `deploy/compose.yml` (smoke environment).
+- **What changed:** the integration smoke now drops streams mid-answer and requires the key's gateway slot, the node's job slot and (on the mock stack) the node's Ollama request to be released at once. Before, nothing end to end showed that a client that goes away stops holding capacity, so a regression would let a few dropped requests deny service to a key or a node. The smoke's new HTTP client verifies https with the default trust store, bounds every streamed read (4 MiB, 60 s per read) and validates `SMOKE_GATEWAY` and `SMOKE_MOCK_OLLAMA_URL` as http(s) URLs. The mock's counters carry no secret and are served only on the private compose network.
+- **Why it is secure now:** a release that leaks slots on cancellation fails the smoke (NIST SP 800-53 SC-5, SI-6 as a test). This is not a compliance claim.
+- **Verification:** natively against the real gateway: 28/28 with the Python, Go, Rust and TypeScript nodes, 33/33 with approval on; 4 of 4 mutants caught (slot leak, no `cancel_job`, node ignoring `cancel_job`, missing `[DONE]`). Docker (`c5efb5f`, cloud container): `deploy/compose.yml` with the Python node 28/28, and 33/33 with approval on. The real-model Docker run is pending.
+
+## 2026-11-08 — Node identity from the certificate's SPIFFE ID instead of its common name
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-295, CWE-290, CWE-170.
+- **Severity:** not scored
+- **Affected:** `distributed-ai-model-network/runtime` (mTLS transport, both stage binaries), `deploy/sharded/`.
+- **What changed:** the peer id comes from exactly one URI SAN, parsed strictly by the SPIFFE ID rules, with an optional pinned trust domain. The CN is ignored, and ambiguous or malformed names are refused.
+- **Why it is secure now:** a typed, single identity checked on both ends (NIST SP 800-53 IA-3; RFC 9525). This is not a compliance claim.
+- **Verification:** `test_mtls` 284/0, ctest 19/19, libFuzzer 4.1M runs, 11 of 11 mutants. Details in `distributed-ai-model-network/docs/SECURITY-LOG.md`.
+
+## 2026-11-08 — Runtime threat model corrected; accepted risks recorded
+- **Type:** accepted risk (documentation of existing residual risks)
+- **CVE / CWE / advisory:** none. CWE-367, CWE-295, CWE-540.
+- **Severity:** not scored
+- **Affected:** `distributed-ai-model-network/docs/THREAT-MODEL.md`
+- **What changed:** removed claims of controls that do not exist (client-edge TLS 1.3, HSM plan keys, tamper-evident logs) and recorded the residual risks: model-file hash-then-reopen, common-name peer identity, logs not tamper-evident, and development secrets that remain in git history from commit 3a6d2fd (treat them as public and rotate them).
+- **Why it is secure now:** the threat model matches the code (NIST SP 800-53 RA-3, PL-2). This is not a compliance claim.
+- **Verification:** claims matched to code and tests; `gitleaks git` (2026-11-08) found only the old `.env` and one documentation placeholder. Details in `distributed-ai-model-network/docs/SECURITY-LOG.md`.
+
+## 2026-11-08 — Memory and process caps on the sharded inference test
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption).
+- **Severity:** not scored (test harness on a developer machine; no vulnerability found)
+- **Affected:** `deploy/sharded/compose.yml`, `scripts/compose-hardening-check.py`, `.github/workflows/ci-cd.yml`.
+- **What changed:** the six services of the two-container sharded test had no memory or PIDs cap, so a runaway stage or a looping tool could take the host's memory or process table. They now have `mem_limit` and `pids_limit`, and CI runs the Compose hardening check on this file too.
+- **Why it is secure now:** each container is bounded (CIS Docker Benchmark 5.10 and 5.28, NIST SP 800-53 SC-6). This is not a compliance claim.
+- **Verification:** `compose-hardening-check.py --placeholders -f deploy/sharded/compose.yml --profile init --profile test`: 12 failures before, 84 passed and 0 failed after.
+
+## 2026-11-08 — Signed Error frames between the sharded inference stages
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-345 (insufficient verification of data authenticity), CWE-209 (information in error messages).
+- **Severity:** not scored (no vulnerability; the old unsigned error was ignored by the head, so it could not be abused, but it gave no reason)
+- **Affected:** `distributed-ai-model-network/runtime/src/stage_protocol.cpp`, `runtime/include/p2pgpu/stage_protocol.hpp`, `protocol/protocol-v0.2.md`, `runtime/tests/test_sharded.cpp`, `deploy/sharded/shard_e2e.py`.
+- **What changed:** after the head's signed Open is verified, the tail seals each refusal (code only) for the session, the sequence it answers and the plan hash. The head reports the code only when that signature is from the plan's tail and the code is known. Before the Open verifies, the tail sends the unsigned one-byte form and signs nothing.
+- **Why it is secure now:** a man in the middle cannot make the head report a false reason (NIST SC-8, CWE-345). An unauthenticated peer cannot obtain tail-signed statements, and error bodies carry no text (CWE-209). This is not a compliance claim.
+- **Verification:** ctest 19/19 and `test_sharded` 99/0 (GCC 14, `-Werror`); 5 of 5 mutants caught. Details in `distributed-ai-model-network/docs/SECURITY-LOG.md`.
+
+## 2026-11-08 — Test reports and saved logs never carry the run's secrets
+- **Type:** hardening (new output paths designed with their controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-532 (secrets in logs), CWE-200 (exposure), CWE-59 (link following), CWE-276 (default permissions), CWE-117 / CWE-150 (output neutralization), CWE-400 (resource use).
+- **Severity:** not scored (no vulnerability fixed; new files that people are asked to share)
+- **Affected:** `scripts/p2p.py` (`--report`, `--logs`, `doctor`), `scripts/test_p2p_runner.py` (new), `.github/workflows/ci-cd.yml`.
+- **What changed:**
+  - Each run's admin key, enrollment token, signing key and web password are registered with a redactor. They become `[redacted]` in every report step, report value and saved log line. The checkout, home and temp paths and the env file become `<repo>`, `~`, `<tmp>` and `<env-file>`.
+  - Reports and logs are created 0600 (an existing file is set to 0600 before any byte is written), with a private ACL on Windows. `--logs` directories are 0700. A symbolic link at either path is refused, with `O_NOFOLLOW` where the OS has it.
+  - `docker info` is asked only for named fields, never its whole output, which can include proxy and registry settings.
+  - Every copied string is one printable line of bounded length. Reports hold at most 500 steps and logs at most 64 MiB.
+  - A passing test whose report cannot be written exits 2, so a missing report never reads as a pass (fail closed).
+- **Why it is secure now:** shared test evidence holds no credentials or private paths (NIST AU-9, SP 800-53 SI-11), and output files follow least privilege (AC-6). This is not a compliance claim.
+- **Accepted risk:** the redactor knows only the secrets the run created. A container that printed some other secret from the user's environment would not be redacted. The tests pass no such values. Review saved logs, which hold model output and internal addresses, before sharing them.
+- **Verification:** `scripts/test_p2p_runner.py` 20/20, 12 of 12 mutants killed, and one real Docker Engine check (secret redacted in log and report). See docs/CHANGELOG.md 2026-11-08 "Test reports and saved logs for the Docker tests".
+
+## 2026-11-08 — Fuzz tests for the Go gateway's untrusted inputs; output-token cap missing (open)
+- **Type:** hardening (dynamic testing of parsers of untrusted input). An open risk was found and reported.
+- **CVE / CWE / advisory:** no CVE (project code). The tests check CWE-20, CWE-117, CWE-209, CWE-287, CWE-345, CWE-347, CWE-384, CWE-409 and CWE-918. Open finding: CWE-770 (allocation of resources without limits).
+- **Severity:** not scored (pre-release). Open finding: any holder of a user API key can make a peer node generate tokens until EOS or the gateway's job timeout (`NODE_TIMEOUT_SEC`, 300 s by default) on every request it is allowed to send. The cost is node availability and the node owner's hardware time. Token quotas count the result afterwards.
+- **Affected:** new `P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go` (tests only, no gateway code changed). The finding is in `server.go` (`parseOpenAI`, `parseOllama`), `node_attach.go` (`dispatch`), and the five nodes' Ollama adapters.
+- **What changed:** five Go fuzz tests cover:
+  - client chat and generate bodies;
+  - admin plan requests, with an independent `P2PGPU-PLAN-V1` reference decoder;
+  - every node-port message, against a real attached session;
+  - node job results;
+  - Redis node records.
+
+  Their seed corpora run with every `go test`. See [features/fuzz-testing.md](features/fuzz-testing.md).
+- **Open finding and plan:**
+  - OpenAI `max_tokens` accepts any positive integer.
+  - Ollama `options.num_predict`, `num_ctx`, `top_k`, `seed` and `stop` pass through unchecked, including `num_predict: -1`, which means no limit in Ollama.
+  - The nodes map `max_tokens` to Ollama `num_predict` unchecked.
+  - The gateway-API work is adding `GATEWAY_MAX_OUTPUT_TOKENS` (default and cap) and option ranges in PR #45. The node-hardening work has the node-side cap.
+  - Until both merge, keep `NODE_TIMEOUT_SEC` low and per-key concurrency limits tight on public gateways.
+- **Why it is secure now:** every gateway parser of client, node and Redis input is under dynamic testing with invariant checks (NIST SSDF PW.8, SP 800-53 SA-11(8), SI-10). Not a compliance claim. The resource bound is not fixed yet, so it is not claimed.
+- **Verification:**
+  - `gofmt` and `go vet` are clean, and `go test -race ./...` passes.
+  - Coverage-guided runs, 60 s each with 4 workers, found nothing:
+
+    | Fuzz test | Runs |
+    |---|---|
+    | `FuzzParseChatRequest` | 1,662,790 |
+    | `FuzzPlanRequest` | 1,578,200 |
+    | `FuzzNodeAttachMessages` | 863,246 |
+    | `FuzzDecodeResult` | 1,203,347 |
+    | `FuzzDecodeSharedNode` | 1,622,645 |
+
+  - The seeds reach the success path of every parser (coverage checked: `parseOpenAI` 89%, `parseOllama` 89%, `sign` 79%, `decodeSharedNode` 65%).
+  - `govulncheck` was not run (no vulnerability database access from the sandbox). No module was added.
+## 2026-11-08 — Fuzzing of the C++ runtime's decoders; GGUF tensor table over-allocation fixed
+- **Type:** patch (GGUF parser) and hardening (fuzz testing of every untrusted-input decoder; a Clang build fix)
+- **CVE / CWE / advisory:** CWE-789 (memory allocation with an excessive size value), CWE-770 (allocation without limits). The fuzz targets also check for CWE-125, CWE-787, CWE-190, CWE-409, CWE-347, CWE-117 and CWE-150. No CVE: this is project code.
+- **Severity:** not scored (pre-release). A GGUF file of a few hundred bytes made `GGUFFile::parse` reserve up to about 80 MiB before failing, so a peer or a download could spend that much memory per parse with a tiny file. The parse still failed, and nothing was read out of bounds.
+- **Affected:** `distributed-ai-model-network/runtime/src/gguf.cpp` (`GGUFFile::parse`), `runtime/src/gguf_inference.cpp` (Clang build only), plus the new `runtime/fuzz/` and the `CMakeLists.txt` targets.
+- **What changed:**
+  - `GGUFFile::parse` refuses a tensor count that the bytes left in the file cannot hold (at least 33 bytes per tensor entry) before it reserves the tensor table. It returns `Truncated`.
+  - Six fuzz targets cover plans, wire frames, message bodies and checkpoints, GGUF files, compressed payloads, and `plan_b64` and trust files, command lines and output filters. Each checks the decoder's own promises as well as "no crash": canonical re-encoding, bounds, the decompression cap, option ranges and filtered output.
+  - The regression replay runs in every ctest build on any compiler. It aborts on any single allocation over 16 MiB, so memory sized by an unchecked length is a test failure. `-DP2PGPU_FUZZ=ON` builds libFuzzer binaries for runs with AddressSanitizer and UBSan.
+  - `kMaxPromptBytes` moved into the llama.cpp-only block of `gguf_inference.cpp`. Clang builds without llama.cpp failed `-Werror` on it, which would also have broken a macOS (AppleClang) build.
+- **Why it is secure now:** memory use while parsing is bounded by the size of the input (NIST SC-5, SI-10; CWE-789). Every parser of untrusted input is under dynamic testing (NIST SSDF PW.8, SP 800-53 SA-11(8)). Not a compliance claim.
+- **Verification:**
+  - The allocation guard caught the GGUF bug first: a seed with one flipped bit asked for 20,971,680 bytes. With the fix, all six replays pass (GCC 14, `-Werror`), and so does `fuzz_gguf --mutations 20000`.
+  - The new `test_integration` check fails without the fix (254 passed, 1 failed) and passes with it (255/0).
+  - Clang 18 with ASan, UBSan and libFuzzer, `-malloc_limit_mb=16`, 3 minutes per target, found nothing: plan 21.4M runs, frame 83.0M, messages 51.5M, gguf 1.2M, decompress 8.4M, text 2.5M.
+  - The corpora libFuzzer built pass the GCC replay binaries.
+  - A probe build confirmed that every `FUZZ_CHECK` line is reached by the seeds.
+  - The sanitizer runtimes came from Ubuntu's `libclang-rt-18-dev` 1:18.1.3-1ubuntu1, a build-time tool that is never shipped. No live CVE lookup was possible from the development sandbox.
+## 2026-11-08 — Two-container sharded inference test harness (test tooling)
+- **Type:** hardening (test tooling that exercises the security controls end to end) and accepted risk
+- **CVE / CWE / advisory:** CWE-494 (download of code or data without an integrity check), CWE-319 (cleartext transmission), CWE-732 (permissions on keys), CWE-798 (hard-coded credentials), CWE-78 (OS command injection), CWE-250 (unnecessary privileges), CWE-294 (replay). No CVE.
+- **Severity:** not scored. New test files only; nothing in a deployment uses them.
+- **Affected:** `deploy/Dockerfile.stage`, `deploy/sharded/compose.yml`, `deploy/sharded/shard_e2e.py` (new); `scripts/p2p.py` (`docker-sharded`).
+- **What changed:**
+  - The model is downloaded only over HTTPS (redirects too), capped at 1 GiB, written to a temporary name and renamed into place only when its SHA-256 equals the pin. A cached copy is re-hashed on every run. llama.cpp and the other sources keep their CMake SHA-256 pins; the base image is pinned by digest.
+  - Every run creates its own admin key, CA, certificates and seeds, so nothing secret is in the repository or an image. The admin key lives in an owner-only temporary env file and is deleted after clean-up.
+  - The CA key exists only on the setup container's tmpfs and is deleted when setup ends.
+  - Each node's key, seed and trust file sit on that node's own volume, mounted read-only by that node only. Files are written atomically with their final mode (0600 for secrets) under umask 077.
+  - Every container runs as UID 10001 with all capabilities dropped, `no-new-privileges` and a read-only root filesystem. The stage network is internal, with no published port. Only the model download can reach the internet, and the model tests run with no network.
+  - Every subprocess call is an argument list; the prompt goes through a 0600 file on tmpfs or stdin, never the command line.
+  - The run fails if the tail accepts a replayed plan, if the head runs a tampered plan or a plan for another model, or if the tail's log contains the prompt.
+- **Why it is secure now:** the test exercises the production controls (plan signatures, mTLS bound to the plan's peers, the replay ledger, the model digest pin) instead of bypassing them. It runs with least privilege (NIST AC-6, CM-7; CIS Docker 5.3, 5.12, 5.25), boundary protection (SC-7) and integrity checks on everything it downloads (SI-7; SLSA). These are engineering controls, not a compliance claim.
+- **Accepted risks (test harness only):**
+  - The gateway answers plain HTTP on the internal network (`GATEWAY_ALLOW_INSECURE_HTTP=true`, marked **INSECURE — DEV ONLY**). The admin key is visible to `docker inspect` on the gateway container for the run's lifetime.
+  - The CA is throw-away and there is no CRL.
+  - The images have not been scanned yet; run `trivy image` on `p2p-ai/stage:dev` and `p2p-ai/stage-tools:dev`.
+- **Verification:**
+  - The setup step ran outside Docker against the real gateway binary (`SHARD_TEST_ROOT`, loopback addresses), and the certificates passed `openssl verify` and a TLS 1.3 mutual handshake, with a wrong IP refused.
+  - The head refused the tampered plan and the plan for another model, and the worker accepted its files and flags.
+  - `docker compose config` passes.
+  - The full Docker run is still to do.
+
+## 2026-11-08 — Head-side driver (`p2p_stage_head`) checks the signed plan before any work
+- **Type:** hardening (new security-relevant component) and accepted risk
+- **CVE / CWE / advisory:** CWE-345 and CWE-347 (data authenticity, signature verification), CWE-294 (replay), CWE-287, CWE-290 and CWE-295 (peer authentication, certificate checks), CWE-319 (cleartext transmission), CWE-214 (secret visible in the process list), CWE-150 (terminal escape sequences in output), CWE-400 and CWE-770 (resource limits and deadlines), CWE-117 and CWE-532 (log injection, sensitive data in logs), CWE-20 (input validation), CWE-367 (file opened twice). No CVE.
+- **Severity:** not scored. New binary; nothing existing changes behaviour. The worker only swaps its own parsers for the shared `cli_args.hpp` copies.
+- **Affected:** `distributed-ai-model-network/runtime/include/p2pgpu/stage_head.hpp`, `runtime/src/stage_head.cpp`, `runtime/src/stage_head_main.cpp`, `runtime/include/p2pgpu/cli_args.hpp` (new); `runtime/src/stage_worker.cpp`, `runtime/tests/test_mtls.cpp`, `CMakeLists.txt`.
+- **What changed:**
+  - The head authorizes the plan itself before it loads the model or touches the network: a gateway key pinned in the trust file and named with `--trusted-gateway`, the Ed25519 signature, lifetime and clock skew, the model digest equal to `--model-sha256`, this node as stage 0 of exactly two stages on device 0, a tail different from the head, and the tail's key in the trust file. A refused plan is exit 2.
+  - The plan file is decoded strictly: at most 32 KiB, a regular file checked on the open handle, standard base64 with padding and nothing after the plan, then the bounded, canonical-only `decode_plan`.
+  - The model file is hashed and must match the pinned digest before ggml parses it; the tokenizer is loaded only after that check.
+  - The tail is reached only over mutual TLS 1.3. Its certificate must chain to `--ca` and its CN must be the plan's stage-1 peer id; every frame it sends must carry that peer's Ed25519 signature. There is no plaintext mode. Connect, send and receive have deadlines, and the number of new tokens is capped (1-4096).
+  - The prompt is read from a file or stdin (at most 1 MiB; a named file must be a regular file, so a FIFO is refused instead of blocking) and never from the command line; `--prompt` is refused without echoing its value. The prompt and the output are never logged.
+  - Model output is untrusted: C0 control characters other than newline and tab, and DEL, are removed before it is printed. Peer ids are sanitized before they reach a log line.
+  - The head keeps no replay ledger and never retries a plan; the tail's ledger refuses a second use.
+- **Why it is secure now:** only plans from a pinned gateway, for this node and this model, start any work (NIST SP 800-53 AC-3, SI-7; CWE-345); peers are mutually authenticated and the channel is encrypted and integrity-protected (IA-3, SC-8, SC-13, SC-23); inputs are allow-list checked and bounded (SI-10, SC-5); secrets and user content stay out of logs and process listings (CWE-532, CWE-214); output to a terminal is neutralised (SI-15). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - The tail's tokens are trusted: a tail that holds a valid certificate and key can return wrong tokens. Signatures prove which peer sent a frame, not that its compute is correct.
+  - The model path is opened twice (layers with the digest check, then the tokenizer). A local attacker who can write the model directory could swap the file between the two opens. Keep the model directory writable only by its owner (marked `SECURITY-WARNING` in the code).
+  - Two stages, IPv4, CPU and greedy decoding only. The gateway does not call the head yet: an operator signs a plan and runs the head.
+  - The end-to-end test runs both stages on one host with mock compute. It has not run with a real model or between two machines.
+- **Verification:** `ctest` 13/13 and `test_mtls` 218/0 (g++ 14, `P2PGPU_WERROR=ON`), with five new cases and two new command-line tests. Mutation checks: removing the stage-0 check, the tail-key check, the head-equals-tail check, the `--prompt` refusal, the control-character filter or the end-of-input check of the base64 decoder makes a test fail.
+
+## 2026-11-08 — Workspace tool calls through the gateway follow the project role, never the node
+- **Type:** hardening (a new route designed with these controls)
+- **CVE / CWE / advisory:** CWE-862 and CWE-863 (missing or wrong authorization), CWE-20 and CWE-22 (hostile arguments and paths), CWE-362 (calls racing copies and deltas), CWE-400 and CWE-770 (exhaustion), CWE-209 and CWE-532 (errors and logs), OWASP LLM01 (tool output marked untrusted). No CVE.
+- **Severity:** not scored. This is a new capability: a project member's key, or a model holding it, can read and change the project's node copy.
+- **Affected:** Go gateway `node_workspace_tools.go` (new), `node_workspace.go`, `node_workspace_delta.go`, `projects_api.go`, `config.go`, `admin_ui.go`.
+- **What changed:**
+  - The routes are off unless `GATEWAY_WORKSPACE_TOOLS` is set, which needs `GATEWAY_WORKSPACE_SYNC`.
+  - Which tools exist and whether each writes comes from the gateway's own table. Viewers may run read tools, editors also write tools, outsiders get 404. A node cannot make a write tool look like a read tool, and tool names it lists that the gateway does not know are ignored.
+  - Before anything is sent: only the body fields `arguments` and `timeout_ms`; `arguments` an object of at most 2 MiB; every path argument a canonical project path without the toolkit's reserved prefix; a deadline of 1 to 300 seconds.
+  - One call per project and 32 per gateway; calls, copies and deltas of a project exclude each other; key rate limits apply to every call; the wait is bounded by the deadline plus the node's heartbeat allowance.
+  - A call goes only to the node that holds the copy, in the session that made it: a node that left, restarted or lost its approval gets no call, and the tool list stops offering its tools.
+  - The node's answer must name the workspace and tool sent and carry `untrusted: true`; only an object or a string is passed on; node error text is never shown.
+  - Logs carry key, project, tool, outcome and duration only.
+- **Why it is secure now:** NIST SP 800-53 AC-3 and AC-6 (role-based, least privilege per tool), SI-10 (validation before the node is reached, then again by the node and the toolkit), SC-5 (bounded work), AU-3 without content (AU-9 / CWE-532). These are engineering controls, not a compliance claim.
+- **Accepted risks:**
+  - There are no approvals for write tools until agent runs (slice E). Nothing reaches the project until an editor runs the delta.
+  - Viewers read the node copy, which includes editors' uncommitted tool changes.
+  - The node's offered tools are read from its registration; a toolkit that stops later answers `unavailable`.
+- **Dependencies & CVE status:** Go standard library only; `go.mod` is unchanged. `govulncheck` was not run from the cloud session; run `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
 
 ## 2026-11-08 — Workspace tools run confined, pinned and supervised on the Go node
 - **Type:** hardening (a new feature designed with these controls)
@@ -557,6 +869,27 @@
   - Approvals are per gateway replica.
   - The file-mode check is skipped on Windows (no POSIX mode bits); use an ACL there.
 - **Verification:** `go test -race ./...` with the new tests and the mutation checks listed in the changelog; the entrypoint hardware harness (35 cases); `deploy/smoke.py` against the real gateway and Go node, 11/11 with approval off and 16/16 with approval on; `docker compose config -q` for all three Compose files. Docker on the maintainer's Windows 11 / Docker Desktop (`ca0e152`): the real-Ollama suite 193/0 with each of the five node images, and `deploy/compose.yml` 16/16 with approval on for each image.
+
+## 2026-11-08 — Windows nodes: CPU overload policy works; C++ identity key owner-only ACL
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-732 (key readable by other local accounts), CWE-59 (link following), CWE-367, CWE-226; CWE-770 (overcommit: overload policy never fired on Windows). No CVE.
+- **Severity:** not scored. Closes the `TODO(security)` from the 2026-11-02 "C++ node identity key file permissions" entry (Windows half).
+- **Affected:** C++ `src/crypto.cpp`, `src/models.cpp`, `src/node.cpp`, `src/p2p.hpp`, `CMakeLists.txt`, tests; Go `internal/node/sys_windows.go`, `cpu_sampler.go`; Rust `src/models.rs`, `src/node.rs`; Python `p2pnode/hardware.py`; TypeScript `src/models.ts`; `spec/NODE-SPEC.md`, `spec/vectors.json`.
+- **What changed:**
+  - Windows C++ key: created with `CREATE_NEW` and the protected DACL `D:P(A;;FA;;;<user>)(A;;FA;;;SY)`. Loaded through `FILE_FLAG_OPEN_REPARSE_POINT` and checked on the same handle: regular disk file, ≤ 256 bytes, every allow ACE for the node account, SYSTEM or Administrators. Otherwise it is tightened when this account owns the file, with a warning to rotate the key, or refused. Seed buffers are wiped.
+  - CPU: real Windows utilisation in all five nodes (NODE-SPEC 8.1). Invalid sample pairs never produce a reading.
+- **Why it is secure now:** the signing seed is owner-only from creation on Windows as on POSIX (NIST SP 800-57, AC-6). The local overload policy sees real load, so it can refuse gateway overcommit (SC-5 resource availability).
+- **Verification:** on the owner's Windows 11 PC, C++ `p2pnode_tests.exe` 39/39, including `windows_identity_key_file_owner_only_acl` (no Users/Everyone/Authenticated Users ACE after create), `..._tightened_when_inherited_acl` (an Everyone-readable file is fixed and still loads the same peer id) and `..._rejects_bad_files`. Live CPU readings with every core busy: Go 98.2 %, Rust 100 %, C++ 99.6 %, Python 30.4 %, TypeScript 23.9 %.
+- **Remaining:** Go, Rust, Python and TypeScript key files on Windows still rely on the directory ACL (`TODO(security)`).
+
+## 2026-11-08 — Node `ollama_url` SSRF policy
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-918 (server-side request forgery), CWE-20 (improper input validation), CWE-367 (check/use race via DNS rebinding), CWE-319 (clear-text transmission). No CVE.
+- **Severity:** not scored. Before this change a node config or `P2P_NODE_OLLAMA_URL` value could point any node at cloud metadata, other host services or an internet host, and the node would send prompts there and trust the replies.
+- **Affected:** P2P-AI-Nodes Python (`p2pnode/netpolicy.py`, `httpx.py`, `ollama.py`, `config.py`, `node.py`, GUI), TypeScript (`src/netpolicy.ts`, `http.ts`, `ollama.ts`, `config.ts`, `node.ts`), Go (`internal/node/netpolicy.go`, `httpc.go`, `ollama.go`, `config.go`, `node.go`), Rust (`src/netpolicy.rs`, `http.rs`, `ollama.rs`, `config.rs`, `node.rs`), C++ (`src/netpolicy.cpp`, `http.cpp`, `config.cpp`, `p2p.hpp`, `node.cpp`, `CMakeLists.txt`); `spec/NODE-SPEC.md`, `spec/vectors.json`, `spec/gen_vectors.py`.
+- **What changed:** NODE-SPEC 10.1. A hand-written URL grammar, identical in all five languages (no userinfo, query, fragment, escapes, paths or ambiguous numeric hosts), refuses bad values at start. Every connection to Ollama resolves the host, checks each address (blocked always: `0.0.0.0/8`, `169.254.0.0/16`, multicast, `240.0.0.0/4`, `100.100.100.200`, `168.63.129.16`, `::`, `fe80::/10`, `ff00::/8`, `fd00:ec2::254`; IPv4-mapped and NAT64 unwrapped) and connects only to an allowed address. Public addresses need `ollama_allow_remote: true` and https.
+- **Why it is secure now:** allow-list by address class at the trust boundary (NIST SP 800-53 SC-7, SI-10; OWASP API7:2023), checked on the address actually used (no rebinding window), failing closed.
+- **Verification:** shared vectors pass in all five languages (Python 170 passed, TypeScript 73/0, Go and Rust suites ok, C++ `p2pnode_tests` 37/37 without TLS, 43/43 with TLS); DNS-rebinding tests in each language with a resolver returning `169.254.169.254`. The five-image Docker run is pending on the owner's PC.
 
 ## 2026-11-07 — Development secrets committed in a root `.env`
 - **Type:** patch (secret exposure)

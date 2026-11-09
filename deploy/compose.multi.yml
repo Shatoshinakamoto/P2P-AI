@@ -1,0 +1,61 @@
+# deploy/compose.multi.yml -- TEST-ONLY overlay on deploy/compose.yml: a second node with its own mock
+# Ollama, for the multi-node test (scripts/p2p.py docker-multi, docs/commands/p2p-docker-multi.md).
+#
+#   node   (compose.yml)  serves P2P_MODEL only, through mock-ollama
+#   node-b (this file)    serves P2P_MODEL and P2P_MODEL_B, through mock-ollama-b
+#
+# Each node has its own provider Ollama, as on the real network, so the smoke can tell from the two
+# mocks' counters (GET /mock/stats) which node served a request. Usage (from the repo root):
+#   docker compose -p <project> -f deploy/compose.yml -f deploy/compose.multi.yml --env-file <env> up --build --wait
+#   docker compose -p <project> -f deploy/compose.yml -f deploy/compose.multi.yml --env-file <env> \
+#     --profile test-multi run --rm -e SMOKE_PHASE=both smoke-multi
+#
+# Security: every service keeps compose.yml's hardening (extends copies cap_drop ALL, no-new-privileges,
+# read-only root, tmpfs /tmp, the private p2p network and the resource limits). The gateway publishes no
+# host port here (ports reset), so the test cannot collide with or reach a stack already on the host,
+# and nothing in this file is reachable from outside the compose network. No secret is defined here;
+# the enrollment token and admin key come from the env file the runner creates per run.
+
+services:
+  gateway:
+    # SECURITY: no host port; the smoke runs inside the compose network (CIS Docker 5.13).
+    ports: !reset []
+
+  mock-ollama-b:
+    extends: { file: compose.yml, service: mock-ollama }
+    environment:
+      MOCK_OLLAMA_MODELS: "${P2P_MODEL:-mock-model:1b},${P2P_MODEL_B:-mock-model-b:1b}"
+
+  node-b:
+    extends: { file: compose.yml, service: node }
+    # !override: node-b waits for its own mock only (extends would also add node's mock-ollama).
+    depends_on: !override
+      gateway: { condition: service_healthy }
+      mock-ollama-b: { condition: service_healthy }
+    environment:
+      # A distinct name; the gateway lists the node as compose-node-b-<first 6 hex of its peer id>.
+      P2P_NODE_NAME: compose-node-b
+      P2P_NODE_OLLAMA_URL: http://mock-ollama-b:11434
+      P2P_NODE_MODELS: "${P2P_MODEL:-mock-model:1b},${P2P_MODEL_B:-mock-model-b:1b}"
+    # Its own identity key on its own volume: a second, independent peer (and the same peer after a
+    # restart, which the smoke checks).
+    volumes: !override [gateway_pub:/keys:ro, node_b_data:/data]
+
+  smoke-multi:
+    extends: { file: compose.yml, service: smoke }
+    # !override: only the multi-node profile, so `--profile test` never starts this service.
+    profiles: !override [test-multi]
+    depends_on:
+      node: { condition: service_started }
+      node-b: { condition: service_started }
+    command: ["python", "smoke_multi.py"]
+    environment:
+      SMOKE_MODEL_B: ${P2P_MODEL_B:-mock-model-b:1b}
+      SMOKE_NODE_NAME_B: compose-node-b
+      # The two mocks' counters, on the private compose network only.
+      SMOKE_MOCK_A_URL: http://mock-ollama:11434
+      SMOKE_MOCK_B_URL: http://mock-ollama-b:11434
+      # The runner sets SMOKE_PHASE (and SMOKE_PEER_B for the last phase) with `run -e`.
+
+volumes:
+  node_b_data: {}

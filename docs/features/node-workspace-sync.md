@@ -401,6 +401,7 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 |---|---|---|
 | 503 `service_unavailable` | `GATEWAY_WORKSPACE_SYNC` is off | Set it to `true` (needs `GATEWAY_NODE_LISTEN`) |
 | Gateway exits: `GATEWAY_WORKSPACE_SYNC needs GATEWAY_NODE_LISTEN` | Sync on without the node port | Set `GATEWAY_NODE_LISTEN`, or turn sync off |
+| 409 `tool_in_progress` on a copy or a delta | A workspace tool call on the copy is running ([node-workspace-tools.md](node-workspace-tools.md#calling-tools-through-the-gateway)) | Retry when it has finished |
 | 503 `no_capacity` | No attached, approved, online Go node whose limits fit | Check `GET /v1/admin/nodes/attached`; approve the node; split very large projects |
 | 409 `sync_in_progress` | A copy of this project is running | Poll `GET …/workspace/sync` |
 | `failed`, `data_loss` | A downloaded file did not match its digest | Retry; if it repeats, check the gateway's `GATEWAY_ATTACHMENT_DIR` disk |

@@ -137,6 +137,16 @@ int main() {
     auto p2 = r.plan(2, 10, 4, 2, Rig::digest());
     CHECK(!open_message(r.ver, "node-a", StageDir::HeadToTail, MsgType::Activation, 7, 3, plan_hash(p2), good).ok());  // plan bound
     (void)flip_payload_byte;
+    // Error bodies (protocol-v0.2.md section 7): exactly a known u16 code, nothing else.
+    auto eb = encode_stage_error(ErrorCode::PlanReplay);
+    CHECK(eb.size() == 2 && decode_stage_error(eb).ok() && decode_stage_error(eb).value() == ErrorCode::PlanReplay);
+    CHECK(decode_stage_error(encode_stage_error(ErrorCode::ResourceExhausted)).ok());       // last code
+    CHECK(!decode_stage_error({0x00}).ok());                                                // old 1-byte form
+    CHECK(!decode_stage_error({0x00, 0x0b, 0x00}).ok());                                    // trailing byte
+    CHECK(!decode_stage_error({}).ok());
+    CHECK(!decode_stage_error({0xff, 0xff}).ok());                                          // unknown code
+    const uint16_t past_last = static_cast<uint16_t>(static_cast<uint16_t>(ErrorCode::ResourceExhausted) + 1);
+    CHECK(!decode_stage_error({static_cast<uint8_t>(past_last >> 8), static_cast<uint8_t>(past_last & 0xff)}).ok());
   }
 
   // --- happy path: one prompt, stage 0 on node A, stage 1 on node B, equals single-process reference ---
@@ -171,7 +181,8 @@ int main() {
       ServerThread s2(r.server_cfg(&tail, 2000, ledger));
       auto g = run_head(r, s2.port, p, &head, prompt, 3);
       s2.join();
-      CHECK(!g.ok());
+      // The tail's refusal is signed after the head's Open verified, so the head learns the reason.
+      CHECK(!g.ok() && err_is(g.error(), ErrorCode::PlanReplay));
       CHECK(!s2.result.ok() && err_is(s2.result.error(), ErrorCode::PlanReplay));
     }
     {  // a NEW plan is still accepted after restart
@@ -240,6 +251,10 @@ int main() {
         const bool ok = !srv.result.ok() && err_is(srv.result.error(), c.want);
         if (!ok) std::printf("  case '%s' got %s\n", c.name, srv.result.ok() ? "Ok" : to_string(srv.result.error().code));
         CHECK(ok);
+        // ... and the head gets the same code from the tail's signed Error frame.
+        const bool head_ok = !g.ok() && err_is(g.error(), c.want);
+        if (!head_ok) std::printf("  case '%s' head got %s\n", c.name, g.ok() ? "Ok" : to_string(g.error().code));
+        CHECK(head_ok);
       }
       CHECK(tail.pos == 0 && srv.steps == 0);
     }
@@ -265,8 +280,22 @@ int main() {
       ServerThread srv(r.server_cfg(&tail, 3000));
       auto g = run_head(r, srv.port, p, &head, prompt, 3, &r.rogue);
       srv.join();
-      CHECK(!g.ok());
+      // SECURITY: an unauthenticated Open gets only the unsigned error; the tail signs nothing for it (no oracle).
+      CHECK(!g.ok() && err_is(g.error(), ErrorCode::InvalidTransition));
       CHECK(!srv.result.ok() && err_is(srv.result.error(), ErrorCode::BadSignature));
+      // SECURITY: what the tail sends back to an unauthenticated Open is the bare one-byte form. It signs
+      // nothing for a peer that has not proven stage 0's key, so it cannot be used as a signing oracle.
+      {
+        MockStage tail3(2, 4);
+        auto p3 = r.plan(312, 3000, 4, 2, Rig::digest());
+        ServerThread srv3(r.server_cfg(&tail3, 3000));
+        auto ch3 = make_channel(dial(srv3.port), 3000);
+        CHECK(ch3.send_frame(MsgType::Hello, 0, seal_message(r.rogue, StageDir::HeadToTail, MsgType::Hello, 3000, 0,
+                                                             std::array<uint8_t, 32>{}, encode_plan(p3))).ok());
+        auto reply = ch3.recv_frame(5000);
+        srv3.join();
+        CHECK(reply.ok() && reply.value().header.type == MsgType::Error && reply.value().payload.size() == 1);
+      }
       // and the plan was NOT burned by the forged Open: the real head can still use it
       MockStage tail2(2, 4), head2(0, 2);
       ServerThread srv2(r.server_cfg(&tail2, 3000));
@@ -308,6 +337,92 @@ int main() {
       CHECK(!g.ok() && err_is(g.error(), ErrorCode::InvalidTransition));
       CHECK(!srv.result.ok() && err_is(srv.result.error(), ErrorCode::InvalidTransition));
     }
+  }
+
+  // --- refusals during the session are signed for the frame they answer (context cap on the tail) ---
+  {
+    MockStage tail(2, 4), head(0, 2);
+    auto p = r.plan(340, 3400, 4, 2, Rig::digest());
+    auto sc = r.server_cfg(&tail, 3400);
+    sc.limits.max_ctx = 6;  // 5 prompt tokens + 1 decode step fit; the next step does not
+    ServerThread srv(sc);
+    auto g = run_head(r, srv.port, p, &head, prompt, 3);
+    srv.join();
+    CHECK(!srv.result.ok() && err_is(srv.result.error(), ErrorCode::ResourceExhausted));
+    CHECK(!g.ok() && err_is(g.error(), ErrorCode::ResourceExhausted));
+  }
+
+  // --- forged Error frames: the head keeps no reason it cannot verify (CWE-345) ---
+  {
+    using BodyFn = std::function<std::vector<uint8_t>(const ExecutionPlan&)>;
+    // Replaces the tail's frame number `which` (0 = Ack, 1 = first TokenEvent) with an Error frame whose
+    // payload is body(plan); returns the head's result.
+    auto inject = [&](uint64_t sid, BodyFn body, size_t which) {
+      MockStage tail(2, 4), head(0, 2);
+      auto p = r.plan(500 + sid, sid, 4, 2, Rig::digest());
+      ServerThread srv(r.server_cfg(&tail, sid));
+      Result<StageGeneration> g = Err(ErrorCode::InvalidArgument, "not run");
+      {
+        Mitm m(srv.port, sid, [&](bool to_tail, size_t i, Frame f) {
+          if (!to_tail && i == which) { f.header.type = MsgType::Error; f.payload = body(p); }
+          return std::vector<Frame>{f};
+        });
+        g = run_head(r, m.port, p, &head, prompt, 3);
+      }
+      srv.join();
+      return g;
+    };
+    auto forged = [&](const char* name, uint64_t sid, BodyFn body, size_t which) {
+      auto g = inject(sid, body, which);
+      const bool ok = !g.ok() && err_is(g.error(), ErrorCode::InvalidTransition);
+      if (!ok) std::printf("  forged error '%s': head got %s\n", name, g.ok() ? "Ok" : to_string(g.error().code));
+      CHECK(ok);
+    };
+    const auto code = encode_stage_error(ErrorCode::PlanExpired);
+    BodyFn zero_sig = [&](const ExecutionPlan&) { auto b = code; b.resize(b.size() + 64, 0); return b; };
+    BodyFn old_style = [&](const ExecutionPlan&) {
+      return std::vector<uint8_t>{static_cast<uint8_t>(ErrorCode::PlanExpired)};
+    };
+    // Signed by the head's key (node-a), not by the plan's tail.
+    BodyFn wrong_signer = [&](const ExecutionPlan& pl) {
+      return seal_message(r.a, StageDir::TailToHead, MsgType::Error, pl.session_id, 0, plan_hash(pl), code);
+    };
+    // The real tail key, but for another sequence (an Error from an earlier frame, replayed).
+    BodyFn wrong_seq = [&](const ExecutionPlan& pl) {
+      return seal_message(r.b, StageDir::TailToHead, MsgType::Error, pl.session_id, 5, plan_hash(pl), code);
+    };
+    // The real tail key, but for another session (an Error lifted from another head's session).
+    BodyFn wrong_session = [&](const ExecutionPlan& pl) {
+      return seal_message(r.b, StageDir::TailToHead, MsgType::Error, pl.session_id + 1, 0, plan_hash(pl), code);
+    };
+    // The real tail key, session and sequence, but signed as a TokenEvent (the type is part of the signature).
+    BodyFn wrong_type = [&](const ExecutionPlan& pl) {
+      return seal_message(r.b, StageDir::TailToHead, MsgType::TokenEvent, pl.session_id, 0, plan_hash(pl), code);
+    };
+    // The real tail key, but bound to another plan.
+    BodyFn wrong_plan = [&](const ExecutionPlan& pl) {
+      return seal_message(r.b, StageDir::TailToHead, MsgType::Error, pl.session_id, 0, std::array<uint8_t, 32>{}, code);
+    };
+    forged("zero signature on Ack", 5100, zero_sig, 0);
+    forged("old one-byte form on Ack", 5101, old_style, 0);
+    forged("wrong signer on Ack", 5102, wrong_signer, 0);
+    forged("wrong sequence on Ack", 5103, wrong_seq, 0);
+    forged("wrong session on Ack", 5104, wrong_session, 0);
+    forged("wrong type on Ack", 5105, wrong_type, 0);
+    forged("wrong plan on Ack", 5106, wrong_plan, 0);
+    forged("zero signature on a token", 5107, zero_sig, 1);
+    // Control: the same body sealed correctly by the tail for this session, sequence and plan is believed.
+    BodyFn genuine = [&](const ExecutionPlan& pl) {
+      return seal_message(r.b, StageDir::TailToHead, MsgType::Error, pl.session_id, 0, plan_hash(pl), code);
+    };
+    auto g = inject(5200, genuine, 0);
+    CHECK(!g.ok() && err_is(g.error(), ErrorCode::PlanExpired));
+    // A genuine Error carrying an unknown code is not believed either.
+    BodyFn unknown_code = [&](const ExecutionPlan& pl) {
+      return seal_message(r.b, StageDir::TailToHead, MsgType::Error, pl.session_id, 0, plan_hash(pl),
+                          std::vector<uint8_t>{0xff, 0xff});
+    };
+    forged("genuine signature, unknown code", 5201, unknown_code, 0);
   }
 
   // --- active network attacker between the nodes (valid framing/CRC, no keys) ---

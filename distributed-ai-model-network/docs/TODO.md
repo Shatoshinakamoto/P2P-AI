@@ -10,7 +10,7 @@
 - [x] ExecutionSession state machine
 - [x] Sequence/replay rules (CRC is accidental-corruption only)
 - [~] Cancellation (in-process Cancel frame handled; no network path yet)
-- [~] Error taxonomy (enum defined; wire encoding of Error frames pending)
+- [x] Error taxonomy and Error frames on the wire (2026-11-08): u16 code, signed by the tail after the head's Open verified, unsigned 1-byte form before; see protocol/protocol-v0.2.md section 7
 - [ ] Token streaming event schema, resource-policy schema, more protocol examples
 
 ## Runtime
@@ -30,7 +30,7 @@
 - [ ] Local KV-cache ownership per stage
 - [ ] Token streaming, cancellation over network
 - [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
-- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`, 2026-11-08); the head-side binary is still to do
+- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Open: a real-model run on two machines, and the gateway calling it for the distributed tier
 - [ ] Several concurrent sessions per worker (today one at a time; run more processes)
 
 ## Native backend
@@ -48,10 +48,11 @@
 
 ## Security
 - [x] Threat model doc, key lifecycle, certificate/trust model (ed25519_verifier + mtls_transport written, THREAT-MODEL.md)
-- [~] Real signatures (Ed25519 via libsodium, written; needs -lsodium linking)
-- [~] Real transport (mTLS via OpenSSL, written; needs -lssl -lcrypto linking)
+- [x] Real signatures (Ed25519 via libsodium): linked and tested; plans, stage messages and stage Error frames are signed (2026-11-08)
+- [~] Real transport (mTLS 1.3 via OpenSSL): linked and tested (`test_mtls`). Peer identity from the certificate's SPIFFE ID (URI SAN) since 2026-11-08 (`spiffe_id.hpp`). Open: a Windows build
 - [x] Replay protection for plans (bounded cache), negative test suite
-- [~] Model digest verification of on-disk weights, resource limits/cgroups, fuzzing of decoders (structural validation complete, runtime verification pending)
+- [~] Model digest verification of on-disk weights, resource limits/cgroups: the whole file is hashed before load, and the Docker test's containers have memory and PID caps (2026-11-08). Open: hash and load the same open file (today llama.cpp reopens the path; THREAT-MODEL.md, Accepted Risks)
+- [x] Fuzzing of decoders: fuzz targets for plans, frames, message bodies, GGUF files, decompression, plan_b64 and trust files, and the stage binaries' command lines, run as ctest replays and with libFuzzer + ASan + UBSan (2026-11-08, features/fuzzing.md). It found a GGUF over-allocation, now fixed.
 
 ## Definition of done (first real prototype) -- all still open
 - [ ] 2 machines, 1 GPU each; model too big for either GPU; stages load; activations transfer; KV local;

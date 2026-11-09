@@ -31,6 +31,7 @@ void usage() {
   std::fprintf(stderr,
                "usage: p2p_stage_worker --print-public-key SEED.hex\n"
                "       p2p_stage_worker --listen IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]\n"
+               "         [--trust-domain DOMAIN]\n"
                "         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...\n"
                "         --model MODEL.gguf --model-sha256 HEX --layers BEGIN:END --ledger PATH\n"
                "         [--allow-digest HEX] [--n-ctx N] [--threads N] [--max-sessions N]\n"
@@ -117,6 +118,7 @@ int main(int argc, char** argv) {
   tls.client_key_path = o.key_path;
   tls.crl_path = o.crl_path;  // a non-empty path turns CRL checking on
   tls.verify_peer = true;     // SECURITY: client certificates are mandatory (CWE-287)
+  tls.trust_domain = o.trust_domain;  // empty: any trust domain under --ca
   MtlsListener listener;
   if (auto s = listener.listen(tls, o.bind_host, o.port); !s.ok()) {
     std::fprintf(stderr, "error: listen failed [%s]: %s\n", to_string(s.error().code), s.error().detail.c_str());

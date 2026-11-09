@@ -85,18 +85,45 @@ bool tls_supported() {
 }
 
 struct HttpClient::Impl {
-  std::unique_ptr<httplib::Client> c;
-  Impl(const std::string& base, int t, const TlsConfig& tls) : c(make_client(base, tls)) {
-    c->set_connection_timeout(t, 0);
-    c->set_read_timeout(t, 0);
-    c->set_write_timeout(t, 0);
-    c->set_keep_alive(false);
+  std::string base;
+  int timeout;
+  TlsConfig tls;
+  AddrPolicy policy;
+  OllamaUrl url;                     // parsed base, only when policy.enabled
+  std::unique_ptr<httplib::Client> c;  // shared client when no address policy applies
+  Impl(const std::string& b, int t, const TlsConfig& tl, AddrPolicy p) : base(b), timeout(t), tls(tl), policy(p) {
+    if (policy.enabled) url = parse_ollama_url(base);
+    else c = configured();
+  }
+  std::unique_ptr<httplib::Client> configured() const {
+    auto x = make_client(base, tls);
+    x->set_connection_timeout(timeout, 0);
+    x->set_read_timeout(timeout, 0);
+    x->set_write_timeout(timeout, 0);
+    x->set_keep_alive(false);
     // SECURITY: never follow redirects; a redirect could move signed traffic to another host (CWE-601).
-    c->set_follow_location(false);
+    x->set_follow_location(false);
+    return x;
+  }
+  // Returns the client for one request. With an address policy a fresh client is pinned to an address that
+  // passed the policy: SECURITY: resolve + check + connect use the same address (CWE-918, CWE-367); a fresh
+  // client per request keeps this thread-safe without mutating a shared client.
+  httplib::Client* acquire(std::unique_ptr<httplib::Client>& local) const {
+    if (!policy.enabled) return c.get();
+    std::string ip;
+    try {
+      ip = resolve_allowed(url.host, url.port, url.scheme, policy.allow_remote);
+    } catch (const std::exception& e) {
+      throw HttpErr(0, e.what());
+    }
+    local = configured();
+    local->set_hostname_addr_map({{url.host, ip}});
+    return local.get();
   }
 };
 
-HttpClient::HttpClient(const std::string& base, int t, const TlsConfig& tls) : impl_(new Impl(base, t, tls)) {}
+HttpClient::HttpClient(const std::string& base, int t, const TlsConfig& tls, AddrPolicy policy)
+    : impl_(new Impl(base, t, tls, policy)) {}
 HttpClient::~HttpClient() = default;
 
 static std::string err_text(httplib::Error e) { return httplib::to_string(e); }
@@ -105,8 +132,10 @@ json HttpClient::call(const std::string& method, const std::string& path, const 
   httplib::Headers h;
   if (!bearer.empty()) h.emplace("Authorization", "Bearer " + bearer);
   httplib::Result r(nullptr, httplib::Error::Unknown);
-  if (method == "GET") r = impl_->c->Get(path, h);
-  else r = impl_->c->Post(path, h, body ? dumps(*body) : "{}", "application/json");
+  std::unique_ptr<httplib::Client> local;
+  httplib::Client* cl = impl_->acquire(local);
+  if (method == "GET") r = cl->Get(path, h);
+  else r = cl->Post(path, h, body ? dumps(*body) : "{}", "application/json");
   if (!r) throw HttpErr(0, err_text(r.error()));
   if (r->status < 200 || r->status >= 300) throw HttpErr(r->status, "http status");
   if (r->body.size() > MAX_RESPONSE) throw HttpErr(0, "response too large");
@@ -143,7 +172,8 @@ void HttpClient::stream(const std::string& path, const json& body, const std::fu
     }
     return true;
   };
-  auto r = impl_->c->send(req);
+  std::unique_ptr<httplib::Client> local;
+  auto r = impl_->acquire(local)->send(req);
   if (stopped) return;
   if (bad) throw HttpErr(0, "bad stream");
   if (!r) throw HttpErr(0, err_text(r.error()));

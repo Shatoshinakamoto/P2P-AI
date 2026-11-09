@@ -1,5 +1,5 @@
 //! CLI: p2pnode --config node.json [--once] [--print-capabilities] [--version]
-use p2pnode::{config, node::Node};
+use p2pnode::{config, lifecycle, node::Node};
 
 fn main() {
     std::process::exit(run());
@@ -52,7 +52,22 @@ fn run() -> i32 {
         );
         return 0;
     }
+    // NODE-SPEC 11: SIGINT/SIGTERM (Windows: Ctrl+C, Ctrl+Break) start a graceful shutdown. The handler only sets a
+    // flag; this watcher copies it into the node's stop flag.
+    lifecycle::install_signal_handlers();
+    let stop = node.stop_handle();
+    std::thread::spawn(move || loop {
+        if lifecycle::signalled() {
+            stop.store(true, std::sync::atomic::Ordering::SeqCst);
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    });
     let code = node.run(once);
-    node.wait_jobs();
+    // After a drained shutdown every job has ended; after an abandoned one, process::exit ends the stuck jobs so the
+    // shutdown stays bounded (their Ollama connections close with the process).
+    if node.drained() {
+        node.wait_jobs();
+    }
     code
 }

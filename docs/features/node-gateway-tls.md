@@ -1,45 +1,88 @@
-# Node to gateway TLS (C++ node)
+# Node to gateway TLS (C++ and Rust nodes)
 
 ## 1. Overview
-The C++ node (`P2P-AI-Nodes/CPP`) was the only node limited to plain HTTP to the gateway: it rejected `https://` and every `tls.*` key. It now speaks **https with chain and hostname verification always on**, plus the same optional `tls{...}` settings as the Python and Go nodes: a CA file, a client certificate (mTLS) and a leaf certificate pin. Signed commands (Ed25519 envelopes) are unchanged and still verified on top of TLS.
+All five nodes speak https to the gateway with chain and host-name verification always on, and accept the same
+optional `tls{...}` block (NODE-SPEC section 10): a CA file, a client certificate for mutual TLS, and a SHA-256 pin of
+the gateway's leaf certificate. Signed commands (Ed25519 envelopes) are unchanged and are still verified on top of TLS.
+
+The Python, TypeScript and Go nodes had this from the start. This page covers the two that were added later:
+
+* **C++ node** (`P2P-AI-Nodes/CPP`, 2026-11-02). Before, it accepted only plain HTTP and rejected every `tls.*` key.
+* **Rust node** (`P2P-AI-Nodes/Rust`, 2026-11-08). Before, it spoke https with the built-in roots only and rejected
+  every `tls.*` key, so mTLS needed a sidecar.
 
 ## 2. How it works
 ```mermaid
 flowchart LR
-  cfg[node.json tls{...}] --> parse[parse_config: validate + normalise pin]
-  parse --> client[HttpClient: httplib::Client + OpenSSL]
+  cfg[node.json tls{...}] --> parse[config: validate + normalise pin + resolve paths]
+  parse --> client[gateway HTTP client]
   client -->|TLS >= 1.2, SNI| gw[Gateway https]
-  gw --> verify{verify_server}
-  verify -->|chain OK, SAN matches host, pin matches| ok[request proceeds]
-  verify -->|any check fails| fail[HttpErr status 0, request never sent]
+  gw --> verify{verifier}
+  verify -->|chain OK, SAN matches host, then pin matches| ok[request proceeds]
+  verify -->|any check fails| fail[handshake aborted, request never sent]
 ```
-* `src/config.cpp` parses `tls`, normalises `pin_sha256` (`AB:CD:..` becomes lowercase hex) and resolves relative paths next to the config file.
-* `src/http.cpp` builds the client. When a client certificate is configured, it loads that certificate and key, and the CA file replaces the system store when one is set. It installs a session verifier that checks only the pin. That verifier returns `NoDecisionMade` (or `CertificateRejected` on a pin mismatch), so httplib's built-in chain and hostname/IP verification always run as well (cpp-httplib 0.62 semantics).
+
+Both nodes do the same four things:
+
+1. The config loader reads `tls`, rejects any value that is not a string, normalises `pin_sha256` (`AB:CD:...` becomes
+   64 lowercase hex characters) and resolves relative paths next to `node.json`.
+2. With `ca_file` set, those certificates replace the system or built-in roots. Without it, the defaults are used.
+3. With `client_cert_file` set, the node presents that certificate. The key comes from `client_key_file`, or from the
+   certificate file itself when `client_key_file` is empty (as in the Go node).
+4. With `pin_sha256` set, the leaf certificate's SHA-256 must also match. The pin is checked after the chain and host
+   name, never instead of them.
+
+### C++
+* `src/config.cpp` parses `tls`. `src/http.cpp` builds an `httplib::Client` with OpenSSL. It loads the client
+  certificate and key, and the CA file replaces the system store when one is set.
+* It installs a session verifier that checks only the pin. That verifier returns `NoDecisionMade` (or
+  `CertificateRejected` on a pin mismatch), so httplib's built-in chain and host-name/IP verification always run as
+  well (cpp-httplib 0.62 semantics).
 * CMake option `P2PNODE_TLS` (default ON, OFF on Windows) compiles this in with `CPPHTTPLIB_OPENSSL_SUPPORT`.
+
+### Rust
+* `src/config.rs` parses `tls` into `tls::TlsSettings`. `config::load` resolves the paths.
+* `src/tls.rs` `client_config()` builds a `rustls::ClientConfig` with the ring provider. The roots are
+  `webpki-roots` (Mozilla) or the PEM certificates in `ca_file`. The protocol versions are TLS 1.3 and 1.2.
+* Without a pin it uses rustls' `WebPkiServerVerifier` as is. With a pin it wraps that verifier in `PinnedVerifier`,
+  which runs the full WebPKI check first and then compares the leaf hash in constant time. rustls calls any custom
+  verifier "dangerous"; this one only adds a check.
+* `src/http.rs` `Client::new_gateway()` hands that config to ureq. With no `tls` settings it is the same client as
+  before. `src/node.rs` uses it for every gateway request, so a bad file stops the node at start.
+* Redirects are never followed (`redirects(0)` on every client) and a 3xx answer is an error, so a response can't
+  send the node's signed requests to another host.
 
 ## 3. How it is secure
 | Threat | Control | Reference |
 |---|---|---|
-| Eavesdropping or tampering | https, TLS 1.2 minimum (httplib default) | CWE-319, NIST SC-8, SP 800-52r2 |
-| Fake gateway, untrusted issuer | `SSL_get_verify_result == X509_V_OK` against the CA file or system store | CWE-295 |
-| Valid certificate for another host | `X509_check_host` (no partial wildcards) or `X509_check_ip_asc` for IP literals | CWE-297 |
+| Eavesdropping or tampering | https, TLS 1.2 minimum, TLS 1.3 preferred; rustls offers only AEAD cipher suites | CWE-319, NIST SC-8, SC-13, SP 800-52r2 |
+| Fake gateway, untrusted issuer | C++: `SSL_get_verify_result == X509_V_OK`. Rust: WebPKI chain to the CA file or Mozilla roots, validity dates | CWE-295 |
+| Valid certificate for another host | C++: `X509_check_host` (no partial wildcards) or `X509_check_ip_asc` for IP literals. Rust: WebPKI SAN match for DNS names and IP addresses | CWE-297 |
 | Compromised or misissued CA | Optional `pin_sha256` over the leaf DER, compared in constant time. It is checked in addition to the chain, never instead | CWE-295, CWE-208 |
 | Node impersonation at the gateway | Optional client certificate (mTLS) | CWE-287, NIST IA-3 |
-| Silent misconfiguration | `tls.*` with an `http://` gateway is rejected, as are a bad pin, a key without a certificate, unreadable files, and https on a no-TLS build | fail closed, ASVS V1.14 |
-| Redirect to another host | `set_follow_location(false)` | CWE-601 |
-| Disabling verification | No insecure option exists | CWE-295 |
+| Silent misconfiguration | `tls.*` with an `http://` gateway is rejected, as are a non-string value, a bad pin, a key without a certificate, unreadable or empty PEM files, a key that does not match the certificate, and (C++) https on a no-TLS build | fail closed, ASVS V1.14 |
+| Redirect to another host | C++ `set_follow_location(false)`; Rust `redirects(0)` | CWE-601 |
+| Disabling verification | No insecure option exists in either node | CWE-295 |
+| Test keys leaking into the repo | Rust tests generate a fresh CA and keys per run with `rcgen`; nothing is committed | CWE-798 |
+
+Following these references does not by itself make the project compliant; that needs a formal assessment.
 
 ## 4. How to use it
-Build (Linux and macOS have TLS by default):
+Build the C++ node (Linux and macOS have TLS by default):
 ```
 sudo apt-get install -y libssl-dev            # or: dnf install openssl-devel
 cmake -S P2P-AI-Nodes/CPP -B build -G Ninja   # -DP2PNODE_TLS=OFF for a plain-HTTP build
 cmake --build build && ctest --test-dir build --output-on-failure
 ```
-Config (`node.json`, see `P2P-AI-Nodes/spec/NODE-SPEC.md` section 10):
+The Rust node needs nothing extra: `cargo build --release` in `P2P-AI-Nodes/Rust` (rustls is pure Rust plus ring).
+
+Config (`node.json`, see `P2P-AI-Nodes/spec/NODE-SPEC.md` section 10). The same block works for every node:
 ```json
 {
-  "gateway_url": "https://gateway.example:8443"  # Example production TLS URL; for local testing without TLS, use "http://127.0.0.1:8080",
+  "node_name": "node-1",
+  "gateway_url": "https://gateway.example:8443",
+  "gateway_id": "gw-1",
+  "gateway_public_key_hex": "<64 hex characters from the gateway operator>",
   "tls": {
     "ca_file": "gateway-ca.pem",
     "client_cert_file": "node-1.pem",
@@ -48,24 +91,46 @@ Config (`node.json`, see `P2P-AI-Nodes/spec/NODE-SPEC.md` section 10):
   }
 }
 ```
-Get a pin value with `openssl x509 -in gateway.pem -outform DER | openssl dgst -sha256`. That gives the leaf certificate hash, the same value the Go and Python nodes use. Rotate the pin together with the gateway certificate.
+Every key in `tls` is optional, and an empty string means "not set". For local testing without TLS, use
+`"gateway_url": "http://127.0.0.1:8080"` and leave out the `tls` block, because `tls.*` on an `http://` URL is a config
+error.
+
+Get a pin value with `openssl x509 -in gateway.pem -outform DER | openssl dgst -sha256`. That gives the leaf
+certificate hash, the same value every node uses. The colon form printed by `openssl x509 -fingerprint -sha256` works
+too. Rotate the pin together with the gateway certificate.
+
+Keep `client_key_file` readable only by the account that runs the node (`chmod 600` on Linux and macOS).
 
 ## 5. Dependencies
 | Name | Version | Purpose | CVE status |
 |---|---|---|---|
-| cpp-httplib | 0.62.0 (2026-10-18), single `httplib.h` pinned by SHA-256 in CMakeLists.txt | HTTP(S) client, loopback status server, test server | Upgraded from 0.18.3 on 2026-11-02. Upstream commits since 0.18.3 include fixes for HTTP response splitting, request smuggling, CRLF injection, and stack and arithmetic overflows. No live OSV or NVD lookup was possible from the sandbox. Verify with `osv-scanner` or the GitHub advisory database. |
-| OpenSSL | system, >= 3.0 | TLS, X.509 | OS-managed. Keep it patched via RHSA or USN. |
+| cpp-httplib (C++) | 0.62.0 (2026-10-18), single `httplib.h` pinned by SHA-256 in CMakeLists.txt | HTTP(S) client, loopback status server, test server | Upgraded from 0.18.3 on 2026-11-02. Upstream commits since 0.18.3 include fixes for HTTP response splitting, request smuggling, CRLF injection, and stack and arithmetic overflows. No live OSV or NVD lookup was possible from the sandbox. Verify with `osv-scanner` or the GitHub advisory database. |
+| OpenSSL (C++) | system, >= 3.0 | TLS, X.509 | OS-managed. Keep it patched via RHSA or USN. |
+| rustls (Rust) | 0.23.46 (`Cargo.lock`), features `ring`, `std`, `tls12`, `logging` | TLS client and verifier. It was already in the build through ureq; it is now a direct dependency with the same features, so there is still one TLS stack | `cargo audit` 0.22.2 on 2026-11-08, RustSec database commit 309392b (2026-11-06), 1422 advisories: no findings for the 139 crates in `Cargo.lock`. |
+| webpki-roots (Rust) | 1.0.11 | Mozilla root certificates when `ca_file` is not set (the same data ureq already used) | Same `cargo audit` run: no findings. |
+| rcgen (Rust, dev only) | 0.14.10, `ring` backend | Generates the throwaway CA, server and client certificates in `tests/tls.rs` | Same `cargo audit` run: no findings. Not part of the release binary. |
 
 ## 6. Limitations and known risks
-* Windows/MinGW builds default to `P2PNODE_TLS=OFF` (no static MinGW OpenSSL on the runners), so use a TLS sidecar there.
-* No CRL or OCSP checking for the gateway certificate. Use short-lived certificates or the pin.
+* Windows/MinGW C++ builds default to `P2PNODE_TLS=OFF` (no static MinGW OpenSSL on the runners), so use a TLS sidecar
+  there. The Rust node has TLS on every platform.
+* No CRL or OCSP checking for the gateway certificate in either node. Use short-lived certificates or the pin.
 * The pin is a single value with no backup pin, so rotation needs a config change at the same time.
-* Ollama stays on loopback `http://` by design.
+* The Rust node's `ca_file` replaces the Mozilla roots; it does not add to them. Put every CA the gateway may use in the
+  file.
+* Rust uses rustls with the ring provider, which is not a FIPS 140-3 validated module. A FIPS deployment needs the
+  rustls `aws-lc-rs` FIPS provider or a validated TLS sidecar.
+* Ollama stays on loopback `http://` by design (see NODE-SPEC 10.1 for `ollama_url`).
 
 ## 7. Troubleshooting
 | Error | Fix |
 |---|---|
-| `gateway_url is https:// but this build has no TLS` | Install the OpenSSL dev package and reconfigure with `-DP2PNODE_TLS=ON`. |
+| `gateway_url is https:// but this build has no TLS` (C++) | Install the OpenSSL dev package and reconfigure with `-DP2PNODE_TLS=ON`. |
 | `tls.* is set but gateway_url is not https://` | Use an `https://` URL, or remove the `tls` block. |
-| `cannot read TLS file: ...` | Check the path. Relative paths resolve next to `node.json`. |
-| `SSL server verification failed` at register | The CA does not issue the gateway certificate, the hostname or IP is not in its SAN, the certificate has expired, or the pin differs. |
+| `cannot read TLS file: ...` (C++) or `cannot read TLS file tls.ca_file` (Rust) | Check the path. Relative paths resolve next to `node.json`. |
+| `tls.ca_file holds no certificate` (Rust) | The file has no `-----BEGIN CERTIFICATE-----` block. Use PEM, not DER. |
+| `tls: cannot read a private key from tls.client_key_file` (Rust) | Point `client_key_file` at the PEM key, or put the key in the certificate file. |
+| `tls: client certificate and key do not match or are unusable` (Rust) | The key belongs to another certificate. |
+| `tls.pin_sha256 must be a 32-byte SHA-256 hex digest` | Use the 64-hex-character SHA-256 of the leaf DER (colons allowed). |
+| `SSL server verification failed` at register (C++), or `invalid peer certificate: UnknownIssuer` / `certificate not valid for name` (Rust) | The CA does not issue the gateway certificate, the host name or IP is not in its SAN, or the certificate has expired. |
+| `certificate pin mismatch` (Rust) | The gateway certificate changed. Update the pin together with the new certificate. |
+| `received fatal alert: CertificateRequired` or `UnknownCA` (Rust) | The gateway requires mTLS. Set `client_cert_file` to a certificate from the client CA the gateway trusts. |
