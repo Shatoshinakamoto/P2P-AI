@@ -42,6 +42,10 @@ C++ dependencies are downloaded by CMake as SHA-256-pinned tarballs. GPU toolkit
 
 ---
 
+Step-by-step versions of this page: [docs/tutorials/contributor-setup.md](docs/tutorials/contributor-setup.md) (machine setup),
+[docs/tutorials/language-dev-guide.md](docs/tutorials/language-dev-guide.md) (each project) and
+[docs/tutorials/docker-environments.md](docs/tutorials/docker-environments.md) (every Docker layout).
+
 ## Build and test everything
 
 ```bash
