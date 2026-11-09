@@ -1,3 +1,12 @@
+## 2026-11-09 — Go gateway: agent runs follow trust levels
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-636 (not failing securely), CWE-1188 (insecure default), CWE-807 (reliance on untrusted inputs, for the header).
+- **Severity:** not scored (no known vulnerability; without this change, once trust levels and agent runs are both merged, a run's model calls would use the key's level only, ignoring a raising `X-P2P-Trust`, and its tool calls would not be checked against any level).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/agent_runs.go`, `agent_runs_api.go`, `agent_runs_exec.go`.
+- **What changed:** `POST /v1/agents/runs` takes the request's required level (`requiredTrust`: the key's `min_trust`, raised by `X-P2P-Trust`) and stores it on the run. Before each model call and each tool call the run uses the stricter of that level and the key's current level (`agentTrust`); an unknown stored value counts as `private`. The model call plans only with nodes at that level and answers `no_eligible_node` when only lower nodes serve the model; tool calls pass the level to `runHostTool`, which refuses a copy on a lower node.
+- **Why it is secure now:** a run's prompt, the file text it reads and the arguments it sends are the caller's data, and they now go only to nodes at the caller's level for the whole run, including nodes lowered during it, with no lower fallback (NIST SP 800-53 AC-4, SC-24). Not a compliance claim.
+- **Verification:** `TestAgentRunTrust`, `TestAgentRunTrustLevel`; `go test -race ./internal/gateway -run 'AgentRun|Trust'` passes; 8 of 8 mutants killed.
+
 ## 2026-11-09 — Automatic model provisioning follows the request's trust level (Go gateway)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits), CWE-284 (improper access control); none published

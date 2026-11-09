@@ -164,6 +164,13 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	if !k.MayUse(model) {
 		return errModelNotFound() // SECURITY: same answer as an unknown model (CWE-639)
 	}
+	// SECURITY: the run's prompt, the files it reads and the arguments it writes are the
+	// caller's data, so the whole run keeps the level this request needs: the key's min_trust,
+	// raised by X-P2P-Trust (an unknown or repeated header is a 400; trust.go, NIST AC-4).
+	trust, e := g.requiredTrust(r, k)
+	if e != nil {
+		return e
+	}
 	msgs, msg := agentMessages(body["messages"])
 	if msg != "" {
 		return bad(msg)
@@ -198,7 +205,7 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 		return bad("the messages are longer than the gateway's context budget")
 	}
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: k.ID, ProjectID: pr.ID, Model: model, Tools: names,
-		State: agentQueued, MaxSteps: steps, TimeoutS: timeout, CreatedAt: time.Now().Unix()}
+		State: agentQueued, MaxSteps: steps, TimeoutS: timeout, Trust: trust.String(), CreatedAt: time.Now().Unix()}
 	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools}); err != nil {
 		switch {
 		case errors.Is(err, errAgentKeyLimit):

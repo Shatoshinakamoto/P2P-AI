@@ -123,6 +123,9 @@ type agentRun struct {
 	// Events is the number of events in the log; EventsDropped those over agentMaxEvents.
 	Events        int `json:"events"`
 	EventsDropped int `json:"events_dropped,omitempty"`
+	// Trust is the node level the run needs (trust.go): the key's min_trust, raised by the
+	// start request's X-P2P-Trust. Every model call and tool call of the run uses at least it.
+	Trust string `json:"trust,omitempty"`
 }
 
 func (r *agentRun) terminal() bool {
@@ -139,6 +142,9 @@ func (r *agentRun) view(withResult bool) Map {
 			"total_tokens": r.PromptTokens + r.CompletionTokens}}
 	if r.Error != "" {
 		m["error"] = Map{"code": r.Error}
+	}
+	if r.Trust != "" {
+		m["trust"] = r.Trust // the level, never which node served the run (CWE-200)
 	}
 	if r.State == agentCompleted && withResult {
 		m["result"] = r.Result

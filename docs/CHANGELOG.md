@@ -1,3 +1,12 @@
+## 2026-11-09 - Agent runs follow trust levels (Go gateway)
+
+### Changed
+- Agent runs (`/v1/agents/runs`, [features/agent-runs.md](features/agent-runs.md#trust-levels)) keep the trust level of the request that started them: the key's `min_trust`, raised by `X-P2P-Trust` (an unknown or repeated header is a 400). The run shows it as `trust`. Every model call and every tool call of the run goes only to nodes at or above the stricter of that level and the key's current one. With no such node the run fails with `no_eligible_node`, and a tool call on a copy whose node is below the level is refused with `no_eligible_node` before the node sees it. Agent run jobs show the level like other jobs.
+- [features/gateway-trust-levels.md](features/gateway-trust-levels.md): agent runs in "How it works", the threat table and the tests.
+
+### Verification
+- `TestAgentRunTrust` (the key's level kept and not lowered by a header, a bad header refused and not echoed, a raising header failing closed before the model or the node sees anything, a node lowered during a run refusing the next tool call and model call, calls flowing again after raising) and `TestAgentRunTrustLevel` (the stricter of the stored and current levels; an unknown stored level counts as private). `go test -race ./internal/gateway -run 'AgentRun|Trust'` passes. Mutation check: 8 of 8 mutants of the new code fail the tests.
+
 ## 2026-11-09 - Go gateway: model catalog (#75) merged into the trust-level branch; provisioning follows the request's level
 
 ### Changed

@@ -19,6 +19,10 @@
 //     invalid_arguments (NIST AC-3, AC-6, CWE-20, CWE-22, CWE-863, OWASP LLM01, LLM06).
 //   - Re-authorization: each step and each tool call looks the key up again and re-checks the
 //     project role, so a deleted key or a removed member stops the run (NIST AC-3 on every access, CWE-613).
+//   - Trust levels (trust.go): every model call and every tool call of a run goes only to a
+//     node at or above the run's level (the start request's required level, and never below
+//     the key's current min_trust); otherwise no_eligible_node, never a lower node (NIST AC-4,
+//     SC-24, CWE-636).
 //   - Limits: steps, deadline, tool calls per step and per run, the context size and the
 //     tool result size fed back to the model, read sizes, the key's rate limit and
 //     concurrency slots, and the gateway's output token cap (CWE-400, CWE-770, OWASP API4).
@@ -137,7 +141,7 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			return
 		}
 		g.agents.emit(id, "inference.started", "", Map{"step": step}, nil)
-		res, jobID, pt, ct, e := g.agentComplete(ctx, key, run.Model, msgs, defs, in.options)
+		res, jobID, pt, ct, e := g.agentComplete(ctx, key, g.agentTrust(run, key), run.Model, msgs, defs, in.options)
 		if e != nil {
 			g.agentStop(ctx, id, e.code)
 			return
@@ -224,6 +228,20 @@ func (g *Gateway) agentAccess(ctx context.Context, run *agentRun) (*APIKey, *Pro
 	return key, pr, nil
 }
 
+// agentTrust is the node level a run's next call needs: the stricter of the level stored when
+// the run started and the key's level now.
+//
+// SECURITY: fail closed. A stored value that is not a known level (a damaged record) counts as
+// private, the strictest level, and the key's current min_trust always applies, so a run never
+// reaches a node below what its key is allowed now (trust.go, NIST AC-4, CWE-1188).
+func (g *Gateway) agentTrust(run *agentRun, key *APIKey) Trust {
+	t, known := ParseTrust(run.Trust)
+	if !known {
+		t = TrustPrivate
+	}
+	return stricterTrust(t, g.Keys.TrustOf(key))
+}
+
 // agentRetry runs fn until it succeeds, fails with a code not in retry, the run's context
 // ends, or agentMaxRetries waits have passed. The wait is the error's Retry-After, at most
 // agentRetryWait.
@@ -252,10 +270,10 @@ func (g *Gateway) agentRetry(ctx context.Context, fn func() *apiErr, retry ...st
 	}
 }
 
-// agentComplete asks the model once: the non-streaming path of infer (server.go) without
-// tiers, attachments or the client's response format. It returns the node's answer, the
-// job id and the tokens it charged to the key.
-func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, model string, msgs, tools []Map, opts Map) (Map, string, int, int, *apiErr) {
+// agentComplete asks the model once on a node at or above need: the non-streaming path of
+// infer (server.go) without tiers, attachments or the client's response format. It returns
+// the node's answer, the job id and the tokens it charged to the key.
+func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts Map) (Map, string, int, int, *apiErr) {
 	// SECURITY: the key's model allow-list (CWE-639) and the gateway's output cap (CWE-770).
 	if !key.MayUse(model) {
 		return nil, "", 0, 0, errModelNotFound()
@@ -275,11 +293,17 @@ func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, model string, 
 	}
 	defer release()
 	c := &Canon{Model: model, Messages: msgs, Tools: tools, Options: o, API: "ollama"}
-	finals, _ := g.plan(c, g.Cfg.RoutingMode, "", g.Keys.TrustOf(key)) // lower tiers are not used by agent runs
+	finals, _ := g.plan(c, g.Cfg.RoutingMode, "", need) // lower tiers are not used by agent runs
 	if len(finals) == 0 {
+		// SECURITY: fail closed, never a lower level (NIST SC-24, CWE-636). As in infer, the
+		// planner is asked again without the filter only to choose the error code.
+		if lower, _ := g.plan(c, g.Cfg.RoutingMode, "", TrustPublic); need != TrustPublic && len(lower) > 0 {
+			return nil, "", 0, 0, errNoEligibleNode()
+		}
 		return nil, "", 0, 0, newErr(503, "no capacity for this model", "no_capacity")
 	}
-	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: model, State: "running", Stage: "final", Started: time.Now()}
+	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: model, State: "running", Stage: "final", Started: time.Now(),
+		Trust: need.String()}
 	g.addJob(j)
 	res, e := g.callNonStream(ctx, finals, c.nodeBody(msgs, false, tools, o), j)
 	if e != nil {
@@ -408,7 +432,10 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	var res Map
 	e = g.agentRetry(ctx, func() *apiErr {
 		var e *apiErr
-		res, e = g.execWorkspaceTool(&toolCall{ctx: ctx, pr: pr, keyID: key.ID, tool: t, args: args, timeout: timeout}, run.ID)
+		// SECURITY: the call's arguments go only to a node at or above the run's level; runHostTool
+		// refuses a lower copy node with no_eligible_node (trust.go, NIST AC-4).
+		res, e = g.execWorkspaceTool(&toolCall{ctx: ctx, pr: pr, keyID: key.ID, need: g.agentTrust(run, key), tool: t,
+			args: args, timeout: timeout}, run.ID)
 		return e
 	}, "tool_in_progress", "busy")
 	if ctx.Err() != nil {
