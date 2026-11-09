@@ -9,6 +9,6 @@
     "breaking": "buf breaking --against ../../.git#ref=origin/main,subdir=p2p-ai-model-network/protocol"
   },
   "devDependencies": {
-    "@bufbuild/buf": "1.74.0"
+    "@bufbuild/buf": "1.75.0"
   }
 }
