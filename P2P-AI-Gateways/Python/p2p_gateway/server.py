@@ -298,6 +298,10 @@ class Gateway(ApiRoutesMixin):
             resp = self.error(request, e)
         except web.HTTPRequestEntityTooLarge:
             resp = self.error(request, ApiError(413, "request too large", "too_large"))
+        except web.HTTPNotFound:
+            # Same answer as the other three gateways for an unknown route (conformance case
+            # errors.unknown-v1-route): code not_found, never aiohttp's own wording.
+            resp = self.error(request, ApiError(404, "not found", "not_found"))
         except web.HTTPException as e:
             resp = self.error(request, ApiError(e.status, e.reason or "error", "http_error"))
         except Exception:  # noqa: BLE001

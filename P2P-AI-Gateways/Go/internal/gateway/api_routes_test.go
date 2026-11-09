@@ -228,11 +228,16 @@ func TestModelCatalogStaleNodeExpiry(t *testing.T) {
 
 	e2 := setup(t, nil)
 	e2.addNode("n1", 24, Map{"models": []string{"m"}})
+	// Three failures in a row quarantine the node (scheduler.go); the catalog follows routing.
 	e2.gw.Reg.mu.Lock()
+	var failing *Node
 	for _, n := range e2.gw.Reg.Nodes {
-		n.Failures = 3
+		failing = n
 	}
 	e2.gw.Reg.mu.Unlock()
+	for i := 0; i < failureThreshold; i++ {
+		e2.gw.Reg.AddFailure(failing)
+	}
 	eq(t, len(modelIDs(e2.call("GET", "/v1/models", e2.userKey(-1), nil))), 0, "failing node leaves the catalog")
 }
 

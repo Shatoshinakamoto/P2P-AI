@@ -338,9 +338,15 @@ func peerServesOrigin(caps Map, origin string) bool {
 	}
 }
 
-// startRun picks a peer for rr and queues the signed run_job. On success the caller must call
-// finishRun(peerID, cid).
-func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string) (peerID, name, cid string, ch chan Map, e *apiErr) {
+// startRun picks a peer for rr and queues the signed run_job. need is the caller's required
+// trust level (requiredTrust): only a peer whose node is at that level or higher may receive
+// the run. On success the caller must call finishRun(peerID, cid).
+//
+// SECURITY: a run's argv, environment and files are request data, so they reach only a node
+// the caller's level allows, as prompts do (gateway-trust-levels.md; NIST AC-4). When only
+// lower peers match, the answer is 503 no_eligible_node, never a lower peer. The level is read
+// with Node.Trust(), an atomic, so no other lock is taken under a.mu.
+func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trust) (peerID, name, cid string, ch chan Map, e *apiErr) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	offline := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
@@ -350,7 +356,7 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string) (peerID, 
 	}
 	sort.Strings(ids)
 	var best *attachedPeer
-	busy, waiting := false, false
+	busy, waiting, lower := false, false, false
 	for _, id := range ids {
 		p := a.peers[id]
 		// SECURITY: only approved, routed (p.node != nil), live peers with a no-network runner
@@ -361,10 +367,18 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string) (peerID, 
 		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps {
 			continue
 		}
+		// SECURITY: a peer below the caller's trust level is never chosen (see above). It is
+		// read first so a lower peer still being probed is not reported as "waiting": the
+		// caller could not use it anyway.
+		meetsTrust := p.node.Trust().Meets(need)
 		// SECURITY: with probing on, requirements match only what the runner's toolchain probe
 		// confirmed (probe.go); a runner not probed yet matches none (deny by default, CWE-345).
 		if plat, wait := a.routingPlatform(p, rr.req); rr.req != nil && !rr.req.Meets(plat) {
-			waiting = waiting || wait
+			waiting = waiting || (wait && meetsTrust)
+			continue
+		}
+		if !meetsTrust {
+			lower = true
 			continue
 		}
 		if p.runs > 0 {
@@ -382,6 +396,8 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string) (peerID, 
 			err = newErr(503, "every matching sandbox peer is busy", "no_capacity")
 		case waiting:
 			err = newErr(503, "the sandbox peers that claim the requirements ("+rr.req.Describe()+") are still being probed", "no_capacity")
+		case lower:
+			return "", "", "", nil, errNoEligibleNode()
 		case rr.req != nil:
 			err = newErr(503, "no sandbox peer meets the requirements ("+rr.req.Describe()+")", "no_capacity")
 		default:
@@ -461,6 +477,12 @@ func (g *Gateway) runs(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	if e := g.enforce(key); e != nil {
 		return e
 	}
+	// SECURITY: the trust level this run needs (the key's min_trust, raised by X-P2P-Trust); a bad
+	// or repeated header is a 400 before anything else happens (trust.go, CWE-20).
+	need, e := g.requiredTrust(r, key)
+	if e != nil {
+		return e
+	}
 	// SECURITY: bounded before decoding (CWE-770); files make runs bigger than chat bodies.
 	b, e := g.readBodyLimit(w, r, g.Cfg.RunMaxRequestBytes)
 	if e != nil {
@@ -478,7 +500,7 @@ func (g *Gateway) runs(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	jobID := "run-" + randHex(8)
 	infoOf(r.Context()).update(func(x *reqInfo) { x.jobID = jobID })
 	rr.body["job_id"] = jobID
-	peerID, name, cid, ch, e := g.attach.startRun(rr, rr.body, runOrigin(key))
+	peerID, name, cid, ch, e := g.attach.startRun(rr, rr.body, runOrigin(key), need)
 	if e != nil {
 		return e
 	}

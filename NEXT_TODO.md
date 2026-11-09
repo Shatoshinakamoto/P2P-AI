@@ -67,7 +67,7 @@ Never treat aggregate VRAM as one memory pool. Every worker independently verifi
 | Gateway parity ports | `P2P-AI-Gateways/Python/`, `TypeScript/`, `Rust/` | Python, TypeScript, Rust: protocol-compatible alternatives; parity must be measured, not assumed |
 | Compute nodes | `P2P-AI-Nodes/Python/`, `TypeScript/`, `Go/`, `Rust/`, `CPP/` | Five node implementations implementing NODE-SPEC; Ollama adapter and local policy |
 | Protocol translation | `P2P-AI-Gateways/NodeBridge/` | Python/aiohttp: transitional NODE-SPEC ↔ gateway SPEC adapter |
-| Web frontend | `p2p-ai-model-network/web/` | TypeScript / Next.js: user/admin UX; must route inference through gateway mode |
+| Web frontend | `P2P-AI-Web/TypeScript/` | TypeScript / Next.js: user/admin UX; must route inference through gateway mode |
 | Distributed runtime | `distributed-ai-model-network/runtime/` | C++20: stage execution, GGUF/GGML, planning, framed transport, mTLS |
 | Shared protocol | `P2P-AI-Nodes/spec/`, `distributed-ai-model-network/protocol/` | Versioned JSON conformance vectors + binary stage protocol |
 

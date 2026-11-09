@@ -48,6 +48,7 @@ flowchart LR
 | Container breakout impact | UID 10001, all capabilities dropped, no privilege escalation, read-only root, tmpfs `/tmp` | CIS Docker 5.3, 5.12, 5.25 |
 | Request floods exhausting the host | `mem_limit`/`memswap_limit` 512m, `cpus` 2, `pids_limit` 256 (same as the gateway in the root `docker-compose.yml`); the Docker default seccomp profile stays on. CI checks this file with `scripts/compose-hardening-check.py --allow-public-ports` (the node port is public on purpose) | CIS Docker 5.10, 5.11, 5.21, 5.28; NIST SC-5 |
 | HTTP-registered node pointing at internal hosts | `GATEWAY_ALLOW_PRIVATE_NODES=false` | CWE-918 |
+| A stranger's node reads prompts meant for known suppliers | Trust levels: a node's level comes only from the gateway (`GATEWAY_NODE_TRUST`, the approval's `trust`, or the admin call); a request goes only to nodes at or above its key's `min_trust` and never falls back ([features/gateway-trust-levels.md](../features/gateway-trust-levels.md)) | CWE-807, NIST AC-4, SC-24 |
 
 **SECURITY-WARNING:** the gateway reads `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN` and `GATEWAY_SIGNING_KEY` from environment variables only, so `docker inspect` shows them to anyone who may use Docker on the host (CWE-526). Restrict Docker access on the gateway host (the `docker` group is root-equivalent). `TODO(security)`: `*_FILE` variants in the gateway, so they can be Compose secrets.
 
@@ -92,6 +93,8 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_ENROLL_TOKEN` | **secret** | none | 16-512 printable | yes | What a node must present to attach. Give it to suppliers by a separate channel; rotate it when someone should no longer be able to add nodes (existing nodes need the new one when they reconnect). |
 | `GATEWAY_SIGNING_KEY` | **secret** | none | 16+ characters | yes | HMAC key for HTTP-registered nodes (not used by attached nodes). |
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | boolean | `true` | `true`, `false` | no | Keep `true` when nodes belong to other people. |
+| `GATEWAY_NODE_TRUST` | string | `trusted` | `trusted`, `public` | no | Trust level a newly attached node gets ([features/gateway-trust-levels.md](../features/gateway-trust-levels.md)); an approval's `trust` overrides it for that node. `trusted` suits suppliers you know and vet by approval. For an open network set `public`, so strangers' nodes only serve keys made with `min_trust: public`. `private` is refused at start-up. |
+| `GATEWAY_DEFAULT_MIN_TRUST` | string | `trusted` | `private`, `trusted`, `public` | no | Lowest node level a key made without `min_trust` may use. Never `public` with strangers' nodes. |
 | `GATEWAY_NODE_ALLOWED_PEERS` | list | empty | 40-hex peer ids, comma-separated | no | Optional allow-list on top of approval. |
 | `GATEWAY_METRICS_TOKEN` | **secret** | empty | 16+ characters, not the admin key | no | Turns on `/metrics` behind this token ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
 | `GATEWAY_LOG_FORMAT` | string | `json` | `json`, `text` | no | Log line format. JSON suits a log collector (NIST AU-3). |

@@ -1,5 +1,6 @@
 // core.go: rate limiting, keys, metering, compression, registry, validation, signing.
 // Controls: CWE-770 (buckets/caps), CWE-307 (lockout), CWE-918 (SSRF), CWE-208 (constant-time), NIST SC-5, IA-5.
+// Trust levels (key min_trust, node level) are defined in trust.go; this file stores them.
 package gateway
 
 import (
@@ -26,6 +27,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -190,6 +192,11 @@ type APIKey struct {
 	// Models, when not empty, is the allow-list of models this key may list and use
 	// (model_scope.go). Empty means every model. Admin keys are never limited.
 	Models []string `json:"Models,omitempty"`
+	// MinTrust is the lowest node level this key's requests may use ("private", "trusted" or
+	// "public"; trust.go). Empty means GATEWAY_DEFAULT_MIN_TRUST. It is stored in the state
+	// file and in Redis with the rest of the record; read it through KeyStore.TrustOf, which
+	// also maps an unknown stored value to the default (never to public, CWE-1188).
+	MinTrust string `json:"MinTrust,omitempty"`
 }
 
 type Usage struct {
@@ -222,6 +229,35 @@ type KeyStore struct {
 	// every replica authenticates and meters the same way. admin-root always stays local:
 	// it is derived from GATEWAY_ADMIN_KEY and never written to Redis.
 	shared *SharedState
+	// defaultMinTrust (GATEWAY_DEFAULT_MIN_TRUST) is the level of keys without their own
+	// min_trust, including admin-root. NewKeyStore sets trusted; New applies the setting.
+	defaultMinTrust Trust
+}
+
+// SetDefaultMinTrust sets the level used by keys without their own min_trust.
+func (k *KeyStore) SetDefaultMinTrust(t Trust) {
+	k.mu.Lock()
+	k.defaultMinTrust = t
+	k.mu.Unlock()
+}
+
+// TrustOf is the lowest node level key's requests may use: its stored min_trust when that
+// is a known level, else GATEWAY_DEFAULT_MIN_TRUST.
+//
+// SECURITY: a key written before trust levels existed, or a stored value that is not a known
+// level (damaged or hand-edited state file or Redis record), gets the operator's default,
+// never "public" (CWE-1188). A nil key (an internal caller with no key) gets private, the
+// strictest level (fail closed).
+func (k *KeyStore) TrustOf(key *APIKey) Trust {
+	if key == nil {
+		return TrustPrivate
+	}
+	if t, ok := ParseTrust(key.MinTrust); ok {
+		return t
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	return k.defaultMinTrust
 }
 
 // AttachShared switches the store to Redis-backed keys and usage and imports any keys
@@ -269,7 +305,8 @@ func (k *KeyStore) lookup(id string) *APIKey {
 var nameRe = regexp.MustCompile(`^[\w .@-]{1,64}$`)
 
 func NewKeyStore(adminKey string, defaultCap int64, stateFile string) *KeyStore {
-	k := &KeyStore{keys: map[string]*APIKey{}, byHash: map[string]string{}, usage: map[string]map[string]*Usage{}, defaultCap: defaultCap, stateFile: stateFile}
+	k := &KeyStore{keys: map[string]*APIKey{}, byHash: map[string]string{}, usage: map[string]map[string]*Usage{}, defaultCap: defaultCap, stateFile: stateFile,
+		defaultMinTrust: TrustTrusted} // the documented default of GATEWAY_DEFAULT_MIN_TRUST
 	root := &APIKey{ID: "admin-root", Name: "root", Role: "admin", Hash: sha256Hex([]byte(adminKey))}
 	k.keys[root.ID], k.byHash[root.Hash] = root, root.ID
 	k.loadErr = k.load()
@@ -277,8 +314,24 @@ func NewKeyStore(adminKey string, defaultCap int64, stateFile string) *KeyStore 
 }
 
 // Create returns the key record and the secret (shown once). models is the key's model
-// allow-list (nil or empty: every model); see model_scope.go.
+// allow-list (nil or empty: every model); see model_scope.go. The key gets
+// GATEWAY_DEFAULT_MIN_TRUST; CreateWithTrust sets another level.
 func (k *KeyStore) Create(name, role string, cap *int64, rps *float64, models ...string) (*APIKey, string, error) {
+	return k.CreateWithTrust(name, role, cap, rps, "", models...)
+}
+
+// CreateWithTrust is Create with the key's min_trust: "" for GATEWAY_DEFAULT_MIN_TRUST, or
+// exactly "private", "trusted" or "public".
+//
+// SECURITY: the level is allow-listed (CWE-20). Only an admin reaches this (POST
+// /v1/admin/keys), so only an admin can issue a key that may use public nodes (docs/
+// public-network.md 2.3: the web app warns the user before it asks for one).
+func (k *KeyStore) CreateWithTrust(name, role string, cap *int64, rps *float64, minTrust string, models ...string) (*APIKey, string, error) {
+	if minTrust != "" {
+		if _, ok := ParseTrust(minTrust); !ok {
+			return nil, "", errors.New("min_trust must be private, trusted or public")
+		}
+	}
 	if role == "" {
 		role = "user"
 	}
@@ -298,7 +351,7 @@ func (k *KeyStore) Create(name, role string, cap *int64, rps *float64, models ..
 	}
 	secret := "p2p-" + base64.RawURLEncoding.EncodeToString(raw)
 	h := sha256Hex([]byte(secret))
-	key := &APIKey{ID: "k" + h[:10], Name: name, Role: role, Hash: h, RPS: rps}
+	key := &APIKey{ID: "k" + h[:10], Name: name, Role: role, Hash: h, RPS: rps, MinTrust: minTrust}
 	if len(models) > 0 {
 		key.Models = append([]string{}, models...)
 	}
@@ -471,6 +524,7 @@ func (k *KeyStore) Public(key *APIKey) Map {
 	if len(key.Models) > 0 {
 		m["models"] = append([]string{}, key.Models...)
 	}
+	m["min_trust"] = k.TrustOf(key).String() // the level in force, after defaulting
 	return m
 }
 
@@ -636,6 +690,11 @@ func (k *KeyStore) load() error {
 			// closed, CWE-636): the record is refused, so the key does not authenticate.
 			log.Printf("gateway: skipping key %s in GATEWAY_STATE_FILE: invalid model allow-list", key.ID)
 			continue
+		}
+		if _, ok := ParseTrust(key.MinTrust); key.MinTrust != "" && !ok {
+			// SECURITY: TrustOf maps the unknown value to GATEWAY_DEFAULT_MIN_TRUST (never public,
+			// CWE-1188). The value itself is not logged (it is file content, CWE-117).
+			log.Printf("gateway: key %s in GATEWAY_STATE_FILE has an unknown min_trust; it uses GATEWAY_DEFAULT_MIN_TRUST", key.ID)
 		}
 		k.keys[key.ID], k.byHash[key.Hash] = key, key.ID
 	}
@@ -877,8 +936,16 @@ type Node struct {
 	// reported). Both feed the per-device accounting in scheduler.go.
 	Devices   []float64
 	MaxLoaded int
+	// Digests maps modelKey(name) to the sha256 digest the node reports for an installed model
+	// (the local Ollama's /api/tags). Attached nodes report digests per loaded model instead
+	// (scheduler residents). Used for catalog digest pinning (models_catalog.go).
+	Digests map[string]string
 	// sched is the scheduler's per-node state (residents, quarantine, speed); guarded by Registry.mu.
 	sched nodeSched
+	// trust is the node's level (trust.go), read with Trust() and written with SetTrust()
+	// only by the gateway: registration, approvals, the Redis sync and the admin endpoint.
+	// The zero value is public. SECURITY: never set from anything the node sends (CWE-807).
+	trust atomic.Uint32
 }
 
 // Registry holds the nodes this replica can route to. Single replica: it is the whole
@@ -906,11 +973,18 @@ type Registry struct {
 	sched    SchedulerConfig
 	admin    map[string]string
 	onUnload func(n *Node, m resident)
+	// nodeTrust (GATEWAY_NODE_TRUST) is the level of a shared (Redis) node record written by
+	// a gateway version without trust levels. Records with a level keep theirs.
+	nodeTrust Trust
+	// catalog is the operator's model allow-list (GATEWAY_MODEL_CATALOG_FILE); nil = off.
+	catalog *ModelCatalog
+	// quarantines and unloads count scheduler events for /metrics (guarded by mu).
+	quarantines, unloads uint64
 }
 
 func NewRegistry(cl []Cluster, timeout float64, clock Clock) *Registry {
 	return &Registry{Nodes: map[string]*Node{}, Clusters: cl, timeout: timeout, clock: clock, maxShared: maxSharedNodes,
-		sched: SchedulerConfig{QuarantineSec: 30}, admin: map[string]string{}}
+		sched: SchedulerConfig{QuarantineSec: 30}, admin: map[string]string{}, nodeTrust: TrustTrusted}
 }
 
 // AttachShared switches the registry to Redis-backed, replica-shared mode and loads the
@@ -981,6 +1055,14 @@ func (r *Registry) mergeShared(sn *sharedNode, now float64) *Node {
 		n.LastSeen = lastSeen
 	}
 	n.Models = sn.models
+	// The level is refreshed on every sync, so an admin change made through another replica
+	// (P:nodetrust) reaches this replica's routing within nodeSyncInterval. decodeSharedNode
+	// has already refused unknown values; an empty one is a record from before trust levels.
+	t, ok := ParseTrust(sn.trust)
+	if !ok {
+		t = r.nodeTrust
+	}
+	n.SetTrust(t)
 	return n
 }
 
