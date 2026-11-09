@@ -143,6 +143,17 @@ PRODUCTS: dict[str, dict[str, object]] = {
             "node-cpp": "P2P_NODE_IMAGE_CPP",
         },
     },
+    # Single-host bundle: the root docker-compose.yml stack (gateway, node, Ollama, web, ingress)
+    # plus the HTTPS overlay and setup scripts of deploy/everything (docs/features/everything-bundle.md).
+    "everything": {
+        "paths": ["LICENSE", "NOTICE", "docker-compose.yml", "deploy/everything", "deploy/generate_env.py"],
+        "images": {
+            "gateway": "P2P_GATEWAY_IMAGE",
+            "node-go": "P2P_NODE_IMAGE",
+            "web": "P2P_WEB_IMAGE",
+            "ingress": "P2P_INGRESS_IMAGE",
+        },
+    },
     "peer-gateway": {
         "paths": ["LICENSE", "NOTICE", "deploy/gateway", "deploy/generate_env.py"],
         "images": {"gateway": "P2P_GATEWAY_IMAGE"},
@@ -658,6 +669,14 @@ def product_texts(product: str, version: str, commit: str, images: dict[str, str
                       (f"       ./setup.sh --lang {lang} --image {ref} --gateway-url <url> "
                        "--gateway-id <id> --pubkey <hex> --token-file <file>"),
                       f"       Windows: .\\setup.ps1 -Lang {lang} -Image {ref} ..."]
+    elif product == "everything":
+        steps = ["2. In this folder: sh deploy/everything/setup.sh   (Windows: .\\deploy\\everything\\setup.ps1)",
+                 "   It writes deploy/.env and a local HTTPS certificate in .local-tls/ and prints how to trust it.",
+                 "3. Add the lines from RELEASE-IMAGES.env to deploy/.env, so Compose runs the signed images,",
+                 "   and pass --image <ingress reference> to setup.sh if the ingress image is not built locally.",
+                 "4. docker compose --env-file deploy/.env -f docker-compose.yml -f deploy/everything/compose.tls.yml \\",
+                 "     --profile p2p-node up -d --no-build   (set NODE_LANG=go; --no-build: never build from source here)",
+                 "5. Open https://localhost:3000"]
     else:
         steps = ["2. cd deploy/gateway, then follow the steps at the top of compose.yml (.env, tls/).",
                  "3. Add the line from RELEASE-IMAGES.env to .env, so Compose runs the signed image:",
