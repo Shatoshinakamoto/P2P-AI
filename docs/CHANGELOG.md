@@ -1,3 +1,8 @@
+## 2026-11-09 - serve_public_network in the C++ node
+
+### Added
+- `serve_public_network` (default false, strict boolean) in the C++ node, the same gate as the other four nodes ([features/node-discovery.md](features/node-discovery.md)). 70 tests pass (2 new integration tests, 1 new config test).
+
 ## 2026-11-09 - serve_public_network in the Python, TypeScript and Rust nodes
 
 ### Added
