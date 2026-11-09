@@ -1,3 +1,8 @@
+## 2026-11-09 - Docker pass for PR #102 recorded
+
+### Changed
+- [files/image-vulnerability-review.md](files/image-vulnerability-review.md): rescan of main `43973cb`, 0 fixable HIGH/CRITICAL in the 15 release and node images; PR #102's deferred Docker pass passed.
+
 ## 2026-11-09 - Release variants plan
 
 ### Added
