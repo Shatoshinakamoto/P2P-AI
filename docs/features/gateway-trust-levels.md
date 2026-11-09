@@ -72,9 +72,13 @@ flowchart LR
    (`POST /v1/projects/{id}/workspace/tools/{tool}`) sends the caller's arguments to the copy's node, so every call
    checks that node against the caller's level (the key's `min_trust`, raised by `X-P2P-Trust`) and answers 503
    `no_eligible_node` when it is lower, for example after an admin lowered it; the tool list then marks its tools
-   unavailable for that caller. An agent run (`POST /v1/agents/runs`, [agent-runs.md](agent-runs.md#trust-levels))
-   keeps the level of the request that started it, and each of its model calls and tool calls uses at least that
-   level and the key's current one; with no node at the level the run fails with `no_eligible_node`.
+   unavailable for that caller. The check fails closed: whatever level a caller passes, a call needs at least the
+   min_trust of the key that makes it, and a key that no longer exists counts as `private`. An agent run
+   (`POST /v1/agents/runs`, [agent-runs.md](agent-runs.md#trust-levels)) keeps the level of the request that started
+   it, and each of its model calls and tool calls uses at least that level and the key's current one; with no node at
+   the level the run fails with `no_eligible_node`. A remote MCP session (`/v1/projects/{id}/mcp`,
+   [remote-mcp-endpoint.md](remote-mcp-endpoint.md)) keeps the level of its `initialize` request in the same way, and
+   a call on a lower copy node is a tool error `no_eligible_node`.
 7. **Go gateway: sandbox runs.** `POST /v1/runs` sends the caller's `argv`, environment and files to a peer's
    sandbox runner, so it uses only peers whose node is at or above the caller's level (the key's `min_trust`, raised by
    `X-P2P-Trust`); a bad or repeated header is a 400 before anything else, and with only lower peers the answer is 503

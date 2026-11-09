@@ -30,6 +30,10 @@ nodes at or above its key's `min_trust` (or a stricter `X-P2P-Trust` header). Se
 Monitoring: set `GATEWAY_METRICS_TOKEN` to publish Prometheus metrics at `/metrics`; only that token can read them. Same
 metrics as the Go gateway, see [docs/features/gateway-metrics.md](../../docs/features/gateway-metrics.md).
 
+Model catalog: set `GATEWAY_MODEL_CATALOG_FILE` to the operator's allow-list (the Go gateway's file format). Unlisted models
+answer 404, and a listed model is served only by the local Ollama when it holds the pinned digest. See
+[docs/features/model-catalog.md](../../docs/features/model-catalog.md) section 2.1.
+
 ## curl examples
 
 ```bash

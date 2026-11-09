@@ -981,10 +981,20 @@ type Registry struct {
 	// nodeTrust (GATEWAY_NODE_TRUST) is the level of a shared (Redis) node record written by
 	// a gateway version without trust levels. Records with a level keep theirs.
 	nodeTrust Trust
+	// adminCleared is, in shared mode, the Redis time (ms) of the newest "ready" mark this
+	// replica applied per node name; nil until the first refresh (shared_sched.go). adminGen
+	// counts local operator changes, so a refresh read before one cannot undo it.
+	adminCleared map[string]int64
+	adminGen     uint64
 	// catalog is the operator's model allow-list (GATEWAY_MODEL_CATALOG_FILE); nil = off.
 	catalog *ModelCatalog
 	// quarantines and unloads count scheduler events for /metrics (guarded by mu).
 	quarantines, unloads uint64
+	// sharedNoRoom counts requests a shared node could not take because the device is full
+	// across replicas; sharedUnavailable counts placements made on this replica's ledger alone
+	// because Redis could not answer; sharedWarnAt rate-limits the log line about the latter.
+	sharedNoRoom, sharedUnavailable uint64
+	sharedWarnAt                    float64
 }
 
 func NewRegistry(cl []Cluster, timeout float64, clock Clock) *Registry {
@@ -1005,7 +1015,7 @@ func (r *Registry) AttachShared(s *SharedState, allowPrivate bool) error {
 // the cache is left as it was, so routing continues on the last good view.
 func (r *Registry) Sync() error {
 	r.mu.Lock()
-	s, gen := r.shared, r.gen
+	s, gen, agen := r.shared, r.gen, r.adminGen
 	r.mu.Unlock()
 	if s == nil {
 		return nil
@@ -1018,6 +1028,13 @@ func (r *Registry) Sync() error {
 	if skipped > 0 {
 		// SECURITY: invalid records (bad endpoint, corrupt JSON) never reach routing (CWE-20, CWE-918).
 		log.Printf("gateway: skipped %d invalid node record(s) in shared state", skipped)
+	}
+	// Operator states (drain, quarantine, clear) set through any replica (shared_sched.go).
+	// On error the nodes are still refreshed, this replica keeps its last view of the states,
+	// and the sync loop logs the failure (fail safe, CWE-636).
+	marks, skippedMarks, aerr := s.AdminStates()
+	if skippedMarks > 0 {
+		log.Printf("gateway: skipped %d invalid operator state(s) in shared state", skippedMarks)
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -1033,6 +1050,12 @@ func (r *Registry) Sync() error {
 		if !n.IsStatic && !n.Attached && !live[id] {
 			delete(r.Nodes, id) // removed, re-registered or pruned through another replica
 		}
+	}
+	if aerr != nil {
+		return aerr
+	}
+	if r.adminGen == agen { // else an operator change raced this read; the next tick applies it
+		r.applyAdminLocked(marks)
 	}
 	return nil
 }

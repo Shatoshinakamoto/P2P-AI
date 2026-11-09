@@ -3,7 +3,7 @@
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
 **Last audited:** 2026-11-07 (all 122 Markdown files scanned for goals; the grouped list of every open goal is [docs/MASTER-TODO.md](docs/MASTER-TODO.md)). Earlier audit: 2026-11-04.
 **Working branch:** `claude/project-thread-b9d20m` ([PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37): repairs `main` after the conflicted "Push" commit, first passing real-Ollama Docker run, Go gateway built-in node attachment). GitHub Actions minutes are used up (2026-11-02), so runs are manual on the maintainer's machine.
-**Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](distributed-ai-model-network/docs/TODO.md), [sharded inference design](distributed-ai-model-network/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
+**Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](P2P-AI-Distributed/CPP/docs/TODO.md), [sharded inference design](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **Truth rule:** a checkbox is complete only when code exists, an automated test covers it, the test was actually run on a named environment, and the result/evidence is recorded in `STATUS.md`. A mock, simulation, compile-only check, host test, or single-machine test must never be described as a real multi-machine/GPU/sharded test. Keep partial work as `[~]`, not `[x]`.
 
@@ -68,8 +68,8 @@ Never treat aggregate VRAM as one memory pool. Every worker independently verifi
 | Compute nodes | `P2P-AI-Nodes/Python/`, `TypeScript/`, `Go/`, `Rust/`, `CPP/` | Five node implementations implementing NODE-SPEC; Ollama adapter and local policy |
 | Protocol translation | `P2P-AI-Gateways/NodeBridge/` | Python/aiohttp: transitional NODE-SPEC ↔ gateway SPEC adapter |
 | Web frontend | `P2P-AI-Web/TypeScript/` | TypeScript / Next.js: user/admin UX; must route inference through gateway mode |
-| Distributed runtime | `distributed-ai-model-network/runtime/` | C++20: stage execution, GGUF/GGML, planning, framed transport, mTLS |
-| Shared protocol | `P2P-AI-Nodes/spec/`, `distributed-ai-model-network/protocol/` | Versioned JSON conformance vectors + binary stage protocol |
+| Distributed runtime | `P2P-AI-Distributed/CPP/runtime/` | C++20: stage execution, GGUF/GGML, planning, framed transport, mTLS |
+| Shared protocol | `P2P-AI-Nodes/spec/`, `P2P-AI-Distributed/CPP/protocol/` | Versioned JSON conformance vectors + binary stage protocol |
 
 Do not revive `p2p-ai-model-network/gateway/`: it never compiled, is superseded by `P2P-AI-Gateways/Go/` and was deleted on 2026-11-08 (still in git history before that date). Do not duplicate the C++ runtime into a second implementation tree. Migrate only after a tested replacement and reference audit.
 
@@ -555,6 +555,6 @@ Rules:
 - Bridge implementation: [P2P-AI-Gateways/NodeBridge/README.md](P2P-AI-Gateways/NodeBridge/README.md)
 - Docker topology: [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md)
 - Real P2P smoke: [docs/commands/p2p-docker-smoke.md](docs/commands/p2p-docker-smoke.md)
-- C++ runtime TODO: [distributed-ai-model-network/docs/TODO.md](distributed-ai-model-network/docs/TODO.md)
-- Sharded runtime limitations: [distributed-ai-model-network/docs/features/sharded-inference.md](distributed-ai-model-network/docs/features/sharded-inference.md)
+- C++ runtime TODO: [P2P-AI-Distributed/CPP/docs/TODO.md](P2P-AI-Distributed/CPP/docs/TODO.md)
+- Sharded runtime limitations: [P2P-AI-Distributed/CPP/docs/features/sharded-inference.md](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md)
 - Prior archive recovery: [docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md)

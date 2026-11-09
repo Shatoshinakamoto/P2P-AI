@@ -3,7 +3,9 @@
 Component: Go gateway (`P2P-AI-Gateways/Go/internal/gateway/scheduler.go`). Added 2026-11-08.
 Covers [MASTER-TODO.md](../MASTER-TODO.md) section 6 items "node states", "per-device free and
 reserved VRAM", "scheduler scoring with an explanation" and "reservations, unload policy and idle TTL"
-(NEXT_TODO section 4).
+(NEXT_TODO section 4). Context memory (KV cache) for long-context requests added 2026-11-09
+(section 2.7). Reservations and operator states shared across gateway replicas added 2026-11-09
+(section 2.8).
 
 ## 1. Overview
 
@@ -61,6 +63,8 @@ For a request for model *M* needing *G* GB on node *N*:
    is evicted first if the node is at its cap.
 3. Among devices that fit, the one needing the fewest evictions wins, then the tightest fit (keeps
    large GPUs free for large models).
+4. A request that asks for a longer context than `GATEWAY_DEFAULT_CONTEXT_TOKENS` also needs room
+   for its extra context memory on the same device, in steps 1 and 2 (section 2.7).
 
 `Registry.Candidates` does this as a dry run for every node. `Registry.Acquire` does it again under
 the registry lock immediately before the request is sent and only then records the reservation, so
@@ -107,11 +111,16 @@ faster node that still has to load the model.
 
 ### 2.5 Explanations
 
-- `POST /v1/admin/scheduler/explain` `{"model": "llama3.2:1b"}` returns, without reserving anything,
+- `POST /v1/admin/scheduler/explain` `{"model": "llama3.2:1b", "context_tokens": 32768, "trust": "trusted"}`
+  (`context_tokens` optional, 1-131072, explains a request with that `num_ctx`; `trust` optional,
+  default `public`, explains a request that needs that level, and nodes below it are listed as
+  excluded with the reason) returns, without reserving anything,
   every candidate in routing order with its score breakdown, device, free memory after placement and
   models it would evict, plus every excluded node with the reason ("node is draining", "model does
   not fit on any single device", "no device has enough free memory (reserved by running requests)",
-  "model not available on node", ...).
+  "model with the requested context does not fit on any single device", "no room on the model's
+  device for the requested context (KV cache)", "model not available on node", ...). `context_gb`
+  is the extra context memory the explained request would reserve.
 - `GET /v1/jobs/{id}` with the admin key includes `schedule`: the breakdown for the node that served
   the job. Job owners do not see it (it names nodes).
 - `/metrics` has `p2p_gateway_scheduler_nodes{state}`, `p2p_gateway_scheduler_device_memory_gb{kind}`,
@@ -119,7 +128,7 @@ faster node that still has to load the model.
   ([gateway-metrics.md](gateway-metrics.md)).
 - `GET /v1/status` node entries now carry `state`, `devices[]` (`total_gb`, `reserved_gb`, `free_gb`),
   `resident_models[]` (`model`, `digest` when reported, `gb`, `device`, `in_use`, `idle_s`,
-  `unloading`), `tokens_per_s`, `failure_rate`, `served`, and `admin_state` / `quarantined_for_s`
+  `unloading`, `context_gb` while long-context requests hold extra memory), `tokens_per_s`, `failure_rate`, `served`, and `admin_state` / `quarantined_for_s`
   when set.
 
 ### 2.6 Idle TTL and unload policy
@@ -136,6 +145,62 @@ using them) for longer than `GATEWAY_MODEL_IDLE_TTL_SEC` (default 900 s; 0 turns
   node still reports the model after the grace period (twice the heartbeat timeout, at least 10 s)
   it is treated as loaded again.
 
+### 2.7 Context memory (KV cache) for long contexts
+
+A model's memory estimate covers an ordinary context. Before this change a request could ask for
+any `num_ctx` up to 131072 tokens, and the gateway reserved the same memory as for a short request,
+so one client could make a node allocate far more than it has: the node then thrashes, fails the
+request, or evicts other work.
+
+Now a request whose `options.num_ctx` is above `GATEWAY_DEFAULT_CONTEXT_TOKENS` (default 4096, the
+context the estimates already cover) also reserves its **extra context memory**:
+
+```
+context_gb = GATEWAY_KV_CACHE_RATIO × model_estimate_gb × (num_ctx − GATEWAY_DEFAULT_CONTEXT_TOKENS) / 1000
+```
+
+With the default ratio of 0.025, an 8B model (estimate 5.8 GB) asking for a 32k context reserves
+about 4.2 GB more, so it is placed on a 12 GB GPU but not on an 8 GB one. The figure is a
+conservative rule of thumb across common models, not a per-model measurement.
+
+- Planning (`Registry.CandidatesKV`) leaves out nodes without room, and the reservation
+  (`Registry.AcquireKV`) checks again right before sending, under the same lock as the model
+  reservation.
+- The extra memory sits on the model's device next to the model. A resident model is still shared,
+  but each long-context request needs room for its own context memory. Running requests' context
+  memory adds up and is freed when each request ends (`Registry.Release`).
+- Requests without `num_ctx`, or with one at or below the default, reserve exactly what they did
+  before. `GATEWAY_KV_CACHE_RATIO=0` turns this off.
+- `GET /v1/status` shows `context_gb` on a resident model while requests hold it, and the device's
+  `reserved_gb` includes it.
+
+### 2.8 Several gateway replicas (shared state)
+
+With `GATEWAY_REDIS_URL`, several replicas route to the same HTTP-registered nodes
+([gateway-shared-state.md](gateway-shared-state.md)). Each replica's ledger only sees its own
+requests, so the scheduler also uses Redis (`shared_sched.go`):
+
+- **Memory reservations.** After the replica's own fit check, a request on a shared node reserves
+  its memory in Redis for the chosen device: the model's estimate, counted once per device however
+  many requests on however many replicas use it, plus the request's extra context memory
+  (section 2.7), which adds up per request. One Lua script on the Redis clock drops expired
+  reservations, adds up the live ones and admits the request only if the total fits the device;
+  otherwise the node is skipped and the next candidate is tried. The call runs outside the
+  registry lock and the fit is checked again afterwards. Reservations are renewed while the
+  request runs, removed at release, and expire 30 seconds after a replica crashes.
+- **Redis outage.** If Redis cannot answer (or holds a reservation that cannot be parsed), the
+  replica's own ledger alone decides, still limited per replica, like the shared rate limits.
+  `p2p_gateway_scheduler_shared_reservations_total{result="no_room"|"unavailable"}` counts the
+  refusals and the ledger-only placements.
+- **Operator states.** `POST /v1/admin/nodes/state` writes the drain, quarantine or clear to Redis
+  first and answers 503 `shared_state_unavailable` if Redis cannot store it (nothing changes on any
+  replica). Every replica applies the states on its 2-second refresh. A clear (`ready`) also lifts
+  each replica's automatic quarantine of that node once.
+- **Not shared:** the automatic quarantine after repeated failures, measured speed and failure
+  rates (each replica's own observations), and everything about attached nodes, which only the
+  replica holding the attachment can route to until replicas phase 2
+  ([gateway-replicas.md](gateway-replicas.md)).
+
 ## 3. How it is secure
 
 Threat model (STRIDE): the inputs are node reports (untrusted: a node can lie about its GPUs and
@@ -145,12 +210,14 @@ attacker can send many at once).
 | Threat | Control | Reference |
 |---|---|---|
 | Concurrent requests over-commit a GPU (denial of service, out-of-memory failures on a provider) | check-and-reserve in one critical section (`Registry.Acquire`), re-checked right before sending; only idle residents can be evicted | CWE-362, CWE-770, NIST SC-5 |
+| A client asks for a huge context (`num_ctx` up to 131072) so the node allocates more memory than it has | requests above `GATEWAY_DEFAULT_CONTEXT_TOKENS` reserve their extra KV-cache memory on the model's device at planning and again at reservation; concurrent long-context requests add up; the explain route's `context_tokens` is range-checked | CWE-400, CWE-770, CWE-20, NIST SC-5 |
 | A node lies about its GPUs or model sizes | values are clamped (`clampNum`), capped by the operator approval (`max_vram_gb`), at most 16 devices and 16 residents per node; used only for comparisons, never as allocation sizes or unchecked indexes | CWE-20, CWE-345, CWE-129, CWE-400 |
 | Capacity of several peers or GPUs is added up to place a model that fits none of them | a model must fit one device; peers are never summed | CWE-770 |
 | A failing node keeps receiving work | quarantine after 3 failures in a row for a fixed time; heartbeats do not lift it; admin quarantine | NIST SI-17 (fail-safe) |
 | Unauthorised drain/quarantine or topology disclosure | admin key required for the explain and state routes; job explanations shown to admins only | NIST AC-3, AC-6, CWE-200 |
 | Injection through admin input | closed set of states; node names and model names are allow-listed (`nameRe`, `modelNameRe`) | CWE-20, CWE-117 |
 | Forged unload commands | unloads use the existing Ed25519-signed, short-lived, nonce-protected command envelopes; the node's own policy still decides | CWE-345, CWE-294 |
+| Several replicas together over-commit a shared node's GPU, or keep routing to a node an operator drained through another replica | per-device memory reservations in Redis, checked and added atomically on the Redis clock; operator states stored in Redis first and applied by every replica; a state change Redis cannot store is refused (503); during an outage each replica's own ledger still limits the node | CWE-770, CWE-362, CWE-636, NIST SC-5, SI-17 |
 | Audit | every admin state change is logged (node name and state only) | NIST AU-2, AU-12 |
 | Sensitive data in explanations or logs | explanations hold node names, sizes and scores only; never prompts, tokens or keys | CWE-532 |
 
@@ -166,10 +233,12 @@ standard. Formal compliance requires an assessment.
    | `GATEWAY_MODEL_IDLE_TTL_SEC` | seconds | `900` | 0-604800 | release (and on attached nodes unload) a model idle this long; `0` = never |
    | `GATEWAY_NODE_QUARANTINE_SEC` | seconds | `30` | 1-86400 | how long a node with 3 failures in a row is skipped |
    | `GATEWAY_NODE_MAX_INFLIGHT` | integer | `0` | 0-100000 | per-node cap on concurrent requests; `0` = no cap (the node's own limits still apply) |
+   | `GATEWAY_KV_CACHE_RATIO` | number | `0.025` | 0-1 | GB of context memory reserved per 1,000 tokens above the default context, per GB of model estimate; `0` = off (section 2.7) |
+   | `GATEWAY_DEFAULT_CONTEXT_TOKENS` | integer | `4096` | 256-131072 | the context the model estimates already cover; requests asking for more reserve extra memory |
 
    Out-of-range values stop start-up with a clear error. The admin GUI's config wizard
-   ([gateway-admin-gui.md](gateway-admin-gui.md)) offers the same three settings with the same
-   ranges, under "nodes".
+   ([gateway-admin-gui.md](gateway-admin-gui.md)) offers the same settings with the same ranges,
+   under "nodes".
 
 2. See why a node would be chosen:
 
@@ -202,15 +271,20 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
 
 ## 6. Limitations and known risks
 
-- **Per replica.** With `GATEWAY_REDIS_URL` (several gateway replicas) each replica keeps its own
-  ledger, admin overrides and quarantine. Attached nodes are replica-local anyway, so for them the
-  ledger is exact; HTTP-registered nodes shared through Redis can still be over-committed by two
-  replicas at once, and a drain must be sent to every replica. `TODO(security)`: move reservations
-  and admin states to Redis.
+- **Several replicas.** With `GATEWAY_REDIS_URL`, running requests' memory on shared
+  (HTTP-registered) nodes and operator states are shared (section 2.8). Still per replica: each
+  ledger's idle residents (a model another replica loaded and left idle is not counted; the node's
+  Ollama evicts idle models itself), the automatic quarantine, speed and failure rates, and attached
+  nodes (exact ledger on the one replica that holds them, until replicas phase 2). During a Redis
+  outage each replica limits shared nodes with its own ledger only.
 - **Estimates.** Models without a reported size use the tag estimate (`params_b × 0.6 + 1` GB, or
-  `GATEWAY_MODEL_VRAM_GB`). Per-request KV-cache memory is not reserved; concurrent requests for a
-  resident model share its reservation. Leave headroom, or set `GATEWAY_MODEL_VRAM_GB` for big
-  context windows.
+  `GATEWAY_MODEL_VRAM_GB`). Context memory above the default context uses one ratio for every model
+  (section 2.7), so it over-reserves for some models (large models with grouped-query attention)
+  and may under-reserve for models with unusually large KV caches; raise `GATEWAY_KV_CACHE_RATIO`
+  for those. It can also over-reserve because Ollama shares one KV allocation between parallel
+  requests and an attached node's `vram_bytes` report may already include it; it never reserves
+  less than the formula. Requests within the default context share the resident model's
+  reservation as before.
 - **Unknown device placement.** A node's `loaded[]` report does not say which GPU holds a model; the
   gateway books it on the GPU with the most free memory.
 - **HTTP nodes cannot be told to unload.** For them the idle TTL only releases the gateway's
@@ -230,3 +304,6 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
 | A node shows `unloading: true` for long | The node did not apply the `unload_model` (its policy refused it, or it is offline). After the grace period the model is treated as loaded again. |
 | Start-up fails with `GATEWAY_NODE_QUARANTINE_SEC must be 1..86400` (or the other two) | Fix the value; out-of-range scheduler settings are refused on purpose. |
 | The explain route answers 400 `invalid model` | Model names must match `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}`. |
+| `503 no capacity` on one replica of several although the explain route shows room | Other replicas' running requests hold that GPU (shared reservations, section 2.8; the explain route shows this replica's ledger only). `p2p_gateway_scheduler_shared_reservations_total{result="no_room"}` rises. Wait, or add capacity. |
+| `POST /v1/admin/nodes/state` answers 503 `shared_state_unavailable` | Redis could not store the change, so no replica applied it. Retry when Redis is back. |
+| `503 no capacity` only for requests with a large `num_ctx` | The explain route with `context_tokens` shows "requested context" reasons: no node has room for the model plus its context memory. Use a smaller `num_ctx`, a node with a bigger GPU, or (if your models need less KV cache than the rule of thumb) a lower `GATEWAY_KV_CACHE_RATIO`. |

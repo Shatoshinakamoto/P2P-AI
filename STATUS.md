@@ -2,9 +2,22 @@
 
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
+## 2026-11-09 All open thread pull requests merged; main audited
+
+Fourteen pull requests from the parallel threads were merged one at a time, each after its required test run (the Docker run on the maintainer's PC, or the shorter run agreed for it), between 2026-11-08 18:55 and 2026-11-09 04:20 UTC. In merge order they are: #71 (`17d1171`), #79 (`f9a007c`), #80 (`74cbdf8`), #52 (`2feddea`), #44 (`75aa79b`), #66 (`3edd974`), #65 (`625e45a`), #84 (`a92fcee`), #75 (`0f22627`), #76 (`dbcbeb7`), #81 (`02c3921`), #77 (`d8e2be9`), #82 (`52019f6`) and #83 (`8f528fd`). What each one changed is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
+
+| Task | Classification | Host | Command | Result |
+|---|---|---|---|---|
+| Redo every merge since `d7350fc` with `git merge-tree` and compare it with the recorded tree; check that every line ever added to the changelog, the security log and the Master-TODO is still there | AUDIT | cloud runner | scripts kept with the audit (method in [docs/CHANGELOG.md](docs/CHANGELOG.md), 2026-11-09 docs entry) | No code or log entry lost; every hand-resolved hunk checked |
+| Cross-PR gaps that a textual merge cannot show | AUDIT | cloud runner | review plus the tests below | Three found and fixed: node states for the model lists and peer capabilities (#75), compose mock Ollama attributes (#84), trust filter for provisioning, agent runs and sandbox runs (#76, #81, #77) |
+| All component suites on `52019f6` (code identical to `8f528fd`, which changed only images and docs) | UNIT/COMPONENT | cloud runner | Go gateway and node `go test -race`, Rust, Python, TypeScript, web, NodeBridge, `scripts/` tests, gateway conformance | PASS (conformance 118/118 on all four gateways). C++ not run here: CMake cannot fetch its dependencies from github.com in the cloud runner; the PC image runs cover it |
+| Static checks on `8f528fd` | STATIC | cloud runner | `scripts/check-dockerfile-pins.py`, `scripts/compose-hardening-check.py --placeholders` per profile, relative link check, Compose build and bind paths | PASS: 17 Dockerfiles, 0 violations; hardening 42 to 112 checks per profile set, 0 failed; 0 broken links |
+
+- Open pull requests that threads started after this round (#85, #86, #89, #90) and the Dependabot updates (#61, #62, #88) are not part of it.
+
 ## 2026-11-07 Main repaired, first passing real-Ollama Docker run, gateway accepts nodes directly
 
-Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37) (open). `main` at `584a8e3` does not build until it merges.
+Branch `claude/project-thread-b9d20m`, [PR #37](https://github.com/Shatoshinakamoto/P2P-AI/pull/37), merged 2026-11-08 01:58 UTC (`72c1954`); before that, `main` at `584a8e3` did not build.
 
 | Task | Classification | Host | Command | Result |
 |---|---|---|---|---|
@@ -82,7 +95,7 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 | Gateway Go / Rust / Python / TS | `go vet+test` / `cargo test` / `pytest` / `npm test` | PASS (Py 25 pass+1 skip; TS 18) |
 | Node Go / Rust / Python / TS | same | PASS (Py 64+1 skip; TS 64+1 skip) |
 | Node C++ | cmake+Ninja, ctest | PASS (1 ctest, ~25 cases) |
-| Runtime C++ (`distributed-ai-model-network`) | cmake+Ninja, ctest | PASS 4/4 (incl. two-stage smoke, Python interop) |
+| Runtime C++ (`P2P-AI-Distributed/CPP`, then `distributed-ai-model-network`) | cmake+Ninja, ctest | PASS 4/4 (incl. two-stage smoke, Python interop) |
 | Runtime via `Makefile` | `mingw32-make test smoke` | FAIL on Windows: OpenSSL headers absent for MinGW (mTLS unverified) |
 | Web `P2P-AI-Web/TypeScript` | ci, typecheck, lint, vitest, `next build` | PASS (11 tests) |
 | `p2p-ai-model-network/worker` | go vet/test | PASS |
@@ -102,7 +115,7 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 | Nodes (Python, TypeScript, Go, Rust, C++) | `P2P-AI-Nodes/<Lang>/` + `spec/NODE-SPEC.md`, `vectors.json` | Implemented, tests pass, e2e-verified with Ollama; Rust https/mTLS/CA/pin via rustls (2026-11-08); C++ https/mTLS/pin on OpenSSL builds; Python GUI never launched |
 | Gateways (Go, Rust, Python, TypeScript) | `P2P-AI-Gateways/<Lang>/` + `SPEC.md` | Implemented: OpenAI + Ollama APIs, tool calls, metering, limits, tiers, `/admin` GUI; tests + e2e pass; Rust no native TLS |
 | NodeBridge | `P2P-AI-Gateways/NodeBridge/` | 15 tests pass; single-process, in-memory |
-| C++ distributed runtime | `distributed-ai-model-network/` | cmake ctest 4/4; sharding only in `smoke_two_stage`; no GPU backends; mTLS unverified |
+| C++ distributed runtime | `P2P-AI-Distributed/CPP/` (moved from `distributed-ai-model-network/` on 2026-11-08) | cmake ctest 4/4; sharding only in `smoke_two_stage`; no GPU backends; mTLS unverified |
 | Web frontend | `P2P-AI-Web/TypeScript/` | scrypt + server-side sessions + CSRF, caps, rate limits; vitest 11, build, Playwright 3/3 |
 | Worker | `p2p-ai-model-network/worker/` | go vet/test pass |
 | Legacy Go gateway | `p2p-ai-model-network/gateway/` | Does not compile; superseded; excluded |

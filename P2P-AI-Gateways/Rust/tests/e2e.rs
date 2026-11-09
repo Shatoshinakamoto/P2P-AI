@@ -23,6 +23,8 @@ struct Mock {
     mode: Mutex<String>,
     name: String,
     seen: Mutex<Vec<(HeaderMap, Value, usize)>>,
+    /// Fields merged into the final answer, as Ollama reports timings (latency metrics tests).
+    timings: Mutex<Value>,
 }
 
 async fn mock_chat(
@@ -50,11 +52,22 @@ async fn mock_chat(
         return (axum::http::StatusCode::BAD_REQUEST, "bad").into_response();
     }
     let tools = mode == "tool";
+    let timings = m.timings.lock().unwrap().clone();
+    let with_timings = |mut last: Value| {
+        if let Some(t) = timings.as_object() {
+            for (k, v) in t {
+                last[k] = v.clone();
+            }
+        }
+        last
+    };
     if v["stream"] == true {
         let lines = [
             json!({"message": {"role": "assistant", "content": "Hel"}, "done": false}),
             json!({"message": {"role": "assistant", "content": "lo"}, "done": false}),
-            json!({"message": {"role": "assistant", "content": ""}, "done": true, "done_reason": "stop", "prompt_eval_count": 7, "eval_count": 5}),
+            with_timings(
+                json!({"message": {"role": "assistant", "content": ""}, "done": true, "done_reason": "stop", "prompt_eval_count": 7, "eval_count": 5}),
+            ),
         ];
         let s: String = lines.iter().map(|l| format!("{l}\n")).collect();
         return ([("content-type", "application/x-ndjson")], s).into_response();
@@ -66,7 +79,7 @@ async fn mock_chat(
             {"function": {"name": "rm_rf", "arguments": {}}}
         ]);
     }
-    axum::Json(json!({"message": msg, "done": true, "done_reason": "stop", "prompt_eval_count": 7, "eval_count": 5})).into_response()
+    axum::Json(with_timings(json!({"message": msg, "done": true, "done_reason": "stop", "prompt_eval_count": 7, "eval_count": 5}))).into_response()
 }
 
 async fn start_mock(name: &str, mode: &str) -> (String, Arc<Mock>) {
@@ -74,6 +87,7 @@ async fn start_mock(name: &str, mode: &str) -> (String, Arc<Mock>) {
         mode: Mutex::new(mode.into()),
         name: name.into(),
         seen: Mutex::new(vec![]),
+        timings: Mutex::new(Value::Null),
     });
     let app = Router::new()
         .route("/api/chat", post(mock_chat))
@@ -1018,6 +1032,108 @@ async fn metrics_count_requests_without_request_data() {
         assert!(!out.contains(leak), "leaked {leak}");
     }
     let _ = &gw.gw; // keep the handle alive for the whole test
+}
+
+/// Latency stage 0 (docs/latency-roadmap.md): the six histograms fill from real requests, with the node's
+/// cluster as the only label, and node-reported values out of range are dropped (CWE-20).
+#[tokio::test]
+async fn metrics_latency_histograms_and_untrusted_node_timings() {
+    let gw = start_gw(metrics_cfg()).await;
+    let (url, m) = start_mock("n1", "ok").await;
+    let cluster = gw.register("n1", 8.0, &url, json!({})).await["cluster"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // 2 s load, 0.5 s prompt evaluation, 5 tokens in 0.25 s = 20 tokens/s (Ollama reports nanoseconds).
+    *m.timings.lock().unwrap() = json!({"load_duration": 2_000_000_000u64,
+        "prompt_eval_duration": 500_000_000u64, "eval_duration": 250_000_000u64});
+    let r = gw
+        .req(
+            "POST",
+            "/v1/chat/completions",
+            Some(ADMIN),
+            Some(chat("tiny")),
+        )
+        .await;
+    assert_eq!(r.status(), 200);
+    let mut b = chat("tiny");
+    b["stream"] = json!(true);
+    let r = gw
+        .req("POST", "/v1/chat/completions", Some(ADMIN), Some(b))
+        .await;
+    assert_eq!(r.status(), 200);
+    r.text().await.unwrap();
+    let scrape = || async {
+        gw.req("GET", "/metrics", Some(METRICS), None)
+            .await
+            .text()
+            .await
+            .unwrap()
+    };
+    let out = scrape().await;
+    for f in [
+        "p2p_gateway_inference_dispatch_seconds",
+        "p2p_gateway_time_to_first_token_seconds",
+        "p2p_gateway_node_first_chunk_seconds",
+        "p2p_gateway_node_load_seconds",
+        "p2p_gateway_node_prompt_eval_seconds",
+        "p2p_gateway_generation_tokens_per_second",
+    ] {
+        assert!(out.contains(&format!("# TYPE {f} histogram\n")), "{f}");
+    }
+    let c = &cluster;
+    for want in [
+        "p2p_gateway_inference_dispatch_seconds_count 2\n".to_string(),
+        format!("p2p_gateway_time_to_first_token_seconds_count{{cluster=\"{c}\"}} 1\n"),
+        format!("p2p_gateway_node_first_chunk_seconds_count{{cluster=\"{c}\"}} 1\n"),
+        format!("p2p_gateway_node_load_seconds_bucket{{cluster=\"{c}\",le=\"1\"}} 0\n"),
+        format!("p2p_gateway_node_load_seconds_bucket{{cluster=\"{c}\",le=\"2.5\"}} 2\n"),
+        format!("p2p_gateway_node_load_seconds_sum{{cluster=\"{c}\"}} 4\n"),
+        format!("p2p_gateway_node_prompt_eval_seconds_sum{{cluster=\"{c}\"}} 1\n"),
+        format!("p2p_gateway_generation_tokens_per_second_bucket{{cluster=\"{c}\",le=\"10\"}} 0\n"),
+        format!("p2p_gateway_generation_tokens_per_second_bucket{{cluster=\"{c}\",le=\"20\"}} 2\n"),
+        format!("p2p_gateway_generation_tokens_per_second_count{{cluster=\"{c}\"}} 2\n"),
+    ] {
+        assert!(out.contains(&want), "missing {want:?} in:\n{out}");
+    }
+
+    // SECURITY: a node reporting a negative load, a prompt evaluation longer than the node timeout, a string, or
+    // an impossible speed (5 tokens in 1 ns) changes nothing (CWE-20).
+    *m.timings.lock().unwrap() = json!({"load_duration": -1, "prompt_eval_duration": 1e18,
+        "eval_duration": 1, "eval_count": 5});
+    let r = gw
+        .req(
+            "POST",
+            "/v1/chat/completions",
+            Some(ADMIN),
+            Some(chat("tiny")),
+        )
+        .await;
+    assert_eq!(r.status(), 200);
+    *m.timings.lock().unwrap() = json!({"load_duration": "2000000000", "eval_duration": true});
+    let r = gw
+        .req(
+            "POST",
+            "/v1/chat/completions",
+            Some(ADMIN),
+            Some(chat("tiny")),
+        )
+        .await;
+    assert_eq!(r.status(), 200);
+    let out = scrape().await;
+    for want in [
+        "p2p_gateway_inference_dispatch_seconds_count 4\n".to_string(),
+        format!("p2p_gateway_node_load_seconds_count{{cluster=\"{c}\"}} 2\n"),
+        format!("p2p_gateway_node_prompt_eval_seconds_count{{cluster=\"{c}\"}} 2\n"),
+        format!("p2p_gateway_generation_tokens_per_second_count{{cluster=\"{c}\"}} 2\n"),
+    ] {
+        assert!(out.contains(&want), "missing {want:?} in:\n{out}");
+    }
+    // SECURITY: no model names or node endpoints in latency labels (CWE-200).
+    let port = url.rsplit(':').next().unwrap().to_string();
+    for leak in ["tiny", port.as_str(), "n1"] {
+        assert!(!out.contains(leak), "leaked {leak}");
+    }
 }
 
 // ---------------------------------------------------------------- trust levels (docs/public-network.md section 2)

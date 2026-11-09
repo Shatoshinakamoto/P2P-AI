@@ -1,10 +1,10 @@
 # Latency Roadmap
 
-Principle: simple wins first, deeper tuning later. Existing notes: [features/latency-optimization.md](features/latency-optimization.md). No benchmarks exist yet, so every item needs a measured before/after.
+Principle: simple wins first, deeper tuning later. Existing notes: [features/latency-optimization.md](features/latency-optimization.md). No benchmarks exist yet, so every item needs a measured before/after. The stage 0 metrics are how to take those measurements.
 
 | Stage | Item | Where |
 |---|---|---|
-| 0 (now) | Measure: time-to-first-token, tokens/s, per-hop latency, queue wait. Add metrics endpoint. | Gateways, Nodes |
+| 0 (now) | Measure: time-to-first-token, tokens/s, per-hop latency, queue wait. Add metrics endpoint. Done in all four gateways 2026-11-09: six latency histograms on `GET /metrics`, with the same names in Go, Python, TypeScript and Rust, plus `ttft_ms` in the Go access log ([features/gateway-metrics.md](features/gateway-metrics.md)). Next: attached nodes forward Ollama's timings, then a first baseline run to set the targets. | Gateways, Nodes |
 | 1 | Stream tokens immediately (SSE/NDJSON); keep-alive connections; TCP_NODELAY and sized buffers (done in `tcp_channel.cpp`). | Gateways, Nodes |
 | 1 | Prefer nearest/lowest-RTT cluster; skip tiers when the request is small (route straight to apex). | scheduler |
 | 1 | Keep models warm (<= 2 per node); avoid reloads. | policy |

@@ -25,10 +25,10 @@ sequenceDiagram
 
 | File | Role |
 |---|---|
-| `web/src/lib/csp.ts` | Builds the policies. `makeNonce()`, `pageCsp(nonce, dev)`, `NON_PAGE_CSP`. |
-| `web/src/proxy.ts` | Next.js 16 proxy (formerly "middleware"). Runs on page requests only (matcher excludes `/api/`, `/_next/static`, `/_next/image`, files with an extension and router prefetches). |
-| `web/src/app/layout.tsx` | Calls `connection()` so every page renders per request. A page pre-rendered at build time cannot carry a nonce. |
-| `web/next.config.ts` | Shared headers for every response (nosniff, X-Frame-Options, HSTS, ...) and the deny-all CSP for `/api/*` and `/_next/static/*`. |
+| `P2P-AI-Web/TypeScript/src/lib/csp.ts` | Builds the policies. `makeNonce()`, `pageCsp(nonce, dev)`, `NON_PAGE_CSP`. |
+| `P2P-AI-Web/TypeScript/src/proxy.ts` | Next.js 16 proxy (formerly "middleware"). Runs on page requests only (matcher excludes `/api/`, `/_next/static`, `/_next/image`, files with an extension and router prefetches). |
+| `P2P-AI-Web/TypeScript/src/app/layout.tsx` | Calls `connection()` so every page renders per request. A page pre-rendered at build time cannot carry a nonce. |
+| `P2P-AI-Web/TypeScript/next.config.ts` | Shared headers for every response (nosniff, X-Frame-Options, HSTS, ...) and the deny-all CSP for `/api/*` and `/_next/static/*`. |
 
 ### The page policy (production)
 

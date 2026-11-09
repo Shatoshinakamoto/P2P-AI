@@ -41,8 +41,8 @@ flowchart LR
 | Provider Ollama | `ollama/ollama` image, pinned by digest | private container network | Provider-local model backend. Only its P2P node can reach it; gateway does not have direct network membership. |
 | Redis (optional) | `redis:7-alpine`, pinned by digest | 6379 (container only) | Shared gateway state for several replicas (`GATEWAY_REDIS_URL`). |
 | Nodes | `P2P-AI-Nodes/*` | none (outbound only) | Provider-owned workers in five languages (Python, Go, Rust, TypeScript, C++). Each calls the gateway's node port, proves its own key and runs the gateway's signed jobs on its own Ollama. `NODE_LANG` picks the language. |
-| Stage worker | `distributed-ai-model-network` (`p2p_stage_worker`) | operator's choice | Tail stage of two-node sharded inference over mTLS. See [docs/commands/p2p-stage-worker.md](docs/commands/p2p-stage-worker.md). |
-| Runtime tests | `distributed-ai-model-network/Dockerfile` | none | One-shot C++ runtime test image (`--profile test`). |
+| Stage worker | `P2P-AI-Distributed/CPP` (`p2p_stage_worker`) | operator's choice | Tail stage of two-node sharded inference over mTLS. See [docs/commands/p2p-stage-worker.md](docs/commands/p2p-stage-worker.md). |
+| Runtime tests | `P2P-AI-Distributed/CPP/Dockerfile` | none | One-shot C++ runtime test image (`--profile test`). |
 
 PostgreSQL is optional and off by default: `docker compose --profile postgres up -d postgres` after `python deploy/generate_env.py --postgres`. The web app uses SQLite and nothing in the stack reads PostgreSQL yet, so it never starts unless you ask for it. See [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md#postgres-profile-postgres-optional-off-by-default).
 
@@ -157,7 +157,7 @@ Reference: [docs/configuration/gateway-compose.md](docs/configuration/gateway-co
 | Web front-end | `cd P2P-AI-Web/TypeScript && npm ci && cp .env.example .env && npm run dev` | [web README](P2P-AI-Web/TypeScript/README.md) |
 | Ollama | install from ollama.com, `ollama serve`, `ollama pull llama3.2:1b` | https://ollama.com |
 | Nodes | per language | [P2P-AI-Nodes/README.md](P2P-AI-Nodes/README.md), [docs/tutorials-quickstart.md](docs/tutorials-quickstart.md) |
-| C++ runtime and stage worker | `cmake -S distributed-ai-model-network -B build && cmake --build build && ctest --test-dir build` | [distributed-ai-model-network/BUILD.md](distributed-ai-model-network/BUILD.md) |
+| C++ runtime and stage worker | `cmake -S P2P-AI-Distributed/CPP -B build && cmake --build build && ctest --test-dir build` | [P2P-AI-Distributed/CPP/BUILD.md](P2P-AI-Distributed/CPP/BUILD.md) |
 
 The legacy Go gateway that used to be in `p2p-ai-model-network/gateway` never compiled and was removed on 2026-11-08.
 
@@ -240,7 +240,7 @@ The gateway writes one access line per request with a request id that it also re
 ## API reference
 * Gateway HTTP API (OpenAI and Ollama compatible, admin, nodes): [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md), [docs/protocol-and-api.md](docs/protocol-and-api.md).
 * Web front-end routes: `P2P-AI-Web/TypeScript/src/app/api/`.
-* Runtime protocol (sharded inference): `distributed-ai-model-network/protocol/protocol-v0.1.md`.
+* Runtime protocol (sharded inference): `P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md`.
 
 ## License
 Apache License 2.0. Copyright 2026 Johnathan Edward Brown. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

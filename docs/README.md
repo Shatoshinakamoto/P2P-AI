@@ -1,6 +1,6 @@
 # P2P-AI — Documentation Index
 
-Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Project B), `web/`. New here? Start with the [glossary](glossary.md) and [beginner tutorials](tutorials-quickstart.md).
+Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Project B), **P2P-AI-Web** (`P2P-AI-Web/TypeScript/`, was `p2p-ai-model-network/web/`). New here? Start with the [glossary](glossary.md) and [beginner tutorials](tutorials-quickstart.md).
 
 ## Universal docs (apply to every language)
 
@@ -18,7 +18,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/projects-and-workspaces.md](features/projects-and-workspaces.md) | Go gateway: projects with roles, versioned workspaces, snapshots, restore, project exports, sessions |
 | [features/retention-and-data-deletion.md](features/retention-and-data-deletion.md) | Go gateway: file and job-output retention, an operator view and purge of a key's data, orphaned projects, project ownership transfer |
 | [features/node-workspace-tools.md](features/node-workspace-tools.md) | Go node: the `fs-workspace` MCP toolkit (list, stat, read, search, write, mkdir, move, delete) run in a supervised, permission-limited Node.js process and called with the signed `workspace_tool` command; `mcp_host` config. Go gateway: `/v1/projects/{id}/workspace/tools` routes (viewers read, editors write) and `GATEWAY_WORKSPACE_TOOLS` |
-| [features/agent-runs.md](features/agent-runs.md) | Go gateway: durable agent runs (`/v1/agents/runs`) where a model works on a project for several steps with the read workspace tools; tool policy, per-step access checks, limits, an event log with SSE replay, cancellation, deadlines, restart handling; `GATEWAY_AGENT_RUNS` |
+| [features/agent-runs.md](features/agent-runs.md) | Go gateway: durable agent runs (`/v1/agents/runs`) where a model works on a project for several steps with the workspace tools; tool policy, approvals of write calls by the run's key, per-step access checks, limits, an event log with SSE replay, cancellation, deadlines, restart handling; `GATEWAY_AGENT_RUNS` |
+| [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md) | Go gateway: remote MCP endpoint (`/v1/projects/{id}/mcp`, Streamable HTTP) for MCP clients such as Hermes: a project's workspace tools in sessions bound to one key, project and access value; Hermes configuration, limits, errors; `GATEWAY_MCP_ENDPOINT` |
 | [features/node-workspace-sync.md](features/node-workspace-sync.md) | Go gateway and Go node: copy a project's workspace version to an attached node with signed commands, fetch grants and digest checks, delete copies the gateway no longer lists, and bring the node's changes back as a new version with version checks; policy gate on node workspace commands |
 | [features/upload-sessions.md](features/upload-sessions.md) | Go gateway: resumable uploads, quotas, file-type allow-list, clamd quarantine, Range downloads; every setting |
 | [build-matrix.md](build-matrix.md) | Build/run/test per language, env vars, scans |
@@ -31,14 +32,19 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [production-readiness.md](production-readiness.md) | Launch checklist |
 | [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) | Every requirement → owner → status → evidence |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal in the project, grouped, with the document it came from (scan of all Markdown files, 2026-11-07) |
-| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-017 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-018 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
 | [public-network.md](public-network.md) | Design for strangers' nodes: trust levels and the sensitive-prompt rule, bad-output checks, fake identities, reputation, quotas |
 | [policies/README.md](policies/README.md) | Templates: acceptable use, contributor terms, incident response |
+| [CHANGELOG.md](CHANGELOG.md) | Every addition, change, fix and removal, dated, newest first (Keep a Changelog) |
+| [SECURITY-LOG.md](SECURITY-LOG.md) | Every security patch, hardening change, CVE remediation and accepted risk |
 
 ## Reference and older docs
 
 | Document | Description |
 |---|---|
+| [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md) | Requirements baseline for files, workspaces, agent runs and the Hermes integration in the Go gateway and Go node (what is built is in the `features/` pages) |
+| [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md) | 2026-11-04 audit of the earlier P2P work that was consolidated into this repository (historical) |
+| [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md) | License decision R-017: Apache 2.0 chosen 2026-11-02, with the original proposal kept for history |
 | [architecture.md](architecture.md) | Detailed architecture (some parts describe planned behaviour) |
 | [api-reference.md](api-reference.md), [API_SPECIFICATION.md](API_SPECIFICATION.md), [network-api.md](network-api.md) | API detail and curl examples |
 | [commands.md](commands.md) | CLI commands |
@@ -138,7 +144,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 ## Per-project docs
 
-Architecture decisions for the whole repository are in one file, [DECISIONS.md](DECISIONS.md) (merged from the two per-project copies on 2026-11-08). The sharded runtime's milestones are in `distributed-ai-model-network/docs/ROADMAP.md`. Each project keeps `PROJECT_MEMORY`, `TODO`, `CHANGELOG`, `SECURITY-LOG`, `TEST_RESULTS` in its `docs/` (currently `distributed-ai-model-network/docs/` and `p2p-ai-model-network/docs/`; moving under the new project folders). Threat model: `distributed-ai-model-network/docs/THREAT-MODEL.md`. Wire protocol: `distributed-ai-model-network/protocol/protocol-v0.1.md`.
+Architecture decisions for the whole repository are in one file, [DECISIONS.md](DECISIONS.md) (merged from the two per-project copies on 2026-11-08). The sharded runtime's milestones are in `P2P-AI-Distributed/CPP/docs/ROADMAP.md`. Each project keeps `PROJECT_MEMORY`, `TODO`, `CHANGELOG`, `SECURITY-LOG`, `TEST_RESULTS` in its `docs/` (currently `P2P-AI-Distributed/CPP/docs/` and `p2p-ai-model-network/docs/`; moving under the new project folders). Threat model: `P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md`. Wire protocol: `P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md`.
 
 ## Handoff order
 

@@ -1,6 +1,6 @@
 # Project B -- p2p-ai-model-network -- Memory
 Goal: a secure open-source P2P network where workers (GPU/CPU) offer inference and a gateway schedules jobs behind an
-Ollama-compatible API. Sibling: `../distributed-ai-model-network` (C++ runtime that splits ONE model across GPUs).
+Ollama-compatible API. Sibling: `../P2P-AI-Distributed/CPP` (C++ runtime that splits ONE model across GPUs).
 Languages (per subsystem): Protobuf protocol; Go gateway/worker/CLI; C++ native adapters; TypeScript+React web.
 Architecture: "Workers execute. Gateway decides. Clients consume." Control plane: gRPC+Protobuf over mTLS;
 public API: HTTPS (Ollama-compatible). Frontend never talks to workers. Gateway is NOT a single point of trust:
