@@ -1,0 +1,38 @@
+/* decentralized/web/src/styles.css -- mobile first: one column, 44px touch targets, safe-area padding, light and dark. */
+:root { --bg: #f6f7f9; --fg: #14171a; --muted: #5b6570; --card: #fff; --line: #d9dee4; --accent: #1f5fd6; --accent-fg: #fff; --danger: #b3261e; --ok: #1b7a3a; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #101317; --fg: #e8ebef; --muted: #98a2ad; --card: #181c21; --line: #2b3239; --accent: #6b9bff; --accent-fg: #0b1220; --danger: #ff8a80; --ok: #6bd18a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.app { display: flex; flex-direction: column; min-height: 100dvh; max-width: 720px; margin: 0 auto; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: max(8px, env(safe-area-inset-top)) 16px 8px; }
+.top h1, .signin h1 { font-size: 1.15rem; margin: 0; }
+main { flex: 1; padding: 0 16px 88px; }
+.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; max-width: 720px; margin: 0 auto; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { flex: 1; border: 0; background: none; color: var(--muted); min-height: 52px; font-size: 1rem; }
+.tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.danger { color: var(--danger); }
+button.link { border: 0; background: none; color: var(--accent); min-height: 44px; padding: 0 4px; }
+button:disabled { opacity: .5; }
+input, select, textarea { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
+label { display: block; font-size: .9rem; color: var(--muted); margin: 8px 0; }
+label input, label select, label textarea { margin-top: 4px; color: var(--fg); }
+label.check { display: flex; gap: 8px; align-items: center; } label.check input { width: auto; min-height: 0; }
+.card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 12px 0; text-align: left; width: 100%; }
+.cards { list-style: none; margin: 0; padding: 0; }
+.cards .card.item { display: flex; flex-direction: column; gap: 2px; }
+.row { display: flex; gap: 12px; align-items: center; justify-content: space-between; } .row > label { flex: 1; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .stats .card { margin: 8px 0; text-align: center; } .stats strong { display: block; font-size: 1.2rem; }
+.muted { color: var(--muted); font-size: .9rem; } .error { color: var(--danger); } .ok { color: var(--ok); } .bad { color: var(--danger); }
+.card > .muted, .card > span { display: block; }
+.signin { max-width: 420px; margin: 15vh auto 0; }
+.chat { display: flex; flex-direction: column; min-height: calc(100dvh - 150px); }
+.log { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+.bubble { max-width: 88%; padding: 10px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); background: var(--card); }
+.bubble.user { align-self: flex-end; background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.composer { position: sticky; bottom: 60px; display: flex; gap: 8px; align-items: flex-end; background: var(--bg); padding: 8px 0; }
+.composer textarea { flex: 1; resize: none; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; font-size: .85rem; }
+.hits { padding-left: 16px; }

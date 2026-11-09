@@ -1,3 +1,12 @@
+## 2026-11-09 — Web app and static serving
+- **Type:** hardening (new opt-in front end)
+- **CVE / CWE / advisory:** none (CWE-79, CWE-1021, CWE-693, CWE-22, CWE-598)
+- **Severity:** not scored.
+- **Affected:** `decentralized/web/`, `decentralized/gateway/src/static.ts`.
+- **What changed:** strict CSP and headers, in-memory file table (no path lookups), type allow-list, no source maps, key header-only, text-only rendering.
+- **Why it is secure now:** scripts and connections only from the gateway's own origin, no framing, hostile model text cannot become markup (ASVS V14.4, V5.3).
+- **Verification:** `npm test` web (14) and gateway (19), phone-check script (10 checks pass, no CSP violations), `npm audit` 0 vulnerabilities (live registry, 2026-11-09).
+
 ## 2026-11-09 — Peer view in the main gateway
 - **Type:** hardening (new opt-in client, admin only)
 - **CVE / CWE / advisory:** none (CWE-918, CWE-601, CWE-400, CWE-345, CWE-294, CWE-306)
