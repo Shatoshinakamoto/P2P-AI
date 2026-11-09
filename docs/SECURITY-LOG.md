@@ -10,7 +10,7 @@
   - It can over-reserve, because Ollama shares one KV allocation between parallel requests and node reports may already include it. This is the safe direction.
   - Per replica, like the rest of the ledger.
 - **Dependencies:** none added (Go standard library only).
-- **Verification:** `go vet ./...` and `go test -race ./...` pass; 7 new tests and 10 of 10 mutation checks (see the changelog). Real binaries in the cloud container with `deploy/compose.yml` settings: smoke 36/36, and a 128k-context request refused on a node without room while 8k is served. PC Docker run: pending.
+- **Verification:** `go vet ./...` and `go test -race ./...` pass; 7 new tests and 10 of 10 mutation checks (see the changelog). Real binaries in the cloud container with `deploy/compose.yml` settings: smoke 36/36, and a 128k-context request refused on a node without room while 8k is served. PC Docker run 2026-11-09 on `a22163e`: `docker-p2p` with the Python node and a real model 233 PASS / 0 FAIL; `go test -race ./...` and the Go conformance suite 118/118 pass again on the final merge with main `05f85ca`.
 
 ## 2026-11-09 — Fixable HIGH image findings fixed
 - **Type:** CVE remediation and hardening
