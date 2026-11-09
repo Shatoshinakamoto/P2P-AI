@@ -27,6 +27,7 @@
 #   P2P_NODE_OLLAMA_URL           the provider's own Ollama, http(s)://host[:port] (required)
 #   P2P_NODE_MODELS               comma-separated allowed model tags (required)
 #   P2P_NODE_MAX_CPU_UTIL_PCT     optional CPU overload threshold, 1-100
+#   P2P_NODE_MAX_RAM_UTIL_PCT     optional RAM overload threshold, 1-100 (100 = no RAM check)
 #   P2P_NODE_HEARTBEAT_S          optional heartbeat interval in whole seconds, 1-300 (default 1)
 #   P2P_NODE_CPU_CORES            optional CPU cores to report, 1-4096 (default: cgroup limit,
 #                                 else the node detects)
@@ -194,6 +195,14 @@ if [ -n "${P2P_NODE_MAX_CPU_UTIL_PCT:-}" ]; then
     cpu_line="  \"max_cpu_util_pct\": $P2P_NODE_MAX_CPU_UTIL_PCT,"
 fi
 
+# SECURITY: same allow-list as the CPU threshold, so only a plain number reaches node.json (no JSON injection, CWE-74).
+# The node refuses new model loads and jobs while host RAM use is above it (NODE-SPEC section 4).
+ram_line=""
+if [ -n "${P2P_NODE_MAX_RAM_UTIL_PCT:-}" ]; then
+    check P2P_NODE_MAX_RAM_UTIL_PCT "$P2P_NODE_MAX_RAM_UTIL_PCT" '100(\.0+)?|[1-9][0-9]?(\.[0-9]{1,3})?'
+    ram_line="  \"max_ram_util_pct\": $P2P_NODE_MAX_RAM_UTIL_PCT,"
+fi
+
 # ---- Hardware the node reports (NODE-SPEC section 8).
 # Each value is taken, in order, from: the operator's P2P_NODE_* setting, then the container's
 # cgroup v2 limit (so a node limited to 4 CPUs and 8 GiB does not advertise the whole host),
@@ -342,6 +351,7 @@ umask 077
     printf '  "auto_load": true,\n'
     printf '  "heartbeat_interval_s": %s,\n' "$heartbeat"
     if [ -n "$cpu_line" ]; then printf '%s\n' "$cpu_line"; fi
+    if [ -n "$ram_line" ]; then printf '%s\n' "$ram_line"; fi
     if [ -n "$tls_line" ]; then printf '%s\n' "$tls_line"; fi
     if [ -n "$hw_line" ]; then printf '%s\n' "$hw_line"; fi
     if [ -n "$platform_line" ]; then printf '%s\n' "$platform_line"; fi

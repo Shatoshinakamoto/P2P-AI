@@ -45,3 +45,25 @@ Coord → Node: REGISTER_ACK accepted u8 | heartbeat_ms u32 | peer_session u64
 
 ## 6. Errors
 Stable `ErrorCode` taxonomy (`result.hpp`); details never contain secrets.
+
+## 7. Error frames in the head/tail stage protocol (type 4)
+
+An Error frame is terminal: the receiver ends the session and closes the connection. The tail sends one of two
+forms, depending on whether the head has proven itself:
+
+| When | Body | The head reports |
+|---|---|---|
+| Before the head's signed Open (Hello) has been verified: bad plan bytes, wrong transport identity, bad head signature | `code u8` (1 byte), unsigned | `InvalidTransition` ("tail rejected session"): the reason is not believed |
+| After the head's Open verified: plan replay, expiry, untrusted gateway, model not allowed, wrong layer range, context cap, bad frame in the session | `code u16` sealed like every stage message: `code u16 \| Ed25519 signature[64]`, signed over the domain, direction tail-to-head, type Error, session, the sequence of the head frame it answers (0 for the Open), and the plan hash | the tail's code, for example `PlanReplay` |
+
+The code is the `ErrorCode` enum value in declaration order (`result.hpp`). New codes are only appended, so the
+numbers stay stable. The head accepts a signed code only if the signature is from the plan's stage-1 peer for
+its own session, sequence and plan, and the code is known. Anything else, including the old 1-byte form, a
+forged signature, or an Error signed for another session or sequence, ends the session as `InvalidTransition`.
+
+Why the tail signs nothing before the Open verified: an unauthenticated peer must not be able to collect statements
+signed by the tail (no signing oracle). Error frames carry no text, so nothing internal leaks to the peer
+(CWE-209).
+
+Compatibility: an older head treats any Error frame as terminal and ignores its body, so it works with a newer
+tail. A newer head that gets the old 1-byte form after its Open reports `InvalidTransition`, as before.

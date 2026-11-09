@@ -8,7 +8,6 @@ use p2pnode::node::Node;
 use p2pnode::ollama::Ollama;
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap};
-use std::io::Read as _;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tiny_http::{Header, Response, Server};
@@ -33,6 +32,30 @@ fn body_of(req: &mut tiny_http::Request) -> Value {
 fn nd(objs: &[Value]) -> String {
     objs.iter().map(|o| format!("{o}\n")).collect()
 }
+
+/// Writes an NDJSON answer slowly straight to the socket: `hang` before the first line and `delay` after each line (a
+/// slow or loading model). tiny_http's own chunked writer buffers 8 KiB, so the raw writer is used and each line is
+/// flushed; the body ends when the connection closes. A failed write (the node closed the stream) ends it early.
+fn slow_ndjson(req: tiny_http::Request, lines: Vec<String>, hang: Duration, delay: Duration) {
+    use std::io::Write;
+    let mut w = req.into_writer();
+    std::thread::sleep(hang);
+    if w.write_all(
+        b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nConnection: close\r\n\r\n",
+    )
+    .and_then(|_| w.flush())
+    .is_err()
+    {
+        return;
+    }
+    for l in lines {
+        if w.write_all(l.as_bytes()).and_then(|_| w.flush()).is_err() {
+            return;
+        }
+        std::thread::sleep(delay);
+    }
+}
+
 fn wait_for(f: impl Fn() -> bool) {
     let end = Instant::now() + Duration::from_secs(10);
     while Instant::now() < end {
@@ -46,8 +69,13 @@ fn wait_for(f: impl Fn() -> bool) {
 
 struct OlState {
     installed: HashMap<String, String>,
+    /// model name -> /api/tags size in bytes (default 1000)
+    sizes: HashMap<String, i64>,
     loaded: BTreeSet<String>,
     requests: Vec<Value>,
+    /// NODE-SPEC 11 tests: pause between /api/generate lines, and before the first one.
+    chunk_delay: Duration,
+    hang: Duration,
 }
 struct MockOllama {
     url: String,
@@ -62,6 +90,9 @@ impl MockOllama {
                 .collect(),
             loaded: BTreeSet::new(),
             requests: vec![],
+            sizes: HashMap::new(),
+            chunk_delay: Duration::ZERO,
+            hang: Duration::ZERO,
         }));
         let srv = Server::http("127.0.0.1:0").unwrap();
         let url = format!("http://{}", srv.server_addr().to_ip().unwrap());
@@ -72,7 +103,7 @@ impl MockOllama {
                 let b = body_of(&mut req);
                 let mut s = s2.lock().unwrap();
                 let out = match path.as_str() {
-                    "/api/tags" => json!({"models": s.installed.iter().map(|(n, d)| json!({"name": n, "digest": d, "size": 1000})).collect::<Vec<_>>()}).to_string(),
+                    "/api/tags" => json!({"models": s.installed.iter().map(|(n, d)| json!({"name": n, "digest": d, "size": s.sizes.get(n).copied().unwrap_or(1000)})).collect::<Vec<_>>()}).to_string(),
                     "/api/ps" => json!({"models": s.loaded.iter().map(|n| json!({"name": n, "digest": s.installed.get(n), "size": 1000, "size_vram": 500})).collect::<Vec<_>>()}).to_string(),
                     "/api/version" => json!({"version": "mock"}).to_string(),
                     "/api/generate" => {
@@ -90,6 +121,14 @@ impl MockOllama {
                             let words: Vec<&str> = text.split(' ').collect();
                             let mut v: Vec<Value> = words.iter().map(|w| json!({"response": format!("{w} "), "done": false})).collect();
                             v.push(json!({"response": "", "done": true, "eval_count": words.len()}));
+                            if !s.chunk_delay.is_zero() || !s.hang.is_zero() {
+                                // Slow stream on its own thread, so /api/ps and /api/tags still answer meanwhile.
+                                let lines: Vec<String> = v.iter().map(|o| format!("{o}\n")).collect();
+                                let (hang, delay) = (s.hang, s.chunk_delay);
+                                drop(s);
+                                std::thread::spawn(move || slow_ndjson(req, lines, hang, delay));
+                                continue;
+                            }
                             nd(&v)
                         }
                     }
@@ -137,6 +176,12 @@ struct GwState {
     heartbeats: Vec<Value>,
     events: HashMap<String, Vec<Value>>,
     results: HashMap<String, Value>,
+    // NODE-SPEC 11 retry tests: answer the next N terminal events / command results with fail_status.
+    fail_terminal: usize,
+    fail_results: usize,
+    fail_status: u16,
+    terminal_attempts: HashMap<String, usize>,
+    result_attempts: HashMap<String, usize>,
     caps: Value,
     auth_ok: bool,
     cn: Vec<u8>,
@@ -175,6 +220,7 @@ impl MockGateway {
         let key = SigningKey::from_bytes(&rand_bytes(32).try_into().unwrap());
         let st = Arc::new(Mutex::new(GwState {
             gateway_id_rep: "gw-1".into(),
+            fail_status: 503,
             ..Default::default()
         }));
         let srv = Server::http("127.0.0.1:0").unwrap();
@@ -228,13 +274,28 @@ impl MockGateway {
                     }
                     "/v1/node/events" => {
                         let id = b["job_id"].as_str().unwrap_or("").to_string();
-                        g.events.entry(id).or_default().push(b["event"].clone());
-                        (200, json!({}))
+                        let t = b["event"]["type"].as_str().unwrap_or("");
+                        if t == "completed" || t == "error" {
+                            *g.terminal_attempts.entry(id.clone()).or_default() += 1;
+                        }
+                        if (t == "completed" || t == "error") && g.fail_terminal > 0 {
+                            g.fail_terminal -= 1;
+                            (g.fail_status, json!({}))
+                        } else {
+                            g.events.entry(id).or_default().push(b["event"].clone());
+                            (200, json!({}))
+                        }
                     }
                     "/v1/node/command_result" => {
                         let id = b["command_id"].as_str().unwrap_or("").to_string();
-                        g.results.insert(id, b);
-                        (200, json!({}))
+                        *g.result_attempts.entry(id.clone()).or_default() += 1;
+                        if g.fail_results > 0 {
+                            g.fail_results -= 1;
+                            (g.fail_status, json!({}))
+                        } else {
+                            g.results.insert(id, b);
+                            (200, json!({}))
+                        }
                     }
                     _ => (404, json!({})),
                 };
@@ -305,7 +366,18 @@ fn ecode(r: &Value) -> String {
     r["error"]["code"].as_str().unwrap_or("").to_string()
 }
 
+/// Turns the host GPU probe off once, before any test builds a Node, so no test depends on the machine's GPU.
+/// The Go, C++ and TypeScript tests do the same, Python passes `"gpus": []`, and CI sets the variable for every
+/// job. Without it, `register_and_capabilities` failed on a Windows PC with a GPU (smaller recommended models).
+/// Every Node in this file is built from `cfg_json`, so the variable is set before the first `detect()` runs.
+/// std's environment lock orders this write against the other test threads' reads.
+fn no_host_gpu_probe() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| std::env::set_var("P2P_NODE_GPU_PROBE", "0"));
+}
+
 fn cfg_json(gw: &MockGateway, ol: &MockOllama) -> Value {
+    no_host_gpu_probe();
     let key = std::env::temp_dir().join(format!(
         "p2pnode-rust-test-{}-{}",
         std::process::id(),
@@ -316,7 +388,7 @@ fn cfg_json(gw: &MockGateway, ol: &MockOllama) -> Value {
         // cpu_util_pct() samples the real /proc/loadavg (capped at 100) and the policy rejects only when it is
         // strictly greater than this limit, so 100 keeps a busy CI runner from tripping the overload guard.
         // The overload rule itself stays covered by the "infer cpu overloaded" vector in spec/vectors.json (unit.rs).
-        "max_cpu_util_pct": 100})
+        "max_cpu_util_pct": 100, "max_ram_util_pct": 100})
 }
 
 fn setup() -> (MockGateway, MockOllama, Node) {
@@ -329,6 +401,61 @@ fn setup() -> (MockGateway, MockOllama, Node) {
     ]);
     let n = Node::new(config::parse(&cfg_json(&gw, &ol).to_string()).unwrap()).unwrap();
     (gw, ol, n)
+}
+
+/// GET /status on the loopback status server returns the full status (the same keys as the other nodes), with
+/// `hardware.gpus` as a list of {vendor, model, vram_gb, backend}; unknown paths are 404.
+#[test]
+fn status_server_full_status_and_gpu_list() {
+    use std::io::{Read, Write};
+    let gw = MockGateway::new();
+    let ol = MockOllama::new(&[("llama3.2:1b", d('1'))]);
+    // Reserve a free loopback port, then let the node bind it.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let mut c = cfg_json(&gw, &ol);
+    c["status_listen"] = json!(format!("127.0.0.1:{port}"));
+    c["hardware"]["gpus"] = json!([{"vendor": "nvidia", "model": "Test GPU", "vram_gb": 8.0}]);
+    let n = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    assert_eq!(n.run(true), 0);
+    let get = |path: &str| -> String {
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        // Two writes on purpose: the server must read the whole request, not just the first segment.
+        s.write_all(format!("GET {path} HTTP/1.1\r\n").as_bytes())
+            .unwrap();
+        s.write_all(b"Host: 127.0.0.1\r\n\r\n").unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        out
+    };
+    let resp = get("/status");
+    let missing = get("/statusx");
+    // Stop only after both requests: once stopped, the listener closes and new connections are reset.
+    n.stop_handle()
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(missing.starts_with("HTTP/1.1 404"), "{missing}");
+    assert!(resp.starts_with("HTTP/1.1 200"), "{resp}");
+    let body: Value = serde_json::from_str(resp.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+    for k in [
+        "peer_id",
+        "mode",
+        "registered",
+        "version",
+        "hardware",
+        "loaded",
+        "counters",
+        "active_jobs",
+    ] {
+        assert!(body.get(k).is_some(), "missing {k}: {body}");
+    }
+    assert_eq!(body["registered"], true);
+    assert_eq!(
+        body["hardware"]["gpus"],
+        json!([{"vendor": "nvidia", "model": "Test GPU", "vram_gb": 8.0, "backend": "cuda"}])
+    );
 }
 
 fn clear_loaded(ol: &MockOllama) {
@@ -517,7 +644,7 @@ fn inference_compressed_with_files() {
     ol.set_loaded(&["llama3.2:1b"]);
     gw.send(
         cmd("r1", "run_inference", json!({"job_id": "j1", "model_digest": d('1'), "prompt_gzip_b64": compress_b64("hello world ".repeat(10).as_bytes()),
-            "options": {"max_tokens": 5, "temperature": 0.1, "context_tokens": 512},
+            "options": {"max_tokens": 64, "temperature": 0.1, "context_tokens": 512},
             "files": [{"name": "f.txt", "gzip_b64": compress_b64(b"FILEBODY"), "sha256": sha256_hex(b"FILEBODY")}]})),
         EnvOpts::default(),
     );
@@ -536,8 +663,58 @@ fn inference_compressed_with_files() {
     let opts = reqs.iter().find(|r| r["body"]["prompt"] != "").unwrap()["body"]["options"].clone();
     assert_eq!(
         opts,
-        json!({"num_predict": 5, "temperature": 0.1, "num_ctx": 512})
+        json!({"num_predict": 64, "temperature": 0.1, "num_ctx": 512})
     );
+}
+
+/// NODE-SPEC 7: num_predict is always sent (the node's limit when none is given), a bad max_tokens never reaches
+/// Ollama, and the node stops reading at the cap when the backend ignores num_predict.
+#[test]
+fn output_token_cap() {
+    let (gw, ol, n) = setup();
+    n.cycle().unwrap();
+    ol.set_loaded(&["llama3.2:1b"]);
+    let long = (0..40)
+        .map(|i| format!("w{i}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    gw.send(cmd("c1", "run_inference", json!({"job_id": "jcap", "model_digest": d('1'), "prompt": long, "options": {"max_tokens": 3}})), EnvOpts::default());
+    gw.send(
+        cmd(
+            "c2",
+            "run_inference",
+            json!({"job_id": "jdef", "model_digest": d('1'), "prompt": "a b"}),
+        ),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| done(&gw.events("jcap")) && done(&gw.events("jdef")));
+    // Second round: max_concurrent_jobs is 2, so a third job sent at once could be refused as resource_exhausted.
+    gw.send(
+        cmd(
+            "c3",
+            "run_inference",
+            json!({"job_id": "jbad", "model_digest": d('1'), "prompt": "a b", "options": {"max_tokens": -1}}),
+        ),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| done(&gw.events("jbad")));
+    let ev = gw.events("jcap");
+    let last = ev.last().unwrap();
+    assert_eq!(last["type"], "completed", "{last}");
+    assert_eq!(last["tokens"], 3);
+    assert_eq!(tokens(&ev), "echo:w0 w1 w2 "); // the mock prefixes "echo:"
+    assert_eq!(ecode(gw.events("jbad").last().unwrap()), "invalid_argument");
+    let reqs = ol.st.lock().unwrap().requests.clone();
+    let np = |p: &str| -> Vec<Value> {
+        reqs.iter()
+            .filter(|r| r["body"]["prompt"] == p)
+            .map(|r| r["body"]["options"]["num_predict"].clone())
+            .collect()
+    };
+    assert_eq!(np(&long), vec![json!(3)]);
+    assert_eq!(np("a b"), vec![json!(4096)]); // one request only: the -1 job never reached Ollama
 }
 
 #[test]
@@ -638,6 +815,325 @@ fn real_ollama_opt_in() {
     for t in o.tags().unwrap() {
         assert_eq!(t.digest.len(), 64);
     }
+}
+
+#[test]
+fn http_client_never_follows_redirects() {
+    // SECURITY: a 3xx from the gateway or Ollama is an error and the Location is never fetched, so signed requests
+    // and prompts can't be bounced to another host (CWE-601). The target counts how often it is hit.
+    use p2pnode::http::{Client, HttpErr};
+    let hits = Arc::new(Mutex::new(0u32));
+    let target = Server::http("127.0.0.1:0").unwrap();
+    let target_url = format!("http://{}", target.server_addr().to_ip().unwrap());
+    let h2 = hits.clone();
+    std::thread::spawn(move || {
+        for req in target.incoming_requests() {
+            *h2.lock().unwrap() += 1;
+            reply(req, 200, r#"{"ok":true}"#.into());
+        }
+    });
+    let redir = Server::http("127.0.0.1:0").unwrap();
+    let redir_url = format!("http://{}", redir.server_addr().to_ip().unwrap());
+    std::thread::spawn(move || {
+        for req in redir.incoming_requests() {
+            let loc = Header::from_bytes("Location", format!("{target_url}/stolen")).unwrap();
+            let _ = req.respond(
+                Response::from_string("")
+                    .with_status_code(302)
+                    .with_header(loc),
+            );
+        }
+    });
+    let c = Client::new(&redir_url, Duration::from_secs(5));
+    assert!(matches!(
+        c.json(
+            "POST",
+            "/v1/nodes/register",
+            Some(&json!({"a": 1})),
+            Some("tok")
+        ),
+        Err(HttpErr::Status(302))
+    ));
+    assert!(matches!(
+        c.stream("POST", "/api/generate", Some(&json!({})), |_| true),
+        Err(HttpErr::Status(302))
+    ));
+    let p = Client::new_with_policy(&redir_url, Duration::from_secs(5), false);
+    assert!(matches!(
+        p.json("GET", "/api/tags", None, None),
+        Err(HttpErr::Status(302))
+    ));
+    assert_eq!(*hits.lock().unwrap(), 0);
+}
+
+/// NODE-SPEC 4 resource admission: a model that can't fit in free RAM + VRAM, or any new load or job while RAM use is
+/// above the limit, is refused with resource_exhausted before Ollama is asked to do anything.
+#[test]
+fn resource_admission_refuses_overcommit() {
+    if p2pnode::mem::ram_status(16 << 30).1 < 0 {
+        eprintln!("skipped: no RAM reading on this host");
+        return;
+    }
+    let (gw, ol, n) = setup();
+    n.cycle().unwrap();
+    // 4 PiB: larger than any test machine's free memory.
+    ol.st
+        .lock()
+        .unwrap()
+        .sizes
+        .insert("qwen2.5:7b".into(), 1 << 52);
+    let load = |id: &str, name: &str, c: char| {
+        gw.send(
+            cmd(
+                id,
+                "load_model",
+                json!({"model": {"name": name, "digest": d(c)}}),
+            ),
+            EnvOpts::default(),
+        )
+    };
+    load("big", "qwen2.5:7b", '3');
+    load("fits", "llama3.2:1b", '1');
+    n.cycle().unwrap();
+    wait_for(|| !gw.result("big").is_null() && !gw.result("fits").is_null());
+    assert_eq!(
+        gw.result("big")["error"],
+        json!({"code": "resource_exhausted", "message": "insufficient_memory"})
+    );
+    assert_eq!(gw.result("fits")["ok"], true);
+    assert_eq!(ol.loaded(), vec!["llama3.2:1b".to_string()]); // the big model never reached Ollama
+                                                              // A second node on the same Ollama with a 1 % RAM limit (below any real reading): no new load and no job.
+    let mut c = cfg_json(&gw, &ol);
+    c["max_ram_util_pct"] = json!(1);
+    let n2 = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    n2.cycle().unwrap();
+    load("hot", "llama3.2:3b", '2');
+    gw.send(
+        cmd(
+            "job",
+            "run_inference",
+            json!({"job_id": "jram", "model_digest": d('1'), "prompt": "a b"}),
+        ),
+        EnvOpts::default(),
+    );
+    load("again", "llama3.2:1b", '1'); // already loaded: a no-op, allowed
+    n2.cycle().unwrap();
+    wait_for(|| {
+        ["hot", "job", "again"]
+            .iter()
+            .all(|k| !gw.result(k).is_null())
+    });
+    let overloaded = json!({"code": "resource_exhausted", "message": "overloaded"});
+    assert_eq!(gw.result("hot")["error"], overloaded);
+    assert_eq!(gw.result("job")["error"], overloaded);
+    assert_eq!(
+        gw.events("jram").last().unwrap()["error"]["code"],
+        "resource_exhausted"
+    );
+    assert_eq!(gw.result("again")["ok"], true);
+    assert_eq!(ol.loaded(), vec!["llama3.2:1b".to_string()]);
+}
+
+// ---- NODE-SPEC 11: cancellation, shutdown, retry, reconnect ----
+
+/// Stops the node when dropped, including while a failed assertion unwinds.
+struct StopOnDrop<'a>(&'a Node);
+impl Drop for StopOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.shutdown();
+    }
+}
+
+fn many_words() -> String {
+    vec!["w"; 200].join(" ")
+}
+fn last(gw: &MockGateway, id: &str) -> Value {
+    gw.events(id).last().cloned().unwrap_or(Value::Null)
+}
+fn has(gw: &MockGateway, id: &str, t: &str) -> bool {
+    gw.events(id).iter().any(|e| e["type"] == t)
+}
+
+#[test]
+fn cancel_job_ends_running_job() {
+    let (gw, ol, n) = setup();
+    ol.set_loaded(&["llama3.2:1b"]);
+    ol.st.lock().unwrap().chunk_delay = Duration::from_millis(50);
+    n.cycle().unwrap();
+    gw.send(
+        cmd(
+            "r",
+            "run_inference",
+            json!({"job_id": "jc", "model_digest": d('1'), "prompt": many_words()}),
+        ),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| has(&gw, "jc", "token"));
+    gw.send(
+        cmd("c", "cancel_job", json!({"job_id": "jc"})),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| last(&gw, "jc")["type"] == "error");
+    assert_eq!(
+        last(&gw, "jc")["error"],
+        json!({"code": "cancelled", "message": "job cancelled"})
+    );
+}
+
+#[test]
+fn shutdown_ends_running_jobs_with_unavailable() {
+    let (gw, ol, mut n) = setup();
+    ol.set_loaded(&["llama3.2:1b"]);
+    ol.st.lock().unwrap().chunk_delay = Duration::from_millis(50);
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    n.cfg.status_listen = format!("127.0.0.1:{port}");
+    n.cfg.heartbeat_interval_s = 0.05;
+    gw.send(
+        cmd(
+            "r",
+            "run_inference",
+            json!({"job_id": "js", "model_digest": d('1'), "prompt": many_words()}),
+        ),
+        EnvOpts::default(),
+    );
+    let n = &n;
+    std::thread::scope(|sc| {
+        let h = sc.spawn(|| n.run(false));
+        let _guard = StopOnDrop(n); // a failed wait below must not leave run() going, or the scope never ends
+        wait_for(|| has(&gw, "js", "token"));
+        let t0 = Instant::now();
+        n.shutdown();
+        assert_eq!(h.join().unwrap(), 0);
+        assert!(
+            t0.elapsed() < Duration::from_secs(3),
+            "stopped at the next chunk, not after the grace period"
+        );
+    });
+    assert!(n.drained());
+    assert_eq!(
+        last(&gw, "js"),
+        json!({"type": "error", "error": {"code": "unavailable", "message": "node shutting down"}})
+    );
+    let beats = gw.st.lock().unwrap().heartbeats.len();
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(
+        gw.st.lock().unwrap().heartbeats.len(),
+        beats,
+        "no heartbeat after shutdown"
+    );
+    std::thread::sleep(Duration::from_millis(100)); // the status thread notices the stop flag within 50 ms
+    assert!(
+        std::net::TcpStream::connect(("127.0.0.1", port)).is_err(),
+        "status server closed"
+    );
+    // A command still being handled after shutdown began starts no job.
+    let env = gw.envelope(
+        &cmd(
+            "late",
+            "run_inference",
+            json!({"job_id": "jl", "model_digest": d('1'), "prompt": "x"}),
+        ),
+        EnvOpts::default(),
+    );
+    n.handle_envelope(&env);
+    assert_eq!(gw.result("late")["error"]["code"], "unavailable");
+    assert_eq!(last(&gw, "jl")["error"]["code"], "unavailable");
+}
+
+#[test]
+fn shutdown_abandons_jobs_stuck_in_ollama() {
+    let (gw, ol, mut n) = setup();
+    n.set_shutdown_grace(Duration::from_millis(300));
+    ol.set_loaded(&["llama3.2:1b"]);
+    ol.st.lock().unwrap().hang = Duration::from_secs(2);
+    n.cfg.heartbeat_interval_s = 0.05;
+    gw.send(
+        cmd(
+            "r",
+            "run_inference",
+            json!({"job_id": "jh", "model_digest": d('1'), "prompt": "x"}),
+        ),
+        EnvOpts::default(),
+    );
+    let n = &n;
+    std::thread::scope(|sc| {
+        let h = sc.spawn(|| n.run(false));
+        let _guard = StopOnDrop(n); // a failed wait below must not leave run() going, or the scope never ends
+        wait_for(|| has(&gw, "jh", "scheduled"));
+        let t0 = Instant::now();
+        n.shutdown();
+        assert_eq!(h.join().unwrap(), 0);
+        assert!(t0.elapsed() < Duration::from_secs(2));
+    });
+    assert!(!n.drained());
+    assert_eq!(n.exec.active_jobs(), 1);
+}
+
+#[test]
+fn terminal_events_and_results_are_retried() {
+    let (gw, ol, n) = setup();
+    ol.set_loaded(&["llama3.2:1b"]);
+    n.cycle().unwrap();
+    let set = |t: usize, r: usize, s: u16| {
+        let mut g = gw.st.lock().unwrap();
+        (g.fail_terminal, g.fail_results, g.fail_status) = (t, r, s);
+    };
+    let attempts = |j: &str| {
+        gw.st
+            .lock()
+            .unwrap()
+            .terminal_attempts
+            .get(j)
+            .copied()
+            .unwrap_or(0)
+    };
+    set(1, 1, 503);
+    gw.send(
+        cmd(
+            "r1",
+            "run_inference",
+            json!({"job_id": "j1", "model_digest": d('1'), "prompt": "a b"}),
+        ),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| has(&gw, "j1", "completed"));
+    assert_eq!(attempts("j1"), 2);
+    assert_eq!(gw.st.lock().unwrap().result_attempts["r1"], 2);
+    set(5, 0, 503);
+    gw.send(
+        cmd(
+            "r2",
+            "run_inference",
+            json!({"job_id": "j2", "model_digest": d('1'), "prompt": "a b"}),
+        ),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| attempts("j2") == 3);
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(attempts("j2"), 3, "at most 3 attempts");
+    assert!(!has(&gw, "j2", "completed"));
+    set(1, 0, 404);
+    gw.send(
+        cmd(
+            "r3",
+            "run_inference",
+            json!({"job_id": "j3", "model_digest": d('1'), "prompt": "a b"}),
+        ),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    wait_for(|| attempts("j3") == 1);
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(attempts("j3"), 1, "a 404 is final");
+    set(0, 0, 503);
 }
 
 /// platform_file is sent as "platform" in capabilities; a bad file stops Node::new (fail closed).

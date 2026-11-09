@@ -44,6 +44,23 @@ struct TlsConfig {
 };
 bool tls_supported();  // true when this binary was built with OpenSSL
 
+// ---- ollama_url policy (NODE-SPEC 10.1, SSRF defence CWE-918; netpolicy.cpp) ----
+struct OllamaUrl {
+  std::string scheme, host;  // host: lower case, no brackets, no trailing dot
+  int port = 0;
+  bool literal = false;      // host is an IP address
+};
+OllamaUrl parse_ollama_url(const std::string& url);                   // grammar only; throws runtime_error
+OllamaUrl check_ollama_url(const std::string& url, bool allow_remote);  // config-time check; throws runtime_error
+std::string classify_address(const std::string& ip);                  // "blocked" | "local" | "remote"
+bool ollama_address_allowed(const std::string& ip, const std::string& scheme, bool allow_remote);
+// Resolves host and returns the first address that passes the policy; throws when none does.
+std::string resolve_allowed(const std::string& host, int port, const std::string& scheme, bool allow_remote);
+// Connect-time policy for an HttpClient (disabled = no address filter, e.g. the remote gateway).
+struct AddrPolicy {
+  bool enabled = false, allow_remote = false;
+};
+
 struct Config {
   std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
   std::string enroll_token_file;  // file holding the gateway enrollment token (sent on hello); empty = none
@@ -53,13 +70,19 @@ struct Config {
   bool allow_pull = false, compress_results = true;
   // Re-load one allowed, already-installed model when Ollama has none loaded (never pulls).
   bool auto_load = false;
+  // Permit a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
+  bool ollama_allow_remote = false;
   double max_context_tokens = 8192, max_gpu_util_pct = 95, max_cpu_util_pct = 95, max_temp_c = 85, heartbeat_interval_s = 5;
+  double max_ram_util_pct = 95;  // NODE-SPEC 4 resource admission: RAM use above this refuses loads and jobs (1..100)
   uint32_t rate_limit_per_min = 60;
   size_t max_concurrent_jobs = 2, compress_min_bytes = 1024, max_decompressed_bytes = 16u << 20, max_prompt_bytes = 1u << 20;
+  // Output-token cap per job (NODE-SPEC 7): 1..kMaxOutputTokensCap, default 4096.
+  uint64_t max_output_tokens = 4096;
   size_t hw_cpu_cores = 0;
   double hw_ram_gb = 0;
   std::vector<double> hw_gpu_vram_gb;
   std::vector<std::string> hw_gpu_vendors;
+  std::vector<std::string> hw_gpu_models;  // hardware.gpus[].model overrides, same order ("" when not given)
   TlsConfig tls;
 };
 Config parse_config(const std::string& text);  // throws std::runtime_error
@@ -129,17 +152,21 @@ struct Policy {
   std::string mode;
   std::vector<std::string> trusted_gateways, allowed_digests;
   size_t max_loaded_models = 0;
-  double max_context_tokens = 0, max_gpu_util_pct = 0, max_cpu_util_pct = 0, max_temp_c = 0;
+  double max_context_tokens = 0, max_gpu_util_pct = 0, max_cpu_util_pct = 0, max_temp_c = 0, max_ram_util_pct = 0;
   static Policy from_json(const json& v);
 };
+// Live state, filled by the node itself. mem_free_bytes is -1 when RAM is unknown (NODE-SPEC section 4).
 struct PState {
   std::vector<std::string> loaded;
-  double gpu_util_pct = 0, cpu_util_pct = 0, temp_c = 0;
+  double gpu_util_pct = 0, cpu_util_pct = 0, temp_c = 0, ram_util_pct = 0;
+  int64_t mem_free_bytes = -1;
   static PState from_json(const json& v);
 };
+// model_size_bytes comes from the node's own Ollama tags, never from the gateway; 0 when unknown.
 struct PRequest {
   std::string gateway_id, op, model_digest, origin;
   double context_tokens = 0;
+  int64_t model_size_bytes = 0;
   static PRequest from_json(const json& v);
 };
 bool is_hex_digest(const std::string& s);
@@ -170,7 +197,26 @@ std::string default_backend(const std::string& vendor);  // cuda | rocm | metal 
 std::vector<Gpu> query_gpus();
 Hardware detect_hardware(const Config& c);
 double total_ram_gb();
+// RAM readings for resource admission (NODE-SPEC 8.2, vectors meminfo). -1 = unknown.
+// /proc/meminfo text -> {MemTotal, MemAvailable} bytes.
+std::pair<int64_t, int64_t> parse_meminfo(const std::string& text);
+// macOS vm_stat text -> (free + inactive + speculative pages) x page size.
+int64_t parse_vm_stat(const std::string& text);
+// {total, available} -> {ram_util_pct, available}; {0, -1} when unknown; available clamped to total.
+std::pair<double, int64_t> ram_reading(int64_t total, int64_t available);
+// Live {ram_util_pct, available} for this host; total_hint (detected RAM) is the total on macOS.
+std::pair<double, int64_t> ram_status(int64_t total_hint);
+// Available RAM (capped at ram_cap, the reported RAM, when > 0) + live free VRAM of cuda/rocm GPUs (NODE-SPEC
+// section 4); -1 when RAM is unknown.
+int64_t mem_free_bytes(int64_t available, int64_t ram_cap, const std::vector<Gpu>& live);
 double cpu_util_pct();
+void prime_cpu_util();  // first CPU sample at start (Windows); no-op elsewhere
+// Windows CPU math (NODE-SPEC 8.1, vectors cpu_util_windows): cumulative 100 ns ticks, kernel includes idle.
+struct CpuTimes {
+  uint64_t idle = 0, kernel = 0, user = 0;
+};
+// Busy percent between two samples, or -1 when the pair gives no valid reading.
+double cpu_util_from_times(const CpuTimes& prev, const CpuTimes& cur);
 
 // ---- http ----
 struct HttpErr : std::runtime_error {
@@ -181,7 +227,8 @@ class HttpClient {
  public:
   // base: http://host:port or https://host:port. tls applies to https only.
   // SECURITY: https always verifies chain and hostname; tls.pin_sha256 adds a leaf pin. Throws on bad TLS files.
-  HttpClient(const std::string& base, int timeout_s, const TlsConfig& tls = {});
+  // policy.enabled: every request resolves the host itself and connects only to a policy-allowed address.
+  HttpClient(const std::string& base, int timeout_s, const TlsConfig& tls = {}, AddrPolicy policy = {});
   ~HttpClient();
   json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "");
   // f returns false to stop early.
@@ -195,6 +242,7 @@ class HttpClient {
 // ---- ollama ----
 struct Tag {
   std::string name, digest;
+  int64_t size = 0;  // /api/tags size in bytes; 0 when missing or not a positive whole number
 };
 struct Running {
   std::string name, digest;
@@ -202,14 +250,18 @@ struct Running {
 };
 class Ollama {
  public:
-  explicit Ollama(const std::string& base) : c_(base, 600) {}
+  // SECURITY: the provider-Ollama client always applies the NODE-SPEC 10.1 connect-time address policy (CWE-918).
+  explicit Ollama(const std::string& base, bool allow_remote = false)
+      : c_(base, 600, {}, AddrPolicy{true, allow_remote}) { check_ollama_url(base, allow_remote); }
   std::vector<Tag> tags();
   std::vector<Running> ps();
   void load(const std::string& name) { keep(name, -1); }
   void unload(const std::string& name) { keep(name, 0); }
   void pull(const std::string& name);
   bool alive();
-  void stream(const std::string& name, const json& cmd, const std::function<bool(const json&)>& f);
+  // num_predict: the output-token cap from output_token_limit (>= 1); always sent, because Ollama's own default is
+  // to generate until the model stops (CWE-770). f returning false stops reading.
+  void stream(const std::string& name, const json& cmd, uint64_t num_predict, const std::function<bool(const json&)>& f);
 
  private:
   void keep(const std::string& name, int ka);
@@ -228,14 +280,45 @@ class RateLimiter {
   std::mutex mu_;
 };
 std::string prepare_prompt(const json& body, size_t max_dec, size_t max_prompt);  // throws std::runtime_error
+// Highest accepted max_output_tokens: far above any model's context, low enough to stop typos.
+constexpr uint64_t kMaxOutputTokensCap = 1048576;
+// Output-token cap (NODE-SPEC 7, vectors "max_tokens"): limit when options.max_tokens is absent/null, else
+// min(max_tokens, limit). Throws std::invalid_argument when options is not an object or max_tokens is not a whole
+// number >= 1. SECURITY: bounds GPU time per job whatever the gateway asks for (CWE-770); strict types (CWE-1287).
+uint64_t output_token_limit(const json& options, uint64_t limit);
+
+// ---- lifecycle (NODE-SPEC section 11, vectors "backoff"; src/lifecycle.cpp) ----
+constexpr double MAX_BACKOFF_S = 60.0;     // longest reconnect backoff
+constexpr int RETRY_ATTEMPTS = 3;          // attempts for a terminal event or command result
+constexpr double RETRY_DELAYS_S[2] = {0.5, 1.0};  // waits before the second and the third attempt
+constexpr double SHUTDOWN_GRACE_S = 5.0;   // how long shutdown waits for running jobs
+// b * (0.5 + r / 2) for r in [0, 1): between half and all of the backoff ("equal jitter").
+double backoff_delay(double backoff_s, double r);
+// min(MAX_BACKOFF_S, 2 * b).
+double next_backoff(double backoff_s);
+// True for 0 (network error), 429 and 500-599.
+bool retryable(int status);
+// backoff_delay with a fresh non-secret random r.
+double jittered(double backoff_s);
+// True for "completed" and "error" events (the only ones that are retried).
+bool is_terminal(const json& ev);
+// Calls send() up to RETRY_ATTEMPTS times while the failure (an HttpErr status, 0 for any other exception) is
+// retryable and stopping() is false; rethrows the last exception. SECURITY: bounded (CWE-400).
+void send_with_retry(const std::function<void()>& send, const std::function<bool()>& stopping);
 
 class Executor {
  public:
   using Emit = std::function<void(const std::string&, const json&)>;
   Executor(const Config& cfg, std::shared_ptr<Ollama> ol, Emit emit);
-  std::string admit(const std::string& id);  // "" = admitted else error code
+  std::string admit(const std::string& id);  // "" = admitted else error code ("unavailable" after shutdown)
   void cancel(const std::string& id);
   bool is_cancelled(const std::string& id);
+  // NODE-SPEC 11 shutdown step 2: refuse new jobs and stop every admitted one with "unavailable".
+  void shutdown();
+  // Waits until no job is active, at most `seconds`; true when idle.
+  bool wait_idle(double seconds);
+  // Why the job was stopped ("cancelled" or "unavailable"), or "" while it may run.
+  std::string stop_code(const std::string& id);
   size_t active_jobs();
   void count(const std::string& k);
   json counters();
@@ -249,7 +332,8 @@ class Executor {
   Emit emit_;
   RateLimiter limiter_;
   std::mutex mu_;
-  std::map<std::string, bool> active_;
+  std::map<std::string, std::string> active_;  // job id -> "" while running, else why it was stopped
+  bool closing_ = false;                       // set by shutdown(); guarded by mu_
   std::map<std::string, uint64_t> counters_;
 };
 
@@ -262,8 +346,13 @@ class Node {
   void register_node();  // throws
   void cycle();          // throws on failure
   int run(bool once);
+  // Asks the node to stop. Only a lock-free atomic store, so it is safe from a signal handler.
   void stop() { stop_ = true; }
   void wait_jobs();
+  // False after a shutdown that had to abandon jobs still waiting for Ollama (NODE-SPEC 11).
+  bool drained() const { return drained_; }
+  // Shutdown grace period in seconds (SHUTDOWN_GRACE_S; tests shorten it).
+  void set_shutdown_grace(double s) { grace_s_ = s; }
   json capabilities();
   json status();
   std::vector<std::string> recommended();
@@ -287,7 +376,7 @@ class Node {
   json loaded_wire(const std::vector<Running>& l);
   std::vector<Running> loaded();
   std::vector<std::string> allowed_names();
-  void live_gpu(double& util, double& temp, double& free_gb);
+  void live_gpu(double& util, double& temp, double& free_gb, std::vector<Gpu>* live = nullptr);
   bool sleep_s(double s);
   void start_status();
   std::unique_ptr<HttpClient> gw_;
@@ -296,7 +385,10 @@ class Node {
   std::string token_;
   std::string enroll_;  // enrollment token, sent only on hello (never logged)
   json platform_;       // capability record v1 from platform_file (routing hint), or null
-  std::atomic<bool> registered_{false}, stop_{false};
+  std::atomic<bool> registered_{false}, stop_{false}, drained_{true};
+  std::atomic<double> grace_s_{SHUTDOWN_GRACE_S};
+  bool drain();        // NODE-SPEC 11 shutdown steps 1-3
+  void stop_status();  // stops and joins the status server; idempotent
   std::atomic<bool> autoload_busy_{false};  // at most one background auto-load
   std::vector<std::thread> jobs_;
   struct StatusSrv;

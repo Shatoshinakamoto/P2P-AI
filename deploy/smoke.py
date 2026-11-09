@@ -10,20 +10,32 @@ the evidence, the artifact and the isolation: no network, read-only root, not ro
 processes).
 With the node routed it also checks the catalog and API routes (api_route_checks): /v1/models, /api/ps,
 /api/show, /v1/completions, /v1/embeddings, /api/pull refused for a user key, and a model-limited key.
+Then streaming (stream_checks): OpenAI SSE for chat and completions (finish_reason, usage, [DONE]), Ollama
+NDJSON for /api/chat and /api/generate, and /api/generate without streaming. Then cancellation
+(cancellation_checks): streams dropped by the client must free the key's and the node's slots at once.
+SMOKE_MOCK_OLLAMA_URL (optional, the test-only mock's URL, deploy/compose.yml) lets the smoke also ask the
+mock whether the node closed its Ollama request for each dropped stream; without it (real provider) that
+one check is reported as INFO, not counted.
 Exit 0 only if every check passes. Secrets are never printed.
 
-Security: this is a test client. It talks only to the gateway named in SMOKE_GATEWAY, sends the admin key
-only as a bearer header, and validates SMOKE_NODE_NAME before using it in a match (CWE-20).
+Security: this is a test client. It talks only to the gateway named in SMOKE_GATEWAY (and the mock named in
+SMOKE_MOCK_OLLAMA_URL), sends the admin key only as a bearer header, verifies https with the default trust
+store (CWE-295), bounds every streamed read (CWE-400), and validates SMOKE_NODE_NAME and both URLs before
+use (CWE-20).
 """
 import base64
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import os
+import socket
+import ssl
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -38,6 +50,43 @@ SANDBOX = os.environ.get("SMOKE_SANDBOX", "0").strip().lower() in ("1", "true")
 # the check can see the gateway cap the claim, and RAM x 0.8 still fits a 1b model (1.6 GB estimate).
 APPROVE_RAM_GB = 3
 APPROVE_CPU_CORES = 1
+# Streaming bounds: one read waits at most this long, and one streamed answer is read up to this size.
+STREAM_READ_TIMEOUT_S = 60
+STREAM_MAX_BYTES = 4 << 20
+# How long one dropped stream may wait for a slot. The mock's slow stream runs about 20 s, so a slot
+# that is only freed when the generation ends cannot come back in time.
+ABANDON_WAIT_S = 8.0
+# The text that puts the test-only mock Ollama into its slow-stream mode. Must equal
+# deploy/mock_ollama.py SLOW_MARKER (not imported, so the smoke needs nothing the mock imports).
+SLOW_MARKER = "[mock-slow-stream]"
+# The gateway allows 5 requests a second per key (burst 10); the streaming checks keep below that.
+PACE_S = 0.25
+_last_paced = [0.0]
+
+
+def pace():
+    """Wait so that paced requests stay PACE_S apart, below the gateway's per-key rate limit."""
+    wait = _last_paced[0] + PACE_S - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last_paced[0] = time.monotonic()
+
+
+def _http_url(name, value):
+    """Return value without a trailing '/' if it is an http(s) URL with a host, else exit 2 (CWE-20)."""
+    u = urllib.parse.urlsplit(value)
+    # SECURITY: allow-list the scheme and refuse userinfo, query and fragment, so an env value can
+    # neither carry credentials nor point the test client at a non-HTTP scheme (CWE-20).
+    if u.scheme not in ("http", "https") or not u.hostname or u.query or u.fragment or u.username:
+        print(f"{name} must be an http(s) URL with a host and no query, fragment or user", file=sys.stderr)
+        sys.exit(2)
+    return value.rstrip("/")
+
+
+G = _http_url("SMOKE_GATEWAY", G)
+MOCK_OLLAMA_URL = os.environ.get("SMOKE_MOCK_OLLAMA_URL", "").strip()
+if MOCK_OLLAMA_URL:
+    MOCK_OLLAMA_URL = _http_url("SMOKE_MOCK_OLLAMA_URL", MOCK_OLLAMA_URL)
 
 
 def call(method, path, key=None, body=None):
@@ -246,6 +295,227 @@ def api_route_checks(uk):
             call("DELETE", f"/v1/admin/keys/{skid}", ADMIN)
 
 
+def open_stream(path, key, body):
+    """POST ``body`` to ``path`` and return (connection, response) before reading the body.
+
+    Uses http.client so the caller can read a streamed answer line by line and drop the TCP
+    connection mid-stream (urllib reads whole answers). An https gateway URL is verified with
+    the default trust store (CWE-295); the key is sent only as a bearer header.
+    """
+    u = urllib.parse.urlsplit(G)
+    if u.scheme == "https":
+        # SECURITY: certificate and host name verified with the default trust store (CWE-295).
+        conn = http.client.HTTPSConnection(u.hostname, u.port, timeout=STREAM_READ_TIMEOUT_S,
+                                           context=ssl.create_default_context())
+    else:
+        conn = http.client.HTTPConnection(u.hostname, u.port, timeout=STREAM_READ_TIMEOUT_S)
+    conn.request("POST", u.path.rstrip("/") + path, body=json.dumps(body).encode(),
+                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
+    return conn, conn.getresponse()
+
+
+def drop(conn, resp):
+    """Close a streamed request abruptly, as a client that goes away does (FIN at once)."""
+    try:
+        if conn.sock is not None:
+            conn.sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+    resp.close()
+    conn.close()
+
+
+def stream_lines(path, key, body):
+    """Run one streamed request to the end; return (status, content type, non-empty lines).
+
+    Bounded: at most STREAM_MAX_BYTES are read, and each read waits at most STREAM_READ_TIMEOUT_S.
+    """
+    conn, resp = open_stream(path, key, body)
+    lines, total = [], 0
+    try:
+        # SECURITY: bounded total size and line length, so a broken gateway cannot exhaust the
+        # test client's memory (CWE-400).
+        while total < STREAM_MAX_BYTES:
+            raw = resp.readline(65536)
+            if not raw:
+                break
+            total += len(raw)
+            line = raw.decode("utf-8", "replace").strip()
+            if line:
+                lines.append(line)
+        return resp.status, resp.getheader("Content-Type", ""), lines
+    finally:
+        resp.close()
+        conn.close()
+
+
+def sse_payloads(lines):
+    """The data payloads of an SSE answer. ':' lines are comments (the gateway's job status)."""
+    return [ln[5:].strip() for ln in lines if ln.startswith("data:")]
+
+
+def stream_checks(uk):
+    """Streamed answers of every inference API (MASTER-TODO section 2, NEXT_TODO P0.2).
+
+    OpenAI chat and completions must stream Server-Sent Events that end in ``data: [DONE]`` after a
+    chunk with a finish_reason, and carry the usage chunk when stream_options.include_usage asks for
+    it. Ollama /api/chat and /api/generate must stream NDJSON whose last object has done: true, and
+    /api/generate must also answer without streaming. Every answer must carry the node's text.
+    """
+    ask = [{"role": "user", "content": "Say hello."}]
+    pace()
+    s, ctype, lines = stream_lines("/v1/chat/completions", uk, {
+        "model": MODEL, "messages": ask, "stream": True, "max_tokens": 32,
+        "stream_options": {"include_usage": True}})
+    data = sse_payloads(lines)
+    chunks = [js(d) for d in data[:-1]]
+    text = "".join(((c.get("choices") or [{}])[0].get("delta") or {}).get("content") or "" for c in chunks)
+    reasons = [(c.get("choices") or [{}])[0].get("finish_reason") for c in chunks if c.get("choices")]
+    usage = [c["usage"] for c in chunks if isinstance(c.get("usage"), dict)]
+    check("/v1/chat/completions streams SSE text, a finish_reason, usage, then [DONE]",
+          s == 200 and ctype.startswith("text/event-stream") and data[-1:] == ["[DONE]"] and text.strip()
+          and reasons[-1:] in (["stop"], ["length"]) and usage and int(usage[-1].get("total_tokens") or 0) > 0
+          and all(c.get("object") == "chat.completion.chunk" for c in chunks), (s, ctype, lines[-4:]))
+    pace()
+    s, ctype, lines = stream_lines("/v1/completions", uk, {
+        "model": MODEL, "prompt": "Say hello.", "stream": True, "max_tokens": 32})
+    data = sse_payloads(lines)
+    text = "".join(((js(d).get("choices") or [{}])[0]).get("text") or "" for d in data[:-1])
+    check("/v1/completions streams SSE text, then [DONE]",
+          s == 200 and ctype.startswith("text/event-stream") and data[-1:] == ["[DONE]"] and text.strip(),
+          (s, ctype, lines[-4:]))
+    pace()
+    s, ctype, lines = stream_lines("/api/chat", uk, {"model": MODEL, "messages": ask, "stream": True})
+    objs = [js(ln) for ln in lines]
+    text = "".join((o.get("message") or {}).get("content") or "" for o in objs)
+    check("/api/chat streams NDJSON text ending in done: true",
+          s == 200 and ctype.startswith("application/x-ndjson") and objs and objs[-1].get("done") is True
+          and all(o.get("done") is False for o in objs[:-1]) and text.strip()
+          and not any("error" in o for o in objs), (s, ctype, lines[-4:]))
+    pace()
+    s, raw = call("POST", "/api/generate", uk, {"model": MODEL, "prompt": "Say hello.", "stream": False})
+    doc = js(raw)
+    check("/api/generate answers without streaming",
+          s == 200 and doc.get("done") is True and str(doc.get("response") or "").strip(), (s, raw))
+    pace()
+    s, ctype, lines = stream_lines("/api/generate", uk, {"model": MODEL, "prompt": "Say hello.", "stream": True})
+    objs = [js(ln) for ln in lines]
+    text = "".join(str(o.get("response") or "") for o in objs)
+    check("/api/generate streams NDJSON text ending in done: true",
+          s == 200 and ctype.startswith("application/x-ndjson") and objs and objs[-1].get("done") is True
+          and text.strip() and not any("error" in o for o in objs), (s, ctype, lines[-4:]))
+
+
+def mock_stats():
+    """The test-only mock Ollama's slow-stream counters, or None without SMOKE_MOCK_OLLAMA_URL."""
+    if not MOCK_OLLAMA_URL:
+        return None
+    try:
+        with urllib.request.urlopen(MOCK_OLLAMA_URL + "/mock/stats", timeout=10) as r:
+            return js(r.read())
+    except (OSError, urllib.error.URLError):
+        return {}
+
+
+def first_content(resp):
+    """Read SSE lines until the first chunk with text; True if one arrived within the read timeout."""
+    total = 0
+    while total < STREAM_MAX_BYTES:
+        raw = resp.readline(65536)
+        if not raw:
+            return False
+        total += len(raw)
+        line = raw.decode("utf-8", "replace").strip()
+        if line.startswith("data:") and line[5:].strip() != "[DONE]":
+            delta = ((js(line[5:].strip()).get("choices") or [{}])[0]).get("delta") or {}
+            if delta.get("content"):
+                return True
+    return False
+
+
+def cancellation_checks(uk):
+    """Abandoned streams must free their slots at once, and the node must stop the generation.
+
+    Opens max_concurrent_per_key + 2 streams one after another and drops each connection after its
+    first text chunk. Each stream asks for the mock's slow mode, which would run for about 20 s, so
+    every stream gets a slot within ABANDON_WAIT_S only if the previous ones released theirs when
+    the client went away: the gateway's per-key slot (otherwise 429 concurrency_limit) and the
+    node's job slot (max_concurrent_jobs, otherwise 503). With a real model the marker is plain text
+    and the stream is a normal generation capped at 256 tokens.
+
+    Security: a client that goes away must not keep holding capacity, or a few aborted requests
+    deny service to the key and the node (CWE-400, CWE-770, OWASP API4).
+    """
+    pace()
+    s, raw = call("GET", "/v1/status", ADMIN)
+    limit = int((js(raw).get("limits") or {}).get("max_concurrent_per_key") or 0)
+    check("status reports the per-key concurrency limit", s == 200 and limit >= 1, (s, raw))
+    if limit < 1:
+        return
+    before = mock_stats()
+    body = {"model": MODEL, "stream": True, "max_tokens": 256, "messages": [
+        {"role": "user", "content": SLOW_MARKER + " Count from 1 to 200, one number per line."}]}
+    want = limit + 2
+    opened, last = 0, ""
+    started = time.monotonic()
+    for _ in range(want):
+        got = False
+        deadline = time.monotonic() + ABANDON_WAIT_S
+        while not got and time.monotonic() < deadline:
+            pace()
+            conn, resp = open_stream("/v1/chat/completions", uk, body)
+            if resp.status == 200:
+                got = first_content(resp)
+                last = "stream ended before any text" if not got else ""
+                drop(conn, resp)
+                if not got:
+                    break
+                continue
+            err = js(resp.read(4096)).get("error") or {}
+            last = f"{resp.status} {err.get('code', '') if isinstance(err, dict) else err}"
+            resp.close()
+            conn.close()
+            if resp.status != 429:
+                break
+            time.sleep(0.25)  # busy: wait for a slot (or the rate limit) to come back
+        if not got:
+            break
+        opened += 1
+    check(f"{want} abandoned streams each got a slot within {ABANDON_WAIT_S:g} s (per-key limit {limit})",
+          opened == want, f"opened {opened}, last answer: {last}")
+    inflight = None
+    for _ in range(40):
+        s, raw = call("GET", "/v1/status", ADMIN)
+        nodes = js(raw).get("nodes") or []
+        inflight = [n.get("inflight") for n in nodes]
+        if inflight and all(v == 0 for v in inflight):
+            break
+        time.sleep(0.25)
+    check("node in-flight count is back to 0 after the clients went away",
+          inflight and all(v == 0 for v in inflight), inflight)
+    pace()
+    s, raw = call("POST", "/v1/chat/completions", uk,
+                  {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "stream": False})
+    txt = ((js(raw).get("choices") or [{}])[0].get("message") or {}).get("content", "")
+    check("a normal request completes right after the abandoned streams", s == 200 and bool(txt.strip()), (s, raw))
+    took = time.monotonic() - started
+    if before is None:
+        print(f"INFO cancellation: {opened} streams abandoned in {took:.1f} s; no mock Ollama to ask whether the "
+              "node stopped each generation (real provider)", flush=True)
+        return
+    # The mock notices a closed reader at its next write (50 ms apart), so allow it up to 10 s.
+    n_started = n_aborted = 0
+    for _ in range(40):
+        after = mock_stats() or {}
+        n_started = int(after.get("slow_started", 0)) - int(before.get("slow_started", 0))
+        n_aborted = int(after.get("slow_aborted", 0)) - int(before.get("slow_aborted", 0))
+        if n_started and n_aborted >= n_started:
+            break
+        time.sleep(0.25)
+    check("the node closed its Ollama request for every abandoned stream",
+          n_started >= opened and n_aborted == n_started, (n_started, n_aborted, opened))
+
+
 def main() -> int:
     if not ADMIN or not MODEL:
         print("GATEWAY_ADMIN_KEY and SMOKE_MODEL are required", file=sys.stderr)
@@ -338,6 +608,8 @@ def main() -> int:
                     if SANDBOX:
                         check_runs(uk)
                 api_route_checks(uk)
+                stream_checks(uk)
+                cancellation_checks(uk)
     finally:
         if kid:
             s, raw = call("DELETE", f"/v1/admin/keys/{kid}", ADMIN)

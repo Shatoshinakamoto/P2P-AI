@@ -33,20 +33,14 @@ impl Identity {
     pub fn sign(&self, msg: &[u8]) -> Vec<u8> {
         self.key.sign(msg).to_bytes().to_vec()
     }
-    /// Loads a hex seed file or creates one (SECURITY: created owner-only on unix).
+    /// Loads the identity from `identity_key_file`, or creates a new one there.
+    /// SECURITY: every file check (owner-only permissions or DACL, no links, size, content) is in `keyfile`
+    /// (NODE-SPEC 2.1; CWE-732, CWE-59, CWE-367).
     pub fn load_or_create(path: &Path) -> Result<Self, String> {
-        if let Ok(t) = std::fs::read_to_string(path) {
-            return Self::new(&hex::decode(t.trim()).map_err(|_| "identity key file is not hex")?);
-        }
-        let mut seed = [0u8; 32];
-        rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut seed);
-        std::fs::write(path, hex::encode(seed)).map_err(|e| e.to_string())?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
-        }
-        Self::new(&seed)
+        let mut seed = crate::keyfile::load_or_create_seed(path)?;
+        let id = Self::new(&seed);
+        crate::keyfile::wipe(&mut seed);
+        id
     }
 }
 
@@ -124,7 +118,10 @@ impl EnvelopeVerifier {
         if gid != self.gateway_id {
             return Err("untrusted_gateway");
         }
-        if expires - issued > MAX_TTL || expires <= issued {
+        // SECURITY: the envelope is not authenticated yet, so the difference must not overflow (CWE-190): plain
+        // `expires - issued` panics in a debug build and wraps in a release build for issued = i64::MIN. When
+        // expires > issued the true difference is below 2^64, so the wrapping u64 difference is exact.
+        if expires <= issued || (expires as u64).wrapping_sub(issued as u64) > MAX_TTL as u64 {
             return Err("ttl_too_long");
         }
         if issued > now + MAX_SKEW {
@@ -143,12 +140,15 @@ impl EnvelopeVerifier {
             return Err("bad_signature");
         }
         {
+            // SECURITY: key the replay cache on the decoded nonce, not the received text. Hex is case-insensitive, so
+            // the same signed envelope with "A1B2..." in place of "a1b2..." would otherwise pass again (CWE-294).
+            let key = hex::encode(&nonce);
             let mut g = self.seen.lock().unwrap();
-            if g.0.contains(nonce_hex) {
+            if g.0.contains(&key) {
                 return Err("replay");
             }
-            g.0.insert(nonce_hex.to_string());
-            g.1.push_back(nonce_hex.to_string());
+            g.0.insert(key.clone());
+            g.1.push_back(key);
             while g.1.len() > self.cache {
                 if let Some(o) = g.1.pop_front() {
                     g.0.remove(&o);
@@ -162,9 +162,11 @@ impl EnvelopeVerifier {
     }
 }
 
-pub fn base64_decode(s: &str) -> Result<Vec<u8>, ()> {
+/// Decodes standard (padded) base64. The error is the crate's own `DecodeError`, so callers can map it to their
+/// fixed, non-revealing message (they all do).
+pub fn base64_decode(s: &str) -> Result<Vec<u8>, base64::DecodeError> {
     use base64::{engine::general_purpose::STANDARD, Engine};
-    STANDARD.decode(s).map_err(|_| ())
+    STANDARD.decode(s)
 }
 pub fn base64_encode(b: &[u8]) -> String {
     use base64::{engine::general_purpose::STANDARD, Engine};
