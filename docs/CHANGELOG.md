@@ -1,3 +1,8 @@
+## 2026-11-09 - Context pool: run option `context: {"pool": "auto"}` (slice 3)
+
+### Added
+- Agent run request field `context: {"pool": "auto"}`: before step 1 the gateway searches the project's context pool with the last user message and adds the hits as a `context_search` tool call and its untrusted result. New event `context.injected` (hit count only). Pool off gives 503, other values 400; no index or no hit adds nothing ([features/context-pool.md](features/context-pool.md), [features/agent-runs.md](features/agent-runs.md)).
+- `TestContextPoolAutoRunOption`, `TestContextPoolAutoRefusedWhenOff`.
 ## 2026-11-09 - Federation: end-to-end tests for quota exhaustion and hub key rotation (platform roadmap phase 7)
 
 ### Added
