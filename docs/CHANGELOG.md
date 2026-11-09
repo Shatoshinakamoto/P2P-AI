@@ -1,3 +1,17 @@
+## 2026-11-09 - First latency baseline on real hardware, and a compose-smoke metrics fix
+
+### Added
+- [latency-roadmap.md](latency-roadmap.md): the stage 0 baseline taken on the maintainer's PC (Windows 11, Docker Desktop on WSL2, Ollama on the CPU) with `llama3.2:1b` and each of the five node languages, 20 streamed and 20 non-streamed requests per run: client time to first token p50 0.66 to 0.80 s and p95 0.80 to 0.86 s; streamed total p50 1.19 to 1.25 s; non-streamed total p50 1.02 to 1.06 s; gateway dispatch about 0.1 ms; node first chunk mean 0.69 to 0.75 s, of which prompt evaluation is about 0.05 s; generation mean about 21.5 tok/s. The five node languages are within noise of each other, and the poll wait of the attached node is most of the time to first token.
+- Targets set from it: regression bounds for this hardware class (for example time to first token p50 ≤ 1.0 s, p95 ≤ 1.5 s; dispatch mean ≤ 1 ms) and stage 1 improvement targets (time to first token p50 ≤ 0.3 s by taking the poll wait out of the attached-node path). MASTER-TODO section 11 and [commands/latency-baseline.md](commands/latency-baseline.md) point to them.
+- `scripts/test_compose_smoke.py`: the smoke's status-class helper matches the gateway's (`metrics.go` `statusClass`).
+
+### Fixed
+- `scripts/compose-smoke.py` ([commands/compose-smoke.md](commands/compose-smoke.md), check 5a): with `GATEWAY_METRICS_TOKEN` set, the `/metrics` check required the inference counter for `code="2xx"` in every phase. With `docker-p2p --latency-baseline` the token is set for the whole run, so the check also ran in the outage phases, where the chat fails closed with 5xx and, after the previous phase's gateway restart had cleared the in-memory counters, no 2xx line existed: every language's run on the PC failed that one check (183 passed, 1 failed, later phases skipped). The check now expects the smoke's own chat counted under its status class (`2xx`, or `5xx` with `--expect-unavailable`) and still checks that neither the user key nor its id appears.
+
+### Verification
+- PC run on `6555189`, 2026-11-09 05:31 to 06:02 UTC, `docker-p2p --latency-baseline 20` for go, python, typescript, rust and cpp: the baseline passed in all five (0 failed requests, samples in all six histograms); each run then failed the compose-smoke check above in its second outage phase. The re-run with the fix is recorded below when it has passed.
+- `python3 -m pytest scripts/` passes with the new test; no new ruff findings.
+
 ## 2026-11-09 - Latency baseline tool (latency stage 0)
 
 ### Added
@@ -11,7 +25,7 @@
 ### Verification
 - `python3 -m pytest scripts/`: 97 passed. No new ruff findings.
 - Real Go gateway and Go node binaries on loopback with `deploy/mock_ollama.py`: the smoke passed 32 of 32 and then the baseline (5 + 5 requests) passed, with samples in all six histograms. The output is in [commands/latency-baseline.md](commands/latency-baseline.md); with the mock the numbers mean nothing except that the node's 1 s poll interval dominates the time to first token. The metrics token was in no file of the run.
-- The run on real hardware (`docker-p2p --latency-baseline 20` for each node language on the maintainer's PC) is pending; its numbers go into [latency-roadmap.md](latency-roadmap.md).
+- The run on real hardware (`docker-p2p --latency-baseline 20` for each node language on the maintainer's PC) was taken on 2026-11-09; its numbers and the targets set from them are in [latency-roadmap.md](latency-roadmap.md) (entry above).
 
 ## 2026-11-09 - Nodes forward Ollama's timings to the gateway (latency stage 0)
 

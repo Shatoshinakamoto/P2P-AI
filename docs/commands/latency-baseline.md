@@ -1,7 +1,7 @@
 # Latency baseline (`scripts/latency_baseline.py`, `docker-p2p --latency-baseline`)
 
 ## Purpose
-Latency stage 0 ([../latency-roadmap.md](../latency-roadmap.md), MASTER-TODO section 11) measures before it tunes. This command is the measuring step: it sends a fixed set of chat requests to a gateway, one at a time, and summarises the gateway's six latency histograms ([../features/gateway-metrics.md](../features/gateway-metrics.md)) for exactly those requests. The numbers become the baseline that latency targets are set from.
+Latency stage 0 ([../latency-roadmap.md](../latency-roadmap.md), MASTER-TODO section 11) measures before it tunes. This command is the measuring step: it sends a fixed set of chat requests to a gateway, one at a time, and summarises the gateway's six latency histograms ([../features/gateway-metrics.md](../features/gateway-metrics.md)) for exactly those requests. The numbers become the baseline that latency targets are set from. The first baseline, taken 2026-11-09 on the maintainer's PC with `llama3.2:1b` and each of the five node languages, and the targets set from it are recorded in [../latency-roadmap.md](../latency-roadmap.md).
 
 It usually runs inside the Docker P2P test, against a real Ollama and a real node of any language:
 
