@@ -1,3 +1,15 @@
+## 2026-11-09 - Base images: current digests, TypeScript images on Debian 13, Dependabot limited to digest and patch updates
+
+### Changed
+- Every pinned base image is on the current digest of its tag (Docker Hub tags API, 2026-11-09 08:30 UTC): `alpine:3.24` (12 references, including the CA bundle mounted into the Ubuntu apt steps), `golang:1.27-alpine` (two older digests unified), `rust:1.88-bookworm`, `python:3.13-slim` (two older digests unified), `node:26-alpine` (web image) and `node:22-bookworm-slim` (the Node stage of the two dev-core sandbox images). `ubuntu:26.04`, `python:3.13-slim-bookworm`, `node:22-alpine` and `redhat/ubi9-minimal` were already current. No tag line changed.
+- `deploy/Dockerfile.gateway.typescript` and `deploy/Dockerfile.node.typescript` build and run on `node:22-trixie-slim` (Debian 13) instead of `node:22-bookworm-slim` (Debian 12), the move planned in [files/image-vulnerability-review.md](files/image-vulnerability-review.md): Debian 12's zlib1g carries CVE-2023-45853 (CRITICAL, will_not_fix) and util-linux and gzip findings that Debian 13 has fixed. The TypeScript gateway and node are `tsc` output with no runtime npm packages and no native modules, so only the OS layer changes.
+- `.github/dependabot.yml`: the docker ecosystem ignores major and minor tag updates, so Dependabot's base-image PRs carry digest and patch updates only. A new toolchain or distribution line (Node 22 → 26, Rust 1.88 → 1.98 and Python 3.13 → 3.15, which PR #98 proposed in one grouped PR) is a deliberate change by the component owner, with that component's tests and an image scan. Documented in [features/ci-security-scanning.md](features/ci-security-scanning.md) and [features/release-process.md](features/release-process.md) 4.1 step 5.
+- [files/os-package-pinning.md](files/os-package-pinning.md): the TypeScript rows and the Debian snapshot note name the trixie base.
+
+### Verification
+- Local, 2026-11-09: `scripts/check-dockerfile-pins.py` 19 Dockerfiles, 0 violations, and its 12 unit tests pass; the TypeScript gateway and node test suites pass on Node 22.23.4, the version in the images; each new digest was read from the Docker Hub tags API for its tag (the three tags that were already current confirm the API returns the same index digests the Dockerfiles pin).
+- Pending: the PC run (all 20 images built, apt settings restored, pip and npm absent, the five node stacks and the sandbox stack, the four gateways, trivy on 18 images), then the rescan results in [files/image-vulnerability-review.md](files/image-vulnerability-review.md) and a SECURITY-LOG entry.
+
 ## 2026-11-09 - Sandbox runner for peer nodes (platform roadmap phase 3 follow-up)
 
 ### Added
