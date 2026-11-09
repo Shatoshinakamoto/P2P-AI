@@ -19,10 +19,12 @@ export interface DecentralizedConfig {
   termsUrl: string;
   contact: string;
   intervalSec: number;
+  /** DGW_PROJECTS_DIR: data folder for projects, files and memory. Empty = projects off (404). Independent of discovery. */
+  projectsDir: string;
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600 });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "" });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -31,6 +33,7 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   const mode = (g("DISCOVERY_ADVERTISE") || "off").toLowerCase();
   if (mode !== "off" && mode !== "on") throw new DConfigError("DGW_DISCOVERY_ADVERTISE must be off or on");
   c.advertise = mode === "on";
+  c.projectsDir = g("PROJECTS_DIR");
   if (!c.advertise) return c;
   c.directories = g("DISCOVERY_DIRECTORIES").split(",").map((s) => s.trim()).filter(Boolean);
   if (c.directories.length < 1 || c.directories.length > 8) throw new DConfigError("DGW_DISCOVERY_DIRECTORIES must list 1-8 https URLs");
