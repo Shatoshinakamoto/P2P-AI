@@ -15,6 +15,7 @@ def main(argv=None):
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--print-capabilities", action="store_true")
     ap.add_argument("--version", action="store_true")
+    ap.add_argument("--discover", action="store_true", help="list gateways found through the discovery directories, ranked by latency, and exit (needs discovery=suggest)")
     try:
         a = ap.parse_args(argv)
     except SystemExit as e:
@@ -28,6 +29,15 @@ def main(argv=None):
     except ConfigError as e:
         print("config error:", e, file=sys.stderr)
         return 2
+    if a.discover:
+        # Suggest mode only: list, never connect (docs/features/node-discovery.md).
+        if cfg["discovery"] != "suggest":
+            print('discovery is off: set "discovery": "suggest" and "discovery_directories" in the config', file=sys.stderr)
+            return 2
+        from . import discovery
+        ranked, rejected = discovery.discover(cfg)
+        print(json.dumps({"gateways": ranked, "rejected": rejected}, indent=1))
+        return 0
     from .keyfile import KeyFileError
     from .node import Node
     try:

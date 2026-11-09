@@ -17,6 +17,7 @@ DEFAULTS = {
     "identity_key_file": "node.key", "enroll_token_file": "", "platform_file": "", "ollama_url": "http://127.0.0.1:11434",
     "ollama_allow_remote": False, "mode": "PUBLIC",
     "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "max_model_disk_gb": 0, "auto_load": False, "serve_public_network": False, "max_context_tokens": 8192,
+    "discovery": "off", "discovery_directories": [], "discovery_denylist": [], "discovery_allow_regions": [], "discovery_require_terms": False, "discovery_probes": 5,
     "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "max_ram_util_pct": 95.0,
     "heartbeat_interval_s": 5.0,
     "rate_limit_per_min": 60, "max_concurrent_jobs": 2, "compress_min_bytes": 1024, "compress_results": True,
@@ -84,6 +85,11 @@ def validate(cfg):
     # SECURITY: strict type check so a string such as "false" cannot turn public-network serving on (CWE-20).
     if not isinstance(cfg["serve_public_network"], bool):
         raise ConfigError("serve_public_network must be true or false")
+    from . import discovery  # lazy: only the discovery keys are checked here
+    try:
+        discovery.validate_config(cfg)
+    except discovery.DiscoveryConfigError as e:
+        raise ConfigError(str(e)) from e
     if not isinstance(cfg["enroll_token_file"], str):
         raise ConfigError("enroll_token_file must be a string")
     if not isinstance(cfg["platform_file"], str):

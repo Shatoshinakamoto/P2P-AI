@@ -1,0 +1,443 @@
+"""Gateway discovery, suggest mode (NODE-SPEC 3.5, docs/features/node-discovery.md, ADR-021).
+
+Purpose: fetch signed gateway advertisements from the operator's directories, verify them, filter, probe each
+gateway's latency (timed by this node) and return a ranked list. It never connects to a gateway for work and
+never changes the config: discovery gives no trust (a node attaches to a gateway only because its operator
+copied the identity).
+Format source of truth: decentralized/protocol (TypeScript), checked by the shared vectors.
+Trust boundaries: directory answers and gateway probe answers are untrusted input.
+Security controls: Ed25519 verification before time (CWE-347), strict JSON (no duplicate keys, no floats, depth
+cap, CWE-694), SSRF defence: https only, no localhost or private or IPv6 literals, and the address is checked
+after DNS resolution at connect time (CWE-918), no redirects, size and time caps (CWE-770), TLS verification on
+(CWE-295). Dependencies: `cryptography` (already used by the node), standard library.
+"""
+import base64
+import hashlib
+import http.client
+import ipaddress
+import json
+import os
+import re
+import socket
+import ssl
+import statistics
+import time
+import urllib.parse
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+ORIGIN_PUBLIC_NETWORK = "public_network"
+AD_SIG_PREFIX = b"P2PAD-V1\n"
+PROBE_PREFIX = "P2PPROBE-V1\n"
+AD_MAX_BYTES = 4096
+AD_MAX_LIFETIME = 86400
+AD_MAX_SKEW = 120
+MAX_DIRS = 8
+MAX_ADVERTS = 500
+MAX_LIST_BYTES = 2 << 20
+PROBE_MAX_BYTES = 2048
+SWITCH_MIN_GAIN_MS = 20.0
+SWITCH_MIN_GAIN_PCT = 0.25
+
+_NODE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+_FIELDS = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key",
+           "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "sig"}
+
+
+class DiscoveryConfigError(ValueError):
+    pass
+
+
+def validate_config(cfg):
+    """Raises DiscoveryConfigError for a bad discovery setting. SECURITY: "auto" is refused until it exists (CWE-1188)."""
+    mode = cfg.get("discovery", "off")
+    if mode == "off":
+        return
+    if mode != "suggest":
+        raise DiscoveryConfigError("discovery must be off or suggest")
+    dirs = cfg.get("discovery_directories", [])
+    if not isinstance(dirs, list) or not 1 <= len(dirs) <= MAX_DIRS:
+        raise DiscoveryConfigError("discovery_directories must list 1-%d https URLs" % MAX_DIRS)
+    for d in dirs:
+        if valid_ad_url(d, False) is None:
+            raise DiscoveryConfigError("discovery_directories entries must be public https URLs")
+    p = cfg.get("discovery_probes", 5)
+    if isinstance(p, bool) or not isinstance(p, int) or not 1 <= p <= 10:
+        raise DiscoveryConfigError("discovery_probes must be 1-10")
+    for key in ("discovery_denylist", "discovery_allow_regions"):
+        v = cfg.get(key, [])
+        if not isinstance(v, list) or any(not isinstance(x, str) or not x or len(x) > 64 or re.search(r"[\x00\r\n\t]", x) for x in v):
+            raise DiscoveryConfigError("%s entries must be short single-line text" % key)
+    if not isinstance(cfg.get("discovery_require_terms", False), bool):
+        raise DiscoveryConfigError("discovery_require_terms must be true or false")
+
+
+# ------------------------------------------------------------------ canonical JSON (matches protocol/src/canonical.ts)
+
+def _canon_string(s):
+    out = ['"']
+    for ch in s:
+        o = ord(ch)
+        if ch == '"':
+            out.append('\\"')
+        elif ch == "\\":
+            out.append("\\\\")
+        elif ch in "\b\f\n\r\t":
+            out.append({"\b": "\\b", "\f": "\\f", "\n": "\\n", "\r": "\\r", "\t": "\\t"}[ch])
+        elif o < 0x20:
+            out.append("\\u%04x" % o)
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def canon_json(v, depth=0):
+    """Canonical JSON: keys sorted by UTF-8 bytes, integers only, JavaScript-style string escapes."""
+    if depth > 6:
+        raise ValueError("too deep")
+    if v is None:
+        return "null"
+    if v is True:
+        return "true"
+    if v is False:
+        return "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, str):
+        return _canon_string(v)
+    if isinstance(v, list):
+        return "[" + ",".join(canon_json(e, depth + 1) for e in v) + "]"
+    if isinstance(v, dict):
+        keys = sorted(v, key=lambda k: k.encode("utf-8"))
+        return "{" + ",".join(_canon_string(k) + ":" + canon_json(v[k], depth + 1) for k in keys) + "}"
+    raise ValueError("unsupported type")
+
+
+def _no_float(_):
+    raise ValueError("floats are not allowed")
+
+
+def _pairs(pairs):
+    d = {}
+    for k, v in pairs:
+        if k in d:
+            raise ValueError("duplicate key")  # SECURITY: signature confusion (CWE-694)
+        d[k] = v
+    return d
+
+
+def _depth_ok(v, depth=0):
+    if depth > 6:
+        return False
+    if isinstance(v, dict):
+        return all(_depth_ok(x, depth + 1) for x in v.values())
+    if isinstance(v, list):
+        return all(_depth_ok(x, depth + 1) for x in v)
+    if isinstance(v, int) and not isinstance(v, bool):
+        return abs(v) <= 2 ** 53
+    return True
+
+
+def parse_strict(text):
+    """json.loads with duplicate keys, floats, huge integers and deep nesting refused. Raises ValueError."""
+    v = json.loads(text, object_pairs_hook=_pairs, parse_float=_no_float, parse_constant=_no_float)
+    if not _depth_ok(v):
+        raise ValueError("too deep or too large")
+    return v
+
+
+# ------------------------------------------------------------------ endpoint rules (matches protocol/src/endpoint.ts)
+
+def private_ip(ip):
+    """True for an address a discovery connection must never reach (CWE-918)."""
+    if ip.version == 4:
+        b = ip.packed
+        if (b[0] == 100 and b[1] & 0xC0 == 64) or (b[0] == 192 and b[1] == 0 and b[2] == 0) or (b[0] == 198 and b[1] & 0xFE == 18) or b[0] >= 240:
+            return True
+    return (ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved)
+
+
+def valid_ad_url(raw, allow_private=False):
+    """Returns the URL when it is an https URL without user info or fragment and with a public host, else None."""
+    if not isinstance(raw, str) or not raw or len(raw) > 256 or re.search(r"[ \t\r\n]", raw):
+        return None
+    try:
+        u = urllib.parse.urlsplit(raw)
+        host = u.hostname
+        u.port  # noqa: B018 - raises ValueError on a bad port
+    except ValueError:
+        return None
+    if u.scheme != "https" or not u.netloc or u.username is not None or u.password is not None or u.fragment or not host:
+        return None
+    if allow_private:
+        return raw
+    h = host.lower()
+    if h == "localhost" or h.endswith((".localhost", ".local", ".internal")) or "[" in raw:
+        return None
+    try:
+        ip = ipaddress.ip_address(h)
+    except ValueError:
+        return None if h.strip("0123456789.") == "" else raw
+    return None if ip.version != 4 or private_ip(ip) else raw
+
+
+# ------------------------------------------------------------------ advertisement
+
+def _b64(s, n):
+    try:
+        b = base64.b64decode(s, validate=True)
+    except Exception:  # noqa: BLE001 - any decode failure is a refusal
+        return None
+    return b if len(b) == n and base64.b64encode(b).decode() == s else None
+
+
+def _int(m, k):
+    v = m.get(k)
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+
+
+def _str(m, k, mx):
+    s = m.get(k)
+    if not isinstance(s, str) or len(s) > mx or re.search(r"[\x00-\x1f\x7f]", s):
+        return None
+    return s
+
+
+class Advert:
+    pass
+
+
+def verify_advert(text, now, allow_private=False):
+    """Verifies one advertisement text in the protocol's fixed order. Returns (Advert, "") or (None, error code).
+    SECURITY: fails closed on every irregularity; the signature is checked before the time."""
+    if len(text.encode("utf-8")) > AD_MAX_BYTES:
+        return None, "too_large"
+    try:
+        m = parse_strict(text)
+    except (ValueError, RecursionError):
+        return None, "bad_json"
+    if not isinstance(m, dict):
+        return None, "bad_json"
+    if any(k not in _FIELDS for k in m):
+        return None, "bad_shape"
+    bad = (None, "bad_shape")
+    if m.get("v") != 1 or isinstance(m.get("v"), bool):
+        return bad
+    ep, sm = m.get("endpoints"), m.get("summary")
+    if not isinstance(ep, dict) or not isinstance(sm, dict) or len(ep) != 3:
+        return bad
+    a = Advert()
+    urls = {}
+    for k in ("api", "attach", "probe"):
+        u = valid_ad_url(ep.get(k), allow_private)
+        if u is None:
+            return None, "bad_endpoint"
+        urls[k] = u
+    a.api, a.attach, a.probe = urls["api"], urls["attach"], urls["probe"]
+    a.seq, a.issued_at, a.expires_at = _int(m, "seq"), _int(m, "issued_at"), _int(m, "expires_at")
+    if None in (a.seq, a.issued_at, a.expires_at):
+        return bad
+    if a.expires_at <= a.issued_at or a.expires_at - a.issued_at > AD_MAX_LIFETIME:
+        return None, "bad_time"
+    a.enrollment = _str(m, "enrollment", 16)
+    if a.enrollment not in ("closed", "approval", "open"):
+        return None, "bad_enrollment"
+    a.node_gateway_id, a.node_public_key = _str(m, "node_gateway_id", 64), _str(m, "node_public_key", 64)
+    if a.node_gateway_id is None or not _NODE_ID.match(a.node_gateway_id) or a.node_public_key is None or not _HEX64.match(a.node_public_key):
+        return bad
+    if not isinstance(m.get("offers_public"), bool):
+        return bad
+    a.hub_url, a.hub_public_key = _str(m, "hub_url", 256), _str(m, "hub_public_key", 64)
+    if a.hub_url is None or a.hub_public_key is None or (a.hub_url == "") != (a.hub_public_key == ""):
+        return bad
+    if a.hub_url and (valid_ad_url(a.hub_url, allow_private) is None or not _HEX64.match(a.hub_public_key)):
+        return bad
+    models = sm.get("models")
+    if not isinstance(models, list) or len(models) > 64 or any(not isinstance(x, str) or len(x) > 128 for x in models):
+        return bad
+    a.models = list(models)
+    nodes = sm.get("nodes")
+    if not isinstance(nodes, dict) or any(_int(nodes, k) is None for k in ("private", "trusted", "public")):
+        return bad
+    a.region = _str(sm, "region", 32)
+    a.terms_url = _str(m, "terms_url", 256)
+    if a.region is None or a.terms_url is None or _str(m, "contact", 128) is None:
+        return bad
+    if a.terms_url and valid_ad_url(a.terms_url, allow_private) is None:
+        return bad
+    a.public_key = m.get("public_key")
+    pk = _b64(a.public_key, 32) if isinstance(a.public_key, str) else None
+    if pk is None:
+        return None, "bad_key"
+    a.gateway_id = m.get("gateway_id")
+    if a.gateway_id != hashlib.sha256(pk).hexdigest()[:40]:
+        return None, "bad_id"
+    sig = _b64(m.get("sig"), 64) if isinstance(m.get("sig"), str) else None
+    body = dict(m)
+    body.pop("sig", None)
+    try:
+        a.key = Ed25519PublicKey.from_public_bytes(pk)
+        if sig is None:
+            return None, "bad_signature"
+        a.key.verify(sig, AD_SIG_PREFIX + canon_json(body).encode("utf-8"))
+    except (InvalidSignature, ValueError):
+        return None, "bad_signature"
+    if now + AD_MAX_SKEW < a.issued_at:
+        return None, "bad_time"
+    if now >= a.expires_at:
+        return None, "expired"
+    return a, ""
+
+
+def verify_probe_reply(body, nonce, a, now):
+    """True only for a reply that echoes the nonce, names the gateway and verifies under the advertised key."""
+    try:
+        m = parse_strict(body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        return False
+    if not isinstance(m, dict):
+        return False
+    ts = m.get("ts")
+    if m.get("nonce") != nonce or m.get("gateway_id") != a.gateway_id or not isinstance(ts, int) or isinstance(ts, bool) or abs(ts - now) > AD_MAX_SKEW:
+        return False
+    sig = _b64(m.get("sig"), 64) if isinstance(m.get("sig"), str) else None
+    if sig is None:
+        return False
+    try:
+        a.key.verify(sig, ("%s%s\n%d\n%s" % (PROBE_PREFIX, nonce, ts, a.gateway_id)).encode())
+    except InvalidSignature:
+        return False
+    return True
+
+
+# ------------------------------------------------------------------ network
+
+class _CheckedHTTPS(http.client.HTTPSConnection):
+    """HTTPS connection that resolves the name itself and refuses a private or metadata address at connect
+    time (DNS rebinding, CWE-918). TLS verification stays on (CWE-295)."""
+
+    def __init__(self, host, allow_private, ctx, timeout):
+        super().__init__(host, timeout=timeout, context=ctx)
+        self._allow_private = allow_private
+
+    def connect(self):
+        last = OSError("no address")
+        for fam, typ, proto, _, sa in socket.getaddrinfo(self.host, self.port or 443, 0, socket.SOCK_STREAM):
+            ip = ipaddress.ip_address(sa[0])
+            if not self._allow_private and (private_ip(ip) or ip.version != 4):
+                last = OSError("address not allowed")
+                continue
+            try:
+                s = socket.socket(fam, typ, proto)
+                s.settimeout(self.timeout)
+                s.connect(sa)
+            except OSError as e:
+                last = e
+                continue
+            self.sock = self._context.wrap_socket(s, server_hostname=self.host)
+            return
+        raise last
+
+
+def get_limited(url, mx, allow_private=False, ctx=None, timeout=10.0):
+    """GET url and return at most mx bytes. Raises OSError/ValueError on any problem; never follows redirects."""
+    u = urllib.parse.urlsplit(url)
+    ctx = ctx or ssl.create_default_context()
+    c = _CheckedHTTPS(u.hostname, allow_private, ctx, timeout)
+    if u.port:
+        c.port = u.port
+    try:
+        path = u.path or "/"
+        c.request("GET", path + ("?" + u.query if u.query else ""), headers={"User-Agent": "p2pnode-discovery/1", "Accept": "application/json"})
+        r = c.getresponse()
+        if r.status != 200:
+            raise ValueError("status %d" % r.status)
+        b = r.read(mx + 1)
+        if len(b) > mx:
+            raise ValueError("answer too large")
+        return b
+    finally:
+        c.close()
+
+
+def probe_median(a, n, now, allow_private=False, ctx=None):
+    """n probes with fresh nonces, each round trip timed here; returns the median in ms or None (one bad answer fails)."""
+    rtts = []
+    for _ in range(n):
+        nonce = os.urandom(16).hex()
+        t0 = time.perf_counter()
+        try:
+            body = get_limited(a.probe + "?nonce=" + nonce, PROBE_MAX_BYTES, allow_private, ctx)
+        except (OSError, ValueError):
+            return None
+        rtt = (time.perf_counter() - t0) * 1000
+        if not verify_probe_reply(body.strip(), nonce, a, int(now())):
+            return None
+        rtts.append(rtt)
+    return statistics.median_high(rtts)
+
+
+def discover(cfg, now=time.time, allow_private=False, ctx=None):
+    """Fetches, verifies, filters and probes; returns (ranked entries best first, rejected reasons).
+    Never connects to a gateway for work. Reasons never contain record text."""
+    rejected = {}
+    if cfg.get("discovery", "off") != "suggest":
+        return [], {"discovery": "off"}
+    best = {}
+    for d in cfg["discovery_directories"]:
+        try:
+            body = get_limited(d.rstrip("/") + "/v1/adverts", MAX_LIST_BYTES, allow_private, ctx)
+            lst = json.loads(body.decode("utf-8")).get("adverts")
+        except (OSError, ValueError, AttributeError):
+            rejected[d] = "directory unreachable or bad answer"
+            continue
+        if not isinstance(lst, list) or len(lst) > MAX_ADVERTS:
+            rejected[d] = "bad directory answer"
+            continue
+        for text in lst:
+            a, code = verify_advert(text, int(now()), allow_private) if isinstance(text, str) else (None, "bad_shape")
+            if a is None:
+                rejected["advert from " + d] = code
+                continue
+            cur = best.get(a.gateway_id)
+            if cur is None or a.seq > cur.seq:
+                best[a.gateway_id] = a
+    out = []
+    for gid, a in best.items():
+        if gid in cfg.get("discovery_denylist", []):
+            rejected[gid] = "denylisted"
+        elif a.enrollment == "closed":
+            rejected[gid] = "enrollment closed (no token)"
+        elif cfg.get("discovery_allow_regions") and a.region not in cfg["discovery_allow_regions"]:
+            rejected[gid] = "region not allowed"
+        elif cfg.get("discovery_require_terms") and not a.terms_url:
+            rejected[gid] = "no terms published"
+        else:
+            ms = probe_median(a, cfg.get("discovery_probes", 5), now, allow_private, ctx)
+            if ms is None:
+                rejected[gid] = "probe failed"
+                continue
+            out.append({"gateway_id": gid, "api": a.api, "attach": a.attach, "enrollment": a.enrollment, "region": a.region,
+                        "terms_url": a.terms_url, "models": a.models, "median_ms": ms, "public_key": a.public_key,
+                        "node_gateway_id": a.node_gateway_id, "node_public_key": a.node_public_key})
+    out.sort(key=lambda e: (e["median_ms"], e["gateway_id"]))
+    return out, rejected
+
+
+def select_gateway(current_id, ranked):
+    """The gateway to use from a ranked list (best first): keep the current one unless it is gone or the best one
+    is at least 20 ms and 25 % faster (hysteresis, no flapping). Pure and deterministic. Returns an entry or None."""
+    if not ranked:
+        return None
+    best = ranked[0]
+    for e in ranked:
+        if e["gateway_id"] != current_id:
+            continue
+        gain = e["median_ms"] - best["median_ms"]
+        if best["gateway_id"] != current_id and gain >= SWITCH_MIN_GAIN_MS and gain >= e["median_ms"] * SWITCH_MIN_GAIN_PCT:
+            return best
+        return e
+    return best

@@ -1,6 +1,6 @@
 # Node discovery (suggest mode) and `serve_public_network` — phase 1d, Go node
 
-* **Status:** built 2026-11-09. `discovery` (suggest) is in the Go node only. `serve_public_network` is in all five nodes. Both settings default off. Design: [decentralized-network-design.md](decentralized-network-design.md), [ADR-021](../DECISIONS.md). Spec: NODE-SPEC sections 3.5 and 10.
+* **Status:** built 2026-11-09. `discovery` (suggest) is in the Go and Python nodes (TypeScript, Rust and C++ follow). `serve_public_network` is in all five nodes. Both settings default off. Design: [decentralized-network-design.md](decentralized-network-design.md), [ADR-021](../DECISIONS.md). Spec: NODE-SPEC sections 3.5 and 10.
 
 ## 1. Overview
 * **`discovery: "suggest"`** lets the operator run `p2pnode --discover` to see gateways that advertised themselves in the directories they trust, ranked by round-trip time the node measured. It never connects anything.

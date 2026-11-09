@@ -1,0 +1,140 @@
+"""Discovery suggest mode (p2pnode/discovery.py): shared protocol vectors, strict parsing, filters, ranking."""
+import base64
+import hashlib
+import json
+import os
+
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from p2pnode import discovery as d
+from p2pnode.config import ConfigError
+
+VEC = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json")))
+NOW = VEC["now"]
+
+
+def test_shared_vectors():
+    a, code = d.verify_advert(VEC["advert"], NOW)
+    assert a is not None, code
+    assert a.gateway_id == VEC["probe"]["gateway_id"]
+    # our canonical form must reproduce the TypeScript bytes
+    assert d.canon_json(d.parse_strict(VEC["advert"])) == VEC["advert"]
+    p = VEC["probe"]
+    assert d.verify_probe_reply(json.dumps(p).encode(), p["nonce"], a, p["ts"])
+    assert not d.verify_probe_reply(json.dumps(dict(p, nonce="ff" * 16)).encode(), "ff" * 16, a, p["ts"])
+
+
+def _mut(f):
+    m = json.loads(VEC["advert"])
+    f(m)
+    return json.dumps(m)
+
+
+@pytest.mark.parametrize("name,f,want", [
+    ("tamper", lambda m: m.update(offers_public=True), "bad_signature"),
+    ("wrong id", lambda m: m.update(gateway_id="0" * 40), "bad_id"),
+    ("unknown field", lambda m: m.update(extra=1), "bad_shape"),
+    ("bad node key", lambda m: m.update(node_public_key="zz"), "bad_shape"),
+    ("bad node id", lambda m: m.update(node_gateway_id="a b"), "bad_shape"),
+    ("bad enrollment", lambda m: m.update(enrollment="anyone"), "bad_enrollment"),
+    ("http endpoint", lambda m: m["endpoints"].update(api="http://gw.example.org/"), "bad_endpoint"),
+    ("private probe", lambda m: m["endpoints"].update(probe="https://127.0.0.1/"), "bad_endpoint"),
+    ("hub url alone", lambda m: m.update(hub_url="https://gw.example.org:8443/"), "bad_shape"),
+    ("hub key alone", lambda m: m.update(hub_public_key="22" * 32), "bad_shape"),
+    ("no signature", lambda m: m.pop("sig"), "bad_signature"),
+])
+def test_refusals(name, f, want):
+    a, code = d.verify_advert(_mut(f), NOW)
+    assert a is None and code == want, name
+
+
+def test_time_checks():
+    assert d.verify_advert(VEC["advert"], 1800003600)[1] == "expired"
+    assert d.verify_advert(VEC["advert"], 1800000000 - 500)[1] == "bad_time"
+    assert d.verify_advert("not json", NOW)[1] == "bad_json"
+    assert d.verify_advert("{" + '"a":1,' * 1000 + '"b":1}', NOW)[1] == "too_large"
+    assert d.verify_advert('{"v":1,"v":1}', NOW)[1] == "bad_json"  # duplicate key
+    assert d.verify_advert('{"seq":1.5}', NOW)[1] == "bad_json"  # float
+
+
+@pytest.mark.parametrize("url,ok", [
+    ("https://gw.example.org", True), ("http://gw.example.org", False), ("https://localhost", False),
+    ("https://127.0.0.1", False), ("https://10.0.0.5", False), ("https://169.254.169.254", False),
+    ("https://[2001:db8::1]", False), ("https://2130706433", False), ("https://u:p@gw.example.org", False),
+    ("https://gw.example.org#x", False), ("https://x.internal", False), ("https://8.8.8.8", True),
+])
+def test_url_rules(url, ok):
+    assert (d.valid_ad_url(url) is not None) == ok
+
+
+def test_config_validation():
+    base = {"discovery": "suggest", "discovery_directories": ["https://dir.example.org"], "discovery_probes": 5}
+    d.validate_config(base)
+    for bad in ({"discovery": "auto"}, {"discovery_directories": []}, {"discovery_directories": ["http://x.org"]},
+                {"discovery_probes": 0}, {"discovery_probes": True}, {"discovery_denylist": [""]}):
+        with pytest.raises(d.DiscoveryConfigError):
+            d.validate_config({**base, **bad})
+    d.validate_config({"discovery": "off", "discovery_directories": "garbage"})
+
+
+def test_select_gateway_hysteresis():
+    r = [{"gateway_id": "a", "median_ms": 30.0}, {"gateway_id": "b", "median_ms": 100.0}, {"gateway_id": "c", "median_ms": 45.0}]
+    assert d.select_gateway("", r)["gateway_id"] == "a"
+    assert d.select_gateway("b", r)["gateway_id"] == "a"   # 70 ms and 70 % faster: switch
+    assert d.select_gateway("c", r)["gateway_id"] == "c"   # only 15 ms: stay
+    assert d.select_gateway("gone", r)["gateway_id"] == "a"
+    assert d.select_gateway("a", []) is None
+
+
+def _signed(key, seq, models=("m",), enrollment="open", region="eu"):
+    pub = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    gid = hashlib.sha256(pub).hexdigest()[:40]
+    body = {"v": 1, "gateway_id": gid, "public_key": base64.b64encode(pub).decode(),
+            "endpoints": {"api": "https://%s.example.org/" % gid[:6], "attach": "https://%s.example.org:8090/" % gid[:6], "probe": "https://%s.example.org/v1/probe" % gid[:6]},
+            "seq": seq, "issued_at": NOW - 100, "expires_at": NOW + 3000, "node_gateway_id": "gw-1", "node_public_key": "11" * 32,
+            "enrollment": enrollment, "offers_public": False, "hub_url": "", "hub_public_key": "",
+            "summary": {"models": list(models), "nodes": {"private": 0, "trusted": 1, "public": 0}, "region": region}, "terms_url": "", "contact": ""}
+    body["sig"] = base64.b64encode(key.sign(d.AD_SIG_PREFIX + d.canon_json({k: v for k, v in body.items() if k != "sig"}).encode())).decode()
+    return gid, d.canon_json(body)
+
+
+def test_discover_ranks_filters_and_probes(monkeypatch):
+    fast, slow, closed = (Ed25519PrivateKey.generate() for _ in range(3))
+    gf, tf = _signed(fast, 5)
+    gs, ts = _signed(slow, 5)
+    gc, tc = _signed(closed, 5, enrollment="closed")
+    _, old = _signed(fast, 4)  # an older record for the same gateway must lose
+    keys = {gf: fast, gs: slow}
+    delay = {gf: 0.0, gs: 0.05}
+
+    def fake_get(url, mx, allow_private=False, ctx=None, timeout=10.0):
+        import time as t
+        if url.endswith("/v1/adverts"):
+            return json.dumps({"adverts": [tf, old, ts, tc, "garbage"]}).encode()
+        gid = next(g for g in keys if url.startswith("https://%s.example.org" % g[:6]))
+        nonce = url.split("nonce=")[1]
+        t.sleep(delay[gid])
+        sig = base64.b64encode(keys[gid].sign(("%s%s\n%d\n%s" % (d.PROBE_PREFIX, nonce, NOW, gid)).encode())).decode()
+        return json.dumps({"gateway_id": gid, "nonce": nonce, "ts": NOW, "sig": sig}).encode()
+
+    monkeypatch.setattr(d, "get_limited", fake_get)
+    cfg = {"discovery": "suggest", "discovery_directories": ["https://dir.example.org"], "discovery_probes": 3}
+    ranked, rejected = d.discover(cfg, now=lambda: NOW)
+    assert [e["gateway_id"] for e in ranked] == [gf, gs]
+    assert rejected[gc] == "enrollment closed (no token)"
+    assert "garbage" not in json.dumps(rejected)
+    ranked, rejected = d.discover({**cfg, "discovery_denylist": [gf]}, now=lambda: NOW)
+    assert [e["gateway_id"] for e in ranked] == [gs] and rejected[gf] == "denylisted"
+    ranked, _ = d.discover({**cfg, "discovery_allow_regions": ["us"]}, now=lambda: NOW)
+    assert ranked == []
+    assert d.discover({"discovery": "off"}, now=lambda: NOW)[1] == {"discovery": "off"}
+
+
+def test_node_config_rejects_bad_discovery(tmp_path):
+    from p2pnode import config
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({"gateway_url": "https://g.example.org", "gateway_id": "g", "gateway_public_key_hex": "00" * 32, "discovery": "auto"}))
+    with pytest.raises(ConfigError):
+        config.load(str(p))
