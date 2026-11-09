@@ -1,3 +1,8 @@
+## 2026-11-09 - Phase 3c-2: offering member joins an open hub
+
+### Added
+- `GATEWAY_FEDERATION_OPEN`: the federation member joins an open hub without a token; its work runs only on nodes that opted in (`serve_public_network` in capabilities, Go node) and carries `origin: public_network`. See [features/public-offer.md](features/public-offer.md).
+
 ## 2026-11-09 - Phase 3c-1: advertisements carry the open hub
 
 ### Added

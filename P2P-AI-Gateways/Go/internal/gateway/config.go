@@ -198,10 +198,15 @@ type Config struct {
 	// time, FederationMonthlyTokens (GATEWAY_FEDERATION_MONTHLY_TOKENS, 1000000) tokens a month,
 	// only on nodes at FederationMinNodeTrust (GATEWAY_FEDERATION_MIN_NODE_TRUST, trusted) or
 	// higher, and only for FederationModels (GATEWAY_FEDERATION_MODELS, empty = every model).
-	Federation              string
-	FederationURL           string
-	FederationHubKeys       []string
-	FederationTokenFile     string
+	Federation          string
+	FederationURL       string
+	FederationHubKeys   []string
+	FederationTokenFile string
+	// FederationOpen (GATEWAY_FEDERATION_OPEN, default false) joins an OPEN hub (one with
+	// GATEWAY_FEDERATION_HUB_OPEN) without a token. Its work is public-network work: it runs only on
+	// nodes that opted in (serve_public_network) and carries origin public_network
+	// (docs/features/public-offer.md). No token file is used in this mode.
+	FederationOpen          bool
 	FederationKeyFile       string
 	FederationCAFile        string
 	FederationTLSPin        string
@@ -508,6 +513,10 @@ func parseEnv(get func(string) string) (Config, error) {
 		}
 	}
 	c.FederationTokenFile = strings.TrimSpace(g("FEDERATION_TOKEN_FILE", ""))
+	switch strings.ToLower(g("FEDERATION_OPEN", "false")) {
+	case "1", "true", "yes", "on":
+		c.FederationOpen = true
+	}
 	c.FederationKeyFile = strings.TrimSpace(g("FEDERATION_KEY_FILE", ""))
 	c.FederationCAFile = strings.TrimSpace(g("FEDERATION_CA_FILE", ""))
 	c.FederationTLSPin = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(g("FEDERATION_TLS_PIN_SHA256", "")), ":", ""))

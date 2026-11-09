@@ -339,8 +339,23 @@ func (g *Gateway) completeOnce(ctx context.Context, key *APIKey, need Trust, mod
 		}
 		return nil, "", 0, 0, newErr(503, "no capacity for this model", "no_capacity")
 	}
+	origin := ""
+	if key.ID == fedKeyID && g.Cfg.FederationOpen {
+		// SECURITY: work from an open hub came from strangers: only nodes that opted in may run it,
+		// never a fallback to others (fail closed, CWE-636; design 4.2).
+		origin = originPublicNetwork
+		kept := finals[:0:0]
+		for _, f := range finals {
+			if f.ServesPublic {
+				kept = append(kept, f)
+			}
+		}
+		if finals = kept; len(finals) == 0 {
+			return nil, "", 0, 0, errNoEligibleNode()
+		}
+	}
 	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: model, State: "running", Stage: "final", Started: time.Now(),
-		Trust: need.String()}
+		Trust: need.String(), Origin: origin}
 	g.addJob(j)
 	res, e := g.callNonStream(ctx, finals, c.nodeBody(msgs, false, tools, o), j)
 	if e != nil {

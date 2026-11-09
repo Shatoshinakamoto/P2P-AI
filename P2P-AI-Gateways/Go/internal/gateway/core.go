@@ -916,6 +916,10 @@ type Node struct {
 	CPUCores                                     int
 	Models                                       []string
 	AcceptsGzip, IsStatic                        bool
+	// ServesPublic is the node's own opt-in to public-network work (capabilities field
+	// serve_public_network, strict boolean, default false). It only ever restricts: a node cannot
+	// widen its level by claiming it (ADR-021, design 4.1).
+	ServesPublic bool
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.

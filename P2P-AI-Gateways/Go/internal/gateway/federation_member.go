@@ -91,6 +91,9 @@ const (
 	// fedKeyID is the id of the internal key federated requests run as. Real key ids are "k" plus
 	// 10 hex characters or "admin-root", so it cannot collide with one.
 	fedKeyID = "federation"
+	// originPublicNetwork is the signed command origin of work that came from the public network;
+	// a node with serve_public_network false refuses it (NODE-SPEC section 3.5).
+	originPublicNetwork = "public_network"
 	// fedHeartbeatEvery is the time between heartbeats; fedMaxBackoff caps the wait after errors.
 	fedHeartbeatEvery = 5 * time.Second
 	fedMaxBackoff     = 60 * time.Second
@@ -169,7 +172,11 @@ func validFederationConfig(c *Config) error {
 	if len(c.FederationHubKeys) == 2 && c.FederationHubKeys[0] == c.FederationHubKeys[1] {
 		return errors.New("GATEWAY_FEDERATION_HUB_KEYS lists the same key twice")
 	}
-	if c.FederationTokenFile == "" {
+	switch {
+	case c.FederationOpen && c.FederationTokenFile != "":
+		// One door at a time: an open join has no token, so a token file is a mistake (CWE-636).
+		return errors.New("GATEWAY_FEDERATION_OPEN joins without a token; unset GATEWAY_FEDERATION_TOKEN_FILE")
+	case !c.FederationOpen && c.FederationTokenFile == "":
 		return errors.New("GATEWAY_FEDERATION needs GATEWAY_FEDERATION_TOKEN_FILE (the hub's member enrollment token)")
 	}
 	if c.FederationKeyFile == "" {
@@ -431,12 +438,15 @@ type fedMember struct {
 // 800-57); errors never contain file content.
 func newFedMember(g *Gateway) (*fedMember, error) {
 	c := g.Cfg
-	tok, err := readSecretFile(c.FederationTokenFile, "federation token file")
-	if err != nil {
-		return nil, err
-	}
-	if !fedTokenRe.MatchString(tok) {
-		return nil, errors.New("federation token file must hold one token of 16-512 printable characters")
+	tok := "" // open join: no token, no Authorization header
+	if !c.FederationOpen {
+		var err error
+		if tok, err = readSecretFile(c.FederationTokenFile, "federation token file"); err != nil {
+			return nil, err
+		}
+		if !fedTokenRe.MatchString(tok) {
+			return nil, errors.New("federation token file must hold one token of 16-512 printable characters")
+		}
 	}
 	priv, err := loadOrCreateSeedKey(c.FederationKeyFile, "federation key file")
 	if err != nil {
