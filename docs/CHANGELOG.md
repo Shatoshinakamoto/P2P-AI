@@ -1,3 +1,8 @@
+## 2026-11-09 - Peer node setup presets
+
+### Added
+- `setup.sh --preset` and `setup.ps1 -Preset`: `minimal`, `dev`, `dev-debian12`, `dev-ubi9`, `dev-ubuntu2604`, `gpu` bundles of existing options. See [commands/peer-node-setup.md](commands/peer-node-setup.md).
+
 ## 2026-11-09 - Gateway presets and language gateway images
 
 ### Added

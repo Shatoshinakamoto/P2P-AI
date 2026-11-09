@@ -61,7 +61,7 @@ readonly token_re='^[!-~]+$'
 gateway_url="" gateway_id="" pubkey="" pubkey_file="" token_file="" token_stdin=0
 node_name="" models="llama3.2:1b" lang="go" ca_file="" pin="" gpus="" cpu_cores="" ram_gb=""
 image="" nvidia=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
-sandbox="" sandbox_image=""
+sandbox="" sandbox_image="" preset=""
 
 usage() {
     cat <<'EOF'
@@ -88,6 +88,9 @@ Optional:
   --pin HEX             SHA-256 of the gateway's leaf certificate (64 hex), checked as well
   --gpus SPEC           GPUs to report: "none" or vendor:model:vram_gb[,...]
   --nvidia              Give Ollama the NVIDIA GPU (needs the NVIDIA Container Toolkit)
+  --preset NAME         A bundle of options: minimal (node + Ollama), dev (+ sandbox on Debian 12),
+                        dev-debian12, dev-ubi9, dev-ubuntu2604 (+ sandbox on that OS), gpu (+ NVIDIA).
+                        Explicit --sandbox / --nvidia win over the preset. Needs the Go node for dev-*.
   --sandbox TOOLKIT     Also run the sandbox runner, so the gateway can run signed jobs here
                         (Go node only): base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604
   --sandbox-image REF   Use this runner image instead of building one (pin it by digest)
@@ -131,6 +134,7 @@ while [ "$#" -gt 0 ]; do
         --pin) need_arg "$@"; pin="$2"; shift 2 ;;
         --gpus) need_arg "$@"; gpus="$2"; shift 2 ;;
         --nvidia) nvidia=1; shift ;;
+        --preset) need_arg "$@"; preset="$2"; shift 2 ;;
         --sandbox) need_arg "$@"; sandbox="$2"; shift 2 ;;
         --sandbox-image) need_arg "$@"; sandbox_image="$2"; shift 2 ;;
         --compose-file) need_arg "$@"; extra_compose+=("$2"); shift 2 ;;
@@ -215,6 +219,17 @@ if [ -n "$image" ]; then
     match "$image" '^[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?$' || die 2 "--image is not a valid image reference"
     case "$image" in *@sha256:*) ;; *) printf 'setup: warning: --image is not pinned by digest; a re-pushed tag could change what runs.\n' >&2 ;; esac
 fi
+
+# Presets (docs/commands/peer-node-setup.md): sugar over existing options, allow-listed (CWE-20). An
+# explicit --sandbox or --nvidia always wins, so a preset never overrides what the operator typed.
+case "$preset" in
+    "" | minimal) ;;
+    dev | dev-debian12) [ -n "$sandbox" ] || sandbox="dev-core-debian12" ;;
+    dev-ubi9) [ -n "$sandbox" ] || sandbox="dev-core-ubi9" ;;
+    dev-ubuntu2604) [ -n "$sandbox" ] || sandbox="dev-core-ubuntu2604" ;;
+    gpu) nvidia=1 ;;
+    *) die 2 "--preset must be minimal, dev, dev-debian12, dev-ubi9, dev-ubuntu2604 or gpu" ;;
+esac
 
 # The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, Go node only.
 case "$sandbox" in "" | base | dev-core-debian12 | dev-core-ubi9 | dev-core-ubuntu2604) ;; *) die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604" ;; esac
