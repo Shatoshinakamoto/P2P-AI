@@ -41,6 +41,31 @@
 - Docker in the cloud Linux container (2026-11-08): `deb.debian.org` and Red Hat's registry and RPM repositories are blocked there. Debian: the stack ran with a stand-in for the apt step (`python:3.13-bookworm`, the same Debian 12 and Python 3.13 with git and build-essential already installed) and the rest of the Dockerfile unchanged. `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `SANDBOX_TOOLKIT=dev-core-debian12`, `SMOKE_SANDBOX=1`, `SMOKE_SANDBOX_DEV_CORE=1`: smoke 30/30; `compose-hardening-check.py --running` passes. The runner's record lists Python 3.13.18 (pip, pytest), Node.js 22.23.4 (npm, npx), gcc and g++ 12.2.0 (make), Debian 12. UBI: everything but the RPM, Python and pip steps was built and started (`--check`: no network, RHEL 9.8, Node.js 22.23.4, tag `dev-core-ubi9`).
 - Docker on the maintainer's PC: pending (both Dockerfiles unmodified, with the same smoke).
 
+## 2026-11-09 - Go gateway scheduler: long-context requests reserve their KV-cache memory
+
+### Added
+- A request whose `options.num_ctx` is above `GATEWAY_DEFAULT_CONTEXT_TOKENS` (new, default 4096) now also reserves its extra context memory on the model's device while it runs: `GATEWAY_KV_CACHE_RATIO` (new, default 0.025, `0` = off) GB per 1,000 extra tokens per GB of model estimate. Planning leaves out nodes without room, and the reservation checks again right before sending. Concurrent long-context requests add up, and the memory is freed when each request ends ([features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.7).
+- `POST /v1/admin/scheduler/explain` takes an optional `context_tokens` (1-131072) and returns `context_gb`. `GET /v1/status` shows `context_gb` on resident models that running requests hold extra memory for.
+- Both settings are in the admin GUI's config wizard, the root `docker-compose.yml`, `docs/configuration/docker-compose.md` and `P2P-AI-Gateways/SPEC.md`.
+
+### Changed
+- Requests without `num_ctx`, or with one at or below the default context, reserve exactly what they did before.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `kv_cache_test.go` (7 tests) covers:
+  - the estimate: nothing at or below the default context or with the ratio off, then linear;
+  - a long context refused for a new load and for a resident model, with the explain reason;
+  - concurrent long-context requests filling a device exactly and the memory coming back on release;
+  - placement on the device that has room;
+  - HTTP: `num_ctx` 32k served on a 10 GB node and 128k refused with 503, and `context_tokens` validated on the explain route;
+  - planning and the reservation each applying it on their own;
+  - config ranges, including NaN.
+- After main `dbcbeb7` (#76, trust levels) was merged in: `rankLocked`, `CandidatesKV` and `ExplainKV` take the request's required trust level as well, so the long-context path keeps the trust filter; `TestKVPlanAndAcquireUseContext` checks that an 8k-context request on a node below the request's level gets no node. `go test -race ./...` and the gateway conformance suite (Go, 118/118) pass on the merge.
+- Mutation checks: removing any of 10 parts makes a test fail (10 of 10). The parts are the context memory in device usage, the resident check, the new-load check, the release, the reservation, the server's reservation and planning calls, and the ratio validation.
+- Real binaries in the cloud build container, not Docker (first 2026-11-08 with this change on top of `e338169`, again 2026-11-09 on top of main `0f22627` and on the merge of main `dbcbeb7` with #76's trust levels, `b15cd21`). The Go gateway and Go node were set up as `deploy/compose.yml` with node approval on and the default settings. `deploy/smoke.py` passed 36/36 without and with a model catalog. On the approved 3 GB CPU node, requests without `num_ctx` and with 8192 are served, 131072 gets 503, and the explain route names the requested context. A short request still works afterwards.
+- Main `02c3921` (#81), `d8e2be9` (#77), `52019f6` (#82) and `05f85ca` (#83, #87) were merged in. On `a22163e` (with `d8e2be9`) `go test -race ./...`, the Go conformance suite 118/118 and the real-binary run (smoke 36/36 without and with a catalog, 25/25 driver checks) passed again; on the final merge `f08562d` `go vet`, `go test -race ./...`, the Go conformance suite 118/118 and `scripts/check-dockerfile-pins.py` (17 Dockerfiles, 0 violations) pass.
+- Docker on the maintainer's PC, 2026-11-09 04:17 to 04:23 UTC, on `a22163e`: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python` with default settings: exit 0, 233 PASS / 0 FAIL (smoke 31/31 before and after the outage phases, compose smoke 21/21, provider-outage phases 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases). The run removed its own containers, volumes and networks. The later main merges change only test tooling, images (#83, with its own PC run) and docs.
+
 ## 2026-11-09 - Docs: index and paths fixed after the merge of all open pull requests
 
 Found by the audit of main while the threads' open pull requests were merged (2026-11-08 18:55 to 2026-11-09 04:20 UTC, #71 to #83; each merge redone with `git merge-tree` and compared; every line ever added to this changelog, SECURITY-LOG.md and MASTER-TODO.md checked to still be there). No code or log entry was lost in a merge; these are documents that went stale because several pull requests landed one after another.
