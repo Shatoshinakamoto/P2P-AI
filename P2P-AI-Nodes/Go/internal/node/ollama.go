@@ -23,7 +23,7 @@ type Running struct {
 type Ollama struct{ c, pc *Client }
 
 // PullIdle is how long a pull may go without a progress line before the node gives up (NODE-SPEC 4.1).
-var PullIdle = 5 * time.Minute
+var PullIdle = 30 * time.Minute
 
 func NewOllama(base string) (*Ollama, error) { return NewOllamaWithTLS(base, TLSConfig{}) }
 

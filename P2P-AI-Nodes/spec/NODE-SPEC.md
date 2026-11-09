@@ -232,6 +232,9 @@ fixed-width integers may stop the sum at 2^62, which changes no verdict because 
      the partial file for a later resume; it is not counted);
    - anything else is ignored.
    A stream that ends without `"success"`, a read error or a line that is not JSON ⇒ `pull_failed`.
+   A pull has no whole-request timeout. It fails with `pull_failed` after 30 minutes without any data (Ollama sends
+   no progress while it checksums a large download, which took more than 5 minutes for a 40 GB model), so a stalled
+   backend cannot hold the node's model lock forever.
 4. After success the node reads `/api/tags` again. `used_bytes > quota_bytes` ⇒ it deletes the pulled model
    (`DELETE /api/delete {"model": name}`) and answers `disk_quota_exceeded`.
 5. Then the digest check: the pulled model must have the signed digest (`digest mismatch`, ADR-005).

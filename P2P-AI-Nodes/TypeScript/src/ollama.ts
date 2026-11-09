@@ -12,13 +12,18 @@ export interface OllamaLike {
   stream(name: string, body: any, numPredict: number): AsyncGenerator<any>; alive(): Promise<boolean>;
 }
 
+/** NODE-SPEC 4.1: longest a pull may go without data (CWE-400). */
+export const PULL_IDLE_MS = 1800000;
+
 export class OllamaClient implements OllamaLike {
   private h: Http;
+  private pc: Http; // pulls: longer socket idle limit, Ollama is silent while it checksums a large download
   /** @param allowRemote config `ollama_allow_remote`; the NODE-SPEC 10.1 policy is always on. */
   constructor(base: string, allowRemote = false) {
     // SECURITY: config-time URL check, then a connect-time check of every resolved address (CWE-918).
     const p = checkUrl(base, allowRemote);
     this.h = new Http(base, undefined, 600000, policyLookup(p.scheme, allowRemote));
+    this.pc = new Http(base, undefined, PULL_IDLE_MS, policyLookup(p.scheme, allowRemote));
   }
   async tags(): Promise<Tag[]> {
     const r = await this.h.json("GET", "/api/tags");
@@ -38,7 +43,7 @@ export class OllamaClient implements OllamaLike {
    * is Node's socket idle timeout, so a long download that keeps reporting progress is not cut off, while a stalled
    * one fails instead of holding the node's model lock forever (CWE-400). A line that is not JSON throws.
    */
-  pullStream(name: string): AsyncGenerator<any> { return this.h.streamLines("POST", "/api/pull", { model: name, stream: true }); }
+  pullStream(name: string): AsyncGenerator<any> { return this.pc.streamLines("POST", "/api/pull", { model: name, stream: true }); }
   /** Remove an installed model (used when a finished pull leaves the installed models above the disk quota). */
   async delete(name: string) { await this.h.json("DELETE", "/api/delete", { model: name }); }
   /**

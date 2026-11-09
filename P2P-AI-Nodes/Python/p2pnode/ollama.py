@@ -2,6 +2,8 @@
 from . import netpolicy
 from .httpx import Http
 
+PULL_IDLE_S = 1800  # NODE-SPEC 4.1: longest a pull may go without data
+
 
 class OllamaClient:
     def __init__(self, base_url, timeout=600, allow_remote=False):
@@ -9,6 +11,9 @@ class OllamaClient:
         # SECURITY: config-time URL check, then a connect-time check of every resolved address (CWE-918).
         netpolicy.check_url(base_url, allow_remote)
         self.h = Http(base_url, timeout=timeout, addr_policy=allow_remote)
+        # SECURITY: pulls get a longer socket idle limit (Ollama is silent while it checksums a large download); a
+        # stalled pull still fails instead of holding the model lock forever (CWE-400; NODE-SPEC 4.1).
+        self.pc = Http(base_url, timeout=PULL_IDLE_S, addr_policy=allow_remote)
 
     def tags(self):
         r = self.h.json("GET", "/api/tags")
@@ -32,7 +37,7 @@ class OllamaClient:
     def pull_stream(self, name):
         """Yield the /api/pull progress objects (NODE-SPEC section 4.1). Closing the generator closes the connection,
         which makes Ollama stop the download."""
-        return self.h.stream_lines("POST", "/api/pull", {"model": name, "stream": True})
+        return self.pc.stream_lines("POST", "/api/pull", {"model": name, "stream": True})
 
     def delete(self, name):
         """Remove an installed model (used when a finished pull leaves the models above the disk quota)."""

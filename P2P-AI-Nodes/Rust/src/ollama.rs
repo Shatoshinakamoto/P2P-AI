@@ -19,7 +19,7 @@ pub struct Running {
 }
 
 /// How long a pull may go without a progress line before the node gives up (NODE-SPEC 4.1).
-pub const PULL_IDLE: Duration = Duration::from_secs(300);
+pub const PULL_IDLE: Duration = Duration::from_secs(1800);
 
 /// Provider-Ollama client. `c` has a 10 minute whole-request timeout; `pc` (pulls only) has none and fails after
 /// `PULL_IDLE` without data instead, because a large model download can take hours.
