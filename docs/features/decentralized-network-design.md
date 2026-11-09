@@ -262,7 +262,7 @@ large piece starts.
 | **1b** | Directory service (`decentralized/directory`): publish, list, expiry, `seq` replay rule, caps and rate limits. | small |
 | **1c** | Go gateway: `GATEWAY_DISCOVERY_ADVERTISE`, signed advertisement publishing, signed `/v1/probe`, admin status. Off by default. | small |
 | **1d** | Nodes (Go first, then the other four): `discovery` suggest mode and the probe and ranking logic as a library with shared vectors; `serve_public_network` setting in `hello` and the `origin` refusal. | medium (five languages) |
-| **2** | Node `auto` mode with hysteresis, denylist, regions, terms check; gossip between directories; Compose test with two gateways, a directory and a node that picks the lower-latency gateway. | medium |
+| **2** (2a identity fields and 2b selection rule built 2026-11-09; 2c live auto-connect waits for phase 3 open enrollment, see node-discovery.md section 6) | Node `auto` mode with hysteresis, denylist, regions, terms check; gossip between directories; Compose test with two gateways, a directory and a node that picks the lower-latency gateway. | medium |
 | **3** | Public network: `GATEWAY_PUBLIC_OFFER` and `GATEWAY_PUBLIC_CONSUME` on top of the federation member code, open `enrollment` modes, peer ranking, public-origin quotas and caps, conformance cases for the new fail-closed rules. | large |
 | **4a** | `decentralized/gateway` skeleton: auth, keys, chat route, passes the conformance routes it claims. | large |
 | **4b** | Projects, files and persistent memory in TypeScript (ADR-020 port, format compatibility tests). | large |

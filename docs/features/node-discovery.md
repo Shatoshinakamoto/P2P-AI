@@ -25,6 +25,10 @@ sequenceDiagram
 ```
 The refusal gate sits in `HandleEnvelope`, right after the signed envelope verifies and before any handler, so inference, loads, workspace commands and sandbox jobs all pass through it.
 
+Each list entry also carries `node_gateway_id` and `node_public_key`, the values to put in `gateway_id` and `gateway_public_key_hex` to attach.
+
+**Selection rule for auto mode (built, not wired).** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` is still a config error: see section 6.
+
 ## 3. How it is secure
 | Control | Reference |
 |---|---|
@@ -55,7 +59,7 @@ Exit code 2 when discovery is off or the config is invalid. The list is advice: 
 Go standard library only.
 
 ## 6. Limitations and known risks
-Suggest mode only (auto-connect is phase 2); `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); only the Go node has `discovery`, so a config file that sets `discovery` is for the Go node until the others get it.
+Suggest mode only. Auto-connect needs a credential path that does not exist yet: the Go gateway's node port requires an enrollment token on `hello`, and open (tokenless) enrollment is phase 3. Sending one shared token to every discovered gateway would leak it, so auto mode waits for phase 3; `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); only the Go node has `discovery`, so a config file that sets `discovery` is for the Go node until the others get it.
 
 ## 7. Troubleshooting
 | Symptom | Cause |

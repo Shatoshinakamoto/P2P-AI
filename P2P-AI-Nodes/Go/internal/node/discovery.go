@@ -37,6 +37,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -71,6 +72,9 @@ type DiscoveryEntry struct {
 	Models     []string `json:"models"`
 	MedianMS   float64  `json:"median_ms"`
 	PublicKey  string   `json:"public_key"`
+	// NodeGatewayID and NodePublicKey are what a node pins in gateway_id and gateway_public_key_hex to attach.
+	NodeGatewayID string `json:"node_gateway_id"`
+	NodePublicKey string `json:"node_public_key"`
 }
 
 // validateDiscoveryConfig checks the discovery keys. SECURITY: "auto" is refused until it exists, so a
@@ -297,8 +301,11 @@ func validAdURL(raw string, allowPrivate bool) (string, bool) {
 
 // ------------------------------------------------------------------ advertisement
 
+var nodeIDRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+
 type advert struct {
 	GatewayID, PublicKey, Enrollment, Region, TermsURL string
+	NodeGatewayID, NodePublicKey                       string
 	API, Attach, Probe                                 string
 	Seq, IssuedAt, ExpiresAt                           int64
 	Models                                             []string
@@ -306,7 +313,7 @@ type advert struct {
 }
 
 var advertFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true, "issued_at": true,
-	"expires_at": true, "enrollment": true, "offers_public": true, "summary": true, "terms_url": true, "contact": true, "sig": true}
+	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "summary": true, "terms_url": true, "contact": true, "sig": true}
 
 func adInt(m map[string]any, k string) (int64, bool) { v, ok := m[k].(int64); return v, ok && v >= 0 }
 
@@ -372,6 +379,13 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 	}
 	if a.Enrollment, ok = adStr(m, "enrollment", 16); !ok || (a.Enrollment != "closed" && a.Enrollment != "approval" && a.Enrollment != "open") {
 		return nil, "bad_enrollment"
+	}
+	// SECURITY: the node-attach identity the node would pin; strict forms so nothing odd reaches a config file.
+	if a.NodeGatewayID, ok = adStr(m, "node_gateway_id", 64); !ok || !nodeIDRe.MatchString(a.NodeGatewayID) {
+		return nil, "bad_shape"
+	}
+	if a.NodePublicKey, ok = adStr(m, "node_public_key", 64); !ok || !hex64.MatchString(a.NodePublicKey) {
+		return nil, "bad_shape"
 	}
 	if _, ok := m["offers_public"].(bool); !ok {
 		return nil, "bad_shape"
@@ -551,7 +565,8 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 				continue
 			}
 			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
-				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey})
+				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey,
+				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -583,4 +598,36 @@ func probeMedian(ctx context.Context, c *http.Client, a *advert, n int, now func
 	}
 	sort.Float64s(rtts)
 	return rtts[len(rtts)/2], true
+}
+
+// ------------------------------------------------------------------ selection (the rule auto mode will use)
+
+// Hysteresis defaults: a node moves to another gateway only when it is at least 20 ms and 25 % faster, so it does
+// not flap between gateways whose latency is close or noisy.
+const (
+	switchMinGainMS  = 20.0
+	switchMinGainPct = 0.25
+)
+
+// selectGateway returns the gateway to use from a ranked list (best first) and whether there is one.
+// currentID is the gateway in use ("" for none). The current gateway is kept unless it is gone from the list
+// (failed a check or probe) or the best one beats it by switchMinGainMS and switchMinGainPct. Pure and
+// deterministic so it can be tested without a network. SECURITY: never invents a gateway; only entries that already
+// passed verification, filters and probes are in the list (CWE-345).
+func selectGateway(currentID string, ranked []DiscoveryEntry) (DiscoveryEntry, bool) {
+	if len(ranked) == 0 {
+		return DiscoveryEntry{}, false
+	}
+	best := ranked[0]
+	for _, e := range ranked {
+		if e.GatewayID != currentID {
+			continue
+		}
+		gain := e.MedianMS - best.MedianMS
+		if best.GatewayID != currentID && gain >= switchMinGainMS && gain >= e.MedianMS*switchMinGainPct {
+			return best, true
+		}
+		return e, true
+	}
+	return best, true
 }

@@ -1,3 +1,12 @@
+## 2026-11-09 — Advertised node identity and flap-free selection
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-20)
+- **Severity:** not scored; opt-in, off by default.
+- **Affected:** `decentralized/protocol`, Go gateway discovery, Go node discovery.
+- **What changed:** strict forms for the advertised node identity (id charset and 64 hex key); auto-connect deliberately not enabled because no safe credential path exists yet (a shared token would leak to strangers).
+- **Why it is secure now:** nothing connects automatically; the identity a node would pin is signed and validated (NIST IA-3, SC-23).
+- **Verification:** protocol 7/7 and directory 5/5 (node:test), Go gateway and Go node `go vet` and tests pass.
+
 ## 2026-11-09 — Public-network opt-out in the C++ node
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-636, CWE-20)
