@@ -1,3 +1,11 @@
+## 2026-11-09 - Federation v1 design (platform roadmap phase 7)
+
+### Added
+- [features/federation-design.md](features/federation-design.md): the design for the gateway of gateways. Members join a hub by choice and connect outbound with the node attachment protocol's shape and their own keys; the hub can send only `fed_infer` and `fed_cancel`, which a member runs as one capped internal key through its own scheduler, trust levels and catalog; effective trust is the lower of the member's and the node's; both sides audit-log every federated request; either side can end the link at once. Threat model, proposed settings, slices 7a to 7d and four open questions for the maintainer. Nothing is built yet.
+
+### Changed
+- [platform-roadmap.md](platform-roadmap.md) section 6 and phase 7, [MASTER-TODO.md](MASTER-TODO.md) section 11 and the docs index link the design.
+
 ## 2026-11-09 - Release archives for the peer-node and peer-gateway products (platform roadmap phase 6, part 1)
 
 ### Added
