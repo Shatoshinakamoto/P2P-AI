@@ -3,14 +3,18 @@
 # Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
 # NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
 ARG APT_SNAPSHOT=20261109T000000Z
-FROM node:22-bookworm-slim@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778449a77b05d3541bea2 AS build
+FROM node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6 AS build
 WORKDIR /src
 COPY P2P-AI-Gateways/TypeScript/package*.json ./
 RUN npm ci
 COPY P2P-AI-Gateways/TypeScript/ ./
 RUN npm run build
 
-FROM node:22-bookworm-slim@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778449a77b05d3541bea2
+# Debian 13 (trixie) base since 2026-11-09, the move planned in docs/files/image-vulnerability-review.md:
+# Debian 12's zlib1g carries CVE-2023-45853 (CRITICAL, will_not_fix) and util-linux and gzip findings
+# that Debian 13 has fixed. The service is pure JavaScript (tsc output, no native modules), so only the
+# OS layer changes.
+FROM node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
 ARG APT_SNAPSHOT
 # wget: the Compose health check.
 # SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
