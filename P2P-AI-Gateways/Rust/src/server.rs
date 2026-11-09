@@ -6,6 +6,8 @@
 //! SECURITY: every inference API checks the key's model allow-list (`may_use`, OWASP API5) and bounds the output
 //! length (`options::cap_output`, GATEWAY_MAX_OUTPUT_TOKENS, CWE-770); node HTTP calls never follow redirects
 //! (CWE-918). The catalog, completions, embeddings, show, ps and pull routes are in server/api_routes.rs.
+//! SECURITY: under GATEWAY_MODEL_CATALOG_FILE (model_catalog.rs) an unlisted model answers 404 and a catalog model
+//! reaches only a node that proves its pinned digest (CWE-494, CWE-345).
 
 mod api_routes;
 
@@ -126,7 +128,22 @@ pub struct Gateway {
 }
 
 impl Gateway {
-    pub fn new(cfg: Config) -> Arc<Gateway> {
+    pub fn new(mut cfg: Config) -> Arc<Gateway> {
+        // The operator's model allow-list: loaded by Config::from_lookup, or here for a Config built in code (tests).
+        // SECURITY: a configured catalog that cannot be loaded stops the gateway (panic) rather than serving without
+        // the allow-list (fail closed, CWE-636); the message names the problem, never file content.
+        if cfg.model_catalog.is_none() && !cfg.model_catalog_file.is_empty() {
+            match crate::model_catalog::load_model_catalog(&cfg.model_catalog_file) {
+                Ok(c) => cfg.model_catalog = c.map(Arc::new),
+                Err(e) => panic!("GATEWAY_MODEL_CATALOG_FILE: {e}"),
+            }
+        }
+        if let Some(cat) = &cfg.model_catalog {
+            // A catalog entry's vram_gb sizes the model unless GATEWAY_MODEL_VRAM_GB already does (as in Go).
+            for (name, gb) in cat.sizes() {
+                cfg.model_vram_gb.entry(name).or_insert(gb);
+            }
+        }
         let clock = mono_clock();
         let client = reqwest::Client::builder()
             .pool_max_idle_per_host(32)
@@ -136,11 +153,12 @@ impl Gateway {
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .expect("http client");
-        let reg = Registry::new(
+        let mut reg = Registry::new(
             cfg.clusters.clone(),
             cfg.heartbeat_timeout_sec,
             clock.clone(),
         );
+        reg.model_catalog = cfg.model_catalog.clone();
         if !cfg.ollama_url.is_empty() {
             reg.register(Node {
                 name: "local-ollama".into(),
@@ -298,7 +316,7 @@ impl Gateway {
             else {
                 continue;
             };
-            let names: Vec<String> = {
+            let listed: Vec<(String, String)> = {
                 let rej = lock(&self.rejected_local);
                 d["models"]
                     .as_array()
@@ -308,13 +326,29 @@ impl Gateway {
                                 let name = m["name"].as_str().filter(|s| !s.is_empty())?;
                                 let digest = m["digest"].as_str().unwrap_or("");
                                 (!api_routes::is_rejected_local(&rej, name, digest))
-                                    .then(|| name.to_string())
+                                    .then(|| (name.to_string(), digest.to_string()))
                             })
                             .collect()
                     })
                     .unwrap_or_default()
             };
-            self.reg.heartbeat(&n.id, Some(names));
+            // The digests the model catalog compares with its pins (Registry::catalog_reason). Only values shaped like
+            // a sha256 digest are kept; anything else counts as "no digest" (CWE-20).
+            let digests: HashMap<String, String> = listed
+                .iter()
+                .filter_map(|(name, digest)| {
+                    let d = crate::model_catalog::norm_digest(digest);
+                    (d.len() == 64
+                        && d.bytes()
+                            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)))
+                    .then(|| (crate::model_catalog::model_key(name).to_string(), d))
+                })
+                .collect();
+            self.reg.set_digests(&n.id, digests);
+            self.reg.heartbeat(
+                &n.id,
+                Some(listed.into_iter().map(|(name, _)| name).collect()),
+            );
         }
     }
 
@@ -713,6 +747,15 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
         ("POST", "/v1/admin/rebalance") => {
             g.auth(ip, &headers, true)?;
             return ok(json!({"moved": g.reg.rebalance()}));
+        }
+        ("GET", "/v1/admin/models/catalog") => {
+            // The operator's model allow-list (admin only, NIST AC-6), the same shape as the Go gateway's route.
+            // auto_provision is always false and provisioning always empty: this gateway has no attached nodes.
+            g.auth(ip, &headers, true)?;
+            let cat = g.reg.model_catalog.as_deref();
+            return ok(json!({"enabled": cat.is_some(), "auto_provision": false,
+                "allowed_sources": cat.map(|c| c.sources.clone()).unwrap_or_default(),
+                "models": cat.map(|c| c.public()).unwrap_or_default(), "provisioning": []}));
         }
         ("POST", "/v1/admin/keys") => {
             g.auth(ip, &headers, true)?;
@@ -2045,6 +2088,15 @@ async fn infer(
     // SECURITY: the key's model allow-list is checked before any capacity or routing work; a refused model answers
     // like an unknown one (OWASP API5, CWE-639, CWE-204)
     if !may_use(&key, &c.model) {
+        return Err(api_routes::model_not_found());
+    }
+    // SECURITY: under the model catalog an unlisted model is not served at all, with the same answer as an unknown
+    // one (CWE-494, CWE-204). Listed models still reach only digest-proving nodes (Registry::catalog_reason).
+    if g.reg
+        .model_catalog
+        .as_ref()
+        .is_some_and(|cat| cat.lookup(&c.model).is_none())
+    {
         return Err(api_routes::model_not_found());
     }
     // SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS) (CWE-770, OWASP API4)
