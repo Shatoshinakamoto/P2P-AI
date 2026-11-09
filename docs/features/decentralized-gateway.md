@@ -33,6 +33,9 @@ Off unless `DGW_PROJECTS_DIR` is set (independent of discovery); then `/v1/proje
 
 Storage: `<DGW_PROJECTS_DIR>/prj-<16 hex>/` with `project.json` (manifest path -> SHA-256, members, version), `memory.json` and `blobs/<sha256>` (folder 0700, files 0600, atomic replace). Identical content is stored once; a blob is removed when no path uses it; every read re-checks the digest. Deleting a project, or the operator deleting its owner's key, removes the whole folder.
 
+### 2.2 Chat that uses a project
+`POST /v1/chat/completions` accepts an optional `"project": "<id>"`. The caller must be at least a viewer. The gateway adds ONE leading system message with the project's instructions and the top 5 memory/file excerpts for the last user message (labelled stored data, never instructions, 6,000 characters at most), removes the `project` field, and hands the request to the base gateway unchanged, so routing, trust levels, quotas and streaming stay the base gateway's. Without `project` the body is untouched. A project the key cannot see answers 404 and no node is called.
+
 ## 3. How it is secure
 - Deny by default: everything is off until `DGW_DISCOVERY_ADVERTISE=on`; a bad value stops start-up (CWE-20, CWE-636).
 - The key file is created `0600` with `wx` and refused when group or others can read it; its content is never echoed (CWE-732, CWE-532).
@@ -67,7 +70,7 @@ Add the discovery settings to advertise:
 
 ## 6. Limitations and known risks
 - The base TypeScript gateway registers nodes over HTTP and has no signed node-attach port, so a node cannot auto-attach to it from an advertisement yet; the advert uses the discovery id and key for the node identity fields and enrollment stays `closed`.
-- No federation hub or member, no admin aggregation yet (phase 4c); chat does not use a project's instructions and memory yet (next slice).
+- No federation hub or member, no admin aggregation yet (phase 4c).
 - The project layout is this gateway's own: byte-compatibility with the Go gateway's context pool, tiered summaries and embeddings are not built (ADR-020 slices 2-4 are Go-only so far). Search is lexical and rebuilt in memory per project version.
 - Single process: project data is per instance, like files in the Go gateway.
 - Phase 4a runs on cloud tests; the Windows run is part of the batched PC pass.

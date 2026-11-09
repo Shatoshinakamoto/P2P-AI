@@ -1,3 +1,12 @@
+## 2026-11-09 — Project context in chat (main gateway)
+- **Type:** hardening (new opt-in field)
+- **CVE / CWE / advisory:** none (CWE-639, CWE-770; OWASP LLM01)
+- **Severity:** not scored.
+- **Affected:** `decentralized/gateway/src/dgateway.ts`, `project_routes.ts`.
+- **What changed:** role check (viewer) before any project text reaches a model; excerpts labelled as data and capped; field removed before forwarding.
+- **Why it is secure now:** no project data leaves for a caller without a role; prompt injection from stored notes is mitigated by labelling, not eliminated (stated in the docs).
+- **Verification:** `npm test` (13 tests including a stored "ignore previous instructions" note arriving as labelled data, 404 for a key without a role with the node not called); conformance `--gateway dts` 129 passed.
+
 ## 2026-11-09 — Projects and memory in the main gateway
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none (CWE-22, CWE-639, CWE-770, CWE-354, CWE-79, CWE-434)
