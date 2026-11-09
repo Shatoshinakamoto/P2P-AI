@@ -1,3 +1,8 @@
+## 2026-11-09 - Discovery suggest mode in the TypeScript node
+
+### Added
+- The same `discovery*` keys and `--discover` in the TypeScript node (`src/discovery.ts`, with a copy of the protocol library in `src/protocol`). See [features/node-discovery.md](features/node-discovery.md).
+
 ## 2026-11-09 - Discovery suggest mode in the Python node
 
 ### Added
