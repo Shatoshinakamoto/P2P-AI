@@ -1,3 +1,23 @@
+## 2026-11-09 - Agent runs keep the files they write as artifacts (slice E3)
+
+### Added
+- Go gateway, agent runs ([features/agent-runs.md](features/agent-runs.md#artifacts)): a run that may use `write_file` keeps what each approved `write_file` call wrote as an artifact of the run (`agent_runs_artifacts.go`). The gateway compares the node's answer with the bytes it sent (path, length, SHA-256) and stores them through the artifact registry: owned by the run's key, `job_id` = the run id, the node's peer id and the run's model as provenance, with the upload type allow-list (Office and OpenDocument whole-file check included), size cap, storage quota, malware scan and artifact retention. A rewrite of the same path replaces the artifact; at most 64 paths per run.
+- `GET /v1/agents/runs/{id}/artifacts` (the run's key only): the kept files with their workspace path, step and call. `GET /v1/jobs/{run id}/files` lists the same files.
+- Start field `keep_artifacts` (default `true` when `tools` has `write_file`; `false` turns it off). The run shows `keep_artifacts` and the `artifacts` count.
+- Event `artifact.created` (`artifact_id`, `bytes`, `sha256`, `replaced`), and `artifact_id` or `artifact_skipped` (`content_mismatch`, `type_not_allowed`, `quota_exceeded`, `too_large`, `invalid_name`, `artifact_limit`, `store_failed`) on the call's `tool.completed` and in `GET …/tools`.
+- Tests: `agent_runs_artifacts_test.go` (kept files and their provenance, replacement, listing access, events, the option, every skip reason, restart).
+
+### Fixed
+- Go node, `fs-workspace` toolkit (`paths.mjs`): on a case-insensitive file system (NTFS on Windows, APFS on macOS) a `write_file` to another spelling of an existing name, such as `readme.md` next to `README.md`, replaced that file instead of being refused, because the lookup found the existing file under the new spelling. A path component now exists only when its folder lists exactly that name (`hasExactName`), so the other spelling is treated as missing and refused as a clash, as on Linux; clashes now also cover names equal after Unicode normalization. Found by the Windows run of `tools.test.mjs` in the #97 PC run; a test for exact names and normalization clashes added (the toolkit has 44 tests).
+- Go gateway uploads (`uploads_api.go`): the file handed to clamd was still open when an infected file's content was deleted, and Windows cannot delete an open file, so an infected upload stayed on disk (downloads were still refused with 409). The file is closed before the scan result is recorded. Found by the Windows run of `TestUploadQuarantineAndScan` in the #97 PC run.
+
+### Changed
+- Docs: [features/agent-runs.md](features/agent-runs.md) (the "Artifacts" section, routes, start field, events, storage, security table, limitations, troubleshooting), [features/artifacts-and-exports.md](features/artifacts-and-exports.md) (sandbox runs and agent runs produce artifacts; the stale "no job produces artifacts yet" removed), the design record (D9 as built, the E3 row) and [MASTER-TODO.md](MASTER-TODO.md) section 4 (agent runs done).
+
+### Verification
+- Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass; the agent run and MCP tests also pass with `-race`.
+- Mutation check of the artifact code: 29 mutants (the content comparison field by field, the cap before and after storing, replacement, deletion of a file that is not recorded, saving the record, the skip codes, provenance, listing access, the option, the events); the first pass left 4 alive (the cap in `addArtifact`, its off-by-one, a stored file left when the record is full, the record not saved), tests were added for them, and all 29 are killed.
+- Cloud Docker check on `docker-compose.yml` with the Go gateway and Go node built from this branch and the scripted mock model: 22 checks passed. A run with `read_file` and `write_file` wrote four files through four approvals (text, base64, a rewrite of the first path, a `.sh`): the listing holds the two kept paths with run id, peer id, model, the real toolkit's SHA-256 and sizes and the right media types; the downloads return the same bytes; `GET /v1/jobs/{run}/files` lists the same two; `tool.completed` carries three `artifact_id`s and `type_not_allowed` for the `.sh`; no `content_mismatch` against the real Go node; `artifact.created` three times with `replaced` on the rewrite and no paths; the replaced first version is gone (404); `GET …/tools` shows each call's outcome; a viewer gets 404 and an admin 403 on the run's files, and a viewer cannot download them; `POST /v1/exports` packs the two files with `SHA256SUMS`; the node copy holds the rewritten text and the `.sh`; a run with `keep_artifacts: false` keeps nothing. No file text or workspace path in the gateway or node logs; the smoke passed 31/31..
 ## 2026-11-09 - MCP toolkit registry and the gateway tool kind (ADR-019 slice T1)
 
 ### Added
@@ -79,6 +99,7 @@
 - Local, 2026-11-09: `scripts/check-dockerfile-pins.py` 19 Dockerfiles, 0 violations, and its 12 unit tests pass; the TypeScript gateway and node test suites pass on Node 22.23.4, the version in the images; each new digest was read from the Docker Hub tags API for its tag (the three tags that were already current confirm the API returns the same index digests the Dockerfiles pin).
 - Not run yet, by decision: per-PR Docker runs on the maintainer's PC are paused to save usage (2026-11-09). This change is merged on the static and unit checks above and waits for the batched Docker pass after about 20 merges (`python3 scripts/p2p.py docker-p2p`, and the image harness: all 20 images built, apt settings restored, pip and npm absent, the five node stacks and the sandbox stack, the four gateways, trivy on 18 images). Its risk is a Dockerfile that builds differently on the new digests or on Debian 13 (the apt installer and the npm removal paths are the same as in the Python images that passed on 2026-11-09). The rescan results then go into [files/image-vulnerability-review.md](files/image-vulnerability-review.md), with a SECURITY-LOG entry.
 
+
 ## 2026-11-09 - Sandbox runner for peer nodes (platform roadmap phase 3 follow-up)
 
 ### Added
@@ -94,6 +115,7 @@
 - `docker compose config -q` for `deploy/peer-node/compose.yml` with and without the `sandbox` profile; `scripts/compose-hardening-check.py -f deploy/peer-node/compose.yml --profile sandbox --placeholders`: 42 passed, 0 failed (14 for `sandbox`).
 - `scripts/peer-node-tls-test.sh --no-build --sandbox` (new option) in the cloud Linux container: the public TLS gateway (`deploy/gateway/compose.yml`, now passing `GATEWAY_EXEC` and `GATEWAY_RUN_PROBE`) and a peer node set up by `setup.sh --sandbox base`: **ALL PASS**, 16 checks (the runner is running and has only loopback) plus smoke 38/38 over https with approval on (a job through gateway → node → runner, no network, read-only root, sandbox user, step timeout, no leftover process, refused shell string, cancel after the client leaves, toolchain probe). The sandbox service alone also started healthy as UID 10002 with only `lo`, and `compose-hardening-check.py --running` passed 7/7 on it.
 - `setup.sh --no-start --no-gateway-check -y` in a scratch copy: `--sandbox dev-core-debian12` writes the four keys and Compose then lists `sandbox`; without it they stay commented out; `--sandbox evil` and `--sandbox base --lang rust` exit 2. `setup.ps1` was not run (no PowerShell in the cloud container).
+
 ## 2026-11-09 - Text extraction and search in project files, and Office uploads (slice H2)
 
 ### Added

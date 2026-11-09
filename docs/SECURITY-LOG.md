@@ -1,3 +1,27 @@
+## 2026-11-09 — Toolkit and gateway: two Windows file handling bugs from the #97 Windows test run
+- **Type:** patch
+- **CVE / CWE / advisory:** none assigned. CWE-178 (improper handling of case sensitivity) and CWE-176 (improper handling of Unicode encoding) in the toolkit; CWE-459 (incomplete cleanup) in the gateway.
+- **Severity:** not scored (no CVSS). Toolkit: on a Windows or macOS node, a model or editor could overwrite a workspace file by writing to another spelling of its name, bypassing the `must_not_exist` and clash checks meant to prevent that; the delta would then carry the overwritten content to the project after an editor's approval. Gateway: on a native Windows gateway an infected upload's bytes stayed on disk after rejection; they were never served (409) or sent to a node.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/paths.mjs` (`locate`, `caseClash`; since slice F1); `P2P-AI-Gateways/Go/internal/gateway/uploads_api.go` (`scanOne`; since slice A). Linux containers, the shipped form, were not affected by either.
+- **What changed:** `locate` counts a path component as present only when its folder lists exactly that name (`hasExactName`), so another spelling of an existing file is missing and the existing clash check refuses it; `caseClash` folds Unicode normalization as well as letter case. `scanOne` closes the scanned file before `SetScanResult` deletes infected content.
+- **Why it is secure now:** exact-name semantics are the same on every file system (NIST SI-10 input handling, CWE-178, CWE-176), and the deletion of rejected content completes on Windows (NIST SI-3, CWE-459). Both were found by running the test suites natively on Windows; the Windows runs stay part of the PC script.
+- **Verification:** `node --test test/*.test.mjs` (44 tests, with the new exact-name and normalization test, which passes on Linux because the semantics are now the same everywhere); `go test ./internal/gateway -run TestUpload`; both Windows tests to be re-run on the PC with this PR's bundle (result recorded in the CHANGELOG of the merge).
+
+## 2026-11-09 — Go gateway: agent runs keep the files they write as artifacts
+- **Type:** hardening (a new capability built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-345 (a kept file that differs from what the workspace holds), CWE-434 (hostile content kept and downloaded), CWE-400 and CWE-770 (disk use), CWE-639 (another key reading a run's files) and CWE-532 (paths or content in logs and events).
+- **Severity:** not scored (no vulnerability). Agent runs write files on a node's copy; keeping them on the gateway makes them downloadable, so they must get the same checks as uploads.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/agent_runs_artifacts.go` (new), `agent_runs.go`, `agent_runs_api.go`, `agent_runs_exec.go`.
+- **What changed:**
+  - After an approved `write_file` call succeeds, the gateway keeps the bytes it sent only when the node's answer names the same path, the same length and the same SHA-256 (`content_mismatch` otherwise).
+  - The bytes are stored through `registerArtifact`: the upload type allow-list (with the whole-file check of Office and OpenDocument files), the size cap, the key's storage quota, the clamd scan when set and the artifact retention. Provenance (owner, run id, peer, model) comes from the gateway's own state.
+  - One artifact per path and run (a rewrite deletes the old one), at most 64 paths per run.
+  - Only the run's key lists a run's files (admins get 403, other keys 404); downloads check the owner as for every file.
+  - The record keeps ids, paths, sizes and digests, never content; events and logs carry ids, sizes and digests, never paths or content. A file that is not kept never fails the call or the run.
+- **Why it is secure now:** integrity verification before storing (NIST SI-7), the same content controls as uploads (OWASP ASVS V12.1, NIST SI-3), resource limits (SC-5), object-level authorization (OWASP API1, NIST AC-3) and audit records without content (AU-3).
+- **Accepted risks:** kept files count toward the run key's quota next to the project's files; files outside the upload allow-list are not kept (the write still happens on the node copy); artifacts outlive the run record until their own retention.
+- **Dependencies & CVE status:** Go standard library only; no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
+- **Verification:** see the CHANGELOG entry of the same date.
 ## 2026-11-09 — Go gateway: toolkit registry and the gateway tool kind (ADR-019 slice T1)
 - **Type:** hardening (a new capability built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against CWE-602 (client-side enforcement of server-side security: no node-local tool loop), CWE-862 and CWE-863 (missing or incorrect authorization: only listed kinds reach a model), CWE-20 (hostile capability lists), CWE-117, OWASP LLM01 and LLM06 (tool results marked untrusted; excessive agency).
@@ -35,6 +59,7 @@
 - **Accepted risk:** a node can still report false timings inside the allowed ranges. That skews only its own cluster's node-reported histograms and its own speed estimate, as for HTTP-registered nodes. The token count (`tokens`, clamped to 10^9) was already node-reported and can still inflate the estimate with wall-clock time; a cross-check against the streamed text is a TODO(security) for the scheduler.
 - **Verification:** the bounds and end-to-end tests in all five nodes and the Go gateway, and the mutation checks, listed in the CHANGELOG entry of the same date.
 
+
 ## 2026-11-09 — Peer-node sandbox runner: off by default, same isolation as the tested stack
 - **Type:** hardening (new opt-in feature for compute suppliers)
 - **CVE / CWE / advisory:** CWE-668 (exposure of resource to wrong sphere, prevented), CWE-250 (unnecessary privileges, prevented), CWE-345, CWE-400. No CVE.
@@ -44,6 +69,7 @@
 - **Why it is secure now:** deny by default (NIST CM-7): the profile and the node's socket must both be set, and the gateway must have `GATEWAY_EXEC` on. The container has no network (NIST SC-7), runs as its own non-root UID with a read-only root and no capabilities (CIS Docker 5.3, 5.12, 5.25; CWE-250), has memory, CPU and process limits (CIS Docker 5.10, 5.11, 5.28; CWE-400), mounts only the gateway's public key and its socket (the node key and enrollment token are never visible to it, CWE-668), and verifies every job's gateway signature itself (CWE-345). Setup values are allow-listed (CWE-20).
 - **Accepted risks:** jobs share the runner's UID and Docker's default seccomp profile, as documented for the runner ([features/sandbox-runner.md](features/sandbox-runner.md)); a supplier who turns the sandbox on runs other people's code inside that boundary. It has run end to end only on one host (the TLS test below), not yet across two machines.
 - **Verification (2026-11-08, cloud Linux container):** `scripts/peer-node-tls-test.sh --no-build --sandbox`: ALL PASS (16 checks, smoke 38/38 over https with approval on, including no network, read-only root, sandbox user, cancel and probe); `scripts/compose-hardening-check.py --profile sandbox` (42 passed, 0 failed) and `--running` on the sandbox container (7/7); the `setup.sh` option checks in the changelog.
+
 ## 2026-11-09 — Go gateway: Office and OpenDocument uploads behind a whole-file check
 - **Type:** hardening (a new accepted file type built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against CWE-434 (unrestricted upload of a dangerous file type), CWE-829 (inclusion of functionality from an untrusted control sphere: macros, ActiveX, OLE objects, remote templates), CWE-918, CWE-611 and CWE-776 (XML external entities, entity expansion), CWE-409 (decompression bombs), CWE-436 (ZIP polyglots and duplicate names), CWE-22, CWE-117 and CWE-532. The linked-OLE-object refusal covers the delivery used by CVE-2022-30190.

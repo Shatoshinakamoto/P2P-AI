@@ -10,7 +10,9 @@ Code: `P2P-AI-Gateways/Go/internal/gateway/artifacts_api.go` (routes, `registerA
 An **artifact** is a file the platform made for you, as opposed to one you uploaded:
 
 - a **generated** artifact is a job's output (a report, a patch, a ZIP of a workspace), registered by gateway code
-  with the job id, node peer id and model that produced it;
+  with the job id, node peer id and model that produced it. Today two kinds of jobs produce them: sandbox runs
+  (`POST /v1/runs`, the verified output archive, [sandbox-runner.md](sandbox-runner.md)) and agent runs (each file a
+  run writes with `write_file`, with the run id as `job_id`, [agent-runs.md](agent-runs.md#artifacts));
 - an **export** is a ZIP you build from your own stored files with `POST /v1/exports`, with a checksum manifest.
 
 Artifacts live in the same store as uploads (same ids, quotas, quarantine and hardened download), so the web app,
@@ -24,7 +26,7 @@ flowchart LR
   G -- owner + state check per id --> S[(Attachment store)]
   G -- re-hash each file, write ZIP + SHA256SUMS --> T[staging/export-*.tmp]
   T -- rename --> S
-  J[Job result path, later slices] -- registerArtifact --> S
+  J[Sandbox runs, agent runs] -- registerArtifact --> S
   C -- GET /v1/artifacts/{id}/download, Range --> G
 ```
 
@@ -124,9 +126,8 @@ Go standard library only (`archive/zip`, `crypto/sha256`). No new module. CVE st
 
 ## 6. Limitations and known risks
 
-- No job produces artifacts yet: `registerArtifact` is the entry point for the node result path (design slice D) and
-  the sandbox runner ("platform roadmap" phase 3). Until then `/v1/jobs/{id}/files` is empty and exports are the only
-  artifacts.
+- Only sandbox runs and agent runs produce artifacts so far; chat completions do not (their output is the answer).
+  `/v1/jobs/{id}/files` is empty for other jobs.
 - Exports are built synchronously in the request (up to `GATEWAY_UPLOAD_MAX_FILE_BYTES` of input). Large exports take
   as long as reading and writing that many bytes; a client timeout does not cancel the build.
 - No share links yet (`POST /v1/artifacts/{id}/share` in the spec): downloads always need the owner's key.

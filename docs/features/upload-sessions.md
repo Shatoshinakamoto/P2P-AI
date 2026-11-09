@@ -104,7 +104,7 @@ that no open session owns, and a session interrupted during completion goes back
 | Truncated or corrupted data | Required SHA-256 per part and for the file, computed from the bytes read back from disk | NIST SI-7 |
 | Conflicting or racing writes | Parts written to private temp files, renamed under a lock only if no part exists; different digest = 409; completion refused while a part is in flight | CWE-367 |
 | Disguised or active content | Extension allow-list bound to content sniffing; no HTML/SVG/XML and no macro-enabled Office formats; Office and OpenDocument files are checked whole (see below); downloads always `attachment`, `nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; sandbox` | CWE-434, CWE-79, CWE-829, OWASP ASVS V12.1, V12.2, V12.5 |
-| Malware | Optional clamd scan; quarantined and rejected files are never served or sent to nodes; scanner errors keep files quarantined; infected bytes deleted | NIST SI-3, CWE-636 |
+| Malware | Optional clamd scan; quarantined and rejected files are never served or sent to nodes; scanner errors keep files quarantined; infected bytes deleted (the scanned file is closed before the deletion, which Windows needs; fixed 2026-11-09) | NIST SI-3, CWE-636, CWE-459 |
 | Leaking internals | Fixed error strings; no paths, owner ids or OS errors in responses | CWE-209 |
 | Audit | Completion rejections, scan failures and infected files logged by id (never names or content); signature names sanitized | NIST AU-2, AU-3, CWE-117, CWE-532 |
 | Crash during upload | Atomic index writes; orphan cleanup at start; corrupt index stops the gateway instead of starting empty | CWE-636 |
