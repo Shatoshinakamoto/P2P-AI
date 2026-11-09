@@ -364,7 +364,11 @@ METRICS = "metrics-token-0123456789"
 # Metric families every gateway language must expose (same names as the Go gateway, docs/features/gateway-metrics.md).
 METRIC_FAMILIES = ["p2p_gateway_http_requests_total", "p2p_gateway_http_request_duration_seconds", "p2p_gateway_errors_total",
                    "p2p_gateway_auth_failures_total", "p2p_gateway_inflight_requests", "p2p_gateway_nodes",
-                   "p2p_gateway_shared_state_enabled", "p2p_gateway_build_info", "p2p_gateway_start_time_seconds"]
+                   "p2p_gateway_shared_state_enabled", "p2p_gateway_build_info", "p2p_gateway_start_time_seconds",
+                   # Latency stage 0 (docs/latency-roadmap.md), same names as the Go gateway.
+                   "p2p_gateway_inference_dispatch_seconds", "p2p_gateway_time_to_first_token_seconds",
+                   "p2p_gateway_node_first_chunk_seconds", "p2p_gateway_node_load_seconds",
+                   "p2p_gateway_node_prompt_eval_seconds", "p2p_gateway_generation_tokens_per_second"]
 
 
 class MetricsUnit(unittest.TestCase):
@@ -405,6 +409,23 @@ class MetricsUnit(unittest.TestCase):
         self.assertIn('p2p_gateway_http_request_duration_seconds_bucket{route="inference",le="300"} 3\n', out)
         self.assertIn('p2p_gateway_http_request_duration_seconds_bucket{route="inference",le="+Inf"} 4\n', out)
         self.assertIn('p2p_gateway_http_request_duration_seconds_count{route="inference"} 4\n', out)
+
+    def test_latency_bounds(self):
+        from p2p_gateway.metrics import LAT_DISPATCH, LAT_NODE_LOAD, LAT_TOKEN_RATE, MAX_LATENCY_SERIES, Metrics
+        m = Metrics()
+        for v in (-1, float("nan"), float("inf")):
+            m.observe_latency(LAT_DISPATCH, "", v)
+        self.assertEqual(m.latency, {})
+        for i in range(MAX_LATENCY_SERIES + 10):
+            m.observe_latency(LAT_NODE_LOAD, f"c{i}", 1)
+        self.assertEqual(len(m.latency), MAX_LATENCY_SERIES)  # SECURITY: bounded series (CWE-400)
+        m.observe_latency(LAT_TOKEN_RATE, "", 15)
+        self.assertNotIn((LAT_TOKEN_RATE, ""), m.latency)
+        m2 = Metrics()
+        m2.observe_latency(LAT_TOKEN_RATE, "edge", 15)
+        out = m2.render(inflight=0, nodes_online=0, nodes_total=0, shared_state=False, version="1", start_time=0)
+        self.assertIn('p2p_gateway_generation_tokens_per_second_bucket{cluster="edge",le="10"} 0\n', out)
+        self.assertIn('p2p_gateway_generation_tokens_per_second_bucket{cluster="edge",le="20"} 1\n', out)
 
     def test_config(self):
         base = {"GATEWAY_ADMIN_KEY": ADMIN, "GATEWAY_ENROLL_TOKEN": ENROLL}
@@ -482,6 +503,49 @@ class MetricsE2E(unittest.IsolatedAsyncioTestCase):
         self.assertIn("p2p_gateway_inflight_requests 0\n", out)
         # SECURITY: no prompts, model names, keys, tokens, node endpoints or paths in the output (CWE-200).
         for leak in (secret_prompt, "mock:7b", "missing-model", ADMIN, ENROLL, METRICS, str(srv.port), "/no/such/path", "n1"):
+            self.assertNotIn(leak, out)
+
+    async def test_latency(self):
+        """Latency stage 0: the same histograms as the Go gateway; node-reported values out of range are ignored."""
+        await self.start(METRICS)
+        app, state = make_mock("n1", SIGN.encode(), False)
+        state["timings"] = {"load_duration": 2e8, "prompt_eval_duration": 1e8, "eval_duration": 5e8}  # 5 tokens in 0.5 s
+        srv = TestServer(app)
+        await srv.start_server()
+        self.mocks.append(srv)
+        r = await self.client.post("/v1/nodes/register", headers={"Authorization": "Bearer " + ENROLL}, json={
+            "name": "n1", "kind": "gpu", "vram_gb": 24, "ram_gb": 64, "cpu_cores": 8,
+            "endpoint": f"http://127.0.0.1:{srv.port}", "models": [], "accepts_gzip": False})
+        self.assertEqual(r.status, 201)
+        auth = {"Authorization": "Bearer " + ADMIN}
+        for stream in (False, True):
+            r = await self.client.post("/v1/chat/completions", headers=auth, json={
+                "model": "mock:7b", "stream": stream, "messages": [{"role": "user", "content": "two words"}]})
+            self.assertEqual(r.status, 200)
+            await r.text()
+        out = await (await self.scrape()).text()
+        for line in ("p2p_gateway_inference_dispatch_seconds_count 2\n",
+                     'p2p_gateway_time_to_first_token_seconds_count{cluster="mid"} 1\n',
+                     'p2p_gateway_node_first_chunk_seconds_count{cluster="mid"} 1\n',
+                     'p2p_gateway_node_load_seconds_count{cluster="mid"} 2\n',
+                     'p2p_gateway_node_load_seconds_sum{cluster="mid"} 0.4\n',
+                     'p2p_gateway_node_prompt_eval_seconds_sum{cluster="mid"} 0.2\n',
+                     'p2p_gateway_generation_tokens_per_second_sum{cluster="mid"} 20\n',
+                     'p2p_gateway_generation_tokens_per_second_bucket{cluster="mid",le="5"} 0\n',
+                     'p2p_gateway_generation_tokens_per_second_bucket{cluster="mid",le="10"} 2\n'):
+            self.assertIn(line, out)
+        # SECURITY: node-reported numbers are untrusted (CWE-20): negative, non-numeric, too long or too fast are ignored.
+        for bad in ({"load_duration": -5, "prompt_eval_duration": "soon", "eval_duration": 1e30}, {"eval_duration": 1}):
+            state["timings"] = bad
+            r = await self.client.post("/v1/chat/completions", headers=auth, json={
+                "model": "mock:7b", "messages": [{"role": "user", "content": "bad stats"}]})
+            self.assertEqual(r.status, 200)
+        out = await (await self.scrape()).text()
+        self.assertIn('p2p_gateway_node_load_seconds_count{cluster="mid"} 2\n', out)
+        self.assertIn('p2p_gateway_node_prompt_eval_seconds_count{cluster="mid"} 2\n', out)
+        self.assertIn('p2p_gateway_generation_tokens_per_second_count{cluster="mid"} 2\n', out)
+        self.assertIn("p2p_gateway_inference_dispatch_seconds_count 4\n", out)
+        for leak in ("two words", "bad stats", "mock:7b", "n1"):
             self.assertNotIn(leak, out)
 
 
