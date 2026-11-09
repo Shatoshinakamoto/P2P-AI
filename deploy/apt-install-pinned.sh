@@ -4,16 +4,20 @@
 # Purpose:  make `apt-get install` in the Dockerfiles reproducible. Every package version comes
 #           from the distribution's archive as it was at APT_SNAPSHOT (snapshot.ubuntu.com or
 #           snapshot.debian.org), so the same Dockerfile and the same snapshot date always install
-#           the same versions. Security fixes arrive by moving the date forward (one ARG per
-#           Dockerfile, bumped at every release; docs/files/os-package-pinning.md).
+#           the same versions. The base image's own packages are first upgraded to the same
+#           snapshot, so their security fixes up to that date reach the image as well. Security
+#           fixes arrive by moving the date forward (one ARG per Dockerfile, bumped at every
+#           release; docs/files/os-package-pinning.md).
 # Usage:    in a Dockerfile, with BuildKit bind mounts so neither file is left in an image layer:
 #             RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
 #                 --mount=type=bind,from=<digest-pinned image>,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
 #                 APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh pkg1 pkg2 ...
 #           (the CA mount is needed for Ubuntu only; APT_SNAPSHOT comes from an ARG of the same
-#           name, declared once at the top of the Dockerfile).
+#           name, declared once at the top of the Dockerfile). With no package names the script
+#           only upgrades the base image's packages to the snapshot.
 # Inputs:   APT_SNAPSHOT: YYYYmmddTHHMMSSZ (UTC), or "live" to use today's archive (unpinned, for
-#           an emergency rebuild only; prints a warning). Package names as arguments.
+#           an emergency rebuild only; prints a warning). Package names as arguments (none:
+#           upgrade only).
 #           /etc/os-release and /etc/apt/sources.list.d/{ubuntu,debian}.sources of the base image.
 #           /tmp/apt-bootstrap-ca.crt: a CA bundle for HTTPS to snapshot.ubuntu.com (see Security).
 # Outputs:  the packages installed; /usr/share/p2p-ai/apt-packages.txt lists every installed
@@ -46,7 +50,7 @@ BOOTSTRAP_CA=/tmp/apt-bootstrap-ca.crt
 
 die() { echo "apt-install-pinned: $*" >&2; exit 2; }
 
-[ "$#" -ge 1 ] || die "usage: APT_SNAPSHOT=YYYYmmddTHHMMSSZ $0 PACKAGE..."
+# Usage: APT_SNAPSHOT=YYYYmmddTHHMMSSZ apt-install-pinned.sh [PACKAGE...]; no packages = upgrade only.
 snap="${APT_SNAPSHOT:-}"
 case "$snap" in
     live) echo "apt-install-pinned: WARNING: APT_SNAPSHOT=live, package versions are NOT pinned" >&2 ;;
@@ -95,7 +99,15 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y --no-install-recommends "$@"
+# SECURITY: bring the base image's own packages (apt, zlib, libc, ...) to the versions in the same
+# snapshot first, so the distribution's security fixes up to APT_SNAPSHOT reach them too (NIST SI-2;
+# the 2026-11-09 image scan found fixable HIGH findings in exactly these packages). The result is
+# still fixed by the date (NIST CM-2). `upgrade` never removes a package or adds a new one, and
+# --force-confold keeps the base image's configuration files instead of prompting (NIST CM-6).
+apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade
+if [ "$#" -gt 0 ]; then
+    apt-get install -y --no-install-recommends "$@"
+fi
 mkdir -p /usr/share/p2p-ai
 dpkg-query -W -f '${Package} ${Version}\n' > /usr/share/p2p-ai/apt-packages.txt
 echo "apt-install-pinned: snapshot ${snap}: $(wc -l < /usr/share/p2p-ai/apt-packages.txt) packages installed in total"

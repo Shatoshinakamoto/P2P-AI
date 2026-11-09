@@ -13,7 +13,7 @@ Before 2026-11-08 there was only `/api/health`, and the Compose health check pro
 outage now never makes Compose restart a healthy web container, and an operator can still see the outage.
 
 ## How it works
-`/api/health/inference` (`web/src/lib/readiness.ts`) checks, depending on the mode:
+`/api/health/inference` (`P2P-AI-Web/TypeScript/src/lib/readiness.ts`) checks, depending on the mode:
 
 **Gateway mode** (`GATEWAY_URL` set)
 | Check | How | ok when |

@@ -45,6 +45,8 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `GATEWAY_MODEL_IDLE_TTL_SEC` | seconds, 0-604800 | `900` | no | gateway | Release a model idle this long; attached nodes get a signed `unload_model` (their last model is kept). `0` = never ([features/gateway-scheduler.md](../features/gateway-scheduler.md)). |
 | `GATEWAY_NODE_QUARANTINE_SEC` | seconds, 1-86400 | `30` | no | gateway | A node with 3 failures in a row gets no work this long (fail-safe, NIST SI-17). Heartbeats do not end it early. |
 | `GATEWAY_NODE_MAX_INFLIGHT` | integer, 0-100000 | `0` | no | gateway | Per-node cap on concurrent requests (CWE-770). `0` = no cap. |
+| `GATEWAY_KV_CACHE_RATIO` | number, 0-1 | `0.025` | no | gateway | GB of context memory (KV cache) reserved per 1,000 tokens above `GATEWAY_DEFAULT_CONTEXT_TOKENS`, per GB of model estimate, for requests that ask for a longer `num_ctx` (CWE-400, CWE-770). `0` = off. Keep it on ([features/gateway-scheduler.md](../features/gateway-scheduler.md) section 2.7). |
+| `GATEWAY_DEFAULT_CONTEXT_TOKENS` | integer, 256-131072 | `4096` | no | gateway | The context the model memory estimates already cover; only requests asking for more reserve extra memory. |
 | `GATEWAY_MODEL_CATALOG_FILE` | path | empty (off) | no | gateway | Model allow-list with pinned sha256 digests and allowed registry hosts ([files/model-catalog.md](../files/model-catalog.md)). Mount the file read-only into the gateway container. Unlisted models get 404; listed models are served only by nodes that report the pinned digest. A bad or group/other-writable file stops start-up. |
 | `GATEWAY_MODEL_AUTO_PROVISION` | `true`, `false` | `false` | no | gateway | `true` (needs the catalog): the gateway sends an attached node a signed `load_model` for an `auto_provision` model no node holds ([features/model-catalog.md](../features/model-catalog.md)). Nodes still decide (`allow_pull`) and verify the digest. |
 | `GATEWAY_METRICS_TOKEN` | secret string | empty | no | gateway | Bearer token for Prometheus metrics at `/metrics`. Empty turns the endpoint off ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
@@ -147,7 +149,7 @@ Ingress exists because Docker internal-only networks cannot publish host ports r
 ### Legacy and optional services
 * `ollama` (profile `direct-ollama`): legacy Ollama on `direct_ollama`. The P2P test starts it on purpose as a **canary**: the network checker proves nothing but its own init job can reach it.
 * `ollama-model-init` (profile `init`): model download for that legacy Ollama, same pull-through-own-server design.
-* `p2p-runtime-tests` (profile `test`): builds `distributed-ai-model-network/Dockerfile` and runs `./test_runtime` once.
+* `p2p-runtime-tests` (profile `test`): builds `P2P-AI-Distributed/CPP/Dockerfile` and runs `./test_runtime` once.
 * `redis` (profile `cache`): pinned by digest, on `gateway_bridge` only, no password here: add `requirepass` or ACLs and TLS before any other host can reach it.
 
 ### `postgres` (profile `postgres`, optional, off by default)

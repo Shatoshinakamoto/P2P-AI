@@ -1,7 +1,7 @@
 # `p2p_stage_head`
 
 ## Purpose
-Runs the **head stage** of a two-node layer-sharded model: the first layers of a pinned GGUF file on this machine, the rest on a [`p2p_stage_worker`](p2p-stage-worker.md) tail. It takes an execution plan signed by a gateway (the `plan_b64` value from the Go gateway's `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](../features/gateway-plan-signing.md)), checks the plan itself, loads only its own layers and the tokenizer, connects to the tail over mutually authenticated TLS 1.3, generates greedily, and prints the text. This is the head-side driver of distributed inference (REQUIREMENTS R-007). The protocol is described in [`sharded-inference.md`](../../distributed-ai-model-network/docs/features/sharded-inference.md).
+Runs the **head stage** of a two-node layer-sharded model: the first layers of a pinned GGUF file on this machine, the rest on a [`p2p_stage_worker`](p2p-stage-worker.md) tail. It takes an execution plan signed by a gateway (the `plan_b64` value from the Go gateway's `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](../features/gateway-plan-signing.md)), checks the plan itself, loads only its own layers and the tokenizer, connects to the tail over mutually authenticated TLS 1.3, generates greedily, and prints the text. This is the head-side driver of distributed inference (REQUIREMENTS R-007). The protocol is described in [`sharded-inference.md`](../../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md).
 
 One run serves one prompt with one plan. Plans are single-use: the tail refuses a plan it has already served, so sign a new plan for every run.
 
@@ -19,7 +19,7 @@ p2p_stage_head --help
 ## Build
 Built with the worker when OpenSSL is found on a POSIX host (`P2PGPU_ENABLE_MTLS=ON`, the default). Real compute needs `-DP2PGPU_WITH_LLAMA=ON`; without it the binary still builds and exits 1 with `built without llama.cpp/ggml` when it tries to load the model.
 ```
-cmake -S distributed-ai-model-network -B build -DP2PGPU_WITH_LLAMA=ON
+cmake -S P2P-AI-Distributed/CPP -B build -DP2PGPU_WITH_LLAMA=ON
 cmake --build build --target p2p_stage_head p2p_stage_worker
 ```
 
@@ -79,7 +79,7 @@ stdout carries only the generated text and a final newline. Model output is untr
 stage head: plan_id=11052569314641901747 session_id=11287785560969723344 layers=0:12 tail=node-b prompt_tokens=9
 stage head: done tokens=42 hit_eos=true remote_steps=51
 ```
-Errors are one line, for example `error: plan refused [PlanExpired]: ...` or `error: session failed [...]: ...`. When the tail refuses a session after it has verified the head's signed Open, it sends a signed Error frame, and the head prints the tail's reason: `error: session failed [PlanReplay]: tail refused: PlanReplay`. A refusal before that point (a bad head signature, or a certificate that is not the plan's stage 0) is unsigned on purpose, so the head prints `session failed [InvalidTransition]: tail rejected session`, and the reason is only in the tail's log (`event=session_rejected ... code=...`). See [protocol-v0.2.md](../../distributed-ai-model-network/protocol/protocol-v0.2.md) section 7.
+Errors are one line, for example `error: plan refused [PlanExpired]: ...` or `error: session failed [...]: ...`. When the tail refuses a session after it has verified the head's signed Open, it sends a signed Error frame, and the head prints the tail's reason: `error: session failed [PlanReplay]: tail refused: PlanReplay`. A refusal before that point (a bad head signature, or a certificate that is not the plan's stage 0) is unsigned on purpose, so the head prints `session failed [InvalidTransition]: tail rejected session`, and the reason is only in the tail's log (`event=session_rejected ... code=...`). See [protocol-v0.2.md](../../P2P-AI-Distributed/CPP/protocol/protocol-v0.2.md) section 7.
 
 ## Examples
 Sign a plan on the gateway and keep only its `plan_b64` value:

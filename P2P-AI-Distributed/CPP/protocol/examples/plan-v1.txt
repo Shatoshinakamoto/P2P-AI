@@ -2,7 +2,7 @@
 # runtime (test_runtime: decode_plan, Ed25519Verifier, authorize_plan) must both reproduce it.
 # SECURITY-WARNING: TEST ONLY. seed_hex is public (SHA-256 of a fixed label); never use it for a
 # real gateway. Regenerate (only when the format changes on purpose) from P2P-AI-Gateways/Go with:
-#   PLAN_VECTOR_OUT=$PWD/../../distributed-ai-model-network/protocol/examples/plan-v1.txt \
+#   PLAN_VECTOR_OUT=$PWD/../../P2P-AI-Distributed/CPP/protocol/examples/plan-v1.txt \
 #     go test ./internal/gateway -run TestPlanVector
 seed_hex=d95e16a524afd196e57ea5711253fca3252a8425b33b4241651a741b81405ad2
 public_key_hex=1a46ae94f9956b2b97b867c715a1a418d66b3bd7cd276f4c73e97043a8d5b0bb

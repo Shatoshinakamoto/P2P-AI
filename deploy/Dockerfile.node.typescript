@@ -1,5 +1,9 @@
 # TypeScript node image selected by NODE_LANG=typescript (docker-compose.yml p2p-node, deploy/peer-node/compose.yml).
 # The node has no runtime npm dependencies, so only the compiled dist/ is copied.
+# SECURITY: APT packages come from the Debian archive snapshot of this date, so every build of this
+# Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
+# NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261109T000000Z
 FROM node:22-bookworm-slim@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778449a77b05d3541bea2 AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/TypeScript/package*.json ./
@@ -8,6 +12,20 @@ COPY P2P-AI-Nodes/TypeScript/ ./
 RUN npm run build
 
 FROM node:22-bookworm-slim@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778449a77b05d3541bea2
+ARG APT_SNAPSHOT
+# SECURITY: no packages are added; the script only upgrades the base image's own packages (apt,
+# zlib, ...) to the APT_SNAPSHOT date, so their security fixes up to that date are in the image
+# (NIST SI-2, CM-2). Signature- and hash-checked by apt (CWE-494); the script is bind-mounted.
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh
+# SECURITY: the runtime only runs `node`, so the package managers bundled in the base image (npm,
+# npx, corepack, yarn) are removed, as in the web image. npm's vendored dependencies carried fixable
+# HIGH findings in the 2026-11-09 image scan (brace-expansion, ip-address, pacote, picomatch,
+# sigstore; docs/files/image-vulnerability-review.md), and a package manager the service never uses
+# is attack surface (CIS Docker 4.3, NIST CM-7).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
 WORKDIR /app
 COPY --from=build /src/dist ./dist

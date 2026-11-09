@@ -2,7 +2,7 @@
 # SECURITY: APT packages come from the Debian archive snapshot of this date, so every build of this
 # Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
 # NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
-ARG APT_SNAPSHOT=20261107T000000Z
+ARG APT_SNAPSHOT=20261109T000000Z
 FROM node:22-bookworm-slim@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778449a77b05d3541bea2 AS build
 WORKDIR /src
 COPY P2P-AI-Gateways/TypeScript/package*.json ./
@@ -17,6 +17,14 @@ ARG APT_SNAPSHOT
 # distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
 RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh wget
+# SECURITY: the runtime only runs `node`, so the package managers bundled in the base image (npm,
+# npx, corepack, yarn) are removed, as in the web image. npm's vendored dependencies carried fixable
+# HIGH findings in the 2026-11-09 image scan (brace-expansion, ip-address, pacote, picomatch,
+# sigstore; docs/files/image-vulnerability-review.md), and a package manager the service never uses
+# is attack surface (CIS Docker 4.3, NIST CM-7).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 # SECURITY: dedicated runtime user.
 RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
 WORKDIR /app
