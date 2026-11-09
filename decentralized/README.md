@@ -1,6 +1,6 @@
 # decentralized/
 
-**Status: design only (2026-11-09). No code yet.** This folder will hold the opt-in decentralized project: a
+**Status: design plus phase 1a (`protocol/`, signed advertisement library) built.** This folder will hold the opt-in decentralized project: a
 TypeScript gateway (`gateway/`), a discovery directory (`directory/`), a React mobile-first web app (`web/`) and shared
 protocol vectors (`protocol/`). Everything is off by default.
 

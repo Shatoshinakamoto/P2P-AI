@@ -1,0 +1,52 @@
+# Decentralized protocol library (`decentralized/protocol`) — phase 1a
+
+* **Status:** built 2026-11-09 (library and tests only; nothing calls it yet). Design: [decentralized-network-design.md](decentralized-network-design.md), [ADR-021](../DECISIONS.md).
+
+## 1. Overview
+A small TypeScript library with no runtime dependencies. It defines the **signed gateway advertisement**, the **signed latency probe**, canonical JSON, endpoint validation and the directory's replace rule. The directory (phase 1b), the Go gateway (1c) and the nodes (1d) will use it or reproduce its bytes from the shared test vectors.
+
+## 2. How it works
+* **Canonical JSON** (`canonical.ts`): keys sorted by UTF-8 bytes, no whitespace, safe integers only. `parseStrict` refuses duplicate keys, floats, deep nesting and input over the size cap.
+* **Keys** (`keys.ts`): Ed25519 through `node:crypto`. The gateway id is the first 40 hex characters of SHA-256 of the public key, the same rule nodes use for peer ids. Base64 is accepted only in canonical form.
+* **Advertisement** (`advert.ts`): signed bytes are `"P2PAD-V1\n"` plus the canonical JSON of every field except `sig`. `verifyAdvert` checks in a fixed order (size, JSON, unknown fields, shape, key, id, signature, then time) and returns an error code. Lifetime is at most 24 hours; `shouldReplace` keeps only a higher `seq`.
+* **Probe** (`probe.ts`): the client sends a fresh 16-byte hex nonce; the gateway signs `"P2PPROBE-V1\n" + nonce + "\n" + ts + "\n" + gateway_id`. The client times the round trip and verifies the signature under the advertised key.
+* **Endpoints** (`endpoint.ts`): HTTPS only, no userinfo or fragment, no localhost, private, link-local or metadata IPv4 addresses, no IPv6 or odd numeric literals.
+
+## 3. How it is secure
+| Control | Reference |
+|---|---|
+| Ed25519 from the platform crypto library, no custom crypto | NIST SC-13, CWE-327 |
+| Signature over an unambiguous encoding; duplicate keys and floats refused | CWE-345, CWE-694, CWE-1286 |
+| Id derived from the key, so an id cannot be claimed without the key | CWE-290 |
+| Sequence number and expiry stop replay of old records; fresh nonce stops probe replay | CWE-294 |
+| Unknown fields, oversize and deep input rejected; verification never throws and fails closed | CWE-20, CWE-400, CWE-674 |
+| Endpoint rules against SSRF and credential leakage | CWE-918, CWE-522, CWE-319 |
+
+Known gap: a hostname that resolves to a private address is not caught here. TODO(security): the node and directory clients must check the resolved address at connect time (DNS rebinding).
+
+## 4. How to use it
+```
+cd decentralized/protocol
+npm ci
+npm test            # builds and runs the 7 tests
+npm run vectors     # regenerates vectors/vectors.json (fixed public test seed, INSECURE — DEV ONLY)
+```
+```ts
+import { GatewayKey, signAdvert, verifyAdvert } from "./src/index.js";
+const text = signAdvert(key, { endpoints, seq, issued_at, expires_at, enrollment: "approval", offers_public: false, summary, terms_url: "", contact: "" });
+const r = verifyAdvert(text, Math.floor(Date.now() / 1000));
+```
+`vectors/vectors.json` holds a signed advertisement and a probe reply from a public test seed. Other languages must verify both and reproduce the canonical bytes.
+
+## 5. Dependencies
+Dev only: `typescript` ^5.6 and `@types/node` ^22, locked with integrity hashes in `package-lock.json` (same set as the existing TypeScript gateway). `npm audit` on 2026-11-09 found 0 vulnerabilities (live lookup). No runtime dependencies.
+
+## 6. Limitations
+Format version 1 only; the `v` field gates future changes. Summary numbers are self-reported and must never drive a security decision. The test seed is public.
+
+## 7. Troubleshooting
+| Symptom | Cause |
+|---|---|
+| `bad_signature` after editing a record | the signed bytes changed; re-sign with the gateway key |
+| `bad_endpoint` in a lab | loopback or http is refused; the `allowPrivate` argument is INSECURE — DEV ONLY |
+| `too_large` | the record is over 4096 bytes; trim the model list |
