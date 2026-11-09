@@ -104,11 +104,21 @@ tool calls, results back to the model) in a goroutine per run, off unless `GATEW
 under `GATEWAY_WORKSPACE_DIR/agent-runs/`, owner-only. The prompt and tool results stay in memory, so a run cannot
 survive a restart: an active run is marked `failed` with `gateway_restarted` at start. E1 allows only the host read
 tools (`list_files`, `stat_file`, `read_file`, `search_text`), checked when the run is created and again before each
-call; so there is no approvals route yet (slice E2). Each model call reuses the chat-completion path (model
+call; approvals came with slice E2 (below). Each model call reuses the chat-completion path (model
 allow-list, output cap, concurrency slots, routing, a job id, token accounting), and each tool call reuses the F2
 runner. Before every step and every tool call the key is looked up again, its project role re-checked, and its rate
 limit and quota applied. Tool results reach the model wrapped as `{"untrusted": true, ...}` behind a gateway system
 note. Cancellation, the deadline and gateway shutdown cancel the run's context, which cancels a waiting node job.
+
+As built (slice E2, 2026-11-09): a run may name the write tools (`write_file`, `make_directory`, `move_path`,
+`delete_path`) when its key is an editor or the owner. Every write call the model proposes is checked like any call,
+then waits: event `tool.approval_required`, `pending_approval` on the run, and `GET /v1/agents/runs/{id}/approvals`
+shows the run's key the exact arguments and their SHA-256. `POST …/approvals` with `approve` must repeat that
+digest, so a stale or swapped view cannot approve another call; `reject` and expiry (`approval_timeout_s`, default
+600 s) go back to the model as tool errors. Only the run's own key decides (admins can cancel, not approve). The key,
+its access and its editor role are checked before asking and again after the approval. Arguments stay in memory;
+records keep only the approval's id, tool, step and times. There is no rule to approve writes automatically yet;
+artifacts from runs come with the Hermes endpoint (slice G).
 
 ### D10. MCP host on the node, remote MCP endpoint on the gateway
 
@@ -152,6 +162,27 @@ until `P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node`. The Compose files pass `P2P_
 `P2P_NODE_MCP_READ_ONLY`, `GATEWAY_WORKSPACE_SYNC` and `GATEWAY_WORKSPACE_TOOLS` through from `.env`. The image
 grows from about 30 MB to about 250 MB, and its capability record now lists the Node.js runtime.
 
+### D11. Remote MCP endpoint (slice G, as built 2026-11-09)
+
+[remote-mcp-endpoint.md](remote-mcp-endpoint.md). `POST` and `DELETE /v1/projects/{id}/mcp` on the Go gateway, off
+unless `GATEWAY_MCP_ENDPOINT` (needs `GATEWAY_WORKSPACE_TOOLS`). Choices:
+
+- **The project is in the URL and the permission set is chosen at connect time.** A session is bound to the key,
+  the project of its URL and `access` (`read` by default, `write` with `?access=write`, which needs the editor role).
+  MCP clients such as Hermes configure one URL per server, so one server entry is one project with one permission
+  set, and a read-only entry cannot reach write tools even if the model asks.
+- **Tools only, JSON answers only.** `initialize`, `ping`, `tools/list`, `tools/call` and two notifications; no
+  resources, prompts, sampling, elicitation or event streams (`GET` answers 405). Each call goes through the F2
+  runner (`execWorkspaceTool`), so the tool route and the MCP endpoint cannot drift apart.
+- **No gateway approval step for MCP writes.** An MCP call is synchronous and the client already owns the
+  conversation with its user; the gateway marks every write tool `destructiveHint` and keeps sessions read-only by
+  default. Agent runs, where the gateway drives the model, keep their approvals (E2).
+- **Sessions in memory, bounded.** 8 per key (least recently used ends), 256 per gateway, 30 min idle, 12 h total.
+  A lost session is a 404 and the client initializes again, as the transport specifies; no session state is
+  written to disk.
+- **No OAuth for now.** Clients send a gateway API key as a bearer header; the MCP authorization flow is left for
+  later.
+
 ## 3. Delivery order
 
 | Slice | Content | State |
@@ -163,11 +194,11 @@ grows from about 30 MB to about 250 MB, and its capability record now lists the 
 | D2a | Keep-list on every node session (`workspace_prune`), drop on move, grant helpers for other commands ([node-workspace-sync.md](node-workspace-sync.md)) | done (Go gateway and Go node) |
 | D2b | Deltas from the node committed with version checks (`workspace_delta`, upload route on the node port, per-path merge, conflicts commit nothing) ([node-workspace-sync.md](node-workspace-sync.md#bringing-changes-back)) | done (Go gateway and Go node) |
 | E1 | Durable agent runs with the read workspace tools: run records, event log with SSE replay, cancellation, deadlines, tool policy, per-step access checks, limits, restart handling ([agent-runs.md](agent-runs.md)) | done (Go gateway) |
-| E2 | Write tools in agent runs behind approvals (`POST /v1/agents/runs/{id}/approvals`), artifacts from runs, workspace changes during a run | after E1 |
+| E2 | Write tools in agent runs behind approvals (`GET` and `POST /v1/agents/runs/{id}/approvals`); the writes change the node copy, and the delta brings them back ([agent-runs.md](agent-runs.md#approvals)) | done (Go gateway) |
 | F1 | Node.js MCP host supervised by the Go node, `fs-workspace` toolkit, signed `workspace_tool` ([node-workspace-tools.md](node-workspace-tools.md)) | done (Go node) |
 | F2 | Gateway route for tool calls on a project's node copy (read tools for viewers, write tools for editors; open to a second "sandbox" toolkit kind) ([node-workspace-tools.md](node-workspace-tools.md#calling-tools-through-the-gateway)) | done (Go gateway) |
 | F3 | Go node image with a pinned Node.js runtime, so `mcp_host` works in the shipped container; Compose pass-through of the tool settings ([node-workspace-tools.md](node-workspace-tools.md#in-a-container)) | done |
-| G | Remote MCP endpoint on the gateway for Hermes | after E and F |
+| G | Remote MCP endpoint on the gateway for Hermes (`/v1/projects/{id}/mcp`, Streamable HTTP, tools only) ([remote-mcp-endpoint.md](remote-mcp-endpoint.md)) | done (Go gateway) |
 | H1 | Retention of uploads and job outputs, operator view and purge of a key's data, orphaned projects, ownership transfer ([retention-and-data-deletion.md](retention-and-data-deletion.md)) | done (gateway) |
 | H2 | Text extraction and search, on the node next to the MCP host | with F |
 

@@ -7,7 +7,7 @@ promises. The repository has fuzz tests for two components so far:
 
 | Component | Where | Details |
 |---|---|---|
-| C++ distributed runtime | `distributed-ai-model-network/runtime/fuzz/` | six libFuzzer-compatible targets (plans, frames, messages, GGUF, decompression, plan and trust files, command lines): [runtime fuzzing page](../../distributed-ai-model-network/docs/features/fuzzing.md), [command page](../commands/runtime-fuzz-targets.md) |
+| C++ distributed runtime | `P2P-AI-Distributed/CPP/runtime/fuzz/` | six libFuzzer-compatible targets (plans, frames, messages, GGUF, decompression, plan and trust files, command lines): [runtime fuzzing page](../../P2P-AI-Distributed/CPP/docs/features/fuzzing.md), [command page](../commands/runtime-fuzz-targets.md) |
 | Go gateway | `P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go` | five native Go fuzz tests for the untrusted JSON inputs (this page) |
 
 Not covered yet: the Python, TypeScript and Rust gateways, and the five node implementations. These are tracked in

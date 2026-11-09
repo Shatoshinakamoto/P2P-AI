@@ -76,6 +76,8 @@ type reqInfo struct {
 	jobID, model   string
 	node, tier     string
 	nodeAttempts   int
+	start          time.Time     // when the request reached the gateway (latency metrics)
+	ttft           time.Duration // streamed requests: time to the first token; 0 = none
 }
 
 type reqInfoKey struct{}
@@ -83,7 +85,7 @@ type reqInfoKey struct{}
 // withReqInfo returns r with a new reqInfo in its context. The gateway's own id is random
 // (crypto/rand); a valid client id is kept separately.
 func withReqInfo(r *http.Request) (*http.Request, *reqInfo) {
-	ri := &reqInfo{id: "req-" + randHex(8)}
+	ri := &reqInfo{id: "req-" + randHex(8), start: time.Now()}
 	if c := r.Header.Get("X-Request-Id"); clientRequestIDRe.MatchString(c) {
 		ri.clientID = c
 	}
@@ -104,6 +106,24 @@ func (ri *reqInfo) update(f func(*reqInfo)) {
 	ri.mu.Lock()
 	f(ri)
 	ri.mu.Unlock()
+}
+
+// startedAt returns when the request reached the gateway, or fallback outside a request.
+func (ri *reqInfo) startedAt(fallback time.Time) time.Time {
+	if ri == nil || ri.start.IsZero() {
+		return fallback
+	}
+	return ri.start
+}
+
+// cluster returns the cluster of the last node tried ("" before any attempt).
+func (ri *reqInfo) cluster() string {
+	if ri == nil {
+		return ""
+	}
+	ri.mu.Lock()
+	defer ri.mu.Unlock()
+	return ri.tier
 }
 
 // requestID returns the gateway's request id, or "" outside a request.
@@ -155,6 +175,9 @@ func (g *Gateway) logAccess(r *http.Request, ri *reqInfo, route string, status i
 	add("tier", ri.tier)
 	if ri.nodeAttempts > 0 {
 		attrs = append(attrs, slog.Int("node_attempts", ri.nodeAttempts))
+	}
+	if ri.ttft > 0 {
+		attrs = append(attrs, slog.Int64("ttft_ms", ri.ttft.Milliseconds()))
 	}
 	ri.mu.Unlock()
 	level := slog.LevelInfo

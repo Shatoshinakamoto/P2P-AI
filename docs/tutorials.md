@@ -86,7 +86,7 @@ For anyone other than yourself, create a user key with a monthly token cap inste
 ### Step 1: Build and Test
 
 ```bash
-cd distributed-ai-model-network
+cd P2P-AI-Distributed/CPP
 make test
 ```
 
@@ -170,7 +170,7 @@ gateways with the same tests, or mark it **Go gateway only** in SPEC.md. Then up
 ### Step 1: Build and Test
 
 ```bash
-cd distributed-ai-model-network
+cd P2P-AI-Distributed/CPP
 make test
 ```
 
