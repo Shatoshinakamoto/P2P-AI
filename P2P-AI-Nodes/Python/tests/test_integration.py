@@ -476,3 +476,82 @@ def test_platform_file_vectors(env, tmp_path):
     assert n2.capabilities()["platform"]["capabilities_version"] == 1
     with pytest.raises(config.ConfigError):
         Node(dict(n.cfg, platform_file=str(tmp_path / "p2.json"), identity_key_file=str(tmp_path / "k4")), ol)
+
+
+# ---- NODE-SPEC 4.1: model disk quota for pulls ----
+GIB = 1 << 30
+PD = "e" * 64  # the digest the mock's pull installs
+
+
+def _pull_node(tmp_path, ol, gw, **over):
+    base = {"node_name": "t", "gateway_url": gw.url, "gateway_id": "gw-1", "gateway_public_key_hex": gw.pub.hex(),
+            "identity_key_file": str(tmp_path / "kq"), "ollama_url": ol.url, "status_listen": "",
+            "hardware": {"cpu_cores": 4, "ram_gb": 16, "gpus": []}, "max_cpu_util_pct": 100, "max_ram_util_pct": 100,
+            "allow_pull": True}
+    base.update(over)
+    return Node(config.parse(json.dumps(base)))
+
+
+def _layer(d, total, done=0):
+    return {"status": "pulling", "digest": "sha256:" + d, "total": total, "completed": done}
+
+
+@pytest.mark.parametrize("quota,used,events,size,expect_code,expect_msg,installed,deleted", [
+    # no quota: refused before Ollama is called
+    (0, 0, [{"status": "success"}], 1000, "permission_denied", "disk_quota_unset", False, False),
+    # installed models already fill the quota
+    (1, GIB, [{"status": "success"}], 1000, "resource_exhausted", "disk_quota_exceeded", False, False),
+    # the announced layer would cross the quota: the node stops reading, nothing is installed
+    (2, GIB, [{"status": "pulling manifest"}, _layer("a" * 64, GIB + 1)] + [_layer("a" * 64, GIB + 1, i) for i in range(20)]
+     + [{"status": "success"}], 1000, "resource_exhausted", "disk_quota_exceeded", False, False),
+    # Ollama reports an error
+    (5, 0, [{"status": "pulling manifest"}, {"error": "pull model manifest: file does not exist"}], 1000, "internal",
+     "pull failed", False, False),
+    # small layers announced, but the installed result is above the quota: deleted again
+    (2, GIB, [_layer("a" * 64, 10), {"status": "success"}], GIB + 1, "resource_exhausted", "disk_quota_exceeded", False, True),
+    # fits
+    (2, GIB, [_layer("a" * 64, GIB // 2), {"status": "success"}], GIB // 2, None, None, True, False),
+])
+def test_pull_disk_quota(tmp_path, quota, used, events, size, expect_code, expect_msg, installed, deleted):
+    gw = MockGateway()
+    ol = MockOllama({"llama3.2:1b": D1})
+    ol.sizes["llama3.2:1b"] = used
+    ol.pull_events, ol.pull_size, ol.pull_delay = events, size, 0.02
+    n = _pull_node(tmp_path, ol, gw, max_model_disk_gb=quota)
+    try:
+        n.cycle()
+        start = time.monotonic()
+        gw.send(cmd("p", "load_model", model={"name": "llama3.1:8b", "digest": PD}))
+        n.cycle()
+        r = gw.results["p"]
+        if expect_code is None:
+            assert r["ok"] and "llama3.1:8b" in ol.loaded
+        else:
+            assert not r["ok"] and r["error"]["code"] == expect_code and r["error"]["message"] == expect_msg
+            assert "llama3.1:8b" not in ol.loaded
+        assert ("llama3.1:8b" in ol.installed) == installed
+        assert any(p == "/api/delete" for p, _ in ol.requests) == deleted
+        pulls = [b for p, b in ol.requests if p == "/api/pull"]
+        if expect_msg in ("disk_quota_unset",) or (expect_msg == "disk_quota_exceeded" and used >= quota * GIB):
+            assert not pulls  # refused before Ollama is called
+        else:
+            assert pulls == [{"model": "llama3.1:8b", "stream": True}]
+        if expect_msg == "disk_quota_exceeded" and not deleted and pulls:
+            # SECURITY: stopped at the first layer report, not after the 20 progress lines that follow (CWE-400)
+            assert time.monotonic() - start < 20 * 0.02
+    finally:
+        n.shutdown()
+        gw.close()
+        ol.close()
+
+
+def test_pull_without_quota_logs_warning(tmp_path, caplog):
+    gw, ol = MockGateway(), MockOllama({})
+    try:
+        with caplog.at_level("WARNING", logger="p2pnode"):
+            n = _pull_node(tmp_path, ol, gw)
+        assert any("max_model_disk_gb is 0" in r.getMessage() for r in caplog.records)
+        n.shutdown()
+    finally:
+        gw.close()
+        ol.close()

@@ -29,6 +29,15 @@ class OllamaClient:
     def pull(self, name):
         self.h.json("POST", "/api/pull", {"model": name, "stream": False})
 
+    def pull_stream(self, name):
+        """Yield the /api/pull progress objects (NODE-SPEC section 4.1). Closing the generator closes the connection,
+        which makes Ollama stop the download."""
+        return self.h.stream_lines("POST", "/api/pull", {"model": name, "stream": True})
+
+    def delete(self, name):
+        """Remove an installed model (used when a finished pull leaves the models above the disk quota)."""
+        self.h.json("DELETE", "/api/delete", {"model": name})
+
     def stream(self, name, cmd, num_predict):
         """Yield Ollama chunks for a run_inference command body. Uses /api/chat when messages/tools are given.
 

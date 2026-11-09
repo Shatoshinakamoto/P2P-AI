@@ -79,7 +79,8 @@ func (o *Ollama) Tags() ([]Tag, error) {
 	}
 	var out []Tag
 	for _, m := range asList(r["models"]) {
-		out = append(out, Tag{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), int64(num(m, "size"))})
+		// SECURITY: capSize keeps a hostile or broken size in 0..2^51 before the int64 conversion (CWE-190).
+		out = append(out, Tag{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), capSize(num(m, "size"))})
 	}
 	return out, nil
 }
@@ -102,8 +103,17 @@ func (o *Ollama) keep(name string, ka int) error {
 }
 func (o *Ollama) Load(name string) error   { return o.keep(name, -1) }
 func (o *Ollama) Unload(name string) error { return o.keep(name, 0) }
-func (o *Ollama) Pull(name string) error {
-	_, err := o.c.JSON("POST", "/api/pull", map[string]any{"model": name, "stream": false}, nil)
+
+// PullStream pulls name with "stream": true and calls fn per progress object (NODE-SPEC section 4.1). fn returning
+// false stops reading and closes the connection, which makes Ollama stop the download. A status >= 300, a read error
+// or a line that is not JSON is an error.
+func (o *Ollama) PullStream(name string, fn func(map[string]any) bool) error {
+	return o.c.Stream("POST", "/api/pull", map[string]any{"model": name, "stream": true}, fn)
+}
+
+// Delete removes an installed model (used when a finished pull leaves the models above the disk quota).
+func (o *Ollama) Delete(name string) error {
+	_, err := o.c.JSON("DELETE", "/api/delete", map[string]any{"model": name}, nil)
 	return err
 }
 func (o *Ollama) Alive() bool { _, err := o.c.JSON("GET", "/api/version", nil, nil); return err == nil }

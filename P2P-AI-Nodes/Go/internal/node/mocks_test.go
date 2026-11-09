@@ -53,6 +53,14 @@ type MockOllama struct {
 	Sizes     map[string]int64 // model name -> /api/tags size in bytes (default 1000)
 	// NODE-SPEC 11 tests: ChunkDelay between /api/generate chunks (a slow model), Hang before any answer at all.
 	ChunkDelay, Hang time.Duration
+	// NODE-SPEC 4.1 tests: a streamed /api/pull sends PullEvents (nil = just success) with PullDelay between them.
+	// Like Ollama, the model (with /api/tags size PullSize, 0 = 1000) is installed just before the "success" line, so a
+	// stream the node closes earlier installs nothing. {"__raw": text} sends text as a line that is not JSON.
+	// PullCancelled is set when the mock saw the node close the stream early.
+	PullEvents    []map[string]any
+	PullDelay     time.Duration
+	PullSize      int64
+	PullCancelled bool
 }
 
 func NewMockOllama(installed map[string]string) *MockOllama {
@@ -131,8 +139,56 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 			writeND(w, map[string]any{"message": map[string]any{"content": "hi "}, "done": false}, map[string]any{"message": map[string]any{"content": "there"}, "done": false}, map[string]any{"done": true, "eval_count": 2})
 		case r.URL.Path == "/api/pull":
 			b := readBody(r)
-			m.Installed[b["model"].(string)] = strings.Repeat("e", 64)
-			writeJSON(w, map[string]any{"status": "success"})
+			m.Requests = append(m.Requests, map[string]any{"path": r.URL.Path, "body": b})
+			name, _ := b["model"].(string)
+			install := func() {
+				m.Installed[name] = strings.Repeat("e", 64)
+				if m.PullSize != 0 {
+					m.Sizes[name] = m.PullSize
+				}
+			}
+			if b["stream"] != true {
+				install()
+				writeJSON(w, map[string]any{"status": "success"})
+				return
+			}
+			events, delay := m.PullEvents, m.PullDelay
+			if events == nil {
+				events = []map[string]any{{"status": "success"}}
+			}
+			// Stream without holding the lock, so other requests still answer.
+			m.mu.Unlock()
+			defer m.mu.Lock() // taken again so the deferred Unlock above stays balanced
+			fl, _ := w.(http.Flusher)
+			for _, ev := range events {
+				if r.Context().Err() != nil {
+					m.mu.Lock()
+					m.PullCancelled = true
+					m.mu.Unlock()
+					return // the node closed the stream: the download stops, nothing is installed
+				}
+				if ev["status"] == "success" {
+					m.mu.Lock()
+					install()
+					m.mu.Unlock()
+				}
+				if raw, ok := ev["__raw"].(string); ok {
+					fmt.Fprintf(w, "%s\n", raw) // a line that is not JSON
+				} else {
+					writeND(w, ev)
+				}
+				if fl != nil {
+					fl.Flush()
+				}
+				time.Sleep(delay)
+			}
+		case r.URL.Path == "/api/delete" && r.Method == http.MethodDelete:
+			b := readBody(r)
+			m.Requests = append(m.Requests, map[string]any{"path": r.URL.Path, "body": b})
+			name, _ := b["model"].(string)
+			delete(m.Installed, name)
+			delete(m.Sizes, name)
+			writeJSON(w, map[string]any{})
 		default:
 			http.NotFound(w, r)
 		}
