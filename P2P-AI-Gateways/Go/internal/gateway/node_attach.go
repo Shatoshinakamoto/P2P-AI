@@ -236,6 +236,7 @@ func writePublicKeyFile(path, pubHex string) error {
 type attachPending struct {
 	cn, sn, pub []byte
 	at          time.Time
+	open        bool // admitted without the enrollment token (open enrollment)
 }
 
 // attachJob is one running inference job; events arrive from the node.
@@ -256,6 +257,7 @@ type attachedPeer struct {
 	probes    int           // of those, toolchain probes (probe.go); they keep the normal result size bound
 	probe     *runProbe     // toolchain probe state of the sandbox record (probe.go), nil when not probed
 	nodeName  string
+	open      bool               // enrolled without the token: always public trust, counted against the open cap
 	loaded    map[string]string  // model name -> digest, as the node last reported
 	loadedGB  map[string]float64 // model name -> reported VRAM in GB (scheduler accounting)
 	queue     []Map              // signed envelopes waiting for the next heartbeat
@@ -388,10 +390,16 @@ func hexField(m Map, k string, size int) ([]byte, bool) {
 
 // hello starts attachment. Security: enrollment token required (CWE-306); identity checked.
 func (a *nodeAttach) hello(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	// SECURITY: a valid token is the normal door (CWE-306). Without one the hello is admitted only
+	// when the operator turned on open enrollment; such a peer is capped and public-trust only.
+	open := false
 	if a.g.Cfg.EnrollToken == "" || !SafeEqual(bearer(r), a.g.Cfg.EnrollToken) {
-		a.g.fails.Failure(ip)
-		log.Printf("node attach: hello refused (bad enrollment token) from %s", ip)
-		return newErr(401, "invalid enrollment token", "unauthenticated")
+		if !a.g.Cfg.NodeOpenEnrollment {
+			a.g.fails.Failure(ip)
+			log.Printf("node attach: hello refused (bad enrollment token) from %s", ip)
+			return newErr(401, "invalid enrollment token", "unauthenticated")
+		}
+		open = true
 	}
 	b, err := a.g.readBody(w, r)
 	if err != nil {
@@ -425,14 +433,38 @@ func (a *nodeAttach) hello(w http.ResponseWriter, r *http.Request, ip string) *a
 		}
 	}
 	a.prunePeersLocked(now)
-	_, known := a.peers[pid]
+	oldPeer, known := a.peers[pid]
 	_, waiting := a.pending[pid]
+	if open {
+		// SECURITY: bound open enrollment (CWE-770): sessions and unfinished hellos both count.
+		// A known open peer re-attaching keeps its slot. A peer that holds a token session is not
+		// downgraded by a tokenless hello (CWE-287): it must present the token to refresh.
+		if known && !oldPeer.open {
+			return newErr(401, "invalid enrollment token", "unauthenticated")
+		}
+		n := 0
+		for id, p := range a.peers {
+			if p.open && id != pid {
+				n++
+			}
+		}
+		for id, p := range a.pending {
+			if p.open && id != pid {
+				n++
+			}
+		}
+		if n >= a.g.Cfg.NodeOpenMax {
+			e := newErr(503, "open enrollment is full", "registry_full")
+			e.retry = 60
+			return e
+		}
+	}
 	if (!known && len(a.peers) >= maxAttachedPeers) || (!waiting && len(a.pending) >= maxPendingHellos) {
 		e := newErr(503, "node capacity reached", "registry_full")
 		e.retry = 60
 		return e
 	}
-	a.pending[pid] = &attachPending{cn: cn, sn: sn, pub: pub, at: now}
+	a.pending[pid] = &attachPending{cn: cn, sn: sn, pub: pub, at: now, open: open}
 	send(w, 200, Map{"gateway_id": a.g.Cfg.GatewayID, "server_nonce_hex": hex.EncodeToString(sn)}, nil)
 	return nil
 }
@@ -462,7 +494,7 @@ func (a *nodeAttach) auth(w http.ResponseWriter, r *http.Request, ip string) *ap
 	token := randHex(32)
 	a.mu.Lock()
 	peer := &attachedPeer{peerID: pid, pub: p.pub, tokenHash: sha256Hex([]byte(token)), loaded: map[string]string{},
-		results: map[string]chan Map{}, jobs: map[string]*attachJob{}, lastSeen: a.now()}
+		results: map[string]chan Map{}, jobs: map[string]*attachJob{}, lastSeen: a.now(), open: p.open}
 	if old := a.peers[pid]; old != nil {
 		// Re-authentication (node restart or a 401): the old session token stops working;
 		// in-flight jobs, queued commands and the registry entry carry over.
@@ -844,7 +876,11 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		Devices: devicesOf(caps, capGB), MaxLoaded: maxLoaded}
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
 	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
-	n.SetTrust(a.trustFor(appr))
+	if a.isOpen(peerID) {
+		n.SetTrust(TrustPublic) // SECURITY: open enrollment never exceeds public (ADR-021, CWE-269)
+	} else {
+		n.SetTrust(a.trustFor(appr))
+	}
 	if _, err := a.g.Reg.Register(n); err != nil {
 		return err
 	}

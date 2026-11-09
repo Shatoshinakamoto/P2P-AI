@@ -222,9 +222,15 @@ func validDiscoveryConfig(c *Config) error {
 			return errors.New("GATEWAY_DISCOVERY_ENROLLMENT=approval needs GATEWAY_NODE_REQUIRE_APPROVAL=true")
 		}
 	case "open":
-		return errors.New("GATEWAY_DISCOVERY_ENROLLMENT=open is not available yet (public network phase); use closed or approval")
+		if !c.NodeOpenEnrollment {
+			return errors.New("GATEWAY_DISCOVERY_ENROLLMENT=open needs GATEWAY_NODE_OPEN_ENROLLMENT=true")
+		}
 	default:
-		return errors.New("GATEWAY_DISCOVERY_ENROLLMENT must be closed or approval")
+		return errors.New("GATEWAY_DISCOVERY_ENROLLMENT must be closed, approval or open")
+	}
+	// SECURITY: never advertise a weaker door than the real one, or a stronger one (CWE-451).
+	if c.NodeOpenEnrollment != (c.DiscoveryEnrollment == "open") {
+		return errors.New("GATEWAY_NODE_OPEN_ENROLLMENT and GATEWAY_DISCOVERY_ENROLLMENT=open must be set together")
 	}
 	if c.DiscoveryIntervalSec < 60 || c.DiscoveryIntervalSec > discoveryTTLSec/2 {
 		return fmt.Errorf("GATEWAY_DISCOVERY_INTERVAL_SEC must be 60-%d", discoveryTTLSec/2)

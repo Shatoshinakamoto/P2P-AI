@@ -1,3 +1,8 @@
+## 2026-11-09 - Phase 3a: open enrollment (Go gateway)
+
+### Added
+- `GATEWAY_NODE_OPEN_ENROLLMENT` and `GATEWAY_NODE_OPEN_MAX` (default 20): nodes may attach without the enrollment token, at public trust only, capped; `GATEWAY_DISCOVERY_ENROLLMENT=open` is now accepted and must match. See [features/open-enrollment.md](features/open-enrollment.md).
+
 ## 2026-11-09 - Discovery phase 2a/2b: node identity in advertisements, selection rule
 
 ### Added

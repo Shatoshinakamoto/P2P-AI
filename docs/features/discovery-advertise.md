@@ -34,7 +34,7 @@ GATEWAY_DISCOVERY_DIRECTORIES=https://directory.example.org
 GATEWAY_DISCOVERY_KEY_FILE=/data/discovery-key
 GATEWAY_DISCOVERY_PUBLIC_URL=https://gateway.example.org
 GATEWAY_DISCOVERY_ATTACH_URL=https://gateway.example.org:8090
-GATEWAY_DISCOVERY_ENROLLMENT=closed
+GATEWAY_DISCOVERY_ENROLLMENT=closed   # or approval, or open (see open-enrollment.md)
 ```
 Check: `curl -s "https://gateway.example.org/v1/probe?nonce=$(openssl rand -hex 16)"` and `GET /v1/admin/discovery` with the admin key.
 
