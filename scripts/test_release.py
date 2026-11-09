@@ -240,5 +240,57 @@ class Products(unittest.TestCase):
         self.assertEqual(envs, {"peer-node": ["P2P_NODE_IMAGE_GO"], "peer-gateway": ["P2P_GATEWAY_IMAGE"]})
 
 
+class Binaries(unittest.TestCase):
+    """`binaries`: fixed target lists, reproducible archives, no unknown targets (CWE-88, CWE-22)."""
+
+    def _fake_out(self, root: Path, names):
+        root.mkdir(parents=True)
+        for n in names:
+            (root / n).write_bytes(b"bin-" + n.encode())
+        return root
+
+    def test_lists_are_fixed_and_safe(self):
+        for t in R.BINARY_TARGETS:
+            self.assertRegex(t, r"^(linux|windows|darwin)/(amd64|arm64)$")
+        self.assertTrue(R.LINUX_ONLY_COMMANDS <= set(R.BINARY_COMMANDS))
+        self.assertIn("golang", R.TOOL_IMAGES)
+        self.assertRegex(R.TOOL_IMAGES["golang"], r"@sha256:[0-9a-f]{64}$")
+
+    def test_unknown_target_is_refused_before_any_build(self):
+        args = mock.Mock(version="v1.2.3", allow_dirty=True, targets="linux/amd64,plan9/386",
+                         cache_dir=tempfile.mkdtemp(prefix="p2p-test-cache-"))
+        with mock.patch.object(R, "git_state", return_value=("0" * 40, 1)), mock.patch.object(R, "tool_run") as tr:
+            with self.assertRaises(R.ReleaseError):
+                R.cmd_binaries(args)
+            tr.assert_not_called()
+
+    def test_archives_are_reproducible_and_plain(self):
+        tmp = Path(tempfile.mkdtemp(prefix="p2p-test-bin-"))
+        notices = {"LICENSE": b"lic", "NOTICE": b"note"}
+        lin = self._fake_out(tmp / "o" / "linux-amd64", ["gateway", "p2pnode", "p2psandbox"])
+        win = self._fake_out(tmp / "o" / "windows-amd64", ["gateway.exe", "p2pnode.exe"])
+        a = R.build_binary_archive("v1.2.3", "c" * 40, 1700000000, "linux-amd64", lin, tmp / "d1", notices)
+        b = R.build_binary_archive("v1.2.3", "c" * 40, 1700000000, "linux-amd64", lin, tmp / "d2", notices)
+        self.assertEqual(R.sha256_file(a), R.sha256_file(b))
+        with tarfile.open(a, "r:gz") as tar:
+            infos = tar.getmembers()
+            self.assertTrue(all(i.isreg() and i.uid == 0 and i.gid == 0 and i.uname == "" for i in infos))
+            names = [i.name for i in infos]
+            self.assertIn("p2p-ai-v1.2.3-linux-amd64/bin/p2psandbox", names)
+            self.assertTrue(all(".." not in n and not n.startswith("/") for n in names))
+        w = R.build_binary_archive("v1.2.3", "c" * 40, 1700000000, "windows-amd64", win, tmp / "d1", notices)
+        self.assertTrue(w.name.endswith(".zip"))
+        import zipfile
+        with zipfile.ZipFile(w) as z:
+            self.assertIn("p2p-ai-v1.2.3-windows-amd64/bin/gateway.exe", z.namelist())
+            self.assertNotIn("p2psandbox", " ".join(z.namelist()))
+
+    def test_empty_target_is_an_error(self):
+        tmp = Path(tempfile.mkdtemp(prefix="p2p-test-bin-"))
+        (tmp / "e").mkdir()
+        with self.assertRaises(R.ReleaseError):
+            R.build_binary_archive("v1.2.3", "c" * 40, 1, "linux-arm64", tmp / "e", tmp / "d", {})
+
+
 if __name__ == "__main__":
     unittest.main()

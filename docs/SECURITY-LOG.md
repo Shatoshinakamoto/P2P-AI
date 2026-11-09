@@ -1,3 +1,12 @@
+## 2026-11-09 — Reproducible, signed release executables
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-494 and CWE-829 mitigation: pinned build image, go.sum-verified modules; CWE-22/CWE-59: only plain files with safe names are unpacked or packed)
+- **Severity:** not scored.
+- **Affected:** `scripts/release.py` (`binaries`), `docs/commands/release.md`.
+- **What changed:** executables are built from `git archive` of the release commit (never the working tree) in the golang image pinned by digest, with `-trimpath -buildvcs=false -buildid=`, `CGO_ENABLED=0`, `-mod=readonly`, read-only root, no capabilities. Archives are byte-reproducible and listed in the signed `SHA256SUMS`. Target and command lists are constants, not user input.
+- **Why it is secure now:** users can check an executable against the release signature offline (NIST SI-7, SSDF PS.2; SLSA build integrity). The build container needs the network only for Go modules, which `go.sum` and the Go checksum database verify. Authenticode and Apple notarization are NOT done: Windows SmartScreen and macOS Gatekeeper will warn until the maintainer adds them (accepted, tracked in the limitations of `commands/release.md`).
+- **Verification:** `scripts/test_release.py` 4 new tests; two builds gave identical hashes.
+
 ## 2026-11-09 — Release signing public key committed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345 mitigation: users can verify a release against a key they got from the repository and a second source)

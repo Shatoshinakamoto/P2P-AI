@@ -18,6 +18,9 @@ Purpose
                    (peer node, peer gateway) with that product's Compose folder from the release
                    commit, its images pinned to the published registry digests, and the start
                    commands (docs/features/release-products.md).
+      3d. binaries cross-compiles the Go gateway, federation hub, node and sandbox runner (static,
+                   reproducible) for Linux/Windows/macOS on amd64/arm64 into
+                   dist/<version>/binaries/, one archive per target.
       4. sign      writes SHA256SUMS over every file in dist/<version>/ and signs it with
                    cosign (SHA256SUMS.sigstore.json). Signing the checksum file signs every
                    image tarball and SBOM it lists.
@@ -87,6 +90,8 @@ TOOL_IMAGES = {
     # Same trivy release CI pins by binary hash (scripts/ci-install-scanners.sh).
     "trivy": "ghcr.io/aquasecurity/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c",
     "syft": "ghcr.io/anchore/syft:v1.55.0@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a",
+    # Same Go toolchain image the Go gateway and node Dockerfiles build with (check-dockerfile-pins.py D1).
+    "golang": "golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18",
 }
 
 # The release images: name -> (build context, Dockerfile), both relative to the repo root.
@@ -142,6 +147,36 @@ PRODUCTS: dict[str, dict[str, object]] = {
         "images": {"gateway": "P2P_GATEWAY_IMAGE"},
     },
 }
+# Executable binaries (`binaries` command): the Go gateway, Go federation hub, Go node and the Go
+# sandbox runner, cross-compiled static (CGO_ENABLED=0) for the targets users run. Entries are
+# "<module>:<command>" with module gw = P2P-AI-Gateways/Go and node = P2P-AI-Nodes/Go. The
+# sandbox runner is Linux only (it uses Linux namespaces/cgroups), so it is built for linux targets only.
+# SECURITY: fixed lists, never taken from arguments or the environment (CWE-88).
+BINARY_TARGETS = ["linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64", "darwin/amd64", "darwin/arm64"]
+BINARY_COMMANDS = ["gw:gateway", "gw:federation-hub", "node:p2pnode", "node:p2psandbox"]
+LINUX_ONLY_COMMANDS = {"node:p2psandbox"}
+# Runs inside the pinned golang container. Only constants from this file reach it. -trimpath,
+# -buildvcs=false and an empty build id keep the bytes independent of the build path, so the same
+# commit gives the same binary on the same toolchain image. Modules are verified against go.sum
+# (-mod=readonly) and the Go checksum database.
+BINARY_BUILD_SCRIPT = r"""
+set -eu
+export CGO_ENABLED=0 GOFLAGS=-mod=readonly GOCACHE=/cache/go-build GOMODCACHE=/cache/mod GOTELEMETRY=off
+for t in $TARGETS; do
+  os=${t%/*}; arch=${t#*/}; ext=""
+  [ "$os" = windows ] && ext=.exe
+  mkdir -p "/out/$os-$arch"
+  for b in $COMMANDS; do
+    mod=${b%%:*}; cmd=${b#*:}
+    if [ "$os" != linux ]; then
+      case " $LINUX_ONLY " in *" $b "*) continue;; esac
+    fi
+    if [ "$mod" = gw ]; then dir=/src/P2P-AI-Gateways/Go; else dir=/src/P2P-AI-Nodes/Go; fi
+    (cd "$dir" && GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" \
+       -o "/out/$os-$arch/$cmd$ext" "./cmd/$cmd")
+  done
+done
+"""
 # A registry reference pinned by digest, as publish writes it to published.txt.
 PINNED_RE = re.compile(r"^[a-z0-9._/:-]{1,255}@sha256:[0-9a-f]{64}$")
 # Archive member names: repository-style relative paths only (CWE-22).
@@ -696,6 +731,126 @@ def cmd_products(a: argparse.Namespace) -> None:
     print("run `release.py sign` next, so SHA256SUMS and its signature cover the product archives")
 
 
+def binaries_readme(version: str, commit: str, target: str, names: list[str]) -> str:
+    """README-BINARIES.txt for one target archive: contents, checksum/verify note, start hints."""
+    os_name = target.split("-")[0]
+    exe = ".exe" if os_name == "windows" else ""
+    lines = [f"P2P-AI {version} executables for {target} (commit {commit})", "",
+             "Files:"] + [f"  {n}{exe}" for n in names] + [
+             "", "These are static Go programs (no runtime, no installer). They are the same code as the",
+             "container images. Check them before running: verify the release's SHA256SUMS signature with",
+             "the maintainer's public key (docs/files/release-signing-key.pub), then compare this archive's",
+             "SHA-256 with its line in SHA256SUMS (`python3 scripts/release.py verify`).", "",
+             "Start (see docs/features/release-products.md and docs/configuration for every setting):",
+             f"  gateway{exe}          the gateway (set GATEWAY_* variables first; run `gateway{exe} --help`)",
+             f"  p2pnode{exe}          a peer node (needs the gateway's node port, id, public key and an enrollment token)"]
+    if os_name == "linux":
+        lines.append("  p2psandbox            the sandbox runner for peer nodes (Linux only)")
+    return "\n".join(lines) + "\n"
+
+
+def build_binary_archive(version: str, commit: str, when: int, target: str, src: Path, dest: Path,
+                         notices: dict[str, bytes]) -> Path:
+    """Pack /out/<target>/* plus LICENSE, NOTICE and README into one archive (tar.gz, zip for Windows).
+
+    Reproducible: sorted entries, owner 0:0, fixed mode, times = commit time. Only regular files
+    produced by the build are packed (CWE-59).
+    """
+    root = f"p2p-ai-{version}-{target}"
+    files: dict[str, bytes] = {}
+    names = sorted(p.name for p in src.iterdir() if p.is_file() and not p.is_symlink())
+    if not names:
+        raise ReleaseError(f"no binaries were built for {target}")
+    for n in names:
+        files[f"bin/{n}"] = (src / n).read_bytes()
+    files.update(notices)
+    stems = [n[:-4] if n.endswith(".exe") else n for n in names]
+    files["README-BINARIES.txt"] = binaries_readme(version, commit, target, stems).encode("utf-8")
+    dest.mkdir(parents=True, exist_ok=True)
+    if target.startswith("windows-"):
+        import zipfile
+        path = dest / f"{root}.zip"
+        part = path.with_name(path.name + ".part")
+        stamp = max(when, 315532800)  # zip cannot store dates before 1980
+        t = __import__("time").gmtime(stamp)[:6]
+        with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
+            for name in sorted(files):
+                zi = zipfile.ZipInfo(f"{root}/{name}", date_time=t)
+                zi.external_attr = (0o755 if name.startswith("bin/") else 0o644) << 16
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                z.writestr(zi, files[name])
+        os.replace(part, path)
+        return path
+    path = dest / f"{root}.tar.gz"
+    part = path.with_name(path.name + ".part")
+    with open(part, "wb") as fh, gzip.GzipFile(filename="", mode="wb", fileobj=fh, mtime=when) as gz, \
+            tarfile.open(fileobj=gz, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for name in sorted(files):
+            info = tarfile.TarInfo(f"{root}/{name}")
+            info.size, info.mtime = len(files[name]), when
+            info.mode = 0o755 if name.startswith("bin/") else 0o644
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            tar.addfile(info, io.BytesIO(files[name]))
+    os.replace(part, path)
+    return path
+
+
+def cmd_binaries(a: argparse.Namespace) -> None:
+    """Cross-compile the Go programs from the release commit and write dist/<version>/binaries/.
+
+    Source comes from `git archive` of the commit, never the working tree; the build runs in the
+    digest-pinned golang container with the network on (module download, checked against go.sum
+    and the Go checksum database) and read-only root. One archive per OS/arch.
+    """
+    version = check_version(a.version)
+    commit, when = git_state(version, a.allow_dirty)
+    out = dist_dir(version)
+    targets = BINARY_TARGETS
+    if a.targets:
+        targets = [t.strip() for t in a.targets.split(",") if t.strip()]
+        bad = [t for t in targets if t not in BINARY_TARGETS]
+        if bad or not targets:
+            raise ReleaseError(f"unknown target(s): {', '.join(bad) or '(none)'}; known: {', '.join(BINARY_TARGETS)}")
+    cache = Path(a.cache_dir).expanduser().resolve()
+    cache.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="p2p-binaries-"))
+    try:
+        (tmp / "src").mkdir()
+        (tmp / "out").mkdir()
+        raw = tmp / "src.tar"
+        run(["git", "archive", "--format=tar", "-o", str(raw), commit, "--",
+             "P2P-AI-Gateways/Go", "P2P-AI-Nodes/Go", "LICENSE", "NOTICE"])
+        notices: dict[str, bytes] = {}
+        with tarfile.open(raw, "r:") as t:
+            for m in t.getmembers():
+                if m.isdir() or m.type in (tarfile.XGLTYPE, tarfile.XHDTYPE):
+                    continue
+                # SECURITY: only plain files with relative, traversal-free names are extracted (CWE-22, CWE-59).
+                if not m.isreg() or m.name.startswith(("/", "..")) or ".." in m.name.split("/"):
+                    raise ReleaseError(f"refusing source archive member {m.name!r}")
+                dst = tmp / "src" / m.name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                fh = t.extractfile(m)
+                data = fh.read() if fh else b""
+                dst.write_bytes(data)
+                if m.name in ("LICENSE", "NOTICE"):
+                    notices[m.name] = data
+        print(f"==> go build {len(targets)} target(s) in the pinned golang container")
+        tool_run("golang", ["sh", "-c", BINARY_BUILD_SCRIPT],
+                 [(tmp / "src", "/src", True), (tmp / "out", "/out", False), (cache, "/cache", False)],
+                 network=True, env_values={"TARGETS": " ".join(targets), "COMMANDS": " ".join(BINARY_COMMANDS),
+                                           "LINUX_ONLY": " ".join(sorted(LINUX_ONLY_COMMANDS))},
+                 capture=False)
+        for target in targets:
+            path = build_binary_archive(version, commit, when, target.replace("/", "-"),
+                                        tmp / "out" / target.replace("/", "-"), out / "binaries", notices)
+            print(f"==> {out.name}/binaries/{path.name} ({path.stat().st_size} bytes)")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("run `release.py sign` next, so SHA256SUMS and its signature cover the binary archives")
+
+
 def verify_images(a: argparse.Namespace, out: Path, pub: Path) -> None:
     """Verify registry signatures and SBOM attestations for every digest in published.txt."""
     listing = out / "published.txt"
@@ -747,6 +902,12 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--products", help=f"comma-separated subset of: {', '.join(PRODUCTS)} (default: all)")
     pr.add_argument("--allow-dirty", action="store_true",
                     help="TEST RUNS ONLY: allow uncommitted changes and a missing tag")
+    bi = sub.add_parser("binaries", help="cross-compile the Go gateway, hub, node and sandbox runner")
+    bi.add_argument("--version", required=True, help="release version, e.g. v1.0.0 or v1.0.0-rc.1")
+    bi.add_argument("--targets", help=f"comma-separated subset of: {', '.join(BINARY_TARGETS)} (default: all)")
+    bi.add_argument("--cache-dir", default="~/.cache/p2p-ai-gocache", help="Go module and build cache")
+    bi.add_argument("--allow-dirty", action="store_true",
+                    help="TEST RUNS ONLY: allow uncommitted changes and a missing tag")
     sc = sub.add_parser("scan", help="trivy-scan the saved images (fixable HIGH/CRITICAL fail)")
     sc.add_argument("--version", required=True)
     sc.add_argument("--images", help=f"comma-separated subset of: {', '.join(IMAGES)} (default: all)")
@@ -763,7 +924,7 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--tlog", action="store_true", help="require transparency-log entries")
     a = ap.parse_args(argv)
     handlers = {"keygen": cmd_keygen, "build": cmd_build, "package": cmd_package,
-                "publish": cmd_publish, "products": cmd_products, "scan": cmd_scan, "sign": cmd_sign,
+                "publish": cmd_publish, "products": cmd_products, "binaries": cmd_binaries, "scan": cmd_scan, "sign": cmd_sign,
                 "verify": cmd_verify}
     try:
         handlers[a.cmd](a)

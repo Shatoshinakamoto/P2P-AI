@@ -13,6 +13,7 @@ key can check that the images and files they got are the ones the maintainer rel
 | `scan` | Scans each saved image tarball with trivy. Writes a JSON report of every finding per image to `scan/`, and fails when a fixable HIGH or CRITICAL finding is present (the CI gate). |
 | `publish` | Optional. Pushes the images to a registry, signs each pushed digest with cosign and attaches its SPDX SBOM as a signed attestation. Writes `published.txt`. |
 | `products` | After `publish`: writes `products/p2p-ai-peer-node-<version>.tar.gz` and `products/p2p-ai-peer-gateway-<version>.tar.gz`, each with its product's files from the release commit, its images pinned to the published digests (`RELEASE-IMAGES.env`) and the start commands (`README-RELEASE.txt`). Reproducible. See [features/release-products.md](../features/release-products.md). |
+| `binaries` | Cross-compiles the Go gateway, federation hub, node and sandbox runner (static, `CGO_ENABLED=0`, reproducible) in the digest-pinned golang container from the release commit. Writes `binaries/p2p-ai-<version>-<os>-<arch>.tar.gz` (`.zip` for Windows) for linux, windows and darwin on amd64 and arm64. The sandbox runner is Linux only. Run before `sign`. |
 | `sign` | Writes `SHA256SUMS` over every file in `dist/<version>/` and signs it (`SHA256SUMS.sigstore.json`). |
 | `verify` | Checks the signature on `SHA256SUMS` with a public key, then every file it lists; with `--images` also the registry signatures and attestations. |
 
@@ -28,6 +29,7 @@ python3 -I scripts/release.py package --version V [--images LIST] [--prefix P] [
 python3 -I scripts/release.py scan    --version V [--images LIST] [--cache-dir DIR]
 python3 -I scripts/release.py publish --version V --prefix REGISTRY/OWNER/p2p-ai [--images LIST] [--key-dir DIR] [--tlog] [--allow-dirty]
 python3 -I scripts/release.py products --version V [--products LIST] [--allow-dirty]
+python3 -I scripts/release.py binaries --version V [--targets LIST] [--cache-dir DIR] [--allow-dirty]
 python3 -I scripts/release.py sign    --version V [--key-dir DIR] [--tlog]
 python3 -I scripts/release.py verify  --version V --public-key FILE [--dir DIR] [--images] [--tlog]
 ```
@@ -49,6 +51,8 @@ Docker/Podman). No `sudo`. `publish` needs a registry token with push rights.
 | `--images` | build, package, scan, publish | comma list | all | `gateway`, `node-python`, `node-go`, `node-rust`, `node-typescript`, `node-cpp`, `web`, `ingress`, `sandbox`, `sandbox-dev-core-debian12`, `sandbox-dev-core-ubi9` | Subset of the release images. |
 | `--prefix` | build, package, publish | image name prefix | `p2p-ai` | lowercase registry/repository path, for example `ghcr.io/shatoshinakamoto/p2p-ai` | Images are tagged `<prefix>-<image>:<version>`. `publish` needs one that names a registry. Use the same prefix for build, package and publish. |
 | `--allow-dirty` | build, package, publish, products | none | off | | **TEST RUNS ONLY.** Allows uncommitted changes and a missing tag, and prints a warning. Never publish a release built with it: it cannot be traced to a reviewed commit. |
+| `--targets` | binaries | comma list | all six | `linux/amd64`, `linux/arm64`, `windows/amd64`, `windows/arm64`, `darwin/amd64`, `darwin/arm64` | Which OS/architecture archives to build. Anything else is refused before the build starts. |
+| `--cache-dir` | binaries | path | `~/.cache/p2p-ai-gocache` | | Go module and build cache, mounted read-write into the build container so repeat builds skip downloads. Holds only public module code. |
 | `--products` | products | comma list | all | `peer-node`, `peer-gateway` | Which product archives to write. A product whose images were not published is an error; node languages that were not published are left out of the peer-node archive with a note. |
 | `--cache-dir` | scan | directory | `~/.cache/p2p-ai-trivy` | any writable directory | trivy's vulnerability database cache, reused between runs. |
 | `--key-dir` | keygen, publish, sign | directory | `~/.p2p-ai-release` | must be outside the repository | Holds `cosign.key` and `cosign.pub`. The script refuses a directory inside the repository, so the key cannot be committed by mistake (CWE-540). |
@@ -123,6 +127,7 @@ images.txt                  name, tag, image id per image
 published.txt               (publish only) name and registry digest per image
 products/p2p-ai-peer-node-<version>.tar.gz     (products) deploy/peer-node, LICENSE, NOTICE, RELEASE-IMAGES.env, README-RELEASE.txt
 products/p2p-ai-peer-gateway-<version>.tar.gz  (products) deploy/gateway, deploy/generate_env.py, LICENSE, NOTICE, the same two files
+binaries/p2p-ai-<version>-<os>-<arch>.tar.gz   (binaries) bin/gateway, federation-hub, p2pnode (+ p2psandbox on linux), LICENSE, NOTICE, README-BINARIES.txt; .zip with .exe files for windows
 SHA256SUMS                  sha256sum format, every file above
 SHA256SUMS.sigstore.json    cosign bundle: signature over SHA256SUMS
 cosign.pub                  copy of the public key (convenience only)
@@ -190,6 +195,11 @@ cosign verify --key release-signing-key.pub --insecure-ignore-tlog=true ghcr.io/
 
 ## Limitations
 
+* `binaries` executables are signed through `SHA256SUMS` only. They carry no Authenticode signature
+  and no Apple notarization, so Windows SmartScreen and macOS Gatekeeper warn on first start; users
+  verify them with `release.py verify` instead. Only the Go programs are built (the other
+  gateways and nodes ship as images). The sandbox runner is Linux only. `binaries` needs network
+  access in the build container for Go modules.
 * `publish` and `verify --images` have not been run against a real registry yet (no registry
   account was used in testing; see the CHANGELOG entry). The offline path (build, package, sign,
   verify) was tested end to end on Docker Desktop for Windows.
