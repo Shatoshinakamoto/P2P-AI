@@ -14,11 +14,13 @@ import {
   filterToolCalls, gzipBody, mayUse, modelVramGb, parseTrust, safeEqual, signRequest, stricterTrust, validateMessages,
   validateTools,
 } from "./core.js";
-import { Metrics, classifyRoute } from "./metrics.js";
+import { LAT_DISPATCH, LAT_FIRST_TOKEN, LAT_NODE_FIRST_CHUNK, LAT_NODE_LOAD, LAT_NODE_PROMPT_EVAL, LAT_TOKEN_RATE, Metrics, classifyRoute } from "./metrics.js";
 import { completionBody, finishReason, isRejectedLocal, modelNotFound, routeApi } from "./api_routes.js";
 import { OPTION_KEYS, capOutput, checkOptions } from "./options.js";
 
 export const VERSION = "1.0.0";
+/** Highest generation speed recorded in the latency metrics (tokens/s); a node reporting more is ignored (CWE-20). */
+const MAX_TOKEN_RATE = 100000;
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets");
 const NAME_RE = /^[\w .@-]{1,64}$/;
 
@@ -134,7 +136,8 @@ const toOpenAICalls = (calls: Json[]): Json[] => calls.map((c, i) => ({
 const nowIso = (): string => new Date().toISOString();
 const msgText = (msgs: Json[]): string => msgs.map((m) => m.content ?? "").join(" ");
 
-export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; }
+/** t0: arrival time (performance.now()), for the latency metrics (time to first token, dispatch wait). */
+export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; t0?: number; }
 
 export class Gateway {
   keys: KeyStore; registry: Registry; ipLimit: RateLimiter; keyLimit: RateLimiter; fails: AuthFailTracker;
@@ -243,8 +246,8 @@ export class Gateway {
 
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const ip = req.socket.remoteAddress ?? "?";
-    const c: Ctx = { ip, req, res, url: new URL(req.url ?? "/", "http://x") };
     const t0 = performance.now();
+    const c: Ctx = { ip, req, res, url: new URL(req.url ?? "/", "http://x"), t0 };
     try {
       const lock = this.fails.lockedFor(ip);
       if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
@@ -459,6 +462,29 @@ export class Gateway {
     return fetch(n.endpoint + "/api/chat", { method: "POST", body: new Uint8Array(data), headers: h, signal: sig });
   }
 
+  /**
+   * Record the timings a node reported in its final answer (model load, prompt evaluation, generation speed).
+   * Security: the numbers come from the node, so they are untrusted (CWE-20). A field that is missing, not a number,
+   * negative or longer than GATEWAY_NODE_TIMEOUT_SEC is skipped, and so is a speed above 100,000 tokens/s. The label
+   * is the node's cluster, one of the gateway's own cluster names.
+   */
+  private observeNodeStats(n: Node, answer: Json): void {
+    if (!answer || typeof answer !== "object") return;
+    const limit = this.cfg.nodeTimeoutSec || 3600;
+    const seconds = (field: string): number | null => {
+      const v = answer[field];
+      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
+      const sec = v / 1e9; // Ollama durations are nanoseconds
+      return sec <= limit ? sec : null;
+    };
+    const load = seconds("load_duration"); if (load !== null) this.metrics.observeLatency(LAT_NODE_LOAD, n.cluster, load);
+    const pe = seconds("prompt_eval_duration"); if (pe !== null) this.metrics.observeLatency(LAT_NODE_PROMPT_EVAL, n.cluster, pe);
+    const gen = seconds("eval_duration"); const k = answer.eval_count;
+    if (gen && typeof k === "number" && Number.isFinite(k) && k > 0 && k / gen <= MAX_TOKEN_RATE) {
+      this.metrics.observeLatency(LAT_TOKEN_RATE, n.cluster, k / gen);
+    }
+  }
+
   private noteStage(job: Job, stage: string, remaining: number): void { job.stage = stage; job.etaS = this.avgStageS * remaining; }
   private failErr(nodes: Node[], last: string): ApiError {
     return nodes.length ? new ApiError(502, last, "upstream_error") : new ApiError(503, "no capacity for this model", "no_capacity", 2);
@@ -473,7 +499,9 @@ export class Gateway {
         if (r.status >= 500) { n.failures++; last = `node error ${r.status}`; await r.arrayBuffer(); continue; }
         if (r.status >= 400) { await r.arrayBuffer(); throw new ApiError(502, `upstream rejected request (${r.status})`, "upstream_error"); }
         job.tier = n.cluster;
-        return (await r.json()) as Json;
+        const out = (await r.json()) as Json;
+        this.observeNodeStats(n, out);
+        return out;
       } catch (e) {
         if (e instanceof ApiError) throw e;
         n.failures++; last = "node unreachable";
@@ -482,11 +510,19 @@ export class Gateway {
     throw this.failErr(nodes, last);
   }
 
+  /** Latency bookkeeping for one parsed node chunk: the first chunk's time, and the node's stats on the final one. */
+  private nodeChunk(n: Node, obj: Json, started: boolean, sent: number): Json {
+    if (!started) this.metrics.observeLatency(LAT_NODE_FIRST_CHUNK, n.cluster, (performance.now() - sent) / 1000);
+    if (obj && typeof obj === "object" && obj.done) this.observeNodeStats(n, obj);
+    return obj;
+  }
+
   // Failover only until the first chunk; afterwards errors propagate.
   async *callStream(nodes: Node[], body: Json, job: Job, signal?: AbortSignal): AsyncGenerator<Json> {
     let last = "no capacity";
     for (const n of nodes) {
       n.inflight++; let started = false;
+      const sent = performance.now(); // latency: this attempt's time to its first chunk
       try {
         const r = await this.postNode(n, body, job, signal);
         if (r.status >= 500) { n.failures++; last = `node error ${r.status}`; await r.arrayBuffer(); continue; }
@@ -498,10 +534,10 @@ export class Gateway {
           let i: number;
           while ((i = buf.indexOf("\n")) >= 0) {
             const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-            if (line) { started = true; yield JSON.parse(line); }
+            if (line) { yield this.nodeChunk(n, JSON.parse(line), started, sent); started = true; }
           }
         }
-        if (buf.trim()) { started = true; yield JSON.parse(buf); }
+        if (buf.trim()) { yield this.nodeChunk(n, JSON.parse(buf), started, sent); started = true; }
         return;
       } catch (e) {
         if (e instanceof ApiError) throw e;
@@ -574,6 +610,8 @@ export class Gateway {
       const msgs = this.finalMessages(canon, notes);
       this.noteStage(job, "final", 1);
       const body = nodeBody(canon, msgs);
+      const t0 = c.t0 ?? performance.now();
+      this.metrics.observeLatency(LAT_DISPATCH, "", (performance.now() - t0) / 1000);
       if (!canon.stream) {
         const r = await this.callNonStream(finals, body, job, ac.signal);
         const msg = r.message ?? { content: r.response ?? "" }; const txt: string = msg.content ?? "";
@@ -587,7 +625,7 @@ export class Gateway {
       c.res.writeHead(200, { "Content-Type": isSse(canon) ? "text/event-stream" : "application/x-ndjson", "X-P2P-Job-Id": job.id,
         "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
       try {
-        const [p, k] = await this.streamOut(c, canon, job, gen, first, msgs);
+        const [p, k] = await this.streamOut(c, canon, job, gen, first, msgs, t0);
         pt += p; ct += k; job.state = "done"; job.progress = 1;
       } catch (e) {
         if (!(e instanceof ApiError)) throw e;
@@ -641,9 +679,10 @@ export class Gateway {
     return ": p2p " + JSON.stringify({ job: job.id, stage: job.stage, progress: Math.round(job.progress * 1000) / 1000, eta_s: Math.round(job.etaS * 100) / 100 }) + "\n\n";
   }
 
-  private async streamOut(c: Ctx, canon: Canon, job: Job, gen: AsyncGenerator<Json>, first: IteratorResult<Json>, msgs: Json[]): Promise<[number, number]> {
+  private async streamOut(c: Ctx, canon: Canon, job: Job, gen: AsyncGenerator<Json>, first: IteratorResult<Json>, msgs: Json[], t0: number): Promise<[number, number]> {
     const oid = (canon.api === "completions" ? "cmpl-" : "chatcmpl-") + randomBytes(8).toString("hex"); const created = Math.floor(Date.now() / 1000);
     const acc: string[] = []; const calls: Json[] = []; let final: Json = {}; let n = 0; const budget = canon.options.num_predict || 512;
+    let firstTokenSeen = false;
     const w = (s: string) => c.res.write(s);
     const oai = (delta: Json, fr: string | null = null) => "data: " + JSON.stringify({ id: oid, object: "chat.completion.chunk", created, model: canon.model, choices: [{ index: 0, delta, finish_reason: fr }] }) + "\n\n";
     // one legacy text_completion event; fr stays null until the last one
@@ -654,6 +693,11 @@ export class Gateway {
     while (!it.done) {
       const chunk = it.value; const msg = chunk.message ?? { content: chunk.response ?? "" };
       const piece: string = msg.content ?? ""; const tc = filterToolCalls(msg.tool_calls, canon.tools);
+      if ((piece || tc.length) && !firstTokenSeen) {
+        // The first text or tool call is about to be written: time to first token, by the answering cluster.
+        firstTokenSeen = true;
+        this.metrics.observeLatency(LAT_FIRST_TOKEN, job.tier ?? "", (performance.now() - t0) / 1000);
+      }
       if (piece) acc.push(piece);
       calls.push(...tc); n++; job.progress = Math.min(0.95, n / budget);
       if (chunk.done) final = chunk;

@@ -1768,6 +1768,53 @@ func genStats(m Map) Outcome {
 	return o
 }
 
+// nodeSeconds reads an Ollama duration field (nanoseconds) from a node's answer. ok is false
+// when the field is missing, not a number, negative or above limit seconds.
+//
+// SECURITY: these numbers are reported by the node, so they are untrusted: anything outside
+// [0, limit] is ignored instead of being recorded (CWE-20).
+func nodeSeconds(m Map, field string, limit float64) (float64, bool) {
+	ns, ok := m[field].(float64)
+	if !ok || ns < 0 || math.IsNaN(ns) {
+		return 0, false
+	}
+	sec := ns / 1e9
+	if sec > limit {
+		return 0, false
+	}
+	return sec, true
+}
+
+// maxTokenRate is the highest generation speed recorded (tokens/s); a node reporting more
+// is ignored (CWE-20).
+const maxTokenRate = 100000
+
+// observeNodeStats records the timings a node reported in its final answer (model load,
+// prompt evaluation, generation speed), labelled by the node's cluster. A missing or
+// out-of-range value is skipped. Latency stage 0 (docs/latency-roadmap.md).
+func (g *Gateway) observeNodeStats(n *Node, m Map) {
+	if n == nil || m == nil {
+		return
+	}
+	limit := g.Cfg.NodeTimeoutSec
+	if limit <= 0 {
+		limit = 3600
+	}
+	if v, ok := nodeSeconds(m, "load_duration", limit); ok {
+		g.metrics.observeLatency(latNodeLoad, n.Cluster, v)
+	}
+	if v, ok := nodeSeconds(m, "prompt_eval_duration", limit); ok {
+		g.metrics.observeLatency(latNodePromptEval, n.Cluster, v)
+	}
+	if gen, ok := nodeSeconds(m, "eval_duration", limit); ok && gen > 0 {
+		if k := asInt(m["eval_count"]); k > 0 {
+			if rate := float64(k) / gen; rate <= maxTokenRate {
+				g.metrics.observeLatency(latTokenRate, n.Cluster, rate)
+			}
+		}
+	}
+}
+
 func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j *job) (Map, *apiErr) {
 	last, tried := "no capacity", 0
 	for _, n := range nodes {
@@ -1810,6 +1857,7 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 			continue
 		}
 		g.Reg.Release(l, genStats(out))
+		g.observeNodeStats(n, out)
 		g.served(j, l)
 		return out, nil
 	}
@@ -1828,6 +1876,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			continue
 		}
 		tried++
+		sent := time.Now() // latency: this attempt's time to its first chunk
 		resp, err := g.postNode(ctx, n, body, j)
 		if err != nil {
 			if ctx.Err() != nil {
@@ -1865,6 +1914,9 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 				serr = newErr(502, "upstream stream interrupted", "upstream_error")
 				break
 			}
+			if !started {
+				g.metrics.observeLatency(latNodeFirstChunk, n.Cluster, time.Since(sent).Seconds())
+			}
 			started = true
 			if d, _ := chunk["done"].(bool); d {
 				final = chunk
@@ -1880,6 +1932,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		resp.Body.Close()
 		if serr == nil {
 			g.Reg.Release(l, genStats(final))
+			g.observeNodeStats(n, final)
 			return nil
 		}
 		if serr.status == 499 {
@@ -2068,6 +2121,7 @@ func (g *Gateway) addJob(j *job) {
 
 func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *Canon) *apiErr {
 	ri := infoOf(r.Context())
+	accepted := ri.startedAt(time.Now()) // latency metrics count from arrival at the gateway
 	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
 	// SECURITY: the same entitlement check as the catalog (api_models.go): a key limited to
 	// some models cannot call others, and the answer equals the unknown-model one (CWE-639).
@@ -2192,6 +2246,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	body := c.nodeBody(msgs, c.Stream, c.Tools, c.Options)
 	w.Header().Set("X-P2P-Workspace-Id", c.WorkspaceID)
 	w.Header().Set("X-P2P-Job-Id", j.ID)
+	g.metrics.observeLatency(latDispatch, "", time.Since(accepted).Seconds())
 
 	if !c.Stream {
 		res, e := g.callNonStream(ctx, finals, body, j)
@@ -2217,7 +2272,8 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		return nil
 	}
 
-	so := &streamOut{g: g, w: w, c: c, j: j, oid: "chatcmpl-" + randHex(8), created: time.Now().Unix(), msgs: msgs}
+	so := &streamOut{g: g, w: w, c: c, j: j, oid: "chatcmpl-" + randHex(8), created: time.Now().Unix(), msgs: msgs,
+		ri: ri, accepted: accepted}
 	if c.API == "completions" {
 		so.oid = "cmpl-" + randHex(8)
 	}
@@ -2302,6 +2358,23 @@ type streamOut struct {
 	final   Map
 	n       int
 	budget  float64
+	// Latency: when the request arrived, its log record, and whether the first token
+	// has been written (time to first token is recorded once).
+	ri        *reqInfo
+	accepted  time.Time
+	firstSeen bool
+}
+
+// firstToken records the time to the first token once, in the metrics (by the cluster of the
+// node that answered) and in the request's access log line (ttft_ms).
+func (s *streamOut) firstToken() {
+	if s.firstSeen || s.accepted.IsZero() {
+		return
+	}
+	s.firstSeen = true
+	d := time.Since(s.accepted)
+	s.g.metrics.observeLatency(latFirstToken, s.ri.cluster(), d.Seconds())
+	s.ri.update(func(x *reqInfo) { x.ttft = d })
 }
 
 func (s *streamOut) write(str string) error {
@@ -2355,6 +2428,9 @@ func (s *streamOut) chunk(ch Map) error {
 		piece, _ = ch["response"].(string)
 	}
 	tc := FilterToolCalls(msg["tool_calls"], s.c.Tools)
+	if piece != "" || len(tc) > 0 {
+		s.firstToken() // the first text or tool call is about to be written
+	}
 	if piece != "" {
 		s.acc.WriteString(piece)
 	}

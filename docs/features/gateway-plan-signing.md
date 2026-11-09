@@ -1,7 +1,7 @@
 # Gateway-signed execution plans (Go gateway)
 
 ## 1. Overview
-The C++ runtime in `distributed-ai-model-network` can split one model across several machines: a head node runs the first layers and a stage worker (`p2p_stage_worker`) runs the rest. A worker serves a session only when it carries an **execution plan** signed by a gateway it trusts. The plan names the model by its SHA-256 digest, the peer, device and layer range of every stage, a session id, a validity window and a nonce.
+The C++ runtime in `P2P-AI-Distributed/CPP` can split one model across several machines: a head node runs the first layers and a stage worker (`p2p_stage_worker`) runs the rest. A worker serves a session only when it carries an **execution plan** signed by a gateway it trusts. The plan names the model by its SHA-256 digest, the peer, device and layer range of every stage, a session id, a validity window and a nonce.
 
 Until 2026-11-08 nothing could produce such a plan outside the C++ tests, which blocked the head-side driver (REQUIREMENTS R-007, R-050). The Go gateway can now sign plans:
 
@@ -43,7 +43,7 @@ sequenceDiagram
 | anything else | Unknown fields (including `index`, `plan_id`, `gateway_id`), wrong types, negative or fractional numbers are refused with 400. |
 
 * **Self-check.** After signing, the gateway verifies its own signature and validates the plan again; if either fails it answers 500 and hands out nothing.
-* **Shared test vector.** `distributed-ai-model-network/protocol/examples/plan-v1.txt` holds one fixed plan signed with a public test seed. The Go test `TestPlanVector` rebuilds it and must match the file byte for byte (and a pinned hash). The C++ `test_runtime` decodes it with `decode_plan`, verifies it with the real `Ed25519Verifier`, authorizes it with `authorize_plan` for both stages, and checks that every single-bit change of the encoded plan (2,248 for the 281-byte vector) is refused.
+* **Shared test vector.** `P2P-AI-Distributed/CPP/protocol/examples/plan-v1.txt` holds one fixed plan signed with a public test seed. The Go test `TestPlanVector` rebuilds it and must match the file byte for byte (and a pinned hash). The C++ `test_runtime` decodes it with `decode_plan`, verifies it with the real `Ed25519Verifier`, authorizes it with `authorize_plan` for both stages, and checks that every single-bit change of the encoded plan (2,248 for the 281-byte vector) is refused.
 
 ### Endpoints (API port, admin key)
 | Method and path | Body | Answer |
@@ -90,7 +90,7 @@ Ed25519 is approved in FIPS 186-5. In Go's FIPS 140-3 mode (`GODEBUG=fips140=on`
    ```
    Each `peer_id` must be the worker's `--peer-id` (and the `<id>` of the SPIFFE ID `spiffe://<trust-domain>/peer/<id>` in its TLS certificate, so `[A-Za-z0-9._-]` only for stage nodes). The digest must be the worker's `--model-sha256`.
 4. Save `plan_b64` to a file on the head node (`jq -r .plan_b64`) and run [`p2p_stage_head`](../commands/p2p-stage-head.md) with it. A plan can be used once and only until `expires_at_s`.
-5. Check compatibility yourself: `go test ./internal/gateway -run TestPlan` (in `P2P-AI-Gateways/Go`) and `ctest --test-dir build -R runtime_unit` (in `distributed-ai-model-network`). On 2026-11-08 the vector was also re-encoded from its fields by an independent Python script and its signature verified with the `cryptography` package, and a plan signed by the real gateway binary was decoded, verified and authorized by `test_runtime` (point `P2PGPU_PLAN_VECTOR` at a file in the vector's format to check your own plan). In Docker (Windows 11 / Docker Desktop, `15c7d60`) the gateway image created the key file with mode 600, signed a valid plan, refused a plan with a layer gap (400) and a request without the admin key (401), and wrote only valid JSON log lines without the admin key.
+5. Check compatibility yourself: `go test ./internal/gateway -run TestPlan` (in `P2P-AI-Gateways/Go`) and `ctest --test-dir build -R runtime_unit` (in `P2P-AI-Distributed/CPP`). On 2026-11-08 the vector was also re-encoded from its fields by an independent Python script and its signature verified with the `cryptography` package, and a plan signed by the real gateway binary was decoded, verified and authorized by `test_runtime` (point `P2PGPU_PLAN_VECTOR` at a file in the vector's format to check your own plan). In Docker (Windows 11 / Docker Desktop, `15c7d60`) the gateway image created the key file with mode 600, signed a valid plan, refused a plan with a layer gap (400) and a request without the admin key (401), and wrote only valid JSON log lines without the admin key.
 
 ## 5. Dependencies
 Go standard library only (`crypto/ed25519`, `crypto/rand`, `crypto/sha256`, `encoding/binary`, `encoding/json`). No new third-party package. The C++ side uses the libsodium already pinned in its CMake build (1.0.20). `govulncheck` was not run in this session.

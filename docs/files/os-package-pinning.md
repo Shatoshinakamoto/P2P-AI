@@ -104,8 +104,8 @@ package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
 | `deploy/Dockerfile.node.rust` | runtime | ubuntu:26.04 | `ca-certificates` | CA bundle for the node's TLS to the gateway |
 | `deploy/Dockerfile.node.cpp` | build | ubuntu:26.04 | `cmake`, `ninja-build`, `g++`, `ca-certificates`, `libssl-dev` | compiler and OpenSSL headers; build stage only, not shipped |
 | `deploy/Dockerfile.node.cpp` | runtime | ubuntu:26.04 | `libstdc++6`, `libgcc-s1`, `zlib1g`, `libssl3`, `ca-certificates` | shared libraries of the node binary; CA bundle |
-| `distributed-ai-model-network/Dockerfile` | builder | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | build and CTest (python3 runs the interop test); CA bundle for CMake's hash-checked downloads; not shipped |
-| `distributed-ai-model-network/Dockerfile` | runtime | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime for mTLS; CA bundle |
+| `P2P-AI-Distributed/CPP/Dockerfile` | builder | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | build and CTest (python3 runs the interop test); CA bundle for CMake's hash-checked downloads; not shipped |
+| `P2P-AI-Distributed/CPP/Dockerfile` | runtime | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime for mTLS; CA bundle |
 | `deploy/Dockerfile.stage` | build | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | builds the runtime with llama.cpp and runs CTest (sharded test images); CA bundle for CMake's hash-checked downloads; not shipped |
 | `deploy/Dockerfile.stage` | stage | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime of the stage binaries; CA bundle |
 | `deploy/Dockerfile.stage` | tools | the `stage` image | `openssl`, `python3` | test-only: `openssl` issues the throw-away test CA, `python3` runs `deploy/sharded/shard_e2e.py` |

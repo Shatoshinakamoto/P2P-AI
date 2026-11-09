@@ -24,13 +24,16 @@ from aiohttp import web
 
 from .api_routes import ApiRoutesMixin, completion_body, finish_reason, model_not_found
 from .config import Config
-from .metrics import Metrics, classify_route
+from .metrics import (LAT_DISPATCH, LAT_FIRST_TOKEN, LAT_NODE_FIRST_CHUNK, LAT_NODE_LOAD, LAT_NODE_PROMPT_EVAL,
+                      LAT_TOKEN_RATE, Metrics, classify_route)
 from .options import OPTION_KEYS, cap_output, check_options
 from .core import (AuthFailTracker, KeyStore, RateLimiter, Registry, check_endpoint, compress_messages, estimate_tokens,
                    filter_tool_calls, gzip_body, may_use, model_vram_gb, parse_trust, sign_request, stricter_trust,
                    validate_messages, validate_tools)
 
 VERSION = "1.0.0"
+#: Highest generation speed recorded in the latency metrics (tokens/s); a node reporting more is ignored (CWE-20).
+MAX_TOKEN_RATE = 100000
 log = logging.getLogger("p2p-gateway")
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 NAME_RE = re.compile(r"^[\w .@-]{1,64}$")
@@ -286,6 +289,7 @@ class Gateway(ApiRoutesMixin):
     async def mw(self, request: web.Request, handler):
         ip = request.remote or "?"
         t0 = time.monotonic()
+        request["p2p_t0"] = t0  # arrival time, for the latency metrics (time to first token, dispatch wait)
         try:
             lock = self.fails.locked_for(ip)
             if lock > 0:
@@ -579,6 +583,32 @@ class Gateway(ApiRoutesMixin):
         # SECURITY: client Authorization is never forwarded to nodes (CWE-200)
         return await self.session.post(node.endpoint + "/api/chat", data=data, headers=h)
 
+    def observe_node_stats(self, node, answer: Dict[str, Any]) -> None:
+        """Record the timings a node reported in its final answer (model load, prompt evaluation, generation speed).
+
+        Security: the numbers come from the node, so they are untrusted (CWE-20). A field that is missing, not a
+        number, negative or longer than GATEWAY_NODE_TIMEOUT_SEC is skipped, and so is a speed above 100,000 tokens/s.
+        The label is the node's cluster, one of the gateway's own cluster names.
+        """
+        if not isinstance(answer, dict):
+            return
+        limit = float(self.cfg.node_timeout_sec or 3600)
+
+        def seconds(field: str) -> Optional[float]:
+            v = answer.get(field)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or v < 0:
+                return None
+            sec = v / 1e9  # Ollama durations are nanoseconds
+            return sec if sec <= limit else None
+
+        for field, name in (("load_duration", LAT_NODE_LOAD), ("prompt_eval_duration", LAT_NODE_PROMPT_EVAL)):
+            v = seconds(field)
+            if v is not None:
+                self.metrics.observe_latency(name, node.cluster, v)
+        gen, k = seconds("eval_duration"), answer.get("eval_count")
+        if gen and isinstance(k, (int, float)) and not isinstance(k, bool) and k > 0 and k / gen <= MAX_TOKEN_RATE:
+            self.metrics.observe_latency(LAT_TOKEN_RATE, node.cluster, k / gen)
+
     def note_stage(self, job: Job, stage: str, remaining: int) -> None:
         job.stage = stage
         job.eta_s = self.avg_stage_s * remaining
@@ -596,7 +626,9 @@ class Gateway(ApiRoutesMixin):
                     if r.status >= 400:
                         raise ApiError(502, f"upstream rejected request ({r.status})", "upstream_error")
                     job.tier = n.cluster
-                    return await r.json(content_type=None)
+                    out = await r.json(content_type=None)
+                    self.observe_node_stats(n, out)
+                    return out
             except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError):
                 n.failures += 1
                 last = "node unreachable"
@@ -610,6 +642,7 @@ class Gateway(ApiRoutesMixin):
         for n in nodes:
             n.inflight += 1
             started = False
+            sent = time.monotonic()  # latency: this attempt's time to its first chunk
             try:
                 async with await self.post_node(n, body, job) as r:
                     if r.status >= 500:
@@ -623,8 +656,13 @@ class Gateway(ApiRoutesMixin):
                         line = line.strip()
                         if not line:
                             continue
+                        obj = json.loads(line)
+                        if not started:
+                            self.metrics.observe_latency(LAT_NODE_FIRST_CHUNK, n.cluster, time.monotonic() - sent)
                         started = True
-                        yield json.loads(line)
+                        if isinstance(obj, dict) and obj.get("done"):
+                            self.observe_node_stats(n, obj)
+                        yield obj
                     return
             except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError):
                 n.failures += 1
@@ -735,6 +773,8 @@ class Gateway(ApiRoutesMixin):
             msgs = self.final_messages(c, notes)
             self.note_stage(job, "final", 1)
             body = c.node_body(msgs)
+            t0 = request.get("p2p_t0", time.monotonic())
+            self.metrics.observe_latency(LAT_DISPATCH, "", time.monotonic() - t0)
             if not c.stream:
                 r = await self.call_nonstream(finals, body, job)
                 msg = r.get("message") or {"content": r.get("response", "")}
@@ -753,7 +793,7 @@ class Gateway(ApiRoutesMixin):
             self.harden(resp)
             await resp.prepare(request)
             try:
-                p, k = await self.stream_out(resp, c, job, gen, first, msgs, pre)
+                p, k = await self.stream_out(resp, c, job, gen, first, msgs, pre, t0)
             except ApiError as e:  # headers already sent: terminate the stream with an error event
                 self.metrics.observe_error(e.code)
                 err = {"error": {"message": e.message, "type": e.code}} if c.sse else {"error": e.message}
@@ -803,10 +843,11 @@ class Gateway(ApiRoutesMixin):
         return (": p2p " + json.dumps({"job": job.id, "stage": job.stage, "progress": round(job.progress, 3),
                                        "eta_s": round(job.eta_s, 2)}) + "\n\n").encode()
 
-    async def stream_out(self, resp, c: Canon, job: Job, gen, first, msgs, pre) -> Tuple[int, int]:
+    async def stream_out(self, resp, c: Canon, job: Job, gen, first, msgs, pre, t0: float) -> Tuple[int, int]:
         oid, created = ("cmpl-" if c.api == "completions" else "chatcmpl-") + secrets.token_hex(8), int(time.time())
         text_acc, calls, final = [], [], {}
         n_chunks = 0
+        first_token_seen = False
         budget = c.options.get("num_predict") or 512
 
         def oai(delta, fr=None, usage=None):
@@ -829,6 +870,10 @@ class Gateway(ApiRoutesMixin):
             msg = chunk.get("message") or {"content": chunk.get("response", "")}
             piece = msg.get("content") or ""
             tc = filter_tool_calls(msg.get("tool_calls"), c.tools)
+            if (piece or tc) and not first_token_seen:
+                # The first text or tool call is about to be written: time to first token, by the answering cluster.
+                first_token_seen = True
+                self.metrics.observe_latency(LAT_FIRST_TOKEN, job.tier or "", time.monotonic() - t0)
             if piece:
                 text_acc.append(piece)
             calls.extend(tc)

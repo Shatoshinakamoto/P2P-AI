@@ -12,8 +12,15 @@ Inputs and trust boundaries:
     gateway's own error codes, so a client cannot create new time series or read other tenants' data from labels.
 
 Security controls:
-  - CWE-400 / CWE-770: fixed label sets, plus a cap of 64 distinct error codes (more are counted as "other").
+  - CWE-400 / CWE-770: fixed label sets, plus a cap of 64 distinct error codes (more are counted as "other") and of
+    128 latency series.
   - CWE-200 / CWE-359: no key ids, client IPs, model names, prompts or node endpoints in the output.
+  - CWE-20: latency numbers a node reports (load, prompt evaluation, tokens/s) are untrusted; out-of-range values
+    are dropped (node_seconds and observe_node_stats in server.py, observe_latency below).
+
+Latency metrics (docs/latency-roadmap.md stage 0): dispatch wait, time to first token, the node's first chunk, and
+node-reported load, prompt evaluation and generation speed, labelled only by the gateway's own cluster names. Same
+names, buckets and meaning as the Go gateway.
 
 Dependencies: Python standard library only.
 """
@@ -25,6 +32,34 @@ from typing import Dict, List, Tuple
 #: Upper bounds (seconds) of the request duration histogram, identical to the Go gateway. Chat requests can take
 #: minutes on CPU nodes, hence the long tail.
 DURATION_BUCKETS: Tuple[float, ...] = (0.005, 0.025, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300)
+
+#: Upper bounds (tokens per second) of the generation-speed histogram, identical to the Go gateway.
+TOKEN_RATE_BUCKETS: Tuple[float, ...] = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000)
+
+#: Latency metrics (docs/latency-roadmap.md stage 0). Names and help text match the Go gateway.
+LAT_DISPATCH = "p2p_gateway_inference_dispatch_seconds"
+LAT_FIRST_TOKEN = "p2p_gateway_time_to_first_token_seconds"
+LAT_NODE_FIRST_CHUNK = "p2p_gateway_node_first_chunk_seconds"
+LAT_NODE_LOAD = "p2p_gateway_node_load_seconds"
+LAT_NODE_PROMPT_EVAL = "p2p_gateway_node_prompt_eval_seconds"
+LAT_TOKEN_RATE = "p2p_gateway_generation_tokens_per_second"
+LATENCY_FAMILIES: Tuple[Tuple[str, str], ...] = (
+    (LAT_DISPATCH, "Time from accepting an inference request to handing its final stage to a node: slot reservation, "
+                   "planning, tiered draft stages, attachments. The gateway refuses rather than queues."),
+    (LAT_FIRST_TOKEN, "Streamed requests: time from accepting the request to writing the first token to the client, "
+                      "by the cluster of the node that answered."),
+    (LAT_NODE_FIRST_CHUNK, "Streamed node attempts: time from sending the request to the first chunk read back, by "
+                           "cluster (network, node queue, model load, prompt evaluation)."),
+    (LAT_NODE_LOAD, "Model load time reported by the node (Ollama load_duration), by cluster. Node-reported, clamped."),
+    (LAT_NODE_PROMPT_EVAL, "Prompt evaluation time reported by the node (Ollama prompt_eval_duration), by cluster. "
+                           "Node-reported, clamped."),
+    (LAT_TOKEN_RATE, "Generation speed reported by the node (eval_count / eval_duration), by cluster. Node-reported, "
+                     "clamped."),
+)
+
+#: Cap on distinct {metric, cluster} latency series (CWE-400). Cluster names come from GATEWAY_CLUSTERS plus
+#: "distributed", so the cap is only a backstop.
+MAX_LATENCY_SERIES = 128
 
 #: Cap on distinct error-code label values (CWE-400). Codes are constants in the gateway code today; the cap keeps a
 #: future dynamic code from growing the series set without bound.
@@ -93,6 +128,33 @@ class Metrics:
         self.durations: Dict[str, List] = {}
         self.errors: Dict[str, int] = {}
         self.auth_failures = 0
+        # (latency metric, cluster or "") -> [per-bucket counts, sum, count, bounds]
+        self.latency: Dict[Tuple[str, str], List] = {}
+
+    def observe_latency(self, name: str, cluster: str, value: float) -> None:
+        """Record one latency sample; cluster is "" for unlabelled metrics.
+
+        A negative, NaN or infinite value is dropped; node-reported values are range-checked by the caller.
+        Security: cluster label values are the gateway's own cluster names, never request data, and the series count
+        is capped (CWE-400).
+        """
+        if not isinstance(value, (int, float)) or value != value or value < 0 or value == float("inf"):
+            return
+        with self._lock:
+            k = (name, cluster)
+            h = self.latency.get(k)
+            if h is None:
+                if len(self.latency) >= MAX_LATENCY_SERIES:
+                    return  # SECURITY: bounded series set (CWE-400)
+                bounds = TOKEN_RATE_BUCKETS if name == LAT_TOKEN_RATE else DURATION_BUCKETS
+                h = [[0] * len(bounds), 0.0, 0, bounds]
+                self.latency[k] = h
+            for i, ub in enumerate(h[3]):
+                if value <= ub:
+                    h[0][i] += 1
+                    break
+            h[1] += value
+            h[2] += 1
 
     def observe_request(self, route: str, status: int, seconds: float) -> None:
         """Record one finished request (route must come from classify_route)."""
@@ -157,6 +219,19 @@ class Metrics:
             family("p2p_gateway_auth_failures_total", "counter",
                    "Requests with a missing or wrong API key, admin key or metrics token.")
             out.append(f"p2p_gateway_auth_failures_total {self.auth_failures}\n")
+            for name, help_ in LATENCY_FAMILIES:
+                family(name, "histogram", help_)
+                for cluster in sorted(c for (n, c) in self.latency if n == name):
+                    buckets, total, count, bounds = self.latency[(name, cluster)]
+                    lbl = f'cluster="{cluster}",' if cluster else ""
+                    cum = 0
+                    for i, ub in enumerate(bounds):
+                        cum += buckets[i]
+                        out.append(f'{name}_bucket{{{lbl}le="{format_float(ub)}"}} {cum}\n')
+                    out.append(f'{name}_bucket{{{lbl}le="+Inf"}} {count}\n')
+                    sel = f'{{cluster="{cluster}"}}' if cluster else ""
+                    out.append(f"{name}_sum{sel} {format_float(total)}\n")
+                    out.append(f"{name}_count{sel} {count}\n")
 
         family("p2p_gateway_inflight_requests", "gauge", "Inference requests running on this replica.")
         out.append(f"p2p_gateway_inflight_requests {inflight}\n")

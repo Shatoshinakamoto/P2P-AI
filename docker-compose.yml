@@ -510,7 +510,7 @@ services:
     image: ${P2P_RUNTIME_TEST_IMAGE:-p2p-ai/runtime-tests:dev}
     build:
       context: .
-      dockerfile: distributed-ai-model-network/Dockerfile
+      dockerfile: P2P-AI-Distributed/CPP/Dockerfile
     command: ["./test_runtime"]
     # SECURITY: least privilege for the test container (CIS Docker 5.3, 5.25) and resource limits
     # (CIS 5.10, 5.11, 5.28). The root filesystem stays writable because the tests may write

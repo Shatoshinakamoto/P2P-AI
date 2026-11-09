@@ -149,7 +149,7 @@ Ingress exists because Docker internal-only networks cannot publish host ports r
 ### Legacy and optional services
 * `ollama` (profile `direct-ollama`): legacy Ollama on `direct_ollama`. The P2P test starts it on purpose as a **canary**: the network checker proves nothing but its own init job can reach it.
 * `ollama-model-init` (profile `init`): model download for that legacy Ollama, same pull-through-own-server design.
-* `p2p-runtime-tests` (profile `test`): builds `distributed-ai-model-network/Dockerfile` and runs `./test_runtime` once.
+* `p2p-runtime-tests` (profile `test`): builds `P2P-AI-Distributed/CPP/Dockerfile` and runs `./test_runtime` once.
 * `redis` (profile `cache`): pinned by digest, on `gateway_bridge` only, no password here: add `requirepass` or ACLs and TLS before any other host can reach it.
 
 ### `postgres` (profile `postgres`, optional, off by default)

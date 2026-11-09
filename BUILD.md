@@ -11,7 +11,7 @@ in the repository.)
 P2P-AI/
 ├── P2P-AI-Gateways/                # gateways: Go (reference, used in Docker), Python, TypeScript, Rust; NodeBridge (legacy)
 ├── P2P-AI-Nodes/                   # compute-supplier nodes: Python, Go, Rust, TypeScript, C++
-├── distributed-ai-model-network/   # C++20 sharded-inference runtime (stage worker, mTLS, GGUF)
+├── P2P-AI-Distributed/CPP/   # C++20 sharded-inference runtime (stage worker, mTLS, GGUF)
 ├── P2P-AI-Web/TypeScript/       # Next.js web app
 ├── deploy/                         # Dockerfiles, component Compose stack, peer-node Compose file
 └── scripts/                        # build, lint, test and Docker test runners
@@ -67,7 +67,7 @@ cd P2P-AI-Gateways/Go && go vet ./... && go test -race ./... && go build -o gate
 cd P2P-AI-Nodes/Python && python -m pip install -r requirements.txt && python -m pytest tests
 
 # C++ distributed runtime (CMake; the old Makefile still builds the header-only tests)
-cd distributed-ai-model-network && cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
+cd P2P-AI-Distributed/CPP && cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
 ## Run the full stack with real Ollama (Docker)
