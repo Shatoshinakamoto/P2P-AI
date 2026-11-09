@@ -135,6 +135,8 @@ services:
       P2P_NODE_MODELS: ${P2P_NODE_MODELS:?Set P2P_NODE_MODELS in .env}
       # Refuse new jobs above this host CPU use (percent). The node default is 95.
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-95}
+      # Refuse new model loads and jobs above this host RAM use (percent). The node default is 95.
+      P2P_NODE_MAX_RAM_UTIL_PCT: ${P2P_NODE_MAX_RAM_UTIL_PCT:-95}
       P2P_NODE_HEARTBEAT_S: ${P2P_NODE_HEARTBEAT_S:-5}
       # Hardware this node reports to the gateway. Empty: the entrypoint uses the container's cgroup
       # limit, else the node detects the host. Ollama runs in its own container, so set these when

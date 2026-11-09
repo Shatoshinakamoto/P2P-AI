@@ -23,7 +23,18 @@ Nodes are outbound-only (node-initiated HTTP), so contributors need no open inbo
 - Optional `auto_load` (off by default, all five nodes): when Ollama has no model loaded, for example after it restarts, the node loads the first allowed model that is already installed, in the background. It never pulls.
 
 ## Resource policy
-Modes `PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED` (origin gating), context-token limit, GPU/CPU/temperature ceilings, `max_concurrent_jobs`, token-bucket `rate_limit_per_min`, loopback-only status.
+Modes `PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED` (origin gating), context-token limit, GPU/CPU/RAM/temperature ceilings (`max_ram_util_pct` added 2026-11-08), `max_concurrent_jobs`, token-bucket `rate_limit_per_min`, loopback-only status.
+
+Resource admission (NODE-SPEC 4 and 8.2): `load_model` of a model not loaded yet is refused as `overloaded` on a busy machine and as `insufficient_memory` when the model's own Ollama size is bigger than free RAM plus live free CUDA/ROCm VRAM. Every reading comes from the node, never from the gateway. See [../../docs/features/node-resource-admission.md](../../docs/features/node-resource-admission.md).
+
+## Identity key file
+NODE-SPEC 2.1, the same in all five nodes: the seed file is created owner-only in the same call that creates it (POSIX `O_EXCL|O_NOFOLLOW` 0600, Windows `CREATE_NEW` with a protected DACL for this account and SYSTEM), checked and read through one handle (regular file, no link or reparse point, at most 256 bytes, 64 hex characters), and an unsafe file is tightened with a warning when this account owns it and refused otherwise. See [../../docs/features/node-key-file.md](../../docs/features/node-key-file.md).
+
+## Signed command envelopes
+NODE-SPEC 3.1, the same in all five nodes and checked by the shared `envelope_cases` vectors: all six envelope fields are required under their exact keys, with strict types (integer times in the signed 64-bit range), strict hex and canonical base64, or the envelope is `invalid_argument`. The TTL difference is computed without overflow, and the replay cache keys on the decoded nonce, so a re-cased copy of a signed envelope is a `replay`. See [../../docs/features/node-command-envelopes.md](../../docs/features/node-command-envelopes.md).
+
+## Lifecycle
+NODE-SPEC 11, the same in all five nodes: jittered reconnect backoff (1 s doubling to 60 s), at most 3 attempts for terminal job events and command results (0.5 s, then 1 s; only after a network error, 429 or 5xx), cancellation checked before the Ollama call and after every chunk, and a graceful shutdown on SIGINT/SIGTERM (Windows Ctrl+C/Ctrl+Break) that ends running jobs with `unavailable` and exits within 5 s. See [../../docs/features/node-lifecycle.md](../../docs/features/node-lifecycle.md).
 
 ## Compression
 Prompts and files travel as gzip+base64 with a decompression cap (`max_decompressed_bytes`, default 16 MiB) and sha256 verification; results are gzip-compressed above `compress_min_bytes` with `result_sha256`.

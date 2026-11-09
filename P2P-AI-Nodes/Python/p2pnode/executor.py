@@ -1,4 +1,10 @@
-"""Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC sections 3.2, 3.3, 6, 7)."""
+"""Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC sections 3.2, 3.3, 6, 7).
+
+Security controls: job admission limits (token bucket, concurrency), prompt size caps, and the output-token cap
+(``output_token_limit``; NODE-SPEC 7, vectors ``max_tokens``), which bounds how long one job can hold the GPU no
+matter what the gateway asks for (CWE-770, NIST SP 800-53 SC-6).
+"""
+import math
 import threading
 import time
 
@@ -48,17 +54,76 @@ def prepare_prompt(body, cfg):
     return out
 
 
+class OptionsError(ValueError):
+    """``options`` in a run_inference body is invalid. ``str(err)`` is safe to return to the gateway."""
+
+
+def output_token_limit(options, limit):
+    """Return the number of tokens this job may generate (NODE-SPEC section 7, vectors ``max_tokens``).
+
+    :param options: the ``options`` object of the run_inference body (``None`` when absent).
+    :param limit: config ``max_output_tokens`` (already validated, 1-1048576).
+    :returns: ``limit`` when ``options.max_tokens`` is absent or null, else ``min(max_tokens, limit)``.
+    :raises OptionsError: ``options`` is not an object, or ``max_tokens`` is not a whole number >= 1.
+
+    Security: the gateway (and the client behind it) chooses ``max_tokens``; the node caps it with its own limit so
+    a huge or negative value (Ollama treats -1 as "no limit") cannot keep the GPU busy forever (CWE-770). The type
+    checks are strict, so ``true``, ``"100"`` and ``5.5`` are refused rather than coerced (CWE-1287).
+    """
+    if options is None:
+        options = {}
+    if not isinstance(options, dict):
+        raise OptionsError("options must be an object")
+    value = options.get("max_tokens")
+    if value is None:
+        return limit
+    # SECURITY: bool is an int subclass in Python, so refuse it explicitly before the numeric checks.
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise OptionsError("options.max_tokens must be a whole number")
+    if isinstance(value, float) and (not math.isfinite(value) or not value.is_integer()):
+        raise OptionsError("options.max_tokens must be a whole number")
+    if value < 1:
+        raise OptionsError("options.max_tokens must be at least 1")
+    return int(min(value, limit))
+
+
+class _Job:
+    """Cancellation state of one admitted job: ``event`` is set to stop it, ``code`` says why (NODE-SPEC 11)."""
+
+    __slots__ = ("event", "code")
+
+    def __init__(self):
+        self.event = threading.Event()
+        self.code = "cancelled"
+
+    def stop(self, code):
+        self.code = code
+        self.event.set()
+
+    def is_set(self):
+        return self.event.is_set()
+
+
+#: Fixed messages for the two ways a running job is stopped (no internals, ASVS V7.4).
+STOP_MESSAGES = {"cancelled": "job cancelled", "unavailable": "node shutting down"}
+
+
 class Executor:
     def __init__(self, cfg, ollama, emit):
         self.cfg, self.ollama, self.emit = cfg, ollama, emit
         self.limiter = RateLimiter(cfg["rate_limit_per_min"])
         self.active = {}
         self.lock = threading.Lock()
+        self.idle = threading.Condition(self.lock)
+        self.closing = False
         self.counters = {"jobs_ok": 0, "jobs_failed": 0, "jobs_rejected": 0}
 
     def admit(self, job_id):
-        """Return error code or None; registers job as active."""
+        """Return error code or None; registers job as active. After ``shutdown`` every job is refused."""
         with self.lock:
+            if self.closing:
+                self.counters["jobs_rejected"] += 1
+                return "unavailable"
             if len(self.active) >= self.cfg["max_concurrent_jobs"] or job_id in self.active:
                 self.counters["jobs_rejected"] += 1
                 return "resource_exhausted"
@@ -66,14 +131,33 @@ class Executor:
             self.counters["jobs_rejected"] += 1
             return "resource_exhausted"
         with self.lock:
-            self.active[job_id] = threading.Event()
+            self.active[job_id] = _Job()
         return None
 
     def cancel(self, job_id):
         with self.lock:
-            ev = self.active.get(job_id)
-        if ev:
-            ev.set()
+            job = self.active.get(job_id)
+        if job:
+            job.stop("cancelled")
+
+    def shutdown(self):
+        """Refuse new jobs and stop every admitted one with ``unavailable`` (NODE-SPEC 11, shutdown step 2)."""
+        with self.lock:
+            self.closing = True
+            jobs = list(self.active.values())
+        for job in jobs:
+            job.stop("unavailable")
+
+    def wait_idle(self, timeout):
+        """Wait until no job is active, at most ``timeout`` seconds. Returns True when idle."""
+        deadline = time.monotonic() + timeout
+        with self.idle:
+            while self.active:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    return False
+                self.idle.wait(left)
+            return True
 
     def active_jobs(self):
         with self.lock:
@@ -81,20 +165,28 @@ class Executor:
 
     def run(self, job_id, model_name, body):
         """Execute an admitted job; always emits a terminal event and releases the slot."""
-        cancel = self.active.get(job_id) or threading.Event()
+        with self.lock:
+            cancel = self.active.get(job_id) or _Job()
         try:
+            if cancel.is_set():  # cancelled or shutting down before it started: never call Ollama
+                self._fail(job_id, cancel.code, STOP_MESSAGES[cancel.code])
+                return
             self.emit(job_id, {"type": "scheduled"})
             try:
                 body = dict(body, prompt=prepare_prompt(body, self.cfg))
-            except (compression.CompressionError, UnicodeDecodeError) as e:
+                # SECURITY: checked before Ollama is called; the result is always sent as num_predict (CWE-770).
+                limit = output_token_limit(body.get("options"), self.cfg["max_output_tokens"])
+            except (compression.CompressionError, UnicodeDecodeError, OptionsError) as e:
                 self._fail(job_id, "invalid_argument", str(e))
                 return
             text, tokens, pending, last = [], 0, [], time.monotonic()
             tool_calls = []
+            chunks = None
             try:
-                for chunk in self.ollama.stream(model_name, body):
+                chunks = self.ollama.stream(model_name, body, limit)
+                for chunk in chunks:
                     if cancel.is_set():
-                        self._fail(job_id, "cancelled", "job cancelled")
+                        self._fail(job_id, cancel.code, STOP_MESSAGES[cancel.code])
                         return
                     msg = chunk.get("message") or {}
                     tok = chunk.get("response") or msg.get("content") or ""
@@ -111,9 +203,18 @@ class Executor:
                     if chunk.get("done"):
                         tokens = chunk.get("eval_count", tokens)
                         break
+                    if tokens >= limit:
+                        # SECURITY: the backend ignored num_predict; stop reading so the cap still holds (CWE-770).
+                        if pending:
+                            self.emit(job_id, {"type": "token", "token": "".join(pending)})
+                        break
             except Exception:
                 self._fail(job_id, "internal", "inference backend error")  # SECURITY: no internals leaked
                 return
+            finally:
+                # Closing the generator closes the HTTP connection, so Ollama sees the client go away.
+                if chunks is not None and hasattr(chunks, "close"):
+                    chunks.close()
             result = "".join(text)
             ev = {"type": "completed", "tokens": tokens, "result_sha256": compression.sha256_hex(result.encode())}
             raw = result.encode()
@@ -122,8 +223,9 @@ class Executor:
             self.emit(job_id, ev)
             self.counters["jobs_ok"] += 1
         finally:
-            with self.lock:
+            with self.idle:
                 self.active.pop(job_id, None)
+                self.idle.notify_all()
 
     def _fail(self, job_id, code, msg):
         self.counters["jobs_failed"] += 1

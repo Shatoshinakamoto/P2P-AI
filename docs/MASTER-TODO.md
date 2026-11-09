@@ -129,17 +129,20 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 
 ## 5. Nodes
 
-- [ ] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3)
+- [x] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3) Done 2026-11-08: rustls, [features/node-gateway-tls.md](features/node-gateway-tls.md).
 - [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md)
-- [ ] C++ node: owner-only ACL on the identity key file on Windows. `TODO(security)` (P2P-AI-Nodes/docs/SECURITY-LOG.md)
-- [ ] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006)
+- [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](features/node-windows-hardening.md).
+- [x] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows. Done 2026-11-08 (NODE-SPEC 2.1, [features/node-key-file.md](features/node-key-file.md), PR #44); the Windows tests passed on the owner's Windows 11 PC in all four languages.
+- [x] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006) Done 2026-11-08 in all five nodes: NODE-SPEC 8.1.
 - [ ] Gateway certificate: backup pin and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
-- [ ] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3)
-- [ ] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3)
-- [ ] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3)
+- [x] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 11, [features/node-lifecycle.md](features/node-lifecycle.md).
+- [x] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 4 and 8.2, `max_ram_util_pct`, [features/node-resource-admission.md](features/node-resource-admission.md).
+- [x] Cap generated tokens per job in every node (`max_output_tokens`, always sent as `num_predict`). Found by the gateway fuzz tests. Done 2026-11-08: NODE-SPEC 7, [features/node-output-token-cap.md](features/node-output-token-cap.md).
+- [x] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 10.1, [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md).
 - [ ] Real GPU tests for AMD, Intel and Apple (mocked today); `amd-smi` and DXGI detection. (NODE-SPEC section 8; REQUIREMENTS R-067)
 - [x] Node GUI status dashboard: Node Manager, read-only, every node language (2026-11-08, [features/node-manager.md](features/node-manager.md)).
 - [x] Node GUI tray app: start/stop of the node, settings form, enrollment token, log viewer (2026-11-08, [features/node-manager.md](features/node-manager.md)).
+- [ ] Node Manager on Windows: stop the node gracefully (start it in its own process group and send `CTRL_BREAK_EVENT`, then kill after the timeout). Today `Popen.terminate()` is `TerminateProcess`, a hard stop, so the node's jobs end only at the gateway's heartbeat timeout. (features/node-lifecycle.md section 6)
 - [ ] Node GUI installers: Windows first (checksums, optional code signing), then macOS/Linux packages; check the tray icon on a real desktop. (P2P-AI-Nodes/docs/GUI-PLAN.md; gui-roadmap.md; REQUIREMENTS R-066)
 - [x] Installer or one-command setup for compute suppliers: `deploy/peer-node/setup.sh` / `setup.ps1` (2026-11-08). Packaged installers (tray app, signed release packages) stay with the node GUI item above and platform phase 6. (REQUIREMENTS R-001; platform-roadmap section 5; docs/commands/peer-node-setup.md)
 
@@ -175,8 +178,9 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 - [ ] Verify scanner downloads with cosign and signed checksums (SHA-256 pinned today). `TODO(security)` (features/ci-security-scanning.md; REQUIREMENTS R-056)
 - [ ] Per-dependency licence review from the SBOM; CLA or DCO policy for contributors. (REQUIREMENTS R-017)
-- [ ] Pin or otherwise control OS packages installed in Dockerfiles. (docs/SECURITY-LOG.md accepted risk)
-- [ ] Review unfixed HIGH/CRITICAL image findings that `--ignore-unfixed` lets through. (docs/SECURITY-LOG.md accepted risk)
+- [x] Pin or otherwise control OS packages installed in Dockerfiles. Debian/Ubuntu packages come from a dated archive snapshot (`deploy/apt-install-pinned.sh`, `ARG APT_SNAPSHOT`); the Go node installs nothing; `scripts/check-dockerfile-pins.py` in CI (2026-11-08; files/os-package-pinning.md)
+- [x] Review unfixed HIGH/CRITICAL image findings that `--ignore-unfixed` lets through. (docs/SECURITY-LOG.md accepted risk) Done 2026-11-09: [files/image-vulnerability-review.md](files/image-vulnerability-review.md); re-review at every release.
+- [ ] Fix the fixable HIGH image findings before the first release (apt CVE-2026-109518 in every Debian/Ubuntu image, zlib1g in the Python images, pip and npm in the runtime stages). Listed in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
 - [x] Signed images (cosign), an SBOM per image, release checksums. Done 2026-11-08: `scripts/release.py` and [features/release-process.md](features/release-process.md); offline path tested on Docker Desktop. (NEXT_TODO section 6; platform-roadmap section 5)
 - [ ] Run `release.py publish` / `verify --images` against a real registry (GHCR) once, and commit the maintainer's `cosign.pub` as `docs/files/release-signing-key.pub`.
 - [ ] SLSA provenance attestation and multi-arch release images.

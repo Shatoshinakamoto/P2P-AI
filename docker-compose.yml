@@ -322,6 +322,8 @@ services:
       # routing hint only: it grants no access.
       P2P_NODE_PLATFORM: ${P2P_NODE_PLATFORM:-auto}
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
+      # Host RAM threshold for new loads and jobs (NODE-SPEC 4). 100 = off on this dev stack; real nodes keep 95.
+      P2P_NODE_MAX_RAM_UTIL_PCT: ${P2P_NODE_MAX_RAM_UTIL_PCT:-100}
       # The node container is memory-limited below, so the entrypoint would report that small cgroup
       # limit as the node's RAM. The model runs in p2p-ollama, so report its limit instead.
       P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-${P2P_OLLAMA_MEM_GB:-8}}

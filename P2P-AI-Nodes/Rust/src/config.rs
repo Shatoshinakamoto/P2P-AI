@@ -18,6 +18,8 @@ pub struct Config {
     /// JSON file holding the capability record v1 (NODE-SPEC section 10); empty = none.
     pub platform_file: PathBuf,
     pub ollama_url: String,
+    /// Permit a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
+    pub ollama_allow_remote: bool,
     pub mode: String,
     pub max_loaded_models: usize,
     pub allowed_models: Vec<String>,
@@ -28,6 +30,8 @@ pub struct Config {
     pub max_gpu_util_pct: f64,
     pub max_cpu_util_pct: f64,
     pub max_temp_c: f64,
+    /// NODE-SPEC 4 resource admission: RAM use above this refuses loads and jobs (1..=100, default 95).
+    pub max_ram_util_pct: f64,
     pub heartbeat_interval_s: f64,
     pub rate_limit_per_min: u32,
     pub max_concurrent_jobs: usize,
@@ -35,11 +39,32 @@ pub struct Config {
     pub compress_results: bool,
     pub max_decompressed_bytes: usize,
     pub max_prompt_bytes: usize,
+    /// Output-token cap per job (NODE-SPEC 7): 1..=MAX_OUTPUT_TOKENS_CAP, default 4096.
+    pub max_output_tokens: u64,
     pub status_listen: String,
     pub hw_cpu_cores: usize,
     pub hw_ram_gb: f64,
     pub hw_gpu_vram_gb: Vec<f64>,
     pub hw_gpu_vendors: Vec<String>,
+    /// `hardware.gpus[].model` overrides, same order as `hw_gpu_vram_gb` ("" when not given).
+    pub hw_gpu_models: Vec<String>,
+    /// Gateway TLS settings (`tls{ca_file, client_cert_file, client_key_file, pin_sha256}`); see `crate::tls`.
+    pub tls: crate::tls::TlsSettings,
+}
+
+/// Highest accepted `max_output_tokens`: far above any model's context, low enough to stop typos.
+pub const MAX_OUTPUT_TOKENS_CAP: u64 = 1_048_576;
+
+/// Reads `max_output_tokens` (NODE-SPEC 7). SECURITY: a whole number in range only, so a typo ("4096", true, 0,
+/// 1.5) cannot lift or disable the output cap (CWE-770, CWE-1287).
+fn output_cap(v: &Value) -> Result<u64, String> {
+    let n = f(v, "max_output_tokens", 4096.0)?;
+    if n.fract() != 0.0 || !(1.0..=MAX_OUTPUT_TOKENS_CAP as f64).contains(&n) {
+        return Err(format!(
+            "max_output_tokens must be a whole number from 1 to {MAX_OUTPUT_TOKENS_CAP}"
+        ));
+    }
+    Ok(n as u64)
 }
 
 fn get<'a>(v: &'a Value, k: &str) -> Option<&'a Value> {
@@ -67,28 +92,35 @@ fn b(v: &Value, k: &str, d: bool) -> Result<bool, String> {
     }
 }
 
-/// Parses and validates a config. SECURITY: TLS pin / client-cert / CA settings are not supported by
-/// this build; they are rejected (fail closed) rather than silently ignored.
+/// Reads the `tls` block. SECURITY: every value must be a string; the pin is normalised and checked here, so a
+/// typo fails at start instead of silently disabling pinning (fail closed, CWE-1287).
+fn tls_settings(v: &Value) -> Result<crate::tls::TlsSettings, String> {
+    let t = match get(v, "tls") {
+        None => return Ok(Default::default()),
+        Some(t) if t.is_object() => t,
+        Some(_) => return Err("tls must be an object".into()),
+    };
+    Ok(crate::tls::TlsSettings {
+        ca_file: PathBuf::from(s(t, "ca_file", "").map_err(|e| format!("tls.{e}"))?),
+        client_cert_file: PathBuf::from(
+            s(t, "client_cert_file", "").map_err(|e| format!("tls.{e}"))?,
+        ),
+        client_key_file: PathBuf::from(
+            s(t, "client_key_file", "").map_err(|e| format!("tls.{e}"))?,
+        ),
+        pin_sha256: crate::tls::normalize_pin(
+            &s(t, "pin_sha256", "").map_err(|e| format!("tls.{e}"))?,
+        )?,
+    })
+}
+
+/// Parses and validates a config. TLS settings are validated here; their files are read when the node starts.
 pub fn parse(text: &str) -> Result<Config, String> {
     let v: Value = serde_json::from_str(text).map_err(|_| "invalid json".to_string())?;
     if !v.is_object() {
         return Err("config must be an object".into());
     }
-    if let Some(t) = get(&v, "tls") {
-        for k in [
-            "ca_file",
-            "client_cert_file",
-            "client_key_file",
-            "pin_sha256",
-        ] {
-            if t.get(k)
-                .and_then(|x| x.as_str())
-                .map_or(false, |x| !x.is_empty())
-            {
-                return Err(format!("tls.{k} is not supported by the Rust build (see README); use the Go/Python/TypeScript node or a TLS sidecar"));
-            }
-        }
-    }
+    let tls = tls_settings(&v)?;
     let hw = get(&v, "hardware").cloned().unwrap_or(json!({}));
     let c = Config {
         node_name: s(&v, "node_name", "")?,
@@ -99,6 +131,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         enroll_token_file: PathBuf::from(s(&v, "enroll_token_file", "")?),
         platform_file: PathBuf::from(s(&v, "platform_file", "")?),
         ollama_url: s(&v, "ollama_url", "http://127.0.0.1:11434")?,
+        ollama_allow_remote: b(&v, "ollama_allow_remote", false)?,
         mode: s(&v, "mode", "PUBLIC")?,
         max_loaded_models: f(&v, "max_loaded_models", 2.0)?.max(-1.0) as i64 as usize,
         allowed_models: match get(&v, "allowed_models") {
@@ -115,6 +148,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         max_gpu_util_pct: f(&v, "max_gpu_util_pct", 95.0)?,
         max_cpu_util_pct: f(&v, "max_cpu_util_pct", 95.0)?,
         max_temp_c: f(&v, "max_temp_c", 85.0)?,
+        max_ram_util_pct: f(&v, "max_ram_util_pct", 95.0)?,
         heartbeat_interval_s: f(&v, "heartbeat_interval_s", 5.0)?,
         rate_limit_per_min: f(&v, "rate_limit_per_min", 60.0)? as u32,
         max_concurrent_jobs: f(&v, "max_concurrent_jobs", 2.0)? as usize,
@@ -122,6 +156,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         compress_results: b(&v, "compress_results", true)?,
         max_decompressed_bytes: f(&v, "max_decompressed_bytes", 16.0 * 1024.0 * 1024.0)? as usize,
         max_prompt_bytes: f(&v, "max_prompt_bytes", 1024.0 * 1024.0)? as usize,
+        max_output_tokens: output_cap(&v)?,
         status_listen: s(&v, "status_listen", "127.0.0.1:8081")?,
         hw_cpu_cores: f(&hw, "cpu_cores", 0.0)? as usize,
         hw_ram_gb: f(&hw, "ram_gb", 0.0)?,
@@ -132,6 +167,21 @@ pub fn parse(text: &str) -> Result<Config, String> {
                 a.iter()
                     .map(|g| {
                         g.get("vendor")
+                            .and_then(|x| x.as_str())
+                            .unwrap_or("")
+                            .to_string()
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        tls,
+        hw_gpu_models: hw
+            .get("gpus")
+            .and_then(|g| g.as_array())
+            .map(|a| {
+                a.iter()
+                    .map(|g| {
+                        g.get("model")
                             .and_then(|x| x.as_str())
                             .unwrap_or("")
                             .to_string()
@@ -155,6 +205,22 @@ pub fn parse(text: &str) -> Result<Config, String> {
     if !(c.gateway_url.starts_with("http://") || c.gateway_url.starts_with("https://")) {
         return Err("gateway_url must be http(s)".into());
     }
+    // SECURITY: 1..=100 only; 0 would refuse every load and job, and above 100 would silently disable the RAM check
+    // that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns it off on purpose.
+    if !(1.0..=100.0).contains(&c.max_ram_util_pct) {
+        return Err("max_ram_util_pct must be a number from 1 to 100".into());
+    }
+    // SECURITY: TLS settings on a plain-HTTP gateway would be silently ignored; refuse instead (fail closed).
+    if c.tls.any() && !c.gateway_url.starts_with("https://") {
+        return Err("tls.* is set but gateway_url is not https://".into());
+    }
+    if !c.tls.client_key_file.as_os_str().is_empty()
+        && c.tls.client_cert_file.as_os_str().is_empty()
+    {
+        return Err("tls.client_key_file needs tls.client_cert_file".into());
+    }
+    // SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
+    crate::netpolicy::check_url(&c.ollama_url, c.ollama_allow_remote)?;
     if c.gateway_public_key_hex.len() != 64
         || !c
             .gateway_public_key_hex
@@ -168,7 +234,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
     }
     if get(&v, "max_loaded_models")
         .and_then(|x| x.as_f64())
-        .map_or(false, |x| x < 0.0)
+        .is_some_and(|x| x < 0.0)
     {
         return Err("max_loaded_models must be >= 0".into());
     }
@@ -267,12 +333,14 @@ pub fn load(file: Option<&str>) -> Result<Config, String> {
             .unwrap_or_default();
         c.enroll_token_file = base.join(&c.enroll_token_file);
     }
+    // TLS files and the platform file resolve next to node.json, like the identity key.
+    let base = Path::new(&p)
+        .canonicalize()
+        .ok()
+        .and_then(|x| x.parent().map(|y| y.to_path_buf()))
+        .unwrap_or_default();
+    c.tls.resolve_relative(&base);
     if !c.platform_file.as_os_str().is_empty() && !c.platform_file.is_absolute() {
-        let base = Path::new(&p)
-            .canonicalize()
-            .ok()
-            .and_then(|x| x.parent().map(|y| y.to_path_buf()))
-            .unwrap_or_default();
         c.platform_file = base.join(&c.platform_file);
     }
     Ok(c)

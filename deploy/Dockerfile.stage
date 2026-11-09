@@ -12,7 +12,8 @@
 #   No model and no key material is baked into an image; both come from volumes at run time.
 # Security controls:
 #   - Base images pinned by digest (SLSA, CIS Docker 4.2, NIST CM-2); every third-party source tarball is
-#     pinned by SHA-256 in CMakeLists.txt (NIST SP 800-161, SLSA source integrity, CWE-494).
+#     pinned by SHA-256 in CMakeLists.txt (NIST SP 800-161, SLSA source integrity, CWE-494); APT packages
+#     come from a dated archive snapshot (APT_SNAPSHOT, deploy/apt-install-pinned.sh).
 #   - Hardened compiler and linker flags come from CMakeLists.txt p2pgpu_harden() (-fstack-protector-strong,
 #     _FORTIFY_SOURCE=3 in Release, PIE, full RELRO; CWE-121/122 mitigation).
 #   - The build fails if any CTest fails, so a broken runtime never becomes an image (NIST SSDF PW.8).
@@ -23,14 +24,23 @@
 #   libsodium 1.0.20, zstd, lz4 (all pinned in CMakeLists.txt).
 
 # ---- Stage 1: build and test ----------------------------------------------------------------------
+# SECURITY: APT packages come from the Ubuntu archive snapshot of this date, so every build of this
+# Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
+# NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261107T000000Z
 # SECURITY: same digest-pinned base as distributed-ai-model-network/Dockerfile (one image to patch).
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS build
+ARG APT_SNAPSHOT
 
 # Build toolchain only; --no-install-recommends keeps the attack surface small. python3 runs the
 # runtime's Python interop test during ctest.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        g++ cmake ninja-build python3 libssl-dev ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+# SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
+# distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
+# snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
+# digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh g++ cmake ninja-build python3 libssl-dev ca-certificates
 
 WORKDIR /build
 COPY distributed-ai-model-network/ ./distributed-ai-model-network/
@@ -44,11 +54,16 @@ RUN cmake -S distributed-ai-model-network -B out -G Ninja -DCMAKE_BUILD_TYPE=Rel
 
 # ---- Stage 2: stage binaries only (the tail worker runs this) ------------------------------------
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS stage
+ARG APT_SNAPSHOT
 
 # Only the OpenSSL runtime is dynamic (llama.cpp, zstd, lz4 and libsodium are linked statically).
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        libssl3t64 ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+# SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
+# distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
+# snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
+# digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh libssl3t64 ca-certificates
 
 # SECURITY: fixed unprivileged UID with no login shell (CWE-250, CIS Docker 4.1). The directories below are
 # the volume mount points; Docker copies their owner and mode into a new named volume, so the files the
@@ -70,11 +85,14 @@ USER 10001:10001
 
 # ---- Stage 3: test harness tools ------------------------------------------------------------------
 FROM stage AS tools
+ARG APT_SNAPSHOT
 USER root
 # openssl: issues the test-only CA and node certificates. python3: runs deploy/sharded/shard_e2e.py.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        openssl python3 \
-    && rm -rf /var/lib/apt/lists/*
+# SECURITY: same snapshot as the stage above (CWE-494). The script always asks for the bootstrap CA on
+# Ubuntu (it never falls back to an unverified fetch), so the same digest-pinned bundle is mounted here.
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh openssl python3
 # infer_cli: whole-model llama.cpp baseline. test_sharded / test_inference: the runtime's own real-model
 # tests, run against the pinned model (P2PGPU_TEST_MODEL).
 COPY --from=build /build/out/infer_cli /build/out/test_sharded /build/out/test_inference /usr/local/bin/
