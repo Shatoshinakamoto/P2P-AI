@@ -341,7 +341,7 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 	}
 	sort.Strings(ids)
 	var best *attachedPeer
-	busy, lower := false, false
+	busy, waiting, lower := false, false, false
 	for _, id := range ids {
 		p := a.peers[id]
 		// SECURITY: only approved, routed (p.node != nil), live peers with a no-network runner
@@ -349,11 +349,20 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 		if p.node == nil || p.sandbox == nil || a.now().Sub(p.lastSeen) > offline || !peerServesOrigin(p.caps, origin) {
 			continue
 		}
-		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps || (rr.req != nil && !rr.req.Meets(p.sandbox.Platform)) {
+		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps {
 			continue
 		}
-		// SECURITY: below the caller's trust level: never chosen (see above).
-		if !p.node.Trust().Meets(need) {
+		// SECURITY: a peer below the caller's trust level is never chosen (see above). It is
+		// read first so a lower peer still being probed is not reported as "waiting": the
+		// caller could not use it anyway.
+		meetsTrust := p.node.Trust().Meets(need)
+		// SECURITY: with probing on, requirements match only what the runner's toolchain probe
+		// confirmed (probe.go); a runner not probed yet matches none (deny by default, CWE-345).
+		if plat, wait := a.routingPlatform(p, rr.req); rr.req != nil && !rr.req.Meets(plat) {
+			waiting = waiting || (wait && meetsTrust)
+			continue
+		}
+		if !meetsTrust {
 			lower = true
 			continue
 		}
@@ -370,6 +379,8 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 		switch {
 		case busy:
 			err = newErr(503, "every matching sandbox peer is busy", "no_capacity")
+		case waiting:
+			err = newErr(503, "the sandbox peers that claim the requirements ("+rr.req.Describe()+") are still being probed", "no_capacity")
 		case lower:
 			return "", "", "", nil, errNoEligibleNode()
 		case rr.req != nil:
@@ -762,6 +773,9 @@ func validRunConfig(c *Config) error {
 	}
 	if c.RunMaxConcurrent < 1 || c.RunMaxConcurrent > 64 {
 		return errors.New("GATEWAY_RUN_MAX_CONCURRENT must be 1-64")
+	}
+	if c.RunProbe != "on" && c.RunProbe != "off" {
+		return errors.New("GATEWAY_RUN_PROBE must be on or off")
 	}
 	return nil
 }

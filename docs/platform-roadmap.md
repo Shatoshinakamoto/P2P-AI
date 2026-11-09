@@ -10,7 +10,7 @@ is [../NEXT_TODO.md](../NEXT_TODO.md). Existing groundwork: [features/file-attac
 
 | Document | What it plans | Status (2026-11-07) |
 |---|---|---|
-| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done except probe jobs, phase 3 built except the web button (2026-11-08) |
+| This page | Product phases 0-7: dev stacks, capabilities, execution evidence, bundled images, MCP toolkits, release packages, gateway of gateways | Phase 0 done, phase 1 in progress, phase 2 done (probe jobs came with phase 4), phase 3 built except the web button, phase 4 parts 1 and 2 built (2026-11-08) |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal from every document, grouped, with its source | Refreshed 2026-11-07 |
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Ordered test ladder and release gates G0-G9, Docker profiles, evidence format, non-goals | G0-G3 met on one Windows host for the Python node |
 | [../distributed-ai-model-network/docs/ROADMAP.md](../distributed-ai-model-network/docs/ROADMAP.md) | Sharded runtime milestones M0-M8 (two-GPU pipeline to public network) | M0 done; M1 partly (tail-stage worker, no head driver) |
@@ -112,7 +112,9 @@ release split is just "the node half" and "the gateway half" of the dev stack.
 the proposal below: the record travels as `platform` in the capabilities message (not in every heartbeat; it is read
 once at start-up); `sandbox` and `artifacts` are left out of v1 until the sandbox runner exists (phase 3), so no node
 can advertise limits nobody enforces; the gateway listing is `GET /v1/peers/capabilities` (no `/v1/models` filter yet);
-and probe jobs are not built yet, so every record is `self_reported`.
+and probe jobs were not built then, so every record is `self_reported`. Since phase 4 part 2 the gateway probes a sandbox
+runner's record before routing runs with requirements to it ([features/probe-jobs.md](features/probe-jobs.md)); the
+node's own record stays `self_reported`.
 
 A node adds a `capabilities` block to its existing enrollment / heartbeat. Proposed shape:
 
@@ -241,7 +243,7 @@ attachments doc). The Node.js MCP host sidecar is already listed as planned in t
 | 1 | 4-container dev stack (gateway, p2p-node, ollama, web; no bridge); peer-node Compose file for a remote gateway; `p2p.py dev up --lang <x>`; Docker test matrix runs all 5 node languages; Linux run | current Docker tests green |
 | 2 (done 2026-11-08, except probe jobs) | Capability record v1 in enrollment/heartbeat (all node languages); gateway listing + `requirements` routing. Built: `platform` in the capabilities message from `platform_file`, written by `deploy/probe-platform.sh`; Go gateway validation, `GET /v1/peers/capabilities`, `requirements` routing ([features/peer-capabilities.md](features/peer-capabilities.md)). Probe jobs move to phase 4 with the signed manifests | 1 |
 | 3 (built 2026-11-08, except the web button) | Signed job command + sandbox runner + execution evidence; artifact upload and web download button. Built: `POST /v1/runs` in the Go gateway, signed `run_job` forwarded by the Go node to `p2psandbox` (no network, non-root, no capabilities, read-only root, cgroup and rlimit bounds), evidence for every step, the output ZIP stored in the artifact registry ([features/sandbox-runner.md](features/sandbox-runner.md)). Follow-ups: the web download button, other node languages, cancel, the sandbox in the peer-node Compose file | 2, workspace wiring |
-| 4 | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs | 3 |
+| 4 (parts 1 and 2 built 2026-11-08) | Bundled dev images (`dev-core` first, Debian + UBI), SBOM, signing, probe jobs. Built: `dev-core` runner images for Debian 12 and UBI 9 as release images (SBOM, trivy gate, cosign signature through `scripts/release.py`), `SANDBOX_TOOLKIT` in `deploy/compose.yml` ([features/dev-images.md](features/dev-images.md)). Part 2: probe jobs check a runner's claimed toolchains, and runs with requirements match only what they confirmed ([features/probe-jobs.md](features/probe-jobs.md)). Still to build: signed toolchain manifests, the other presets (`dev-web`, `dev-systems`, `dev-data`) | 3 |
 | 5 | MCP toolkits inside dev images (`fs-workspace`, `exec-sandbox` first) | 3, 4 |
 | 6 | Release packaging: peer-node and peer-gateway products, installers | 1–4 |
 | 7 | Federation v1 (opt-in, scoped role) and the operator website | 6 |

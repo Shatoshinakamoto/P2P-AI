@@ -1,0 +1,152 @@
+# Developer sandbox images (dev-core)
+
+Platform roadmap phase 4 ([platform-roadmap.md](../platform-roadmap.md) sections 5 and 8). Status on 2026-11-08: the
+Debian 12 and UBI 9 `dev-core` images are written and in the release image list; the gateway probes each runner's
+claimed toolchains before routing runs with requirements to it ([probe-jobs.md](probe-jobs.md)).
+
+## 1. Overview
+
+The sandbox runner ([sandbox-runner.md](sandbox-runner.md)) runs a user's commands on a peer with no network. Its base
+image only has `sh`, coreutils and Python 3.13, so a job could not compile C, run Node.js or run a project's tests.
+The `dev-core` images are the same runner with the tools a coding job needs already inside, because a job cannot
+download anything:
+
+| Tool | `dev-core-debian12` | `dev-core-ubi9` |
+|---|---|---|
+| Base | `python:3.13-slim-bookworm` (Debian 12) | `redhat/ubi9-minimal` 9.8 |
+| Python, pip | 3.13 (from the base) | 3.12 (`python3.12` RPM, as `python3`) |
+| pytest | 9.2.0, hash-locked | 9.2.0, hash-locked (same lock) |
+| Node.js, npm | 22 (official binary from the pinned `node:22-bookworm-slim`) | 22 (the same binary) |
+| C, C++, make | `build-essential` (GCC 12) | `gcc`, `gcc-c++`, `make` (GCC 11) |
+| git | `git` | `git-core` |
+
+The node does not change. A Go node points `sandbox_socket` at whichever runner runs next to it; the node's own
+language (how the node is written) and the toolkit (what jobs can use) are separate choices.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  c(("client")) -->|"POST /v1/runs + requirements"| gw["gateway"]
+  gw -->|"signed run_job (only to a runner whose record matches)"| n["Go node"]
+  n -->|unix socket| r["p2psandbox in dev-core image"]
+  r -->|"capability record at start (probe-platform.sh)"| n
+  n -->|"sandbox record in capabilities"| gw
+```
+
+1. At start-up the runner runs `deploy/probe-platform.sh` (`P2P_SANDBOX_PLATFORM=auto`). It finds the toolchains in
+   the image and writes a capability record v1 ([peer-capabilities.md](peer-capabilities.md)) with the image tag
+   (`P2P_SANDBOX_IMAGE_TAG`, set in each Dockerfile).
+2. The node sends that record to the gateway inside its `sandbox` record.
+3. The gateway sends the runner a probe job (`python3 --version`, `node --version`, `gcc --version`, `command -v make`
+   and so on) and keeps the part of the record the output confirms ([probe-jobs.md](probe-jobs.md)).
+4. A run may carry `requirements`, for example
+   `{"languages": ["python>=3.12", "javascript>=22"], "tools": ["pytest", "make"]}`. The gateway sends the run only to
+   a runner whose confirmed record meets them; otherwise it answers 503 and names the requirements.
+5. The job runs in the workspace (`/work`, a tmpfs mounted `exec,nosuid,nodev`) with the image's tools on its fixed
+   `PATH`.
+
+Files:
+
+| File | Purpose |
+|---|---|
+| `deploy/Dockerfile.sandbox.dev-core-debian12` | Debian 12 image |
+| `deploy/Dockerfile.sandbox.dev-core-ubi9` | UBI 9 image |
+| `deploy/requirements/sandbox-dev-core.in`, `.txt` | pytest and its four dependencies, exact versions and SHA-256 hashes ([files/deploy-requirements.md](../files/deploy-requirements.md)) |
+| `deploy/compose.yml` (`SANDBOX_TOOLKIT`) | Picks the image for the `sandbox` service ([configuration/deploy-compose.md](../configuration/deploy-compose.md)) |
+| `scripts/release.py` (`IMAGES`) | `sandbox`, `sandbox-dev-core-debian12`, `sandbox-dev-core-ubi9` are release images ([commands/release.md](../commands/release.md)) |
+| `deploy/smoke.py` (`SMOKE_SANDBOX_DEV_CORE=1`) | Builds C and C++ through make, runs Node.js, pytest and git in one job, and checks routing by requirements |
+
+## 3. How it is secure
+
+The images add tools, not permissions. Every control of the base runner stays: no network, read-only root,
+`cap_drop: ALL`, `no-new-privileges`, Docker's default seccomp profile, UID 10002 (not the node's), PID-1 clean-up,
+rlimits and cgroup limits ([sandbox-runner.md](sandbox-runner.md) section 3).
+
+| Threat | Control | Reference |
+|---|---|---|
+| A tampered or substituted package in the image | Every base image is pinned by digest. Debian packages come from a dated snapshot of Debian's archive (`APT_SNAPSHOT`) and are checked by apt against its signed indexes; RPMs are pinned to exact name-version-release and checked by microdnf against Red Hat's GPG keys. `scripts/check-dockerfile-pins.py` fails CI on any unpinned install. pytest and its dependencies install with `--require-hashes --only-binary=:all:` (no source builds, no unlisted packages) | CWE-494, CWE-1357, SLSA, NIST SP 800-218 PW.4.1 |
+| A known-vulnerable package ships | `scripts/release.py scan` fails the release on a fixable HIGH or CRITICAL finding (trivy); CI runs `pip-audit` on the lock; Dependabot proposes updates for `deploy/requirements` | NIST SI-2, RA-5 |
+| A user cannot tell what is in an image | `scripts/release.py package` writes an SPDX and a CycloneDX SBOM per image; `publish` signs each pushed digest with cosign and attaches the SBOM as a signed attestation | NIST SP 800-161, CISA SBOM, SLSA provenance |
+| More tools mean more ways to attack the host | The tools run inside the same container limits. A compiler or interpreter does not give a capability or a network: the controls are in the kernel and Docker settings, not in the absence of tools | CIS Docker 5.x, NIST SC-39 |
+| A job writes a setuid program and runs it | The workspace is `nosuid`, and `no-new-privileges` is set | CWE-250, CIS Docker 5.25 |
+| A runner's record claims toolchains its jobs cannot use | The gateway's probe job checks the record, and runs with requirements match only what it confirmed ([probe-jobs.md](probe-jobs.md)) | CWE-345, NIST AC-3 |
+| A dishonest peer claims the toolkit but runs something else | A dishonest peer can fake the probe too, so the confirmed view is labelled `probed`, not verified; evidence shows what ran. Signed images will raise this | CWE-345 |
+
+These are engineering controls, not a compliance claim; formal compliance needs an assessment.
+
+## 4. How to use it
+
+Integration stack with the Debian image:
+
+```sh
+python deploy/generate_env.py
+export NODE_LANG=go GATEWAY_EXEC=all P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock
+export SANDBOX_TOOLKIT=dev-core-debian12 SMOKE_SANDBOX=1 SMOKE_SANDBOX_DEV_CORE=1
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox up --build --wait
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile test run --rm smoke
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile test down -v
+```
+
+Use `SANDBOX_TOOLKIT=dev-core-ubi9` for the UBI image, or leave it empty for the base runner.
+
+A run that needs the toolkit (the user key comes from `POST /v1/admin/keys`):
+
+```sh
+curl -sS -H "Authorization: Bearer $USER_KEY" -H 'Content-Type: application/json' \
+  http://127.0.0.1:8080/v1/runs -d '{
+    "files": [{"name": "test_x.py", "gzip_b64": "<gzip, base64>", "sha256": "<of the uncompressed bytes>"}],
+    "steps": [{"argv": ["python3", "-m", "pytest", "-q", "-p", "no:cacheprovider", "test_x.py"]}],
+    "requirements": {"languages": ["python>=3.12"], "tools": ["pytest"]},
+    "wall_s": 120}'
+```
+
+Build a release image on its own:
+
+```sh
+python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-core-debian12,sandbox-dev-core-ubi9 --allow-dirty
+```
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| `python:3.13-slim-bookworm` | `@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72` | Debian 12 base with Python 3.13 | trivy not run here (no scanner in the cloud container); `release.py scan` is the gate |
+| `redhat/ubi9-minimal` (9.8) | `@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5` | UBI 9 base | as above |
+| `node:22-bookworm-slim` | `@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778449a77b05d3541bea2` | Node.js 22 binary and npm (same pin as the TypeScript node image) | as above |
+| `golang:1.27-alpine` | `@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb` | Builds the runner | as above |
+| Debian `git`, `build-essential` | the bookworm versions at build time | git, GCC 12, make | trivy at release |
+| UBI `git-core`, `gcc`, `gcc-c++`, `make`, `python3.12`, `python3.12-pip` | the UBI 9 versions at build time | git, GCC 11, make, Python 3.12 | trivy at release |
+| pytest, iniconfig, packaging, pluggy, pygments | 9.2.0, 2.3.1, 26.3, 1.7.0, 2.21.0 | Tests in jobs | `pip-audit --require-hashes` on 2026-11-08: no known vulnerabilities |
+
+## 6. Limitations and known risks
+
+- **The UBI image has not been built yet.** Red Hat's registry and RPM repositories are blocked in the cloud container
+  where this was written. The parts that need no RPMs (the base, Node.js, the runner, the probe, the user setup) were
+  built and started there; the full build runs on the maintainer's PC. The Docker Hub copy's digest is used; check that
+  `registry.access.redhat.com/ubi9/ubi-minimal` serves the same digest before switching to it.
+- **The Debian image was tested with a stand-in.** `deb.debian.org` is blocked in the cloud container, so the stack
+  test there used `python:3.13-bookworm` (the same Debian 12 and Python 3.13, with the same git and build-essential
+  already installed) instead of `slim-bookworm` plus `apt-get`. The real Dockerfile is built on the PC.
+- **OS package pins work differently on Debian and UBI.** Debian takes every package, dependencies included, from the
+  archive snapshot of `APT_SNAPSHOT` (20261107T000000Z), so a rebuild installs the same versions. UBI has no dated
+  archive: the six named RPMs are pinned to exact versions (looked up on 2026-11-09 with the pinned UBI 9.8 base), but
+  their dependencies come from the repositories at build time, and Red Hat drops old builds after a while, so a
+  rebuild of an old commit can fail (it fails closed). The SBOM records what each release contains.
+- **Node.js on UBI is the upstream binary, not Red Hat's RPM.** It is the same digest-pinned binary as on Debian. The
+  UBI `nodejs` module streams would give Red Hat's build and errata.
+- **The probe catches stale records, not lies.** A dishonest peer can fake its probe answer ([probe-jobs.md](probe-jobs.md)
+  section 6); signed image manifests are not built yet.
+- **Images are larger** (the toolchains). They are opt-in; the base runner stays the default.
+- **Only x86-64 has been built so far.** The bases also exist for arm64.
+
+## 7. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Build fails: `failed to read dockerfile: open deploy/Dockerfile.sandbox.<x>` | `SANDBOX_TOOLKIT` names no image; use `dev-core-debian12`, `dev-core-ubi9` or leave it empty |
+| A run with `requirements` gets 503 "no peer meets the requirements" | The runner's record lacks them: run `docker compose ... run --rm sandbox --check` and read `platform.toolchains` |
+| `Permission denied` running a program the job built | The `/work` tmpfs lost its `exec` option (Docker's default is `noexec`); keep `rw,exec,nosuid,nodev` |
+| pip in a job fails to download | Jobs have no network by design; use what the image has, or add the package to the lock and rebuild |
+| The UBI build fails at `microdnf install` | The UBI repositories are not reachable from the build host, or a pinned version is no longer served (Red Hat replaced it). Move the base digest and the versions together: install the packages unpinned in a throw-away container of the new base and read `rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' <names>` ([os-package-pinning.md](../files/os-package-pinning.md)) |
+| The Debian build fails in `apt-install-pinned.sh` | `snapshot.debian.org` is not reachable from the build host (it is blocked in some cloud containers), or `APT_SNAPSHOT` is malformed; see [os-package-pinning.md](../files/os-package-pinning.md) troubleshooting |

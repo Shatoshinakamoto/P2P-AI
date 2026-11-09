@@ -28,7 +28,7 @@ full name-version-release (`microdnf install -y --nodocs curl-7.76.1-29.el9`), a
 fixes arrive by moving the base image digest (Red Hat rebuilds the UBI images with the fixes) and
 then the pinned versions. Check D8 rejects a `dnf`, `microdnf` or `yum` install without a full
 name-version-release, and any `update`, `upgrade` or `distro-sync`, which would float every
-package. No Dockerfile in the repository uses an RPM base yet (2026-11-08).
+package. One Dockerfile uses an RPM base: `deploy/Dockerfile.sandbox.dev-core-ubi9` (2026-11-09, see Entries).
 
 ## How it works
 
@@ -105,6 +105,18 @@ package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
 | `deploy/Dockerfile.stage` | build | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | builds the runtime with llama.cpp and runs CTest (sharded test images); CA bundle for CMake's hash-checked downloads; not shipped |
 | `deploy/Dockerfile.stage` | stage | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime of the stage binaries; CA bundle |
 | `deploy/Dockerfile.stage` | tools | the `stage` image | `openssl`, `python3` | test-only: `openssl` issues the throw-away test CA, `python3` runs `deploy/sharded/shard_e2e.py` |
+| `deploy/Dockerfile.sandbox.dev-core-debian12` | runtime | python:3.13-slim-bookworm (Debian bookworm) | `git`, `build-essential` | the dev-core toolkit for sandbox jobs (git, gcc, g++, make); added 2026-11-09 for platform roadmap phase 4 ([features/dev-images.md](../features/dev-images.md)) |
+
+RPM pins (no snapshot archive; each named package at its exact name-version-release, rule D8). Requested by
+the same to-do item and by platform roadmap phase 4 (dev-core images on UBI, which CLAUDE.md prefers for hardened
+deployments); added 2026-11-09. The versions are the ones the UBI 9.8 repositories served for the pinned base
+digest on that date, read with `rpm -q` after installing the packages in a throw-away container of that digest.
+
+| Dockerfile | Base | Package | Why |
+|---|---|---|---|
+| `deploy/Dockerfile.sandbox.dev-core-ubi9` | `redhat/ubi9-minimal@sha256:4b79c931…` (UBI 9.8) | `git-core-2.52.0-1.el9` | git for jobs and the read-only git tools |
+| same | same | `gcc-11.5.0-14.el9`, `gcc-c++-11.5.0-14.el9`, `make-4.3-8.el9` | the C and C++ toolchain of the dev-core toolkit |
+| same | same | `python3.12-3.12.15-1.el9_8`, `python3.12-pip-23.2.1-5.el9` | Python 3.12 and pip for pytest (UBI 9's default `python3` is 3.9) |
 
 Removed on 2026-11-08: `apk add ca-certificates gcompat libgcc` in `deploy/Dockerfile.node.go`. The
 Go node is built with `CGO_ENABLED=0` (a static binary needs no libc compatibility layer), and the

@@ -7,7 +7,8 @@ smoke then checks that the new node gets no work, approves it with small hardwar
 gateway believes only those limits, and revokes the approval at the end), SMOKE_SANDBOX ("1" when the stack
 runs the sandbox runner with GATEWAY_EXEC=all: the smoke then runs jobs through POST /v1/runs and checks
 the evidence, the artifact and the isolation: no network, read-only root, not root, timeouts, no leftover
-processes).
+processes), SMOKE_SANDBOX_DEV_CORE ("1" with a dev-core sandbox image: also builds C and C++ with make, runs
+Node.js, pytest and git in a job, and checks that runs route by the runner's toolchains).
 With the node routed it also checks the catalog and API routes (api_route_checks): /v1/models, /api/ps,
 /api/show, /v1/completions, /v1/embeddings, /api/pull refused for a user key, and a model-limited key.
 Then streaming (stream_checks): OpenAI SSE for chat and completions (finish_reason, usage, [DONE]), Ollama
@@ -46,6 +47,7 @@ EXPECT_UNAVAILABLE = os.environ.get("SMOKE_EXPECT_UNAVAILABLE", "0") == "1"
 EXPECT_NODE_OFFLINE = os.environ.get("SMOKE_EXPECT_NODE_OFFLINE", "0") == "1"
 NODE_APPROVAL = os.environ.get("SMOKE_NODE_APPROVAL", "0").strip().lower() in ("1", "true")
 SANDBOX = os.environ.get("SMOKE_SANDBOX", "0").strip().lower() in ("1", "true")
+SANDBOX_DEV_CORE = os.environ.get("SMOKE_SANDBOX_DEV_CORE", "0").strip().lower() in ("1", "true")
 # Limits the approval mode grants. They are below what any test host reports for RAM and cores, so
 # the check can see the gateway cap the claim, and RAM x 0.8 still fits a 1b model (1.6 GB estimate).
 APPROVE_RAM_GB = 3
@@ -257,6 +259,56 @@ def check_runs(uk):
     check("a program written by the job runs from its workspace", s == 200 and step(out, 1).get("stdout", "").strip() == "exec ok", (s, raw[:400]))
     s, _, raw = run_job(uk, {"steps": [{"argv": "rm -rf /"}]})
     check("a shell string instead of argv is refused (400)", s == 400, (s, raw[:200]))
+
+
+def check_probe(uk):
+    """Toolchain probe (docs/features/probe-jobs.md, platform roadmap phase 4). The gateway ran
+    its own fixed probe job on the runner and confirmed the runner's record. Security: runs with
+    requirements are matched only against what the probe confirmed (CWE-345), and the listing
+    labels it "probed", never "verified"."""
+    st = {}
+    for _ in range(60):
+        s, raw = call("GET", "/v1/peers/capabilities", uk)
+        data = js(raw).get("data") or []
+        sb = (data[0].get("sandbox") if data and isinstance(data[0], dict) else None) or {}
+        st = sb.get("probe") or {}
+        if st.get("state") in ("passed", "partial", "failed", "off"):
+            break
+        time.sleep(1)
+    check("gateway probe confirmed the runner's toolchains (passed, labelled probed)",
+          st.get("state") == "passed" and st.get("os_confirmed") is True
+          and (st.get("platform") or {}).get("verification") == "probed", st)
+
+
+def check_dev_core(uk):
+    """dev-core sandbox image (docs/features/dev-images.md, platform roadmap phase 4). Runs route
+    by the runner's own capability record, and the toolchains it reports really work offline:
+    C and C++ through make, Node.js, pytest and git, each in one job with no network."""
+    need = {"languages": ["python>=3.12", "javascript>=22", "c", "c++"], "tools": ["pytest", "npm", "make"]}
+    src = {
+        "Makefile": b"all:\n\tgcc -O2 -Wall -Werror -o hello hello.c\n\tg++ -O2 -Wall -Werror -o hi hi.cpp\n",
+        "hello.c": b'#include <stdio.h>\nint main(void) { puts("c ok"); return 0; }\n',
+        "hi.cpp": b'#include <iostream>\nint main() { std::cout << "c++ ok" << std::endl; return 0; }\n',
+        "app.js": b"console.log(['node', 'ok'].join(' '));\n",
+        "test_x.py": b"def test_one():\n    assert 1 + 1 == 2\n",
+    }
+    files = [{"name": n, "gzip_b64": base64.b64encode(gzip.compress(b)).decode(),
+              "sha256": hashlib.sha256(b).hexdigest()} for n, b in src.items()]
+    git = ["git", "-c", "user.name=smoke", "-c", "user.email=smoke@example.invalid", "-c", "init.defaultBranch=main"]
+    steps = [{"argv": ["make"]}, {"argv": ["./hello"]}, {"argv": ["./hi"]}, {"argv": ["node", "app.js"]},
+             {"argv": ["python3", "-m", "pytest", "-q", "-p", "no:cacheprovider", "test_x.py"]},
+             {"argv": git + ["init", "-q"]}, {"argv": git + ["add", "hello.c"]},
+             {"argv": git + ["commit", "-q", "-m", "smoke"]}, {"argv": git + ["log", "--format=%s"]}]
+    s, out, raw = run_job(uk, {"files": files, "steps": steps, "requirements": need, "wall_s": 120}, wait_s=45)
+    outs = [step(out, i).get("stdout", "") for i in range(len(steps))]
+    check("dev-core run routed by the runner's toolchains (200)", s == 200 and out.get("status") == "succeeded", (s, raw[:600]))
+    check("dev-core: gcc and g++ build through make, and the programs run",
+          outs[1].strip() == "c ok" and outs[2].strip() == "c++ ok", outs[:3])
+    check("dev-core: Node.js runs a script", outs[3].strip() == "node ok", outs[3])
+    check("dev-core: pytest runs a test file", "1 passed" in outs[4], outs[4][-300:])
+    check("dev-core: git commits in the workspace", outs[8].strip() == "smoke", outs[8])
+    s, _, raw = run_job(uk, {"steps": [{"argv": ["true"]}], "requirements": {"languages": ["rust"]}})
+    check("dev-core: a run needing a toolchain no runner has is refused (503)", s == 503, (s, raw[:200]))
 
 
 def api_route_checks(uk):
@@ -607,6 +659,9 @@ def main() -> int:
                     check_platform(uk, body)
                     if SANDBOX:
                         check_runs(uk)
+                        check_probe(uk)
+                        if SANDBOX_DEV_CORE:
+                            check_dev_core(uk)
                 api_route_checks(uk)
                 stream_checks(uk)
                 cancellation_checks(uk)

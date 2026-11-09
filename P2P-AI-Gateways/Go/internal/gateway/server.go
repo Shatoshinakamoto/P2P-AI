@@ -1022,7 +1022,9 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if e != nil {
 			return e
 		}
-		return ok(w, g.peerCapabilities(k))
+		// SECURITY: a peer's sandbox record and probe state are shown only to a key that may
+		// start runs (GATEWAY_EXEC), so the listing tells no one more than they can use (NIST AC-6).
+		return ok(w, g.peerCapabilities(k, g.Cfg.Exec == "all" || (g.Cfg.Exec == "admin" && k.Role == "admin")))
 	case m == "GET" && p == "/api/version":
 		if _, e := g.auth(ip, r, false); e != nil {
 			return e
@@ -1110,7 +1112,9 @@ func strList(v any, max int) ([]string, bool) {
 }
 
 // peerCapabilities lists the online, routable nodes with their capability record v1.
-// Nodes without a record are listed with "platform": null so clients can see they exist.
+// Nodes without a record are listed with "platform": null so clients can see they exist. With
+// withSandbox, each entry also has "sandbox": the runner's record and its toolchain probe state
+// (probe.go), or null when the node has no runner.
 //
 // Security: the same node and model rules as the model lists (api_models.go catalog), so
 // this listing never shows what routing would refuse. Offline, quarantined and drained
@@ -1118,7 +1122,11 @@ func strList(v any, max int) ([]string, bool) {
 // GATEWAY_MODEL_CATALOG_FILE a node lists only catalog models it holds with the pinned
 // digest (models_catalog.go catalogReasonLocked; CWE-345, ADR-005). A key limited to some
 // models sees only those, as in GET /v1/models (MayUse; CWE-639, CWE-204).
-func (g *Gateway) peerCapabilities(k *APIKey) Map {
+func (g *Gateway) peerCapabilities(k *APIKey, withSandbox bool) Map {
+	var sandboxes map[string]Map
+	if withSandbox && g.attach != nil {
+		sandboxes = g.attach.sandboxListings() // taken before Reg.mu: the two locks are never held together
+	}
 	g.Reg.mu.Lock()
 	data := []Map{}
 	now := g.Reg.clock()
@@ -1140,7 +1148,15 @@ func (g *Gateway) peerCapabilities(k *APIKey) Map {
 		if n.Platform != nil {
 			plat = n.Platform
 		}
-		data = append(data, Map{"name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "models": models, "platform": plat})
+		entry := Map{"name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "models": models, "platform": plat}
+		if withSandbox {
+			var sb any
+			if l := sandboxes[n.Name]; l != nil {
+				sb = l
+			}
+			entry["sandbox"] = sb
+		}
+		data = append(data, entry)
 	}
 	g.Reg.mu.Unlock()
 	sort.Slice(data, func(i, j int) bool { return data[i]["name"].(string) < data[j]["name"].(string) })

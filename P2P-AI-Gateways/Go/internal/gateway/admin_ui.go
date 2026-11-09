@@ -258,6 +258,7 @@ var configSchema = []configSetting{
 	{"RUN_MAX_REQUEST_BYTES", "limits", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
 	{"RUN_MAX_RESULT_BYTES", "limits", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
 	{"RUN_MAX_CONCURRENT", "limits", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
+	{"RUN_PROBE", "nodes", "enum", "on", nil, nil, []string{"on", "off"}, "Probe each runner's claimed toolchains; runs with requirements use only what the probe confirmed (docs/features/probe-jobs.md)."},
 }
 
 // configPreset is a named set of values the wizard applies on top of the defaults.
