@@ -1,7 +1,8 @@
 # Design: federation v1 (gateway of gateways)
 
-* **Status:** design, not implemented (2026-11-09). Platform roadmap phase 7 ([../platform-roadmap.md](../platform-roadmap.md)
-  section 6). Open questions for the maintainer are in section 8.
+* **Status:** design (2026-11-09). Platform roadmap phase 7 ([../platform-roadmap.md](../platform-roadmap.md)
+  section 6). Open questions for the maintainer are in section 8. Slice 7a, the member client, is built in the Go
+  gateway: [federation-member.md](federation-member.md) (it also defines the member protocol the hub must speak).
 * **Source:** the brainstorm's "gateway of gateways" and the safer design the roadmap already chose instead: opt-in,
   outbound, a scoped role and no admin access.
 

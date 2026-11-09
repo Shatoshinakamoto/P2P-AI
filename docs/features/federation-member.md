@@ -1,0 +1,208 @@
+# Federation member (Go gateway)
+
+* **Status:** implemented in the Go gateway (2026-11-09), platform roadmap phase 7, slice 7a. The hub (slice 7b) is
+  not built yet, so this page also defines the member protocol the hub must speak.
+* **Design:** [federation-design.md](federation-design.md). Code:
+  [federation_member.go](../../P2P-AI-Gateways/Go/internal/gateway/federation_member.go), tests in
+  `federation_member_test.go`.
+
+## 1. Overview
+
+A federation **hub** lets independent P2P-AI networks share capacity: a request the hub receives can run on any
+member network that serves the model at the trust level the request needs. This page covers the **member** side,
+a Go gateway that joins a hub. When `GATEWAY_FEDERATION=on`, the gateway:
+
+* opens an outbound HTTPS link to the hub (no new open port, like a node connecting to its gateway);
+* reports a **capacity record** every 5 seconds: model names and digests, node counts per trust level, free slots and
+  the remaining quota, never node ids or hardware;
+* accepts exactly two signed commands, `fed_infer` (run one chat request) and `fed_cancel` (stop one), and runs them
+  as the internal API key `federation` under its own limits, through the gateway's normal scheduler, trust levels
+  and model catalog;
+* lets the operator leave at once (`POST /v1/admin/federation/leave`) and remembers it across restarts.
+
+Federation is off by default, and there is no built-in hub: the operator sets the hub URL, the hub's key and the
+enrollment token the hub operator gave them.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant M as Member gateway
+  participant H as Hub
+  participant N as Member's node
+  M->>H: POST /v1/member/hello (Bearer enrollment token)
+  H-->>M: hub_id, server_nonce_hex
+  M->>H: POST /v1/member/auth (Ed25519 signature)
+  H-->>M: session_token
+  loop every 5 s
+    M->>H: POST /v1/member/heartbeat {capacity}
+    H-->>M: {commands: [signed envelopes]}
+  end
+  M->>M: verify envelope, allow-list, effective trust, caps
+  M->>N: the member's own signed run_inference (or HTTP node call)
+  N-->>M: answer
+  M->>H: POST /v1/member/command_result {status, result}
+```
+
+### 2.1 Member protocol (what a hub implements)
+
+All calls are `POST` with a JSON body, over HTTPS, to paths under `GATEWAY_FEDERATION_URL`. The member never follows
+a redirect. Answers larger than 64 KiB (16 MiB for a heartbeat) are refused.
+
+| Path | Auth | Member sends | Hub answers |
+|---|---|---|---|
+| `/v1/member/hello` | `Bearer <enrollment token>` | `{protocol_version: 1, identity: {member_id, public_key_hex, key_algorithm: "ed25519"}, client_nonce_hex, software}` | `{hub_id, server_nonce_hex}`; 401 or 403 when the token is refused |
+| `/v1/member/auth` | none | `{member_id, signature_hex}` | `{session_token}` (16-512 printable characters) |
+| `/v1/member/heartbeat` | `Bearer <session_token>` | `{capacity: {...}}` (section 2.2) | `{commands: [envelope, ...]}`, at most 32; 401 makes the member join again |
+| `/v1/member/command_result` | `Bearer <session_token>` | `{command_id, request_id?, status, result?, error?}` (section 2.4) | any 2xx |
+| `/v1/member/leave` | `Bearer <session_token>` | `{member_id}` | any; sent once, best effort |
+
+* `member_id` is the first 40 hex characters of SHA-256 of the member's public key (the NODE-SPEC peer id rule).
+* `hub_id` matches `[A-Za-z0-9._:-]{1,64}`. The member keeps the first `hub_id` it sees; a different one on a
+  reconnect stops the link until a restart (`hub_id_changed`).
+* The auth signature covers `"P2PFED-AUTH-V1" || client nonce (32 bytes) || server nonce (32 bytes) || hub_id`.
+* A command envelope has the NODE-SPEC 3.1 fields `payload_b64`, `signature_hex`, `gateway_id` (the hub id),
+  `issued_at_unix`, `expires_at_unix`, `nonce_hex` and an optional `command_id`, and nothing else. The signature
+  covers `"P2PFED-CMD-V1" || u16 len(hub_id) || hub_id || i64 issued || i64 expires || u16 len(nonce) || nonce ||
+  payload` (big-endian), signed with a key listed in `GATEWAY_FEDERATION_HUB_KEYS`. The payload is
+  `{command_id, type, <type>: body}` with exactly those three keys.
+
+### 2.2 Capacity record
+
+```json
+{"version": 1, "models": [{"name": "llama3.2:1b", "digests": ["sha256:..."],
+  "nodes": {"private": 0, "trusted": 2}}], "free_slots": 2, "max_concurrent": 2,
+  "quota_remaining_tokens": 998500, "min_node_trust": "trusted"}
+```
+
+`nodes` counts in-service nodes that hold the model, at each level from `GATEWAY_FEDERATION_MIN_NODE_TRUST` up. The
+counts use the same rules as routing and `/v1/models` (heartbeat, quarantine, drain, memory, model catalog digests),
+so the hub is never offered a model the member would refuse. At most 256 models. `free_slots` is the smallest of the
+federation slots left, the gateway's per-key limit and its global limit. When the usage store cannot be read,
+`quota_remaining_tokens` is 0 and `usage_unavailable` is true.
+
+### 2.3 Commands
+
+`fed_infer` body (unknown fields are refused):
+
+| Field | Required | Rule |
+|---|---|---|
+| `request_id` | yes | `[A-Za-z0-9._:-]{1,64}`; unique among the member's running requests |
+| `model` | yes | a model name (`modelNameRe`); must be in `GATEWAY_FEDERATION_MODELS` when that is set |
+| `messages` | yes | 1-256 messages, each exactly `{role: system\|user\|assistant, content: string}`; content at most `GATEWAY_MAX_BODY_BYTES` in total |
+| `options` | no | the generation options clients may send (`temperature`, `top_p`, `top_k`, `seed`, `num_ctx`, `num_predict`, `stop`), same ranges; output capped by `GATEWAY_MAX_OUTPUT_TOKENS` |
+| `min_trust` | yes | `trusted` or `public`; `private` is refused (`private_not_federated`) |
+| `stream` | no | `false` only in this slice (`true` answers `unsupported`) |
+| `user` | no | an opaque per-hub-user pseudonym, `[A-Za-z0-9._:-]{1,64}`; one user holds at most half of the federation slots |
+
+`fed_cancel` body: exactly `{request_id}`. The answer says whether the request was running (`cancelled: true`).
+
+### 2.4 Results
+
+| `status` | When | Other fields |
+|---|---|---|
+| `ok` | `fed_infer` answered | `result: {model, message: {role: "assistant", content}, done_reason: stop\|length, truncated, usage: {prompt_tokens, completion_tokens}}`; content cut to 4 MiB |
+| `ok` | `fed_cancel` | `result: {cancelled}` |
+| `cancelled` | a `fed_infer` stopped by `fed_cancel` or a leave | none |
+| `error` | the request ran into a gateway error | `error: {code, message}`: the gateway's own codes, for example `no_eligible_node`, `no_capacity`, `quota_exceeded`, `rate_limit_exceeded`, `model_not_found` |
+| `refused` | a verified command the member will not run | `error: {code, message}`: `unsupported_command`, `invalid_request`, `private_not_federated`, `unsupported`, `too_large`, `busy`, `duplicate_request` |
+
+An envelope that fails verification gets no answer at all (section 3); it is counted and logged.
+
+### 2.5 Effective trust and limits
+
+A federated request runs as the internal key `federation` (role `user`; it has no secret and cannot be used on the
+API). Its level is the higher of the request's `min_trust` and `GATEWAY_FEDERATION_MIN_NODE_TRUST` (default
+`trusted`), so by default only trusted and private nodes see federated prompts. Its limits are
+`GATEWAY_FEDERATION_MAX_CONCURRENT`, `GATEWAY_FEDERATION_MONTHLY_TOKENS`, the per-key rate limit
+(`GATEWAY_KEY_RATE_RPS`), `GATEWAY_MAX_CONCURRENT_PER_KEY` and the gateway's global limit. A full gateway answers
+`busy` or `overloaded` at once, so the hub can try another member. Usage is recorded under the key id `federation`
+like any key's (state file or Redis).
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| A stolen or rogue hub key takes over the member | Only `fed_infer` and `fed_cancel` exist; any other type is refused. They run as the capped `federation` key; no command touches keys, users, files, nodes or settings | NIST AC-6, AC-3; CWE-269 |
+| Forged, altered or replayed commands | Strict envelope parser (missing, null, unknown or mistyped fields refused); pinned hub keys (one or two); lifetime at most 300 s, 30 s skew, overflow-safe TTL check; signature over the tagged layout; replay cache keyed on the decoded nonce, holding every nonce until its envelope expires; a full cache refuses commands | NIST SC-8, SC-13, IA-3; CWE-345, CWE-294, CWE-190 |
+| A node signature reused as a hub command (or the reverse) | Separate tags (`P2PFED-AUTH-V1`, `P2PFED-CMD-V1` against `P2PNODE-*`) and a member key that must differ from the node and plan keys | NIST SP 800-57; CWE-323 |
+| A man in the middle on the link | `https://` only (no plaintext option, even with `GATEWAY_ALLOW_INSECURE_HTTP`), TLS 1.2+, verification on, optional private CA, leaf pin, mutual TLS; no redirects, so the bearer token only goes to the hub URL | NIST SC-8, SC-23; CWE-319, CWE-295, CWE-601 |
+| Prompts reach low-trust nodes | Effective trust (2.5); `private` requests are refused; the record lists only nodes at or above the minimum | NIST AC-4; CWE-200 |
+| The member reveals its contributors | Counts per level only, never node ids, names, endpoints or hardware | NIST AC-4; data minimisation |
+| Hostile request content | Allow-listed fields, messages rebuilt as role and content only, size and count bounds, the same option checks as client requests, model scope (`GATEWAY_FEDERATION_MODELS`) | NIST SI-10; CWE-20, CWE-770 |
+| The hub floods the member | 32 commands per heartbeat, bounded answers, concurrency, per-user share, rate limit, monthly cap, the gateway's own admission control; at most 64 results in flight | NIST SC-5; CWE-770, CWE-400 |
+| Node output spoofs fields | Results rebuilt from allow-listed fields; text cut at 4 MiB on a character boundary | CWE-345, CWE-20 |
+| Secrets leak | The token comes from an owner-only file (never an environment value), the key from an owner-only seed file; neither is logged or shown by the status route; errors never contain file content | CWE-532, CWE-526, CWE-732, CWE-200 |
+| No record of federated work | One structured `federation` log record per request (`command_id`, `request_id`, model, level, user pseudonym, token counts, outcome, duration, job id) and per link event (`joined`, `link_error`, `left`, `command_rejected`, `command_refused`); never prompt or answer text; hub values are pattern-checked first | NIST AU-2, AU-3, AU-12; CWE-117, CWE-532 |
+| The member cannot leave a bad hub | `POST /v1/admin/federation/leave` drops the link and cancels running requests at once and writes a marker file; `GATEWAY_FEDERATION=off` plus a restart also works | NIST AC-2(3) |
+
+This implements controls; it does not by itself make a deployment compliant with any framework.
+
+## 4. How to use it
+
+1. Get from the hub operator: the hub's member URL, its command public key (64 hex) and a member enrollment token.
+2. Store the token in an owner-only file, for example a Docker or Kubernetes secret:
+   `install -m 600 /dev/stdin /run/secrets/federation_token`.
+3. Set (placeholders):
+
+   ```bash
+   GATEWAY_FEDERATION=on
+   GATEWAY_FEDERATION_URL=https://hub.example.org:8443
+   GATEWAY_FEDERATION_HUB_KEYS=<64 hex from the hub operator>
+   GATEWAY_FEDERATION_TOKEN_FILE=/run/secrets/federation_token
+   GATEWAY_FEDERATION_KEY_FILE=/keys/federation_key        # created 0600 on first start
+   GATEWAY_FEDERATION_MAX_CONCURRENT=2
+   GATEWAY_FEDERATION_MONTHLY_TOKENS=1000000
+   GATEWAY_FEDERATION_MIN_NODE_TRUST=trusted
+   # optional: GATEWAY_FEDERATION_MODELS=llama3.2:1b,qwen2.5:7b
+   # optional: GATEWAY_FEDERATION_CA_FILE, GATEWAY_FEDERATION_TLS_PIN_SHA256,
+   #           GATEWAY_FEDERATION_CLIENT_CERT, GATEWAY_FEDERATION_CLIENT_KEY
+   ```
+
+4. Start the gateway and check the link: `curl -s -H "Authorization: Bearer $ADMIN" https://gw.example/v1/admin/federation`.
+   The answer has `state` (`starting`, `connected`, `disconnected` or `left`), `hub_id`, `member_id`,
+   `member_public_key_hex` (give it to the hub operator for approval), `last_error` (a code), `last_heartbeat_at`,
+   `last_capacity`, `in_flight`, `counts` (`accepted`, `completed`, `failed`, `cancelled`, `refused`, `rejected`,
+   `results_not_sent`), `limits` and `usage`.
+5. To leave: `curl -s -X POST -H "Authorization: Bearer $ADMIN" https://gw.example/v1/admin/federation/leave`.
+   To join again later, delete `<GATEWAY_FEDERATION_KEY_FILE>.left` and restart.
+
+Hub key rotation: list the old and the new key (`GATEWAY_FEDERATION_HUB_KEYS=<old>,<new>`), restart, and drop the old
+one after the hub has switched.
+
+The settings, with types, ranges and security notes, are in the gateway specification
+([P2P-AI-Gateways/SPEC.md](../../P2P-AI-Gateways/SPEC.md) section 1) and the admin config wizard (group
+"federation").
+
+## 5. Dependencies
+
+Go standard library only (`crypto/ed25519`, `crypto/tls`, `crypto/x509`, `net/http`, `log/slog`). No new third-party
+code, so there is nothing new to check for CVEs; the Go toolchain is covered by `govulncheck` in CI.
+
+## 6. Limitations and known risks
+
+* **No hub yet.** Slice 7b builds it; until then the member can only be tested against the fake hub in the tests.
+* **No streaming.** `fed_infer` returns the whole answer; streamed tokens come with the hub.
+* **One replica.** Turn federation on for one gateway replica only. Several replicas with the same key file would join
+  as the same member and share its quota through Redis, but each would run its own link.
+* **Results can be lost.** A result is sent once; if the hub is unreachable at that moment (or more than 64 results
+  are in flight), it is dropped and counted in `results_not_sent`, and the hub sees a timeout. The tokens stay charged.
+* **Members see federated prompts.** The member's operator and the nodes that serve a request can read it, as with
+  any `trusted` node today; effective trust limits who that can be.
+* **Self-reported capacity.** The record is a routing hint for the hub, not proof.
+* **UBI and FIPS.** The member uses Go's TLS stack; in FIPS mode use a Go toolchain built for FIPS 140-3 (Go's
+  `GOFIPS140` module) and keep Ed25519 out of FIPS-only deployments until it is approved there.
+
+## 7. Troubleshooting
+
+| `last_error` or symptom | Cause and fix |
+|---|---|
+| Start-up error `federation (GATEWAY_FEDERATION_*): ...` | A token or key file is missing, not a regular file, readable by group or others (`chmod 600`), the token is shorter than 16 characters or has spaces, the CA or client certificate does not load, or the key equals the node or plan key |
+| `hub_unreachable` | DNS, firewall or proxy (`HTTPS_PROXY` is honoured), or TLS failed: wrong CA file, pin mismatch, expired certificate |
+| `enrollment_refused` | The hub refused the token: ask the hub operator for a new one |
+| `auth_refused` | The hub refused the signature, or the member is not approved yet |
+| `bad_hub_answer` | The hub answered with a redirect, an error status or a malformed body |
+| `hub_id_changed` | The hub URL now reaches a different hub; check the URL, then restart |
+| `rejected` grows | Commands fail verification: wrong `GATEWAY_FEDERATION_HUB_KEYS` (a rotation not listed yet), clock skew over 30 s, or replays; the log has a `command_rejected` record with the code |
+| Requests answer `no_eligible_node` | No node at the effective level holds the model; lower `GATEWAY_FEDERATION_MIN_NODE_TRUST` only if public nodes may see federated prompts |
+| Requests answer `quota_exceeded` | `GATEWAY_FEDERATION_MONTHLY_TOKENS` is used up for this month |

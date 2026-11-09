@@ -1,3 +1,18 @@
+## 2026-11-09 - Federation member in the Go gateway (platform roadmap phase 7, slice 7a)
+
+### Added
+- Go gateway `federation_member.go`: with `GATEWAY_FEDERATION=on` the gateway joins a federation hub as a member. It opens an outbound HTTPS link (hello with the hub's enrollment token, Ed25519 challenge, heartbeats every 5 s), reports a capacity record (models, digests, node counts per trust level, free slots, quota left; never node ids or hardware), and runs only the hub's signed `fed_infer` and `fed_cancel` commands, as the internal key `federation` under its own caps. Documented in [features/federation-member.md](features/federation-member.md), which also defines the member protocol the hub (slice 7b) will speak.
+- Settings `GATEWAY_FEDERATION`, `_URL`, `_HUB_KEYS`, `_TOKEN_FILE`, `_KEY_FILE`, `_CA_FILE`, `_TLS_PIN_SHA256`, `_CLIENT_CERT`, `_CLIENT_KEY`, `_MAX_CONCURRENT` (2), `_MONTHLY_TOKENS` (1000000), `_MIN_NODE_TRUST` (`trusted`) and `_MODELS`, validated at start-up and listed in the admin config wizard (group "federation").
+- Admin routes `GET /v1/admin/federation` (link state, last capacity record, counters, usage) and `POST /v1/admin/federation/leave` (cancels running federated requests, drops the link at once and is remembered across restarts).
+- `federation_member_test.go`: a fake hub over TLS; forged, altered, expired, future, replayed (also with a re-cased nonce), oversized and malformed envelopes; node-tagged signatures; unknown command types; hostile `fed_infer` bodies; more than 32 commands per heartbeat; effective trust with public nodes; quota, concurrency, per-user share and duplicates; cancel; leave and restart; session expiry, a changed hub id, a wrong token; the TLS pin, the private CA and redirects; the background loop.
+
+### Changed
+- Go gateway: `agentComplete` is now a wrapper of `completeOnce`, which can answer a full gateway at once instead of waiting (federated requests use that); `envelopeBytes` is built on `taggedEnvelopeBytes`, which the federation commands use with their own tag.
+- [P2P-AI-Gateways/SPEC.md](../P2P-AI-Gateways/SPEC.md) (settings and admin routes), [features/federation-design.md](features/federation-design.md) (status), [platform-roadmap.md](platform-roadmap.md) phase 7, [MASTER-TODO.md](MASTER-TODO.md) section 11 and the docs index.
+
+### Verification
+- Cloud Linux container, 2026-11-09: Go gateway `gofmt -l` clean, `go vet ./...` and `go test -race ./...` pass, with the 11 new `TestFederation*` tests and `TestConfigSchemaMatchesConfig` (every new setting is in the wizard schema).
+
 ## 2026-11-09 - Compose mock Ollama: streamed-pull attributes
 
 ### Fixed
