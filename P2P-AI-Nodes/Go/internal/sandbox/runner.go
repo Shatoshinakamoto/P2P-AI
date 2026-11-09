@@ -81,7 +81,7 @@ type Artifact struct {
 	Zip       []byte         `json:"-"`
 }
 
-// Evidence is what a job produced. Status: succeeded | failed | timed_out.
+// Evidence is what a job produced. Status: succeeded | failed | timed_out | cancelled.
 type Evidence struct {
 	JobID         string       `json:"job_id"`
 	RunnerVersion string       `json:"runner_version"`
@@ -102,7 +102,23 @@ type Runner struct {
 	KillAll bool
 	mu      sync.Mutex
 	busy    bool
+	// The running job, so a gateway-signed cancel_run can stop it (server.go). Guarded by mu.
+	curJob    string
+	curCancel context.CancelFunc
+	cancelled bool
+	// early holds job ids whose cancel_run arrived before the job started (the node forwards
+	// run_job and cancel_run concurrently, so a cancel can overtake its job). Such a job does not
+	// run. Bounded to maxEarlyCancels entries of earlyCancelTTL each (CWE-770). Guarded by mu.
+	early map[string]time.Time
 }
+
+// maxEarlyCancels and earlyCancelTTL bound the memory of cancels for jobs that had not started.
+// The TTL is longer than a command envelope's 60 s life, so a run_job that overtook nothing can
+// no longer arrive once its cancel is forgotten.
+const (
+	maxEarlyCancels = 64
+	earlyCancelTTL  = 2 * time.Minute
+)
 
 // ErrBusy means a job is already running; the runner runs one at a time.
 var ErrBusy = errors.New("sandbox busy")
@@ -155,6 +171,66 @@ func (r *Runner) Release() {
 	r.mu.Unlock()
 }
 
+// Cancel stops the running job if its id is jobID: every step's process group is killed, the
+// remaining steps are skipped and the evidence says "cancelled". It reports whether a job was
+// stopped. SECURITY: only the server's verified, gateway-signed cancel_run reaches this, and it
+// can stop only the job it names (CWE-284).
+//
+// A cancel for a job that is not running is remembered for earlyCancelTTL, so the job does not
+// run if its run_job arrives after the cancel; for a job that already ended this is harmless,
+// because the gateway never reuses a job id.
+func (r *Runner) Cancel(jobID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if jobID == "" {
+		return false
+	}
+	if r.curJob != jobID || r.curCancel == nil {
+		r.rememberEarlyLocked(jobID, time.Now())
+		return false
+	}
+	r.cancelled = true
+	r.curCancel()
+	return true
+}
+
+// rememberEarlyLocked records an early cancel, dropping expired entries and, when still full, the
+// oldest one. Caller holds r.mu.
+func (r *Runner) rememberEarlyLocked(jobID string, now time.Time) {
+	if r.early == nil {
+		r.early = map[string]time.Time{}
+	}
+	oldest, oldestAt := "", now
+	for id, at := range r.early {
+		if now.Sub(at) > earlyCancelTTL {
+			delete(r.early, id)
+		} else if at.Before(oldestAt) || oldest == "" {
+			oldest, oldestAt = id, at
+		}
+	}
+	if len(r.early) >= maxEarlyCancels {
+		delete(r.early, oldest)
+	}
+	r.early[jobID] = now
+}
+
+// takeEarlyLocked reports (and forgets) whether jobID was cancelled before it started. Caller
+// holds r.mu.
+func (r *Runner) takeEarlyLocked(jobID string, now time.Time) bool {
+	at, ok := r.early[jobID]
+	if !ok {
+		return false
+	}
+	delete(r.early, jobID)
+	return now.Sub(at) <= earlyCancelTTL
+}
+
+func (r *Runner) wasCancelled() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.cancelled
+}
+
 // Run executes job. The caller must hold the runner (TryAcquire). ctx cancels the whole job.
 func (r *Runner) Run(ctx context.Context, job *Job) (*Evidence, error) {
 	start := time.Now()
@@ -162,6 +238,21 @@ func (r *Runner) Run(ctx context.Context, job *Job) (*Evidence, error) {
 		StartedAt: start.UTC().Format(time.RFC3339), Steps: []StepResult{}}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(job.WallS)*time.Second)
 	defer cancel()
+	r.mu.Lock()
+	early := r.takeEarlyLocked(job.JobID, start)
+	r.curJob, r.curCancel, r.cancelled = job.JobID, cancel, early
+	r.mu.Unlock()
+	defer func() {
+		r.mu.Lock()
+		r.curJob, r.curCancel = "", nil
+		r.mu.Unlock()
+	}()
+	if early {
+		// The gateway cancelled this job before it arrived: run nothing.
+		ev.Status = "cancelled"
+		ev.DurationMS = time.Since(start).Milliseconds()
+		return ev, nil
+	}
 
 	// SECURITY: a fresh, unpredictable, owner-only workspace per job (CWE-377, CWE-379).
 	ws, err := os.MkdirTemp(r.WorkRoot, "job-")
@@ -190,6 +281,9 @@ func (r *Runner) Run(ctx context.Context, job *Job) (*Evidence, error) {
 		}
 		if ctx.Err() != nil {
 			ev.Status = "timed_out"
+			if r.wasCancelled() {
+				ev.Status = "cancelled"
+			}
 			break
 		}
 		if res.ExitCode != 0 && job.StopOnFailure {

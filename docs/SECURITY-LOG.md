@@ -37,6 +37,16 @@
 - **Dependencies & CVE status:** no packages: Node.js built-ins (`node:zlib` with `maxOutputLength`, `crc32`) on the node image's pinned Node.js 22; Go standard library. Advisories were not checked live (the cloud session cannot reach osv.dev or vuln.go.dev).
 - **Verification:** see the CHANGELOG entry of the same date (43 toolkit tests including the fuzz tests, Go node and gateway tests, mutation check, cloud Docker check).
 
+## 2026-11-09 — Sandbox runs are stopped when the gateway stops waiting
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400 (uncontrolled resource consumption), CWE-284 (improper access control, prevented), CWE-345 and CWE-294 (signature and replay checks on the new command). No CVE.
+- **Severity:** not scored. Before this change a job whose client had left, or whose wait had timed out, kept running on the volunteer's machine until its own wall clock (up to 3600 s), holding the runner's CPU, memory and job slot.
+- **Affected:** `P2P-AI-Nodes/Go/internal/sandbox/runner.go`, `server.go`, `sandbox_test.go`; `P2P-AI-Nodes/Go/internal/node/node.go`, `sandbox_client.go`, `sandbox_client_test.go`; `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `probe.go`, `runs_test.go`, `node_attach_test.go`; NODE-SPEC section 3.2.
+- **What changed:** the gateway withdraws a queued `run_job` or sends a signed `cancel_run{job_id}` for every run and probe it stops waiting for. The node forwards the envelope unchanged; the runner verifies it and stops only the job with that id. A cancel that arrives first is remembered (64 ids, 2 minutes) so the job does not run.
+- **Why it is secure now:** abandoned work is stopped (NIST SC-5, CWE-400). Only the gateway can stop a job: the runner checks the Ed25519 signature, the gateway id, the 60 s life and its replay cache on every cancel (CWE-345, CWE-294), and a cancel names one gateway-chosen job id (CWE-284). The node cannot stop or alter a job itself, and runner error text never reaches the gateway (CWE-209). Request size and the early-cancel memory are bounded (CWE-770).
+- **Accepted risks:** cancel is best effort. A peer that is offline for more than the envelope's 60 s never receives it, and the job then ends by its wall clock as before. Until the runner has stopped the job, a new run sent to that peer gets `503` busy.
+- **Verification (2026-11-08, cloud Linux container):** `go vet ./...` and `go test -race ./...` pass for the Go node, runner and gateway, with the new cancel tests listed in the changelog.
+
 ## 2026-11-09 — Toolchain probe jobs: runs with requirements use only what the gateway checked
 - **Type:** hardening, and accepted risk
 - **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity), CWE-78 (OS command injection, prevented), CWE-770 (resource allocation without limits, prevented). No CVE.
