@@ -66,7 +66,7 @@ EXPECT_KEYS = {"status", "json", "present", "absent", "types", "len", "ge", "hea
                "body_contains", "body_not_contains", "format", "content", "find"}
 PROFILE_KEYS = {"why", "env", "mocks"}
 MOCK_KEYS = {"fail_all"}
-MOCK_EXPECT_KEYS = {"mock", "path", "headers_present", "headers_absent", "json"}
+MOCK_EXPECT_KEYS = {"mock", "path", "headers_present", "headers_absent", "json", "absent"}
 RETRY_KEYS = {"attempts", "interval_s"}
 FORMATS = {"sse", "sse-completion", "ndjson", "ndjson-generate"}
 
@@ -125,6 +125,9 @@ def load_suite(path: Path) -> dict:
                 raise SuiteError(f"{cid}: unknown mock_expect keys {sorted(set(me) - MOCK_EXPECT_KEYS) if isinstance(me, dict) else me}")
             if me.get("mock") not in profiles[c["profile"]].get("mocks", {"node": {}}):
                 raise SuiteError(f"{cid}: mock_expect names no mock of profile {c['profile']}")
+            ab = me.get("absent", [])
+            if not isinstance(ab, list) or not all(isinstance(x, str) and x for x in ab):
+                raise SuiteError(f"{cid}: mock_expect absent must be a list of paths")
         if "retry" in c and (not isinstance(c["retry"], dict) or set(c["retry"]) - RETRY_KEYS):
             raise SuiteError(f"{cid}: retry takes only {sorted(RETRY_KEYS)}")
         for blk in ("save", "save_headers"):
@@ -381,7 +384,8 @@ def check_mock(spec: dict, mocks: dict, variables: dict | None = None) -> list[s
 
     spec: the case's mock_expect (validated by load_suite). mocks: name -> (server, MockState).
     variables: for ${...} in the json values. The json check reads the node request's JSON body,
-    for example that the gateway capped options.num_predict before sending it on.
+    for example that the gateway capped options.num_predict before sending it on; absent lists dotted paths
+    that must not exist in that body (for example "tools" in a tiered draft request, which gets no tools).
     """
     state = mocks[spec["mock"]][1]
     reqs = [r for r in state.snapshot() if r["method"] == "POST"]
@@ -401,6 +405,9 @@ def check_mock(spec: dict, mocks: dict, variables: dict | None = None) -> list[s
         got = dig(body, path) if isinstance(body, (dict, list)) else _MISSING
         if got is _MISSING or not same(got, val):
             out.append(f"node request {path} = {got if got is not _MISSING else '<missing>'!r}, want {val!r}")
+    for path in spec.get("absent", []):
+        if isinstance(body, (dict, list)) and dig(body, path) is not _MISSING:
+            out.append(f"node request has {path}, must not")
     return out
 
 

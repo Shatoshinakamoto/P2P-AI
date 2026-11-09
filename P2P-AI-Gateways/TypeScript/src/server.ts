@@ -1,7 +1,9 @@
 // HTTP server: OpenAI + Ollama compatible agentic API, node enrollment, tiered routing, admin.
 // Trust boundaries: clients (API key), nodes (enrolled contributors), operator (admin key).
 // Controls: per-IP/per-key limits, quotas, body caps, SSRF checks, signed node requests, tool-call filtering,
-// no tool execution anywhere (CWE-78/94), trust-level routing (docs/public-network.md section 2). See ../../SPEC.md.
+// no tool execution anywhere (CWE-78/94), trust-level routing (docs/public-network.md section 2), and the optional
+// model catalog (model_catalog.ts: unlisted models 404, catalog models only from nodes proving the pinned digest,
+// CWE-494/CWE-345). See ../../SPEC.md.
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
@@ -17,6 +19,7 @@ import {
 import { LAT_DISPATCH, LAT_FIRST_TOKEN, LAT_NODE_FIRST_CHUNK, LAT_NODE_LOAD, LAT_NODE_PROMPT_EVAL, LAT_TOKEN_RATE, Metrics, classifyRoute } from "./metrics.js";
 import { completionBody, finishReason, isRejectedLocal, modelNotFound, routeApi } from "./api_routes.js";
 import { OPTION_KEYS, capOutput, checkOptions } from "./options.js";
+import { loadModelCatalog, modelKey, normDigest } from "./model_catalog.js";
 
 export const VERSION = "1.0.0";
 /** Highest generation speed recorded in the latency metrics (tokens/s); a node reporting more is ignored (CWE-20). */
@@ -149,8 +152,15 @@ export class Gateway {
   /** Set while POST /api/pull runs: one pull at a time (CWE-770). */
   pulling = false;
   constructor(public cfg: Config) {
+    // The operator's model allow-list: loaded by configFromEnv, or here for a Config built in code (tests). A bad file
+    // throws CatalogError, so the gateway does not start without it (fail closed, CWE-636).
+    const catalog = cfg.modelCatalog ?? loadModelCatalog(cfg.modelCatalogFile);
+    // A catalog entry's vram_gb sizes the model unless GATEWAY_MODEL_VRAM_GB already does (as in Go). A copy, so the
+    // caller's Config is not changed.
+    if (catalog) this.cfg = cfg = { ...cfg, modelCatalog: catalog, modelVramGb: { ...catalog.sizes(), ...cfg.modelVramGb } };
     this.keys = new KeyStore(cfg.adminKey, cfg.defaultMonthlyTokens, cfg.stateFile, cfg.defaultMinTrust);
     this.registry = new Registry(cfg.clusters, cfg.heartbeatTimeoutSec);
+    this.registry.modelCatalog = catalog;
     this.ipLimit = new RateLimiter(cfg.ipRateRps, cfg.ipRateBurst);
     this.keyLimit = new RateLimiter(cfg.keyRateRps, cfg.keyRateBurst);
     this.fails = new AuthFailTracker(cfg.authFailLimit);
@@ -219,7 +229,17 @@ export class Gateway {
         if (!r.ok) { await r.arrayBuffer(); continue; } // an error answer is not a heartbeat
         const d: any = await r.json();
         // SECURITY: content that failed a pull's digest check is never routed (CWE-494)
-        const models = (d.models ?? []).filter((m: any) => m?.name && !isRejectedLocal(this, String(m.name), String(m.digest ?? ""))).map((m: any) => String(m.name));
+        const listed = (Array.isArray(d?.models) ? d.models : []).filter((m: any) => typeof m?.name === "string" && m.name &&
+          !isRejectedLocal(this, m.name, String(m.digest ?? "")));
+        const models = listed.map((m: any) => String(m.name));
+        // The digests the model catalog compares with its pins (Registry.catalogReason). Only values shaped like a
+        // sha256 digest are kept; anything else counts as "no digest" (CWE-20).
+        const digests = new Map<string, string>();
+        for (const m of listed) {
+          const dg = normDigest(String(m.digest ?? ""));
+          if (/^[0-9a-f]{64}$/.test(dg)) digests.set(modelKey(String(m.name)), dg);
+        }
+        n.digests = digests;
         // A reachable local Ollama counts as a heartbeat, which also clears its failure count, as in the Go gateway.
         // Without it three transient errors took the local node out of routing for good.
         this.registry.heartbeat(n, models);
@@ -345,6 +365,12 @@ export class Gateway {
     }
     if (m === "GET" && p === "/v1/status") { this.auth(c, true); return ok(this.status()); }
     if (m === "POST" && p === "/v1/admin/rebalance") { this.auth(c, true); return ok({ moved: r.rebalance() }); }
+    if (m === "GET" && p === "/v1/admin/models/catalog") {
+      // The operator's model allow-list (admin only, NIST AC-6), the same shape as the Go gateway's route.
+      // auto_provision is always false and provisioning always empty: this gateway has no attached nodes.
+      this.auth(c, true); const cat = r.modelCatalog;
+      return ok({ enabled: !!cat, auto_provision: false, allowed_sources: cat ? cat.sources : [], models: cat ? cat.public() : [], provisioning: [] });
+    }
     if (m === "POST" && p === "/v1/admin/keys") {
       this.auth(c, true); const b = await this.body(c);
       if ((b.monthly_token_cap != null && (!Number.isInteger(b.monthly_token_cap) || b.monthly_token_cap < 0)) || (b.rps != null && typeof b.rps !== "number")) throw new ApiError(400, "invalid cap or rps", "invalid_request");
@@ -579,6 +605,9 @@ export class Gateway {
     // SECURITY: the key's model allow-list is checked before any capacity or routing work; a refused model answers
     // like an unknown one (OWASP API5, CWE-639, CWE-204)
     if (!mayUse(key, canon.model)) throw modelNotFound();
+    // SECURITY: under the model catalog an unlisted model is not served at all, with the same answer as an unknown one
+    // (CWE-494, CWE-204). Listed models still reach only digest-proving nodes (Registry.catalogReason).
+    if (this.registry.modelCatalog && !this.registry.modelCatalog.lookup(canon.model)) throw modelNotFound();
     // SECURITY: every request has a bounded output length (GATEWAY_MAX_OUTPUT_TOKENS) (CWE-770, OWASP API4)
     capOutput(canon.options, this.cfg.maxOutputTokens);
     if (this.globalInflight >= this.cfg.maxConcurrentGlobal) throw new ApiError(503, "gateway busy", "overloaded", 1);

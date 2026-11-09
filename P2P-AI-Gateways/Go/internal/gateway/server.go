@@ -870,7 +870,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if !nameRe.MatchString(name) || (state != StateDraining && state != StateQuarantined && state != StateReady) {
 			return newErr(400, "node must be a node name and state one of draining, quarantined, ready", "invalid_request")
 		}
-		if !g.Reg.SetAdminState(name, state) {
+		found, serr := g.Reg.SetAdminState(name, state)
+		if serr != nil {
+			// SECURITY: fail closed; the change reached no replica (shared_sched.go, CWE-636).
+			return sharedUnavailable(serr)
+		}
+		if !found {
 			return newErr(404, "node not found", "not_found")
 		}
 		// NIST AU-2: operator state changes are security-relevant events. The name passed nameRe.
