@@ -1,3 +1,8 @@
+## 2026-11-09 - Chat with a project in the TypeScript main gateway
+
+### Added
+- `project` field on `POST /v1/chat/completions` (when `DGW_PROJECTS_DIR` is set): project instructions and memory excerpts are added as one system message. See [features/decentralized-gateway.md](features/decentralized-gateway.md).
+
 ## 2026-11-09 - Projects, files and persistent memory in the TypeScript main gateway (phase 4b)
 
 ### Added

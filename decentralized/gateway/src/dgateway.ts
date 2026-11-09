@@ -8,11 +8,13 @@
 // Security controls: deny by default (404 when off), admin routes use the base gateway's auth and lockout (CWE-306,
 //   CWE-307), probe input is validated before signing (CWE-20) and rate limited by the base gateway's per-IP limiter.
 import type http from "node:http";
+import { Readable } from "node:stream";
 import { Gateway, ApiError, type Ctx } from "p2p-gateway";
 import type { Config } from "p2p-gateway/config";
 import { Advertiser } from "./advertiser.js";
 import { type DecentralizedConfig, defaultDConfig } from "./config.js";
-import { ProjectStore } from "./projects.js";
+import { ProjectStore, ProjectError } from "./projects.js";
+import { projectContext } from "./project_routes.js";
 import { isProjectPath, projectRoute } from "./project_routes.js";
 
 export class DecentralizedGateway extends Gateway {
@@ -46,10 +48,53 @@ export class DecentralizedGateway extends Gateway {
     if (req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized")) {
       return this.guarded(req, res, url, (c) => this.decentralizedRoute(c));
     }
+    if (this.projects && req.method === "POST" && url.pathname === "/v1/chat/completions") return this.chatWithProject(req, res, url);
     const revoke = this.projects && req.method === "DELETE" ? /^\/v1\/admin\/keys\/([^/]+)$/.exec(url.pathname) : null;
     await super.handle(req, res);
     // Right to erasure: when the operator deletes a key and the base gateway accepted it, the key's projects go too (NIST SI-12).
     if (revoke && res.statusCode === 200) { try { this.projects!.purgeOwner(decodeURIComponent(revoke[1])); } catch { /* malformed id: nothing to purge */ } }
+  }
+
+  /**
+   * POST /v1/chat/completions with an optional `project` id: the project's instructions and the best memory/file excerpts
+   * for the last user message are added as ONE leading system message, then the request goes to the base gateway unchanged
+   * (so routing, trust levels, quotas and streaming are the base gateway's). Without `project` the body passes through.
+   * SECURITY: the caller must be at least a viewer of the project (CWE-639); excerpts are labelled untrusted data and capped
+   * (OWASP LLM01, CWE-770); the `project` field is removed before forwarding so nodes never see it.
+   */
+  private async chatWithProject(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {
+    const ip = req.socket.remoteAddress ?? "?";
+    const c: Ctx = { ip, req, res, url };
+    let buf: Buffer;
+    try {
+      const limit = this.cfg.maxBodyBytes; const chunks: Buffer[] = []; let n = 0;
+      if (Number(req.headers["content-length"] ?? 0) > limit) throw new ApiError(413, "request too large", "too_large");
+      for await (const ch of req) { n += (ch as Buffer).length; if (n > limit) throw new ApiError(413, "request too large", "too_large"); chunks.push(ch as Buffer); }
+      buf = Buffer.concat(chunks);
+      let body: any; try { body = JSON.parse(buf.toString("utf8")); } catch { body = null; }
+      if (body && typeof body === "object" && !Array.isArray(body) && "project" in body) {
+        const lock = this.fails.lockedFor(ip);
+        if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
+        const key = this.auth(c);
+        if (typeof body.project !== "string") throw new ApiError(400, "project must be a project id", "invalid_request");
+        const m = this.projects!.access(body.project, key.id, key.role === "admin", "viewer");
+        const msgs = Array.isArray(body.messages) ? body.messages : null;
+        if (!msgs) throw new ApiError(400, "messages must be an array", "invalid_request");
+        const last = [...msgs].reverse().find((x: any) => x && x.role === "user" && typeof x.content === "string");
+        const hits = last ? this.projects!.search(m, (last.content as string).slice(0, 2000), 5) : [];
+        delete body.project;
+        body.messages = [{ role: "system", content: projectContext(m.instructions, hits) }, ...msgs];
+        buf = Buffer.from(JSON.stringify(body));
+      }
+    } catch (e) {
+      const err = e instanceof ProjectError ? new ApiError(e.status, e.message, e.code) : e;
+      if (err instanceof ApiError) { this.send(res, err.status, { error: { message: err.message, type: err.code, code: err.code } }); return; }
+      throw e;
+    }
+    // Hand the (possibly rewritten) body to the base gateway as if it had arrived this way.
+    const clone = Object.assign(Readable.from([buf]), { headers: { ...req.headers, "content-length": String(buf.length) }, method: req.method, url: req.url,
+      socket: req.socket, httpVersion: req.httpVersion }) as unknown as http.IncomingMessage;
+    return super.handle(clone, res);
   }
 
   /** Runs a decentralized route behind the base gateway's lockout and per-IP limiter, with its error answer format. */
