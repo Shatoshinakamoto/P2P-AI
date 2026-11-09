@@ -8,7 +8,7 @@ Found by the audit of main while the threads' open pull requests were merged (20
 - [production-readiness.md](production-readiness.md) and the root `STATUS.md` still called PR #37 open; it was merged on 2026-11-08 at 01:58 UTC. `STATUS.md`, the handoff log, also gets a 2026-11-09 entry: the pull requests merged in this round with their merge commits, and the audit results.
 
 ### Verification
-- Relative link check over every tracked Markdown file: 0 broken links in 204 files. Every page under `docs/` except the `policies/` templates (indexed through [policies/README.md](policies/README.md)) is linked from the index.
+- Relative link check over every tracked Markdown file: 0 broken links in 202 files. Every page under `docs/` except the `policies/` templates (indexed through [policies/README.md](policies/README.md)) is linked from the index.
 - `git grep -nE '(^|[^A-Za-z0-9_./-])web/(src|package|Dockerfile|next\.config)' -- docs .github` finds nothing outside the changelog and security logs, which keep their history. Every new path exists in `P2P-AI-Web/TypeScript/`.
 - Final audit of main `8f528fd` (after #83): `scripts/check-dockerfile-pins.py` 17 Dockerfiles, 0 violations; `scripts/compose-hardening-check.py --placeholders` 0 failed for every profile set; every Compose build and bind path exists (only `deploy/peer-node/gateway/`, which `setup.sh` creates, is absent in a fresh checkout); no merge markers. All component suites pass on `52019f6` (the same code; #83 changed only images and docs), except C++, which cannot fetch its dependencies in the cloud runner.
 
