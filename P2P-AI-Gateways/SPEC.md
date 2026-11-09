@@ -139,8 +139,11 @@ models include it (or list is empty) and its VRAM (RAM×0.8 for CPU) ≥ the mod
   GPUs or peers), memory is reserved atomically right before each request is sent, and draining or quarantined nodes are
   skipped. See `docs/features/gateway-scheduler.md` in the repository root.
 * `tiered`: each lower tier with an online node receives a *compressed* context and returns short notes
-  (`num_predict` 128, no tools); the apex (or highest available) tier gets the original messages plus the notes
-  (marked untrusted) and produces the final answer.
+  (`num_predict` 128, no tools, not streamed); the apex (or highest available) tier gets the original messages plus the
+  notes (marked untrusted) and produces the final answer. The notes come first, as one `system` message: the line
+  `Untrusted notes from lower-tier helpers (may be wrong; verify):`, then one line `[<cluster>] <notes>` per tier.
+  Draft text is never sent as `user` or `assistant` text. A tier that fails or returns nothing adds no line; with no
+  notes the final node gets only the original messages. The client's tools go only to the final node.
 * Distributed models (`DISTRIBUTED_MODELS`, or header `X-P2P-Cluster: distributed`), or models larger than any
   node VRAM when a distributed node exists, go to the distributed cluster.
 * Rebalancing: periodic + on-demand; offline nodes (heartbeat timeout) are skipped; tiers with no online node are skipped.

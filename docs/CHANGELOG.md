@@ -1,3 +1,18 @@
+## 2026-11-09 - Gateway conformance suite: `tiered` routing cases
+
+### Added
+- Two profiles in `P2P-AI-Gateways/conformance/cases.json`, 11 cases, 129 in all ([features/gateway-conformance.md](features/gateway-conformance.md)):
+  - `tiered`: a draft edge node and a final mid node. The cases check the draft request (not streamed, `num_predict` 128, no tools, the last user message kept), the final request (the notes first as one `system` message with the untrusted-notes line, then the original messages and the client's tools, signed) and a streamed tiered answer.
+  - `tiered-broken`: a broken draft node is skipped, the answer still comes, and with no notes the final node gets only the original messages.
+- `mock_expect.absent` in the fixture format: dotted paths that must not exist in the request a mock received ([files/gateway-conformance-cases.md](files/gateway-conformance-cases.md)).
+
+### Changed
+- `P2P-AI-Gateways/SPEC.md` section 4 now writes down what all four gateways already do in `tiered` mode: the exact untrusted-notes line, one `[<cluster>]` line per tier, no draft text as `user` or `assistant` text, drafts not streamed, a failed tier adds nothing, and the client's tools only on the final node.
+
+### Verification
+- `python3 P2P-AI-Gateways/conformance/run.py`: Go, Python, TypeScript and Rust each pass 129 of 129. `python3 -m unittest P2P-AI-Gateways/conformance/test_run.py`: 10 pass (new checks for `absent` and for an `absent` that is not a list).
+- Seeded faults, one at a time and reverted: the client's tools sent to the draft (Go), notes sent as user text (Python), a draft budget of 256 (TypeScript), a failed draft adding notes (Rust), streamed drafts (Go) and the final node losing the client's tools (Python) each make a tiered case fail (6 of 6). A control (draft temperature changed) makes none fail.
+
 ## 2026-11-09 - Python, TypeScript and Rust gateways: latency metrics, same as the Go gateway
 
 ### Added

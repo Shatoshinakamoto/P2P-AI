@@ -62,6 +62,7 @@ class SuiteFile(unittest.TestCase):
         s = self.base(); s["version"] = 2; bad.append(("version", s))
         s = self.base(); s["cases"][0]["mock_expect"] = {"mock": "node", "jsn": {}}; bad.append(("unknown mock_expect key", s))
         s = self.base(); s["cases"][0]["mock_expect"] = {"mock": "nodee"}; bad.append(("mock_expect names no mock", s))
+        s = self.base(); s["cases"][0]["mock_expect"] = {"mock": "node", "absent": "tools"}; bad.append(("absent not a list", s))
         s = self.base(); s["cases"][0]["retry"] = {"attempts": 3, "intervl_s": 1}; bad.append(("unknown retry key", s))
         s = self.base(); s["cases"][0]["expect"]["format"] = "json-lines"; bad.append(("unknown format", s))
         s = self.base(); s["profiles"]["p"]["mocks"] = {"node": {"fail-all": True}}; bad.append(("unknown mock key", s))
@@ -145,6 +146,9 @@ class Checks(unittest.TestCase):
         self.assertTrue(run.check_mock({"mock": "node", "json": {"options.top_k": 1}}, mocks, {}))
         self.assertEqual(run.check_mock({"mock": "node", "path": "/api/chat", "headers_present": ["x-p2p-signature"],
                                          "json": {"options.num_predict": 4096, "model": "${model}"}}, mocks, {"model": "m"}), [])
+        # absent: a path that exists is a difference, a missing one is not.
+        self.assertTrue(run.check_mock({"mock": "node", "absent": ["options.num_predict"]}, mocks, {}))
+        self.assertEqual(run.check_mock({"mock": "node", "absent": ["tools", "options.top_k"]}, mocks, {}), [])
 
     def test_redactor_and_substitute(self):
         red = run.Redactor()
