@@ -37,7 +37,8 @@ flowchart LR
   A[Dockerfile: ARG APT_SNAPSHOT] --> B[RUN --mount script and CA bundle]
   B --> C[rewrite apt sources to snapshot.debian.org / snapshot.ubuntu.com at that date]
   C --> D[apt-get update: InRelease signature checked with the base image's keyring]
-  D --> E[apt-get install --no-install-recommends: package hashes checked]
+  D --> U[apt-get upgrade: the base image's own packages to the same date]
+  U --> E[apt-get install --no-install-recommends: package hashes checked]
   E --> F[write /usr/share/p2p-ai/apt-packages.txt]
   F --> G[restore the base image's sources and apt settings, remove apt lists]
 ```
@@ -51,9 +52,12 @@ flowchart LR
    `http://snapshot.debian.org/archive/debian/<date>/` and `.../debian-security/<date>/`.
    Ubuntu (`ubuntu:26.04`): they become `https://snapshot.ubuntu.com/ubuntu/<date>/`. The script
    refuses to continue if any `URIs:` line still points somewhere else.
-4. `apt-get update` and `apt-get install -y --no-install-recommends <packages>` run against the
-   snapshot. apt verifies the `InRelease` signature with the distribution keyring of the
-   digest-pinned base image, and every index and package against the hashes in it.
+4. `apt-get update`, then `apt-get upgrade` (the base image's own packages, such as apt and zlib, move
+   to the versions of the same snapshot; nothing is removed or added, and the base image's
+   configuration files are kept), then `apt-get install -y --no-install-recommends <packages>` run
+   against the snapshot. With no package names, only the upgrade runs. apt verifies the `InRelease`
+   signature with the distribution keyring of the digest-pinned base image, and every index and
+   package against the hashes in it.
 5. The package list is written, the apt lists are deleted, and the original sources file and apt
    settings are put back, so the image carries no snapshot or `Valid-Until` setting.
 
@@ -105,6 +109,8 @@ package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
 | `deploy/Dockerfile.stage` | build | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | builds the runtime with llama.cpp and runs CTest (sharded test images); CA bundle for CMake's hash-checked downloads; not shipped |
 | `deploy/Dockerfile.stage` | stage | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime of the stage binaries; CA bundle |
 | `deploy/Dockerfile.stage` | tools | the `stage` image | `openssl`, `python3` | test-only: `openssl` issues the throw-away test CA, `python3` runs `deploy/sharded/shard_e2e.py` |
+| `deploy/Dockerfile.node.python` | runtime | python:3.13-slim (Debian trixie) | none (upgrade only) | the base image's own packages to the snapshot date (added 2026-11-09 for apt CVE-2026-109518 and zlib1g) |
+| `deploy/Dockerfile.node.typescript` | runtime | node:22-bookworm-slim (Debian bookworm) | none (upgrade only) | the same, for apt CVE-2026-109518 (added 2026-11-09) |
 
 Removed on 2026-11-08: `apk add ca-certificates gcompat libgcc` in `deploy/Dockerfile.node.go`. The
 Go node is built with `CGO_ENABLED=0` (a static binary needs no libc compatibility layer), and the
@@ -180,11 +186,11 @@ commit `live` (check D7 fails on it), and rebuild with a dated snapshot afterwar
 * Ubuntu on arm64 uses `ports.ubuntu.com`, which the script does not rewrite: it stops with
   `could not point ... at the snapshot` (fails closed). The released images are amd64 today
   (multi-arch is a MASTER-TODO item). Debian snapshots cover every architecture.
-* Packages that come with a base image are pinned by the base image digest, not by this snapshot;
-  they change only when Dependabot proposes a new digest. The 2026-11-09 scan found fixable HIGH
-  findings in such packages (apt in every Debian and Ubuntu image, zlib1g in the Python images);
-  the planned fix is to upgrade them from the same dated snapshot. See
-  [image-vulnerability-review.md](image-vulnerability-review.md).
+* Packages that come with a base image are upgraded to the snapshot date by the script (since
+  2026-11-09, after the image scan found fixable HIGH findings in apt and zlib1g; see
+  [image-vulnerability-review.md](image-vulnerability-review.md)). An image whose Dockerfile does
+  not run the script keeps its base image's packages: today those are the Alpine images, which
+  get fixes with a new base digest, and the test-only `Dockerfile.node` and `Dockerfile.gateway`.
 * A build needs the snapshot service. If it is down, the build fails (closed); retry later or use
   the emergency `live` build above.
 * Language package managers (pip, npm, cargo, Go modules) are pinned by their own locks, not by
