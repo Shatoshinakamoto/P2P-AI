@@ -364,6 +364,21 @@ curl -sS -H "Authorization: Bearer $KEY" -o CHANGES.md "$GW/v1/artifacts/4c1e…
 cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun|WrittenContent' -race -count=1   # TestAgentRunTrust* for trust levels, TestAgentRunArtifact* for artifacts
 ```
 
+### Inline tool use in chat completions (T3)
+
+`POST /v1/chat/completions` and `/api/chat` accept `"p2p": {"project_id", "tools", "max_steps", "context"}`. The gateway runs a bounded
+agent run with the same checks as `POST /v1/agents/runs` and answers with the final text as a normal, non-streamed completion; the
+answer's `p2p` object has `run_id`, `steps` and `tool_calls` (read the run's events with the run id). Limits: read tools only (a write tool
+is a 400, because a chat request has no approval path), `max_steps` 1-8 (default 8), 120 s deadline, `stream: true` and request-side
+`tools` definitions are refused, `/api/generate` is not supported. If the client disconnects, the run is cancelled. A failed run answers
+502 `tool_run_failed` with the run's fixed reason code.
+
+```
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' "$GW/v1/chat/completions" -d '{
+  "model":"llama3.2:1b","messages":[{"role":"user","content":"Where is the bearer token checked?"}],
+  "p2p":{"project_id":"'"$PID"'","tools":["context_search","read_file"],"context":{"pool":"auto"}}}'
+```
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check |

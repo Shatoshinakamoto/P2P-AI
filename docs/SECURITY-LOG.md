@@ -1,3 +1,12 @@
+## 2026-11-09 — Inline tool use in chat: read tools only, same run checks, bounded
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-862, CWE-20, CWE-400. No CVE.
+- **Severity:** not scored. No new tool access: the request becomes an agent run with the key's own project role.
+- **Affected:** `chat_tools.go`, `server.go`, `agent_runs_api.go`.
+- **What changed:** a `p2p` field on chat requests starts a run (max 8 steps, 120 s) with read tools only; write tools, streaming and client-defined tools are 400; a disconnect cancels the run; tool output stays in the run's events and is not echoed.
+- **Why it is secure now:** no approval path means no write tools (AC-3); the run's trust level, rate limits and tool checks apply unchanged (AC-4); bounded steps and deadline (SC-5).
+- **Verification:** `TestChatInlineTools`.
+
 ## 2026-11-09 — Go node: PDF text extraction (fs-workspace 1.2.0), bounded and fail closed
 - **Type:** hardening (a new parser built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against CWE-400, CWE-409 (decompression bombs), CWE-1333, CWE-209, CWE-150.

@@ -1,3 +1,9 @@
+## 2026-11-09 - Inline tool use in chat completions (ADR-019 slice T3)
+
+### Added
+- `/v1/chat/completions` and `/api/chat` accept `p2p: {project_id, tools, max_steps, context}` and answer after a bounded read-only agent run ([features/agent-runs.md](features/agent-runs.md)). `chat_tools.go`; `startRunFromBody` is now shared with `POST /v1/agents/runs` (no behaviour change there).
+- `TestChatInlineTools`.
+
 ## 2026-11-09 - PDF text extraction in the fs-workspace toolkit (1.2.0)
 
 ### Added

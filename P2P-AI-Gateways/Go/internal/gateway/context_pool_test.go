@@ -720,3 +720,63 @@ func TestContextPoolAutoRefusedWhenOff(t *testing.T) {
 		t.Fatalf("pool off: %d %s", r.status, r.text)
 	}
 }
+
+// TestChatInlineTools checks inline tool use in chat completions (chat_tools.go, ADR-019 T3).
+func TestChatInlineTools(t *testing.T) {
+	ae := agentEnv(t, func(c *Config) { poolOn(c); c.MCPEndpoint = true })
+	f, tn := newToolNode(t, ae, toolCaps(false))
+	owner, viewer, pid := copiedProject(t, ae)
+	mustStatus(t, commitTo(ae.env, owner, pid, 1,
+		Map{"path": "pkg/auth.go", "file_id": simpleUpload(t, ae.env, owner, "auth.go", []byte(poolFiles["pkg/auth.go"]))}), 200, "commit")
+	buildPool(t, ae.env, owner, pid)
+
+	req := func(extra Map) Map {
+		b := Map{"model": "m", "messages": []Map{{"role": "user", "content": "where is the bearer token checked?"}},
+			"p2p": Map{"project_id": pid, "tools": []string{"context_search", "read_file"}}}
+		for k, v := range extra {
+			b[k] = v
+		}
+		return b
+	}
+	// OpenAI shape: the model searches, then answers.
+	m := newScript(f, callTools(toolCallOf("context_search", Map{"query": "bearer token"})))
+	r := mustStatus(t, ae.call("POST", "/v1/chat/completions", viewer, req(nil)), 200, "chat with tools")
+	choice := r.json["choices"].([]any)[0].(map[string]any)["message"].(map[string]any)
+	p2 := r.json["p2p"].(map[string]any)
+	if choice["content"] != "done" || p2["tool_calls"] != float64(1) || r.json["object"] != "chat.completion" || !strings.HasPrefix(p2["run_id"].(string), "run_") {
+		t.Fatalf("answer: %s", r.text)
+	}
+	if strings.Contains(r.text, "validateBearerToken") {
+		t.Fatal("tool output echoed to the client")
+	}
+	if m.count() != 2 {
+		t.Fatalf("model calls: %d", m.count())
+	}
+	eq(t, tn.count(), 0, "node calls")
+
+	// Ollama shape.
+	newScript(f)
+	r = mustStatus(t, ae.call("POST", "/api/chat", viewer, req(nil)), 200, "api chat with tools")
+	if r.json["done"] != true || r.json["message"].(map[string]any)["content"] != "done" {
+		t.Fatalf("ollama answer: %s", r.text)
+	}
+
+	// Refusals.
+	bad := map[string]Map{
+		"write tool":     req(Map{"p2p": Map{"project_id": pid, "tools": []string{"write_file"}}}),
+		"stream":         req(Map{"stream": true}),
+		"client tools":   req(Map{"tools": []Map{{"type": "function"}}}),
+		"unknown field":  req(Map{"p2p": Map{"project_id": pid, "tools": []string{"read_file"}, "x": 1}}),
+		"too many steps": req(Map{"p2p": Map{"project_id": pid, "tools": []string{"read_file"}, "max_steps": 9}}),
+		"no tools":       req(Map{"p2p": Map{"project_id": pid, "tools": []string{}}}),
+		"not an object":  req(Map{"p2p": "yes"}),
+	}
+	for name, b := range bad {
+		if r := ae.call("POST", "/v1/chat/completions", viewer, b); r.status != 400 {
+			t.Errorf("%s: %d %s", name, r.status, r.text)
+		}
+	}
+	if r := ae.call("POST", "/api/generate", viewer, Map{"model": "m", "prompt": "x", "p2p": Map{"project_id": pid, "tools": []string{"read_file"}}}); r.status != 400 {
+		t.Errorf("generate: %d", r.status)
+	}
+}

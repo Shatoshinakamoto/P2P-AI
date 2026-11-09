@@ -155,44 +155,61 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	if e != nil {
 		return e
 	}
+	run, e := g.startRunFromBody(r, k, body)
+	if e != nil {
+		return e
+	}
+	cur, err := g.agents.get(k, run.ID)
+	if err != nil {
+		cur = run
+	}
+	send(w, 202, cur.view(true), nil)
+	return nil
+}
+
+// startRunFromBody validates a run request body and starts the run. It is shared by
+// POST /v1/agents/runs and the inline tool use of chat completions (chat_tools.go), so both
+// apply exactly the same checks.
+func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agentRun, *apiErr) {
+	var e *apiErr
 	bad := func(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 	for key := range body {
 		switch key {
 		case "project_id", "model", "messages", "tools", "max_steps", "timeout_s", "approval_timeout_s", "keep_artifacts",
 			"temperature", "max_tokens", "context":
 		default:
-			return bad("unknown field " + safeField(key))
+			return nil, bad("unknown field " + safeField(key))
 		}
 	}
 	pid, _ := body["project_id"].(string)
 	if pid == "" {
-		return bad("project_id is required")
+		return nil, bad("project_id is required")
 	}
 	pr, role, err := g.projects.Get(k.ID, pid)
 	if err != nil {
-		return projectErr(err)
+		return nil, projectErr(err)
 	}
 	model, _ := body["model"].(string)
 	if !modelNameRe.MatchString(model) {
-		return bad("model must be a model name")
+		return nil, bad("model must be a model name")
 	}
 	if !k.MayUse(model) {
-		return errModelNotFound() // SECURITY: same answer as an unknown model (CWE-639)
+		return nil, errModelNotFound() // SECURITY: same answer as an unknown model (CWE-639)
 	}
 	// SECURITY: the run's prompt, the files it reads and the arguments it writes are the
 	// caller's data, so the whole run keeps the level this request needs: the key's min_trust,
 	// raised by X-P2P-Trust (an unknown or repeated header is a 400; trust.go, NIST AC-4).
 	trust, e := g.requiredTrust(r, k)
 	if e != nil {
-		return e
+		return nil, e
 	}
 	msgs, msg := agentMessages(body["messages"])
 	if msg != "" {
-		return bad(msg)
+		return nil, bad(msg)
 	}
 	tools, names, e := g.parseRunTools(body["tools"])
 	if e != nil {
-		return e
+		return nil, e
 	}
 	// context: {"pool": "auto"} adds the pool's best hits for the last user message before step 1
 	// (context_pool_auto.go). Only that one value exists; anything else is a 400 (CWE-20).
@@ -200,10 +217,10 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	if v, present := body["context"]; present {
 		cm, isMap := v.(Map)
 		if !isMap || len(cm) != 1 || cm["pool"] != "auto" {
-			return bad(`context must be {"pool": "auto"}`)
+			return nil, bad(`context must be {"pool": "auto"}`)
 		}
 		if g.pool == nil {
-			return errPoolOff()
+			return nil, errPoolOff()
 		}
 		poolAuto = true
 	}
@@ -218,16 +235,16 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 		b, isBool := v.(bool)
 		switch {
 		case !isBool:
-			return bad("keep_artifacts must be true or false")
+			return nil, bad("keep_artifacts must be true or false")
 		case b && !writesFiles:
-			return bad("keep_artifacts needs write_file in tools")
+			return nil, bad("keep_artifacts needs write_file in tools")
 		}
 		keep = b
 	}
 	// SECURITY: write tools only for keys that may change the project (AC-3); checked again
 	// before and after every approval.
 	if writes && !roleAtLeast(role, roleEditor) {
-		return projectErr(errForbiddenRole)
+		return nil, projectErr(errForbiddenRole)
 	}
 	steps, okSteps := wholeIn(body, "max_steps", 1, agentMaxSteps, agentDefaultSteps)
 	timeout, okTimeout := wholeIn(body, "timeout_s", int(agentMinTimeout.Seconds()), int(agentMaxTimeout.Seconds()), int(agentDefaultTimeout.Seconds()))
@@ -236,21 +253,21 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	approval, okApproval := wholeIn(body, "approval_timeout_s", minA, maxA, int(agentDefaultApprovalTimeout.Seconds()))
 	switch {
 	case !okApproval:
-		return bad(fmt.Sprintf("approval_timeout_s must be a whole number from %d to %d", minA, maxA))
+		return nil, bad(fmt.Sprintf("approval_timeout_s must be a whole number from %d to %d", minA, maxA))
 	case !writes && body["approval_timeout_s"] != nil:
-		return bad("approval_timeout_s needs a write tool in tools")
+		return nil, bad("approval_timeout_s needs a write tool in tools")
 	case !okSteps:
-		return bad(fmt.Sprintf("max_steps must be a whole number from 1 to %d", agentMaxSteps))
+		return nil, bad(fmt.Sprintf("max_steps must be a whole number from 1 to %d", agentMaxSteps))
 	case !okTimeout:
-		return bad(fmt.Sprintf("timeout_s must be a whole number from %d to %d", int(agentMinTimeout.Seconds()), int(agentMaxTimeout.Seconds())))
+		return nil, bad(fmt.Sprintf("timeout_s must be a whole number from %d to %d", int(agentMinTimeout.Seconds()), int(agentMaxTimeout.Seconds())))
 	case !okTok:
-		return bad(fmt.Sprintf("max_tokens must be a whole number from 1 to %d", max(1, g.Cfg.MaxOutputTokens)))
+		return nil, bad(fmt.Sprintf("max_tokens must be a whole number from 1 to %d", max(1, g.Cfg.MaxOutputTokens)))
 	}
 	opts := Map{}
 	if v, present := body["temperature"]; present {
 		f, isNum := v.(float64)
 		if !isNum || math.IsNaN(f) || f < 0 || f > 2 {
-			return bad("temperature must be a number from 0 to 2")
+			return nil, bad("temperature must be a number from 0 to 2")
 		}
 		opts["temperature"] = f
 	}
@@ -258,7 +275,7 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 		opts["num_predict"] = float64(maxTok)
 	}
 	if EstimateTokens(msgText(msgs)) > g.Cfg.ContextBudgetTokens {
-		return bad("the messages are longer than the gateway's context budget")
+		return nil, bad("the messages are longer than the gateway's context budget")
 	}
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: k.ID, ProjectID: pr.ID, Model: model, Tools: names,
 		State: agentQueued, MaxSteps: steps, TimeoutS: timeout, Trust: trust.String(), CreatedAt: time.Now().Unix()}
@@ -271,22 +288,17 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 		case errors.Is(err, errAgentKeyLimit):
 			e := newErr(429, "this key already has the most active agent runs allowed", "agent_run_limit")
 			e.retry = 5
-			return e
+			return nil, e
 		case errors.Is(err, errAgentLimit), errors.Is(err, errAgentClosed):
 			e := newErr(503, "the gateway is running the most agent runs it allows; retry shortly", "busy")
 			e.retry = 5
-			return e
+			return nil, e
 		}
 		log.Printf("agent runs: storing a new run failed")
-		return newErr(500, "the run could not be stored", "server_error")
+		return nil, newErr(500, "the run could not be stored", "server_error")
 	}
 	log.Printf("agent runs: key %s started %s on project %s with %d tool(s), %d step(s)", k.ID, run.ID, pr.ID, len(names), steps)
-	cur, err := g.agents.get(k, run.ID)
-	if err != nil {
-		cur = run
-	}
-	send(w, 202, cur.view(true), nil)
-	return nil
+	return run, nil
 }
 
 // wholeIn reads an optional whole-number field in [lo, hi]; def when absent.
