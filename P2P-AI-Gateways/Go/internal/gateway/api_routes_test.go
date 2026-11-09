@@ -43,6 +43,7 @@ type ollamaMock struct {
 	embedCode  int   // non-zero: /api/embed answers this status
 	embedShort bool  // /api/embed returns one vector too few
 	embedHits  int
+	embedFn    func(text string) []float64 // when set, the vector of each input
 	badSig     int
 	lastEmbed  Map
 	pulls      []Map
@@ -97,6 +98,10 @@ func newOllamaMock(t *testing.T, models ...string) *ollamaMock {
 			}
 			vecs := [][]float64{}
 			for i := 0; i < n; i++ {
+				if o.embedFn != nil {
+					vecs = append(vecs, o.embedFn(in[i].(string)))
+					continue
+				}
 				vecs = append(vecs, []float64{float64(i), 0.5, -1})
 			}
 			enc.Encode(Map{"model": b["model"], "embeddings": vecs, "prompt_eval_count": 7})

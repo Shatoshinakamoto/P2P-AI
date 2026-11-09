@@ -88,6 +88,7 @@ type poolBuild struct {
 type poolCached struct {
 	ixf     *contextpool.IndexFile
 	ix      *contextpool.Index
+	dense   *contextpool.Dense // chunk vectors (context_pool_embed.go); nil without
 	missing int
 	used    uint64
 }
@@ -196,7 +197,10 @@ func (g *Gateway) contextState(w http.ResponseWriter, k *APIKey, id string) *api
 		return projectErr(err)
 	}
 	out := Map{"object": "context.pool", "project_id": pr.ID, "enabled": true, "retrieval": "lexical",
-		"project_version": pr.Version, "index": nil, "build": nil}
+		"project_version": pr.Version, "index": nil, "build": nil, "embeddings": nil}
+	if vf, verr := g.pool.st.LoadVectors(pr.ID); verr == nil {
+		out["embeddings"] = Map{"model": vf.Model, "dims": vf.Dims, "chunks": len(vf.Entries), "trust": vf.Trust, "at": vf.At}
+	}
 	if ixf, err := g.pool.st.LoadIndex(pr.ID); err == nil {
 		reasons := map[string]int{}
 		for _, f := range ixf.Files {
@@ -274,7 +278,7 @@ func (g *Gateway) contextBuild(w http.ResponseWriter, r *http.Request, k *APIKey
 		return e
 	}
 	for key := range body {
-		if key != "summaries" && key != "model" {
+		if key != "summaries" && key != "model" && key != "embeddings" && key != "embed_model" {
 			return newErr(400, "unknown field "+safeField(key), "invalid_request")
 		}
 	}
@@ -293,7 +297,23 @@ func (g *Gateway) contextBuild(w http.ResponseWriter, r *http.Request, k *APIKey
 	} else if _, has := body["model"]; has {
 		return newErr(400, "model is only used with summaries: true", "invalid_request")
 	}
-	b, e := g.startContextBuild(k, pr, sum)
+	var emb *poolEmbedOpts
+	if v, present := body["embeddings"]; present {
+		on, isBool := v.(bool)
+		if !isBool {
+			return newErr(400, "embeddings must be true or false", "invalid_request")
+		}
+		if on {
+			var e *apiErr
+			if emb, e = g.poolEmbedOptions(r, k, body); e != nil {
+				return e
+			}
+		}
+	}
+	if _, has := body["embed_model"]; has && emb == nil {
+		return newErr(400, "embed_model is only used with embeddings: true", "invalid_request")
+	}
+	b, e := g.startContextBuild(k, pr, sum, emb)
 	if e != nil {
 		return e
 	}
@@ -323,7 +343,11 @@ func (g *Gateway) contextSearchRoute(w http.ResponseWriter, r *http.Request, k *
 	if msg != "" {
 		return newErr(400, msg, "invalid_request")
 	}
-	res, e := g.poolSearch(pr, args.query, args.max, args.prefix)
+	need, e := g.requiredTrust(r, k)
+	if e != nil {
+		return e
+	}
+	res, e := g.poolSearch(r.Context(), k, need, pr, args.query, args.max, args.prefix)
 	if e != nil {
 		return e
 	}
@@ -365,7 +389,7 @@ func poolSearchArgs(a Map) (poolSearchRequest, string) {
 
 // ---- builds
 
-func (g *Gateway) startContextBuild(k *APIKey, pr *Project, sum *poolSummaryOpts) (*poolBuild, *apiErr) {
+func (g *Gateway) startContextBuild(k *APIKey, pr *Project, sum *poolSummaryOpts, emb *poolEmbedOpts) (*poolBuild, *apiErr) {
 	p := g.pool
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -387,11 +411,11 @@ func (g *Gateway) startContextBuild(k *APIKey, pr *Project, sum *poolSummaryOpts
 		case <-ctx.Done():
 		}
 	}()
-	go g.runContextBuild(ctx, k.ID, pr, b, sum)
+	go g.runContextBuild(ctx, k.ID, pr, b, sum, emb)
 	return b, nil
 }
 
-func (g *Gateway) runContextBuild(ctx context.Context, keyID string, pr *Project, b *poolBuild, sum *poolSummaryOpts) {
+func (g *Gateway) runContextBuild(ctx context.Context, keyID string, pr *Project, b *poolBuild, sum *poolSummaryOpts, emb *poolEmbedOpts) {
 	p := g.pool
 	start := time.Now()
 	defer close(b.done)
@@ -409,6 +433,13 @@ func (g *Gateway) runContextBuild(ctx context.Context, keyID string, pr *Project
 		})
 	if err == nil && sum != nil {
 		err = g.summarizePool(ctx, pr, ixf, sum, func(done, total int) {
+			p.mu.Lock()
+			b.Done, b.Total = done, total
+			p.mu.Unlock()
+		})
+	}
+	if err == nil && emb != nil {
+		err = g.embedPool(ctx, pr, ixf, emb, func(done, total int) {
 			p.mu.Lock()
 			b.Done, b.Total = done, total
 			p.mu.Unlock()
@@ -493,6 +524,9 @@ func (p *poolState) index(pid string) (*poolCached, *apiErr) {
 	}
 	ix, missing := contextpool.LoadSearchIndex(p.st, pid, ixf)
 	c := &poolCached{ixf: ixf, ix: ix, missing: missing}
+	if vf, verr := p.st.LoadVectors(pid); verr == nil {
+		c.dense = ix.BuildDense(vf) // a damaged or missing vector file means lexical search only
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.clock++
@@ -535,12 +569,21 @@ func (g *Gateway) poolBlob(pr *Project, path, sha string) []byte {
 }
 
 // poolSearch runs a lexical search and returns the answer as the route and the tool give it.
-func (g *Gateway) poolSearch(pr *Project, query string, max int, prefix string) (Map, *apiErr) {
+func (g *Gateway) poolSearch(ctx context.Context, key *APIKey, need Trust, pr *Project, query string, max int, prefix string) (Map, *apiErr) {
 	c, e := g.pool.index(pr.ID)
 	if e != nil {
 		return nil, e
 	}
 	hits, terms := c.ix.Search(query, max, prefix)
+	retrieval, scale := "lexical", 1000.0
+	if c.dense.Chunks() > 0 {
+		// Hybrid: fuse BM25 with the cosine ranking (context_pool_embed.go); any reason the dense
+		// side does not apply leaves the lexical answer unchanged.
+		wide, _ := c.ix.Search(query, max*3, prefix)
+		if dense := g.poolDenseHits(ctx, key, need, c, query, max*3, prefix); len(dense) > 0 {
+			hits, retrieval, scale = contextpool.Fuse(wide, dense, max), "hybrid", 10000.0
+		}
+	}
 	blobs := map[string][]byte{}
 	out := make([]Map, 0, len(hits))
 	for _, h := range hits {
@@ -549,7 +592,7 @@ func (g *Gateway) poolSearch(pr *Project, query string, max int, prefix string) 
 			continue // deleted since the build: derived data does not outlive its file
 		}
 		hit := Map{"chunk_id": h.SHA + ":" + strconv.Itoa(h.N), "path": h.Path, "start_line": h.Start, "end_line": h.End,
-			"score": float64(int(h.Score*1000)) / 1000}
+			"score": float64(int(h.Score*scale)) / scale}
 		if entry.SHA256 != h.SHA {
 			hit["changed"] = true // the file changed since the build; search again after a new build
 		} else {
@@ -565,7 +608,7 @@ func (g *Gateway) poolSearch(pr *Project, query string, max int, prefix string) 
 		}
 		out = append(out, hit)
 	}
-	return Map{"object": "context.search", "project_id": pr.ID, "retrieval": "lexical", "index_version": c.ixf.ProjectVersion,
+	return Map{"object": "context.search", "project_id": pr.ID, "retrieval": retrieval, "index_version": c.ixf.ProjectVersion,
 		"project_version": pr.Version, "stale": c.ixf.ProjectVersion != pr.Version, "hits": out, "untrusted": true}, nil
 }
 

@@ -173,32 +173,8 @@ func (g *Gateway) embeddings(w http.ResponseWriter, r *http.Request, ip string) 
 		return e
 	}
 	defer release()
-	var nodes []*Node
-	attachedOnly := false
-	need := ModelVRAMGB(q.Model, g.Cfg.ModelVRAMGB)
-	for _, n := range g.Reg.Candidates(q.Model, need, trust) {
-		if n.Attached || n.fedMember != "" { // attached nodes and federation members: chat only
-			attachedOnly = true
-			continue
-		}
-		nodes = append(nodes, n)
-	}
-	if len(nodes) == 0 && trust != TrustPublic {
-		// SECURITY: fail closed (NIST SC-24, CWE-636); the unfiltered list only picks the
-		// error code and is never used for routing.
-		for _, n := range g.Reg.Candidates(q.Model, need, TrustPublic) {
-			if !n.Attached && n.fedMember == "" {
-				return errNoEligibleNode()
-			}
-		}
-	}
-	if len(nodes) == 0 {
-		msg := "no capacity for this model"
-		if attachedOnly {
-			msg = "no node serving this model offers embeddings"
-		}
-		e := newErr(503, msg, "no_capacity")
-		e.retry = 2
+	nodes, e := g.embedNodes(q.Model, trust)
+	if e != nil {
 		return e
 	}
 	body := Map{"model": q.Model, "input": q.Inputs}
@@ -340,4 +316,40 @@ func validVectors(v [][]float64, want int) bool {
 		}
 	}
 	return true
+}
+
+// embedNodes picks the nodes that may embed with model at trust level trust: HTTP nodes only
+// (attached nodes and federation members serve chat only). It is shared by the embeddings route
+// and the context pool's dense retrieval (context_pool_embed.go).
+//
+// SECURITY: fail closed (NIST SC-24, CWE-636): a node below the level is never used, and the
+// unfiltered list only chooses the error code.
+func (g *Gateway) embedNodes(model string, trust Trust) ([]*Node, *apiErr) {
+	var nodes []*Node
+	attachedOnly := false
+	need := ModelVRAMGB(model, g.Cfg.ModelVRAMGB)
+	for _, n := range g.Reg.Candidates(model, need, trust) {
+		if n.Attached || n.fedMember != "" { // attached nodes and federation members: chat only
+			attachedOnly = true
+			continue
+		}
+		nodes = append(nodes, n)
+	}
+	if len(nodes) == 0 && trust != TrustPublic {
+		for _, n := range g.Reg.Candidates(model, need, TrustPublic) {
+			if !n.Attached && n.fedMember == "" {
+				return nil, errNoEligibleNode()
+			}
+		}
+	}
+	if len(nodes) == 0 {
+		msg := "no capacity for this model"
+		if attachedOnly {
+			msg = "no node serving this model offers embeddings"
+		}
+		e := newErr(503, msg, "no_capacity")
+		e.retry = 2
+		return nil, e
+	}
+	return nodes, nil
 }

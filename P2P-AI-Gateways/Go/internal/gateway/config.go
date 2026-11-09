@@ -116,6 +116,9 @@ type Config struct {
 	// ContextPoolSummaryModel (GATEWAY_CONTEXT_POOL_SUMMARY_MODEL) is the model that builds summaries when a
 	// build request names none.
 	ContextPoolSummaryModel string
+	// ContextPoolEmbedModel (GATEWAY_CONTEXT_POOL_EMBED_MODEL) is the embedding model for chunk vectors when a
+	// build asks for embeddings without naming one.
+	ContextPoolEmbedModel string
 
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
@@ -404,6 +407,7 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.WorkspaceTools = true
 	}
 	c.ContextPoolSummaryModel = strings.TrimSpace(g("CONTEXT_POOL_SUMMARY_MODEL", ""))
+	c.ContextPoolEmbedModel = strings.TrimSpace(g("CONTEXT_POOL_EMBED_MODEL", ""))
 	switch strings.ToLower(g("CONTEXT_POOL", "false")) {
 	case "1", "true", "yes", "on":
 		c.ContextPool = true
@@ -603,6 +607,9 @@ func (c *Config) validateRules() error {
 	}
 	if c.ContextPoolSummaryModel != "" && (!c.ContextPool || len(c.ContextPoolSummaryModel) > 128 || !modelNameRe.MatchString(c.ContextPoolSummaryModel)) {
 		return errors.New("GATEWAY_CONTEXT_POOL_SUMMARY_MODEL needs GATEWAY_CONTEXT_POOL and must be a model name")
+	}
+	if c.ContextPoolEmbedModel != "" && (!c.ContextPool || len(c.ContextPoolEmbedModel) > 128 || !modelNameRe.MatchString(c.ContextPoolEmbedModel)) {
+		return errors.New("GATEWAY_CONTEXT_POOL_EMBED_MODEL needs GATEWAY_CONTEXT_POOL and must be a model name")
 	}
 	if c.MCPEndpoint && !c.WorkspaceTools {
 		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.

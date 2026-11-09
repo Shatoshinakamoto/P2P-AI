@@ -1,3 +1,13 @@
+## 2026-11-09 — Context pool embeddings: vectors are derived data with a stored trust level; dense search never fails a search
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-639, CWE-400, CWE-532. No CVE.
+- **Severity:** not scored. No new route; builds need the editor role as before.
+- **Affected:** `contextpool/vectors.go`, `context_pool_embed.go`, `context_pool.go`, `api_embeddings.go` (`embedNodes`).
+- **What changed:** chunk text goes only to the embedding model at the builder's trust level on HTTP nodes (no fallback below the level); the pool keeps quantized vectors only, in the 0700/0600 pool folder; vectors serve only callers whose required level the stored level meets and whose key may use the model; a damaged vector file, a missing node or an embed failure leaves search lexical; counts only in logs.
+- **Why it is secure now:** allow-listed model name, key model list and operator catalog apply (CWE-639, CWE-494); trust level stored with the data (AC-4); bounded chunks, batches and vector counts (SC-5); strict decode of every vector (SI-10).
+- **Accepted risk:** vectors leak topical similarity of the files to anyone who can read the workspace volume; same sensitivity as the files, keep the folder owner-only.
+- **Verification:** `TestContextPoolEmbeddings`, `TestVecRoundTripAndValidation`, `TestVectorStoreAndHybridSearch`; full `go test ./... -race`.
+
 ## 2026-11-09 — Inline tool use in chat: read tools only, same run checks, bounded
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-862, CWE-20, CWE-400. No CVE.

@@ -52,7 +52,17 @@ func ctxPath(pid, sub string) string { return "/v1/projects/" + pid + "/context"
 // buildPool starts a build as key and waits for it to finish.
 func buildPool(t *testing.T, e *env, key, pid string) Map {
 	t.Helper()
-	mustStatus(t, e.call("POST", ctxPath(pid, "/build"), key, nil), 202, "build")
+	return buildPoolWith(t, e, key, pid, nil)
+}
+
+// buildPoolWith starts a build with a request body and waits for it.
+func buildPoolWith(t *testing.T, e *env, key, pid string, body Map) Map {
+	t.Helper()
+	var b any
+	if body != nil {
+		b = body
+	}
+	mustStatus(t, e.call("POST", ctxPath(pid, "/build"), key, b), 202, "build")
 	deadline := time.Now().Add(15 * time.Second)
 	for time.Now().Before(deadline) {
 		r := mustStatus(t, e.call("GET", ctxPath(pid, ""), key, nil), 200, "state")
@@ -778,5 +788,92 @@ func TestChatInlineTools(t *testing.T) {
 	}
 	if r := ae.call("POST", "/api/generate", viewer, Map{"model": "m", "prompt": "x", "p2p": Map{"project_id": pid, "tools": []string{"read_file"}}}); r.status != 400 {
 		t.Errorf("generate: %d", r.status)
+	}
+}
+
+// topicVec is a tiny embedding model for tests: three topics, a few trigger words each.
+func topicVec(text string) []float64 {
+	t := strings.ToLower(text)
+	v := []float64{0.01, 0.01, 0.01}
+	for i, words := range [][]string{{"token", "bearer", "credentials", "authenticate"}, {"store", "record"}, {"guide", "rotate", "signing"}} {
+		for _, w := range words {
+			if strings.Contains(t, w) {
+				v[i] += 1
+			}
+		}
+	}
+	return v
+}
+
+// TestContextPoolEmbeddings checks dense and hybrid retrieval (context_pool_embed.go).
+func TestContextPoolEmbeddings(t *testing.T) {
+	ae := agentEnv(t, poolOn)
+	o := newOllamaMock(t, "nomic-embed-text")
+	o.embedFn = topicVec
+	ae.env.registerOllama(o, "emb", "nomic-embed-text")
+	newToolNode(t, ae, toolCaps(false))
+	owner, viewer, pid := copiedProject(t, ae)
+	for i, p := range []string{"pkg/auth.go", "pkg/store.go", "docs/guide.md"} {
+		mustStatus(t, commitTo(ae.env, owner, pid, i+1,
+			Map{"path": p, "file_id": simpleUpload(t, ae.env, owner, filepath.Base(p), []byte(poolFiles[p]))}), 200, "commit")
+	}
+	post := func(key, path string, body Map) resp {
+		return ae.env.call("POST", "/v1/projects/"+pid+"/context/"+path, key, body)
+	}
+	search := func(key, q string) resp {
+		return mustStatus(t, post(key, "search", Map{"query": q}), 200, "search")
+	}
+
+	// Refusals: no model, a stray embed_model, a bad name.
+	for name, b := range map[string]Map{
+		"no model":      {"embeddings": true},
+		"stray model":   {"embed_model": "nomic-embed-text"},
+		"bad name":      {"embeddings": true, "embed_model": "bad name"},
+		"not a boolean": {"embeddings": "yes"},
+	} {
+		if r := post(owner, "build", b); r.status != 400 {
+			t.Errorf("%s: %d %s", name, r.status, r.text)
+		}
+	}
+
+	// A build without embeddings: lexical only, "credentials" matches nothing.
+	buildPool(t, ae.env, owner, pid)
+	if r := search(viewer, "credentials"); len(r.json["hits"].([]any)) != 0 || r.json["retrieval"] != "lexical" {
+		t.Fatalf("lexical: %s", r.text)
+	}
+
+	// A build with embeddings: the same query finds the auth file by meaning.
+	buildPoolWith(t, ae.env, owner, pid, Map{"embeddings": true, "embed_model": "nomic-embed-text"})
+	st := mustStatus(t, ae.env.call("GET", "/v1/projects/"+pid+"/context", viewer, nil), 200, "status")
+	if e, _ := st.json["embeddings"].(map[string]any); e == nil || e["model"] != "nomic-embed-text" || e["chunks"].(float64) < 3 || e["dims"] != float64(3) {
+		t.Fatalf("status: %s", st.text)
+	}
+	r := search(viewer, "credentials")
+	hits := r.json["hits"].([]any)
+	if r.json["retrieval"] != "hybrid" || len(hits) == 0 || hits[0].(map[string]any)["path"] != "pkg/auth.go" {
+		t.Fatalf("hybrid: %s", r.text)
+	}
+	o.mu.Lock()
+	eq(t, o.badSig, 0, "embed calls are signed")
+	o.mu.Unlock()
+
+	// The node fails: the search answers lexically, it does not fail.
+	o.mu.Lock()
+	o.embedCode = 500
+	o.mu.Unlock()
+	if r := search(viewer, "bearer token"); r.json["retrieval"] != "lexical" || len(r.json["hits"].([]any)) == 0 {
+		t.Fatalf("fallback: %s", r.text)
+	}
+
+	// The vectors are on disk with owner-only rights and go with the pool.
+	vf := filepath.Join(ae.env.gw.Cfg.WorkspaceDir, poolDirName, pid, "vectors.json")
+	if runtime.GOOS != "windows" {
+		if fi, err := os.Stat(vf); err != nil || fi.Mode().Perm() != 0o600 {
+			t.Fatalf("vectors file: %v %v", fi, err)
+		}
+	}
+	mustStatus(t, ae.env.call("DELETE", "/v1/projects/"+pid+"/context", owner, nil), 200, "delete pool")
+	if _, err := os.Stat(vf); err == nil {
+		t.Fatal("vectors outlived the pool")
 	}
 }

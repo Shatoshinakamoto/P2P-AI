@@ -1,3 +1,9 @@
+## 2026-11-09 - Context pool: embeddings and hybrid search (slice 4)
+
+### Added
+- `POST …/context/build` accepts `embeddings` and `embed_model` (or `GATEWAY_CONTEXT_POOL_EMBED_MODEL`): chunks are embedded on HTTP nodes and kept as quantized vectors (`vectors.json`). Search fuses BM25 and cosine with reciprocal rank fusion (`retrieval: hybrid`) and falls back to lexical whenever dense search does not apply. `GET …/context` shows `embeddings` ([features/context-pool.md](features/context-pool.md), [files/context-pool-files.md](files/context-pool-files.md)).
+- `contextpool/vectors.go`, `context_pool_embed.go`; `embedNodes` extracted from the embeddings route (no behaviour change there). Tests: `TestContextPoolEmbeddings`, `TestVecRoundTripAndValidation`, `TestVectorStoreAndHybridSearch`.
+
 ## 2026-11-09 - Inline tool use in chat completions (ADR-019 slice T3)
 
 ### Added
