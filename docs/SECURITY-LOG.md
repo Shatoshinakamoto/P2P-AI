@@ -1,3 +1,20 @@
+## 2026-11-09 — Go gateway: toolkit registry and the gateway tool kind (ADR-019 slice T1)
+- **Type:** hardening (a new capability built with its controls)
+- **CVE / CWE / advisory:** none fixed. Designed against CWE-602 (client-side enforcement of server-side security: no node-local tool loop), CWE-862 and CWE-863 (missing or incorrect authorization: only listed kinds reach a model), CWE-20 (hostile capability lists), CWE-117, OWASP LLM01 and LLM06 (tool results marked untrusted; excessive agency).
+- **Severity:** not scored (no vulnerability). A tool kind that reaches models and a registry that describes tools are the places where a mistake would widen what a model may do.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/tool_registry.go` (new), `agent_runs_api.go`, `agent_runs_exec.go`, `mcp_endpoint.go`, `server.go`, `platform_caps.go`, `probe.go`; `deploy/probe-platform.sh`; `deploy/toolkits/*.json` (new).
+- **What changed:**
+  - Only the kinds in `modelToolKinds` (`host`, `gateway`) can be offered to a model, checked at run creation, again before every call, and for MCP sessions; sandbox kinds stay refused. The check is one function, not three copies.
+  - A gateway-kind tool must be read-only, have a handler and a unique name; registration panics at start-up otherwise, so a faulty build cannot run. Handlers run under the caller's deadline and see the caller's trust level and key; results are marked `untrusted`.
+  - `GET /v1/toolkits` needs a valid key and is built from the compiled table, so a manifest edit cannot widen access.
+  - `mcp_toolkits` in a capability record is bounded (16), pattern-checked and duplicate-free; a bad entry drops the whole record, as for other fields. `probe-platform.sh` drops bad entries one by one and never passes raw text through.
+  - The registry test compares manifests with the table (including the pinned fs-workspace digest), so documentation and enforcement cannot drift apart.
+- **Why it is secure now:** deny by default and least privilege (NIST SP 800-53 AC-3, AC-6), input validation (SI-10), configuration change control (CM-3), OWASP ASVS V4.1 and V5.1.
+- **Accepted risks:** `mcp_toolkits` is self-reported by the node and used only for routing; the sandbox probe does not confirm it yet (`TODO(security)`: confirm bundled toolkits in the probe).
+- **Dependencies & CVE status:** Go standard library only; no module or package added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
+- **Verification:** `go vet ./...` and `go test ./... -race -count=1` pass; the 6 new test functions were run with `-v` and none skipped.
+
+
 ## 2026-11-09 — Latency baseline tool keeps its secrets out of command lines and output
 - **Type:** hardening (new test tool)
 - **CVE / CWE / advisory:** CWE-532 (secrets in logs), CWE-319 (cleartext credentials), CWE-918 (arbitrary request target), CWE-400 (unbounded reads), CWE-20 (untrusted metrics text); none published

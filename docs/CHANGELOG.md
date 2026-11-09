@@ -1,3 +1,25 @@
+## 2026-11-09 - MCP toolkit registry and the gateway tool kind (ADR-019 slice T1)
+
+### Added
+- [files/mcp-toolkits.md](files/mcp-toolkits.md): `deploy/toolkits/<name>.json`, one manifest per toolkit (`fs-workspace` available; `context-pool`, `exec-sandbox`, `git` planned). `TestToolkitRegistryMatchesTable` fails when a manifest and the gateway's tool table disagree (tools, access classes, kind, version, pinned digest).
+- Go gateway: `GET /v1/toolkits` lists the toolkits and tools a model may use, built from the compiled table.
+- Go gateway: the `gateway` tool kind (`tool_registry.go`): read-only tools that run inside the gateway, registered with `registerGatewayToolkit` (refuses write tools, duplicates, missing handlers, bad names). They work through the tool route, agent runs and the remote MCP endpoint without a node; results stay marked untrusted. No tool of this kind exists yet; the context pool (ADR-020) is the first.
+- Capability record: `mcp_toolkits` (at most 16 `{name, version}`); `requirements.mcp_toolkit` matches any entry; `mcp_toolkit` stays for older nodes. `deploy/probe-platform.sh` reads `P2P_NODE_MCP_TOOLKITS`.
+- Tests: registry, route, gateway-kind end to end (tool route, run, MCP session, zero node calls), registration refusals, capability parsing with hostile lists, the probe script.
+
+### Changed
+- Agent runs and the remote MCP endpoint allow tools of the `host` and `gateway` kinds (`modelToolKindOK`); sandbox kinds stay refused. Docs: [features/peer-capabilities.md](features/peer-capabilities.md), [commands/probe-platform.md](commands/probe-platform.md), [features/agent-runs.md](features/agent-runs.md), [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md), `P2P-AI-Gateways/SPEC.md`, [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- `go vet ./...` clean; `go test ./... -race -count=1` in `P2P-AI-Gateways/Go`: both packages pass. Cloud run, no Docker (gateway-only change, nothing Windows-specific).
+
+## 2026-11-09 - Design: prebundled developer MCP toolkits and the context pool (ADR-019, ADR-020)
+
+### Added
+- [DECISIONS.md](DECISIONS.md) ADR-019: every MCP toolkit has one manifest in `deploy/toolkits/` (name, version, kind `host` | `sandbox` | `gateway`, tools with their access class, which images bundle it); the gateway's tool table must equal the registry; models reach tools only through the gateway-mediated loop (agent runs, later an inline form in chat completions for read tools), never through a node-local loop; `mcp_toolkits` list in the capability record; `GET /v1/toolkits`. Slices T1 to T4 with owners.
+- [DECISIONS.md](DECISIONS.md) ADR-020: a persistent, project-scoped context pool on the gateway (chunks keyed by file digest, lexical BM25 with optional dense retrieval, outline plus file, folder and project summary tiers built by bounded model calls at the caller's trust level), exposed as four read tools of the `gateway` kind and `/v1/projects/{id}/context` routes; derived data deleted with the project and with a key purge.
+
+
 ## 2026-11-09 - First latency baseline on real hardware, and a compose-smoke metrics fix
 
 ### Added

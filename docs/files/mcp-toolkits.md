@@ -1,0 +1,84 @@
+# MCP toolkit registry (`deploy/toolkits/*.json`)
+
+One manifest per MCP toolkit. The registry is the single list of which toolkits exist, what each can do, and how
+risky each tool is. It implements slice T1 of [ADR-019](../DECISIONS.md).
+
+## What it is, who reads it
+
+| Item | Value |
+|---|---|
+| Location | `deploy/toolkits/<name>.json`, one file per toolkit; the file name must equal `name` |
+| Format | JSON, one object, `registry_version: 1`; unknown keys are refused by the test |
+| Read by | the gateway's test `TestToolkitRegistryMatchesTable` (`internal/gateway/tool_registry_test.go`); people and the image presets that decide which toolkits an image bundles |
+| Not read at run time | the gateway builds `GET /v1/toolkits` from its compiled tool table, never from these files, so editing a manifest cannot widen what a model may call |
+
+The test fails when a manifest and the table disagree: a tool missing on either side, a different access class, a
+different kind or version, a tool listed as `available` that the table does not have, or the `fs-workspace` manifest
+digest differing from the one pinned in the node's `toolkits.go`. A change to a toolkit therefore needs the manifest,
+the table and (for host kinds) the node toolkit changed together, in one reviewed pull request.
+
+## Keys
+
+| Key | Type | Required | Allowed values | Meaning |
+|---|---|---|---|---|
+| `registry_version` | integer | yes | `1` | Format version of this file |
+| `name` | string | yes | `[a-z0-9][a-z0-9._-]{0,31}` | Toolkit name; the same name is used in `mcp_toolkits` of a node's capability record and in `requirements.mcp_toolkit` |
+| `version` | string | yes | `N[.N[.N[.N]]]` | Toolkit version; for `available` toolkits it must equal the compiled version |
+| `kind` | string | yes | `host`, `sandbox`, `gateway` | Where the tools run: `host` is the node's MCP host process, `sandbox` is a signed `run_job` on the node's sandbox runner, `gateway` runs inside the gateway process |
+| `status` | string | yes | `available`, `planned` | `available` toolkits must exist in the gateway's table; `planned` ones are design records only |
+| `description` | string | yes | one sentence | What the toolkit is for |
+| `tools` | list | yes | objects `{name, access}` | Every tool; `access` is `read`, `write` or `exec` |
+| `images` | list | yes | image names | Node images that bundle the toolkit (empty for `gateway` kind) |
+| `docs` | string | yes | repo path, optional `#anchor` | The page that describes the toolkit |
+| `owner` | string | yes | thread or person | Who maintains the entry |
+| `added` | string | yes | `YYYY-MM-DD` | Date added |
+| `requested_by` | string | yes | name | Who asked for it |
+| `server` | object | `host` kind, `available` only | `{name, entry, runtime, manifest_sha256}` | The node-side MCP server: name, entry file, runtime, and the SHA-256 of its manifest, which must equal the digest pinned in the node's `toolkits.go` |
+
+## Access classes
+
+| Class | Meaning | Gate |
+|---|---|---|
+| `read` | Reads project data, no side effects | any project member; usable in runs and the remote MCP endpoint |
+| `write` | Changes project files | editor or owner; every call in an agent run needs an approval |
+| `exec` | Runs code on a node | planned (slice T2): off unless `GATEWAY_EXEC`, signed plan, sandbox runner, approval |
+
+## Entries
+
+| Toolkit | Kind | Status | Why it is there | Requested by | Added |
+|---|---|---|---|---|---|
+| `fs-workspace` | host | available | Workspace file tools for models: list, read, search, extract text, write with approval | Pheonix (files and MCP slice) | 2026-11-09 |
+| `context-pool` | gateway | planned | Search and summaries over a project's whole content across many context windows (ADR-020) | Pheonix | 2026-11-09 |
+| `exec-sandbox` | sandbox | planned | `run_command` and `run_tests` in the dev images (platform roadmap, slice T2) | Pheonix | 2026-11-09 |
+| `git` | sandbox | planned | `git_status`, `git_diff`, `git_log` read tools in the dev images (slice T2) | Pheonix | 2026-11-09 |
+
+## The route `GET /v1/toolkits`
+
+Any valid API key can list the toolkits the gateway offers to models: `name`, `version`, `kind`, `runner`, and for each
+tool its `access` class, whether it needs an `approval`, whether it can be used in `agent_runs`, a description and its
+JSON-Schema `parameters`. The list is sorted so output is stable. It comes from the compiled tool table, so it shows
+what the gateway enforces. `enabled` is false when workspace tools are switched off. The route reveals no node
+identities, paths or project data.
+
+A node advertises the toolkits its image bundles in the capability record (`mcp_toolkits`,
+[peer-capabilities](../features/peer-capabilities.md)); a request can require one with `requirements.mcp_toolkit`.
+Self-reported entries are routing hints only (the sandbox probe can confirm them later); they never widen what a
+model may call.
+
+## Adding, changing, removing an entry
+
+1. Write or edit the manifest; keep `status: planned` until the code exists.
+2. Add the tools to the compiled table (a `host` toolkit in `node_workspace_tools.go`, a `gateway` toolkit through
+   `registerGatewayToolkit` in a new file) with the same access classes.
+3. Run `go test ./internal/gateway/ -run TestToolkit` in `P2P-AI-Gateways/Go`; set `status: available` only when the
+   test passes.
+4. Removing a tool is a breaking change for runs that list it: bump `version` and note it in the CHANGELOG.
+5. Approval: a maintainer of the owning slice plus one reviewer for any `write` or `exec` tool (NIST CM-3, SA-10).
+
+## Risks of getting it wrong
+
+- Marking a `write` or `exec` tool as `read` would let it into read sessions of the remote MCP endpoint and into runs
+  without an approval. The test compares the manifest with the table, and `registerGatewayToolkit` refuses write
+  tools in the `gateway` kind, but the table's own class is what the gateway enforces: review both together.
+- A manifest that claims a tool the table does not have is only documentation; it grants nothing (the test fails).
+- Never put secrets, host names or tokens in a manifest.

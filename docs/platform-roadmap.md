@@ -223,6 +223,11 @@ and it removes operators' ability to leave. The recommended design:
 
 Curated, versioned sets of MCP servers that ship inside the dev images so coding agents get the same tools on every peer.
 
+**Decided 2026-11-09:** [DECISIONS.md](DECISIONS.md) ADR-019 (one toolkit registry in `deploy/toolkits/`, models reach
+tools only through the gateway-mediated loop, slices T1 to T4 and their owners) and ADR-020 (the context pool, the first
+`gateway`-kind toolkit). The table below is the original plan; the registry page
+[files/mcp-toolkits.md](files/mcp-toolkits.md) is the current list.
+
 | Toolkit | Tools (examples) | Scope |
 |---|---|---|
 | `fs-workspace` | read, write, list, search, zip/unzip | the job workspace only |

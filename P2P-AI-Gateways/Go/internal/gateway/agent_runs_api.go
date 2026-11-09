@@ -311,7 +311,8 @@ func agentMessages(v any) ([]Map, string) {
 }
 
 // parseRunTools checks the tools field: unique names from the gateway's tool table, tools of
-// the node's workspace toolkit (host kind) only, and workspace tools enabled when any is named.
+// a kind a model may call (modelToolKinds: the node's workspace toolkit and the gateway's own
+// toolkits), and workspace tools enabled when any is named.
 func (g *Gateway) parseRunTools(v any) ([]workspaceTool, []string, *apiErr) {
 	if v == nil {
 		return nil, []string{}, nil
@@ -327,10 +328,11 @@ func (g *Gateway) parseRunTools(v any) ([]workspaceTool, []string, *apiErr) {
 		if !toolNameRe.MatchString(name) || !known {
 			return nil, nil, newErr(400, "unknown tool "+safeField(name), "unknown_tool")
 		}
-		if t.Kind != toolKindHost {
+		if !modelToolKindOK(t.Kind) {
 			// SECURITY: other tool kinds (sandbox, exec) need their own policy before a model
-			// may call them (NIST AC-6, OWASP LLM06).
-			return nil, nil, newErr(400, "only tools of the workspace toolkit can be used in agent runs for now", "tool_not_allowed")
+			// may call them (NIST AC-6, OWASP LLM06); modelToolKinds (tool_registry.go, ADR-019)
+			// names the kinds that have one.
+			return nil, nil, newErr(400, "only tools of the workspace toolkit and the gateway's own toolkits can be used in agent runs for now", "tool_not_allowed")
 		}
 		if seen[name] {
 			return nil, nil, newErr(400, "tool "+name+" is named twice", "invalid_request")
