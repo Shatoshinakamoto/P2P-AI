@@ -12,7 +12,7 @@ fn run() -> i32 {
         return 0;
     }
     let mut cfg_path: Option<String> = None;
-    let (mut once, mut caps) = (false, false);
+    let (mut once, mut caps, mut disc) = (false, false, false);
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -22,9 +22,10 @@ fn run() -> i32 {
             }
             "--once" => once = true,
             "--print-capabilities" => caps = true,
+            "--discover" => disc = true,
             _ => {
                 eprintln!(
-                    "usage: p2pnode --config <file> [--once] [--print-capabilities] [--version]"
+                    "usage: p2pnode --config <file> [--once] [--print-capabilities] [--discover] [--version]"
                 );
                 return 2;
             }
@@ -38,6 +39,24 @@ fn run() -> i32 {
             return 2;
         }
     };
+    if disc {
+        // Suggest mode only: list, never connect (docs/features/node-discovery.md).
+        if cfg.discovery.mode != "suggest" {
+            eprintln!("discovery is off: set \"discovery\": \"suggest\" and \"discovery_directories\" in the config");
+            return 2;
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let fetch = p2pnode::discovery::real_fetch(false);
+        let (list, rejected) = p2pnode::discovery::discover(&cfg.discovery, now, &fetch);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&p2pnode::discovery::to_json(&list, &rejected)).unwrap()
+        );
+        return 0;
+    }
     let node = match Node::new(cfg) {
         Ok(n) => n,
         Err(e) => {

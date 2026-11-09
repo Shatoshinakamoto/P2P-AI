@@ -32,6 +32,7 @@ pub struct Config {
     /// Serve requests that came from the public network (command origin `public_network`). Default false:
     /// such commands are refused with `origin_denied` (docs/features/decentralized-network-design.md 4.1).
     pub serve_public_network: bool,
+    pub discovery: crate::discovery::DiscoveryConfig,
     pub max_context_tokens: f64,
     pub max_gpu_util_pct: f64,
     pub max_cpu_util_pct: f64,
@@ -98,6 +99,39 @@ fn b(v: &Value, k: &str, d: bool) -> Result<bool, String> {
     }
 }
 
+/// Reads the `discovery*` keys and validates them. SECURITY: strict types, "auto" refused (CWE-1188, CWE-20).
+fn discovery_cfg(v: &Value) -> Result<crate::discovery::DiscoveryConfig, String> {
+    let list = |k: &str| -> Result<Vec<String>, String> {
+        match get(v, k) {
+            None => Ok(vec![]),
+            Some(Value::Array(a)) => a
+                .iter()
+                .map(|x| {
+                    x.as_str()
+                        .map(String::from)
+                        .ok_or(format!("{k} must list strings"))
+                })
+                .collect(),
+            _ => Err(format!("{k} must be a list")),
+        }
+    };
+    let probes = f(v, "discovery_probes", 5.0)?;
+    let c = crate::discovery::DiscoveryConfig {
+        mode: s(v, "discovery", "off")?,
+        directories: list("discovery_directories")?,
+        denylist: list("discovery_denylist")?,
+        allow_regions: list("discovery_allow_regions")?,
+        require_terms: b(v, "discovery_require_terms", false)?,
+        probes: if probes.fract() == 0.0 && (0.0..=1000.0).contains(&probes) {
+            probes as usize
+        } else {
+            0
+        },
+    };
+    crate::discovery::validate_config(&c)?;
+    Ok(c)
+}
+
 /// Reads the `tls` block. SECURITY: every value must be a string; the pin is normalised and checked here, so a
 /// typo fails at start instead of silently disabling pinning (fail closed, CWE-1287).
 fn tls_settings(v: &Value) -> Result<crate::tls::TlsSettings, String> {
@@ -153,6 +187,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         auto_load: b(&v, "auto_load", false)?,
         // SECURITY: strict boolean (`b` refuses strings), so "true" cannot turn the opt-in on (CWE-20).
         serve_public_network: b(&v, "serve_public_network", false)?,
+        discovery: discovery_cfg(&v)?,
         max_context_tokens: f(&v, "max_context_tokens", 8192.0)?,
         max_gpu_util_pct: f(&v, "max_gpu_util_pct", 95.0)?,
         max_cpu_util_pct: f(&v, "max_cpu_util_pct", 95.0)?,

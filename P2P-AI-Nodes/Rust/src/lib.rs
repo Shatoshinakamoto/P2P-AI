@@ -2,6 +2,7 @@
 pub mod compression;
 pub mod config;
 pub mod crypto;
+pub mod discovery;
 pub mod executor;
 pub mod http;
 pub mod keyfile;

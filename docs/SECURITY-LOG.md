@@ -1,3 +1,12 @@
+## 2026-11-09 — Rust node discovery client
+- **Type:** hardening (new opt-in client, off by default)
+- **CVE / CWE / advisory:** none (CWE-347, CWE-694, CWE-918, CWE-295, CWE-770)
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/Rust/src/discovery.rs`, config, CLI.
+- **What changed:** same controls as the other nodes; a duplicate-key scan runs before serde_json (which keeps the last duplicate); the ureq resolver returns only public IPv4 addresses.
+- **Why it is secure now:** checked against the shared vector (NIST SC-7, SI-10).
+- **Verification:** `cargo test` in P2P-AI-Nodes/Rust: all pass, including 7 discovery tests.
+
 ## 2026-11-09 — TypeScript node discovery client
 - **Type:** hardening (new opt-in client, off by default)
 - **CVE / CWE / advisory:** none (CWE-347, CWE-694, CWE-918, CWE-295, CWE-770)
